@@ -2,6 +2,7 @@
 //! 32-unit grid, front towards +Z. Only view-dependent parts change per frame.
 mod coast;
 mod equipment;
+mod freight;
 mod ground;
 mod motion;
 mod port;
@@ -99,6 +100,9 @@ pub fn landscape() -> Vec<Cube> {
 
 pub fn structures(world: &World) -> Vec<Cube> {
     let mut cubes = Vec::with_capacity(2200);
+    if let Some(line) = world.freight() {
+        freight::tracks(&mut cubes, world, line);
+    }
     let active: BTreeSet<_> = world
         .transfer
         .iter()
@@ -109,6 +113,10 @@ pub fn structures(world: &World) -> Vec<Cube> {
         match block {
             Block::Plate | Block::Grass | Block::Rock => {
                 ground::tile(&mut Model::absolute(&mut cubes), world, cell, block);
+            }
+            Block::Pipe if world.freight().is_some() => {}
+            Block::Press | Block::Warehouse if world.freight().is_some() => {
+                freight::depot(&mut Model::device(&mut cubes, cell), block == Block::Press);
             }
             Block::Pipe | Block::Cable => {
                 let lit = if block == Block::Pipe {
@@ -132,6 +140,10 @@ pub fn structures(world: &World) -> Vec<Cube> {
 
 pub fn moving(world: &World, view: &Value, seconds: f32) -> Vec<Cube> {
     let mut parts = Vec::with_capacity(48);
+    if let Some(line) = world.freight() {
+        freight::moving(&mut parts, world, line, seconds);
+        return parts;
+    }
     for (&cell, &block) in &world.blocks {
         if block.machine() {
             motion::animate(

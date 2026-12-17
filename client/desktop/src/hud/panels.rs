@@ -37,7 +37,7 @@ pub(super) fn button(
 pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action> {
     let (size, title) = match s.panel {
         Panel::Menu if hud.confirmation.is_some() => (vec2(432., 200.), "确认操作"),
-        Panel::Menu => (vec2(450., 424.), "工场菜单"),
+        Panel::Menu => (vec2(450., 476.), "工场菜单"),
         Panel::Help => (vec2(584., 486.), "操作指南"),
         Panel::Orders => (vec2(608., 516.), "生产订单"),
         Panel::Play => return None,
@@ -58,6 +58,13 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action>
     if button(ui, close, "return", "返回游戏", MINT, true) {
         return Some(Action::Open(Panel::Play));
     }
+    if s.view["freight"].is_object() {
+        return match s.panel {
+            Panel::Help => freight_help(ui, origin),
+            Panel::Menu => menu_options(hud, ui, origin, true),
+            _ => None,
+        };
+    }
     match s.panel {
         Panel::Menu => menu(hud, ui, origin),
         Panel::Orders => orders::draw(hud, ui, origin, s),
@@ -67,6 +74,10 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action>
 }
 
 fn menu(hud: &mut Hud, ui: &Ui, at: Pos2) -> Option<Action> {
+    menu_options(hud, ui, at, false)
+}
+
+fn menu_options(hud: &mut Hud, ui: &Ui, at: Pos2, freight: bool) -> Option<Action> {
     text(
         ui.painter(),
         at + vec2(0., 81.),
@@ -85,21 +96,45 @@ fn menu(hud: &mut Hud, ui: &Ui, at: Pos2) -> Option<Action> {
         ("返回起点", Action::Home, WHITE),
         ("退出游戏", Action::Quit, ALERT),
     ];
-    for (i, (label, cmd, tint)) in items.into_iter().enumerate() {
+    for (i, item) in items.into_iter().enumerate() {
+        let (label, cmd, tint) = if freight && item.1 == Action::Open(Panel::Orders) {
+            ("重开物流试场", Action::Transport, GOLD)
+        } else {
+            item
+        };
         let pos = at + vec2((i % 2) as f32 * 207., 112. + (i / 2) as f32 * 61.);
         if button(ui, rect(pos, 195., 48.), cmd, label, tint, true) {
-            if matches!(cmd, Action::Load | Action::New(_) | Action::Quit) {
+            if matches!(
+                cmd,
+                Action::Load | Action::New(_) | Action::Quit | Action::Transport
+            ) {
                 hud.confirmation = Some(cmd);
             } else {
                 return Some(cmd);
             }
         }
     }
+    if !freight
+        && button(
+            ui,
+            rect(at + vec2(0., 356.), 402., 44.),
+            "freight",
+            "物流试场    ·    拆管、拾取与换管",
+            MINT,
+            true,
+        )
+    {
+        hud.confirmation = Some(Action::Transport);
+    }
     text(
         ui.painter(),
-        at + vec2(0., 383.),
+        at + vec2(0., if freight { 380. } else { 434. }),
         LEFT,
-        "示范产线从第 385 秒开始。空白工场需要自行搭建。",
+        if freight {
+            "物流试场单独存档。读取只恢复本试场。"
+        } else {
+            "读取工场存档。物流试场使用独立存档。"
+        },
         14.,
         SOFT,
     );
@@ -108,13 +143,14 @@ fn menu(hud: &mut Hud, ui: &Ui, at: Pos2) -> Option<Action> {
 
 fn confirm(hud: &mut Hud, ui: &Ui, at: Pos2, action: Action) -> Option<Action> {
     let label = match action {
+        Action::Transport => "新建物流试场",
         Action::New(true) => "重开示范产线",
         Action::New(false) => "新建空白工场",
         Action::Load => "读取存档",
         _ => "退出游戏",
     };
     let question = format!("确定要{label}吗？");
-    let desc = if matches!(action, Action::New(_)) {
+    let desc = if matches!(action, Action::New(_) | Action::Transport) {
         "当前工场将被替换，请确认已保留所需进度。"
     } else {
         "请确认已保存需要保留的进度。"
@@ -173,4 +209,39 @@ fn help(ui: &Ui, at: Pos2) -> Option<Action> {
     text(p, at + vec2(16., 371.), LEFT, guide, 15., SOFT);
     let start = rect(at + vec2(0., 424.), 536., 39.);
     button(ui, start, "orders", "打开订单台", GOLD, true).then_some(Action::Open(Panel::Orders))
+}
+
+fn freight_help(ui: &Ui, at: Pos2) -> Option<Action> {
+    let rows = [
+        ("WASD   /   鼠标", "走近自动拾取，转动视角瞄准管道"),
+        ("左键", "拆下管件。普通管散落货物，密封管保货"),
+        (
+            "1   /   2   /   滚轮",
+            "选择普通管或密封管，优先放置有货的管件",
+        ),
+        ("右键", "放管，或在收货箱取货、发货箱放入散货"),
+        ("Shift + 右键", "贴着货箱放管"),
+        ("P   /   T", "暂停运输或调整时间倍率"),
+        ("F   /   R", "切换飞行或返回起点"),
+        ("K   /   Esc", "单独保存物流试场，或打开菜单"),
+    ];
+    let p = ui.painter();
+    for (i, (keys, info)) in rows.iter().enumerate() {
+        let pos = at + vec2(0., 85. + i as f32 * 31.);
+        text(p, pos, LEFT, keys, 15., GOLD);
+        text(p, pos + vec2(154., 0.), LEFT, info, 15., WHITE);
+    }
+    p.rect_filled(rect(at + vec2(0., 332.), 536., 78.), 10, TILE);
+    text(p, at + vec2(16., 371.), LEFT,
+        "用管道连接左侧发货箱和右侧收货箱。慢管会限制整线吞吐。\n断开后货物留在各自管段。收货箱满时先取货，运输就会继续。",
+        15., SOFT);
+    button(
+        ui,
+        rect(at + vec2(0., 424.), 536., 39.),
+        "resume",
+        "回到物流试场",
+        MINT,
+        true,
+    )
+    .then_some(Action::Open(Panel::Play))
 }

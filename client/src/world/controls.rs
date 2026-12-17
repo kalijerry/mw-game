@@ -162,5 +162,6 @@ impl World {
             }
             self.velocity.y = 0.0;
         }
+        self.pickup_nearby();
     }
 }

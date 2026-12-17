@@ -6,6 +6,8 @@ use mw_core::Recipe;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
+pub mod freight;
+
 mod checkpoint;
 mod production;
 mod view;

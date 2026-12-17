@@ -5,7 +5,7 @@ use crate::{
 };
 use glam::Vec3;
 use mw_graphics::Renderer;
-use mw_scene::world::{Motion, World, SLOTS};
+use mw_scene::world::{Motion, PipeKind, World, SLOTS};
 use std::{
     path::Path,
     time::{Duration, Instant},
@@ -47,6 +47,25 @@ impl Session {
             seconds: 0.,
         }
     }
+    pub fn launch(serial: bool) -> Result<Self, String> {
+        let mut session = Self::new(serial);
+        if std::env::args_os().any(|arg| arg == "--freight") {
+            session.apply(Action::Transport)?;
+        }
+        Ok(session)
+    }
+
+    pub fn edit_pipe(&mut self, remove: bool, place_only: bool) {
+        let kind = if self.selected == 1 {
+            PipeKind::Sealed
+        } else {
+            PipeKind::Open
+        };
+        match self.world.use_pipe(remove, kind, place_only) {
+            Ok(note) | Err(note) => self.tell(note),
+        }
+    }
+
     pub fn tell(&mut self, message: impl Into<String>) {
         self.toast = (message.into(), Instant::now() + Duration::from_secs(3));
     }
@@ -129,6 +148,10 @@ impl Session {
     }
 
     pub fn apply(&mut self, action: Action) -> Result<(), String> {
+        let freight = self.world.freight().is_some();
+        if freight && action == Action::Open(Panel::Orders) {
+            return Err("物流试场只使用本地货箱".into());
+        }
         match action {
             Action::Open(panel) => self.panel = panel,
             Action::CycleSpeed => {
@@ -145,11 +168,13 @@ impl Session {
                 storage::save(&self.world)?;
                 self.tell("进度已保存");
             }
-            Action::Load | Action::New(_) => {
+            Action::Load | Action::New(_) | Action::Transport => {
                 self.world = if let Action::New(preset) = action {
                     World::new(preset)
+                } else if action == Action::Transport {
+                    World::transport()
                 } else {
-                    storage::load()?
+                    storage::load(freight)?
                 };
                 self.panel = Panel::Play;
                 self.previous = self.world.eye;
@@ -157,11 +182,16 @@ impl Session {
                 self.production_ns = 0;
                 self.seconds = 0.;
                 self.paused = false;
-                self.speed = 5;
-                self.selected = 5;
+                (self.speed, self.selected) = if self.world.freight().is_some() {
+                    (1, 0)
+                } else {
+                    (5, 5)
+                };
                 self.hud = Hud::default();
                 self.tell(if action == Action::Load {
                     "进度已恢复"
+                } else if action == Action::Transport {
+                    "物流试场    ·    先拆下一段管道"
                 } else {
                     "新工场已就绪"
                 });

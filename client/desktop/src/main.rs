@@ -28,11 +28,27 @@ fn smoke() -> Result<(), String> {
     if restored.view()["stock"] != 0 {
         return Err("提货失败".into());
     }
+    let mut line = World::transport();
+    line.use_pipe(true, mw_scene::world::PipeKind::Open, false)?;
+    let mut reloaded = World::restore(&line.save())?;
+    reloaded.advance(60_000);
+    let view = reloaded.view();
+    let stock = &view["freight"];
+    if stock["ground"] != 4 || stock["transit"] != 16 || stock["sink"] != 0 {
+        return Err("拆管后货物去向异常".into());
+    }
     Ok(())
 }
 
 fn snapshot(serial: bool, compat: bool, panel: Panel, path: &Path) -> Result<(), String> {
-    let mut game = Session::new(serial);
+    let mut game = Session::launch(serial)?;
+    if game.world.freight().is_some() {
+        if panel != Panel::Play {
+            return Err("物流试场仅支持游戏画面截图".into());
+        }
+        game.locked = true;
+        game.tell("");
+    }
     game.panel = panel;
     let ctx = egui::Context::default();
     storage::fonts(&ctx);

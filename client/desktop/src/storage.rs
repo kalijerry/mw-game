@@ -18,24 +18,37 @@ fn directory() -> Result<PathBuf, String> {
         .ok_or_else(|| "找不到存档目录".into())
 }
 
-fn write(dir: PathBuf, contents: &str) -> io::Result<()> {
+fn write(dir: PathBuf, file_name: &str, contents: &str) -> io::Result<()> {
     fs::create_dir_all(&dir)?;
-    let temp = dir.join(format!("workshop-{}.tmp", std::process::id()));
+    let temp = dir.join(format!("{file_name}-{}.tmp", std::process::id()));
     let mut file = fs::File::create(&temp)?;
     file.write_all(contents.as_bytes())?;
     file.sync_all()?;
     drop(file);
-    fs::rename(temp, dir.join("workshop.json"))
+    fs::rename(temp, dir.join(file_name))
+}
+
+fn slot(freight: bool) -> &'static str {
+    if freight {
+        "freight.json"
+    } else {
+        "workshop.json"
+    }
 }
 
 pub fn save(w: &World) -> Result<(), String> {
-    write(directory()?, &w.save()).map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
+    write(directory()?, slot(w.freight().is_some()), &w.save())
+        .map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
 }
 
-pub fn load() -> Result<World, String> {
-    let text = fs::read_to_string(directory()?.join("workshop.json"))
+pub fn load(freight: bool) -> Result<World, String> {
+    let text = fs::read_to_string(directory()?.join(slot(freight)))
         .map_err(|_| "找不到存档或无法读取".to_string())?;
-    World::restore(&text)
+    let world = World::restore(&text)?;
+    if freight != world.freight().is_some() {
+        return Err("存档与当前试场类型不同".into());
+    }
+    Ok(world)
 }
 
 pub fn fonts(ctx: &egui::Context) {

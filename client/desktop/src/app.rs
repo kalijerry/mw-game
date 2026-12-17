@@ -1,3 +1,5 @@
+mod freight;
+
 use crate::{
     hud::{Action, Panel},
     storage, Session,
@@ -42,13 +44,12 @@ impl Game {
             window.theme(),
             None,
         );
-        let session = Session::new(serial);
         window.request_redraw();
         Ok(Self {
             window,
             gpu,
             gui,
-            session,
+            session: Session::launch(serial)?,
             keys: HashSet::new(),
             last: Instant::now(),
             focused: true,
@@ -166,6 +167,7 @@ impl Game {
     fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<(), String> {
         let _ = self.gui.on_window_event(&self.window, &event);
         match event {
+            _ if self.freight_input(&event) => return Ok(()),
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Focused(focused) => {
                 self.focused = focused;

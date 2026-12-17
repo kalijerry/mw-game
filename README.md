@@ -12,6 +12,8 @@ mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条
 
 在“桌面试玩”任务中下载 `mw-windows-x64` 或 `mw-macos-arm64`。解压运行，点击画面后左键拆管，按 O 查看交期，再按 Esc 返回并用 Z 撤销。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
 
+按 Esc 选择[物流试场](docs/0006-item-transport.md)，可直接拆管、拾取散货、换装密封管，并观察逐段限速和满箱停运。物流试场单独存档。
+
 ## 早期浏览器原型
 
 在自动检查的“本地试玩”任务中下载 `mw-demo`，解压后打开 `mw-demo.html`。也可以在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-factory/src/lib.rs)。

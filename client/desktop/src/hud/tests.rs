@@ -85,13 +85,19 @@ fn replacing_progress_requires_confirmation() {
     for (label, action) in [
         ("新建空白工场", Action::New(false)),
         ("重开示范产线", Action::New(true)),
+        ("物流试场    ·    拆管、拾取与换管", Action::Transport),
         ("读取存档", Action::Load),
         ("退出游戏", Action::Quit),
     ] {
         assert_eq!(screen.click(Panel::Menu, label), None);
         assert_eq!(screen.click(Panel::Menu, "取消"), None);
         assert_eq!(screen.click(Panel::Menu, label), None);
-        assert_eq!(screen.click(Panel::Menu, label), Some(action));
+        let confirm = if action == Action::Transport {
+            "新建物流试场"
+        } else {
+            label
+        };
+        assert_eq!(screen.click(Panel::Menu, confirm), Some(action));
     }
 }
 

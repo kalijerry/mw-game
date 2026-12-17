@@ -5,6 +5,7 @@ use egui::{
 use mw_scene::world::{Block, SLOTS};
 use serde_json::Value;
 
+mod freight;
 mod icons;
 mod orders;
 mod panels;
@@ -28,6 +29,7 @@ pub enum Action {
     Load,
     Home,
     New(bool),
+    Transport,
     Quit,
     Command(&'static str, u32),
 }

@@ -17,6 +17,9 @@ struct WorldSave {
 
 impl World {
     pub fn save(&self) -> String {
+        if let Some(cargo) = self.freight() {
+            return self.save_freight(cargo);
+        }
         serde_json::to_string(&WorldSave {
             version: 1,
             blocks: self.blocks.iter().map(|(&k, &v)| (k, v)).collect(),
@@ -33,6 +36,9 @@ impl World {
     pub fn restore(text: &str) -> Result<Self, String> {
         if text.len() > 512 * 1024 {
             return Err("工场存档过大".into());
+        }
+        if let Some(world) = Self::restore_freight(text) {
+            return world;
         }
         let save: WorldSave = serde_json::from_str(text).map_err(|_| "工场存档格式错误")?;
         if save.version != 1 || save.blocks.len() > 20 * 17 * 14 {

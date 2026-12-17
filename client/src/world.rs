@@ -2,6 +2,8 @@
 //! Reading a view, aiming or drawing the scene never advances production.
 
 mod controls;
+mod freight;
+pub use freight::PipeKind;
 mod grid;
 mod save;
 #[cfg(test)]
@@ -81,6 +83,7 @@ pub struct World {
     pub transfer: Vec<Cell>,
     pub output: Vec<Cell>,
     pub live: BTreeSet<Cell>,
+    freight: Option<mw_factory::freight::Freight>,
     pub eye: Vec3,
     pub yaw: f32,
     pub pitch: f32,
@@ -117,12 +120,16 @@ impl World {
             flying: false,
             links: 0,
             velocity: Vec3::ZERO,
+            freight: None,
             factory,
             history: VecDeque::new(),
         }
     }
 
     pub fn view(&self) -> serde_json::Value {
+        if let Some(cargo) = self.freight() {
+            return self.freight_view(cargo);
+        }
         self.factory.view()
     }
 
@@ -131,6 +138,9 @@ impl World {
     }
 
     pub fn command(&mut self, op: &str, value: u32) -> Result<(), String> {
+        if self.freight.is_some() {
+            return Err("物流试场只使用本地货箱".into());
+        }
         match op {
             "order" | "cancel" | "supply" | "collect" => self.factory.command(op, value),
             _ => Err("未知的订单操作".into()),
@@ -138,7 +148,9 @@ impl World {
     }
 
     pub fn advance(&mut self, ms: u32) {
-        if ms != 0 {
+        if self.freight.is_some() {
+            self.advance_freight(ms);
+        } else if ms != 0 {
             // A checkpoint at the clock limit must stay playable. The factory
             // rejects overflow atomically and the line stays at that instant.
             let _ = self.factory.command("advance", ms);
@@ -163,6 +175,9 @@ impl World {
     }
 
     pub fn edit(&mut self, remove: bool, block: Block) -> Result<(), String> {
+        if self.freight.is_some() {
+            return Err("请使用有限管件建造".into());
+        }
         let (target, adjacent) = self.ray().ok_or("请靠近方块操作")?;
         let pos = if remove { target } else { adjacent };
         if !grid::inside(pos) {

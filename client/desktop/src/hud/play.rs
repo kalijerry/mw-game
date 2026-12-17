@@ -4,6 +4,11 @@ use super::*;
 pub(super) fn draw(ctx: &Context, s: &Status<'_>) {
     let p = ctx.layer_painter(egui::LayerId::background());
     let screen = ctx.screen_rect();
+    if s.view["freight"].is_object() {
+        freight::draw(ctx, s);
+        reticle(&p, screen.center());
+        return;
+    }
     let margin = (screen.width() * 0.019).clamp(12., 28.);
     let top = screen.min + vec2(margin, margin);
     identity(&p, top, s);
