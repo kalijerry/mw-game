@@ -11,3 +11,4 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
+cargo run --locked -p mw-simulator -- fixtures/orders/slow-press-v1.json

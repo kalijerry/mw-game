@@ -164,3 +164,36 @@ fn missing_restore_stops_after_the_last_known_event() {
         .truncate(1);
     assert_rejected(&input, &["blocked", "press_power_off"]);
 }
+
+#[test]
+fn diagnoses_differences_in_specification_order() {
+    let mut input = fixture();
+    let point = &mut input["cases"][0]["expected"]["checkpoints"][0];
+    point["waiting"] = json!(100);
+    point["assembling"] = json!(100);
+    assert_rejected(&input, &["at_ms=0 events waiting: expected 100, actual 0"]);
+}
+
+#[test]
+fn rejects_a_command_outside_the_clock_range_before_replay() {
+    let mut input = fixture();
+    input["cases"][0]["commands"] = json!([
+        {"at_ms": u64::MAX, "seq": 1, "kind": "press_on"}
+    ]);
+    assert_rejected(&input, &["continuous", "simulation time exceeds"]);
+}
+
+#[test]
+fn slower_press_is_the_bottleneck_through_a_power_interruption() {
+    let output = Command::new(BIN)
+        .arg(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/orders/slow-press-v1.json"
+        ))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report = String::from_utf8(output.stdout).unwrap();
+    assert!(report.contains("PASS slow_continuous  completed_at_ms=88"));
+    assert!(report.contains("PASS slow_pause  completed_at_ms=103"));
+}

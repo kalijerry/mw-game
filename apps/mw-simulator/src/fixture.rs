@@ -1,6 +1,6 @@
 //! Wire format for the M0 reference line. Only this layer knows about JSON.
+use crate::replay::Replay;
 use mw_core::{Delivery, Order, PowerCommand, Recipe, Snapshot};
-use mw_industry::Line;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -117,7 +117,7 @@ impl Fixture {
         Ok(input)
     }
 
-    pub fn start(&self, case: &Case) -> Result<Line, String> {
+    pub fn start(&self, case: &Case) -> Result<Replay, String> {
         let order = Order {
             units: self.order.units,
             batch_units: self.order.batch_units,
@@ -136,7 +136,7 @@ impl Fixture {
                 powered: matches!(cmd.kind, Action::PressOn),
             })
             .collect();
-        Line::new(order, recipe, commands).map_err(|e| format!("{}: {e}", case.name))
+        Replay::new(order, recipe, commands).map_err(|e| format!("{}: {e}", case.name))
     }
 }
 

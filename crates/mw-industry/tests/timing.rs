@@ -1,4 +1,4 @@
-use mw_core::{Delivery, Order, PowerCommand, Recipe};
+use mw_core::{Delivery, Order, Recipe};
 use mw_industry::Line;
 
 const ORDER: Order = Order {
@@ -11,25 +11,12 @@ const RECIPE: Recipe = Recipe {
     assembly_batch_ms: 12,
 };
 
-fn switch(at_ms: u64, seq: u64, powered: bool) -> PowerCommand {
-    PowerCommand {
-        at_ms,
-        seq,
-        powered,
-    }
-}
-
 #[test]
 fn a_pause_at_zero_does_not_create_work_in_progress() {
-    let mut line = Line::new(
-        ORDER,
-        RECIPE,
-        vec![switch(0, 1, false), switch(19, 2, true)],
-    )
-    .unwrap();
+    let mut line = Line::new(ORDER, RECIPE, false).unwrap();
     assert_eq!(line.snapshot().pressing, 0);
     assert_eq!(line.snapshot().delivery, Delivery::PressPowerOff);
-    line.advance_to(19).unwrap();
+    line.advance_to(19, Some(true)).unwrap();
     assert_eq!(line.snapshot().pressing, 7);
     assert_eq!(line.snapshot().press_progress_ms, 0);
     assert_eq!(line.snapshot().delivery, Delivery::At(140));
@@ -37,8 +24,9 @@ fn a_pause_at_zero_does_not_create_work_in_progress() {
 
 #[test]
 fn an_indefinite_outage_drains_only_the_dispatched_batches() {
-    let mut line = Line::new(ORDER, RECIPE, vec![switch(31, 1, false)]).unwrap();
-    line.advance_to(u64::MAX).unwrap();
+    let mut line = Line::new(ORDER, RECIPE, true).unwrap();
+    line.advance_to(31, Some(false)).unwrap();
+    line.advance_to(u64::MAX, None).unwrap();
     let s = line.snapshot();
     assert_eq!(s.pressed, 21);
     assert_eq!(s.delivered, 21);
@@ -46,25 +34,26 @@ fn an_indefinite_outage_drains_only_the_dispatched_batches() {
     assert_eq!(s.press_progress_ms, 1);
     assert_eq!(s.delivery, Delivery::PressPowerOff);
     assert_eq!(line.completed_at_ms(), None);
-    assert_eq!(line.next_event_ms(), None);
+    assert_eq!(line.next_internal_event_ms(), None);
 }
 
 #[test]
 fn same_time_is_idempotent_and_rewind_does_not_mutate() {
-    let mut line = Line::new(ORDER, RECIPE, vec![switch(10, 1, false)]).unwrap();
-    line.advance_to(10).unwrap();
+    let mut line = Line::new(ORDER, RECIPE, true).unwrap();
+    line.advance_to(10, Some(false)).unwrap();
     let at_boundary = line.clone();
     assert_eq!(line.snapshot().pressing, 0);
     assert_eq!(line.snapshot().in_transit, 7);
-    line.advance_to(10).unwrap();
-    assert!(line.advance_to(9).is_err());
+    line.advance_to(10, None).unwrap();
+    assert!(line.advance_to(9, None).is_err());
+    assert!(line.advance_to(10, Some(true)).is_err());
     assert_eq!(line, at_boundary);
 }
 
 #[test]
 fn invalid_quantities_durations_and_deadlines_fail_before_execution() {
     for (units, batch_units) in [(0, 1), (4, 0), (9, 2)] {
-        assert!(Line::new(Order { units, batch_units }, RECIPE, vec![]).is_err());
+        assert!(Line::new(Order { units, batch_units }, RECIPE, true).is_err());
     }
     for recipe in [
         Recipe {
@@ -84,45 +73,24 @@ fn invalid_quantities_durations_and_deadlines_fail_before_execution() {
             ..RECIPE
         },
     ] {
-        assert!(Line::new(ORDER, recipe, vec![]).is_err());
+        assert!(Line::new(ORDER, recipe, true).is_err());
     }
-    assert!(Line::new(ORDER, RECIPE, vec![switch(u64::MAX, 1, true)]).is_err());
 }
 
 #[test]
-fn estimate_matches_finishing_without_future_commands_for_either_bottleneck() {
-    let cmds = vec![
-        switch(7, 1, false),
-        switch(19, 2, true),
-        switch(36, 3, false),
-        switch(37, 4, true),
-        switch(71, 5, false),
-        switch(96, 6, true),
-    ];
-    // For each observation, rebuild a line that knows only the prefix of the
-    // command stream, then actually drain it. Do not use ETA in this reference.
-    for p in [1, 5, 13, 27] {
-        for a in [1, 5, 13, 27] {
-            let recipe = Recipe {
-                press_batch_ms: p,
-                transport_ms: 7,
-                assembly_batch_ms: a,
-            };
-            let mut all = Line::new(ORDER, recipe, cmds.clone()).unwrap();
-            for t in 0..=275 {
-                all.advance_to(t).unwrap();
-                let prefix = cmds.iter().copied().filter(|cmd| cmd.at_ms <= t).collect();
-                let mut known = Line::new(ORDER, recipe, prefix).unwrap();
-                known.advance_to(t).unwrap();
-                assert_eq!(all.snapshot(), known.snapshot());
-                while let Some(next) = known.next_event_ms() {
-                    known.advance_to(next).unwrap();
-                }
-                let expected = known
-                    .completed_at_ms()
-                    .map_or(Delivery::PressPowerOff, Delivery::At);
-                assert_eq!(all.snapshot().delivery, expected, "p={p} a={a} t={t}");
-            }
-        }
-    }
+fn a_restore_may_finish_exactly_at_the_clock_limit() {
+    let order = Order {
+        units: 1,
+        batch_units: 1,
+    };
+    let mut line = Line::new(order, RECIPE, false).unwrap();
+    let last = u64::MAX - 37;
+    assert_eq!(line.command_time_limit_ms(), last);
+    let before = line.clone();
+    assert!(line.advance_to(last + 1, Some(true)).is_err());
+    assert_eq!(line, before);
+    line.advance_to(last, Some(true)).unwrap();
+    assert_eq!(line.snapshot().delivery, Delivery::At(u64::MAX));
+    line.advance_to(u64::MAX, None).unwrap();
+    assert_eq!(line.completed_at_ms(), Some(u64::MAX));
 }

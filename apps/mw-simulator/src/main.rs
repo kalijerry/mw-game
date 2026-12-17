@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
 mod fixture;
+mod replay;
 
 use fixture::{report, Case, Checkpoint, Fixture};
-use mw_industry::Line;
+use replay::Replay;
 use std::{
     env, fs,
     io::{self, Read},
@@ -85,7 +86,7 @@ fn verify(input: &Fixture) -> Result<(), String> {
     Ok(())
 }
 
-fn replay(base: &Line, case: &Case) -> Result<u64, String> {
+fn replay(base: &Replay, case: &Case) -> Result<u64, String> {
     let points = &case.expected.checkpoints;
     if points.is_empty() || points.windows(2).any(|pair| pair[0].at_ms > pair[1].at_ms) {
         return Err("expected nonempty checkpoints in chronological order".into());
@@ -149,7 +150,7 @@ fn replay(base: &Line, case: &Case) -> Result<u64, String> {
 }
 
 /// Reproducible xorshift partitions, bounded even for large idle time spans.
-fn advance_segmented(line: &mut Line, target: u64, seed: &mut u64) -> Result<(), &'static str> {
+fn advance_segmented(line: &mut Replay, target: u64, seed: &mut u64) -> Result<(), &'static str> {
     while line.now_ms() < target {
         *seed ^= *seed << 13;
         *seed ^= *seed >> 7;
@@ -161,14 +162,24 @@ fn advance_segmented(line: &mut Line, target: u64, seed: &mut u64) -> Result<(),
     Ok(())
 }
 
-fn compare(mode: &str, expected: &Checkpoint, line: &Line) -> Result<(), String> {
+fn compare(mode: &str, expected: &Checkpoint, line: &Replay) -> Result<(), String> {
     let point = report(line.snapshot());
     let actual = point.as_object().unwrap();
     let t = expected.at_ms;
-    for (key, observed) in actual {
-        if key == "at_ms" {
-            continue;
-        }
+    // Report the first discrepancy in RFC 0001 §2 order, independent of map ordering.
+    for key in [
+        "pressed",
+        "in_transit",
+        "waiting",
+        "assembling",
+        "delivered",
+        "pressing",
+        "press_progress_ms",
+        "press_powered",
+        "eta_ms",
+        "blocked_reason",
+    ] {
+        let observed = &actual[key];
         let Some(wanted) = expected.fields.get(key) else {
             return Err(format!(
                 "at_ms={t} {mode} {key}: expected field missing, actual {observed}"
