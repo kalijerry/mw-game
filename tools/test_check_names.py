@@ -37,6 +37,23 @@ class NamingTests(unittest.TestCase):
                 self.assertEqual(names.project(self.rules), 2)
             self.assertNotIn("zq403x", log.getvalue())
 
+    def test_build_outputs_and_locks_are_scoped_to_workspaces(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for prefix in ("", "network", "network/src"):
+                path = root / prefix
+                (path / "target").mkdir(parents=True)
+                (path / "target/example.rs").write_text("q8y", encoding="utf-8")
+                (path / "Cargo.lock").write_text("q8y", encoding="utf-8")
+            (root / "network/src/zq403x.rs").write_text("q8y", encoding="utf-8")
+            with patch.object(names, "ROOT", root), contextlib.redirect_stderr(io.StringIO()):
+                files = set(names.project_files())
+                self.assertNotIn(root / "target/example.rs", files)
+                self.assertNotIn(root / "network/target/example.rs", files)
+                self.assertIn(root / "network/src/target/example.rs", files)
+                # 源码子目录中的锁文件和目标目录仍检查，另有路径和正文各一处。
+                self.assertEqual(names.project(self.rules), 4)
+
     def test_event_fields(self):
         change = {"title": "甲", "body": "乙", "head": {"ref": "丙"}}
         event = {"pull_request": change}

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -12,6 +13,7 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "tools/name-rules.sha256"
+WORKSPACES = (Path("."), Path("network"))
 
 
 def read_rules(path):
@@ -63,15 +65,24 @@ def check(label, text, rules):
     return count
 
 
+def project_files():
+    for folder, dirs, files in os.walk(ROOT):
+        relative = Path(folder).relative_to(ROOT)
+        excluded = {".git", "__pycache__"}
+        if relative in WORKSPACES:
+            excluded.add("target")
+        # 在递归前剪枝，其他路径下的同名目录仍按源码检查。
+        dirs[:] = sorted(set(dirs) - excluded)
+        for filename in sorted(files):
+            path = Path(folder) / filename
+            if not path.is_symlink() and path.is_file():
+                yield path
+
+
 def project(rules):
     count = 0
-    for path in sorted(ROOT.rglob("*")):
+    for path in project_files():
         name = path.relative_to(ROOT)
-        if {".git", "__pycache__"}.intersection(name.parts) or name.parts[0] == "target":
-            continue
-        if path.is_symlink() or not path.is_file():
-            continue
-
         # 只豁免自动化目录的首段、根目录的固定工具入口名。正文仍检查。
         label = name.as_posix()
         automation = fingerprint(name.parts[0]) == "bdcc6a2a85f645f62724fe8dafbf0581cb0c1d65f6a76cb2985a9172e31a473c"
@@ -83,7 +94,7 @@ def project(rules):
             print("文件路径需复核独立命名，路径摘要 " + fingerprint(label)[:12], file=sys.stderr)
             count += 1
             label = "上述文件"
-        if path in (RULES, ROOT / "Cargo.lock"):
+        if path == RULES or (name.parent in WORKSPACES and name.name == "Cargo.lock"):
             continue
         try:
             text = path.read_text(encoding="utf-8")
