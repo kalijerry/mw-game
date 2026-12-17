@@ -155,15 +155,7 @@ fn conduit(m: &mut Model, world: &World, cell: Cell, kind: Block, lit: bool) {
     let sleeve = if pipe { SILVER } else { 0xff7822 };
     let facing = if pipe { 0x117f89 } else { INK };
     let led = if pipe { MINT } else { 0xffd356 };
-    let joined = DIRS.map(|offset| {
-        let target = std::array::from_fn(|i| cell[i] + offset[i]);
-        match world.blocks.get(&target) {
-            Some(Press | Assembler) => true,
-            Some(Generator | Cable) => !pipe,
-            Some(Warehouse | Pipe) => pipe,
-            _ => false,
-        }
-    });
+    let joined = world.conduit_joins(cell, kind);
     if !joined[3] {
         m.add([16., 1., 16.], [hub + 2., 2., hub + 2.], FRAME);
         m.add([16., 6.5, 16.], [4., 10., 4.], STEEL);

@@ -7,12 +7,36 @@ mod storage;
 
 use hud::Panel;
 use mw_graphics::Renderer;
-use mw_scene::world::World;
+use mw_scene::world::{Change, Channel, Face, World};
 use session::Session;
 use std::{env, path::Path};
 
 fn smoke() -> Result<(), String> {
     let mut w = World::new(true);
+    let before = w.save();
+    if w.plan(15_000)["shortage"] != 5000 || w.save() != before {
+        return Err("制作预览异常".into());
+    }
+    let cell = [1, 0, 0];
+    w.change_face(cell, Channel::Item, Face::Left, Change::Disable)?;
+    if w.links() != 27 {
+        return Err("物品输入面没有关闭".into());
+    }
+    w.change_face(cell, Channel::Item, Face::Left, Change::Previous)?;
+    w.toggle_output(cell)?;
+    let mut manual = World::restore(&w.save())?;
+    manual.advance(12_000);
+    if manual.view()["stock"] != 3000 {
+        return Err("关闭自动输出后仍然出料".into());
+    }
+    manual.eject_once(cell)?;
+    if manual.view()["stock"] != 3100 || manual.eject_once(cell).is_ok() {
+        return Err("手动出料异常".into());
+    }
+    w.toggle_output(cell)?;
+    if w.save() != before {
+        return Err("接口未能恢复初始状态".into());
+    }
     w.toggle_power()?;
     w.advance(90_000);
     let mut restored = World::restore(&w.save())?;
@@ -34,6 +58,10 @@ fn smoke() -> Result<(), String> {
 fn snapshot(serial: bool, compat: bool, panel: Panel, path: &Path) -> Result<(), String> {
     let mut game = Session::new(serial);
     game.panel = panel;
+    if matches!(panel, Panel::Machine(..)) {
+        game.world.yaw = 0.;
+        game.world.advance(6_000);
+    }
     let ctx = egui::Context::default();
     storage::fonts(&ctx);
     let mut gpu = Renderer::offscreen([1600, 1000], compat)?;
@@ -59,6 +87,12 @@ fn run() -> Result<(), String> {
     for (arg, panel) in [
         ("--snapshot", Panel::Play),
         ("--snapshot-orders", Panel::Orders),
+        ("--snapshot-machine", Panel::Machine([1, 0, 0], None)),
+        (
+            "--snapshot-sides",
+            Panel::Machine([1, 0, 0], Some(Channel::Item)),
+        ),
+        ("--snapshot-plan", Panel::Confirm(15_000)),
     ] {
         if let Some(i) = args.iter().position(|v| v == arg) {
             return snapshot(

@@ -13,9 +13,9 @@ pub(super) fn draw(ctx: &Context, s: &Status<'_>) {
     let bar = pos2(screen.center().x, screen.bottom() - 84.);
     palette(&p, bar, s.selected);
     let hints = if s.flying {
-        "空格 上升    Shift 下降    左键 拆除    右键 放置    Z 撤销    F 退出飞行"
+        "空格 上升    Shift 下降    左键 拆除    右键 使用或放置    Z 撤销    F 退出飞行"
     } else {
-        "WASD 移动    左键 拆除    右键 放置    滚轮 切换    Z 撤销    F 飞行"
+        "WASD 移动    左键 拆除    右键 使用或放置    滚轮 切换    Z 撤销    F 飞行"
     };
     chip(&p, bar + vec2(0., 62.), hints, 13., WHITE);
     let above = bar - vec2(0., 71.);
@@ -28,10 +28,15 @@ pub(super) fn draw(ctx: &Context, s: &Status<'_>) {
             GOLD,
         );
     } else if let Some(block) = s.target {
+        let hint = if block.machine() {
+            "右键 打开    Shift + 右键 贴面放置"
+        } else {
+            "右键 放置"
+        };
         chip(
             &p,
             above,
-            &format!("{}    ·    E 检查", block.label()),
+            &format!("{}    ·    {hint}", block.label()),
             14.,
             WHITE,
         );

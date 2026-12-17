@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
 mod checkpoint;
+mod outlets;
+use outlets::Manual;
+pub use outlets::Outlet;
 mod production;
 mod view;
 
@@ -66,6 +69,8 @@ struct State {
     version: u32,
     now_ms: u64,
     links: u32,
+    #[serde(default, skip_serializing_if = "Manual::none")]
+    manual: Manual,
     supplied: u32,
     raw: u32,
     stock: u32,
@@ -87,6 +92,7 @@ impl Default for Factory {
             version: 1,
             now_ms: 0,
             links: ALL,
+            manual: Manual::default(),
             supplied: INITIAL_RAW,
             raw: INITIAL_RAW,
             stock: 0,

@@ -1,4 +1,6 @@
-use super::{grid, BTreeMap, Block, Cell, Deserialize, Factory, Serialize, Vec3, World};
+use super::{
+    grid, ports::Ports, BTreeMap, Block, Cell, Deserialize, Factory, Serialize, Vec3, World,
+};
 
 // Persist only player-owned data and the engine checkpoint. Connection paths,
 // undo history and the renderer's temporary revision are rebuilt on load.
@@ -13,12 +15,14 @@ struct WorldSave {
     pitch: f32,
     flying: bool,
     factory: String,
+    ports: Option<Ports>,
 }
 
 impl World {
     pub fn save(&self) -> String {
         serde_json::to_string(&WorldSave {
-            version: 1,
+            version: 2,
+            ports: Some(self.ports),
             blocks: self.blocks.iter().map(|(&k, &v)| (k, v)).collect(),
             power: self.power,
             eye: self.eye.to_array(),
@@ -35,9 +39,14 @@ impl World {
             return Err("工场存档过大".into());
         }
         let save: WorldSave = serde_json::from_str(text).map_err(|_| "工场存档格式错误")?;
-        if save.version != 1 || save.blocks.len() > 20 * 17 * 14 {
+        if save.blocks.len() > 20 * 17 * 14 {
             return Err("工场存档版本或大小无效".into());
         }
+        let ports = match (save.version, save.ports) {
+            (1, None) => Ports::default(),
+            (2, Some(ports)) if ports.valid() => ports,
+            _ => return Err("工场存档版本或端口配置无效".into()),
+        };
         let mut blocks = BTreeMap::new();
         let mut machines = Vec::new();
         for (pos, block) in save.blocks {
@@ -53,6 +62,7 @@ impl World {
         }
         let factory = Factory::restore(&save.factory)?;
         let mut world = Self::from_grid(blocks, factory, save.power);
+        world.ports = ports;
         world.links = world.refresh_routes();
         if world.view()["links"] != world.links {
             return Err("存档中的连接状态与方块布局不符".into());

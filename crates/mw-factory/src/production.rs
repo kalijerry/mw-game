@@ -68,6 +68,7 @@ impl State {
         if self
             .assembly
             .is_some_and(|w| w.progress == GEAR.assembly_batch_ms)
+            && !self.manual.assembly
             && self.connected(WAREHOUSE | OUTPUT)
             && CAPACITY - self.stock >= batch
         {
@@ -100,6 +101,7 @@ impl State {
         if self
             .press
             .is_some_and(|w| w.progress == GEAR.press_batch_ms)
+            && !self.manual.press
             && self.connected(PIPE)
             && self.waiting.len() + self.transit.len() < QUEUE_BATCHES
         {

@@ -3,6 +3,9 @@
 
 mod controls;
 mod grid;
+#[cfg(test)]
+mod port_tests;
+mod ports;
 mod save;
 #[cfg(test)]
 mod tests;
@@ -16,6 +19,7 @@ use std::{
 };
 
 pub use controls::Motion;
+pub use ports::{Change, Channel, Face, Machine, Mode};
 
 pub type Cell = [i32; 3];
 
@@ -87,7 +91,8 @@ pub struct World {
     pub flying: bool,
     links: u32,
     velocity: Vec3,
-    factory: Factory,
+    pub(super) factory: Factory,
+    ports: ports::Ports,
     history: VecDeque<(Cell, Option<Block>)>,
 }
 
@@ -118,6 +123,7 @@ impl World {
             links: 0,
             velocity: Vec3::ZERO,
             factory,
+            ports: ports::Ports::default(),
             history: VecDeque::new(),
         }
     }

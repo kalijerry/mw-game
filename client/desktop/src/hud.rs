@@ -2,10 +2,11 @@
 use egui::{
     pos2, vec2, Align2, Color32 as Color, Context, FontId, Painter, Pos2, Rect, Stroke, Ui,
 };
-use mw_scene::world::{Block, SLOTS};
+use mw_scene::world::{Block, Cell, Change, Channel, Face, Machine, Mode, SLOTS};
 use serde_json::Value;
 
 mod icons;
+mod machine;
 mod orders;
 mod panels;
 mod play;
@@ -15,13 +16,31 @@ pub enum Panel {
     Play,
     Menu,
     Orders,
+    Amount,
+    Confirm(u32),
+    Machine(Cell, Option<Channel>),
     Help,
+}
+
+impl Panel {
+    pub fn back(self) -> Self {
+        match self {
+            Self::Play => Self::Menu,
+            Self::Confirm(_) => Self::Amount,
+            Self::Amount => Self::Orders,
+            Self::Machine(cell, Some(_)) => Self::Machine(cell, None),
+            _ => Self::Play,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Action {
     Open(Panel),
     TogglePower,
+    Face(Face, Change),
+    ToggleOutput,
+    EjectOnce,
     TogglePause,
     CycleSpeed,
     Save,
@@ -34,6 +53,8 @@ pub enum Action {
 
 pub struct Status<'a> {
     pub panel: Panel,
+    pub machine: Option<Machine>,
+    pub plan: Option<&'a Value>,
     pub view: &'a Value,
     pub power: bool,
     pub paused: bool,
@@ -47,13 +68,15 @@ pub struct Status<'a> {
 
 pub struct Hud {
     quantity: String,
+    pub focus_amount: bool,
     confirmation: Option<Action>,
 }
 
 impl Default for Hud {
     fn default() -> Self {
         Self {
-            quantity: "10000".into(),
+            quantity: "100".into(),
+            focus_amount: false,
             confirmation: None,
         }
     }
@@ -180,6 +203,8 @@ fn eta(job: &Value, view: &Value) -> String {
         Some("warehouse_full") => "成品仓已满",
         Some("press_power_off") => "冲压机断电",
         Some("assembly_power_off") => "装配机断电",
+        Some("press_auto_off") => "冲压机等待手动输出",
+        Some("assembly_auto_off") => "装配机等待手动输出",
         Some("pipe_broken") => "运输管断开",
         Some("output_broken") => "入库管断开",
         _ => "等待前单",

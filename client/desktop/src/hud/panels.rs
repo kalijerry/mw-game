@@ -39,7 +39,11 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action>
         Panel::Menu if hud.confirmation.is_some() => (vec2(432., 200.), "确认操作"),
         Panel::Menu => (vec2(450., 424.), "工场菜单"),
         Panel::Help => (vec2(584., 486.), "操作指南"),
-        Panel::Orders => (vec2(608., 516.), "生产订单"),
+        Panel::Orders => (vec2(608., 516.), "生产终端"),
+        Panel::Amount => (vec2(608., 516.), "制作数量"),
+        Panel::Confirm(_) => (vec2(608., 516.), "确认制作"),
+        Panel::Machine(_, None) => (vec2(608., 516.), s.machine?.block.label()),
+        Panel::Machine(_, Some(_)) => (vec2(608., 516.), "侧面配置"),
         Panel::Play => return None,
     };
     let area = Rect::from_center_size(ui.max_rect().center(), size);
@@ -48,6 +52,17 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action>
     card(p, area, 18, INK);
     icons::logo(p, origin + vec2(14., 36.));
     text(p, origin + vec2(40., 36.), LEFT, title, 22., WHITE);
+    if matches!(s.panel, Panel::Orders | Panel::Confirm(_) | Panel::Amount) {
+        let t = count(s.view, "now_ms") / 1000;
+        text(
+            p,
+            origin + vec2(166., 36.),
+            LEFT,
+            format!("游戏时间  {} 分 {:02} 秒", t / 60, t % 60),
+            14.,
+            SOFT,
+        );
+    }
     if !s.toast.is_empty() {
         play::chip(p, area.center_top() - vec2(0., 22.), s.toast, 15., MINT);
     }
@@ -60,7 +75,8 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, s: &Status<'_>) -> Option<Action>
     }
     match s.panel {
         Panel::Menu => menu(hud, ui, origin),
-        Panel::Orders => orders::draw(hud, ui, origin, s),
+        Panel::Machine(_, channel) => machine::draw(ui, origin, s, s.machine?, channel),
+        Panel::Orders | Panel::Amount | Panel::Confirm(_) => orders::draw(hud, ui, origin, s),
         Panel::Help => help(ui, origin),
         Panel::Play => None,
     }
@@ -76,7 +92,7 @@ fn menu(hud: &mut Hud, ui: &Ui, at: Pos2) -> Option<Action> {
         SOFT,
     );
     let items = [
-        ("生产订单", Action::Open(Panel::Orders), GOLD),
+        ("生产终端", Action::Open(Panel::Orders), GOLD),
         ("操作指南", Action::Open(Panel::Help), WHITE),
         ("保存进度", Action::Save, WHITE),
         ("读取存档", Action::Load, WHITE),
@@ -154,11 +170,14 @@ fn help(ui: &Ui, at: Pos2) -> Option<Action> {
         ),
         ("F    /    空格    /    Shift", "切换飞行，飞行时上升或下降"),
         ("1 – 8    /    滚轮", "切换快捷栏物品"),
-        ("左键    /    右键", "拆除方块，或在选中表面放置方块"),
+        ("左键    /    右键", "拆除、使用机器。Shift 加右键贴面放置"),
         ("Z    /    R", "撤销建造操作，或返回起点"),
-        ("E    /    O    /    G", "检查设备，打开订单台，切换总电源"),
+        (
+            "E    /    O    /    G",
+            "检查设备，打开生产终端，切换总电源",
+        ),
         ("P    /    T    /    K", "暂停生产，调整生产倍率，保存进度"),
-        ("H    /    Esc", "查看帮助。Esc 打开菜单或关闭面板"),
+        ("H    /    Esc", "查看帮助。Esc 打开菜单或返回上一层"),
     ];
     for (i, (keys, info)) in rows.iter().enumerate() {
         let pos = at + vec2(0., 85. + i as f32 * 31.);
@@ -172,5 +191,5 @@ fn help(ui: &Ui, at: Pos2) -> Option<Action> {
     );
     text(p, at + vec2(16., 371.), LEFT, guide, 15., SOFT);
     let start = rect(at + vec2(0., 424.), 536., 39.);
-    button(ui, start, "orders", "打开订单台", GOLD, true).then_some(Action::Open(Panel::Orders))
+    button(ui, start, "orders", "打开生产终端", GOLD, true).then_some(Action::Open(Panel::Orders))
 }

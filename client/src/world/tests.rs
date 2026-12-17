@@ -127,7 +127,7 @@ fn restoring_rejects_corrupt_layout_camera_and_factory() {
     assert_eq!(World::restore(&save).unwrap().save(), save);
     assert!(World::restore(&save[..save.len() - 1]).is_err());
     for (field, bad) in [
-        ("version", json!(2)),
+        ("version", json!(3)),
         ("eye", json!([0.5, 0.5, 0.5])),
         ("pitch", json!(2.0)),
         ("power", json!(false)),

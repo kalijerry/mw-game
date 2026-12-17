@@ -21,7 +21,7 @@ impl Factory {
 
 impl State {
     pub(super) fn valid(&self) -> bool {
-        if self.version != 1
+        if self.version != self.manual.version()
             || self.links > ALL
             || self.now_ms > CLOCK_LIMIT
             || self.raw > RAW_CAPACITY

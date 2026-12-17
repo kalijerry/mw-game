@@ -19,21 +19,37 @@ fn display_time_and_units() {
     assert_eq!(eta(&job, &view), "成品仓已满");
 }
 
-#[derive(Default)]
 struct Screen {
     hud: Hud,
     ctx: Context,
+    view: Value,
+    plan: Option<Value>,
+}
+
+impl Default for Screen {
+    fn default() -> Self {
+        Self {
+            hud: Hud::default(),
+            ctx: Context::default(),
+            view: json!({
+                "links":31, "raw_capacity":30000, "raw":25900, "stock":3000,
+                "orders":[{"id":1,"status":"running","units":10000,"delivered":3000}]
+            }),
+            plan: None,
+        }
+    }
 }
 
 impl Screen {
-    fn click(&mut self, panel: Panel, label: &str) -> Option<Action> {
-        let view = json!({
-            "links":31, "raw_capacity":30000, "raw":25900, "stock":3000,
-            "orders":[{"id":1,"status":"running","units":10000,"delivered":3000}]
-        });
+    fn frame(
+        &mut self,
+        panel: Panel,
+        events: Vec<Event>,
+        shift: bool,
+    ) -> (Option<Action>, egui::FullOutput) {
         let state = Status {
             panel,
-            view: &view,
+            view: &self.view,
             power: true,
             paused: false,
             speed: 5,
@@ -42,18 +58,37 @@ impl Screen {
             target: None,
             toast: "",
             locked: false,
+            machine: None,
+            plan: self.plan.as_ref(),
+        };
+        let input = RawInput {
+            screen_rect: Some(rect(Pos2::ZERO, 960., 600.)),
+            modifiers: egui::Modifiers {
+                shift,
+                ..Default::default()
+            },
+            events,
+            ..Default::default()
         };
         let mut action = None;
-        let mut frame = |events| {
-            let input = RawInput {
-                screen_rect: Some(rect(Pos2::ZERO, 960., 600.)),
-                events,
-                ..Default::default()
-            };
-            self.ctx
-                .run(input, |ctx| action = self.hud.draw(ctx, &state))
-        };
-        let out = frame(vec![]);
+        let out = self
+            .ctx
+            .run(input, |ctx| action = self.hud.draw(ctx, &state));
+        (action, out)
+    }
+
+    fn click(&mut self, panel: Panel, label: &str) -> Option<Action> {
+        self.pointer(panel, label, PointerButton::Primary, false)
+    }
+
+    fn pointer(
+        &mut self,
+        panel: Panel,
+        label: &str,
+        button: PointerButton,
+        shift: bool,
+    ) -> Option<Action> {
+        let out = self.frame(panel, vec![], shift).1;
         let pos = out
             .shapes
             .iter()
@@ -64,16 +99,26 @@ impl Screen {
                 _ => None,
             })
             .unwrap_or_else(|| panic!("missing label {label}"));
+        let mut action = None;
         for pressed in [true, false] {
-            frame(vec![
-                Event::PointerMoved(pos),
-                Event::PointerButton {
-                    pos,
-                    button: PointerButton::Primary,
-                    pressed,
-                    modifiers: Default::default(),
-                },
-            ]);
+            action = self
+                .frame(
+                    panel,
+                    vec![
+                        Event::PointerMoved(pos),
+                        Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            modifiers: egui::Modifiers {
+                                shift,
+                                ..Default::default()
+                            },
+                        },
+                    ],
+                    shift,
+                )
+                .0;
         }
         action
     }
@@ -99,11 +144,10 @@ fn replacing_progress_requires_confirmation() {
 fn order_commands_carry_the_visible_values() {
     let mut screen = Screen::default();
     assert_eq!(
-        screen.click(Panel::Menu, "生产订单"),
+        screen.click(Panel::Menu, "生产终端"),
         Some(Action::Open(Panel::Orders))
     );
     for (label, command, value) in [
-        ("下达订单", "order", 10000),
         ("取消订单", "cancel", 1),
         ("补充原料  +4,100", "supply", 4100),
         ("领取全部成品", "collect", 0),
@@ -113,7 +157,91 @@ fn order_commands_carry_the_visible_values() {
             Some(Action::Command(command, value))
         );
     }
-    screen.hud.quantity = "111".to_string();
-    assert_eq!(screen.click(Panel::Orders, "下达订单"), None);
     assert_eq!(screen.click(Panel::Play, "订单"), None);
+}
+
+#[test]
+fn gear_slot_distinguishes_taking_stock_from_crafting() {
+    use PointerButton::*;
+    let mut screen = Screen::default();
+    let mut take = |button, shift| screen.pointer(Panel::Orders, "精密齿轮", button, shift);
+    assert_eq!(take(Primary, false), Some(Action::Command("collect", 100)));
+    assert_eq!(take(Secondary, false), Some(Action::Command("collect", 50)));
+    assert_eq!(take(Primary, true), Some(Action::Command("collect", 0)));
+    assert_eq!(take(Middle, false), Some(Action::Open(Panel::Amount)));
+    screen.view["stock"] = json!(23);
+    assert_eq!(
+        screen.click(Panel::Orders, "精密齿轮"),
+        Some(Action::Command("collect", 23))
+    );
+    screen.view["links"] = json!(15);
+    assert_eq!(screen.click(Panel::Orders, "精密齿轮"), None);
+    screen.view["stock"] = json!(0);
+    assert_eq!(
+        screen.click(Panel::Orders, "精密齿轮"),
+        Some(Action::Open(Panel::Amount))
+    );
+}
+
+#[test]
+fn amount_is_editable_and_submission_is_a_separate_click() {
+    let mut screen = Screen::default();
+    assert_eq!(
+        screen.click(Panel::Orders, "制作"),
+        Some(Action::Open(Panel::Amount))
+    );
+    screen.hud.quantity = "111".into();
+    assert_eq!(screen.click(Panel::Amount, "下一步"), None);
+    screen.hud.quantity = "100".into();
+    assert_eq!(screen.click(Panel::Amount, "-100"), None);
+    assert_eq!(screen.click(Panel::Amount, "+1,000"), None);
+    assert_eq!(
+        screen.click(Panel::Amount, "下一步"),
+        Some(Action::Open(Panel::Confirm(1100)))
+    );
+    let panel = Panel::Confirm(1100);
+    screen.plan = Some(json!({"units":1100,"eta_ms":1_200_000,"shortage":0}));
+    assert_eq!(
+        screen.click(panel, "修改数量"),
+        Some(Action::Open(Panel::Amount))
+    );
+    assert_eq!(
+        screen.click(panel, "开始制作"),
+        Some(Action::Command("order", 1100))
+    );
+}
+
+#[test]
+fn enter_only_opens_the_plan_for_the_selected_quantity() {
+    let mut screen = Screen::default();
+    screen.hud.focus_amount = true;
+    screen.frame(Panel::Amount, vec![], false);
+    let enter = Event::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Default::default(),
+    };
+    let action = screen
+        .frame(Panel::Amount, vec![Event::Text("800".into()), enter], false)
+        .0;
+    assert_eq!(action, Some(Action::Open(Panel::Confirm(800))));
+}
+
+#[test]
+fn blocked_order_can_queue_but_invalid_or_outdated_plan_cannot_submit() {
+    let mut screen = Screen::default();
+    let panel = Panel::Confirm(900);
+    screen.plan = Some(json!({"units":900,"shortage":200,"blocked_reason":"raw_shortage"}));
+    assert_eq!(
+        screen.click(panel, "加入队列"),
+        Some(Action::Command("order", 900))
+    );
+    screen.plan = Some(json!({"units":1000,"eta_ms":9000}));
+    assert_eq!(screen.click(panel, "开始制作"), None);
+    screen.plan = Some(json!({"error":"订单记录已满"}));
+    assert_eq!(screen.click(panel, "开始制作"), None);
+    screen.plan = None;
+    assert_eq!(screen.click(panel, "开始制作"), None);
 }

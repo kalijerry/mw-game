@@ -80,6 +80,9 @@ impl State {
             if w.progress < GEAR.assembly_batch_ms {
                 return Some("assembly_power_off");
             }
+            if self.manual.assembly {
+                return Some("assembly_auto_off");
+            }
             if !self.connected(WAREHOUSE) {
                 return Some("warehouse_missing");
             }
@@ -95,6 +98,9 @@ impl State {
             return Some("pipe_broken");
         }
         if let Some(w) = self.press {
+            if self.manual.press && w.progress == GEAR.press_batch_ms {
+                return Some("press_auto_off");
+            }
             return Some(if w.progress == GEAR.press_batch_ms {
                 "pipe_broken"
             } else {

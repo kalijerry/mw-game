@@ -1,4 +1,4 @@
-use super::{BTreeMap, BTreeSet, Block, Cell, VecDeque, World};
+use super::{BTreeMap, BTreeSet, Block, Cell, Face, Mode, VecDeque, World};
 
 pub(super) fn inside([x, y, z]: Cell) -> bool {
     (-10..10).contains(&x) && (-3..11).contains(&y) && (-8..9).contains(&z)
@@ -40,21 +40,20 @@ pub(super) fn island(preset: bool) -> BTreeMap<Cell, Block> {
     cells
 }
 
-fn neighbors([x, y, z]: Cell) -> [Cell; 6] {
-    [
-        [x + 1, y, z],
-        [x - 1, y, z],
-        [x, y + 1, z],
-        [x, y - 1, z],
-        [x, y, z + 1],
-        [x, y, z - 1],
-    ]
-}
+// Keep the old path tie-break order. Conduit meshes use the same axis pairs.
+const DIRECTIONS: [Face; 6] = [
+    Face::Right,
+    Face::Left,
+    Face::Top,
+    Face::Bottom,
+    Face::Front,
+    Face::Back,
+];
 
 // BFS only traverses the selected cable/pipe type. A machine can terminate
 // a route but can't act as a relay or connect directly to another machine.
 fn flood(
-    cells: &BTreeMap<Cell, Block>,
+    world: &World,
     start: Option<Cell>,
     kind: Block,
     end: Option<Cell>,
@@ -63,12 +62,19 @@ fn flood(
     let Some(origin) = start else { return parent };
     let mut queue = VecDeque::from([origin]);
     while let Some(cell) = queue.pop_front() {
-        for next in neighbors(cell) {
-            if Some(next) == end && cell != origin {
+        for face in DIRECTIONS {
+            if cell == origin && !world.port(cell, kind, face).sends() {
+                continue;
+            }
+            let next = face.neighbor(cell);
+            if Some(next) == end
+                && cell != origin
+                && world.port(next, kind, face.opposite()).receives()
+            {
                 parent.insert(next, cell);
                 return parent;
             }
-            if cells.get(&next) == Some(&kind) && !parent.contains_key(&next) {
+            if world.blocks.get(&next) == Some(&kind) && !parent.contains_key(&next) {
                 parent.insert(next, cell);
                 queue.push_back(next);
             }
@@ -77,9 +83,9 @@ fn flood(
     parent
 }
 
-fn route(cells: &BTreeMap<Cell, Block>, from: Option<Cell>, to: Option<Cell>) -> Vec<Cell> {
+fn route(world: &World, from: Option<Cell>, to: Option<Cell>) -> Vec<Cell> {
     let Some(mut p) = to else { return vec![] };
-    let parent = flood(cells, from, Block::Pipe, to);
+    let parent = flood(world, from, Block::Pipe, to);
     if !parent.contains_key(&p) {
         return vec![];
     }
@@ -93,6 +99,16 @@ fn route(cells: &BTreeMap<Cell, Block>, from: Option<Cell>, to: Option<Cell>) ->
 }
 
 impl World {
+    // Connections show which side accepts the conduit. A closed port
+    // disconnects the stub even when a separate route still carries cargo.
+    pub(crate) fn conduit_joins(&self, cell: Cell, kind: Block) -> [bool; 6] {
+        DIRECTIONS.map(|face| {
+            let next = face.neighbor(cell);
+            self.blocks.get(&next) == Some(&kind)
+                || self.port(next, kind, face.opposite()) != Mode::Off
+        })
+    }
+
     pub(super) fn refresh_routes(&mut self) -> u32 {
         let find = |block| {
             self.blocks
@@ -104,17 +120,22 @@ impl World {
         let assembler = find(Block::Assembler);
         let warehouse = find(Block::Warehouse);
         self.live = if self.power {
-            flood(&self.blocks, generator, Block::Cable, None)
+            flood(self, generator, Block::Cable, None)
                 .into_keys()
                 .collect()
         } else {
             BTreeSet::new()
         };
+        self.transfer = route(self, press, assembler);
+        self.output = route(self, assembler, warehouse);
         let wired = |pos: Option<Cell>| {
-            pos.is_some_and(|p| neighbors(p).iter().any(|n| self.live.contains(n)))
+            pos.is_some_and(|p| {
+                DIRECTIONS.iter().any(|&face| {
+                    self.live.contains(&face.neighbor(p))
+                        && self.port(p, Block::Cable, face).receives()
+                })
+            })
         };
-        self.transfer = route(&self.blocks, press, assembler);
-        self.output = route(&self.blocks, assembler, warehouse);
         u32::from(wired(press))
             | (u32::from(wired(assembler)) << 1)
             | (u32::from(!self.transfer.is_empty()) << 2)

@@ -95,12 +95,15 @@ impl Game {
             Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
         ];
         let action = match key {
-            Escape if current == Panel::Play => Action::Open(Panel::Menu),
-            Escape => Action::Open(Panel::Play),
-            KeyO | KeyE if current == Panel::Orders => Action::Open(Panel::Play),
+            Escape => Action::Open(current.back()),
+            KeyO if matches!(current, Panel::Machine(..)) => Action::Open(Panel::Orders),
+            KeyO | KeyE if matches!(current, Panel::Orders | Panel::Machine(..)) => {
+                Action::Open(Panel::Play)
+            }
             KeyH if current == Panel::Help => Action::Open(Panel::Play),
             _ if current != Panel::Play => return,
-            KeyO | KeyE => Action::Open(Panel::Orders),
+            KeyE => Action::Open(self.session.aimed_panel().unwrap_or(Panel::Orders)),
+            KeyO => Action::Open(Panel::Orders),
             KeyH => Action::Open(Panel::Help),
             KeyP => Action::TogglePause,
             KeyG => Action::TogglePower,
@@ -164,7 +167,9 @@ impl Game {
     }
 
     fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<(), String> {
-        let _ = self.gui.on_window_event(&self.window, &event);
+        if !matches!(event, WindowEvent::MouseInput { .. }) || self.session.panel != Panel::Play {
+            let _ = self.gui.on_window_event(&self.window, &event);
+        }
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Focused(focused) => {
@@ -203,8 +208,16 @@ impl Game {
             {
                 if !self.session.locked {
                     self.grab(true);
-                } else if matches!(button, MouseButton::Left | MouseButton::Right) {
-                    self.session.edit(button == MouseButton::Left);
+                } else if button == MouseButton::Left {
+                    self.session.edit(true);
+                } else if button == MouseButton::Right {
+                    let sneak =
+                        self.keys.contains(&Key::ShiftLeft) || self.keys.contains(&Key::ShiftRight);
+                    if let Some(panel) = self.session.aimed_panel().filter(|_| !sneak) {
+                        self.act(events, Action::Open(panel));
+                    } else {
+                        self.session.edit(false);
+                    }
                 }
             }
             WindowEvent::MouseWheel { delta, .. } if self.session.locked => {

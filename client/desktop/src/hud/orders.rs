@@ -1,19 +1,21 @@
 use super::*;
 use panels::button;
 
+mod request;
+
 const ROW_HEIGHT: f32 = 54.;
 
 pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, at: Pos2, s: &Status<'_>) -> Option<Action> {
-    let clock = count(s.view, "now_ms") / 1000;
-    let focus = s
-        .target
-        .filter(|b| b.machine())
-        .map_or_else(String::new, |b| format!("{}   ·   ", b.label()));
-    let time = format!("{focus}游戏时间  {} 分 {:02} 秒", clock / 60, clock % 60);
-    text(ui.painter(), at + vec2(156., 36.), LEFT, time, 14., SOFT);
-    let mut result = create(hud, ui, at);
+    match s.panel {
+        Panel::Amount => return request::amount(hud, ui, at),
+        Panel::Confirm(units) => return request::confirm(ui, at, s, units),
+        Panel::Orders => {}
+        _ => return None,
+    }
     let v = s.view;
     let p = ui.painter();
+    let warehouse = count(v, "links") & 16 != 0;
+    let mut result = product(ui, at, v, warehouse);
     let metrics = [
         ("实存原料", "raw"),
         ("已预留", "reserved"),
@@ -35,7 +37,6 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, at: Pos2, s: &Status<'_>) -> Opti
             WHITE,
         );
     }
-    let warehouse = count(v, "links") & 16 != 0;
     let room = count(v, "raw_capacity")
         .saturating_sub(count(v, "raw"))
         .min(10000);
@@ -76,7 +77,7 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, at: Pos2, s: &Status<'_>) -> Opti
             p,
             area.center(),
             MID,
-            "暂无订单，输入件数即可排产",
+            "选择精密齿轮，点击制作来下达第一笔订单",
             16.,
             SOFT,
         );
@@ -100,41 +101,75 @@ pub(super) fn draw(hud: &mut Hud, ui: &mut Ui, at: Pos2, s: &Status<'_>) -> Opti
     result
 }
 
-fn create(hud: &mut Hud, ui: &mut Ui, at: Pos2) -> Option<Action> {
+fn product(ui: &Ui, at: Pos2, v: &Value, warehouse: bool) -> Option<Action> {
+    let slot = rect(at + vec2(0., 65.), 386., 49.);
     let p = ui.painter();
-    icons::gear(p, at + vec2(9., 91.));
-    text(p, at + vec2(27., 91.), LEFT, "精密齿轮", 17., WHITE);
-    text(p, at + vec2(180., 91.), RIGHT, "数量", 15., SOFT);
-    let field = rect(at + vec2(195., 74.), 170., 34.);
-    p.rect_filled(field, 8, shade(255));
-    let entry = egui::TextEdit::singleline(&mut hud.quantity)
-        .font(FontId::proportional(17.))
-        .text_color(WHITE)
-        .frame(false)
-        .margin(egui::Margin::symmetric(8, 6))
-        .horizontal_align(egui::Align::Center)
-        .char_limit(5);
-    let editing = ui.put(field, entry);
-    let outline = if editing.has_focus() || editing.hovered() {
-        MINT
+    let response = ui
+        .interact(slot, ui.id().with("gear"), egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    let stock = count(v, "stock") as u32;
+    let border = if response.hovered() { MINT } else { TILE };
+    p.rect(slot, 8, TILE, (1., border), egui::StrokeKind::Inside);
+    let icon = slot.left_center() + vec2(25., 0.);
+    p.rect_filled(Rect::from_center_size(icon, vec2(34., 34.)), 5, INK);
+    icons::gear(p, icon);
+    text(
+        p,
+        slot.left_center() + vec2(54., 0.),
+        LEFT,
+        "精密齿轮",
+        17.,
+        WHITE,
+    );
+    let info = if stock == 0 {
+        "可制作".into()
     } else {
-        Color::from_rgb(67, 91, 103)
+        format!("库存  {} 件", number(stock.into()))
     };
-    ui.painter()
-        .rect_stroke(field, 8, (1., outline), egui::StrokeKind::Inside);
-    let qty = hud.quantity.trim().parse::<u32>().unwrap_or_default();
-    let valid = (100..=30_000).contains(&qty) && qty % 100 == 0;
-    let color = if valid { SOFT } else { ALERT };
-    let hint = "每单 100 至 30,000 件，数量须为 100 的倍数。交期按游戏时间计算。";
-    text(ui.painter(), at + vec2(0., 126.), LEFT, hint, 14., color);
-    let submit = rect(at + vec2(380., 72.), 180., 38.);
-    button(ui, submit, "submit", "下达订单", GOLD, valid).then_some(Action::Command("order", qty))
+    text(
+        p,
+        slot.right_center() - vec2(14., 0.),
+        RIGHT,
+        info,
+        15.,
+        MINT,
+    );
+    let hint = if stock == 0 {
+        "点击齿轮或制作按钮，选择需要生产的数量"
+    } else if !warehouse {
+        "缺少仓库，放回仓库后即可取货。中键选择制作。"
+    } else {
+        "左键取 100 件    右键取 50 件    Shift + 左键全部取出    中键制作"
+    };
+    text(p, at + vec2(0., 129.), LEFT, hint, 13., SOFT);
+    let craft = rect(at + vec2(398., 65.), 162., 49.);
+    if button(ui, craft, "craft", "制作", GOLD, true)
+        || response.middle_clicked()
+        || (stock == 0 && response.clicked())
+    {
+        return Some(Action::Open(Panel::Amount));
+    }
+    if warehouse && stock > 0 {
+        let amount = if response.secondary_clicked() {
+            50.min(stock)
+        } else if response.clicked() {
+            if ui.input(|i| i.modifiers.shift) {
+                0
+            } else {
+                100.min(stock)
+            }
+        } else {
+            return None;
+        };
+        return Some(Action::Command("collect", amount));
+    }
+    None
 }
 
 fn equipment(ui: &Ui, at: Pos2, s: &Status<'_>, result: &mut Option<Action>) {
     let v = s.view;
-    let press = count(v, "press_progress_ms") / 100;
-    let assembly = count(v, "assembly_progress_ms") / 120;
+    let press = 100 * count(v, "press_progress_ms") / count(v, "press_duration_ms").max(1);
+    let assembly = 100 * count(v, "assembly_progress_ms") / count(v, "assembly_duration_ms").max(1);
     let queue = count(v, "waiting");
     let a = count(v, "pressing");
     let b = count(v, "assembling");
@@ -149,6 +184,8 @@ fn equipment(ui: &Ui, at: Pos2, s: &Status<'_>, result: &mut Option<Action>) {
         ("检查电缆", ALERT)
     } else if bits & 12 != 12 {
         ("检查运输管", ALERT)
+    } else if v["press_auto"] == false || v["assembly_auto"] == false {
+        ("自动输出已关", GOLD)
     } else if count(v, "stock") >= count(v, "capacity") {
         ("成品仓已满", GOLD)
     } else {

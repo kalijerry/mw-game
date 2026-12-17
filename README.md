@@ -10,7 +10,7 @@ mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条
 
 ## 第一人称桌面试玩
 
-在“桌面试玩”任务中下载 `mw-windows-x64` 或 `mw-macos-arm64`。解压运行，点击画面后左键拆管，按 O 查看交期，再按 Esc 返回并用 Z 撤销。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
+在“桌面试玩”任务中下载 `mw-windows-x64` 或 `mw-macos-arm64`。解压运行，点击画面后左键拆管，按 O 查看交期，再按 Esc 返回并用 Z 撤销。右键使用机器，Shift 加右键贴面放置。制作前可核对原料、缺口和交期。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
 
 ## 早期浏览器原型
 

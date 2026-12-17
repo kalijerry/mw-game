@@ -50,6 +50,11 @@ impl Session {
     pub fn tell(&mut self, message: impl Into<String>) {
         self.toast = (message.into(), Instant::now() + Duration::from_secs(3));
     }
+    pub fn aimed_panel(&self) -> Option<Panel> {
+        let cell = self.world.target()?;
+        self.world.machine(cell).map(|_| Panel::Machine(cell, None))
+    }
+
     pub fn edit(&mut self, remove: bool) {
         let old = self
             .world
@@ -96,10 +101,20 @@ impl Session {
         path: Option<&Path>,
     ) -> Result<(Option<Action>, egui::PlatformOutput), String> {
         let target = self.world.target();
-        let view = self.world.view();
+        let view = self.world.panel_view();
+        let machine = match self.panel {
+            Panel::Machine(cell, _) => self.world.machine(cell),
+            _ => None,
+        };
+        let plan = match self.panel {
+            Panel::Confirm(n) => Some(self.world.plan(n)),
+            _ => None,
+        };
         let status = Status {
             panel: self.panel,
             view: &view,
+            machine,
+            plan: plan.as_ref(),
             paused: self.paused,
             power: self.world.power,
             speed: self.speed,
@@ -130,7 +145,30 @@ impl Session {
 
     pub fn apply(&mut self, action: Action) -> Result<(), String> {
         match action {
-            Action::Open(panel) => self.panel = panel,
+            Action::Open(panel) => {
+                if let Panel::Machine(cell, _) = panel {
+                    self.world.machine(cell).ok_or("设备已移除")?;
+                }
+                self.hud.focus_amount = panel == Panel::Amount;
+                self.panel = panel;
+            }
+            Action::Face(face, change) => {
+                let Panel::Machine(cell, Some(channel)) = self.panel else {
+                    return Err("请先打开侧面配置".into());
+                };
+                self.world.change_face(cell, channel, face, change)?;
+            }
+            Action::ToggleOutput | Action::EjectOnce => {
+                let Panel::Machine(cell, _) = self.panel else {
+                    return Err("请先打开设备".into());
+                };
+                if action == Action::ToggleOutput {
+                    self.world.toggle_output(cell)?;
+                } else {
+                    self.world.eject_once(cell)?;
+                    self.tell("已输出一批");
+                }
+            }
             Action::CycleSpeed => {
                 self.speed = match self.speed {
                     1 => 5,
@@ -172,7 +210,13 @@ impl Session {
                 self.panel = Panel::Play;
             }
             Action::Command(op, n) => {
+                if op == "order" && self.panel != Panel::Confirm(n) {
+                    return Err("请先核对制作计划".into());
+                }
                 self.world.command(op, n)?;
+                if op == "order" {
+                    self.panel = Panel::Orders;
+                }
                 self.tell(match op {
                     "order" => "订单已提交",
                     "cancel" => "未开工部分已取消，已开工批次将继续入库",
@@ -187,53 +231,4 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn different_frame_rates_and_skipped_observations_preserve_production() {
-        let run = |hz: u64, observe: bool| {
-            let mut session = Session::new(true);
-            let mut last = 0;
-            for n in 1..=hz * 3 {
-                let until = n * 1_000_000_000 / hz;
-                session.tick(Duration::from_nanos(until - last), Motion::default());
-                last = until;
-                if n == hz {
-                    session.apply(Action::TogglePower).unwrap();
-                }
-                if n == hz * 2 {
-                    session.apply(Action::TogglePower).unwrap();
-                }
-                if observe && (n < hz || n > hz * 2) {
-                    let w = &session.world;
-                    session
-                        .scene
-                        .frame(w, &w.view(), w.eye, session.seconds, w.target());
-                }
-            }
-            session.world.view()
-        };
-        let reference = run(1, false);
-        assert_eq!(reference["now_ms"], 400_000);
-        for hz in [30, 60, 144] {
-            assert_eq!(run(hz, true), reference);
-        }
-    }
-
-    #[test]
-    fn menu_freezes_but_order_book_runs_and_can_pause() {
-        let mut s = Session::new(true);
-        let start = s.world.view();
-        let second = Duration::from_secs(1);
-        s.apply(Action::Open(Panel::Menu)).unwrap();
-        s.tick(second, Motion::default());
-        assert_eq!(s.world.view(), start);
-        s.apply(Action::Open(Panel::Orders)).unwrap();
-        s.tick(second, Motion::default());
-        assert_eq!(s.world.view()["now_ms"], 390_000);
-        s.apply(Action::TogglePause).unwrap();
-        s.tick(second, Motion::default());
-        assert_eq!(s.world.view()["now_ms"], 390_000);
-    }
-}
+mod tests;
