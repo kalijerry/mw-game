@@ -4,10 +4,11 @@
 
 use mw_core::Recipe;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
 use std::collections::VecDeque;
 
 mod checkpoint;
+mod production;
+mod view;
 
 const GEAR: Recipe = Recipe {
     press_batch_ms: 10_000,
@@ -129,77 +130,6 @@ impl Factory {
         self.0 = next;
         Ok(())
     }
-
-    /// Project all orders once on an isolated copy with unchanged connections
-    /// and no future external inputs. Prediction can never deliver real stock.
-    pub fn view(&self) -> Value {
-        let s = &self.0;
-        let mut forecast = s.clone();
-        while let Some(dt) = forecast.next_delta() {
-            forecast.step(dt, true);
-        }
-        let stall = forecast.stall();
-        let available = s.available();
-        // When several tickets are waiting, assign the unreserved balance
-        // hypothetically in FIFO order so the same spare pieces are not
-        // subtracted twice when explaining the shortage.
-        let mut free = available;
-        let mut blocked = None;
-        let orders: Vec<_> = s
-            .orders
-            .iter()
-            .enumerate()
-            .map(|(index, ticket)| {
-                let eta = forecast.orders[index].completed_at;
-                let shortage = if ticket.needs_material() {
-                    let missing = ticket.units.saturating_sub(free);
-                    free = free.saturating_sub(ticket.units);
-                    missing
-                } else {
-                    0
-                };
-                let reason = if ticket.cancelled || eta.is_some() {
-                    None
-                } else if ticket.needs_material() {
-                    Some("raw_shortage")
-                } else {
-                    stall
-                };
-                let status = if ticket.cancelled {
-                    "cancelled"
-                } else if ticket.completed_at.is_some() {
-                    "complete"
-                } else if reason.is_some() {
-                    "blocked"
-                } else if ticket.started > 0 {
-                    "running"
-                } else {
-                    "queued"
-                };
-                blocked = blocked.or(reason);
-                json!({
-                    "id": index+1, "units": ticket.units,
-                    "delivered": ticket.delivered, "reserved": ticket.reserved,
-                    "shortage": shortage, "status": status, "eta_ms": eta,
-                    "blocked_reason": reason,
-                })
-            })
-            .collect();
-        json!({
-            "now_ms": s.now_ms, "links": s.links, "batch_units": BATCH,
-            "raw": s.raw, "raw_capacity": RAW_CAPACITY, "reserved": s.raw-available,
-            "available": available, "stock": s.stock, "capacity": CAPACITY,
-            "collected": s.collected, "delivered": s.collected + s.stock,
-            "pressing": u32::from(s.press.is_some()) * BATCH,
-            "press_progress_ms": s.press.map_or(0, |work| work.progress),
-            "assembling": u32::from(s.assembly.is_some()) * BATCH,
-            "assembly_progress_ms": s.assembly.map_or(0, |work| work.progress),
-            "in_transit": s.transit.len() as u32 * BATCH,
-            "transit_progress_ms": s.transit.iter().map(|w|w.progress).collect::<Vec<_>>(),
-            "waiting": s.waiting.len() as u32 * BATCH,
-            "blocked_reason": blocked.or(stall), "orders": orders,
-        })
-    }
 }
 
 impl State {
@@ -209,19 +139,6 @@ impl State {
 
     fn available(&self) -> u32 {
         self.raw - self.orders.iter().map(|o| o.reserved).sum::<u32>()
-    }
-
-    fn advance(&mut self, delta_ms: u32, start_at_end: bool) -> Result<(), String> {
-        let end = self.now_ms + u64::from(delta_ms);
-        if end > CLOCK_LIMIT {
-            return Err("游戏时钟已达上限".into());
-        }
-        while self.now_ms < end {
-            let remaining = end - self.now_ms;
-            let dt = self.next_delta().map_or(remaining, |d| d.min(remaining));
-            self.step(dt, dt < remaining || start_at_end);
-        }
-        Ok(())
     }
 
     fn apply(&mut self, action: &str, value: u32, batch: u32) -> Result<(), String> {
@@ -286,140 +203,6 @@ impl State {
             ticket.reserved = ticket.units;
             free -= ticket.units;
         }
-    }
-
-    fn next_delta(&self) -> Option<u64> {
-        let remaining = |job: Option<Work>, duration, mask| {
-            job.filter(|w| self.connected(mask) && w.progress < duration)
-                .map(|w| duration - w.progress)
-        };
-        [
-            remaining(self.press, GEAR.press_batch_ms, PRESS),
-            remaining(self.transit.front().copied(), GEAR.transport_ms, PIPE),
-            remaining(self.assembly, GEAR.assembly_batch_ms, ASSEMBLY),
-        ]
-        .into_iter()
-        .flatten()
-        .min()
-    }
-
-    fn step(&mut self, dt: u64, start: bool) {
-        self.now_ms += dt;
-        if self.connected(PRESS) {
-            if let Some(w) = &mut self.press {
-                w.progress = (w.progress + dt).min(GEAR.press_batch_ms);
-            }
-        }
-        if self.connected(PIPE) {
-            for w in &mut self.transit {
-                w.progress += dt;
-            }
-        }
-        if self.connected(ASSEMBLY) {
-            if let Some(w) = &mut self.assembly {
-                w.progress = (w.progress + dt).min(GEAR.assembly_batch_ms);
-            }
-        }
-        self.settle(BATCH, start);
-    }
-
-    // Move each owned batch downstream at most once. A full or disconnected
-    // destination leaves the completed batch at its current machine.
-    fn settle(&mut self, batch: u32, start: bool) {
-        if self
-            .assembly
-            .is_some_and(|w| w.progress == GEAR.assembly_batch_ms)
-            && self.connected(WAREHOUSE | OUTPUT)
-            && CAPACITY - self.stock >= batch
-        {
-            let w = self.assembly.take().unwrap();
-            let ticket = &mut self.orders[w.ticket];
-            self.stock += batch;
-            if ticket.cancelled {
-                ticket.surplus += batch;
-            } else {
-                ticket.delivered += batch;
-                if ticket.delivered == ticket.units {
-                    ticket.completed_at = Some(self.now_ms);
-                }
-            }
-        }
-        while self
-            .transit
-            .front()
-            .is_some_and(|w| w.progress == GEAR.transport_ms)
-        {
-            self.waiting
-                .push_back(self.transit.pop_front().unwrap().ticket);
-        }
-        if start && self.assembly.is_none() && self.connected(ASSEMBLY) {
-            self.assembly = self.waiting.pop_front().map(|ticket| Work {
-                ticket,
-                progress: 0,
-            });
-        }
-        if self
-            .press
-            .is_some_and(|w| w.progress == GEAR.press_batch_ms)
-            && self.connected(PIPE)
-            && self.waiting.len() + self.transit.len() < QUEUE_BATCHES
-        {
-            let w = self.press.take().unwrap();
-            self.transit.push_back(Work {
-                ticket: w.ticket,
-                progress: 0,
-            });
-        }
-        if start && self.press.is_none() && self.connected(PRESS | WAREHOUSE) {
-            if let Some(ticket) = self.orders.iter().position(|o| o.reserved > 0) {
-                let order = &mut self.orders[ticket];
-                order.reserved -= batch;
-                order.started += batch;
-                self.raw -= batch;
-                self.press = Some(Work {
-                    ticket,
-                    progress: 0,
-                });
-            }
-        }
-    }
-
-    // Called only when no more internal events can occur. Explain the first
-    // downstream obstruction, even for a cancelled batch still in flight.
-    fn stall(&self) -> Option<&'static str> {
-        if let Some(w) = self.assembly {
-            if w.progress < GEAR.assembly_batch_ms {
-                return Some("assembly_power_off");
-            }
-            if !self.connected(WAREHOUSE) {
-                return Some("warehouse_missing");
-            }
-            if !self.connected(OUTPUT) {
-                return Some("output_broken");
-            }
-            return Some("warehouse_full");
-        }
-        if !self.waiting.is_empty() {
-            return Some("assembly_power_off");
-        }
-        if !self.transit.is_empty() {
-            return Some("pipe_broken");
-        }
-        if let Some(w) = self.press {
-            return Some(if w.progress == GEAR.press_batch_ms {
-                "pipe_broken"
-            } else {
-                "press_power_off"
-            });
-        }
-        if self.orders.iter().any(|o| o.reserved > 0) {
-            return Some(if !self.connected(WAREHOUSE) {
-                "warehouse_missing"
-            } else {
-                "press_power_off"
-            });
-        }
-        None
     }
 }
 

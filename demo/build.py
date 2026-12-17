@@ -21,7 +21,7 @@ def build(output=None):
     target = Path(json.loads(metadata)["target_directory"])
     binary = target / TARGET / "release/mw_demo.wasm"
     payload = base64.b64encode(binary.read_bytes()).decode("ascii")
-    scripts = ["renderer.js", "island.js", "machines.js", "game.js", "interface.js", "play.js"]
+    scripts = ["renderer.js", "island.js", "machines.js", "session.js", "game.js", "interface.js", "play.js"]
     js = "\n".join((HERE / name).read_text(encoding="utf8") for name in scripts)
     if js.count("/*WASM*/") != 1 or "</script" in js.lower():
         raise ValueError("invalid script template")

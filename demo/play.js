@@ -14,7 +14,7 @@ function bindInput(){
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
     keys.add(e.code);if(e.repeat)return;
-    if(/^Digit[1-8]$/.test(e.code))select(Number(e.key)-1);
+    if(/^Digit[1-8]$/.test(e.code))select(Number(e.code.slice(-1))-1);
     switch(e.code){
       case 'KeyG':togglePower();break;
       case 'KeyE':showPanel('orders',(reticle||centerRay())?.type);break;
@@ -65,19 +65,9 @@ function bindInput(){
     if(!mode&&!p.drag){
       const hit=locked()?centerRay():pointerRay(e.clientX,e.clientY);
       if(p.button===1)showPanel('orders',hit?.type);
-      else edit(hit,p.button===2||erased);
+      else edit(hit,p.button===2);
     }
-    if(e.pointerType==='touch')hover=null;
   };
-  if(navigator.maxTouchPoints||matchMedia('(pointer: coarse)').matches){
-    $('mobile').hidden=false;
-    for(const b of document.querySelectorAll('[data-move]')){
-      b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.move);};
-      b.onlostpointercapture=()=>keys.delete(b.dataset.move);
-    }
-    $('jump').onclick=jump;
-    $('erase').onclick=()=>{erased=!erased;$('erase').classList.toggle('danger',erased);};
-  }
   document.addEventListener('visibilitychange',()=>{
     now=performance.now();
     if(document.hidden){keys.clear();writeSave(true);}
@@ -115,8 +105,7 @@ function fatal(error){
   $('boot').textContent='工场已暂停 · '+error.message;$('boot').hidden=false;console.error(error);
 }
 async function start(){
-  const bytes=Uint8Array.from(atob('/*WASM*/'),c=>c.charCodeAt(0));
-  moduleCode=await WebAssembly.compile(bytes);
+  await initFactory();
   renderer=createRenderer(canvas);renderer.land(landscape);
   resetWorld(true);
   try{

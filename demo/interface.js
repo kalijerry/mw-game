@@ -61,7 +61,7 @@ function initInterface(){
     $('toolbar').append(btn);
   }
   select(5);
-  $('pause').onclick=()=>{paused=!paused;sim=engine.view();updateUI();};
+  $('pause').onclick=togglePause;
   $('speed').onclick=()=>{speed=rates[(rates.indexOf(speed)+1)%rates.length];updateUI();};
   $('power').onclick=togglePower;
   for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>showPanel(b.dataset.panel);
@@ -143,7 +143,7 @@ function showPanel(name,inspect){
       <p>按 G 断电，查看订单进度，再复电。右键拆下银色运输管，然后对准空位下方的地板左键装回。按 O 检查交期，成品入库后可领取。</p>
       <div class="help"><b>W A S D · 空格</b><span>移动与跳跃</span><b>拖动 · 方向键</b><span>转动视角</span><b>左键 · 右键</b><span>放置或查看设备 · 拆除方块</span><b>1–8 · 滚轮</b><span>选择建造栏物品</span><b>Z · R</b><span>撤销建造 · 返回起点</span><b>F · 空格 / Shift</b><span>切换飞行 · 上升 / 下降</span><b>E · O · G</b><span>检查设备 · 订单台 · 总电源</span><b>P · T · K</b><span>暂停 · 倍率 · 本地保存</span><b>L · Esc</b><span>锁定鼠标 · 释放鼠标或关闭面板</span></div>
       <h2>从空地建厂</h2><p>在存档菜单新建空白工场。每种主设备各一台。用橙色电缆从发电机分别接到冲压机和装配机。再用银管依次连通冲压机、装配机、仓库。相邻才相连，每段至少一根管或线，设备不能充当中继。</p>
-      <p>触屏拖动环顾，轻点建造。点“拆除”后再点目标。地表可向下开挖三层，边界外为远景。</p>`;
+      <p>地表可向下开挖三层，边界外为远景。</p>`;
   }
   panel.scrollTop=0;updateUI();$('close').focus();
 }
@@ -201,9 +201,8 @@ function panelClick(e){
       case 'load':restore(localStorage.getItem(saveKey));hidePanel();toast('已恢复上次保存的进度');break;
       case 'save':if(writeSave())notice('已保存至本机');else notice('本地存储不可用，请导出存档');break;
       case 'trace':case 'export':{
-        sim=engine.view();
         const record=action==='trace';
-        const body=record?JSON.stringify({...trace,end_ms:sim.now_ms,expected:sim}):serialize();
+        const body=exportData(record);
         const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));
         a.download=(record?'mw-trace-':'mw-island-')+sim.now_ms+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);break;
