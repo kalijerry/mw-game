@@ -172,7 +172,7 @@ fn palette(p: &Painter, pos: Pos2, selected: usize) {
             Color::from_rgb(45, 68, 81)
         };
         let border = if on {
-            Stroke::new(2., GOLD)
+            Stroke::new(2.0_f32, GOLD)
         } else {
             Stroke::NONE
         };
