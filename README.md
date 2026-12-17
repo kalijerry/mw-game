@@ -1,14 +1,14 @@
 # mw-game
 
-**v0.2 · M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [双工具协作](docs/collaboration.md)
+**v0.2 · M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
 
-开发前请阅读 [Git 协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
+开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
 
-目标是第一人称体素工业沙盒。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，不需要显卡、Minecraft 或游戏资源。
+mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
 
 ## 运行
 
-在包含根目录 `Cargo.toml` 的目录运行以下命令。需要 Rust 和 Cargo 1.85 或更高版本，首次构建需要下载锁文件中的依赖。
+在包含根目录 `Cargo.toml` 的目录运行以下命令。使用项目清单指定的 1.85 或更高版本工具链，首次构建需要下载锁文件中的依赖。
 
 ```bash
 cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
@@ -62,6 +62,8 @@ mw-simulator [FILE|-] [--at CASE MILLISECONDS]
 
 ## 本地检查
 
+运行 `bash tools/check_simulator.sh` 可执行下列检查和显式文件回放。自动检查分别在 `debian:13`、`ubuntu-24.04`、`macos-15` 和 `windows-2025` 环境验证回放器，并核对工具链的目标架构。独立服务端将另行验收。
+
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -70,4 +72,4 @@ cargo test --workspace --locked
 
 [引擎测试](crates/mw-industry/tests/timing.rs)会针对不同瓶颈，用只保留已发生指令的副本运行至结束，核验当前预测。[命令行测试](apps/mw-simulator/tests/cli.rs)会故意改错期望值、删掉字段、改变批量和时延，验证回放器确实能识别差异。
 
-后续再扩展有限资源与取消订单、存档恢复、数学跳算和多核基准。目前没有多线程加速、三维客户端、网络联机或服务器关机补算。关机暂停和取消后将已开工批次加工完并转入公共仓库，属于后续实现约定。
+后续再扩展有限资源与取消订单、存档恢复、数学跳算和多核基准。M0 仅提供回放器，还没有三维客户端或可独立开服的网络服务。计划由单人模式在同一进程内运行模拟，远程联机时由独立服务端负责结算。关机暂停和取消后将已开工批次加工完并转入公共仓库，属于后续实现约定。
