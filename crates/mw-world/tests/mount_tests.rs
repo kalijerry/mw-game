@@ -114,7 +114,7 @@ fn a_wall_torch_drops_when_its_wall_is_dug_and_not_when_the_floor_is() {
 #[test]
 fn a_standing_torch_needs_the_block_below() {
     let (r, first) = registry();
-    let (mut w, _) = world(&r);
+    let (w, _) = world(&r);
     let floor = BlockId(first.0 + 4);
     assert!(can_stand(&w, &r, BlockPos::new(2, 4, 2), floor));
     assert!(!can_stand(&w, &r, BlockPos::new(2, 6, 2), floor));
