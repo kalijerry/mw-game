@@ -5,8 +5,11 @@
 
 use mw_items::ItemRegistry;
 use mw_save::{load_all, save_all, Persist, StateStore};
+use mw_vault::access::Perm;
 use mw_vault::channels::Verdict;
 use mw_vault::media::{Medium, Store};
+use mw_vault::terminal::{Denied, Entry, Terminal};
+use mw_vault::vault::Vault;
 use mw_vault::Key;
 use mw_vault_site::{Racks, Site};
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
@@ -83,6 +86,63 @@ impl VaultNet {
     /// 一台设备当前的通道结果。
     pub fn verdict(&self, pos: BlockPos) -> Option<Verdict> {
         self.site.verdicts().remove(&pos)
+    }
+
+    /// 在终端所在网络的合并库上做一件事，改动写回盘架。终端不在线返回 `None`。
+    fn with_net<R>(&mut self, term: BlockPos, f: impl FnOnce(&mut Vault) -> R) -> Option<R> {
+        let racks = self.site.racks_for(term);
+        if racks.is_empty() {
+            return None;
+        }
+        let mut vault = self.racks.assemble(&racks);
+        let out = f(&mut vault);
+        self.racks.write_back(&racks, &vault);
+        Some(out)
+    }
+
+    /// 终端上看到的条目。单人游戏里操作者拥有全部权限，权限表接入后在这里传入。
+    pub fn entries(
+        &mut self,
+        term: BlockPos,
+        view: &Terminal,
+        items: &ItemRegistry,
+    ) -> Option<Vec<Entry>> {
+        self.with_net(term, |v| {
+            let name = |m: Medium, k: Key| match m {
+                Medium::Item if (k as usize) < items.len() => {
+                    items.get(mw_items::ItemId(k)).name.clone()
+                }
+                _ => format!("#{k}"),
+            };
+            view.entries(v, Perm::ALL, &name, &|_, _| false)
+        })
+    }
+
+    /// 从手上存入终端所在网络，返回存入量，装不下的留在手上。
+    pub fn put(
+        &mut self,
+        term: BlockPos,
+        medium: Medium,
+        key: Key,
+        n: u64,
+    ) -> Option<Result<u64, Denied>> {
+        self.with_net(term, |v| {
+            Terminal::default().put(v, Perm::ALL, medium, key, n)
+        })
+    }
+
+    /// 从网络取出至多 `n`，不超过 `limit`。
+    pub fn take(
+        &mut self,
+        term: BlockPos,
+        medium: Medium,
+        key: Key,
+        n: u64,
+        limit: u64,
+    ) -> Option<Result<u64, Denied>> {
+        self.with_net(term, |v| {
+            Terminal::default().take(v, Perm::ALL, medium, key, n, limit)
+        })
     }
 
     pub fn save_state(&mut self, store: &mut dyn StateStore, items: &ItemRegistry) -> Vec<String> {

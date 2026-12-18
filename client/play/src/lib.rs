@@ -15,6 +15,7 @@ mod industry_save;
 mod saving;
 mod survival;
 mod vault;
+mod vault_api;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};

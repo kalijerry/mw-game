@@ -66,3 +66,46 @@ fn disks_and_layout_survive_closing_and_reopening() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn a_terminal_stores_and_takes_through_the_racks() {
+    use mw_vault::terminal::Terminal;
+    let mut g = VoxelGame::open(None, 2026, cfg()).unwrap();
+    run(&mut g, 300);
+    let f = g.player().body.pos;
+    let base = BlockPos::new(
+        f.x.floor() as i32 + 3,
+        f.y.floor() as i32 + 6,
+        f.z.floor() as i32,
+    );
+    let at = |dx: i32| base.offset([dx, 0, 0]);
+    for (dx, name) in [
+        (0, "base:vault_rack"),
+        (1, "base:vault_line_light"),
+        (2, "base:vault_term"),
+    ] {
+        let b = id(&g, name);
+        g.set_block(at(dx), b).unwrap();
+    }
+    run(&mut g, 5);
+    let (rack, term) = (at(0), at(2));
+    let item = g.industry().items().id("vault_disk_1").unwrap().0;
+    let view = Terminal::default();
+    assert!(
+        matches!(g.vault_put(term, Medium::Item, item, 5), Some(Err(_))),
+        "an empty rack takes nothing"
+    );
+    assert_eq!(g.vault_entries(term, &view).map(|e| e.len()), Some(0));
+    g.vault()
+        .racks()
+        .insert(rack, 0, disk_for("vault_disk_1").unwrap())
+        .unwrap();
+    assert_eq!(g.vault_put(term, Medium::Item, item, 70), Some(Ok(70)));
+    let e = g.vault_entries(term, &view).unwrap();
+    assert_eq!((e.len(), e[0].count), (1, 70));
+    assert_eq!(
+        g.vault_take(term, Medium::Item, item, 100, 64),
+        Some(Ok(64))
+    );
+    assert_eq!(g.vault().racks().disk(rack, 0).unwrap().count(item), 6);
+}
