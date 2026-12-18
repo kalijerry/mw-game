@@ -7,6 +7,7 @@
 pub mod belt;
 pub mod fluid;
 pub mod port;
+pub mod pump;
 pub mod route;
 pub mod store;
 pub mod voxel;
@@ -32,4 +33,8 @@ pub enum Blocked {
     SourceEmpty,
     FluidMismatch,
     NoRoute,
+    /// Clockwork ran out of turns.
+    NeedsWinding,
+    /// The motor could not draw energy.
+    NoPower,
 }
