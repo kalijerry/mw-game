@@ -40,6 +40,7 @@ PACKAGES = {
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
