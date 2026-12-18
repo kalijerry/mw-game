@@ -8,6 +8,7 @@ mod blocks;
 mod conduits;
 mod game;
 mod industry;
+mod industry_save;
 mod saving;
 mod survival;
 
