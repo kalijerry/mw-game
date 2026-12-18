@@ -32,6 +32,13 @@ fn filter(q: &VaultQuery) -> VaultFilter {
 }
 
 impl VoxelUi {
+    /// 本帧右键了终端就打开它的页面。
+    pub(crate) fn open_requested_terminal(&mut self, game: &mut VoxelGame, at: Option<BlockPos>) {
+        if let Some(pos) = at {
+            self.open_terminal(game, pos);
+        }
+    }
+
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
         let f = VaultFilter {
             items: true,

@@ -57,9 +57,7 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
-        if let Some(pos) = out.opened_vault.take() {
-            self.open_terminal(game, pos);
-        }
+        self.open_requested_terminal(game, out.opened_vault.take());
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }
