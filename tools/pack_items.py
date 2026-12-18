@@ -131,13 +131,6 @@ def charcoal():
     return img
 
 
-def cable_coil():
-    img, c = wire(), RAMPS["steel"]
-    for y in range(3, 13):
-        img.putpixel((7, y), c[2])
-    return img
-
-
 def pick(head):
     img, c = new_tile(), RAMPS[head]
     for i in range(2, 14):
@@ -168,10 +161,12 @@ def item_icons(tiles):
         "copper_ore": ore_lump("copper"), "iron_ore": ore_lump("iron"),
         "copper_ingot": ingot("copper"), "iron_ingot": ingot("iron"),
         "charcoal": charcoal(), "copper_dust": dust("copper"), "iron_dust": dust("iron"),
-        "copper_plate": plate("copper"), "iron_plate": plate("iron"), "cable": cable_coil(),
+        "copper_plate": plate("copper"), "iron_plate": plate("iron"),
         "crusher": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
         "battery": iso_cube(t["tank_top"], t["tank_side"], t["tank_side"]),
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
     }
+    from pack_icons_survival import survival_icons
+    icons.update(survival_icons(t))
     return icons

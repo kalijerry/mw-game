@@ -4,6 +4,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_gui import gui_manifest
+from pack_tubes import RADIUS, TIERS
 from pack_palette import RAMPS, TILE, rgb, save
 
 FORMAT_VERSION = 1
@@ -58,10 +60,12 @@ def blocks():
     b["crusher"] = dict(b["press"])
     b["battery"] = dict(b["tank"])
     b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
-    b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
-    b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
-    b["wire"] = dict(b["cable"])  # tiered cable blocks reuse the cable look until they get their own
-    b["fluid_pipe"] = {"model": "connector", "core": "fluid_pipe_core", "arm": "fluid_pipe_arm", "radius_px": 4}
+    for kind in ("cable", "pipe", "fluid_pipe"):
+        for tier in range(TIERS):
+            b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",
+                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind]}
+        b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
+    b["wire"] = dict(b["cable_t0"])
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 
@@ -90,7 +94,7 @@ def colormap(stops):
     return img
 
 
-def write_manifests(out):
+def write_manifests(out, advance):
     dump(out / "pack.json", {
         "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
         "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],
@@ -98,6 +102,11 @@ def write_manifests(out):
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
     dump(out / "environment.json", environment())
+    dump(out / "gui.json", gui_manifest())
+    dump(out / "font" / "default.json", {
+        "texture": "default", "cell": [8, 8], "first": 32, "columns": 16, "rows": 6,
+        "line_height": 10, "baseline": 7, "advance": advance, "tint": True,
+        "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")
     save(colormap(["#5c7a6a", "#7ca04a", "#3f6a4e", "#3d8a30"]), out / "colormaps" / "foliage.png")

@@ -2,6 +2,10 @@
 
 use std::collections::HashMap;
 
+use crate::coords::Face;
+use crate::fluid_def::{FluidInfo, FluidKindDef};
+use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
+
 /// 方块编号，0 恒为空气。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(pub u16);
@@ -33,6 +37,14 @@ pub struct BlockDef {
     pub waving: bool,
     /// 自身发出的方块光，0..=15。
     pub emission: u8,
+    /// 几何形状。整格方块为 [`Shape::Full`]。
+    pub shape: Shape,
+    /// 若属于状态族，给出族与序号。
+    pub state: Option<StateInfo>,
+    /// 光穿过这一格时在常规衰减之外多损失的等级（水、烟雾），0..=14。
+    pub light_filter: u8,
+    /// 若是流体，给出类别与液位。
+    pub fluid: Option<FluidInfo>,
 }
 
 /// 不可破坏的挖掘时间。
@@ -53,6 +65,10 @@ impl BlockDef {
             translucent: false,
             waving: false,
             emission: 0,
+            shape: Shape::Full,
+            state: None,
+            light_filter: 0,
+            fluid: None,
         }
     }
 }
@@ -92,6 +108,65 @@ pub trait BlockRegistry {
     fn emission(&self, id: BlockId) -> u8 {
         self.def(id).map_or(0, |d| d.emission.min(15))
     }
+    /// 碰撞与选中用的盒子，单位 1/16 格。不实心的方块没有盒子。
+    fn collision_boxes(&self, id: BlockId) -> &[Aabb] {
+        const FULL: [Aabb; 1] = [Aabb::FULL];
+        match self.def(id) {
+            Some(d) if d.solid => match &d.shape {
+                Shape::Full => &FULL,
+                Shape::Boxes(b) => b,
+            },
+            _ => &[],
+        }
+    }
+    /// 是否由盒子拼成（半砖、楼梯），这类方块由专门的网格路径输出。
+    fn is_partial(&self, id: BlockId) -> bool {
+        self.def(id)
+            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_)))
+    }
+    /// 方块的 `face` 面是否整面遮住格子的这一面，相邻方块据此决定要不要画贴着它的面。
+    fn face_occludes(&self, id: BlockId, face: Face) -> bool {
+        match self.def(id) {
+            Some(d) if d.opaque => true,
+            Some(d) if d.solid && !d.translucent => match &d.shape {
+                Shape::Boxes(b) => b.iter().any(|x| x.covers_face(face)),
+                Shape::Full => false,
+            },
+            _ => false,
+        }
+    }
+    fn state(&self, id: BlockId) -> Option<StateInfo> {
+        self.def(id).and_then(|d| d.state)
+    }
+    /// 同一状态族里序号为 `index` 的变体。
+    fn variant(&self, id: BlockId, index: u8) -> Option<BlockId> {
+        let st = self.state(id)?;
+        (index < st.kind.variants()).then(|| BlockId(st.first.0 + index as u16))
+    }
+    /// 放置 `id` 所在的族时按环境选出的变体。不属于状态族的方块原样返回。
+    fn placement(&self, id: BlockId, ctx: &Placement) -> BlockId {
+        match self.state(id) {
+            Some(st) => self
+                .variant(id, placement_index(st.kind, ctx))
+                .unwrap_or(id),
+            None => id,
+        }
+    }
+    fn light_filter(&self, id: BlockId) -> u8 {
+        self.def(id).map_or(0, |d| d.light_filter.min(14))
+    }
+    /// 方块若是流体，给出类别与液位。
+    fn fluid(&self, id: BlockId) -> Option<FluidInfo> {
+        self.def(id).and_then(|d| d.fluid)
+    }
+    /// 流体类别的参数。
+    fn fluid_kind(&self, _kind: u8) -> Option<&FluidKindDef> {
+        None
+    }
+    /// 某类流体某液位对应的方块，液位 1..=8，8 为源。
+    fn fluid_block(&self, _kind: u8, _level: u8) -> Option<BlockId> {
+        None
+    }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }
@@ -101,6 +176,8 @@ pub trait BlockRegistry {
 pub struct Registry {
     defs: Vec<BlockDef>,
     names: HashMap<String, BlockId>,
+    pub(crate) fluid_kinds: Vec<FluidKindDef>,
+    pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
 }
 
 impl Default for Registry {
@@ -123,10 +200,16 @@ impl Registry {
             translucent: false,
             waving: false,
             emission: 0,
+            shape: Shape::Full,
+            state: None,
+            light_filter: 0,
+            fluid: None,
         };
         let mut r = Self {
             defs: Vec::new(),
             names: HashMap::new(),
+            fluid_kinds: Vec::new(),
+            fluid_blocks: Vec::new(),
         };
         r.register(air).expect("空气必须能登记");
         r
@@ -154,5 +237,12 @@ impl BlockRegistry for Registry {
     }
     fn len(&self) -> usize {
         self.defs.len()
+    }
+    fn fluid_kind(&self, kind: u8) -> Option<&FluidKindDef> {
+        self.fluid_kinds.get(kind as usize)
+    }
+    fn fluid_block(&self, kind: u8, level: u8) -> Option<BlockId> {
+        let row = self.fluid_blocks.get(kind as usize)?;
+        (1..=8).contains(&level).then(|| row[level as usize - 1])
     }
 }
