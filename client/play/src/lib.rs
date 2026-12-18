@@ -20,6 +20,7 @@ mod models;
 mod output;
 mod placement;
 mod saving;
+mod state;
 mod survival;
 mod vault;
 mod vault_api;

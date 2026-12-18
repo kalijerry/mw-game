@@ -75,19 +75,8 @@ impl VoxelGame {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
         }
-        let mut vault = VaultNet::new(&*registry);
-        if let Some(s) = opened.saving.as_ref() {
-            for problem in s.with_store(|store| vault.load_state(store, industry.items())) {
-                eprintln!("存档里的库网状态读不出：{problem}");
-            }
-        }
-        let mut conduits = Conduits::new(&*registry);
-        if let Some(s) = opened.saving.as_ref() {
-            for problem in s.with_store(|store| conduits.load_state(store)) {
-                eprintln!("存档里的管线标签读不出：{problem}");
-            }
-        }
-        let containers = Containers::open(&*registry, industry.items(), opened.saving.as_ref());
+        let (vault, conduits, containers) =
+            crate::state::load(&*registry, &industry, opened.saving.as_ref());
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
