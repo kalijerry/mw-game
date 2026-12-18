@@ -65,11 +65,8 @@ impl Play {
                 self.save();
                 events.exit();
             }
-            UiAction::ApplyTag(c) => {
-                if let Err(e) = self.tags.set_look(c.tag, &c.name, c.icon, c.color) {
-                    eprintln!("标签外观未保存：{e:?}");
-                }
-            }
+            // 标签选择：等物流线程的 VoxelGame::label 合入后接上（PR 281）。
+            UiAction::ApplyTag(_) => {}
             UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
         }
     }

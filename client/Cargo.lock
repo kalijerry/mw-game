@@ -1090,7 +1090,6 @@ dependencies = [
  "glam",
  "mw-content",
  "mw-items",
- "mw-logistics",
  "mw-machine",
  "mw-player",
  "mw-power",

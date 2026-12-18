@@ -3,7 +3,7 @@
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
-use mw_play::{TagBoard, VoxelGame};
+use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
 use std::{
@@ -31,8 +31,6 @@ struct Play {
     gpu: Renderer,
     game: VoxelGame,
     vui: VoxelUi,
-    /// 管线标签与外观；打标机的右键入口接入后由它读写。
-    tags: TagBoard,
     notice: (String, Instant),
     keys: HashSet<Key>,
     last: Instant,
@@ -77,7 +75,6 @@ impl Play {
             gpu,
             game,
             vui,
-            tags: TagBoard::default(),
             notice: (String::new(), Instant::now()),
             keys: HashSet::new(),
             last: Instant::now(),
