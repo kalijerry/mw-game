@@ -2,7 +2,7 @@ use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
 use crate::drops::take_drops;
-use crate::frame_output::FrameOutput;
+pub use crate::output::FrameOutput;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
 use crate::saving::{self, Saving};
@@ -10,7 +10,7 @@ use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
-use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots};
+use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
@@ -26,6 +26,7 @@ pub struct VoxelGame {
     pub(crate) player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
+    models: Models,
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
@@ -47,10 +48,23 @@ impl VoxelGame {
     /// 打开一局。`save_dir` 里已有存档就接着玩，没有就新建并写入；`None` 不存档。
     /// 出生点由生成器搜索，玩家站在出生点的地面上。
     pub fn open(save_dir: Option<PathBuf>, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::open_with(&Models::default(), save_dir, seed, cfg)
+    }
+
+    /// 同 [`Self::open`]，另带资源包的三维模型：同名方块换成多盒子形状。
+    pub fn open_with(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+    ) -> Result<Self, String> {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
         register_vault_blocks(&mut registry)?;
+        for name in crate::models::apply(&mut registry, models)? {
+            eprintln!("资源包有模型但方块表没有：{name}");
+        }
         let palette = palette.with_rare_ores(vault_ores(&registry)?);
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
@@ -76,7 +90,7 @@ impl VoxelGame {
         let containers = Containers::open(&*registry, industry.items(), opened.saving.as_ref());
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
-        let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
+        let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         let streamer =
             ChunkStreamer::new(opened.source, registry.clone(), Arc::new(GreedyMesher), cfg)
@@ -87,6 +101,7 @@ impl VoxelGame {
             player,
             hotbar,
             slots,
+            models: models.clone(),
             industry,
             vault,
             conduits,
@@ -132,6 +147,15 @@ impl VoxelGame {
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
     pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
         self.slots.blocks(&block_slots(&*self.registry))
+    }
+
+    /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
+    pub fn tile_names(&self) -> Vec<(u16, String)> {
+        let slot = |id| self.slots.slot(id);
+        self.models
+            .textures()
+            .map(|(id, n)| (slot(id), n.to_string()))
+            .collect()
     }
 
     pub fn stats(&self) -> StreamStats {
