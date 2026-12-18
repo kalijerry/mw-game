@@ -3,7 +3,7 @@
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, Sampler};
-use crate::fluid_mesh::mesh_fluids;
+use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
 /// 顶点标志：随风摆动（植物）。
@@ -22,7 +22,7 @@ pub struct Vertex {
     /// 面的下标，同 [`Face::ALL`]，可由渲染器换算法线与明暗。
     pub face: u8,
     /// 逻辑纹理槽位。
-    pub texture: u16,
+    pub texture: u32,
     /// 环境遮蔽等级：0 无遮蔽，3 最暗。
     pub ao: u8,
     /// 天光，0..=255，已在面角四格间平滑。
@@ -96,7 +96,7 @@ impl ChunkMesher for FaceCullMesher {
                 }
             }
         }
-        mesh_fluids(&s, chunk, &mut out);
+        mesh_special(&s, chunk, &mut out);
         out
     }
 }

@@ -8,7 +8,7 @@ use crate::world::BlockAccess;
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FaceInfo {
-    pub texture: u16,
+    pub texture: u32,
     pub flags: u8,
     pub ao: [u8; 4],
     pub sky: [u8; 4],
@@ -42,11 +42,11 @@ impl Sampler<'_> {
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
         let r = self.registry;
         let id = self.block(pos);
-        if !r.is_visible(id) || r.fluid(id).is_some() {
+        if !r.is_visible(id) || r.is_partial(id) || r.fluid(id).is_some() {
             return None;
         }
         let n = self.block(pos.neighbor(face));
-        if r.is_opaque(n) || (r.is_translucent(id) && n == id) {
+        if r.face_occludes(n, face.opposite()) || (r.is_translucent(id) && n == id) {
             return None;
         }
         let mut flags = 0;

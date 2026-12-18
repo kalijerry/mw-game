@@ -18,7 +18,12 @@ pub mod fluid_sim;
 pub mod greedy;
 pub mod light;
 pub mod loader;
+pub mod machine_blocks;
 pub mod mesh;
+pub mod names;
+pub mod shape_mesh;
+pub mod special;
+pub mod state;
 pub mod vault_blocks;
 mod vault_table;
 pub mod world;
@@ -30,11 +35,14 @@ pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SO
 pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
 pub use greedy::GreedyMesher;
-pub use light::{FloodLight, LightEngine};
+pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
+pub use machine_blocks::{machine_block_names, register_machine_blocks};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,
 };
+pub use names::{IdRemap, NameTable};
+pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind};
 pub use vault_blocks::{register_vault_blocks, vault_block_names};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
