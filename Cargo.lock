@@ -386,6 +386,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-drops"
+version = "0.2.0"
+dependencies = [
+ "mw-drops",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -439,6 +447,16 @@ dependencies = [
  "mw-content",
  "mw-runtime",
  "mw-structure",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-vault"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vault",
+ "mw-vault-site",
  "mw-world",
 ]
 
