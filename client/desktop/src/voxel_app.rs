@@ -26,6 +26,7 @@ mod life;
 mod lookat;
 mod pacing;
 mod shell;
+mod shot;
 mod status;
 mod title;
 
@@ -50,6 +51,8 @@ struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
+    /// 下一帧截图。
+    shot: bool,
     using: bool,
     use_pressed: bool,
     holding: String,
@@ -103,6 +106,7 @@ impl Play {
             scroll: 0,
             slot: None,
             attack: false,
+            shot: false,
             using: false,
             use_pressed: false,
             holding: String::new(),
@@ -185,7 +189,14 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
-        timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
+        let shot = self.shot_path();
+        let drawn = timed("render", || {
+            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+        });
+        if let Some(p) = &shot {
+            self.shot_done(p, drawn.is_ok());
+        }
+        drawn?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
@@ -256,6 +267,7 @@ impl Play {
                 self.keys.insert(key);
             }
             Key::KeyQ => self.throw_key(),
+            Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
             Key::KeyC => match self.vui.ui.toggle_mode() {
                 Ok(mode) => {

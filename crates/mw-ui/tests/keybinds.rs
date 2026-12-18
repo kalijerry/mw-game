@@ -25,6 +25,7 @@ fn defaults_rebinding_swaps_conflicts_and_old_files_still_load() {
     assert_eq!(s.keys.key(Action::LookPanel), "F7");
     let bad: KeyBinds = serde_json::from_str(r#"{"keys":["KeyZ"]}"#).unwrap();
     assert_eq!(bad.key(Action::Jump), "Space");
+    assert_eq!(bad.key(Action::Screenshot), "F2");
     assert_eq!(bad.key(Action::Forward), "KeyZ");
     // 只有旧版 16 个动作的文件：保留已改的键，新动作取默认，再改键时补齐。
     let mut old = KeyBinds::default();

@@ -39,13 +39,15 @@ pub enum Action {
     Attack,
     /// 使用 / 放置，默认鼠标右键。
     Use,
+    /// 截图，默认 F2。
+    Screenshot,
 }
 
 /// 设置页里的分组，每组一页。
 pub const GROUPS: [&str; 5] = ["移动", "界面", "功能键", "快捷栏", "鼠标"];
 
 /// 动作、界面上显示的名称和默认键。
-pub const ACTIONS: [(Action, &str, &str); 30] = [
+pub const ACTIONS: [(Action, &str, &str); 31] = [
     (Action::Forward, "前进", "KeyW"),
     (Action::Back, "后退", "KeyS"),
     (Action::Left, "向左", "KeyA"),
@@ -76,6 +78,7 @@ pub const ACTIONS: [(Action, &str, &str); 30] = [
     (Action::Map, "全屏地图", "KeyM"),
     (Action::Attack, "攻击 / 挖掘", "MouseLeft"),
     (Action::Use, "使用 / 放置", "MouseRight"),
+    (Action::Screenshot, "截图", "F2"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -143,7 +146,11 @@ impl Action {
             | Action::Jump
             | Action::Sneak
             | Action::Sprint => 0,
-            Action::HideHud | Action::DebugInfo | Action::ProbePanel | Action::LookPanel => 2,
+            Action::HideHud
+            | Action::DebugInfo
+            | Action::ProbePanel
+            | Action::LookPanel
+            | Action::Screenshot => 2,
             Action::Slot(_) => 3,
             Action::Attack | Action::Use => 4,
             _ => 1,
@@ -154,7 +161,11 @@ impl Action {
     pub fn is_function(self) -> bool {
         matches!(
             self,
-            Action::HideHud | Action::DebugInfo | Action::ProbePanel | Action::LookPanel
+            Action::HideHud
+                | Action::DebugInfo
+                | Action::ProbePanel
+                | Action::LookPanel
+                | Action::Screenshot
         )
     }
 

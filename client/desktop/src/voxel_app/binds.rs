@@ -34,6 +34,7 @@ fn canonical(a: Action) -> Option<KeyCode> {
         Action::DebugInfo => KeyCode::F3,
         Action::ProbePanel => KeyCode::F6,
         Action::LookPanel => KeyCode::F7,
+        Action::Screenshot => KeyCode::F2,
         Action::Slot(n) => *DIGITS.get(n as usize)?,
         Action::Chat => KeyCode::KeyT,
         Action::Command => KeyCode::Slash,
@@ -115,6 +116,10 @@ mod tests {
         b.rebind(Action::Attack, "KeyX");
         assert_eq!(pointer_action(&b, "KeyX"), Some(Action::Attack));
         assert_eq!(translate(&b, KeyCode::KeyX), None);
+        // 截图默认 F2，可改键。
+        b.rebind(Action::Screenshot, "F10");
+        assert_eq!(translate(&b, KeyCode::F10), Some(KeyCode::F2));
+        assert_eq!(translate(&b, KeyCode::F2), None);
         // 鼠标键绑给走路时，翻成走路的原键。
         b.rebind(Action::Forward, "MouseMiddle");
         assert_eq!(mapped_key(&b, "MouseMiddle"), Some(KeyCode::KeyW));
