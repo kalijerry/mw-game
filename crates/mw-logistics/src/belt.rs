@@ -67,6 +67,35 @@ impl Line {
         self.now_ms
     }
 
+    /// True when a packet could enter right now.
+    pub fn entry_free(&self) -> bool {
+        self.slots[0].is_none()
+    }
+
+    /// Puts a packet into the entry segment. Gives it back when occupied.
+    pub fn try_insert(&mut self, stack: Stack) -> Result<(), Stack> {
+        if !self.entry_free() || stack.count > self.segs[0].packet {
+            return Err(stack);
+        }
+        self.slots[0] = Some(Slot { stack, elapsed: 0 });
+        Ok(())
+    }
+
+    /// Game time of the next change inside the line, or `None` when every
+    /// packet is already waiting (empty, or blocked by a full receiver).
+    pub fn next_event_ms(&self) -> Option<u64> {
+        let left = self
+            .slots
+            .iter()
+            .zip(&self.segs)
+            .filter_map(|(s, g)| {
+                s.filter(|s| s.elapsed < g.service_ms)
+                    .map(|s| g.service_ms - s.elapsed)
+            })
+            .min()?;
+        Some(self.now_ms + u64::from(left))
+    }
+
     pub fn in_transit(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.stack.count).sum()
     }
