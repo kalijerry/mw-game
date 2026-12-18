@@ -21,7 +21,7 @@
 | `base:armor_mod_fireproof` | 防火改装件 | t2 | 免疫熔岩接触伤害，5 秒冷却 | `modular-armor` |
 | `base:armor_mod_featherfall` | 缓降改装件 | t2 | 坠落伤害减半 | `modular-armor` |
 | `base:armor_mod_night_lens` | 夜视镜片 | t3 | 仅头盔，画面亮度至少 8，不改变生物生成 | `modular-armor`、`night-darkness` |
-| `base:armor_mod_breath` | 水下呼吸改装件 | t3 | 仅头盔，延长水下停留（补充） | `modular-armor` |
+| `base:armor_mod_breath` | 水下呼吸改装件 | t3 | 仅头盔，延长水下停留；饰品栏不再另做潜水项链（补充） | `modular-armor` |
 
 ## 盾牌（副手）（4 条）
 
@@ -43,7 +43,7 @@
 | `base:suit_shield_chest_t4` | 护盾胸甲 | t4 | 容量 500,000，每挡 1 点伤害耗 200 | `powered-suit` |
 | `base:charge_dock` | 充电座 | t2 | 普通设备，按输入面检查供电等级，给动力服部件与电池充电 | `powered-suit` |
 
-## 背包与背囊（13 条）
+## 背包与背囊（14 条）
 
 背包不可嵌套。升级配方保留内容。捡拾过滤最多 9 种。
 
@@ -61,6 +61,7 @@
 | `base:wire_mesh` | 钢丝网 | t3 | 护甲衬里的高耐久材料，工厂拉丝编网 | `modular-armor` |
 | `base:clasp_{copper,steel}` | {铜/钢}扣 | t1–t2 | 背包扣件 | `backpacks` |
 | `base:canister_copper` | 铜罐 | t2 | 远行背囊的液体罐部件，只装水、燃油、冷却液 | `expedition-pack` |
+| `base:pack_hose` | 背囊软管 | t2 | 手持，三种模式：从方块或地面吸取液体入罐、向外倾倒、饮用清水；一次 1,000 毫升；只对远行背囊起效（补充） | `expedition-pack` |
 
 ## 饰品栏与饰品（22 条）
 
@@ -73,14 +74,16 @@
 | `base:trinket_night_visor` | 夜视头饰 | t3 | 效果类“夜视”：画面亮度至少 8 | `accessory-slots`、`night-darkness` |
 | `base:trinket_miner_ring_{1,2,3}` | 矿工戒指 {1,2,3} 型 | t1–t3 | 效果类“挖掘”：效率 +10% / +20% / +30% | `accessory-slots` |
 | `base:trinket_crafter_ring_{1,2,3}` | 工匠戒指 {1,2,3} 型 | t1–t3 | 效果类“返料”：手工制作返还主材料 5% / 10% / 15%，余量保存在戒指上 | `accessory-trinkets` |
-| `base:trinket_breath_necklace` | 潜水项链 | t3 | 效果类“呼吸”：水下停留延长（补充，补项链槽） | `accessory-slots` |
 | `base:trinket_compass_necklace` | 寻路项链 | t2 | 效果类“指引”：屏幕边缘显示最近路标方向（补充） | `map-waypoints` |
 | `base:trinket_featherfall_charm` | 缓降护符 | t2 | 效果类“跌落”：坠落伤害减半（补充，补护符槽） | `accessory-slots` |
-| `base:trinket_fireward_charm` | 耐火护符 | t3 | 效果类“耐火”：免疫熔岩接触伤害，5 秒冷却（补充） | `accessory-slots` |
+| `base:trinket_headlamp` | 矿灯头饰 | t2 | 效果类“照明”：身周亮度 8 的光照，不放方块，随人移动；与夜视头饰同占头饰槽，二选一（补充，代替已删的照明改装件） | `night-darkness`、`accessory-slots` |
+| `base:trinket_calm_charm` | 安抚护符 | t2 | 效果类“安抚”：守护生物的转敌对半径由 16 格减为 8 格，已转敌对的不受影响（补充） | `neutral-anger`、`accessory-slots` |
 | `base:slot_{head,necklace,ring,belt,charm}` | 槽类 头饰/项链/戒指/腰带/护符 | — | 数据条目：槽类标识，扩展内容只能声明使用这 5 种 | `accessory-slots` |
 
 ## 隐含项与交界
 
-1. 未登记的原料（锭、粉、液体、生皮、羊毛）归材料篇与 `content-mobs.md`。皮革由生皮鞣制，必须另有非战斗来源，已在 `content-mobs.md` 的掉落表标出。
-2. 动力服的电池与充电依赖发电与储能类，本表只列装备本体。
-3. 滑翔翼在 `content-utility.md`，它与推进背带共享“滑翔”规则。
+1. 饰品栏当前填充：头饰 夜视头饰/矿灯头饰，项链 寻路项链，戒指 拾取磁环/矿工戒指/工匠戒指，腰带 疾行腰带，护符 缓降护符/安抚护符。项链与护符槽较空，是有意控制，扩展内容只能占已有槽类。
+2. 已删除的补充项：潜水项链（与水下呼吸改装件重复）、耐火护符（与防火改装件重复）。
+3. 未登记的原料（锭、粉、液体、生皮、羊毛）归材料篇与 `content-mobs.md`。皮革由生皮鞣制，必须另有非战斗来源，已在 `content-mobs.md` 的掉落表标出。
+4. 动力服的电池与充电依赖发电与储能类，本表只列装备本体。
+5. 滑翔翼在 `content-utility.md`，它与推进背带共享“滑翔”规则。
