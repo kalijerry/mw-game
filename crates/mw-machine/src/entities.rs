@@ -4,6 +4,7 @@ use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::plant::Plant;
 use crate::recipe::{FluidId, ItemId};
+use crate::state::MachineState;
 use mw_power::Port;
 use mw_world::{BlockId, BlockPos, WorldEvent};
 use std::collections::BTreeMap;
@@ -37,6 +38,8 @@ pub struct BlockEntities {
     kinds: BTreeMap<BlockId, MachineKind>,
     at: BTreeMap<BlockPos, usize>,
     next_port_seq: u32,
+    /// Saved state waiting for the machine block at that position to appear.
+    parked: BTreeMap<BlockPos, MachineState>,
 }
 
 impl BlockEntities {
@@ -50,6 +53,16 @@ impl BlockEntities {
 
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
         self.at.get(&pos).copied()
+    }
+
+    /// Saved state for positions whose machine does not exist yet.
+    pub fn parked(&self) -> impl Iterator<Item = (&BlockPos, &MachineState)> {
+        self.parked.iter()
+    }
+
+    /// Keep saved state for the machine that will be created at `pos`.
+    pub fn park(&mut self, pos: BlockPos, state: MachineState) {
+        self.parked.insert(pos, state);
     }
 
     /// Positions of all machine blocks, ascending. Pass them to
@@ -82,6 +95,7 @@ impl BlockEntities {
             let WorldEvent::BlockChanged { pos, old, new } = *event else {
                 continue;
             };
+            let saved = self.parked.remove(&pos);
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
@@ -108,7 +122,11 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out);
-                self.at.insert(pos, plant.add_machine(machine));
+                let id = plant.add_machine(machine);
+                if let Some(state) = saved {
+                    plant.machine_mut(id).restore(state);
+                }
+                self.at.insert(pos, id);
             }
         }
         dropped
