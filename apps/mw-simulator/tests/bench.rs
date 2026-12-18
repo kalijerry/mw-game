@@ -19,6 +19,7 @@ fn short_outage_matrix_has_one_json_report_and_a_baseline_for_each_rate() {
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["duration_ms"], 101);
     assert_eq!(report["lines"], 13);
+    assert_eq!(report["coordination"], "lockstep_caller_participates");
     assert_eq!(report["preflight_checkpoints"], 11);
     assert_eq!(report["round_robin_cases"][1], "slow_pause");
     let rows = report["rows"].as_array().unwrap();
@@ -57,4 +58,16 @@ fn benchmark_requires_explicit_input_and_bounded_options() {
             "{output:?}"
         );
     }
+}
+
+#[test]
+fn dense_pressure_fixture_exercises_hundreds_of_batches() {
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/orders/dense-press-v1.json"
+    );
+    let output = Command::new(BIN).args([fixture]).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("completed_at_ms=12488  checkpoints=13"));
 }

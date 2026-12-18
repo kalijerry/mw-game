@@ -16,7 +16,7 @@ const HELP: &str = "Usage: mw-simulator [FILE|-] [--at CASE MILLISECONDS]\nWitho
        mw-simulator FILE --bench [--lines N] [--duration-ms N]
 Benchmark independent lines in fixture order (round robin), default 256 or one per case.
 Duration defaults to the latest observed completion. Output is one JSON object.
-Timing includes per-step worker coordination. Backlog is unpaid time at the requested TPS.
+Worker count includes the caller. Each timed step waits for all shards. Backlog is unpaid time at the requested TPS.
 Process peak RSS is cumulative across the entire run, or null when unavailable.";
 
 fn main() -> ExitCode {

@@ -1,5 +1,6 @@
 //! Independent M0 lines only. Correctness and timing use fresh worker pools.
 mod metrics;
+mod pool;
 mod workers;
 
 use crate::{Fixture, Replay};
@@ -124,6 +125,7 @@ pub(super) fn run(fixture: &Fixture, options: &[String]) -> Result<Value, String
         .sum();
     Ok(json!({
         "format": "mw-game/independent-lines/v1",
+        "coordination": "lockstep_caller_participates",
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "available_parallelism": std::thread::available_parallelism().ok().map(|n| n.get()),

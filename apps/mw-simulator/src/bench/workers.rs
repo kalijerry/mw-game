@@ -1,9 +1,9 @@
+use super::pool;
 use super::{Replay, Workload};
-use std::{sync::mpsc, thread, time::Instant};
 
-fn ticks(tps: u64, duration: u64) -> impl Iterator<Item = u64> {
+fn ticks(tps: u64, duration: u64) -> impl ExactSizeIterator<Item = u64> {
     let steps = (duration * tps).div_ceil(1000);
-    (1..=steps).map(move |step| (step * 1000 / tps).min(duration))
+    (0..steps as usize).map(move |i| ((i as u64 + 1) * 1000 / tps).min(duration))
 }
 
 // Keep the reference cursors at event boundaries. Intermediate observations
@@ -74,66 +74,25 @@ pub(super) fn execute(
         .collect();
     let phase = if verify { "verify" } else { "measure" };
     let context = |e| format!("{phase} tps={tps} workers={threads} {e}");
-    let outcome = thread::scope(|scope| -> Result<Vec<u64>, String> {
-        let mut remaining = lines.as_mut_slice();
-        let mut pool = Vec::new();
-        for id in 0..threads {
-            let offset = id * workload.lines / threads;
-            let end = (id + 1) * workload.lines / threads;
-            let (shard, rest) = remaining.split_at_mut(end - offset);
-            remaining = rest;
-            let (tick, orders) = mpsc::channel();
-            let (done, replies) = mpsc::channel();
-            thread::Builder::new()
-                .spawn_scoped(scope, move || {
-                    let mut validator = verify.then(|| Validator {
-                        workload,
-                        reference: workload.starts.clone(),
-                        probes: &workload.probes,
-                        offset,
-                    });
-                    for at in orders {
-                        let result = match &mut validator {
-                            Some(check) => check.step(shard, at),
-                            None => advance(shard, offset, at),
-                        };
-                        if done.send(result).is_err() {
-                            break;
-                        }
-                    }
-                })
-                .map_err(|e| format!("cannot start worker {id}: {e}"))?;
-            pool.push((tick, replies));
-        }
-        let step = |at| -> Result<(), String> {
-            for (tick, _) in &pool {
-                tick.send(at)
-                    .map_err(|_| format!("worker stopped at_ms={at}"))?;
-            }
-            for (_, reply) in &pool {
-                reply.recv().map_err(|_| format!("no reply at_ms={at}"))??;
-            }
-            Ok(())
-        };
-        step(0)?; // Start all persistent workers before the first sample.
-        let count = (workload.duration_ms * tps).div_ceil(1000);
-        let mut times = if verify {
-            Vec::new()
-        } else {
-            Vec::with_capacity(count as usize)
-        };
-        for at in ticks(tps, workload.duration_ms) {
-            if verify {
-                step(at)?;
-            } else {
-                let start = Instant::now();
-                step(at)?;
-                times.push(start.elapsed().as_nanos() as u64);
-            }
-        }
-        Ok(times)
-    })
-    .map_err(context)?;
+    let mut remaining = lines.as_mut_slice();
+    let mut jobs = Vec::with_capacity(threads);
+    for id in 0..threads {
+        let offset = id * workload.lines / threads;
+        let end = (id + 1) * workload.lines / threads;
+        let (shard, rest) = remaining.split_at_mut(end - offset);
+        remaining = rest;
+        let mut validator = verify.then(|| Validator {
+            workload,
+            reference: workload.starts.clone(),
+            probes: &workload.probes,
+            offset,
+        });
+        jobs.push(move |at| match &mut validator {
+            Some(check) => check.step(shard, at),
+            None => advance(shard, offset, at),
+        });
+    }
+    let outcome = pool::run(jobs, ticks(tps, workload.duration_ms), !verify).map_err(context)?;
     // Re-check the measured final states outside the stopwatch.
     if !verify {
         let mut reference = workload.starts.clone();
