@@ -33,10 +33,10 @@ ALLOWED = {
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_decor"},
     "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
-    "pack_parts": set(),
-    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_vault"},
+    "pack_parts": set(), "pack_decor": {"pack_palette"}, "pack_decor_blocks": set(),
+    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_decor_blocks", "pack_vault"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_machines", "pack_manifest", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
@@ -130,6 +130,15 @@ class PackTests(unittest.TestCase):
             errors = []
             check_pack.check_parts(COMMITTED, "base:x", parts, 16, errors, tpls)
             self.assertTrue(any(text in e for e in errors), (parts, errors))
+
+    def test_decor_blocks_have_textures_and_valid_models(self):
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        for name in ("tall_grass", "bloom_gold", "reed", "cactus", "dry_bush", "ice", "clay", "deep_stone",
+                     "glow_fern", "spore_bulb", "fern", "shroom_red", "cactus_flower"):
+            self.assertIn("base:" + name, blocks)
+        self.assertEqual(blocks["base:ice"]["render"], "translucent")
+        self.assertEqual(blocks["base:glow_fern"]["light"], {"level": 5, "color": "#66ffcc"})
+        self.assertEqual(blocks["base:cactus"]["faces"]["up"], "cactus_top")
 
     def test_ramp_derivation_matches_hand_computed_values(self):
         import pack_compose
