@@ -71,6 +71,7 @@ python3 -B -m unittest discover -s tools
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | 无 |
+| `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
@@ -91,6 +92,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
+| `mw-console-alerts` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
 | `mw-wear` | 无 |
