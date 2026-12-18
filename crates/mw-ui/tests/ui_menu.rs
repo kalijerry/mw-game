@@ -172,5 +172,5 @@ fn dev_probe_toggle_persists() {
     s.toggle(Field::DevProbe);
     let back = Settings::from_json(&s.to_json()).unwrap();
     assert!(back.dev_probe);
-    assert!(Settings::from_json("{}").unwrap().dev_probe == false);
+    assert!(!Settings::from_json("{}").unwrap().dev_probe);
 }
