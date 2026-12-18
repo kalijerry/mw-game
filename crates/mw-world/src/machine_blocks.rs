@@ -83,6 +83,8 @@ const BLOCKS: &[Spec] = &[
     spec("water_pump_t1", Look::Faced, true, true, true),
     spec("electrolyzer_t1", Look::Faced, true, true, true),
     spec("still_t1", Look::Faced, true, true, true),
+    spec("fractionator_t2", Look::Faced, true, true, true),
+    spec("fractionator_t3", Look::Faced, true, true, true),
     spec("tank", Look::Capped, true, true, true),
     spec("battery", Look::Capped, true, true, true),
 ];
@@ -104,6 +106,8 @@ pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
     ("water_pump_t1", 3, [0x5a, 0xd8, 0xc8]),
     ("electrolyzer_t1", 4, [0x5a, 0xd8, 0xe8]),
     ("still_t1", 4, [0xff, 0xb2, 0x5a]),
+    ("fractionator_t2", 4, [0xff, 0xb2, 0x5a]),
+    ("fractionator_t3", 4, [0xff, 0xb2, 0x5a]),
 ];
 
 /// Names registered by [`register_machine_blocks`], in order.
