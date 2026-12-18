@@ -32,12 +32,19 @@ ALLOWED = {
     "pack_tubes": {"pack_palette", "pack_canvas"},
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
-    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes"},
-    "pack_parts": set(),
-    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts"},
+    "pack_buckets": {"pack_palette"},
+    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets"},
+    "pack_solar": {"pack_palette", "pack_canvas"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar"},
+    "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
+    "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
+    "pack_tag_icons": {"pack_palette", "pack_canvas"},
+    "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
+    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
+                      "pack_vault", "pack_decor_blocks"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_manifest", "pack_templates", "pack_terrain"},
+                         "pack_machines", "pack_manifest", "pack_templates", "pack_terrain",
+                         "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
 
@@ -99,22 +106,59 @@ class PackTests(unittest.TestCase):
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
-    def test_parts_models_are_within_limits_and_validated(self):
+    def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
-        tubes = [k for k in blocks if "_t" in k and "parts" in blocks[k]]
+        tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
+        tubes = [k for k in blocks if k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe") and "_t" in k]
         self.assertEqual(len(tubes), 24)
+        sizes = set()
         for k in tubes:
-            self.assertLessEqual(len(blocks[k]["parts"]["core"]), 8)
-            self.assertLessEqual(len(blocks[k]["parts"]["arm"]), 8)
+            errors = []
+            out = check_pack.expand(k, blocks[k]["parts"], tpls, errors)
+            self.assertEqual(errors, [], k)
+            sizes.add(len(out["arm"]))
+        self.assertEqual(sizes, {6, 7, 8})  # collar count grows with the tier
+        a0 = check_pack.expand("a", blocks["base:cable_t0"]["parts"], tpls, [])["arm"][0]
+        a7 = check_pack.expand("b", blocks["base:cable_t7"]["parts"], tpls, [])["arm"][0]
+        self.assertEqual(a0["to"][1] - a0["from"][1], 1.0)  # rail thickness by tier
+        self.assertEqual(a7["to"][1] - a7["from"][1], 2.0)
         for m in ("generator", "press", "assembler", "warehouse", "crusher", "battery"):
-            self.assertLessEqual(len(blocks["base:" + m]["parts"]["boxes"]), 32)
-        # higher tiers carry more collar rings, so tiers differ in silhouette
-        self.assertGreater(len(blocks["base:cable_t7"]["parts"]["arm"]), len(blocks["base:cable_t0"]["parts"]["arm"]))
-        bad = {"base:x": {"model": "faces", "faces": {"all": "stone"},
-                          "parts": {"boxes": [{"from": [0, 0, 0], "to": [17, 4, 4], "faces": {"all": "stone"}}]}}}
+            self.assertLessEqual(len(check_pack.expand(m, blocks["base:" + m]["parts"], tpls, [])["boxes"]), 32)
+
+    def test_parts_validation_rejects_bad_geometry_and_params(self):
+        tpls = {"t": {"params": ["x"], "boxes": [
+            {"from": [0, 0, 0], "to": [{"param": "x", "add": 9}, 4, 4], "faces": {"all": "stone"}}]}}
+        for parts, text in (({"template": "t", "params": {"x": 8}}, "outside"),
+                            ({"template": "t", "params": {}}, "params must be"),
+                            ({"template": "nope", "params": {}}, "unknown parts template"),
+                            ({"boxes": [{"from": [0, 0, 0], "to": [4.25, 4, 4], "faces": {"all": "stone"}}]}, "multiples of 0.5")):
+            errors = []
+            check_pack.check_parts(COMMITTED, "base:x", parts, 16, errors, tpls)
+            self.assertTrue(any(text in e for e in errors), (parts, errors))
+
+    def test_decor_blocks_have_textures_and_valid_models(self):
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        for name in ("tall_grass", "bloom_gold", "reed", "cactus", "dry_bush", "ice", "clay", "deep_stone",
+                     "glow_fern", "spore_bulb", "fern", "shroom_red", "cactus_flower"):
+            self.assertIn("base:" + name, blocks)
+        for name in ("limestone", "sandstone", "permafrost", "silt", "moss_stone"):
+            self.assertEqual(blocks["base:" + name], {"model": "faces", "faces": {"all": name}})
+        self.assertEqual(blocks["base:ice"]["render"], "translucent")
+        self.assertEqual(blocks["base:glow_fern"]["light"], {"level": 5, "color": "#66ffcc"})
+        self.assertEqual(blocks["base:cactus"]["faces"]["up"], "cactus_top")
+    def test_tags_palette_and_overlay_are_valid(self):
+        tags = json.loads((COMMITTED / "models" / "tags.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(tags["icons"]), 32)
+        self.assertEqual(len(tags["colors"]), 16)
+        self.assertEqual({t["id"] for t in tags["presets"]}, set(range(1, 65)))  # 0 means untagged
+        self.assertEqual(len({(t["color"], t["icon"]) for t in tags["presets"]}), 64)
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
+        for k, spec in blocks.items():
+            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe", "wire"), k)
         errors = []
-        check_pack.check_parts(COMMITTED, "base:x", bad["base:x"]["parts"], 16, errors)
-        self.assertTrue(errors)
+        check_pack.check_parts(COMMITTED, "base:x", blocks["base:cable_t0"]["tag_overlay"], 16, errors, tpls)
+        self.assertTrue(any("reserved" in e for e in errors))  # not valid as plain parts
 
     def test_ramp_derivation_matches_hand_computed_values(self):
         import pack_compose
@@ -130,7 +174,7 @@ class PackTests(unittest.TestCase):
         b = pack_compose.compose(COMMITTED, "ingot", "copper")
         self.assertEqual(a.tobytes(), b.tobytes())
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
-        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 6 * 10 + 8)
+        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 7 * 10 + 8)
 
     def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
         import pack_compose

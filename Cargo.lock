@@ -78,6 +78,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-power",
+ "mw-save",
  "mw-world",
 ]
 
@@ -96,6 +97,14 @@ name = "mw-power"
 version = "0.2.0"
 
 [[package]]
+name = "mw-save"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-simulator"
 version = "0.2.0"
 dependencies = [
@@ -112,6 +121,18 @@ dependencies = [
  "mw-items",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault"
+version = "0.2.0"
+
+[[package]]
+name = "mw-vault-site"
+version = "0.2.0"
+dependencies = [
+ "mw-vault",
+ "mw-world",
 ]
 
 [[package]]

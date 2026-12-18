@@ -5,8 +5,11 @@
 //! 通过 [`mw_world::ChunkSource`] 接入体素世界，生成器本身不依赖图形或运行框架。
 
 pub mod access;
+pub mod cave_flora;
 pub mod caves;
 pub mod climate;
+pub mod decor;
+pub mod decor_stage;
 pub mod generator;
 pub mod guarantee;
 pub mod hash;
@@ -14,15 +17,18 @@ pub mod lattice;
 pub mod newworld;
 pub mod ores;
 pub mod palette;
+pub mod rare_ore;
+pub mod scatter;
 pub mod spawn;
 pub mod specialty;
 pub mod stages;
+mod strata;
 pub mod terrain;
 pub mod trees;
 
 pub use access::{digest, ChunkAccess, Slab};
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
-pub use newworld::{new_world, restore_world, NewWorld};
+pub use newworld::{decode_overrides, encode_overrides, new_world, restore_world, NewWorld};
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};

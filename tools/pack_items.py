@@ -1,9 +1,11 @@
 """16x16 item icons keyed by the item keys of mw-items. Block items are small
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
+from pack_buckets import bucket_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
+from pack_solar import solar_icons
 from pack_palette import RAMPS, TILE, new_tile
 
 def lump(ramp_name, specks=None):
@@ -125,6 +127,11 @@ def item_icons(tiles):
         "stone": iso_cube(t["stone"], t["stone"]),
         "cobble": iso_cube(t["rubble"], t["rubble"]),
         "sand": iso_cube(t["sand"], t["sand"]),
+        "dirt": iso_cube(t["dirt"], t["dirt"]), "gravel": iso_cube(t["gravel"], t["gravel"]),
+        "leaves": iso_cube(t["leaves"], t["leaves"]), "snow": iso_cube(t["snow"], t["snow"]),
+        "red_sand": iso_cube(t["red_sand"], t["red_sand"]),
+        "tin_ore": ore_lump("tin"), "zinc_ore": ore_lump("zinc"), "nickel_ore": ore_lump("nickel"),
+        "sulfur": lump("sulfur", ((6, 6), (9, 8))), "quartz": lump("quartz", ((6, 6), (9, 8))),
         "glass": iso_cube(t["glass"], t["glass"]),
         "torch": t["torch"],
         "furnace": iso_cube(t["furnace_side"], t["furnace_front"], t["furnace_side"]),
@@ -144,4 +151,6 @@ def item_icons(tiles):
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
+    icons.update(bucket_icons())
+    icons.update(solar_icons())
     return icons

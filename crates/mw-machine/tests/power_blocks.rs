@@ -52,6 +52,8 @@ impl Rig {
                 width: 1,
                 input_cap: 100,
                 output_cap: 100,
+                tanks_in: vec![],
+                tanks_out: vec![],
             },
         );
         let mut power = PowerBlocks::default();
@@ -111,6 +113,7 @@ fn order() -> Recipe {
         min_tier: 0,
         inputs: vec![(ORE, 1)],
         outputs: vec![(PLATE, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 2000,
             power: 20,
