@@ -35,13 +35,13 @@ cargo build --release -p mw-mcp
 
 滚动测试版压缩包里自带 `mw-mcp`（Windows 为 `mw-mcp.exe`）。它是标准输入输出的 MCP 服务，由 AI 客户端按需拉起，所以先启动游戏（带 `--probe`），再在客户端里登记。把路径换成你解压后的实际位置。
 
-Claude Code：
+命令行类客户端一般提供“添加 MCP 服务”的子命令，写法是名称加启动命令：
 
 ```bash
-claude mcp add mw -- "D:\games\mw-nightly-windows-x64\mw-mcp.exe"
+<客户端> mcp add mw -- "D:\games\mw-nightly-windows-x64\mw-mcp.exe"
 ```
 
-Claude 桌面版：在“设置 → 开发者 → 编辑配置”打开 `claude_desktop_config.json`，加入后重启桌面版：
+桌面类客户端在开发者设置里编辑 MCP 配置文件，加入下面的 JSON 后重启客户端：
 
 ```json
 {
