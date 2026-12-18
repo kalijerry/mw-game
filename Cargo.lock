@@ -23,6 +23,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-chronicle"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-combat"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -39,6 +64,15 @@ name = "mw-core"
 version = "0.2.0"
 
 [[package]]
+name = "mw-crops"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-demo"
 version = "0.2.0"
 dependencies = [
@@ -49,6 +83,14 @@ dependencies = [
 
 [[package]]
 name = "mw-diet"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-economy"
 version = "0.2.0"
 dependencies = [
  "serde",
@@ -107,6 +149,15 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+
+[[package]]
+name = "mw-husbandry"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-industry"
@@ -176,6 +227,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -199,6 +260,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
@@ -216,6 +285,14 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-industry",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-steward"
+version = "0.2.0"
+dependencies = [
  "serde",
  "serde_json",
 ]
@@ -267,6 +344,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

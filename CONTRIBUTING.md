@@ -47,9 +47,12 @@ python3 -B -m unittest discover -s tools
 | `mw-magic` | `mw-power` |
 | `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
+| `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
+| `mw-crops` | `mw-genome` |
+| `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
 | `mw-vault` | 无 |
 | `mw-endgame` | 无 |
@@ -58,26 +61,33 @@ python3 -B -m unittest discover -s tools
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-survey` | `mw-world`、`mw-save` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-husbandry` | `mw-genome` |
 | `mw-items` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-ui` | `mw-items` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
+| `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | 无 |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
+| `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
+| `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
+| `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
+| `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
 | `mw-demo` | `mw-factory` |
+| `mw-economy` | 无 |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
