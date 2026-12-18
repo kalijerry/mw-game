@@ -5,6 +5,7 @@
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
 mod admin;
+mod arrow_use;
 mod blocks;
 mod conduits;
 mod conduits_api;
@@ -26,6 +27,7 @@ mod output;
 mod pipes;
 mod placement;
 mod saving;
+mod session_save;
 mod state;
 mod survival;
 mod tanks;
@@ -38,6 +40,7 @@ mod vault_tools;
 mod view_distance;
 mod wells;
 
+pub use arrow_use::ARROW_ITEM;
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{Containers, CHEST_SLOTS};
