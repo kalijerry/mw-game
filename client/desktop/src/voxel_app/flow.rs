@@ -89,5 +89,6 @@ impl Play {
         }
         self.vui.save();
         self.overlay.save();
+        self.overlay.save_vitals(&self.game);
     }
 }
