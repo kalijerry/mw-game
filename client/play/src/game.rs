@@ -1,10 +1,11 @@
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
+use crate::labeler_use::{label_request, LabelRequest};
+use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use glam::IVec3;
-use mw_items::ItemStack;
 use mw_machine::Dropped;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
@@ -32,6 +33,8 @@ pub struct FrameOutput {
     pub opened: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
+    /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
+    pub label: Option<LabelRequest>,
 }
 
 pub struct VoxelGame {
@@ -164,7 +167,9 @@ impl VoxelGame {
         dt: f32,
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
-        self.step(input, dt, Some(survival))
+        let mut out = self.step(input, dt, Some(&mut *survival));
+        out.label = label_request(self, input, survival, out.target);
+        out
     }
 
     fn step(
@@ -259,33 +264,9 @@ impl VoxelGame {
             drops,
             opened,
             notices,
+            label: None,
         }
     }
-}
-
-/// 机器还出的物品收进背包，放不下的留在返回值里。
-fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropped> {
-    let mut left = Vec::new();
-    for d in drops {
-        let stacks = d
-            .items
-            .iter()
-            .map(|&(item, n)| ItemStack::new(mw_items::ItemId(item), n));
-        let rest: Vec<(u32, u32)> = s
-            .give_all(stacks)
-            .into_iter()
-            .map(|st| (st.item.0, st.count))
-            .collect();
-        if !rest.is_empty() {
-            left.push(Dropped {
-                pos: d.pos,
-                items: rest,
-                // 流体洒在地上，不进背包，原样带回给调用方。
-                fluids: d.fluids.clone(),
-            });
-        }
-    }
-    left
 }
 
 impl Drop for VoxelGame {
