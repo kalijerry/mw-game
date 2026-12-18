@@ -12,7 +12,7 @@ FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "fro
 TINTS = {"grass", "foliage", "water"}
 RENDER = {"opaque", "cutout", "translucent"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+){0,2}$")  # name, namespace:name or namespace:name:state
 
 
 def load(path, errors):

@@ -39,6 +39,7 @@
 
 - `model`：`faces` 或 `connector`。
 - `render`：`opaque`（默认）、`cutout`（透明像素直接丢弃）、`translucent`。
+- 方块键可带状态后缀：`base:water:flow3` 形如“命名空间:名称:状态”，状态方块通常与源共用同一张贴图。
 - `animation`：动画贴图名，需有同名 `.anim.json`（`frames`、`frame_ticks`），贴图为纵向条带，高度 = `frames × tile_size`。
 - `light`：`{"level": 0-15, "color": "#rrggbb"}`，发光等级与颜色。机器的默认值是工作时的发光；停机时是否熄灭由游戏数据决定。默认包里电力琥珀、加工青色、存储紫色，与屏幕颜色一致。
 
