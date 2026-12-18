@@ -19,10 +19,18 @@ pub enum Action {
     SwapHands,
     Drop,
     ToggleMode,
+    /// F1：隐藏或显示全部 HUD。
+    HideHud,
+    /// F3：调试信息。
+    DebugInfo,
+    /// F6：开发者探针面板。
+    ProbePanel,
+    /// F7：准星信息面板。
+    LookPanel,
 }
 
 /// 动作、界面上显示的名称和默认键。
-pub const ACTIONS: [(Action, &str, &str); 12] = [
+pub const ACTIONS: [(Action, &str, &str); 16] = [
     (Action::Forward, "前进", "KeyW"),
     (Action::Back, "后退", "KeyS"),
     (Action::Left, "向左", "KeyA"),
@@ -35,6 +43,10 @@ pub const ACTIONS: [(Action, &str, &str); 12] = [
     (Action::SwapHands, "交换主副手", "KeyF"),
     (Action::Drop, "丢出物品（加 Ctrl 整组）", "KeyQ"),
     (Action::ToggleMode, "切换生存 / 创造", "KeyC"),
+    (Action::HideHud, "隐藏 / 显示 HUD", "F1"),
+    (Action::DebugInfo, "调试信息", "F3"),
+    (Action::ProbePanel, "探针面板", "F6"),
+    (Action::LookPanel, "准星信息面板", "F7"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -88,6 +100,41 @@ impl KeyBinds {
     pub fn reset(&mut self) {
         *self = Self::default();
     }
+}
+
+impl Action {
+    /// 功能键一类的动作：界面上单独成组，窗口层把它们转回固定的功能键处理。
+    pub fn is_function(self) -> bool {
+        matches!(
+            self,
+            Action::HideHud | Action::DebugInfo | Action::ProbePanel | Action::LookPanel
+        )
+    }
+
+    /// 动作的默认键名。
+    pub fn default_key(self) -> &'static str {
+        ACTIONS[index(self)].2
+    }
+}
+
+/// 功能键一行提示，给暂停菜单用：`F1 HUD · F3 调试 · F6 探针 · F7 信息`。
+pub fn function_hint(keys: &KeyBinds) -> String {
+    let short = |a: Action| match a {
+        Action::HideHud => "HUD",
+        Action::DebugInfo => "调试",
+        Action::ProbePanel => "探针",
+        _ => "信息",
+    };
+    [
+        Action::HideHud,
+        Action::DebugInfo,
+        Action::ProbePanel,
+        Action::LookPanel,
+    ]
+    .iter()
+    .map(|a| format!("{} {}", key_label(keys.key(*a)), short(*a)))
+    .collect::<Vec<_>>()
+    .join(" · ")
 }
 
 /// 键名的中文显示：`KeyE` 显示为 E，`ShiftLeft` 显示为左 Shift。

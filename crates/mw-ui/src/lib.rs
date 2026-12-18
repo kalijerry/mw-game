@@ -35,7 +35,7 @@ pub use action::UiAction;
 pub use draw::{DrawCmd, DrawList, Painter, Rect};
 pub use input::{Button, Key, UiEvent};
 pub use inventory_layout::tallest_panel;
-pub use keybinds::{key_label, Action, KeyBinds};
+pub use keybinds::{function_hint, key_label, Action, KeyBinds};
 pub use label_screen::{TagChoice, TagPalette};
 pub use look_card::LookCard;
 pub use settings::Settings;

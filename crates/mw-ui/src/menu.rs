@@ -186,6 +186,15 @@ impl Menu {
                     let r = self.row(MAIN_ITEMS.len(), i);
                     button(out, r, label, r.contains(px, py), true);
                 }
+                let c = self.column(MAIN_ITEMS.len());
+                out.text(
+                    c.x + c.w / 2.0,
+                    c.bottom() + 8.0,
+                    crate::keybinds::function_hint(&self.settings.keys),
+                    TEXT_SIZE,
+                    TEXT_DIM,
+                    Align::Center,
+                );
             }
             Page::Settings => {
                 let rows = FIELDS.len() + 2;

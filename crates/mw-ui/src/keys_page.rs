@@ -9,8 +9,8 @@ use crate::theme::*;
 use crate::widgets::{button, panel};
 
 const WIDTH: f32 = 340.0;
-const ROW: f32 = 24.0;
-const GAP: f32 = 4.0;
+const ROW: f32 = 20.0;
+const GAP: f32 = 2.0;
 
 /// 页面行数：每个动作一行，再加“恢复默认”和“返回”。
 const ROWS: usize = ACTIONS.len() + 2;
@@ -89,21 +89,41 @@ impl KeysPage {
             if r.contains(pointer.0, pointer.1) || self.listening == Some(i) {
                 out.fill(r, SLOT_HOVER);
             }
-            out.text(r.x + 6.0, r.y + 6.0, *label, TEXT_SIZE, TEXT, Align::Left);
+            out.text(r.x + 6.0, r.y + 4.0, *label, TEXT_SIZE, TEXT, Align::Left);
             let shown = if self.listening == Some(i) {
                 "按下新键…".to_string()
             } else {
                 key_label(s.keys.key(*action))
             };
-            out.text(r.right() - 6.0, r.y + 6.0, shown, TEXT_SIZE, ACCENT, Align::Right);
+            out.text(
+                r.right() - 6.0,
+                r.y + 4.0,
+                shown,
+                TEXT_SIZE,
+                ACCENT,
+                Align::Right,
+            );
         }
         let reset = Self::row(size, ACTIONS.len());
-        button(out, reset, "恢复默认", reset.contains(pointer.0, pointer.1), true);
+        button(
+            out,
+            reset,
+            "恢复默认",
+            reset.contains(pointer.0, pointer.1),
+            true,
+        );
         let back = Self::row(size, ACTIONS.len() + 1);
         button(out, back, "返回", back.contains(pointer.0, pointer.1), true);
         if !self.note.is_empty() {
             let c = Self::column(size);
-            out.text(c.x + c.w / 2.0, c.bottom() - 18.0, &self.note, TEXT_SIZE, TEXT_DIM, Align::Center);
+            out.text(
+                c.x + c.w / 2.0,
+                c.bottom() - 18.0,
+                &self.note,
+                TEXT_SIZE,
+                TEXT_DIM,
+                Align::Center,
+            );
         }
     }
 }
