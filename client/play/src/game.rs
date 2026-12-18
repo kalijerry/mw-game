@@ -13,7 +13,7 @@ use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
-use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
+use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
     GreedyMesher, Registry, AIR,
@@ -155,29 +155,6 @@ impl VoxelGame {
             .textures()
             .map(|(id, n)| (slot(id), n.to_string()))
             .collect()
-    }
-
-    pub fn stats(&self) -> StreamStats {
-        self.streamer.stats()
-    }
-
-    /// 方块与物品的对应，界面生成创造背包时用。
-    pub fn bindings(&self) -> &Bindings {
-        &self.bindings
-    }
-
-    /// 世界里的机器。界面、存档借它读写机器库存。
-    pub fn industry(&mut self) -> &mut Industry {
-        &mut self.industry
-    }
-
-    /// 世界里的库网。终端界面和盘架操作借它读写。
-    pub fn vault(&mut self) -> &mut VaultNet {
-        &mut self.vault
-    }
-
-    pub fn player(&self) -> &Player {
-        &self.player
     }
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
