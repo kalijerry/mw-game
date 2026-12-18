@@ -36,6 +36,7 @@ PACKAGES = {
     }),
     "mw-scene": ("client", {"mw-factory", "mw-player", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
+    "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
@@ -43,8 +44,8 @@ PACKAGES = {
         "mw-scene", "mw-graphics", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-factory": {"mw-industry"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
+TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-stream": {"mw-worldgen"}}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 

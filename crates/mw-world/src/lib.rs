@@ -18,7 +18,7 @@ pub mod world;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
-pub use light::{FloodLight, LightEngine};
+pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,

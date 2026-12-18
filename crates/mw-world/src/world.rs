@@ -113,12 +113,12 @@ impl World {
         self.events.push(WorldEvent::ChunkLoaded(pos));
         self.dirty.insert(pos);
         self.light_dirty.insert(pos);
-        // 新区块会改变邻居边界面的遮挡，邻居也需重建。
-        Face::ALL.iter().map(|&f| pos.neighbor(f)).for_each(|n| {
+        // 新区块会改变邻居边界的遮挡和环境遮蔽，棱角相邻的区块也采样到它，全部需重建。
+        for n in pos.neighbors26() {
             if self.chunks.contains_key(&n) {
                 self.dirty.insert(n);
             }
-        });
+        }
     }
 
     /// 移出区块并交还内容，供调用方保存。
@@ -142,24 +142,24 @@ impl World {
         let c = pos.chunk();
         self.dirty.insert(c);
         let l = pos.local();
-        let edge = |v: u8, lo: Face, hi: Face| -> Option<Face> {
+        // 每个轴上：落在区块边缘的方块，其环境遮蔽会被该方向上的邻居区块采样到。
+        let reach = |v: u8| -> Vec<i32> {
+            let mut r = vec![0];
             if v == 0 {
-                Some(lo)
+                r.push(-1);
             } else if v as i32 == CHUNK_SIZE - 1 {
-                Some(hi)
-            } else {
-                None
+                r.push(1);
             }
+            r
         };
-        let faces = [
-            edge(l.x, Face::NegX, Face::PosX),
-            edge(l.y, Face::NegY, Face::PosY),
-            edge(l.z, Face::NegZ, Face::PosZ),
-        ];
-        for f in faces.into_iter().flatten() {
-            let n = c.neighbor(f);
-            if self.chunks.contains_key(&n) {
-                self.dirty.insert(n);
+        for dx in reach(l.x) {
+            for dy in reach(l.y) {
+                for dz in reach(l.z) {
+                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    if n != c && self.chunks.contains_key(&n) {
+                        self.dirty.insert(n);
+                    }
+                }
             }
         }
     }

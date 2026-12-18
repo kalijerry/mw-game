@@ -8,9 +8,12 @@
 
 use std::collections::VecDeque;
 
-use crate::block::BlockRegistry;
+mod seed;
+use seed::{flood, seed_from_outside};
+
+use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
-use crate::world::{BlockAccess, LightData, World};
+use crate::world::{LightData, World};
 
 /// 光照引擎接口，可换成更快的增量实现。
 pub trait LightEngine {
@@ -45,9 +48,10 @@ impl LightEngine for FloodLight {
                 for ch in relight_region(world, registry, c) {
                     changed_total += 1;
                     world.mark_mesh_dirty(ch);
-                    Face::ALL
-                        .iter()
-                        .for_each(|&f| world.mark_mesh_dirty(ch.neighbor(f)));
+                    // 顶点光照在面角上平滑，会采样到棱角相邻的区块。
+                    ch.neighbors26()
+                        .into_iter()
+                        .for_each(|n| world.mark_mesh_dirty(n));
                 }
             }
         }
@@ -65,12 +69,28 @@ fn spread(level: u8, sky: bool, down: bool) -> u8 {
     }
 }
 
-/// 重算 `center` 周围的 3×3×3 区块，返回光照改变的区块。
+/// 一个区块范围的新光照，下标为 `x + 3z + 9y`（相对范围最小角的区块）。未加载的区块为 `None`。
+pub type RegionLight = [Option<LightData>; 27];
+
+/// 同步重算 `center` 周围的 3×3×3 区块，返回光照改变的区块。
 fn relight_region(
     world: &mut World,
     registry: &dyn BlockRegistry,
     center: ChunkPos,
 ) -> Vec<ChunkPos> {
+    let result = compute_region(world, registry, center);
+    apply_region(world, center, result)
+}
+
+/// 只读地算出 `center` 周围 3×3×3 区块的光照，不写回世界。
+///
+/// 计算只读范围内的方块，以及范围外一圈邻居区块已有的光照，所以可以在世界的快照上
+/// 由别的线程运行，结果再用 [`apply_region`] 写回。
+pub fn compute_region(
+    world: &World,
+    registry: &dyn BlockRegistry,
+    center: ChunkPos,
+) -> RegionLight {
     let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
     let base = base_chunk.origin();
     let mut opaque = vec![true; N3];
@@ -87,14 +107,32 @@ fn relight_region(
         };
         *is_loaded = true;
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
+        if let Some(id) = chunk.uniform() {
+            let (o, e) = (registry.is_opaque(id), registry.emission(id));
+            for y in 0..16 {
+                for z in 0..16 {
+                    let row = idx(ox, oy + y, oz + z);
+                    opaque[row..row + 16].fill(o);
+                    emit[row..row + 16].fill(e);
+                }
+            }
+            continue;
+        }
+        let mut last = (BlockId(u16::MAX), false, 0u8);
         for (p, id) in chunk.iter() {
+            if id != last.0 {
+                last = (id, registry.is_opaque(id), registry.emission(id));
+            }
             let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            opaque[i] = registry.is_opaque(id);
-            emit[i] = registry.emission(id);
+            opaque[i] = last.1;
+            emit[i] = last.2;
         }
     }
+    // 范围内全是不透明、不发光的方块时，没有光可传。
+    let dark = (0..N3).all(|i| opaque[i] && emit[i] == 0);
+    let open = !opaque.iter().any(|o| *o);
     let mut levels = [vec![0u8; N3], vec![0u8; N3]]; // 0 天光，1 方块光
-    for (ch, lv) in levels.iter_mut().enumerate() {
+    for (ch, lv) in levels.iter_mut().enumerate().filter(|_| !dark) {
         let sky = ch == 0;
         let mut queue = VecDeque::new();
         if !sky {
@@ -104,119 +142,66 @@ fn relight_region(
             }
         }
         seed_from_outside(world, &opaque, lv, sky, base, &loaded, &mut queue);
+        // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
+        if sky && open && (0..N * N).all(|k| lv[idx(k % N, N - 1, k / N)] == 15) {
+            lv.fill(15);
+            continue;
+        }
         flood(lv, &opaque, sky, &mut queue);
     }
-    write_back(world, base_chunk, &loaded, &levels, base)
-}
-
-/// 已加载区块里与外部相邻的格子从外部取光。外部指范围之外，或范围内尚未加载的区块。
-/// 外部区块已加载时读它保存的光照；未加载时只有上方视为开阔天空。
-fn seed_from_outside(
-    world: &World,
-    opaque: &[bool],
-    lv: &mut [u8],
-    sky: bool,
-    base: BlockPos,
-    loaded: &[bool; 27],
-    queue: &mut VecDeque<usize>,
-) {
-    let chunk_loaded = |x: i32, y: i32, z: i32| {
-        let inside = [x, y, z].iter().all(|v| (0..N as i32).contains(v));
-        inside.then(|| loaded[(x / 16 + (y / 16) * 9 + (z / 16) * 3) as usize])
-    };
-    for y in 0..N {
-        for z in 0..N {
-            for x in 0..N {
-                if opaque[idx(x, y, z)] {
-                    continue;
-                }
-                for f in Face::ALL {
-                    let n = f.normal();
-                    let (ox, oy, oz) = (x as i32 + n[0], y as i32 + n[1], z as i32 + n[2]);
-                    if chunk_loaded(ox, oy, oz) == Some(true) {
-                        continue;
-                    }
-                    let p = base.offset([ox, oy, oz]);
-                    let out = if world.is_loaded(p.chunk()) {
-                        let l = world.light(p);
-                        if sky {
-                            l.sky
-                        } else {
-                            l.block
-                        }
-                    } else if sky && f == Face::PosY {
-                        15
-                    } else {
-                        0
-                    };
-                    let v = spread(out, sky, f == Face::PosY);
-                    let i = idx(x, y, z);
-                    if v > lv[i] {
-                        lv[i] = v;
-                        queue.push_back(i);
-                    }
-                }
-            }
+    let mut out: RegionLight = std::array::from_fn(|_| None);
+    for n in (0..27usize).filter(|&n| loaded[n]) {
+        let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
+        let mut data: LightData = Box::new([0u8; CHUNK_VOLUME]);
+        for (i, v) in data.iter_mut().enumerate() {
+            let p = LocalPos::from_index(i);
+            let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
+            *v = (levels[0][g] << 4) | levels[1][g];
         }
+        out[n] = Some(data);
     }
+    out
 }
 
-fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>) {
-    while let Some(i) = queue.pop_front() {
-        let (x, z, y) = (i % N, (i / N) % N, i / (N * N));
-        for f in Face::ALL {
-            let n = f.normal();
-            let (nx, ny, nz) = (x as i32 + n[0], y as i32 + n[1], z as i32 + n[2]);
-            if ![nx, ny, nz].iter().all(|v| (0..N as i32).contains(v)) {
-                continue;
-            }
-            let j = idx(nx as usize, ny as usize, nz as usize);
-            let v = spread(lv[i], sky, f == Face::NegY);
-            if !opaque[j] && v > lv[j] {
-                lv[j] = v;
-                queue.push_back(j);
-            }
-        }
-    }
-}
-
-/// 把结果写回已加载的区块。表面格子若有变化，外侧区块也要重算（天光向下接力）。
-fn write_back(
-    world: &mut World,
-    base_chunk: ChunkPos,
-    loaded: &[bool; 27],
-    levels: &[Vec<u8>; 2],
-    base: BlockPos,
-) -> Vec<ChunkPos> {
+/// 把 [`compute_region`] 的结果写回已加载的区块，返回光照实际改变的区块。
+/// 与世界里现有光照比较：范围边界上的格子若有变化，外侧区块也要重算（天光向下接力）。
+/// 范围里已卸载的区块直接忽略。
+pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) -> Vec<ChunkPos> {
+    let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
+    let base = base_chunk.origin();
     let mut changed = Vec::new();
     let mut surface_changed: Vec<BlockPos> = Vec::new();
-    for n in (0..27usize).filter(|&n| loaded[n]) {
+    for (n, data) in levels.into_iter().enumerate() {
+        let Some(data) = data else { continue };
         let cp = ChunkPos::new(
             base_chunk.x + (n % 3) as i32,
             base_chunk.y + (n / 9) as i32,
             base_chunk.z + ((n / 3) % 3) as i32,
         );
+        if !world.is_loaded(cp) {
+            continue;
+        }
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
         let old = world.light_chunk(cp).copied();
-        let mut data: LightData = Box::new([0u8; CHUNK_VOLUME]);
-        for i in 0..CHUNK_VOLUME {
-            let p = LocalPos::from_index(i);
-            let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            let v = (levels[0][g] << 4) | levels[1][g];
-            data[i] = v;
-            let on_surface = [ox + p.x as usize, oy + p.y as usize, oz + p.z as usize]
-                .iter()
-                .any(|&c| c == 0 || c == N - 1);
-            if on_surface && old.is_none_or(|o| o[i] != v) {
-                surface_changed.push(base.offset([
-                    (ox + p.x as usize) as i32,
-                    (oy + p.y as usize) as i32,
-                    (oz + p.z as usize) as i32,
-                ]));
-            }
+        if old.is_some_and(|o| o == *data) {
+            continue;
         }
-        if old.is_none_or(|o| o != *data) {
-            changed.push(cp);
+        changed.push(cp);
+        // 只有范围最外层区块的外表面格子变化，才会波及范围外。
+        if [n % 3, (n / 3) % 3, n / 9].iter().any(|&c| c != 1) {
+            for (i, v) in data.iter().enumerate() {
+                let p = LocalPos::from_index(i);
+                let on_surface = [ox + p.x as usize, oy + p.y as usize, oz + p.z as usize]
+                    .iter()
+                    .any(|&c| c == 0 || c == N - 1);
+                if on_surface && old.is_none_or(|o| o[i] != *v) {
+                    surface_changed.push(base.offset([
+                        (ox + p.x as usize) as i32,
+                        (oy + p.y as usize) as i32,
+                        (oz + p.z as usize) as i32,
+                    ]));
+                }
+            }
         }
         world.set_light_chunk(cp, data);
     }
