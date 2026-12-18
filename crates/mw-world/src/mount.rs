@@ -1,7 +1,8 @@
 //! 贴装物（火把）的朝向：一族五个变体，编号就是“靠着哪一面”。
 //!
 //! 0..=3 贴在北、东、南、西面的墙上（支撑它的方块在那一侧），4 立在下方的地面上。
-//! 变体名为 `base:torch`（0）、`base:torch_east`、`_south`、`_west`、`_floor`，
+//! 变体名为 `base:torch_north`（0）、`base:torch_east`、`_south`、`_west`、`_floor`，
+//! 旧存档里的 `base:torch`（那时只有一种、立在地上）读档时换成 `_floor`，见 [`crate::names`]，
 //! 资源包里每个变体各写一份模型。需要支撑的方块被挖走支撑时由 [`crate::support`] 掉落。
 
 use crate::block::{BlockId, BlockRegistry};
@@ -10,8 +11,10 @@ use crate::state::{Placement, StateKind};
 
 /// 变体的方块名：贴装物用下划线，其余族用冒号（资源包的键只允许一个冒号）。
 pub(crate) fn variant_name(kind: StateKind, base: &str, label: &str) -> String {
-    let sep = if kind == StateKind::Mounted { '_' } else { ':' };
-    format!("{base}{sep}{label}")
+    if kind == StateKind::Mounted {
+        return format!("{}_{label}", base.strip_suffix("_north").unwrap_or(base));
+    }
+    format!("{base}:{label}")
 }
 
 /// 放置时选哪个变体：点在侧面上，就贴在被点的那一格上（支撑在被点面的反方向）；

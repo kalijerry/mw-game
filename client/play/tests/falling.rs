@@ -106,15 +106,15 @@ fn digging_plants_gives_items_and_the_torch_needs_a_floor() {
     let items = |name: &str| g.bindings().item_of(reg.lookup(name).expect(name));
     assert!(items("base:shrub").is_some(), "灌木掉浆果");
     assert!(items("base:grass_tuft").is_some(), "草丛掉植物纤维");
-    assert!(items("base:torch").is_some(), "火把掉火把");
+    assert!(items("base:torch_floor").is_some(), "火把掉火把");
     assert_eq!(
         items("base:torch_floor"),
-        items("base:torch"),
+        items("base:torch_north"),
         "贴墙和立地的火把掉同一个物品"
     );
-    assert_eq!(items("base:torch_west"), items("base:torch"));
+    assert_eq!(items("base:torch_west"), items("base:torch_north"));
     assert!(
-        reg.def(reg.lookup("base:torch").unwrap())
+        reg.def(reg.lookup("base:torch_floor").unwrap())
             .unwrap()
             .needs_support
     );

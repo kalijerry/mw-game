@@ -2138,15 +2138,6 @@
       },
       "model": "faces"
     },
-    "base:torch": {
-      "light": {
-        "color": "#ffb25a",
-        "level": 14
-      },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
-    },
     "base:torch_east": {
       "light": {
         "color": "#ffb25a",
@@ -2157,6 +2148,15 @@
       "texture": "torch"
     },
     "base:torch_floor": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
+    },
+    "base:torch_north": {
       "light": {
         "color": "#ffb25a",
         "level": 14

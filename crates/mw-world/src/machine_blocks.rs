@@ -128,16 +128,14 @@ pub fn machine_block_glow() -> impl Iterator<Item = (String, u8, [u8; 3])> {
         .flat_map(|&(n, l, c)| names_of(n).into_iter().map(move |n| (n, l, c)))
 }
 
-/// The registry names a spec stands for: one, or the five variants of the torch.
+/// The registry names a spec stands for: one, or the five variants of the torch (`base:torch_north` and so on).
 fn names_of(name: &str) -> Vec<String> {
-    let base = format!("base:{name}");
     if name != "torch" {
-        return vec![base];
+        return vec![format!("base:{name}")];
     }
-    let labels = ["east", "south", "west", "floor"];
-    std::iter::once(base.clone())
-        .chain(labels.map(|l| format!("{base}_{l}")))
-        .collect()
+    ["north", "east", "south", "west", "floor"]
+        .map(|l| format!("base:torch_{l}"))
+        .to_vec()
 }
 
 fn next_slot(reg: &Registry) -> u32 {
@@ -167,6 +165,7 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
         }
         if s.name == "torch" {
             // 五个变体：贴北、东、南、西面的墙和立在地面，名称见 `crate::mount`。
+            def.name = "base:torch_north".into();
             let first = reg.register_stateful(def, StateKind::Mounted)?;
             ids.extend((0..StateKind::Mounted.variants()).map(|i| BlockId(first.0 + i as u32)));
         } else {

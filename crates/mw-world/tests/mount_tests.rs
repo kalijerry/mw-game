@@ -7,7 +7,7 @@ fn registry() -> (Registry, BlockId) {
         solid: false,
         opaque: false,
         needs_support: true,
-        ..BlockDef::solid("base:torch", 2)
+        ..BlockDef::solid("base:torch_north", 2)
     };
     let first = r.register_stateful(torch, StateKind::Mounted).unwrap();
     (r, first)
@@ -31,7 +31,7 @@ fn the_family_has_five_variants_with_pack_friendly_names() {
     assert_eq!(
         names,
         [
-            "base:torch",
+            "base:torch_north",
             "base:torch_east",
             "base:torch_south",
             "base:torch_west",
@@ -118,4 +118,21 @@ fn a_standing_torch_needs_the_block_below() {
     let floor = BlockId(first.0 + 4);
     assert!(can_stand(&w, &r, BlockPos::new(2, 4, 2), floor));
     assert!(!can_stand(&w, &r, BlockPos::new(2, 6, 2), floor));
+}
+
+#[test]
+fn an_old_save_with_the_single_torch_reads_back_as_a_standing_torch() {
+    let (r, first) = registry();
+    let old = NameTable::from_names(vec![
+        String::new(),
+        "base:stone".into(),
+        "base:torch".into(),
+    ]);
+    let remap = old.remap_to(&r);
+    assert!(remap.missing().is_empty());
+    assert_eq!(
+        remap.apply(BlockId(2)),
+        BlockId(first.0 + 4),
+        "旧火把立在地上"
+    );
 }
