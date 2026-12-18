@@ -67,14 +67,13 @@ def _machine():
 
 
 def _tag_plate():
-    """Two small label plates on the core's north and south faces. `glyph` is
-    reserved: the renderer substitutes the instance's tag glyph texture and tints it.
-    Params: lo, hi (core extent), edge (texture name)."""
-    lo, hi, glyph, edge = p("lo"), p("hi"), p("glyph"), p("edge")
-    face = {"all": edge}
+    """Two 8 x 8 label plates on the core's north and south faces. `icon` is reserved:
+    the renderer substitutes the instance's tag icon texture and tints it.
+    Params: lo, hi (core extent along the face normal), edge (texture name)."""
+    lo, hi, icon, edge = p("lo"), p("hi"), p("icon"), p("edge")
     return {"core": [
-        box((p("lo", 1), p("lo", 1), hi), (p("hi", -1), p("hi", -1), p("hi", 0.5)), {**face, "south": glyph}),
-        box((p("lo", 1), p("lo", 1), p("lo", -0.5)), (p("hi", -1), p("hi", -1), lo), {**face, "north": glyph}),
+        box((4, 4, hi), (12, 12, p("hi", 0.5)), {"all": edge, "south": icon}),
+        box((4, 4, p("lo", -0.5)), (12, 12, lo), {"all": edge, "north": icon}),
     ]}
 
 
@@ -82,7 +81,7 @@ def templates():
     return {"format": 1, "templates": {
         **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
         "machine": {"params": ["side", "top", "front"], **_machine()},
-        "tag_plate": {"params": ["lo", "hi", "glyph", "edge"], "reserved": ["glyph"], **_tag_plate()},
+        "tag_plate": {"params": ["lo", "hi", "icon", "edge"], "reserved": ["icon"], **_tag_plate()},
     }}
 
 

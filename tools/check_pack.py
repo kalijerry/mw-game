@@ -69,8 +69,8 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
-    if "tag_overlay" in spec:  # the glyph is chosen per instance; check it with the first one
-        check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"glyph": "tag_glyph_0"})
+    if "tag_overlay" in spec:  # the icon is chosen per instance; check it with the first one
+        check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"icon": "tag_icon_0"})
     if "parts" in spec:
         check_parts(pack, key, spec["parts"], tile, errors, templates)
     anim = spec.get("animation")
@@ -156,21 +156,27 @@ def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
 
 
 def check_tags(pack, errors):
-    """models/tags.json: unique ids 1 to 65535 (0 is untagged), #rrggbb colors and glyph indices into existing textures."""
+    """models/tags.json: existing icon textures, up to 256 #rrggbb colors, and optional
+    presets with unique ids 1 to 65535 (0 is untagged) whose icon and color indexes exist."""
     data = load(pack / "models" / "tags.json", errors)
     if data is None:
         return
-    glyphs = data.get("glyphs", [])
-    for g in glyphs:
-        if tex_size(pack, "block", g) is None:
-            errors.append(f"tags.json: missing glyph texture block/{g}")
+    icons, colors = data.get("icons", []), data.get("colors", [])
+    for name in icons:
+        if tex_size(pack, "block", name) is None:
+            errors.append(f"tags.json: missing icon texture block/{name}")
+    if not icons or not 1 <= len(colors) <= 256 or any(not HEX.match(c) for c in colors):
+        errors.append("tags.json: needs icons and 1 to 256 #rrggbb colors")
+        return
     seen = set()
-    for t in data.get("tags", []):
-        if not isinstance(t.get("id"), int) or not 1 <= t["id"] <= 65535 or t["id"] in seen:
-            errors.append(f"tags.json: bad or duplicate id {t.get('id')}")
-        seen.add(t.get("id"))
-        if not HEX.match(t.get("color", "")) or not isinstance(t.get("glyph"), int) or not 0 <= t["glyph"] < len(glyphs):
-            errors.append(f"tags.json: tag {t.get('id')} needs a #rrggbb color and a glyph index")
+    for t in data.get("presets", []):
+        tid = t.get("id")
+        if not isinstance(tid, int) or not 1 <= tid <= 65535 or tid in seen:
+            errors.append(f"tags.json: bad or duplicate preset id {tid}")
+        seen.add(tid)
+        if not (isinstance(t.get("icon"), int) and 0 <= t["icon"] < len(icons)
+                and isinstance(t.get("color"), int) and 0 <= t["color"] < len(colors)):
+            errors.append(f"tags.json: preset {tid} has a bad icon or color index")
 
 
 def check_pack(pack):

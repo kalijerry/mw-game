@@ -1968,31 +1968,19 @@
               "param": "edge"
             },
             "south": {
-              "param": "glyph"
+              "param": "icon"
             }
           },
           "from": [
-            {
-              "add": 1,
-              "param": "lo"
-            },
-            {
-              "add": 1,
-              "param": "lo"
-            },
+            4,
+            4,
             {
               "param": "hi"
             }
           ],
           "to": [
-            {
-              "add": -1,
-              "param": "hi"
-            },
-            {
-              "add": -1,
-              "param": "hi"
-            },
+            12,
+            12,
             {
               "add": 0.5,
               "param": "hi"
@@ -2005,32 +1993,20 @@
               "param": "edge"
             },
             "north": {
-              "param": "glyph"
+              "param": "icon"
             }
           },
           "from": [
-            {
-              "add": 1,
-              "param": "lo"
-            },
-            {
-              "add": 1,
-              "param": "lo"
-            },
+            4,
+            4,
             {
               "add": -0.5,
               "param": "lo"
             }
           ],
           "to": [
-            {
-              "add": -1,
-              "param": "hi"
-            },
-            {
-              "add": -1,
-              "param": "hi"
-            },
+            12,
+            12,
             {
               "param": "lo"
             }
@@ -2040,11 +2016,11 @@
       "params": [
         "lo",
         "hi",
-        "glyph",
+        "icon",
         "edge"
       ],
       "reserved": [
-        "glyph"
+        "icon"
       ]
     }
   }
