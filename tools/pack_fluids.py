@@ -53,15 +53,9 @@ def fluid_tiles():
 
 
 def fluid_blocks():
-    """Sources plus seven flow levels per fluid; every level shares its source's texture."""
-    sources = {
+    return {
         "lava": {"model": "faces", "render": "opaque", "animation": "lava", "faces": {"all": "lava"},
                  "light": {"level": 15, "color": "#ff8a3a"}},
         "volcanic_glass": {"model": "faces", "faces": {"all": "volcanic_glass"}},
         "cooled_basalt": {"model": "faces", "faces": {"all": "cooled_basalt"}},
     }
-    water = {"model": "faces", "render": "translucent", "animation": "water", "faces": {"all": "water"}}
-    for level in range(1, 8):  # the world registers these names; the water source itself lives in the manifest
-        sources[f"water:flow{level}"] = dict(water)
-        sources[f"lava:flow{level}"] = dict(sources["lava"])
-    return sources
