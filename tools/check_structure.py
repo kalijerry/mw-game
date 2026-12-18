@@ -19,6 +19,7 @@ SOURCE = {
 # 目录、运行时直接依赖。只按真实包名匹配，别名不改变依赖方向。
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
+    "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
     "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
     "mw-power": ("crates/mw-power", set()),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
@@ -29,22 +30,31 @@ PACKAGES = {
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
+    "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
+    "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", set()),
+    "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),
     "mw-gates": ("crates/mw-gates", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
     "mw-survey": ("crates/mw-survey", {"mw-world", "mw-save"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
+    "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
+    "mw-drops": ("crates/mw-drops", set()),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
+    "mw-research": ("crates/mw-research", set()),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
+    "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
+    "mw-chronicle": ("crates/mw-chronicle", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),
+    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
@@ -52,6 +62,7 @@ PACKAGES = {
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
+    "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
@@ -79,9 +90,33 @@ PACKAGES = {
         "mw-chat", "mw-map", "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+
+# 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完文档后改为 warn 并从这里删除。
+# 名单外的包不得用 allow 绕过 missing_docs。见 Issue 556。
+DOC_DEBT = {
+    "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-core", "mw-crops",
+    "mw-culture", "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid", "mw-factory",
+    "mw-fluidfield", "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry",
+    "mw-industry", "mw-items", "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic",
+    "mw-migrate", "mw-oredist", "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor",
+    "mw-rites", "mw-ruins", "mw-save", "mw-session", "mw-steward", "mw-structure", "mw-survey",
+    "mw-telemetry", "mw-thermal", "mw-ui", "mw-vault", "mw-vault-site", "mw-wear", "mw-wire",
+    "mw-world", "mw-worldgen",
+}
+
+
+def docs_lint_errors(name, lib_text):
+    """名单外的包不得 allow 掉 missing_docs，名单内的包必须明确声明。"""
+    allowed = "#![allow(missing_docs)]" in lib_text
+    declared = allowed or "#![warn(missing_docs)]" in lib_text or "#![deny(missing_docs)]" in lib_text
+    if allowed and name not in DOC_DEBT:
+        return [f"crates/{name}/src/lib.rs 不在文档欠账清单内，不能 allow(missing_docs)"]
+    if name in DOC_DEBT and not declared:
+        return [f"crates/{name}/src/lib.rs 缺少 missing_docs 声明"]
+    return []
 
 
 def source_errors(path, data):
@@ -202,6 +237,8 @@ def main():
             count += 1
             errors.extend(source_errors(path.relative_to(ROOT), path.read_bytes()))
     errors.extend(workspace_errors(ROOT, manifests))
+    for lib in sorted((ROOT / "crates").glob("*/src/lib.rs")):
+        errors.extend(docs_lint_errors(lib.parent.parent.name, lib.read_text(encoding="utf-8")))
     for workspace in WORKSPACES:
         lock = ROOT / workspace / "Cargo.lock"
         with lock.open("rb") as file:
