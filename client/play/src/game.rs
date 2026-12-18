@@ -280,6 +280,8 @@ fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropped> {
             left.push(Dropped {
                 pos: d.pos,
                 items: rest,
+                // 流体不进背包，泄放。
+                fluids: Vec::new(),
             });
         }
     }
