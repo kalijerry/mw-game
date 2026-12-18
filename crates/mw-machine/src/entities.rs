@@ -9,13 +9,16 @@ use mw_world::{BlockId, BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 
 /// What a machine block becomes when placed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MachineKind {
     pub tier: u8,
     pub slots: usize,
     pub width: u8,
     pub input_cap: u32,
     pub output_cap: u32,
+    /// Fluid tank capacities in millilitres, by recipe position.
+    pub tanks_in: Vec<u32>,
+    pub tanks_out: Vec<u32>,
 }
 
 /// Items returned to the player when a machine block is broken or replaced.
@@ -103,7 +106,8 @@ impl BlockEntities {
                     port,
                     Inventory::new(kind.input_cap),
                     Inventory::new(kind.output_cap),
-                );
+                )
+                .with_tanks(&kind.tanks_in, &kind.tanks_out);
                 self.at.insert(pos, plant.add_machine(machine));
             }
         }
