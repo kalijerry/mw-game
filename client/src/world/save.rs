@@ -33,8 +33,10 @@ impl World {
         .expect("serializable world")
     }
 
+    pub const MAX_SAVE_BYTES: usize = 512 * 1024;
+
     pub fn restore(text: &str) -> Result<Self, String> {
-        if text.len() > 512 * 1024 {
+        if text.len() > Self::MAX_SAVE_BYTES {
             return Err("工场存档过大".into());
         }
         if let Some(world) = Self::restore_freight(text) {
