@@ -4,6 +4,7 @@
 //! [`FrameOutput`]：相机、要上传和释放的区块网格、准星目标与挖掘进度。
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
+mod admin;
 mod blocks;
 mod conduits;
 mod conduits_api;
@@ -27,6 +28,8 @@ mod survival;
 mod vault;
 mod vault_api;
 mod vault_disks;
+mod vault_region;
+mod vault_tools;
 mod wells;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
@@ -41,6 +44,7 @@ pub use survival::{Bindings, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
 pub use vault_api::{VaultFilter, VaultLine};
 pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use vault_region::REGION_ENTRY;
 
 /// 管线标签名称的最大长度，界面据此限制输入。
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

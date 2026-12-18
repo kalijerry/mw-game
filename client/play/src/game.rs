@@ -1,3 +1,4 @@
+use crate::admin::Admin;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
@@ -8,7 +9,6 @@ pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
-use crate::vault_disks::disk_round;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 pub struct VoxelGame {
     pub(crate) streamer: ChunkStreamer,
-    registry: Arc<Registry>,
+    pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
@@ -34,6 +34,7 @@ pub struct VoxelGame {
     pub(crate) containers: Containers,
     bindings: Bindings,
     saving: Option<Saving>,
+    pub(crate) admin: Admin,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -98,6 +99,7 @@ impl VoxelGame {
             containers,
             bindings,
             saving: opened.saving,
+            admin: Admin::new(opened.seed, opened.spawn),
         })
     }
 
@@ -195,6 +197,7 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
+        self.settle_teleport();
         let mut input = *input;
         let mut notices = Vec::new();
         let held = match survival.as_deref_mut() {
@@ -255,7 +258,7 @@ impl VoxelGame {
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);
-            notices.extend(disk_round(&mut self.vault, s, out.action));
+            notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
@@ -287,14 +290,6 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
-        }
-    }
-}
-
-impl Drop for VoxelGame {
-    fn drop(&mut self) {
-        if let Err(e) = self.save() {
-            eprintln!("退出时存档失败：{e}");
         }
     }
 }
