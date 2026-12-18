@@ -28,6 +28,9 @@ pub struct HudInfo<'a> {
     pub gpu_ms: Option<f32>,
     /// 生存模式的生命与氧气；创造模式为空，不画条。
     pub vitals: Option<mw_play::VitalsView>,
+    /// 设置里的“显示帧率”和平滑后的帧率；F3 调试面板开着时不重复画。
+    pub show_fps: bool,
+    pub fps: f32,
 }
 
 /// 八方位名称。
@@ -101,6 +104,10 @@ impl Overlay {
             }
             if self.debug {
                 self.draw_debug(&p, info);
+            } else if info.show_fps {
+                let text = format!("{:.0} FPS", info.fps);
+                let at = Pos2::new(12., 12.);
+                label(&p, at, Align2::LEFT_TOP, &text, 15., Color32::WHITE);
             }
             for (i, line) in info.look.iter().enumerate() {
                 let at = Pos2::new(screen.center().x, 12. + i as f32 * 22.);

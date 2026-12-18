@@ -32,4 +32,6 @@ pub struct FrameOutput {
     pub vitals: VitalsView,
     /// 本帧刚发生的死亡。
     pub died: Option<Death>,
+    /// 本帧右键了工作台：打开三乘三合成窗口。
+    pub bench: bool,
 }

@@ -225,11 +225,13 @@ impl VoxelGame {
             }
         }
         let (mut opened, mut chest, mut opened_vault) = (None, None, None);
+        let mut bench = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
             opened = Some(p).filter(|&p| self.industry.is_machine(p));
             chest = Some(p).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
             opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
+            bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
         let update = self.streamer.update(BlockPos::new(
             out.camera.eye.x.floor() as i32,
@@ -277,6 +279,7 @@ impl VoxelGame {
             label: None,
             vitals: self.vitals_view(),
             died,
+            bench,
         }
     }
 }

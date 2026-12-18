@@ -120,6 +120,8 @@ pub(super) fn frame_with(
         frame_ms: 0.,
         gpu_ms: None,
         vitals,
+        show_fps: false,
+        fps: 0.,
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -190,6 +192,8 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         frame_ms: 0.,
         gpu_ms: None,
         vitals: None,
+        show_fps: false,
+        fps: 0.,
     };
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
