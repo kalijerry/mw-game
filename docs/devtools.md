@@ -21,7 +21,7 @@
 
 ```bash
 # 启动游戏，开放探针（只监听 127.0.0.1，令牌写入仅当前用户可读的发现文件）
-cargo run --release -p mw-desktop --manifest-path client/Cargo.toml -- --voxel --probe
+cargo run --release --manifest-path client/Cargo.toml -- --probe
 
 # 构建 MCP 服务
 cargo build --release -p mw-mcp
@@ -33,7 +33,7 @@ cargo build --release -p mw-mcp
 { "mcpServers": { "mw": { "command": "target/release/mw-mcp" } } }
 ```
 
-环境变量：`MW_PROBE=1` 等同 `--probe`；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址。
+环境变量：`MW_PROBE=1` 等同 `--probe`（从启动脚本或标题菜单入口启动时用它）；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址。
 
 ## 工具
 
