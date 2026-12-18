@@ -47,7 +47,8 @@ PACKAGES = {
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-console-series": ("crates/mw-console-series", set()),
-    "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
+    "mw-items": ("crates/mw-items", {"mw-payload", "serde", "serde_json"}),
+    "mw-payload": ("crates/mw-payload", set()),
     "mw-drops": ("crates/mw-drops", set()),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
@@ -88,6 +89,11 @@ PACKAGES = {
     "mw-mod-settle": ("crates/mw-mod-settle", {"mw-runtime", "mw-settle"}),
     "mw-mod-logistics": ("crates/mw-mod-logistics", {"mw-runtime", "mw-logistics", "mw-power", "mw-world"}),
     "mw-mod-fluidfield": ("crates/mw-mod-fluidfield", {"mw-runtime", "mw-fluidfield"}),
+    "mw-mod-drops": ("crates/mw-mod-drops", {"mw-runtime", "mw-drops"}),
+    "mw-mod-vault": (
+        "crates/mw-mod-vault",
+        {"mw-runtime", "mw-vault", "mw-vault-site", "mw-world"},
+    ),
     "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
