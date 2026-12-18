@@ -13,6 +13,8 @@ mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
+mw-endgame = { path = "crates/mw-endgame" }
+mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
 mw-fluidfield = { path = "crates/mw-fluidfield" }
 mw-machine = { path = "crates/mw-machine" }
