@@ -18,6 +18,9 @@ impl Play {
             self.keys.remove(&k);
             return;
         }
+        if self.respawn_key(k, event.repeat) {
+            return;
+        }
         let in_play = self.locked && !self.vui.ui.open();
         match self
             .overlay
@@ -28,6 +31,16 @@ impl Play {
             Press::Pass if !event.repeat => self.key_down(k),
             Press::Pass => {}
         }
+    }
+
+    /// Q 丢出手里一件，Ctrl+Q 丢出整组。界面打开或鼠标没抓住时不丢。
+    pub(super) fn throw_key(&mut self) {
+        if !self.locked || self.vui.ui.open() {
+            return;
+        }
+        let whole = self.keys.contains(&winit::keyboard::KeyCode::ControlLeft);
+        let game = &mut self.game;
+        self.vui.ui.with_survival(|s| game.throw_held(s, whole));
     }
 
     pub(super) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {

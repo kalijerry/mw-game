@@ -1033,6 +1033,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-drops"
+version = "0.2.0"
+
+[[package]]
 name = "mw-factory"
 version = "0.2.0"
 dependencies = [
@@ -1108,6 +1112,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-content",
+ "mw-drops",
  "mw-fluidfield",
  "mw-items",
  "mw-logistics",
@@ -1119,6 +1124,7 @@ dependencies = [
  "mw-stream",
  "mw-vault",
  "mw-vault-site",
+ "mw-vitals",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1200,6 +1206,10 @@ dependencies = [
  "mw-vault",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-vitals"
+version = "0.2.0"
 
 [[package]]
 name = "mw-world"

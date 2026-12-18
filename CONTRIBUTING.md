@@ -12,7 +12,7 @@
 
 - 先查看已有 Issue 和 PR。如果仓库中已有愿景、阶段路线和架构文档，开工前阅读相关部分及决策记录。
 - 一个可独立验收的改动对应一个 Issue。写明所属阶段、改善或保护的玩家体验、验收方法和范围外事项。
-- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。
+- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/check_structure.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。
 - 改变核心玩法、本体与扩展边界、持续生产语义、平台优先级或验收标准时，单开决策任务。写出取舍和可复现证据，取得维护者确认后同步修订路线与测试。
 
 ## 2. 提交与评审
@@ -41,8 +41,10 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-settle` | 无 |
 | `mw-genome` | 无 |
 | `mw-power` | 无 |
+| `mw-bridge` | 无 |
 | `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
 | `mw-reactor` | 无 |
@@ -51,42 +53,55 @@ python3 -B -m unittest discover -s tools
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
+| `mw-crops` | `mw-genome` |
+| `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
+| `mw-culture` | `mw-genome` |
 | `mw-endgame` | 无 |
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-survey` | `mw-world`、`mw-save` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
+| `mw-research` | 无 |
 | `mw-ui` | `mw-items` |
+| `mw-rites` | 无 |
 | `mw-world` | 无 |
+| `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | 无 |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
+| `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
+| `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
+| `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
 | `mw-demo` | `mw-factory` |
+| `mw-economy` | 无 |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | 无，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |
+| `mw-vitals` | 无，位于客户端工作区 |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
+| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`mw-vitals`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-chat`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
