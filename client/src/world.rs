@@ -6,6 +6,7 @@ mod grid;
 mod save;
 #[cfg(test)]
 mod tests;
+mod view;
 
 use glam::Vec3;
 use mw_factory::Factory;
@@ -16,6 +17,7 @@ use std::{
 };
 
 pub use controls::Motion;
+pub use mw_player::{Mining, MiningEvent, RepeatTimer};
 
 pub type Cell = [i32; 3];
 
@@ -87,6 +89,8 @@ pub struct World {
     pub flying: bool,
     links: u32,
     velocity: Vec3,
+    body: mw_player::Body,
+    cfg: mw_player::PlayerConfig,
     factory: Factory,
     history: VecDeque<(Cell, Option<Block>)>,
 }
@@ -104,6 +108,7 @@ impl World {
     }
 
     fn from_grid(blocks: BTreeMap<Cell, Block>, factory: Factory, power: bool) -> Self {
+        let cfg = controls::config();
         Self {
             blocks,
             power,
@@ -117,6 +122,8 @@ impl World {
             flying: false,
             links: 0,
             velocity: Vec3::ZERO,
+            body: mw_player::Body::new(Vec3::ZERO, &cfg),
+            cfg,
             factory,
             history: VecDeque::new(),
         }

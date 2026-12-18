@@ -6,9 +6,14 @@
 
 pub mod belt;
 pub mod fluid;
+pub mod grid;
+pub mod junction;
 pub mod port;
+pub mod pump;
 pub mod route;
 pub mod store;
+pub mod tier;
+pub mod view;
 pub mod voxel;
 
 /// Item kind id. Content tables outside this crate give it a name.
@@ -32,4 +37,10 @@ pub enum Blocked {
     SourceEmpty,
     FluidMismatch,
     NoRoute,
+    /// Fluid is hotter than the pipe can take.
+    TooHot,
+    /// Clockwork ran out of turns.
+    NeedsWinding,
+    /// The motor could not draw energy.
+    NoPower,
 }
