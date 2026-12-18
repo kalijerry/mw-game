@@ -9,7 +9,10 @@ pub trait ItemStore {
     /// Removes up to `max` items from the first slot passing `filter`.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
     /// Peek at what `take` would return, without changing anything.
-    fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
+    /// Look at what `take` would return. Stores that cannot tell say `None`.
+    fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        None
+    }
 }
 
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
