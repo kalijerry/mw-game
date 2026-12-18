@@ -61,7 +61,7 @@ impl Racks {
     /// 稳定的存储编号：位置与盘位混合，同一个盘永远同一个编号。
     pub fn store_id(rack: BlockPos, slot: usize) -> u64 {
         let k = |v: i32| u64::from(v as u32);
-        ((k(rack.x) << 40) ^ (k(rack.y) << 20) ^ k(rack.z)) << 3 | slot as u64
+        (((k(rack.x) << 40) ^ (k(rack.y) << 20) ^ k(rack.z)) << 3) | slot as u64
     }
 
     /// 把给定盘架的盘合成一张库网，取用后用 [`Racks::write_back`] 写回。
