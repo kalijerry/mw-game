@@ -27,11 +27,31 @@ cargo run --release --manifest-path client/Cargo.toml -- --probe
 cargo build --release -p mw-mcp
 ```
 
-在支持 MCP 的客户端中登记（以 JSON 配置为例）：
+### 游戏内面板
+
+探针开启后在游戏里按 **F6**，右侧显示帧时间曲线（绿、黄、红分别为 17 毫秒内、34 毫秒内、更慢）、FPS 与 1% 低帧、各分段耗时与占比、线程 CPU 前几名、GPU 耗时以及 CPU、GPU、驱动、系统信息。探针没开时按 F6 会提示如何开启。
+
+### 登记 MCP 服务
+
+滚动测试版压缩包里自带 `mw-mcp`（Windows 为 `mw-mcp.exe`）。它是标准输入输出的 MCP 服务，由 AI 客户端按需拉起，所以先启动游戏（带 `--probe`），再在客户端里登记。把路径换成你解压后的实际位置。
+
+Claude Code：
+
+```bash
+claude mcp add mw -- "D:\games\mw-nightly-windows-x64\mw-mcp.exe"
+```
+
+Claude 桌面版：在“设置 → 开发者 → 编辑配置”打开 `claude_desktop_config.json`，加入后重启桌面版：
 
 ```json
-{ "mcpServers": { "mw": { "command": "target/release/mw-mcp" } } }
+{
+  "mcpServers": {
+    "mw": { "command": "D:\\games\\mw-nightly-windows-x64\\mw-mcp.exe" }
+  }
+}
 ```
+
+从源码构建时用 `cargo build --release -p mw-mcp`，可执行文件在 `target/release/mw-mcp`。登记后对 AI 说“用 mw 工具看看游戏卡不卡”即可，它会依次调用 `mw_status`、`mw_info`、`mw_diagnose`。
 
 环境变量：`MW_PROBE=1` 等同 `--probe`（从启动脚本或标题菜单入口启动时用它）；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址。
 
