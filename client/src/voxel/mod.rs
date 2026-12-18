@@ -8,6 +8,7 @@ pub mod frustum;
 pub mod light;
 pub mod mesh;
 pub mod resource;
+pub mod shadow;
 pub mod sky;
 pub mod vertex;
 
