@@ -1,17 +1,18 @@
 use crate::blocks::Hotbar;
 use crate::conduits::Conduits;
+use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
+use crate::vault::VaultNet;
 use glam::IVec3;
-use mw_items::ItemStack;
 use mw_machine::Dropped;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
-    register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry,
-    AIR,
+    register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
+    GreedyMesher, Registry, AIR,
 };
 use mw_worldgen::Palette;
 use std::path::PathBuf;
@@ -41,6 +42,7 @@ pub struct VoxelGame {
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     industry: Industry,
+    vault: VaultNet,
     pub(crate) conduits: Conduits,
     bindings: Bindings,
     saving: Option<Saving>,
@@ -62,6 +64,7 @@ impl VoxelGame {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
+        register_vault_blocks(&mut registry)?;
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
@@ -69,6 +72,12 @@ impl VoxelGame {
         if let Some(s) = opened.saving.as_ref() {
             for problem in s.with_store(|store| industry.load_state(store)) {
                 eprintln!("存档里的工业状态读不出：{problem}");
+            }
+        }
+        let mut vault = VaultNet::new(&*registry);
+        if let Some(s) = opened.saving.as_ref() {
+            for problem in s.with_store(|store| vault.load_state(store, industry.items())) {
+                eprintln!("存档里的库网状态读不出：{problem}");
             }
         }
         let conduits = Conduits::new(&*registry);
@@ -86,6 +95,7 @@ impl VoxelGame {
             hotbar,
             slots,
             industry,
+            vault,
             conduits,
             bindings,
             saving: opened.saving,
@@ -97,8 +107,13 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         let industry = &mut self.industry;
+        let vault = &mut self.vault;
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| industry.save_state(store)),
+            Some(s) => s.save(modified, feet, |store| {
+                let mut problems = industry.save_state(store);
+                problems.extend(vault.save_state(store, industry.items()));
+                problems
+            }),
             None => Ok(()),
         }
     }
@@ -134,6 +149,11 @@ impl VoxelGame {
     /// 世界里的机器。界面、存档借它读写机器库存。
     pub fn industry(&mut self) -> &mut Industry {
         &mut self.industry
+    }
+
+    /// 世界里的库网。终端界面和盘架操作借它读写。
+    pub fn vault(&mut self) -> &mut VaultNet {
+        &mut self.vault
     }
 
     pub fn player(&self) -> &Player {
@@ -216,6 +236,7 @@ impl VoxelGame {
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
+        self.vault.apply(self.streamer.world(), &events);
         let mut drops = self.industry.apply(self.streamer.world(), &events);
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
@@ -250,29 +271,6 @@ impl VoxelGame {
             notices,
         }
     }
-}
-
-/// 机器还出的物品收进背包，放不下的留在返回值里。
-fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropped> {
-    let mut left = Vec::new();
-    for d in drops {
-        let stacks = d
-            .items
-            .iter()
-            .map(|&(item, n)| ItemStack::new(mw_items::ItemId(item), n));
-        let rest: Vec<(u32, u32)> = s
-            .give_all(stacks)
-            .into_iter()
-            .map(|st| (st.item.0, st.count))
-            .collect();
-        if !rest.is_empty() {
-            left.push(Dropped {
-                pos: d.pos,
-                items: rest,
-            });
-        }
-    }
-    left
 }
 
 impl Drop for VoxelGame {
