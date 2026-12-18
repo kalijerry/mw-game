@@ -97,7 +97,6 @@ fn thread_stat_parsing() {
     assert_eq!(parse_stat("garbage"), None);
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn threads_report_busy_thread() {
     let t = Telemetry::new(16, 4);

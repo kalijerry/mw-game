@@ -1,14 +1,12 @@
-//! 逐线程 CPU 采样（Linux 读 `/proc/self/task`）。其他平台返回空列表。
+//! 逐线程 CPU 采样。Linux 读 `/proc/self/task`，Windows 用线程快照与 `GetThreadTimes`，
+//! macOS 用 Mach 线程信息（见 `threads_os`）。其他平台返回空列表。
 //!
-//! 两次采样之间按时钟节拍差算出每个线程的 CPU 占用，100% 表示占满一个核。
+//! 两次采样之间按累计 CPU 时间之差算出每个线程的占用，100% 表示占满一个核。
 //! 用来分辨瓶颈在主线程、流式加载线程还是网格线程。
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Instant;
-
-/// 内核时钟节拍：Linux 在常见架构上固定为每秒 100。
-const TICKS_PER_SEC: f64 = 100.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ThreadCpu {
@@ -20,6 +18,7 @@ pub struct ThreadCpu {
 
 /// 解析 `/proc/<pid>/task/<tid>/stat` 的一行：线程名和用户态加内核态节拍数。
 /// 线程名放在括号里且可含空格与括号，所以从最后一个右括号起算后续字段。
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn parse_stat(line: &str) -> Option<(String, u64)> {
     let open = line.find('(')?;
     let close = line.rfind(')')?;
@@ -40,44 +39,25 @@ pub struct ThreadSampler {
 
 impl ThreadSampler {
     pub fn sample(&mut self) {
-        let Ok(dir) = std::fs::read_dir("/proc/self/task") else {
-            return;
-        };
         let now = Instant::now();
         let mut out = Vec::new();
         let mut seen = HashMap::new();
-        for entry in dir.flatten() {
-            let Some(tid) = entry
-                .file_name()
-                .to_str()
-                .and_then(|s| s.parse::<u64>().ok())
-            else {
-                continue;
+        for raw in crate::threads_os::read() {
+            let before_at = match self.prev.get(&raw.tid) {
+                Some(&(us, at)) => Some((us, at)),
+                // 两次采样之间新出现的线程从零算起。
+                None => self.last.map(|at| (0, at)),
             };
-            let Ok(text) = std::fs::read_to_string(entry.path().join("stat")) else {
-                continue;
-            };
-            let Some((name, ticks)) = parse_stat(&text) else {
-                continue;
-            };
-            let percent = match self.prev.get(&tid) {
-                Some(&(before, at)) => {
-                    let secs = (now - at).as_secs_f64().max(0.001);
-                    (ticks.saturating_sub(before)) as f64 / TICKS_PER_SEC / secs * 100.0
-                }
-                None => match self.last {
-                    Some(at) => {
-                        ticks as f64 / TICKS_PER_SEC / (now - at).as_secs_f64().max(0.001) * 100.0
-                    }
-                    None => 0.0,
-                },
-            };
-            seen.insert(tid, (ticks, now));
+            let percent = before_at.map_or(0.0, |(before, at)| {
+                let wall_us = (now - at).as_micros().max(1000) as f64;
+                raw.cpu_us.saturating_sub(before) as f64 / wall_us * 100.0
+            });
+            seen.insert(raw.tid, (raw.cpu_us, now));
             out.push(ThreadCpu {
-                tid,
-                name,
+                tid: raw.tid,
+                name: raw.name,
                 cpu_percent: (percent * 10.0).round() / 10.0,
-                total_ms: (ticks as f64 * 1000.0 / TICKS_PER_SEC) as u64,
+                total_ms: raw.cpu_us / 1000,
             });
         }
         out.sort_by(|a, b| {
@@ -93,7 +73,7 @@ impl ThreadSampler {
     pub fn to_json(&self) -> Value {
         let total: f64 = self.latest.iter().map(|t| t.cpu_percent).sum();
         json!({
-            "supported": cfg!(target_os = "linux"),
+            "supported": cfg!(any(target_os = "linux", windows, target_os = "macos")),
             "process_cpu_percent": (total * 10.0).round() / 10.0,
             "threads": self.latest.iter().map(|t| json!({
                 "tid": t.tid, "name": t.name, "cpu_percent": t.cpu_percent, "cpu_total_ms": t.total_ms,
