@@ -4,6 +4,7 @@
 //! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
 //! 数值一致，两边都来自同一份注册表。
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
@@ -115,13 +116,17 @@ impl<'a> MachineAdapter<'a> {
                 now.get(&id).copied().unwrap_or(0),
                 self.shown_in.get(&id).copied().unwrap_or(0),
             );
-            if a > b {
-                let taken = self.machine.input.insert(id, a - b);
-                if taken < a - b {
-                    refund.push(ItemStack::new(ItemId(id), a - b - taken));
+            match a.cmp(&b) {
+                Ordering::Greater => {
+                    let taken = self.machine.input.insert(id, a - b);
+                    if taken < a - b {
+                        refund.push(ItemStack::new(ItemId(id), a - b - taken));
+                    }
                 }
-            } else if b > a {
-                self.machine.input.extract(id, b - a);
+                Ordering::Less => {
+                    self.machine.input.extract(id, b - a);
+                }
+                Ordering::Equal => {}
             }
         }
         let now = totals(&self.slots, IN_SLOTS..IN_SLOTS + OUT_SLOTS);
