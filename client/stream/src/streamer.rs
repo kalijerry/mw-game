@@ -94,10 +94,13 @@ enum Msg {
 }
 
 type Registry = Arc<dyn BlockRegistry + Send + Sync>;
+/// 逻辑贴图编号到渲染器驻留槽位的映射，在工作线程里换算。
+pub type SlotMap = Arc<dyn Fn(u32) -> u16 + Send + Sync>;
 
 pub struct ChunkStreamer {
     world: World,
     registry: Registry,
+    slots: SlotMap,
     source: Arc<dyn ChunkSource + Send + Sync>,
     mesher: Arc<dyn ChunkMesher + Send + Sync>,
     cfg: StreamConfig,
@@ -131,6 +134,7 @@ impl ChunkStreamer {
         ChunkStreamer {
             world: World::new(),
             registry,
+            slots: Arc::new(mw_scene::voxel::world_mesh::narrow_slot),
             source,
             mesher,
             loader: ChunkLoader::new(cfg.radius_h, cfg.radius_v),
@@ -154,6 +158,12 @@ impl ChunkStreamer {
         }
     }
 
+    /// 换用渲染器的槽位映射。默认把编号截成 16 位。
+    pub fn with_slots(mut self, slots: SlotMap) -> Self {
+        self.slots = slots;
+        self
+    }
+
     pub fn world(&self) -> &World {
         &self.world
     }
@@ -161,15 +171,6 @@ impl ChunkStreamer {
     /// 编辑世界。改动在下一次 `update` 里转为网格重建。
     pub fn world_mut(&mut self) -> &mut World {
         &mut self.world
-    }
-
-    /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
-    pub fn take_modified(&mut self) -> Vec<(ChunkPos, Chunk)> {
-        let list = self.world.take_modified();
-        let world = &self.world;
-        list.into_iter()
-            .filter_map(|p| world.chunk(p).map(|c| (p, c.clone())))
-            .collect()
     }
 
     pub fn timings(&self) -> StreamTimings {
