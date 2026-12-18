@@ -85,6 +85,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-husbandry"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-industry"
 version = "0.2.0"
 dependencies = [

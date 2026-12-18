@@ -12,6 +12,7 @@ publish = false
 mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
+mw-husbandry = { path = "crates/mw-husbandry" }
 mw-magic = { path = "crates/mw-magic" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
