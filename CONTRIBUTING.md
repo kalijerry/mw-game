@@ -42,6 +42,7 @@ python3 -B -m unittest discover -s tools
 | --- | --- |
 | `mw-core` | 无 |
 | `mw-power` | 无 |
+| `mw-structure` | `mw-world` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-industry` | `mw-core` |
 | `mw-logistics` | `mw-world`、`mw-power` |
@@ -62,7 +63,7 @@ python3 -B -m unittest discover -s tools
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
+| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items` |

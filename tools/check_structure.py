@@ -20,6 +20,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-power": ("crates/mw-power", set()),
+    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
@@ -33,7 +34,7 @@ PACKAGES = {
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
-    "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-items", "mw-ui"}),
+    "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
@@ -43,7 +44,7 @@ PACKAGES = {
     "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
-    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "glam"}),
+    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "glam"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
