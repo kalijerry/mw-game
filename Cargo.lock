@@ -23,6 +23,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -58,6 +67,14 @@ dependencies = [
 
 [[package]]
 name = "mw-diet"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-economy"
 version = "0.2.0"
 dependencies = [
  "serde",
@@ -185,6 +202,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -194,6 +221,10 @@ version = "0.2.0"
 dependencies = [
  "mw-power",
 ]
+
+[[package]]
+name = "mw-reactor"
+version = "0.2.0"
 
 [[package]]
 name = "mw-save"
@@ -213,6 +244,14 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-industry",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-steward"
+version = "0.2.0"
+dependencies = [
  "serde",
  "serde_json",
 ]
@@ -264,6 +303,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
