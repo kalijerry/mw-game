@@ -73,7 +73,7 @@ impl ScatterStage {
         for i in 0..b.per_column {
             let ore = ctx.palette.ore[b.ores[i % b.ores.len()]];
             for t in 0..TRIES {
-                let key = (band as i64) << 32 | (i as i64) << 8 | t as i64;
+                let key = ((band as i64) << 32) | ((i as i64) << 8) | t as i64;
                 let h = hash3(ctx.seed, 0x701, cx, key, cz);
                 let x = cx * SIZE + below(h, SIZE as u64) as i64;
                 let z = cz * SIZE + below(h >> 20, SIZE as u64) as i64;
