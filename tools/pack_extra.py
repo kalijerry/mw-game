@@ -1,6 +1,6 @@
 """Tiles for the remaining registered blocks: bedrock, red sand, extra ores,
 ore roots, specialty plants and utility blocks."""
-from pack_machines import STEEL, TEAL, AMBER, casing
+from pack_machines import AMBER, STEEL, TEAL, casing, tube_arm, tube_core
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -160,20 +160,8 @@ def tank_side():
 
 
 def fluid_pipe(kind):
-    """Blue-banded variant of the pipe for fluids, same silhouette as the item pipe."""
-    img = new_tile()
-    ramp = RAMPS["water"]
-    lo, hi = (4, 12)
-    xs = range(4, 12) if kind == "core" else range(TILE)
-    for y in range(lo, hi):
-        for x in xs:
-            edge = y in (lo, hi - 1) or (kind == "core" and x in (4, 11))
-            img.putpixel((x, y), ramp[0] if edge else ramp[3 if y < 8 else 2])
-    if kind == "arm":
-        for x in range(1, TILE, 5):
-            for y in range(lo + 1, hi - 1):
-                img.putpixel((x, y), STEEL[3])
-    return img
+    """Blue tube: same silhouette as the item pipe, colored for fluids."""
+    return tube_core(RAMPS["water"]) if kind == "core" else tube_arm(RAMPS["water"])
 
 
 def extra_tiles():
