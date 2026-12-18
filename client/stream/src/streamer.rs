@@ -1,6 +1,7 @@
 //! 区块流式加载：玩家周围的区块在工作线程生成和网格化，主线程只做放入世界、
 //! 光照和结果收取。输出是渲染器能直接上传的 [`ChunkMesh`] 与待移除的区块键。
 
+pub use crate::config::StreamConfig;
 use crate::pool::Pool;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use mw_world::{
@@ -13,36 +14,6 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Debug)]
-pub struct StreamConfig {
-    /// 水平加载半径（区块）。
-    pub radius_h: i32,
-    /// 垂直加载半径（区块）。
-    pub radius_v: i32,
-    pub threads: usize,
-    /// 每次 `update` 最多放入世界的新区块数，限制主线程耗时。
-    pub max_inserts: usize,
-    /// 同时在生成中的区块数。越小，玩家转向时多余的工作越少。
-    pub max_generating: usize,
-    /// 每次 `update` 最多为光照、网格各复制多少份世界快照，限制主线程耗时。
-    pub max_snapshots: usize,
-}
-
-impl Default for StreamConfig {
-    fn default() -> Self {
-        let threads =
-            std::thread::available_parallelism().map_or(2, |n| n.get().saturating_sub(1).max(1));
-        StreamConfig {
-            radius_h: 8,
-            radius_v: 6,
-            threads,
-            max_inserts: 24,
-            max_generating: threads * 4,
-            max_snapshots: 24,
-        }
-    }
-}
-
 /// 一次 `update` 的输出。
 #[derive(Debug, Default)]
 pub struct StreamUpdate {
@@ -50,6 +21,8 @@ pub struct StreamUpdate {
     pub meshes: Vec<ChunkMesh>,
     /// 不再有网格的区块（已卸载或变为全空）。
     pub removed: Vec<[i32; 3]>,
+    /// 被卸载且改过的区块，调用方必须保存，否则改动会丢。区块内容是卸载时的最终状态。
+    pub evicted: Vec<(ChunkPos, Chunk)>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -111,12 +84,16 @@ pub struct ChunkStreamer {
     wanting_mesh: BTreeSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
     latest: HashMap<ChunkPos, u64>,
+    /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
+    mesh_step: HashMap<ChunkPos, i32>,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
     live: HashSet<ChunkPos>,
     serial: u64,
     center: ChunkPos,
+    /// 上次检查网格步长时的中心区块。
+    tiered_at: ChunkPos,
     timings: StreamTimings,
     worker_ns: Arc<[AtomicU64; 6]>,
 }
@@ -145,12 +122,14 @@ impl ChunkStreamer {
             wanting_mesh: BTreeSet::new(),
             waiting_light: BTreeSet::new(),
             latest: HashMap::new(),
+            mesh_step: HashMap::new(),
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
             live: HashSet::new(),
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
+            tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             timings: StreamTimings::default(),
             worker_ns: Arc::default(),
         }
@@ -226,6 +205,7 @@ impl ChunkStreamer {
         self.request_light();
         self.timings.light += t.elapsed();
         let t = Instant::now();
+        self.retier();
         self.request_meshes();
         self.timings.meshes += t.elapsed();
         out
@@ -271,8 +251,14 @@ impl ChunkStreamer {
 
     fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
         for &pos in list {
-            self.world.remove_chunk(pos);
+            let modified = self.world.is_modified(pos);
+            if let Some(chunk) = self.world.remove_chunk(pos) {
+                if modified {
+                    out.evicted.push((pos, chunk));
+                }
+            }
             self.latest.remove(&pos);
+            self.mesh_step.remove(&pos);
             self.wanting_mesh.remove(&pos);
             self.waiting_light.remove(&pos);
             if self.live.remove(&pos) {
