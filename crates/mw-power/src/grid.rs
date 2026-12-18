@@ -43,6 +43,18 @@ impl Grid {
         self.topo = build_topology(&self.spec);
     }
 
+    /// Move many terminals at once with one topology rebuild. Pairs are
+    /// `(index, node)`.
+    pub fn set_terminal_nodes(&mut self, sources: &[(usize, usize)], stores: &[(usize, usize)]) {
+        for &(i, node) in sources {
+            self.spec.sources[i].port.node = node;
+        }
+        for &(i, node) in stores {
+            self.spec.stores[i].port.node = node;
+        }
+        self.topo = build_topology(&self.spec);
+    }
+
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
         self.topo = build_topology(&self.spec);
@@ -51,6 +63,38 @@ impl Grid {
     pub fn set_store_node(&mut self, store: usize, node: usize) {
         self.spec.stores[store].port.node = node;
         self.topo = build_topology(&self.spec);
+    }
+
+    /// Add a terminal and return its index, which stays valid for the grid's life.
+    pub fn add_source(&mut self, source: Source) -> usize {
+        self.spec.sources.push(source);
+        self.fuel.push(0);
+        self.free.push(0);
+        self.topo = build_topology(&self.spec);
+        self.spec.sources.len() - 1
+    }
+
+    pub fn add_store(&mut self, store: Store) -> usize {
+        self.spec.stores.push(store);
+        self.stored.push(0);
+        self.topo = build_topology(&self.spec);
+        self.spec.stores.len() - 1
+    }
+
+    /// Take a source off the grid. Its index is kept so others stay valid. Returns
+    /// the fuel it still held.
+    pub fn retire_source(&mut self, source: usize) -> Energy {
+        self.spec.sources[source].port.node = usize::MAX;
+        self.free[source] = 0;
+        self.topo = build_topology(&self.spec);
+        std::mem::take(&mut self.fuel[source])
+    }
+
+    /// Take a store off the grid and return the energy it held.
+    pub fn retire_store(&mut self, store: usize) -> Energy {
+        self.spec.stores[store].port.node = usize::MAX;
+        self.topo = build_topology(&self.spec);
+        std::mem::take(&mut self.stored[store])
     }
 
     pub fn add_fuel(&mut self, source: usize, energy: Energy) {

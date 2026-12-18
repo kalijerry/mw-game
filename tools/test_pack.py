@@ -36,6 +36,18 @@ class PackTests(unittest.TestCase):
     def test_default_pack_is_valid(self):
         self.assertEqual(check_pack.check_pack(COMMITTED), [])
 
+    def test_gui_and_font_are_present_and_checked(self):
+        self.assertTrue((COMMITTED / "gui.json").is_file())
+        self.assertTrue((COMMITTED / "font" / "default.png").is_file())
+        gen_default_pack.generate(self.tmp / "g")
+        (self.tmp / "g" / "textures" / "gui" / "panel.png").unlink()
+        errors = check_pack.check_pack(self.tmp / "g")
+        self.assertTrue(any("gui/panel" in e for e in errors))
+
+    def test_font_has_every_printable_ascii_glyph(self):
+        import pack_font
+        self.assertEqual([chr(c) for c in range(33, 127) if chr(c) not in pack_font.glyphs()], [])
+
     def test_covers_registered_blocks_and_all_item_keys(self):
         import json
         blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
@@ -47,6 +59,9 @@ class PackTests(unittest.TestCase):
         names += [f"ore_root_{i}" for i in range(5)]
         self.assertEqual([n for n in names if "base:" + n not in blocks], [])
         items = ROOT / "crates" / "mw-items" / "data" / "items.json"
+        for key in ("fiber", "strap", "bulk_core", "pouch", "leather_pack", "frame_pack", "assembler",
+                    "warehouse", "cable", "pipe", "plate", "grass"):
+            self.assertTrue((COMMITTED / "textures" / "item" / (key + ".png")).is_file(), key)
         if items.is_file():
             for item in json.loads(items.read_text())["items"]:
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")

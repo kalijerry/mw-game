@@ -62,14 +62,15 @@ impl LightEngine for FloodLight {
     }
 }
 
-/// 传播规则：沿方向走一格后的光照。
-fn spread(level: u8, sky: bool, down: bool) -> u8 {
+/// 传播规则：沿方向走进一格后的光照。`filter` 是目标格的额外衰减（水等）。
+fn spread(level: u8, sky: bool, down: bool, filter: u8) -> u8 {
     if level == 0 {
         0
     } else if sky && down && level == 15 {
-        15
+        // 直射天光竖直向下不衰减，只扣额外的过滤。
+        15 - filter.min(15)
     } else {
-        level - 1
+        level.saturating_sub(1 + filter)
     }
 }
 
@@ -104,6 +105,7 @@ pub fn compute_region(
     let base = base_chunk.origin();
     let mut opaque = vec![true; N3];
     let mut emit = vec![0u8; N3];
+    let mut filter = vec![0u8; N3];
     let mut loaded = [false; 27];
     for (n, is_loaded) in loaded.iter_mut().enumerate() {
         let cp = ChunkPos::new(
@@ -117,29 +119,41 @@ pub fn compute_region(
         *is_loaded = true;
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
         if let Some(id) = chunk.uniform() {
-            let (o, e) = (registry.is_opaque(id), registry.emission(id));
+            let (o, e, f) = (
+                registry.is_opaque(id),
+                registry.emission(id),
+                registry.light_filter(id),
+            );
             for y in 0..16 {
                 for z in 0..16 {
                     let row = idx(ox, oy + y, oz + z);
                     opaque[row..row + 16].fill(o);
                     emit[row..row + 16].fill(e);
+                    filter[row..row + 16].fill(f);
                 }
             }
             continue;
         }
-        let mut last = (BlockId(u16::MAX), false, 0u8);
+        let mut last = (BlockId(u16::MAX), false, 0u8, 0u8);
         for (p, id) in chunk.iter() {
             if id != last.0 {
-                last = (id, registry.is_opaque(id), registry.emission(id));
+                last = (
+                    id,
+                    registry.is_opaque(id),
+                    registry.emission(id),
+                    registry.light_filter(id),
+                );
             }
             let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
             opaque[i] = last.1;
             emit[i] = last.2;
+            filter[i] = last.3;
         }
     }
     // 范围内全是不透明、不发光的方块时，没有光可传。
     let dark = (0..N3).all(|i| opaque[i] && emit[i] == 0);
-    let open = !opaque.iter().any(|o| *o);
+    // 没有任何遮挡或过滤（水等会衰减天光）才可能整块 15。
+    let open = !opaque.iter().any(|o| *o) && filter.iter().all(|f| *f == 0);
     let mut levels = [vec![0u8; N3], vec![0u8; N3]]; // 0 天光，1 方块光
     for (ch, lv) in levels.iter_mut().enumerate().filter(|_| !dark) {
         let sky = ch == 0;
@@ -150,13 +164,13 @@ pub fn compute_region(
                 queue.push_back(i);
             }
         }
-        seed_from_outside(world, &opaque, lv, sky, base, &loaded, &mut queue);
+        seed_from_outside(world, &opaque, &filter, lv, sky, base, &loaded, &mut queue);
         // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
         if sky && open && (0..N * N).all(|k| lv[idx(k % N, N - 1, k / N)] == 15) {
             lv.fill(15);
             continue;
         }
-        flood(lv, &opaque, sky, &mut queue);
+        flood(lv, &opaque, &filter, sky, &mut queue);
     }
     let mut out = RegionLight {
         levels: std::array::from_fn(|_| None),

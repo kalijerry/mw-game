@@ -8,16 +8,20 @@
 
 mod cables;
 mod entities;
+mod factory;
 mod inventory;
 mod machine;
 mod plant;
+mod power_blocks;
 mod recipe;
 mod view;
 
-pub use cables::{CableKind, CableMap, Network};
+pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
 pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use factory::Factory;
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;
+pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use recipe::{ItemId, Mode, Recipe};
 pub use view::{BatchView, ItemIo, MachineView, Status};

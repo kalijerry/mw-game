@@ -8,9 +8,11 @@ use std::collections::VecDeque;
 /// 已加载区块里与外部相邻的格子从外部取光。外部指范围之外，或范围内尚未加载的区块。
 /// 外部区块已加载时读它保存的光照；未加载时只有上方视为开阔天空。
 /// 只需检查朝向“外部”的区块面：与已加载邻区相邻的格子由泛洪覆盖。
+#[allow(clippy::too_many_arguments)]
 pub(super) fn seed_from_outside(
     world: &World,
     opaque: &[bool],
+    filter: &[u8],
     lv: &mut [u8],
     sky: bool,
     base: BlockPos,
@@ -26,7 +28,7 @@ pub(super) fn seed_from_outside(
             if inside && loaded[(nx + nz * 3 + ny * 9) as usize] {
                 continue;
             }
-            seed_face(world, opaque, lv, sky, base, [cx, cy, cz], f, queue);
+            seed_face(world, opaque, filter, lv, sky, base, [cx, cy, cz], f, queue);
         }
     }
 }
@@ -36,6 +38,7 @@ pub(super) fn seed_from_outside(
 pub(super) fn seed_face(
     world: &World,
     opaque: &[bool],
+    filter: &[u8],
     lv: &mut [u8],
     sky: bool,
     base: BlockPos,
@@ -69,7 +72,7 @@ pub(super) fn seed_face(
             } else {
                 0
             };
-            let level = spread(out, sky, f == Face::PosY);
+            let level = spread(out, sky, f == Face::PosY, filter[i]);
             if level > lv[i] {
                 lv[i] = level;
                 queue.push_back(i);
@@ -78,7 +81,13 @@ pub(super) fn seed_face(
     }
 }
 
-pub(super) fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>) {
+pub(super) fn flood(
+    lv: &mut [u8],
+    opaque: &[bool],
+    filter: &[u8],
+    sky: bool,
+    queue: &mut VecDeque<usize>,
+) {
     // 六个方向：(坐标轴, 正向)。轴 1 是竖直，负向是向下。
     const DIRS: [(usize, bool); 6] = [
         (0, true),
@@ -101,7 +110,7 @@ pub(super) fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDe
             } else {
                 i - STRIDE[axis]
             };
-            let v = spread(level, sky, axis == 1 && !positive);
+            let v = spread(level, sky, axis == 1 && !positive, filter[j]);
             if v > lv[j] && !opaque[j] {
                 lv[j] = v;
                 queue.push_back(j);

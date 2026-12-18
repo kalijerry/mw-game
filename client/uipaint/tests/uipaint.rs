@@ -179,13 +179,26 @@ mod pack {
         out.shapes.into_iter().map(|s| s.shape).collect()
     }
 
+    /// 默认包里实际有贴图文件的物品数。包里没有贴图的物品用平面图标。
+    fn with_icon_file(items: &mw_items::ItemRegistry) -> usize {
+        items
+            .ids()
+            .filter(|&i| {
+                let name = items.get(i).icon_name();
+                default_pack()
+                    .join(format!("textures/item/{name}.png"))
+                    .is_file()
+            })
+            .count()
+    }
+
     #[test]
     fn default_pack_icons_load_and_missing_ones_fall_back() {
         let (items, _) = builtin().unwrap();
         let ctx = Context::default();
         let (icons, problems) = PackIcons::load(&ctx, &[default_pack()], &items);
         assert!(problems.is_empty(), "{problems:?}");
-        assert_eq!(icons.loaded(), 4);
+        assert_eq!(icons.loaded(), with_icon_file(&items));
         let textured = |key: &str| {
             shapes_for(&icons, items.id(key).unwrap())
                 .iter()
@@ -197,8 +210,15 @@ mod pack {
                 && textured("copper_ingot")
                 && textured("iron_ingot")
         );
-        assert!(!textured("log"), "没有图标的物品用平面图标");
-        assert!(!shapes_for(&icons, items.id("log").unwrap()).is_empty());
+        let (none, _) = PackIcons::load(&ctx, &[], &items);
+        let log = items.id("log").unwrap();
+        assert!(
+            !shapes_for(&none, log)
+                .iter()
+                .any(|s| matches!(s, Shape::Mesh(_))),
+            "没有图标的物品用平面图标"
+        );
+        assert!(!shapes_for(&none, log).is_empty());
     }
 
     #[test]
@@ -209,8 +229,8 @@ mod pack {
         std::fs::create_dir_all(&tex).unwrap();
         std::fs::write(tex.join("coal.png"), b"not a png").unwrap();
         std::fs::copy(
-            default_pack().join("textures/item/ingot_iron.png"),
-            tex.join("ingot_copper.png"),
+            default_pack().join("textures/item/iron_ingot.png"),
+            tex.join("copper_ingot.png"),
         )
         .unwrap();
         let ctx = Context::default();
@@ -218,7 +238,11 @@ mod pack {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].contains("coal.png"));
-        assert_eq!(icons.loaded(), 4, "损坏的覆盖图标退回前一个包里的同名图标");
+        assert_eq!(
+            icons.loaded(),
+            with_icon_file(&items),
+            "损坏的覆盖图标退回前一个包里的同名图标"
+        );
         let (none, _) = PackIcons::load(&ctx, &[], &items);
         assert_eq!(none.loaded(), 0);
     }

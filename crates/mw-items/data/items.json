@@ -47,8 +47,7 @@
    "name": "煤块",
    "category": "material",
    "max_stack": 64,
-   "color": 2829104,
-   "icon": "coal"
+   "color": 2829104
   },
   {
    "key": "copper_ore",
@@ -69,24 +68,21 @@
    "name": "铜锭",
    "category": "material",
    "max_stack": 64,
-   "color": 14850658,
-   "icon": "ingot_copper"
+   "color": 14850658
   },
   {
    "key": "iron_ingot",
    "name": "铁锭",
    "category": "material",
    "max_stack": 64,
-   "color": 13817564,
-   "icon": "ingot_iron"
+   "color": 13817564
   },
   {
    "key": "gear",
    "name": "齿轮",
    "category": "material",
    "max_stack": 64,
-   "color": 12567756,
-   "icon": "gear_steel"
+   "color": 12567756
   },
   {
    "key": "wire",
@@ -171,6 +167,110 @@
    "category": "block",
    "max_stack": 64,
    "color": 15905857
+  },
+  {
+   "key": "fiber",
+   "name": "植物纤维",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8102463
+  },
+  {
+   "key": "strap",
+   "name": "扩容背带",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9202238,
+   "expand": {
+    "kind": "strap",
+    "slots": 9
+   }
+  },
+  {
+   "key": "bulk_core",
+   "name": "增容核",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5219271,
+   "expand": {
+    "kind": "core",
+    "factor": 2
+   }
+  },
+  {
+   "key": "pouch",
+   "name": "布袋",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13218428,
+   "expand": {
+    "kind": "pack",
+    "slots": 9
+   }
+  },
+  {
+   "key": "leather_pack",
+   "name": "皮背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10119999,
+   "expand": {
+    "kind": "pack",
+    "slots": 18
+   }
+  },
+  {
+   "key": "frame_pack",
+   "name": "加固背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 6187896,
+   "expand": {
+    "kind": "pack",
+    "slots": 36
+   }
+  },
+  {
+   "key": "assembler",
+   "name": "装配机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8032166
+  },
+  {
+   "key": "warehouse",
+   "name": "仓库",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10910802
+  },
+  {
+   "key": "cable",
+   "name": "电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13201195
+  },
+  {
+   "key": "pipe",
+   "name": "运输管",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7317664
+  },
+  {
+   "key": "plate",
+   "name": "基板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9082016
+  },
+  {
+   "key": "grass",
+   "name": "草块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6268997
   }
  ]
 }
