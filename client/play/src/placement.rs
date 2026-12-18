@@ -12,7 +12,11 @@ impl VoxelGame {
 
 impl VoxelGame {
     /// 手里的方块能不能放在这次右键的目标格：花草、作物这类需要支撑的方块，下方得是整格实心方块。
-    pub(crate) fn can_stand(&self, action: Option<mw_player::UseAction>, block: mw_world::BlockId) -> bool {
+    pub(crate) fn can_stand(
+        &self,
+        action: Option<mw_player::UseAction>,
+        block: mw_world::BlockId,
+    ) -> bool {
         let Some(mw_player::UseAction::Place(c)) = action else {
             return true;
         };
