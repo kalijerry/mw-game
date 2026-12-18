@@ -9,6 +9,7 @@ pub mod fluid;
 pub mod port;
 pub mod route;
 pub mod store;
+pub mod tier;
 pub mod voxel;
 
 /// Item kind id. Content tables outside this crate give it a name.
@@ -32,4 +33,6 @@ pub enum Blocked {
     SourceEmpty,
     FluidMismatch,
     NoRoute,
+    /// Fluid is hotter than the pipe can take.
+    TooHot,
 }
