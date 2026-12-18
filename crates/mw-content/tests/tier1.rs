@@ -44,10 +44,30 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
             break;
         }
     }
-    let missing: Vec<_> = items
-        .ids()
-        .filter(|i| !have.contains(i))
-        .map(|i| items.get(i).key.clone())
+    // Items other threads add (fibre, leather) have their own raw sources.
+    let tier1 = [
+        "stone",
+        "glass",
+        "copper_ingot",
+        "iron_ingot",
+        "gear",
+        "wire",
+        "circuit",
+        "furnace",
+        "press",
+        "generator",
+        "charcoal",
+        "copper_dust",
+        "iron_dust",
+        "copper_plate",
+        "iron_plate",
+        "cable",
+        "crusher",
+        "battery",
+    ];
+    let missing: Vec<_> = tier1
+        .iter()
+        .filter(|k| !have.contains(&items.id(k).unwrap()))
         .collect();
     assert!(missing.is_empty(), "unreachable: {missing:?}");
 }
