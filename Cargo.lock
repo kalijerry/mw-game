@@ -99,6 +99,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-drops"
+version = "0.2.0"
+
+[[package]]
 name = "mw-economy"
 version = "0.2.0"
 dependencies = [
@@ -298,6 +302,14 @@ dependencies = [
 [[package]]
 name = "mw-session"
 version = "0.2.0"
+
+[[package]]
+name = "mw-settle"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-simulator"

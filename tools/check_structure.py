@@ -19,6 +19,7 @@ SOURCE = {
 # 目录、运行时直接依赖。只按真实包名匹配，别名不改变依赖方向。
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
+    "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
     "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
     "mw-power": ("crates/mw-power", set()),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
@@ -43,6 +44,7 @@ PACKAGES = {
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
+    "mw-drops": ("crates/mw-drops", set()),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
@@ -77,8 +79,9 @@ PACKAGES = {
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", set()),
     "mw-map": ("client/map", set()),
+    "mw-vitals": ("client/vitals", set()),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
-    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "glam"}),
+    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "mw-vitals", "glam"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),

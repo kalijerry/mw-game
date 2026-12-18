@@ -41,6 +41,7 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-settle` | 无 |
 | `mw-genome` | 无 |
 | `mw-power` | 无 |
 | `mw-power-opt` | `mw-power` |
@@ -96,8 +97,9 @@ python3 -B -m unittest discover -s tools
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | 无，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |
+| `mw-vitals` | 无，位于客户端工作区 |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
+| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`mw-vitals`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-chat`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
