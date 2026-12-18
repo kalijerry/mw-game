@@ -140,6 +140,14 @@ name = "mw-power"
 version = "0.2.0"
 
 [[package]]
+name = "mw-rites"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
