@@ -195,6 +195,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-world"
 version = "0.2.0"
 

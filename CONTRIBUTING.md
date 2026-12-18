@@ -63,6 +63,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-telemetry` | 无 |
 | `mw-mcp` | `mw-telemetry` |
+| `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
