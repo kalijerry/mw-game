@@ -14,10 +14,13 @@
 | `mw-console-alerts` | `crates/mw-console-alerts` | 无 | 告警规则评估、防抖与合并、免打扰与汇总、推送载荷构造（不含网络发送） | 可交实现方 |
 | `mw-board` | `crates/mw-board` | 无 | 需求板状态机、接单与超时、交接记录与留言（不含需求箱方块） | 可交实现方 |
 | `mw-console-series` | `crates/mw-console-series` | 无 | 多档降采样时间序列（1 分钟、1 小时、1 天桶）、有界内存、字节编码 | 可交实现方 |
-| `mw-console-server` | `apps/mw-console-server` | `mw-console`、`mw-console-auth`、`mw-console-alerts`、`mw-console-series`、`mw-board` | 网关进程：对外的 HTTPS 与 WebSocket、受限客户端连接游戏服务器、推送发送 | 我方 |
+| `mw-steward` | `crates/mw-steward` | 无 | 自动管家规则的数据类型、保存时校验（环检测、预算、冷却）、按事件触发的求值 | 可交实现方 |
+| `mw-bridge` | `crates/mw-bridge` | 无 | 聊天桥接的消息格式化、合并汇总、令牌桶限流、重试退避、入站命令解析（不含网络） | 可交实现方 |
+| `mw-chronicle` | `crates/mw-chronicle` | 无 | 基地变更年表：事件合并、快照索引、范围查询、保留期清理、字节编码 | 可交实现方 |
+| `mw-console-server` | `apps/mw-console-server` | `mw-console`、`mw-console-auth`、`mw-console-alerts`、`mw-console-series`、`mw-board`、`mw-steward`、`mw-bridge`、`mw-chronicle` | 网关进程：对外的 HTTPS 与 WebSocket、受限客户端连接游戏服务器、推送发送 | 我方 |
 | 网页前端 | `web/`（独立工作区，自己的锁文件） | 无 Rust 依赖 | 单页应用与可安装的网页应用外壳；只通过网关的公开接口通信 | 我方 |
 
-所有纯逻辑包不读世界、不读存档、不用挂钟、不用随机数（随机源与时钟由调用方以参数注入），外部依赖只允许 `serde`、`serde_json`。每个手写源文件 ≤ 300 行、24 KiB。
+所有纯逻辑包不读世界、不读存档、不用挂钟、不用随机数（随机源与时钟由调用方以参数注入），外部依赖只允许 `serde`、`serde_json`（`mw-console-auth` 另可用 `sha2`）。每个手写源文件 ≤ 300 行、24 KiB。
 
 ### 2. 依赖方向
 
@@ -54,17 +57,20 @@
 - `mw-console-auth`：`PairCodes`、`Devices`、`TokenHash`、`AuthError`。
 - `mw-console-alerts`：`Rule`、`Evaluator`、`QuietHours`、`Digest`、`PushPayload`。
 - `mw-board`：`Board`、`Request`、`ReqState`、`BoardEvent`、`BoardError`。
+- `mw-steward`：`Rule`、`Cond`、`Action`、`validate`、`Engine`。
+- `mw-bridge`：`Channel`、`Outbox`、`format_alert`、`parse_inbound`、`Backoff`。
+- `mw-chronicle`：`Chronicle`、`Change`、`Snapshot`、`query`、`prune`。
 - `mw-console-series`：`Series`、`Bucket`、`Resolution`、`encode`、`decode`。
 
 ### 5. 存档与版本
 
 - 网关的小存储（设备令牌哈希、推送订阅、历史曲线、审计副本）用自己的目录与版本号，与世界存档分开；纯逻辑包提供字节编码，沿用 `mw-save` 的“小端、带校验”约定但不依赖它。
-- 游戏服务器侧要存的东西（角色表、需求板、幂等账本、结算至时刻、休眠标记）通过 `mw-save` 的 `Persist` 以各自的域名存取，域名：`console-roles`、`console-board`、`console-ledger`、`settle`。纯逻辑包只给编码与解码，由接线层实现 `Persist`。
+- 游戏服务器侧要存的东西（角色表、需求板、幂等账本、结算至时刻、休眠标记）通过 `mw-save` 的 `Persist` 以各自的域名存取，域名：`console-roles`、`console-board`、`console-ledger`、`console-steward`、`chronicle`、`settle`。纯逻辑包只给编码与解码，由接线层实现 `Persist`。
 - 所有新状态都带版本号，旧存档没有这些域时视为空。
 
 ### 6. 并行开发与交接顺序
 
-1. `mw-settle`、`mw-console`、`mw-console-auth`、`mw-console-alerts`、`mw-board`、`mw-console-series` 互不依赖，可并行交接。
+1. `mw-settle`、`mw-console`、`mw-console-auth`、`mw-console-alerts`、`mw-board`、`mw-console-series`、`mw-steward`、`mw-bridge`、`mw-chronicle` 互不依赖，可并行交接。
 2. 我方随后做接线：游戏服务器侧视图产出与指令入口、`Settleable` 实现、需求箱方块、网关进程、前端。
 3. 每个交接 Issue 写明公开接口、验收样例、不许碰的模块，沿用现有交接格式。
 
