@@ -52,6 +52,7 @@ python3 -B -m unittest discover -s tools
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-console-series` | 无 |
 | `mw-items` | 无 |
 | `mw-gear` | 无 |
 | `mw-ui` | `mw-items` |
