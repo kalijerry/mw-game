@@ -14,7 +14,7 @@ pub mod loader;
 pub mod mesh;
 pub mod world;
 
-pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR};
+pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
