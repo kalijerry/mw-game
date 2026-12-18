@@ -7,7 +7,7 @@
 use crate::game::VoxelGame;
 use crate::look_extra::{module_of, LookLine, LookTarget};
 use mw_items::ItemId;
-use mw_machine::{Block, MachineView, Status};
+use mw_machine::{Block, Machine, MachineView, Status};
 use mw_player::Hit;
 use mw_power::{TermStatus, Wait};
 use mw_world::{BlockPos, BlockRegistry};
@@ -15,6 +15,8 @@ use mw_world::{BlockPos, BlockRegistry};
 /// 要显示的几行字，第一行是标题。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LookInfo {
+    /// 面板左边的图标：对应的物品编号，纯地形方块没有。
+    pub icon: Option<u32>,
     pub lines: Vec<String>,
 }
 
@@ -37,23 +39,41 @@ impl VoxelGame {
             (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let machine = self.industry.with_machine(pos, |m| machine_lines(&*m, &*m));
+        let machine = self.industry.with_machine(pos, MachineRows::of);
         let items = self.industry.items();
         let title = item.map_or_else(|| id.clone(), |i| items.get(i).name.clone());
         let mut rows = vec![
             LookLine::detail(mining_line(break_ms)),
             LookLine::detail(flags),
         ];
-        if let Some((status, progress, energy)) = machine {
+        if let Some(m) = machine {
             let item_name = |i: u32| items.get(ItemId(i)).name.clone();
-            rows.push(LookLine::brief(status_line(status, &item_name)));
-            rows.extend(progress.map(LookLine::detail));
-            rows.extend(energy.map(LookLine::detail));
+            rows.push(LookLine::brief(status_line(m.status, &item_name)));
+            rows.extend(m.progress.map(LookLine::detail));
+            rows.push(LookLine::detail(format!(
+                "累计耗能 {} 单位",
+                m.energy / 1000
+            )));
+            let stacks = |tag: &str, v: &[(u32, u32)]| -> Vec<LookLine> {
+                v.iter()
+                    .map(|&(i, n)| {
+                        LookLine::detail(format!("{tag}：{} × {n}", items.get(ItemId(i)).name))
+                    })
+                    .collect()
+            };
+            rows.extend(stacks("输入槽", &m.inputs));
+            rows.extend(stacks("输出槽", &m.outputs));
+            for (tag, n, fluid, amount, cap) in &m.tanks {
+                let name = fluid.map_or_else(|| "空".to_string(), |f| self.fluid_text(f));
+                rows.push(LookLine::detail(format!(
+                    "{tag}罐 {n}：{name} {amount} / {cap}"
+                )));
+            }
         }
         rows.extend(self.chest_lines(pos));
         rows.extend(self.tank_lines(pos));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
-        Some(compose(title, &id, rows, expand))
+        Some(compose(title, item.map(|i| i.0), &id, rows, expand))
     }
 
     /// 准星指着的掉落物；射线 `eye` + `dir` 在 `reach` 格内擦过掉落物时返回。
@@ -93,19 +113,25 @@ impl VoxelGame {
                 "可拾取".into()
             }),
         ];
-        Some(compose(def.name.clone(), &id, rows, expand))
+        Some(compose(def.name.clone(), Some(d.item), &id, rows, expand))
     }
 }
 
 /// 把标题、id 和各行拼成面板的行：标题，“id · 来源”，简要行，展开时再加详细行。
-fn compose(title: String, id: &str, rows: Vec<LookLine>, expand: bool) -> LookInfo {
+fn compose(
+    title: String,
+    icon: Option<u32>,
+    id: &str,
+    rows: Vec<LookLine>,
+    expand: bool,
+) -> LookInfo {
     let mut lines = vec![title, format!("{id} · 来源 {}", module_of(id))];
     lines.extend(
         rows.into_iter()
             .filter(|r| expand || !r.detail)
             .map(|r| r.text),
     );
-    LookInfo { lines }
+    LookInfo { icon, lines }
 }
 
 /// 方块的物理状态，一行字。
@@ -126,13 +152,42 @@ fn block_flags(solid: bool, opaque: bool, usable: bool, liquid: bool) -> String 
     format!("状态：{}", parts.join("，"))
 }
 
-/// 机器的状态、进度和能耗。
-fn machine_lines(
-    m: &dyn MachineView,
-    v: &dyn MachineView,
-) -> (Status, Option<String>, Option<String>) {
-    let energy = Some(format!("累计耗能 {} 单位", v.energy_used() / 1000));
-    (m.status(), progress_line(v), energy)
+/// 机器上要显示的原始数据：状态、进度、能耗、输入输出槽、流体罐。
+struct MachineRows {
+    status: Status,
+    progress: Option<String>,
+    energy: u64,
+    inputs: Vec<(u32, u32)>,
+    outputs: Vec<(u32, u32)>,
+    /// （输入/输出，序号，液体编号，量，容量）
+    tanks: Vec<(&'static str, usize, Option<u32>, u32, u32)>,
+}
+
+impl MachineRows {
+    fn of(m: &mut Machine) -> Self {
+        let tank =
+            |tag: &'static str,
+             list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
+                list.iter()
+                    .enumerate()
+                    .map(|(i, t)| {
+                        let t = t.borrow();
+                        let fluid = t.contents().map(|(f, _)| f);
+                        (tag, i + 1, fluid, t.amount(), t.capacity())
+                    })
+                    .collect::<Vec<_>>()
+            };
+        let mut tanks = tank("输入", &m.tanks_in);
+        tanks.extend(tank("输出", &m.tanks_out));
+        Self {
+            status: m.status(),
+            progress: progress_line(&*m),
+            energy: m.energy_used(),
+            inputs: m.input.items(),
+            outputs: m.output.items(),
+            tanks,
+        }
+    }
 }
 
 /// 挖掘需要的时间，毫秒数换成“x.x 秒”。0 为一下就破。

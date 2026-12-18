@@ -30,3 +30,33 @@ fn the_look_panel_and_advanced_tips_are_toggles_in_the_settings() {
     let old = Settings::from_json(r#"{"fov": 80.0}"#).unwrap();
     assert!(old.look_panel && !old.advanced_tips);
 }
+
+#[test]
+fn the_look_card_draws_icon_and_lines_only_while_no_screen_is_open() {
+    use mw_items::{PlayerInv, RecipeRegistry};
+    use mw_ui::{Data, DrawList, LookCard, Ui};
+    let (items, recipes) = builtin().unwrap();
+    let data = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let _: &RecipeRegistry = data.recipes;
+    let mut player = PlayerInv::new();
+    player.sync(&items);
+    let mut ui = Ui::new((800., 600.), Settings::default());
+    ui.set_look(Some(LookCard {
+        icon: items.id("press"),
+        lines: vec!["冲压机".into(), "base:press · 来源 base".into()],
+    }));
+    let mut out = DrawList::default();
+    ui.draw(&data, &player, None, &mut out);
+    let texts: Vec<&str> = out.texts().collect();
+    assert!(texts.contains(&"冲压机") && texts.contains(&"base:press · 来源 base"));
+    ui.open_inventory(false);
+    let mut out = DrawList::default();
+    ui.draw(&data, &player, None, &mut out);
+    assert!(
+        !out.texts().any(|t| t == "base:press · 来源 base"),
+        "开着界面时不画信息卡"
+    );
+}

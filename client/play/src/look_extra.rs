@@ -57,6 +57,22 @@ impl LookRegistry {
     }
 }
 
+/// 已登记液体的中文名。
+fn fluid_name(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "water" => "水",
+        "hydrogen" => "氢气",
+        "oxygen" => "氧气",
+        "crude_oil" => "原油",
+        "light_gas" => "轻质气体",
+        "naphtha" => "石脑油",
+        "light_oil" => "轻油",
+        "heavy_oil" => "重油",
+        "bitumen" => "沥青",
+        _ => return None,
+    })
+}
+
 /// 方块 id 的来源模块，即冒号前面的部分；没有冒号时记作 `base`。
 pub(crate) fn module_of(id: &str) -> &str {
     id.split_once(':').map_or("base", |(m, _)| m)
@@ -99,9 +115,22 @@ impl VoxelGame {
         };
         let tank = tank.borrow();
         let text = match tank.contents() {
-            Some((fluid, n)) => format!("液体 #{} {n} / {} 毫升", fluid, tank.capacity()),
+            Some((fluid, n)) => {
+                format!("{} {n} / {} 毫升", self.fluid_text(fluid), tank.capacity())
+            }
             None => format!("空罐 0 / {} 毫升", tank.capacity()),
         };
         vec![LookLine::brief(text)]
+    }
+
+    /// 液体的显示：中文名加完整 id，例如“水（base:water）”。没有中文名时只显示 id。
+    pub(crate) fn fluid_text(&self, fluid: u32) -> String {
+        let Some(key) = self.industry.fluid_key(fluid) else {
+            return format!("液体 #{fluid}");
+        };
+        match fluid_name(key) {
+            Some(name) => format!("{name}（base:{key}）"),
+            None => format!("base:{key}"),
+        }
     }
 }

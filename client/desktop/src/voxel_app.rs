@@ -151,10 +151,9 @@ impl Play {
         let stats = self.game.stats();
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());
-        let look = self.look_lines(&out, input.movement.sneak);
+        self.update_look(&out, input.movement.sneak);
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
-        hud.look = &look;
         self.show_fps(&mut hud);
         let mut marks = view::marks(&out);
         marks.extend(view::loose_cubes(&self.game, seconds));
