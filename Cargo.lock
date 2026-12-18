@@ -31,6 +31,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -98,6 +107,14 @@ version = "0.2.0"
 
 [[package]]
 name = "mw-gear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-genome"
 version = "0.2.0"
 dependencies = [
  "serde",
@@ -176,6 +193,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -185,6 +212,10 @@ version = "0.2.0"
 dependencies = [
  "mw-power",
 ]
+
+[[package]]
+name = "mw-reactor"
+version = "0.2.0"
 
 [[package]]
 name = "mw-save"
