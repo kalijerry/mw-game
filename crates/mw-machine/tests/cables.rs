@@ -122,3 +122,33 @@ fn tiered_cable_names_are_looked_up_by_name() {
     assert!(reg.lookup("base:cable_t3").is_some());
     assert_eq!(TIER_CAPACITY[1], 60);
 }
+
+#[test]
+fn unrelated_blocks_leave_the_network_alone() {
+    let mut reg = Registry::new();
+    let wire = reg.register(BlockDef::solid("base:wire", 1)).unwrap();
+    let stone = reg.register(BlockDef::solid("base:stone", 2)).unwrap();
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let mut f = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(GreedyAllocator),
+    ));
+    f.cables.register(
+        wire,
+        CableKind {
+            rated_tier: 1,
+            capacity: 60,
+        },
+    );
+    world.set_block(pos(0), wire);
+    let events = world.drain_events();
+    f.on_events(&world, &events);
+    let before = f.plant.grid().spec().nodes;
+    world.set_block(pos(5), stone);
+    let events = world.drain_events();
+    assert!(f.on_events(&world, &events).is_empty());
+    assert_eq!(f.plant.grid().spec().nodes, before);
+    assert_eq!(f.cables.len(), 1);
+}
