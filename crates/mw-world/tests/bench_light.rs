@@ -1,6 +1,20 @@
 //! 批量加载光照的耗时参考，手动运行：`cargo test --release -p mw-world --test bench_light -- --ignored --nocapture`。
 use mw_world::*;
 use std::time::Instant;
+/// 起伏的地表区块。
+fn terrain(x: i32, z: i32) -> Chunk {
+    let mut c = Chunk::default();
+    for lx in 0..16u8 {
+        for lz in 0..16u8 {
+            let h = (lx as u32 * 7 + lz as u32 * 3 + (x * 3 + z * 5).unsigned_abs()) % 6;
+            for ly in 0..h as u8 {
+                c.set(LocalPos::new(lx, ly, lz), BlockId(1));
+            }
+        }
+    }
+    c
+}
+
 #[test]
 #[ignore]
 fn bench_batch_load() {
@@ -10,24 +24,10 @@ fn bench_batch_load() {
     for z in -4i32..=4 {
         for x in -4i32..=4 {
             for y in -2..=1 {
-                let c = if y < 0 {
-                    Chunk::filled(BlockId(1))
-                } else if y == 0 {
-                    let mut c = Chunk::default();
-                    for lx in 0..16u8 {
-                        for lz in 0..16u8 {
-                            for ly in 0..((lx as u32 * 7
-                                + lz as u32 * 3
-                                + (x * 3 + z * 5).unsigned_abs())
-                                % 6) as u8
-                            {
-                                c.set(LocalPos::new(lx, ly, lz), BlockId(1));
-                            }
-                        }
-                    }
-                    c
-                } else {
-                    Chunk::default()
+                let c = match y {
+                    ..=-1 => Chunk::filled(BlockId(1)),
+                    0 => terrain(x, z),
+                    _ => Chunk::default(),
                 };
                 w.insert_chunk(ChunkPos::new(x, y, z), c);
             }
