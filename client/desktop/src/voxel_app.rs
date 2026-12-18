@@ -75,7 +75,8 @@ impl Play {
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
         let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
-        let overlay = Overlay::new(world.clone());
+        let mut overlay = Overlay::new(world.clone());
+        overlay.start_audio(crate::voxel_pack::pack_dir());
         overlay.load_vitals(&mut game);
         let vui = VoxelUi::in_world(&game, world)?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
@@ -140,7 +141,7 @@ impl Play {
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
-        self.on_life(&out);
+        self.on_life(&out, dt);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
             self.notice = (n, now + Duration::from_secs(3));
@@ -156,8 +157,8 @@ impl Play {
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.show_fps(&mut hud);
-        let mut marks = view::marks(&out);
-        marks.extend(view::loose_cubes(&self.game, seconds));
+        let marks = view::marks(&out);
+        view::set_drops(&mut self.gpu, &self.game);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
         if self.overlay.take_swallow() {
