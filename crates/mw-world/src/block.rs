@@ -21,7 +21,16 @@ pub struct BlockDef {
     pub visible: bool,
     /// 六个面的纹理槽位，顺序同 [`crate::Face::ALL`]。
     pub textures: [u16; 6],
+    /// 液体：可进入、可浮游，不参与碰撞与选中。
+    pub liquid: bool,
+    /// 徒手挖掘所需的游戏毫秒数，0 为瞬间破坏，[`UNBREAKABLE`] 为不可破坏。
+    pub break_ms: u32,
+    /// 可被玩家使用（右键交互），如机器、容器。
+    pub usable: bool,
 }
+
+/// 不可破坏的挖掘时间。
+pub const UNBREAKABLE: u32 = u32::MAX;
 
 impl BlockDef {
     /// 实心不透明方块，六面同一纹理。
@@ -51,6 +60,16 @@ pub trait BlockRegistry {
     }
     fn is_solid(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.solid)
+    }
+    fn is_liquid(&self, id: BlockId) -> bool {
+        self.def(id).is_some_and(|d| d.liquid)
+    }
+    fn is_usable(&self, id: BlockId) -> bool {
+        self.def(id).is_some_and(|d| d.usable)
+    }
+    /// 挖掘毫秒数。未登记的编号与空气一样不可破坏。
+    fn break_ms(&self, id: BlockId) -> u32 {
+        self.def(id).map_or(UNBREAKABLE, |d| d.break_ms)
     }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)

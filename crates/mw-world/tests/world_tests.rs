@@ -19,6 +19,16 @@ fn registry_rejects_duplicates_and_resolves_names() {
     assert_eq!(r.lookup("base:stone"), Some(BlockId(1)));
     assert!(r.register(BlockDef::solid("base:stone", 2)).is_err());
     assert!(!r.is_opaque(AIR) && r.is_opaque(BlockId(1)));
+    assert_eq!(r.break_ms(BlockId(1)), 1000);
+    assert_eq!(r.break_ms(AIR), UNBREAKABLE);
+    let water = BlockDef {
+        solid: false,
+        opaque: false,
+        liquid: true,
+        ..BlockDef::solid("base:water", 2)
+    };
+    let w = r.register(water).unwrap();
+    assert!(r.is_liquid(w) && !r.is_liquid(BlockId(1)) && !r.is_usable(w));
 }
 
 #[test]
