@@ -45,7 +45,7 @@ pub struct ChunkVertex {
 
 impl ChunkVertex {
     pub fn uv(&self) -> [f32; 2] {
-        [(self.corner & 1) as f32, (self.corner >> 1 & 1) as f32]
+        [(self.corner & 1) as f32, ((self.corner >> 1) & 1) as f32]
     }
 
     pub fn to_bytes(&self) -> [u8; VERTEX_BYTES] {

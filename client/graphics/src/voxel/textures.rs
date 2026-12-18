@@ -16,13 +16,13 @@ impl TileSet {
             .map(|i| {
                 let h = (i as u32).wrapping_mul(2654435761);
                 let base = [
-                    90 + (h >> 8 & 0x7f) as u8,
-                    90 + (h >> 16 & 0x7f) as u8,
-                    90 + (h >> 24 & 0x7f) as u8,
+                    90 + ((h >> 8) & 0x7f) as u8,
+                    90 + ((h >> 16) & 0x7f) as u8,
+                    90 + ((h >> 24) & 0x7f) as u8,
                 ];
                 (0..size * size)
                     .flat_map(|p: u32| {
-                        let n = (p.wrapping_mul(40503) >> 3 & 7) as u8;
+                        let n = ((p.wrapping_mul(40503) >> 3) & 7) as u8;
                         [
                             base[0].saturating_add(n),
                             base[1].saturating_add(n),
