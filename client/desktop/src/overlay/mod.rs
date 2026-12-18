@@ -10,7 +10,9 @@ use std::path::PathBuf;
 
 mod chat_draw;
 mod clock;
+mod death;
 mod exec;
+mod exec_diet;
 mod hud;
 mod keys;
 mod map_draw;
@@ -18,6 +20,7 @@ mod map_full;
 mod map_source;
 mod persist;
 mod probe_panel;
+mod vitals_draw;
 
 pub use clock::DayClock;
 pub use hud::HudInfo;
@@ -48,6 +51,8 @@ pub struct Overlay {
     fps: f32,
     /// 刚刚用按键关掉了聊天或地图：本帧的按键不要再交给物品界面（否则 Esc 会顺手打开菜单）。
     swallow: bool,
+    /// 死着时画面上写的死因；活着为空。
+    pub death_cause: Option<String>,
 }
 
 impl Overlay {
@@ -68,6 +73,7 @@ impl Overlay {
             now: 0.,
             fps: 60.,
             swallow: false,
+            death_cause: None,
         }
     }
 
@@ -89,6 +95,17 @@ impl Overlay {
     /// 路标改动只存路标，不重写整张地图。
     pub(crate) fn save_waypoints(&self) {
         persist::save(self.world.as_deref(), &self.waypoints);
+    }
+
+    /// 生命状态和重生点跟着世界存、读。
+    pub fn save_vitals(&self, game: &mw_play::VoxelGame) {
+        persist::save_vitals(self.world.as_deref(), game);
+        persist::save_diet(self.world.as_deref(), game);
+    }
+
+    pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
+        persist::load_vitals(self.world.as_deref(), game);
+        persist::load_diet(self.world.as_deref(), game);
     }
 
     pub(crate) fn set_cheats(&mut self, on: bool) {
@@ -124,3 +141,5 @@ impl Overlay {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_life;

@@ -10,6 +10,27 @@ pub struct LodRing {
     pub step: i32,
 }
 
+/// 加载半径 `radius_h` 和细节距离 `detail`（区块，细节距离内用完整网格）对应的粗网格环：
+/// 从 `detail` 起合并 2 格；细节距离之外还有 6 个区块以上时，再在中间起合并 4 格。
+/// 细节距离够大（几乎覆盖整个加载范围）就没有粗网格。半径 14、细节距离 7 得到 7 和 10。
+pub fn rings_for(radius_h: i32, detail: i32) -> Vec<LodRing> {
+    let detail = detail.max(2);
+    if detail >= radius_h - 1 {
+        return Vec::new();
+    }
+    let mut rings = vec![LodRing {
+        from: detail,
+        step: 2,
+    }];
+    if radius_h - detail >= 6 {
+        rings.push(LodRing {
+            from: detail + (radius_h - detail) / 2,
+            step: 4,
+        });
+    }
+    rings
+}
+
 /// 换回更细一环前要多走近的区块数。
 pub const HYSTERESIS: i32 = 1;
 

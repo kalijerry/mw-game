@@ -14,12 +14,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_crate import crate_tiles
 from pack_fallback import fallback_icons
+from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
+from pack_icons_index import write_icons
 from pack_manifest import write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
@@ -55,6 +57,7 @@ def generate(out, size=16):
     for name, img in {**machine_tiles(size), **heavy_machine_tiles(size), **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
+    save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
     icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
     # Hand-drawn icons win; registered items still without one get a category fallback.
@@ -68,6 +71,7 @@ def generate(out, size=16):
     write_manifests(out, advance, size, templates())
     for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
         save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
+    write_icons(out, size)
 
 
 if __name__ == "__main__":

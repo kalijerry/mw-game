@@ -1,7 +1,9 @@
 //! 物品、背包与合成的数据模型。不依赖窗口、图形或运行框架。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod data;
 pub mod expand;
+pub mod food;
 pub mod grid;
 pub mod inventory;
 pub mod item;
@@ -16,6 +18,7 @@ pub mod tree;
 
 pub use data::{DataId, ItemData};
 pub use expand::Expand;
+pub use food::Food;
 pub use grid::Grid;
 pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};

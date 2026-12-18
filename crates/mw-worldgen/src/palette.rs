@@ -3,13 +3,12 @@
 use crate::decor::Decor;
 use crate::rare_ore::RareOre;
 pub use mw_world::BlockId;
-use mw_world::{BlockDef, Registry, UNBREAKABLE};
+use mw_world::{BlockDef, BlockRegistry, FluidInfo, FluidSpec, Registry, UNBREAKABLE};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Shape {
     Full,
     Cutout,
-    Water,
     Plant,
     /// 半透明实心（冰）。
     Glass,
@@ -36,12 +35,59 @@ pub(crate) const fn solid(break_ms: u32) -> Kind {
     }
 }
 
+/// 重力方块：下方没有支撑就会下落（见 `mw_world::gravity`）。
+pub const FALLING: [&str; 3] = ["sand", "red_sand", "gravel"];
+
 /// 逐个登记方块并分配互不重复的纹理编号。
 pub(crate) struct Adder {
     tex: u32,
 }
 
+/// 水：源方块 `base:water`，流动方块 `base:water_flow1` 到 `flow7`；
+/// 蔓延 7 格，每 5 个游戏刻一步，两个相邻的源之间会长出新源。
+const WATER: FluidParams = FluidParams {
+    name: "base:water",
+    max_flow: 7,
+    tick_interval: 5,
+    infinite: true,
+    translucent: true,
+    emission: 0,
+};
+
+/// 登记一类流体所需的参数；贴图编号由 [`Adder`] 分配。
+pub(crate) struct FluidParams {
+    pub name: &'static str,
+    pub max_flow: u8,
+    pub tick_interval: u32,
+    pub infinite: bool,
+    pub translucent: bool,
+    pub emission: u8,
+}
+
 impl Adder {
+    /// 登记一类流体，返回（类别编号，源方块）。
+    pub(crate) fn fluid(
+        &mut self,
+        reg: &mut Registry,
+        p: FluidParams,
+    ) -> Result<(u8, BlockId), String> {
+        self.tex += 1;
+        let kind = reg.register_fluid(FluidSpec {
+            name: p.name.into(),
+            texture: self.tex,
+            max_flow: p.max_flow,
+            tick_interval: p.tick_interval,
+            infinite: p.infinite,
+            translucent: p.translucent,
+            emission: p.emission,
+            light_filter: 0,
+        })?;
+        let source = reg
+            .fluid_block(kind, FluidInfo::SOURCE)
+            .ok_or("流体源没有登记")?;
+        Ok((kind, source))
+    }
+
     pub(crate) fn add(
         &mut self,
         reg: &mut Registry,
@@ -51,6 +97,7 @@ impl Adder {
         self.tex += 1;
         let mut d = BlockDef::solid(&format!("base:{name}"), self.tex);
         d.break_ms = kind.break_ms;
+        d.falling = FALLING.contains(&name);
         if kind.top_bottom {
             // 顶、侧、底各用一个纹理编号，面顺序同 `Face::ALL`（±X、±Y、±Z）。
             let (side, top, bottom) = (self.tex, self.tex + 1, self.tex + 2);
@@ -63,9 +110,6 @@ impl Adder {
         match kind.shape {
             Shape::Full => {}
             Shape::Cutout => d.opaque = false,
-            Shape::Water => {
-                (d.solid, d.opaque, d.liquid, d.translucent) = (false, false, true, true);
-            }
             Shape::Plant => {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
             }
@@ -94,6 +138,8 @@ pub struct Palette {
     pub red_sand: BlockId,
     pub gravel: BlockId,
     pub water: BlockId,
+    /// 熔岩与它生成的岩石。
+    pub lava: crate::lava::Lava,
     pub snow: BlockId,
     pub log: BlockId,
     pub leaves: BlockId,
@@ -138,7 +184,7 @@ impl Palette {
         let mut ore = [mw_world::AIR; 8];
         let mut root = [mw_world::AIR; ROOT_COUNT];
         let mut specialty = [mw_world::AIR; 3];
-        let p = Palette {
+        let mut p = Palette {
             air: mw_world::AIR,
             stone: adder.add(reg, "stone", solid(1500))?,
             dirt: adder.add(reg, "dirt", solid(500))?,
@@ -153,17 +199,8 @@ impl Palette {
             sand: adder.add(reg, "sand", solid(500))?,
             red_sand: adder.add(reg, "red_sand", solid(500))?,
             gravel: adder.add(reg, "gravel", solid(600))?,
-            water: adder.add(
-                reg,
-                "water",
-                Kind {
-                    shape: Shape::Water,
-                    break_ms: UNBREAKABLE,
-                    sway: false,
-                    light: None,
-                    top_bottom: false,
-                },
-            )?,
+            water: adder.fluid(reg, WATER)?.1,
+            lava: Default::default(),
             snow: adder.add(reg, "snow", solid(200))?,
             log: adder.add(reg, "log", solid(1200))?,
             leaves: adder.add(
@@ -215,6 +252,8 @@ impl Palette {
             outer: crate::outer::Outer::register(reg, &mut adder)?,
             rare: Vec::new(),
         };
+        // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
+        p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
         Ok(p)
     }
 }

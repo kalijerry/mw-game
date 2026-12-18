@@ -12,7 +12,7 @@
 
 - 先查看已有 Issue 和 PR。如果仓库中已有愿景、阶段路线和架构文档，开工前阅读相关部分及决策记录。
 - 一个可独立验收的改动对应一个 Issue。写明所属阶段、改善或保护的玩家体验、验收方法和范围外事项。
-- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。
+- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/check_structure.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。
 - 改变核心玩法、本体与扩展边界、持续生产语义、平台优先级或验收标准时，单开决策任务。写出取舍和可复现证据，取得维护者确认后同步修订路线与测试。
 
 ## 2. 提交与评审
@@ -41,8 +41,10 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-settle` | 无 |
 | `mw-genome` | 无 |
 | `mw-power` | 无 |
+| `mw-bridge` | 无 |
 | `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
 | `mw-reactor` | 无 |
@@ -51,8 +53,12 @@ python3 -B -m unittest discover -s tools
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
+| `mw-crops` | `mw-genome` |
+| `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
+| `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
 | `mw-endgame` | 无 |
 | `mw-gates` | 无 |
@@ -60,33 +66,44 @@ python3 -B -m unittest discover -s tools
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-survey` | `mw-world`、`mw-save` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-husbandry` | `mw-genome` |
+| `mw-console-series` | 无 |
 | `mw-items` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
+| `mw-research` | 无 |
 | `mw-ui` | `mw-items` |
+| `mw-rites` | 无 |
 | `mw-world` | 无 |
+| `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | 无 |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
+| `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
+| `mw-console-auth` | 无 |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
+| `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
+| `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
 | `mw-demo` | `mw-factory` |
+| `mw-economy` | 无 |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | 无，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |
+| `mw-vitals` | 无，位于客户端工作区 |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
+| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`mw-vitals`、`mw-diet`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-chat`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
@@ -133,3 +150,35 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 实现方在原分支追加修复，评审方复核最新提交。维护者确认验收和阻塞项后决定是否合并，默认压缩为一次提交。未获明确授权时，自动化工具不合并、不清理远程分支。合入后核对关联 Issue，未完成的工作继续跟踪。
 
 分支保护、必需检查和审批人数由仓库设置另行管理。
+
+## 5. 认领任务（内容任务与交接任务）
+
+适用于带 `help wanted` 标签的 Issue，人和 AI 实现方都按同一流程。
+
+1. **选任务**：在 带 `overview` 标签的总览 Issue 或标签 `ready` 里挑。只认领 `ready`；`blocked` 要等“依赖与规模”里的前置合并后才开放。分组表见 `docs/tasks/content-groups.md`。
+2. **认领**：在 Issue 下评论“认领”。先评论者得，维护者把 Issue 指派给该账号并去掉 `help wanted`。三天没有分支或草稿 PR，维护者可以释放。同时最多认领 2 个。
+3. **分支**：从最新 `main` 建 `<类型>/<Issue 号>-<主题>`，例如 `feat/601-bio-crop-crossing`。类型见第 2 节。
+4. **一个 PR 一个 Issue**：PR 只对应认领的那一个 Issue，正文单独一行 `Closes #<号>`。范围之外的发现另开 Issue，不顺手改。
+5. **写入范围**：只改 Issue“交付物”里列出的路径：本组的机制模块（对应包里新增一个模块文件，`lib.rs` 只加一行 `pub mod`）、测试和数据分片。方块登记、贴图、界面与 `mw-play` 接线由维护者做。Issue 的“不许碰”是硬边界，碰到就会被退回。需要改边界时先在 Issue 评论，等维护者回复。
+6. **自检**：提交前跑 Issue 的验收命令，以及
+   ```bash
+   python3 -B tools/check_structure.py
+   python3 -B tools/check_names.py --help   # 命名检查的使用方式；CI 会对全部改动执行
+   python3 -B -m unittest discover -s tools
+   cargo test -p <涉及的包>
+   ```
+7. **命名**：Issue 正文、PR、提交、代码和数据里不写第三方名，分工只写“实现方”“评审方”。命名检查失败直接修，不要绕过。
+8. **文档**：新增的公开项必须有 `///`，新文件顶部有 `//!`，包保持 `#![warn(missing_docs)]`。
+9. **评审与合并**：由评审方按 Issue 验收逐条核对、记录所查 SHA。CI 全绿、依赖前置已合并后，维护者合并并关闭 Issue。
+
+### 标签
+
+| 标签 | 含义 |
+| --- | --- |
+| `content` | 来自内容登记册的数据任务 |
+| `cat:world` `cat:bio` `cat:magic` `cat:power` `cat:logistics` `cat:industry` `cat:endgame` `cat:tools` | 类别 |
+| `diff:easy` `diff:medium` `diff:hard` | 难度：纯物品数据、含规则字段、含结构或机器 |
+| `phase:first` `phase:later` | 首版范围内、首版之后（已确认取舍 1） |
+| `ready` `blocked` | 可立即认领、等前置 |
+| `help wanted` | 欢迎外部实现方认领 |
+| `overview` | 总览与看板 |
