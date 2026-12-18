@@ -9,8 +9,10 @@ mod conduits;
 mod game;
 mod industry;
 mod saving;
+mod survival;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
+pub use survival::{Bindings, Mode, Survival};
