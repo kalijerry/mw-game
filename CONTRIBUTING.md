@@ -42,6 +42,7 @@ python3 -B -m unittest discover -s tools
 | --- | --- |
 | `mw-core` | 无 |
 | `mw-industry` | `mw-core` |
+| `mw-logistics` | `mw-world` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-items` | 无 |
 | `mw-ui` | `mw-items` |
@@ -51,6 +52,7 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`，位于客户端工作区 |
+| `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-desktop` | `mw-scene`、`mw-graphics` |
 

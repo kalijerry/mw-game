@@ -20,6 +20,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
+    "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
@@ -32,6 +33,7 @@ PACKAGES = {
         "tokio-rustls", "webpki-roots",
     }),
     "mw-scene": ("client", {"mw-factory", "glam", "serde", "serde_json"}),
+    "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
@@ -41,7 +43,7 @@ PACKAGES = {
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
-CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "mw-player", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
 def source_errors(path, data):
