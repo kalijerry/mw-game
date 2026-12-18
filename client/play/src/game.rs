@@ -1,7 +1,7 @@
 use crate::blocks::Hotbar;
 use glam::{IVec3, Vec3};
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
-use mw_scene::voxel::ChunkMesh;
+use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{register_machine_blocks, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
 use mw_worldgen::guarantee::GuaranteePreset;
@@ -24,6 +24,7 @@ pub struct VoxelGame {
     registry: Arc<Registry>,
     player: Player,
     hotbar: Hotbar,
+    slots: Arc<TextureSlots>,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -54,22 +55,31 @@ impl VoxelGame {
             ),
             PlayerConfig::default(),
         );
+        let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
+        let mapper = slots.clone();
         let streamer = ChunkStreamer::new(
             Arc::new(world.gen),
             registry.clone(),
             Arc::new(GreedyMesher),
             cfg,
-        );
+        )
+        .with_slots(Arc::new(move |id| mapper.slot(id)));
         Ok(Self {
             streamer,
             registry,
             player,
             hotbar,
+            slots,
         })
     }
 
     pub fn registry(&self) -> &Registry {
         &self.registry
+    }
+
+    /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
+    pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
+        self.slots.blocks(&block_slots(&*self.registry))
     }
 
     pub fn stats(&self) -> StreamStats {

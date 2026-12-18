@@ -5,8 +5,6 @@ use mw_graphics::voxel::{pack::ShaderPack, pack_load, textures::TileSet};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::{crack::crack, Cube};
-use mw_scene::voxel::world_mesh::block_slots;
-use mw_world::Registry;
 use std::{env, path::PathBuf};
 
 /// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
@@ -23,13 +21,12 @@ fn pack_dir() -> Option<PathBuf> {
 }
 
 /// 给方块表里每个贴图槽一层材质。找不到材质包时用纯色占位，游戏照常可玩。
-pub fn tiles(registry: &Registry) -> (TileSet, Vec<String>) {
-    let blocks = block_slots(registry);
+pub fn tiles(blocks: &[(String, [u16; 6])]) -> (TileSet, Vec<String>) {
     let loaded = pack_dir()
         .ok_or_else(|| "找不到材质包目录".to_string())
         .and_then(|dir| pack_load::load_dir(&dir));
     match loaded {
-        Ok(pack) => pack_load::PackStack::new(vec![pack]).build_tiles(&blocks, (0.6, 0.5)),
+        Ok(pack) => pack_load::PackStack::new(vec![pack]).build_tiles(blocks, (0.6, 0.5)),
         Err(e) => {
             let count = blocks
                 .iter()
@@ -45,8 +42,12 @@ pub fn tiles(registry: &Registry) -> (TileSet, Vec<String>) {
 }
 
 /// 打开体素渲染器。`shader_dir` 为空时用内置基础档。
-pub fn enable(gpu: &mut Renderer, registry: &Registry, high: bool) -> Result<Vec<String>, String> {
-    let (set, mut log) = tiles(registry);
+pub fn enable(
+    gpu: &mut Renderer,
+    blocks: &[(String, [u16; 6])],
+    high: bool,
+) -> Result<Vec<String>, String> {
+    let (set, mut log) = tiles(blocks);
     let tier = if high {
         mw_graphics::voxel::pack::Tier::High
     } else {

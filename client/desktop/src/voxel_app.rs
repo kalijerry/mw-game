@@ -47,7 +47,7 @@ impl Play {
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
         let game = VoxelGame::new(seed(), StreamConfig::default())?;
-        for line in view::enable(&mut gpu, game.registry(), high)? {
+        for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
             eprintln!("{line}");
         }
         let ctx = egui::Context::default();

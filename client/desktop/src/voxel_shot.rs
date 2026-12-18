@@ -19,7 +19,7 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::new(2026, cfg)?;
-    for line in view::enable(&mut gpu, game.registry(), high)? {
+    for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
         eprintln!("{line}");
     }
     let deadline = Instant::now() + Duration::from_secs(120);
