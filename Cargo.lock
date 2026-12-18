@@ -140,6 +140,10 @@ name = "mw-power"
 version = "0.2.0"
 
 [[package]]
+name = "mw-research"
+version = "0.2.0"
+
+[[package]]
 name = "mw-save"
 version = "0.2.0"
 dependencies = [

@@ -32,6 +32,7 @@ PACKAGES = {
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
+    "mw-research": ("crates/mw-research", set()),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),

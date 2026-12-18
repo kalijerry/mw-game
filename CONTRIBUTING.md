@@ -54,6 +54,7 @@ python3 -B -m unittest discover -s tools
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-items` | 无 |
 | `mw-gear` | 无 |
+| `mw-research` | 无 |
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-fluidfield` | `mw-save` |
