@@ -42,6 +42,8 @@ impl Play {
             },
             sprint_pressed: active && std::mem::take(&mut self.sprint_tap),
             attack_held: active && self.attack,
+            creative_break: false,
+            holds_weapon: false,
             use_pressed: active && std::mem::take(&mut self.use_pressed),
             use_held: active && self.using,
             scroll: std::mem::take(&mut self.scroll),
@@ -77,7 +79,7 @@ impl Play {
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
-            UiAction::Drop(_) => {}
+            UiAction::Drop(stack) => self.game.throw_stack(stack),
         }
     }
 
@@ -87,5 +89,6 @@ impl Play {
         }
         self.vui.save();
         self.overlay.save();
+        self.overlay.save_vitals(&self.game);
     }
 }

@@ -21,6 +21,7 @@ use winit::{
 
 mod flow;
 mod input;
+mod life;
 mod pacing;
 mod shell;
 mod status;
@@ -71,8 +72,9 @@ impl Play {
         } = shell;
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
-        let game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+        let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
         let overlay = Overlay::new(world.clone());
+        overlay.load_vitals(&mut game);
         let vui = VoxelUi::in_world(&game, world)?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
@@ -136,6 +138,7 @@ impl Play {
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
+        self.on_life(&out);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
             self.notice = (n, now + Duration::from_secs(3));
@@ -156,7 +159,8 @@ impl Play {
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         hud.look = &look;
         self.show_fps(&mut hud);
-        let marks = view::marks(&out);
+        let mut marks = view::marks(&out);
+        marks.extend(view::loose_cubes(&self.game, seconds));
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
         if self.overlay.take_swallow() {
@@ -185,13 +189,14 @@ impl Play {
         };
         timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
+        crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
             self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         let work = now.elapsed().as_secs_f32() * 1000.;
         self.frame_ms += (work - self.frame_ms) * 0.05;
-        self.limit_rate();
+        timed("pace", || self.limit_rate());
         self.window.request_redraw();
         Ok(())
     }
@@ -267,6 +272,7 @@ impl Play {
                 self.sprint_tap = true;
                 self.keys.insert(key);
             }
+            Key::KeyQ => self.throw_key(),
             Key::KeyC => match self.vui.ui.toggle_mode() {
                 Ok(mode) => {
                     self.notice = (
