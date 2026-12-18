@@ -43,7 +43,7 @@ pub(crate) struct Adder {
     tex: u32,
 }
 
-/// 水：源方块 `base:water`，流动方块 `base:water:flow1` 到 `flow7`；
+/// 水：源方块 `base:water`，流动方块 `base:water_flow1` 到 `flow7`；
 /// 蔓延 7 格，每 5 个游戏刻一步，两个相邻的源之间会长出新源。
 const WATER: FluidParams = FluidParams {
     name: "base:water",
