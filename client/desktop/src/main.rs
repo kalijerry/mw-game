@@ -3,6 +3,7 @@ mod app;
 mod gameui;
 mod hold;
 mod hud;
+mod probe;
 mod runtime;
 mod session;
 mod storage;
@@ -96,7 +97,7 @@ fn run() -> Result<(), String> {
         return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), 0.45);
     }
     if has("--voxel") {
-        return voxel_app::run(has("--compat"), has("--high"));
+        return voxel_app::run(has("--compat"), has("--high"), probe::enabled(&args));
     }
     let serial = has("--serial");
     let compat = has("--compat");

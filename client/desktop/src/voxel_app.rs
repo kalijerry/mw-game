@@ -1,11 +1,10 @@
 //! 体素局的窗口循环。与旧工场会话各自独立：用 `--voxel` 启动时进入这里。
 
-use crate::{voxel_ui::VoxelUi, voxel_view as view};
+use crate::{probe::{timed, Dev}, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
-use mw_stream::{LodRing, StreamConfig};
 use std::{
     collections::HashSet,
     sync::Arc,
@@ -23,9 +22,12 @@ use winit::{
 /// 一天的长度，秒。
 const DAY_SECONDS: f32 = 600.;
 
+mod config;
 mod flow;
+use config::{far_view, seed};
 
 struct Play {
+    dev: Option<crate::probe::Dev>,
     window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
@@ -46,13 +48,16 @@ struct Play {
 }
 
 impl Play {
-    fn open(events: &ActiveEventLoop, compat: bool, high: bool) -> Result<Self, String> {
+    fn open(events: &ActiveEventLoop, compat: bool, high: bool, dev: Option<Dev>) -> Result<Self, String> {
         let attrs = Window::default_attributes()
             .with_title(format!("MW · 体素世界 {}", crate::build_tag()))
             .with_inner_size(LogicalSize::new(1280., 800.))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        if let Some(d) = &dev {
+            d.attach_gpu(&gpu);
+        }
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
         let game = VoxelGame::open_with(
@@ -77,6 +82,7 @@ impl Play {
         );
         window.request_redraw();
         Ok(Self {
+            dev,
             window,
             gui,
             gpu,
@@ -102,11 +108,14 @@ impl Play {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
+        if let Some(d) = &self.dev {
+            d.hub.frame();
+        }
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         let input = self.sample();
-        let mut out = self.vui.frame(&mut self.game, &input, dt);
+        let mut out = timed(&self.dev, "update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
@@ -123,8 +132,8 @@ impl Play {
         let ctx = self.gui.egui_ctx().clone();
         let raw = self.gui.take_egui_input(&self.window);
         let holding = self.holding.clone();
-        let full = self.vui.run(&mut self.game, &ctx, raw, &|c| {
-            view::hud(c, &holding, &info)
+        let full = timed(&self.dev, "ui", || {
+            self.vui.run(&mut self.game, &ctx, raw, &|c| view::hud(c, &holding, &info))
         });
         let frame = Frame {
             eye: out.camera.eye,
@@ -135,7 +144,10 @@ impl Play {
             revision: 1,
             moving: &marks,
         };
-        self.gpu.draw(&frame, &ctx, full, None)?;
+        timed(&self.dev, "render", || self.gpu.draw(&frame, &ctx, full, None))?;
+        if let Some(d) = &self.dev {
+            d.gauges(stats.loaded, stats.live_meshes);
+        }
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
@@ -221,34 +233,18 @@ impl Play {
     }
 }
 
-/// 流式加载范围：近处细网格，远处按距离合并成粗网格，视距比细网格单独能撑的更远。
-fn far_view() -> StreamConfig {
-    StreamConfig {
-        radius_h: 14,
-        lod: vec![LodRing { from: 7, step: 2 }, LodRing { from: 10, step: 4 }],
-        ..StreamConfig::default()
-    }
-}
-
-/// 种子：环境变量 `MW_SEED`，否则固定值，方便复现。
-fn seed() -> i64 {
-    std::env::var("MW_SEED")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(2026)
-}
-
 struct App {
     play: Option<Play>,
     error: Option<String>,
     compat: bool,
     high: bool,
+    dev: Option<Dev>,
 }
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.play.is_none() {
-            match Play::open(events, self.compat, self.high) {
+            match Play::open(events, self.compat, self.high, self.dev.take()) {
                 Ok(play) => self.play = Some(play),
                 Err(e) => {
                     self.error = Some(e);
@@ -276,14 +272,18 @@ impl ApplicationHandler for App {
     }
 }
 
-pub fn run(compat: bool, high: bool) -> Result<(), String> {
+pub fn run(compat: bool, high: bool, probe: bool) -> Result<(), String> {
     let mut app = App {
         play: None,
         error: None,
         compat,
         high,
+        dev: probe.then(Dev::start),
     };
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
+    if let Some(path) = app.play.as_ref().and_then(|p| p.dev.as_ref()?.finish()) {
+        eprintln!("诊断报告：{}", path.display());
+    }
     app.error.map_or(Ok(()), Err)
 }

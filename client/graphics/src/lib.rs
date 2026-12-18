@@ -6,6 +6,7 @@ mod pipeline;
 pub mod voxel;
 
 use device::Screen;
+pub use device::GpuReport;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
@@ -83,6 +84,11 @@ impl Renderer {
     pub fn voxels(&mut self) -> Option<(&mut voxel::VoxelRenderer, &wgpu::Device)> {
         let device = &self.screen.device;
         self.voxel.as_mut().map(|v| (v, device))
+    }
+
+    /// 当前显卡、驱动与后端的详细参数。
+    pub fn gpu_report(&self) -> &GpuReport {
+        &self.screen.gpu
     }
 
     pub fn resize(&mut self, size: [u32; 2]) {
