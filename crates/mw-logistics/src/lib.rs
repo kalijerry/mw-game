@@ -9,6 +9,7 @@ pub mod conduit;
 pub mod fluid;
 pub mod grid;
 pub mod junction;
+pub mod pipes;
 pub mod port;
 pub mod pump;
 pub mod route;
