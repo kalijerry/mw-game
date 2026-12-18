@@ -11,7 +11,7 @@ use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
-use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
+use mw_scene::voxel::{models::Models, slots::TextureSlots};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
@@ -26,8 +26,8 @@ pub struct VoxelGame {
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     hotbar: Hotbar,
-    slots: Arc<TextureSlots>,
-    models: Models,
+    pub(crate) slots: Arc<TextureSlots>,
+    pub(crate) models: Models,
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
@@ -138,20 +138,6 @@ impl VoxelGame {
 
     pub fn registry(&self) -> &Registry {
         &self.registry
-    }
-
-    /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
-    pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
-        self.slots.blocks(&block_slots(&*self.registry))
-    }
-
-    /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
-    pub fn tile_names(&self) -> Vec<(u16, String)> {
-        let slot = |id| self.slots.slot(id);
-        self.models
-            .textures()
-            .map(|(id, n)| (slot(id), n.to_string()))
-            .collect()
     }
 
     pub fn stats(&self) -> StreamStats {

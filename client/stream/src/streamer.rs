@@ -99,6 +99,8 @@ pub struct ChunkStreamer {
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
     planned_at: ChunkPos,
+    /// 创建时是否开了粗网格；细节距离再大把环清空时也要记得。
+    lod_enabled: bool,
     plan_gate: budget::PlanGate,
     timings: StreamTimings,
     worker_ns: Arc<[AtomicU64; 6]>,
@@ -112,6 +114,7 @@ impl ChunkStreamer {
         cfg: StreamConfig,
     ) -> Self {
         let (tx, rx) = channel();
+        let lod_enabled = !cfg.lod.is_empty();
         ChunkStreamer {
             world: World::new(),
             registry,
@@ -137,6 +140,7 @@ impl ChunkStreamer {
             center: ChunkPos::new(0, 0, 0),
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
+            lod_enabled,
             plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
             worker_ns: Arc::default(),
@@ -147,25 +151,6 @@ impl ChunkStreamer {
     pub fn with_slots(mut self, slots: SlotMap) -> Self {
         self.slots = slots;
         self
-    }
-
-    /// 运行中改视距：水平半径和粗网格环一起换，下一次 `update` 起生效，
-    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
-    pub fn set_view(&mut self, radius_h: i32) {
-        let radius_h = radius_h.max(2);
-        self.cfg.radius_h = radius_h;
-        self.cfg.lod = if self.cfg.lod.is_empty() {
-            Vec::new()
-        } else {
-            crate::lod::rings_for(radius_h)
-        };
-        self.loader.radius_h = radius_h;
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
-    }
-
-    /// 当前水平加载半径（区块）。
-    pub fn view_radius(&self) -> i32 {
-        self.cfg.radius_h
     }
 
     pub fn world(&self) -> &World {
@@ -311,3 +296,4 @@ impl ChunkStreamer {
 
 mod budget;
 mod jobs;
+mod view;

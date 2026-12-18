@@ -30,6 +30,7 @@ mod state;
 mod survival;
 mod tanks;
 mod tanks_save;
+mod tiles;
 mod vault;
 mod vault_api;
 mod vault_disks;
