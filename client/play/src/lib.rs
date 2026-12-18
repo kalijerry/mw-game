@@ -6,6 +6,7 @@
 
 mod blocks;
 mod conduits;
+mod conduits_api;
 mod game;
 mod industry;
 mod industry_save;
