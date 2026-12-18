@@ -1,33 +1,33 @@
-//! 体素局的窗口循环。与旧工场会话各自独立：用 `--voxel` 启动时进入这里。
+//! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
 
-use crate::{probe::{timed, Dev}, voxel_ui::VoxelUi, voxel_view as view};
+use crate::{probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+use mw_stream::{LodRing, StreamConfig};
+use shell::Shell;
 use std::{
     collections::HashSet,
+    path::PathBuf,
     sync::Arc,
     time::{Duration, Instant},
 };
 use winit::{
-    application::ApplicationHandler,
-    dpi::LogicalSize,
-    event::{DeviceEvent, DeviceId, ElementState, MouseButton, MouseScrollDelta, WindowEvent},
-    event_loop::{ActiveEventLoop, EventLoop},
+    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event_loop::ActiveEventLoop,
     keyboard::{KeyCode as Key, PhysicalKey},
-    window::{Window, WindowId},
+    window::Window,
 };
 
 /// 一天的长度，秒。
 const DAY_SECONDS: f32 = 600.;
 
-mod config;
 mod flow;
-use config::{far_view, seed};
+mod shell;
+mod title;
 
 struct Play {
-    dev: Option<crate::probe::Dev>,
     window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
@@ -45,44 +45,28 @@ struct Play {
     using: bool,
     use_pressed: bool,
     holding: String,
+    /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
+    leave: bool,
 }
 
 impl Play {
-    fn open(events: &ActiveEventLoop, compat: bool, high: bool, dev: Option<Dev>) -> Result<Self, String> {
-        let attrs = Window::default_attributes()
-            .with_title(format!("MW · 体素世界 {}", crate::build_tag()))
-            .with_inner_size(LogicalSize::new(1280., 800.))
-            .with_min_inner_size(LogicalSize::new(960., 600.));
-        let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
-        let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
-        if let Some(d) = &dev {
-            d.attach_gpu(&gpu);
-        }
+    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 只在新世界时起作用。
+    fn open(shell: Shell, world: Option<PathBuf>, seed: i64, high: bool) -> Result<Self, String> {
+        let Shell {
+            window,
+            gui,
+            mut gpu,
+        } = shell;
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
-        let game = VoxelGame::open_with(
-            &models,
-            crate::storage::voxel_world_dir(),
-            seed(),
-            far_view(),
-        )?;
-        let vui = VoxelUi::new(&game)?;
+        let game = VoxelGame::open_with(&models, world.clone(), seed, far_view())?;
+        let vui = VoxelUi::in_world(&game, world)?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
-        let ctx = egui::Context::default();
-        crate::storage::fonts(&ctx);
-        let gui = egui_winit::State::new(
-            ctx,
-            egui::ViewportId::ROOT,
-            &window,
-            Some(window.scale_factor() as f32),
-            window.theme(),
-            None,
-        );
+        view::fit_fog(&mut gpu, far_view().radius_h);
         window.request_redraw();
         Ok(Self {
-            dev,
             window,
             gui,
             gpu,
@@ -100,7 +84,16 @@ impl Play {
             using: false,
             use_pressed: false,
             holding: String::new(),
+            leave: false,
         })
+    }
+
+    fn into_shell(self) -> Shell {
+        Shell {
+            window: self.window,
+            gui: self.gui,
+            gpu: self.gpu,
+        }
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
@@ -108,14 +101,12 @@ impl Play {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
-        if let Some(d) = &self.dev {
-            d.hub.frame();
-        }
+        crate::probe::frame();
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         let input = self.sample();
-        let mut out = timed(&self.dev, "update", || self.vui.frame(&mut self.game, &input, dt));
+        let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
@@ -132,8 +123,10 @@ impl Play {
         let ctx = self.gui.egui_ctx().clone();
         let raw = self.gui.take_egui_input(&self.window);
         let holding = self.holding.clone();
-        let full = timed(&self.dev, "ui", || {
-            self.vui.run(&mut self.game, &ctx, raw, &|c| view::hud(c, &holding, &info))
+        let full = timed("ui", || {
+            self.vui.run(&mut self.game, &ctx, raw, &|c| {
+                view::hud(c, &holding, &info)
+            })
         });
         let frame = Frame {
             eye: out.camera.eye,
@@ -144,10 +137,8 @@ impl Play {
             revision: 1,
             moving: &marks,
         };
-        timed(&self.dev, "render", || self.gpu.draw(&frame, &ctx, full, None))?;
-        if let Some(d) = &self.dev {
-            d.gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
-        }
+        timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
+        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
@@ -233,57 +224,14 @@ impl Play {
     }
 }
 
-struct App {
-    play: Option<Play>,
-    error: Option<String>,
-    compat: bool,
-    high: bool,
-    dev: Option<Dev>,
-}
-
-impl ApplicationHandler for App {
-    fn resumed(&mut self, events: &ActiveEventLoop) {
-        if self.play.is_none() {
-            match Play::open(events, self.compat, self.high, self.dev.take()) {
-                Ok(play) => self.play = Some(play),
-                Err(e) => {
-                    self.error = Some(e);
-                    events.exit();
-                }
-            }
-        }
-    }
-
-    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        if let Some(play) = &mut self.play {
-            if let Err(e) = play.event(events, event) {
-                self.error = Some(e);
-                events.exit();
-            }
-        }
-    }
-
-    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
-        if let (Some(play), DeviceEvent::MouseMotion { delta: (x, y) }) = (&mut self.play, event) {
-            if play.locked {
-                play.mouse += Vec2::new(x as f32, y as f32);
-            }
-        }
+/// 流式加载范围：近处细网格，远处按距离合并成粗网格，视距比细网格单独能撑的更远。
+fn far_view() -> StreamConfig {
+    StreamConfig {
+        radius_h: 14,
+        lod: vec![LodRing { from: 7, step: 2 }, LodRing { from: 10, step: 4 }],
+        ..StreamConfig::default()
     }
 }
 
-pub fn run(compat: bool, high: bool, probe: bool) -> Result<(), String> {
-    let mut app = App {
-        play: None,
-        error: None,
-        compat,
-        high,
-        dev: probe.then(Dev::start),
-    };
-    let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
-    event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
-    if let Some(path) = app.play.as_ref().and_then(|p| p.dev.as_ref()?.finish()) {
-        eprintln!("诊断报告：{}", path.display());
-    }
-    app.error.map_or(Ok(()), Err)
-}
+/// 种子：环境变量 `MW_SEED`，否则固定值，方便复现。
+pub use shell::run;
