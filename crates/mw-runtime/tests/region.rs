@@ -3,7 +3,7 @@
 use mw_runtime::sites::{Site, Sites};
 use mw_runtime::{
     step_shards, BuildError, Builder, Module, ModuleSet, Par, RawCmd, RegionGrid, RegionId, Shard,
-    WorldConfig,
+    ThreadBudget, ThreadMode, WorldConfig,
 };
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
@@ -200,4 +200,14 @@ fn two_phase_exchange_is_thread_independent_and_conserves_mass() {
         da > 0 && total < start && total > start / 2,
         "{total} {start} {da}"
     );
+}
+
+#[test]
+fn thread_budget_has_no_sim_cap_and_manual_overrides() {
+    assert_eq!(ThreadBudget::auto(4).sim, 1);
+    assert_eq!(ThreadBudget::auto(24).sim, 5);
+    assert_eq!(ThreadBudget::auto(64).sim, 15);
+    assert_eq!(ThreadMode::Auto.resolve(24), ThreadBudget::auto(24));
+    let m = ThreadMode::Manual { sim: 12, chunks: 0 }.resolve(24);
+    assert_eq!((m.sim, m.chunks), (12, 1));
 }

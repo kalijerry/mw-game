@@ -23,7 +23,7 @@ pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
 pub use persist::{LoadReport, SaveError};
-pub use region::{step_shards, Par, RegionGrid, RegionId, Shard, ThreadBudget};
+pub use region::{step_shards, Par, RegionGrid, RegionId, Shard, ThreadBudget, ThreadMode};
 pub use registry::*;
 pub use store::*;
 pub use system::{Stage, System, Wake};

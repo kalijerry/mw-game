@@ -155,18 +155,48 @@ pub struct ThreadBudget {
 
 impl ThreadBudget {
     /// 默认分配：先留 2 个线程给主线程与 IO（核心不足 4 个时只留 1 个），
-    /// 其余约四分之一给模拟、其余给区块。模拟线程数不超过 8，因为区域数少于核心时
-    /// 再多线程没有收益。结果只影响速度，不影响游戏结果。
+    /// 其余约四分之一给模拟、其余给区块。模拟线程没有固定上限，
+    /// 只受剩余核心数约束。结果只影响速度，不影响游戏结果。
     pub fn auto(available: usize) -> Self {
         let n = available.max(1);
         let reserved = if n >= 4 { 2 } else { 1 };
         let rest = n.saturating_sub(reserved).max(1);
-        let sim = (rest / 4).clamp(1, 8);
+        let sim = (rest / 4).max(1);
         let chunks = rest.saturating_sub(sim).max(1);
         Self {
             sim,
             chunks,
             reserved,
+        }
+    }
+}
+
+/// 线程预算的选择方式，由设置界面或启动参数给出。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ThreadMode {
+    /// 按检测到的并行度用 [ThreadBudget::auto] 分配。
+    #[default]
+    Auto,
+    /// 玩家指定模拟与区块各用多少线程。0 按 1 处理，不检查是否超过核心数。
+    Manual {
+        /// 模拟线程数。
+        sim: usize,
+        /// 区块线程数。
+        chunks: usize,
+    },
+}
+
+impl ThreadMode {
+    /// 换算为具体预算。手动模式保留 `reserved` 的自动值，仅作显示。
+    pub fn resolve(self, available: usize) -> ThreadBudget {
+        let auto = ThreadBudget::auto(available);
+        match self {
+            Self::Auto => auto,
+            Self::Manual { sim, chunks } => ThreadBudget {
+                sim: sim.max(1),
+                chunks: chunks.max(1),
+                reserved: auto.reserved,
+            },
         }
     }
 }

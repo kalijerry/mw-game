@@ -1,6 +1,6 @@
 //! 按方块独立存档的站点系统。命令统一为“操作 x y z 参数…”，place 在空格安装。
 //! 每个位置单独记录上次结算时间与预约，不会因为其他位置的命令分割业务周期。
-use crate::{BlockPos, Context, Reader, RegionGrid, RegionId, System, Wake, Writer};
+use crate::{BlockPos, Context, Reader, RegionGrid, System, Wake, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -69,6 +69,8 @@ impl<S: Site> Entry<S> {
     }
 }
 
+mod shard;
+
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
     reads: &'static [&'static str],
@@ -123,58 +125,6 @@ impl<S: Site> Sites<S> {
         }
         self.views.insert(pos, Arc::new(row.state.view()));
         self.cells.insert(pos, row);
-    }
-}
-
-type Done<V> = (u64, BlockPos, Arc<V>);
-type Work<S> = (BlockPos, Entry<S>, Vec<Done<<S as Site>::View>>);
-
-impl<S: Site> Sites<S> {
-    fn tick_sharded(&mut self, ctx: &mut Context<'_>, grid: RegionGrid, now: u64) {
-        let seed = self.seed;
-        let mut groups: BTreeMap<RegionId, Vec<Work<S>>> = BTreeMap::new();
-        while let Some(&(t, p)) = self.queue.first() {
-            if t > now {
-                break;
-            }
-            self.queue.pop_first();
-            let row = self.cells.remove(&p).expect("队列只包含已安装的站点");
-            groups
-                .entry(grid.of_block(p))
-                .or_default()
-                .push((p, row, Vec::new()));
-        }
-        let mut groups: Vec<Vec<Work<S>>> = groups.into_values().collect();
-        ctx.par().each(&mut groups, |group| {
-            for (p, row, done) in group.iter_mut() {
-                while let Some(t) = row.due.filter(|&t| t <= now) {
-                    if row.state.advance(row.at, t, seed) {
-                        done.push((t, *p, Arc::new(row.state.view())));
-                    }
-                    row.schedule(t);
-                }
-            }
-        });
-        let mut done = Vec::new();
-        for (p, row, d) in groups.into_iter().flatten() {
-            if let Some(next) = row.due {
-                self.queue.insert((next, p));
-            }
-            done.extend(d);
-            self.cells.insert(p, row);
-        }
-        done.sort_by_key(|(t, p, _)| (*t, *p));
-        if !done.is_empty() {
-            ctx.changed();
-        }
-        for (at_ms, pos, view) in done {
-            self.views.insert(pos, view);
-            ctx.emit(SiteChanged {
-                system: S::ID,
-                pos,
-                at_ms,
-            });
-        }
     }
 }
 
