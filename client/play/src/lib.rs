@@ -12,6 +12,7 @@ mod drops;
 mod game;
 mod industry;
 mod industry_save;
+mod labeler_use;
 mod placement;
 mod saving;
 mod survival;
@@ -22,6 +23,10 @@ pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
+pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use survival::{Bindings, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
 pub use vault_api::{VaultFilter, VaultLine};
+
+/// 管线标签名称的最大长度，界面据此限制输入。
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
