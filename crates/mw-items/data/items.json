@@ -1264,14 +1264,6 @@
    "category": "device",
    "max_stack": 64,
    "color": 16751178
-  },
-  {
-   "key": "tank",
-   "name": "储罐",
-   "category": "device",
-   "max_stack": 64,
-   "color": 8030874,
-   "icon": "warehouse"
   }
  ]
 }
