@@ -119,8 +119,8 @@ impl Play {
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         let input = self.sample();
-        self.game
-            .allow_flight(self.vui.ui.mode() == crate::survival::Mode::Creative);
+        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
+        self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
         self.holding = out.holding.clone();

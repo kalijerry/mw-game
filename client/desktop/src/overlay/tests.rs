@@ -38,8 +38,14 @@ fn say(o: &mut Overlay, g: &mut VoxelGame, u: &mut GameUi, line: &str) -> String
 #[test]
 fn gamemode_give_clear_and_fly_follow_the_mode() {
     let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("创造"));
-    assert!(say(&mut o, &mut g, &mut u, "/fly").contains("创造"));
+    assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("/cheats on"));
+    assert!(say(&mut o, &mut g, &mut u, "/fly").contains("/cheats on"));
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    assert!(say(&mut o, &mut g, &mut u, "/give stone 2").contains("已给你"));
+    say(&mut o, &mut g, &mut u, "/clear");
+    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
+    say(&mut o, &mut g, &mut u, "/cheats off");
+    assert!(!g.flying(), "关掉作弊时生存模式的飞行结束");
     assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("创造"));
     assert_eq!(u.mode(), Mode::Creative);
     assert!(g.player().body.can_fly);
@@ -52,6 +58,8 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/give nosuchthing").contains("没有"));
     assert!(say(&mut o, &mut g, &mut u, "/gm s").contains("生存"));
     assert!(!g.player().body.can_fly && !g.flying());
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    assert!(g.player().body.can_fly, "作弊开着，生存模式也许飞行");
 }
 
 #[test]

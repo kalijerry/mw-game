@@ -108,3 +108,16 @@ fn waypoints_round_trip_and_survive_junk() {
     assert_eq!(junk.home, None);
     assert!(w.remove("iron cave") && !w.remove("iron cave"));
 }
+
+#[test]
+fn cache_round_trips_through_bytes() {
+    let mut c = MapCache::default();
+    c.scan(&Hills, (5, -5), 0, 3, 100);
+    let bytes = c.to_bytes();
+    let back = MapCache::from_bytes(&bytes);
+    assert_eq!(back.len(), c.len());
+    assert_eq!(back.get(6, -4), c.get(6, -4));
+    let torn = MapCache::from_bytes(&bytes[..bytes.len() - 5]);
+    assert_eq!(torn.len(), c.len() - 1);
+    assert!(MapCache::from_bytes(&[1, 2, 3]).is_empty());
+}

@@ -80,6 +80,8 @@ pub enum Command {
     Speed(f32),
     Pos,
     Seed,
+    /// 开关作弊：打开后生存模式也能用 /give、/clear 和飞行。`None` 为切换。
+    Cheats(Option<bool>),
     /// 打开或关闭全屏地图。
     Map,
     /// `None` 为切换小地图。

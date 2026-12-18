@@ -24,7 +24,7 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 | 地图 | 右上角小地图；M 打开全屏地图（拖动平移、滚轮缩放、右键加路标、空格回到自己） |
 | HUD | F1 隐藏全部，F3 调试信息，C 切换生存与创造 |
 
-常用命令：`/help`、`/gamemode creative`、`/tp ~ ~10 ~`、`/tp spawn`、`/sethome`、`/home`、`/time set noon`、`/give 物品 数量`、`/fly`、`/speed 2`、`/pos`、`/waypoint add 名字`、`/map`。`/help` 列出全部。
+常用命令：`/help`、`/gamemode creative`、`/tp ~ ~10 ~`、`/tp spawn`、`/sethome`、`/home`、`/time set noon`、`/give 物品 数量`、`/fly`、`/speed 2`、`/pos`、`/waypoint add 名字`、`/map`、`/cheats on`（生存模式也能用 /give、/clear 和飞行）。`/help` 列出全部。
 
 存档默认在用户数据目录的 `mw-game/voxel-world`，`MW_SAVE_DIR` 可改目录，设了 `MW_NO_SAVE` 则不存档。材质包默认读 `assets/packs/default`，`MW_PACK` 可指向别的材质包。`MW_SEED` 指定世界种子。
 

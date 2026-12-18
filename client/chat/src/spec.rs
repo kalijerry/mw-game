@@ -87,6 +87,12 @@ pub const SPECS: &[Spec] = &[
         help: "显示世界种子",
     },
     Spec {
+        name: "cheats",
+        aliases: &[],
+        usage: "/cheats [on|off]",
+        help: "开关作弊：打开后生存模式也能用 /give、/clear 和飞行",
+    },
+    Spec {
         name: "map",
         aliases: &[],
         usage: "/map",
@@ -151,7 +157,7 @@ pub fn suggest(line: &str) -> Vec<String> {
             (Some("gamemode"), 1) => MODES.to_vec(),
             (Some("time"), 1) => TIMES.to_vec(),
             (Some("time"), 2) if words.get(1) == Some(&"set") => TIME_VALUES.to_vec(),
-            (Some("fly" | "minimap"), 1) => SWITCH.to_vec(),
+            (Some("fly" | "minimap" | "cheats"), 1) => SWITCH.to_vec(),
             (Some("waypoint"), 1) => WAYPOINT.to_vec(),
             (Some("help"), 1) => SPECS.iter().map(|s| s.name).collect(),
             _ => Vec::new(),

@@ -77,6 +77,8 @@ fn parses_give_fly_speed_and_others() {
     assert!(parse("/give stone 0").is_err());
     assert!(parse("/give stone 99999").is_err());
     assert_eq!(cmd("/fly"), Command::Fly(None));
+    assert_eq!(cmd("/cheats on"), Command::Cheats(Some(true)));
+    assert_eq!(cmd("/cheats"), Command::Cheats(None));
     assert_eq!(cmd("/fly off"), Command::Fly(Some(false)));
     assert_eq!(cmd("/speed 2.5"), Command::Speed(2.5));
     assert!(parse("/speed 50").is_err());

@@ -162,6 +162,11 @@ pub fn parse(line: &str) -> Result<Command, String> {
         },
         "pos" => no_args(Command::Pos),
         "seed" => no_args(Command::Seed),
+        "cheats" => match args.as_slice() {
+            [] => Ok(Command::Cheats(None)),
+            [s] => switch(s).map(|v| Command::Cheats(Some(v))).ok_or_else(bad),
+            _ => Err(bad()),
+        },
         "map" => no_args(Command::Map),
         "minimap" => match args.as_slice() {
             [] => Ok(Command::Minimap(None)),

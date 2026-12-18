@@ -57,19 +57,19 @@ impl Overlay {
                 } else {
                     self.ok(format!("已经是{}模式", mode.label()));
                 }
-                game.allow_flight(ui.mode() == Mode::Creative);
+                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
             }
             Command::Tp(t) => self.teleport(t, here, game),
             Command::SetHome => {
                 let at = cell(here);
                 self.waypoints.home = Some(at);
-                self.save();
+                self.save_waypoints();
                 self.ok(format!("已把家设在 {} {} {}", at[0], at[1], at[2]));
             }
             Command::Time(op) => self.time(op),
             Command::Give { item, count } => {
-                if ui.mode() != Mode::Creative {
-                    return self.fail("只有创造模式可以使用 /give");
+                if !self.may_cheat(ui.mode() == Mode::Creative) {
+                    return self.fail("生存模式需要先 /cheats on 才能使用 /give");
                 }
                 match ui.give(&item, count) {
                     Ok((got, name)) if got == count => self.ok(format!("已给你 {got} 个{name}")),
@@ -78,14 +78,15 @@ impl Overlay {
                 }
             }
             Command::Clear => {
-                if ui.mode() != Mode::Creative {
-                    return self.fail("只有创造模式可以使用 /clear");
+                if !self.may_cheat(ui.mode() == Mode::Creative) {
+                    return self.fail("生存模式需要先 /cheats on 才能使用 /clear");
                 }
                 ui.clear_inventory();
                 self.ok("已清空背包");
             }
             Command::Fly(want) => {
                 let on = want.unwrap_or(!game.flying());
+                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
                 if game.set_flying(on) {
                     self.ok(if on {
                         "飞行已开启"
@@ -93,7 +94,7 @@ impl Overlay {
                         "飞行已关闭"
                     });
                 } else {
-                    self.fail("只有创造模式可以飞行");
+                    self.fail("生存模式需要先 /cheats on 才能飞行");
                 }
             }
             Command::Speed(k) => {
@@ -113,6 +114,16 @@ impl Overlay {
                     c[2],
                     super::hud::facing(yaw)
                 ));
+            }
+            Command::Cheats(want) => {
+                let on = want.unwrap_or(!self.cheats);
+                self.set_cheats(on);
+                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
+                self.ok(if on {
+                    "作弊已开启"
+                } else {
+                    "作弊已关闭"
+                });
             }
             Command::Seed => self.ok(format!("世界种子：{}", game.seed())),
             Command::Map => self.map.open = !self.map.open,
@@ -202,7 +213,7 @@ impl Overlay {
             WaypointOp::Add(name) => {
                 let at = cell(here);
                 if self.waypoints.add(&name, at) {
-                    self.save();
+                    self.save_waypoints();
                     self.ok(format!(
                         "已添加路标 {}（{} {} {}）",
                         name.trim(),
@@ -216,7 +227,7 @@ impl Overlay {
             }
             WaypointOp::Remove(name) => {
                 if self.waypoints.remove(&name) {
-                    self.save();
+                    self.save_waypoints();
                     self.ok(format!("已删除路标 {name}"));
                 } else {
                     self.fail(format!("没有叫“{name}”的路标"));

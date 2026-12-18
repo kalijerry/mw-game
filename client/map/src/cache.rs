@@ -22,6 +22,34 @@ impl MapCache {
         self.cols.is_empty()
     }
 
+    /// 存成字节：每列 16 字节（x、z、高度各 4 字节小端，颜色 3 字节，水深 1 字节）。
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.cols.len() * 16);
+        for (&(x, z), c) in &self.cols {
+            for v in [x, z, c.height] {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+            out.extend_from_slice(&c.color);
+            out.push(c.water);
+        }
+        out
+    }
+
+    /// 读回 [`Self::to_bytes`] 的结果。末尾不足一列的残片丢弃。
+    pub fn from_bytes(bytes: &[u8]) -> Self {
+        let mut cache = Self::default();
+        for r in bytes.chunks_exact(16) {
+            let n = |i: usize| i32::from_le_bytes([r[i], r[i + 1], r[i + 2], r[i + 3]]);
+            let col = Column {
+                height: n(8),
+                color: [r[12], r[13], r[14]],
+                water: r[15],
+            };
+            cache.cols.insert((n(0), n(4)), col);
+        }
+        cache
+    }
+
     pub fn clear(&mut self) {
         self.cols.clear();
         self.cursor = 0;

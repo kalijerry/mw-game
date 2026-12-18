@@ -21,3 +21,32 @@ pub fn save(world: Option<&Path>, points: &Waypoints) {
         }
     }
 }
+
+/// 已探索的地图列，存在世界目录的 `map.bin`。
+pub fn load_map(world: Option<&Path>) -> mw_map::MapCache {
+    world
+        .and_then(|w| std::fs::read(w.join("map.bin")).ok())
+        .map(|b| mw_map::MapCache::from_bytes(&b))
+        .unwrap_or_default()
+}
+
+pub fn save_map(world: Option<&Path>, cache: &mw_map::MapCache) {
+    if let Some(w) = world {
+        if let Err(e) = std::fs::write(w.join("map.bin"), cache.to_bytes()) {
+            eprintln!("地图写不进 {}：{e}", w.display());
+        }
+    }
+}
+
+/// 作弊开关，存在世界目录的 `cheats.txt`。
+pub fn load_cheats(world: Option<&Path>) -> bool {
+    world
+        .and_then(|w| std::fs::read_to_string(w.join("cheats.txt")).ok())
+        .is_some_and(|t| t.trim() == "on")
+}
+
+pub fn save_cheats(world: Option<&Path>, on: bool) {
+    if let Some(w) = world {
+        let _ = std::fs::write(w.join("cheats.txt"), if on { "on" } else { "off" });
+    }
+}

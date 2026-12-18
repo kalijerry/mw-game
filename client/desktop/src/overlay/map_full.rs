@@ -44,6 +44,30 @@ impl Overlay {
             Stroke::new(2_f32, Color32::from_gray(210)),
             StrokeKind::Outside,
         );
+        if self.map.scale <= 4. {
+            // 区块网格线：每 16 格一条。
+            let (lo, hi) = (
+                view.to_world(0., 0.),
+                view.to_world(size.0 as f32, size.1 as f32),
+            );
+            let line = Stroke::new(1_f32, Color32::from_white_alpha(28));
+            let first = |v: f32| (v / 16.).floor() as i32 + 1;
+            let clip = p.with_clip_rect(rect);
+            for k in first(lo.0)..=(hi.0 / 16.).floor() as i32 {
+                let x = pos((k * 16) as f32, lo.1, &view, rect.min, PIXEL).x;
+                clip.line_segment(
+                    [Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())],
+                    line,
+                );
+            }
+            for k in first(lo.1)..=(hi.1 / 16.).floor() as i32 {
+                let y = pos(lo.0, (k * 16) as f32, &view, rect.min, PIXEL).y;
+                clip.line_segment(
+                    [Pos2::new(rect.left(), y), Pos2::new(rect.right(), y)],
+                    line,
+                );
+            }
+        }
         let font = FontId::proportional(14.);
         let clip = p.with_clip_rect(rect);
         for wp in self.waypoints.list() {
@@ -130,7 +154,7 @@ impl Overlay {
             .map(|n| format!("路标{n}"))
             .find(|n| self.waypoints.find(n).is_none())?;
         self.waypoints.add(&name, [x, y, z]);
-        self.save();
+        self.save_waypoints();
         Some(format!("已添加 {name}（{x} {y} {z}）"))
     }
 }

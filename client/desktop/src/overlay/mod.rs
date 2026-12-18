@@ -34,6 +34,8 @@ pub struct Overlay {
     /// F3 调试信息。
     pub debug: bool,
     pub minimap: bool,
+    /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
+    pub cheats: bool,
     pub map: map_draw::MapState,
     cache: MapCache,
     gfx: RefCell<map_draw::Gfx>,
@@ -54,8 +56,9 @@ impl Overlay {
             shown: true,
             debug: false,
             minimap: true,
+            cheats: persist::load_cheats(world.as_deref()),
             map: map_draw::MapState::default(),
-            cache: MapCache::default(),
+            cache: persist::load_map(world.as_deref()),
             gfx: RefCell::default(),
             world,
             now: 0.,
@@ -76,6 +79,22 @@ impl Overlay {
 
     pub fn save(&self) {
         persist::save(self.world.as_deref(), &self.waypoints);
+        persist::save_map(self.world.as_deref(), &self.cache);
+    }
+
+    /// 路标改动只存路标，不重写整张地图。
+    pub(crate) fn save_waypoints(&self) {
+        persist::save(self.world.as_deref(), &self.waypoints);
+    }
+
+    pub(crate) fn set_cheats(&mut self, on: bool) {
+        self.cheats = on;
+        persist::save_cheats(self.world.as_deref(), on);
+    }
+
+    /// 当前是否允许作弊类命令和飞行：创造模式，或作弊开关打开。
+    pub fn may_cheat(&self, creative: bool) -> bool {
+        creative || self.cheats
     }
 
     /// 每帧一次：推进时钟，记 FPS，刷新地图缓存。
