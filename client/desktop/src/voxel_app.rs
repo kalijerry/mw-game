@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 use winit::{
-    event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{ElementState, Ime, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::KeyCode as Key,
     window::Window,
@@ -215,22 +215,7 @@ impl Play {
             WindowEvent::Ime(Ime::Commit(text)) => self.overlay.commit(&text),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {
-                let down = state == ElementState::Pressed;
-                if button == MouseButton::Left {
-                    self.left_down = down;
-                }
-                if self.vui.ui.open() {
-                    // 界面接管鼠标，点击交给界面。
-                } else if self.overlay.captures() {
-                    self.overlay_click(button, down);
-                } else if down && !self.locked {
-                    self.grab(true);
-                } else if button == MouseButton::Left {
-                    self.attack = down;
-                } else if button == MouseButton::Right {
-                    self.using = down;
-                    self.use_pressed |= down;
-                }
+                self.mouse_button(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
                 let y = match delta {
