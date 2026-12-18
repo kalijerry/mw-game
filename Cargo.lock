@@ -140,6 +140,14 @@ name = "mw-power"
 version = "0.2.0"
 
 [[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-save"
 version = "0.2.0"
 dependencies = [

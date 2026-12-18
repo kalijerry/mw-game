@@ -58,6 +58,7 @@ python3 -B -m unittest discover -s tools
 | `mw-world` | 无 |
 | `mw-fluidfield` | `mw-save` |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
+| `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
