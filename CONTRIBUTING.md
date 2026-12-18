@@ -12,7 +12,7 @@
 
 - 先查看已有 Issue 和 PR。如果仓库中已有愿景、阶段路线和架构文档，开工前阅读相关部分及决策记录。
 - 一个可独立验收的改动对应一个 Issue。写明所属阶段、改善或保护的玩家体验、验收方法和范围外事项。
-- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。
+- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/check_structure.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。
 - 改变核心玩法、本体与扩展边界、持续生产语义、平台优先级或验收标准时，单开决策任务。写出取舍和可复现证据，取得维护者确认后同步修订路线与测试。
 
 ## 2. 提交与评审
@@ -41,6 +41,7 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-settle` | 无 |
 | `mw-genome` | 无 |
 | `mw-power` | 无 |
 | `mw-power-opt` | `mw-power` |
@@ -54,7 +55,9 @@ python3 -B -m unittest discover -s tools
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
+| `mw-culture` | `mw-genome` |
 | `mw-endgame` | 无 |
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
@@ -65,7 +68,9 @@ python3 -B -m unittest discover -s tools
 | `mw-items` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
+| `mw-research` | 无 |
 | `mw-ui` | `mw-items` |
+| `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
