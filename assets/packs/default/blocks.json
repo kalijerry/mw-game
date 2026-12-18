@@ -685,6 +685,27 @@
         "template": "tag_plate"
       }
     },
+    "base:former_t1": {
+      "faces": {
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "former_t1_front",
+          "side": "former_t1_side",
+          "top": "former_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:furnace": {
       "faces": {
         "down": "furnace_side",
@@ -775,6 +796,27 @@
       "render": "cutout",
       "texture": "ice_bloom"
     },
+    "base:lathe_t1": {
+      "faces": {
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "lathe_t1_front",
+          "side": "lathe_t1_side",
+          "top": "lathe_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:leaves": {
       "faces": {
         "all": {
@@ -785,11 +827,23 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:limestone": {
+      "faces": {
+        "all": "limestone"
+      },
+      "model": "faces"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
         "side": "log_side",
         "up": "log_top"
+      },
+      "model": "faces"
+    },
+    "base:moss_stone": {
+      "faces": {
+        "all": "moss_stone"
       },
       "model": "faces"
     },
@@ -911,6 +965,12 @@
     "base:panel": {
       "faces": {
         "all": "plate"
+      },
+      "model": "faces"
+    },
+    "base:permafrost": {
+      "faces": {
+        "all": "permafrost"
       },
       "model": "faces"
     },
@@ -1243,6 +1303,12 @@
       },
       "model": "faces"
     },
+    "base:sandstone": {
+      "faces": {
+        "all": "sandstone"
+      },
+      "model": "faces"
+    },
     "base:shroom_brown": {
       "model": "cross",
       "render": "cutout",
@@ -1257,6 +1323,12 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shroom_red"
+    },
+    "base:silt": {
+      "faces": {
+        "all": "silt"
+      },
+      "model": "faces"
     },
     "base:snow": {
       "faces": {
@@ -2054,6 +2126,27 @@
           "lo": 5
         },
         "template": "tag_plate"
+      }
+    },
+    "base:wire_drawer_t1": {
+      "faces": {
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "wire_drawer_t1_front",
+          "side": "wire_drawer_t1_side",
+          "top": "wire_drawer_t1_top"
+        },
+        "template": "machine"
       }
     },
     "base:workbench": {
