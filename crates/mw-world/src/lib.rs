@@ -25,9 +25,10 @@ pub mod names;
 pub mod shape_mesh;
 pub mod special;
 pub mod state;
+pub mod tint;
 pub mod world;
 
-pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
+pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
@@ -37,11 +38,12 @@ pub use greedy::GreedyMesher;
 pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
-pub use machine_blocks::{machine_block_names, register_machine_blocks};
+pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,
 };
 pub use names::{IdRemap, NameTable};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind};
+pub use tint::TintField;
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};

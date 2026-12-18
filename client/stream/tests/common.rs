@@ -42,10 +42,12 @@ pub fn streamer_lod(
 pub struct Shown {
     pub meshes: HashMap<[i32; 3], ChunkMesh>,
     pub builds: HashMap<[i32; 3], u32>,
+    pub evicted: Vec<(mw_world::ChunkPos, mw_world::Chunk)>,
 }
 
 impl Shown {
     pub fn apply(&mut self, u: mw_stream::StreamUpdate) {
+        self.evicted.extend(u.evicted);
         for m in u.meshes {
             if let Some(old) = self.meshes.get(&m.key) {
                 assert!(m.revision > old.revision, "revision must grow");
