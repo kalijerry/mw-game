@@ -38,6 +38,8 @@ python3 -B -m unittest discover -s tools
 
 [结构检查](tools/check_structure.py)依据真实包名、目录、工作区、入口路径和直接依赖类型检查[模块分工](ARCHITECTURE.md)。条件依赖、可选项和重命名也要检查。新增模块、外部库或跨模块调用时，在同一 PR 说明用途、调整依赖表并补测试。
 
+三层模块（规则库 / 接线模块 `mw-mod-*` / 底座 `mw-runtime`）的依赖方向强制为 `底座 ← 接线模块 → 规则库`：规则库不得直接或间接依赖底座或接线模块；接线模块之间不得互相依赖，且除 `mw-runtime` 外只能依赖规则库与表内允许的外部库；底座只允许依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与允许的外部库，并禁止在规则库正式代码中调用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`（详见 `docs/standards/checklist.md`）。
+
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
@@ -69,6 +71,7 @@ python3 -B -m unittest discover -s tools
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | 无 |
+| `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
@@ -89,6 +92,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
+| `mw-console-alerts` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
 | `mw-wear` | 无 |
@@ -106,11 +110,13 @@ python3 -B -m unittest discover -s tools
 | `mw-chat` | 无，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |
 | `mw-vitals` | 无，位于客户端工作区 |
+| `mw-audio` | 无，位于客户端工作区 |
+| `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`mw-vitals`、`mw-diet`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
-| `mw-desktop` | `mw-chat`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
+| `mw-desktop` | `mw-chat`、`mw-audio`、`mw-audio-out`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。
 
