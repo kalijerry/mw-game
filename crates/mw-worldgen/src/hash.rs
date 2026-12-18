@@ -12,7 +12,7 @@ fn mix64(mut z: u64) -> u64 {
 
 /// 由种子、用途标识和三个整数坐标得到 64 位散列。
 pub fn hash3(seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
-    let mut h = mix64(seed as u64 ^ (u64::from(purpose) << 32 | u64::from(GENERATOR_VERSION)));
+    let mut h = mix64(seed as u64 ^ ((u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION)));
     h = mix64(h ^ x as u64);
     h = mix64(h ^ y as u64);
     mix64(h ^ z as u64)
