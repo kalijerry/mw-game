@@ -77,6 +77,7 @@ def blocks():
         "electrolyzer_t1": (4, "#5ad8e8"),
         "still_t1": (4, "#ffb25a"),
         "fractionator_t2": (4, "#ffb25a"),
+        "fractionator_t3": (4, "#ffb25a"),
         "cooling_rack": (2, "#5ad8e8"),
         "cooler_t2": (3, "#82d2d4"),
         "smelting_furnace_t1": (7, "#ff9a4a"),

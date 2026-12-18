@@ -892,6 +892,27 @@
         "template": "machine"
       }
     },
+    "base:fractionator_t3": {
+      "faces": {
+        "down": "fractionator_t3_top",
+        "front": "fractionator_t3_front",
+        "side": "fractionator_t3_side",
+        "up": "fractionator_t3_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "fractionator_t3_front",
+          "side": "fractionator_t3_side",
+          "top": "fractionator_t3_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:furnace": {
       "faces": {
         "down": "furnace_side",

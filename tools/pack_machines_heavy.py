@@ -6,23 +6,35 @@ from pack_palette import RAMPS
 
 EMBER = RAMPS["copper"]
 FROST = RAMPS["frost"]
-FLUID_PORTS = {"fractionator_t2", "cooler_t2"}  # sides show a fluid port
+FLUID_PORTS = {"fractionator_t2", "fractionator_t3", "cooler_t2"}  # sides show a fluid port
 
 
-def front_fractionator(size):
-    """A tall column: three stacked trays and two draw-off pipes in cool amber."""
+def _fractionator(size, trays):
+    """A tall column: stacked trays and draw-off pipes in cool amber. More trays and
+    a wider column mark the higher tier."""
     c = casing(size, "front", AMBER)
     window(c, 3, 2, 13, 12)
-    c.rect(6, 3, 10, 11, STEEL[3])
-    c.rect(6, 3, 7, 11, STEEL[4])
-    for y in (4, 6, 8, 10):
-        c.rect(6, y, 10, y + 0.5, HULL[1])
-    for y, col in ((4.5, AMBER[3]), (8.5, GLOW[3])):
-        c.rect(10, y, 13, y + 0.5, col)
-        c.rect(12.5, y, 13, y + 2, col)
+    half = 2 if trays <= 3 else 3
+    c.rect(8 - half, 3, 8 + half, 11, STEEL[3])
+    c.rect(8 - half, 3, 9 - half, 11, STEEL[4])
+    step = 8 / (trays + 1)
+    for i in range(1, trays + 1):
+        c.rect(8 - half, 3 + step * i - 0.25, 8 + half, 3 + step * i + 0.25, HULL[1])
+    for i, col in enumerate((AMBER[3], GLOW[3], AMBER[2], GLOW[2], AMBER[4])[:max(2, trays - 1)]):
+        y = 3.5 + i * 8 / max(2, trays - 1) * 0.9
+        c.rect(8 + half, y, 13, y + 0.5, col)
+        c.rect(12.5, y, 13, y + 1.5, col)
     status(c, 13, AMBER)
     c.bloom()
     return c
+
+
+def front_fractionator(size):
+    return _fractionator(size, 3)
+
+
+def front_fractionator_t3(size):
+    return _fractionator(size, 5)
 
 
 def front_cooling_rack(size):
@@ -65,7 +77,7 @@ def front_smelter(size):
 
 
 FRONTS = {
-    "fractionator_t2": (front_fractionator, AMBER), "cooling_rack": (front_cooling_rack, GLOW),
+    "fractionator_t2": (front_fractionator, AMBER), "fractionator_t3": (front_fractionator_t3, AMBER), "cooling_rack": (front_cooling_rack, GLOW),
     "cooler_t2": (front_cooler, FROST), "smelting_furnace_t1": (front_smelter, EMBER),
 }
 
