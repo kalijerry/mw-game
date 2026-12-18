@@ -5,6 +5,7 @@ from pack_buckets import bucket_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
+from pack_solar import solar_icons
 from pack_palette import RAMPS, TILE, new_tile
 
 def lump(ramp_name, specks=None):
@@ -151,4 +152,5 @@ def item_icons(tiles):
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
     icons.update(bucket_icons())
+    icons.update(solar_icons())
     return icons
