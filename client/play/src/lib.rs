@@ -13,6 +13,7 @@ mod game;
 mod industry;
 mod labeler_use;
 mod industry_save;
+mod placement;
 mod saving;
 mod survival;
 
