@@ -13,6 +13,7 @@ mod industry;
 mod industry_pipes;
 mod industry_save;
 mod pipes;
+mod placement;
 mod saving;
 mod survival;
 
