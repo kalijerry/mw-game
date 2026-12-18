@@ -27,4 +27,25 @@ pub struct FrameOutput {
     pub chest: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     pub label: Option<LabelRequest>,
+    /// 本帧右键了工作台：打开三乘三合成窗口。
+    pub bench: bool,
+}
+
+impl crate::game::VoxelGame {
+    /// 手持物的名字，给准星旁的提示用：生存看手持格，创造看快捷栏的方块。
+    pub(crate) fn holding_name(
+        &self,
+        s: Option<&crate::survival::Survival<'_>>,
+        held: Option<mw_world::BlockId>,
+    ) -> String {
+        match s {
+            Some(s) => s
+                .inv
+                .held()
+                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            None => held
+                .and_then(|b| mw_world::BlockRegistry::def(self.registry(), b))
+                .map_or_else(String::new, |d| d.name.clone()),
+        }
+    }
 }

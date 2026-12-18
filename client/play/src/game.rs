@@ -32,7 +32,9 @@ pub struct VoxelGame {
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
     pub(crate) containers: Containers,
-    bindings: Bindings,
+    pub(crate) bindings: Bindings,
+    pub(crate) falling: crate::falling::Falling,
+    pub(crate) fluids: crate::fluids::Fluids,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
 }
@@ -98,6 +100,8 @@ impl VoxelGame {
             conduits,
             containers,
             bindings,
+            falling: Default::default(),
+            fluids: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
         })
@@ -244,11 +248,13 @@ impl VoxelGame {
             }
         }
         let (mut opened, mut chest, mut opened_vault) = (None, None, None);
+        let mut bench = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
             opened = Some(p).filter(|&p| self.industry.is_machine(p));
             chest = Some(p).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
             opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
+            bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
         let update = self.streamer.update(BlockPos::new(
             out.camera.eye.x.floor() as i32,
@@ -259,6 +265,7 @@ impl VoxelGame {
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
         let mut drops = self.apply_world_events(&events);
+        drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);
@@ -272,15 +279,7 @@ impl VoxelGame {
                 eprintln!("自动存档失败：{e}");
             }
         }
-        let name = match survival.as_deref() {
-            Some(s) => s
-                .inv
-                .held()
-                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
-            None => held
-                .and_then(|b| self.registry.def(b))
-                .map_or_else(String::new, |d| d.name.clone()),
-        };
+        let name = self.holding_name(survival.as_deref(), held);
         FrameOutput {
             camera: out.camera,
             meshes: update.meshes,
@@ -294,6 +293,7 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
+            bench,
         }
     }
 }

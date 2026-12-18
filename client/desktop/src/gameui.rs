@@ -121,9 +121,7 @@ impl GameUi {
             if hud_only
                 && !matches!(
                     ev,
-                    UiEvent::Key(
-                        Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands
-                    )
+                    UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
                 )
             {
                 continue;

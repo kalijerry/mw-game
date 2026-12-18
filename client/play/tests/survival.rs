@@ -134,7 +134,8 @@ fn the_offhand_places_when_the_main_hand_has_nothing_to_place() {
     let dirt = items.id("dirt").unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
-    inv.inv.set(0, Some(ItemStack::new(items.id("iron_pick").unwrap(), 1)));
+    inv.inv
+        .set(0, Some(ItemStack::new(items.id("iron_pick").unwrap(), 1)));
     inv.off.set(0, Some(ItemStack::new(dirt, 2)));
     let mut s = Survival {
         inv: &mut inv,
