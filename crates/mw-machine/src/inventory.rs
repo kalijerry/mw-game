@@ -40,6 +40,15 @@ impl Inventory {
         self.slots.get(&item).map_or(0, |s| s.count)
     }
 
+    /// Items held in stock, ascending by id.
+    pub fn items(&self) -> Vec<(ItemId, u32)> {
+        self.slots
+            .iter()
+            .filter(|(_, s)| s.count > 0)
+            .map(|(&i, s)| (i, s.count))
+            .collect()
+    }
+
     pub fn reserved(&self, item: ItemId) -> u32 {
         self.slots.get(&item).map_or(0, |s| s.reserved)
     }

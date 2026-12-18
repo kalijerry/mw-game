@@ -23,6 +23,7 @@ pub struct Batch {
     pub min_tier: u8,
     pub mode: Mode,
     pub progress_ms: u64,
+    pub(crate) inputs: Vec<(ItemId, u32)>,
     pub(crate) outputs: Vec<(ItemId, u32)>,
 }
 
@@ -155,11 +156,24 @@ impl Machine {
                 min_tier: order.recipe.min_tier,
                 mode: order.recipe.modes[order.mode],
                 progress_ms: 0,
+                inputs: order.recipe.inputs.clone(),
                 outputs: order.recipe.outputs.clone(),
             });
             self.next_seq += 1;
             order.remaining -= 1;
         }
+    }
+
+    /// Everything the machine holds, for when it is broken: stock, output and the
+    /// inputs of unfinished batches. No item is lost.
+    pub fn dismantle(self) -> Vec<(ItemId, u32)> {
+        let mut all: std::collections::BTreeMap<ItemId, u32> = Default::default();
+        let held = self.input.items().into_iter().chain(self.output.items());
+        let unfinished = self.batches.iter().flat_map(|b| b.inputs.iter().copied());
+        for (item, n) in held.chain(unfinished) {
+            *all.entry(item).or_default() += n;
+        }
+        all.into_iter().filter(|&(_, n)| n > 0).collect()
     }
 
     pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {

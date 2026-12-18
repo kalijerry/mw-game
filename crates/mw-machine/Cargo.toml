@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 mw-power.workspace = true
+mw-world.workspace = true

@@ -1,5 +1,6 @@
 use crate::machine::Machine;
 use mw_power::{Allocation, Allocator, Grid, LoadReq, Wait};
+use std::collections::BTreeMap;
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
 ///
@@ -8,7 +9,9 @@ use mw_power::{Allocation, Allocator, Grid, LoadReq, Wait};
 /// grid grants its whole power, so no material is taken for a batch that cannot run.
 pub struct Plant {
     grid: Grid,
-    machines: Vec<Machine>,
+    /// Stable ids, served in ascending order so the result never depends on layout.
+    machines: BTreeMap<usize, Machine>,
+    next_id: usize,
     allocator: Box<dyn Allocator>,
     now: u64,
 }
@@ -17,23 +20,31 @@ impl Plant {
     pub fn new(grid: Grid, allocator: Box<dyn Allocator>) -> Self {
         Self {
             grid,
-            machines: Vec::new(),
+            machines: BTreeMap::new(),
+            next_id: 0,
             allocator,
             now: 0,
         }
     }
 
     pub fn add_machine(&mut self, machine: Machine) -> usize {
-        self.machines.push(machine);
-        self.machines.len() - 1
+        let id = self.next_id;
+        self.next_id += 1;
+        self.machines.insert(id, machine);
+        id
+    }
+
+    /// Take a machine out, for example when its block is broken.
+    pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
+        self.machines.remove(&id)
     }
 
     pub fn machine(&self, index: usize) -> &Machine {
-        &self.machines[index]
+        &self.machines[&index]
     }
 
     pub fn machine_mut(&mut self, index: usize) -> &mut Machine {
-        &mut self.machines[index]
+        self.machines.get_mut(&index).expect("machine id")
     }
 
     pub fn grid(&self) -> &Grid {
@@ -49,52 +60,58 @@ impl Plant {
     }
 
     /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> (Allocation, Vec<Vec<bool>>) {
+    fn solve(&mut self) -> (Allocation, BTreeMap<usize, Vec<bool>>) {
         let mut loads: Vec<LoadReq> = Vec::new();
         let mut keys: Vec<(usize, bool)> = Vec::new();
-        for (m, machine) in self.machines.iter().enumerate() {
+        for (&id, machine) in &self.machines {
             for batch in &machine.batches {
                 loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
-                keys.push((m, false));
+                keys.push((id, false));
             }
         }
         let mut starts = Vec::new();
-        for (m, machine) in self.machines.iter().enumerate() {
+        for (&id, machine) in &self.machines {
             if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
-                starts.push((m, n));
+                starts.push(id);
                 for _ in 0..n {
                     loads.push(machine.load(loads.len(), mode, min_tier));
-                    keys.push((m, true));
+                    keys.push((id, true));
                 }
             }
         }
         let alloc = self.grid.allocate(self.allocator.as_ref(), &loads);
-        let mut powered: Vec<Vec<bool>> = self
+        let mut powered: BTreeMap<usize, Vec<bool>> = self
             .machines
             .iter()
-            .map(|m| vec![false; m.batches.len()])
+            .map(|(&id, m)| (id, vec![false; m.batches.len()]))
             .collect();
-        let mut cursor = vec![0usize; self.machines.len()];
-        let mut waits = vec![Wait::None; self.machines.len()];
-        let mut granted_new = vec![0u64; self.machines.len()];
-        for (result, &(m, is_new)) in alloc.loads.iter().zip(&keys) {
+        let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
+        let mut granted_new: BTreeMap<usize, u64> = BTreeMap::new();
+        for (result, &(id, is_new)) in alloc.loads.iter().zip(&keys) {
             let ok = result.granted == loads[result.id].demand;
             if is_new {
-                granted_new[m] += u64::from(ok);
+                *granted_new.entry(id).or_default() += u64::from(ok);
             } else {
-                powered[m][cursor[m]] = ok;
-                cursor[m] += 1;
+                let at = cursor.entry(id).or_default();
+                powered.get_mut(&id).expect("id")[*at] = ok;
+                *at += 1;
             }
-            if !ok && waits[m] == Wait::None {
-                waits[m] = result.wait;
+            let wait = waits.entry(id).or_insert(Wait::None);
+            if !ok && *wait == Wait::None {
+                *wait = result.wait;
             }
         }
-        for &(m, _) in &starts {
-            self.machines[m].start(granted_new[m]);
-            powered[m].extend(std::iter::repeat_n(true, granted_new[m] as usize));
+        for id in starts {
+            let n = granted_new.get(&id).copied().unwrap_or(0);
+            self.machines.get_mut(&id).expect("id").start(n);
+            powered
+                .get_mut(&id)
+                .expect("id")
+                .extend(std::iter::repeat_n(true, n as usize));
         }
-        for (machine, wait) in self.machines.iter_mut().zip(waits) {
-            machine.last_wait = wait;
+        for (id, machine) in self.machines.iter_mut() {
+            machine.last_wait = waits.get(id).copied().unwrap_or(Wait::None);
         }
         (alloc, powered)
     }
@@ -113,14 +130,14 @@ impl Plant {
             if let Some(e) = self.grid.next_event_ms(&alloc) {
                 dt = dt.min(e);
             }
-            for (machine, on) in self.machines.iter().zip(&powered) {
-                if let Some(e) = machine.next_event_ms(on) {
+            for (id, machine) in &self.machines {
+                if let Some(e) = machine.next_event_ms(&powered[id]) {
                     dt = dt.min(e);
                 }
             }
             self.grid.advance(&alloc, dt);
-            for (machine, on) in self.machines.iter_mut().zip(&powered) {
-                machine.advance(dt, on);
+            for (id, machine) in self.machines.iter_mut() {
+                machine.advance(dt, &powered[id]);
             }
             self.now += dt;
         }

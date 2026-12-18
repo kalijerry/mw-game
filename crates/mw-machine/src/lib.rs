@@ -6,12 +6,14 @@
 //! and GUI layers can each hold it through the small trait they need.
 #![forbid(unsafe_code)]
 
+mod entities;
 mod inventory;
 mod machine;
 mod plant;
 mod recipe;
 mod view;
 
+pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;

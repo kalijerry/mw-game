@@ -42,7 +42,7 @@ python3 -B -m unittest discover -s tools
 | --- | --- |
 | `mw-core` | 无 |
 | `mw-power` | 无 |
-| `mw-machine` | `mw-power` |
+| `mw-machine` | `mw-power`、`mw-world` |
 | `mw-industry` | `mw-core` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-world` | 无 |
