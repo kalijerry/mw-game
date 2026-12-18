@@ -1,6 +1,7 @@
 //! 远处区块的粗网格：把 `step`³ 个方块并成一个粗格，让远景用很少的面也能看出地形轮廓。
 //!
-//! 粗格取格内出现最多的可见方块；粗格之间按与细网格相同的规则剔除面。
+//! 粗格取格内出现最多的可见方块；粗格之间按与细网格相同的规则剔除面，
+//! 同一层里纹理与光照相同的相邻粗面合成一个矩形。
 //! 输出的坐标与细网格一致（相对区块原点，单位为方块），渲染器无需区分。
 //! 粗网格不算环境遮蔽，也不画植物摆动和不规则形状，近处换回细网格即可。
 
@@ -11,6 +12,12 @@ use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
+
+/// 粗格最多每边 16 个（step=1）。
+const MAX: usize = CHUNK_SIZE as usize;
+
+/// 一格的面信息，并记录是否半透明（决定输出到哪一组）。
+type Cell = Option<(FaceInfo, bool)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
 #[derive(Clone, Copy, Debug)]
@@ -72,45 +79,86 @@ impl ChunkMesher for LodMesher {
         chunk: ChunkPos,
     ) -> ChunkMesh {
         let s = self.step;
-        let n = CHUNK_SIZE / s;
+        let n = (CHUNK_SIZE / s) as usize;
         let o = chunk.origin();
         let base = [o.x.div_euclid(s), o.y.div_euclid(s), o.z.div_euclid(s)];
         let mut out = ChunkMesh::default();
-        for cy in 0..n {
-            for cz in 0..n {
-                for cx in 0..n {
-                    let local = [cx, cy, cz];
-                    let cell = [base[0] + cx, base[1] + cy, base[2] + cz];
-                    let id = self.cell_block(world, registry, cell);
-                    if id == AIR {
-                        continue;
+        for face in Face::ALL {
+            let (nv, u, v) = face.axes();
+            let axis = |d: [i32; 3]| d.iter().position(|&c| c != 0).unwrap();
+            let (an, au, av) = (axis(nv), axis(u), axis(v));
+            for layer in 0..n {
+                let mut mask: [[Cell; MAX]; MAX] = [[None; MAX]; MAX];
+                for (j, row) in mask.iter_mut().enumerate().take(n) {
+                    for (i, slot) in row.iter_mut().enumerate().take(n) {
+                        let mut c = [0i32; 3];
+                        (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
+                        let cell = [base[0] + c[0], base[1] + c[1], base[2] + c[2]];
+                        *slot = self.face_cell(world, registry, cell, face);
                     }
-                    for face in Face::ALL {
-                        let (nv, _, _) = face.axes();
-                        let nb = [cell[0] + nv[0], cell[1] + nv[1], cell[2] + nv[2]];
-                        let nid = self.cell_block(world, registry, nb);
-                        let hidden =
-                            registry.is_opaque(nid) || (registry.is_translucent(id) && nid == id);
-                        if hidden {
+                }
+                for j in 0..n {
+                    for i in 0..n {
+                        let Some((info, translucent)) = mask[j][i] else {
                             continue;
+                        };
+                        let (mut w, mut h) = (1, 1);
+                        while i + w < n && mask[j][i + w] == Some((info, translucent)) {
+                            w += 1;
                         }
-                        let info = face_info(world, registry, id, cell, face, s);
-                        let target = if registry.is_translucent(id) {
+                        while j + h < n
+                            && (0..w).all(|k| mask[j + h][i + k] == Some((info, translucent)))
+                        {
+                            h += 1;
+                        }
+                        for row in mask.iter_mut().skip(j).take(h) {
+                            row.iter_mut().skip(i).take(w).for_each(|c| *c = None);
+                        }
+                        let mut c = [0i32; 3];
+                        (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
+                        let target = if translucent {
                             &mut out.translucent
                         } else {
                             &mut out.opaque
                         };
                         let first = target.vertices.len();
-                        emit_quad(target, local, face, &info, 1, 1);
-                        for v in &mut target.vertices[first..] {
-                            v.pos = v.pos.map(|c| c * s as f32);
-                            v.uv = v.uv.map(|c| c * s as f32);
+                        emit_quad(target, c, face, &info, w as i32, h as i32);
+                        for vert in &mut target.vertices[first..] {
+                            vert.pos = vert.pos.map(|x| x * s as f32);
+                            vert.uv = vert.uv.map(|x| x * s as f32);
                         }
                     }
                 }
             }
         }
         out
+    }
+}
+
+impl LodMesher {
+    /// 粗格 `cell` 朝 `face` 的面；被遮住或是空气则为 `None`。
+    fn face_cell(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        cell: [i32; 3],
+        face: Face,
+    ) -> Cell {
+        let id = self.cell_block(world, registry, cell);
+        if id == AIR {
+            return None;
+        }
+        let (nv, _, _) = face.axes();
+        let nb = [cell[0] + nv[0], cell[1] + nv[1], cell[2] + nv[2]];
+        let nid = self.cell_block(world, registry, nb);
+        let translucent = registry.is_translucent(id);
+        if registry.is_opaque(nid) || (translucent && nid == id) {
+            return None;
+        }
+        Some((
+            face_info(world, registry, id, cell, face, self.step),
+            translucent,
+        ))
     }
 }
 

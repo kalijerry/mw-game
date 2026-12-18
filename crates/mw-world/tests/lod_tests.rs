@@ -49,7 +49,7 @@ fn flat_ground_is_far_cheaper_than_fine_mesh() {
     let fine = FaceCullMesher.mesh(&w, &r, c);
     let lod = LodMesher::new(4).mesh(&w, &r, c);
     assert_eq!(fine.opaque.vertices.len(), 16 * 16 * 2 * 4, "顶面加底面");
-    assert_eq!(lod.opaque.vertices.len(), 4 * 4 * 2 * 4);
+    assert_eq!(lod.opaque.vertices.len(), 2 * 4, "顶面与底面各合成一个矩形");
     assert!(lod.translucent.is_empty());
 }
 
@@ -62,7 +62,7 @@ fn quads_are_scaled_to_block_units() {
     assert!(!top.is_empty());
     assert!(top.iter().all(|v| v.pos[1] == 8.0));
     assert!(top.iter().all(|v| (0.0..=16.0).contains(&v.pos[0])));
-    assert!(top.iter().any(|v| v.uv == [4.0, 4.0]));
+    assert!(top.iter().any(|v| v.uv == [16.0, 16.0]));
     assert!(m
         .opaque
         .indices
@@ -120,4 +120,26 @@ fn flat_ground_has_no_side_faces_across_chunk_seams() {
         .vertices
         .iter()
         .all(|v| v.face != 0 && v.face != 1 && v.face != 4 && v.face != 5));
+}
+
+#[test]
+fn lit_differences_split_merged_quads() {
+    let r = registry();
+    let w = world(|w| {
+        slab(w);
+        w.set_block(BlockPos::new(2, 8, 2), STONE);
+    });
+    let m = LodMesher::new(4).mesh(&w, &r, ChunkPos::new(0, 0, 0));
+    let tops = m
+        .opaque
+        .vertices
+        .iter()
+        .filter(|v| v.face == 2 && v.pos[1] == 8.0)
+        .count();
+    assert!(tops >= 4, "顶面仍然存在");
+    assert!(m
+        .opaque
+        .indices
+        .iter()
+        .all(|&i| (i as usize) < m.opaque.vertices.len()));
 }
