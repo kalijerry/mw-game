@@ -65,6 +65,11 @@ impl Play {
                 self.save();
                 events.exit();
             }
+            UiAction::ApplyTag(c) => {
+                if let Err(e) = self.tags.set_look(c.tag, &c.name, c.icon, c.color) {
+                    eprintln!("标签外观未保存：{e:?}");
+                }
+            }
             UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
         }
     }

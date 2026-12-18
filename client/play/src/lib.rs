@@ -10,8 +10,10 @@ mod industry;
 mod industry_save;
 mod saving;
 mod survival;
+mod tags;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
 pub use survival::{Bindings, Mode, Survival};
+pub use tags::TagBoard;
