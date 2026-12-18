@@ -13,6 +13,7 @@ mod industry;
 mod industry_save;
 mod models;
 mod output;
+mod placement;
 mod saving;
 mod survival;
 

@@ -19,7 +19,7 @@ use std::sync::Arc;
 pub struct VoxelGame {
     pub(crate) streamer: ChunkStreamer,
     registry: Arc<Registry>,
-    player: Player,
+    pub(crate) player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     models: Models,
