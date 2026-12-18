@@ -54,6 +54,31 @@
       },
       "model": "faces"
     },
+    "base:bloom_blue": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_blue"
+    },
+    "base:bloom_gold": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_gold"
+    },
+    "base:bloom_violet": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_violet"
+    },
+    "base:bloom_white": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_white"
+    },
+    "base:bog_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bog_flower"
+    },
     "base:cable": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
@@ -73,7 +98,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t0": {
       "arm": "cable_t0_arm",
@@ -94,7 +127,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t1": {
       "arm": "cable_t1_arm",
@@ -115,7 +156,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t2": {
       "arm": "cable_t2_arm",
@@ -136,7 +185,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t3": {
       "arm": "cable_t3_arm",
@@ -157,7 +214,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t4": {
       "arm": "cable_t4_arm",
@@ -178,7 +243,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t5": {
       "arm": "cable_t5_arm",
@@ -199,7 +272,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t6": {
       "arm": "cable_t6_arm",
@@ -220,7 +301,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t7": {
       "arm": "cable_t7_arm",
@@ -241,7 +330,34 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:cactus": {
+      "faces": {
+        "down": "cactus_top",
+        "side": "cactus_side",
+        "up": "cactus_top"
+      },
+      "model": "faces"
+    },
+    "base:cactus_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "cactus_flower"
+    },
+    "base:cattail": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "cattail"
     },
     "base:chest": {
       "faces": {
@@ -249,6 +365,12 @@
         "front": "chest_front",
         "side": "chest_side",
         "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:clay": {
+      "faces": {
+        "all": "clay"
       },
       "model": "faces"
     },
@@ -273,11 +395,34 @@
         "template": "machine"
       }
     },
+    "base:deep_stone": {
+      "faces": {
+        "all": "deep_stone"
+      },
+      "model": "faces"
+    },
     "base:dirt": {
       "faces": {
         "all": "dirt"
       },
       "model": "faces"
+    },
+    "base:dry_bush": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "dry_bush"
+    },
+    "base:dry_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "dry_tuft"
+    },
+    "base:fern": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "fern"
     },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
@@ -298,7 +443,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t0": {
       "arm": "fluid_pipe_t0_arm",
@@ -319,7 +472,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t1": {
       "arm": "fluid_pipe_t1_arm",
@@ -340,7 +501,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t2": {
       "arm": "fluid_pipe_t2_arm",
@@ -361,7 +530,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t3": {
       "arm": "fluid_pipe_t3_arm",
@@ -382,7 +559,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t4": {
       "arm": "fluid_pipe_t4_arm",
@@ -403,7 +588,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t5": {
       "arm": "fluid_pipe_t5_arm",
@@ -424,7 +617,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t6": {
       "arm": "fluid_pipe_t6_arm",
@@ -445,7 +646,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t7": {
       "arm": "fluid_pipe_t7_arm",
@@ -466,7 +675,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:furnace": {
       "faces": {
@@ -509,6 +726,16 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:glow_fern": {
+      "light": {
+        "color": "#66ffcc",
+        "level": 5
+      },
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "glow_fern"
+    },
     "base:grass": {
       "faces": {
         "down": "dirt",
@@ -524,11 +751,29 @@
       },
       "model": "faces"
     },
+    "base:grass_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "grass_tuft"
+    },
     "base:gravel": {
       "faces": {
         "all": "gravel"
       },
       "model": "faces"
+    },
+    "base:ice": {
+      "faces": {
+        "all": "ice"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:ice_bloom": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "ice_bloom"
     },
     "base:leaves": {
       "faces": {
@@ -547,6 +792,11 @@
         "up": "log_top"
       },
       "model": "faces"
+    },
+    "base:needle_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "needle_shrub"
     },
     "base:ore_coal": {
       "faces": {
@@ -664,6 +914,11 @@
       },
       "model": "faces"
     },
+    "base:pine_sprout": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "pine_sprout"
+    },
     "base:pipe": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
@@ -683,7 +938,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
@@ -704,7 +967,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t1": {
       "arm": "pipe_t1_arm",
@@ -725,7 +996,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t2": {
       "arm": "pipe_t2_arm",
@@ -746,7 +1025,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t3": {
       "arm": "pipe_t3_arm",
@@ -767,7 +1054,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t4": {
       "arm": "pipe_t4_arm",
@@ -788,7 +1083,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t5": {
       "arm": "pipe_t5_arm",
@@ -809,7 +1112,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t6": {
       "arm": "pipe_t6_arm",
@@ -830,7 +1141,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t7": {
       "arm": "pipe_t7_arm",
@@ -851,7 +1170,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:planks": {
       "faces": {
@@ -892,6 +1219,12 @@
       },
       "model": "faces"
     },
+    "base:reed": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "reed"
+    },
     "base:rock": {
       "faces": {
         "all": "stone"
@@ -910,11 +1243,32 @@
       },
       "model": "faces"
     },
+    "base:shroom_brown": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_brown"
+    },
+    "base:shroom_pale": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_pale"
+    },
+    "base:shroom_red": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_red"
+    },
     "base:snow": {
       "faces": {
         "all": "snow"
       },
       "model": "faces"
+    },
+    "base:snow_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "snow_tuft"
     },
     "base:specialty_frost_moss": {
       "model": "cross",
@@ -935,11 +1289,26 @@
       "render": "cutout",
       "texture": "specialty_resin_vine"
     },
+    "base:spore_bulb": {
+      "light": {
+        "color": "#a6ff6a",
+        "level": 3
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "spore_bulb"
+    },
     "base:stone": {
       "faces": {
         "all": "stone"
       },
       "model": "faces"
+    },
+    "base:tall_grass": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "tall_grass"
     },
     "base:tank": {
       "faces": {
@@ -948,6 +1317,11 @@
         "up": "tank_top"
       },
       "model": "faces"
+    },
+    "base:thorn_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "thorn_shrub"
     },
     "base:torch": {
       "light": {
@@ -1657,7 +2031,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:workbench": {
       "faces": {
