@@ -20,8 +20,9 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
-    "mw-logistics": ("crates/mw-logistics", set()),
+    "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
+    "mw-world": ("crates/mw-world", set()),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
