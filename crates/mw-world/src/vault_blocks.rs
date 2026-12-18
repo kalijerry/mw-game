@@ -51,8 +51,8 @@ pub fn vault_block_names() -> impl Iterator<Item = String> {
     ROWS.iter().map(|r| format!("base:{}", r.name))
 }
 
-fn next_slot(reg: &Registry) -> u16 {
-    let all = (0..reg.len()).filter_map(|i| reg.def(BlockId(i as u16)));
+fn next_slot(reg: &Registry) -> u32 {
+    let all = (0..reg.len()).filter_map(|i| reg.def(BlockId(i as u32)));
     all.flat_map(|d| d.textures).max().map_or(1, |t| t + 1)
 }
 

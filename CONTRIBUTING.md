@@ -51,12 +51,14 @@ python3 -B -m unittest discover -s tools
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-worldgen` | `mw-world` |
+| `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
+| `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items` |
