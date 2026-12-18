@@ -149,11 +149,6 @@ impl Chunk {
         self.data.as_ref().map_or(0, |d| d.get(i))
     }
 
-    /// 整块是同一种方块时返回它。
-    pub fn uniform(&self) -> Option<BlockId> {
-        self.data.is_none().then(|| self.palette[0])
-    }
-
     /// 把区块里的方块编号逐个换成 `f(旧编号)`，只改调色板，不触碰逐格数据（`f` 把两个编号并成一个时才重建）。
     /// 读档时用来把存档编号换成当前注册表的编号。
     pub fn remap_blocks(&mut self, f: impl Fn(BlockId) -> BlockId) {
@@ -176,6 +171,11 @@ impl Chunk {
     /// 内容修订号，每次实际改动加一。
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// 整块是同一种方块时返回它。
+    pub fn uniform(&self) -> Option<BlockId> {
+        (self.data.is_none()).then(|| self.palette[0])
     }
 
     /// 是否全为空气。
