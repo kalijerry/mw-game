@@ -25,14 +25,7 @@ FORMAT_VERSION = 1
 KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
               "kiln_port": "vault_tunnel_power"}
 
-# Stable item paths for the kiln, connector tiers and tank reuse existing pack textures.
-ICON_SOURCES = {
-    **{name: "item/" + source for name, source in KILN_PARTS.items()},
-    **{f"cable_t{tier}": "item/cable" for tier in range(TIERS)},
-    **{f"pipe_t{tier}": "item/pipe" for tier in range(1, TIERS)},
-    **{f"fluid_pipe_t{tier}": "item/iron_tube" for tier in range(1, TIERS)},
-    "fluid_pipe": "item/iron_tube", "tank": "block/tank_side",
-}
+ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
 
 
 def dump(path, data):
