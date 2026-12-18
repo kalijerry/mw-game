@@ -174,4 +174,19 @@ mod tests {
             build(json!({"base:bad": {"parts": {"template": "wire", "params": {}}}})).unwrap_err();
         assert!(err.contains("base:bad"), "{err}");
     }
+
+    #[test]
+    fn the_default_pack_builds_within_the_box_limits() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/packs/default/");
+        let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
+        let templates = Templates::parse(&read("models/templates.json")).unwrap();
+        let m = Models::from_pack(&templates, &read("blocks.json"), &|_| 0).unwrap();
+        assert!(m.shapes.len() >= 30, "{}", m.shapes.len());
+        let cable = m.shapes.iter().find(|s| s.0 == "base:cable_t3").unwrap();
+        assert!(cable.1.arms().is_some());
+        let press = m.shapes.iter().find(|s| s.0 == "base:press").unwrap();
+        assert!(press.1.arms().is_none() && press.1.boxes().len() > 5);
+        // Far fewer distinct shapes than blocks would mean tiers share geometry.
+        assert!(m.textures().count() > 10);
+    }
 }
