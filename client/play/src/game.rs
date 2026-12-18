@@ -3,9 +3,10 @@ use crate::arrow_use::arrow_use;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
-use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
+use crate::life::Life;
+use crate::loose::Loose;
 pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -13,7 +14,7 @@ use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
-use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
+use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
     GreedyMesher, Registry, AIR,
@@ -33,11 +34,13 @@ pub struct VoxelGame {
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
     pub(crate) containers: Containers,
+    pub(crate) loose: Loose,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
     pub(crate) fluids: crate::fluids::Fluids,
     pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
+    pub(crate) life: Life,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -100,11 +103,13 @@ impl VoxelGame {
             vault,
             conduits,
             containers,
+            loose: Loose::open(opened.saving.as_ref()),
             bindings,
             falling: Default::default(),
             fluids: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
+            life: Life::new(),
         })
     }
 
@@ -136,29 +141,6 @@ impl VoxelGame {
             .collect()
     }
 
-    pub fn stats(&self) -> StreamStats {
-        self.streamer.stats()
-    }
-
-    /// 方块与物品的对应，界面生成创造背包时用。
-    pub fn bindings(&self) -> &Bindings {
-        &self.bindings
-    }
-
-    /// 世界里的机器。界面、存档借它读写机器库存。
-    pub fn industry(&mut self) -> &mut Industry {
-        &mut self.industry
-    }
-
-    /// 世界里的库网。终端界面和盘架操作借它读写。
-    pub fn vault(&mut self) -> &mut VaultNet {
-        &mut self.vault
-    }
-
-    pub fn player(&self) -> &Player {
-        &self.player
-    }
-
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
         self.step(input, dt, None)
@@ -185,7 +167,7 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
         self.settle_teleport();
-        let mut input = *input;
+        let mut input = self.gate_input(*input);
         let mut notices = Vec::new();
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -203,21 +185,14 @@ impl VoxelGame {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
+        let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
         if let MiningEvent::Break(cell) = out.mining {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
-            let verdict = match (survival.as_deref(), block) {
-                (Some(s), Some(b)) => s.can_break(&self.bindings, b),
-                _ => Ok(()),
-            };
-            match verdict {
-                Ok(()) => {
-                    self.streamer.world_mut().set_block(at, AIR);
-                    if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
-                        s.collect_break(&self.bindings, b);
-                    }
-                }
-                Err(e) => notices.push(e.to_string()),
+            self.streamer.world_mut().set_block(at, AIR);
+            if let (Some(s), Some(b)) = (survival.as_deref(), block) {
+                self.loose
+                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
             }
         }
         if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held) {
@@ -247,9 +222,10 @@ impl VoxelGame {
         drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
-            drops = take_drops(s, drops);
+            drops = self.loose.drop_from_machines(s.items, drops);
             notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
+        self.step_loose(dt, out.camera.eye, survival.as_deref_mut());
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -259,10 +235,9 @@ impl VoxelGame {
             }
         }
         let name = match survival.as_deref() {
-            Some(s) => s
-                .inv
-                .held()
-                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            Some(s) => {
+                (s.inv.held()).map_or_else(String::new, |h| s.items.get(h.item).name.clone())
+            }
             None => held
                 .and_then(|b| self.registry.def(b))
                 .map_or_else(String::new, |d| d.name.clone()),
@@ -280,6 +255,8 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
+            vitals: self.vitals_view(),
+            died,
             bench,
         }
     }

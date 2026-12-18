@@ -8,13 +8,14 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         let (industry, conduits) = (&mut self.industry, &mut self.conduits);
-        let containers = &mut self.containers;
+        let (containers, loose) = (&mut self.containers, &mut self.loose);
         let vault = &mut self.vault;
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
                 let mut failed = industry.save_state(store);
                 failed.extend(conduits.save_state(store));
                 failed.extend(containers.save_state(store));
+                failed.extend(loose.save_state(store));
                 failed.extend(vault.save_state(store, industry.items()));
                 failed
             }),
