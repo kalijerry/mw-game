@@ -34,5 +34,5 @@ pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
-pub use recipe::{ItemId, Mode, Recipe};
+pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use view::{BatchView, ItemIo, MachineView, Status};
