@@ -14,6 +14,7 @@ pub mod face;
 pub mod greedy;
 pub mod light;
 pub mod loader;
+pub mod machine_blocks;
 pub mod mesh;
 pub mod world;
 
@@ -23,6 +24,7 @@ pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use greedy::GreedyMesher;
 pub use light::{FloodLight, LightEngine};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
+pub use machine_blocks::{machine_block_names, register_machine_blocks};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,
