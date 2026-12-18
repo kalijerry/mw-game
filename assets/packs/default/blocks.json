@@ -54,6 +54,31 @@
       },
       "model": "faces"
     },
+    "base:bloom_blue": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_blue"
+    },
+    "base:bloom_gold": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_gold"
+    },
+    "base:bloom_violet": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_violet"
+    },
+    "base:bloom_white": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_white"
+    },
+    "base:bog_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bog_flower"
+    },
     "base:cable": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
@@ -315,12 +340,37 @@
         "template": "tag_plate"
       }
     },
+    "base:cactus": {
+      "faces": {
+        "down": "cactus_top",
+        "side": "cactus_side",
+        "up": "cactus_top"
+      },
+      "model": "faces"
+    },
+    "base:cactus_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "cactus_flower"
+    },
+    "base:cattail": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "cattail"
+    },
     "base:chest": {
       "faces": {
         "down": "chest_top",
         "front": "chest_front",
         "side": "chest_side",
         "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:clay": {
+      "faces": {
+        "all": "clay"
       },
       "model": "faces"
     },
@@ -345,11 +395,34 @@
         "template": "machine"
       }
     },
+    "base:deep_stone": {
+      "faces": {
+        "all": "deep_stone"
+      },
+      "model": "faces"
+    },
     "base:dirt": {
       "faces": {
         "all": "dirt"
       },
       "model": "faces"
+    },
+    "base:dry_bush": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "dry_bush"
+    },
+    "base:dry_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "dry_tuft"
+    },
+    "base:fern": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "fern"
     },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
@@ -612,6 +685,27 @@
         "template": "tag_plate"
       }
     },
+    "base:former_t1": {
+      "faces": {
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "former_t1_front",
+          "side": "former_t1_side",
+          "top": "former_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:furnace": {
       "faces": {
         "down": "furnace_side",
@@ -653,6 +747,16 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:glow_fern": {
+      "light": {
+        "color": "#66ffcc",
+        "level": 5
+      },
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "glow_fern"
+    },
     "base:grass": {
       "faces": {
         "down": "dirt",
@@ -668,11 +772,50 @@
       },
       "model": "faces"
     },
+    "base:grass_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "grass_tuft"
+    },
     "base:gravel": {
       "faces": {
         "all": "gravel"
       },
       "model": "faces"
+    },
+    "base:ice": {
+      "faces": {
+        "all": "ice"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:ice_bloom": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "ice_bloom"
+    },
+    "base:lathe_t1": {
+      "faces": {
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "lathe_t1_front",
+          "side": "lathe_t1_side",
+          "top": "lathe_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:leaves": {
       "faces": {
@@ -691,6 +834,11 @@
         "up": "log_top"
       },
       "model": "faces"
+    },
+    "base:needle_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "needle_shrub"
     },
     "base:ore_coal": {
       "faces": {
@@ -807,6 +955,11 @@
         "all": "plate"
       },
       "model": "faces"
+    },
+    "base:pine_sprout": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "pine_sprout"
     },
     "base:pipe": {
       "arm": "pipe_t0_arm",
@@ -1108,6 +1261,12 @@
       },
       "model": "faces"
     },
+    "base:reed": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "reed"
+    },
     "base:rock": {
       "faces": {
         "all": "stone"
@@ -1126,11 +1285,32 @@
       },
       "model": "faces"
     },
+    "base:shroom_brown": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_brown"
+    },
+    "base:shroom_pale": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_pale"
+    },
+    "base:shroom_red": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_red"
+    },
     "base:snow": {
       "faces": {
         "all": "snow"
       },
       "model": "faces"
+    },
+    "base:snow_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "snow_tuft"
     },
     "base:specialty_frost_moss": {
       "model": "cross",
@@ -1151,11 +1331,26 @@
       "render": "cutout",
       "texture": "specialty_resin_vine"
     },
+    "base:spore_bulb": {
+      "light": {
+        "color": "#a6ff6a",
+        "level": 3
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "spore_bulb"
+    },
     "base:stone": {
       "faces": {
         "all": "stone"
       },
       "model": "faces"
+    },
+    "base:tall_grass": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "tall_grass"
     },
     "base:tank": {
       "faces": {
@@ -1164,6 +1359,11 @@
         "up": "tank_top"
       },
       "model": "faces"
+    },
+    "base:thorn_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "thorn_shrub"
     },
     "base:torch": {
       "light": {
@@ -1881,6 +2081,27 @@
           "lo": 5
         },
         "template": "tag_plate"
+      }
+    },
+    "base:wire_drawer_t1": {
+      "faces": {
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "wire_drawer_t1_front",
+          "side": "wire_drawer_t1_side",
+          "top": "wire_drawer_t1_top"
+        },
+        "template": "machine"
       }
     },
     "base:workbench": {
