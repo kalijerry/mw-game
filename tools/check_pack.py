@@ -37,7 +37,7 @@ def face_textures(face):
     return [face.get("texture")] + ([face["overlay"]] if "overlay" in face else [])
 
 
-def check_block(pack, key, spec, tile, errors):
+def check_block(pack, key, spec, tile, errors, templates=None):
     if not KEY.fullmatch(key):
         errors.append(f"block key '{key}' must be lowercase with optional namespace")
     model = spec.get("model")
@@ -69,8 +69,10 @@ def check_block(pack, key, spec, tile, errors):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    if "tag_overlay" in spec:  # the icon is chosen per instance; check it with the first one
+        check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"icon": "tag_icon_0"})
     if "parts" in spec:
-        check_parts(pack, key, spec["parts"], tile, errors)
+        check_parts(pack, key, spec["parts"], tile, errors, templates)
     anim = spec.get("animation")
     if anim and not (pack / "textures" / "block" / (anim + ".anim.json")).is_file():
         errors.append(f"{key}: missing animation meta for {anim}")
@@ -79,29 +81,102 @@ def check_block(pack, key, spec, tile, errors):
         errors.append(f"{key}: light needs level 0-15 and #rrggbb color")
 
 
-LIMITS = {"core": 8, "arm": 8, "boxes": 32}
+LIMITS = {"core": 32, "arm": 8, "boxes": 32}  # after template expansion; arm is per direction
 
 
-def check_parts(pack, key, parts, tile, errors):
-    """Optional 3D geometry: lists of boxes in 1/16 units with per-face textures."""
+def value(v, params, errors, key):
+    """Evaluate a template value: literal, {"param": p} or {"param": p, "add": n}."""
+    if isinstance(v, dict):
+        if set(v) - {"param", "add"} or v.get("param") not in params:
+            errors.append(f"{key}: bad parameter reference {v}")
+            return None
+        base = params[v["param"]]
+        if "add" in v:
+            if isinstance(base, bool) or not isinstance(base, (int, float)):
+                errors.append(f"{key}: parameter '{v['param']}' is not a number")
+                return None
+            return base + v["add"]
+        return base
+    return v
+
+
+def expand(key, parts, templates, errors, fill=None):
+    """Expand a template reference into plain box lists, or return parts as written."""
+    if "template" not in parts:
+        return parts
+    tpl = (templates or {}).get(parts["template"])
+    params = parts.get("params", {})
+    if tpl is None:
+        errors.append(f"{key}: unknown parts template '{parts['template']}'")
+        return None
+    need = set(tpl.get("params", [])) - set(tpl.get("reserved", []))
+    if set(params) != need:
+        errors.append(f"{key}: params must be exactly {sorted(need)}")
+        return None
+    if tpl.get("reserved") and fill is None:
+        errors.append(f"{key}: template '{parts['template']}' has reserved params and is only valid as an overlay")
+        return None
+    params = {**params, **(fill or {})}
+    out = {}
+    for group in ("core", "arm", "boxes"):
+        out[group] = [{"from": [value(a, params, errors, key) for a in b["from"]],
+                       "to": [value(a, params, errors, key) for a in b["to"]],
+                       "faces": {f: value(n, params, errors, key) for f, n in b["faces"].items()}}
+                      for b in tpl.get(group, [])]
+        if not out[group]:
+            del out[group]
+    return out
+
+
+def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
+    """Optional 3D geometry: boxes in 1/16 units with per-face textures."""
+    parts = expand(key, parts, templates, errors, fill) if isinstance(parts, dict) else parts
     if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS):
         errors.append(f"{key}: parts must use only {sorted(LIMITS)}")
         return
     for group, boxes in parts.items():
         if not isinstance(boxes, list) or not 1 <= len(boxes) <= LIMITS[group]:
-            errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes")
+            errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes after expansion")
             continue
         for b in boxes:
             lo, hi, faces = b.get("from"), b.get("to"), b.get("faces", {})
-            ok = isinstance(lo, list) and isinstance(hi, list) and len(lo) == len(hi) == 3
-            if not ok or any(not 0 <= a < c <= 16 for a, c in zip(lo, hi)):
+            nums = isinstance(lo, list) and isinstance(hi, list) and len(lo) == len(hi) == 3 and all(
+                isinstance(a, (int, float)) and not isinstance(a, bool) for a in lo + hi)
+            if not nums or any(not 0 <= a < c <= 16 for a, c in zip(lo, hi)):
                 errors.append(f"{key}: parts.{group} box outside 0..16 or empty")
+                continue
+            if any(a * 2 != int(a * 2) for a in lo + hi):
+                errors.append(f"{key}: parts.{group} coordinates must be multiples of 0.5")
                 continue
             if not faces or set(faces) - FACE_KEYS:
                 errors.append(f"{key}: parts.{group} faces must use only {sorted(FACE_KEYS)}")
             for name in faces.values():
-                if tex_size(pack, "block", name) is None:
+                if not isinstance(name, str) or tex_size(pack, "block", name) is None:
                     errors.append(f"{key}: parts texture block/{name} missing")
+
+
+def check_tags(pack, errors):
+    """models/tags.json: existing icon textures, up to 256 #rrggbb colors, and optional
+    presets with unique ids 1 to 65535 (0 is untagged) whose icon and color indexes exist."""
+    data = load(pack / "models" / "tags.json", errors)
+    if data is None:
+        return
+    icons, colors = data.get("icons", []), data.get("colors", [])
+    for name in icons:
+        if tex_size(pack, "block", name) is None:
+            errors.append(f"tags.json: missing icon texture block/{name}")
+    if not icons or not 1 <= len(colors) <= 256 or any(not HEX.match(c) for c in colors):
+        errors.append("tags.json: needs icons and 1 to 256 #rrggbb colors")
+        return
+    seen = set()
+    for t in data.get("presets", []):
+        tid = t.get("id")
+        if not isinstance(tid, int) or not 1 <= tid <= 65535 or tid in seen:
+            errors.append(f"tags.json: bad or duplicate preset id {tid}")
+        seen.add(tid)
+        if not (isinstance(t.get("icon"), int) and 0 <= t["icon"] < len(icons)
+                and isinstance(t.get("color"), int) and 0 <= t["color"] < len(colors)):
+            errors.append(f"tags.json: preset {tid} has a bad icon or color index")
 
 
 def check_pack(pack):
@@ -119,8 +194,12 @@ def check_pack(pack):
         if not meta.get(field):
             errors.append(f"pack.json: missing {field}")
     data = load(pack / "blocks.json", errors)
+    tpl_file = pack / "models" / "templates.json"
+    templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():
-        check_block(pack, key, spec, tile, errors)
+        check_block(pack, key, spec, tile, errors, templates)
+    if (pack / "models" / "tags.json").is_file():
+        check_tags(pack, errors)
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":

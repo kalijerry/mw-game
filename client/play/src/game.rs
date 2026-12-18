@@ -1,11 +1,17 @@
 use crate::blocks::Hotbar;
-use glam::{IVec3, Vec3};
+use crate::industry::Industry;
+use crate::saving::{self, Saving};
+use glam::IVec3;
+use mw_machine::Dropped;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
-use mw_world::{register_machine_blocks, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
-use mw_worldgen::guarantee::GuaranteePreset;
-use mw_worldgen::{new_world, Palette, SpawnPreset};
+use mw_world::{
+    register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry,
+    AIR,
+};
+use mw_worldgen::Palette;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// 一帧的结果，交给渲染器和界面。
@@ -17,6 +23,10 @@ pub struct FrameOutput {
     pub mining: MiningEvent,
     /// 手持的方块，快捷栏当前格。
     pub holding: String,
+    /// 本帧拆掉的机器还出的物品，交给背包。
+    pub drops: Vec<Dropped>,
+    /// 本帧右键打开的机器位置，交给机器界面。
+    pub opened: Option<BlockPos>,
 }
 
 pub struct VoxelGame {
@@ -25,6 +35,8 @@ pub struct VoxelGame {
     player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
+    industry: Industry,
+    saving: Option<Saving>,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -32,45 +44,56 @@ fn pos(c: IVec3) -> BlockPos {
 }
 
 impl VoxelGame {
-    /// 新开一局。出生点由生成器搜索，玩家站在出生点的地面上。
+    /// 新开一局，不存档。
     pub fn new(seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::open(None, seed, cfg)
+    }
+
+    /// 打开一局。`save_dir` 里已有存档就接着玩，没有就新建并写入；`None` 不存档。
+    /// 出生点由生成器搜索，玩家站在出生点的地面上。
+    pub fn open(save_dir: Option<PathBuf>, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
-        let world = new_world(
-            seed,
-            palette,
-            &SpawnPreset::default(),
-            &GuaranteePreset::default(),
-        )
-        .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))?;
-        let spawn = world.spawn;
+        let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let player = Player::new(
-            Vec3::new(
-                spawn.x as f32 + 0.5,
-                spawn.y as f32 + 1.0,
-                spawn.z as f32 + 0.5,
-            ),
-            PlayerConfig::default(),
-        );
+        let industry = Industry::new(&*registry)?;
+        let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
         let mapper = slots.clone();
-        let streamer = ChunkStreamer::new(
-            Arc::new(world.gen),
-            registry.clone(),
-            Arc::new(GreedyMesher),
-            cfg,
-        )
-        .with_slots(Arc::new(move |id| mapper.slot(id)));
+        let streamer =
+            ChunkStreamer::new(opened.source, registry.clone(), Arc::new(GreedyMesher), cfg)
+                .with_slots(Arc::new(move |id| mapper.slot(id)));
         Ok(Self {
             streamer,
             registry,
             player,
             hotbar,
             slots,
+            industry,
+            saving: opened.saving,
         })
+    }
+
+    /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
+    pub fn save(&mut self) -> Result<(), String> {
+        let modified = self.streamer.take_modified();
+        let feet = self.player.body.pos;
+        match self.saving.as_mut() {
+            Some(s) => s.save(modified, feet),
+            None => Ok(()),
+        }
+    }
+
+    /// 世界里一格的方块，区块未加载时为 `None`。
+    pub fn block(&self, p: BlockPos) -> Option<BlockId> {
+        self.streamer.world().block(p)
+    }
+
+    /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
+    pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
+        self.streamer.world_mut().set_block(p, id)
     }
 
     pub fn registry(&self) -> &Registry {
@@ -84,6 +107,11 @@ impl VoxelGame {
 
     pub fn stats(&self) -> StreamStats {
         self.streamer.stats()
+    }
+
+    /// 世界里的机器。界面、存档借它读写机器库存。
+    pub fn industry(&mut self) -> &mut Industry {
+        &mut self.industry
     }
 
     pub fn player(&self) -> &Player {
@@ -105,12 +133,28 @@ impl VoxelGame {
         if let Some(UseAction::Place(cell)) = out.action {
             self.streamer.world_mut().set_block(pos(cell), held);
         }
+        let mut opened = None;
+        if let Some(UseAction::Use(cell)) = out.action {
+            opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
+        }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
             eye.x.floor() as i32,
             eye.y.floor() as i32,
             eye.z.floor() as i32,
         ));
+        // 世界事件交给工厂，也就不会在队列里累积。
+        let events = self.streamer.world_mut().drain_events();
+        let drops = self.industry.apply(self.streamer.world(), &events);
+        self.industry.tick(self.streamer.world(), dt);
+        if let Some(s) = self.saving.as_ref() {
+            s.evicted(update.evicted);
+        }
+        if self.saving.as_mut().is_some_and(|s| s.due(dt)) {
+            if let Err(e) = self.save() {
+                eprintln!("自动存档失败：{e}");
+            }
+        }
         let name = self
             .registry
             .def(held)
@@ -122,6 +166,16 @@ impl VoxelGame {
             target: out.target,
             mining: out.mining,
             holding: name,
+            drops,
+            opened,
+        }
+    }
+}
+
+impl Drop for VoxelGame {
+    fn drop(&mut self) {
+        if let Err(e) = self.save() {
+            eprintln!("退出时存档失败：{e}");
         }
     }
 }
