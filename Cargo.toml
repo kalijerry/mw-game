@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
@@ -31,6 +32,7 @@ mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
+mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-logistics = { path = "crates/mw-logistics" }
@@ -38,4 +40,5 @@ mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-structure = { path = "crates/mw-structure" }
 serde = { version = "1", features = ["derive"] }
+mw-claims = { path = "crates/mw-claims" }
 serde_json = "1"
