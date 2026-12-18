@@ -7,6 +7,12 @@ use mw_drops::ItemDrop;
 use mw_items::ItemStack;
 
 impl VoxelGame {
+    /// 每帧推进世界里的掉落物，玩家眼睛在 `eye`，生存模式下近处的被捡进背包。
+    pub(crate) fn step_loose(&mut self, dt: f32, eye: Vec3, s: Option<&mut Survival<'_>>) {
+        let world = self.streamer.world();
+        self.loose.step(world, &*self.registry, dt, eye, s);
+    }
+
     fn throw_origin(&self) -> (Vec3, Vec3) {
         let cam = self.player().camera();
         (cam.eye, self.player().look.direction())

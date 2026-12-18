@@ -135,13 +135,13 @@ impl Loose {
         );
     }
 
-    /// 每帧：推进物理，玩家身体中心在 `body` 处，近处的被捡进背包。
+    /// 每帧：推进物理，近处的被捡进背包。`eye` 是玩家眼睛位置，身体中心在它下面一点。
     pub(crate) fn step(
         &mut self,
         world: &World,
         reg: &dyn BlockRegistry,
         dt: f32,
-        body: Vec3,
+        eye: Vec3,
         survival: Option<&mut Survival<'_>>,
     ) -> Vec<String> {
         let ground = Ground { world, reg };
@@ -155,6 +155,7 @@ impl Loose {
             let left = s.give_all([ItemStack::new(ItemId(item), n)]);
             left.iter().map(|x| x.count).sum()
         };
+        let body = eye - Vec3::Y * 0.7;
         self.drops.collect(body.to_array(), dt, &mut accept);
         Vec::new()
     }

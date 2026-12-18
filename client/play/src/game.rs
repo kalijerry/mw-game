@@ -33,7 +33,9 @@ pub struct VoxelGame {
     pub(crate) conduits: Conduits,
     pub(crate) containers: Containers,
     pub(crate) loose: Loose,
-    bindings: Bindings,
+    pub(crate) bindings: Bindings,
+    pub(crate) falling: crate::falling::Falling,
+    pub(crate) fluids: crate::fluids::Fluids,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
 }
@@ -100,6 +102,8 @@ impl VoxelGame {
             containers,
             loose: Loose::open(opened.saving.as_ref()),
             bindings,
+            falling: Default::default(),
+            fluids: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
         })
@@ -235,11 +239,13 @@ impl VoxelGame {
             }
         }
         let (mut opened, mut chest, mut opened_vault) = (None, None, None);
+        let mut bench = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
             opened = Some(p).filter(|&p| self.industry.is_machine(p));
             chest = Some(p).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
             opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
+            bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
         let update = self.streamer.update(BlockPos::new(
             out.camera.eye.x.floor() as i32,
@@ -250,15 +256,13 @@ impl VoxelGame {
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
         let mut drops = self.apply_world_events(&events);
+        drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = self.loose.drop_from_machines(s.items, drops);
             notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
-        let body = out.camera.eye - glam::Vec3::Y * 0.7;
-        let world = self.streamer.world();
-        self.loose
-            .step(world, &*self.registry, dt, body, survival.as_deref_mut());
+        self.step_loose(dt, out.camera.eye, survival.as_deref_mut());
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -289,6 +293,7 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
+            bench,
         }
     }
 }
