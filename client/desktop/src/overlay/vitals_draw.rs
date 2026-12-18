@@ -56,7 +56,7 @@ fn bubbles(p: &Painter, right: f32, y: f32, v: &VitalsView) {
         p.circle_stroke(
             at,
             ICON / 2.,
-            Stroke::new(1._f32, Color32::from_rgb(40, 90, 160)),
+            Stroke::new(1.0_f32, Color32::from_rgb(40, 90, 160)),
         );
     }
 }
