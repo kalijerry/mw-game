@@ -9,9 +9,10 @@ use mw_items::{
 
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
+use crate::grid_buttons;
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::layout;
-use crate::slot_view::{draw_pointer, draw_slots};
+use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::widgets::panel;
@@ -178,6 +179,19 @@ impl InventoryScreen {
         }
     }
 
+    fn current_layout(
+        &self,
+        reg: &ItemRegistry,
+        player: &PlayerInv,
+    ) -> crate::inventory_layout::Layout {
+        layout(
+            self.size,
+            self.dim,
+            player.capacity(reg),
+            player.pack_slots(reg),
+        )
+    }
+
     pub fn event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
         if matches!(ev, UiEvent::Key(Key::Inventory | Key::Escape)) {
             let mut actions = self.close(data.items, player);
@@ -185,6 +199,18 @@ impl InventoryScreen {
             return actions;
         }
         self.relayout(data.items, player);
+        if let UiEvent::Press {
+            button: Button::Left,
+            ..
+        } = ev
+        {
+            let l = self.current_layout(data.items, player);
+            if let Some(actions) =
+                grid_buttons::press(&l, self.panel.pointer, &mut self.grid, data.items, player)
+            {
+                return actions;
+            }
+        }
         let mut ctx = Ctx {
             reg: data.items,
             spill: Vec::new(),
@@ -207,6 +233,7 @@ impl InventoryScreen {
                 {
                     ctx.player.sort_main(data.items)
                 }
+                SlotEvent::ToggleLock(i) => ctx.player.toggle_lock(i),
                 _ => {}
             }
         }
@@ -236,7 +263,7 @@ impl InventoryScreen {
             player.pack_slots(reg),
         );
         let mut view = self.panel.clone();
-        view.slots = l.slots;
+        view.slots = l.slots.clone();
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, l.rect, self.title);
         out.text(
@@ -247,6 +274,7 @@ impl InventoryScreen {
             TEXT_DIM,
             Align::Center,
         );
+        grid_buttons::draw(out, &l, self.panel.pointer);
         for (x, y, text) in &l.labels {
             out.text(*x, *y, *text, TITLE_SIZE - 2.0, TEXT_DIM, Align::Left);
         }
@@ -263,6 +291,7 @@ impl InventoryScreen {
         draw_slots(out, reg, &view, &stack_at, &|t| {
             t.region == Region::Player && t.index == player.selected
         });
+        draw_locks(out, &view, &player.locked);
         draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
     }
 }
