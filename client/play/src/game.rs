@@ -5,6 +5,7 @@ use crate::containers::Containers;
 use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
+use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -35,6 +36,7 @@ pub struct VoxelGame {
     bindings: Bindings,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
+    pub(crate) life: Life,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -100,6 +102,7 @@ impl VoxelGame {
             bindings,
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
+            life: Life::new(),
         })
     }
 
@@ -198,7 +201,7 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
         self.settle_teleport();
-        let mut input = *input;
+        let mut input = self.gate_input(*input);
         let mut notices = Vec::new();
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -216,6 +219,7 @@ impl VoxelGame {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
+        let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
         if let MiningEvent::Break(cell) = out.mining {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
@@ -269,10 +273,9 @@ impl VoxelGame {
             }
         }
         let name = match survival.as_deref() {
-            Some(s) => s
-                .inv
-                .held()
-                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            Some(s) => {
+                (s.inv.held()).map_or_else(String::new, |h| s.items.get(h.item).name.clone())
+            }
             None => held
                 .and_then(|b| self.registry.def(b))
                 .map_or_else(String::new, |d| d.name.clone()),
@@ -290,6 +293,8 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
+            vitals: self.vitals_view(),
+            died,
         }
     }
 }

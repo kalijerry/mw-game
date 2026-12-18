@@ -1,6 +1,7 @@
 //! 一帧的结果。
 
 use crate::labeler_use::LabelRequest;
+use crate::life::{Death, VitalsView};
 use mw_machine::Dropped;
 use mw_player::{Camera, Hit, MiningEvent};
 use mw_scene::voxel::ChunkMesh;
@@ -27,4 +28,8 @@ pub struct FrameOutput {
     pub chest: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     pub label: Option<LabelRequest>,
+    /// 生命值、氧气，画血条用。
+    pub vitals: VitalsView,
+    /// 本帧刚发生的死亡。
+    pub died: Option<Death>,
 }
