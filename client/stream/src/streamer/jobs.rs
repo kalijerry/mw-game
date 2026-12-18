@@ -37,13 +37,13 @@ impl ChunkStreamer {
         self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
     }
 
-    pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: RegionLight) {
+    pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: Box<RegionLight>) {
         self.bump_busy(pos, false);
         if self.lighting.get(&pos) != Some(&serial) {
             return;
         }
         self.lighting.remove(&pos);
-        for changed in apply_region(&mut self.world, pos, region) {
+        for changed in apply_region(&mut self.world, pos, *region) {
             self.world.mark_mesh_dirty(changed);
             changed
                 .neighbors26()
@@ -102,7 +102,7 @@ impl ChunkStreamer {
             );
             self.pool.submit(true, move || {
                 let t = Instant::now();
-                let region = compute_region(&mini, &*registry, pos);
+                let region = Box::new(compute_region(&mini, &*registry, pos));
                 track(&ns, 1, t);
                 let _ = tx.send(Msg::Lit {
                     pos,

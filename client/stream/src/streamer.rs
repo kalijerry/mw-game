@@ -81,7 +81,7 @@ enum Msg {
     Lit {
         pos: ChunkPos,
         serial: u64,
-        region: RegionLight,
+        region: Box<RegionLight>,
     },
     Meshed {
         pos: ChunkPos,

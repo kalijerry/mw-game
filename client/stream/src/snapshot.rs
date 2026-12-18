@@ -59,10 +59,10 @@ pub fn light_world(world: &World, center: ChunkPos) -> World {
                 let p = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
                 if let Some(c) = world.chunk(p) {
                     mini.insert_chunk(p, c.clone());
-                    mini.set_light_revision(p, world.light_revision(p));
                     if let Some(l) = world.light_chunk(p) {
                         mini.set_light_chunk(p, Box::new(*l));
                     }
+                    mini.set_light_revision(p, world.light_revision(p));
                 }
             }
         }
