@@ -89,6 +89,15 @@ impl Bindings {
                 }
             }
         }
+        // 状态族里的每个变体（贴墙的火把）拆了都掉同一个物品。
+        let bound: Vec<_> = b.to_item.iter().map(|(&k, &v)| (k, v)).collect();
+        for (block, item) in bound {
+            for i in 0..blocks.state(block).map_or(0, |s| s.kind.variants()) {
+                if let Some(v) = blocks.variant(block, i) {
+                    b.to_item.entry(v).or_insert(item);
+                }
+            }
+        }
         b
     }
 

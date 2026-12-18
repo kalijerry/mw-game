@@ -58,6 +58,9 @@ def blocks():
     b.update(decor_blocks())
     b["torch"] = {"model": "cross", "render": "cutout", "texture": "torch",
                   "light": {"level": 14, "color": "#ffb25a"}}
+    # The torch is a five-variant family: base:torch is the one on the north wall.
+    for label in ("east", "south", "west", "floor"):
+        b["torch_" + label] = dict(b["torch"])
     b["furnace"] = {"model": "faces", "faces": {
         "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
     b["workbench"] = {"model": "faces", "faces": {
