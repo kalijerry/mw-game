@@ -54,6 +54,9 @@ def blocks():
     for m in ("generator", "press", "assembler", "warehouse"):
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
+    # Placeholders reuse the press and tank looks until the machines get their own.
+    b["crusher"] = dict(b["press"])
+    b["battery"] = dict(b["tank"])
     b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
     b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
     b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
