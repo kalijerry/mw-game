@@ -1,4 +1,5 @@
-use crate::blocks::Hotbar;
+use crate::blocks::{vault_ores, Hotbar};
+use crate::conduits::Conduits;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -9,8 +10,8 @@ use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseA
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
-    register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry,
-    AIR,
+    register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
+    GreedyMesher, Registry, AIR,
 };
 use mw_worldgen::Palette;
 use std::path::PathBuf;
@@ -34,12 +35,13 @@ pub struct FrameOutput {
 }
 
 pub struct VoxelGame {
-    streamer: ChunkStreamer,
+    pub(crate) streamer: ChunkStreamer,
     registry: Arc<Registry>,
     player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     industry: Industry,
+    pub(crate) conduits: Conduits,
     bindings: Bindings,
     saving: Option<Saving>,
 }
@@ -60,6 +62,8 @@ impl VoxelGame {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
+        register_vault_blocks(&mut registry)?;
+        let palette = palette.with_rare_ores(vault_ores(&registry)?);
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
@@ -67,6 +71,12 @@ impl VoxelGame {
         if let Some(s) = opened.saving.as_ref() {
             for problem in s.with_store(|store| industry.load_state(store)) {
                 eprintln!("存档里的工业状态读不出：{problem}");
+            }
+        }
+        let mut conduits = Conduits::new(&*registry);
+        if let Some(s) = opened.saving.as_ref() {
+            for problem in s.with_store(|store| conduits.load_state(store)) {
+                eprintln!("存档里的管线标签读不出：{problem}");
             }
         }
         let bindings = Bindings::new(&*registry, industry.items());
@@ -83,6 +93,7 @@ impl VoxelGame {
             hotbar,
             slots,
             industry,
+            conduits,
             bindings,
             saving: opened.saving,
         })
@@ -92,9 +103,13 @@ impl VoxelGame {
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
-        let industry = &mut self.industry;
+        let (industry, conduits) = (&mut self.industry, &mut self.conduits);
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| industry.save_state(store)),
+            Some(s) => s.save(modified, feet, |store| {
+                let mut failed = industry.save_state(store);
+                failed.extend(conduits.save_state(store));
+                failed
+            }),
             None => Ok(()),
         }
     }
@@ -211,6 +226,7 @@ impl VoxelGame {
         ));
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
+        self.conduits.on_events(self.streamer.world(), &events);
         let mut drops = self.industry.apply(self.streamer.world(), &events);
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {

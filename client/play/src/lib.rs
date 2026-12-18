@@ -5,6 +5,9 @@
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
 mod blocks;
+mod conduits;
+mod conduits_api;
+mod conduits_save;
 mod game;
 mod industry;
 mod industry_save;
@@ -12,6 +15,7 @@ mod saving;
 mod survival;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
+pub use conduits::{Conduits, LabelerAction};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
 pub use survival::{Bindings, Mode, Survival};
