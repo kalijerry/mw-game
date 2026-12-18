@@ -1,7 +1,7 @@
 //! Scanning straight runs out of the world (design: networks-from-blocks).
 
 use mw_logistics::conduit::{ConduitBlocks, Family};
-use mw_logistics::net::{scan, Chain, ContainerFirst, Direction, Ends, Skipped};
+use mw_logistics::net::{scan, BlockKinds, Chain, ContainerFirst, Direction, Skipped};
 use mw_logistics::tag::TagMap;
 use mw_world::{register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
 use std::collections::HashMap;
@@ -49,7 +49,8 @@ impl Fx {
     fn run(&self, g: &Grid, tags: &TagMap, seed: BlockPos) -> Result<Chain, Skipped> {
         let endpoints = [self.id("chest"), self.id("press"), self.id("tank")];
         let containers = [self.id("chest"), self.id("tank")];
-        let ends = Ends {
+        let ends = BlockKinds {
+            world: g,
             endpoints: &endpoints,
             containers: &containers,
         };
@@ -181,7 +182,8 @@ fn direction_is_replaceable() {
     let f = fx();
     let g = f.row(&["chest", "pipe_t0", "pipe_t0", "press"]);
     let endpoints = [f.id("chest"), f.id("press")];
-    let ends = Ends {
+    let ends = BlockKinds {
+        world: &g,
         endpoints: &endpoints,
         containers: &[],
     };

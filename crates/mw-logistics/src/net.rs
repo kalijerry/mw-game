@@ -72,12 +72,37 @@ impl Direction for ContainerFirst {
     }
 }
 
-/// Block kinds the scan treats as endpoints.
-pub struct Ends<'a> {
-    /// Every endpoint block kind (machines, chests, tanks).
+/// Which cells are endpoint blocks (machines, chests, tanks) and which of
+/// those are containers. The caller answers from whatever it knows: block
+/// kinds, or the machines the factory holds.
+pub trait Ends {
+    fn is_endpoint(&self, p: BlockPos) -> bool;
+    /// Containers are the source of a run to a non-container.
+    fn is_container(&self, _p: BlockPos) -> bool {
+        false
+    }
+}
+
+/// [`Ends`] by block kind: every block of a listed kind is an endpoint.
+pub struct BlockKinds<'a, W: BlockAccess> {
+    pub world: &'a W,
     pub endpoints: &'a [BlockId],
     /// The subset that counts as a container for direction.
     pub containers: &'a [BlockId],
+}
+
+impl<W: BlockAccess> Ends for BlockKinds<'_, W> {
+    fn is_endpoint(&self, p: BlockPos) -> bool {
+        self.world
+            .block(p)
+            .is_some_and(|b| self.endpoints.contains(&b))
+    }
+
+    fn is_container(&self, p: BlockPos) -> bool {
+        self.world
+            .block(p)
+            .is_some_and(|b| self.containers.contains(&b))
+    }
 }
 
 const STEPS: [[i32; 3]; 6] = [
@@ -98,7 +123,7 @@ pub fn scan<W: BlockAccess>(
     world: &W,
     blocks: &ConduitBlocks,
     tags: &TagMap,
-    ends: &Ends,
+    ends: &dyn Ends,
     dir: &dyn Direction,
     seed: BlockPos,
 ) -> Result<Chain, Skipped> {
@@ -133,11 +158,7 @@ pub fn scan<W: BlockAccess>(
     let (a, b) = (end_cells[0], *end_cells.last().expect("not empty"));
     let touch = |c: BlockPos| {
         around(c)
-            .filter(|&n| {
-                world
-                    .block(n)
-                    .is_some_and(|id| ends.endpoints.contains(&id))
-            })
+            .filter(|&n| ends.is_endpoint(n))
             .collect::<Vec<_>>()
     };
     let (ea, eb) = if a == b {
@@ -159,12 +180,7 @@ pub fn scan<W: BlockAccess>(
     if ea == eb {
         return Err(Skipped::SameEndpoint(ea));
     }
-    let is_container = |p: BlockPos| {
-        world
-            .block(p)
-            .is_some_and(|id| ends.containers.contains(&id))
-    };
-    let forward = dir.source_is_first(ea, eb, is_container(ea), is_container(eb));
+    let forward = dir.source_is_first(ea, eb, ends.is_container(ea), ends.is_container(eb));
     let (start, source, target) = if forward { (a, ea, eb) } else { (b, eb, ea) };
 
     let mut cells = vec![start];
