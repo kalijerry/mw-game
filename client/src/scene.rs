@@ -1,5 +1,6 @@
 //! Backend-independent scenery in world units. A machine is authored on a
 //! 32-unit grid, front towards +Z. Only view-dependent parts change per frame.
+mod cargo;
 mod coast;
 mod equipment;
 mod ground;
@@ -23,6 +24,7 @@ pub struct Frame<'a> {
     pub moving: &'a [Cube],
 }
 
+pub use cargo::{cargo_cubes, fluid_cubes, CargoMark, FluidMark};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
