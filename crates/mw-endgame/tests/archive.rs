@@ -96,8 +96,8 @@ fn particle_collector() {
 }
 
 #[test]
-fn codex_gates_alloy() {
-    let mut x = Codex::new(vec![0, 1, 2, 3, 4, 5]);
+fn atlas_gates_alloy() {
+    let mut x = Atlas::new(vec![0, 1, 2, 3, 4, 5]);
     for f in 0..5 {
         x.add(f);
     }

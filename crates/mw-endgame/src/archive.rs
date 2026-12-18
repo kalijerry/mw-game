@@ -122,12 +122,12 @@ pub enum Missing {
 
 /// 致密核图鉴：每族已获得的致密核数。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Codex {
+pub struct Atlas {
     cores: BTreeMap<u16, u64>,
     families: Vec<u16>,
 }
 
-impl Codex {
+impl Atlas {
     pub fn new(families: Vec<u16>) -> Self {
         Self {
             cores: BTreeMap::new(),
