@@ -1,7 +1,8 @@
-//! 不走整格面网格的方块（盒子拼成的半砖、楼梯等）在区块里统一扫一遍。
+//! 不走整格面网格的方块（流体，以及盒子拼成的半砖、楼梯等）在区块里统一扫一遍。
 
 use crate::coords::{ChunkPos, CHUNK_SIZE};
 use crate::face::Sampler;
+use crate::fluid_mesh::mesh_cell;
 use crate::mesh::ChunkMesh;
 use crate::shape_mesh::mesh_boxes;
 
@@ -13,7 +14,9 @@ pub fn mesh_special(s: &Sampler, chunk: ChunkPos, out: &mut ChunkMesh) {
             for x in 0..CHUNK_SIZE {
                 let pos = origin.offset([x, y, z]);
                 let id = s.block(pos);
-                if s.registry.is_partial(id) {
+                if let Some(info) = s.registry.fluid(id) {
+                    mesh_cell(s, pos, [x, y, z], info, out);
+                } else if s.registry.is_partial(id) {
                     mesh_boxes(s, pos, [x, y, z], id, out);
                 }
             }
