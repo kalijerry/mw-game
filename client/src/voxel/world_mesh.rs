@@ -135,21 +135,21 @@ mod tests {
     }
 
     #[test]
-    fn corners_keep_side_textures_upright() {
+    fn side_texture_coordinates_start_at_the_top_edge() {
         let r = registry();
         let (w, chunk) = world(&r);
         let out = chunk_mesh(&FaceCullMesher.mesh(&w, &r, chunk), chunk, 1);
-        for quad in out.opaque.vertices.chunks(4).filter(|q| q[0].normal < 2) {
-            let tops: Vec<_> = quad
-                .iter()
-                .filter(|v| v.corner >> 1 == 1)
-                .map(|v| v.pos[1])
-                .collect();
-            assert_eq!(tops.len(), 2);
-            assert!(
-                tops.iter().all(|&y| y == 3.),
-                "v = 1 is the upper edge: {tops:?}"
-            );
+        let sides = out
+            .opaque
+            .vertices
+            .chunks(4)
+            .filter(|q| !(2..4).contains(&q[0].normal));
+        assert_eq!(sides.clone().count(), 4);
+        for quad in sides {
+            for v in quad {
+                assert_eq!(v.v, if v.pos[1] == 3. { 0 } else { 1 }, "{v:?}");
+                assert!(v.u <= 1);
+            }
         }
     }
 

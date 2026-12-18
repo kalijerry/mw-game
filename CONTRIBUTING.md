@@ -44,12 +44,13 @@ python3 -B -m unittest discover -s tools
 | `mw-power` | 无 |
 | `mw-machine` | `mw-power`、`mw-world` |
 | `mw-industry` | `mw-core` |
-| `mw-logistics` | `mw-world` |
+| `mw-logistics` | `mw-world`、`mw-power` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-items` | 无 |
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-worldgen` | `mw-world` |
+| `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
