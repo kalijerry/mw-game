@@ -28,6 +28,7 @@ mod cables;
 mod entities;
 mod faces;
 mod factory;
+mod fluid_codec;
 mod inventory;
 mod machine;
 mod persist;

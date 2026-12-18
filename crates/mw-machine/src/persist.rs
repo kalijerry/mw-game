@@ -6,8 +6,9 @@
 //! for chunks that never load again is written back unchanged at the next save.
 
 use crate::factory::Factory;
+use crate::fluid_codec;
 use crate::machine::Batch;
-use crate::recipe::{FluidId, ItemId, Mode, Recipe};
+use crate::recipe::{ItemId, Mode, Recipe};
 use crate::state::{ItemNames, MachineState, OrderState, SlotState};
 use mw_save::{decode_entries, encode_entries, Persist, Reader, Writer};
 use mw_world::BlockPos;
@@ -69,39 +70,6 @@ fn get_slots(r: &mut Reader, names: &dyn ItemNames) -> Result<Vec<SlotState>, St
     Ok(out)
 }
 
-fn put_fluids(w: &mut Writer, v: &[(FluidId, u32)]) {
-    w.u32(v.len() as u32);
-    for &(f, ml) in v {
-        w.u32(f).u32(ml);
-    }
-}
-
-fn get_fluids(r: &mut Reader) -> Result<Vec<(FluidId, u32)>, String> {
-    (0..r.u32()?).map(|_| Ok((r.u32()?, r.u32()?))).collect()
-}
-
-fn put_tanks(w: &mut Writer, v: &[Option<(FluidId, u32)>]) {
-    w.u32(v.len() as u32);
-    for t in v {
-        match t {
-            None => w.u8(0),
-            Some((f, ml)) => w.u8(1).u32(*f).u32(*ml),
-        };
-    }
-}
-
-fn get_tanks(r: &mut Reader) -> Result<Vec<Option<(FluidId, u32)>>, String> {
-    let mut out = Vec::new();
-    for _ in 0..r.u32()? {
-        out.push(if r.u8()? == 1 {
-            Some((r.u32()?, r.u32()?))
-        } else {
-            None
-        });
-    }
-    Ok(out)
-}
-
 fn put_mode(w: &mut Writer, m: Mode) {
     w.u64(m.duration_ms).u64(m.power);
 }
@@ -144,21 +112,7 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
         put_items(&mut w, names, &b.outputs);
     }
     w.u64(s.next_seq).u64(s.energy_used);
-    // Fluid section, absent in older saves.
-    if let Some(o) = &s.order {
-        put_fluids(&mut w, &o.recipe.fluids.inputs);
-        put_fluids(&mut w, &o.recipe.fluids.outputs);
-    }
-    for b in &s.batches {
-        put_fluids(&mut w, &b.fluid_in);
-        put_fluids(&mut w, &b.fluid_out);
-    }
-    put_tanks(&mut w, &s.tanks_in);
-    put_tanks(&mut w, &s.tanks_out);
-    w.u32(s.reserved_out.len() as u32);
-    for &n in &s.reserved_out {
-        w.u32(n);
-    }
+    fluid_codec::put_section(&mut w, s);
     w.finish()
 }
 
@@ -208,34 +162,10 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         });
     }
     let (next_seq, energy_used) = (r.u64()?, r.u64()?);
-    let (mut tanks_in, mut tanks_out, mut reserved_out) = (vec![], vec![], vec![]);
+    let mut order = order;
+    let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
     if !r.is_empty() {
-        let mut order = order;
-        if let Some(o) = order.as_mut() {
-            o.recipe.fluids.inputs = get_fluids(&mut r)?;
-            o.recipe.fluids.outputs = get_fluids(&mut r)?;
-        }
-        for b in batches.iter_mut() {
-            b.fluid_in = get_fluids(&mut r)?;
-            b.fluid_out = get_fluids(&mut r)?;
-        }
-        tanks_in = get_tanks(&mut r)?;
-        tanks_out = get_tanks(&mut r)?;
-        reserved_out = (0..r.u32()?).map(|_| r.u32()).collect::<Result<_, _>>()?;
-        if !r.is_empty() {
-            return Err("机器状态末尾有多余字节".into());
-        }
-        return Ok(MachineState {
-            input,
-            output,
-            order,
-            batches,
-            next_seq,
-            energy_used,
-            tanks_in,
-            tanks_out,
-            reserved_out,
-        });
+        return Err("机器状态末尾有多余字节".into());
     }
     Ok(MachineState {
         input,
@@ -244,9 +174,9 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         batches,
         next_seq,
         energy_used,
-        tanks_in,
-        tanks_out,
-        reserved_out,
+        tanks_in: tail.0,
+        tanks_out: tail.1,
+        reserved_out: tail.2,
     })
 }
 
