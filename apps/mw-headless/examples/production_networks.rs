@@ -158,7 +158,8 @@ fn measure(pool: &ThreadPool, joint: bool, cold: bool, reference: Option<&[Plant
         };
         let advance = before.elapsed().as_nanos();
         let checksum = production_read::join(Pages.generate(plants.len(), 1, |i| {
-            let rows = plants[i].production_snapshot(1, 2);
+            let rows =
+                plants[i].production_snapshot_parallel(1, 2, &Pages, production_read::READ_PAGE);
             (rows.len(), production_read::rows_sum(&rows))
         }));
         let total = before.elapsed().as_nanos();

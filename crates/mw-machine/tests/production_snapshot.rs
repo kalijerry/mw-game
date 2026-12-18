@@ -87,6 +87,12 @@ fn snapshot(
     output: ItemId,
 ) -> bool {
     let rows: Cow<'_, [ProductionRow]> = fast.production_snapshot(input, output);
+    let parallel = fast.production_snapshot_parallel(input, output, &Pages, 17);
+    assert_eq!(parallel, rows);
+    assert_eq!(
+        matches!(parallel, Cow::Borrowed(_)),
+        matches!(rows, Cow::Borrowed(_))
+    );
     let mut iter = rows.iter();
     for id in ids {
         let row = iter.next().expect("missing machine");

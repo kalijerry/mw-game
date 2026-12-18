@@ -5,7 +5,7 @@ use mw_power::PageExecutor;
 use std::ops::Range;
 
 const BASE: u64 = 16_777_619;
-const READ_PAGE: usize = 512;
+pub(super) const READ_PAGE: usize = 512;
 
 /// 按机器编号依次混合四项读数，手算核验用同一顺序。
 pub(super) fn mix(sum: u64, energy: u64, input: u32, output: u32, remaining: u64) -> u64 {

@@ -140,7 +140,12 @@ impl Timing {
                 }
                 Scan::Native => {
                     // 快照的获取、回退分配、分片读取与释放都计入扫描。
-                    let rows = plant.production_snapshot(1, 2);
+                    let rows = plant.production_snapshot_parallel(
+                        1,
+                        2,
+                        &Pages,
+                        super::production_read::READ_PAGE,
+                    );
                     assert_eq!(rows.len(), len);
                     timing.snapshot = match &rows {
                         Cow::Borrowed(_) => "borrowed",
@@ -274,6 +279,7 @@ fn native_tail_matches_guards_when_waiting_machines_start() {
         .build()
         .unwrap();
     let (plant, timing) = sample(&case, 1, 128, &pool, 1, "check", Scan::Native);
+    assert_eq!(timing.snapshot, "owned");
     assert_eq!(timing.checksum, Some(read(&reference, 0..case.machines)));
     let rows = plant.production_snapshot(1, 2);
     for (index, row) in rows.iter().enumerate() {

@@ -79,6 +79,35 @@ impl Plant {
         )
     }
 
+    /// Borrow the same rows as [Self::production_snapshot] or construct the
+    /// fallback snapshot in parallel. Sparse plants enumerate their stable IDs
+    /// before dispatch. Workers write disjoint rows in ascending ID order.
+    /// As with a serial snapshot, quiesce external writers for a consistent read.
+    ///
+    /// # Panics
+    /// Panics for a zero page size.
+    pub fn production_snapshot_parallel(
+        &self,
+        input: ItemId,
+        output: ItemId,
+        pool: &impl mw_power::PageExecutor,
+        page_size: usize,
+    ) -> Cow<'_, [ProductionRow]> {
+        assert!(page_size > 0, "snapshot page size must be positive");
+        let items = (input, output);
+        if let Some(rows) = self.parallel.snapshot(items) {
+            return Cow::Borrowed(rows);
+        }
+
+        let len = self.machines.len();
+        let sparse =
+            (len != self.next_id).then(|| self.machines.keys().copied().collect::<Vec<_>>());
+        Cow::Owned(pool.generate(len, page_size, |i| {
+            let id = sparse.as_ref().map_or(i, |ids| ids[i]);
+            ProductionRow::read(id, &self.machine(id), items)
+        }))
+    }
+
     /// Capture the complete save record without publishing other machines.
     /// Panics for removed or unknown IDs, as does `Plant::machine`.
     pub fn machine_state(&self, id: usize) -> MachineState {
