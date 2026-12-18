@@ -4,10 +4,17 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
+from pack_fluid_fields import fluid_field_blocks
+from pack_world import world_blocks
+from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
+                        templates as part_templates, vault_line_parts)
+from pack_tags import tags_json
 from pack_tubes import RADIUS, TIERS
+from pack_vault import vault_blocks
 from pack_templates import templates
-from pack_palette import RAMPS, TILE, rgb, save
+from pack_palette import RAMPS, TILE, rgb, save, upscale
 
 FORMAT_VERSION = 1
 
@@ -45,6 +52,7 @@ def blocks():
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
+    b.update(decor_blocks())
     b["torch"] = {"model": "cross", "render": "cutout", "texture": "torch",
                   "light": {"level": 14, "color": "#ffb25a"}}
     b["furnace"] = {"model": "faces", "faces": {
@@ -53,20 +61,42 @@ def blocks():
         "up": "workbench_top", "down": "planks", "side": "workbench_side"}}
     b["chest"] = {"model": "faces", "faces": {
         "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
+    # Bigger chests share the plain chest's look until the pack gives them their own.
+    for big in ("chest_copper", "chest_iron"):
+        b[big] = dict(b["chest"])
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
-    for m in ("generator", "press", "assembler", "warehouse"):
+    for m in MACHINES:
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
-    # Placeholders reuse the press and tank looks until the machines get their own.
-    b["crusher"] = dict(b["press"])
-    b["battery"] = dict(b["tank"])
-    b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
+    # Glow while working: amber is power, cyan is processing, violet is storage.
+    for m, (level, color) in {
+        "generator": (5, "#ffb25a"), "press": (4, "#5ad8e8"), "assembler": (4, "#5ad8e8"),
+        "crusher": (4, "#5ad8e8"), "lathe_t1": (4, "#5ad8e8"), "wire_drawer_t1": (4, "#5ad8e8"),
+        "former_t1": (4, "#5ad8e8"),
+        "water_pump_t1": (3, "#5ad8c8"),
+        "electrolyzer_t1": (4, "#5ad8e8"),
+        "still_t1": (4, "#ffb25a"),
+        "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
+        "furnace": (8, "#ff9a4a"),
+    }.items():
+        b[m]["light"] = {"level": level, "color": color}
     for kind in ("cable", "pipe", "fluid_pipe"):
         for tier in range(TIERS):
             b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",
-                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind]}
+                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind],
+                                    "parts": conduit_parts(kind, tier), "tag_overlay": tag_overlay(kind)}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
+    b.update(vault_blocks())
+    b.update(fluid_field_blocks())
+    b.update(world_blocks())
+    for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
+        b[key]["parts"] = vault_line_parts(key)
+    b["solar_panel_t1"] = {"model": "faces", "faces": {
+        "up": "solar_panel_t1_top", "down": "solar_panel_t1_side", "side": "solar_panel_t1_side"},
+        "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
+    for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
+        b[m]["parts"] = machine_parts(m)
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 
@@ -105,34 +135,38 @@ FAMILIES = {
     "dust": {"kind": "item", "name": "dust_{material}", "group": "metal", "layers": [{"template": "dust"}]},
     "gear": {"kind": "item", "name": "gear_{material}", "group": "metal", "layers": [{"template": "gear"}]},
     "rod": {"kind": "item", "name": "rod_{material}", "group": "metal", "layers": [{"template": "rod"}]},
+    "tube": {"kind": "item", "name": "tube_{material}", "group": "metal", "layers": [{"template": "tube"}]},
     "nugget": {"kind": "item", "name": "nugget_{material}", "group": "metal", "layers": [{"template": "nugget"}]},
     "ore": {"kind": "block", "name": "ore_overlay_{material}", "group": "ore",
             "layers": [{"texture": "block/stone"}, {"template": "ore_overlay"}]},
 }
 
 
-def write_layers(out):
+def write_layers(out, k, tpls):
     dump(out / "materials.json", {
         "materials": {k: {"color": v} for k, v in sorted(METALS.items())},
         "groups": {"metal": sorted(METALS), "ore": ["iron", "copper", "tin", "lead", "gold", "zinc", "nickel", "silver"]}})
     dump(out / "compose.json", {"version": 1, "families": FAMILIES})
-    for name, img in templates().items():
-        save(img, out / "templates" / (name + ".png"))
+    for name, img in tpls.items():
+        save(upscale(img, k), out / "templates" / (name + ".png"))
 
 
-def write_manifests(out, advance):
-    write_layers(out)
+def write_manifests(out, advance, size=TILE, tpls=None):
+    k = size // TILE
+    write_layers(out, k, tpls or templates())
     dump(out / "pack.json", {
         "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
-        "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],
+        "version": "1.0.0", "tile_size": size, "authors": ["mw-game contributors"],
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
+    dump(out / "models" / "templates.json", part_templates())
+    dump(out / "models" / "tags.json", tags_json())
     dump(out / "environment.json", environment())
-    dump(out / "gui.json", gui_manifest())
+    dump(out / "gui.json", gui_manifest(k))
     dump(out / "font" / "default.json", {
-        "texture": "default", "cell": [8, 8], "first": 32, "columns": 16, "rows": 6,
-        "line_height": 10, "baseline": 7, "advance": advance, "tint": True,
+        "texture": "default", "cell": [8 * k, 8 * k], "first": 32, "columns": 16, "rows": 6,
+        "line_height": 10 * k, "baseline": 7 * k, "advance": [a * k for a in advance], "tint": True,
         "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")

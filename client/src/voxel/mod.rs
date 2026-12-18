@@ -7,9 +7,14 @@ pub mod convert;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
+pub mod models;
+pub mod parts_spec;
+pub mod residency;
 pub mod resource;
 pub mod shadow;
+pub mod skirt;
 pub mod sky;
+pub mod slots;
 pub mod vertex;
 pub mod world_mesh;
 

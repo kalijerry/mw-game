@@ -7,10 +7,12 @@ use crate::draw::DrawList;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
+use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::recipe_view::RecipeScreen;
 use crate::settings::Settings;
+use crate::vault_screen::{VaultRow, VaultScreen};
 
 /// 界面读取的只读数据。
 #[derive(Clone, Copy)]
@@ -25,6 +27,8 @@ pub enum Screen {
     Inventory(Box<InventoryScreen>),
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
+    Label(Box<LabelScreen>),
+    Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
 
@@ -75,8 +79,28 @@ impl Ui {
         )));
     }
 
-    pub fn open_machine(&mut self, machine: &dyn MachineModel) {
-        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine)));
+    /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
+    pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
+        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
+    }
+
+    /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
+    pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
+        self.screen = Screen::Label(Box::new(LabelScreen::new(
+            self.size, choice, palette, name_max,
+        )));
+    }
+
+    /// 打开库网终端页。`rows` 是按默认条件查出的条目。
+    pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
+        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
+    }
+
+    /// 换上重新查询后的条目。终端页没开着时什么也不做。
+    pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_rows(rows);
+        }
     }
 
     pub fn open_recipes(&mut self, data: &Data) {
@@ -99,6 +123,8 @@ impl Ui {
                 None => vec![UiAction::Closed],
             },
             Screen::Recipes(s) => s.event(ev, data),
+            Screen::Label(s) => s.event(ev),
+            Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
         if let Screen::Menu(m) = &self.screen {
@@ -163,6 +189,8 @@ impl Ui {
                 }
             }
             Screen::Recipes(s) => s.draw(data, &player.inv, out),
+            Screen::Label(s) => s.draw(out),
+            Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }
     }

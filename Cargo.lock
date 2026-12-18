@@ -50,6 +50,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fluidfield"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-industry"
 version = "0.2.0"
 dependencies = [
@@ -76,7 +83,9 @@ dependencies = [
 name = "mw-machine"
 version = "0.2.0"
 dependencies = [
+ "mw-logistics",
  "mw-power",
+ "mw-save",
  "mw-world",
 ]
 
@@ -85,14 +94,31 @@ name = "mw-machine-ui"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
  "mw-machine",
  "mw-power",
  "mw-ui",
 ]
 
 [[package]]
+name = "mw-mcp"
+version = "0.2.0"
+dependencies = [
+ "mw-telemetry",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
+
+[[package]]
+name = "mw-save"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-simulator"
@@ -101,6 +127,22 @@ dependencies = [
  "mw-core",
  "mw-industry",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-structure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-telemetry"
+version = "0.2.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -114,6 +156,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vault"
+version = "0.2.0"
+
+[[package]]
+name = "mw-vault-site"
+version = "0.2.0"
+dependencies = [
+ "mw-vault",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-world"
 version = "0.2.0"
 
@@ -121,6 +175,7 @@ version = "0.2.0"
 name = "mw-worldgen"
 version = "0.2.0"
 dependencies = [
+ "mw-fluidfield",
  "mw-world",
 ]
 

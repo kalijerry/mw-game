@@ -127,6 +127,20 @@
    "color": 11764036
   },
   {
+   "key": "chest_copper",
+   "name": "铜箍箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 13138490
+  },
+  {
+   "key": "chest_iron",
+   "name": "铁皮箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10134700
+  },
+  {
    "key": "generator",
    "name": "发电机",
    "category": "device",
@@ -146,6 +160,13 @@
    "category": "tool",
    "max_stack": 1,
    "color": 11831894
+  },
+  {
+   "key": "labeler",
+   "name": "打标器",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5430250
   },
   {
    "key": "copper_pick",
@@ -320,6 +341,167 @@
    "category": "device",
    "max_stack": 64,
    "color": 5263480
+  },
+  {
+   "key": "dirt",
+   "name": "泥土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9136970
+  },
+  {
+   "key": "leaves",
+   "name": "树叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5151292
+  },
+  {
+   "key": "gravel",
+   "name": "砾石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9341832
+  },
+  {
+   "key": "snow",
+   "name": "雪块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15266036
+  },
+  {
+   "key": "red_sand",
+   "name": "红砂",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12871228
+  },
+  {
+   "key": "tin_ore",
+   "name": "锡矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12174025
+  },
+  {
+   "key": "zinc_ore",
+   "name": "锌矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10466496
+  },
+  {
+   "key": "nickel_ore",
+   "name": "镍矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12104346
+  },
+  {
+   "key": "sulfur",
+   "name": "硫磺",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14930506
+  },
+  {
+   "key": "quartz",
+   "name": "石英",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15722716
+  },
+  {
+   "key": "iron_rod",
+   "name": "铁杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "copper_rod",
+   "name": "铜杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241807
+  },
+  {
+   "key": "iron_tube",
+   "name": "铁管",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12567756
+  },
+  {
+   "key": "lathe_t1",
+   "name": "车床",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "wire_drawer_t1",
+   "name": "拉丝机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "former_t1",
+   "name": "成形机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "solar_crystal_slice",
+   "name": "光伏晶体切片",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5921439
+  },
+  {
+   "key": "solar_panel_t1",
+   "name": "一级光伏板",
+   "category": "device",
+   "max_stack": 64,
+   "color": 3365529
+  },
+  {
+   "key": "bucket",
+   "name": "桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 10134702
+  },
+  {
+   "key": "bucket_water",
+   "name": "水桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 3112920
+  },
+  {
+   "key": "bucket_hydrogen",
+   "name": "氢气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 5818584
+  },
+  {
+   "key": "bucket_oxygen",
+   "name": "氧气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 9087200
+  },
+  {
+   "key": "bucket_crude_oil",
+   "name": "原油桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 2761240
   }
  ]
 }

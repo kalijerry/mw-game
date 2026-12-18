@@ -37,6 +37,8 @@ fn placing_and_breaking_machine_blocks() {
         width: 1,
         input_cap: 100,
         output_cap: 100,
+        tanks_in: vec![],
+        tanks_out: vec![],
     };
     ents.register(press, kind);
     assert!(reg.is_usable(press));
@@ -53,6 +55,7 @@ fn placing_and_breaking_machine_blocks() {
         min_tier: 0,
         inputs: vec![(5, 3)],
         outputs: vec![(6, 3)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 1000,
             power: 10,
@@ -68,7 +71,8 @@ fn placing_and_breaking_machine_blocks() {
         dropped,
         vec![Dropped {
             pos,
-            items: vec![(5, 7)]
+            items: vec![(5, 7)],
+            fluids: vec![],
         }]
     );
     assert_eq!(ents.machine_at(pos), None);

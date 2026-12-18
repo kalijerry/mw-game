@@ -3,11 +3,14 @@
 
 pub mod action;
 pub mod draw;
+mod grid_buttons;
 pub mod hud;
 pub mod input;
 mod inventory_layout;
 pub mod inventory_screen;
+pub mod label_screen;
 pub mod machine;
+mod machine_ctx;
 pub mod menu;
 pub mod recipe_card;
 pub mod recipe_view;
@@ -15,11 +18,17 @@ pub mod settings;
 pub mod slot_view;
 pub mod slots;
 pub mod theme;
+pub mod title;
 pub mod ui;
+pub mod vault_screen;
 pub mod widgets;
 
 pub use action::UiAction;
 pub use draw::{DrawCmd, DrawList, Painter, Rect};
 pub use input::{Button, Key, UiEvent};
+pub use inventory_layout::tallest_panel;
+pub use label_screen::{TagChoice, TagPalette};
 pub use settings::Settings;
+pub use title::{Title, TitleAction};
 pub use ui::{Data, Screen, Ui};
+pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};

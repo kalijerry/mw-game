@@ -1,8 +1,16 @@
 use crate::cables::CableMap;
 use crate::entities::{BlockEntities, Dropped};
+use crate::faces::MachineFace;
+use crate::gate::Gate;
 use crate::plant::Plant;
 use crate::power_blocks::PowerBlocks;
+use crate::recipe::ItemId;
+use mw_logistics::client::{FluidLink, ItemLink, Shared};
+use mw_logistics::store::ItemStore;
+use mw_logistics::store::Tank;
 use mw_world::{World, WorldEvent};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// The factory side of a world: cable blocks, machine blocks, generator and
 /// storage blocks, and the plant that runs them on one integer clock.
@@ -40,6 +48,8 @@ impl Factory {
             WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
             _ => true,
         });
+        // A block over a panel changes its output without touching the network.
+        self.power.refresh_sky(world, events);
         if !touches {
             return Vec::new();
         }
@@ -52,11 +62,58 @@ impl Factory {
         let net = self.cables.network(&terminals);
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
+        self.power.refresh_sky(world, events);
         drops
+    }
+
+    /// Put an item line under the driver. It runs with the grid and the machines
+    /// on the same clock; a motor pump draws its power from the grid.
+    pub fn add_item_link(&mut self, link: ItemLink) -> usize {
+        self.plant.add_client(Box::new(link))
+    }
+
+    /// Put a fluid line under the driver.
+    pub fn add_fluid_link(&mut self, link: FluidLink) -> usize {
+        self.plant.add_client(Box::new(link))
+    }
+
+    /// A shared end for a link, backed by the machine with this plant id. `outputs`
+    /// lists the items worth pulling from it, best first. `None` for an unknown id.
+    pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
+        let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
+        Some(Rc::new(RefCell::new(face)))
+    }
+
+    /// A shared handle on one fluid tank of the machine with this plant id, for
+    /// the ends of a [`FluidLink`]. `output` picks the output tanks, otherwise the
+    /// input tanks; `index` is the tank's position, the same one recipes use.
+    pub fn machine_tank(&self, id: usize, output: bool, index: usize) -> Option<Shared<Tank>> {
+        let m = self.plant.machine_handle(id)?.upgrade()?;
+        let m = m.borrow();
+        let tanks = if output { &m.tanks_out } else { &m.tanks_in };
+        tanks.get(index).cloned()
+    }
+
+    /// Hand the world's source gate to every machine, existing and future.
+    pub fn set_gate(&mut self, gate: Gate) {
+        self.machines.set_gate(&mut self.plant, gate);
     }
 
     /// Advance machines, grid and clients together to `target_ms`.
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
-        self.plant.advance_to(target_ms)
+        if !self.power.has_sun() {
+            return self.plant.advance_to(target_ms);
+        }
+        // Sun-driven sources change output on whole seconds of game time, so the
+        // result does not depend on how the caller slices the span.
+        let mut t = self.plant.now_ms();
+        while t < target_ms {
+            let second = t / 1000 * 1000;
+            self.power.apply_free(self.plant.grid_mut(), second);
+            let next = (second + 1000).min(target_ms);
+            self.plant.advance_to(next)?;
+            t = next;
+        }
+        Ok(())
     }
 }

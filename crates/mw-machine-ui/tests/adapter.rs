@@ -121,6 +121,7 @@ fn progress_gauge_follows_the_running_batch() {
         min_tier: 0,
         inputs: vec![(ore, 1)],
         outputs: vec![(ingot, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 4000,
             power: 10,
@@ -129,11 +130,43 @@ fn progress_gauge_follows_the_running_batch() {
     m.set_order(recipe, 1, 0).unwrap();
     let mut p = plant(m);
     {
-        let a = MachineAdapter::new(p.machine_mut(0), &reg, "熔炉");
+        let mut m = p.machine_mut(0);
+        let a = MachineAdapter::new(&mut m, &reg, "熔炉");
         assert_eq!(a.gauge(0), (0, 1), "还没有批次时进度为空");
     }
     p.advance_to(1000).unwrap();
-    let a = MachineAdapter::new(p.machine_mut(0), &reg, "熔炉");
+    let mut m = p.machine_mut(0);
+    let a = MachineAdapter::new(&mut m, &reg, "熔炉");
     let (done, total) = a.gauge(0);
     assert!(total == 4000 && done > 0 && done < total, "{done}/{total}");
+}
+
+#[test]
+fn power_gauge_is_full_while_running_and_empty_when_idle() {
+    let (reg, _) = builtin().unwrap();
+    let (ore, ingot) = (id(&reg, "copper_ore"), id(&reg, "copper_ingot"));
+    let mut m = machine(1000);
+    m.input.insert(ore, 10);
+    let recipe = Recipe {
+        id: 1,
+        min_tier: 0,
+        inputs: vec![(ore, 1)],
+        outputs: vec![(ingot, 1)],
+        fluids: Default::default(),
+        modes: vec![Mode {
+            duration_ms: 4000,
+            power: 10,
+        }],
+    };
+    m.set_order(recipe, 1, 0).unwrap();
+    let mut p = plant(m);
+    {
+        let mut m = p.machine_mut(0);
+        let a = MachineAdapter::new(&mut m, &reg, "熔炉");
+        assert_eq!(a.gauge(1), (0, 1), "没有批次时供电表为空");
+    }
+    p.advance_to(1000).unwrap();
+    let mut m = p.machine_mut(0);
+    let a = MachineAdapter::new(&mut m, &reg, "熔炉");
+    assert_eq!(a.gauge(1), (10, 10), "批次在跑，需求全部满足");
 }

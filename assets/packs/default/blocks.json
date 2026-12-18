@@ -7,7 +7,19 @@
         "side": "assembler_side",
         "up": "assembler_top"
       },
-      "model": "faces"
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "assembler_front",
+          "side": "assembler_side",
+          "top": "assembler_top"
+        },
+        "template": "machine"
+      }
     },
     "base:basalt": {
       "faces": {
@@ -17,11 +29,24 @@
     },
     "base:battery": {
       "faces": {
-        "down": "tank_top",
-        "side": "tank_side",
-        "up": "tank_top"
+        "down": "battery_top",
+        "front": "battery_front",
+        "side": "battery_side",
+        "up": "battery_top"
       },
-      "model": "faces"
+      "light": {
+        "color": "#ffb25a",
+        "level": 2
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "battery_front",
+          "side": "battery_side",
+          "top": "battery_top"
+        },
+        "template": "machine"
+      }
     },
     "base:bedrock": {
       "faces": {
@@ -29,59 +54,375 @@
       },
       "model": "faces"
     },
+    "base:biome_surface_boreal": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_boreal"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_dry_steppe": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_dry_steppe"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_gravel_flat": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_gravel_flat"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_highland": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_highland"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_riverbank": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_riverbank"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_snow_ridge": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_snow_ridge"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_wetland": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_wetland"
+      },
+      "model": "faces"
+    },
+    "base:bloom_blue": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_blue"
+    },
+    "base:bloom_gold": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_gold"
+    },
+    "base:bloom_violet": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_violet"
+    },
+    "base:bloom_white": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bloom_white"
+    },
+    "base:bog_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "bog_flower"
+    },
     "base:cable": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_cube",
+          "glow": "cable_t0_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t0": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_cube",
+          "glow": "cable_t0_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t1": {
       "arm": "cable_t1_arm",
       "core": "cable_t1_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t1_cube",
+          "glow": "cable_t1_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t1_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t2": {
       "arm": "cable_t2_arm",
       "core": "cable_t2_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 7,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t2_cube",
+          "glow": "cable_t2_glow",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t2_rail",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t3": {
       "arm": "cable_t3_arm",
       "core": "cable_t3_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 8,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t3_cube",
+          "glow": "cable_t3_glow",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t4": {
       "arm": "cable_t4_arm",
       "core": "cable_t4_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t4_cube",
+          "glow": "cable_t4_glow",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t4_rail",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t5": {
       "arm": "cable_t5_arm",
       "core": "cable_t5_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 9.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t5_cube",
+          "glow": "cable_t5_glow",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t5_rail",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t6": {
       "arm": "cable_t6_arm",
       "core": "cable_t6_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "cable_t6_cube",
+          "glow": "cable_t6_glow",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t6_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t7": {
       "arm": "cable_t7_arm",
       "core": "cable_t7_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 11,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "cable_t7_cube",
+          "glow": "cable_t7_glow",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t7_rail",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:cactus": {
+      "faces": {
+        "down": "cactus_top",
+        "side": "cactus_side",
+        "up": "cactus_top"
+      },
+      "model": "faces"
+    },
+    "base:cactus_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "cactus_flower"
+    },
+    "base:cattail": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "cattail"
     },
     "base:chest": {
       "faces": {
@@ -92,12 +433,64 @@
       },
       "model": "faces"
     },
+    "base:chest_copper": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:chest_iron": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:clay": {
+      "faces": {
+        "all": "clay"
+      },
+      "model": "faces"
+    },
     "base:crusher": {
       "faces": {
-        "down": "press_top",
-        "front": "press_front",
-        "side": "press_side",
-        "up": "press_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "crusher_front",
+          "side": "crusher_side",
+          "top": "crusher_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:crystal_seed": {
+      "faces": {
+        "all": "crystal_seed"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:deep_stone": {
+      "faces": {
+        "all": "deep_stone"
       },
       "model": "faces"
     },
@@ -107,59 +500,334 @@
       },
       "model": "faces"
     },
+    "base:dry_bush": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "dry_bush"
+    },
+    "base:dry_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "dry_tuft"
+    },
+    "base:electrolyzer_t1": {
+      "faces": {
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "electrolyzer_t1_front",
+          "side": "electrolyzer_t1_side",
+          "top": "electrolyzer_t1_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:fern": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "fern"
+    },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t0_cube",
+          "glow": "fluid_pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t0": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t0_cube",
+          "glow": "fluid_pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t1": {
       "arm": "fluid_pipe_t1_arm",
       "core": "fluid_pipe_t1_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t1_cube",
+          "glow": "fluid_pipe_t1_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t1_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t2": {
       "arm": "fluid_pipe_t2_arm",
       "core": "fluid_pipe_t2_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t2_cube",
+          "glow": "fluid_pipe_t2_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t2_rail",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t3": {
       "arm": "fluid_pipe_t3_arm",
       "core": "fluid_pipe_t3_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 7,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t3_cube",
+          "glow": "fluid_pipe_t3_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t4": {
       "arm": "fluid_pipe_t4_arm",
       "core": "fluid_pipe_t4_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 7.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t4_cube",
+          "glow": "fluid_pipe_t4_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t4_rail",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t5": {
       "arm": "fluid_pipe_t5_arm",
       "core": "fluid_pipe_t5_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t5_cube",
+          "glow": "fluid_pipe_t5_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t5_rail",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t6": {
       "arm": "fluid_pipe_t6_arm",
       "core": "fluid_pipe_t6_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "fluid_pipe_t6_cube",
+          "glow": "fluid_pipe_t6_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t6_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t7": {
       "arm": "fluid_pipe_t7_arm",
       "core": "fluid_pipe_t7_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "fluid_pipe_t7_cube",
+          "glow": "fluid_pipe_t7_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t7_rail",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:former_t1": {
+      "faces": {
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "former_t1_front",
+          "side": "former_t1_side",
+          "top": "former_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:furnace": {
       "faces": {
@@ -168,7 +836,16 @@
         "side": "furnace_side",
         "up": "furnace_side"
       },
+      "light": {
+        "color": "#ff9a4a",
+        "level": 8
+      },
       "model": "faces"
+    },
+    "base:gas_vent": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "gas_vent"
     },
     "base:generator": {
       "faces": {
@@ -181,7 +858,15 @@
         "color": "#ffb25a",
         "level": 5
       },
-      "model": "faces"
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "generator_front",
+          "side": "generator_side",
+          "top": "generator_top"
+        },
+        "template": "machine"
+      }
     },
     "base:glass": {
       "faces": {
@@ -189,6 +874,16 @@
       },
       "model": "faces",
       "render": "cutout"
+    },
+    "base:glow_fern": {
+      "light": {
+        "color": "#66ffcc",
+        "level": 5
+      },
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "glow_fern"
     },
     "base:grass": {
       "faces": {
@@ -205,11 +900,50 @@
       },
       "model": "faces"
     },
+    "base:grass_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "grass_tuft"
+    },
     "base:gravel": {
       "faces": {
         "all": "gravel"
       },
       "model": "faces"
+    },
+    "base:ice": {
+      "faces": {
+        "all": "ice"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:ice_bloom": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "ice_bloom"
+    },
+    "base:lathe_t1": {
+      "faces": {
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "lathe_t1_front",
+          "side": "lathe_t1_side",
+          "top": "lathe_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:leaves": {
       "faces": {
@@ -221,6 +955,42 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:leaves_birch": {
+      "faces": {
+        "all": {
+          "texture": "leaves_birch",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_pine": {
+      "faces": {
+        "all": {
+          "texture": "leaves_pine",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_steam": {
+      "faces": {
+        "all": {
+          "texture": "leaves_steam",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:limestone": {
+      "faces": {
+        "all": "limestone"
+      },
+      "model": "faces"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
@@ -228,6 +998,41 @@
         "up": "log_top"
       },
       "model": "faces"
+    },
+    "base:log_birch": {
+      "faces": {
+        "down": "log_birch_top",
+        "side": "log_birch_side",
+        "up": "log_birch_top"
+      },
+      "model": "faces"
+    },
+    "base:log_pine": {
+      "faces": {
+        "down": "log_pine_top",
+        "side": "log_pine_side",
+        "up": "log_pine_top"
+      },
+      "model": "faces"
+    },
+    "base:log_steam": {
+      "faces": {
+        "down": "log_steam_top",
+        "side": "log_steam_side",
+        "up": "log_steam_top"
+      },
+      "model": "faces"
+    },
+    "base:moss_stone": {
+      "faces": {
+        "all": "moss_stone"
+      },
+      "model": "faces"
+    },
+    "base:needle_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "needle_shrub"
     },
     "base:ore_coal": {
       "faces": {
@@ -345,63 +1150,298 @@
       },
       "model": "faces"
     },
+    "base:permafrost": {
+      "faces": {
+        "all": "permafrost"
+      },
+      "model": "faces"
+    },
+    "base:pine_sprout": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "pine_sprout"
+    },
     "base:pipe": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t1": {
       "arm": "pipe_t1_arm",
       "core": "pipe_t1_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 5.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t1_cube",
+          "glow": "pipe_t1_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t1_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t2": {
       "arm": "pipe_t2_arm",
       "core": "pipe_t2_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t2_cube",
+          "glow": "pipe_t2_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t2_rail",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t3": {
       "arm": "pipe_t3_arm",
       "core": "pipe_t3_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 7,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t3_cube",
+          "glow": "pipe_t3_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t3_rail",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t4": {
       "arm": "pipe_t4_arm",
       "core": "pipe_t4_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 7.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t4_cube",
+          "glow": "pipe_t4_glow",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t4_rail",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t5": {
       "arm": "pipe_t5_arm",
       "core": "pipe_t5_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t5_cube",
+          "glow": "pipe_t5_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t5_rail",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t6": {
       "arm": "pipe_t6_arm",
       "core": "pipe_t6_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "pipe_t6_cube",
+          "glow": "pipe_t6_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t6_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t7": {
       "arm": "pipe_t7_arm",
       "core": "pipe_t7_core",
       "model": "connector",
-      "radius_px": 4
+      "parts": {
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "pipe_t7_cube",
+          "glow": "pipe_t7_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t7_rail",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:planks": {
       "faces": {
         "all": "planks"
+      },
+      "model": "faces"
+    },
+    "base:planter_bed": {
+      "faces": {
+        "down": "planter_bed_side",
+        "side": "planter_bed_side",
+        "up": "planter_bed_top"
       },
       "model": "faces"
     },
@@ -418,13 +1458,31 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "press_front",
+          "side": "press_side",
+          "top": "press_top"
+        },
+        "template": "machine"
+      }
     },
     "base:red_sand": {
       "faces": {
         "all": "red_sand"
       },
       "model": "faces"
+    },
+    "base:reed": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "reed"
     },
     "base:rock": {
       "faces": {
@@ -444,11 +1502,64 @@
       },
       "model": "faces"
     },
+    "base:sandstone": {
+      "faces": {
+        "all": "sandstone"
+      },
+      "model": "faces"
+    },
+    "base:shroom_brown": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_brown"
+    },
+    "base:shroom_pale": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_pale"
+    },
+    "base:shroom_red": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shroom_red"
+    },
+    "base:shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shrub"
+    },
+    "base:silt": {
+      "faces": {
+        "all": "silt"
+      },
+      "model": "faces"
+    },
     "base:snow": {
       "faces": {
         "all": "snow"
       },
       "model": "faces"
+    },
+    "base:snow_tuft": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "snow_tuft"
+    },
+    "base:solar_panel_t1": {
+      "faces": {
+        "down": "solar_panel_t1_side",
+        "side": "solar_panel_t1_side",
+        "up": "solar_panel_t1_top"
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "side": "solar_panel_t1_side",
+          "top": "solar_panel_t1_top"
+        },
+        "template": "slab"
+      }
     },
     "base:specialty_frost_moss": {
       "model": "cross",
@@ -469,17 +1580,69 @@
       "render": "cutout",
       "texture": "specialty_resin_vine"
     },
+    "base:spore_bulb": {
+      "light": {
+        "color": "#a6ff6a",
+        "level": 3
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "spore_bulb"
+    },
+    "base:spring": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "spring"
+    },
+    "base:still_t1": {
+      "faces": {
+        "down": "still_t1_top",
+        "front": "still_t1_front",
+        "side": "still_t1_side",
+        "up": "still_t1_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "still_t1_front",
+          "side": "still_t1_side",
+          "top": "still_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:stone": {
       "faces": {
         "all": "stone"
       },
       "model": "faces"
     },
+    "base:tall_grass": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "tall_grass"
+    },
     "base:tank": {
       "faces": {
         "down": "tank_top",
         "side": "tank_side",
         "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:thorn_shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "thorn_shrub"
+    },
+    "base:topsoil_loam": {
+      "faces": {
+        "all": "topsoil_loam"
       },
       "model": "faces"
     },
@@ -492,6 +1655,689 @@
       "render": "cutout",
       "texture": "torch"
     },
+    "base:vault_assembler": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_assembler_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_cell_bench": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_cell_bench_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_charger": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_charger_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_condenser": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_condenser_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_crank": {
+      "faces": {
+        "down": "vault_top_amber",
+        "side": "vault_crank_side",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block_slab": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block_stairs": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled_slab": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled_stairs": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_lamp": {
+      "faces": {
+        "all": "vault_crystal_lamp"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 14
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed_slab": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed_stairs": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_frame": {
+      "faces": {
+        "all": "vault_frame"
+      },
+      "model": "faces"
+    },
+    "base:vault_glass": {
+      "faces": {
+        "all": "vault_glass"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:vault_glass_lit": {
+      "faces": {
+        "all": "vault_glass_lit"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 10
+      },
+      "model": "faces"
+    },
+    "base:vault_grinder": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_grinder_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_growth_booster": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_growth_booster_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_hub_core": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_hub_core_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_line_light": {
+      "arm": "vault_line_light_arm",
+      "core": "vault_line_light_core",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_cube",
+          "glow": "vault_line_light_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_trunk": {
+      "arm": "vault_line_trunk_arm",
+      "core": "vault_line_trunk_core",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_cube",
+          "glow": "vault_line_trunk_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_ore_resonite": {
+      "faces": {
+        "all": "vault_ore_resonite"
+      },
+      "model": "faces"
+    },
+    "base:vault_ore_resonite_charged": {
+      "faces": {
+        "all": "vault_ore_resonite_charged"
+      },
+      "model": "faces"
+    },
+    "base:vault_panel_lit_bright": {
+      "faces": {
+        "all": "vault_panel_lit_bright"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 13
+      },
+      "model": "faces"
+    },
+    "base:vault_panel_lit_dark": {
+      "faces": {
+        "all": "vault_panel_lit_dark"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 6
+      },
+      "model": "faces"
+    },
+    "base:vault_port_ext": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_port_ext_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_ext_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_ext_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_feed": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_port_feed_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_gate": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_port_gate_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_in": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_port_in_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_in_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_in_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_out": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_port_out_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_out_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_out_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_restock": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_port_restock_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_signal": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_signal_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_toggle": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_toggle_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_toggle_inv": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_toggle_inv_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block_slab": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block_stairs": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t1": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t1_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t2": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t2_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t3": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t3_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t4": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t4_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t1": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t1_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t2": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t2_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t3": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t3_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t4": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t4_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_monitor": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_proc_monitor_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_shell": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_shell_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_rack": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_rack_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_screen_stock": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_screen_stock_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_screen_swap": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_screen_swap_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_sensor_lux": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_sensor_lux_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick_slab": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick_stairs": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_slab": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_stairs": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile_slab": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile_stairs": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_spatial_io": {
+      "faces": {
+        "down": "vault_top_frost",
+        "front": "vault_spatial_io_front",
+        "side": "vault_side_frost",
+        "up": "vault_top_frost"
+      },
+      "model": "faces"
+    },
+    "base:vault_spatial_pylon": {
+      "faces": {
+        "down": "vault_top_frost",
+        "side": "vault_spatial_pylon_side",
+        "up": "vault_top_frost"
+      },
+      "model": "faces"
+    },
+    "base:vault_stamper": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_stamper_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_term_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_card": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_term_card_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_craft": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_term_craft_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_feed": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_term_feed_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_term_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_roster": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_term_roster_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_secure": {
+      "faces": {
+        "down": "vault_top_crystal",
+        "front": "vault_term_secure_front",
+        "side": "vault_side_crystal",
+        "up": "vault_top_crystal"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_channel": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_tunnel_channel_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_tunnel_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_item": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_tunnel_item_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_light": {
+      "faces": {
+        "down": "vault_top_quartz",
+        "front": "vault_tunnel_light_front",
+        "side": "vault_side_quartz",
+        "up": "vault_top_quartz"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_power": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_tunnel_power_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_signal": {
+      "faces": {
+        "down": "vault_top_crystal",
+        "front": "vault_tunnel_signal_front",
+        "side": "vault_side_crystal",
+        "up": "vault_top_crystal"
+      },
+      "model": "faces"
+    },
+    "base:vault_wireless_point": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_wireless_point_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
     "base:warehouse": {
       "faces": {
         "down": "warehouse_top",
@@ -499,7 +2345,19 @@
         "side": "warehouse_side",
         "up": "warehouse_top"
       },
-      "model": "faces"
+      "light": {
+        "color": "#a68cf4",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "warehouse_front",
+          "side": "warehouse_side",
+          "top": "warehouse_top"
+        },
+        "template": "machine"
+      }
     },
     "base:water": {
       "animation": "water",
@@ -509,11 +2367,77 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_pump_t1": {
+      "faces": {
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
+      },
+      "light": {
+        "color": "#5ad8c8",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "water_pump_t1_front",
+          "side": "water_pump_t1_side",
+          "top": "water_pump_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:wire": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
       "model": "connector",
-      "radius_px": 3
+      "parts": {
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_cube",
+          "glow": "cable_t0_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:wire_drawer_t1": {
+      "faces": {
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "wire_drawer_t1_front",
+          "side": "wire_drawer_t1_side",
+          "top": "wire_drawer_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:workbench": {
       "faces": {

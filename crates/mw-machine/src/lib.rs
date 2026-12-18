@@ -4,24 +4,60 @@
 //! A machine knows nothing about world blocks. Callers give it a power port (a grid
 //! node) and move items through the [`ItemIo`] trait, so the voxel world, logistics
 //! and GUI layers can each hold it through the small trait they need.
+//!
+//! # Saving
+//!
+//! [`MachinesSave`] and [`PowerSave`] implement `mw_save::Persist`. They write
+//! machine stock, orders and running batches (items by name through
+//! [`ItemNames`]) and generator fuel and storage charge, each by block position.
+//! Saved state is parked until the block at that position appears, so loading a
+//! save before the world's chunks arrive works.
+//!
+//! # Boundaries
+//!
+//! Depends on `mw-power` (grid), `mw-world` (blocks), `mw-save` (only its
+//! `Persist` trait and byte helpers) and `mw-logistics` (only its
+//! [`mw_logistics::store::ItemStore`] trait and link types); none of them depends
+//! back. [`MachineFace`] is the single adapter between machines and item lines:
+//! [`Factory::machine_face`] hands out a handle for a plant machine, and
+//! [`Factory::add_item_link`] / [`Factory::add_fluid_link`] run lines on the same
+//! clock as the grid and the machines.
 #![forbid(unsafe_code)]
 
 mod cables;
+mod cooling;
 mod entities;
+mod faces;
 mod factory;
+mod fluid_codec;
+mod furnace;
+mod furnace_handle;
+mod gate;
 mod inventory;
 mod machine;
+mod machine_fluids;
+mod persist;
 mod plant;
 mod power_blocks;
 mod recipe;
+pub mod solar;
+mod state;
 mod view;
 
 pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
+pub use cooling::{Cooler, CoolerSpec, CoolingRack};
 pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use faces::MachineFace;
 pub use factory::Factory;
+pub use furnace::{Furnace, FurnaceBlock, FurnaceRecipe, FurnaceSpec};
+pub use furnace_handle::FurnaceHandle;
+pub use gate::{Gate, SourceGate};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
+pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
-pub use recipe::{ItemId, Mode, Recipe};
+pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
+pub use solar::{sun_permille, FreeModel, DAY_MS};
+pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use view::{BatchView, ItemIo, MachineView, Status};

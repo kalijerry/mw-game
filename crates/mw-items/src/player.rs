@@ -57,13 +57,30 @@ impl PlayerInv {
         self.selected = (self.selected as i32 + delta).rem_euclid(n) as usize;
     }
 
-    /// 捡起物品，先进主背包，再进收纳包。返回放不下的部分。
+    /// 捡起物品。收纳包里已经有同种物品的，先往包里放（包就是它的过滤名单）；
+    /// 其余先进主背包，再进收纳包。返回放不下的部分。
     pub fn give(&mut self, reg: &ItemRegistry, stack: ItemStack) -> Option<ItemStack> {
+        let packable = reg.get(stack.item).expand.is_none();
+        let stack = if packable && self.pack.count(stack.item) > 0 {
+            self.pack.insert(reg, stack)?
+        } else {
+            stack
+        };
         let rest = self.inv.insert(reg, stack)?;
         if reg.get(rest.item).expand.is_some() {
             return Some(rest);
         }
         self.pack.insert(reg, rest)
+    }
+
+    /// 切换某格的锁定：锁定的格整理时不动。
+    pub fn toggle_lock(&mut self, index: usize) {
+        match self.locked.iter().position(|&i| i == index) {
+            Some(p) => {
+                self.locked.remove(p);
+            }
+            None => self.locked.push(index),
+        }
     }
 
     /// 整理主背包，快捷栏不动。

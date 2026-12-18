@@ -3,8 +3,9 @@
 
 use crate::cables::Network;
 use crate::recipe::ItemId;
+use crate::solar::{sky_open, sun_permille, FreeModel};
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
-use mw_world::{BlockId, BlockPos, WorldEvent};
+use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 
 /// A fuel tank: items turn into energy at a fixed value each.
@@ -23,6 +24,8 @@ pub struct GeneratorKind {
     pub priority: u8,
     /// `None` is a free source such as sun or wind, whose output is set from outside.
     pub fuel: Option<FuelSpec>,
+    /// How a free source (no fuel) gets its output. `None` leaves it to the caller.
+    pub free: Option<FreeModel>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +39,9 @@ pub struct StorageKind {
     pub priority: u8,
 }
 
+/// Cells above a panel that are checked for open sky.
+const SKY_LIMIT: i32 = 64;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Terminal {
     Source(usize, BlockId),
@@ -47,7 +53,11 @@ pub struct PowerBlocks {
     generators: BTreeMap<BlockId, GeneratorKind>,
     storages: BTreeMap<BlockId, StorageKind>,
     at: BTreeMap<BlockPos, Terminal>,
+    /// Open sky above each sun-driven source.
+    sky: BTreeMap<BlockPos, bool>,
     next_seq: u32,
+    /// Saved fuel or charge (milliunits) waiting for its block to appear.
+    parked: BTreeMap<BlockPos, Energy>,
 }
 
 impl PowerBlocks {
@@ -61,6 +71,32 @@ impl PowerBlocks {
 
     pub fn is_terminal(&self, block: BlockId) -> bool {
         self.generators.contains_key(&block) || self.storages.contains_key(&block)
+    }
+
+    /// Saved energy for positions whose block does not exist yet.
+    pub fn parked(&self) -> impl Iterator<Item = (&BlockPos, &Energy)> {
+        self.parked.iter()
+    }
+
+    /// Keep saved fuel or charge for the block that will appear at `pos`.
+    pub fn park(&mut self, pos: BlockPos, energy: Energy) {
+        self.parked.insert(pos, energy);
+    }
+
+    /// Fuel in each generator tank and charge in each store, by position. Free
+    /// sources hold nothing and are left out.
+    pub fn energy_levels(&self, grid: &Grid) -> Vec<(BlockPos, Energy)> {
+        self.at
+            .iter()
+            .filter_map(|(pos, t)| match *t {
+                Terminal::Source(i, block) => self
+                    .generators
+                    .get(&block)
+                    .and_then(|g| g.fuel.as_ref())
+                    .map(|_| (*pos, grid.fuel(i))),
+                Terminal::Store(i) => Some((*pos, grid.stored(i))),
+            })
+            .collect()
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {
@@ -94,6 +130,8 @@ impl PowerBlocks {
             let WorldEvent::BlockChanged { pos, new, .. } = *event else {
                 continue;
             };
+            self.sky.remove(&pos);
+            let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
@@ -120,8 +158,11 @@ impl PowerBlocks {
                     priority: g.priority,
                     max_output: g.max_output,
                 };
-                self.at
-                    .insert(pos, Terminal::Source(grid.add_source(src), new));
+                let i = grid.add_source(src);
+                if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
+                    grid.add_fuel(i, e.min(fuel.tank));
+                }
+                self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {
                     port: port(s.tier, s.width),
@@ -130,7 +171,11 @@ impl PowerBlocks {
                     charge: s.charge,
                     priority: s.priority,
                 };
-                self.at.insert(pos, Terminal::Store(grid.add_store(store)));
+                let i = grid.add_store(store);
+                if let Some(e) = saved {
+                    grid.set_stored(i, e.min(s.capacity));
+                }
+                self.at.insert(pos, Terminal::Store(i));
             } else {
                 continue;
             }
@@ -138,6 +183,56 @@ impl PowerBlocks {
             changed = true;
         }
         changed
+    }
+
+    /// Re-read the sky above every sun-driven source whose column saw a change, and
+    /// check newly placed ones. Call after [`PowerBlocks::sync`].
+    pub fn refresh_sky(&mut self, world: &dyn BlockAccess, events: &[WorldEvent]) {
+        let suns: Vec<BlockPos> = self
+            .at
+            .iter()
+            .filter(|(_, t)| self.is_sun(**t))
+            .map(|(p, _)| *p)
+            .collect();
+        for pos in suns {
+            let touched = events.iter().any(|e| {
+                matches!(*e, WorldEvent::BlockChanged { pos: p, .. }
+                    if p.x == pos.x && p.z == pos.z && p.y >= pos.y)
+                    || matches!(*e, WorldEvent::ChunkLoaded(_))
+            });
+            if touched || !self.sky.contains_key(&pos) {
+                self.sky.insert(pos, sky_open(world, pos, SKY_LIMIT));
+            }
+        }
+    }
+
+    fn is_sun(&self, t: Terminal) -> bool {
+        matches!(t, Terminal::Source(_, b)
+            if self.generators.get(&b).is_some_and(|g| g.free == Some(FreeModel::Sun)))
+    }
+
+    /// Set every sun-driven source's output for game time `ms`.
+    pub fn apply_free(&self, grid: &mut Grid, ms: u64) {
+        for (pos, t) in &self.at {
+            let Terminal::Source(i, b) = *t else { continue };
+            let Some(g) = self.generators.get(&b) else {
+                continue;
+            };
+            if g.free == Some(FreeModel::Sun) {
+                let open = self.sky.get(pos).copied().unwrap_or(false);
+                let out = if open {
+                    g.max_output * sun_permille(ms) / 1000
+                } else {
+                    0
+                };
+                grid.set_free_output(i, out);
+            }
+        }
+    }
+
+    /// Whether any sun-driven source exists, so the factory knows to step by seconds.
+    pub fn has_sun(&self) -> bool {
+        self.at.values().any(|t| self.is_sun(*t))
     }
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.

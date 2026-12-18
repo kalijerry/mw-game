@@ -141,6 +141,40 @@
    }
   },
   {
+   "id": "chest_copper",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    " X ",
+    "C C"
+   ],
+   "key": {
+    "C": "copper_plate",
+    "X": "chest"
+   },
+   "output": {
+    "item": "chest_copper",
+    "count": 1
+   }
+  },
+  {
+   "id": "chest_iron",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    " X ",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_plate",
+    "X": "chest_copper"
+   },
+   "output": {
+    "item": "chest_iron",
+    "count": 1
+   }
+  },
+  {
    "id": "gear",
    "station": "workbench",
    "shape": [
@@ -153,6 +187,23 @@
    },
    "output": {
     "item": "gear",
+    "count": 1
+   }
+  },
+  {
+   "id": "labeler",
+   "station": "workbench",
+   "shape": [
+    "IC",
+    " P"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "circuit",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "labeler",
     "count": 1
    }
   },
@@ -650,6 +701,196 @@
    ],
    "output": {
     "item": "wire",
+    "count": 1
+   }
+  },
+  {
+   "id": "lathe_iron_rod",
+   "station": "lathe_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "iron_rod",
+    "count": 2
+   }
+  },
+  {
+   "id": "lathe_copper_rod",
+   "station": "lathe_t1",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "copper_rod",
+    "count": 2
+   }
+  },
+  {
+   "id": "draw_wire",
+   "station": "wire_drawer_t1",
+   "inputs": [
+    {
+     "item": "copper_rod",
+     "count": 1
+    }
+   ],
+   "time_ms": 1000,
+   "energy": 20,
+   "output": {
+    "item": "wire",
+    "count": 1
+   }
+  },
+  {
+   "id": "form_gear",
+   "station": "former_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 3
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 60,
+   "output": {
+    "item": "gear",
+    "count": 1
+   }
+  },
+  {
+   "id": "form_tube",
+   "station": "former_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "iron_tube",
+    "count": 1
+   }
+  },
+  {
+   "id": "lathe_t1",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "ICI",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "lathe_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "wire_drawer_t1",
+   "station": "workbench",
+   "shape": [
+    "IWI",
+    "GCG",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "W": "wire",
+    "G": "gear",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "wire_drawer_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "former_t1",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "GCG",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "C": "circuit",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "former_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_solar_slice",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 2
+    },
+    {
+     "item": "coal",
+     "count": 1
+    }
+   ],
+   "time_ms": 6000,
+   "energy": 0,
+   "output": {
+    "item": "solar_crystal_slice",
+    "count": 1
+   }
+  },
+  {
+   "id": "solar_panel_t1",
+   "station": "workbench",
+   "shape": [
+    "SSS",
+    "ICI",
+    "PPP"
+   ],
+   "key": {
+    "S": "solar_crystal_slice",
+    "I": "iron_ingot",
+    "C": "cable",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "solar_panel_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "bucket",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    " P "
+   ],
+   "key": {
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "bucket",
     "count": 1
    }
   }

@@ -5,7 +5,8 @@ use crate::block::BlockId;
 use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
 use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
-use crate::state::{Aabb, Shape};
+use crate::parts::{parts_boxes, PartBox};
+use crate::state::{Aabb, Shape, UNITS};
 
 /// 另一个盒子是否整面盖住 `b` 的 `face` 面。
 fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -> bool {
@@ -26,8 +27,16 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     let Some(def) = s.registry.def(id) else {
         return;
     };
-    let Shape::Boxes(boxes) = &def.shape else {
-        return;
+    let parts: Vec<PartBox> = match &def.shape {
+        Shape::Boxes(b) => b
+            .iter()
+            .map(|&aabb| PartBox {
+                aabb,
+                textures: def.textures,
+            })
+            .collect(),
+        Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
+        Shape::Full => return,
     };
     let mesh = if def.translucent {
         &mut out.translucent
@@ -41,24 +50,25 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     if def.emission > 0 {
         flags |= FLAG_EMISSIVE;
     }
-    for (bi, b) in boxes.iter().enumerate() {
+    for (bi, pb) in parts.iter().enumerate() {
+        let b = &pb.aabb;
         for (fi, &face) in Face::ALL.iter().enumerate() {
             let (n, u, v) = face.axes();
             let axis = |d: [i32; 3]| (0..3).find(|&k| d[k] != 0).unwrap();
             let (a, ua, va) = (axis(n), axis(u), axis(v));
             let positive = n[a] > 0;
             let plane = if positive { b.max[a] } else { b.min[a] };
-            let boundary = if positive { plane == 16 } else { plane == 0 };
+            let boundary = if positive { plane == UNITS } else { plane == 0 };
             if boundary {
                 let nb = s.block(pos.neighbor(face));
                 if s.registry.face_occludes(nb, face.opposite()) || (def.translucent && nb == id) {
                     continue;
                 }
             }
-            let covered = boxes
+            let covered = parts
                 .iter()
                 .enumerate()
-                .any(|(oi, o)| oi != bi && hidden_by(b, o, a, ua, va, positive));
+                .any(|(oi, o)| oi != bi && hidden_by(b, &o.aabb, a, ua, va, positive));
             if covered {
                 continue;
             }
@@ -76,13 +86,14 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 c[ua] = if du == 0 { b.min[ua] } else { b.max[ua] };
                 c[va] = if dv == 0 { b.min[va] } else { b.max[va] };
                 mesh.vertices.push(Vertex {
-                    pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / 16.0),
-                    uv: [c[ua] as f32 / 16.0, c[va] as f32 / 16.0],
+                    pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / UNITS as f32),
+                    uv: [c[ua] as f32 / UNITS as f32, c[va] as f32 / UNITS as f32],
                     face: fi as u8,
-                    texture: def.textures[fi],
+                    texture: pb.textures[fi],
                     ao: 0,
                     sky_light: sky,
                     block_light: block,
+                    tint: s.tint.at(if boundary { pos.neighbor(face) } else { pos }),
                     flags,
                 });
             }

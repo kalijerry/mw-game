@@ -11,6 +11,9 @@ use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(pub u32);
 
+/// 白光。
+pub const WHITE: [u8; 3] = [255; 3];
+
 pub const AIR: BlockId = BlockId(0);
 
 /// 方块的静态属性。纹理只是逻辑槽位编号，由渲染器映射到图集。
@@ -38,6 +41,10 @@ pub struct BlockDef {
     pub waving: bool,
     /// 自身发出的方块光，0..=15。
     pub emission: u8,
+    /// 自身光的颜色，各通道 0..=255，默认白色。只影响显示的色调，不影响亮度与传播。
+    pub emission_color: [u8; 3],
+    /// 本方块接受哪些连接组的线缆连入（按位，第 g 位对应组 g）。
+    pub link_groups: u32,
     /// 几何形状。整格方块为 [`Shape::Full`]。
     pub shape: Shape,
     /// 若属于状态族，给出族与序号。
@@ -66,6 +73,8 @@ impl BlockDef {
             translucent: false,
             waving: false,
             emission: 0,
+            emission_color: WHITE,
+            link_groups: 0,
             shape: Shape::Full,
             state: None,
             light_filter: 0,
@@ -109,13 +118,22 @@ pub trait BlockRegistry {
     fn emission(&self, id: BlockId) -> u8 {
         self.def(id).map_or(0, |d| d.emission.min(15))
     }
-    /// 碰撞与选中用的盒子，单位 1/16 格。不实心的方块没有盒子。
+    /// 方块光的颜色，默认白色。
+    fn emission_color(&self, id: BlockId) -> [u8; 3] {
+        self.def(id).map_or(WHITE, |d| d.emission_color)
+    }
+    /// 是否登记过非白色的发光方块；为否时网格生成可以跳过光色计算。
+    fn has_coloured_light(&self) -> bool {
+        false
+    }
+    /// 碰撞与选中用的盒子，单位 1/32 格。不实心的方块没有盒子。
     fn collision_boxes(&self, id: BlockId) -> &[Aabb] {
         const FULL: [Aabb; 1] = [Aabb::FULL];
         match self.def(id) {
             Some(d) if d.solid => match &d.shape {
                 Shape::Full => &FULL,
                 Shape::Boxes(b) => b,
+                Shape::Parts(p) => p.core_aabbs(),
             },
             _ => &[],
         }
@@ -123,7 +141,7 @@ pub trait BlockRegistry {
     /// 是否由盒子拼成（半砖、楼梯），这类方块由专门的网格路径输出。
     fn is_partial(&self, id: BlockId) -> bool {
         self.def(id)
-            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_)))
+            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_) | Shape::Parts(_)))
     }
     /// 方块的 `face` 面是否整面遮住格子的这一面，相邻方块据此决定要不要画贴着它的面。
     fn face_occludes(&self, id: BlockId, face: Face) -> bool {
@@ -131,6 +149,7 @@ pub trait BlockRegistry {
             Some(d) if d.opaque => true,
             Some(d) if d.solid && !d.translucent => match &d.shape {
                 Shape::Boxes(b) => b.iter().any(|x| x.covers_face(face)),
+                Shape::Parts(p) => p.core_aabbs().iter().any(|x| x.covers_face(face)),
                 Shape::Full => false,
             },
             _ => false,
@@ -180,6 +199,7 @@ pub struct Registry {
     pub(crate) fluid_kinds: Vec<FluidKindDef>,
     pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
     shapes: HashMap<Vec<Aabb>, Shape>,
+    coloured: bool,
 }
 
 impl Default for Registry {
@@ -202,6 +222,8 @@ impl Registry {
             translucent: false,
             waving: false,
             emission: 0,
+            emission_color: WHITE,
+            link_groups: 0,
             shape: Shape::Full,
             state: None,
             light_filter: 0,
@@ -213,6 +235,7 @@ impl Registry {
             fluid_kinds: Vec::new(),
             fluid_blocks: Vec::new(),
             shapes: HashMap::new(),
+            coloured: false,
         };
         r.register(air).expect("空气必须能登记");
         r
@@ -226,6 +249,16 @@ impl Registry {
             .clone()
     }
 
+    /// 换掉已登记方块的形状。资源包的三维模型在方块登记之后载入，用它填进来。
+    pub fn set_shape(&mut self, id: BlockId, shape: Shape) -> Result<(), String> {
+        let def = self
+            .defs
+            .get_mut(id.0 as usize)
+            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
+        def.shape = shape;
+        Ok(())
+    }
+
     /// 登记新方块。名称重复或编号用尽时返回错误。
     pub fn register(&mut self, def: BlockDef) -> Result<BlockId, String> {
         if self.names.contains_key(&def.name) {
@@ -233,6 +266,7 @@ impl Registry {
         }
         let id = u32::try_from(self.defs.len()).map_err(|_| "方块编号已用尽".to_string())?;
         let id = BlockId(id);
+        self.coloured |= def.emission > 0 && def.emission_color != WHITE;
         self.names.insert(def.name.clone(), id);
         self.defs.push(def);
         Ok(id)
@@ -245,6 +279,9 @@ impl BlockRegistry for Registry {
     }
     fn lookup(&self, name: &str) -> Option<BlockId> {
         self.names.get(name).copied()
+    }
+    fn has_coloured_light(&self) -> bool {
+        self.coloured
     }
     fn len(&self) -> usize {
         self.defs.len()

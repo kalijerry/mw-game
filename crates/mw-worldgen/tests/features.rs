@@ -110,6 +110,34 @@ fn many_seeds_find_a_spawn() {
     assert!(ok >= 1, "no seed produced a valid spawn");
 }
 
+#[test]
+fn spawn_has_clear_headroom_and_open_surroundings() {
+    for seed in 0..8 {
+        let g = make(seed);
+        let Ok(s) = find_spawn(&g, &SpawnPreset::default()) else {
+            continue;
+        };
+        let at = |dx: i32, dy: i32, dz: i32| {
+            let b = BlockPos::new(s.x as i32 + dx, s.y as i32 + dy, s.z as i32 + dz);
+            g.generate(b.chunk()).get(b.local())
+        };
+        // 脚在 y，眼睛约在 y+1.6：头顶 3 格和周围一圈 3 格内都是空气。
+        assert!((0..=3).all(|d| at(0, d, 0) == g.palette.air), "seed {seed}");
+        for (dx, dz) in [(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, -1)] {
+            // 脚边一格允许矮草花，其上必须是空气。
+            let low = at(dx, 0, dz);
+            assert!(
+                low == g.palette.air || g.palette.decor.is_flora(low),
+                "seed {seed}"
+            );
+            assert!(
+                (1..=2).all(|d| at(dx, d, dz) == g.palette.air),
+                "seed {seed}"
+            );
+        }
+    }
+}
+
 mod guarantee {
     use super::make;
     use mw_world::{BlockPos, ChunkPos, ChunkSource};
@@ -205,5 +233,60 @@ mod guarantee {
             .reasons
             .iter()
             .any(|(_, r)| *r == mw_worldgen::Reject::NoSpecialty));
+    }
+}
+
+mod scatter {
+    use super::make;
+    use mw_world::{ChunkPos, ChunkSource};
+    use mw_worldgen::scatter::ScatterStage;
+
+    /// 一整根柱在某个深度带里的痕量矿块数，数实际生成的方块。
+    fn counted(seed: i64, cx: i32, cz: i32, y0: i32, y1: i32, ore: mw_world::BlockId) -> usize {
+        let g = make(seed);
+        let mut n = 0;
+        for cy in y0.div_euclid(16)..=y1.div_euclid(16) {
+            let c = g.generate(ChunkPos::new(cx, cy, cz));
+            n += c
+                .iter()
+                .filter(|(p, b)| {
+                    let y = cy * 16 + i32::from(p.y);
+                    *b == ore && (y0..=y1).contains(&y)
+                })
+                .count();
+        }
+        n
+    }
+
+    #[test]
+    fn mid_band_gives_four_points_per_column_independent_of_order() {
+        let stage = ScatterStage::default();
+        let mut exact = 0;
+        for seed in [1, 2, 3] {
+            let g = make(seed);
+            let ctx = g.ctx();
+            for (cx, cz) in [(0, 0), (-3, 5), (7, -2), (12, 12)] {
+                let pts = stage.points(&ctx, 1, i64::from(cx), i64::from(cz));
+                assert!(pts.len() >= 3, "{pts:?}");
+                assert_eq!(pts, stage.points(&ctx, 1, i64::from(cx), i64::from(cz)));
+                let cells: std::collections::BTreeSet<_> =
+                    pts.iter().map(|p| (p.0, p.1, p.2)).collect();
+                assert_eq!(cells.len(), pts.len(), "点互不重合");
+                let have: usize = [5usize, 6]
+                    .iter()
+                    .map(|&o| counted(seed, cx, cz, 16, 39, g.palette.ore[o]))
+                    .sum();
+                // 点可能被矿床吞掉，但不会多出来；多数柱恰好等于点数加上矿床自带的痕量矿。
+                assert!(
+                    have >= pts.len().saturating_sub(1),
+                    "{have} < {}",
+                    pts.len()
+                );
+                if pts.len() == 4 {
+                    exact += 1;
+                }
+            }
+        }
+        assert!(exact >= 8, "多数柱应取满 4 点：{exact}");
     }
 }

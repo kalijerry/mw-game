@@ -50,6 +50,8 @@ pub enum SlotEvent {
     Dropped(ItemStack),
     /// 中键点击，请求整理主背包。
     Sort,
+    /// 中键点击背包格，切换该格的锁定（整理时不动）。
+    ToggleLock(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -109,7 +111,14 @@ impl SlotPanel {
                     out.push(SlotEvent::Changed);
                 }
             }
-            UiEvent::DoubleClick => {
+            UiEvent::DoubleClick { shift: true } => {
+                self.drag = None;
+                if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
+                    self.move_all_same(reg, ctx, t);
+                    out.push(SlotEvent::Changed);
+                }
+            }
+            UiEvent::DoubleClick { shift: false } => {
                 self.drag = None;
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
@@ -138,6 +147,32 @@ impl SlotPanel {
         out
     }
 
+    /// Shift+双击：把同一区域里与被点格相同的物品全部快速转移。
+    fn move_all_same(&self, reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target) {
+        let Some(item) = ctx
+            .parts(t.region)
+            .and_then(|(inv, _)| inv.get(t.index))
+            .map(|s| s.item)
+        else {
+            return;
+        };
+        let same: Vec<Target> = self
+            .slots
+            .iter()
+            .map(|&(_, s)| s)
+            .filter(|s| s.region == t.region)
+            .filter(|s| {
+                ctx.parts(s.region)
+                    .and_then(|(inv, _)| inv.get(s.index))
+                    .is_some_and(|x| x.item == item)
+            })
+            .collect();
+        for s in same {
+            ctx.quick_move(reg, s);
+        }
+        ctx.changed();
+    }
+
     fn press(
         &mut self,
         button: Button,
@@ -151,14 +186,17 @@ impl SlotPanel {
                 (Button::Middle, _) => out.push(SlotEvent::Sort),
                 (b, Some(c)) => {
                     let n = if b == Button::Right { 1 } else { c.count };
-                    ctx.cursor().0 = (c.count > n).then(|| ItemStack::new(c.item, c.count - n));
-                    out.push(SlotEvent::Dropped(ItemStack::new(c.item, n)));
+                    ctx.cursor().0 = (c.count > n).then(|| c.with_count(c.count - n));
+                    out.push(SlotEvent::Dropped(c.with_count(n)));
                 }
                 _ => {}
             }
             return;
         };
         if button == Button::Middle {
+            if t.region == Region::Player {
+                out.push(SlotEvent::ToggleLock(t.index));
+            }
             return;
         }
         if t.region == Region::Result {
@@ -210,10 +248,10 @@ fn click(reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target, button: Button
     if !allowed {
         // 只能取的格子：空手可取，手里是同种物品时可补满。
         match (cur.0, inv.get(t.index)) {
-            (Some(c), Some(s)) if c.item == s.item => {
+            (Some(c), Some(s)) if c.same_kind(&s) => {
                 let n = (reg.max_stack(c.item) - c.count).min(s.count);
                 inv.take_from(t.index, n);
-                cur.0 = Some(ItemStack::new(c.item, c.count + n));
+                cur.0 = Some(c.with_count(c.count + n));
             }
             _ => {}
         }

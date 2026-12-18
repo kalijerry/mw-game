@@ -20,6 +20,25 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "copper_ore",
         "iron_ore",
         "grass",
+        "dirt",
+        "leaves",
+        "gravel",
+        "snow",
+        "red_sand",
+        "tin_ore",
+        "zinc_ore",
+        "nickel_ore",
+        "sulfur",
+        "quartz",
+        // 库网：矿脉方块只能开采，创造盘只来自创造模式。
+        "vault_ore_resonite",
+        "vault_ore_resonite_charged",
+        "vault_disk_creative",
+        // 满桶：从机器流体槽灌装，不走配方。
+        "bucket_water",
+        "bucket_hydrogen",
+        "bucket_oxygen",
+        "bucket_crude_oil",
     ];
     for id in items.ids() {
         let d = items.get(id);

@@ -1,5 +1,8 @@
+use crate::gate::GateRef;
 use crate::inventory::Inventory;
-use crate::recipe::{ItemId, Mode, Recipe};
+use crate::recipe::{FluidId, ItemId, Mode, Recipe};
+use mw_logistics::client::Shared;
+use mw_logistics::store::Tank;
 use mw_power::{Energy, LoadReq, Port, Wait};
 
 /// Why a machine cannot start another batch right now.
@@ -12,6 +15,10 @@ pub enum Block {
     /// Not enough output room, counting reservations of running batches.
     OutputFull(ItemId),
     SlotsBusy,
+    /// The input tank holds too little of the fluid, or another fluid.
+    MissingFluid(FluidId),
+    /// The output tank lacks room, or holds another fluid.
+    FluidFull(FluidId),
 }
 
 /// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
@@ -25,13 +32,15 @@ pub struct Batch {
     pub progress_ms: u64,
     pub(crate) inputs: Vec<(ItemId, u32)>,
     pub(crate) outputs: Vec<(ItemId, u32)>,
+    pub(crate) fluid_in: Vec<(FluidId, u32)>,
+    pub(crate) fluid_out: Vec<(FluidId, u32)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Order {
-    recipe: Recipe,
-    remaining: u64,
-    mode: usize,
+pub(crate) struct Order {
+    pub(crate) recipe: Recipe,
+    pub(crate) remaining: u64,
+    pub(crate) mode: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,9 +50,14 @@ pub struct Machine {
     pub(crate) port: Port,
     pub input: Inventory,
     pub output: Inventory,
-    order: Option<Order>,
+    /// Fluid tanks, matched by position to the recipe's fluid inputs and outputs.
+    pub tanks_in: Vec<Shared<Tank>>,
+    pub tanks_out: Vec<Shared<Tank>>,
+    pub(crate) reserved_out: Vec<u32>,
+    pub(crate) gate: Option<GateRef>,
+    pub(crate) order: Option<Order>,
     pub(crate) batches: Vec<Batch>,
-    next_seq: u64,
+    pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
 }
@@ -64,6 +78,10 @@ impl Machine {
             port,
             input,
             output,
+            tanks_in: Vec::new(),
+            tanks_out: Vec::new(),
+            reserved_out: Vec::new(),
+            gate: None,
             order: None,
             batches: Vec::new(),
             next_seq: 0,
@@ -133,6 +151,7 @@ impl Machine {
             }
             n = n.min(fit);
         }
+        n = n.min(self.fluid_limit(&order.recipe)?);
         Ok(n)
     }
 
@@ -145,7 +164,8 @@ impl Machine {
 
     /// Start `n` batches, which the caller got from `startable` and power for.
     pub(crate) fn start(&mut self, n: u64) {
-        let Some(order) = self.order.as_mut() else {
+        // Out of `self` while batches start, so the fluid side can borrow it.
+        let Some(mut order) = self.order.take() else {
             return;
         };
         for _ in 0..n {
@@ -155,6 +175,7 @@ impl Machine {
             for &(item, k) in &order.recipe.outputs {
                 self.output.reserve(item, k);
             }
+            let fluid_out = self.take_fluids(&order.recipe);
             self.batches.push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
@@ -163,10 +184,13 @@ impl Machine {
                 progress_ms: 0,
                 inputs: order.recipe.inputs.clone(),
                 outputs: order.recipe.outputs.clone(),
+                fluid_in: order.recipe.fluids.inputs.clone(),
+                fluid_out,
             });
             self.next_seq += 1;
             order.remaining -= 1;
         }
+        self.order = Some(order);
     }
 
     /// Everything the machine holds, for when it is broken: stock, output and the
@@ -207,11 +231,16 @@ impl Machine {
             }
         }
         let output = &mut self.output;
+        let (tanks, reserved) = (&self.tanks_out, &mut self.reserved_out);
         self.batches.retain(|b| {
             let done = b.progress_ms >= b.mode.duration_ms;
             if done {
                 for &(item, k) in &b.outputs {
                     output.commit(item, k);
+                }
+                for (i, &(f, k)) in b.fluid_out.iter().enumerate() {
+                    reserved[i] -= k;
+                    let _ = tanks[i].borrow_mut().fill(f, k);
                 }
             }
             !done

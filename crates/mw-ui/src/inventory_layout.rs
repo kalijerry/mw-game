@@ -1,7 +1,7 @@
 //! 背包界面的布局：随背带和收纳包变化的格子位置。
 
 use mw_items::expand::UPGRADE_SLOTS;
-use mw_items::player::HOTBAR;
+use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 
 use crate::draw::Rect;
 use crate::slots::{Region, Target};
@@ -14,6 +14,9 @@ pub(crate) struct Layout {
     pub slots: Vec<(Rect, Target)>,
     pub arrow: (f32, f32),
     pub labels: Vec<(f32, f32, &'static str)>,
+    /// 合成格左侧的“平分”和“清空”按钮。
+    pub spread: Rect,
+    pub clear: Rect,
 }
 
 pub(crate) const PACK_COLS: usize = 6;
@@ -54,6 +57,9 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     {
         slots.push((r, target(Region::Grid, i)));
     }
+    let bw = 2.0 * step - 6.0;
+    let spread = Rect::new(x, craft_y, bw, 20.0);
+    let clear = Rect::new(x, craft_y + 24.0, bw, 20.0);
     let result_x = craft_x + dim as f32 * step + 2.0 * step;
     let result_y = craft_y + (dim as f32 * step - SLOT_SIZE) / 2.0;
     slots.push((
@@ -88,5 +94,25 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         slots,
         arrow: (result_x - step * 1.5, craft_y + step * 0.5 + 4.0),
         labels,
+        spread,
+        clear,
     }
+}
+
+/// 背包扩到最大时，最高的那个界面（背包或机器窗口）的高度。
+/// 外壳窗口比它矮时应缩小界面，免得面板超出屏幕。
+pub fn tallest_panel() -> f32 {
+    let inventory = layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36).rect.h;
+    inventory.max(machine_height(140.0, PLAYER_SLOTS + 3 * 9))
+}
+
+/// 机器窗口里主背包的行数，至少三行。
+pub(crate) fn main_rows(capacity: usize) -> usize {
+    capacity.saturating_sub(HOTBAR).div_ceil(9).max(3)
+}
+
+/// 机器窗口的总高度：机器区加主背包加快捷栏。
+pub(crate) fn machine_height(machine_area: f32, capacity: usize) -> f32 {
+    let step = SLOT_SIZE + SLOT_GAP;
+    28.0 + machine_area + 14.0 + main_rows(capacity) as f32 * step + 8.0 + SLOT_SIZE + PAD + 4.0
 }

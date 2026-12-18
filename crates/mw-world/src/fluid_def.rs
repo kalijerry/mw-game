@@ -86,6 +86,8 @@ impl Registry {
                 translucent: spec.translucent,
                 waving: false,
                 emission: spec.emission,
+                emission_color: crate::block::WHITE,
+                link_groups: 0,
                 light_filter: spec.light_filter,
                 fluid: Some(FluidInfo { kind, level }),
                 shape: crate::state::Shape::Full,

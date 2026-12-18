@@ -52,6 +52,8 @@ impl Rig {
                 width: 1,
                 input_cap: 100,
                 output_cap: 100,
+                tanks_in: vec![],
+                tanks_out: vec![],
             },
         );
         let mut power = PowerBlocks::default();
@@ -65,6 +67,7 @@ impl Rig {
             max_output: 30,
             priority: 3,
             fuel: Some(fuel),
+            free: None,
         };
         power.register_generator(burner, burner_kind);
         let bank_kind = StorageKind {
@@ -111,6 +114,7 @@ fn order() -> Recipe {
         min_tier: 0,
         inputs: vec![(ORE, 1)],
         outputs: vec![(PLATE, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 2000,
             power: 20,

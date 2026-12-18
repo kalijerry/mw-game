@@ -20,16 +20,23 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-power": ("crates/mw-power", set()),
-    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world"}),
+    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
+    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
+    "mw-vault": ("crates/mw-vault", set()),
+    "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
-    "mw-worldgen": ("crates/mw-worldgen", {"mw-world"}),
+    "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),
+    "mw-save": ("crates/mw-save", {"mw-world"}),
+    "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
-    "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-items", "mw-ui"}),
+    "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
+    "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
@@ -39,16 +46,17 @@ PACKAGES = {
     "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
+    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "glam"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
-        "mw-scene", "mw-graphics", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+        "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-uipaint"}
+TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 

@@ -8,3 +8,5 @@ publish.workspace = true
 [dependencies]
 mw-power.workspace = true
 mw-world.workspace = true
+mw-logistics.workspace = true
+mw-save.workspace = true

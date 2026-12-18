@@ -83,6 +83,8 @@ fn build(output: Power) -> (Factory, World, BlockId, BlockId, Rc<Cell<u32>>) {
         width: 1,
         input_cap: 100,
         output_cap: 100,
+        tanks_in: vec![],
+        tanks_out: vec![],
     };
     f.machines.register(press, kind);
     let pulses = Rc::new(Cell::new(0));
@@ -115,6 +117,7 @@ fn run(output: Power, steps: &[u64]) -> (u32, u32, Energy) {
         min_tier: 0,
         inputs: vec![(ORE, 1)],
         outputs: vec![(PLATE, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 2000,
             power: 20,
@@ -125,11 +128,8 @@ fn run(output: Power, steps: &[u64]) -> (u32, u32, Energy) {
     for &t in steps {
         f.tick_to(t).unwrap();
     }
-    (
-        pulses.get(),
-        f.plant.machine(id).output.count(PLATE),
-        f.plant.machine(id).energy_used(),
-    )
+    let m = f.plant.machine(id);
+    (pulses.get(), m.output.count(PLATE), m.energy_used())
 }
 
 #[test]

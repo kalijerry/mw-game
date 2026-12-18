@@ -15,6 +15,7 @@ fn crusher(stone_cap: u32) -> Plant {
         min_tier: 0,
         inputs: vec![(ORE, 100)],
         outputs: vec![(DUST, 180), (STONE, 20)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 10_000,
             power: 20,
@@ -33,12 +34,14 @@ fn byproduct_space_blocks_third_batch_until_taken() {
     assert_eq!((m.batches().len(), m.input.count(ORE)), (2, 100));
     assert_eq!((m.output.reserved(STONE), m.output.count(STONE)), (40, 0));
     assert_eq!(m.status(), Status::Running);
+    drop(m);
     p.advance_to(10_000).unwrap();
     let m = p.machine(0);
     assert_eq!((m.output.count(DUST), m.output.count(STONE)), (360, 40));
     assert_eq!((m.input.count(ORE), m.batches().len()), (100, 0));
     assert_eq!(m.status(), Status::Idle(Block::OutputFull(STONE)));
     assert_eq!(m.energy_used(), 400 * UNIT);
+    drop(m);
     p.advance_to(15_000).unwrap();
     assert_eq!(p.machine_mut(0).extract(STONE, 20), 20);
     p.advance_to(15_000).unwrap();
@@ -51,6 +54,7 @@ fn byproduct_space_blocks_third_batch_until_taken() {
         ),
         (0, 20, 20)
     );
+    drop(m);
     p.advance_to(25_000).unwrap();
     let m = p.machine(0);
     assert_eq!(

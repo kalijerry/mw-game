@@ -1,0 +1,106 @@
+//! 游戏会话对外的库网终端入口：界面按终端位置查看、存入、取出。
+//!
+//! 物品名取自游戏自己的物品表，调用方不用同时借用两个部分。
+
+use crate::game::VoxelGame;
+use mw_vault::media::Medium;
+use mw_vault::terminal::{Denied, Entry, Terminal};
+use mw_vault::Key;
+use mw_world::BlockPos;
+
+impl VoxelGame {
+    /// 终端上看到的条目。终端不在线时为 `None`。
+    pub fn vault_entries(&mut self, term: BlockPos, view: &Terminal) -> Option<Vec<Entry>> {
+        self.vault.entries(term, view, self.industry.items())
+    }
+
+    /// 存入终端所在的网络，返回存入量，装不下的留在手上。
+    pub fn vault_put(
+        &mut self,
+        term: BlockPos,
+        medium: Medium,
+        key: Key,
+        n: u64,
+    ) -> Option<Result<u64, Denied>> {
+        self.vault.put(term, medium, key, n)
+    }
+
+    /// 从网络取出至多 `n`，不超过 `limit`。
+    pub fn vault_take(
+        &mut self,
+        term: BlockPos,
+        medium: Medium,
+        key: Key,
+        n: u64,
+        limit: u64,
+    ) -> Option<Result<u64, Denied>> {
+        self.vault.take(term, medium, key, n, limit)
+    }
+}
+
+/// 终端页的查询条件，只用普通类型，界面外壳不必认识库网。
+#[derive(Clone, Debug, Default)]
+pub struct VaultFilter {
+    pub search: String,
+    pub items: bool,
+    pub fluids: bool,
+    pub by_count: bool,
+    pub descending: bool,
+}
+
+/// 终端页的一行库存。流体数量是毫升。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultLine {
+    pub key: u32,
+    pub fluid: bool,
+    pub name: String,
+    pub count: u64,
+    pub craftable: bool,
+}
+
+impl VoxelGame {
+    /// 按条件列出终端所在网络的库存。终端不在线时为 `None`。
+    pub fn vault_lines(&mut self, term: BlockPos, f: &VaultFilter) -> Option<Vec<VaultLine>> {
+        use mw_vault::terminal::{Sort, Tab};
+        let view = Terminal {
+            tab: match (f.items, f.fluids) {
+                (true, false) => Tab::Items,
+                (false, true) => Tab::Fluids,
+                _ => Tab::Both,
+            },
+            search: f.search.clone(),
+            sort: if f.by_count { Sort::Count } else { Sort::Name },
+            descending: f.descending,
+            craftable_only: false,
+        };
+        let entries = self.vault_entries(term, &view)?;
+        Some(
+            entries
+                .into_iter()
+                .map(|e| VaultLine {
+                    key: e.key,
+                    fluid: e.medium == Medium::Fluid,
+                    name: e.name,
+                    count: e.count,
+                    craftable: e.craftable,
+                })
+                .collect(),
+        )
+    }
+
+    /// 取出物品，返回实际取出的件数。网络不在线或没有时为 0。
+    pub fn vault_take_item(&mut self, term: BlockPos, key: Key, n: u32) -> u32 {
+        match self.vault_take(term, Medium::Item, key, u64::from(n), u64::from(n)) {
+            Some(Ok(got)) => got as u32,
+            _ => 0,
+        }
+    }
+
+    /// 存入物品，返回存入的件数，装不下的留给调用方。
+    pub fn vault_put_item(&mut self, term: BlockPos, key: Key, n: u32) -> u32 {
+        match self.vault_put(term, Medium::Item, key, u64::from(n)) {
+            Some(Ok(put)) => put as u32,
+            _ => 0,
+        }
+    }
+}

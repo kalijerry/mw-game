@@ -69,18 +69,51 @@ const BLOCKS: &[Spec] = &[
     spec("workbench", Look::Capped, true, true, true),
     spec("furnace", Look::Faced, true, true, true),
     spec("chest", Look::Faced, true, true, true),
+    spec("chest_copper", Look::Faced, true, true, true),
+    spec("chest_iron", Look::Faced, true, true, true),
     spec("generator", Look::Faced, true, true, true),
     spec("press", Look::Faced, true, true, true),
     spec("crusher", Look::Faced, true, true, true),
+    spec("lathe_t1", Look::Faced, true, true, true),
+    spec("wire_drawer_t1", Look::Faced, true, true, true),
+    spec("former_t1", Look::Faced, true, true, true),
     spec("assembler", Look::Faced, true, true, true),
     spec("warehouse", Look::Faced, true, true, true),
+    spec("solar_panel_t1", Look::Capped, true, false, false),
+    spec("water_pump_t1", Look::Faced, true, true, true),
+    spec("electrolyzer_t1", Look::Faced, true, true, true),
+    spec("still_t1", Look::Faced, true, true, true),
     spec("tank", Look::Capped, true, true, true),
     spec("battery", Look::Capped, true, true, true),
+];
+
+/// Blocks that glow: name, light level and colour. Matches the `light` entries of
+/// the default pack, which the tests check. Everything else gives off no light.
+pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
+    ("torch", 14, [0xff, 0xb2, 0x5a]),
+    ("generator", 5, [0xff, 0xb2, 0x5a]),
+    ("battery", 2, [0xff, 0xb2, 0x5a]),
+    ("furnace", 8, [0xff, 0x9a, 0x4a]),
+    ("press", 4, [0x5a, 0xd8, 0xe8]),
+    ("crusher", 4, [0x5a, 0xd8, 0xe8]),
+    ("assembler", 4, [0x5a, 0xd8, 0xe8]),
+    ("lathe_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("wire_drawer_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("former_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("warehouse", 3, [0xa6, 0x8c, 0xf4]),
+    ("water_pump_t1", 3, [0x5a, 0xd8, 0xc8]),
+    ("electrolyzer_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("still_t1", 4, [0xff, 0xb2, 0x5a]),
 ];
 
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
     BLOCKS.iter().map(|s| format!("base:{}", s.name))
+}
+
+/// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
+pub fn machine_block_glow() -> impl Iterator<Item = (String, u8, [u8; 3])> {
+    GLOW.iter().map(|&(n, l, c)| (format!("base:{n}"), l, c))
 }
 
 fn next_slot(reg: &Registry) -> u32 {
@@ -103,6 +136,9 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
         let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
         def.textures = textures;
         (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
+        if let Some(&(_, level, color)) = GLOW.iter().find(|g| g.0 == s.name) {
+            (def.emission, def.emission_color) = (level, color);
+        }
         ids.push(reg.register(def)?);
         slot += used;
     }
