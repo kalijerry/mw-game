@@ -9,9 +9,14 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
+mw-wear = { path = "crates/mw-wear" }
+mw-crops = { path = "crates/mw-crops" }
 mw-power = { path = "crates/mw-power" }
+mw-husbandry = { path = "crates/mw-husbandry" }
 mw-magic = { path = "crates/mw-magic" }
+mw-diet = { path = "crates/mw-diet" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
@@ -20,15 +25,27 @@ mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }
 mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }
+mw-migrate = { path = "crates/mw-migrate" }
+mw-steward = { path = "crates/mw-steward" }
 mw-factory = { path = "crates/mw-factory" }
+mw-wire = { path = "crates/mw-wire" }
 mw-items = { path = "crates/mw-items" }
 mw-session = { path = "crates/mw-session" }
 mw-gear = { path = "crates/mw-gear" }
+mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }
+mw-ruins = { path = "crates/mw-ruins" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
+mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
+mw-gates = { path = "crates/mw-gates" }
+mw-chronicle = { path = "crates/mw-chronicle" }
 mw-logistics = { path = "crates/mw-logistics" }
+mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
+mw-combat = { path = "crates/mw-combat" }
 mw-structure = { path = "crates/mw-structure" }
+mw-economy = { path = "crates/mw-economy" }
 serde = { version = "1", features = ["derive"] }
+mw-claims = { path = "crates/mw-claims" }
 serde_json = "1"

@@ -15,6 +15,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mw-bench"
+version = "0.2.0"
+dependencies = [
+ "mw-core",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-chronicle"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-combat"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -31,10 +64,35 @@ name = "mw-core"
 version = "0.2.0"
 
 [[package]]
+name = "mw-crops"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-demo"
 version = "0.2.0"
 dependencies = [
  "mw-factory",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-diet"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-economy"
+version = "0.2.0"
+dependencies = [
  "serde",
  "serde_json",
 ]
@@ -69,9 +127,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gates"
+version = "0.2.0"
+
+[[package]]
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-genome"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-gridstore"
+version = "0.2.0"
+
+[[package]]
+name = "mw-husbandry"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
  "serde",
  "serde_json",
 ]
@@ -136,6 +219,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-migrate"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -144,6 +245,18 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-reactor"
+version = "0.2.0"
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -169,6 +282,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-steward"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
@@ -178,11 +299,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
+
+[[package]]
+name = "mw-thermal"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ui"
@@ -202,6 +335,21 @@ name = "mw-vault-site"
 version = "0.2.0"
 dependencies = [
  "mw-vault",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-wire"
+version = "0.2.0"
+dependencies = [
  "mw-world",
 ]
 

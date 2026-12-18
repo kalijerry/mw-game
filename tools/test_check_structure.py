@@ -72,17 +72,29 @@ class PackageTests(unittest.TestCase):
                 client = {"name": "mw-scene", "kind": None, "path": self.root / "client"}
                 self.assertTrue(checks.dependency_error(owner, client, self.root))
 
+    def test_genome_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-genome"][1], {"serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-genome", set()), set())
+
     def test_factories_compare_against_reference_only_in_tests(self):
         dep = {"name": "mw-industry", "path": self.root / "crates/mw-industry", "kind": "dev"}
         self.assertIsNone(checks.dependency_error("mw-factory", dep, self.root))
         for kind in (None, "build"):
             self.assertTrue(checks.dependency_error("mw-factory", dict(dep, kind=kind), self.root))
 
+    def test_crops_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-crops", set()), set())
+
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):
         dep = {"name": "mw-demo", "kind": None, "rename": "mw-core",
                "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-demo"}
         for package in ("mw-core", "mw-factory", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
+
+    def test_husbandry_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-husbandry"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-husbandry", set()), set())
 
     def test_reject_unregistered_external_and_spoofed_local_dependencies(self):
         dep = {"name": "mw-core", "kind": None, "path": self.root / "crates/mw-core"}
@@ -92,6 +104,10 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(checks.dependency_error("mw-demo", other, self.root))
             self.assertTrue(checks.dependency_error("mw-factory", other, self.root))
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
+
+    def test_diet_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-diet"][1], {"serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-diet", set()), set())
 
     def test_graphics_api_is_private_to_the_backend(self):
         for name in ("wgpu", "egui-wgpu"):
@@ -127,6 +143,10 @@ class PackageTests(unittest.TestCase):
         package["targets"][0]["src_path"] = client / "src/lib.rs"
         self.assertFalse(list(checks.package_errors(package, client, self.root)))
         self.assertTrue(list(checks.package_errors(package, self.root, self.root)))
+
+    def test_migrate_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-migrate"][1], {"mw-save"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-migrate", set()), {"mw-world"})
 
     def test_unknown_misplaced_and_cross_workspace_members(self):
         package = {"name": "mw-core", "manifest_path": self.root / "crates/mw-core/Cargo.toml",
