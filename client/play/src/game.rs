@@ -5,14 +5,15 @@ use crate::containers::Containers;
 use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
+use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
-use mw_scene::voxel::{models::Models, slots::TextureSlots};
-use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
+use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
+use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
     GreedyMesher, Registry, AIR,
@@ -26,8 +27,8 @@ pub struct VoxelGame {
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     hotbar: Hotbar,
-    pub(crate) slots: Arc<TextureSlots>,
-    pub(crate) models: Models,
+    slots: Arc<TextureSlots>,
+    models: Models,
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
@@ -37,6 +38,7 @@ pub struct VoxelGame {
     pub(crate) fluids: crate::fluids::Fluids,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
+    pub(crate) life: Life,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -104,6 +106,7 @@ impl VoxelGame {
             fluids: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
+            life: Life::new(),
         })
     }
 
@@ -140,27 +143,18 @@ impl VoxelGame {
         &self.registry
     }
 
-    pub fn stats(&self) -> StreamStats {
-        self.streamer.stats()
+    /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
+    pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
+        self.slots.blocks(&block_slots(&*self.registry))
     }
 
-    /// 方块与物品的对应，界面生成创造背包时用。
-    pub fn bindings(&self) -> &Bindings {
-        &self.bindings
-    }
-
-    /// 世界里的机器。界面、存档借它读写机器库存。
-    pub fn industry(&mut self) -> &mut Industry {
-        &mut self.industry
-    }
-
-    /// 世界里的库网。终端界面和盘架操作借它读写。
-    pub fn vault(&mut self) -> &mut VaultNet {
-        &mut self.vault
-    }
-
-    pub fn player(&self) -> &Player {
-        &self.player
+    /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
+    pub fn tile_names(&self) -> Vec<(u16, String)> {
+        let slot = |id| self.slots.slot(id);
+        self.models
+            .textures()
+            .map(|(id, n)| (slot(id), n.to_string()))
+            .collect()
     }
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
@@ -188,7 +182,7 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
         self.settle_teleport();
-        let mut input = *input;
+        let mut input = self.gate_input(*input);
         let mut notices = Vec::new();
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -206,6 +200,7 @@ impl VoxelGame {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
+        let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
         if let MiningEvent::Break(cell) = out.mining {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
@@ -262,10 +257,9 @@ impl VoxelGame {
             }
         }
         let name = match survival.as_deref() {
-            Some(s) => s
-                .inv
-                .held()
-                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            Some(s) => {
+                (s.inv.held()).map_or_else(String::new, |h| s.items.get(h.item).name.clone())
+            }
             None => held
                 .and_then(|b| self.registry.def(b))
                 .map_or_else(String::new, |d| d.name.clone()),
@@ -283,6 +277,8 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
+            vitals: self.vitals_view(),
+            died,
             bench,
         }
     }
