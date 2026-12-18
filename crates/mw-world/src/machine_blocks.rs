@@ -39,6 +39,14 @@ const BLOCKS: &[Spec] = &[
     // Thin connectors: selectable and solid to the player, never hiding neighbours.
     spec("wire", Look::Cube, true, false, false),
     spec("cable", Look::Cube, true, false, false),
+    // Tiered cables share the plain cable's look until the pack gives them their own.
+    spec("cable_t1", Look::Cube, true, false, false),
+    spec("cable_t2", Look::Cube, true, false, false),
+    spec("cable_t3", Look::Cube, true, false, false),
+    spec("cable_t4", Look::Cube, true, false, false),
+    spec("cable_t5", Look::Cube, true, false, false),
+    spec("cable_t6", Look::Cube, true, false, false),
+    spec("cable_t7", Look::Cube, true, false, false),
     spec("pipe", Look::Cube, true, false, false),
     spec("fluid_pipe", Look::Cube, true, false, false),
     spec("workbench", Look::Capped, true, true, true),

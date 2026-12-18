@@ -107,3 +107,18 @@ fn cables_wire_a_machine_and_a_cut_pauses_it() {
     plant.advance_to(4000).unwrap();
     assert_eq!(plant.machine(id).output.count(PLATE), 1);
 }
+
+#[test]
+fn tiered_cable_names_are_looked_up_by_name() {
+    use mw_world::BlockRegistry;
+    let mut reg = Registry::new();
+    reg.register(BlockDef::solid("base:cable", 1)).unwrap();
+    reg.register(BlockDef::solid("base:cable_t3", 2)).unwrap();
+    reg.register(BlockDef::solid("base:cable_t9", 3)).unwrap();
+    reg.register(BlockDef::solid("base:stone", 4)).unwrap();
+    let mut cables = CableMap::default();
+    // Bare name, t3; t9 is out of range and stone is not a cable.
+    assert_eq!(cables.register_tiers(&reg), 2);
+    assert!(reg.lookup("base:cable_t3").is_some());
+    assert_eq!(TIER_CAPACITY[1], 60);
+}
