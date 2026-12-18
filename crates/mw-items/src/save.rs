@@ -9,6 +9,29 @@ const VERSION: u32 = 1;
 struct SlotData {
     item: String,
     count: u32,
+    /// 附加数据，键名到十六进制字节。没有数据时不写这一项。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    data: Option<std::collections::BTreeMap<String, String>>,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(DIGITS[usize::from(b >> 4)] as char);
+        out.push(DIGITS[usize::from(b & 15)] as char);
+    }
+    out
+}
+
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 || !text.is_ascii() {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
+        .collect()
 }
 
 #[derive(Serialize, Deserialize)]
@@ -26,6 +49,12 @@ pub fn to_json(reg: &ItemRegistry, inv: &Inventory) -> String {
             s.map(|s| SlotData {
                 item: reg.get(s.item).key.clone(),
                 count: s.count,
+                data: s.data.map(|d| {
+                    reg.item_data(d)
+                        .iter()
+                        .map(|(k, v)| (k.clone(), hex(v)))
+                        .collect()
+                }),
             })
         })
         .collect();
@@ -51,7 +80,17 @@ pub fn from_json(reg: &ItemRegistry, text: &str) -> Result<Inventory, DataError>
         if s.count == 0 || s.count > reg.max_stack(id) {
             return Err(DataError(format!("格 {i} 的数量 {} 不合法", s.count)));
         }
-        inv.set(i, Some(ItemStack::new(id, s.count)));
+        let mut stack = ItemStack::new(id, s.count);
+        if let Some(map) = s.data {
+            let mut data = crate::data::ItemData::new();
+            for (k, v) in map {
+                let bytes = unhex(&v)
+                    .ok_or_else(|| DataError(format!("格 {i} 的附加数据 {k} 不是十六进制")))?;
+                data.insert(k, bytes);
+            }
+            stack.data = reg.intern_data(data);
+        }
+        inv.set(i, Some(stack));
     }
     Ok(inv)
 }
@@ -66,6 +105,9 @@ struct PlayerData {
     upgrades: InventoryData,
     back: InventoryData,
     pack: InventoryData,
+    /// 被锁定的背包格；旧存档没有这一项。
+    #[serde(default)]
+    locked: Vec<usize>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -85,6 +127,7 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
         upgrades: data_of(reg, &p.upgrades),
         back: data_of(reg, &p.back),
         pack: data_of(reg, &p.pack),
+        locked: p.locked.clone(),
     })
     .expect("玩家物品可序列化")
 }
@@ -107,6 +150,11 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
     if p.inv.len() != p.capacity(reg) || p.pack.len() != p.pack_slots(reg) {
         return Err(DataError("背包格数与已装部件不符".into()));
     }
+    p.locked = data
+        .locked
+        .into_iter()
+        .filter(|&i| i < p.inv.len())
+        .collect();
     p.select(data.selected);
     Ok(p)
 }

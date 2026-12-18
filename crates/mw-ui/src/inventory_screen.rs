@@ -11,7 +11,7 @@ use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::layout;
-use crate::slot_view::{draw_pointer, draw_slots};
+use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::widgets::panel;
@@ -54,11 +54,10 @@ impl Ctx<'_> {
         let Some(&free) = slots.iter().find(|&&i| inv.get(i).is_none()) else {
             return false;
         };
-        inv.set(free, Some(ItemStack::new(s.item, 1)));
-        self.player.inv.set(
-            index,
-            (s.count > 1).then(|| ItemStack::new(s.item, s.count - 1)),
-        );
+        inv.set(free, Some(s.with_count(1)));
+        self.player
+            .inv
+            .set(index, (s.count > 1).then(|| s.with_count(s.count - 1)));
         self.changed();
         true
     }
@@ -208,6 +207,7 @@ impl InventoryScreen {
                 {
                     ctx.player.sort_main(data.items)
                 }
+                SlotEvent::ToggleLock(i) => ctx.player.toggle_lock(i),
                 _ => {}
             }
         }
@@ -264,6 +264,7 @@ impl InventoryScreen {
         draw_slots(out, reg, &view, &stack_at, &|t| {
             t.region == Region::Player && t.index == player.selected
         });
+        draw_locks(out, &view, &player.locked);
         draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
     }
 }
