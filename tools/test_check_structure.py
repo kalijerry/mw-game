@@ -121,6 +121,10 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(checks.dependency_error("mw-scene", backend, self.root))
         self.assertTrue(checks.dependency_error("mw-graphics", dict(dep, name="winit"), self.root))
 
+    def test_culture_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-culture"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-culture", set()), set())
+
     def test_locked_runtime_leak_via_a_specific_helper_version(self):
         for owner in ("mw-scene", "mw-factory", "mw-core"):
             root = {"name": owner, "version": "1", "dependencies": ["helper 1"]}
@@ -134,6 +138,10 @@ class PackageTests(unittest.TestCase):
             self.assertFalse(list(checks.locked_errors(packages)))
             root["dependencies"] = ["helper 2"]
             self.assertEqual(len(list(checks.locked_errors(packages))), 2)
+
+    def test_pathfind_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-pathfind"][1], set())
+        self.assertEqual(checks.TEST_ONLY.get("mw-pathfind", set()), {"mw-logistics"})
 
     def test_scene_cannot_borrow_a_nested_package_entry(self):
         client = self.root / "client"

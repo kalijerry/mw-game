@@ -32,7 +32,9 @@ PACKAGES = {
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
+    "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", set()),
+    "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),
     "mw-gates": ("crates/mw-gates", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
@@ -45,6 +47,7 @@ PACKAGES = {
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
+    "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-chronicle": ("crates/mw-chronicle", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
@@ -84,7 +87,7 @@ PACKAGES = {
         "mw-chat", "mw-map", "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
