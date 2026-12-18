@@ -89,6 +89,29 @@ impl Telemetry {
         self.start.elapsed().as_millis() as u64
     }
 
+    /// 直接记入一帧已知耗时的数据，不读时钟。用于回放录制数据和确定性测试。
+    pub fn record_frame(&self, dt_us: u64, spans: &[(&'static str, u64)]) {
+        let t_ms = self.uptime_ms();
+        let mut g = self.lock();
+        g.frame_count += 1;
+        let done = Frame {
+            index: g.frame_count,
+            t_ms,
+            dt_us,
+            spans: spans.to_vec(),
+        };
+        if g.frames.len() == g.cap {
+            g.frames.pop_front();
+        }
+        g.frames.push_back(done);
+        for &(name, us) in spans {
+            let t = g.spans.entry(name).or_default();
+            t.count += 1;
+            t.total_us += us;
+            t.max_us = t.max_us.max(us);
+        }
+    }
+
     /// 每帧开头调用一次：封存上一帧，开始新一帧。
     pub fn frame(&self) {
         let now = Instant::now();
@@ -160,6 +183,19 @@ impl Telemetry {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .sample();
+    }
+
+    /// 最近一次采样的各线程 CPU 占用，高到低。
+    pub fn threads(&self) -> Vec<crate::threads::ThreadCpu> {
+        self.threads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .latest
+            .clone()
+    }
+
+    pub fn gauge_value(&self, name: &str) -> Option<f64> {
+        self.lock().gauges.get(name).copied()
     }
 
     pub fn threads_json(&self) -> serde_json::Value {

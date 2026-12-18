@@ -37,6 +37,8 @@ pub struct GameUi {
     mode: Mode,
     /// 只有在游玩面板里才响应输入。其他面板（订单台、帮助、原菜单）打开时为假。
     pub active: bool,
+    /// 画快捷栏和准星。
+    pub hud: bool,
     actions: Vec<UiAction>,
     translator: Translator,
     icons: Option<Box<dyn IconSource>>,
@@ -57,6 +59,7 @@ impl GameUi {
             player: PlayerInv::new(),
             mode: Mode::Survival,
             active: true,
+            hud: true,
             actions: Vec::new(),
             icons: None,
             points: (0., 0.),
@@ -106,10 +109,12 @@ impl GameUi {
             self.ui.resize((points.0 / scale, points.1 / scale));
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
-        let typing = matches!(
-            self.ui.screen,
-            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_)
-        );
+        self.ui.set_creative(self.mode == Mode::Creative);
+        let typing = match &self.ui.screen {
+            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
+            Screen::Creative(c) => c.typing(),
+            _ => false,
+        };
         let hud_only = !self.ui.wants_pointer();
         for ev in self.translator.translate(&events, time, typing) {
             // 没有界面打开时，只认 Esc、E、U，其余输入留给游戏。
@@ -136,6 +141,10 @@ impl GameUi {
         let mut list = DrawList::default();
         let shown = machine.as_deref();
         self.ui.draw_screen(&data, &self.player, shown, &mut list);
+        if self.hud && matches!(self.ui.screen, Screen::Hud) {
+            let size = (points.0 / scale, points.1 / scale);
+            mw_ui::hud::draw(&data, &self.player, size, &mut list);
+        }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         paint(
             &ctx.layer_painter(layer),
@@ -147,6 +156,7 @@ impl GameUi {
     }
 }
 
+mod cmds;
 mod mode;
 #[cfg(test)]
 mod tests;

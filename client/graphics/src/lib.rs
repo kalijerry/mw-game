@@ -1,13 +1,13 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod capture;
 mod device;
-mod gpu_timer;
 mod geometry;
+mod gpu_timer;
 mod pipeline;
 pub mod voxel;
 
-use device::Screen;
 pub use device::GpuReport;
+use device::Screen;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
@@ -95,6 +95,16 @@ impl Renderer {
     /// 当前显卡、驱动与后端的详细参数。
     pub fn gpu_report(&self) -> &GpuReport {
         &self.screen.gpu
+    }
+
+    /// 垂直同步开关；关闭时用显卡支持的最快非同步模式。返回当前模式名。
+    pub fn set_vsync(&mut self, on: bool) -> String {
+        format!("{:?}", self.screen.set_vsync(on))
+    }
+
+    /// 当前呈现模式名；离屏渲染没有。
+    pub fn present_mode(&self) -> Option<String> {
+        self.screen.present_mode().map(|m| format!("{m:?}"))
     }
 
     pub fn resize(&mut self, size: [u32; 2]) {

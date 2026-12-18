@@ -40,6 +40,7 @@ impl Play {
             } else {
                 MoveInput::default()
             },
+            sprint_pressed: active && std::mem::take(&mut self.sprint_tap),
             attack_held: active && self.attack,
             use_pressed: active && std::mem::take(&mut self.use_pressed),
             use_held: active && self.using,
@@ -75,7 +76,8 @@ impl Play {
             }
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
-            UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
+            UiAction::SettingsChanged(_) => self.apply_settings(),
+            UiAction::Drop(_) => {}
         }
     }
 
@@ -84,5 +86,6 @@ impl Play {
             eprintln!("存档失败：{e}");
         }
         self.vui.save();
+        self.overlay.save();
     }
 }
