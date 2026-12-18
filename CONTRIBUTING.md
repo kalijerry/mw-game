@@ -56,6 +56,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gear` | 无 |
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
+| `mw-chronicle` | 无 |
 | `mw-fluidfield` | `mw-save` |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
