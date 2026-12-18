@@ -74,7 +74,7 @@
 2. 我方随后做接线：游戏服务器侧视图产出与指令入口、`Settleable` 实现、需求箱方块、网关进程、前端。
 3. 每个交接 Issue 写明公开接口、验收样例、不许碰的模块，沿用现有交接格式。
 
-已开的交接 Issue（标签 codex）：#499 `mw-settle`、#500 `mw-console`、#501 `mw-console-auth`、#502 `mw-console-alerts`、#503 `mw-board`、#504 `mw-console-series`、#505 `mw-steward`、#506 `mw-bridge`、#507 `mw-chronicle`。
+已开的交接 Issue：#499 `mw-settle`、#500 `mw-console`、#501 `mw-console-auth`、#502 `mw-console-alerts`、#503 `mw-board`、#504 `mw-console-series`、#505 `mw-steward`、#506 `mw-bridge`、#507 `mw-chronicle`。
 
 ## 验收样例
 
