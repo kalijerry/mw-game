@@ -66,10 +66,23 @@ def _machine():
     return {"boxes": boxes}
 
 
+def _tag_plate():
+    """Two small label plates on the core's north and south faces. `glyph` is
+    reserved: the renderer substitutes the instance's tag glyph texture and tints it.
+    Params: lo, hi (core extent), edge (texture name)."""
+    lo, hi, glyph, edge = p("lo"), p("hi"), p("glyph"), p("edge")
+    face = {"all": edge}
+    return {"core": [
+        box((p("lo", 1), p("lo", 1), hi), (p("hi", -1), p("hi", -1), p("hi", 0.5)), {**face, "south": glyph}),
+        box((p("lo", 1), p("lo", 1), p("lo", -0.5)), (p("hi", -1), p("hi", -1), lo), {**face, "north": glyph}),
+    ]}
+
+
 def templates():
     return {"format": 1, "templates": {
         **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
         "machine": {"params": ["side", "top", "front"], **_machine()},
+        "tag_plate": {"params": ["lo", "hi", "glyph", "edge"], "reserved": ["glyph"], **_tag_plate()},
     }}
 
 
@@ -84,6 +97,11 @@ def conduit_parts(kind, tier):
     return {"template": f"conduit_{1 + tier // 3}",
             "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
                        "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
+
+
+def tag_overlay(kind):
+    r = RADIUS[kind]
+    return {"template": "tag_plate", "params": {"lo": 8 - r, "hi": 8 + r, "edge": "tag_plate_edge"}}
 
 
 def machine_parts(name):

@@ -1,0 +1,395 @@
+{
+  "format": 1,
+  "glyphs": [
+    "tag_glyph_0",
+    "tag_glyph_1",
+    "tag_glyph_2",
+    "tag_glyph_3"
+  ],
+  "tags": [
+    {
+      "color": "#e8504a",
+      "glyph": 0,
+      "id": 0,
+      "name": "red_disc"
+    },
+    {
+      "color": "#f08a30",
+      "glyph": 0,
+      "id": 1,
+      "name": "orange_disc"
+    },
+    {
+      "color": "#f5c030",
+      "glyph": 0,
+      "id": 2,
+      "name": "amber_disc"
+    },
+    {
+      "color": "#a6d84a",
+      "glyph": 0,
+      "id": 3,
+      "name": "lime_disc"
+    },
+    {
+      "color": "#3cc470",
+      "glyph": 0,
+      "id": 4,
+      "name": "green_disc"
+    },
+    {
+      "color": "#4cd8b0",
+      "glyph": 0,
+      "id": 5,
+      "name": "mint_disc"
+    },
+    {
+      "color": "#38c8e8",
+      "glyph": 0,
+      "id": 6,
+      "name": "cyan_disc"
+    },
+    {
+      "color": "#4a98f0",
+      "glyph": 0,
+      "id": 7,
+      "name": "sky_disc"
+    },
+    {
+      "color": "#4a64e0",
+      "glyph": 0,
+      "id": 8,
+      "name": "blue_disc"
+    },
+    {
+      "color": "#7a5ae0",
+      "glyph": 0,
+      "id": 9,
+      "name": "indigo_disc"
+    },
+    {
+      "color": "#a85ae8",
+      "glyph": 0,
+      "id": 10,
+      "name": "violet_disc"
+    },
+    {
+      "color": "#e050c8",
+      "glyph": 0,
+      "id": 11,
+      "name": "magenta_disc"
+    },
+    {
+      "color": "#f078a8",
+      "glyph": 0,
+      "id": 12,
+      "name": "pink_disc"
+    },
+    {
+      "color": "#a8744a",
+      "glyph": 0,
+      "id": 13,
+      "name": "brown_disc"
+    },
+    {
+      "color": "#b8c4d0",
+      "glyph": 0,
+      "id": 14,
+      "name": "silver_disc"
+    },
+    {
+      "color": "#f4f8ff",
+      "glyph": 0,
+      "id": 15,
+      "name": "white_disc"
+    },
+    {
+      "color": "#e8504a",
+      "glyph": 1,
+      "id": 16,
+      "name": "red_bar"
+    },
+    {
+      "color": "#f08a30",
+      "glyph": 1,
+      "id": 17,
+      "name": "orange_bar"
+    },
+    {
+      "color": "#f5c030",
+      "glyph": 1,
+      "id": 18,
+      "name": "amber_bar"
+    },
+    {
+      "color": "#a6d84a",
+      "glyph": 1,
+      "id": 19,
+      "name": "lime_bar"
+    },
+    {
+      "color": "#3cc470",
+      "glyph": 1,
+      "id": 20,
+      "name": "green_bar"
+    },
+    {
+      "color": "#4cd8b0",
+      "glyph": 1,
+      "id": 21,
+      "name": "mint_bar"
+    },
+    {
+      "color": "#38c8e8",
+      "glyph": 1,
+      "id": 22,
+      "name": "cyan_bar"
+    },
+    {
+      "color": "#4a98f0",
+      "glyph": 1,
+      "id": 23,
+      "name": "sky_bar"
+    },
+    {
+      "color": "#4a64e0",
+      "glyph": 1,
+      "id": 24,
+      "name": "blue_bar"
+    },
+    {
+      "color": "#7a5ae0",
+      "glyph": 1,
+      "id": 25,
+      "name": "indigo_bar"
+    },
+    {
+      "color": "#a85ae8",
+      "glyph": 1,
+      "id": 26,
+      "name": "violet_bar"
+    },
+    {
+      "color": "#e050c8",
+      "glyph": 1,
+      "id": 27,
+      "name": "magenta_bar"
+    },
+    {
+      "color": "#f078a8",
+      "glyph": 1,
+      "id": 28,
+      "name": "pink_bar"
+    },
+    {
+      "color": "#a8744a",
+      "glyph": 1,
+      "id": 29,
+      "name": "brown_bar"
+    },
+    {
+      "color": "#b8c4d0",
+      "glyph": 1,
+      "id": 30,
+      "name": "silver_bar"
+    },
+    {
+      "color": "#f4f8ff",
+      "glyph": 1,
+      "id": 31,
+      "name": "white_bar"
+    },
+    {
+      "color": "#e8504a",
+      "glyph": 2,
+      "id": 32,
+      "name": "red_triangle"
+    },
+    {
+      "color": "#f08a30",
+      "glyph": 2,
+      "id": 33,
+      "name": "orange_triangle"
+    },
+    {
+      "color": "#f5c030",
+      "glyph": 2,
+      "id": 34,
+      "name": "amber_triangle"
+    },
+    {
+      "color": "#a6d84a",
+      "glyph": 2,
+      "id": 35,
+      "name": "lime_triangle"
+    },
+    {
+      "color": "#3cc470",
+      "glyph": 2,
+      "id": 36,
+      "name": "green_triangle"
+    },
+    {
+      "color": "#4cd8b0",
+      "glyph": 2,
+      "id": 37,
+      "name": "mint_triangle"
+    },
+    {
+      "color": "#38c8e8",
+      "glyph": 2,
+      "id": 38,
+      "name": "cyan_triangle"
+    },
+    {
+      "color": "#4a98f0",
+      "glyph": 2,
+      "id": 39,
+      "name": "sky_triangle"
+    },
+    {
+      "color": "#4a64e0",
+      "glyph": 2,
+      "id": 40,
+      "name": "blue_triangle"
+    },
+    {
+      "color": "#7a5ae0",
+      "glyph": 2,
+      "id": 41,
+      "name": "indigo_triangle"
+    },
+    {
+      "color": "#a85ae8",
+      "glyph": 2,
+      "id": 42,
+      "name": "violet_triangle"
+    },
+    {
+      "color": "#e050c8",
+      "glyph": 2,
+      "id": 43,
+      "name": "magenta_triangle"
+    },
+    {
+      "color": "#f078a8",
+      "glyph": 2,
+      "id": 44,
+      "name": "pink_triangle"
+    },
+    {
+      "color": "#a8744a",
+      "glyph": 2,
+      "id": 45,
+      "name": "brown_triangle"
+    },
+    {
+      "color": "#b8c4d0",
+      "glyph": 2,
+      "id": 46,
+      "name": "silver_triangle"
+    },
+    {
+      "color": "#f4f8ff",
+      "glyph": 2,
+      "id": 47,
+      "name": "white_triangle"
+    },
+    {
+      "color": "#e8504a",
+      "glyph": 3,
+      "id": 48,
+      "name": "red_diamond"
+    },
+    {
+      "color": "#f08a30",
+      "glyph": 3,
+      "id": 49,
+      "name": "orange_diamond"
+    },
+    {
+      "color": "#f5c030",
+      "glyph": 3,
+      "id": 50,
+      "name": "amber_diamond"
+    },
+    {
+      "color": "#a6d84a",
+      "glyph": 3,
+      "id": 51,
+      "name": "lime_diamond"
+    },
+    {
+      "color": "#3cc470",
+      "glyph": 3,
+      "id": 52,
+      "name": "green_diamond"
+    },
+    {
+      "color": "#4cd8b0",
+      "glyph": 3,
+      "id": 53,
+      "name": "mint_diamond"
+    },
+    {
+      "color": "#38c8e8",
+      "glyph": 3,
+      "id": 54,
+      "name": "cyan_diamond"
+    },
+    {
+      "color": "#4a98f0",
+      "glyph": 3,
+      "id": 55,
+      "name": "sky_diamond"
+    },
+    {
+      "color": "#4a64e0",
+      "glyph": 3,
+      "id": 56,
+      "name": "blue_diamond"
+    },
+    {
+      "color": "#7a5ae0",
+      "glyph": 3,
+      "id": 57,
+      "name": "indigo_diamond"
+    },
+    {
+      "color": "#a85ae8",
+      "glyph": 3,
+      "id": 58,
+      "name": "violet_diamond"
+    },
+    {
+      "color": "#e050c8",
+      "glyph": 3,
+      "id": 59,
+      "name": "magenta_diamond"
+    },
+    {
+      "color": "#f078a8",
+      "glyph": 3,
+      "id": 60,
+      "name": "pink_diamond"
+    },
+    {
+      "color": "#a8744a",
+      "glyph": 3,
+      "id": 61,
+      "name": "brown_diamond"
+    },
+    {
+      "color": "#b8c4d0",
+      "glyph": 3,
+      "id": 62,
+      "name": "silver_diamond"
+    },
+    {
+      "color": "#f4f8ff",
+      "glyph": 3,
+      "id": 63,
+      "name": "white_diamond"
+    }
+  ]
+}

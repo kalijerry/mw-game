@@ -69,6 +69,8 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    if "tag_overlay" in spec:  # the glyph is chosen per instance; check it with the first one
+        check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"glyph": "tag_glyph_0"})
     if "parts" in spec:
         check_parts(pack, key, spec["parts"], tile, errors, templates)
     anim = spec.get("animation")
@@ -98,7 +100,7 @@ def value(v, params, errors, key):
     return v
 
 
-def expand(key, parts, templates, errors):
+def expand(key, parts, templates, errors, fill=None):
     """Expand a template reference into plain box lists, or return parts as written."""
     if "template" not in parts:
         return parts
@@ -107,9 +109,14 @@ def expand(key, parts, templates, errors):
     if tpl is None:
         errors.append(f"{key}: unknown parts template '{parts['template']}'")
         return None
-    if set(params) != set(tpl.get("params", [])):
-        errors.append(f"{key}: params must be exactly {sorted(tpl.get('params', []))}")
+    need = set(tpl.get("params", [])) - set(tpl.get("reserved", []))
+    if set(params) != need:
+        errors.append(f"{key}: params must be exactly {sorted(need)}")
         return None
+    if tpl.get("reserved") and fill is None:
+        errors.append(f"{key}: template '{parts['template']}' has reserved params and is only valid as an overlay")
+        return None
+    params = {**params, **(fill or {})}
     out = {}
     for group in ("core", "arm", "boxes"):
         out[group] = [{"from": [value(a, params, errors, key) for a in b["from"]],
@@ -121,9 +128,9 @@ def expand(key, parts, templates, errors):
     return out
 
 
-def check_parts(pack, key, parts, tile, errors, templates=None):
+def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
     """Optional 3D geometry: boxes in 1/16 units with per-face textures."""
-    parts = expand(key, parts, templates, errors) if isinstance(parts, dict) else parts
+    parts = expand(key, parts, templates, errors, fill) if isinstance(parts, dict) else parts
     if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS):
         errors.append(f"{key}: parts must use only {sorted(LIMITS)}")
         return
@@ -148,6 +155,24 @@ def check_parts(pack, key, parts, tile, errors, templates=None):
                     errors.append(f"{key}: parts texture block/{name} missing")
 
 
+def check_tags(pack, errors):
+    """models/tags.json: unique ids, #rrggbb colors and glyph indices into existing textures."""
+    data = load(pack / "models" / "tags.json", errors)
+    if data is None:
+        return
+    glyphs = data.get("glyphs", [])
+    for g in glyphs:
+        if tex_size(pack, "block", g) is None:
+            errors.append(f"tags.json: missing glyph texture block/{g}")
+    seen = set()
+    for t in data.get("tags", []):
+        if not isinstance(t.get("id"), int) or not 0 <= t["id"] <= 65535 or t["id"] in seen:
+            errors.append(f"tags.json: bad or duplicate id {t.get('id')}")
+        seen.add(t.get("id"))
+        if not HEX.match(t.get("color", "")) or not isinstance(t.get("glyph"), int) or not 0 <= t["glyph"] < len(glyphs):
+            errors.append(f"tags.json: tag {t.get('id')} needs a #rrggbb color and a glyph index")
+
+
 def check_pack(pack):
     pack, errors = Path(pack), []
     meta = load(pack / "pack.json", errors)
@@ -167,6 +192,8 @@ def check_pack(pack):
     templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():
         check_block(pack, key, spec, tile, errors, templates)
+    if (pack / "models" / "tags.json").is_file():
+        check_tags(pack, errors)
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":

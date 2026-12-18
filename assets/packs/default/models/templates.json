@@ -1959,6 +1959,93 @@
         "top",
         "front"
       ]
+    },
+    "tag_plate": {
+      "core": [
+        {
+          "faces": {
+            "all": {
+              "param": "edge"
+            },
+            "south": {
+              "param": "glyph"
+            }
+          },
+          "from": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "edge"
+            },
+            "north": {
+              "param": "glyph"
+            }
+          },
+          "from": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "param": "lo"
+            }
+          ]
+        }
+      ],
+      "params": [
+        "lo",
+        "hi",
+        "glyph",
+        "edge"
+      ],
+      "reserved": [
+        "glyph"
+      ]
     }
   }
 }
