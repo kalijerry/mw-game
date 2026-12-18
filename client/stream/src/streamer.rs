@@ -26,6 +26,8 @@ pub struct StreamConfig {
     pub max_generating: usize,
     /// 每次 `update` 最多为光照、网格各复制多少份世界快照，限制主线程耗时。
     pub max_snapshots: usize,
+    /// 远处区块的粗网格环，按 `from` 升序。空表示全部用细网格。
+    pub lod: Vec<crate::LodRing>,
 }
 
 impl Default for StreamConfig {
@@ -39,6 +41,7 @@ impl Default for StreamConfig {
             max_inserts: 24,
             max_generating: threads * 4,
             max_snapshots: 24,
+            lod: Vec::new(),
         }
     }
 }
@@ -111,12 +114,16 @@ pub struct ChunkStreamer {
     wanting_mesh: BTreeSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
     latest: HashMap<ChunkPos, u64>,
+    /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
+    mesh_step: HashMap<ChunkPos, i32>,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
     live: HashSet<ChunkPos>,
     serial: u64,
     center: ChunkPos,
+    /// 上次检查网格步长时的中心区块。
+    tiered_at: ChunkPos,
     timings: StreamTimings,
     worker_ns: Arc<[AtomicU64; 6]>,
 }
@@ -145,12 +152,14 @@ impl ChunkStreamer {
             wanting_mesh: BTreeSet::new(),
             waiting_light: BTreeSet::new(),
             latest: HashMap::new(),
+            mesh_step: HashMap::new(),
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
             live: HashSet::new(),
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
+            tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             timings: StreamTimings::default(),
             worker_ns: Arc::default(),
         }
@@ -226,6 +235,7 @@ impl ChunkStreamer {
         self.request_light();
         self.timings.light += t.elapsed();
         let t = Instant::now();
+        self.retier();
         self.request_meshes();
         self.timings.meshes += t.elapsed();
         out
@@ -273,6 +283,7 @@ impl ChunkStreamer {
         for &pos in list {
             self.world.remove_chunk(pos);
             self.latest.remove(&pos);
+            self.mesh_step.remove(&pos);
             self.wanting_mesh.remove(&pos);
             self.waiting_light.remove(&pos);
             if self.live.remove(&pos) {

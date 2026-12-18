@@ -7,10 +7,12 @@
 //! - 编辑：通过 [`ChunkStreamer::world_mut`] 改方块，下一次 `update` 自动重建相关网格。
 
 mod convert;
+mod lod;
 mod pool;
 mod snapshot;
 mod streamer;
 
+pub use lod::LodRing;
 pub use streamer::{
     ChunkStreamer, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
 };
