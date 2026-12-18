@@ -117,6 +117,8 @@ pub fn fonts(ctx: &egui::Context) {
         .map(PathBuf::from)
         .into_iter()
         .collect();
+    // 包内字体优先，三个平台统一；找不到才退回系统字体。
+    paths.extend(crate::voxel_pack::pack_dir().map(|d| d.join("font/cjk.ttf")));
     if let Some(root) = env::var_os("WINDIR") {
         let dir = PathBuf::from(root).join("Fonts");
         paths.extend(
@@ -142,7 +144,9 @@ pub fn fonts(ctx: &egui::Context) {
         .map(|f| dir.join(f)),
     );
     let Some(bytes) = paths.into_iter().find_map(|p| fs::read(p).ok()) else {
-        eprintln!("Set MW_FONT to a font with Chinese characters.");
+        eprintln!(
+            "找不到中文字体：assets/packs/default/font/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。"
+        );
         return;
     };
     let mut fonts = egui::FontDefinitions::default();
