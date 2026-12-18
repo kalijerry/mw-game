@@ -97,6 +97,10 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(checks.dependency_error("mw-factory", other, self.root))
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
 
+    def test_diet_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-diet"][1], {"serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-diet", set()), set())
+
     def test_graphics_api_is_private_to_the_backend(self):
         for name in ("wgpu", "egui-wgpu"):
             dep = {"name": name, "rename": "glam", "kind": None, "source": "registry+index",
@@ -131,6 +135,10 @@ class PackageTests(unittest.TestCase):
         package["targets"][0]["src_path"] = client / "src/lib.rs"
         self.assertFalse(list(checks.package_errors(package, client, self.root)))
         self.assertTrue(list(checks.package_errors(package, self.root, self.root)))
+
+    def test_migrate_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-migrate"][1], {"mw-save"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-migrate", set()), {"mw-world"})
 
     def test_unknown_misplaced_and_cross_workspace_members(self):
         package = {"name": "mw-core", "manifest_path": self.root / "crates/mw-core/Cargo.toml",
