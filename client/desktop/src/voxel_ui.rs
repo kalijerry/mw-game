@@ -2,6 +2,8 @@
 //! 窗口循环只通过这里的几个方法和界面打交道。
 
 use crate::{gameui::GameUi, storage};
+
+mod chest;
 use mw_machine_ui::MachineAdapter;
 use mw_play::{FrameOutput, LabelerAction, TagLook, VoxelGame, NAME_MAX};
 use mw_player::FrameInput;
@@ -12,6 +14,8 @@ pub struct VoxelUi {
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     machine: Option<BlockPos>,
+    /// 正在显示的箱子窗口对应的位置。
+    chest: Option<BlockPos>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     label_at: Option<BlockPos>,
 }
@@ -37,6 +41,7 @@ impl VoxelUi {
         Ok(Self {
             ui,
             machine: None,
+            chest: None,
             label_at: None,
         })
     }
@@ -54,6 +59,9 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
+        if let Some(pos) = out.chest.take() {
+            self.open_chest(game, pos);
+        }
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }
@@ -68,7 +76,12 @@ impl VoxelUi {
             Ok(p) => p,
             Err(e) => return eprintln!("标签调色板读取失败：{e}"),
         };
-        let look = game.conduits().looks().get(tag).cloned().unwrap_or_default();
+        let look = game
+            .conduits()
+            .looks()
+            .get(tag)
+            .cloned()
+            .unwrap_or_default();
         let choice = TagChoice {
             tag,
             name: look.name,
@@ -120,6 +133,9 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
+            return full;
+        }
         if let (true, Some(pos)) = (self.ui.machine_open(), self.machine) {
             let name = title(game, pos);
             let ui = &mut self.ui;
@@ -160,7 +176,7 @@ impl VoxelUi {
                 UiAction::Drop(stack) => {
                     self.ui.with_survival(|s| s.give_all([*stack]));
                 }
-                UiAction::Closed => self.machine = None,
+                UiAction::Closed => (self.machine, self.chest) = (None, None),
                 _ => {}
             }
         }
@@ -277,6 +293,10 @@ mod tests {
         assert!(note.contains("已给 2 段"), "{note}");
         assert_eq!(g.pick_tag(at), Some(5));
         assert_eq!(g.conduits().looks().name(5), "铁线");
-        assert_eq!(vui.apply_tag(&mut g, TagChoice::default()), "", "没有目标就不动");
+        assert_eq!(
+            vui.apply_tag(&mut g, TagChoice::default()),
+            "",
+            "没有目标就不动"
+        );
     }
 }

@@ -1,15 +1,16 @@
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
-use crate::labeler_use::{label_request, LabelRequest};
+use crate::containers::Containers;
 use crate::drops::take_drops;
+use crate::frame_output::FrameOutput;
 use crate::industry::Industry;
+use crate::labeler_use::label_request;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
 use glam::IVec3;
-use mw_machine::Dropped;
-use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
-use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
+use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
+use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
     register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
@@ -18,25 +19,6 @@ use mw_world::{
 use mw_worldgen::Palette;
 use std::path::PathBuf;
 use std::sync::Arc;
-
-/// 一帧的结果，交给渲染器和界面。
-pub struct FrameOutput {
-    pub camera: Camera,
-    pub meshes: Vec<ChunkMesh>,
-    pub removed: Vec<[i32; 3]>,
-    pub target: Option<Hit>,
-    pub mining: MiningEvent,
-    /// 手持的方块，快捷栏当前格。
-    pub holding: String,
-    /// 本帧拆掉的机器还出的物品，交给背包。
-    pub drops: Vec<Dropped>,
-    /// 本帧右键打开的机器位置，交给机器界面。
-    pub opened: Option<BlockPos>,
-    /// 本帧要提示玩家的话，例如“背包已满”。
-    pub notices: Vec<String>,
-    /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
-    pub label: Option<LabelRequest>,
-}
 
 pub struct VoxelGame {
     pub(crate) streamer: ChunkStreamer,
@@ -47,6 +29,7 @@ pub struct VoxelGame {
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
+    pub(crate) containers: Containers,
     bindings: Bindings,
     saving: Option<Saving>,
 }
@@ -90,6 +73,7 @@ impl VoxelGame {
                 eprintln!("存档里的管线标签读不出：{problem}");
             }
         }
+        let containers = Containers::open(&*registry, industry.items(), opened.saving.as_ref());
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
@@ -106,6 +90,7 @@ impl VoxelGame {
             industry,
             vault,
             conduits,
+            containers,
             bindings,
             saving: opened.saving,
         })
@@ -116,11 +101,13 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         let (industry, conduits) = (&mut self.industry, &mut self.conduits);
+        let containers = &mut self.containers;
         let vault = &mut self.vault;
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
                 let mut failed = industry.save_state(store);
                 failed.extend(conduits.save_state(store));
+                failed.extend(containers.save_state(store));
                 failed.extend(vault.save_state(store, industry.items()));
                 failed
             }),
@@ -235,9 +222,10 @@ impl VoxelGame {
                 s.consume_placed();
             }
         }
-        let mut opened = None;
+        let (mut opened, mut chest) = (None, None);
         if let Some(UseAction::Use(cell)) = out.action {
             opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
+            chest = Some(pos(cell)).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
         }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
@@ -250,6 +238,7 @@ impl VoxelGame {
         self.conduits.on_events(self.streamer.world(), &events);
         self.vault.apply(self.streamer.world(), &events);
         let mut drops = self.industry.apply(self.streamer.world(), &events);
+        drops.extend(self.containers.on_events(self.streamer.world(), &events));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);
@@ -281,6 +270,7 @@ impl VoxelGame {
             drops,
             opened,
             notices,
+            chest,
             label: None,
         }
     }
