@@ -60,6 +60,7 @@ python3 -B -m unittest discover -s tools
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
+| `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-telemetry` | 无 |
 | `mw-mcp` | `mw-telemetry` |
