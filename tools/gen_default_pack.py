@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_font import build as build_font
 from pack_gui import gui_tiles
+from pack_extra import extra_tiles
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_manifest import write_manifests
@@ -16,11 +17,11 @@ from pack_terrain import terrain_tiles, water_frames
 
 def generate(out):
     out = Path(out)
-    tiles = {**terrain_tiles(), **machine_tiles()}
+    tiles = {**terrain_tiles(), **machine_tiles(), **extra_tiles()}
     for name, img in tiles.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(), out / "textures" / "block" / "water.png")
-    for name, img in item_icons().items():
+    for name, img in item_icons(tiles).items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
         save(img, out / "textures" / "gui" / (name + ".png"))

@@ -1,8 +1,9 @@
 //! Renders a small generated landscape through the chunk renderer into a PNG.
-//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [shader_dir]
+//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|high] [shader_dir]
 use glam::Vec3;
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
+    pack_load,
     textures::TileSet,
     VoxelRenderer,
 };
@@ -16,6 +17,9 @@ const GRASS: u16 = 0;
 const STONE: u16 = 1;
 const WATER: u16 = 2;
 const GLASS: u16 = 3;
+/// Texture slot per face for each block kind (grass has top, side, bottom).
+const SLOTS: [[u16; 6]; 4] = [[0, 0, 1, 2, 0, 0], [3; 6], [4; 6], [5; 6]];
+const NAMES: [&str; 4] = ["base:grass", "base:stone", "base:water", "base:rock"];
 const SEA: i32 = 5;
 
 fn height(x: i32, z: i32) -> i32 {
@@ -37,6 +41,9 @@ fn block(x: i32, y: i32, z: i32) -> B {
     }
     if (20..=24).contains(&x) && (20..=22).contains(&z) && (9..=11).contains(&y) && y != 11 {
         return B::Glass;
+    }
+    if matches!((x, z), (12, 14) | (30, 26) | (31, 26) | (30, 27) | (31, 27)) && y < 14 {
+        return B::Solid(STONE);
     }
     let h = height(x, z);
     if y < h {
@@ -138,8 +145,9 @@ fn quad(
         *slot = Some(ChunkVertex {
             pos: pos.map(|c| c as f32),
             normal: face as u8,
-            corner: i as u8,
-            tile,
+            u: cu as u8,
+            v: 1 - cv as u8,
+            tile: SLOTS[tile as usize][face],
             block_light: 0,
             sky_light: (sky as u32 * 255 / 15) as u8,
             ao: ao[i],
@@ -159,10 +167,24 @@ fn quad(
     part.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
 }
 
+/// Tiles from the resource pack in `MW_PACK`, or flat colours without one.
 fn tiles() -> TileSet {
-    let mut set = TileSet::placeholder(4);
+    if let Some(dir) = std::env::var_os("MW_PACK") {
+        let pack = pack_load::load_dir(std::path::Path::new(&dir)).expect("材质包");
+        let blocks: Vec<_> = NAMES
+            .iter()
+            .zip(SLOTS)
+            .map(|(n, s)| (n.to_string(), s))
+            .collect();
+        let (set, log) = pack_load::PackStack::new(vec![pack]).build_tiles(&blocks, (0.6, 0.5));
+        log.iter().for_each(|m| eprintln!("材质包：{m}"));
+        return set;
+    }
+    let mut set = TileSet::placeholder(6);
     let colours = [
         [96, 160, 70, 255],
+        [96, 160, 70, 255],
+        [120, 90, 60, 255],
         [128, 128, 132, 255],
         [50, 100, 200, 170],
         [190, 225, 235, 90],
@@ -183,9 +205,13 @@ fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let out = args.next().unwrap_or("voxel.png".into());
     let time: f32 = args.next().and_then(|t| t.parse().ok()).unwrap_or(0.42);
+    let tier = match args.next().as_deref() {
+        Some("high") => Tier::High,
+        _ => Tier::Baseline,
+    };
     let dir = args.next().map(std::path::PathBuf::from);
     let mut r = Renderer::offscreen([960, 540], false)?;
-    let pack = ShaderPack::load(dir.as_deref(), Tier::Baseline);
+    let pack = ShaderPack::load(dir.as_deref(), tier);
     println!("着色器：{}", r.enable_voxels(&tiles(), &pack)?);
     r.time_of_day = time;
     {
