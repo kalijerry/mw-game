@@ -1,5 +1,6 @@
 //! 一帧的结果。
 
+use crate::labeler_use::LabelRequest;
 use mw_machine::Dropped;
 use mw_player::{Camera, Hit, MiningEvent};
 use mw_scene::voxel::ChunkMesh;
@@ -20,4 +21,6 @@ pub struct FrameOutput {
     pub opened: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
+    /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
+    pub label: Option<LabelRequest>,
 }

@@ -6,6 +6,7 @@ use crate::power_blocks::PowerBlocks;
 use crate::recipe::ItemId;
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
+use mw_logistics::store::Tank;
 use mw_world::{World, WorldEvent};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -46,6 +47,8 @@ impl Factory {
             WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
             _ => true,
         });
+        // A block over a panel changes its output without touching the network.
+        self.power.refresh_sky(world, events);
         if !touches {
             return Vec::new();
         }
@@ -58,6 +61,7 @@ impl Factory {
         let net = self.cables.network(&terminals);
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
+        self.power.refresh_sky(world, events);
         drops
     }
 
@@ -79,8 +83,31 @@ impl Factory {
         Some(Rc::new(RefCell::new(face)))
     }
 
+    /// A shared handle on one fluid tank of the machine with this plant id, for
+    /// the ends of a [`FluidLink`]. `output` picks the output tanks, otherwise the
+    /// input tanks; `index` is the tank's position, the same one recipes use.
+    pub fn machine_tank(&self, id: usize, output: bool, index: usize) -> Option<Shared<Tank>> {
+        let m = self.plant.machine_handle(id)?.upgrade()?;
+        let m = m.borrow();
+        let tanks = if output { &m.tanks_out } else { &m.tanks_in };
+        tanks.get(index).cloned()
+    }
+
     /// Advance machines, grid and clients together to `target_ms`.
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
-        self.plant.advance_to(target_ms)
+        if !self.power.has_sun() {
+            return self.plant.advance_to(target_ms);
+        }
+        // Sun-driven sources change output on whole seconds of game time, so the
+        // result does not depend on how the caller slices the span.
+        let mut t = self.plant.now_ms();
+        while t < target_ms {
+            let second = t / 1000 * 1000;
+            self.power.apply_free(self.plant.grid_mut(), second);
+            let next = (second + 1000).min(target_ms);
+            self.plant.advance_to(next)?;
+            t = next;
+        }
+        Ok(())
     }
 }
