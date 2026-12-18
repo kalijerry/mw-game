@@ -41,9 +41,13 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-power` | 无 |
+| `mw-machine` | `mw-power`、`mw-world` |
 | `mw-industry` | `mw-core` |
 | `mw-logistics` | `mw-world` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-items` | 无 |
+| `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-worldgen` | `mw-world` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
