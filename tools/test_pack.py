@@ -33,6 +33,7 @@ ALLOWED = {
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_buckets": {"pack_palette"},
+    "pack_machines_heavy": {"pack_palette", "pack_machines"},
     "pack_world": {"pack_palette"},
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
     "pack_crate": {"pack_palette", "pack_canvas"},
@@ -48,7 +49,7 @@ ALLOWED = {
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_manifest", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
+                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
