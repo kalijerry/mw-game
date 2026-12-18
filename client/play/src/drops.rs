@@ -21,6 +21,7 @@ pub(crate) fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropp
             left.push(Dropped {
                 pos: d.pos,
                 items: rest,
+                // 流体洒在地上，不进背包，原样带回给调用方。
                 fluids: d.fluids,
             });
         }
