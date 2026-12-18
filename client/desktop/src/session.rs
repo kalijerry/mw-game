@@ -1,4 +1,5 @@
 use crate::{
+    hold::Hold,
     hud::{Action, Hud, Panel, Status},
     runtime::Scene,
     storage,
@@ -11,11 +12,15 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// 每帧在 egui 上下文里画界面的回调。
+pub type ScreenFn = Box<dyn FnMut(&egui::Context)>;
+
 pub struct Session {
     pub world: World,
     pub panel: Panel,
     pub selected: usize,
     pub locked: bool,
+    pub hold: Hold,
     hud: Hud,
     scene: Scene,
     paused: bool,
@@ -25,6 +30,8 @@ pub struct Session {
     fraction: f64,
     production_ns: u128,
     seconds: f32,
+    /// 设置后替代演示用的界面，由新的物品界面使用。
+    pub screen_override: Option<ScreenFn>,
 }
 
 impl Session {
@@ -37,6 +44,7 @@ impl Session {
             panel: Panel::Play,
             selected: 5,
             locked: false,
+            hold: Hold::default(),
             paused: false,
             speed: 5,
             toast: (String::new(), Instant::now()),
@@ -45,6 +53,7 @@ impl Session {
             fraction: 0.,
             production_ns: 0,
             seconds: 0.,
+            screen_override: None,
         }
     }
     pub fn tell(&mut self, message: impl Into<String>) {
@@ -78,6 +87,14 @@ impl Session {
                 self.world.step(input, 1. / 120.);
                 self.fraction -= 1.;
             }
+        }
+        if self.panel == Panel::Play && self.locked {
+            let dt = elapsed.as_secs_f32().min(0.15);
+            for remove in self.hold.update(&self.world, dt) {
+                self.edit(remove);
+            }
+        } else {
+            self.hold.clear();
         }
         if !self.paused {
             self.seconds += elapsed.as_secs_f32();
@@ -114,7 +131,10 @@ impl Session {
             locked: self.locked,
         };
         let mut action = None;
-        let mut out = ctx.run(input, |ui| action = self.hud.draw(ui, &status));
+        let mut out = ctx.run(input, |ui| match &mut self.screen_override {
+            Some(draw) => draw(ui),
+            None => action = self.hud.draw(ui, &status),
+        });
         let platform = std::mem::take(&mut out.platform_output);
         let eye = self.previous.lerp(self.world.eye, self.fraction as f32);
         let frame = self.scene.frame(
@@ -123,6 +143,7 @@ impl Session {
             eye,
             self.seconds,
             target.filter(|_| self.locked && self.panel == Panel::Play),
+            self.hold.crack,
         );
         gpu.draw(&frame, ctx, out, path)?;
         Ok((action, platform))
@@ -209,7 +230,7 @@ mod tests {
                     let w = &session.world;
                     session
                         .scene
-                        .frame(w, &w.view(), w.eye, session.seconds, w.target());
+                        .frame(w, &w.view(), w.eye, session.seconds, w.target(), None);
                 }
             }
             session.world.view()

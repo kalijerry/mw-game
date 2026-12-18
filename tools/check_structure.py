@@ -22,12 +22,13 @@ PACKAGES = {
     "mw-power": ("crates/mw-power", set()),
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
-    "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
+    "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world"}),
+    "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-items", "mw-ui"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
@@ -40,12 +41,13 @@ PACKAGES = {
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
+    "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
-        "mw-scene", "mw-graphics", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+        "mw-scene", "mw-graphics", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-stream": {"mw-worldgen"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream"}
+TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
