@@ -6,6 +6,7 @@
 
 pub mod belt;
 pub mod fluid;
+pub mod junction;
 pub mod port;
 pub mod pump;
 pub mod route;
