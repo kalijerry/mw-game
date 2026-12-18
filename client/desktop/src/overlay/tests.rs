@@ -187,7 +187,7 @@ fn keys_open_chat_and_swallow_escape() {
         Press::Used(None)
     ));
     assert_eq!(o.chat.line.text(), "/");
-    for c in ["g", "m", " ", "c"] {
+    for c in ["gamemode", " ", "creative"] {
         o.key(K::KeyA, Some(c), false, true);
     }
     let Press::Used(Some(sent)) = o.key(K::Enter, Some("\r"), false, true) else {
