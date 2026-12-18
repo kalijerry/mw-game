@@ -148,7 +148,9 @@ fn committed_default_pack_matches_the_generator() {
                 "{path} {hint}"
             );
         } else {
-            assert!(on_disk == bytes, "{path} {hint}");
+            // Windows 检出时换行可能变成 CRLF，按文本比较。
+            let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
+            assert!(text(&on_disk) == text(&bytes), "{path} {hint}");
         }
     }
     let table = SoundTable::parse(&std::fs::read_to_string(root.join("sounds.txt")).unwrap());
