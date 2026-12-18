@@ -50,7 +50,7 @@ impl Site {
         cell: Cell,
         unit: ResolverUnit,
     ) -> Option<Box<dyn PowerClient>> {
-        self.put(cell, |h| Entry::Resolver(h), unit)
+        self.put(cell, Entry::Resolver, unit)
     }
 
     pub fn place_catalyst(
@@ -58,7 +58,7 @@ impl Site {
         cell: Cell,
         unit: CatalystUnit,
     ) -> Option<Box<dyn PowerClient>> {
-        self.put(cell, |h| Entry::Catalyst(h), unit)
+        self.put(cell, Entry::Catalyst, unit)
     }
 
     pub fn place_collector(
@@ -66,7 +66,7 @@ impl Site {
         cell: Cell,
         unit: CollectorUnit,
     ) -> Option<Box<dyn PowerClient>> {
-        self.put(cell, |h| Entry::Collector(h), unit)
+        self.put(cell, Entry::Collector, unit)
     }
 
     fn put<T: PowerClient + 'static>(
