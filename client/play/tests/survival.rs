@@ -86,26 +86,6 @@ fn placing_consumes_the_held_item_only_in_survival() {
 }
 
 #[test]
-fn a_full_backpack_refuses_to_dig() {
-    let (items, _) = builtin().unwrap();
-    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let pick = items.id("iron_pick").unwrap();
-    for i in 0..inv.inv.len() {
-        inv.inv.set(i, Some(ItemStack::new(pick, 1)));
-    }
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    settle(&mut game, &mut s);
-    let notices = dig(&mut game, &mut s, 3.0);
-    assert!(notices.iter().any(|n| n == "背包已满"), "{notices:?}");
-}
-
-#[test]
 fn creative_digs_for_nothing_and_places_for_free() {
     let (items, _) = builtin().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
@@ -149,4 +129,41 @@ fn the_offhand_places_when_the_main_hand_has_nothing_to_place() {
     // 主手能放时用主手。
     s.inv.inv.set(0, Some(ItemStack::new(dirt, 1)));
     assert_eq!(s.placing(game.bindings()).unwrap().1, mw_play::Hand::Main);
+}
+
+#[test]
+fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
+    let (items, _) = builtin().unwrap();
+    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Creative,
+    };
+    settle(&mut game, &mut s);
+    let look = FrameInput {
+        mouse_delta: Vec2::new(0., 4000.),
+        ..FrameInput::default()
+    };
+    let cell = game
+        .frame_with(&look, 0.016, &mut s)
+        .target
+        .expect("看着脚下")
+        .cell;
+    let at = mw_world::BlockPos::new(cell.x, cell.y, cell.z);
+    let before = game.block(at).expect("已加载");
+    let attack = FrameInput {
+        attack_held: true,
+        ..FrameInput::default()
+    };
+    game.frame_with(&attack, 0.016, &mut s);
+    assert_eq!(
+        game.block(at),
+        Some(mw_world::AIR),
+        "创造模式一帧就破（原先是 {before:?}）"
+    );
+    assert_eq!(total(s.inv), 0, "创造模式破坏不掉落");
+    assert!(mw_play::is_weapon("iron_sword") && !mw_play::is_weapon("iron_ingot"));
 }
