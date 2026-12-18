@@ -128,7 +128,28 @@ fn committed_default_pack_matches_the_generator() {
     assert!(files.len() > 40);
     for (path, bytes) in files {
         let on_disk = std::fs::read(root.join(&path)).unwrap_or_default();
-        assert!(on_disk == bytes, "{path} 与生成器不一致：cargo run -p mw-audio --example gen_pack -- assets/packs/default");
+        let hint =
+            "与生成器不一致：cargo run -p mw-audio --example gen_pack -- assets/packs/default";
+        if path.ends_with(".wav") {
+            // 浮点函数在不同平台上末位可能不同，按采样近似比较，容差约 3 个量化级。
+            let a = mw_audio::synth::Clip::from_wav(&on_disk)
+                .unwrap_or_else(|e| panic!("{path} 读不了：{e}"));
+            let b = mw_audio::synth::Clip::from_wav(&bytes).unwrap();
+            assert_eq!(
+                (a.rate, a.samples.len()),
+                (b.rate, b.samples.len()),
+                "{path} {hint}"
+            );
+            assert!(
+                a.samples
+                    .iter()
+                    .zip(&b.samples)
+                    .all(|(x, y)| (x - y).abs() < 1e-4),
+                "{path} {hint}"
+            );
+        } else {
+            assert!(on_disk == bytes, "{path} {hint}");
+        }
     }
     let table = SoundTable::parse(&std::fs::read_to_string(root.join("sounds.txt")).unwrap());
     for key in mw_audio::pack::keys() {
