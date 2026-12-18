@@ -4,7 +4,13 @@
 //! 其他项目模块：库存、供电、结构成形都由调用方（机器层）以本包的公开类型传入，
 //! 本包只回答“能不能开工、缺什么、这一刻产出什么”。规则依据 `docs/design/endgame/`。
 
+pub mod archive;
+pub mod catalyst;
 pub mod resolver;
+pub mod star_core;
+pub mod star_forge;
+pub mod star_upgrades;
+pub mod vault_tower;
 
 /// 物品或流体的编号，含义由调用方定义，本包只当作不透明的键。
 pub type Key = u32;
