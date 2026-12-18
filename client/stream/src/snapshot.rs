@@ -1,8 +1,6 @@
 //! 网格任务用的世界快照：目标区块与其 26 个邻居的方块和光照副本。
 
-use mw_world::{
-    BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, SharedChunk, World, CHUNK_VOLUME,
-};
+use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, SharedChunk, CHUNK_VOLUME};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -17,7 +15,7 @@ pub struct Snapshot {
 impl Snapshot {
     /// 直接从世界取（测试用）。
     #[cfg(test)]
-    pub fn take(world: &World, center: ChunkPos) -> Self {
+    pub fn take(world: &mw_world::World, center: ChunkPos) -> Self {
         Self::from_shared(world.share_around(center, 1))
     }
 
@@ -56,7 +54,7 @@ impl BlockAccess for Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_world::{BlockId, AIR};
+    use mw_world::{BlockId, World, AIR};
 
     #[test]
     fn matches_world_for_blocks_and_missing_chunks() {
