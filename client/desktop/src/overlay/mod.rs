@@ -53,6 +53,8 @@ pub struct Overlay {
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
     pub death_cause: Option<String>,
+    /// 音效：每帧由窗口循环喂游戏状态。
+    pub sfx: crate::sfx::Sfx,
 }
 
 impl Overlay {
@@ -74,6 +76,7 @@ impl Overlay {
             fps: 60.,
             swallow: false,
             death_cause: None,
+            sfx: crate::sfx::Sfx::default(),
         }
     }
 

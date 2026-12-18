@@ -138,7 +138,7 @@ impl Play {
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
-        self.on_life(&out);
+        self.on_life(&out, dt);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
             self.notice = (n, now + Duration::from_secs(3));
