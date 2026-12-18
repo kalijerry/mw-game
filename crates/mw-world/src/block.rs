@@ -43,6 +43,8 @@ pub struct BlockDef {
     pub emission: u8,
     /// 自身光的颜色，各通道 0..=255，默认白色。只影响显示的色调，不影响亮度与传播。
     pub emission_color: [u8; 3],
+    /// 本方块接受哪些连接组的线缆连入（按位，第 g 位对应组 g）。
+    pub link_groups: u32,
     /// 几何形状。整格方块为 [`Shape::Full`]。
     pub shape: Shape,
     /// 若属于状态族，给出族与序号。
@@ -72,6 +74,7 @@ impl BlockDef {
             waving: false,
             emission: 0,
             emission_color: WHITE,
+            link_groups: 0,
             shape: Shape::Full,
             state: None,
             light_filter: 0,
@@ -123,13 +126,14 @@ pub trait BlockRegistry {
     fn has_coloured_light(&self) -> bool {
         false
     }
-    /// 碰撞与选中用的盒子，单位 1/16 格。不实心的方块没有盒子。
+    /// 碰撞与选中用的盒子，单位 1/32 格。不实心的方块没有盒子。
     fn collision_boxes(&self, id: BlockId) -> &[Aabb] {
         const FULL: [Aabb; 1] = [Aabb::FULL];
         match self.def(id) {
             Some(d) if d.solid => match &d.shape {
                 Shape::Full => &FULL,
                 Shape::Boxes(b) => b,
+                Shape::Parts(p) => p.core_aabbs(),
             },
             _ => &[],
         }
@@ -137,7 +141,7 @@ pub trait BlockRegistry {
     /// 是否由盒子拼成（半砖、楼梯），这类方块由专门的网格路径输出。
     fn is_partial(&self, id: BlockId) -> bool {
         self.def(id)
-            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_)))
+            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_) | Shape::Parts(_)))
     }
     /// 方块的 `face` 面是否整面遮住格子的这一面，相邻方块据此决定要不要画贴着它的面。
     fn face_occludes(&self, id: BlockId, face: Face) -> bool {
@@ -145,6 +149,7 @@ pub trait BlockRegistry {
             Some(d) if d.opaque => true,
             Some(d) if d.solid && !d.translucent => match &d.shape {
                 Shape::Boxes(b) => b.iter().any(|x| x.covers_face(face)),
+                Shape::Parts(p) => p.core_aabbs().iter().any(|x| x.covers_face(face)),
                 Shape::Full => false,
             },
             _ => false,
@@ -218,6 +223,7 @@ impl Registry {
             waving: false,
             emission: 0,
             emission_color: WHITE,
+            link_groups: 0,
             shape: Shape::Full,
             state: None,
             light_filter: 0,

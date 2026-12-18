@@ -37,6 +37,7 @@ mod persist;
 mod plant;
 mod power_blocks;
 mod recipe;
+pub mod solar;
 mod state;
 mod view;
 
@@ -51,5 +52,6 @@ pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
+pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use view::{BatchView, ItemIo, MachineView, Status};
