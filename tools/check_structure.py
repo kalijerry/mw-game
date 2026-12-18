@@ -23,6 +23,7 @@ PACKAGES = {
     "mw-machine": ("crates/mw-machine", {"mw-power"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
+    "mw-world": ("crates/mw-world", set()),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
