@@ -4,7 +4,7 @@ use super::budget::Budget;
 use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
-use crate::snapshot::{light_world, Snapshot};
+use crate::snapshot::Snapshot;
 use mw_world::{apply_region, compute_region};
 use mw_world::{CoarseView, LodMesher};
 
@@ -111,7 +111,8 @@ impl ChunkStreamer {
             let serial = self.serial;
             self.lighting.insert(pos, serial);
             self.bump_busy(pos, true);
-            let mini = light_world(&self.world, pos);
+            // 主线程只收集共享指针，5×5×5 的小世界到工作线程里再拼。
+            let shared = self.world.share_around(pos, 2);
             let (registry, tx, ns) = (
                 Arc::clone(&self.registry),
                 self.tx.clone(),
@@ -119,6 +120,7 @@ impl ChunkStreamer {
             );
             self.pool.submit(true, move || {
                 let t = Instant::now();
+                let mini = World::from_shared(shared);
                 let region = Box::new(compute_region(&mini, &*registry, pos));
                 track(&ns, 1, t);
                 let _ = tx.send(Msg::Lit {
@@ -213,7 +215,7 @@ impl ChunkStreamer {
                 let serial = self.serial;
                 self.latest.insert(pos, serial);
                 self.meshing += 1;
-                let snap = Snapshot::take(&self.world, pos);
+                let shared = self.world.share_around(pos, 1);
                 let step = step_for(
                     &self.cfg.lod,
                     self.center,
@@ -241,6 +243,7 @@ impl ChunkStreamer {
                 };
                 self.pool.submit(true, move || {
                     let t = Instant::now();
+                    let snap = Snapshot::from_shared(shared);
                     let is_coarse = |c: ChunkPos| coarse.contains(&c);
                     let m = if coarse.is_empty() {
                         mesher.mesh(&snap, &*registry, pos)
