@@ -30,7 +30,7 @@ pub fn free(node: usize, tier: u8, width: u8, seq: u32, priority: u8, max: Power
 pub fn load(id: usize, node: usize, tier: u8, width: u8, demand: Power) -> LoadReq {
     LoadReq {
         id,
-        port: port(node, tier, width, 0),
+        port: port(node, tier, width, 100 + id as u32),
         min_tier: tier,
         demand,
     }
