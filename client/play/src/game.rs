@@ -1,4 +1,5 @@
 use crate::blocks::Hotbar;
+use crate::conduits::Conduits;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use glam::IVec3;
@@ -36,6 +37,7 @@ pub struct VoxelGame {
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     industry: Industry,
+    conduits: Conduits,
     saving: Option<Saving>,
 }
 
@@ -59,6 +61,7 @@ impl VoxelGame {
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let industry = Industry::new(&*registry)?;
+        let conduits = Conduits::new(&*registry);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
         let mapper = slots.clone();
@@ -72,6 +75,7 @@ impl VoxelGame {
             hotbar,
             slots,
             industry,
+            conduits,
             saving: opened.saving,
         })
     }
@@ -114,6 +118,28 @@ impl VoxelGame {
         &mut self.industry
     }
 
+    /// 管线标签、标签外观与手持打标器。界面选择器和渲染器借它读写标签。
+    /// 打标需要同时读世界，用 [`VoxelGame::label`]。
+    pub fn conduits(&self) -> &Conduits {
+        &self.conduits
+    }
+
+    /// 手持打标器：按选择器给出的外观与标签，对世界里的管线打标。
+    pub fn label(
+        &mut self,
+        tag: u16,
+        look: mw_logistics::tag_look::TagLook,
+        action: &crate::LabelerAction,
+    ) -> Result<usize, mw_logistics::tag_look::LookError> {
+        self.conduits
+            .apply_choice(self.streamer.world(), tag, look, action)
+    }
+
+    /// 右键吸取光标下管线的标签。
+    pub fn pick_tag(&self, p: BlockPos) -> Option<u16> {
+        self.conduits.pick(self.streamer.world(), p)
+    }
+
     pub fn player(&self) -> &Player {
         &self.player
     }
@@ -145,6 +171,7 @@ impl VoxelGame {
         ));
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
+        self.conduits.on_events(self.streamer.world(), &events);
         let drops = self.industry.apply(self.streamer.world(), &events);
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = self.saving.as_ref() {
