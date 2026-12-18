@@ -12,6 +12,7 @@ mod drops;
 mod game;
 mod industry;
 mod industry_save;
+mod placement;
 mod saving;
 mod survival;
 mod vault;
