@@ -123,7 +123,8 @@ class PackTests(unittest.TestCase):
             {"from": [0, 0, 0], "to": [{"param": "x", "add": 9}, 4, 4], "faces": {"all": "stone"}}]}}
         for parts, text in (({"template": "t", "params": {"x": 8}}, "outside"),
                             ({"template": "t", "params": {}}, "params must be"),
-                            ({"template": "nope", "params": {}}, "unknown parts template")):
+                            ({"template": "nope", "params": {}}, "unknown parts template"),
+                            ({"boxes": [{"from": [0, 0, 0], "to": [4.25, 4, 4], "faces": {"all": "stone"}}]}, "multiples of 0.5")):
             errors = []
             check_pack.check_parts(COMMITTED, "base:x", parts, 16, errors, tpls)
             self.assertTrue(any(text in e for e in errors), (parts, errors))

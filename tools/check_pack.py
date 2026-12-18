@@ -138,6 +138,9 @@ def check_parts(pack, key, parts, tile, errors, templates=None):
             if not nums or any(not 0 <= a < c <= 16 for a, c in zip(lo, hi)):
                 errors.append(f"{key}: parts.{group} box outside 0..16 or empty")
                 continue
+            if any(a * 2 != int(a * 2) for a in lo + hi):
+                errors.append(f"{key}: parts.{group} coordinates must be multiples of 0.5")
+                continue
             if not faces or set(faces) - FACE_KEYS:
                 errors.append(f"{key}: parts.{group} faces must use only {sorted(FACE_KEYS)}")
             for name in faces.values():

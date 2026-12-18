@@ -9,6 +9,7 @@ Importing nothing keeps this module replaceable without touching drawing code.""
 
 RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
 MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery")
+BAR = (1, 1.5, 2, 3, 3.5, 4.5, 5, 6)  # gauge length by tier; every coordinate is a multiple of 0.5
 CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
 
 
@@ -41,7 +42,7 @@ def _conduit(collars):
         for y0, y1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
             for z0, z1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
                 core_boxes.append(box((x0, y0, z0), (x1, y1, z1), p("ring")))
-    core_boxes.append(box((lo, p("hi", 0.5), 7), (p("bar"), p("hi", 1.25), 9), p("ring")))
+    core_boxes.append(box((lo, p("hi", 0.5), 7), (p("bar"), p("hi", 1.5), 9), p("ring")))
     return {"core": core_boxes, "arm": arm}
 
 
@@ -81,7 +82,7 @@ def conduit_parts(kind, tier):
     w = (1.0, 1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0)[tier]
     name = f"{kind}_t{tier}"
     return {"template": f"conduit_{1 + tier // 3}",
-            "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + 0.75 * (tier + 1),
+            "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
                        "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
 
 
