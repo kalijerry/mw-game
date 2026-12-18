@@ -41,20 +41,43 @@ pub struct Ui {
     size: (f32, f32),
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
     creative: bool,
+    /// 准星信息卡；只在没有打开界面时画。
+    look: Option<crate::look_card::LookCard>,
 }
 
 impl Ui {
+    /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
+    pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
+        self.look = card;
+    }
+
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         Self {
             screen: Screen::Hud,
             settings,
             size,
             creative: false,
+            look: None,
         }
     }
 
     /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
     /// 其他界面关闭，避免布局过期。
+    /// 按键设置页正在等新键。窗口层此时应把物理键名交给 `bind_key`。
+    pub fn listening_key(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.listening())
+    }
+
+    /// 把物理键名绑给按键页里正在等待的动作，并同步设置。
+    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
+        let Screen::Menu(m) = &mut self.screen else {
+            return vec![];
+        };
+        let actions = m.bind_key(key);
+        self.settings = m.settings.clone();
+        actions
+    }
+
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         match &mut self.screen {
@@ -187,6 +210,9 @@ impl Ui {
         out: &mut DrawList,
     ) {
         hud::draw(data, player, self.size, out);
+        if let (Screen::Hud, Some(card)) = (&self.screen, &self.look) {
+            crate::look_card::draw(card, data.items, self.size, out);
+        }
         self.draw_screen(data, player, machine, out);
     }
 
