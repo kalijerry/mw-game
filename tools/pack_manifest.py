@@ -6,6 +6,7 @@ from PIL import Image
 
 from pack_gui import gui_manifest
 from pack_tubes import RADIUS, TIERS
+from pack_vault import vault_blocks
 from pack_palette import RAMPS, TILE, rgb, save
 
 FORMAT_VERSION = 1
@@ -63,6 +64,7 @@ def blocks():
                                     "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind]}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
+    b.update(vault_blocks())
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

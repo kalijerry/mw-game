@@ -12,16 +12,18 @@ from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_manifest import write_manifests
 from pack_palette import save
+from pack_vault import vault_tiles
+from pack_vault_icons import vault_icons
 from pack_terrain import terrain_tiles, water_frames
 
 
 def generate(out):
     out = Path(out)
-    tiles = {**terrain_tiles(), **machine_tiles(), **extra_tiles()}
+    tiles = {**terrain_tiles(), **machine_tiles(), **extra_tiles(), **vault_tiles()}
     for name, img in tiles.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(), out / "textures" / "block" / "water.png")
-    for name, img in item_icons(tiles).items():
+    for name, img in {**item_icons(tiles), **vault_icons(tiles)}.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
         save(img, out / "textures" / "gui" / (name + ".png"))
