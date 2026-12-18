@@ -136,10 +136,6 @@ fn external_container_appears_and_disappears_with_its_ports() {
     assert_eq!(v.total(ITEM, 1), 20);
     v.detach(500, 1);
     assert_eq!(v.total(ITEM, 1), 8);
-        v.total(ITEM, 1),
-        0,
-        "the disk was emptied and the container is gone"
-    );
     v.attach(500, 2, rw, chest);
     assert_eq!(v.total(ITEM, 1), 20);
 }
