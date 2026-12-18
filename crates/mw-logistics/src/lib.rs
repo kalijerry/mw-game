@@ -48,6 +48,8 @@ pub mod pump;
 pub mod route;
 pub mod store;
 pub mod tag;
+pub mod tag_look;
+pub mod tag_machine;
 pub mod tier;
 pub mod view;
 pub mod voxel;
@@ -79,4 +81,6 @@ pub enum Blocked {
     NeedsWinding,
     /// The motor could not draw energy.
     NoPower,
+    /// The network next to the machine already has a tag.
+    AlreadyTagged,
 }
