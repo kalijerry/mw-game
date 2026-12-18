@@ -45,7 +45,9 @@ python3 -B -m unittest discover -s tools
 | `mw-power` | 无 |
 | `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
+| `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
+| `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
@@ -70,6 +72,7 @@ python3 -B -m unittest discover -s tools
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
+| `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
