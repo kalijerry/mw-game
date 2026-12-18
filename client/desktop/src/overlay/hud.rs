@@ -18,7 +18,14 @@ pub struct HudInfo<'a> {
     pub loaded: usize,
     pub meshes: usize,
     pub notice: Option<&'a str>,
+    /// 准星指着的方块的信息，第一行是名称；没有目标时为空。
+    pub look: &'a [String],
     pub build: &'a str,
+    /// 呈现模式名，如 Immediate、Fifo；离屏渲染为空。
+    pub present: &'a str,
+    /// 主线程每帧耗时和显卡每帧耗时，毫秒。
+    pub frame_ms: f32,
+    pub gpu_ms: Option<f32>,
 }
 
 /// 八方位名称。
@@ -90,6 +97,14 @@ impl Overlay {
             if self.debug {
                 self.draw_debug(&p, info);
             }
+            for (i, line) in info.look.iter().enumerate() {
+                let at = Pos2::new(screen.center().x, 12. + i as f32 * 22.);
+                let size = if i == 0 { 17. } else { 15. };
+                label(&p, at, Align2::CENTER_TOP, line, size, Color32::WHITE);
+            }
+            if self.probe_panel {
+                self.draw_probe(&p, screen);
+            }
             if let Some(n) = info.notice {
                 let at = Pos2::new(screen.center().x, screen.bottom() - 100.);
                 label(
@@ -139,6 +154,16 @@ impl Overlay {
         let lines = [
             format!("mw-game {}", info.build),
             format!("{:.0} FPS", self.fps),
+            format!(
+                "帧 {:.2} ms  显卡 {}  呈现 {}",
+                info.frame_ms,
+                info.gpu_ms.map_or("—".into(), |m| format!("{m:.2} ms")),
+                if info.present.is_empty() {
+                    "—"
+                } else {
+                    info.present
+                }
+            ),
             format!(
                 "XYZ  {:.2}  {:.2}  {:.2}",
                 info.pos.x, info.pos.y, info.pos.z
