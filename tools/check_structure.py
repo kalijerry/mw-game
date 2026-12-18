@@ -20,6 +20,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-power": ("crates/mw-power", set()),
+    "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
     "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
@@ -42,6 +43,7 @@ PACKAGES = {
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
+    "mw-session": ("crates/mw-session", set()),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
