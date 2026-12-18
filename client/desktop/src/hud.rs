@@ -167,6 +167,17 @@ fn active(job: &Value) -> bool {
     !matches!(job["status"].as_str(), Some("cancelled" | "complete"))
 }
 
+fn warehouse_warning(view: &Value) -> Option<&'static str> {
+    let room = count(view, "capacity").saturating_sub(count(view, "stock"));
+    if room == 0 {
+        Some("成品仓已满")
+    } else if room < count(view, "batch_units") {
+        Some("仓位不足一批")
+    } else {
+        None
+    }
+}
+
 fn status(job: &Value) -> (&'static str, Color) {
     match job["status"].as_str() {
         Some("blocked") => ("待处理", ALERT),
@@ -194,17 +205,12 @@ fn eta(job: &Value, view: &Value) -> String {
     match job["blocked_reason"].as_str() {
         Some("raw_shortage") => return format!("缺少 {} 件原料", number(count(job, "shortage"))),
         Some("warehouse_missing") => "缺少仓库",
-        Some("warehouse_full")
-            if count(view, "capacity").saturating_sub(count(view, "stock"))
-                >= count(view, "batch_units").max(1) =>
-        {
-            "交付前需取货"
-        }
-        Some("warehouse_full") => "成品仓已满",
+        Some("warehouse_full") => warehouse_warning(view).unwrap_or("交付前需取货"),
         Some("press_power_off") => "冲压机断电",
         Some("assembly_power_off") => "装配机断电",
         Some("press_auto_off") => "冲压机等待手动输出",
         Some("assembly_auto_off") => "装配机等待手动输出",
+        Some("queue_full") => "等待下游腾出空间",
         Some("pipe_broken") => "运输管断开",
         Some("output_broken") => "入库管断开",
         _ => "等待前单",

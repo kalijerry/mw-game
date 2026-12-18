@@ -90,15 +90,18 @@ fn face_buttons_change_only_the_clicked_side_and_channel() {
 }
 
 #[test]
-fn manual_eject_requires_a_finished_batch_and_automatic_output_off() {
-    for (progress, auto, expected) in [
-        (9999, false, None),
-        (10000, true, None),
-        (10000, false, Some(Action::EjectOnce)),
+fn manual_eject_requires_a_finished_batch_and_available_destination() {
+    for (progress, auto, blocker, expected) in [
+        (9999, false, None, None),
+        (10000, true, None, None),
+        (10000, false, Some("pipe_broken"), None),
+        (10000, false, Some("queue_full"), None),
+        (10000, false, None, Some(Action::EjectOnce)),
     ] {
         let view = json!({
             "press_duration_ms":10_000,"press_progress_ms":progress,
             "pressing":100,"press_auto":auto,"links":31,
+            "press_output_blocker":blocker,
         });
         let state = Status {
             panel: Panel::Machine([-2, 0, 0], None),
@@ -124,6 +127,44 @@ fn manual_eject_requires_a_finished_batch_and_automatic_output_off() {
             None
         );
     }
+}
+
+#[test]
+fn an_assembly_slot_needs_a_full_batch_of_space_and_an_open_connection() {
+    use mw_scene::world::{Change, Channel, Face, World};
+    let mut line = World::new(true);
+    let cell = [1, 0, 0];
+    line.command("order", 100).unwrap();
+    line.advance(852_000);
+    line.toggle_output(cell).unwrap();
+    let eject = |world: &World| {
+        let view = world.panel_view();
+        let state = Status {
+            panel: Panel::Machine(cell, None),
+            machine: world.machine(cell),
+            plan: None,
+            view: &view,
+            power: true,
+            paused: false,
+            speed: 5,
+            selected: 0,
+            flying: false,
+            target: Some(Block::Assembler),
+            toast: "",
+            locked: false,
+        };
+        click(pos2(456., 194.), PointerButton::Primary, false, |ui| {
+            process::draw(ui, Pos2::ZERO, &state, Block::Assembler)
+        })
+    };
+    line.command("collect", 50).unwrap();
+    assert_eq!(line.panel_view()["stock"], 9950);
+    assert_eq!(eject(&line), None);
+    line.command("collect", 50).unwrap();
+    assert_eq!(eject(&line), Some(Action::EjectOnce));
+    line.change_face(cell, Channel::Item, Face::Right, Change::Disable)
+        .unwrap();
+    assert_eq!(eject(&line), None);
 }
 
 #[test]

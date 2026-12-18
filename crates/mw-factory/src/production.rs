@@ -1,8 +1,5 @@
 //! Advance the line to each event and transfer ownership between stages.
-use super::{
-    State, Work, ASSEMBLY, BATCH, CAPACITY, CLOCK_LIMIT, GEAR, OUTPUT, PIPE, PRESS, QUEUE_BATCHES,
-    WAREHOUSE,
-};
+use super::{Outlet, State, Work, ASSEMBLY, BATCH, CLOCK_LIMIT, GEAR, PIPE, PRESS, WAREHOUSE};
 
 impl State {
     pub(super) fn advance(&mut self, delta_ms: u32, start_at_end: bool) -> Result<(), String> {
@@ -69,8 +66,7 @@ impl State {
             .assembly
             .is_some_and(|w| w.progress == GEAR.assembly_batch_ms)
             && !self.manual.assembly
-            && self.connected(WAREHOUSE | OUTPUT)
-            && CAPACITY - self.stock >= batch
+            && self.output_blocker(Outlet::Assembly, batch).is_none()
         {
             let w = self.assembly.take().unwrap();
             let ticket = &mut self.orders[w.ticket];
@@ -102,8 +98,7 @@ impl State {
             .press
             .is_some_and(|w| w.progress == GEAR.press_batch_ms)
             && !self.manual.press
-            && self.connected(PIPE)
-            && self.waiting.len() + self.transit.len() < QUEUE_BATCHES
+            && self.output_blocker(Outlet::Press, batch).is_none()
         {
             let w = self.press.take().unwrap();
             self.transit.push_back(Work {

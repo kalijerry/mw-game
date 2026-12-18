@@ -25,10 +25,13 @@ fn dispatch_pause_does_not_strand_previous_parcel() {
     let mut f = Factory::restore(&f.save()).unwrap();
     assert!(!f.automatic(Press));
     f.command("links", 27).unwrap();
+    assert_eq!(f.output_blocker(Press), Some("pipe_broken"));
+    assert_eq!(f.view()["blocked_reason"], "pipe_broken");
     let held = f.save();
     assert!(f.eject_once(Press).is_err());
     assert_eq!(held, f.save());
     f.command("links", 31).unwrap();
+    assert_eq!(f.output_blocker(Press), None);
     f.eject_once(Press).unwrap();
     assert_eq!(f.view()["in_transit"], 100);
     assert!(f.eject_once(Press).is_err());
@@ -51,6 +54,8 @@ fn one_click_after_cancellation_credits_only_public_stock() {
     f.command("cancel", 1).unwrap();
     f.command("links", 23).unwrap();
     let mut f = Factory::restore(&f.save()).unwrap();
+    assert_eq!(f.output_blocker(Assembly), Some("output_broken"));
+    assert_eq!(f.view()["blocked_reason"], "output_broken");
     assert!(f.eject_once(Assembly).is_err());
     f.command("links", 31).unwrap();
     f.eject_once(Assembly).unwrap();
@@ -69,11 +74,34 @@ fn manual_dispatch_respects_capacity_and_recovers_on_collection() {
     let snapshot = f.save();
     assert!(f.eject_once(Assembly).is_err());
     assert_eq!(f.save(), snapshot);
-    f.command("collect", 100).unwrap();
+    f.command("collect", 50).unwrap();
+    assert_eq!(f.output_blocker(Assembly), Some("warehouse_full"));
+    assert_eq!(f.view()["blocked_reason"], "warehouse_full");
+    assert!(f.eject_once(Assembly).is_err());
+    assert_eq!(f.view()["stock"], 9950);
+    f.command("collect", 50).unwrap();
+    assert_eq!(f.output_blocker(Assembly), None);
+    assert_eq!(f.view()["blocked_reason"], "assembly_auto_off");
     assert_eq!(f.view()["stock"], 9900);
     f.eject_once(Assembly).unwrap();
     assert_eq!(f.view()["stock"], 10_000);
     assert_eq!(f.view()["orders"][0]["status"], "complete");
+}
+
+#[test]
+fn a_full_buffer_blocks_manual_press_dispatch_until_assembly_resumes() {
+    let mut f = line(3_300);
+    f.command("links", 29).unwrap();
+    f.command("advance", 330_000).unwrap();
+    f.set_automatic(Press, false);
+    assert_eq!(f.output_blocker(Press), Some("queue_full"));
+    let snapshot = f.save();
+    assert!(f.eject_once(Press).is_err());
+    assert_eq!(f.save(), snapshot);
+    f.command("links", 31).unwrap();
+    assert_eq!(f.output_blocker(Press), None);
+    f.eject_once(Press).unwrap();
+    assert!(f.eject_once(Press).is_err());
 }
 
 #[test]

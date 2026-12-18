@@ -7,6 +7,7 @@ struct Batch {
     progress: u64,
     duration: u64,
     auto: bool,
+    blocker: Option<&'static str>,
 }
 
 impl Batch {
@@ -16,11 +17,26 @@ impl Batch {
         } else {
             ("assembling", "assembly_progress_ms", "assembly_duration_ms")
         };
+        let blocker = if block == Block::Press {
+            &view["press_output_blocker"]
+        } else {
+            &view["assembly_output_blocker"]
+        };
+        let blocker = match blocker.as_str() {
+            Some("pipe_broken") => Some("运输管未连通"),
+            Some("queue_full") => Some("等待下游腾出空间"),
+            Some("warehouse_missing") => Some("缺少仓库"),
+            Some("output_broken") => Some("入库管未连通"),
+            Some("warehouse_full") => warehouse_warning(view),
+            Some(_) => Some("无法输出"),
+            None => None,
+        };
         Self {
             units: count(view, units),
             progress: count(view, progress),
             duration: count(view, duration).max(1),
             auto: automatic(view, block),
+            blocker,
         }
     }
 
@@ -28,19 +44,21 @@ impl Batch {
         self.units > 0 && self.progress >= self.duration
     }
 
+    fn can_eject(&self) -> bool {
+        self.ready() && !self.auto && self.blocker.is_none()
+    }
+
     fn status(&self, s: &Status<'_>, press: bool, live: bool) -> (&'static str, Color) {
         let v = s.view;
         let links = count(v, "links");
         if self.ready() {
-            if !self.auto {
-                return ("点击输出槽送出本批", GOLD);
+            if let Some(reason) = self.blocker {
+                return (reason, ALERT);
             }
-            return match press {
-                true if links & 4 == 0 => ("运输管未连通", ALERT),
-                true => ("等待下游腾出空间", GOLD),
-                false if links & 16 == 0 => ("缺少仓库", ALERT),
-                false if links & 8 == 0 => ("入库管未连通", ALERT),
-                false => ("成品仓已满", ALERT),
+            return if self.can_eject() {
+                ("点击输出槽送出本批", GOLD)
+            } else {
+                ("等待自动输出", GOLD)
             };
         }
         if s.paused {
@@ -103,13 +121,7 @@ pub(super) fn draw(ui: &Ui, at: Pos2, s: &Status<'_>, block: Block) -> Option<Ac
         (batch.units, 0)
     };
     slot(ui, at + vec2(104., 194.), input, left, false);
-    let clicked = slot(
-        ui,
-        at + vec2(456., 194.),
-        output,
-        right,
-        batch.ready() && !batch.auto,
-    );
+    let clicked = slot(ui, at + vec2(456., 194.), output, right, batch.can_eject());
     let middle = at + vec2(280., 192.);
     let f = (batch.progress as f32 / batch.duration as f32).min(1.);
     let icon = |p: &Painter, color| {

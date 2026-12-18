@@ -1,6 +1,6 @@
 //! Dispatch control is independent of the physical route. In-flight work
 //! only depends on the pipe, even after its source stops pushing new batches.
-use super::{Factory, BATCH, GEAR};
+use super::{Factory, State, BATCH, CAPACITY, GEAR, OUTPUT, PIPE, QUEUE_BATCHES, WAREHOUSE};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,7 +40,27 @@ impl Manual {
     }
 }
 
+impl State {
+    pub(super) fn output_blocker(&self, outlet: Outlet, batch: u32) -> Option<&'static str> {
+        match outlet {
+            Outlet::Press if !self.connected(PIPE) => Some("pipe_broken"),
+            Outlet::Press if self.waiting.len() + self.transit.len() >= QUEUE_BATCHES => {
+                Some("queue_full")
+            }
+            Outlet::Assembly if !self.connected(WAREHOUSE) => Some("warehouse_missing"),
+            Outlet::Assembly if !self.connected(OUTPUT) => Some("output_broken"),
+            Outlet::Assembly if CAPACITY - self.stock < batch => Some("warehouse_full"),
+            _ => None,
+        }
+    }
+}
+
 impl Factory {
+    /// Current physical constraint, independent of automatic mode or future events.
+    pub fn output_blocker(&self, outlet: Outlet) -> Option<&'static str> {
+        self.0.output_blocker(outlet, BATCH)
+    }
+
     pub fn automatic(&self, outlet: Outlet) -> bool {
         match outlet {
             Outlet::Press => !self.0.manual.press,

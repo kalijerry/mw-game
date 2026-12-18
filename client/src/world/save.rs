@@ -1,6 +1,7 @@
 use super::{
     grid, ports::Ports, BTreeMap, Block, Cell, Deserialize, Factory, Serialize, Vec3, World,
 };
+use mw_factory::Outlet;
 
 // Persist only player-owned data and the engine checkpoint. Connection paths,
 // undo history and the renderer's temporary revision are rebuilt on load.
@@ -61,6 +62,11 @@ impl World {
             }
         }
         let factory = Factory::restore(&save.factory)?;
+        if save.version == 1
+            && (!factory.automatic(Outlet::Press) || !factory.automatic(Outlet::Assembly))
+        {
+            return Err("旧版工场不能包含手动输出配置".into());
+        }
         let mut world = Self::from_grid(blocks, factory, save.power);
         world.ports = ports;
         world.links = world.refresh_routes();

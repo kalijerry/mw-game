@@ -10,6 +10,8 @@ fn display_time_and_units() {
     assert_eq!(eta(&job, &json!({"now_ms":385000})), "剩余 14 分 00 秒");
     let job = json!({"status":"blocked", "blocked_reason":"pipe_broken"});
     assert_eq!(eta(&job, &Value::Null), "运输管断开");
+    let job = json!({"status":"blocked", "blocked_reason":"queue_full"});
+    assert_eq!(eta(&job, &Value::Null), "等待下游腾出空间");
     let job = json!({"status":"blocked", "blocked_reason":"raw_shortage", "shortage":20_000});
     assert_eq!(eta(&job, &Value::Null), "缺少 20,000 件原料");
     let job = json!({"status":"blocked", "blocked_reason":"warehouse_full"});
@@ -17,6 +19,29 @@ fn display_time_and_units() {
     assert_eq!(eta(&job, &view), "交付前需取货");
     let view = json!({"capacity":10000,"stock":10000,"batch_units":100});
     assert_eq!(eta(&job, &view), "成品仓已满");
+    let view = json!({"capacity":10000,"stock":9950,"batch_units":100});
+    assert_eq!(eta(&job, &view), "仓位不足一批");
+}
+
+#[test]
+fn terminal_requires_space_for_a_whole_batch() {
+    let mut screen = Screen::default();
+    screen.view["batch_units"] = json!(100);
+    screen.view["capacity"] = json!(10_000);
+    for (stock, label) in [
+        (10_000, "成品仓已满"),
+        (9950, "仓位不足一批"),
+        (9900, "线路正常"),
+    ] {
+        screen.view["stock"] = json!(stock);
+        let out = screen.frame(Panel::Orders, vec![], false).1;
+        assert!(
+            out.shapes
+                .iter()
+                .any(|s| { matches!(&s.shape, Shape::Text(t) if t.galley.text() == label) }),
+            "missing {label}"
+        );
+    }
 }
 
 struct Screen {

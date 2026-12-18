@@ -1,5 +1,5 @@
 //! Project delivery times and explain shortages without changing the order book.
-use super::{Factory, State, BATCH, CAPACITY, GEAR, OUTPUT, RAW_CAPACITY, WAREHOUSE};
+use super::{Factory, Outlet, State, BATCH, CAPACITY, GEAR, RAW_CAPACITY, WAREHOUSE};
 use serde_json::{json, Value};
 
 impl Factory {
@@ -80,16 +80,9 @@ impl State {
             if w.progress < GEAR.assembly_batch_ms {
                 return Some("assembly_power_off");
             }
-            if self.manual.assembly {
-                return Some("assembly_auto_off");
-            }
-            if !self.connected(WAREHOUSE) {
-                return Some("warehouse_missing");
-            }
-            if !self.connected(OUTPUT) {
-                return Some("output_broken");
-            }
-            return Some("warehouse_full");
+            return self
+                .output_blocker(Outlet::Assembly, BATCH)
+                .or(self.manual.assembly.then_some("assembly_auto_off"));
         }
         if !self.waiting.is_empty() {
             return Some("assembly_power_off");
@@ -98,14 +91,12 @@ impl State {
             return Some("pipe_broken");
         }
         if let Some(w) = self.press {
-            if self.manual.press && w.progress == GEAR.press_batch_ms {
-                return Some("press_auto_off");
+            if w.progress < GEAR.press_batch_ms {
+                return Some("press_power_off");
             }
-            return Some(if w.progress == GEAR.press_batch_ms {
-                "pipe_broken"
-            } else {
-                "press_power_off"
-            });
+            return self
+                .output_blocker(Outlet::Press, BATCH)
+                .or(self.manual.press.then_some("press_auto_off"));
         }
         if self.orders.iter().any(|o| o.reserved > 0) {
             return Some(if !self.connected(WAREHOUSE) {

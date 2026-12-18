@@ -146,6 +146,21 @@ fn moving_undoing_and_saving_removed_machines_preserve_configuration() {
 }
 
 #[test]
+fn legacy_world_rejects_a_manual_factory_instead_of_losing_its_settings() {
+    for cell in [PRESS, ASSEMBLER] {
+        let mut world = World::new(true);
+        world.toggle_output(cell).unwrap();
+        let save = world.save();
+        let reloaded = World::restore(&save).unwrap();
+        assert_eq!(reloaded.panel_view(), world.panel_view());
+        let mut legacy: Value = serde_json::from_str(&save).unwrap();
+        legacy["version"] = json!(1);
+        legacy.as_object_mut().unwrap().remove("ports");
+        assert!(World::restore(&legacy.to_string()).is_err());
+    }
+}
+
+#[test]
 fn restore_validates_ports_and_v1_defaults() {
     let w = World::new(true);
     let data: Value = serde_json::from_str(&w.save()).unwrap();

@@ -8,6 +8,7 @@ impl World {
         let mut v = self.view();
         for (key, outlet) in [("press", Outlet::Press), ("assembly", Outlet::Assembly)] {
             v[format!("{key}_auto")] = self.factory.automatic(outlet).into();
+            v[format!("{key}_output_blocker")] = self.factory.output_blocker(outlet).into();
             v[format!("{key}_duration_ms")] = outlet.duration_ms().into();
         }
         v

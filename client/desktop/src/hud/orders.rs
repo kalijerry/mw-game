@@ -184,10 +184,10 @@ fn equipment(ui: &Ui, at: Pos2, s: &Status<'_>, result: &mut Option<Action>) {
         ("检查电缆", ALERT)
     } else if bits & 12 != 12 {
         ("检查运输管", ALERT)
+    } else if let Some(warning) = warehouse_warning(v) {
+        (warning, GOLD)
     } else if v["press_auto"] == false || v["assembly_auto"] == false {
         ("自动输出已关", GOLD)
-    } else if count(v, "stock") >= count(v, "capacity") {
-        ("成品仓已满", GOLD)
     } else {
         ("线路正常", MINT)
     };
