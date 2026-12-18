@@ -14,6 +14,8 @@ mod containers_api;
 mod containers_save;
 mod creative;
 mod drops;
+mod falling;
+mod fluids;
 mod game;
 mod industry;
 mod industry_pipes;
@@ -32,6 +34,7 @@ mod vault_api;
 mod vault_disks;
 mod vault_region;
 mod vault_tools;
+mod view_distance;
 mod wells;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};

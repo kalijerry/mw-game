@@ -6,6 +6,7 @@
 //! - [`BlockAccess`]：只读查询世界中的方块。
 //! - [`ChunkSource`]：按区块坐标提供初始内容（地形生成实现它）。
 //! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
 pub mod chunk;
@@ -15,6 +16,7 @@ pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
 pub mod fluid_sim;
+pub mod gravity;
 pub mod greedy;
 pub mod light;
 pub mod loader;
@@ -38,6 +40,7 @@ pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
 pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
+pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
 pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
