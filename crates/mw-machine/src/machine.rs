@@ -35,10 +35,10 @@ pub struct Batch {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Order {
-    recipe: Recipe,
-    remaining: u64,
-    mode: usize,
+pub(crate) struct Order {
+    pub(crate) recipe: Recipe,
+    pub(crate) remaining: u64,
+    pub(crate) mode: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,10 +51,10 @@ pub struct Machine {
     /// Fluid tanks, matched by position to the recipe's fluid inputs and outputs.
     pub tanks_in: Vec<Tank>,
     pub tanks_out: Vec<Tank>,
-    reserved_out: Vec<u32>,
-    order: Option<Order>,
+    pub(crate) reserved_out: Vec<u32>,
+    pub(crate) order: Option<Order>,
     pub(crate) batches: Vec<Batch>,
-    next_seq: u64,
+    pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
 }
