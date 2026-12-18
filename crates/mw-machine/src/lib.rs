@@ -24,6 +24,7 @@ mod machine;
 mod plant;
 mod power_blocks;
 mod recipe;
+pub mod solar;
 mod view;
 
 pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
@@ -35,4 +36,5 @@ pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use recipe::{ItemId, Mode, Recipe};
+pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use view::{BatchView, ItemIo, MachineView, Status};

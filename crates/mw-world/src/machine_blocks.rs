@@ -74,6 +74,7 @@ const BLOCKS: &[Spec] = &[
     spec("crusher", Look::Faced, true, true, true),
     spec("assembler", Look::Faced, true, true, true),
     spec("warehouse", Look::Faced, true, true, true),
+    spec("solar_panel_t1", Look::Capped, true, false, false),
     spec("tank", Look::Capped, true, true, true),
     spec("battery", Look::Capped, true, true, true),
 ];

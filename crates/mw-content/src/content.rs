@@ -1,7 +1,7 @@
 use crate::data::*;
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 use mw_machine::{
-    CableKind, Factory, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe, StorageKind,
+    CableKind, Factory, FreeModel, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe, StorageKind,
 };
 use mw_power::ChargeMode;
 use mw_world::{BlockId, BlockRegistry};
@@ -95,6 +95,11 @@ impl Content {
                 max_output: g.max_output,
                 priority: g.priority,
                 fuel,
+                free: match g.free.as_deref() {
+                    None => None,
+                    Some("sun") => Some(FreeModel::Sun),
+                    Some(other) => return err(format!("unknown free model {other}")),
+                },
             };
             out.generators.push((block(&g.block)?, kind));
         }
