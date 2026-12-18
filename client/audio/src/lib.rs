@@ -10,9 +10,11 @@
 
 mod cue;
 mod mixer;
+pub mod pack;
 mod stepper;
 pub mod synth;
 mod table;
+mod wav;
 
 pub use cue::{surface_of, Cue, Sound, Surface};
 pub use mixer::{Backend, Category, Mixer, Play, Recorder};

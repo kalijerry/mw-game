@@ -96,3 +96,17 @@ fn standing_still_is_silent() {
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn open_without_a_sound_card_or_pack_still_works() {
+    // 测试机没有声卡：接不上就退回不出声，不能 panic。
+    std::env::set_var("MW_MUTE", "1");
+    let mut sfx = Sfx::open(None);
+    sfx.mixer.tick(100);
+    let pack = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
+    let sfx = Sfx::open(Some(pack));
+    assert!(
+        sfx.mixer_has_sound("step.stone"),
+        "默认包的 sounds.txt 能读到"
+    );
+}

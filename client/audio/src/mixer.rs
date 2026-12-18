@@ -77,6 +77,11 @@ impl Mixer {
         self.table = table;
     }
 
+    /// 资源包对应表里有没有这个音效名。
+    pub fn has_sound(&self, key: &str) -> bool {
+        self.table.files(key).is_some()
+    }
+
     /// 时间向前走。
     pub fn tick(&mut self, dt_ms: u32) {
         self.now_ms += u64::from(dt_ms);

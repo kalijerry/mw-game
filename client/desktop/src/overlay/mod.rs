@@ -111,6 +111,11 @@ impl Overlay {
         persist::load_diet(self.world.as_deref(), game);
     }
 
+    /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
+    pub fn start_audio(&mut self, pack: Option<PathBuf>) {
+        self.sfx = crate::sfx::Sfx::open(pack);
+    }
+
     pub(crate) fn set_cheats(&mut self, on: bool) {
         self.cheats = on;
         persist::save_cheats(self.world.as_deref(), on);

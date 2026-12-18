@@ -47,6 +47,27 @@ fn surface_at(game: &VoxelGame, p: BlockPos) -> Surface {
 }
 
 impl Sfx {
+    /// 打开音效：读资源包的 `sounds.txt`，接声卡。没有声卡或设了 `MW_MUTE` 就接不出声的后端。
+    pub fn open(pack: Option<std::path::PathBuf>) -> Self {
+        let table = pack
+            .as_ref()
+            .and_then(|d| std::fs::read_to_string(d.join("sounds.txt")).ok())
+            .map(|t| SoundTable::parse(&t))
+            .unwrap_or_default();
+        let backend: Box<dyn Backend> = if std::env::var_os("MW_MUTE").is_some() {
+            Box::new(Silent)
+        } else {
+            match mw_audio_out::Speaker::open(pack) {
+                Ok(speaker) => Box::new(speaker),
+                Err(e) => {
+                    eprintln!("{e}，本局没有声音");
+                    Box::new(Silent)
+                }
+            }
+        };
+        Self::new(table, backend)
+    }
+
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
         Self {
             mixer: Mixer::new(table),
@@ -61,6 +82,11 @@ impl Sfx {
             dig_timer: 0.0,
             dig_surface: Surface::Stone,
         }
+    }
+
+    #[cfg(test)]
+    fn mixer_has_sound(&self, key: &str) -> bool {
+        self.mixer.has_sound(key)
     }
 
     fn emit(&mut self, cue: Cue) {

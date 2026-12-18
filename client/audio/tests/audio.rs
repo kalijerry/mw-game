@@ -106,3 +106,32 @@ fn recorder_is_a_backend() {
     m.emit(Cue::new(Sound::Hurt), b);
     assert_eq!(r.played.len(), 1);
 }
+
+#[test]
+fn wav_round_trips_and_rejects_garbage() {
+    let clip = synth::placeholder("step.stone");
+    let back = mw_audio::synth::Clip::from_wav(&clip.to_wav()).unwrap();
+    assert_eq!(back.rate, clip.rate);
+    assert_eq!(back.samples.len(), clip.samples.len());
+    assert!(back
+        .samples
+        .iter()
+        .zip(&clip.samples)
+        .all(|(a, b)| (a - b).abs() < 1e-3));
+    assert!(mw_audio::synth::Clip::from_wav(b"nope").is_err());
+}
+
+#[test]
+fn committed_default_pack_matches_the_generator() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
+    let files = mw_audio::pack::default_pack();
+    assert!(files.len() > 40);
+    for (path, bytes) in files {
+        let on_disk = std::fs::read(root.join(&path)).unwrap_or_default();
+        assert!(on_disk == bytes, "{path} 与生成器不一致：cargo run -p mw-audio --example gen_pack -- assets/packs/default");
+    }
+    let table = SoundTable::parse(&std::fs::read_to_string(root.join("sounds.txt")).unwrap());
+    for key in mw_audio::pack::keys() {
+        assert!(table.files(&key).is_some(), "{key}");
+    }
+}

@@ -28,6 +28,11 @@ fn seed_of(key: &str) -> u32 {
 
 /// 由音效名合成占位音：材质决定音色（越硬越亮越短），事件决定长度和形状。
 pub fn placeholder(key: &str) -> Clip {
+    placeholder_variant(key, 0)
+}
+
+/// 同一个音效名的第 `variant` 个变体：噪声种子不同，听起来不单调。
+pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
     let (head, tail) = key.split_once('.').unwrap_or((key, ""));
     // 低通系数：越大越亮。
     let bright = match tail {
@@ -51,7 +56,7 @@ pub fn placeholder(key: &str) -> Clip {
         _ => (0.06, 880.0),
     };
     let n = (secs * RATE as f32) as usize;
-    let mut noise = Noise(seed_of(key));
+    let mut noise = Noise(seed_of(key).wrapping_add(variant.wrapping_mul(0x9E37_79B9)) | 1);
     let mut low = 0.0f32;
     let samples = (0..n)
         .map(|i| {
