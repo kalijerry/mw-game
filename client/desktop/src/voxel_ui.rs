@@ -1,5 +1,4 @@
-//! 体素局里的物品界面：背包、快捷栏、机器窗口、暂停菜单，以及玩家物品的存取。
-//! 窗口循环只通过这里的几个方法和界面打交道。
+//! 体素局里的物品界面：背包、快捷栏、机器窗口、暂停菜单，以及玩家物品的存取，窗口循环只通过这里的方法和界面打交道。
 
 use crate::{gameui::GameUi, storage};
 
@@ -74,9 +73,7 @@ impl VoxelUi {
             self.open_machine(game, pos);
         }
         self.open_requested_terminal(game, out.opened_vault.take());
-        if let Some(pos) = out.chest.take() {
-            self.open_chest(game, pos);
-        }
+        self.open_chest_or_bench(game, &mut out);
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }
@@ -142,20 +139,12 @@ impl VoxelUi {
         })
     }
 
-    /// 取走界面产生的动作。丢出的物品放回背包，窗口关闭后忘掉机器位置。
+    /// 取走界面产生的动作。窗口关闭后忘掉机器位置，丢出的物品由调用方扔进世界。
     pub fn take_actions(&mut self) -> Vec<UiAction> {
         let actions = self.ui.take_actions();
-        for a in &actions {
-            match a {
-                UiAction::Drop(stack) => {
-                    self.ui.with_survival(|s| s.give_all([*stack]));
-                }
-                UiAction::Closed => {
-                    (self.machine, self.chest) = (None, None);
-                    self.terminal = None;
-                }
-                _ => {}
-            }
+        if actions.contains(&UiAction::Closed) {
+            (self.machine, self.chest) = (None, None);
+            self.terminal = None;
         }
         actions
     }
@@ -163,6 +152,7 @@ impl VoxelUi {
 
 #[cfg(test)]
 mod tests {
+    mod open;
     use super::*;
     use mw_stream::StreamConfig;
     use mw_ui::TagChoice;

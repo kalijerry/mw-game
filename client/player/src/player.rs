@@ -126,9 +126,15 @@ impl Player {
 
         let camera = self.camera();
         let target = raycast(v, camera.eye, self.look.direction(), self.cfg.reach);
-        let mining = self
-            .mining
-            .update(v, &self.cfg, target.as_ref(), input.attack_held, frame_dt);
+        let attack = input.attack_held && !input.holds_weapon;
+        let mining = self.mining.update(
+            v,
+            &self.cfg,
+            target.as_ref(),
+            attack,
+            input.creative_break,
+            frame_dt,
+        );
         let fire = self.place.tick(
             input.use_pressed,
             input.use_held,
@@ -139,7 +145,8 @@ impl Player {
             (true, Some(hit)) => right_click(
                 v,
                 &hit,
-                movement.sneak,
+                // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
+                movement.sneak && !self.body.flying,
                 input.holds_block,
                 &self.body.aabb(&self.cfg),
             ),
