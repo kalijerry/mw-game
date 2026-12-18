@@ -9,7 +9,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, VecDeque};
 
-use crate::block::{BlockId, BlockRegistry};
+use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 use crate::world::{BlockAccess, LightData, World};
 use std::collections::BTreeSet;
@@ -79,16 +79,6 @@ fn relight_region(
 ) -> Vec<ChunkPos> {
     let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
     let base = base_chunk.origin();
-    let props: Vec<(bool, u8, u8)> = (0..registry.len() as u16)
-        .map(|i| {
-            let id = BlockId(i);
-            (
-                registry.is_opaque(id),
-                registry.emission(id),
-                registry.light_filter(id),
-            )
-        })
-        .collect();
     let mut opaque = vec![true; N3];
     let mut emit = vec![0u8; N3];
     let mut filter = vec![0u8; N3];
@@ -104,12 +94,25 @@ fn relight_region(
         };
         *is_loaded = true;
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-        for (p, id) in chunk.iter() {
-            let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            let (o, e, f) = props.get(id.0 as usize).copied().unwrap_or((false, 0, 0));
-            opaque[i] = o;
-            emit[i] = e;
-            filter[i] = f;
+        // 属性只按区块调色板查询，代价与注册表大小无关。
+        let props: Vec<(bool, u8, u8)> = chunk
+            .palette()
+            .iter()
+            .map(|&id| {
+                (
+                    registry.is_opaque(id),
+                    registry.emission(id),
+                    registry.light_filter(id),
+                )
+            })
+            .collect();
+        for i in 0..CHUNK_VOLUME {
+            let p = LocalPos::from_index(i);
+            let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
+            let (o, e, f) = props[chunk.palette_index(i)];
+            opaque[g] = o;
+            emit[g] = e;
+            filter[g] = f;
         }
     }
     let mut levels = [vec![0u8; N3], vec![0u8; N3]]; // 0 天光，1 方块光
