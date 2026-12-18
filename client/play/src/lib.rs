@@ -24,3 +24,4 @@ pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
 pub use survival::{Bindings, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
+pub use vault_api::{VaultFilter, VaultLine};

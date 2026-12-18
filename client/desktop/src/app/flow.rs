@@ -63,7 +63,11 @@ impl Game {
                 self.save_settings();
                 events.exit();
             }
-            UiAction::Drop(_) | UiAction::ApplyTag(_) => {}
+            UiAction::Drop(_)
+            | UiAction::ApplyTag(_)
+            | UiAction::VaultQuery(_)
+            | UiAction::VaultTake { .. }
+            | UiAction::VaultPutHeld => {}
         }
     }
 

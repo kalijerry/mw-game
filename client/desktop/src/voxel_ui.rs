@@ -12,6 +12,8 @@ pub struct VoxelUi {
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     machine: Option<BlockPos>,
+    /// 正在显示的库网终端页对应的位置，和当前的查询条件。
+    pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
 }
 
 fn title(game: &VoxelGame, pos: BlockPos) -> String {
@@ -32,7 +34,11 @@ impl VoxelUi {
                 eprintln!("玩家物品读取失败，从空背包开始：{e}");
             }
         }
-        Ok(Self { ui, machine: None })
+        Ok(Self {
+            ui,
+            machine: None,
+            terminal: None,
+        })
     }
 
     pub fn save(&self) {
@@ -47,6 +53,9 @@ impl VoxelUi {
         let mut out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
+        }
+        if let Some(pos) = out.opened_vault.take() {
+            self.open_terminal(game, pos);
         }
         out
     }
@@ -114,7 +123,10 @@ impl VoxelUi {
                 UiAction::Drop(stack) => {
                     self.ui.with_survival(|s| s.give_all([*stack]));
                 }
-                UiAction::Closed => self.machine = None,
+                UiAction::Closed => {
+                    self.machine = None;
+                    self.terminal = None;
+                }
                 _ => {}
             }
         }

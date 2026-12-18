@@ -75,6 +75,16 @@ impl VaultNet {
         self.site.apply(world, events);
     }
 
+    /// 这个位置是不是库网终端。
+    pub fn is_terminal(&self, pos: BlockPos) -> bool {
+        use mw_vault::channels::DeviceKind;
+        use mw_vault_site::Role;
+        matches!(
+            self.site.role_at(pos),
+            Some(Role::Device(DeviceKind::Terminal))
+        )
+    }
+
     pub fn site(&self) -> &Site {
         &self.site
     }

@@ -67,6 +67,8 @@ impl Play {
             }
             // 标签选择：等物流线程的 VoxelGame::label 合入后接上（PR 281）。
             UiAction::ApplyTag(_) => {}
+            // 库网终端：等终端入口接上后处理（本 PR 只提供界面）。
+            UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
         }
     }

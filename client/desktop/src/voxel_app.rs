@@ -130,6 +130,7 @@ impl Play {
         };
         self.gpu.draw(&frame, &ctx, full, None)?;
         for action in self.vui.take_actions() {
+            self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         self.window.request_redraw();

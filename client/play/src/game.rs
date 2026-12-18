@@ -31,6 +31,8 @@ pub struct FrameOutput {
     pub drops: Vec<Dropped>,
     /// 本帧右键打开的机器位置，交给机器界面。
     pub opened: Option<BlockPos>,
+    /// 本帧右键打开的库网终端位置，交给终端界面。
+    pub opened_vault: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
 }
@@ -231,8 +233,10 @@ impl VoxelGame {
             }
         }
         let mut opened = None;
+        let mut opened_vault = None;
         if let Some(UseAction::Use(cell)) = out.action {
             opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
+            opened_vault = Some(pos(cell)).filter(|&p| self.vault.is_terminal(p));
         }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
@@ -275,6 +279,7 @@ impl VoxelGame {
             holding: name,
             drops,
             opened,
+            opened_vault,
             notices,
         }
     }

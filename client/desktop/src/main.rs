@@ -11,6 +11,7 @@ mod tag_palette;
 mod voxel_app;
 mod voxel_shot;
 mod voxel_ui;
+mod voxel_vault;
 mod voxel_view;
 
 use hud::Panel;
