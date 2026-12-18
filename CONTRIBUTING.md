@@ -42,6 +42,7 @@ python3 -B -m unittest discover -s tools
 | --- | --- |
 | `mw-core` | 无 |
 | `mw-power` | 无 |
+| `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
 | `mw-structure` | `mw-world` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
@@ -64,6 +65,7 @@ python3 -B -m unittest discover -s tools
 | `mw-telemetry` | 无 |
 | `mw-mcp` | `mw-telemetry` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
+| `mw-session` | 无 |
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
