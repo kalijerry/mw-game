@@ -3,7 +3,7 @@
 
 use crate::topology::Topology;
 use crate::types::*;
-use std::collections::VecDeque;
+use std::collections::BTreeMap;
 
 /// Why a load received nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,74 +61,7 @@ enum Supply {
     Store(usize),
 }
 
-#[derive(Clone)]
-struct Left {
-    link: Vec<Power>,
-    source: Vec<Power>,
-    store: Vec<Power>,
-}
-
-type Adj = Vec<Vec<(usize, usize)>>;
-
-fn shortest(
-    adj: &Adj,
-    left: &[Power],
-    from: usize,
-    to: usize,
-    respect: bool,
-) -> Option<Vec<usize>> {
-    let mut prev: Vec<Option<(usize, usize)>> = vec![None; adj.len()];
-    let mut seen = vec![false; adj.len()];
-    let mut queue = VecDeque::from([from]);
-    seen[from] = true;
-    while let Some(n) = queue.pop_front() {
-        if n == to {
-            break;
-        }
-        for &(edge, other) in &adj[n] {
-            if !seen[other] && (!respect || left[edge] > 0) {
-                seen[other] = true;
-                prev[other] = Some((n, edge));
-                queue.push_back(other);
-            }
-        }
-    }
-    if !seen[to] {
-        return None;
-    }
-    let mut path = Vec::new();
-    let mut at = to;
-    while let Some((p, e)) = prev[at] {
-        path.push(e);
-        at = p;
-    }
-    path.reverse();
-    Some(path)
-}
-
-/// Move up to `cap` along the path; returns what moved and the link that limited it.
-fn push(adj: &Adj, left: &mut Left, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
-    let Some(path) = shortest(adj, &left.link, from, to, true) else {
-        let blocked = shortest(adj, &left.link, from, to, false)
-            .and_then(|p| p.into_iter().find(|&e| left.link[e] == 0));
-        return (0, blocked);
-    };
-    let room = path
-        .iter()
-        .map(|&e| left.link[e])
-        .min()
-        .unwrap_or(Power::MAX);
-    let moved = room.min(cap);
-    let limit = path
-        .iter()
-        .copied()
-        .find(|&e| left.link[e] == room)
-        .filter(|_| room < cap);
-    for e in path {
-        left.link[e] -= moved;
-    }
-    (moved, limit)
-}
+use crate::route::{push, Adj, Left};
 
 impl Allocator for GreedyAllocator {
     fn allocate(&self, input: &AllocInput) -> Allocation {
@@ -192,6 +125,8 @@ impl Allocator for GreedyAllocator {
         );
         order.sort_by_key(|o| (o.0, o.1));
 
+        // Loads sharing a port, keyed by (node, seq), share its capacity.
+        let mut port_left: BTreeMap<(usize, u32), Power> = BTreeMap::new();
         let mut loads = Vec::new();
         for load in input.loads {
             let status = topo.load_status(load);
@@ -202,7 +137,11 @@ impl Allocator for GreedyAllocator {
             };
             if status != TermStatus::Ok {
                 result.wait = Wait::Status(status);
-            } else if load.demand > load.port.capacity() {
+            } else if load.demand
+                > *port_left
+                    .entry((load.port.node, load.port.seq))
+                    .or_insert(load.port.capacity())
+            {
                 result.wait = Wait::PortLimit;
             } else if load.demand > 0 {
                 let backup = left.clone();
@@ -232,6 +171,9 @@ impl Allocator for GreedyAllocator {
                 }
                 if need == 0 {
                     result.granted = load.demand;
+                    *port_left
+                        .entry((load.port.node, load.port.seq))
+                        .or_default() -= load.demand;
                 } else {
                     left = backup;
                     result.wait = wait;

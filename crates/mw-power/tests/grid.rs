@@ -230,3 +230,23 @@ fn net_flow_empties_array_exactly_and_load_then_waits() {
     assert_eq!(grid.stored(0), 0);
     assert_eq!(granted(&a), [0]);
 }
+
+#[test]
+fn loads_on_one_port_share_its_capacity() {
+    let mut spec = GridSpec {
+        nodes: 1,
+        ..Default::default()
+    };
+    spec.sources.push(free(0, 1, 4, 0, 1, 100));
+    let mut grid = Grid::new(spec);
+    grid.set_free_output(0, 100);
+    let mut a = load(0, 0, 1, 1, 20);
+    a.port.seq = 5;
+    let mut b = load(1, 0, 1, 1, 20);
+    b.port.seq = 5;
+    let r = grid.allocate(&GreedyAllocator, &[a, b]);
+    assert_eq!(
+        (granted(&r), r.loads[1].wait),
+        (vec![20, 0], Wait::PortLimit)
+    );
+}

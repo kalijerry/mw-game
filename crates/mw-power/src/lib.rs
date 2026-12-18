@@ -6,6 +6,7 @@
 
 mod alloc;
 mod grid;
+mod route;
 mod topology;
 mod types;
 
