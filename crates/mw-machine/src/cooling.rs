@@ -58,6 +58,36 @@ impl CoolingRack {
     pub fn cooling(&self) -> usize {
         self.left.len()
     }
+
+    /// Pieces already finished and waiting to be taken.
+    pub fn cooled(&self) -> u32 {
+        self.cooled
+    }
+
+    /// Capture mutable cooling timers without cloning fixed slot limits.
+    pub fn capture(&self) -> CoolingRackState {
+        CoolingRackState {
+            left: self.left.clone(),
+            cooled: self.cooled,
+            now: self.now,
+        }
+    }
+
+    /// Restore previously captured cooling timers.
+    pub fn restore(&mut self, s: CoolingRackState) {
+        self.left = s.left;
+        self.left.truncate(self.slots);
+        self.cooled = s.cooled;
+        self.now = s.now;
+    }
+}
+
+/// Plain-data state of a [`CoolingRack`] excluding fixed slots and cool time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoolingRackState {
+    pub left: Vec<u64>,
+    pub cooled: u32,
+    pub now: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,8 +144,18 @@ impl Cooler {
     /// A copy on private tank copies, so looking ahead never moves real fluid.
     fn projected(&self, now: u64) -> Self {
         let mut at = self.clone();
-        at.coolant_in = std::rc::Rc::new(std::cell::RefCell::new(self.coolant_in.borrow().clone()));
-        at.warm_out = std::rc::Rc::new(std::cell::RefCell::new(self.warm_out.borrow().clone()));
+        at.coolant_in = std::sync::Arc::new(std::sync::RwLock::new(
+            self.coolant_in
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+        ));
+        at.warm_out = std::sync::Arc::new(std::sync::RwLock::new(
+            self.warm_out
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+        ));
         at.advance_to(now);
         at
     }
@@ -125,14 +165,19 @@ impl Cooler {
         let s = self.spec;
         while self.waiting > 0 && self.runs.len() < s.slots {
             let held: u32 = self.runs.len() as u32 * s.ml_per_piece;
-            let mut inn = self.coolant_in.borrow_mut();
+            let ok_out = {
+                let out = self.warm_out.read().unwrap_or_else(|e| e.into_inner());
+                out.space() >= held + s.ml_per_piece
+                    && out.contents().is_none_or(|(f, _)| f == s.warm)
+            };
+            if !ok_out {
+                break;
+            }
+            let mut inn = self.coolant_in.write().unwrap_or_else(|e| e.into_inner());
             let ok_in = inn
                 .contents()
                 .is_some_and(|(f, n)| f == s.coolant && n >= s.ml_per_piece);
-            let out = self.warm_out.borrow();
-            let ok_out = out.space() >= held + s.ml_per_piece
-                && out.contents().is_none_or(|(f, _)| f == s.warm);
-            if !(ok_in && ok_out) {
+            if !ok_in {
                 break;
             }
             inn.drain(s.ml_per_piece);
@@ -173,7 +218,8 @@ impl Cooler {
                 self.done += 1;
                 let _ = self
                     .warm_out
-                    .borrow_mut()
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
                     .fill(self.spec.warm, self.spec.ml_per_piece);
             } else {
                 i += 1;
