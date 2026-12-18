@@ -23,6 +23,7 @@ PACKAGES = {
     "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
+    "mw-worldgen": ("crates/mw-worldgen", {"mw-world"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
@@ -30,6 +31,7 @@ PACKAGES = {
         "tokio-rustls", "webpki-roots",
     }),
     "mw-scene": ("client", {"mw-factory", "glam", "serde", "serde_json"}),
+    "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
@@ -39,7 +41,7 @@ PACKAGES = {
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
-CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "mw-player", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
 def source_errors(path, data):
