@@ -25,6 +25,7 @@ PACKAGES = {
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
+    "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", set()),
     "mw-endgame": ("crates/mw-endgame", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
@@ -61,7 +62,7 @@ PACKAGES = {
         "mw-chat", "mw-map", "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 

@@ -47,6 +47,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
 | `mw-industry` | `mw-core` |
 | `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
 | `mw-endgame` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
