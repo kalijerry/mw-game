@@ -4,6 +4,7 @@
 //! 通过 [`Industry::with_machine`] 与 [`Dropped`] 这两个小接口交换数据。
 
 use crate::wells::Wells;
+use crate::pipes::Pipes;
 use mw_content::Content;
 use mw_items::{builtin, ItemRegistry, RecipeRegistry};
 use mw_machine::{Dropped, Factory, Machine, Plant};
@@ -28,6 +29,7 @@ pub struct Industry {
     carry: f64,
     /// 地下流体田的账本，接在来源配方的闸门上；`with_wells` 之前没有。
     pub(crate) wells: Option<Rc<RefCell<Wells>>>,
+    pub(crate) pipes: Pipes,
 }
 
 impl Industry {
@@ -42,6 +44,7 @@ impl Industry {
         let chem = Content::load_chem(&items, &recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
+        let pipes = Pipes::new(&mut factory, items.len());
         Ok(Self {
             factory,
             content,
@@ -50,6 +53,7 @@ impl Industry {
             ms: 0,
             carry: 0.0,
             wells: None,
+            pipes,
         })
     }
 
