@@ -72,6 +72,23 @@ class PackageTests(unittest.TestCase):
                 client = {"name": "mw-scene", "kind": None, "path": self.root / "client"}
                 self.assertTrue(checks.dependency_error(owner, client, self.root))
 
+    def test_steward_and_chronicle_dependencies(self):
+        for name in ("mw-steward", "mw-chronicle"):
+            with self.subTest(name=name):
+                self.assertEqual(checks.PACKAGES[name][0], f"crates/{name}")
+                self.assertEqual(checks.PACKAGES[name][1], {"serde", "serde_json"})
+                edge = {"name": "mw-world", "kind": None, "path": self.root / "crates/mw-world"}
+                self.assertTrue(checks.dependency_error(name, edge, self.root))
+
+    def test_docs_lint_allowance(self):
+        allow = "#![allow(missing_docs)]\n"
+        self.assertEqual(checks.docs_lint_errors("mw-genome", allow), [])
+        self.assertEqual(checks.docs_lint_errors("mw-genome", "#![warn(missing_docs)]\n"), [])
+        self.assertTrue(checks.docs_lint_errors("mw-genome", "//! x\n"))
+        self.assertTrue(checks.docs_lint_errors("mw-new-crate", allow))
+        self.assertEqual(checks.docs_lint_errors("mw-new-crate", "#![warn(missing_docs)]\n"), [])
+        self.assertEqual(checks.docs_lint_errors("mw-new-crate", "//! x\n"), [])
+
     def test_genome_dependencies(self):
         self.assertEqual(checks.PACKAGES["mw-genome"][1], {"serde", "serde_json"})
         self.assertEqual(checks.TEST_ONLY.get("mw-genome", set()), set())
@@ -82,11 +99,19 @@ class PackageTests(unittest.TestCase):
         for kind in (None, "build"):
             self.assertTrue(checks.dependency_error("mw-factory", dict(dep, kind=kind), self.root))
 
+    def test_crops_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-crops", set()), set())
+
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):
         dep = {"name": "mw-demo", "kind": None, "rename": "mw-core",
                "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-demo"}
         for package in ("mw-core", "mw-factory", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
+
+    def test_husbandry_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-husbandry"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-husbandry", set()), set())
 
     def test_reject_unregistered_external_and_spoofed_local_dependencies(self):
         dep = {"name": "mw-core", "kind": None, "path": self.root / "crates/mw-core"}
@@ -113,6 +138,10 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(checks.dependency_error("mw-scene", backend, self.root))
         self.assertTrue(checks.dependency_error("mw-graphics", dict(dep, name="winit"), self.root))
 
+    def test_culture_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-culture"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-culture", set()), set())
+
     def test_locked_runtime_leak_via_a_specific_helper_version(self):
         for owner in ("mw-scene", "mw-factory", "mw-core"):
             root = {"name": owner, "version": "1", "dependencies": ["helper 1"]}
@@ -126,6 +155,10 @@ class PackageTests(unittest.TestCase):
             self.assertFalse(list(checks.locked_errors(packages)))
             root["dependencies"] = ["helper 2"]
             self.assertEqual(len(list(checks.locked_errors(packages))), 2)
+
+    def test_pathfind_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-pathfind"][1], set())
+        self.assertEqual(checks.TEST_ONLY.get("mw-pathfind", set()), {"mw-logistics"})
 
     def test_scene_cannot_borrow_a_nested_package_entry(self):
         client = self.root / "client"
