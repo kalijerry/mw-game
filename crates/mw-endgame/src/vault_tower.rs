@@ -133,13 +133,13 @@ impl Tower {
     /// 当前速率下的变化时刻。
     pub fn eta(&self, input: u64, demand: u64) -> Eta {
         let (acc, out) = self.rates(input, demand);
-        if acc > out {
-            let gap = self.capacity() * MILLI - self.stored_milli;
-            Eta::FullIn(gap.div_ceil(acc - out))
-        } else if out > acc {
-            Eta::EmptyIn(self.stored_milli.div_ceil(out - acc))
-        } else {
-            Eta::Steady
+        match acc.cmp(&out) {
+            std::cmp::Ordering::Greater => {
+                let gap = self.capacity() * MILLI - self.stored_milli;
+                Eta::FullIn(gap.div_ceil(acc - out))
+            }
+            std::cmp::Ordering::Less => Eta::EmptyIn(self.stored_milli.div_ceil(out - acc)),
+            std::cmp::Ordering::Equal => Eta::Steady,
         }
     }
 
