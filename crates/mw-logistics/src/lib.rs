@@ -11,6 +11,7 @@ pub mod port;
 pub mod pump;
 pub mod route;
 pub mod store;
+pub mod tier;
 pub mod view;
 pub mod voxel;
 
@@ -35,6 +36,8 @@ pub enum Blocked {
     SourceEmpty,
     FluidMismatch,
     NoRoute,
+    /// Fluid is hotter than the pipe can take.
+    TooHot,
     /// Clockwork ran out of turns.
     NeedsWinding,
     /// The motor could not draw energy.
