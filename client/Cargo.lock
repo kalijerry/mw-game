@@ -1035,6 +1035,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fluidfield"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-graphics"
 version = "0.2.0"
 dependencies = [
@@ -1097,6 +1104,8 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-stream",
+ "mw-vault",
+ "mw-vault-site",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1161,6 +1170,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vault"
+version = "0.2.0"
+
+[[package]]
+name = "mw-vault-site"
+version = "0.2.0"
+dependencies = [
+ "mw-vault",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-world"
 version = "0.2.0"
 
@@ -1168,6 +1189,7 @@ version = "0.2.0"
 name = "mw-worldgen"
 version = "0.2.0"
 dependencies = [
+ "mw-fluidfield",
  "mw-world",
 ]
 
