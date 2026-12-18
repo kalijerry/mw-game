@@ -82,11 +82,19 @@ class PackageTests(unittest.TestCase):
         for kind in (None, "build"):
             self.assertTrue(checks.dependency_error("mw-factory", dict(dep, kind=kind), self.root))
 
+    def test_crops_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-crops", set()), set())
+
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):
         dep = {"name": "mw-demo", "kind": None, "rename": "mw-core",
                "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-demo"}
         for package in ("mw-core", "mw-factory", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
+
+    def test_husbandry_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-husbandry"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-husbandry", set()), set())
 
     def test_reject_unregistered_external_and_spoofed_local_dependencies(self):
         dep = {"name": "mw-core", "kind": None, "path": self.root / "crates/mw-core"}
