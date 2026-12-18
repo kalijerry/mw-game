@@ -23,7 +23,7 @@
 | 操作 | 按键 |
 | --- | --- |
 | 移动、转向、跳跃 | W A S D、鼠标、空格 |
-| 加速、潜行防坠 | Ctrl、Shift |
+| 加速、潜行防坠 | Ctrl、Shift（潜行时视点降低） |
 | 切换飞行、上升、下降 | F、空格、Shift |
 | 选材料、拆除、放置、撤销上次编辑 | 数字 1 至 8 或滚轮、左键、右键、Z |
 | 回到起点、帮助、菜单或返回 | R、H、Esc |
@@ -55,6 +55,7 @@ cargo test --workspace --locked
 cargo run --locked -p mw-desktop -- --smoke
 cargo run --locked -p mw-desktop -- --snapshot workshop.png
 cargo run --locked -p mw-desktop -- --snapshot-orders orders.png
+cargo run --locked -p mw-desktop -- --snapshot-ui ui.png
 ```
 
 `--smoke` 核对断电、存读档、复电、交货和取货，不写玩家存档。加 `--serial` 串行生成初始场景。默认在 Windows 优先选 Vulkan，无法创建设备时尝试 DX12，在 macOS 使用 Metal。加 `--compat` 关闭多重采样，并在 Windows 只用 DX12。两种参数可分别使用，均需重启。
