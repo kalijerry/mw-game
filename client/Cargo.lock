@@ -1070,6 +1070,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-power",
+ "mw-save",
  "mw-world",
 ]
 
@@ -1089,6 +1090,7 @@ dependencies = [
  "glam",
  "mw-content",
  "mw-items",
+ "mw-logistics",
  "mw-machine",
  "mw-player",
  "mw-power",

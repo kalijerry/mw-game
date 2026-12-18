@@ -418,6 +418,27 @@
       "sway": true,
       "texture": "dry_tuft"
     },
+    "base:electrolyzer_t1": {
+      "faces": {
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "electrolyzer_t1_front",
+          "side": "electrolyzer_t1_side",
+          "top": "electrolyzer_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:fern": {
       "model": "cross",
       "render": "cutout",
@@ -827,11 +848,23 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:limestone": {
+      "faces": {
+        "all": "limestone"
+      },
+      "model": "faces"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
         "side": "log_side",
         "up": "log_top"
+      },
+      "model": "faces"
+    },
+    "base:moss_stone": {
+      "faces": {
+        "all": "moss_stone"
       },
       "model": "faces"
     },
@@ -953,6 +986,12 @@
     "base:panel": {
       "faces": {
         "all": "plate"
+      },
+      "model": "faces"
+    },
+    "base:permafrost": {
+      "faces": {
+        "all": "permafrost"
       },
       "model": "faces"
     },
@@ -1285,6 +1324,12 @@
       },
       "model": "faces"
     },
+    "base:sandstone": {
+      "faces": {
+        "all": "sandstone"
+      },
+      "model": "faces"
+    },
     "base:shroom_brown": {
       "model": "cross",
       "render": "cutout",
@@ -1300,6 +1345,12 @@
       "render": "cutout",
       "texture": "shroom_red"
     },
+    "base:silt": {
+      "faces": {
+        "all": "silt"
+      },
+      "model": "faces"
+    },
     "base:snow": {
       "faces": {
         "all": "snow"
@@ -1311,6 +1362,21 @@
       "render": "cutout",
       "sway": true,
       "texture": "snow_tuft"
+    },
+    "base:solar_panel_t1": {
+      "faces": {
+        "down": "solar_panel_t1_side",
+        "side": "solar_panel_t1_side",
+        "up": "solar_panel_t1_top"
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "side": "solar_panel_t1_side",
+          "top": "solar_panel_t1_top"
+        },
+        "template": "slab"
+      }
     },
     "base:specialty_frost_moss": {
       "model": "cross",
@@ -1339,6 +1405,27 @@
       "model": "cross",
       "render": "cutout",
       "texture": "spore_bulb"
+    },
+    "base:still_t1": {
+      "faces": {
+        "down": "still_t1_top",
+        "front": "still_t1_front",
+        "side": "still_t1_side",
+        "up": "still_t1_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "still_t1_front",
+          "side": "still_t1_side",
+          "top": "still_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:stone": {
       "faces": {
@@ -2053,6 +2140,27 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:water_pump_t1": {
+      "faces": {
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
+      },
+      "light": {
+        "color": "#5ad8c8",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "water_pump_t1_front",
+          "side": "water_pump_t1_side",
+          "top": "water_pump_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:wire": {
       "arm": "cable_t0_arm",

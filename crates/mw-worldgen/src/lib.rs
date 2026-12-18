@@ -5,8 +5,11 @@
 //! 通过 [`mw_world::ChunkSource`] 接入体素世界，生成器本身不依赖图形或运行框架。
 
 pub mod access;
+pub mod cave_flora;
 pub mod caves;
 pub mod climate;
+pub mod decor;
+pub mod decor_stage;
 pub mod generator;
 pub mod guarantee;
 pub mod hash;

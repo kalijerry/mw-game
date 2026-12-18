@@ -6,7 +6,7 @@ from PIL import Image
 
 from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
-from pack_parts import MACHINES, conduit_parts, machine_parts, tag_overlay, templates as part_templates
+from pack_parts import MACHINES, conduit_parts, machine_parts, slab_parts, tag_overlay, templates as part_templates
 from pack_tags import tags_json
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
@@ -66,7 +66,11 @@ def blocks():
     for m, (level, color) in {
         "generator": (5, "#ffb25a"), "press": (4, "#5ad8e8"), "assembler": (4, "#5ad8e8"),
         "crusher": (4, "#5ad8e8"), "lathe_t1": (4, "#5ad8e8"), "wire_drawer_t1": (4, "#5ad8e8"),
-        "former_t1": (4, "#5ad8e8"), "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
+        "former_t1": (4, "#5ad8e8"),
+        "water_pump_t1": (3, "#5ad8c8"),
+        "electrolyzer_t1": (4, "#5ad8e8"),
+        "still_t1": (4, "#ffb25a"),
+        "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
         "furnace": (8, "#ff9a4a"),
     }.items():
         b[m]["light"] = {"level": level, "color": color}
@@ -78,6 +82,9 @@ def blocks():
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
     b.update(vault_blocks())
+    b["solar_panel_t1"] = {"model": "faces", "faces": {
+        "up": "solar_panel_t1_top", "down": "solar_panel_t1_side", "side": "solar_panel_t1_side"},
+        "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
     for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
         b[m]["parts"] = machine_parts(m)
     return {"base:" + k: v for k, v in sorted(b.items())}

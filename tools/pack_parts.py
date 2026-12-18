@@ -9,7 +9,7 @@ Importing nothing keeps this module replaceable without touching drawing code.""
 
 RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
 MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery",
-            "lathe_t1", "wire_drawer_t1", "former_t1")
+            "lathe_t1", "wire_drawer_t1", "former_t1", "water_pump_t1", "electrolyzer_t1", "still_t1")
 BAR = (1, 1.5, 2, 3, 3.5, 4.5, 5, 6)  # gauge length by tier; every coordinate is a multiple of 0.5
 CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
 
@@ -78,10 +78,17 @@ def _tag_plate():
     ]}
 
 
+def _slab():
+    """A thin slab (3/16 high) for panels: top texture on the lid, side texture elsewhere.
+    Params: top, side (texture names)."""
+    return {"boxes": [box((0, 0, 0), (16, 3, 16), {"all": p("side"), "up": p("top")})]}
+
+
 def templates():
     return {"format": 1, "templates": {
         **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
         "machine": {"params": ["side", "top", "front"], **_machine()},
+        "slab": {"params": ["top", "side"], **_slab()},
         "tag_plate": {"params": ["lo", "hi", "icon", "edge"], "reserved": ["icon"], **_tag_plate()},
     }}
 
@@ -106,3 +113,7 @@ def tag_overlay(kind):
 
 def machine_parts(name):
     return {"template": "machine", "params": {"side": name + "_side", "top": name + "_top", "front": name + "_front"}}
+
+
+def slab_parts(top, side):
+    return {"template": "slab", "params": {"top": top, "side": side}}
