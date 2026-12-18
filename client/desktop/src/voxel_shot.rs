@@ -19,8 +19,10 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
         ..StreamConfig::default()
     };
-    let mut game = VoxelGame::new(2026, cfg)?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
+    let (models, problems) = crate::voxel_pack::models();
+    problems.iter().for_each(|p| eprintln!("{p}"));
+    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
+    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
         eprintln!("{line}");
     }
     let deadline = Instant::now() + Duration::from_secs(120);

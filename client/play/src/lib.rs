@@ -11,6 +11,8 @@ mod conduits_save;
 mod game;
 mod industry;
 mod industry_save;
+mod models;
+mod output;
 mod saving;
 mod survival;
 
@@ -18,4 +20,5 @@ pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
+pub use models::conduit_group;
 pub use survival::{Bindings, Mode, Survival};
