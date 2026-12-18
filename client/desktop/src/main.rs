@@ -7,6 +7,7 @@ mod runtime;
 mod session;
 mod storage;
 mod survival;
+mod tag_palette;
 mod voxel_app;
 mod voxel_shot;
 mod voxel_ui;

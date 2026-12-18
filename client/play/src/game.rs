@@ -1,4 +1,4 @@
-use crate::blocks::Hotbar;
+use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::drops::take_drops;
 use crate::industry::Industry;
@@ -65,6 +65,7 @@ impl VoxelGame {
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
         register_vault_blocks(&mut registry)?;
+        let palette = palette.with_rare_ores(vault_ores(&registry)?);
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
@@ -80,7 +81,12 @@ impl VoxelGame {
                 eprintln!("存档里的库网状态读不出：{problem}");
             }
         }
-        let conduits = Conduits::new(&*registry);
+        let mut conduits = Conduits::new(&*registry);
+        if let Some(s) = opened.saving.as_ref() {
+            for problem in s.with_store(|store| conduits.load_state(store)) {
+                eprintln!("存档里的管线标签读不出：{problem}");
+            }
+        }
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
@@ -106,13 +112,14 @@ impl VoxelGame {
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
-        let industry = &mut self.industry;
+        let (industry, conduits) = (&mut self.industry, &mut self.conduits);
         let vault = &mut self.vault;
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
-                let mut problems = industry.save_state(store);
-                problems.extend(vault.save_state(store, industry.items()));
-                problems
+                let mut failed = industry.save_state(store);
+                failed.extend(conduits.save_state(store));
+                failed.extend(vault.save_state(store, industry.items()));
+                failed
             }),
             None => Ok(()),
         }
