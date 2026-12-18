@@ -50,6 +50,8 @@ pub struct StreamUpdate {
     pub meshes: Vec<ChunkMesh>,
     /// 不再有网格的区块（已卸载或变为全空）。
     pub removed: Vec<[i32; 3]>,
+    /// 被卸载且改过的区块，调用方必须保存，否则改动会丢。区块内容是卸载时的最终状态。
+    pub evicted: Vec<(ChunkPos, Chunk)>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -161,6 +163,15 @@ impl ChunkStreamer {
         &mut self.world
     }
 
+    /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
+    pub fn take_modified(&mut self) -> Vec<(ChunkPos, Chunk)> {
+        let list = self.world.take_modified();
+        let world = &self.world;
+        list.into_iter()
+            .filter_map(|p| world.chunk(p).map(|c| (p, c.clone())))
+            .collect()
+    }
+
     pub fn timings(&self) -> StreamTimings {
         let mut t = self.timings;
         for k in 0..3 {
@@ -261,7 +272,12 @@ impl ChunkStreamer {
 
     fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
         for &pos in list {
-            self.world.remove_chunk(pos);
+            let modified = self.world.is_modified(pos);
+            if let Some(chunk) = self.world.remove_chunk(pos) {
+                if modified {
+                    out.evicted.push((pos, chunk));
+                }
+            }
             self.latest.remove(&pos);
             self.wanting_mesh.remove(&pos);
             self.waiting_light.remove(&pos);
