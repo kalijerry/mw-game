@@ -20,6 +20,7 @@ pub mod scatter;
 pub mod spawn;
 pub mod specialty;
 pub mod stages;
+mod strata;
 pub mod terrain;
 pub mod trees;
 
