@@ -119,19 +119,18 @@ impl DirStore {
     }
 
     fn region(&mut self, r: RegionPos) -> &mut Entries {
-        if !self.regions.contains_key(&r) {
-            let path = self.dir.join(region::file_name(r));
-            let entries = match fs::read(&path) {
+        let (dir, problems) = (&self.dir, &mut self.problems);
+        self.regions.entry(r).or_insert_with(|| {
+            let path = dir.join(region::file_name(r));
+            match fs::read(&path) {
                 Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
-                    self.problems.push(format!("{}：{e}", region::file_name(r)));
+                    problems.push(format!("{}：{e}", region::file_name(r)));
                     let _ = fs::rename(&path, path.with_extension("corrupt"));
                     Entries::new()
                 }),
                 Err(_) => Entries::new(),
-            };
-            self.regions.insert(r, entries);
-        }
-        self.regions.get_mut(&r).expect("刚插入")
+            }
+        })
     }
 }
 

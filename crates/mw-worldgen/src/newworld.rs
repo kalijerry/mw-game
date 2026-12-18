@@ -40,9 +40,11 @@ pub fn restore_world(seed: i64, palette: Palette, overrides: Vec<Override>) -> W
 
 /// 保底记录写成文本，每条一行 `特产序号 x z`，供存档的记录字段保存。
 pub fn encode_overrides(list: &[Override]) -> String {
-    list.iter()
-        .map(|o| format!("{} {} {}\n", o.specialty, o.x, o.z))
-        .collect()
+    use std::fmt::Write;
+    list.iter().fold(String::new(), |mut s, o| {
+        let _ = writeln!(s, "{} {} {}", o.specialty, o.x, o.z);
+        s
+    })
 }
 
 /// [`encode_overrides`] 的逆。格式不对时返回 `None`，不猜。
