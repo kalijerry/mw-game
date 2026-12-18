@@ -57,6 +57,8 @@ def blocks():
     b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
     b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
     b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
+    b["wire"] = dict(b["cable"])  # tiered cable blocks reuse the cable look until they get their own
+    b["fluid_pipe"] = {"model": "connector", "core": "fluid_pipe_core", "arm": "fluid_pipe_arm", "radius_px": 4}
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

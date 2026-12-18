@@ -42,6 +42,12 @@
       },
       "model": "faces"
     },
+    "base:fluid_pipe": {
+      "arm": "fluid_pipe_arm",
+      "core": "fluid_pipe_core",
+      "model": "connector",
+      "radius_px": 4
+    },
     "base:furnace": {
       "faces": {
         "down": "furnace_side",
@@ -341,6 +347,12 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:wire": {
+      "arm": "cable_arm",
+      "core": "cable_core",
+      "model": "connector",
+      "radius_px": 3
     },
     "base:workbench": {
       "faces": {

@@ -159,6 +159,23 @@ def tank_side():
     return img
 
 
+def fluid_pipe(kind):
+    """Blue-banded variant of the pipe for fluids, same silhouette as the item pipe."""
+    img = new_tile()
+    ramp = RAMPS["water"]
+    lo, hi = (4, 12)
+    xs = range(4, 12) if kind == "core" else range(TILE)
+    for y in range(lo, hi):
+        for x in xs:
+            edge = y in (lo, hi - 1) or (kind == "core" and x in (4, 11))
+            img.putpixel((x, y), ramp[0] if edge else ramp[3 if y < 8 else 2])
+    if kind == "arm":
+        for x in range(1, TILE, 5):
+            for y in range(lo + 1, hi - 1):
+                img.putpixel((x, y), STEEL[3])
+    return img
+
+
 def extra_tiles():
     tiles = {"bedrock": bedrock(), "red_sand": red_sand(), "glass": glass(),
              "specialty_red_crystal": crystals(), "specialty_resin_vine": vine(),
@@ -167,6 +184,7 @@ def extra_tiles():
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
              "chest_front": chest_front(), "chest_side": chest_side(),
              "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
+             "fluid_pipe_core": fluid_pipe("core"), "fluid_pipe_arm": fluid_pipe("arm"),
              "tank_side": tank_side(), "tank_top": casing(382, "top")}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)

@@ -42,7 +42,7 @@ class PackTests(unittest.TestCase):
         names = ["stone", "dirt", "grass", "sand", "red_sand", "gravel", "water", "snow", "log",
                  "leaves", "bedrock", "panel", "glass", "torch", "furnace", "workbench", "chest",
                  "generator", "press", "assembler", "warehouse", "cable", "pipe",
-                 "specialty_red_crystal", "specialty_resin_vine", "specialty_frost_moss"]
+                 "wire", "fluid_pipe", "specialty_red_crystal", "specialty_resin_vine", "specialty_frost_moss"]
         names += ["ore_" + n for n in ("iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz")]
         names += [f"ore_root_{i}" for i in range(5)]
         self.assertEqual([n for n in names if "base:" + n not in blocks], [])
