@@ -22,6 +22,7 @@ pub fn list() -> Vec<Value> {
         tool("mw_spans", "各分段（网格生成、绘制、模拟等）的平均耗时、占比和最大值。", last()),
         tool("mw_hitches", "卡顿帧列表，含最慢分段和未归属的耗时。",
             json!({"last": int("最近多少帧"), "threshold_ms": {"type": "number", "description": "阈值毫秒；默认中位数三倍且不低于 20"}})),
+        tool("mw_threads", "逐线程 CPU 占用（每秒刷新）：区分瓶颈在主线程、流式加载还是网格线程。仅 Linux。", json!({})),
         tool("mw_counters", "游戏登记的计数器和量表（区块数、实体数、上传字节、显存等）。", json!({})),
         tool("mw_logs", "拉取游戏日志。用 since 传上次最大序号做增量。", json!({
             "since": int("只要序号大于它的日志"), "level": {"type": "string", "enum": ["trace","debug","info","warn","error"]},
@@ -32,7 +33,7 @@ pub fn list() -> Vec<Value> {
     ]
 }
 
-const FORWARD: [(&str, &str); 9] = [
+const FORWARD: [(&str, &str); 10] = [
     ("mw_status", "ping"),
     ("mw_info", "info"),
     ("mw_frame_stats", "stats"),
@@ -40,6 +41,7 @@ const FORWARD: [(&str, &str); 9] = [
     ("mw_spans", "spans"),
     ("mw_hitches", "hitches"),
     ("mw_counters", "counters"),
+    ("mw_threads", "threads"),
     ("mw_logs", "logs"),
     ("mw_diagnose", "diagnose"),
 ];

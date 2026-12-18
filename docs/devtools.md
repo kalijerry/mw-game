@@ -37,7 +37,7 @@ cargo build --release -p mw-mcp
 
 ## 工具
 
-`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
+`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_threads`（逐线程 CPU）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
 
 ## 在代码里埋点
 
@@ -52,4 +52,4 @@ hub.log(Level::Warn, "stream", "区块加载超时");
 
 - 探针只读，没有任何修改游戏状态的命令；只绑定回环地址，请求必须带令牌。
 - 日志和帧环是有界的，满后丢弃最旧的。`mw_logs` 的 `dropped` 说明丢了多少。
-- 没有图形输出的 GPU 计时（时间戳查询）和逐线程采样尚未接入，诊断会提示“不在任何分段内”的时间。
+- GPU 耗时（`gpu.frame_ms`，晚两三帧）需要显卡支持时间戳查询，不支持时诊断会说明。逐线程 CPU 采样目前仅支持 Linux，Windows 与 macOS 待补。诊断会提示“不在任何分段内”的时间。

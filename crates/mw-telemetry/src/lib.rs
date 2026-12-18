@@ -11,6 +11,7 @@ pub mod logs;
 pub mod probe;
 pub mod stats;
 pub mod sysinfo;
+pub mod threads;
 
 pub use hub::{Frame, SpanGuard, Telemetry};
 pub use logs::{Level, LogEntry};

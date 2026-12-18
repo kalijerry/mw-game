@@ -17,7 +17,7 @@ pub fn hitches(frames: &[Frame], threshold_us: u64) -> Vec<Value> {
         .filter(|f| f.dt_us > threshold_us)
         .map(|f| {
             let worst = f.spans.iter().max_by_key(|s| s.1);
-            let named: u64 = f.spans.iter().map(|s| s.1).sum();
+let named: u64 = f.spans.iter().map(|s| s.1).sum();
             json!({
                 "frame": f.index, "t_ms": f.t_ms, "dt_ms": f.dt_us as f64 / 1000.0,
                 "worst_span": worst.map(|s| s.0),
@@ -108,6 +108,14 @@ pub fn diagnose(hub: &Telemetry, last: usize) -> Vec<String> {
             top["avg_ms"].as_f64().unwrap_or(0.0),
             top["share"].as_f64().unwrap_or(0.0) * 100.0
         ));
+    }
+    let gpu_ms = hub.lock().gauges.get("gpu.frame_ms").copied();
+    match gpu_ms {
+        Some(g) if g > s.p50_ms * 0.8 => out.push(format!(
+            "GPU 耗时 {g:.2} 毫秒，接近帧时间中位数 {:.2}：瓶颈在显卡，优先减绘制量、阴影或分辨率。", s.p50_ms)),
+        Some(g) => out.push(format!(
+            "GPU 耗时 {g:.2} 毫秒，远低于帧时间中位数 {:.2}：瓶颈在 CPU 或等待同步，看分段与线程占用。", s.p50_ms)),
+        None => out.push("没有 GPU 耗时数据：设备不支持时间戳查询，无法区分 CPU 与 GPU 瓶颈。".into()),
     }
     let named: u64 = frames
         .iter()

@@ -3,6 +3,7 @@
 use crate::logs::{Level, LogRing};
 use crate::stats::FrameStats;
 use crate::sysinfo::{GpuInfo, SystemInfo};
+use crate::threads::ThreadSampler;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
@@ -41,6 +42,7 @@ pub(crate) struct Inner {
 pub struct Telemetry {
     pub(crate) start: Instant,
     pub(crate) inner: Arc<Mutex<Inner>>,
+    pub(crate) threads: Arc<Mutex<ThreadSampler>>,
 }
 
 /// 离开作用域时把耗时记入当前帧。
@@ -75,6 +77,7 @@ impl Telemetry {
         Self {
             start: Instant::now(),
             inner: Arc::new(Mutex::new(inner)),
+            threads: Arc::default(),
         }
     }
 
@@ -149,6 +152,21 @@ impl Telemetry {
         let mut g = self.lock();
         g.system.extra.retain(|(k, _)| k != key);
         g.system.extra.push((key.into(), value.into()));
+    }
+
+    /// 重新采样各线程 CPU 占用，返回 JSON。探针每秒调用一次。
+    pub fn sample_threads(&self) {
+        self.threads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .sample();
+    }
+
+    pub fn threads_json(&self) -> serde_json::Value {
+        self.threads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .to_json()
     }
 
     pub fn system(&self) -> SystemInfo {

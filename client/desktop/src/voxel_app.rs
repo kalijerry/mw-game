@@ -146,7 +146,7 @@ impl Play {
         };
         timed(&self.dev, "render", || self.gpu.draw(&frame, &ctx, full, None))?;
         if let Some(d) = &self.dev {
-            d.gauges(stats.loaded, stats.live_meshes);
+            d.gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         }
         for action in self.vui.take_actions() {
             self.ui_action(events, action);

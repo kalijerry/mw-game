@@ -92,10 +92,11 @@ pub fn handle(hub: &Telemetry, req: &Value) -> Value {
             );
             json!({"ok": true, "threshold_ms": thr as f64 / 1000.0, "hitches": analyze::hitches(&frames, thr)})
         }
+        "threads" => json!({"ok": true, "cpu": hub.threads_json()}),
         "diagnose" => json!({"ok": true, "findings": analyze::diagnose(hub, last)}),
         "report" => report(hub),
         _ => json!({"ok": false, "error": format!("未知命令 {cmd:?}"),
-            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","diagnose","report"]}),
+            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","report"]}),
     }
 }
 
@@ -110,7 +111,7 @@ pub fn report(hub: &Telemetry) -> Value {
     let (gauges, counters, system) = (g.gauges.clone(), g.counters.clone(), g.system.to_json());
     drop(g);
     json!({"ok": true, "system": system, "process": {"rss_kb": rss, "threads": threads},
-        "stats": hub.stats(0).to_json(), "spans": analyze::breakdown(&frames),
+        "stats": hub.stats(0).to_json(), "threads": hub.threads_json(), "spans": analyze::breakdown(&frames),
         "hitches": analyze::hitches(&frames, thr), "findings": analyze::diagnose(hub, 0),
         "gauges": gauges, "counters": counters, "logs": logs, "uptime_ms": hub.uptime_ms()})
 }

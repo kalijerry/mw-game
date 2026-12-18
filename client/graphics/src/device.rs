@@ -17,6 +17,7 @@ pub struct GpuReport {
 
 pub struct Screen {
     pub gpu: GpuReport,
+    pub timer: Option<crate::gpu_timer::GpuTimer>,
     pub device: Device,
     pub queue: Queue,
     pub size: [u32; 2],
@@ -64,6 +65,7 @@ impl Screen {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
+                    required_features: adapter.features() & crate::gpu_timer::FEATURES,
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -137,8 +139,12 @@ impl Screen {
                 ("max_compute_workgroup_storage".into(), l.max_compute_workgroup_storage_size.to_string()),
             ],
         };
+        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let mut gpu = gpu;
+        gpu.details.push(("gpu_timestamps".into(), timer.is_some().to_string()));
         Ok(Self {
             gpu,
+            timer,
             device,
             queue,
             size,

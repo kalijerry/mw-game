@@ -88,3 +88,36 @@ fn tcp_requires_token() {
     assert!(!dir.join("endpoint.json").exists());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn thread_stat_parsing() {
+    use mw_telemetry::threads::parse_stat;
+    let line = "42 (mw (render) x) S 1 2 3 4 5 6 7 8 9 10 250 50 0 0 20 0 1";
+    assert_eq!(parse_stat(line), Some(("mw (render) x".into(), 300)));
+    assert_eq!(parse_stat("garbage"), None);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn threads_report_busy_thread() {
+    let t = Telemetry::new(16, 4);
+    t.sample_threads();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let s2 = stop.clone();
+    let h = std::thread::Builder::new()
+        .name("burner".into())
+        .spawn(move || {
+            while !s2.load(std::sync::atomic::Ordering::Relaxed) {
+                std::hint::black_box(1u64.wrapping_mul(3));
+            }
+        })
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    t.sample_threads();
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    h.join().unwrap();
+    let r = probe::handle(&t, &json!({"cmd": "threads"}));
+    let list = r["cpu"]["threads"].as_array().unwrap();
+    let burner = list.iter().find(|x| x["name"] == "burner").unwrap();
+    assert!(burner["cpu_percent"].as_f64().unwrap() > 30.0, "{burner}");
+}
