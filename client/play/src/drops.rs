@@ -1,4 +1,4 @@
-//! 机器拆除还出的物品收进背包。
+//! 机器还出的东西交给背包。
 
 use crate::survival::Survival;
 use mw_items::ItemStack;
@@ -22,7 +22,7 @@ pub(crate) fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropp
                 pos: d.pos,
                 items: rest,
                 // 流体洒在地上，不进背包，原样带回给调用方。
-                fluids: d.fluids.clone(),
+                fluids: d.fluids,
             });
         }
     }
