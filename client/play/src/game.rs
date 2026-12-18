@@ -7,7 +7,7 @@ use crate::industry::Industry;
 use crate::labeler_use::label_request;
 pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
-use crate::survival::{Bindings, Survival};
+use crate::survival::{Bindings, Hand, Survival};
 use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
@@ -200,6 +200,7 @@ impl VoxelGame {
         self.settle_teleport();
         let mut input = *input;
         let mut notices = Vec::new();
+        let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
                 if let Some(slot) = input.slot_key.take() {
@@ -207,7 +208,10 @@ impl VoxelGame {
                 }
                 self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
                 s.inv.select(self.player.hotbar.selected());
-                s.held_block(&self.bindings)
+                s.placing(&self.bindings).map(|(b, h)| {
+                    hand = h;
+                    b
+                })
             }
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
@@ -236,7 +240,7 @@ impl VoxelGame {
         if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held) {
             self.streamer.world_mut().set_block(pos(cell), block);
             if let Some(s) = survival.as_deref_mut() {
-                s.consume_placed();
+                s.consume_from(hand);
             }
         }
         let (mut opened, mut chest, mut opened_vault) = (None, None, None);

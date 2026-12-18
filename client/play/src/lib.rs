@@ -42,7 +42,7 @@ pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use pipes::Pipes;
-pub use survival::{Bindings, Mode, Survival};
+pub use survival::{Bindings, Hand, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
 pub use vault_api::{VaultFilter, VaultLine};
 pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
