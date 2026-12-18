@@ -2,6 +2,8 @@
 //! 后端只需实现 `Painter`，界面不引用窗口、图形库或运行框架。
 
 pub mod action;
+mod creative_ops;
+pub mod creative_screen;
 pub mod draw;
 mod grid_buttons;
 pub mod hud;
@@ -13,6 +15,7 @@ pub mod machine;
 mod machine_ctx;
 pub mod menu;
 pub mod recipe_card;
+mod recipe_tree_view;
 pub mod recipe_view;
 pub mod settings;
 pub mod slot_view;
