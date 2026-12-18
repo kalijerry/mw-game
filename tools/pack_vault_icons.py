@@ -1,6 +1,6 @@
 """Item icons of the vault network: one silhouette per shape, drawn from the
 accent ramp. Block items are small isometric cubes of the block's own tiles."""
-from pack_items import iso_cube
+from pack_iso import iso_cube
 from pack_palette import RAMPS, TILE, h, new_tile
 from pack_vault import seed_of
 from vault_blocks_data import DEVICES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
