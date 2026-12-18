@@ -6,6 +6,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import PIL  # noqa: F401
+except ImportError:  # CI images may lack Pillow; the pack tools need it.
+    raise unittest.SkipTest("Pillow is not installed")
 import check_pack
 import gen_default_pack
 
