@@ -9,6 +9,7 @@ pub mod light;
 pub mod mesh;
 pub mod sky;
 pub mod vertex;
+pub mod world_mesh;
 
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};
