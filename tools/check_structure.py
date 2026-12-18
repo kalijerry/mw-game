@@ -29,7 +29,7 @@ PACKAGES = {
         "tokio-rustls", "webpki-roots",
     }),
     "mw-scene": ("client", {"mw-factory", "glam", "serde", "serde_json"}),
-    "mw-player": ("client/player", {"glam"}),
+    "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
