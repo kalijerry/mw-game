@@ -33,10 +33,13 @@ ALLOWED = {
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_decor"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor"},
     "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
-    "pack_parts": set(), "pack_decor": {"pack_palette"}, "pack_decor_blocks": set(),
-    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_decor_blocks", "pack_vault"},
+    "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
+    "pack_tag_icons": {"pack_palette", "pack_canvas"},
+    "pack_decor": {"pack_palette"}, "pack_decor_blocks": set(),
+    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
+                      "pack_vault", "pack_decor_blocks"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_machines", "pack_manifest", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
@@ -139,6 +142,19 @@ class PackTests(unittest.TestCase):
         self.assertEqual(blocks["base:ice"]["render"], "translucent")
         self.assertEqual(blocks["base:glow_fern"]["light"], {"level": 5, "color": "#66ffcc"})
         self.assertEqual(blocks["base:cactus"]["faces"]["up"], "cactus_top")
+    def test_tags_palette_and_overlay_are_valid(self):
+        tags = json.loads((COMMITTED / "models" / "tags.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(tags["icons"]), 32)
+        self.assertEqual(len(tags["colors"]), 16)
+        self.assertEqual({t["id"] for t in tags["presets"]}, set(range(1, 65)))  # 0 means untagged
+        self.assertEqual(len({(t["color"], t["icon"]) for t in tags["presets"]}), 64)
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
+        for k, spec in blocks.items():
+            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe", "wire"), k)
+        errors = []
+        check_pack.check_parts(COMMITTED, "base:x", blocks["base:cable_t0"]["tag_overlay"], 16, errors, tpls)
+        self.assertTrue(any("reserved" in e for e in errors))  # not valid as plain parts
 
     def test_ramp_derivation_matches_hand_computed_values(self):
         import pack_compose
