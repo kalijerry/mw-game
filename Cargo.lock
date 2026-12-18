@@ -73,6 +73,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-economy"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 
@@ -240,6 +248,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-steward"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
@@ -286,6 +302,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

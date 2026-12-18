@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
+mw-wear = { path = "crates/mw-wear" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
 mw-diet = { path = "crates/mw-diet" }
@@ -24,6 +25,7 @@ mw-console-alerts = { path = "crates/mw-console-alerts" }
 mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }
+mw-steward = { path = "crates/mw-steward" }
 mw-factory = { path = "crates/mw-factory" }
 mw-wire = { path = "crates/mw-wire" }
 mw-items = { path = "crates/mw-items" }
@@ -39,6 +41,7 @@ mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-structure = { path = "crates/mw-structure" }
+mw-economy = { path = "crates/mw-economy" }
 serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 serde_json = "1"
