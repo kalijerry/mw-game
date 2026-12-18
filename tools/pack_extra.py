@@ -7,7 +7,7 @@ from pack_parts import VAULT_LINES
 from pack_tags import tag_tiles
 from pack_solar import solar_tiles
 from pack_strata import strata_tiles
-from pack_tubes import TIERS, tube_arm, tube_core, tube_ring
+from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, tube_glow3d, tube_rail3d, tube_ring
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -133,27 +133,6 @@ def workbench_side():
     return img
 
 
-def chest_front():
-    img = noise_tile(RAMPS["wood"], 371, contrast=0.5)
-    for x in range(TILE):
-        img.putpixel((x, 0), RAMPS["bark"][0])
-        img.putpixel((x, 15), RAMPS["bark"][0])
-        img.putpixel((x, 6), RAMPS["bark"][0])
-    for x in range(6, 10):
-        for y in range(5, 9):
-            img.putpixel((x, y), STEEL[3 if y < 7 else 1])
-    return img
-
-
-def chest_side():
-    img = noise_tile(RAMPS["wood"], 372, contrast=0.5)
-    for x in range(TILE):
-        img.putpixel((x, 0), RAMPS["bark"][0])
-        img.putpixel((x, 15), RAMPS["bark"][0])
-        img.putpixel((x, 6), RAMPS["bark"][0])
-    return img
-
-
 def tank_side():
     img = casing(16, "side").image()
     for y in range(3, 13):
@@ -166,6 +145,12 @@ def tank_side():
     return img
 
 
+def _solid(name, size, ramp, tier):
+    """Opaque textures for the 3D boxes; the `_core` and `_arm` strips stay for the 2D fallback."""
+    return {name + "_rail": tube_rail3d(size, tier), name + "_cube": tube_cube3d(size, ramp, tier),
+            name + "_glow": tube_glow3d(size, ramp, tier)}
+
+
 def tube_tiles(size=16):
     """Tiered cables and pipes: textures named <kind>_t<tier>_core and _arm."""
     kinds = {"cable": RAMPS["amber"], "pipe": RAMPS["tubegreen"], "fluid_pipe": RAMPS["water"]}
@@ -174,11 +159,13 @@ def tube_tiles(size=16):
         for tier in range(TIERS):
             tiles[f"{kind}_t{tier}_core"] = tube_core(size, ramp, tier, kind)
             tiles[f"{kind}_t{tier}_arm"] = tube_arm(size, ramp, tier, kind)
+            tiles.update(_solid(f"{kind}_t{tier}", size, ramp, tier))
     for tier in range(TIERS):
         tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
     for key, (kind, tier) in VAULT_LINES.items():  # storage lines: violet core, same black-steel lattice
         tiles[key + "_core"] = tube_core(size, RAMPS["violet"], tier, kind)
         tiles[key + "_arm"] = tube_arm(size, RAMPS["violet"], tier, kind)
+        tiles.update(_solid(key, size, RAMPS["violet"], tier))
     tiles.update(tag_tiles(size))
     tiles.update(solar_tiles(size))
     return tiles
@@ -190,8 +177,6 @@ def extra_tiles():
              "specialty_frost_moss": frost_moss(), "torch": torch(),
              "furnace_front": furnace_front(), "furnace_side": noise_tile(RAMPS["slate"], 352, bias=-0.1),
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
-             "chest_front": chest_front(), "chest_side": chest_side(),
-             "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
              "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
