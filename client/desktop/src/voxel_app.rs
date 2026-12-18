@@ -123,9 +123,10 @@ impl Play {
         let ctx = self.gui.egui_ctx().clone();
         let raw = self.gui.take_egui_input(&self.window);
         let holding = self.holding.clone();
+        let look = self.game.look_info(out.target, input.movement.sneak);
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
-                view::hud(c, &holding, &info)
+                view::hud(c, &holding, &info, look.as_ref())
             })
         });
         let frame = Frame {
