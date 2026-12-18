@@ -18,9 +18,14 @@ ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "assets" / "packs" / "default"
 
 
+# The sound files and their table come from the audio crate's own synth, not from this generator.
+NOT_GENERATED = ("sounds", "sounds.txt")
+
+
 def digest(root):
     return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(root.rglob("*")) if p.is_file()}
+            for p in sorted(root.rglob("*"))
+            if p.is_file() and p.relative_to(root).parts[0] not in NOT_GENERATED}
 
 
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
@@ -39,6 +44,7 @@ ALLOWED = {
     "pack_ruins": {"pack_palette"},
     "pack_frontier": {"pack_palette"},
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
+    "pack_block_icons": {"pack_palette", "pack_iso"},
     "pack_crate": {"pack_palette", "pack_canvas"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
@@ -53,7 +59,7 @@ ALLOWED = {
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "gen_default_pack": {"pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_fluids", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
+                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_fluids", "pack_crate", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
@@ -101,7 +107,7 @@ class PackTests(unittest.TestCase):
         import json
         blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
         names = ["stone", "dirt", "grass", "sand", "red_sand", "gravel", "water", "snow", "log",
-                 "leaves", "bedrock", "panel", "glass", "torch", "furnace", "workbench", "chest",
+                 "leaves", "bedrock", "panel", "glass", "torch_floor", "furnace", "workbench", "chest",
                  "generator", "press", "assembler", "warehouse", "cable", "pipe",
                  "wire", "fluid_pipe", "specialty_red_crystal", "specialty_resin_vine", "specialty_frost_moss"]
         names += ["ore_" + n for n in ("iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz")]
