@@ -150,7 +150,7 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 
 适用于带 `help wanted` 标签的 Issue，人和 AI 实现方都按同一流程。
 
-1. **选任务**：在 [总览 Issue](https://github.com/kalijerry/mw-game/issues?q=label%3Aoverview) 或标签 `ready` 里挑。只认领 `ready`；`blocked` 要等“依赖与规模”里的前置合并后才开放。分组表见 `docs/tasks/content-groups.md`。
+1. **选任务**：在 带 `overview` 标签的总览 Issue 或标签 `ready` 里挑。只认领 `ready`；`blocked` 要等“依赖与规模”里的前置合并后才开放。分组表见 `docs/tasks/content-groups.md`。
 2. **认领**：在 Issue 下评论“认领”。先评论者得，维护者把 Issue 指派给该账号并去掉 `help wanted`。三天没有分支或草稿 PR，维护者可以释放。同时最多认领 2 个。
 3. **分支**：从最新 `main` 建 `<类型>/<Issue 号>-<主题>`，例如 `feat/601-bio-crop-crossing`。类型见第 2 节。
 4. **一个 PR 一个 Issue**：PR 只对应认领的那一个 Issue，正文单独一行 `Closes #<号>`。范围之外的发现另开 Issue，不顺手改。
