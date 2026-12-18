@@ -14,40 +14,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// 一次 `update` 的输出。
-#[derive(Debug, Default)]
-pub struct StreamUpdate {
-    /// 新建或重建的区块网格，修订号比之前交出的更高。
-    pub meshes: Vec<ChunkMesh>,
-    /// 不再有网格的区块（已卸载或变为全空）。
-    pub removed: Vec<[i32; 3]>,
-    /// 被卸载且改过的区块，调用方必须保存，否则改动会丢。区块内容是卸载时的最终状态。
-    pub evicted: Vec<(ChunkPos, Chunk)>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct StreamStats {
-    pub loaded: usize,
-    pub generating: usize,
-    pub waiting_to_insert: usize,
-    pub waiting_to_mesh: usize,
-    pub meshing: usize,
-    pub lighting: usize,
-    pub live_meshes: usize,
-}
-
-/// 主线程各步骤的累计耗时，用于定位卡顿。
-#[derive(Clone, Copy, Debug, Default)]
-pub struct StreamTimings {
-    /// 工作线程累计耗时（毫秒）与任务数：生成、光照、网格。
-    pub worker_ms: [u64; 3],
-    pub worker_jobs: [u64; 3],
-    pub collect: Duration,
-    pub plan: Duration,
-    pub insert: Duration,
-    pub light: Duration,
-    pub meshes: Duration,
-}
+pub use report::{StreamStats, StreamTimings, StreamUpdate};
 
 /// 一帧里收工作线程结果的时间预算。
 const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
@@ -99,6 +66,8 @@ pub struct ChunkStreamer {
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
     planned_at: ChunkPos,
+    /// 创建时是否开了粗网格；细节距离再大把环清空时也要记得。
+    lod_enabled: bool,
     plan_gate: budget::PlanGate,
     timings: StreamTimings,
     worker_ns: Arc<[AtomicU64; 6]>,
@@ -112,6 +81,7 @@ impl ChunkStreamer {
         cfg: StreamConfig,
     ) -> Self {
         let (tx, rx) = channel();
+        let lod_enabled = !cfg.lod.is_empty();
         ChunkStreamer {
             world: World::new(),
             registry,
@@ -137,6 +107,7 @@ impl ChunkStreamer {
             center: ChunkPos::new(0, 0, 0),
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
+            lod_enabled,
             plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
             worker_ns: Arc::default(),
@@ -149,18 +120,21 @@ impl ChunkStreamer {
         self
     }
 
-    /// 运行中改视距：水平半径和粗网格环一起换，下一次 `update` 起生效，
+    /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
     /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
-    pub fn set_view(&mut self, radius_h: i32) {
+    /// 创建时没有开粗网格的流式加载保持关闭。
+    pub fn set_view(&mut self, radius_h: i32, detail: i32) {
         let radius_h = radius_h.max(2);
         self.cfg.radius_h = radius_h;
-        self.cfg.lod = if self.cfg.lod.is_empty() {
-            Vec::new()
+        self.cfg.lod = if self.lod_enabled {
+            crate::lod::rings_for(radius_h, detail)
         } else {
-            crate::lod::rings_for(radius_h)
+            Vec::new()
         };
         self.loader.radius_h = radius_h;
         self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        // 视距变了要马上重新规划，不等节流的间隔。
+        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
     }
 
     /// 当前水平加载半径（区块）。
@@ -311,3 +285,4 @@ impl ChunkStreamer {
 
 mod budget;
 mod jobs;
+mod report;
