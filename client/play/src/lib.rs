@@ -20,6 +20,7 @@ mod saving;
 mod survival;
 mod vault;
 mod vault_api;
+mod wells;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
