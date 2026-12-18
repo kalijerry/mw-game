@@ -111,11 +111,7 @@ impl Overlay {
                 let at = Pos2::new(12., 12.);
                 label(&p, at, Align2::LEFT_TOP, &text, 15., Color32::WHITE);
             }
-            for (i, line) in info.look.iter().enumerate() {
-                let at = Pos2::new(screen.center().x, 12. + i as f32 * 22.);
-                let size = if i == 0 { 17. } else { 15. };
-                label(&p, at, Align2::CENTER_TOP, line, size, Color32::WHITE);
-            }
+            self.draw_look(&p, screen, info.look);
             if self.probe_panel {
                 self.draw_probe(&p, screen);
             }
@@ -135,6 +131,37 @@ impl Overlay {
             self.draw_death(&p, screen);
         }
         self.draw_chat(&p, screen);
+    }
+
+    /// 屏幕上方居中的准星信息面板：标题，id 与来源，其余行。
+    fn draw_look(&self, p: &Painter, screen: Rect, lines: &[String]) {
+        if lines.is_empty() {
+            return;
+        }
+        let width = |t: &str| {
+            t.chars()
+                .map(|c| if c.is_ascii() { 8.5 } else { 15.5 })
+                .sum::<f32>()
+        };
+        let w = lines.iter().map(|l| width(l)).fold(0., f32::max) + 24.;
+        let h = 20. + 22. * lines.len() as f32;
+        let r = Rect::from_min_size(Pos2::new(screen.center().x - w / 2., 10.), egui::vec2(w, h));
+        p.rect_filled(r, 4., Color32::from_rgba_unmultiplied(12, 18, 24, 205));
+        p.rect_stroke(
+            r,
+            4.,
+            egui::Stroke::new(1_f32, Color32::from_rgb(60, 110, 120)),
+            egui::StrokeKind::Inside,
+        );
+        for (i, line) in lines.iter().enumerate() {
+            let (size, color) = match i {
+                0 => (17., Color32::WHITE),
+                1 => (13., Color32::from_rgb(110, 200, 210)),
+                _ => (15., Color32::from_gray(215)),
+            };
+            let at = Pos2::new(r.center().x, r.top() + 8. + i as f32 * 22.);
+            label(p, at, Align2::CENTER_TOP, line, size, color);
+        }
     }
 
     /// 左下角的状态：模式、飞行、疾跑、速度倍率。

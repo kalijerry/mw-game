@@ -22,6 +22,7 @@ pub mod settings;
 pub mod slot_view;
 pub mod slots;
 pub mod theme;
+pub mod tips;
 pub mod title;
 pub mod ui;
 pub mod vault_screen;
