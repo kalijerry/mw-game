@@ -1,4 +1,4 @@
-use crate::blocks::Hotbar;
+use crate::blocks::{vault_ores, Hotbar};
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -9,8 +9,8 @@ use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseA
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
 use mw_world::{
-    register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry,
-    AIR,
+    register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
+    GreedyMesher, Registry, AIR,
 };
 use mw_worldgen::Palette;
 use std::path::PathBuf;
@@ -60,6 +60,8 @@ impl VoxelGame {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
         register_machine_blocks(&mut registry)?;
+        register_vault_blocks(&mut registry)?;
+        let palette = palette.with_rare_ores(vault_ores(&registry)?);
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
