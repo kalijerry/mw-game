@@ -1053,6 +1053,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-factory",
+ "mw-player",
  "serde",
  "serde_json",
 ]
