@@ -24,6 +24,14 @@ impl Overlay {
         }
     }
 
+    pub(super) fn say_ok(&mut self, text: impl Into<String>) {
+        self.ok(text);
+    }
+
+    pub(super) fn say_fail(&mut self, text: impl Into<String>) {
+        self.fail(text);
+    }
+
     fn ok(&mut self, text: impl Into<String>) {
         self.chat.say(Kind::System, text, self.now);
     }
@@ -140,6 +148,24 @@ impl Overlay {
                 .chat
                 .say(Kind::Action, format!("* {PLAYER_NAME} {t}"), self.now),
             Command::ClearChat => self.chat.log.clear(),
+            Command::Kill | Command::Heal(_) if !self.may_cheat(ui.mode() == Mode::Creative) => {
+                self.fail("生存模式需要先 /cheats on 才能使用这条命令")
+            }
+            Command::Kill => {
+                game.apply_damage(mw_play::DamageSource::Command, u32::MAX);
+            }
+            Command::Heal(n) => {
+                let healed = game.heal(n.unwrap_or(u32::MAX));
+                self.ok(format!("回复了 {healed} 点生命"));
+            }
+            Command::Diet(level) => self.diet_command(level, game, ui),
+            Command::Spawnpoint => {
+                game.set_respawn(Some(here));
+                self.ok(format!(
+                    "重生点已设为 {:.0} {:.0} {:.0}",
+                    here.x, here.y, here.z
+                ));
+            }
         }
     }
 

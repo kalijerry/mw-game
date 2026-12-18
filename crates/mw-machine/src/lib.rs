@@ -23,6 +23,7 @@
 //! [`Factory::add_item_link`] / [`Factory::add_fluid_link`] run lines on the same
 //! clock as the grid and the machines.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod cables;
 mod cooling;
@@ -39,6 +40,7 @@ mod machine_fluids;
 mod persist;
 mod plant;
 mod power_blocks;
+mod power_view;
 mod recipe;
 pub mod solar;
 mod state;
@@ -57,6 +59,7 @@ pub use machine::{Batch, Block, Machine};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
+pub use power_view::{GeneratorView, StorageView, Trend};
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};

@@ -5,12 +5,13 @@ from pack_decor import decor_tiles
 from pack_fluid_fields import fluid_field_tiles
 from pack_parts import VAULT_LINES
 from pack_tags import tag_tiles
+from pack_fluids import fluid_tiles
 from pack_frontier import frontier_tiles
 from pack_ruins import ruin_tiles
 from pack_world import world_tiles
 from pack_solar import solar_tiles
 from pack_strata import strata_tiles
-from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, tube_glow3d, tube_rail3d, tube_ring
+from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, flow_arrow, tube_glow3d, tube_rail3d, tube_ring
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -165,6 +166,7 @@ def tube_tiles(size=16):
             tiles.update(_solid(f"{kind}_t{tier}", size, ramp, tier))
     for tier in range(TIERS):
         tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
+    tiles["flow_arrow"] = flow_arrow(size)
     for key, (kind, tier) in VAULT_LINES.items():  # storage lines: violet core, same black-steel lattice
         tiles[key + "_core"] = tube_core(size, RAMPS["violet"], tier, kind)
         tiles[key + "_arm"] = tube_arm(size, RAMPS["violet"], tier, kind)
@@ -188,5 +190,6 @@ def extra_tiles():
     tiles.update(fluid_field_tiles())
     tiles.update(world_tiles())
     tiles.update(ruin_tiles())
+    tiles.update(fluid_tiles())
     tiles.update(frontier_tiles())
     return tiles
