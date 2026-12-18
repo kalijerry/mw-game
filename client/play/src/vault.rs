@@ -3,6 +3,7 @@
 //! 本模块只连接世界和 `mw-vault-site`。终端界面、取放物品的操作各有自己的层，
 //! 通过 [`VaultNet`] 的几个小接口交换数据。
 
+use crate::saving::Saving;
 use mw_items::ItemRegistry;
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_vault::access::Perm;
@@ -62,6 +63,17 @@ pub fn disk_for(item_key: &str) -> Option<Store> {
 }
 
 impl VaultNet {
+    /// 建库网状态，有存档时读回盘架。读不出的域只提示，不中断开局。
+    pub fn open(blocks: &dyn BlockRegistry, saving: Option<&Saving>, items: &ItemRegistry) -> Self {
+        let mut vault = Self::new(blocks);
+        if let Some(s) = saving {
+            for problem in s.with_store(|store| vault.load_state(store, items)) {
+                eprintln!("存档里的库网状态读不出：{problem}");
+            }
+        }
+        vault
+    }
+
     pub fn new(blocks: &dyn BlockRegistry) -> Self {
         Self {
             site: Site::new(blocks),
