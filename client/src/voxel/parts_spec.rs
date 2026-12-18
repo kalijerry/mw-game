@@ -111,8 +111,8 @@ fn boxes(list: Option<&Value>, params: &Map<String, Value>) -> Result<Vec<BoxSpe
         .map(|(n, b)| {
             let at = |e: String| format!("第 {} 个盒子：{e}", n + 1);
             let (from, to) = (
-                corner(b.get("from"), params, "from").map_err(&at)?,
-                corner(b.get("to"), params, "to").map_err(&at)?,
+                corner(b.get("from"), params, "from").map_err(at)?,
+                corner(b.get("to"), params, "to").map_err(at)?,
             );
             if (0..3).any(|k| from[k] >= to[k]) {
                 return Err(at("from 各分量必须小于 to".into()));
@@ -120,7 +120,7 @@ fn boxes(list: Option<&Value>, params: &Map<String, Value>) -> Result<Vec<BoxSpe
             Ok(BoxSpec {
                 from,
                 to,
-                faces: faces(b.get("faces"), params).map_err(&at)?,
+                faces: faces(b.get("faces"), params).map_err(at)?,
             })
         })
         .collect()
