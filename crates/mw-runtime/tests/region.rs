@@ -211,3 +211,24 @@ fn thread_budget_has_no_sim_cap_and_manual_overrides() {
     let m = ThreadMode::Manual { sim: 12, chunks: 0 }.resolve(24);
     assert_eq!((m.sim, m.chunks), (12, 1));
 }
+
+#[test]
+fn world_profile_round_trips_and_rejects_unknown_fields() {
+    use mw_runtime::profile::{SimMode, WorldProfile};
+    for p in [WorldProfile::stable(), WorldProfile::test()] {
+        assert_eq!(WorldProfile::decode(&p.encode()), Ok(p));
+    }
+    let mut custom = WorldProfile::named("base:resource", SimMode::Test);
+    custom.packs.insert("base:machine".into());
+    custom.packs.insert("base:power".into());
+    custom.preset = "frontier".into();
+    assert_eq!(WorldProfile::decode(&custom.encode()), Ok(custom));
+    assert_eq!(
+        WorldProfile::decode("base:stable").unwrap().sim,
+        SimMode::Stable
+    );
+    assert!(WorldProfile::decode("base:x sim=fast").is_err());
+    assert!(WorldProfile::decode("base:x wat=1").is_err());
+    assert!(WorldProfile::builtin("base:nope").is_none());
+    assert!(SimMode::Test.sharded() && !SimMode::Stable.sharded());
+}

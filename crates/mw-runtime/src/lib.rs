@@ -9,6 +9,7 @@ mod joint;
 pub mod local;
 mod module;
 mod persist;
+pub mod profile;
 mod region;
 mod registry;
 mod schedule;
