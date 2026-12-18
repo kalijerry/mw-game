@@ -203,6 +203,313 @@
               "param": "hi"
             }
           ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            7
+          ],
+          "to": [
+            {
+              "param": "bar"
+            },
+            {
+              "add": 1.25,
+              "param": "hi"
+            },
+            9
+          ]
         }
       ],
       "params": [
@@ -212,6 +519,7 @@
         "hit",
         "c0",
         "c1",
+        "bar",
         "rail",
         "core",
         "ring"
@@ -454,6 +762,313 @@
               "param": "hi"
             }
           ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            7
+          ],
+          "to": [
+            {
+              "param": "bar"
+            },
+            {
+              "add": 1.25,
+              "param": "hi"
+            },
+            9
+          ]
         }
       ],
       "params": [
@@ -463,6 +1078,7 @@
         "hit",
         "c0",
         "c1",
+        "bar",
         "rail",
         "core",
         "ring"
@@ -740,6 +1356,313 @@
               "param": "hi"
             }
           ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -0.5,
+              "param": "lo"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 1,
+              "param": "lo"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            },
+            {
+              "add": -1,
+              "param": "hi"
+            }
+          ],
+          "to": [
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            }
+          ]
+        },
+        {
+          "faces": {
+            "all": {
+              "param": "ring"
+            }
+          },
+          "from": [
+            {
+              "param": "lo"
+            },
+            {
+              "add": 0.5,
+              "param": "hi"
+            },
+            7
+          ],
+          "to": [
+            {
+              "param": "bar"
+            },
+            {
+              "add": 1.25,
+              "param": "hi"
+            },
+            9
+          ]
         }
       ],
       "params": [
@@ -749,6 +1672,7 @@
         "hit",
         "c0",
         "c1",
+        "bar",
         "rail",
         "core",
         "ring"

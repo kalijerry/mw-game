@@ -9,7 +9,7 @@ Importing nothing keeps this module replaceable without touching drawing code.""
 
 RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
 MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery")
-CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "rail", "core", "ring"]
+CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
 
 
 def p(name, add=None):
@@ -26,7 +26,9 @@ def _conduit(collars):
     """Core cube; four corner rails and a glowing inner line along the arm; then
     `collars` thin rings wider than the rails. Params: lo, hi (cube extent), lot,
     hit (inner edges of the rails, so thickness varies by tier), c0, c1 (inner
-    line extent), rail, core, ring (texture names)."""
+    line extent), bar (end of the tier gauge on top of the core), rail, core, ring
+    (texture names). The core also wears eight corner caps in the ring texture and
+    a gauge bar whose length grows with the tier, so a tier reads on a straight run."""
     lo, hi, lot, hit = p("lo"), p("hi"), p("lot"), p("hit")
     arm = [box((hi, y, z), (16, ya, za), p("rail"))
            for y, ya in ((lo, lot), (hit, hi)) for z, za in ((lo, lot), (hit, hi))]
@@ -34,7 +36,13 @@ def _conduit(collars):
     for i in range(collars):
         x = 0.5 + 1.5 * i
         arm.append(box((p("hi", x), p("lo", -0.5), p("lo", -0.5)), (p("hi", x + 0.5), p("hi", 0.5), p("hi", 0.5)), p("ring")))
-    return {"core": [box((lo, lo, lo), (hi, hi, hi), p("core"))], "arm": arm}
+    core_boxes = [box((lo, lo, lo), (hi, hi, hi), p("core"))]
+    for x0, x1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+        for y0, y1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+            for z0, z1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+                core_boxes.append(box((x0, y0, z0), (x1, y1, z1), p("ring")))
+    core_boxes.append(box((lo, p("hi", 0.5), 7), (p("bar"), p("hi", 1.25), 9), p("ring")))
+    return {"core": core_boxes, "arm": arm}
 
 
 def _machine():
@@ -73,7 +81,7 @@ def conduit_parts(kind, tier):
     w = (1.0, 1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0)[tier]
     name = f"{kind}_t{tier}"
     return {"template": f"conduit_{1 + tier // 3}",
-            "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w,
+            "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + 0.75 * (tier + 1),
                        "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
 
 

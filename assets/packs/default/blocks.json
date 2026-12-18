@@ -52,6 +52,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 5.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "cable_t0_core",
@@ -72,6 +73,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 5.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "cable_t0_core",
@@ -92,6 +94,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 6.5,
           "c0": 7.0,
           "c1": 9.0,
           "core": "cable_t1_core",
@@ -112,6 +115,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 7.25,
           "c0": 7.0,
           "c1": 9.0,
           "core": "cable_t2_core",
@@ -132,6 +136,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 8.0,
           "c0": 6.5,
           "c1": 9.5,
           "core": "cable_t3_core",
@@ -152,6 +157,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 8.75,
           "c0": 6.5,
           "c1": 9.5,
           "core": "cable_t4_core",
@@ -172,6 +178,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 9.5,
           "c0": 6.5,
           "c1": 9.5,
           "core": "cable_t5_core",
@@ -192,6 +199,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 10.25,
           "c0": 6.0,
           "c1": 10.0,
           "core": "cable_t6_core",
@@ -212,6 +220,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 11.0,
           "c0": 6.0,
           "c1": 10.0,
           "core": "cable_t7_core",
@@ -264,6 +273,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 4.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "fluid_pipe_t0_core",
@@ -284,6 +294,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 4.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "fluid_pipe_t0_core",
@@ -304,6 +315,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 5.5,
           "c0": 7.0,
           "c1": 9.0,
           "core": "fluid_pipe_t1_core",
@@ -324,6 +336,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 6.25,
           "c0": 7.0,
           "c1": 9.0,
           "core": "fluid_pipe_t2_core",
@@ -344,6 +357,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 7.0,
           "c0": 6.5,
           "c1": 9.5,
           "core": "fluid_pipe_t3_core",
@@ -364,6 +378,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 7.75,
           "c0": 6.5,
           "c1": 9.5,
           "core": "fluid_pipe_t4_core",
@@ -384,6 +399,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 8.5,
           "c0": 6.5,
           "c1": 9.5,
           "core": "fluid_pipe_t5_core",
@@ -404,6 +420,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 9.25,
           "c0": 6.0,
           "c1": 10.0,
           "core": "fluid_pipe_t6_core",
@@ -424,6 +441,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 10.0,
           "c0": 6.0,
           "c1": 10.0,
           "core": "fluid_pipe_t7_core",
@@ -636,6 +654,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 4.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "pipe_t0_core",
@@ -656,6 +675,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 4.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "pipe_t0_core",
@@ -676,6 +696,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 5.5,
           "c0": 7.0,
           "c1": 9.0,
           "core": "pipe_t1_core",
@@ -696,6 +717,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 6.25,
           "c0": 7.0,
           "c1": 9.0,
           "core": "pipe_t2_core",
@@ -716,6 +738,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 7.0,
           "c0": 6.5,
           "c1": 9.5,
           "core": "pipe_t3_core",
@@ -736,6 +759,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 7.75,
           "c0": 6.5,
           "c1": 9.5,
           "core": "pipe_t4_core",
@@ -756,6 +780,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 8.5,
           "c0": 6.5,
           "c1": 9.5,
           "core": "pipe_t5_core",
@@ -776,6 +801,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 9.25,
           "c0": 6.0,
           "c1": 10.0,
           "core": "pipe_t6_core",
@@ -796,6 +822,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 10.0,
           "c0": 6.0,
           "c1": 10.0,
           "core": "pipe_t7_core",
@@ -942,6 +969,7 @@
       "model": "connector",
       "parts": {
         "params": {
+          "bar": 5.75,
           "c0": 7.0,
           "c1": 9.0,
           "core": "cable_t0_core",
