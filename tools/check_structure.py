@@ -40,7 +40,7 @@ PACKAGES = {
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
-CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "mw-player", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
 def source_errors(path, data):
