@@ -23,10 +23,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-chronicle"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [
  "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-combat"
+version = "0.2.0"
+dependencies = [
  "serde",
  "serde_json",
 ]
@@ -46,6 +62,24 @@ dependencies = [
 [[package]]
 name = "mw-core"
 version = "0.2.0"
+
+[[package]]
+name = "mw-crops"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-demo"
@@ -126,6 +160,15 @@ name = "mw-gridstore"
 version = "0.2.0"
 
 [[package]]
+name = "mw-husbandry"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-industry"
 version = "0.2.0"
 dependencies = [
@@ -203,6 +246,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pathfind"
+version = "0.2.0"
+dependencies = [
+ "mw-logistics",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -216,6 +266,26 @@ dependencies = [
 [[package]]
 name = "mw-reactor"
 version = "0.2.0"
+
+[[package]]
+name = "mw-research"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rites"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-save"
