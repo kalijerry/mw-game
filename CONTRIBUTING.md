@@ -47,6 +47,7 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`，位于客户端工作区 |
+| `mw-player` | 无，仅 `glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-desktop` | `mw-scene`、`mw-graphics` |
 
