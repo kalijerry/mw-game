@@ -104,7 +104,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mw-pack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = ShaderPack::load(Some(&dir), Tier::High);
-        assert_eq!((p.tier, p.origin.as_str()), (Tier::Baseline, "内置基础档"));
+        assert_eq!((p.tier, p.origin.as_str()), (Tier::High, "内置高档"));
         std::fs::write(dir.join("voxel.wgsl"), "// no entry points").unwrap();
         assert_eq!(
             ShaderPack::load(Some(&dir), Tier::Baseline).origin,
