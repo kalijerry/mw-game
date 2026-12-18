@@ -1,0 +1,30 @@
+//! 把游戏状态整理成 HUD 要显示的信息。
+
+use crate::{gameui::GameUi, overlay::HudInfo, survival::Mode};
+use mw_play::VoxelGame;
+
+pub fn hud_info<'a>(
+    game: &VoxelGame,
+    ui: &GameUi,
+    notice: Option<&'a str>,
+    look: &'a [String],
+) -> HudInfo<'a> {
+    let player = game.player();
+    let body = &player.body;
+    let stats = game.stats();
+    HudInfo {
+        pos: body.pos,
+        yaw: player.look.yaw,
+        pitch: player.look.pitch,
+        creative: ui.mode() == Mode::Creative,
+        flying: body.flying,
+        sprinting: body.sprinting,
+        speed: glam::Vec2::new(body.vel.x, body.vel.z).length(),
+        speed_scale: game.speed_scale(),
+        loaded: stats.loaded,
+        meshes: stats.live_meshes,
+        notice,
+        look,
+        build: env!("CARGO_PKG_VERSION"),
+    }
+}

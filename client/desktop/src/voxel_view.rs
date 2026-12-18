@@ -81,38 +81,3 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     }
     cubes
 }
-
-/// 准星和手持方块名。
-pub fn hud(ctx: &egui::Context, holding: &str, stats: &str, look: Option<&mw_play::LookInfo>) {
-    egui::Area::new("voxel-hud".into())
-        .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new("+")
-                    .size(22.)
-                    .color(egui::Color32::WHITE),
-            );
-        });
-    if let Some(info) = look {
-        egui::Area::new("voxel-look".into())
-            .anchor(egui::Align2::CENTER_TOP, egui::vec2(0., 12.))
-            .interactable(false)
-            .show(ctx, |ui| {
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    for (i, line) in info.lines.iter().enumerate() {
-                        let text = egui::RichText::new(line.as_str());
-                        ui.label(if i == 0 { text.strong() } else { text });
-                    }
-                });
-            });
-    }
-    egui::Area::new("voxel-info".into())
-        .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(12., -12.))
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new(format!("{holding}   {stats}")).color(egui::Color32::WHITE),
-            );
-        });
-}
