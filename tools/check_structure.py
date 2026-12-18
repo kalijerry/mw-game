@@ -43,6 +43,7 @@ PACKAGES = {
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
+    "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
         "tokio-rustls", "webpki-roots",

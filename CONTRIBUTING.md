@@ -65,6 +65,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mcp` | `mw-telemetry` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-demo` | `mw-factory` |
+| `mw-economy` | 无 |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
