@@ -388,10 +388,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-diet"
+version = "0.2.0"
+dependencies = [
+ "mw-diet",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-drops"
 version = "0.2.0"
 dependencies = [
  "mw-drops",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-economy"
+version = "0.2.0"
+dependencies = [
+ "mw-economy",
  "mw-runtime",
 ]
 
@@ -401,6 +417,15 @@ version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-gear"
+version = "0.2.0"
+dependencies = [
+ "mw-gear",
+ "mw-runtime",
+ "mw-wear",
 ]
 
 [[package]]
