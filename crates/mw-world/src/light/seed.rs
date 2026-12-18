@@ -79,17 +79,30 @@ pub(super) fn seed_face(
 }
 
 pub(super) fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>) {
+    // 六个方向：(坐标轴, 正向)。轴 1 是竖直，负向是向下。
+    const DIRS: [(usize, bool); 6] = [
+        (0, true),
+        (0, false),
+        (1, true),
+        (1, false),
+        (2, true),
+        (2, false),
+    ];
+    const STRIDE: [usize; 3] = [1, N * N, N];
     while let Some(i) = queue.pop_front() {
-        let (x, z, y) = (i % N, (i / N) % N, i / (N * N));
-        for f in Face::ALL {
-            let n = f.normal();
-            let (nx, ny, nz) = (x as i32 + n[0], y as i32 + n[1], z as i32 + n[2]);
-            if ![nx, ny, nz].iter().all(|v| (0..N as i32).contains(v)) {
+        let c = [i % N, i / (N * N), (i / N) % N];
+        let level = lv[i];
+        for (axis, positive) in DIRS {
+            if (positive && c[axis] == N - 1) || (!positive && c[axis] == 0) {
                 continue;
             }
-            let j = idx(nx as usize, ny as usize, nz as usize);
-            let v = spread(lv[i], sky, f == Face::NegY);
-            if !opaque[j] && v > lv[j] {
+            let j = if positive {
+                i + STRIDE[axis]
+            } else {
+                i - STRIDE[axis]
+            };
+            let v = spread(level, sky, axis == 1 && !positive);
+            if v > lv[j] && !opaque[j] {
                 lv[j] = v;
                 queue.push_back(j);
             }

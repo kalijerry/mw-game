@@ -6,7 +6,8 @@
 //! 唯一的例外是天光竖直贯穿：范围边界上的值若变了，就把外侧区块再标为脏，逐块向下接力。
 //! 结果与处理顺序无关。
 
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, VecDeque};
 
 mod seed;
 use seed::{flood, seed_from_outside};
@@ -35,24 +36,27 @@ pub struct FloodLight;
 
 impl LightEngine for FloodLight {
     fn update(&self, world: &mut World, registry: &dyn BlockRegistry) -> usize {
+        // 自上而下处理：上方先算好，天光向下接力时下方只需算一遍。
+        let key = |c: ChunkPos| (Reverse(c.y), c.x, c.z);
+        let mut pending: BTreeMap<(Reverse<i32>, i32, i32), ChunkPos> = BTreeMap::new();
         let mut changed_total = 0;
         loop {
-            let dirty = world.take_light_dirty();
-            if dirty.is_empty() {
-                return changed_total;
+            for c in world.take_light_dirty() {
+                pending.insert(key(c), c);
             }
-            for c in dirty {
-                if !world.is_loaded(c) {
-                    continue;
-                }
-                for ch in relight_region(world, registry, c) {
-                    changed_total += 1;
-                    world.mark_mesh_dirty(ch);
-                    // 顶点光照在面角上平滑，会采样到棱角相邻的区块。
-                    ch.neighbors26()
-                        .into_iter()
-                        .for_each(|n| world.mark_mesh_dirty(n));
-                }
+            let Some((_, c)) = pending.pop_first() else {
+                return changed_total;
+            };
+            if !world.is_loaded(c) {
+                continue;
+            }
+            for ch in relight_region(world, registry, c) {
+                changed_total += 1;
+                world.mark_mesh_dirty(ch);
+                // 顶点光照在面角上平滑，会采样到棱角相邻的区块。
+                ch.neighbors26()
+                    .into_iter()
+                    .for_each(|n| world.mark_mesh_dirty(n));
             }
         }
     }
@@ -69,8 +73,13 @@ fn spread(level: u8, sky: bool, down: bool) -> u8 {
     }
 }
 
-/// 一个区块范围的新光照，下标为 `x + 3z + 9y`（相对范围最小角的区块）。未加载的区块为 `None`。
-pub type RegionLight = [Option<LightData>; 27];
+/// 一个区块范围的新光照，下标为 `x + 3z + 9y`（相对范围最小角的区块）。
+pub struct RegionLight {
+    /// 各区块的新光照，未加载的区块为 `None`。
+    pub levels: [Option<LightData>; 27],
+    /// 算光照时各区块的 [`World::light_revision`]，写回前与世界当前值核对。
+    pub revisions: [u64; 27],
+}
 
 /// 同步重算 `center` 周围的 3×3×3 区块，返回光照改变的区块。
 fn relight_region(
@@ -149,7 +158,10 @@ pub fn compute_region(
         }
         flood(lv, &opaque, sky, &mut queue);
     }
-    let mut out: RegionLight = std::array::from_fn(|_| None);
+    let mut out = RegionLight {
+        levels: std::array::from_fn(|_| None),
+        revisions: [0; 27],
+    };
     for n in (0..27usize).filter(|&n| loaded[n]) {
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
         let mut data: LightData = Box::new([0u8; CHUNK_VOLUME]);
@@ -158,12 +170,24 @@ pub fn compute_region(
             let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
             *v = (levels[0][g] << 4) | levels[1][g];
         }
-        out[n] = Some(data);
+        out.levels[n] = Some(data);
+        out.revisions[n] = world.light_revision(chunk_at(base_chunk, n));
     }
     out
 }
 
+/// 范围内下标 `n` 对应的区块。
+fn chunk_at(base: ChunkPos, n: usize) -> ChunkPos {
+    ChunkPos::new(
+        base.x + (n % 3) as i32,
+        base.y + (n / 9) as i32,
+        base.z + ((n / 3) % 3) as i32,
+    )
+}
+
 /// 把 [`compute_region`] 的结果写回已加载的区块，返回光照实际改变的区块。
+/// 算完之后区块的修订号变了（方块被改、区块被替换、光照被别处写入），这块结果已过时，
+/// 丢弃不写，并把 `center` 重新标为待算。
 /// 与世界里现有光照比较：范围边界上的格子若有变化，外侧区块也要重算（天光向下接力）。
 /// 范围里已卸载的区块直接忽略。
 pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) -> Vec<ChunkPos> {
@@ -171,14 +195,15 @@ pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) ->
     let base = base_chunk.origin();
     let mut changed = Vec::new();
     let mut surface_changed: Vec<BlockPos> = Vec::new();
-    for (n, data) in levels.into_iter().enumerate() {
+    let mut stale = false;
+    for (n, data) in levels.levels.into_iter().enumerate() {
         let Some(data) = data else { continue };
-        let cp = ChunkPos::new(
-            base_chunk.x + (n % 3) as i32,
-            base_chunk.y + (n / 9) as i32,
-            base_chunk.z + ((n / 3) % 3) as i32,
-        );
+        let cp = chunk_at(base_chunk, n);
         if !world.is_loaded(cp) {
+            continue;
+        }
+        if world.light_revision(cp) != levels.revisions[n] {
+            stale = true;
             continue;
         }
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
@@ -213,6 +238,9 @@ pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) ->
                 world.mark_light_dirty(q.chunk());
             }
         }
+    }
+    if stale {
+        world.mark_light_dirty(center);
     }
     changed
 }

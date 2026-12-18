@@ -144,12 +144,12 @@ impl Chunk {
         self.revision
     }
 
-    /// 是否全为空气。
     /// 整块是同一种方块时返回它。
     pub fn uniform(&self) -> Option<BlockId> {
         (self.data.is_none()).then(|| self.palette[0])
     }
 
+    /// 是否全为空气。
     pub fn is_empty(&self) -> bool {
         self.counts
             .iter()

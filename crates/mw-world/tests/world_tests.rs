@@ -176,3 +176,29 @@ fn corner_neighbours_are_marked_dirty_for_meshing() {
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     assert_eq!(w.take_dirty().len(), 27);
 }
+
+#[test]
+fn stale_region_light_is_discarded_and_recomputed() {
+    use mw_world::{apply_region, compute_region, FloodLight, LightEngine};
+    let reg = registry();
+    let mut w = World::new();
+    let c = ChunkPos::new(0, 0, 0);
+    w.insert_chunk(c, Chunk::filled(AIR));
+    FloodLight.update(&mut w, &reg);
+    let before = w.light_revision(c);
+    let region = compute_region(&w, &reg, c);
+    // 算光照期间方块被改：修订号变化，旧结果不能写回。
+    w.set_block(BlockPos::new(3, 3, 3), BlockId(1));
+    assert_ne!(w.light_revision(c), before);
+    let _ = w.take_light_dirty();
+    let changed = apply_region(&mut w, c, region);
+    assert!(changed.is_empty());
+    assert!(w.light_dirty(c), "过时结果丢弃后要重新排队");
+    assert_eq!(
+        w.light(BlockPos::new(3, 3, 3)).sky,
+        15,
+        "世界里的光照没被旧结果改写"
+    );
+    FloodLight.update(&mut w, &reg);
+    assert_eq!(w.light(BlockPos::new(3, 3, 3)).sky, 0);
+}

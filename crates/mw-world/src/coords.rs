@@ -121,7 +121,6 @@ impl ChunkPos {
         Self::new(self.x + n[0], self.y + n[1], self.z + n[2])
     }
 
-    /// 两区块坐标差的平方和，用于按远近排序。
     /// 面、棱、角相邻的 26 个区块，按 y、z、x 升序。
     pub fn neighbors26(self) -> Vec<ChunkPos> {
         let mut v = Vec::with_capacity(26);
@@ -137,6 +136,7 @@ impl ChunkPos {
         v
     }
 
+    /// 两区块坐标差的平方和，用于按远近排序。
     pub fn dist_sq(self, other: ChunkPos) -> i64 {
         let d = |a: i32, b: i32| (a as i64 - b as i64).pow(2);
         d(self.x, other.x) + d(self.y, other.y) + d(self.z, other.z)
