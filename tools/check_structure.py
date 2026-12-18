@@ -20,7 +20,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-power": ("crates/mw-power", set()),
-    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics"}),
+    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
     "mw-vault": ("crates/mw-vault", set()),
@@ -47,7 +47,7 @@ PACKAGES = {
     }),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
-        "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+        "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}

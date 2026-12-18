@@ -32,12 +32,13 @@ ALLOWED = {
     "pack_tubes": {"pack_palette", "pack_canvas"},
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
-    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor"},
+    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar"},
+    "pack_solar": {"pack_palette", "pack_canvas"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar"},
     "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
-    "pack_decor": {"pack_palette"}, "pack_decor_blocks": set(),
+    "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
@@ -107,7 +108,7 @@ class PackTests(unittest.TestCase):
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
-        tubes = [k for k in blocks if "_t" in k and "parts" in blocks[k]]
+        tubes = [k for k in blocks if k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe") and "_t" in k]
         self.assertEqual(len(tubes), 24)
         sizes = set()
         for k in tubes:
@@ -139,6 +140,8 @@ class PackTests(unittest.TestCase):
         for name in ("tall_grass", "bloom_gold", "reed", "cactus", "dry_bush", "ice", "clay", "deep_stone",
                      "glow_fern", "spore_bulb", "fern", "shroom_red", "cactus_flower"):
             self.assertIn("base:" + name, blocks)
+        for name in ("limestone", "sandstone", "permafrost", "silt", "moss_stone"):
+            self.assertEqual(blocks["base:" + name], {"model": "faces", "faces": {"all": name}})
         self.assertEqual(blocks["base:ice"]["render"], "translucent")
         self.assertEqual(blocks["base:glow_fern"]["light"], {"level": 5, "color": "#66ffcc"})
         self.assertEqual(blocks["base:cactus"]["faces"]["up"], "cactus_top")
@@ -170,7 +173,7 @@ class PackTests(unittest.TestCase):
         b = pack_compose.compose(COMMITTED, "ingot", "copper")
         self.assertEqual(a.tobytes(), b.tobytes())
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
-        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 6 * 10 + 8)
+        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 7 * 10 + 8)
 
     def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
         import pack_compose
