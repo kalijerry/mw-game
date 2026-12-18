@@ -2,11 +2,10 @@
 colored display panel; cables and pipes are glossy colored tubes marked with
 chevrons that point along the flow. Color is the code: amber power, green items,
 blue fluids, cyan processing, violet storage."""
-from pack_palette import RAMPS, TILE, h, new_tile, noise_tile
+from pack_palette import RAMPS, TILE, h, noise_tile
 
 PEARL, HULL, GLOW, VIOLET = RAMPS["pearl"], RAMPS["hull"], RAMPS["glow"], RAMPS["violet"]
 AMBER, TEAL, STEEL = RAMPS["amber"], RAMPS["teal"], RAMPS["steel"]
-GREEN, WATER = RAMPS["tubegreen"], RAMPS["water"]
 
 
 def casing(seed, kind, trim=None):
@@ -106,47 +105,6 @@ def front_warehouse():
     return img
 
 
-def tube_core(ramp):
-    """A glossy bead with a dark diamond in the middle."""
-    img = new_tile()
-    for y in range(4, 12):
-        for x in range(4, 12):
-            edge = x in (4, 11) or y in (4, 11)
-            img.putpixel((x, y), ramp[0] if edge else ramp[4] if (x, y) in ((5, 5), (6, 5), (5, 6)) else ramp[3] if y < 8 else ramp[2])
-    plot(img, [(7, 6), (6, 7), (8, 7), (7, 8)], ramp[0])
-    img.putpixel((7, 7), ramp[4])
-    return img
-
-
-def tube_arm(ramp):
-    """A glossy tube with chevrons that point along the flow."""
-    img = new_tile()
-    for y in range(4, 12):
-        for x in range(TILE):
-            edge = y in (4, 11)
-            img.putpixel((x, y), ramp[0] if edge else ramp[4] if y == 5 else ramp[3] if y < 8 else ramp[2])
-    for x in range(1, TILE - 1, 5):
-        plot(img, [(x, 6), (x + 1, 7), (x, 8)], ramp[0])
-        plot(img, [(x + 1, 6), (x + 2, 7), (x + 1, 8)], ramp[1])
-    return img
-
-
-def cable_core():
-    return tube_core(AMBER)
-
-
-def cable_arm():
-    return tube_arm(AMBER)
-
-
-def pipe_core():
-    return tube_core(GREEN)
-
-
-def pipe_arm():
-    return tube_arm(GREEN)
-
-
 def plate():
     img = casing(241, "top")
     for i in range(3, TILE - 3):
@@ -165,8 +123,5 @@ def machine_tiles():
         tiles[name + "_front"] = front
         tiles[name + "_side"] = casing(300 + i, "side", trim)
         tiles[name + "_top"] = casing(310 + i, "top")
-    tiles.update({
-        "cable_core": cable_core(), "cable_arm": cable_arm(),
-        "pipe_core": pipe_core(), "pipe_arm": pipe_arm(), "plate": plate(),
-    })
+    tiles["plate"] = plate()
     return tiles

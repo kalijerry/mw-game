@@ -1,6 +1,7 @@
 """Tiles for the remaining registered blocks: bedrock, red sand, extra ores,
 ore roots, specialty plants and utility blocks."""
-from pack_machines import AMBER, STEEL, TEAL, casing, tube_arm, tube_core
+from pack_machines import AMBER, STEEL, TEAL, casing
+from pack_tubes import TIERS, tube_arm, tube_core
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -159,9 +160,15 @@ def tank_side():
     return img
 
 
-def fluid_pipe(kind):
-    """Blue tube: same silhouette as the item pipe, colored for fluids."""
-    return tube_core(RAMPS["water"]) if kind == "core" else tube_arm(RAMPS["water"])
+def tube_tiles():
+    """Tiered cables and pipes: textures named <kind>_t<tier>_core and _arm."""
+    kinds = {"cable": RAMPS["amber"], "pipe": RAMPS["tubegreen"], "fluid_pipe": RAMPS["water"]}
+    tiles = {}
+    for kind, ramp in kinds.items():
+        for tier in range(TIERS):
+            tiles[f"{kind}_t{tier}_core"] = tube_core(ramp, tier, kind)
+            tiles[f"{kind}_t{tier}_arm"] = tube_arm(ramp, tier, kind)
+    return tiles
 
 
 def extra_tiles():
@@ -172,8 +179,8 @@ def extra_tiles():
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
              "chest_front": chest_front(), "chest_side": chest_side(),
              "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
-             "fluid_pipe_core": fluid_pipe("core"), "fluid_pipe_arm": fluid_pipe("arm"),
              "tank_side": tank_side(), "tank_top": casing(382, "top")}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
+    tiles.update(tube_tiles())
     return tiles
