@@ -11,6 +11,7 @@ pub mod port;
 pub mod pump;
 pub mod route;
 pub mod store;
+pub mod view;
 pub mod voxel;
 
 /// Item kind id. Content tables outside this crate give it a name.
