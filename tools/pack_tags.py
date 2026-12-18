@@ -11,7 +11,7 @@ from pack_palette import RAMPS
 HULL = RAMPS["hull"]
 WHITE = (255, 255, 255, 255)
 GLYPHS = 4
-# Sixteen distinct, evenly spread hues; ids are glyph * 16 + color index.
+# Sixteen distinct, evenly spread hues; ids are glyph * 16 + color index + 1; id 0 means untagged and is never listed.
 COLORS = (
     ("red", "#e8504a"), ("orange", "#f08a30"), ("amber", "#f5c030"), ("lime", "#a6d84a"),
     ("green", "#3cc470"), ("mint", "#4cd8b0"), ("cyan", "#38c8e8"), ("sky", "#4a98f0"),
@@ -51,10 +51,10 @@ def tag_tiles(size=16):
 
 
 def tags_json():
-    """64 default tags; a pack may list more, up to 65535 ids."""
+    """64 default tags, ids 1 to 64; a pack may list more, up to 65535 ids."""
     tags = []
     for glyph in range(GLYPHS):
         for i, (name, color) in enumerate(COLORS):
-            tags.append({"id": glyph * 16 + i, "name": f"{name}_{GLYPH_NAMES[glyph]}",
+            tags.append({"id": glyph * 16 + i + 1, "name": f"{name}_{GLYPH_NAMES[glyph]}",
                          "color": color, "glyph": glyph})
     return {"format": 1, "glyphs": [f"tag_glyph_{g}" for g in range(GLYPHS)], "tags": tags}

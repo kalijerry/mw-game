@@ -156,7 +156,7 @@ def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
 
 
 def check_tags(pack, errors):
-    """models/tags.json: unique ids, #rrggbb colors and glyph indices into existing textures."""
+    """models/tags.json: unique ids 1 to 65535 (0 is untagged), #rrggbb colors and glyph indices into existing textures."""
     data = load(pack / "models" / "tags.json", errors)
     if data is None:
         return
@@ -166,7 +166,7 @@ def check_tags(pack, errors):
             errors.append(f"tags.json: missing glyph texture block/{g}")
     seen = set()
     for t in data.get("tags", []):
-        if not isinstance(t.get("id"), int) or not 0 <= t["id"] <= 65535 or t["id"] in seen:
+        if not isinstance(t.get("id"), int) or not 1 <= t["id"] <= 65535 or t["id"] in seen:
             errors.append(f"tags.json: bad or duplicate id {t.get('id')}")
         seen.add(t.get("id"))
         if not HEX.match(t.get("color", "")) or not isinstance(t.get("glyph"), int) or not 0 <= t["glyph"] < len(glyphs):

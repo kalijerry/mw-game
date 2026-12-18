@@ -132,7 +132,7 @@ class PackTests(unittest.TestCase):
     def test_tags_palette_and_overlay_are_valid(self):
         tags = json.loads((COMMITTED / "models" / "tags.json").read_text(encoding="utf-8"))
         self.assertEqual(len(tags["tags"]), 64)
-        self.assertEqual(len({t["id"] for t in tags["tags"]}), 64)
+        self.assertEqual({t["id"] for t in tags["tags"]}, set(range(1, 65)))  # 0 means untagged
         self.assertEqual(len({(t["color"], t["glyph"]) for t in tags["tags"]}), 64)
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
