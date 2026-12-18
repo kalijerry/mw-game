@@ -52,12 +52,12 @@ python3 -B -m unittest discover -s tools
 | `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
-| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
+| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
-| `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
 | `mw-culture` | `mw-genome` |
@@ -109,6 +109,10 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-fluidfield` | `mw-runtime`、`mw-fluidfield` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops` |
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
+| `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
+| `mw-mod-gridstore` | `mw-runtime`、`mw-gridstore` |
+| `mw-mod-research` | `mw-runtime`、`mw-research` |
+| `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
