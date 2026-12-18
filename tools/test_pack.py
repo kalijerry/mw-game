@@ -33,6 +33,7 @@ ALLOWED = {
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_buckets": {"pack_palette"},
+    "pack_crate": {"pack_palette", "pack_canvas"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
                   "pack_fluid_fields"},
@@ -45,7 +46,7 @@ ALLOWED = {
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_manifest", "pack_templates", "pack_terrain",
+                         "pack_machines", "pack_manifest", "pack_crate", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
@@ -107,6 +108,22 @@ class PackTests(unittest.TestCase):
             for item in json.loads(items.read_text())["items"]:
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
+
+    def test_conduit_part_textures_are_fully_opaque(self):
+        """Thin 3D boxes must not sample transparent pixels, or the mesh looks hollow."""
+        from PIL import Image
+
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        checked = 0
+        for key, block in blocks.items():
+            params = block.get("parts", {}).get("params", {})
+            if not str(block.get("parts", {}).get("template", "")).startswith("conduit_"):
+                continue
+            for slot in ("rail", "core", "glow", "ring"):
+                img = Image.open(COMMITTED / "textures" / "block" / (params[slot] + ".png")).convert("RGBA")
+                self.assertEqual(img.getchannel("A").getextrema()[0], 255, f"{key} {slot}")
+                checked += 1
+        self.assertGreater(checked, 100)
 
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
