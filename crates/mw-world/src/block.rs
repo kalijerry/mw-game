@@ -41,6 +41,9 @@ impl BlockDef {
             opaque: true,
             visible: true,
             textures: [texture; 6],
+            liquid: false,
+            break_ms: 1000,
+            usable: false,
         }
     }
 }
@@ -96,6 +99,9 @@ impl Registry {
             opaque: false,
             visible: false,
             textures: [0; 6],
+            liquid: false,
+            break_ms: UNBREAKABLE,
+            usable: false,
         };
         let mut r = Self {
             defs: Vec::new(),
