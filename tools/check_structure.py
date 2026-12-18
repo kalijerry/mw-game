@@ -39,6 +39,7 @@ PACKAGES = {
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
+    "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
