@@ -80,8 +80,7 @@ flowchart LR
 
 ### mw-claims　领地与回家点
 - **做什么**：用方块与区块坐标判断领地、队伍权限，按区块柱原子圈地，保护回家引导与冷却；授权结果由调用方执行。
-- **依赖 / 被依赖**：依赖 `mw-world`；被 `mw-mod-claims` 使用（同时接入 `mw-desktop` 默认特性 `claims` 与 `mw-headless`）。
-- **负责方**：外部接手方（#439）。**完成度**：已接入桌面特性与运行时；完整领地可视化界面待补。
+- **依赖**：`mw-world`。**被依赖**：`mw-mod-claims`（桌面端 `claims` 特性与 `mw-headless` 接入）。**边界（#1050）**：启用 `claims` 时个人回家点唯一归 `mw-mod-claims`，世界出生点与传送执行归 `mw-play::admin`，个人重生点归 `mw-play::life`，`mw-map::Waypoints::home` 仅作纯底座回退，详见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
 
 ### mw-gates　区域通行与领域隔离
 - **做什么**：区域通行资格、门网络与封闭领域规则；只返回通行结果和状态变化，世界转移由调用者做；按游戏时钟推进跨区通行、供能与封印试炼。

@@ -15,7 +15,6 @@ flowchart LR
   runtime[mw-runtime] --> save
   runtime --> migrate
   runtime -. telemetry 特性 .-> tel[mw-telemetry]
-  survey[mw-survey] --> world
   survey --> save
   structure[mw-structure] --> world
   oredist[mw-oredist] --> worldgen
@@ -98,12 +97,12 @@ flowchart LR
 - **负责方**：本方。
 - **完成度与缺口**：已作为全部玩法包与 `mw-headless` 的统一底座运行；大世界分片与线程预算界面在途（#938）。
 
-## mw-survey　勘探记录与路标
+## mw-survey　勘探记录与知识层
 
-- **做什么**：玩家勘测图层、路标、只读空间查询；经世界只读接口取样，按存档接口持久化，不依赖地图绘制。
-- **依赖 / 被依赖**：依赖 `mw-world`、`mw-save`；被 `mw-mod-survey` 与 `mw-headless` 使用。
-- **负责方**：外部接手方（#436）。
-- **完成度与缺口**：已接入运行时（按种子、已保存区块与流体田实存查询）；桌面端仍由 `mw-map` 管理个人路标与俯视地图。
+- **做什么**：玩家勘测图层、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化；不依赖 `mw-world` 或地图绘制。
+- **依赖 / 被依赖**：依赖 `mw-save`；被 `mw-mod-survey` 与 `mw-headless` 使用，已接入运行时。
+- **负责方**：本方。
+- **边界（#1050）**：个人路标、死亡点、聊天坐标解析与地表瓦片缓存归 `mw-map`，宿主经 `mw_map::OverlayMarker` 单向投影勘探结果，详见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
 
 ## mw-structure　多方块结构识别
 
