@@ -7,12 +7,14 @@
 
 mod blocks;
 mod grid;
+pub mod par;
 pub use blocks::{BlockPowerModule, Blocks, PowerChanged, PowerReading, BLOCK_POWER_ID};
+pub use par::{dispatch_parallel, ParExecutor};
 pub mod site;
 
 use grid::{grid, Consumers, LOADS, RATING, SOURCES};
 use mw_power::Grid;
-use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
+use mw_runtime::{BuildError, Builder, Context, Module, Par, Reader, System, Wake, Writer};
 
 /// 模块、系统和存档域共用的稳定标识。
 pub const POWER_ID: &str = "base:power";
@@ -74,7 +76,7 @@ impl PowerSystem {
             settled_ms,
             delivered,
         };
-        clients.dispatch(&grid, strategy, settled_ms);
+        clients.dispatch(&grid, strategy, settled_ms, Par::serial());
         Self {
             strategy,
             grid,
@@ -145,7 +147,8 @@ impl System for PowerSystem {
             Some("demand") if id < LOADS => self.clients.demand[id] = power,
             _ => return Err("未知电网命令或设备编号越界".into()),
         }
-        self.clients.dispatch(&self.grid, self.strategy, now_ms);
+        self.clients
+            .dispatch(&self.grid, self.strategy, now_ms, Par::serial());
         Ok(self.clients.granted.to_le_bytes().to_vec())
     }
 

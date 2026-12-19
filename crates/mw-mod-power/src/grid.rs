@@ -5,7 +5,9 @@ use mw_power::{
     SourceKind,
 };
 use mw_power_opt::OptAllocator;
+use mw_runtime::Par;
 
+use super::par::dispatch_parallel;
 use super::Strategy;
 
 pub(crate) const SOURCES: usize = 20;
@@ -62,10 +64,10 @@ impl Consumers {
 
     // 供给与需求只能在命令时刻改变。两次命令之间没有燃料或蓄电池事件，
     // 因此保持上一次分配，推进时只结算实际获得的电量。
-    pub fn dispatch(&mut self, grid: &Grid, strategy: Strategy, now: u64) {
+    pub fn dispatch(&mut self, grid: &Grid, strategy: Strategy, now: u64, par: Par<'_>) {
         let requests = self.requests(now);
         let allocation = match strategy {
-            Strategy::Flow => grid.allocate(&FlowAllocator, &requests),
+            Strategy::Flow => dispatch_parallel(grid, &FlowAllocator, &requests, par),
             Strategy::Opt => grid.allocate(&OptAllocator::default(), &requests),
         };
         let grants: Vec<_> = allocation.loads.iter().map(|r| r.granted).collect();

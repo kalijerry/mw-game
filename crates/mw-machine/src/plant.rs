@@ -12,7 +12,7 @@ use parallel::Parallel;
 pub use parallel::ParallelStats;
 
 use crate::machine::Machine;
-use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
+use mw_power::{Allocation, Allocator, DispatchCache, Grid, LoadReq, PowerClient, Wait};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak};
 
@@ -33,6 +33,7 @@ pub struct Plant {
     now: u64,
     /// What the grid is doing right now, for windows that show flows.
     flows: Allocation,
+    cache: DispatchCache,
     parallel: Parallel,
 }
 
@@ -54,6 +55,7 @@ impl Plant {
             allocator,
             now: 0,
             flows: Allocation::default(),
+            cache: DispatchCache::default(),
             parallel: Parallel::default(),
         }
     }
@@ -199,7 +201,9 @@ impl Plant {
                 }
             }
         }
-        let alloc = self.grid.allocate(self.allocator.as_ref(), &loads);
+        let alloc = self
+            .grid
+            .allocate_cached(self.allocator.as_ref(), &loads, &mut self.cache);
         let mut powered: BTreeMap<usize, Vec<bool>> = self
             .machines
             .iter()

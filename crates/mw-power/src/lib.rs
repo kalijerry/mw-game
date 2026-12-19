@@ -6,17 +6,23 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod alloc;
+mod cache;
 mod client;
+mod component;
+mod dispatch;
 mod forest;
 mod grid;
+mod hld;
 mod route;
 mod star;
 mod topology;
+mod tree;
 mod types;
 
 pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,
 };
+pub use cache::DispatchCache;
 pub use client::PowerClient;
 pub use grid::Grid;
 pub use star::PageExecutor;

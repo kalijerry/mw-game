@@ -1,5 +1,6 @@
 //! Topology layer: segments by tier and a status for every terminal.
 
+use crate::component::ComponentGraph;
 use crate::types::*;
 
 #[derive(Clone, Debug)]
@@ -8,6 +9,7 @@ pub struct Topology {
     pub segment_tier: Vec<Option<u8>>,
     pub source_status: Vec<TermStatus>,
     pub store_status: Vec<TermStatus>,
+    pub(crate) comp: ComponentGraph,
 }
 
 fn find(parent: &mut [usize], mut x: usize) -> usize {
@@ -20,11 +22,17 @@ fn find(parent: &mut [usize], mut x: usize) -> usize {
 
 pub fn build_topology(spec: &GridSpec) -> Topology {
     let mut parent: Vec<usize> = (0..spec.nodes).collect();
+    let mut transformers: Vec<(usize, usize, u8)> = Vec::new();
     for link in &spec.links {
-        if matches!(link.kind, LinkKind::Cable { .. }) {
-            let (ra, rb) = (find(&mut parent, link.a), find(&mut parent, link.b));
-            let (lo, hi) = (ra.min(rb), ra.max(rb));
-            parent[hi] = lo;
+        match link.kind {
+            LinkKind::Cable { .. } => {
+                let (ra, rb) = (find(&mut parent, link.a), find(&mut parent, link.b));
+                let (lo, hi) = (ra.min(rb), ra.max(rb));
+                parent[hi] = lo;
+            }
+            LinkKind::Transformer { high_tier } => {
+                transformers.push((link.a, link.b, high_tier));
+            }
         }
     }
     let segment_of: Vec<usize> = (0..spec.nodes).map(|n| find(&mut parent, n)).collect();
@@ -73,11 +81,11 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
         }
     }
     // Transformers give a tier to segments that nothing feeds directly.
-    loop {
-        let mut changed = false;
-        for link in &spec.links {
-            if let LinkKind::Transformer { high_tier } = link.kind {
-                let (sa, sb) = (segment_of[link.a], segment_of[link.b]);
+    if !transformers.is_empty() {
+        loop {
+            let mut changed = false;
+            for &(a, b, high_tier) in &transformers {
+                let (sa, sb) = (segment_of[a], segment_of[b]);
                 let low = high_tier.saturating_sub(1);
                 match (segment_tier[sa], segment_tier[sb]) {
                     (Some(t), None) if t == high_tier => segment_tier[sb] = Some(low),
@@ -86,17 +94,20 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
                 }
                 changed = true;
             }
-        }
-        if !changed {
-            break;
+            if !changed {
+                break;
+            }
         }
     }
-    Topology {
+    let mut topo = Topology {
         segment_of,
         segment_tier,
         source_status,
         store_status,
-    }
+        comp: ComponentGraph::default(),
+    };
+    topo.comp = ComponentGraph::build(spec, &topo);
+    topo
 }
 
 impl Topology {

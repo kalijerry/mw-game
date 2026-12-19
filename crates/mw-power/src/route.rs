@@ -1,7 +1,7 @@
-//! Power paths in stable link order. Search starts at the load and ends at
-//! a supply. Each link has one capacity shared by both directions.
+//! Component-scoped power path routing with resumable residual BFS and cut pruning.
 
-use crate::{GridSpec, Power, Topology};
+use crate::component::ComponentGraph;
+use crate::{GridSpec, Power};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Method {
@@ -13,140 +13,233 @@ pub(crate) enum Method {
     Charging,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PushMiss {
+    None,
+    Edge(usize),
+    Deferred,
+}
+
 pub(crate) struct Routes<'a> {
     spec: &'a GridSpec,
-    adj: Vec<Vec<(usize, usize)>>,
+    comp: &'a ComponentGraph,
+    c: usize,
+    link_base: usize,
     method: Method,
-    // Signed in search direction (a -> b is positive). A reverse residual
-    // can reach twice a u64 link capacity, so use i128 for both operations.
+    // Signed in search direction (a -> b is positive). i128 avoids overflow at u64::MAX.
     flow: Vec<i128>,
-    // Journal at most one entry per link for a tentative batch.
+    flow_epoch: u64,
+    load_epoch: u64,
     changed: Vec<bool>,
     undo: Vec<(usize, i128)>,
-    // Reuse search storage and clear only vertices visited last time.
-    seen: Vec<bool>,
-    parent: Vec<(usize, usize)>,
+    seen_gen: Vec<u32>,
+    cur_gen: u32,
+    // (prev_local, local_edge, dir)
+    parent: Vec<(usize, usize, i8)>,
     queue: Vec<usize>,
+    bfs_from: usize,
+    bfs_epoch: u64,
+    bfs_respect: bool,
+    bfs_gen: u32,
+    bfs_head: usize,
+    // Transitive cut intersection for Flow mode: node is alive iff in all cuts of load_epoch.
+    alive_epoch: Vec<u64>,
+    alive_count: Vec<u32>,
+    cut_count: u32,
 }
 
 impl<'a> Routes<'a> {
-    pub(crate) fn new(spec: &'a GridSpec, topo: &Topology, method: Method) -> Self {
-        let mut adj = vec![Vec::new(); spec.nodes];
-        for (i, link) in spec.links.iter().enumerate() {
-            if topo.link_usable(link) {
-                adj[link.a].push((i, link.b));
-                adj[link.b].push((i, link.a));
-            }
-        }
+    pub(crate) fn new(
+        spec: &'a GridSpec,
+        comp: &'a ComponentGraph,
+        c: usize,
+        method: Method,
+    ) -> Self {
+        let n = comp.comp_node_count[c];
+        let (link_base, m) = comp.comp_links[c];
         Self {
             spec,
-            adj,
+            comp,
+            c,
+            link_base,
             method,
-            flow: vec![0; spec.links.len()],
-            changed: vec![false; spec.links.len()],
+            flow: vec![0; m],
+            flow_epoch: 1,
+            load_epoch: 1,
+            changed: vec![false; m],
             undo: Vec::new(),
-            seen: vec![false; spec.nodes],
-            parent: vec![(0, 0); spec.nodes],
+            seen_gen: vec![0; n],
+            cur_gen: 0,
+            parent: vec![(0, 0, 1); n],
             queue: Vec::new(),
+            bfs_from: usize::MAX,
+            bfs_epoch: 0,
+            bfs_respect: true,
+            bfs_gen: 0,
+            bfs_head: 0,
+            alive_epoch: vec![0; n],
+            alive_count: vec![0; n],
+            cut_count: 0,
         }
     }
 
+    pub(crate) fn begin_load(&mut self) {
+        self.load_epoch = self.load_epoch.wrapping_add(1).max(1);
+        self.cut_count = 0;
+    }
+
     pub(crate) fn finish_batch(&mut self, accepted: bool) {
+        let rolled_back = !accepted && !self.undo.is_empty();
         for (edge, old) in self.undo.drain(..) {
             self.changed[edge] = false;
             if !accepted {
                 self.flow[edge] = old;
             }
         }
+        if rolled_back {
+            self.flow_epoch = self.flow_epoch.wrapping_add(1).max(1);
+            self.bfs_gen = 0;
+        }
     }
 
     pub(crate) fn begin_charging(&mut self) {
         if self.method == Method::Flow {
             self.method = Method::Charging;
+            self.bfs_gen = 0;
+            self.cut_count = 0;
         }
     }
 
-    pub(crate) fn usage(self) -> Vec<Power> {
-        self.flow
-            .into_iter()
-            .map(|f| f.unsigned_abs() as Power)
-            .collect()
-    }
-
-    fn direction(&self, edge: usize, from: usize) -> i128 {
-        if self.spec.links[edge].a == from {
-            1
-        } else {
-            -1
+    pub(crate) fn write_usage(&self, out: &mut [Power]) {
+        for (i, &f) in self.flow.iter().enumerate() {
+            out[i] = f.unsigned_abs() as Power;
         }
     }
 
-    fn room(&self, edge: usize, from: usize) -> i128 {
+    fn cap(&self, edge: usize) -> i128 {
+        i128::from(self.spec.links[self.comp.links_flat[self.link_base + edge]].capacity)
+    }
+
+    fn room_dir(&self, edge: usize, dir: i128) -> i128 {
         let taken = if self.method == Method::Flow {
-            self.flow[edge] * self.direction(edge, from)
+            self.flow[edge] * dir
         } else {
             self.flow[edge].abs()
         };
-        i128::from(self.spec.links[edge].capacity) - taken
+        self.cap(edge) - taken
+    }
+
+    fn is_dead(&self, to: usize) -> bool {
+        self.method == Method::Flow
+            && self.cut_count > 0
+            && !(self.alive_epoch[to] == self.load_epoch && self.alive_count[to] == self.cut_count)
+    }
+
+    fn record_cut(&mut self) {
+        let prev = self.cut_count;
+        let next = prev + 1;
+        if prev == 0 {
+            for &u in &self.queue {
+                self.alive_epoch[u] = self.load_epoch;
+                self.alive_count[u] = 1;
+            }
+        } else {
+            for &u in &self.queue {
+                if self.alive_epoch[u] == self.load_epoch && self.alive_count[u] == prev {
+                    self.alive_count[u] = next;
+                }
+            }
+        }
+        self.cut_count = next;
     }
 
     fn search(&mut self, from: usize, to: usize, respect_capacity: bool) -> bool {
-        for n in self.queue.drain(..) {
-            self.seen[n] = false;
+        if respect_capacity && self.is_dead(to) {
+            return false;
         }
-        self.queue.push(from);
-        self.seen[from] = true;
-        let mut head = 0;
-        while head < self.queue.len() {
-            let n = self.queue[head];
-            head += 1;
-            if n == to {
-                return true;
+        let resumable = self.bfs_gen != 0
+            && self.bfs_from == from
+            && self.bfs_epoch == self.flow_epoch
+            && self.bfs_respect == respect_capacity;
+        if !resumable {
+            if self.cur_gen == u32::MAX {
+                self.seen_gen.fill(0);
+                self.cur_gen = 1;
+            } else {
+                self.cur_gen += 1;
             }
-            for &(edge, other) in &self.adj[n] {
-                if self.seen[other] || (respect_capacity && self.room(edge, n) == 0) {
+            self.queue.clear();
+            self.queue.push(from);
+            self.seen_gen[from] = self.cur_gen;
+            self.bfs_from = from;
+            self.bfs_epoch = self.flow_epoch;
+            self.bfs_respect = respect_capacity;
+            self.bfs_gen = self.cur_gen;
+            self.bfs_head = 0;
+        }
+        if self.seen_gen[to] == self.bfs_gen {
+            return true;
+        }
+        let did_work = self.bfs_head < self.queue.len();
+        while self.bfs_head < self.queue.len() {
+            let n = self.queue[self.bfs_head];
+            self.bfs_head += 1;
+            for k in self.comp.neighbors(self.c, n) {
+                let other = self.comp.csr_to[k];
+                let edge = self.comp.csr_edge[k];
+                let dir = self.comp.csr_dir[k];
+                if self.seen_gen[other] == self.bfs_gen
+                    || (respect_capacity && self.room_dir(edge, i128::from(dir)) == 0)
+                {
                     continue;
                 }
-                self.seen[other] = true;
-                self.parent[other] = (n, edge);
+                self.seen_gen[other] = self.bfs_gen;
+                self.parent[other] = (n, edge, dir);
                 self.queue.push(other);
             }
+            if self.seen_gen[to] == self.bfs_gen {
+                return true;
+            }
+        }
+        if did_work && respect_capacity && self.method == Method::Flow {
+            self.record_cut();
         }
         false
     }
 
-    // Called after a failed search. A physically connected supply can
-    // explain its bottleneck even if no power can cross it at this instant.
-    fn blocked(&mut self, from: usize, to: usize) -> Option<usize> {
+    /// Called lazily at most once after a batch fails to explain the bottleneck.
+    pub(crate) fn blocked(&mut self, from: usize, to: usize) -> Option<usize> {
         if !self.search(from, to, false) {
             return None;
         }
         let mut limit = None;
         let mut at = to;
         while at != from {
-            let (prev, edge) = self.parent[at];
-            if self.room(edge, prev) == 0 {
-                limit = Some(edge);
+            let (prev, edge, dir) = self.parent[at];
+            if self.room_dir(edge, i128::from(dir)) == 0 {
+                limit = Some(self.comp.links_flat[self.link_base + edge]);
             }
             at = prev;
         }
         limit
     }
 
-    /// Take up to cap. Every augmentation preserves net draw and delivery at
-    /// intermediate nodes, including terminals of earlier accepted batches.
-    pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
+    /// Take up to `cap`. Every augmentation preserves net draw/delivery at intermediate nodes.
+    pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, PushMiss) {
+        if from == to {
+            return (cap, PushMiss::None);
+        }
         let mut moved = 0;
         while moved < cap {
             if !self.search(from, to, true) {
-                return (moved, self.blocked(from, to));
+                return (moved, PushMiss::Deferred);
             }
             let mut amount = i128::from(cap - moved);
             let mut limit = None;
             let mut at = to;
             while at != from {
-                let (prev, edge) = self.parent[at];
-                let room = self.room(edge, prev);
+                let (prev, edge, dir) = self.parent[at];
+                let room = self.room_dir(edge, i128::from(dir));
                 if room <= amount {
                     amount = room;
                     limit = Some(edge);
@@ -155,24 +248,27 @@ impl<'a> Routes<'a> {
             }
             at = to;
             while at != from {
-                let (prev, edge) = self.parent[at];
+                let (prev, edge, dir) = self.parent[at];
                 let old = self.flow[edge];
                 if !self.changed[edge] {
                     self.changed[edge] = true;
                     self.undo.push((edge, old));
                 }
                 self.flow[edge] = if self.method == Method::Flow {
-                    old + amount * self.direction(edge, prev)
+                    old + amount * i128::from(dir)
                 } else {
                     old.abs() + amount
                 };
                 at = prev;
             }
+            self.flow_epoch = self.flow_epoch.wrapping_add(1).max(1);
+            self.bfs_gen = 0;
             moved += amount as Power;
             if self.method == Method::Greedy && moved < cap {
-                return (moved, limit);
+                let edge = limit.map(|e| self.comp.links_flat[self.link_base + e]);
+                return (moved, edge.map_or(PushMiss::Deferred, PushMiss::Edge));
             }
         }
-        (moved, None)
+        (moved, PushMiss::None)
     }
 }
