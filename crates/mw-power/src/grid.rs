@@ -133,8 +133,14 @@ impl Grid {
     }
 
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
+        allocator.allocate(&self.allocation_input(loads))
+    }
+
+    /// Capture the exact inputs used by [Grid::allocate], including current
+    /// supply limits. Advancing time still requires a fresh [Grid::next_event_ms].
+    pub fn allocation_input<'a>(&'a self, loads: &'a [LoadReq]) -> AllocInput<'a> {
         let spec = &self.spec;
-        allocator.allocate(&AllocInput {
+        AllocInput {
             spec,
             topo: &self.topo,
             source_avail: (0..spec.sources.len())
@@ -148,7 +154,7 @@ impl Grid {
                 .map(|(s, e)| s.capacity - e)
                 .collect(),
             loads,
-        })
+        }
     }
 
     /// Milliseconds until a fuel tank or store changes regime under this allocation.

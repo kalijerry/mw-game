@@ -2,6 +2,7 @@
 //! algorithm; settlement and callers do not care how the answer was found.
 
 use crate::route::{Method, Routes};
+use crate::supplies::Supplies;
 use crate::topology::Topology;
 use crate::types::*;
 use std::collections::BTreeMap;
@@ -160,7 +161,16 @@ fn allocate(input: &AllocInput, method: Method) -> Allocation {
 
     // Loads sharing a port, keyed by (node, seq), share its capacity.
     let mut port_left: BTreeMap<(usize, u32), Power> = BTreeMap::new();
-    let mut loads = Vec::new();
+    let mut active = Supplies::new(order.iter().enumerate().filter_map(
+        |(rank, &(_, _, supply))| {
+            let (node, have) = match supply {
+                Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
+                Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
+            };
+            (have != 0).then(|| (routes.root(node), rank))
+        },
+    ));
+    let mut loads = Vec::with_capacity(input.loads.len());
     for load in input.loads {
         let status = topo.load_status(load);
         let mut result = LoadResult {
@@ -179,31 +189,43 @@ fn allocate(input: &AllocInput, method: Method) -> Allocation {
         } else if load.demand > 0 {
             trial.clear();
             let mut need = load.demand;
-            let mut wait = Wait::SourceShort;
-            for &(_, _, supply) in &order {
+            let root = routes.root(load.port.node);
+            let group = active.local(root);
+            let mut failure = None;
+            for &rank in group.into_iter().flatten() {
                 if need == 0 {
                     break;
                 }
+                let supply = order[rank].2;
                 let (node, have) = match supply {
                     Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
                     Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
                 };
-                if have == 0 {
-                    continue;
+                if have < need && group.is_some_and(|g| g.len() == 1) {
+                    if let Some(reason) = routes.shortfall(load.port.node, node, have) {
+                        if reason != Wait::SourceShort {
+                            failure = Some((rank, reason));
+                        }
+                        break;
+                    }
                 }
                 let (moved, blocked) = routes.push(load.port.node, node, have.min(need));
                 if moved > 0 {
-                    trial.push((supply, moved));
+                    trial.push((rank, moved, moved == have));
                 }
                 need -= moved;
                 if moved == 0 || blocked.is_some() {
-                    wait = blocked.map_or(Wait::NoPath, Wait::Link);
+                    failure = Some((rank, blocked.map_or(Wait::NoPath, Wait::Link)));
                 }
             }
             routes.finish_batch(need == 0);
             if need == 0 {
-                for &(supply, moved) in &trial {
-                    match supply {
+                routes.consumed(root);
+                for &(rank, moved, exhausted) in &trial {
+                    if exhausted {
+                        active.exhaust(root, rank);
+                    }
+                    match order[rank].2 {
                         Supply::Source(i) => {
                             sources[i] -= moved;
                             source_out[i] += moved;
@@ -219,7 +241,7 @@ fn allocate(input: &AllocInput, method: Method) -> Allocation {
                     .entry((load.port.node, load.port.seq))
                     .or_default() -= load.demand;
             } else {
-                result.wait = wait;
+                result.wait = active.wait(root, failure);
             }
         }
         loads.push(result);
@@ -233,8 +255,11 @@ fn allocate(input: &AllocInput, method: Method) -> Allocation {
             continue;
         }
         let mut want = input.store_room[i].min(store.port.capacity());
-        for &(_, _, supply) in &order {
-            let Supply::Source(s) = supply else { continue };
+        let group = active.local(routes.root(store.port.node));
+        for &rank in group.into_iter().flatten() {
+            let Supply::Source(s) = order[rank].2 else {
+                continue;
+            };
             let allowed =
                 spec.sources[s].kind == SourceKind::Free || store.charge == ChargeMode::Any;
             if want == 0 || sources[s] == 0 || !allowed {
