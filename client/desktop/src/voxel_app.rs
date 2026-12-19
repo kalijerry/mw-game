@@ -21,6 +21,7 @@ use winit::{
 
 mod binds;
 mod flow;
+mod gamepad;
 mod input;
 mod life;
 mod lookat;
@@ -68,6 +69,7 @@ struct Play {
     left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
+    pad: gamepad::GamepadInput,
 }
 
 impl Play {
@@ -121,6 +123,7 @@ impl Play {
             cursor: (0., 0.),
             left_down: false,
             leave: false,
+            pad: gamepad::GamepadInput::new(),
         };
         play.apply_settings();
         Ok(play)
@@ -144,7 +147,7 @@ impl Play {
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         self.note_frame(dt);
-        let input = self.sample();
+        let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let began = Instant::now();

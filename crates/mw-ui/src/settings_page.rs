@@ -1,55 +1,19 @@
-//! 设置页：分成画面、操作、声音、界面、开发者几页，每页两列控件。
+//! 设置页：分成画面、操作、可达性、声音、界面、开发者几页，每页两列控件。
 //! 标题和页签固定在顶部，“完成”固定在底部；窗口太矮放不下时中间区域按行滚动并显示滚动条。
 
 use crate::draw::Rect;
-use crate::input::{Button, UiEvent};
+use crate::input::{Button, Key, UiEvent};
+use crate::keybinds::gamepad::{GridFocus, NavDir};
 use crate::scale::SETTINGS_WIDTH;
-use crate::settings::{Field, Settings, FIELDS};
-use crate::theme::*;
+use crate::settings::{Field, Settings};
+use crate::theme::PAD;
 
-/// 页签：名称和这一页的控件。
-pub const TABS: [(&str, &[Cell]); 5] = [
-    (
-        "画面",
-        &[
-            Cell::Field(Field::RenderDistance),
-            Cell::Field(Field::DetailDistance),
-            Cell::Field(Field::Fov),
-            Cell::Field(Field::Vsync),
-            Cell::Field(Field::FpsCap),
-            Cell::Field(Field::ShowFps),
-        ],
-    ),
-    ("操作", &[Cell::Field(Field::Sensitivity), Cell::Keys]),
-    ("声音", &[Cell::Field(Field::Volume)]),
-    (
-        "界面",
-        &[
-            Cell::Field(Field::GuiScale),
-            Cell::Field(Field::LookPanel),
-            Cell::Field(Field::AdvancedTips),
-        ],
-    ),
-    ("开发者", &[Cell::Field(Field::DevProbe)]),
-];
+mod draw;
+mod layout;
+mod nav;
 
-/// 一页里的一个控件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Cell {
-    /// 滑条或开关。
-    Field(Field),
-    /// 打开按键设置。
-    Keys,
-}
-
-const CELL_H: f32 = 34.0;
-const GAP: f32 = 12.0;
-const HEAD_H: f32 = 30.0;
-const TABS_H: f32 = 26.0;
-const FOOT_H: f32 = 34.0;
-const BAR_W: f32 = 6.0;
-/// 单列和双列的分界：每列至少这么宽才排两列。
-const MIN_COL: f32 = 200.0;
+use layout::{geometry, label, max_rows, Geometry, BAR_W, CELL_H, GAP, MIN_COL};
+pub use layout::{Cell, TABS};
 
 /// 一次输入的结果，由菜单转成动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,87 +26,18 @@ pub enum Outcome {
     Done,
     /// 点了“按键设置…”。
     OpenKeys,
+    /// 点了“手柄按键…”。
+    OpenPadBinds,
 }
 
-/// 设置页的状态：当前页签、滚动行数、正在拖的控件。
+/// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点。
 #[derive(Debug, Default)]
 pub struct SettingsPage {
     tab: usize,
     scroll: usize,
     dragging: Option<Field>,
     bar_drag: bool,
-}
-
-/// 当前窗口大小下的几何。
-struct Geometry {
-    panel: Rect,
-    tabs: Vec<Rect>,
-    viewport: Rect,
-    cols: usize,
-    cell_w: f32,
-    visible_rows: usize,
-    done: Rect,
-}
-
-fn geometry(size: (f32, f32), rows_needed: usize) -> Geometry {
-    let width = SETTINGS_WIDTH.min((size.0 - 8.0).max(120.0));
-    let inner = width - 2.0 * PAD - BAR_W - 4.0;
-    let cols = if inner >= 2.0 * MIN_COL + GAP { 2 } else { 1 };
-    let cell_w = (inner - GAP * (cols as f32 - 1.0)) / cols as f32;
-    let fixed = HEAD_H + TABS_H + 6.0 + FOOT_H + PAD;
-    let fit = (((size.1 - 8.0 - fixed) / CELL_H).floor() as usize).max(1);
-    let visible_rows = fit.min(rows_needed.max(1));
-    let h = fixed + visible_rows as f32 * CELL_H;
-    let panel = Rect::new(
-        ((size.0 - width) / 2.0).floor(),
-        ((size.1 - h) / 2.0).floor().max(0.0),
-        width,
-        h,
-    );
-    let tab_w = (width - 2.0 * PAD) / TABS.len() as f32;
-    let tabs = (0..TABS.len())
-        .map(|i| {
-            Rect::new(
-                panel.x + PAD + i as f32 * tab_w,
-                panel.y + HEAD_H,
-                tab_w - 4.0,
-                TABS_H,
-            )
-        })
-        .collect();
-    let viewport = Rect::new(
-        panel.x + PAD,
-        panel.y + HEAD_H + TABS_H + 6.0,
-        inner,
-        visible_rows as f32 * CELL_H,
-    );
-    let done = Rect::new(
-        panel.x + PAD,
-        panel.bottom() - FOOT_H - PAD / 2.0,
-        width - 2.0 * PAD,
-        FOOT_H - 4.0,
-    );
-    Geometry {
-        panel,
-        tabs,
-        viewport,
-        cols,
-        cell_w,
-        visible_rows,
-        done,
-    }
-}
-
-/// 一页最多需要几行（取各页最大值，所以换页时面板高度不跳）。
-fn max_rows(cols: usize) -> usize {
-    TABS.iter()
-        .map(|t| t.1.len().div_ceil(cols))
-        .max()
-        .unwrap_or(1)
-}
-
-fn label(f: Field) -> &'static str {
-    FIELDS.iter().find(|x| x.0 == f).map_or("", |x| x.1)
+    focus: Option<GridFocus>,
 }
 
 impl SettingsPage {
@@ -242,11 +137,29 @@ impl SettingsPage {
                 button: Button::Left,
                 ..
             } => self.press(&g, pointer, s),
+            UiEvent::Key(Key::Up) => {
+                self.nav(size, NavDir::Up);
+                Outcome::None
+            }
+            UiEvent::Key(Key::Down) => {
+                self.nav(size, NavDir::Down);
+                Outcome::None
+            }
+            UiEvent::Key(Key::Left) => {
+                self.nav(size, NavDir::Left);
+                Outcome::None
+            }
+            UiEvent::Key(Key::Right) => {
+                self.nav(size, NavDir::Right);
+                Outcome::None
+            }
+            UiEvent::Key(Key::Enter) => self.confirm_focus(s),
             _ => Outcome::None,
         }
     }
 
     fn press(&mut self, g: &Geometry, at: (f32, f32), s: &mut Settings) -> Outcome {
+        self.focus = None;
         if g.done.contains(at.0, at.1) {
             return Outcome::Done;
         }
@@ -267,6 +180,7 @@ impl SettingsPage {
             .find(|&i| self.cell_rect(g, i).is_some_and(|r| r.contains(at.0, at.1)));
         match hit.map(|i| self.cells()[i]) {
             Some(Cell::Keys) => Outcome::OpenKeys,
+            Some(Cell::PadBinds) => Outcome::OpenPadBinds,
             Some(Cell::Field(f)) if Settings::is_toggle(f) => {
                 s.toggle(f);
                 Outcome::Changed
@@ -280,5 +194,3 @@ impl SettingsPage {
         }
     }
 }
-
-mod draw;

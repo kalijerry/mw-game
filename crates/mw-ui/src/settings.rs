@@ -1,4 +1,9 @@
+//! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
+
 pub mod audio;
+mod fields;
+
+pub use fields::{Field, FIELDS, FPS_CAPS};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,13 +17,17 @@ pub struct Settings {
     pub detail_distance: u32,
     /// 垂直视野，度。
     pub fov: f32,
+    /// 鼠标灵敏度倍率。
     pub sensitivity: f32,
     /// 界面缩放；0 为自动，按窗口大小选放得下的最大整数倍。
     pub gui_scale: f32,
+    /// 总音量，`0.0..=1.0`。
     pub master_volume: f32,
+    /// 是否开启垂直同步。
     pub vsync: bool,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
+    /// 是否在左上角显示帧率。
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
@@ -28,6 +37,12 @@ pub struct Settings {
     pub dev_probe: bool,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 手柄按键绑定。
+    #[serde(default)]
+    pub pad_binds: crate::keybinds::gamepad::PadBinds,
+    /// 可达性与手柄辅助输入设置。
+    #[serde(default)]
+    pub accessibility: crate::keybinds::accessibility::Accessibility,
     /// 音频分类音量与失焦静音设置。
     pub audio: audio::AudioSettings,
 }
@@ -48,46 +63,15 @@ impl Default for Settings {
             advanced_tips: false,
             dev_probe: false,
             keys: Default::default(),
+            pad_binds: Default::default(),
+            accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Field {
-    RenderDistance,
-    DetailDistance,
-    Fov,
-    Sensitivity,
-    GuiScale,
-    Volume,
-    Vsync,
-    FpsCap,
-    ShowFps,
-    LookPanel,
-    AdvancedTips,
-    DevProbe,
-}
-
-/// 帧率上限的档位，最后一档 0 表示不限。
-pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
-
-pub const FIELDS: [(Field, &str); 12] = [
-    (Field::RenderDistance, "视距"),
-    (Field::DetailDistance, "细节距离"),
-    (Field::Fov, "视野"),
-    (Field::Sensitivity, "鼠标灵敏度"),
-    (Field::GuiScale, "界面缩放"),
-    (Field::Volume, "总音量"),
-    (Field::Vsync, "垂直同步"),
-    (Field::FpsCap, "帧率上限"),
-    (Field::ShowFps, "显示帧率"),
-    (Field::LookPanel, "准星信息面板"),
-    (Field::AdvancedTips, "物品高级提示"),
-    (Field::DevProbe, "开发者探针（重启生效）"),
-];
-
 impl Settings {
+    /// 将所有数值与子结构字段收敛到合法范围。
     pub fn clamped(mut self) -> Self {
         self.render_distance = self.render_distance.clamp(2, 32);
         self.detail_distance = self.detail_distance.clamp(2, 32);
@@ -99,6 +83,7 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
+        self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
@@ -106,6 +91,7 @@ impl Settings {
         self
     }
 
+    /// 序列化为格式化的 JSON 字符串。
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("设置可序列化")
     }
@@ -113,95 +99,6 @@ impl Settings {
     /// 文件损坏时返回错误，由调用方决定是否改用默认值。
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str::<Settings>(text).map(Settings::clamped)
-    }
-
-    pub fn is_toggle(f: Field) -> bool {
-        matches!(
-            f,
-            Field::Vsync
-                | Field::ShowFps
-                | Field::LookPanel
-                | Field::AdvancedTips
-                | Field::DevProbe
-        )
-    }
-
-    pub fn toggle(&mut self, f: Field) {
-        match f {
-            Field::Vsync => self.vsync = !self.vsync,
-            Field::ShowFps => self.show_fps = !self.show_fps,
-            Field::LookPanel => self.look_panel = !self.look_panel,
-            Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
-            Field::DevProbe => self.dev_probe = !self.dev_probe,
-            _ => {}
-        }
-    }
-
-    /// 滑块位置，0 至 1。开关返回 0 或 1。
-    pub fn fraction(&self, f: Field) -> f32 {
-        match f {
-            Field::RenderDistance => (self.render_distance as f32 - 2.0) / 30.0,
-            Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
-            Field::Fov => (self.fov - 50.0) / 60.0,
-            Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
-            Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
-            Field::Volume => self.master_volume,
-            Field::Vsync => self.vsync as u8 as f32,
-            Field::FpsCap => {
-                let i = FPS_CAPS
-                    .iter()
-                    .position(|c| *c == self.fps_cap)
-                    .unwrap_or(FPS_CAPS.len() - 1);
-                i as f32 / (FPS_CAPS.len() - 1) as f32
-            }
-            Field::ShowFps => self.show_fps as u8 as f32,
-            Field::LookPanel => self.look_panel as u8 as f32,
-            Field::AdvancedTips => self.advanced_tips as u8 as f32,
-            Field::DevProbe => self.dev_probe as u8 as f32,
-        }
-    }
-
-    pub fn set_fraction(&mut self, f: Field, t: f32) {
-        let t = t.clamp(0.0, 1.0);
-        match f {
-            Field::RenderDistance => self.render_distance = (2.0 + t * 30.0).round() as u32,
-            Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
-            Field::Fov => self.fov = (50.0 + t * 60.0).round(),
-            Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
-            // 四档：自动、1×、2×、3×。
-            Field::GuiScale => self.gui_scale = (t * 3.0).round(),
-            Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
-            Field::FpsCap => {
-                let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
-                self.fps_cap = FPS_CAPS[i];
-            }
-            Field::Vsync
-            | Field::ShowFps
-            | Field::LookPanel
-            | Field::AdvancedTips
-            | Field::DevProbe => {}
-        }
-    }
-
-    pub fn value_text(&self, f: Field) -> String {
-        match f {
-            Field::RenderDistance => format!("{} 区块", self.render_distance),
-            Field::DetailDistance => format!("{} 区块", self.detail_distance),
-            Field::Fov => format!("{}°", self.fov),
-            Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => "自动".into(),
-            Field::GuiScale => format!("{}×", self.gui_scale),
-            Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
-            Field::FpsCap => match self.fps_cap {
-                0 => "不限".into(),
-                n => format!("{n}"),
-            },
-            Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
-            Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
-            Field::LookPanel => if self.look_panel { "开" } else { "关" }.into(),
-            Field::AdvancedTips => if self.advanced_tips { "开" } else { "关" }.into(),
-            Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
-        }
     }
 }
 
