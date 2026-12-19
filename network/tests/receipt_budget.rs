@@ -236,3 +236,46 @@ async fn shared_scene_bytes_are_charged_once_but_player_budgets_are_independent(
     task.abort();
     Ok(())
 }
+
+#[tokio::test]
+async fn shared_budget_evicts_the_heaviest_player_across_session_shards() -> Result<()> {
+    // 玩家 3 和 6 落在不同会话分组。同一份整帧加两份请求头恰好占满全服预算。
+    let blocks = blocks();
+    let probe = start(LedgerConfig::default()).await?;
+    let reader = probe.client(1);
+    for n in [1, 2] {
+        reader.fetch(Mode::Tcp, OpId(n), POS, None, &blocks).await?;
+    }
+    let total = probe.ledger.total_bytes();
+    let f = start(LedgerConfig {
+        total,
+        ..LedgerConfig::default()
+    })
+    .await?;
+    let (a, b) = (f.client(1), f.client(2));
+    // 倒序完成，最小操作号与最早写入的记录不同。
+    let (_, _, original) = a.fetch(Mode::Quic, OpId(2), POS, None, &blocks).await?;
+    a.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(f.ledger.total_bytes(), total);
+    assert_eq!(f.ledger.evictions(), 0);
+    b.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(f.ledger.evictions(), 1);
+    assert_eq!(f.ledger.total_bytes(), total);
+    assert_eq!(
+        f.ledger.player_bytes(PlayerId(3)),
+        f.ledger.player_bytes(PlayerId(6))
+    );
+
+    let err = a
+        .fetch(Mode::Quic, OpId(1), POS, None, &blocks)
+        .await
+        .unwrap_err();
+    assert_eq!(RequestError::of(&err), Some(RequestError::ResyncRequired));
+    // 另一名玩家的同号回执和被淘汰玩家的后续回执仍可跨协议回放。
+    for (client, mode, op) in [(&b, Mode::Quic, 1), (&a, Mode::Tcp, 2)] {
+        let (_, _, view) = client.fetch(mode, OpId(op), POS, None, &blocks).await?;
+        assert_eq!(view, original);
+    }
+    assert_eq!(f.reads.load(Ordering::SeqCst), 3);
+    Ok(())
+}
