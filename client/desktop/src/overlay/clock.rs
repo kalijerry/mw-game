@@ -1,6 +1,7 @@
 //! 昼夜时钟：24 小时制，可以设定、拨快和停住。
 
 /// 一天（24 游戏小时）对应的真实秒数。
+#[allow(dead_code)] // 暂只有测试使用，待时钟重新接入后去掉
 pub const DAY_SECONDS: f32 = 600.;
 
 pub struct DayClock {
@@ -19,6 +20,7 @@ impl Default for DayClock {
 }
 
 impl DayClock {
+    #[allow(dead_code)]
     pub fn tick(&mut self, dt: f32) {
         if !self.frozen {
             self.set(self.hours + dt * 24. / DAY_SECONDS);
@@ -35,6 +37,7 @@ impl DayClock {
         self.hours = hours.rem_euclid(24.);
     }
 
+    #[allow(dead_code)]
     pub fn add(&mut self, hours: f32) {
         self.set(self.hours + hours);
     }
