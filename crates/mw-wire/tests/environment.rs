@@ -18,7 +18,7 @@ fn sample_env() -> Environment {
 }
 
 #[test]
-fn environment_wire_tag_is_eight_and_six_seven_stay_reserved() {
+fn environment_wire_tag_is_eight_and_nine_stays_unassigned() {
     let sync = EnvironmentSync {
         revision: 7,
         env: sample_env(),
@@ -29,7 +29,7 @@ fn environment_wire_tag_is_eight_and_six_seven_stay_reserved() {
     assert_eq!((ver, kind), (WIRE_VERSION, Kind::Environment));
     assert_eq!(decode_environment(payload).unwrap(), sync);
 
-    for reserved in [6u8, 7u8] {
+    for reserved in [9u8] {
         let mut forged = frame.clone();
         forged[4] = reserved;
         let body_len = forged.len() - 4;
