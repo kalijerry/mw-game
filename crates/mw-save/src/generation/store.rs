@@ -60,6 +60,17 @@ impl<Io: SaveIo> GenStore<Io> {
             let res = io
                 .read(&name)
                 .and_then(|b| Manifest::from_text(&String::from_utf8_lossy(&b)))
+                // 文件名里的代号必须等于清单正文的代号，复制或改名的清单不能冒充另一代。
+                .and_then(|m| {
+                    if m.gen == *g {
+                        Ok(m)
+                    } else {
+                        Err(SaveError::Corrupt(format!(
+                            "清单文件名是第 {g} 代，正文却是第 {} 代",
+                            m.gen
+                        )))
+                    }
+                })
                 .and_then(|m| complete(&io, &m).map(|()| m));
             match res {
                 // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。

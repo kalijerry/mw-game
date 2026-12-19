@@ -215,3 +215,18 @@ fn duplicate_or_contradictory_lines_are_rejected() {
         "重新签名本身不改变内容"
     );
 }
+
+#[test]
+fn manifest_file_name_must_match_its_generation() {
+    let mut s = fresh();
+    two_dims(&mut s, 1);
+    two_dims(&mut s, 2);
+    let mut io = s.into_io();
+    // 把第 1 代清单复制成 save.3.manifest：正文是第 1 代，名字却是第 3 代。
+    let first = io.read("save.1.manifest").unwrap();
+    io.write_file("save.3.manifest", &first).unwrap();
+    io.fsync_file("save.3.manifest").unwrap();
+    let s = GenStore::open(io).unwrap();
+    assert_eq!(s.generation(), 2, "冒名的清单不能被选中");
+    assert!(!s.problems().is_empty());
+}
