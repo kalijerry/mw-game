@@ -29,7 +29,6 @@ pub(crate) mod shell;
 mod shot;
 mod status;
 mod title;
-mod title_manage;
 
 struct Play {
     window: Arc<Window>,
@@ -111,6 +110,7 @@ impl Play {
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
+        self.show_save_notices(std::mem::take(&mut out.save_notices));
         let seconds = (now - self.start).as_secs_f32();
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());

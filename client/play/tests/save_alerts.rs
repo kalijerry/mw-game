@@ -1,6 +1,6 @@
 //! 存读档错误、坏域、坏区域与诊断模块列表的可见性测试。
 
-use mw_play::VoxelGame;
+use mw_play::{SaveNotice, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use std::fs;
@@ -35,9 +35,11 @@ fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
     fs::write(d.join("state.chests.mws"), b"MWST\x01corrupt-chests").unwrap();
 
     let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
-    let notices = reopened.take_notices();
+    let notices = reopened.take_save_notices();
     assert!(
-        notices.iter().any(|n| n.contains("chests")),
+        notices
+            .iter()
+            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains("chests"))),
         "expected chests corruption notice, got {notices:?}"
     );
     assert!(d.join("state.chests.mws.corrupt").exists());
@@ -63,17 +65,21 @@ fn corrupt_region_file_emits_visible_notice_and_keeps_corrupt_copy() {
     fs::write(d.join(&region_name), b"not-a-valid-region-file").unwrap();
 
     let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
-    let mut seen = reopened.take_notices();
+    let mut seen = reopened.take_save_notices();
     for _ in 0..80 {
         let out = reopened.frame(&FrameInput::default(), 0.016);
-        seen.extend(out.notices);
-        if seen.iter().any(|n| n.contains(&region_name)) {
+        seen.extend(out.save_notices);
+        if seen
+            .iter()
+            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains(&region_name)))
+        {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     assert!(
-        seen.iter().any(|n| n.contains(&region_name)),
+        seen.iter()
+            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains(&region_name))),
         "expected corrupt region notice for {region_name}, got {seen:?}"
     );
     assert!(d.join(format!("{region_name}.corrupt")).exists() || d.join(&corrupt_name).exists());
@@ -93,9 +99,11 @@ fn autosave_write_failure_surfaces_as_frame_notice() {
 
     let out = game.frame(&FrameInput::default(), 31.0);
     assert!(
-        out.notices.iter().any(|n| n.contains("自动存档失败")),
+        out.save_notices
+            .iter()
+            .any(|n| matches!(n, SaveNotice::AutosaveFailed(_))),
         "expected autosave failure notice, got {:?}",
-        out.notices
+        out.save_notices
     );
     let _ = fs::remove_dir_all(d);
 }

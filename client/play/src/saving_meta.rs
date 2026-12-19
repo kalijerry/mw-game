@@ -55,24 +55,47 @@ pub(super) fn migrate_stamp() -> u64 {
         .map_or(1, |d| d.as_secs().max(1))
 }
 
-/// 将 `mw-migrate` 报告中的迁移、回滚、隔离坏文件与清理告警转为可见提示列表。
-pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<String> {
+/// 存档层只上报事件和原始参数，由界面按当前语言生成提示。
+#[derive(Debug)]
+pub enum SaveNotice {
+    /// 升级完成，可能附带备份路径。
+    Migrated(Option<String>),
+    /// 升级已回滚，附带失败原因。
+    RolledBack(String),
+    /// 迁移期间隔离的文件名。
+    Quarantined(String),
+    /// 清理旧备份失败。
+    CleanupFailed(String),
+    /// 当前未注册、按空气读取的方块名。
+    MissingBlock(String),
+    /// 存储上报的读档问题，未必都已隔离。
+    ReadProblem(String),
+    /// 卸载区块时写盘失败，保留原始存储错误。
+    EvictionFailed(mw_save::SaveError),
+    /// 会话自己触发的自动存档失败。
+    AutosaveFailed(String),
+}
+
+pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<SaveNotice> {
     let mut notices = Vec::new();
     match &report.outcome {
         mw_migrate::Outcome::Migrated => {
-            let backup = report.backup.as_deref().unwrap_or("无");
-            notices.push(format!("已将存档升级，备份位置：{backup}"));
+            notices.push(SaveNotice::Migrated(report.backup.clone()));
         }
         mw_migrate::Outcome::RolledBack(reason) => {
-            notices.push(format!("存档升级失败已回滚：{reason}"));
+            notices.push(SaveNotice::RolledBack(reason.clone()));
         }
         mw_migrate::Outcome::NoOp | mw_migrate::Outcome::Refused(_) => {}
     }
-    for name in &report.quarantined {
-        notices.push(format!("存档文件损坏已隔离：{name}"));
-    }
+    notices.extend(
+        report
+            .quarantined
+            .iter()
+            .cloned()
+            .map(SaveNotice::Quarantined),
+    );
     if let Some(warn) = &report.cleanup_warning {
-        notices.push(format!("存档旧备份清理失败：{warn}"));
+        notices.push(SaveNotice::CleanupFailed(warn.clone()));
     }
     notices
 }

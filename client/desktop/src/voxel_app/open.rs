@@ -21,6 +21,7 @@ impl Play {
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
         let settings = crate::storage::load_settings().0;
+        crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
         let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
             let (models, problems) = crate::voxel_pack::models();
@@ -106,7 +107,8 @@ impl Play {
         };
         crate::diag::set_world_meta(true, play.game.enabled_modules());
         let now = Instant::now();
-        play.notices.extend(play.game.take_notices(), now);
+        let notices = play.game.take_save_notices();
+        play.show_save_notices(notices);
         play.notices.extend(play.vui.take_notices(), now);
         play.apply_settings();
         Ok(play)

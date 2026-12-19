@@ -5,7 +5,7 @@
 
 use crate::saving_meta::{
     generator_catalog, migrate_report_notices, migrate_stamp, parse_pos, parse_vec,
-    validate_world_pin,
+    validate_world_pin, SaveNotice,
 };
 use glam::Vec3;
 use mw_migrate::{builtin, current_targets, open_or_upgrade, Options as MigrateOptions, SaveLock};
@@ -27,6 +27,7 @@ pub struct Saving {
     source: Arc<Source>,
     since: f32,
     reported_problems: usize,
+    pending: Vec<SaveNotice>,
     _lock: SaveLock,
 }
 
@@ -47,8 +48,6 @@ pub struct Opened {
     pub profile: WorldProfile,
     /// 存档钉选的生成器版本与预设；新世界用当前默认。
     pub pin: GeneratorPin,
-    /// 打开存档时产生的提示（迁移备份、缺失方块等），交由界面队列展示。
-    pub notices: Vec<String>,
 }
 
 /// 新开一局，或在 `dir` 里已有存档时接着玩。
@@ -74,13 +73,11 @@ pub fn open(
             |meta| validate_world_pin(meta, &probe_catalog),
         )
         .map_err(|e| e.to_string())?;
-        let mut notices = Vec::new();
-        if let Some(report) = &opened.upgrade {
-            for msg in migrate_report_notices(report) {
-                eprintln!("{msg}");
-                notices.push(msg);
-            }
-        }
+        let mut pending = opened
+            .upgrade
+            .as_ref()
+            .map(migrate_report_notices)
+            .unwrap_or_default();
         let store = opened.store;
         let meta = store.meta().clone();
         let pin = read_pin(&meta.records)?;
@@ -102,11 +99,13 @@ pub fn open(
             .unwrap_or(at_spawn);
         let respawn = meta.records.get("respawn").and_then(|t| parse_vec(t));
         let respawn_bed = meta.records.get("respawn_bed").and_then(|t| parse_pos(t));
-        for line in store.missing_blocks() {
-            let msg = format!("存档里的方块 {line} 当前不存在，读成空气");
-            eprintln!("{msg}");
-            notices.push(msg);
-        }
+        pending.extend(
+            store
+                .missing_blocks()
+                .iter()
+                .cloned()
+                .map(SaveNotice::MissingBlock),
+        );
         let profile = match meta.records.get(RECORD_KEY) {
             Some(t) => {
                 WorldProfile::decode(t).map_err(|e| format!("存档里的世界配置无法读取：{e}"))?
@@ -121,6 +120,7 @@ pub fn open(
             source: source.clone(),
             since: 0.,
             reported_problems: 0,
+            pending,
             _lock: opened.lock,
         });
         return Ok(Opened {
@@ -133,7 +133,6 @@ pub fn open(
             saving,
             profile,
             pin,
-            notices,
         });
     }
     let world = new_world(
@@ -169,6 +168,7 @@ pub fn open(
                         source,
                         since: 0.,
                         reported_problems: 0,
+                        pending: Vec::new(),
                         _lock: lock,
                     },
                 ))
@@ -195,7 +195,6 @@ pub fn open(
         saving,
         profile,
         pin: GeneratorPin::default(),
-        notices: Vec::new(),
     })
 }
 
@@ -212,19 +211,16 @@ impl Saving {
         })
     }
 
-    /// 取出存储自上次检查以来新增的损坏区域/状态域告警（不清空 `DirStore::problems`）。
-    pub fn take_new_problems(&mut self) -> Vec<String> {
+    /// 先发出开档提示，再取出新增的存储问题，不清空诊断列表。
+    pub fn take_notices(&mut self) -> Vec<SaveNotice> {
+        let mut notices = std::mem::take(&mut self.pending);
         let start = self.reported_problems;
-        let fresh = self.source.with_store(|s| {
+        self.reported_problems = self.source.with_store(|s| {
             let all = s.problems();
-            if start >= all.len() {
-                Vec::new()
-            } else {
-                all[start..].to_vec()
-            }
+            notices.extend(all.iter().skip(start).cloned().map(SaveNotice::ReadProblem));
+            all.len()
         });
-        self.reported_problems = start + fresh.len();
-        fresh
+        notices
     }
 
     /// 累计时间，到了间隔返回 `true`。

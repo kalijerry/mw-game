@@ -141,7 +141,6 @@ impl VoxelGame {
         let mut life = Life::new();
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
-        life.pending_notices.extend(opened.notices);
         Ok(Self {
             streamer,
             registry,

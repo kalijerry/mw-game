@@ -1,10 +1,31 @@
-//! 标题页世界管理动作处理（重命名、复制、备份、恢复与删除）。
+//! 标题菜单世界管理动作处理：打开指定世界、重命名、复制、备份、恢复与删除。
 
-use super::title::TitleScene;
+use super::TitleScene;
 use crate::storage;
+use crate::voxel_app::shell::{fresh_seed, Launch};
 use mw_ui::TitleAction;
 
 impl TitleScene {
+    pub(super) fn open_world(&mut self, slug: &str) -> Option<Launch> {
+        match storage::selected_world_dir(slug) {
+            Ok(dir) => Some(Launch::Local {
+                dir: Some(dir),
+                seed: fresh_seed(),
+                profile: mw_play::WorldProfile::stable(),
+                is_new: false,
+            }),
+            Err(reason) => {
+                let msg = mw_ui::i18n::tr_args(
+                    "desk.title.open_failed",
+                    &[("slug", slug), ("error", &reason)],
+                );
+                self.title.set_status(Some(msg.clone()));
+                self.notice = Some(msg);
+                None
+            }
+        }
+    }
+
     pub(super) fn manage_world(&mut self, action: TitleAction) {
         const KEEP_BACKUPS: usize = 5;
         let res: Result<(String, Option<String>), String> = match action {

@@ -1,5 +1,7 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
-//! 并把“新建世界”“继续游戏”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
+//! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
+
+mod manage;
 
 use super::shell::{seed_from_input, Launch, Shell};
 use crate::storage;
@@ -15,12 +17,12 @@ const DAY_SECONDS: f32 = 600.;
 
 pub struct TitleScene {
     shell: Shell,
-    pub(super) title: Title,
+    title: Title,
     translator: Translator,
     points: (f32, f32),
     scale: f32,
     start: Instant,
-    pub(super) notice: Option<String>,
+    notice: Option<String>,
 }
 
 impl TitleScene {
@@ -30,19 +32,19 @@ impl TitleScene {
 
     pub fn new_with_notice(shell: Shell, extra: Option<String>) -> Result<Self, String> {
         let (settings, problem) = storage::load_settings();
+        storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
         let worlds = storage::world_entries();
-        let has_save = !worlds.is_empty();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
-        let notice = match (extra, problem) {
-            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
-            (a, b) => a.or(b),
-        };
-        let mut title = Title::new((0., 0.), settings, has_save).with_worlds(worlds);
+        let notice = extra
+            .into_iter()
+            .chain(problem)
+            .reduce(|a, b| format!("{a}\n{b}"));
+        let mut title = Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds);
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
@@ -134,9 +136,8 @@ impl TitleScene {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);
                             if candidates.is_empty() {
-                                self.notice = Some(
-                                    skipped_notice.unwrap_or_else(|| "没有可继续的存档".into()),
-                                );
+                                self.notice = skipped_notice
+                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
                             } else {
                                 launch = Some(Launch::Continue {
                                     candidates,
@@ -144,6 +145,7 @@ impl TitleScene {
                                 });
                             }
                         }
+                        TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
                         TitleAction::ConnectServer {
                             addr,
                             trust,
@@ -158,7 +160,7 @@ impl TitleScene {
                                 self.notice = Some(e);
                             }
                         }
-                        TitleAction::SettingsChanged(_) => {}
+                        TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),
                         TitleAction::DismissCrashBanner { file_name } => {
                             if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
                                 let msg = mw_ui::i18n::tr_args(

@@ -168,7 +168,6 @@ impl Play {
             thread_auto: true,
         };
         crate::diag::set_world_meta(false, play.game.enabled_modules());
-        play.notices.extend(play.game.take_notices(), now);
         play.notices.extend(play.vui.take_notices(), now);
         play.apply_settings();
         Ok(play)
