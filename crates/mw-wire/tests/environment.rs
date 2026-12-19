@@ -37,7 +37,6 @@ fn environment_wire_tag_is_eight_and_nine_stays_unassigned() {
     forged[body_len..].copy_from_slice(&crc);
     assert_eq!(open(&forged), Err(WireError::BadKind(unassigned)));
 }
-}
 
 #[test]
 fn environment_roundtrip_preserves_clocks_offset_and_weather() {
