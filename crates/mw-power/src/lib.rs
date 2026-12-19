@@ -12,6 +12,7 @@ mod forest;
 mod grid;
 mod mesh;
 mod route;
+mod solve;
 mod star;
 mod supplies;
 mod topology;
