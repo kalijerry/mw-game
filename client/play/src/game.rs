@@ -1,30 +1,32 @@
+//! 游戏局主体：装配底座、可选玩法包、地形流与玩家状态。
+
 use crate::admin::Admin;
-use crate::arrow_use::arrow_use;
 use crate::blocks::Hotbar;
 use crate::bucket_use::bucket_use;
-use crate::labeler_use::label_request;
 use crate::life::Life;
 pub use crate::output::FrameOutput;
-use crate::production::{Frame, Production};
+use crate::pack::PackConfig;
+use crate::production::PlayState;
 use crate::saving::{self, Saving};
-use crate::survival::{Bindings, Hand, Survival};
-use glam::IVec3;
-use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
+use crate::survival::{Bindings, Survival};
+use mw_player::FrameInput;
+use mw_player::{Player, PlayerConfig};
 use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, GreedyMesher, Registry};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+/// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
     pub(crate) streamer: ChunkStreamer,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
-    hotbar: Hotbar,
+    pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
-    pub(crate) simulation: LocalWorld<Production>,
+    pub(crate) simulation: LocalWorld<PlayState>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
@@ -40,10 +42,6 @@ pub struct VoxelGame {
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
 
-fn pos(c: IVec3) -> BlockPos {
-    BlockPos::new(c.x, c.y, c.z)
-}
-
 impl VoxelGame {
     /// 新开一局，不存档。
     pub fn new(seed: i64, cfg: StreamConfig) -> Result<Self, String> {
@@ -51,7 +49,6 @@ impl VoxelGame {
     }
 
     /// 打开一局。`save_dir` 里已有存档就接着玩，没有就新建并写入；`None` 不存档。
-    /// 出生点由生成器搜索，玩家站在出生点的地面上。
     pub fn open(save_dir: Option<PathBuf>, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
         Self::open_with(&Models::default(), save_dir, seed, cfg)
     }
@@ -74,12 +71,33 @@ impl VoxelGame {
         cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
     ) -> Result<Self, String> {
-        let (registry, palette, terrain_end) = crate::registry_setup::build(models)?;
+        Self::open_with_packs(models, save_dir, seed, cfg, profile, PackConfig::default())
+    }
+
+    /// 显式指定要启用的内置玩法包开关与额外玩法包。
+    pub fn open_with_packs(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        packs: PackConfig,
+    ) -> Result<Self, String> {
+        let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
+        let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
+        let (registry, palette, terrain_end) =
+            crate::registry_setup::build_with(models, enable_factory, enable_vault, &packs.packs)?;
         let opened = saving::open(save_dir, seed, &registry, palette, profile)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let simulation = Production::open(&registry, opened.seed, opened.saving.as_ref())?;
-        let bindings = Bindings::new(&*registry, simulation.state().industry.items());
+        let effective = PackConfig {
+            enable_factory,
+            enable_vault,
+            packs: packs.packs,
+        };
+        let simulation =
+            PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;
+        let bindings = Bindings::new(&*registry, &simulation.state().base.items);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
@@ -108,6 +126,13 @@ impl VoxelGame {
         })
     }
 
+    /// 卸载指定标识的额外玩法包；若存在并被移除则返回 `true`。
+    pub fn unload_pack(&mut self, id: &str) -> bool {
+        self.simulation
+            .edit(crate::pack::PACKS_ID)
+            .is_some_and(|s| s.unload_pack(id))
+    }
+
     /// 世界里一格的方块，区块未加载时为 `None`。
     pub fn block(&self, p: BlockPos) -> Option<BlockId> {
         self.streamer.world().block(p)
@@ -118,6 +143,7 @@ impl VoxelGame {
         self.streamer.world_mut().set_block(p, id)
     }
 
+    /// 只读访问方块注册表。
     pub fn registry(&self) -> &Registry {
         &self.registry
     }
@@ -141,8 +167,7 @@ impl VoxelGame {
         self.step(input, dt, None)
     }
 
-    /// 推进一帧，按生存规则使用 `survival` 借来的背包：快捷栏取自背包前九格，
-    /// 放置消耗手持物品，拆除的方块变成物品进背包，机器拆除还出的物品也进背包。
+    /// 推进一帧，按生存规则使用 `survival` 借来的背包。
     pub fn frame_with(
         &mut self,
         input: &FrameInput,
@@ -150,147 +175,12 @@ impl VoxelGame {
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
         let mut out = self.step(input, dt, Some(&mut *survival));
-        out.label = label_request(self, input, survival, out.target);
-        arrow_use(self, input, survival, &mut out);
+        #[cfg(feature = "factory")]
+        {
+            out.label = crate::labeler_use::label_request(self, input, survival, out.target);
+            crate::arrow_use::arrow_use(self, input, survival, &mut out);
+        }
         bucket_use(self, input, survival, &mut out);
         out
-    }
-
-    fn step(
-        &mut self,
-        input: &FrameInput,
-        dt: f32,
-        mut survival: Option<&mut Survival<'_>>,
-    ) -> FrameOutput {
-        self.times.begin();
-        self.settle_teleport();
-        let mut input = self.gate_input(*input);
-        let mut notices = Vec::new();
-        let mut hand = Hand::Main;
-        let held = match survival.as_deref_mut() {
-            Some(s) => {
-                if let Some(slot) = input.slot_key.take() {
-                    self.player.hotbar.select(slot);
-                }
-                self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
-                s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, h)| {
-                    hand = h;
-                    b
-                })
-            }
-            None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
-        };
-        input.holds_block = held.is_some();
-        self.times.lap("input");
-        self.tick_hunger(&mut input, survival.as_deref_mut(), dt);
-        crate::creative::prepare(&mut input, survival.as_deref());
-        self.times.lap("hunger");
-        let out = {
-            let view = WorldView::new(self.streamer.world(), &*self.registry);
-            self.player.update(&view, &input, dt)
-        };
-        self.times.lap("player");
-        let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
-        self.times.lap("life");
-        if let MiningEvent::Break(cell) = out.mining {
-            let at = pos(cell);
-            let block = self.streamer.world().block(at);
-            self.streamer.world_mut().set_block(at, AIR);
-            if let (Some(s), Some(b)) = (survival.as_deref(), block) {
-                self.simulation
-                    .edit(mw_mod_drops::DROPS_ID)
-                    .expect("模块已安装")
-                    .loose
-                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
-            }
-        }
-        let mut placed = None;
-        if let (Some(UseAction::Place(cell)), Some(block)) = (
-            out.action,
-            self.block_to_place(out.action, out.target, &out.camera, held),
-        ) {
-            placed = Some(pos(cell));
-            self.streamer.world_mut().set_block(pos(cell), block);
-            if let Some(s) = survival.as_deref_mut() {
-                s.consume_from(hand);
-            }
-        }
-        let (mut opened, mut chest, mut opened_vault) = (None, None, None);
-        let mut bench = false;
-        if let Some(UseAction::Use(cell)) = out.action {
-            let p = pos(cell);
-            opened = Some(p).filter(|&p| self.simulation.state().industry.is_machine(p));
-            chest = Some(p).filter(|&p| {
-                self.simulation
-                    .state()
-                    .containers
-                    .is_chest(self.streamer.world(), p)
-            });
-            opened_vault = Some(p).filter(|&p| self.simulation.state().vault.is_terminal(p));
-            bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
-        }
-        self.times.lap("edit");
-        let update = self.streamer.update(BlockPos::new(
-            out.camera.eye.x.floor() as i32,
-            out.camera.eye.y.floor() as i32,
-            out.camera.eye.z.floor() as i32,
-        ));
-        self.times.lap("streamer");
-        // 世界事件交给工厂，也就不会在队列里累积。
-        let events = self.streamer.world_mut().drain_events();
-        let device_events = self.device_events(&events);
-        let mut scene = Frame {
-            streamer: &mut self.streamer,
-            registry: &self.registry,
-            player: &self.player,
-            bindings: &self.bindings,
-            falling: &mut self.falling,
-            fluids: &mut self.fluids,
-            survival: survival.as_deref_mut().map(Survival::borrow_frame),
-            events: &device_events,
-            terrain_events: &events,
-            dt,
-            eye: out.camera.eye,
-            action: out.action,
-            target: out.target,
-            pressed: input.use_pressed,
-            drops: Vec::new(),
-            notices: &mut notices,
-            times: &mut self.times,
-        };
-        self.simulation.advance(
-            std::time::Duration::try_from_secs_f32(dt).unwrap_or_default(),
-            &mut scene,
-        );
-        let drops = scene.drops;
-        if let Some(s) = self.saving.as_ref() {
-            s.evicted(update.evicted);
-        }
-        if self.saving.as_mut().is_some_and(|s| s.due(dt)) {
-            if let Err(e) = self.save() {
-                eprintln!("自动存档失败：{e}");
-            }
-        }
-        self.times.lap("save");
-        let name = self.holding_name(survival.as_deref(), held);
-        FrameOutput {
-            camera: out.camera,
-            meshes: update.meshes,
-            removed: update.removed,
-            target: out.target,
-            mining: out.mining,
-            holding: name,
-            drops,
-            opened,
-            opened_vault,
-            notices,
-            chest,
-            label: None,
-            vitals: self.vitals_view(),
-            died,
-            placed,
-            bench,
-        }
     }
 }

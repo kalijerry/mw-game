@@ -4,6 +4,7 @@ use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 
+#[cfg(feature = "factory")]
 #[test]
 fn a_placed_furnace_is_registered_as_a_machine() {
     let cfg = StreamConfig {
@@ -26,7 +27,7 @@ fn a_placed_furnace_is_registered_as_a_machine() {
     let furnace = g.registry().lookup("base:furnace").unwrap();
     g.set_block(at, furnace);
     g.frame(&FrameInput::default(), 0.016);
-    assert!(g.industry().is_machine(at), "熔炉没有登记到工业侧");
+    assert!(g.industry().unwrap().is_machine(at), "熔炉没有登记到工业侧");
 }
 
 #[test]

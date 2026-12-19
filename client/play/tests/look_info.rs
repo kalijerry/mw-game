@@ -38,6 +38,7 @@ fn spot(g: &mut VoxelGame) -> BlockPos {
     )
 }
 
+#[cfg(feature = "factory")]
 #[test]
 fn looking_at_a_machine_shows_name_id_source_and_status() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
@@ -82,7 +83,7 @@ fn a_chest_shows_its_fill_and_top_contents_when_expanded() {
     chest
         .write()
         .unwrap()
-        .set_slot(0, Some(mw_logistics::Stack { item: 1, count: 9 }));
+        .set_slot(0, Some(mw_play::ChestStack { item: 1, count: 9 }));
     let info = g.look_info(hit_at(at), false).unwrap();
     assert!(
         info.lines.iter().any(|l| l.starts_with("容量 1 / ")),
@@ -140,14 +141,16 @@ fn a_dropped_item_on_the_ray_is_described() {
     assert!(g.look_drop(eye, [0.0, 0.0, 1.0], 2.0, false).is_none());
 }
 
+#[cfg(feature = "factory")]
 #[test]
 fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     let at = spot(&mut g);
     g.set_block(at, g.registry().lookup("base:press").unwrap());
     run(&mut g, 5);
-    let ingot = g.industry().items().id("iron_ingot").unwrap();
+    let ingot = g.items().id("iron_ingot").unwrap();
     g.industry()
+        .unwrap()
         .with_machine(at, |mach| mach.input.insert(ingot.0, 3));
     let more = g.look_info(hit_at(at), true).unwrap();
     assert!(
@@ -161,7 +164,12 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     let tank_at = BlockPos::new(at.x, at.y, at.z + 3);
     g.set_block(tank_at, g.registry().lookup("base:tank").unwrap());
     run(&mut g, 5);
-    let water = g.industry().fluid_key(1).map(str::to_string).unwrap();
+    let water = g
+        .industry()
+        .unwrap()
+        .fluid_key(1)
+        .map(str::to_string)
+        .unwrap();
     assert_eq!(water, "water");
     g.tank_at(tank_at)
         .unwrap()
@@ -179,6 +187,7 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     );
 }
 
+#[cfg(feature = "factory")]
 #[test]
 fn look_info_is_read_only_and_keeps_machine_revision() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();

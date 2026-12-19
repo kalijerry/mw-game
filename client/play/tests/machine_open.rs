@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -19,6 +20,7 @@ fn run(g: &mut VoxelGame, frames: usize) {
     }
 }
 
+#[cfg(feature = "factory")]
 #[test]
 fn every_placed_machine_block_is_registered_with_the_industry() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
@@ -42,10 +44,11 @@ fn every_placed_machine_block_is_registered_with_the_industry() {
             .registry()
             .is_usable(g.registry().lookup(&format!("base:{n}")).unwrap());
         assert!(usable, "{n} 不可交互");
-        assert!(g.industry().is_machine(at), "{n} 没有登记到工业侧");
+        assert!(g.industry().unwrap().is_machine(at), "{n} 没有登记到工业侧");
     }
 }
 
+#[cfg(feature = "factory")]
 mod aim {
     use super::*;
     use mw_items::{ItemStack, PlayerInv};
