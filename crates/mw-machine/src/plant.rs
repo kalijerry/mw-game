@@ -6,6 +6,7 @@ mod exchange;
 mod networks;
 mod parallel;
 mod reuse;
+mod rewire;
 mod snapshot;
 pub use snapshot::{ProductionOverview, ProductionRow};
 mod window;
