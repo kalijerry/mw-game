@@ -186,3 +186,25 @@ fn override_text_rejects_malformed_lines() {
     assert!(decode_overrides("a b c\n").is_none());
     assert_eq!(decode_overrides("").unwrap(), vec![]);
 }
+
+#[test]
+fn flush_bounds_the_decoded_region_cache_without_losing_data() {
+    let dir = temp("region-cache");
+    let r = registry(&["stone", "dirt"]);
+    let mut store = DirStore::create(&dir, &r, WorldMeta::default()).unwrap();
+    // 区域边长 8 个区块：每隔 8 个区块落在不同区域。
+    let spots: Vec<ChunkPos> = (0..200).map(|i| ChunkPos::new(i * 8, 0, 0)).collect();
+    for &p in &spots {
+        store.put(p, &mixed());
+    }
+    store.flush().unwrap();
+    assert!(
+        store.cached_regions() <= 64,
+        "缓存 {}",
+        store.cached_regions()
+    );
+    for &p in &spots {
+        assert!(store.get(p).unwrap().unwrap().iter().eq(mixed().iter()));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
