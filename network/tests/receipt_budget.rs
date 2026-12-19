@@ -155,3 +155,84 @@ async fn evicted_receipt_asks_for_resync_on_both_transports_and_never_rereads() 
     a.fetch(Mode::Tcp, OpId(3), POS, None, &blocks).await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn shared_scene_bytes_are_charged_once_but_player_budgets_are_independent() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
+    let addr = server.local_addr();
+    let names = Arc::new(NameTable::from_names(vec!["base:air".into()]));
+    let mut scene = Scene {
+        pos: POS,
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: [(
+            7,
+            Entity {
+                kind: 2,
+                pos: [1, 2, 3],
+                data: vec![3; 1024],
+            },
+        )]
+        .into(),
+    };
+    let full = Publication::new(scene.clone(), names.clone())?;
+    scene.entities.clear();
+    let hidden = Publication::new(scene, names)?;
+    let ledger = ReceiptLedger::new(LedgerConfig::default());
+    let service = SyncService::with_ledger(
+        |ticket, pos| {
+            (pos == POS && *ticket == [ticket[0]; 32]).then_some((PlayerId(ticket[0].into()), 1))
+        },
+        move |p, _| {
+            Some(if p == PlayerId(3) {
+                hidden.clone()
+            } else {
+                full.clone()
+            })
+        },
+        ledger.clone(),
+    );
+    let metrics = service.reply_metrics();
+    let locks = service.lock_metrics();
+    let task = tokio::spawn(server.with_sync(service).run());
+    let client = |n| Client::new(addr, Trust::Pinned(id.fingerprint()), [n; 32]);
+    let blocks = Registry::new();
+    let a = client(1);
+    let (_, _, first) = a.fetch(Mode::Quic, OpId(1), POS, None, &blocks).await?;
+    let charged = ledger.total_bytes();
+    assert!(charged > 1024);
+    let (_, _, other) = client(2)
+        .fetch(Mode::Tcp, OpId(2), POS, None, &blocks)
+        .await?;
+    assert_eq!(first, other);
+    assert_eq!(ledger.player_bytes(PlayerId(1)), charged);
+    assert_eq!(ledger.player_bytes(PlayerId(2)), charged);
+    assert_eq!(ledger.shared_hits(), 1);
+    assert!(ledger.total_bytes() > charged && ledger.total_bytes() < charged * 2);
+
+    // 同一坐标、同一修订号，授权可见内容不同，不得命中前两位玩家的帧。
+    let (_, _, limited) = client(3)
+        .fetch(Mode::Tcp, OpId(1), POS, None, &blocks)
+        .await?;
+    assert!(limited.scene().entities.is_empty());
+    assert_eq!(ledger.shared_hits(), 1);
+    let (_, _, hidden_replay) = client(3)
+        .fetch(Mode::Quic, OpId(1), POS, None, &blocks)
+        .await?;
+    assert_eq!(hidden_replay, limited);
+    let (_, _, replay) = a.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(first, replay);
+    assert_eq!(metrics.outcomes(), (3, 2, 0));
+    assert_eq!(locks.snapshot().0, 8);
+    // 同号异载荷的冲突不计为回放命中或退役。
+    let err = a
+        .fetch(Mode::Tcp, OpId(1), POS, Some(&first), &blocks)
+        .await
+        .unwrap_err();
+    assert_eq!(RequestError::of(&err), Some(RequestError::Rejected));
+    assert_eq!(metrics.outcomes(), (3, 2, 0));
+    task.abort();
+    Ok(())
+}
