@@ -39,6 +39,10 @@ mod falling;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
 mod fluids;
+mod furnaces;
+mod furnaces_api;
+mod furnaces_save;
+mod furnaces_sim;
 mod game;
 mod game_interact;
 mod game_step;
@@ -71,6 +75,7 @@ mod production;
 mod production_api;
 mod production_hooks;
 mod registry_setup;
+mod remote;
 mod saving;
 mod session_save;
 mod set_block;
@@ -99,7 +104,7 @@ pub use actors_save::{
 };
 #[cfg(feature = "factory")]
 pub use arrow_use::ARROW_ITEM;
-pub use base_state::{BaseSnapshot, CHESTS_ID};
+pub use base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 #[cfg(feature = "factory")]
@@ -112,6 +117,10 @@ pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_d
 pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
+pub use furnaces::{
+    fuel_burn_ms, Furnace, FurnaceStack, Furnaces, SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT,
+    FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+};
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
 #[cfg(feature = "factory")]
