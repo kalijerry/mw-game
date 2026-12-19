@@ -4,9 +4,9 @@ use crate::{
     error::RequestError,
     limits::{CLIENT_IDLE, REQUEST_DEADLINE},
     trust::Trust,
-    Mode, Transport,
+    Mode, Transport, REQUEST, RESPONSE,
 };
-use anyhow::Result;
+use anyhow::{ensure, Context as _, Result};
 use std::{
     net::SocketAddr,
     pin::Pin,
@@ -14,10 +14,10 @@ use std::{
     time::Instant,
 };
 use tokio::{
-    io::{AsyncRead, AsyncWriteExt, ReadBuf},
+    io::{AsyncRead, AsyncReadExt, AsyncWriteExt, ReadBuf},
     net::TcpStream,
     sync::Mutex,
-    time::timeout,
+    time::{sleep, timeout},
 };
 use tokio_rustls::client::TlsStream;
 
@@ -58,6 +58,15 @@ impl AsyncRead for Reply {
     }
 }
 
+/// 一次尝试失败的原因，决定是否重试。
+enum Failure {
+    /// 连接已坏且没有收到回复字节，可换连接重发。
+    Stale(anyhow::Error),
+    /// 建连被服务端拒绝（过载），可退避后重建。
+    Refused(anyhow::Error),
+    Final(anyhow::Error),
+}
+
 enum Chan {
     Quic(quinn::Connection),
     Tcp(Box<TlsStream<TcpStream>>),
@@ -73,18 +82,41 @@ impl Session {
         }
     }
 
-    /// 发出一个请求并读到状态字节。连接层失败且还没收到任何回复字节时，
-    /// 在新连接上重发一次同一请求（所有请求都按操作号幂等）。
+    /// 探测服务端是否应答，返回实际使用的传输。
+    pub async fn probe(&self, mode: Mode) -> Result<Transport> {
+        let (transport, mut reply) = self.request(mode, REQUEST).await?;
+        timeout(REQUEST_DEADLINE, async {
+            let mut buf = [0u8; RESPONSE.len()];
+            reply.read_exact(&mut buf).await?;
+            ensure!(&buf == RESPONSE, "unexpected probe response");
+            Ok(transport)
+        })
+        .await
+        .context("probe timed out")?
+    }
+
+    /// 发出一个请求并读到状态字节。
+    ///
+    /// - 连接层失败且还没收到任何回复字节：在新连接上重发一次同一请求（请求都按操作号幂等）。
+    /// - 建连时被服务端拒绝（连接数已满）：按 0.25、0.5、1、2 秒退避再建，仍被拒则返回 `Busy`。
+    /// - 服务端回复“忙”或请求超时：不在这里重试，以带类型的错误交给调用方。
     pub(crate) async fn request(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
         let mut retried = false;
+        let mut backoff = std::time::Duration::from_millis(250);
         loop {
             match timeout(REQUEST_DEADLINE, self.attempt(mode, query)).await {
                 Ok(Ok(done)) => return Ok(done),
-                Ok(Err((_, true))) if !retried => {
+                Ok(Err(Failure::Stale(_))) if !retried => {
                     retried = true;
                     self.live.lock().await.take();
                 }
-                Ok(Err((error, _))) => return Err(error),
+                Ok(Err(Failure::Refused(_))) if backoff <= std::time::Duration::from_secs(2) => {
+                    sleep(backoff).await;
+                    backoff *= 2;
+                }
+                Ok(Err(
+                    Failure::Stale(error) | Failure::Refused(error) | Failure::Final(error),
+                )) => return Err(error),
                 Err(_) => {
                     self.live.lock().await.take();
                     return Err(RequestError::Timeout.into());
@@ -93,13 +125,19 @@ impl Session {
         }
     }
 
-    /// 失败时附带“连接已坏，可换连接重发”的标记。
     async fn attempt(
         &self,
         mode: Mode,
         query: &[u8],
-    ) -> std::result::Result<(Transport, Reply), (anyhow::Error, bool)> {
-        match self.channel(mode).await.map_err(|e| (e, false))? {
+    ) -> std::result::Result<(Transport, Reply), Failure> {
+        let chan = self.channel(mode).await.map_err(|error| {
+            if RequestError::of(&error) == Some(RequestError::Busy) {
+                Failure::Refused(error)
+            } else {
+                Failure::Final(error)
+            }
+        })?;
+        match chan {
             Chan::Quic(conn) => {
                 let exchange = async {
                     let (mut send, mut recv) = conn.open_bi().await?;
@@ -113,8 +151,8 @@ impl Session {
                     Ok((RequestError::STATUS_OK, recv)) => {
                         Ok((Transport::Quic, Reply::Quic(conn, recv)))
                     }
-                    Ok((code, _)) => Err((RequestError::from_status(code).into(), false)),
-                    Err(error) => Err((error, true)),
+                    Ok((code, _)) => Err(Failure::Final(RequestError::from_status(code).into())),
+                    Err(error) => Err(Failure::Stale(error)),
                 }
             }
             Chan::Tcp(mut stream) => {
@@ -122,7 +160,7 @@ impl Session {
                     stream.write_all(query).await?;
                     stream.flush().await
                 };
-                sent.await.map_err(|e| (e.into(), false))?;
+                sent.await.map_err(|e| Failure::Final(e.into()))?;
                 Ok((Transport::Tcp, Reply::Tcp(stream)))
             }
         }

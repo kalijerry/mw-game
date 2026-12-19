@@ -3,7 +3,10 @@ use crate::limits::Limits;
 use std::{
     collections::HashMap,
     net::{IpAddr, Ipv6Addr},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex,
+    },
 };
 
 /// 一个远端的归并键：IPv4 按地址，IPv6 按 /64。
@@ -28,6 +31,7 @@ struct State {
 pub struct Limiter {
     limits: Limits,
     state: Mutex<State>,
+    accepted: AtomicU64,
 }
 
 impl Limiter {
@@ -36,12 +40,18 @@ impl Limiter {
         Arc::new(Self {
             limits,
             state: Mutex::default(),
+            accepted: AtomicU64::new(0),
         })
     }
 
     /// 当前生效的上限。
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    /// 自启动以来获得连接名额的连接总数，可用来核对握手次数。
+    pub fn accepted_connections(&self) -> u64 {
+        self.accepted.load(Ordering::Relaxed)
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
@@ -64,6 +74,7 @@ impl Limiter {
         let ok = st.connections < self.limits.connections.min(cap)
             && st.peers.get(&key).map_or(0, |p| p.0) < self.limits.peer_connections;
         ok.then(|| {
+            self.accepted.fetch_add(1, Ordering::Relaxed);
             st.connections += 1;
             st.peers.entry(key).or_default().0 += 1;
             ConnPermit(self.clone(), key)
@@ -163,7 +174,10 @@ mod tests {
         let held: Vec<_> = (0..16).filter_map(|_| l.request(ip(1), None)).collect();
         assert_eq!(held.len(), 16);
         assert!(l.request(ip(1), None).is_none(), "peer cap");
-        assert!(l.request(ip(2), Some([7; 32])).is_some(), "others unaffected");
+        assert!(
+            l.request(ip(2), Some([7; 32])).is_some(),
+            "others unaffected"
+        );
         drop(held);
         assert!(l.request(ip(1), None).is_some(), "released");
     }
@@ -183,13 +197,17 @@ mod tests {
     #[test]
     fn player_cap_and_ipv6_bucket() {
         let l = Limiter::new(Limits::default());
-        let held: Vec<_> = (0..8).filter_map(|_| l.request(ip(1), Some([9; 32]))).collect();
+        let held: Vec<_> = (0..8)
+            .filter_map(|_| l.request(ip(1), Some([9; 32])))
+            .collect();
         assert_eq!(held.len(), 8);
         assert!(l.request(ip(2), Some([9; 32])).is_none());
         let a: IpAddr = "2001:db8::1".parse().unwrap();
         let b: IpAddr = "2001:db8::ffff".parse().unwrap();
         assert_eq!(peer_key(a), peer_key(b));
-        let conns: Vec<_> = (0..16).filter_map(|_| l.connection(a, usize::MAX)).collect();
+        let conns: Vec<_> = (0..16)
+            .filter_map(|_| l.connection(a, usize::MAX))
+            .collect();
         assert_eq!(conns.len(), 16);
         assert!(l.connection(b, usize::MAX).is_none());
     }

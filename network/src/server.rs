@@ -20,7 +20,7 @@ use tokio_rustls::TlsAcceptor;
 
 pub struct Server {
     handlers: Handlers,
-    limits: Limits,
+    limiter: Arc<Limiter>,
     tcp: Option<TcpListener>,
     quic: Option<Endpoint>,
     quic_tls: Arc<rustls::ServerConfig>,
@@ -62,7 +62,7 @@ impl Server {
         }
         Ok(Self {
             handlers: Handlers::default(),
-            limits,
+            limiter: Limiter::new(limits),
             tcp,
             quic,
             quic_tls,
@@ -76,7 +76,7 @@ impl Server {
         if let Some(endpoint) = &self.quic {
             endpoint.set_server_config(Some(quic_config(&self.quic_tls, &limits)?));
         }
-        self.limits = limits;
+        self.limiter = Limiter::new(limits);
         Ok(self)
     }
 
@@ -110,6 +110,11 @@ impl Server {
         self
     }
 
+    /// 共享的限流器，可读取连接计数。
+    pub fn limiter(&self) -> Arc<Limiter> {
+        self.limiter.clone()
+    }
+
     pub fn local_addr(&self) -> SocketAddr {
         self.addr
     }
@@ -135,9 +140,10 @@ impl Server {
     /// their own connection. Over-limit peers are refused before any
     /// expensive handshake work, and transient `accept` errors never stop the loop.
     pub async fn run(mut self) -> Result<()> {
-        let limiter = Limiter::new(self.limits.clone());
+        let limiter = self.limiter.clone();
+        let limits = limiter.limits().clone();
         let handlers = Arc::new(std::mem::take(&mut self.handlers));
-        let fd_cap = clamp_to_fd_limit(self.limits.connections);
+        let fd_cap = clamp_to_fd_limit(limits.connections);
         let mut workers = JoinSet::new();
         loop {
             tokio::select! {
@@ -145,7 +151,7 @@ impl Server {
                     Ok((socket, peer)) => {
                         let Some(permit) = limiter.connection(peer.ip(), fd_cap) else { continue };
                         let (acceptor, handlers) = (self.acceptor.clone(), handlers.clone());
-                        let total = self.limits.handshake + self.limits.handle;
+                        let total = limits.handshake + limits.handle;
                         workers.spawn(async move {
                             let _permit = permit;
                             let _ = timeout(total, serve_tcp(acceptor, socket, handlers)).await;
@@ -156,8 +162,11 @@ impl Server {
                 incoming = self.accept_quic() => {
                     let incoming = incoming?;
                     let ip = incoming.remote_address().ip();
-                    let (Some(handshake), Some(permit)) =
-                        (limiter.handshake(), limiter.connection(ip, usize::MAX)) else {
+                    let Some(handshake) = limiter.handshake() else {
+                        incoming.refuse();
+                        continue;
+                    };
+                    let Some(permit) = limiter.connection(ip, usize::MAX) else {
                         incoming.refuse();
                         continue;
                     };
@@ -170,7 +179,11 @@ impl Server {
 }
 
 /// 兼容 `mw/1`：一条 TCP 连接一个请求。TCP 的长连接在后续分期实现。
-async fn serve_tcp(acceptor: TlsAcceptor, socket: TcpStream, handlers: Arc<Handlers>) -> Result<()> {
+async fn serve_tcp(
+    acceptor: TlsAcceptor,
+    socket: TcpStream,
+    handlers: Arc<Handlers>,
+) -> Result<()> {
     let mut stream = acceptor.accept(socket).await?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),

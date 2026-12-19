@@ -1,8 +1,7 @@
 //! 在选定的连接上提交一次请求。所有帧都通过校验后才返回新的视图。
 use super::{decode::decode, wire, MAX_REPLY, REQUEST};
 use crate::{
-    limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, Mode,
-    Transport,
+    limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, Mode, Transport,
 };
 use anyhow::{ensure, Context, Result};
 use mw_session::OpId;

@@ -21,7 +21,9 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let carries = tag == crate::sync::REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST;
-    carries.then(|| request.get(4..36)?.try_into().ok()).flatten()
+    carries
+        .then(|| request.get(4..36)?.try_into().ok())
+        .flatten()
 }
 
 impl Handlers {

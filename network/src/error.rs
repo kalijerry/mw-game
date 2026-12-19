@@ -42,7 +42,9 @@ impl RequestError {
 
     /// 在 `anyhow` 错误链中找出请求级错误。
     pub fn of(error: &anyhow::Error) -> Option<Self> {
-        error.chain().find_map(|e| e.downcast_ref::<Self>().copied())
+        error
+            .chain()
+            .find_map(|e| e.downcast_ref::<Self>().copied())
     }
 }
 

@@ -1,10 +1,10 @@
 use crate::{
-    snapshot::{self, Key, Snapshot, Transfer},
-    trust::{Trust, Verifier},
     error::RequestError,
     limits::{KEEP_ALIVE, REQUEST_DEADLINE},
     session::Session,
-    Mode, Transport, ALPN, DEADLINE, QUIC_ALPN, REQUEST, RESPONSE,
+    snapshot::{self, Key, Snapshot, Transfer},
+    trust::{Trust, Verifier},
+    Mode, Transport, ALPN, DEADLINE, QUIC_ALPN,
 };
 use anyhow::{ensure, Context, Result};
 use quinn::{crypto::rustls::QuicClientConfig, Endpoint};
@@ -16,6 +16,9 @@ use tokio::{
     time::{sleep, timeout},
 };
 use tokio_rustls::{client::TlsStream, TlsConnector};
+
+/// TLS 警报 `no_application_protocol` 的编号。
+const NO_APPLICATION_PROTOCOL: u8 = 120;
 
 const HEAD_START: Duration = Duration::from_millis(250);
 
@@ -46,9 +49,21 @@ async fn quic(addr: SocketAddr, tls: &ClientConfig, name: &ServerName<'_>) -> Re
         .map_err(|error| match error {
             // TLS 警报不携带对端版本，只能确认“没有共同协议”。
             quinn::ConnectionError::TransportError(t)
-                if t.code == quinn::TransportErrorCode::crypto(120) =>
+                if t.code == quinn::TransportErrorCode::crypto(NO_APPLICATION_PROTOCOL) =>
             {
                 anyhow::Error::new(RequestError::Incompatible)
+            }
+            quinn::ConnectionError::ConnectionClosed(close)
+                if close.error_code
+                    == quinn::TransportErrorCode::crypto(NO_APPLICATION_PROTOCOL) =>
+            {
+                anyhow::Error::new(RequestError::Incompatible)
+            }
+            // 服务端在握手前拒绝：连接数或握手数已满。
+            quinn::ConnectionError::ConnectionClosed(close)
+                if close.error_code == quinn::TransportErrorCode::CONNECTION_REFUSED =>
+            {
+                anyhow::Error::new(RequestError::Busy)
             }
             other => other.into(),
         })?;
@@ -123,16 +138,7 @@ pub(crate) async fn connect(addr: SocketAddr, mode: Mode, trust: Trust) -> Resul
 }
 
 pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transport> {
-    let session = Session::new(addr, trust);
-    let (transport, mut reply) = session.request(mode, REQUEST).await?;
-    timeout(REQUEST_DEADLINE, async {
-        let mut buf = [0u8; RESPONSE.len()];
-        reply.read_exact(&mut buf).await?;
-        ensure!(&buf == RESPONSE, "unexpected probe response");
-        Ok(transport)
-    })
-    .await
-    .context("probe timed out")?
+    Session::new(addr, trust).probe(mode).await
 }
 
 async fn read_frame(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
