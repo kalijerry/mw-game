@@ -9,6 +9,8 @@ use mw_save::{Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const META_DOMAIN: &str = "runtime-meta";
+/// 读不出的运行时元数据被隔离到这里，留给人工或迁移工具检查。
+pub(super) const QUARANTINE_DOMAIN: &str = "runtime-meta_corrupt";
 const META_VERSION: u32 = 2;
 
 pub(super) struct CommitNode {

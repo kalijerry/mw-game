@@ -43,10 +43,14 @@ pub(super) fn kept_slot_and_checksum(
     store: &mut dyn StateStore,
 ) -> Result<(u8, u64), SaveError> {
     let Some(meta) = prev else {
-        return Err(SaveError::Restore {
-            domain: domain.to_owned(),
-            reason: "缺少已提交的保留域元数据".into(),
-        });
+        // 元数据已丢失或被隔离时，保留域只能按槽 0 的现存文件认回。
+        let bytes = store
+            .read_state(&slot_key(domain, 0))?
+            .ok_or_else(|| SaveError::Restore {
+                domain: domain.to_owned(),
+                reason: "缺少已提交的保留域元数据".into(),
+            })?;
+        return Ok((0, fnv1a64(&bytes)));
     };
     if let Some(entry) = meta.nodes.get(domain) {
         if let Some(checksum) = entry.checksum {

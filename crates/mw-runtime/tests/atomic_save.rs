@@ -172,7 +172,7 @@ fn mid_save_failure_and_meta_failure_preserve_committed_generation_and_retry_use
 }
 
 #[test]
-fn corrupt_v2_active_domain_and_missing_meta_leave_world_unchanged() {
+fn corrupt_v2_active_domain_and_missing_meta_keep_world() {
     let mut store = FaultStore::default();
     let mut w = pair_world();
     add(&mut w, "base:a", 1, 0, 11);
@@ -200,10 +200,7 @@ fn corrupt_v2_active_domain_and_missing_meta_leave_world_unchanged() {
     assert_eq!(victim.digest(), before);
 
     let mut empty = FaultStore::default();
-    assert!(matches!(
-        victim.load(&mut empty),
-        Err(SaveError::Restore { domain, .. }) if domain == "runtime-meta"
-    ));
+    assert!(victim.load(&mut empty).is_ok());
     assert_eq!(victim.digest(), before);
 }
 

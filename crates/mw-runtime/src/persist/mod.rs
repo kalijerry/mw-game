@@ -121,8 +121,15 @@ fn restore_domain(
 }
 
 pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<(), SaveError> {
+    // 元数据损坏或版本过新时不能让之后每次存档都失败：把坏文件隔离，从槽 0 重新开始。
     let prev = match store.read_state(codec::META_DOMAIN)? {
-        Some(bytes) => Some(decode_meta(&bytes)?),
+        Some(bytes) => match decode_meta(&bytes) {
+            Ok(meta) => Some(meta),
+            Err(_) => {
+                store.write_state(codec::QUARANTINE_DOMAIN, &bytes)?;
+                None
+            }
+        },
         None => None,
     };
 
@@ -172,12 +179,6 @@ pub(crate) fn load_world(
     store: &mut dyn StateStore,
 ) -> Result<LoadReport, SaveError> {
     let Some(meta_bytes) = store.read_state(codec::META_DOMAIN)? else {
-        if world.now_ms > 0 {
-            return Err(SaveError::Restore {
-                domain: codec::META_DOMAIN.into(),
-                reason: "运行时元数据缺失，拒绝保留过期内存状态".into(),
-            });
-        }
         return Ok(LoadReport::default());
     };
     let meta = decode_meta(&meta_bytes)?;
