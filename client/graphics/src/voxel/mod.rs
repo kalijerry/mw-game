@@ -4,6 +4,7 @@ mod arena;
 pub mod batch;
 mod chunk_store;
 pub mod compose;
+pub mod dynamic;
 mod frame;
 mod gpu_buf;
 pub mod pack;
@@ -20,6 +21,7 @@ pub use stats::VoxelStats;
 
 use arena::{Arena, Slice};
 use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
@@ -56,13 +58,7 @@ struct GpuChunk {
     revision: u64,
     opaque: Option<Slice>,
     translucent: Option<Slice>,
-    /// Short-lived models (dropped items) drawn with this chunk's opaque part;
-    /// replaced as a whole every frame by `set_dynamic`.
-    extra: Option<Slice>,
 }
-
-/// Revision of a chunk entry that exists only to carry dynamic models.
-const PLACEHOLDER: u64 = u64::MAX;
 
 pub struct VoxelRenderer {
     opaque: RenderPipeline,
@@ -73,12 +69,12 @@ pub struct VoxelRenderer {
     origin_layout: BindGroupLayout,
     shadow_origins: GrowBuffer,
     shadow_origin_group: BindGroup,
+    dynamic_origin_group: BindGroup,
+    dynamic: DynamicRing,
     opaque_indirect: GrowBuffer,
     translucent_indirect: GrowBuffer,
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
-    /// Chunks that currently hold dynamic models.
-    dynamic_keys: Vec<[i32; 3]>,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
@@ -155,6 +151,8 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             shadow_origin_group: b.shadow_origin_group,
+            dynamic_origin_group: b.dynamic_origin_group,
+            dynamic: DynamicRing::new(device),
             opaque_indirect: GrowBuffer::new(
                 device,
                 "opaque indirect",
@@ -172,7 +170,6 @@ impl VoxelRenderer {
             shadow_draw: vec![],
             shadow_on: false,
             chunks: HashMap::new(),
-            dynamic_keys: Vec::new(),
             arena: Arena::default(),
             translucent_arena: Arena::default(),
             queue: queue.clone(),
