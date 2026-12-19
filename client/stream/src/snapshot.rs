@@ -49,6 +49,14 @@ impl BlockAccess for Snapshot {
             _ => Light::default(),
         }
     }
+
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        self.chunks.get(&pos).map(|(c, _)| &**c)
+    }
+
+    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        self.chunks.get(&pos).and_then(|(_, l)| l.as_deref())
+    }
 }
 
 #[cfg(test)]

@@ -15,6 +15,21 @@ pub trait BlockAccess {
     fn light(&self, _pos: BlockPos) -> Light {
         Light { sky: 15, block: 0 }
     }
+
+    /// 返回指定区块的只读引用（用于调色板剪枝与邻域批量拷贝）；未加载或不支持时返回 `None`。
+    fn chunk_ref(&self, _pos: ChunkPos) -> Option<&Chunk> {
+        None
+    }
+
+    /// 返回指定区块的光照数组引用（用于邻域批量拷贝）；无光照或不支持时返回 `None`。
+    fn light_ref(&self, _pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        None
+    }
+
+    /// 该区块是否整体视作空气（粗网格接缝视图可覆写此快路径）。
+    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
+        self.chunk_ref(pos).is_some_and(Chunk::is_empty)
+    }
 }
 
 /// 一格的光照，各 0..=15。
@@ -69,6 +84,14 @@ impl BlockAccess for World {
             }
             None => Light::default(),
         }
+    }
+
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        self.chunks.get(&pos).map(|c| &**c)
+    }
+
+    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        self.light.get(&pos).map(|d| &**d)
     }
 }
 
