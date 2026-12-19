@@ -1,4 +1,4 @@
-//! 生物种类名称表与增量位姿的发布与客户端重映射状态机。
+//! 生物种类名称表与增量位姿的服务端发布器。
 
 use super::wire;
 use anyhow::{ensure, Context, Result};

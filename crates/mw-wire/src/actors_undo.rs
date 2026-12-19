@@ -7,7 +7,7 @@ use crate::{
 
 /// 生物同步原地应用时记录的单项逆操作，失败时按倒序回滚。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum UndoOp {
+pub(crate) enum UndoOp {
     /// 将远端种类名称表回退到追加前长度 `prev_len`。
     TableTruncate {
         /// 追加前的远端名称表长度。
@@ -92,6 +92,14 @@ impl ActorReplicator {
         delta: &WireActorDelta,
         log: &mut ActorUndoLog,
     ) -> Result<(), ActorSyncError> {
+        self.apply_delta_inner(delta, Some(log))
+    }
+
+    pub(crate) fn apply_delta_inner(
+        &mut self,
+        delta: &WireActorDelta,
+        log: Option<&mut ActorUndoLog>,
+    ) -> Result<(), ActorSyncError> {
         match *delta {
             WireActorDelta::Spawned {
                 id,
@@ -115,7 +123,9 @@ impl ActorReplicator {
                         yaw_mdeg,
                     },
                 );
-                log.push(UndoOp::RemoveSpawned { id });
+                if let Some(log) = log {
+                    log.push(UndoOp::RemoveSpawned { id });
+                }
             }
             WireActorDelta::Moved {
                 id,
@@ -127,25 +137,26 @@ impl ActorReplicator {
                     .actors
                     .get_mut(&id)
                     .ok_or(ActorSyncError::UnknownActor(id))?;
-                let old_pos = actor.pos_mm;
-                let old_vel = actor.vel_mm_s;
-                let old_yaw = actor.yaw_mdeg;
+                if let Some(log) = log {
+                    log.push(UndoOp::RestorePose {
+                        id,
+                        pos_mm: actor.pos_mm,
+                        vel_mm_s: actor.vel_mm_s,
+                        yaw_mdeg: actor.yaw_mdeg,
+                    });
+                }
                 actor.pos_mm = pos_mm;
                 actor.vel_mm_s = vel_mm_s;
                 actor.yaw_mdeg = yaw_mdeg;
-                log.push(UndoOp::RestorePose {
-                    id,
-                    pos_mm: old_pos,
-                    vel_mm_s: old_vel,
-                    yaw_mdeg: old_yaw,
-                });
             }
             WireActorDelta::Removed { id } => {
                 let actor = self
                     .actors
                     .remove(&id)
                     .ok_or(ActorSyncError::UnknownActor(id))?;
-                log.push(UndoOp::RestoreActor { actor });
+                if let Some(log) = log {
+                    log.push(UndoOp::RestoreActor { actor });
+                }
             }
         }
         Ok(())

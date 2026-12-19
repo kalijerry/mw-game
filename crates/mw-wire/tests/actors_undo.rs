@@ -24,6 +24,7 @@ fn undo_log_rolls_back_same_id_multi_mutation_and_mid_batch_failure() {
     })
     .unwrap();
     let before_10 = rep.get(10).unwrap().clone();
+    let state_before = rep.clone();
 
     // 同批内：生成 7 → 移动 7 → 删除 7，再对 10 做删除→重新生成→移动，最后触发 DuplicateActor 失败。
     let err = rep.apply_batch(&ActorDeltaBatch {
@@ -68,6 +69,7 @@ fn undo_log_rolls_back_same_id_multi_mutation_and_mid_batch_failure() {
         ],
     });
     assert_eq!(err, Err(ActorSyncError::DuplicateActor(10)));
+    assert_eq!(rep, state_before);
     assert_eq!(rep.revision(), 1);
     assert_eq!(rep.len(), 1);
     assert_eq!(rep.get(7), None);
@@ -104,6 +106,7 @@ fn undo_log_rolls_back_same_id_multi_mutation_and_mid_batch_failure() {
 fn undo_log_rolls_back_table_and_multiple_batches_cross_frame() {
     let local = NameTable::from_names(vec!["base:alpha".into(), "base:beta".into()]);
     let mut rep = ActorReplicator::new(&local);
+    let state_before = rep.clone();
     let mut log = ActorUndoLog::default();
     rep.apply_table_logged(
         &ActorKindTable {
@@ -137,6 +140,7 @@ fn undo_log_rolls_back_table_and_multiple_batches_cross_frame() {
     )
     .unwrap();
     rep.rollback(&mut log);
+    assert_eq!(rep, state_before);
     assert!(log.is_empty());
     assert_eq!(rep.remote_table_len(), 0);
     assert_eq!(rep.revision(), 0);

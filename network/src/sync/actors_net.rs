@@ -170,7 +170,10 @@ mod tests {
 
         let local = NameTable::from_names(vec!["base:alpha".into(), "base:beta".into()]).unwrap();
         let mut client = ActorClient::new(&local);
-        assert_eq!(apply_reply_frames(&mut client, &pack_frames(&[])).unwrap(), 0);
+        assert_eq!(
+            apply_reply_frames(&mut client, &pack_frames(&[])).unwrap(),
+            0
+        );
         assert_eq!(client.revision(), 0);
         assert_eq!(client.remote_table_len(), 0);
 

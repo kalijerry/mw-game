@@ -122,7 +122,7 @@ impl fmt::Display for ActorSyncError {
 impl std::error::Error for ActorSyncError {}
 
 /// Receiver-side state that maps remote kind slots to local handles and applies deltas.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ActorReplicator {
     pub(crate) remote_names: Vec<String>,
     pub(crate) remote_seen: BTreeSet<String>,
@@ -226,51 +226,7 @@ impl ActorReplicator {
 
     /// Apply a single incremental delta deterministically.
     pub fn apply_delta(&mut self, delta: &WireActorDelta) -> Result<(), ActorSyncError> {
-        match *delta {
-            WireActorDelta::Spawned {
-                id,
-                kind_slot,
-                pos_mm,
-                vel_mm_s,
-                yaw_mdeg,
-            } => {
-                if self.actors.contains_key(&id) {
-                    return Err(ActorSyncError::DuplicateActor(id));
-                }
-                let (name, kind_handle) = self.resolve_slot(kind_slot)?;
-                self.actors.insert(
-                    id,
-                    ReplicatedActor {
-                        id,
-                        kind_name: name.to_owned(),
-                        kind_handle,
-                        pos_mm,
-                        vel_mm_s,
-                        yaw_mdeg,
-                    },
-                );
-            }
-            WireActorDelta::Moved {
-                id,
-                pos_mm,
-                vel_mm_s,
-                yaw_mdeg,
-            } => {
-                let actor = self
-                    .actors
-                    .get_mut(&id)
-                    .ok_or(ActorSyncError::UnknownActor(id))?;
-                actor.pos_mm = pos_mm;
-                actor.vel_mm_s = vel_mm_s;
-                actor.yaw_mdeg = yaw_mdeg;
-            }
-            WireActorDelta::Removed { id } => {
-                self.actors
-                    .remove(&id)
-                    .ok_or(ActorSyncError::UnknownActor(id))?;
-            }
-        }
-        Ok(())
+        self.apply_delta_inner(delta, None)
     }
 
     /// Validate and atomically apply a revisioned batch of incremental actor deltas.

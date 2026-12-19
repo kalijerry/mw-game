@@ -14,7 +14,7 @@ mod receiver;
 mod table;
 pub use actors::*;
 pub use actors_codec::*;
-pub use actors_undo::*;
+pub use actors_undo::ActorUndoLog;
 pub use chunks::*;
 pub use entities::*;
 pub use environment::*;
