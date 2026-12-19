@@ -84,6 +84,8 @@ impl Play {
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
         let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+        // 自动存档由本端统一触发，世界和玩家状态同一时刻写盘。
+        game.set_manual_autosave(true);
         let mut overlay = Overlay::new(world.clone());
         overlay.start_audio(crate::voxel_pack::pack_dir());
         overlay.load_vitals(&mut game);
@@ -155,6 +157,9 @@ impl Play {
         let began = Instant::now();
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         crate::probe::step_times(self.game.step_times(), began.elapsed());
+        if out.autosave_due {
+            self.save();
+        }
         self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
