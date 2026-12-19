@@ -4,13 +4,17 @@
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
+mod actor_host;
 mod actor_look;
 mod actors;
+mod actors_api;
+mod actors_reg;
 mod actors_save;
 mod admin;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+pub mod bench;
 mod blocks;
 mod bucket_use;
 mod camera_view;
@@ -41,6 +45,7 @@ mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
 mod game;
+mod game_interact;
 mod game_step;
 mod hunger;
 #[cfg(feature = "factory")]
@@ -61,6 +66,9 @@ mod loose_api;
 mod models;
 mod output;
 mod pack;
+mod pack_ctx;
+mod pack_dispatch;
+pub mod packs;
 mod pick;
 #[cfg(feature = "factory")]
 mod pipes;
@@ -69,6 +77,7 @@ mod production;
 mod production_api;
 mod production_hooks;
 mod registry_setup;
+mod remote;
 mod saving;
 mod session_save;
 mod set_block;
@@ -90,7 +99,8 @@ mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 
-pub use actors::{WANDERER_KIND, WANDERER_SPEC};
+pub use actor_host::ActorHost;
+pub use actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
 };
@@ -127,7 +137,13 @@ pub use mw_diet::Intensity;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
-pub use pack::{GameplayPack, PackConfig, PACKS_ID};
+pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
+pub use pack_ctx::{InteractionOutcome, PackContext};
+#[cfg(feature = "farm")]
+pub use packs::{
+    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
+    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
+};
 pub use pick::Pick;
 #[cfg(feature = "factory")]
 pub use pipes::Pipes;
