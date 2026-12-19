@@ -197,10 +197,15 @@ impl VoxelRenderer {
         // the first instance of its draw; translucent parts walk it backwards.
         self.opaque_draw = seen.iter().map(|s| s.0).collect();
         self.opaque_draw_set.clear();
-        self.opaque_draw_set.extend(self.opaque_draw.iter().copied());
+        self.opaque_draw_set
+            .extend(self.opaque_draw.iter().copied());
         let draw_calls = stats::count_chunk_draw_calls(self.opaque_draw.iter().map(|k| {
             let c = &self.chunks[k];
-            (c.opaque.is_some(), c.extra.is_some(), c.translucent.is_some())
+            (
+                c.opaque.is_some(),
+                c.extra.is_some(),
+                c.translucent.is_some(),
+            )
         }));
         let (arena_v, arena_i) = self.arena.used();
         self.last_stats = VoxelStats::from_counts(
