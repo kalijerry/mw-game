@@ -1,13 +1,9 @@
-use crate::admin::Admin;
-use crate::arrow_use::arrow_use;
-use crate::blocks::Hotbar;
-use crate::bucket_use::bucket_use;
-use crate::labeler_use::label_request;
-use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::production::{Frame, Production};
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Hand, Survival};
+use crate::{admin::Admin, arrow_use::arrow_use, blocks::Hotbar, bucket_use::bucket_use};
+use crate::{labeler_use::label_request, life::Life};
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_runtime::local::LocalWorld;
@@ -37,6 +33,7 @@ pub struct VoxelGame {
     pub(crate) life: Life,
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
+    pub(crate) actors: crate::actors::ActorsState,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -81,6 +78,7 @@ impl VoxelGame {
         let hotbar = Hotbar::resolve(&*registry)?;
         let simulation = Production::open(&registry, opened.seed, opened.saving.as_ref())?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
+        let actors = crate::actors::ActorsState::open(opened.seed, opened.saving.as_ref())?;
         let bindings = Bindings::new(&*registry, simulation.state().industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -107,6 +105,7 @@ impl VoxelGame {
             life: Life::new(),
             env,
             times: Default::default(),
+            actors,
             block_tiles: Default::default(),
         })
     }
@@ -187,11 +186,9 @@ impl VoxelGame {
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
             if let (Some(s), Some(b)) = (survival.as_deref(), block) {
-                self.simulation
-                    .edit(mw_mod_drops::DROPS_ID)
-                    .expect("模块已安装")
-                    .loose
-                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
+                if let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+                    p.loose.drop_broken(s.items, s.mode, &self.bindings, b, at);
+                }
             }
         }
         let mut placed = None;
@@ -228,6 +225,8 @@ impl VoxelGame {
         self.times.lap("streamer");
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
+        self.actors.on_world_events(&events);
+        self.actors.step_dt(dt);
         let device_events = self.device_events(&events);
         let mut scene = Frame {
             streamer: &mut self.streamer,
@@ -282,6 +281,7 @@ impl VoxelGame {
             placed,
             bench,
             environment: self.environment_view(),
+            actors: self.actors.instances(1.0),
         }
     }
 }

@@ -39,6 +39,8 @@ pub struct FrameOutput {
     pub placed: Option<BlockPos>,
     /// 本帧推进后的只读环境快照（时间相位与天气参数）。
     pub environment: EnvironmentView,
+    /// 本帧的插值生物渲染实例。
+    pub actors: Vec<mw_scene::voxel::actors::ActorRenderInstance>,
 }
 
 impl crate::game::VoxelGame {

@@ -15,6 +15,9 @@ impl VoxelGame {
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));
                 }
+                if let Err(e) = self.actors.save(store) {
+                    problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
+                }
                 problems
             }),
             None => Ok(()),

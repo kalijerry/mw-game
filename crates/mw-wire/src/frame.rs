@@ -30,6 +30,10 @@ pub enum Kind {
     Request = 5,
     /// 世界环境快照同步消息；预留标签 6、7 供实体表与增量同步（#975）使用。
     Environment = 8,
+    /// Append-only `"actor"` kind name table update.
+    ActorTable = 6,
+    /// Incremental actor lifecycle and pose delta batch.
+    ActorDelta = 7,
 }
 impl Kind {
     pub(crate) fn tag(self) -> u8 {
@@ -40,6 +44,8 @@ impl Kind {
             Self::Entity => 4,
             Self::Request => 5,
             Self::Environment => 8,
+            Self::ActorTable => 6,
+            Self::ActorDelta => 7,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -50,6 +56,8 @@ impl Kind {
             4 => Self::Entity,
             5 => Self::Request,
             8 => Self::Environment,
+            6 => Self::ActorTable,
+            7 => Self::ActorDelta,
             _ => return Err(BadKind(n)),
         })
     }
