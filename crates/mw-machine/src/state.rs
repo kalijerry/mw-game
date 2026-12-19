@@ -62,15 +62,26 @@ fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
 impl Machine {
     /// Copy out the state worth saving.
     pub fn capture(&self) -> MachineState {
+        self.save_parts(&self.input, &self.output, self.batches.clone().into_vec())
+    }
+
+    // A private window can supply adjusted stocks and batches. Borrow its
+    // immutable recipe directly, without contending on a shared reference count.
+    pub(crate) fn save_parts(
+        &self,
+        input: &crate::Inventory,
+        output: &crate::Inventory,
+        batches: Vec<Batch>,
+    ) -> MachineState {
         MachineState {
-            input: slots(&self.input),
-            output: slots(&self.output),
+            input: slots(input),
+            output: slots(output),
             order: self.order.as_ref().map(|o| OrderState {
-                recipe: o.recipe.clone(),
+                recipe: (*o.recipe).clone(),
                 remaining: o.remaining,
                 mode: o.mode,
             }),
-            batches: self.batches.clone(),
+            batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
             tanks_in: self
@@ -100,11 +111,11 @@ impl Machine {
             .order
             .filter(|o| o.recipe.is_valid() && o.mode < o.recipe.modes.len())
             .map(|o| Order {
-                recipe: o.recipe,
+                recipe: o.recipe.into(),
                 remaining: o.remaining,
                 mode: o.mode,
             });
-        self.batches = s.batches;
+        self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;
         // Tanks keep the capacity the block kind gave them; contents are refilled.

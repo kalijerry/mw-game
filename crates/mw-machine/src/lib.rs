@@ -29,6 +29,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+mod batches;
 mod cables;
 mod cooling;
 mod entities;
@@ -65,7 +66,7 @@ pub use gate::{Gate, SourceGate};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
-pub use plant::Plant;
+pub use plant::{ParallelStats, Plant, ProductionOverview, ProductionRow};
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use power_view::{GeneratorView, StorageView, Trend};
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
