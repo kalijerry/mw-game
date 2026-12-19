@@ -62,8 +62,13 @@ impl VoxelGame {
         self.actors.sim_ms()
     }
 
-    /// 取出自上一帧起累计的生物增量，供联机同步或观察者消费；
-    /// 每帧开始时未取走的旧增量会被丢弃，所以观察者须每帧至少取一次。
+    /// 开关生物增量的累积，默认关闭，避免无人消费时内存增长。
+    /// 同步方或观察者须先开启，并按自己的节奏调用 [`Self::drain_actor_deltas`]；关闭时会丢弃已积的增量。
+    pub fn set_actor_delta_capture(&mut self, on: bool) {
+        self.actors.set_capture_deltas(on);
+    }
+
+    /// 取出开启累积后产生的生物增量，供联机同步或观察者消费；未开启累积时恒为空。
     pub fn drain_actor_deltas(&mut self) -> Vec<ActorDelta> {
         self.actors.drain_pending()
     }

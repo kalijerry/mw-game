@@ -161,7 +161,7 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
 }
 
 #[test]
-fn undrained_actor_deltas_do_not_accumulate_across_frames() {
+fn actor_deltas_are_not_retained_unless_capture_is_enabled() {
     let mut g = VoxelGame::open(None, 2026, cfg()).unwrap();
     run(&mut g, 60);
     let feet = g.player().body.pos;
@@ -171,12 +171,16 @@ fn undrained_actor_deltas_do_not_accumulate_across_frames() {
         (feet.z * 1_000.0) as i32,
     ];
     g.spawn_passive_actor(mm, Residency::Persistent);
-    // 无人调用 drain_actor_deltas 地跑很多帧，被动游走每帧都会产生增量。
+    // 默认不累积：无人 drain 跑很多帧也不留增量。
     run(&mut g, 400);
-    let pending = g.drain_actor_deltas();
-    assert!(
-        pending.len() <= 8,
-        "待取增量应只含最近一帧，实际累计 {} 条",
-        pending.len()
-    );
+    assert!(g.drain_actor_deltas().is_empty());
+    // 显式开启后，drain 契约照旧：先清空再累积，取走后为空。
+    g.set_actor_delta_capture(true);
+    run(&mut g, 30);
+    assert!(!g.drain_actor_deltas().is_empty());
+    assert!(g.drain_actor_deltas().is_empty());
+    // 关闭会丢弃已积增量。
+    run(&mut g, 30);
+    g.set_actor_delta_capture(false);
+    assert!(g.drain_actor_deltas().is_empty());
 }
