@@ -96,9 +96,14 @@ impl VoxelGame {
         }
         let at = pos(cell);
         let block = self.streamer.world().block(at);
-        self.streamer.world_mut().set_block(at, AIR);
+        self.streamer
+            .world_mut()
+            .set_block_with(at, AIR, &*self.registry);
+        self.streamer.mark_interactive(at);
         if let Some(b) = block {
             crate::doors::break_door_partner(self.streamer.world_mut(), &*self.registry, at, b);
+            self.streamer.mark_interactive(at.offset([0, 1, 0]));
+            self.streamer.mark_interactive(at.offset([0, -1, 0]));
         }
         let pack_handled = match block {
             Some(b) => {
