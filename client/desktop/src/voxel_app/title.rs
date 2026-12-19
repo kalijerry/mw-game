@@ -89,7 +89,7 @@ impl TitleScene {
         }
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.shell.gui.take_egui_input(&self.shell.window);
-        let pad_events = self.poll_pad_events();
+        let mut pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
@@ -108,7 +108,7 @@ impl TitleScene {
                 .translator
                 .translate(&input, time, typing)
                 .into_iter()
-                .chain(pad_events)
+                .chain(std::mem::take(&mut pad_events))
             {
                 let was_listening = self.title.listening_key();
                 let actions = self.title.event(&ev);
