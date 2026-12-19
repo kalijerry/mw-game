@@ -72,7 +72,7 @@ impl Play {
             world,
             game,
             vui,
-            notice: (String::new(), Instant::now()),
+            notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: Instant::now(),
             next_frame: Instant::now(),
@@ -104,6 +104,10 @@ impl Play {
             last_loaded_sync: Instant::now(),
             thread_auto: settings.thread_auto,
         };
+        crate::diag::set_world_meta(true, play.game.enabled_modules());
+        let now = Instant::now();
+        play.notices.extend(play.game.take_notices(), now);
+        play.notices.extend(play.vui.take_notices(), now);
         play.apply_settings();
         Ok(play)
     }

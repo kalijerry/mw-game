@@ -54,3 +54,25 @@ pub(super) fn migrate_stamp() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(1, |d| d.as_secs().max(1))
 }
+
+/// 将 `mw-migrate` 报告中的迁移、回滚、隔离坏文件与清理告警转为可见提示列表。
+pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<String> {
+    let mut notices = Vec::new();
+    match &report.outcome {
+        mw_migrate::Outcome::Migrated => {
+            let backup = report.backup.as_deref().unwrap_or("无");
+            notices.push(format!("已将存档升级，备份位置：{backup}"));
+        }
+        mw_migrate::Outcome::RolledBack(reason) => {
+            notices.push(format!("存档升级失败已回滚：{reason}"));
+        }
+        mw_migrate::Outcome::NoOp | mw_migrate::Outcome::Refused(_) => {}
+    }
+    for name in &report.quarantined {
+        notices.push(format!("存档文件损坏已隔离：{name}"));
+    }
+    if let Some(warn) = &report.cleanup_warning {
+        notices.push(format!("存档旧备份清理失败：{warn}"));
+    }
+    notices
+}
