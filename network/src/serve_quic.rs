@@ -7,7 +7,7 @@ use crate::{
 };
 use quinn::{RecvStream, SendStream, VarInt};
 use std::{net::IpAddr, sync::Arc, time::Duration};
-use tokio::{task::JoinSet, time::timeout};
+use tokio::{sync::watch, task::JoinSet, time::timeout};
 
 pub(crate) async fn serve_conn(
     incoming: quinn::Incoming,
@@ -15,6 +15,7 @@ pub(crate) async fn serve_conn(
     limiter: Arc<Limiter>,
     handshake: Handshake,
     _permit: ConnPermit,
+    mut stop: watch::Receiver<bool>,
 ) {
     let limits = limiter.limits().clone();
     let Ok(Ok(conn)) = timeout(limits.handshake, async { incoming.await }).await else {
@@ -41,6 +42,13 @@ pub(crate) async fn serve_conn(
                 }
             },
             Some(_) = streams.join_next(), if !streams.is_empty() => {}
+            _ = stop.changed() => {
+                // 优雅关机：在途请求在宽限期内收尾，再以关闭码 3 关闭。
+                let drain = async { while streams.join_next().await.is_some() {} };
+                let _ = timeout(limits.shutdown_grace, drain).await;
+                conn.close(VarInt::from_u32(3), b"shutdown");
+                break;
+            }
         }
     }
 }
