@@ -25,6 +25,8 @@ mod net_draw;
 mod persist;
 mod probe_panel;
 mod say;
+mod stage;
+mod status_draw;
 mod vitals_draw;
 
 pub use clock::DayClock;

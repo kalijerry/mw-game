@@ -3,6 +3,7 @@
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
 use glam::Vec3;
+use mw_hudlayout::Layer;
 use mw_ui::i18n::{tr, tr_args};
 
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
@@ -112,9 +113,10 @@ impl Overlay {
                 Color32::from_gray(225),
             );
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
-            self.draw_status(&p, screen, info);
+            let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
+            let mut stage = super::stage::hud_stage(screen, hotbar, info);
+            self.draw_status(&p, &mut stage, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
-                let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
                 self.draw_vitals(&p, hotbar, info.gui_scale.max(0.5), v, info.hunger.as_ref());
             }
             if self.debug {
@@ -129,14 +131,18 @@ impl Overlay {
             }
             if let Some(n) = info.notice {
                 let at = Pos2::new(screen.center().x, screen.bottom() - 100.);
-                label(
+                let color = Color32::from_rgb(255, 232, 160);
+                let (at, anchor) = super::stage::placed(
                     &p,
+                    &mut stage,
+                    "notice",
+                    Layer::Toast,
                     at,
                     Align2::CENTER_BOTTOM,
                     n,
                     17.,
-                    Color32::from_rgb(255, 232, 160),
                 );
+                label(&p, at, anchor, n, 17., color);
             }
         }
         if info.vitals.is_some_and(|v| v.dead) {
@@ -144,34 +150,6 @@ impl Overlay {
         }
         self.draw_chat(&p, screen);
         self.draw_net_overlays(ctx, &p, screen);
-    }
-
-    /// 左下角的状态：模式、飞行、疾跑、速度倍率。
-    fn draw_status(&self, p: &Painter, screen: Rect, info: &HudInfo) {
-        let mut parts = vec![if info.creative {
-            tr("desk.hud.mode_creative")
-        } else {
-            tr("desk.hud.mode_survival")
-        }];
-        if info.flying {
-            parts.push(tr("desk.hud.flying"));
-        }
-        if info.sprinting {
-            parts.push(tr("desk.hud.sprinting"));
-        }
-        if (info.speed_scale - 1.).abs() > 1e-3 {
-            parts.push(tr_args(
-                "desk.hud.speed_scale",
-                &[("scale", &info.speed_scale.to_string())],
-            ));
-        }
-        let at = Pos2::new(screen.left() + 12., screen.bottom() - 12.);
-        let color = if info.flying {
-            Color32::from_rgb(150, 220, 255)
-        } else {
-            Color32::from_gray(225)
-        };
-        label(p, at, Align2::LEFT_BOTTOM, &parts.join(" · "), 14., color);
     }
 
     fn draw_debug(&self, p: &Painter, info: &HudInfo) {
