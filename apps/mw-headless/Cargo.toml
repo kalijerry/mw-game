@@ -10,6 +10,7 @@ serde_json.workspace = true
 mw-runtime.workspace = true
 mw-mod-power.workspace = true
 mw-save.workspace = true
+mw-migrate.workspace = true
 mw-world.workspace = true
 # 可选玩法与基准
 mw-mod-automation = { path = "../../crates/mw-mod-automation" }
@@ -45,6 +46,7 @@ mw-survey.workspace = true
 mw-fluidfield.workspace = true
 mw-machine.workspace = true
 mw-power.workspace = true
+mw-telemetry = { path = "../../crates/mw-telemetry" }
 rayon = "1"
 
 [[example]]
