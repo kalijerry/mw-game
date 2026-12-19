@@ -38,7 +38,7 @@ fn tabs_filter_by_category_and_search_narrows() {
     };
     let mut ui = Ui::new(SIZE, Settings::default());
     ui.set_creative(true);
-    ui.register_creative_tab(2, "机器", Category::Device);
+    ui.register_creative_tab(2, "ui.creative.tab.device", Category::Device);
     let mut p = PlayerInv::new();
     ui.event(&UiEvent::Key(mw_ui::Key::Inventory), &d, &mut p, None);
     let tab = screen(&mut ui).tab_rect(2);

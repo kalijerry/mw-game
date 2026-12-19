@@ -266,7 +266,7 @@ impl CreativeScreen {
         }
         for (i, t) in self.tab_rects(r).into_iter().enumerate() {
             let on = i == self.tab || t.contains(self.pointer.0, self.pointer.1);
-            button(out, t, &self.tabs[i].0, on, true);
+            button(out, t, &crate::i18n::tr(&self.tabs[i].0), on, true);
         }
     }
 

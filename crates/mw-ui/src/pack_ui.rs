@@ -33,12 +33,12 @@ impl UiScope {
     /// 纯基础沙盒的默认创造标签页（不含“机器”标签页，末项恒为“背包”）。
     pub fn base_tabs() -> Vec<(String, Option<Category>)> {
         vec![
-            ("全部".into(), None),
-            ("方块".into(), Some(Category::Block)),
-            ("工具".into(), Some(Category::Tool)),
-            ("材料".into(), Some(Category::Material)),
-            ("其他".into(), Some(Category::Other)),
-            ("背包".into(), None),
+            ("ui.creative.tab.all".into(), None),
+            ("ui.creative.tab.block".into(), Some(Category::Block)),
+            ("ui.creative.tab.tool".into(), Some(Category::Tool)),
+            ("ui.creative.tab.material".into(), Some(Category::Material)),
+            ("ui.creative.tab.other".into(), Some(Category::Other)),
+            ("ui.creative.tab.bag".into(), None),
         ]
     }
 

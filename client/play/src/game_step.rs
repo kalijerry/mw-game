@@ -117,7 +117,10 @@ impl VoxelGame {
             out.camera.eye.z.floor() as i32,
         ));
         self.times.lap("streamer");
+        // 世界事件交给工厂与生物，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
+        self.actors.on_world_events(&events);
+        self.actors.step_dt(dt);
         let device_events = self.device_events(&events);
         let mut scene = Frame {
             streamer: &mut self.streamer,
@@ -143,6 +146,7 @@ impl VoxelGame {
             &mut scene,
         );
         let drops = scene.drops;
+        self.advance_environment();
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -171,6 +175,8 @@ impl VoxelGame {
             died,
             placed,
             bench,
+            environment: self.environment_view(),
+            actors: self.actors.instances(1.0),
         }
     }
 }

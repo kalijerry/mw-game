@@ -96,7 +96,8 @@ WIRING = {
         "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research",
         "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal",
         "mw-mod-vault", "mw-mod-worldext", "mw-power", "mw-runtime",
-        "mw-save", "mw-survey", "mw-world", "mw-worldgen",
+        "mw-migrate", "mw-save", "mw-survey", "mw-telemetry", "mw-world",
+        "mw-worldgen",
         "rayon", "serde_json",
     }),
     "mw-play": ("client/play", {
@@ -104,7 +105,7 @@ WIRING = {
         "mw-logistics", "mw-machine", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine", "mw-mod-power",
         "mw-mod-structure", "mw-mod-vault", "mw-player", "mw-power",
-        "mw-runtime", "mw-sandbox", "mw-save", "mw-scene", "mw-stream",
+        "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-scene", "mw-stream",
         "mw-vault", "mw-vault-site", "mw-vitals", "mw-world",
         "mw-worldgen",
     }),

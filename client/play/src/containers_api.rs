@@ -18,6 +18,7 @@ impl VoxelGame {
     }
 
     /// 包含这一格的竖向连罐，自下而上，每格带自己的液体和容量。
+    /// 物流模块停用时返回空列表。
     pub fn tank_column(&mut self, pos: BlockPos) -> Vec<Cell> {
         let Some(state) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
             return Vec::new();

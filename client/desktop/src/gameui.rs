@@ -62,7 +62,7 @@ impl GameUi {
         #[cfg(feature = "factory")]
         {
             ui.enable_recipes();
-            ui.register_creative_tab(2, "机器", mw_items::Category::Device);
+            ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
             ui.allow_all_stations();
         }
         Ok(Self {

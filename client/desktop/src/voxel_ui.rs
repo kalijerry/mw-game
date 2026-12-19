@@ -191,7 +191,10 @@ mod tests {
         let press = g.registry().lookup("base:press").unwrap();
         g.set_block(at, press);
         g.frame(&FrameInput::default(), 0.016);
-        assert!(g.industry().unwrap().is_machine(at), "放下的压机成了机器");
+        assert!(
+            g.industry().is_some_and(|i| i.is_machine(at)),
+            "放下的压机成了机器"
+        );
         let mut vui = VoxelUi::new(&g).unwrap();
         let ctx = egui::Context::default();
         vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});

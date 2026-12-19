@@ -21,6 +21,7 @@ use winit::{
 
 mod binds;
 mod flow;
+mod gamepad;
 mod input;
 mod life;
 mod lookat;
@@ -35,6 +36,7 @@ struct Play {
     window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
+    world: Option<PathBuf>,
     game: VoxelGame,
     vui: VoxelUi,
     notice: (String, Instant),
@@ -68,6 +70,7 @@ struct Play {
     left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
+    pad: gamepad::GamepadInput,
 }
 
 impl Play {
@@ -84,7 +87,7 @@ impl Play {
         let mut overlay = Overlay::new(world.clone());
         overlay.start_audio(crate::voxel_pack::pack_dir());
         overlay.load_vitals(&mut game);
-        let vui = VoxelUi::in_world(&game, world)?;
+        let vui = VoxelUi::in_world(&game, world.clone())?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
@@ -94,6 +97,7 @@ impl Play {
             window,
             gui,
             gpu,
+            world,
             game,
             vui,
             notice: (String::new(), Instant::now()),
@@ -121,6 +125,7 @@ impl Play {
             cursor: (0., 0.),
             left_down: false,
             leave: false,
+            pad: gamepad::GamepadInput::new(),
         };
         play.apply_settings();
         Ok(play)
@@ -144,7 +149,7 @@ impl Play {
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         self.note_frame(dt);
-        let input = self.sample();
+        let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let began = Instant::now();
@@ -161,6 +166,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        view::set_environment(&mut self.gpu, &out.environment);
         let stats = self.game.stats();
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());
@@ -205,8 +211,6 @@ impl Play {
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
-            #[cfg(feature = "vault")]
-            self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         let work = now.elapsed().as_secs_f32() * 1000.;
@@ -220,10 +224,10 @@ impl Play {
         let _ = self.gui.on_window_event(&self.window, &event);
         match event {
             WindowEvent::CloseRequested => {
-                self.save();
+                self.save_on_exit();
                 events.exit()
             }
-            WindowEvent::Focused(false) => self.grab(false),
+            WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
             }
@@ -292,5 +296,4 @@ impl Play {
     }
 }
 
-/// 种子：环境变量 `MW_SEED`，否则固定值，方便复现。
 pub use shell::run;

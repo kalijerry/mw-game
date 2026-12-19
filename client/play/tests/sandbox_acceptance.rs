@@ -55,6 +55,17 @@ fn craft_once(
     grid.craft_once(recipes).expect("应合成出产物")
 }
 
+/// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
+const BASE_DOMAINS: [&str; 7] = [
+    "state.actor_clock.mws",
+    "state.actor_names.mws",
+    "state.actors.mws",
+    "state.chests.mws",
+    "state.drops.mws",
+    "state.environment.mws",
+    "state.runtime_local.mws",
+];
+
 fn state_files(dir: &Path) -> Vec<String> {
     let mut out: Vec<_> = std::fs::read_dir(dir)
         .unwrap()
@@ -158,11 +169,7 @@ fn sandbox_lifecycle_mines_crafts_builds_chests_and_reloads_save() {
 
     assert_eq!(
         state_files(&dir),
-        [
-            "state.chests.mws",
-            "state.drops.mws",
-            "state.runtime_local.mws"
-        ],
+        BASE_DOMAINS,
         "纯沙盒存档不应产生任何工厂或库网状态域"
     );
 
@@ -232,15 +239,7 @@ fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
 
     let meta = std::fs::read_to_string(dir.join("world.txt")).unwrap();
     assert!(!meta.contains("test:"), "空包不应污染方块名称表");
-    assert_eq!(
-        state_files(&dir),
-        [
-            "state.chests.mws",
-            "state.drops.mws",
-            "state.runtime_local.mws"
-        ],
-        "空包不应污染存档域"
-    );
+    assert_eq!(state_files(&dir), BASE_DOMAINS, "空包不应污染存档域");
 
     let mut reopened = VoxelGame::open_with_packs(
         &Default::default(),

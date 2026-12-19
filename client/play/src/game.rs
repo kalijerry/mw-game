@@ -37,7 +37,9 @@ pub struct VoxelGame {
     pub profile: mw_runtime::profile::WorldProfile,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
+    pub(crate) actors: crate::actors::ActorsState,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -97,6 +99,8 @@ impl VoxelGame {
         };
         let simulation =
             PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;
+        let env = crate::environment::EnvState::open(opened.saving.as_ref());
+        let actors = crate::actors::ActorsState::open(opened.seed, opened.saving.as_ref())?;
         let bindings = Bindings::new(&*registry, &simulation.state().base.items);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -121,7 +125,9 @@ impl VoxelGame {
             profile: opened.profile,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
+            env,
             times: Default::default(),
+            actors,
             block_tiles: Default::default(),
         })
     }
@@ -131,6 +137,11 @@ impl VoxelGame {
         self.simulation
             .edit(crate::pack::PACKS_ID)
             .is_some_and(|s| s.unload_pack(id))
+    }
+
+    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
+    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
+        self.simulation.disable(id)
     }
 
     /// 世界里一格的方块，区块未加载时为 `None`。
