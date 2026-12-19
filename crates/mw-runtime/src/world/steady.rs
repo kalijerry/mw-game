@@ -33,7 +33,7 @@ impl SteadyContext<'_> {
         if !self.node.reads.contains(&name) {
             return None;
         }
-        self.world.views.get(name)?.1.downcast_ref()
+        self.world.ensure_view(name)?.1.downcast_ref()
     }
 }
 
@@ -116,8 +116,7 @@ impl World {
             node.revision += ms / tick;
             node.next_wake = Wake::EveryTick;
             node.due = self.now_ms.checked_add(tick);
-            self.views
-                .insert(node.name, (node.revision, node.system.snapshot()));
+            super::invalidate_view(&mut self.views, node.name, node.revision);
         }
         true
     }

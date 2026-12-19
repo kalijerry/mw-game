@@ -95,9 +95,7 @@ pub(crate) fn run(world: &mut World, now: u64) {
                 b.dirty = true;
             } else {
                 b.revision += 1;
-                world
-                    .views
-                    .insert(b.name, (b.revision, b.system.snapshot()));
+                crate::world::invalidate_view(&mut world.views, b.name, b.revision);
             }
         }
     }
@@ -208,9 +206,7 @@ pub(crate) fn between_ticks(
             if node.due.is_none() {
                 node.due = next_due(node.system.wake_after_command(now), node.due, now, tick_ms);
             }
-            world
-                .views
-                .insert(node.name, (node.revision, node.system.snapshot()));
+            crate::world::invalidate_view(&mut world.views, node.name, node.revision);
         }
     }
     Ok(Some(result))

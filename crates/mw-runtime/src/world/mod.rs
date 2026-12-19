@@ -5,8 +5,10 @@ mod exec;
 mod names;
 mod packs;
 mod steady;
+mod views;
 
 pub use steady::{SteadyContext, SteadySpan};
+pub(crate) use views::invalidate_view;
 
 use crate::command::{CommandError, CommandLog, Lookup, RawCmd, Receipt};
 use crate::context::{Event, Views};
@@ -88,12 +90,7 @@ impl World {
                     .map_err(|e| BuildError::Pool(e.to_string()))?,
             )),
         };
-        let mut views = Views::new();
-        for batch in &batches {
-            for node in &batch.nodes {
-                views.insert(node.name, (node.revision, node.system.snapshot()));
-            }
-        }
+        let views = views::init_views(&batches);
         Ok(Self {
             cfg: b.cfg,
             joints: Vec::new(),
@@ -165,23 +162,18 @@ impl World {
 
     /// 查询指定系统当前的快照修订号。
     pub fn revision(&self, system: &str) -> Option<u64> {
-        self.views.get(system).map(|(rev, _)| *rev)
+        self.views.get(system).map(|slot| slot.revision)
     }
 
-    /// 读取首个匹配该快照类型的系统只读视图及其修订号，不会触发快照重建。
+    /// 读取首个匹配该快照类型的系统只读视图及其修订号。
+    /// 若该槽位尚未物化，则按需生成并缓存，重复读取不会重建。
     pub fn snapshot<S: Send + Sync + 'static>(&self) -> Option<(u64, &S)> {
-        for (rev, value) in self.views.values() {
-            if let Some(typed) = value.downcast_ref::<S>() {
-                return Some((*rev, typed));
-            }
-        }
-        None
+        self.snapshot_first::<S>()
     }
 
     /// 按系统名称读取指定类型的只读快照及其修订号。
     pub fn snapshot_of<S: Send + Sync + 'static>(&self, system: &str) -> Option<(u64, &S)> {
-        let (rev, value) = self.views.get(system)?;
-        Some((*rev, value.downcast_ref::<S>()?))
+        self.snapshot_named::<S>(system)
     }
 
     /// 按幂等账本和预期修订号提交一条外部命令。
@@ -227,14 +219,13 @@ impl World {
             now,
             tick_ms,
         );
-        if let Some(entry) = self.views.get_mut(target_node.name) {
-            entry.0 = target_node.revision;
-            entry.1 = target_node.system.snapshot();
-        }
+        let target_name = target_node.name;
+        let target_rev = target_node.revision;
         let receipt = Receipt {
-            revision: target_node.revision,
+            revision: target_rev,
             output,
         };
+        invalidate_view(&mut self.views, target_name, target_rev);
         self.commands.record(&cmd, receipt.clone());
         Ok(receipt)
     }

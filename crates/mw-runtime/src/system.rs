@@ -134,6 +134,7 @@ pub(crate) trait Erased: Send + Sync {
     fn wake_after_command(&self, now: u64) -> Option<Wake>;
     fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan>;
     fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>>;
+    fn snapshot_type(&self) -> std::any::TypeId;
     fn snapshot(&self) -> Box<Value>;
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
@@ -168,6 +169,9 @@ impl<T: System> Erased for T {
             return None;
         }
         Some(Box::new(next))
+    }
+    fn snapshot_type(&self) -> std::any::TypeId {
+        std::any::TypeId::of::<T::Snapshot>()
     }
     fn snapshot(&self) -> Box<Value> {
         Box::new(System::snapshot(self))

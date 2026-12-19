@@ -228,10 +228,7 @@ fn load_world_inner(
         node.out.clear();
         node.revision = node_meta.revision;
         node.due = node_meta.due;
-        if let Some(entry) = world.views.get_mut(node.name) {
-            entry.0 = node.revision;
-            entry.1 = node.system.snapshot();
-        }
+        crate::world::invalidate_view(&mut world.views, node.name, node.revision);
     }
 
     // 新启用的模块和停用过的模块可能持有早于本次存档的预约。

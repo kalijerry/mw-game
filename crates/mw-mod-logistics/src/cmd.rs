@@ -1,6 +1,7 @@
 //! 物流命令解析与执行：先校验坐标、存在性和数量约束，再修改状态。
 
 use crate::system::{ChestEntry, FluidLinkEntry, ItemLinkEntry, LogisticsSystem, TankEntry};
+use crate::transfer::SettleScope;
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::fluid::{FluidLine, FluidSegment};
@@ -36,7 +37,11 @@ fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), Stri
 }
 
 impl LogisticsSystem {
-    pub(crate) fn exec_cmd(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+    pub(crate) fn exec_cmd(
+        &mut self,
+        now_ms: u64,
+        payload: &[u8],
+    ) -> Result<(Vec<u8>, SettleScope), String> {
         let text = std::str::from_utf8(payload).map_err(|_| "物流命令须为 UTF-8")?;
         let mut parts = text.split_ascii_whitespace();
         let op = parts.next().ok_or("物流命令不能为空")?;
@@ -59,7 +64,7 @@ impl LogisticsSystem {
                         store: Arc::new(RwLock::new(Chest::new(slots, limit))),
                     },
                 );
-                Ok(Vec::new())
+                Ok((Vec::new(), SettleScope::None))
             }
             "chest_put" => {
                 let pos = next_pos(&mut parts)?;
@@ -72,7 +77,7 @@ impl LogisticsSystem {
                     .write()
                     .unwrap_or_else(|e| e.into_inner())
                     .give(Stack { item, count });
-                Ok(accepted.to_le_bytes().to_vec())
+                Ok((accepted.to_le_bytes().to_vec(), SettleScope::Outgoing(pos)))
             }
             "tank_add" => {
                 let pos = next_pos(&mut parts)?;
@@ -87,7 +92,7 @@ impl LogisticsSystem {
                         store: Arc::new(RwLock::new(Tank::new(cap))),
                     },
                 );
-                Ok(Vec::new())
+                Ok((Vec::new(), SettleScope::None))
             }
             "tank_fill" => {
                 let pos = next_pos(&mut parts)?;
@@ -101,10 +106,12 @@ impl LogisticsSystem {
                     .unwrap_or_else(|e| e.into_inner())
                     .fill(fluid, ml)
                     .map_err(|e| format!("注入液体失败：{e:?}"))?;
-                Ok(filled.to_le_bytes().to_vec())
+                Ok((filled.to_le_bytes().to_vec(), SettleScope::None))
             }
             "link_item" | "link_belt" => self.exec_link_item(now_ms, &mut parts),
-            "link_fluid" => self.exec_link_fluid(now_ms, &mut parts),
+            "link_fluid" => self
+                .exec_link_fluid(now_ms, &mut parts)
+                .map(|out| (out, SettleScope::None)),
             "unlink_item" | "unlink_fluid" => {
                 let src = next_pos(&mut parts)?;
                 let dst = next_pos(&mut parts)?;
@@ -119,13 +126,13 @@ impl LogisticsSystem {
                     return Err("标签编号不能为零".into());
                 }
                 self.tags.set(pos, tag);
-                Ok(Vec::new())
+                Ok((Vec::new(), SettleScope::None))
             }
             "tag_clear" => {
                 let pos = next_pos(&mut parts)?;
                 ensure_end(&mut parts)?;
                 self.tags.remove(pos);
-                Ok(Vec::new())
+                Ok((Vec::new(), SettleScope::None))
             }
             _ => Err(format!("未知物流命令：{op}")),
         }
@@ -135,7 +142,7 @@ impl LogisticsSystem {
         &mut self,
         now_ms: u64,
         parts: &mut std::str::SplitAsciiWhitespace<'_>,
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<(Vec<u8>, SettleScope), String> {
         let src_pos = next_pos(parts)?;
         let dst_pos = next_pos(parts)?;
         let segs: usize = next_num(parts, "segs")?;
@@ -160,6 +167,7 @@ impl LogisticsSystem {
             state.now_ms = now_ms;
             line.restore(state)?;
         }
+        let idx = self.item_links.len();
         self.item_links.push(ItemLinkEntry {
             src_pos,
             dst_pos,
@@ -173,7 +181,12 @@ impl LogisticsSystem {
                 dst,
             },
         });
-        Ok((self.item_links.len() as u32).to_le_bytes().to_vec())
+        self.incoming.entry(dst_pos).or_default().push(idx);
+        self.outgoing.entry(src_pos).or_default().push(idx);
+        Ok((
+            (self.item_links.len() as u32).to_le_bytes().to_vec(),
+            SettleScope::Link(idx),
+        ))
     }
 
     fn exec_link_fluid(

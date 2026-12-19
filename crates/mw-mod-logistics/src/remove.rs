@@ -1,4 +1,5 @@
 //! 拆除整条传输线先退回源端，放不下的物资只在回执交还一次。
+use crate::transfer::SettleScope;
 use crate::LogisticsSystem;
 use mw_runtime::Writer;
 use mw_world::BlockPos;
@@ -9,15 +10,16 @@ impl LogisticsSystem {
         src: BlockPos,
         dst: BlockPos,
         items: bool,
-    ) -> Result<Vec<u8>, String> {
+    ) -> Result<(Vec<u8>, SettleScope), String> {
         let mut w = Writer::new();
-        if items {
+        let scope = if items {
             let i = self
                 .item_links
                 .iter()
                 .position(|l| (l.src_pos, l.dst_pos) == (src, dst))
                 .ok_or("物品线不存在")?;
             let mut old = self.item_links.remove(i);
+            self.rebuild_item_indices();
             let mut source = old.link.src.write().unwrap_or_else(|e| e.into_inner());
             for stack in old.link.line.drain() {
                 let left = stack.count - source.give(stack);
@@ -25,6 +27,7 @@ impl LogisticsSystem {
                     w.u32(stack.item).u32(left);
                 }
             }
+            SettleScope::Outgoing(src)
         } else {
             let i = self
                 .fluid_links
@@ -39,7 +42,8 @@ impl LogisticsSystem {
                     w.u32(kind).u32(left);
                 }
             }
-        }
-        Ok(w.finish())
+            SettleScope::None
+        };
+        Ok((w.finish(), scope))
     }
 }

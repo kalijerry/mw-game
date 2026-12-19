@@ -65,6 +65,7 @@ fn run_timestamp(
     for stage in Stage::ALL {
         let start = cursor;
         while cursor < world.batches.len() && world.batches[cursor].stage == stage {
+            world.ensure_batch_reads(cursor, now_ms);
             let batch_due = run_batch(
                 &mut world.batches[cursor],
                 now_ms,
@@ -142,10 +143,7 @@ fn run_batch(
         if node.dirty {
             node.dirty = false;
             node.revision += 1;
-            if let Some(entry) = views.get_mut(node.name) {
-                entry.0 = node.revision;
-                entry.1 = node.system.snapshot();
-            }
+            super::invalidate_view(views, node.name, node.revision);
         }
         node.due = match node.next_wake {
             Wake::Idle => None,

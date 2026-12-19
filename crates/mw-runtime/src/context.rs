@@ -1,11 +1,19 @@
 //! 一次调度只暴露游戏时间、只读数据和本系统的事件写端。
 use crate::Registry;
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 
 pub(crate) type Value = dyn Any + Send + Sync;
-pub(crate) type Views = BTreeMap<&'static str, (u64, Box<Value>)>;
+
+pub(crate) struct ViewSlot {
+    pub(crate) revision: u64,
+    pub(crate) kind: TypeId,
+    pub(crate) cached: OnceLock<Box<Value>>,
+}
+
+pub(crate) type Views = BTreeMap<&'static str, ViewSlot>;
 
 pub(crate) struct Event {
     /// 世界内单调递增的投递序号，在阶段交换时分配。系统据此只读一次。
@@ -58,8 +66,9 @@ impl<'a> Context<'a> {
         if !self.reads.contains(&system) {
             return None;
         }
-        let (rev, value) = self.views.get(system)?;
-        Some((*rev, value.downcast_ref()?))
+        let slot = self.views.get(system)?;
+        let value = slot.cached.get()?;
+        Some((slot.revision, value.downcast_ref()?))
     }
     /// 发往下一阶段，同一系统内保留调用顺序。
     pub fn emit<T: Send + Sync + 'static>(&mut self, value: T) {

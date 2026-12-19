@@ -7,7 +7,7 @@ use mw_logistics::tag_codec::{decode_looks, decode_tags, encode_looks, encode_ta
 use mw_logistics::{FluidId, ItemId, Stack};
 use mw_runtime::{Reader, Writer};
 use mw_world::BlockPos;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 pub(crate) fn write_pos(w: &mut Writer, p: BlockPos) {
@@ -122,13 +122,19 @@ pub(crate) fn decode_system(bytes: &[u8]) -> Result<LogisticsSystem, String> {
     if !r.is_empty() {
         return Err("物流存档存在多余字节".into());
     }
-    Ok(LogisticsSystem {
+    let mut sys = LogisticsSystem {
         now_ms,
+        settled_ms: now_ms,
         chests,
         tanks,
         item_links,
         fluid_links,
+        incoming: BTreeMap::new(),
+        outgoing: BTreeMap::new(),
+        active_item_links: BTreeSet::new(),
         tags,
         looks,
-    })
+    };
+    sys.rebuild_item_indices();
+    Ok(sys)
 }

@@ -3,7 +3,16 @@ use crate::system::{ItemLinkEntry, LogisticsSystem};
 use mw_logistics::store::{ItemStore, Nothing};
 use mw_logistics::{ItemId, Stack};
 use mw_world::BlockPos;
-use std::collections::{BTreeMap, VecDeque};
+use std::cmp::Reverse;
+use std::collections::{BTreeSet, BinaryHeap, VecDeque};
+
+/// 本次命令需要重新结算的物品线范围。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SettleScope {
+    None,
+    Link(usize),
+    Outgoing(BlockPos),
+}
 
 // 交付后可能立即装入同样数量的货物，不能用在途总量的净变化判断是否需要重试。
 struct Endpoint<'a> {
@@ -63,40 +72,90 @@ impl ItemLinkEntry {
 }
 
 impl LogisticsSystem {
-    pub(super) fn settle_items(&mut self, now: u64) {
+    pub(super) fn settle_items(&mut self, now: u64, scope: SettleScope, seed_active: bool) {
         if self.item_links.is_empty() {
+            self.settled_ms = self.settled_ms.max(now);
             return;
         }
-        let mut incoming = BTreeMap::<BlockPos, Vec<usize>>::new();
-        let mut outgoing = BTreeMap::<BlockPos, Vec<usize>>::new();
-        for (i, line) in self.item_links.iter_mut().enumerate() {
-            line.align(now);
-            incoming.entry(line.dst_pos).or_default().push(i);
-            outgoing.entry(line.src_pos).or_default().push(i);
+        let need_active = seed_active || now > self.settled_ms;
+        if !need_active && matches!(scope, SettleScope::None) {
+            return;
         }
 
-        // 同时竞争一个箱子时保持登记顺序。新包必须经历正时长才能再次出线，
-        // 所以即使有环，本时刻能入线的包和能交付的旧货物都是有限的。
-        let mut queue: VecDeque<_> = (0..self.item_links.len()).collect();
-        let mut waiting = vec![true; self.item_links.len()];
-        while let Some(i) = queue.pop_front() {
-            waiting[i] = false;
+        // 两阶段传播队列：Pass 1 使用最小堆按登记序号升序执行，
+        // Pass 2 使用双端队列按 FIFO 顺序处理回退重试，与原 0..M 顺序一致。
+        let mut pass1: BinaryHeap<Reverse<usize>> = BinaryHeap::new();
+        let mut pass2: VecDeque<usize> = VecDeque::new();
+        let mut waiting: BTreeSet<usize> = BTreeSet::new();
+
+        if need_active {
+            for &i in &self.active_item_links {
+                if self.item_links[i]
+                    .link
+                    .line
+                    .next_event_ms()
+                    .is_some_and(|t| t <= now)
+                    && waiting.insert(i)
+                {
+                    pass1.push(Reverse(i));
+                }
+            }
+        }
+        match scope {
+            SettleScope::None => {}
+            SettleScope::Link(idx) => {
+                if waiting.insert(idx) {
+                    pass1.push(Reverse(idx));
+                }
+            }
+            SettleScope::Outgoing(pos) => {
+                for &id in self.outgoing.get(&pos).into_iter().flatten() {
+                    if waiting.insert(id) {
+                        pass1.push(Reverse(id));
+                    }
+                }
+            }
+        }
+
+        let mut in_pass1 = true;
+        while let Some(i) = if in_pass1 {
+            if let Some(Reverse(idx)) = pass1.pop() {
+                Some(idx)
+            } else {
+                in_pass1 = false;
+                pass2.pop_front()
+            }
+        } else {
+            pass2.pop_front()
+        } {
+            waiting.remove(&i);
             let line = &mut self.item_links[i];
+            line.align(now);
             let (freed, delivered) = line.hand_off();
+            let (src_pos, dst_pos) = (line.src_pos, line.dst_pos);
+            if line.link.line.next_event_ms().is_some() {
+                self.active_item_links.insert(i);
+            } else {
+                self.active_item_links.remove(&i);
+            }
             let mut retry = |ids: Option<&Vec<usize>>| {
                 for &id in ids.into_iter().flatten() {
-                    if !waiting[id] {
-                        queue.push_back(id);
-                        waiting[id] = true;
+                    if waiting.insert(id) {
+                        if in_pass1 && id > i {
+                            pass1.push(Reverse(id));
+                        } else {
+                            pass2.push_back(id);
+                        }
                     }
                 }
             };
             if freed {
-                retry(incoming.get(&line.src_pos));
+                retry(self.incoming.get(&src_pos));
             }
             if delivered {
-                retry(outgoing.get(&line.dst_pos));
+                retry(self.outgoing.get(&dst_pos));
             }
         }
+        self.settled_ms = self.settled_ms.max(now);
     }
 }
