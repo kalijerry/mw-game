@@ -68,7 +68,7 @@ pub fn open(
             &builtin(),
             &current_targets(),
             &opts,
-            |path| DirStore::open(path, registry),
+            |path| DirStore::open_writable(path, registry),
             |meta| validate_world_pin(meta, &probe_catalog),
         )
         .map_err(|e| e.to_string())?;
@@ -76,6 +76,11 @@ pub fn open(
             if report.outcome == Outcome::Migrated {
                 let backup = report.backup.as_deref().unwrap_or("无");
                 eprintln!("已将存档升级，备份位置：{backup}");
+            }
+        }
+        if let Some(layout) = &opened.layout {
+            if let Some(backup) = layout.backup.as_deref() {
+                eprintln!("已将存档布局升级为代文件，备份位置：{backup}");
             }
         }
         let store = opened.store;
