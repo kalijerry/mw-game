@@ -37,7 +37,7 @@ pub(super) fn place_up(stage: &mut Stage, id: &'static str, layer: Layer, want: 
     from_layout(stage.place(id, layer, to_layout(want), Shift::Up))
 }
 
-/// 量出文字（含底板）的大小，请求一个不被快捷栏盖住的位置，返回新的锚点位置。
+/// 量出文字（含底板）的大小，请求一个不被快捷栏等盖住的位置，往上挪。返回新的锚点位置。
 #[allow(clippy::too_many_arguments)]
 pub(super) fn placed(
     p: &Painter,
@@ -49,11 +49,27 @@ pub(super) fn placed(
     text: &str,
     size: f32,
 ) -> (Pos2, Align2) {
+    placed_dir(p, stage, (id, layer, Shift::Up), (at, anchor), text, size)
+}
+
+/// 同 [`placed`]，可指定往哪边挪。`who` 是（登记名、层级、避让方向）。
+pub(super) fn placed_dir(
+    p: &Painter,
+    stage: &mut Stage,
+    who: (&'static str, Layer, Shift),
+    place: (Pos2, Align2),
+    text: &str,
+    size: f32,
+) -> (Pos2, Align2) {
+    let (id, layer, dir) = who;
     let size = p
         .layout_no_wrap(text.to_string(), FontId::proportional(size), Color32::WHITE)
         .size();
-    let want = anchor.anchor_size(at, size).expand2(egui::vec2(5., 2.));
-    let r = place_up(stage, id, layer, want).shrink2(egui::vec2(5., 2.));
+    let want = place
+        .1
+        .anchor_size(place.0, size)
+        .expand2(egui::vec2(5., 2.));
+    let r = from_layout(stage.place(id, layer, to_layout(want), dir)).shrink2(egui::vec2(5., 2.));
     (r.min, Align2::LEFT_TOP)
 }
 

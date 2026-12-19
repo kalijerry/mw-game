@@ -3,7 +3,7 @@
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
 use glam::Vec3;
-use mw_hudlayout::Layer;
+use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::i18n::{tr, tr_args};
 
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
@@ -84,13 +84,16 @@ impl Overlay {
             self.draw_full_map(ctx, &p, info);
             return;
         }
+        let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
+        let mut stage = super::stage::hud_stage(screen, hotbar, info);
         if self.shown {
             let mut y = 12.;
             if self.minimap {
-                y = self.draw_minimap(ctx, &p, info);
+                y = self.draw_minimap(ctx, &p, info, &mut stage);
                 let right = Pos2::new(screen.right() - 12., y);
                 let at = format!("{:.0}  {:.0}  {:.0}", info.pos.x, info.pos.y, info.pos.z);
                 let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
+                stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
                 y = r.bottom() + 6.;
             }
             let phase = if self.clock.is_day() {
@@ -112,15 +115,14 @@ impl Overlay {
                 14.,
                 Color32::from_gray(225),
             );
+            stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
-            let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
-            let mut stage = super::stage::hud_stage(screen, hotbar, info);
             self.draw_status(&p, &mut stage, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 self.draw_vitals(&p, hotbar, info.gui_scale.max(0.5), v, info.hunger.as_ref());
             }
             if self.debug {
-                self.draw_debug(&p, info);
+                self.draw_debug(&p, &mut stage, info);
             } else if info.show_fps {
                 let text = format!("{:.0} FPS", info.fps);
                 let at = Pos2::new(12., 12.);
@@ -148,11 +150,11 @@ impl Overlay {
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(&p, screen);
         }
-        self.draw_chat(&p, screen);
+        self.draw_chat(&p, &mut stage);
         self.draw_net_overlays(ctx, &p, screen);
     }
 
-    fn draw_debug(&self, p: &Painter, info: &HudInfo) {
+    fn draw_debug(&self, p: &Painter, stage: &mut Stage, info: &HudInfo) {
         let (cx, cz) = (
             (info.pos.x / 16.).floor() as i32,
             (info.pos.z / 16.).floor() as i32,
@@ -238,14 +240,16 @@ impl Overlay {
         }
         let mut y = 12.;
         for l in lines {
-            let r = label(
+            // 窗口窄时右上角的小地图会盖住长行，往下让开。
+            let (at, anchor) = super::stage::placed_dir(
                 p,
-                Pos2::new(12., y),
-                Align2::LEFT_TOP,
+                stage,
+                ("debug", Layer::Info, Shift::Down),
+                (Pos2::new(12., y), Align2::LEFT_TOP),
                 &l,
                 14.,
-                Color32::WHITE,
             );
+            let r = label(p, at, anchor, &l, 14., Color32::WHITE);
             y = r.bottom() + 5.;
         }
     }

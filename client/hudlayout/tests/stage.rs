@@ -85,3 +85,17 @@ fn result_is_clamped_into_screen() {
     let r = s.place("x", Layer::Info, Rect::new(380., 290., 50., 20.), Shift::Up);
     assert!(r.inside(&screen()));
 }
+
+#[test]
+fn focus_goes_to_the_topmost_open_layer() {
+    use mw_hudlayout::Focus;
+    let none = Focus::new().with(false, Layer::Panel, "inv");
+    assert!(!none.captured() && none.owner().is_none());
+    let f = Focus::new()
+        .with(true, Layer::Chat, "chat")
+        .with(true, Layer::Panel, "inv");
+    assert_eq!(f.owner(), Some((Layer::Panel, "inv")));
+    assert!(f.owned_by("inv") && !f.owned_by("chat"));
+    let f = f.with(true, Layer::Modal, "net");
+    assert!(f.owned_by("net"));
+}

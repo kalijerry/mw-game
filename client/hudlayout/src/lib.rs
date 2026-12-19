@@ -4,16 +4,20 @@
 //! 登记元素（[`Stage::reserve`]）或请求一个不被遮挡的位置（[`Stage::place`]），
 //! 然后用 [`Stage::paint_order`] 决定绘制先后、用 [`Stage::topmost_at`] 决定鼠标点到谁。
 //!
+//! 输入归属见 [`Focus`]：打开着的界面里最上面的一层接管鼠标和按键。
+//!
 //! 约定：
 //! - 层级见 [`Layer`]，数值大的盖住数值小的；同层按登记先后，后登记的在上。
 //! - `place` 只会把请求的矩形挪开，不会挪动已登记的元素，所以固定位置的元素（快捷栏）先登记，
 //!   可挪动的元素（状态行、提示）后请求。
 //! - 单位由调用方定，只要同一个 `Stage` 里一致即可。
 
+mod focus;
 mod place;
 mod rect;
 mod stage;
 
+pub use focus::Focus;
 pub use place::Shift;
 pub use rect::Rect;
 pub use stage::{Entry, Stage};
