@@ -63,7 +63,21 @@ fn pump_reserve_cooldown_and_machine_output_resume_from_the_same_instant() {
     assert_eq!(before.fields.now_ms, before.now_ms);
     assert!(before.fields.pumps[0].reserve < before.fields.pumps[0].field.reserve);
     g.save().unwrap();
-    let mut resumed = dir.reopen(p);
+    let copy_path = dir.0.with_file_name(format!(
+        "{}-copy",
+        dir.0.file_name().unwrap().to_string_lossy()
+    ));
+    let _ = std::fs::remove_dir_all(&copy_path);
+    std::fs::create_dir_all(&copy_path).unwrap();
+    for entry in std::fs::read_dir(&dir.0).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_name() == ".mw-lock" {
+            continue;
+        }
+        std::fs::copy(entry.path(), copy_path.join(entry.file_name())).unwrap();
+    }
+    let copy_dir = Save(copy_path);
+    let mut resumed = copy_dir.reopen(p);
     assert_eq!(resumed.production_snapshot().fields, before.fields);
     assert_eq!(water_in_tank(&mut resumed, p), water);
     for _ in 0..220 {
@@ -91,7 +105,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     let ore = items.id("copper_ore").unwrap().0;
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore, 321);
-    g.vault().racks().insert(pos, 3, disk).unwrap();
+    g.vault().unwrap().racks().insert(pos, 3, disk).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     for i in 0..inv.inv.len() {
@@ -105,7 +119,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     };
     g.set_block(pos, AIR);
     g.frame_with(&Default::default(), 0.016, &mut s);
-    assert_eq!(g.vault().racks().disks_in(pos), 0);
+    assert_eq!(g.vault().unwrap().racks().disks_in(pos), 0);
     g.save().unwrap();
     drop(g);
     let mut g = dir.reopen(pos);
