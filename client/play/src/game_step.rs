@@ -21,7 +21,7 @@ impl VoxelGame {
         self.times.begin();
         self.settle_teleport();
         let mut input = self.gate_input(*input);
-        let mut notices = Vec::new();
+        let mut notices = std::mem::take(&mut self.life.pending_notices);
         let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -115,11 +115,24 @@ impl VoxelGame {
         let mut opened_vault = None;
         let mut bench = false;
         let mut used_door = false;
+        let mut used_bed = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
             used_door =
                 crate::doors::toggle_door(self.streamer.world_mut(), &*self.registry, p).is_some();
-            if !used_door {
+            if !used_door
+                && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
+                && self.streamer.world().block(p)
+                    == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
+            {
+                used_bed = true;
+                self.bind_bed_respawn(p);
+                match self.try_sleep_to_dawn(p) {
+                    Ok(_) => notices.push("已入睡至黎明，并绑定床铺重生点".into()),
+                    Err(msg) => notices.push(format!("已绑定床铺重生点（{msg}）")),
+                }
+            }
+            if !used_door && !used_bed {
                 #[cfg(feature = "factory")]
                 {
                     opened = self
@@ -231,7 +244,7 @@ impl VoxelGame {
                 environment: self.environment_view(),
                 actors: self.actors.instances(1.0),
             },
-            used_door,
+            used_door || used_bed,
         )
     }
 }
