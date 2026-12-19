@@ -49,6 +49,7 @@ fn surface_at(game: &VoxelGame, p: BlockPos) -> Surface {
 
 impl Sfx {
     /// 打开默认输出设备的音效：读资源包的 `sounds.txt`，接声卡。没有声卡或设了 `MW_MUTE` 就接不出声的后端。
+    #[cfg(test)]
     pub fn open(pack: Option<std::path::PathBuf>) -> Self {
         Self::open_with_device(pack, None)
     }
@@ -68,7 +69,7 @@ impl Sfx {
             if let Some(msg) = &notice {
                 eprintln!("{msg}");
             }
-            (AudioBackend::Device(speaker), notice)
+            (AudioBackend::Device(Box::new(speaker)), notice)
         };
         Self {
             mixer: Mixer::new(table),

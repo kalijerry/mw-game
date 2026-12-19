@@ -10,7 +10,7 @@ impl Backend for Silent {
 }
 
 pub(super) enum AudioBackend {
-    Device(mw_audio_out::FallbackSpeaker),
+    Device(Box<mw_audio_out::FallbackSpeaker>),
     Custom(Box<dyn Backend>),
 }
 
