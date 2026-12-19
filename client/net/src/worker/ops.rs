@@ -122,6 +122,15 @@ impl Worker {
                         op,
                         error: err.to_string(),
                     });
+                    // 回执已过期：命令不会自动换号重发，先重新取该区块的权威状态。
+                    if mw_network::RequestError::of(&err)
+                        == Some(mw_network::RequestError::ResyncRequired)
+                    {
+                        let chunk = cmd.chunk_pos();
+                        self.cooldowns.remove(&chunk);
+                        self.pending_chunks.push_back(chunk);
+                        self.fetch_chunk(chunk).await;
+                    }
                     true
                 } else {
                     self.enter_reconnect(err.to_string());

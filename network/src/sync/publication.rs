@@ -111,6 +111,10 @@ impl Publication {
         self.current.pos
     }
 
+    pub(super) fn tag(&self) -> [u8; 32] {
+        self.tag
+    }
+
     pub(super) fn reply(&self, tag: [u8; 32]) -> Vec<u8> {
         let body = if tag == self.tag {
             &[][..]

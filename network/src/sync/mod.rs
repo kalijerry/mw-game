@@ -11,12 +11,16 @@ pub use actors::{delta_to_wire, ActorClient, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
-use mw_session::{Admit, Config, OpId, Phase, PlayerId, Server};
+use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
-use std::{sync::Mutex, time::Instant};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, Weak},
+    time::Instant,
+};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
@@ -27,6 +31,8 @@ fn wire<T>(r: std::result::Result<T, mw_wire::WireError>) -> Result<T> {
     r.map_err(|e| anyhow!("invalid scene frame {e:?}"))
 }
 
+/// 共享回复体的键：区块、当前标签、请求基准标签。
+type BodyKey = (ChunkPos, [u8; 32], [u8; 32]);
 type Authorize = dyn Fn(&[u8; 32], ChunkPos) -> Option<(PlayerId, u64)> + Send + Sync;
 type Source = dyn Fn(PlayerId, ChunkPos) -> Option<Publication> + Send + Sync;
 
@@ -36,6 +42,8 @@ pub struct SyncService {
     server: Mutex<Server>,
     authorize: Box<Authorize>,
     source: Box<Source>,
+    /// 相同（区块，标签，基准）的回复体在玩家之间共享，回执只保存引用。
+    bodies: Mutex<HashMap<BodyKey, Weak<[u8]>>>,
 }
 impl SyncService {
     /// 鉴权函数每次都须校验完整票据及读取权限，返回权威玩家号和恢复代次。
@@ -45,15 +53,44 @@ impl SyncService {
         authorize: impl Fn(&[u8; 32], ChunkPos) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
         source: impl Fn(PlayerId, ChunkPos) -> Option<Publication> + Send + Sync + 'static,
     ) -> Self {
+        Self::with_ledger(
+            authorize,
+            source,
+            ReceiptLedger::new(LedgerConfig::default()),
+        )
+    }
+
+    /// 接入共享回执账本，与命令服务共用玩家与全服字节预算。场景回执排在命令回执之前淘汰。
+    pub fn with_ledger(
+        authorize: impl Fn(&[u8; 32], ChunkPos) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
+        source: impl Fn(PlayerId, ChunkPos) -> Option<Publication> + Send + Sync + 'static,
+        ledger: Arc<ReceiptLedger>,
+    ) -> Self {
+        let cfg = Config {
+            window: 16,
+            ..Default::default()
+        };
         Self {
             started: Instant::now(),
-            server: Mutex::new(Server::new(Config {
-                window: 16,
-                ..Default::default()
-            })),
+            server: Mutex::new(Server::with_ledger(cfg, ledger, 0)),
             authorize: Box::new(authorize),
             source: Box::new(source),
+            bodies: Mutex::default(),
         }
+    }
+
+    /// 取（或建立）共享回复体。没有存活引用的旧条目顺手清掉。
+    fn shared_body(&self, key: BodyKey, build: impl FnOnce() -> Vec<u8>) -> Arc<[u8]> {
+        let mut bodies = self.bodies.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(live) = bodies.get(&key).and_then(Weak::upgrade) {
+            return live;
+        }
+        if bodies.len() >= 256 {
+            bodies.retain(|_, weak| weak.strong_count() > 0);
+        }
+        let body: Arc<[u8]> = build().into();
+        bodies.insert(key, Arc::downgrade(&body));
+        body
     }
     fn sessions(&self) -> Result<std::sync::MutexGuard<'_, Server>> {
         self.server
@@ -101,10 +138,11 @@ impl SyncService {
             }
             let outcome = match sessions.submit(player, op, digest) {
                 Ok(Admit::New) => Ok(None),
-                Ok(Admit::Replay(data)) => data
-                    .strip_prefix(request.as_slice())
-                    .map(|reply| Some(reply.to_vec()))
+                Ok(Admit::Replay(receipt)) => (receipt.head() == request.as_slice())
+                    .then(|| Some(receipt.body().to_vec()))
                     .context("operation conflict"),
+                // 回执已被淘汰：不重新读取，要求客户端重新同步。
+                Ok(Admit::Stale { .. }) => Err(crate::RequestError::ResyncRequired.into()),
                 // 同一操作号还在处理：按命令标准等待原结果，这里以可重试错误返回。
                 Ok(Admit::InFlight) => Err(crate::RequestError::Busy.into()),
                 _ => Err(anyhow!("operation rejected")),
@@ -120,11 +158,11 @@ impl SyncService {
             self.sessions()?.abort(player, op);
             bail!("scene not published");
         };
-        let receipt = publication.reply(base);
-        // 除摘要外，回放前逐字节比较完整请求和代次。回执不保存票据。
-        request.extend(&receipt);
+        let body = self.shared_body((pos, publication.tag(), base), || publication.reply(base));
+        let receipt = body.to_vec();
+        // 除摘要外，回放前逐字节比较完整请求和代次。回执不保存票据，回复体在玩家之间共享。
         self.sessions()?
-            .commit(player, op, request)
+            .commit_shared(player, op, request, body)
             .map_err(|_| anyhow!("receipt unavailable"))?;
         Ok(receipt)
     }

@@ -1,5 +1,7 @@
+use crate::ledger::{Payload, ReceiptLedger};
 use crate::ops::History;
 use crate::{Digest, OpId, OpTable, PlayerId, SessionError, SessionError::BadBytes};
+use std::sync::Arc;
 
 struct Input<'a>(&'a [u8]);
 impl<'a> Input<'a> {
@@ -21,18 +23,38 @@ impl<'a> Input<'a> {
 impl OpTable {
     /// Format 1. LE u64 player count, then (player, retired, count,
     /// [operation, digest, length, payload]...) in strictly ascending key order.
+    /// 被账本淘汰的回执不写出，下界取淘汰后的有效下界，所以恢复后去重记录不丢。
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut out = vec![1];
-        let players = self
+        let live = |h: &History| -> (u64, Vec<(OpId, Digest, Vec<u8>)>) {
+            let floor = h.retired.max(
+                h.done
+                    .iter()
+                    .filter(|(_, (_, slot))| slot.evicted())
+                    .map(|(op, _)| op.0)
+                    .max()
+                    .unwrap_or(0),
+            );
+            let entries = h
+                .done
+                .iter()
+                .filter(|(op, _)| op.0 > floor)
+                .filter_map(|(op, (d, slot))| Some((*op, *d, slot.get()?.to_bytes())))
+                .collect();
+            (floor, entries)
+        };
+        let rows: Vec<_> = self
             .players
             .iter()
-            .filter(|(_, h)| h.retired != 0 || !h.done.is_empty());
-        out.extend((players.clone().count() as u64).to_le_bytes());
-        for (p, h) in players {
-            for v in [p.0, h.retired, h.done.len() as u64] {
+            .map(|(p, h)| (*p, live(h)))
+            .filter(|(_, (floor, entries))| *floor != 0 || !entries.is_empty())
+            .collect();
+        let mut out = vec![1];
+        out.extend((rows.len() as u64).to_le_bytes());
+        for (p, (floor, entries)) in rows {
+            for v in [p.0, floor, entries.len() as u64] {
                 out.extend(v.to_le_bytes());
             }
-            for (op, (d, b)) in &h.done {
+            for (op, d, b) in entries {
                 for v in [op.0, d.0, b.len() as u64] {
                     out.extend(v.to_le_bytes());
                 }
@@ -42,12 +64,29 @@ impl OpTable {
         out
     }
 
+    /// 按窗口恢复，回执不限字节。
     pub fn from_bytes(bytes: &[u8], window: usize) -> Result<Self, SessionError> {
+        use crate::ledger::LedgerConfig;
+        Self::from_bytes_in(
+            bytes,
+            window,
+            ReceiptLedger::new(LedgerConfig::unbounded()),
+            0,
+        )
+    }
+
+    /// 恢复到共享账本里。加载时同样按字节上限淘汰，保证恢复后总量不超限。
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        window: usize,
+        ledger: Arc<ReceiptLedger>,
+        rank: u8,
+    ) -> Result<Self, SessionError> {
         let mut input = Input(bytes);
         if input.take(1)? != [1] {
             return Err(BadBytes("unsupported version"));
         }
-        let mut table = Self::new(window);
+        let mut table = Self::with_ledger(window, ledger, rank);
         for _ in 0..input.length()? {
             let p = PlayerId(input.number()?);
             if table
@@ -64,6 +103,7 @@ impl OpTable {
                 return Err(BadBytes("empty history"));
             }
             let mut previous = h.retired;
+            let mut entries = Vec::new();
             for _ in 0..count {
                 let op = OpId(input.number()?);
                 if op.0 <= previous {
@@ -72,11 +112,17 @@ impl OpTable {
                 previous = op.0;
                 let digest = Digest(input.number()?);
                 let len = input.length()?;
-                let result = input.take(len)?;
-                h.done.insert(op, (digest, result.to_vec()));
-                h.trim(window);
+                entries.push((op, digest, input.take(len)?.to_vec()));
             }
             table.players.insert(p, h);
+            for (op, digest, bytes) in entries {
+                let slot = table.ledger.insert(rank, p, op, Payload::plain(bytes));
+                if let Some(h) = table.players.get_mut(&p) {
+                    h.done.insert(op, (digest, slot));
+                }
+                table.trim(p);
+            }
+            table.settle(p);
         }
         if !input.0.is_empty() {
             return Err(BadBytes("trailing bytes"));
