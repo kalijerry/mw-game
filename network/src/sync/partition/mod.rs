@@ -8,14 +8,17 @@
 //! - [`Mirror`]（客户端）：按（区块，驻留号，发布序号）合并事件，迟到和乱序的旧事件不会
 //!   覆盖当前状态，也不会误删。
 #![deny(missing_docs)]
+mod batch;
 mod event;
 mod history;
 mod mirror;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_batch;
+#[cfg(test)]
 mod tests_history;
 
 pub use event::{Event, Op};
 pub use history::{Frame, History, HistoryConfig, HistoryStats, Read};
-pub use mirror::{Mirror, Pose, Tracked};
+pub use mirror::{Mirror, Pose, Tracked, DEFAULT_GONE_CAP};

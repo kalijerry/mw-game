@@ -24,6 +24,7 @@ pub use partition::{
     Event as PartEvent, Frame as PartFrame, History as PartHistory,
     HistoryConfig as PartHistoryConfig, HistoryStats as PartHistoryStats, Mirror as PartMirror,
     Op as PartOp, Pose as PartPose, Read as PartRead, Tracked as PartTracked,
+    DEFAULT_GONE_CAP as PART_GONE_CAP,
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};

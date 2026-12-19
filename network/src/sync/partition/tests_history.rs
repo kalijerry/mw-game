@@ -94,21 +94,28 @@ fn unload_and_recreate_gets_new_epoch() {
     assert_eq!(h.read(A, old, rev), Read::NeedSnapshot);
 }
 
+/// 单事件帧的实际计费：与实现相同的口径（帧头加事件槽容量）。
+fn one_event_frame() -> usize {
+    let mut h = History::new(cfg(256, usize::MAX));
+    h.publish(&[mv(A, 1, 1, 0)]);
+    h.stats().bytes
+}
+
 #[test]
-fn byte_budget_evicts_from_largest_chunk_and_keeps_latest_frame() {
-    // 每帧 48 + 96 = 144 字节；上限 600 字节约 4 帧。
-    let mut h = History::new(cfg(256, 600));
+fn byte_budget_evicts_from_largest_chunk() {
+    let frame = one_event_frame();
+    let mut h = History::new(cfg(256, frame * 4));
     h.publish(&[Op::Spawn {
         chunk: B,
         delta: spawn(2, 0),
     }]);
     for x in 0..10 {
         h.publish(&[mv(A, 1, 1, x)]);
-        assert!(h.stats().bytes <= 600);
+        assert!(h.stats().bytes <= frame * 4);
     }
-    // B 只有一帧，A 吃掉了淘汰。
+    // B 只有一帧，A 占用更大，淘汰落在 A 上。
     let (eb, rb) = h.head(B).unwrap();
-    assert_eq!(h.read(B, eb, 0), h.read(B, eb, rb - 1));
+    assert!(matches!(h.read(B, eb, rb - 1), Read::Frames(f) if f.len() == 1));
     let (ea, ra) = h.head(A).unwrap();
     assert_eq!(h.read(A, ea, 0), Read::NeedSnapshot, "被挤掉的客户端要快照");
     assert!(matches!(h.read(A, ea, ra - 1), Read::Frames(f) if f.len() == 1));
@@ -116,13 +123,89 @@ fn byte_budget_evicts_from_largest_chunk_and_keeps_latest_frame() {
 }
 
 #[test]
-fn single_oversize_stream_is_not_emptied() {
-    let mut h = History::new(cfg(256, 10));
-    h.publish(&[Op::Spawn {
-        chunk: A,
-        delta: spawn(1, 0),
-    }]);
-    let (e, r) = h.head(A).unwrap();
-    assert!(h.stats().bytes > 10, "最新帧始终保留，预算由上层限制区块数");
-    assert_eq!(h.read(A, e, r), Read::Current);
+fn oversize_single_frame_is_evicted_but_epoch_and_rev_survive() {
+    let frame = one_event_frame();
+    // 预算只容得下半帧：同批两个实体的大帧发布后不能留在历史里。
+    let mut h = History::new(cfg(256, frame / 2));
+    h.publish(&[
+        Op::Spawn {
+            chunk: A,
+            delta: spawn(1, 0),
+        },
+        Op::Spawn {
+            chunk: A,
+            delta: spawn(2, 0),
+        },
+    ]);
+    assert_eq!(h.stats().bytes, 0, "预算始终成立");
+    let (epoch, rev) = h.head(A).unwrap();
+    assert_eq!(rev, 1, "修订号保留");
+    assert_eq!(h.read(A, epoch, rev), Read::Current, "追平的客户端无需快照");
+    assert_eq!(
+        h.read(A, epoch, 0),
+        Read::NeedSnapshot,
+        "落后的客户端要快照"
+    );
+}
+
+#[test]
+fn one_frame_per_chunk_across_many_chunks_stays_within_budget() {
+    let frame = one_event_frame();
+    let mut h = History::new(cfg(256, frame * 3));
+    for x in 0..20 {
+        let c = ChunkPos { x, y: 0, z: 0 };
+        h.publish(&[Op::Spawn {
+            chunk: c,
+            delta: spawn(x as u64 + 1, 0),
+        }]);
+        assert!(h.stats().bytes <= frame * 3, "第 {x} 个区块后超预算");
+    }
+    assert_eq!(h.stats().bytes, frame * 3);
+}
+
+#[test]
+fn eviction_ties_break_by_smallest_coordinate_first() {
+    let frame = one_event_frame();
+    let mut h = History::new(cfg(256, frame * 2));
+    let (c0, c1, c2) = (
+        ChunkPos { x: 0, y: 0, z: 0 },
+        ChunkPos { x: 1, y: 0, z: 0 },
+        ChunkPos { x: 2, y: 0, z: 0 },
+    );
+    for c in [c2, c1, c0] {
+        h.publish(&[Op::Spawn {
+            chunk: c,
+            delta: spawn(c.x as u64 + 1, 0),
+        }]);
+    }
+    // 三个区块同占用，超一帧：坐标最小的 c0 被淘汰。
+    let (e0, r0) = h.head(c0).unwrap();
+    assert_eq!(h.read(c0, e0, r0 - 1), Read::NeedSnapshot);
+    let (e1, r1) = h.head(c1).unwrap();
+    assert!(matches!(h.read(c1, e1, r1 - 1), Read::Frames(_)));
+}
+
+#[test]
+fn eviction_keeps_index_and_stats_consistent_under_churn() {
+    let frame = one_event_frame();
+    let mut h = History::new(cfg(8, frame * 40));
+    for n in 0..2000u64 {
+        let c = ChunkPos {
+            x: (n % 17) as i32,
+            y: 0,
+            z: 0,
+        };
+        h.publish(&[Op::Spawn {
+            chunk: c,
+            delta: spawn(n + 1, 0),
+        }]);
+        if n % 97 == 0 {
+            h.unload(ChunkPos {
+                x: (n % 5) as i32,
+                y: 0,
+                z: 0,
+            });
+        }
+        assert!(h.stats().bytes <= frame * 40);
+    }
 }

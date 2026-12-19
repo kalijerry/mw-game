@@ -46,13 +46,18 @@ pub struct Event {
     pub delta: WireActorDelta,
 }
 
+/// 线缆增量对应的生物编号。
+pub(super) fn delta_id(delta: &WireActorDelta) -> u64 {
+    match *delta {
+        WireActorDelta::Spawned { id, .. }
+        | WireActorDelta::Moved { id, .. }
+        | WireActorDelta::Removed { id } => id,
+    }
+}
+
 impl Event {
     /// 事件对应的生物编号。
     pub fn id(&self) -> u64 {
-        match self.delta {
-            WireActorDelta::Spawned { id, .. }
-            | WireActorDelta::Moved { id, .. }
-            | WireActorDelta::Removed { id } => id,
-        }
+        delta_id(&self.delta)
     }
 }

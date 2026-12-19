@@ -1,13 +1,14 @@
 //! 服务端分区增量历史。
 
+use super::batch::coalesce;
 use super::event::{Event, Op};
-use mw_wire::WireActorDelta;
 use mw_world::ChunkPos;
-use std::collections::{BTreeMap, VecDeque};
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BTreeSet, VecDeque},
+};
 
-/// 单个事件按固定值估算的占用字节（含容器开销）；线缆增量大小固定，估算保持确定。
-const EVENT_BYTES: usize = 96;
-/// 每帧的固定开销。
+/// 每帧的固定开销（帧头与容器），按保留的事件容量另计事件槽。
 const FRAME_BYTES: usize = 48;
 
 /// 历史容量配置，均可由服务端设置。
@@ -34,10 +35,14 @@ pub struct Frame {
     pub rev: u64,
     /// 本帧的事件，按发布顺序。
     pub events: Vec<Event>,
+    /// 入库时按保留容量计的字节，淘汰时原数退回。
+    cost: usize,
 }
 impl Frame {
-    fn bytes(&self) -> usize {
-        FRAME_BYTES + self.events.len() * EVENT_BYTES
+    fn new(rev: u64, mut events: Vec<Event>) -> Self {
+        events.shrink_to_fit();
+        let cost = FRAME_BYTES + events.capacity() * std::mem::size_of::<Event>();
+        Self { rev, events, cost }
     }
 }
 
@@ -78,6 +83,8 @@ pub struct History {
     next_seq: u64,
     next_epoch: u64,
     streams: BTreeMap<ChunkPos, Stream>,
+    /// 按占用排序的索引：（字节，Reverse(坐标)）。同占用时坐标小的排在末尾，先被淘汰，保证确定。
+    by_bytes: BTreeSet<(usize, Reverse<ChunkPos>)>,
     stats: HistoryStats,
 }
 
@@ -89,33 +96,21 @@ impl History {
             next_seq: 1,
             next_epoch: 1,
             streams: BTreeMap::new(),
+            by_bytes: BTreeSet::new(),
             stats: HistoryStats::default(),
         }
     }
 
-    /// 发布一批操作，整批共用一个发布序号并返回它。
-    /// 每个区块把本批属于它的事件合成一帧，区块修订号加一。空批不消耗序号。
+    /// 发布一批操作，整批共用一个发布序号并返回它。同一实体在同一驻留内的多次变化先归并成
+    /// 最终结果（见 `batch::coalesce`）。每个区块把本批属于它的事件合成一帧，区块修订号加一。
+    /// 空批不消耗序号。
     pub fn publish(&mut self, ops: &[Op]) -> Option<u64> {
         if ops.is_empty() {
             return None;
         }
         let seq = self.next_seq;
         self.next_seq += 1;
-        let mut by_chunk: BTreeMap<ChunkPos, Vec<Event>> = BTreeMap::new();
-        for op in ops {
-            let (chunk, res, delta) = match *op {
-                Op::Spawn { chunk, delta } => (chunk, seq, delta),
-                Op::Move { chunk, res, delta } => (chunk, res, delta),
-                Op::Remove { chunk, res, id } => (chunk, res, WireActorDelta::Removed { id }),
-            };
-            by_chunk.entry(chunk).or_default().push(Event {
-                chunk,
-                seq,
-                res,
-                delta,
-            });
-        }
-        for (chunk, events) in by_chunk {
+        for (chunk, events) in coalesce(seq, ops) {
             self.append(chunk, events);
         }
         self.enforce_budget();
@@ -134,35 +129,37 @@ impl History {
                 bytes: 0,
             }
         });
+        self.by_bytes.remove(&(s.bytes, Reverse(chunk)));
         s.rev += 1;
-        let frame = Frame { rev: s.rev, events };
-        s.bytes += frame.bytes();
-        self.stats.bytes += frame.bytes();
+        let frame = Frame::new(s.rev, events);
+        s.bytes += frame.cost;
+        self.stats.bytes += frame.cost;
         s.frames.push_back(frame);
         while s.frames.len() > self.cfg.frames_per_chunk {
             let f = s.frames.pop_front().expect("len > 0");
-            s.bytes -= f.bytes();
-            self.stats.bytes -= f.bytes();
+            s.bytes -= f.cost;
+            self.stats.bytes -= f.cost;
             self.stats.trimmed_frames += 1;
         }
+        self.by_bytes.insert((s.bytes, Reverse(chunk)));
     }
 
-    /// 超过全服字节上限时，反复从占用最多的区块淘汰最旧帧；每条流至少保留最新一帧。
+    /// 超过全服字节上限时，反复从占用最多的区块淘汰最旧帧，直到不超限。
+    /// 允许淘汰最后一帧：流的代次和修订号保留，追平的客户端得到 `Current`，落后的得到快照。
     fn enforce_budget(&mut self) {
         while self.stats.bytes > self.cfg.total_bytes {
-            let Some((&pos, _)) = self
-                .streams
-                .iter()
-                .filter(|(_, s)| s.frames.len() > 1)
-                .max_by_key(|(p, s)| (s.bytes, std::cmp::Reverse(**p)))
-            else {
+            let Some(&(bytes, Reverse(pos))) = self.by_bytes.iter().next_back() else {
                 break;
             };
-            let s = self.streams.get_mut(&pos).expect("just found");
-            let f = s.frames.pop_front().expect("len > 1");
-            s.bytes -= f.bytes();
-            self.stats.bytes -= f.bytes();
+            self.by_bytes.remove(&(bytes, Reverse(pos)));
+            let s = self.streams.get_mut(&pos).expect("indexed stream exists");
+            let f = s.frames.pop_front().expect("indexed stream has frames");
+            s.bytes -= f.cost;
+            self.stats.bytes -= f.cost;
             self.stats.evicted_frames += 1;
+            if s.bytes > 0 {
+                self.by_bytes.insert((s.bytes, Reverse(pos)));
+            }
         }
     }
 
@@ -170,6 +167,7 @@ impl History {
     pub fn unload(&mut self, chunk: ChunkPos) {
         if let Some(s) = self.streams.remove(&chunk) {
             self.stats.bytes -= s.bytes;
+            self.by_bytes.remove(&(s.bytes, Reverse(chunk)));
         }
     }
 

@@ -3,7 +3,10 @@
 use super::event::Event;
 use mw_wire::WireActorDelta;
 use mw_world::ChunkPos;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// 默认记住的“已删除实体”条数。
+pub const DEFAULT_GONE_CAP: usize = 1 << 16;
 
 /// 生物位姿（毫米与毫度）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,17 +41,58 @@ pub struct Tracked {
 /// - `Moved`：区块与驻留号都匹配，且事件序号大于已记录序号，才应用；
 /// - `Removed`：区块与驻留号都匹配才删除。
 ///
-/// 一个实体离开某区块只有两种原因：迁移（同序号在新区块有 `Spawned`，序号更大）或消失
-/// （此后不会再有该驻留的出生事件，因为同区块内有序），所以不需要墓碑。
-#[derive(Debug, Default)]
+/// 迟到的旧出生帧（来自另一个区块）会在实体已被删除后让它重现，所以删除时记下该实体的
+/// 删除序号作为下界：序号小于下界的 `Spawned` 被拒绝，序号相等的（同批迁移的新区生成）放行。
+/// 下界表有容量上限，满了丢弃序号最小的；被丢弃的实体编号之后不再受保护。
+#[derive(Debug)]
 pub struct Mirror {
     entities: BTreeMap<u64, Tracked>,
+    gone: BTreeMap<u64, u64>,
+    gone_order: BTreeSet<(u64, u64)>,
+    gone_cap: usize,
+}
+
+impl Default for Mirror {
+    fn default() -> Self {
+        Self::with_gone_cap(DEFAULT_GONE_CAP)
+    }
 }
 
 impl Mirror {
-    /// 空集合。
+    /// 空集合，使用默认的删除下界容量。
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 空集合，指定记住多少个已删除实体的序号下界。
+    pub fn with_gone_cap(cap: usize) -> Self {
+        Self {
+            entities: BTreeMap::new(),
+            gone: BTreeMap::new(),
+            gone_order: BTreeSet::new(),
+            gone_cap: cap,
+        }
+    }
+
+    fn remember_gone(&mut self, id: u64, seq: u64) {
+        if self.gone_cap == 0 {
+            return;
+        }
+        if let Some(old) = self.gone.insert(id, seq) {
+            self.gone_order.remove(&(old, id));
+        }
+        self.gone_order.insert((seq, id));
+        while self.gone.len() > self.gone_cap {
+            let (old_seq, old_id) = self.gone_order.pop_first().expect("non-empty");
+            let _ = old_seq;
+            self.gone.remove(&old_id);
+        }
+    }
+
+    fn forget_gone(&mut self, id: u64) {
+        if let Some(seq) = self.gone.remove(&id) {
+            self.gone_order.remove(&(seq, id));
+        }
     }
 
     /// 应用一个事件；返回是否改变了状态。
@@ -62,9 +106,12 @@ impl Mirror {
                 yaw_mdeg,
                 ..
             } => {
-                if self.entities.get(&id).is_some_and(|t| e.seq <= t.seq) {
+                if self.entities.get(&id).is_some_and(|t| e.seq <= t.seq)
+                    || self.gone.get(&id).is_some_and(|&g| e.seq < g)
+                {
                     return false;
                 }
+                self.forget_gone(id);
                 let pose = Pose {
                     pos_mm,
                     vel_mm_s,
@@ -100,6 +147,7 @@ impl Mirror {
             WireActorDelta::Removed { .. } => match self.entities.get(&id) {
                 Some(t) if t.chunk == e.chunk && t.res == e.res => {
                     self.entities.remove(&id);
+                    self.remember_gone(id, e.seq);
                     true
                 }
                 _ => false,

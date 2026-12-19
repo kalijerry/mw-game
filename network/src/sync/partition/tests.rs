@@ -210,3 +210,42 @@ fn every_cross_chunk_interleaving_converges() {
         assert_eq!(got.len(), 1);
     }
 }
+
+#[test]
+fn late_old_spawn_after_deletion_never_makes_the_entity_visible_again() {
+    // B 生成(2) → B 消失(3) → 来自 A 的迟到帧：A 生成(1)、A 移除(2)。
+    let mut m = Mirror::new();
+    let seen = |m: &Mirror| m.get(5).is_some();
+    m.apply(&ev(B, 2, 2, spawn(5, 1)));
+    assert!(seen(&m));
+    m.apply(&ev(B, 3, 2, D::Removed { id: 5 }));
+    assert!(!seen(&m));
+    m.apply(&ev(A, 1, 1, spawn(5, 0)));
+    assert!(!seen(&m), "迟到的旧生成不能让它重现");
+    m.apply(&ev(A, 2, 1, D::Removed { id: 5 }));
+    assert!(!seen(&m));
+}
+
+#[test]
+fn same_sequence_migration_target_is_still_accepted_after_the_source_removal() {
+    // 迁移：A 移除(2) 先到，随后 B 生成(2) 必须放行。
+    let mut m = Mirror::new();
+    m.apply(&ev(A, 1, 1, spawn(5, 0)));
+    m.apply(&ev(A, 2, 1, D::Removed { id: 5 }));
+    assert!(m.get(5).is_none());
+    assert!(m.apply(&ev(B, 2, 2, spawn(5, 7))));
+    assert_eq!(m.get(5).unwrap().chunk, B);
+}
+
+#[test]
+fn deletion_floor_table_is_bounded_and_drops_the_smallest_sequence_first() {
+    let mut m = Mirror::with_gone_cap(2);
+    for (id, seq) in [(1u64, 10u64), (2, 20), (3, 30)] {
+        m.apply(&ev(A, seq - 1, seq - 1, spawn(id, 0)));
+        m.apply(&ev(A, seq, seq - 1, D::Removed { id }));
+    }
+    // 实体 1 的下界已被挤掉，不再受保护；2、3 仍受保护。
+    assert!(m.apply(&ev(B, 5, 5, spawn(1, 0))));
+    assert!(!m.apply(&ev(B, 5, 5, spawn(2, 0))));
+    assert!(!m.apply(&ev(B, 5, 5, spawn(3, 0))));
+}
