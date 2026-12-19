@@ -14,11 +14,11 @@ fn fnv(bytes: &[u8]) -> u32 {
 
 /// 去掉末行校验和，对改动后的正文重新签名。
 fn resign(text: &str) -> String {
-    let body: String = text
-        .lines()
-        .filter(|l| !l.starts_with("checksum"))
-        .map(|l| format!("{l}\n"))
-        .collect();
+    let mut body = String::new();
+    for l in text.lines().filter(|l| !l.starts_with("checksum")) {
+        body.push_str(l);
+        body.push('\n');
+    }
     format!("{body}checksum {:08x}\n", fnv(body.as_bytes()))
 }
 
