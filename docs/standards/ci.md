@@ -11,3 +11,4 @@
 7. **动作固定提交号**：第三方动作都用完整提交号，不用标签。
 8. **命名检查**：工作流里只允许 `${{ … }}` 内引用令牌、提交号、分支引用、工作流名、事件名、运行号，以及 `$XXXX_YYYY` 变量；`if:` 条件也要写成 `${{ … }}` 形式。见 `tools/check_names.py`。
 9. **本地先跑**：`bash tools/check_simulator.sh <目标> lint|test`、`python3 -B -m unittest discover -s tools`、`python3 -B tools/check_names.py`。
+10. **慢测试**：单个测试二进制超过约 10 秒时，先给被测的包在根 `Cargo.toml` 的 `[profile.dev.package.*]` 开 `opt-level = 1`（世界生成相关三个包已开，相关测试约快 3 倍），再考虑拆分测试。
