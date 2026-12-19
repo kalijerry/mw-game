@@ -34,7 +34,6 @@ pub(crate) mod shell;
 mod shot;
 mod status;
 mod title;
-mod title_manage;
 mod title_pad;
 
 struct Play {

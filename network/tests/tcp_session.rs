@@ -30,7 +30,10 @@ async fn start(mode: Mode, limits: Limits) -> Result<Fixture> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
     let names = NameTable::from_names(vec!["base:wanderer".into()]).unwrap();
-    let actors = Arc::new(ActorSyncService::new(ActorPublication::new(&names)?));
+    let actors = Arc::new(ActorSyncService::world_wide(
+        ActorPublication::new(&names)?,
+        |ticket| (*ticket == [7; 32]).then_some((mw_session::PlayerId(7), 1)),
+    ));
     let server = Server::bind("127.0.0.1:0".parse()?, mode, &id)
         .await?
         .with_limits(limits)?
@@ -70,7 +73,7 @@ async fn small_requests_and_bulk_replies_use_separate_connections() -> Result<()
     let mut actors = ActorClient::new(&names);
     for _ in 0..20 {
         session.probe(Mode::Tcp).await?;
-        sync_actors_with(&session, Mode::Tcp, &mut actors).await?;
+        sync_actors_with(&session, Mode::Tcp, [7; 32], &mut actors).await?;
     }
     assert_eq!(
         f.limiter.accepted_connections(),
@@ -172,5 +175,54 @@ async fn graceful_shutdown_closes_both_transports_and_run_returns() -> Result<()
         let outcome = tokio::time::timeout(Duration::from_secs(20), session.probe(mode)).await?;
         assert!(outcome.is_err(), "{mode:?}");
     }
+    Ok(())
+}
+
+#[tokio::test]
+async fn more_than_sixty_four_tcp_clients_all_connect() -> Result<()> {
+    let f = start(
+        Mode::Tcp,
+        Limits {
+            peer_connections: 200,
+            peer_requests: 200,
+            ..Limits::default()
+        },
+    )
+    .await?;
+    let clients: Vec<_> = (0..100).map(|_| Arc::new(f.client())).collect();
+    let tasks: Vec<_> = clients
+        .iter()
+        .map(|c| {
+            let c = c.clone();
+            tokio::spawn(async move { c.probe(Mode::Tcp).await })
+        })
+        .collect();
+    for task in tasks {
+        task.await??;
+    }
+    assert_eq!(f.limiter.accepted_connections(), 100);
+    f.stop.trigger();
+    tokio::time::timeout(Duration::from_secs(8), f.run).await???;
+    Ok(())
+}
+
+#[tokio::test]
+async fn tcp_server_restart_reconnects_transparently() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Tcp, &id).await?;
+    let (addr, stop) = (server.local_addr(), server.shutdown_handle());
+    let run = tokio::spawn(server.run());
+    let session = Session::new(addr, Trust::Pinned(id.fingerprint()));
+    session.probe(Mode::Tcp).await?;
+    stop.trigger();
+    tokio::time::timeout(Duration::from_secs(5), run).await???;
+    let restarted = Server::bind(addr, Mode::Tcp, &id).await?;
+    let (limiter, stop2) = (restarted.limiter(), restarted.shutdown_handle());
+    let run2 = tokio::spawn(restarted.run());
+    session.probe(Mode::Tcp).await?;
+    assert_eq!(limiter.accepted_connections(), 1);
+    stop2.trigger();
+    tokio::time::timeout(Duration::from_secs(5), run2).await???;
     Ok(())
 }
