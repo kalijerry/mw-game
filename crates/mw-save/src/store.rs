@@ -39,6 +39,7 @@ pub struct DirStore {
     pub(crate) problems: Vec<String>,
     /// 代文件布局的状态；旧布局为 `None`。
     pub(crate) gens: Option<crate::gens::Gens>,
+    pub(crate) readonly: bool,
 }
 
 impl DirStore {
@@ -61,15 +62,51 @@ impl DirStore {
         Ok(store)
     }
 
-    /// 打开已有存档，按名称把存档编号换成 `registry` 的当前编号。
+    /// 打开已有存档，按名称把存档编号换成 `registry` 的当前编号（可写，等价于 [`Self::open_writable`]）。
     pub fn open(dir: impl Into<PathBuf>, registry: &dyn BlockRegistry) -> Result<Self, SaveError> {
-        let dir = dir.into();
+        Self::open_writable(dir, registry)
+    }
+
+    /// 显式以可写方式打开已有存档；调用方须持有存档锁（如 `SaveLock`）。
+    pub fn open_writable(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+    ) -> Result<Self, SaveError> {
+        Self::open_mode(dir.into(), registry, false)
+    }
+
+    /// 显式以只读方式打开已有存档：绝不修改、创建或清理目录（含 `*.tmp` 与孤儿文件）。
+    pub fn open_readonly(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+    ) -> Result<Self, SaveError> {
+        Self::open_mode(dir.into(), registry, true)
+    }
+
+    fn open_mode(
+        dir: PathBuf,
+        registry: &dyn BlockRegistry,
+        readonly: bool,
+    ) -> Result<Self, SaveError> {
         let text = fs::read_to_string(dir.join("world.txt"))?;
         if crate::gens::is_stub(&text) {
-            return Self::open_generational(&dir, registry);
+            return Self::open_generational_with(&dir, registry, readonly);
         }
-        let meta = WorldMeta::from_text(&text)?;
-        Ok(Self::new(dir, registry, meta))
+        let mut store = Self::new(dir, registry, WorldMeta::from_text(&text)?);
+        store.readonly = readonly;
+        Ok(store)
+    }
+
+    /// 存储是否以只读方式打开。
+    pub fn is_readonly(&self) -> bool {
+        self.readonly
+    }
+
+    pub(crate) fn ensure_writable(&self) -> Result<(), SaveError> {
+        if self.readonly {
+            return Err(SaveError::Corrupt("只读存档不能写入".into()));
+        }
+        Ok(())
     }
 
     pub(crate) fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
@@ -99,6 +136,7 @@ impl DirStore {
             meta_disk: None,
             problems: Vec::new(),
             gens: None,
+            readonly: false,
         }
     }
 
@@ -155,7 +193,7 @@ impl DirStore {
         let copied = if self.gens.is_some() {
             self.fork_generational(&mut out)
         } else {
-            self.copy_terrain(&out)
+            crate::layout::copy_legacy_terrain(&self.dir, &out)
         };
         if let Err(e) = copied {
             if created {
@@ -164,37 +202,6 @@ impl DirStore {
             return Err(e);
         }
         Ok(out)
-    }
-
-    fn copy_terrain(&self, out: &Self) -> Result<(), SaveError> {
-        for file in fs::read_dir(&self.dir)? {
-            let file = file?;
-            let name = file.file_name();
-            let Some(n) = name.to_str().filter(|s| {
-                (s.starts_with("r.") && s.ends_with(".mwr"))
-                    || (s.starts_with("state.") && s.ends_with(".mws"))
-            }) else {
-                continue;
-            };
-            let dst = out.dir.join(n);
-            if !file.file_type()?.is_file() || dst.try_exists()? {
-                return Err(SaveError::Corrupt(format!("区域文件无法另存 {n}")));
-            }
-            let bytes = fs::read(file.path())?;
-            if n.starts_with("state.") {
-                crate::state::decode(&bytes)?;
-            } else {
-                let entries = region::decode(&bytes)?;
-                for pos in entries.keys() {
-                    if region::file_name(region::region_of(*pos)) != n {
-                        return Err(SaveError::Corrupt(format!("区块与区域文件不符 {n}")));
-                    }
-                }
-            }
-            write_atomic(&dst, &bytes)?;
-        }
-        write_atomic(&out.dir.join("world.txt"), out.meta.to_text().as_bytes())?;
-        Ok(())
     }
 
     /// 存档目录。
@@ -231,6 +238,7 @@ impl DirStore {
     }
 
     pub(crate) fn persist_meta(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let text = self.meta.to_text();
         if self.gens.is_some() {
             self.meta_disk = Some(text);
@@ -269,7 +277,9 @@ impl DirStore {
                 let mut entries = match fs::read(&path) {
                     Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
                         self.problems.push(format!("{}：{e}", region::file_name(r)));
-                        let _ = fs::rename(&path, path.with_extension("corrupt"));
+                        if !self.readonly {
+                            let _ = fs::rename(&path, path.with_extension("corrupt"));
+                        }
                         Entries::new()
                     }),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Entries::new(),

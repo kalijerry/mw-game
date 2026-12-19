@@ -30,9 +30,9 @@ pub(super) fn data_root(
     }
 }
 
-/// 可以继续的存档目录必须含 `world.txt`；空目录或别的东西不算。
+/// 可以继续的存档目录必须由 `mw-save` 识别为世界存档（兼容旧布局与代文件布局）。
 pub(super) fn is_world(dir: &Path) -> bool {
-    dir.is_dir() && dir.join("world.txt").is_file()
+    mw_save::is_world_dir(dir)
 }
 
 #[cfg(test)]
@@ -103,6 +103,14 @@ mod tests {
         std::fs::write(real.join("world.txt"), "seed 1\n").unwrap();
         assert!(!is_world(&empty));
         assert!(is_world(&real));
+        let gen = root.join("gen");
+        mw_save::DirStore::create_generational(
+            &gen,
+            &mw_world::Registry::new(),
+            mw_save::WorldMeta::default(),
+        )
+        .unwrap();
+        assert!(is_world(&gen));
         let _ = std::fs::remove_dir_all(&root);
     }
 }

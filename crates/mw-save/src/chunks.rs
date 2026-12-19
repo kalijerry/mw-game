@@ -36,6 +36,9 @@ impl ChunkStore for DirStore {
     }
 
     fn flush(&mut self) -> Result<(), SaveError> {
+        if self.readonly {
+            return Err(SaveError::Corrupt("只读存档不能写入".into()));
+        }
         if self.gens.is_some() {
             self.gen_flush()?;
             if self.regions.len() > MAX_CACHED_REGIONS {

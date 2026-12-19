@@ -19,6 +19,7 @@ mod environment;
 mod error;
 pub mod generation;
 mod gens;
+mod layout;
 pub mod manage;
 mod meta;
 mod region;
@@ -31,6 +32,10 @@ pub use codec::{decode_chunk, encode_chunk};
 pub use environment::{EnvironmentSave, ENVIRONMENT_DOMAIN};
 pub use error::SaveError;
 pub use gens::STUB as GENERATIONAL_STUB;
+pub use layout::{
+    current_files as current_generation_files, is_generational_dir, is_world_dir,
+    legacy_snapshot_files, read_world_meta,
+};
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use source::SavedSource;
 pub use state::{load_all, save_all, Persist, StateStore};

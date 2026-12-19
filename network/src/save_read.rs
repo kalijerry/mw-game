@@ -14,8 +14,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-const REGION_SIZE: i32 = 8;
-
 /// 读盘发布选项：支持显式停用模块与世代冲突重试次数。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PublishOptions {
@@ -46,7 +44,7 @@ impl PublishOptions {
 pub struct ConsistentSave {
     /// 通过校验的世界元数据。
     pub meta: WorldMeta,
-    /// 按 `world.txt` 名称表顺序构建的方块注册表。
+    /// 按存档名称表顺序构建的方块注册表。
     pub blocks: Registry,
     /// 本次读取并验证的区块集合。
     pub chunks: BTreeMap<ChunkPos, Chunk>,
@@ -56,7 +54,7 @@ pub struct ConsistentSave {
     pub item_names: Vec<String>,
 }
 
-/// 根据 `world.txt` 名称表顺序重建只读方块注册表，首项必须为 `base:air`。
+/// 根据存档名称表顺序重建只读方块注册表，首项必须为 `base:air`。
 pub fn block_registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Registry> {
     let mut names = names.into_iter();
     ensure!(
@@ -98,20 +96,6 @@ pub fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
     Ok(())
 }
 
-fn region_files(positions: &BTreeSet<ChunkPos>) -> BTreeSet<String> {
-    positions
-        .iter()
-        .map(|p| {
-            format!(
-                "r.{}.{}.{}.mwr",
-                p.x.div_euclid(REGION_SIZE),
-                p.y.div_euclid(REGION_SIZE),
-                p.z.div_euclid(REGION_SIZE)
-            )
-        })
-        .collect()
-}
-
 fn feed_file(hasher: &mut Sha256, dir: &Path, name: &str) -> Result<()> {
     let path = dir.join(name);
     hasher.update(name.as_bytes());
@@ -127,27 +111,32 @@ fn feed_file(hasher: &mut Sha256, dir: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-fn generation_digest(dir: &Path, regions: &BTreeSet<String>) -> Result<[u8; 32]> {
+fn generation_digest(dir: &Path, legacy_files: &[String]) -> Result<[u8; 32]> {
     let mut hasher = Sha256::new(&SHA256);
     feed_file(&mut hasher, dir, "world.txt")?;
     hasher.update(&[u8::from(dir.join("migrate.journal").try_exists()?)]);
-    for name in STATE_FILES {
-        feed_file(&mut hasher, dir, &format!("state.{name}.mws"))?;
-    }
-    for file in regions {
-        feed_file(&mut hasher, dir, file)?;
+    if let Some(files) = mw_save::current_generation_files(dir) {
+        hasher.update(b"gen\0");
+        for file in files {
+            feed_file(&mut hasher, dir, &file)?;
+        }
+    } else {
+        hasher.update(b"legacy\0");
+        for file in legacy_files {
+            feed_file(&mut hasher, dir, file)?;
+        }
     }
     Ok(hasher.finish().as_ref().try_into()?)
 }
 
-pub(super) fn copy_if_exists(src_dir: &Path, dst_dir: &Path, name: &str) -> Result<bool> {
+fn copy_if_exists(src_dir: &Path, dst_dir: &Path, name: &str) -> Result<bool> {
     let src = src_dir.join(name);
     if !src.try_exists()? {
         return Ok(false);
     }
     let dst = dst_dir.join(name);
     fs::copy(&src, &dst)?;
-    // 保留源修改时间，供 drops 与 runtime-meta 并存时比较先后。
+    // 保留源修改时间，供旧布局 drops 与 runtime-meta 并存时比较先后。
     if let Ok(mtime) = fs::metadata(&src).and_then(|m| m.modified()) {
         if let Ok(file) = fs::OpenOptions::new().write(true).open(&dst) {
             let _ = file.set_modified(mtime);
@@ -159,7 +148,7 @@ pub(super) fn copy_if_exists(src_dir: &Path, dst_dir: &Path, name: &str) -> Resu
 fn attempt_read(
     dir: &Path,
     positions: &BTreeSet<ChunkPos>,
-    regions: &BTreeSet<String>,
+    legacy_files: &[String],
     opts: &PublishOptions,
 ) -> Result<ConsistentSave> {
     let temp = tempfile::tempdir()?;
@@ -171,23 +160,30 @@ fn attempt_read(
         !dir.join("migrate.journal").try_exists()?,
         "save has pending migration journal"
     );
-    for name in STATE_FILES {
-        copy_if_exists(dir, temp.path(), &format!("state.{name}.mws"))?;
+    if mw_save::is_generational_dir(dir) {
+        let files =
+            mw_save::current_generation_files(dir).context("generational manifest unavailable")?;
+        for file in files {
+            if file != "world.txt" {
+                copy_if_exists(dir, temp.path(), &file)?;
+            }
+        }
+    } else {
+        for file in legacy_files {
+            copy_if_exists(dir, temp.path(), file)?;
+        }
     }
-    for file in regions {
-        copy_if_exists(dir, temp.path(), file)?;
-    }
-    let meta = WorldMeta::from_text(&fs::read_to_string(temp.path().join("world.txt"))?)?;
+    let meta = mw_save::read_world_meta(temp.path())?;
     validate_save_metadata(temp.path(), &meta)?;
     let blocks = block_registry(meta.names.names().iter().map(String::as_str))?;
-    let store = DirStore::open(temp.path(), &blocks)?;
+    let mut store = DirStore::open_readonly(temp.path(), &blocks)?;
     let mut chunks = BTreeMap::new();
     for &pos in positions {
         if let Some(chunk) = store.read_checked(pos)? {
             chunks.insert(pos, chunk);
         }
     }
-    let (drops, item_names) = read_drops_and_items(temp.path(), &meta, opts)?;
+    let (drops, item_names) = read_drops_and_items(&mut store, &meta, opts)?;
     Ok(ConsistentSave {
         meta,
         blocks,
@@ -213,13 +209,14 @@ pub fn load_consistent_save_with_hook(
     opts: &PublishOptions,
     mut after_read: impl FnMut(usize) -> Result<()>,
 ) -> Result<ConsistentSave> {
-    let regions = region_files(positions);
+    let pos_vec: Vec<ChunkPos> = positions.iter().copied().collect();
+    let legacy_files = mw_save::legacy_snapshot_files(&pos_vec, &STATE_FILES);
     let mut last_err = None;
     for attempt in 0..=opts.max_retries {
-        let before = generation_digest(dir, &regions)?;
-        let read_result = attempt_read(dir, positions, &regions, opts);
+        let before = generation_digest(dir, &legacy_files)?;
+        let read_result = attempt_read(dir, positions, &legacy_files, opts);
         after_read(attempt)?;
-        let after = generation_digest(dir, &regions)?;
+        let after = generation_digest(dir, &legacy_files)?;
         if before != after {
             last_err = Some(anyhow!("save changed concurrently across retries"));
             continue;

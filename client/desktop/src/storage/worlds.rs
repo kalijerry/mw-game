@@ -111,9 +111,7 @@ fn world_slug(dir: &Path) -> String {
 }
 
 fn check_continue_world(dir: &Path) -> Result<(), String> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))
-        .map_err(|e| format!("无法读取 world.txt：{e}"))?;
-    let meta = mw_save::WorldMeta::from_text(&text).map_err(|e| format!("元数据损坏：{e}"))?;
+    let meta = mw_save::read_world_meta(dir).map_err(|e| format!("元数据损坏：{e}"))?;
     if meta.spawn.is_none() {
         return Err("缺少出生点".into());
     }
@@ -212,6 +210,28 @@ mod tests {
         assert!(notice.contains("missing-spawn"));
         assert!(notice.contains("missing-overrides"));
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn continue_candidates_accepts_generational_world() {
+        let root = std::env::temp_dir().join(format!("mw-continue-gen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("gen-world");
+        let mut meta = mw_save::WorldMeta {
+            seed: 99,
+            spawn: Some([0, 64, 0]),
+            ..Default::default()
+        };
+        meta.records.insert("overrides".into(), String::new());
+        mw_save::DirStore::create_generational(&dir, &mw_world::Registry::new(), meta).unwrap();
+        let entry = super::super::SavedWorld {
+            dir: dir.clone(),
+            modified: SystemTime::UNIX_EPOCH + Duration::from_secs(10),
+        };
+        let (candidates, skipped) = classify_continue_worlds(vec![entry]);
+        assert_eq!(candidates, vec![dir]);
+        assert!(skipped.is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

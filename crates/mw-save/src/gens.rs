@@ -66,11 +66,17 @@ impl DirStore {
     }
 
     /// 按代文件布局打开已有存档，只认最大的完整一代。
-    pub(crate) fn open_generational(
+    pub(crate) fn open_generational_with(
         dir: &Path,
         registry: &dyn BlockRegistry,
+        readonly: bool,
     ) -> Result<Self, SaveError> {
-        let store = GenStore::open(DirIo::new(dir)?)?;
+        let io = if readonly {
+            DirIo::open_readonly(dir)?
+        } else {
+            DirIo::new(dir)?
+        };
+        let store = GenStore::open(io)?;
         let bytes = store
             .read_meta()?
             .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
@@ -80,6 +86,7 @@ impl DirStore {
         let mut out = Self::new(dir.to_path_buf(), registry, meta);
         out.problems.extend(store.problems().iter().cloned());
         out.gens = Some(Gens { store, batch: None });
+        out.readonly = readonly;
         Ok(out)
     }
 
@@ -103,6 +110,30 @@ impl DirStore {
         }
     }
 
+    /// 丢弃尚未提交的批次缓冲（例如事务失败后的清理）。旧布局下不起作用。
+    pub fn discard_batch(&mut self) {
+        if let Some(g) = self.gens.as_mut() {
+            g.batch = None;
+        }
+    }
+
+    pub(crate) fn gen_has_state(&self, domain: &str) -> Result<bool, SaveError> {
+        let Some(g) = &self.gens else {
+            return Ok(false);
+        };
+        if let Some(b) = &g.batch {
+            if b.domains.contains_key(domain) {
+                return Ok(true);
+            }
+            if b.removed.contains(domain) {
+                return Ok(false);
+            }
+        }
+        Ok(g.store
+            .manifest()
+            .is_some_and(|m| m.domains.contains_key(domain)))
+    }
+
     /// 读代文件布局下一个区域的字节（已校验）。
     pub(crate) fn gen_region_bytes(&self, r: RegionPos) -> Result<Option<Vec<u8>>, SaveError> {
         match &self.gens {
@@ -120,6 +151,7 @@ impl DirStore {
     }
 
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.removed.remove(domain);
@@ -132,6 +164,7 @@ impl DirStore {
     }
 
     pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.domains.remove(domain);
@@ -145,6 +178,7 @@ impl DirStore {
 
     /// 改了元数据：批次里只做标记，批次外立即提交一代。
     pub(crate) fn gen_meta_changed(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let text = self.meta().to_text();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
@@ -158,6 +192,7 @@ impl DirStore {
 
     /// 把脏区域、缓冲的域和元数据合成一代提交。
     pub(crate) fn gen_flush(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
         let mut regions = Vec::new();
         for r in dirty {
@@ -183,50 +218,7 @@ impl DirStore {
         self.dirty.clear();
         Ok(())
     }
-}
 
-/// 读存档目录的世界元数据：旧布局读 `world.txt`，代文件布局读最新完整一代的元数据。
-pub(crate) fn read_world_meta(dir: &Path) -> Result<WorldMeta, SaveError> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))?;
-    if !is_stub(&text) {
-        return WorldMeta::from_text(&text);
-    }
-    let store = GenStore::open(DirIo::new(dir)?)?;
-    let bytes = store
-        .read_meta()?
-        .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
-    let text = String::from_utf8(bytes).map_err(|_| SaveError::Corrupt("元数据不是文本".into()))?;
-    WorldMeta::from_text(&text)
-}
-
-/// 改写世界元数据：旧布局原子改 `world.txt`，代文件布局提交新的一代。
-pub(crate) fn write_world_meta(dir: &Path, meta: &WorldMeta) -> Result<(), SaveError> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))?;
-    if !is_stub(&text) {
-        return crate::backup::write_atomic(&dir.join("world.txt"), meta.to_text().as_bytes());
-    }
-    let mut store = GenStore::open(DirIo::new(dir)?)?;
-    let mut tx = store.begin_commit();
-    tx.set_meta(meta.to_text().into_bytes());
-    tx.commit(0).map(|_| ())
-}
-
-/// 代文件布局下，备份只需要的文件名：当前代清单、它引用的全部文件和桩。
-/// 旧布局，或存档已经读不出（备份要尽力保住现场，此时整目录复制）返回 `None`。
-pub(crate) fn current_files(dir: &Path) -> Option<BTreeSet<String>> {
-    let text = std::fs::read_to_string(dir.join("world.txt")).ok()?;
-    if !is_stub(&text) {
-        return None;
-    }
-    let store = GenStore::open(DirIo::new(dir).ok()?).ok()?;
-    let m = store.manifest()?;
-    let mut names: BTreeSet<String> = BTreeSet::from(["world.txt".to_string()]);
-    names.insert(format!("save.{}.manifest", m.gen));
-    names.extend(m.files().map(String::from));
-    Some(names)
-}
-
-impl DirStore {
     /// 另存代文件布局世界的已落盘地形：把当前代的区域和状态域提交成新目录的第 1 代。
     pub(crate) fn fork_generational(&self, out: &mut Self) -> Result<(), SaveError> {
         let src = self.gens.as_ref().expect("代文件布局");

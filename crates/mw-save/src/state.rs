@@ -72,6 +72,10 @@ pub fn load_all(store: &mut dyn StateStore, items: &mut [&mut dyn Persist]) -> V
     problems
 }
 
+pub(crate) fn file_name(domain: &str) -> String {
+    format!("state.{domain}.mws")
+}
+
 fn valid(domain: &str) -> bool {
     !domain.is_empty()
         && domain
@@ -99,12 +103,58 @@ pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
     Ok(body[4..].to_vec())
 }
 
+impl DirStore {
+    /// 判断指定状态域是否存在（兼容旧布局与代文件布局），绝不修改目录。
+    pub fn has_state(&self, domain: &str) -> Result<bool, SaveError> {
+        if !valid(domain) {
+            return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
+        }
+        if self.is_generational() {
+            return self.gen_has_state(domain);
+        }
+        Ok(self.dir().join(file_name(domain)).try_exists()?)
+    }
+
+    /// 只读读取并校验一个状态域；文件损坏时原样保留，绝不改名为 `.corrupt`。
+    pub fn read_state_checked(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        if !valid(domain) {
+            return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
+        }
+        if self.is_generational() {
+            return self.gen_read_state(domain);
+        }
+        let path = self.dir().join(file_name(domain));
+        let file = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        decode(&file).map(Some)
+    }
+
+    /// 返回旧布局下状态域文件的修改时间；代文件布局以清单为准，返回 `Ok(None)`。
+    pub fn state_mtime(&self, domain: &str) -> Result<Option<std::time::SystemTime>, SaveError> {
+        if !valid(domain) {
+            return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
+        }
+        if self.is_generational() {
+            return Ok(None);
+        }
+        let path = self.dir().join(file_name(domain));
+        if !path.try_exists()? {
+            return Ok(None);
+        }
+        Ok(Some(fs::metadata(&path)?.modified()?))
+    }
+}
+
 impl StateStore for DirStore {
     fn immutable_generations(&self) -> bool {
         self.is_generational()
     }
 
     fn remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         if self.is_generational() {
             return self.gen_remove_state(domain);
         }
@@ -118,7 +168,7 @@ impl StateStore for DirStore {
         if self.is_generational() {
             return self.gen_read_state(domain);
         }
-        let path = self.dir().join(format!("state.{domain}.mws"));
+        let path = self.dir().join(file_name(domain));
         let file = match fs::read(&path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -126,18 +176,21 @@ impl StateStore for DirStore {
         };
         decode(&file).map(Some).inspect_err(|e| {
             self.note_problem(format!("{domain}：{e}"));
-            let _ = fs::rename(&path, path.with_extension("corrupt"));
+            if !self.readonly {
+                let _ = fs::rename(&path, path.with_extension("corrupt"));
+            }
         })
     }
 
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }
         if self.is_generational() {
             return self.gen_write_state(domain, bytes);
         }
-        let path = self.dir().join(format!("state.{domain}.mws"));
+        let path = self.dir().join(file_name(domain));
         let tmp = path.with_extension(format!("tmp{}", std::process::id()));
         let mut f = fs::File::create(&tmp)?;
         f.write_all(&encode(bytes))?;

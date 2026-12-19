@@ -85,6 +85,14 @@ pub struct Overlay {
 
 impl Overlay {
     pub fn new(world: Option<PathBuf>) -> Self {
+        Self::build(world, None)
+    }
+
+    pub fn new_with_game(world: Option<PathBuf>, game: &mw_play::VoxelGame) -> Self {
+        Self::build(world, Some(game))
+    }
+
+    fn build(world: Option<PathBuf>, game: Option<&mw_play::VoxelGame>) -> Self {
         let mut out = Self {
             chat: Chat::default(),
             clock: DayClock::default(),
@@ -115,7 +123,7 @@ impl Overlay {
             net_action: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
-        match home::load(out.world.as_deref()) {
+        match home::load(out.world.as_deref(), game) {
             Ok(points) => {
                 out.waypoints = points;
                 out.waypoints_ready = true;

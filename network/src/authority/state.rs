@@ -112,8 +112,8 @@ pub(super) fn build_state(
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     let mut sessions = SessionServer::new(SessionConfig::default());
-    if cfg.save_dir.join("state.runtime-meta.mws").try_exists()? {
-        let mut store = DirStore::open(&cfg.save_dir, &save.blocks)?;
+    let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    if store.has_state("runtime-meta")? {
         world
             .load(&mut store)
             .map_err(|e| anyhow!("authority world load {e:?}"))?;

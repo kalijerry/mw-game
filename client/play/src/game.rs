@@ -198,6 +198,11 @@ impl VoxelGame {
         &self.registry
     }
 
+    /// 在当前会话已持锁的存档存储上执行读写；未启用存档目录时返回 `None`。
+    pub fn with_save_store<R>(&self, f: impl FnOnce(&mut mw_save::DirStore) -> R) -> Option<R> {
+        self.saving.as_ref().map(|s| s.with_store(f))
+    }
+
     /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
     pub fn stream_is_idle(&self) -> bool {
         self.streamer.is_idle()

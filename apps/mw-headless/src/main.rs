@@ -15,7 +15,7 @@ mod world_cli;
 use args::Options;
 use mw_mod_power::{PowerModule, PowerSnapshot};
 use mw_runtime::{ModuleSet, World, WorldConfig};
-use mw_save::{DirStore, WorldMeta};
+use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_world::Registry;
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -52,10 +52,11 @@ fn run() -> Result<(), String> {
         return wiring::bench(filter, opts.threads);
     }
     let registry = Registry::new();
+    let writable = opts.save.is_some() && opts.load.as_ref() == opts.save.as_ref();
     let mut store = opts
         .load
         .as_ref()
-        .map(|p| open_checked(p, &registry))
+        .map(|p| open_checked(p, &registry, writable))
         .transpose()?;
     let seed = store
         .as_ref()
@@ -125,12 +126,20 @@ fn run() -> Result<(), String> {
                 DirStore::create(dir, blocks, meta).map_err(|e| format!("创建存档失败，{e}"))?
             }
         };
-        world
-            .save(&mut output)
-            .map_err(|e| format!("写档失败，{e:?}"))?;
-        if let Some(t) = &terrain {
-            t.save(&world, &mut output, dir)?;
+        output.begin_batch();
+        let saved = (|| -> Result<(), String> {
+            world
+                .save(&mut output)
+                .map_err(|e| format!("写档失败，{e:?}"))?;
+            if let Some(t) = &terrain {
+                t.save(&world, &mut output, dir)?;
+            }
+            output.flush().map_err(|e| format!("写档失败，{e}"))
+        })();
+        if saved.is_err() {
+            output.discard_batch();
         }
+        saved?;
     }
     if let Some(t) = &terrain {
         t.report(&world);
@@ -167,36 +176,51 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-fn open_checked(path: &std::path::Path, registry: &Registry) -> Result<DirStore, String> {
-    let targets = mw_migrate::current_targets();
-    let fs = mw_migrate::DirFs::new(path);
-    match mw_migrate::needs_upgrade(&fs, &targets) {
-        Ok(false) => {}
-        Ok(true) => {
-            if let Ok(view) = mw_migrate::probe(&fs, &targets) {
-                let has_journal = view
-                    .files
-                    .iter()
-                    .any(|f| f.kind == mw_migrate::FileKind::Journal);
-                let has_old_version = view.files.iter().any(|f| {
-                    let Some(scope) = f.kind.scope() else {
-                        return false;
-                    };
-                    let target = match scope {
-                        mw_migrate::Scope::Meta => Some(targets.meta),
-                        mw_migrate::Scope::Region => Some(targets.region),
-                        mw_migrate::Scope::State(id) => targets.states.get(&id).copied(),
-                    };
-                    matches!((f.version, target), (Some(v), Some(t)) if v < t)
-                });
-                if has_journal || has_old_version {
-                    return Err("存档格式需要升级或恢复，请先执行迁移再加载".into());
+fn open_checked(
+    path: &std::path::Path,
+    registry: &Registry,
+    writable: bool,
+) -> Result<DirStore, String> {
+    if mw_save::is_generational_dir(path) {
+        if path.join("migrate.journal").exists() {
+            return Err("存档格式需要升级或恢复，请先执行迁移再加载".into());
+        }
+    } else {
+        let targets = mw_migrate::current_targets();
+        let fs = mw_migrate::DirFs::new(path);
+        match mw_migrate::needs_upgrade(&fs, &targets) {
+            Ok(false) => {}
+            Ok(true) => {
+                if let Ok(view) = mw_migrate::probe(&fs, &targets) {
+                    let has_journal = view
+                        .files
+                        .iter()
+                        .any(|f| f.kind == mw_migrate::FileKind::Journal);
+                    let has_old_version = view.files.iter().any(|f| {
+                        let Some(scope) = f.kind.scope() else {
+                            return false;
+                        };
+                        let target = match scope {
+                            mw_migrate::Scope::Meta => Some(targets.meta),
+                            mw_migrate::Scope::Region => Some(targets.region),
+                            mw_migrate::Scope::State(id) => targets.states.get(&id).copied(),
+                        };
+                        matches!((f.version, target), (Some(v), Some(t)) if v < t)
+                    });
+                    if has_journal || has_old_version {
+                        return Err("存档格式需要升级或恢复，请先执行迁移再加载".into());
+                    }
                 }
             }
+            Err(refusal) => return Err(format!("存档无法打开：{refusal:?}")),
         }
-        Err(refusal) => return Err(format!("存档无法打开：{refusal:?}")),
     }
-    let store = DirStore::open(path, registry).map_err(|e| format!("打开存档失败，{e}"))?;
+    let store = if writable {
+        DirStore::open_writable(path, registry)
+    } else {
+        DirStore::open_readonly(path, registry)
+    }
+    .map_err(|e| format!("打开存档失败，{e}"))?;
     let pin = mw_worldgen::versioning::read_pin(&store.meta().records)
         .map_err(|e| format!("存档生成器版本无效，{e}"))?;
     if !matches!(pin.version, 1 | 2) {

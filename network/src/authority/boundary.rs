@@ -20,8 +20,13 @@ pub(super) fn save_boundary(
 ) -> Result<()> {
     let names = block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
-    let mut store = DirStore::open(dir, &reg)?;
-    save_boundary_with(world, sessions, dirty_chunks, &mut store)
+    let mut store = DirStore::open_writable(dir, &reg)?;
+    store.begin_batch();
+    let res = save_boundary_with(world, sessions, dirty_chunks, &mut store);
+    if res.is_err() {
+        store.discard_batch();
+    }
+    res
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
@@ -40,11 +45,19 @@ pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
             store.put(pos, chunk);
         }
     }
-    store.flush()?;
-    store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
-    world
-        .save_at_boundary(store)
-        .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
+    if store.immutable_generations() {
+        store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
+        world
+            .save_at_boundary(store)
+            .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
+        store.flush()?;
+    } else {
+        store.flush()?;
+        store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
+        world
+            .save_at_boundary(store)
+            .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
+    }
     dirty_chunks.clear();
     Ok(())
 }
