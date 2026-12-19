@@ -10,7 +10,7 @@ mod server;
 mod versions;
 
 pub use client::*;
-pub use ledger::{LedgerConfig, Payload, Receipt, ReceiptLedger};
+pub use ledger::{LedgerConfig, Payload, Receipt, ReceiptLedger, ReceiptStats};
 pub use ops::*;
 pub use server::*;
 pub use versions::*;
