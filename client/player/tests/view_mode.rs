@@ -21,7 +21,7 @@ fn first_person_is_untouched() {
 }
 
 #[test]
-fn back_and_front_in_open_air() {
+fn back_and_front_with_clear_space() {
     let v = GridView::flat();
     let eye = Vec3::new(0.5, 10.5, 0.5);
     let f = Vec3::new(0., 0., -1.);
