@@ -155,3 +155,127 @@ async fn evicted_receipt_asks_for_resync_on_both_transports_and_never_rereads() 
     a.fetch(Mode::Tcp, OpId(3), POS, None, &blocks).await?;
     Ok(())
 }
+
+#[tokio::test]
+async fn shared_scene_bytes_are_charged_once_but_player_budgets_are_independent() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
+    let addr = server.local_addr();
+    let names = Arc::new(NameTable::from_names(vec!["base:air".into()]));
+    let mut scene = Scene {
+        pos: POS,
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: [(
+            7,
+            Entity {
+                kind: 2,
+                pos: [1, 2, 3],
+                data: vec![3; 1024],
+            },
+        )]
+        .into(),
+    };
+    let full = Publication::new(scene.clone(), names.clone())?;
+    scene.entities.clear();
+    let hidden = Publication::new(scene, names)?;
+    let ledger = ReceiptLedger::new(LedgerConfig::default());
+    let service = SyncService::with_ledger(
+        |ticket, pos| {
+            (pos == POS && *ticket == [ticket[0]; 32]).then_some((PlayerId(ticket[0].into()), 1))
+        },
+        move |p, _| {
+            Some(if p == PlayerId(3) {
+                hidden.clone()
+            } else {
+                full.clone()
+            })
+        },
+        ledger.clone(),
+    );
+    let metrics = service.reply_metrics();
+    let locks = service.lock_metrics();
+    let task = tokio::spawn(server.with_sync(service).run());
+    let client = |n| Client::new(addr, Trust::Pinned(id.fingerprint()), [n; 32]);
+    let blocks = Registry::new();
+    let a = client(1);
+    let (_, _, first) = a.fetch(Mode::Quic, OpId(1), POS, None, &blocks).await?;
+    let charged = ledger.total_bytes();
+    assert!(charged > 1024);
+    let (_, _, other) = client(2)
+        .fetch(Mode::Tcp, OpId(2), POS, None, &blocks)
+        .await?;
+    assert_eq!(first, other);
+    assert_eq!(ledger.player_bytes(PlayerId(1)), charged);
+    assert_eq!(ledger.player_bytes(PlayerId(2)), charged);
+    assert_eq!(ledger.shared_hits(), 1);
+    assert!(ledger.total_bytes() > charged && ledger.total_bytes() < charged * 2);
+
+    // 同一坐标、同一修订号，授权可见内容不同，不得命中前两位玩家的帧。
+    let (_, _, limited) = client(3)
+        .fetch(Mode::Tcp, OpId(1), POS, None, &blocks)
+        .await?;
+    assert!(limited.scene().entities.is_empty());
+    assert_eq!(ledger.shared_hits(), 1);
+    let (_, _, hidden_replay) = client(3)
+        .fetch(Mode::Quic, OpId(1), POS, None, &blocks)
+        .await?;
+    assert_eq!(hidden_replay, limited);
+    let (_, _, replay) = a.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(first, replay);
+    assert_eq!(metrics.outcomes(), (3, 2, 0));
+    assert_eq!(locks.snapshot().0, 8);
+    // 同号异载荷的冲突不计为回放命中或退役。
+    let err = a
+        .fetch(Mode::Tcp, OpId(1), POS, Some(&first), &blocks)
+        .await
+        .unwrap_err();
+    assert_eq!(RequestError::of(&err), Some(RequestError::Rejected));
+    assert_eq!(metrics.outcomes(), (3, 2, 0));
+    task.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn shared_budget_evicts_the_heaviest_player_across_session_shards() -> Result<()> {
+    // 玩家 3 和 6 落在不同会话分组。同一份整帧加两份请求头恰好占满全服预算。
+    let blocks = blocks();
+    let probe = start(LedgerConfig::default()).await?;
+    let reader = probe.client(1);
+    for n in [1, 2] {
+        reader.fetch(Mode::Tcp, OpId(n), POS, None, &blocks).await?;
+    }
+    let total = probe.ledger.total_bytes();
+    let f = start(LedgerConfig {
+        total,
+        ..LedgerConfig::default()
+    })
+    .await?;
+    let (a, b) = (f.client(1), f.client(2));
+    // 倒序完成，最小操作号与最早写入的记录不同。
+    let (_, _, original) = a.fetch(Mode::Quic, OpId(2), POS, None, &blocks).await?;
+    a.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(f.ledger.total_bytes(), total);
+    assert_eq!(f.ledger.evictions(), 0);
+    b.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(f.ledger.evictions(), 1);
+    assert_eq!(f.ledger.total_bytes(), total);
+    assert_eq!(
+        f.ledger.player_bytes(PlayerId(3)),
+        f.ledger.player_bytes(PlayerId(6))
+    );
+
+    let err = a
+        .fetch(Mode::Quic, OpId(1), POS, None, &blocks)
+        .await
+        .unwrap_err();
+    assert_eq!(RequestError::of(&err), Some(RequestError::ResyncRequired));
+    // 另一名玩家的同号回执和被淘汰玩家的后续回执仍可跨协议回放。
+    for (client, mode, op) in [(&b, Mode::Quic, 1), (&a, Mode::Tcp, 2)] {
+        let (_, _, view) = client.fetch(mode, OpId(op), POS, None, &blocks).await?;
+        assert_eq!(view, original);
+    }
+    assert_eq!(f.reads.load(Ordering::SeqCst), 3);
+    Ok(())
+}

@@ -3,22 +3,26 @@
 #![deny(missing_docs)]
 mod actors;
 mod actors_net;
+mod contention;
 mod decode;
 mod publication;
 mod receive;
+mod reply;
 
 pub use actors::{delta_to_wire, ActorClient, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
+pub use contention::SceneLocks;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
+pub(crate) use reply::SceneReply;
+pub use reply::SceneReplyMetrics;
 use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex, Weak},
+    sync::{Arc, Mutex},
     time::Instant,
 };
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -26,24 +30,24 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
 const MAX_REPLY: usize = 32 + 4 * (MAX_FRAME + 4);
 const MAX_QUERY: usize = 80;
+// 仅拆分场景会话锁。两个传输按相同的权威玩家号路由，所有分片仍受同一个账本约束。
+const SESSION_SHARDS: usize = 16;
 
 fn wire<T>(r: std::result::Result<T, mw_wire::WireError>) -> Result<T> {
     r.map_err(|e| anyhow!("invalid scene frame {e:?}"))
 }
 
-/// 共享回复体的键：区块、当前标签、请求基准标签。
-type BodyKey = (ChunkPos, [u8; 32], [u8; 32]);
 type Authorize = dyn Fn(&[u8; 32], ChunkPos) -> Option<(PlayerId, u64)> + Send + Sync;
 type Source = dyn Fn(PlayerId, ChunkPos) -> Option<Publication> + Send + Sync;
 
 /// 宿主验证玩家票据和当前位置的可见性。所有连接共享按玩家分开的重试回执。
 pub struct SyncService {
     started: Instant,
-    server: Mutex<Server>,
+    sessions: [Mutex<Server>; SESSION_SHARDS],
+    locks: Arc<SceneLocks>,
+    replies: Arc<SceneReplyMetrics>,
     authorize: Box<Authorize>,
     source: Box<Source>,
-    /// 相同（区块，标签，基准）的回复体在玩家之间共享，回执只保存引用。
-    bodies: Mutex<HashMap<BodyKey, Weak<[u8]>>>,
 }
 impl SyncService {
     /// 鉴权函数每次都须校验完整票据及读取权限，返回权威玩家号和恢复代次。
@@ -59,45 +63,46 @@ impl SyncService {
             ReceiptLedger::new(LedgerConfig::default()),
         )
     }
-
-    /// 接入共享回执账本，与命令服务共用玩家与全服字节预算。场景回执排在命令回执之前淘汰。
+    /// 用宿主提供的回执账本启动场景同步。场景和命令可共用预算，各自维护操作号。
     pub fn with_ledger(
         authorize: impl Fn(&[u8; 32], ChunkPos) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
         source: impl Fn(PlayerId, ChunkPos) -> Option<Publication> + Send + Sync + 'static,
         ledger: Arc<ReceiptLedger>,
     ) -> Self {
-        let cfg = Config {
+        let config = Config {
             window: 16,
-            ..Default::default()
+            ..Config::default()
         };
         Self {
             started: Instant::now(),
-            server: Mutex::new(Server::with_ledger(cfg, ledger, 0)),
+            locks: Arc::default(),
+            replies: Arc::default(),
+            sessions: std::array::from_fn(|_| {
+                Mutex::new(Server::with_ledger(config, ledger.clone(), 0))
+            }),
             authorize: Box::new(authorize),
             source: Box::new(source),
-            bodies: Mutex::default(),
         }
+    }
+    /// 场景会话锁计数。通过该句柄可区分场景服务与回执账本的锁竞争。
+    pub fn lock_metrics(&self) -> Arc<SceneLocks> {
+        self.locks.clone()
     }
 
-    /// 取（或建立）共享回复体。没有存活引用的旧条目顺手清掉。
-    fn shared_body(&self, key: BodyKey, build: impl FnOnce() -> Vec<u8>) -> Arc<[u8]> {
-        let mut bodies = self.bodies.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(live) = bodies.get(&key).and_then(Weak::upgrade) {
-            return live;
-        }
-        if bodies.len() >= 256 {
-            bodies.retain(|_, weak| weak.strong_count() > 0);
-        }
-        let body: Arc<[u8]> = build().into();
-        bodies.insert(key, Arc::downgrade(&body));
-        body
+    /// 读取未发送完毕的场景回复字节，包含已被回执缓存淘汰的在途数据。
+    pub fn reply_metrics(&self) -> Arc<SceneReplyMetrics> {
+        self.replies.clone()
     }
-    fn sessions(&self) -> Result<std::sync::MutexGuard<'_, Server>> {
-        self.server
-            .lock()
+
+    fn sessions(&self, player: PlayerId) -> Result<std::sync::MutexGuard<'_, Server>> {
+        self.locks
+            .acquire(&self.sessions[player.0 as usize % SESSION_SHARDS])
             .map_err(|_| anyhow!("session state unavailable"))
     }
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    pub(crate) async fn respond(
+        &self,
+        reader: &mut (impl AsyncRead + Unpin),
+    ) -> Result<SceneReply> {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
         let len = reader.read_u32_le().await? as usize;
@@ -122,8 +127,8 @@ impl SyncService {
         // 校验完成后才能进入会话门禁。相同操作号不可跨代次复用。
         request.extend(generation.to_le_bytes());
         let digest = mw_session::digest(&request);
-        {
-            let mut sessions = self.sessions()?;
+        let outcome = {
+            let mut sessions = self.sessions(player)?;
             let now = self.started.elapsed().as_millis() as u64;
             sessions.expire(player, now);
             if matches!(sessions.phase(player), Phase::Suspended { .. }) {
@@ -136,35 +141,35 @@ impl SyncService {
                     .authenticated(player, generation)
                     .map_err(|_| anyhow!("login denied"))?;
             }
-            let outcome = match sessions.submit(player, op, digest) {
-                Ok(Admit::New) => Ok(None),
-                Ok(Admit::Replay(receipt)) => (receipt.head() == request.as_slice())
-                    .then(|| Some(receipt.body().to_vec()))
-                    .context("operation conflict"),
-                // 回执已被淘汰：不重新读取，要求客户端重新同步。
-                Ok(Admit::Stale { .. }) => Err(crate::RequestError::ResyncRequired.into()),
-                // 同一操作号还在处理：按命令标准等待原结果，这里以可重试错误返回。
-                Ok(Admit::InFlight) => Err(crate::RequestError::Busy.into()),
-                _ => Err(anyhow!("operation rejected")),
-            };
+            let outcome = sessions.submit(player, op, digest);
             sessions.disconnected(player, now);
-            if let Some(receipt) = outcome? {
-                return Ok(receipt);
+            outcome
+        };
+        match outcome {
+            Ok(Admit::New) => {}
+            Ok(Admit::Replay(data)) => {
+                // 回放仍逐字节核对原请求和代次。直接交给传输层，不重复读取发布源。
+                ensure!(data.head() == request, "operation conflict");
+                return Ok(self.replies.sending(data.body().clone(), true));
             }
+            Ok(Admit::InFlight) => return Err(crate::RequestError::Busy.into()),
+            Ok(Admit::Stale { .. }) => {
+                self.replies.record_stale();
+                return Err(crate::RequestError::ResyncRequired.into());
+            }
+            _ => bail!("operation rejected"),
         }
         // 读取已编码的只读快照不占用会话锁。失败没有副作用，可撤销在途标记。
         let publication = (self.source)(player, pos).filter(|p| p.pos() == pos);
         let Some(publication) = publication else {
-            self.sessions()?.abort(player, op);
+            self.sessions(player)?.abort(player, op);
             bail!("scene not published");
         };
-        let body = self.shared_body((pos, publication.tag(), base), || publication.reply(base));
-        let receipt = body.to_vec();
-        // 除摘要外，回放前逐字节比较完整请求和代次。回执不保存票据，回复体在玩家之间共享。
-        self.sessions()?
-            .commit_shared(player, op, request, body)
+        let receipt = publication.reply(base);
+        self.sessions(player)?
+            .commit_shared(player, op, request, receipt.clone())
             .map_err(|_| anyhow!("receipt unavailable"))?;
-        Ok(receipt)
+        Ok(self.replies.sending(receipt, false))
     }
 }
 
