@@ -73,12 +73,22 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.85.1
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            client/target
+          key: cargo-${{ runner.os }}-release-${{ hashFiles('Cargo.lock', 'client/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-release-
       - name: 全量测试
         working-directory: client
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+          # 用发布配置跑测试：地形流式加载的测试在调试配置、双核运行器上会超时，且与下面的发布编译共用依赖。
+          cargo test --workspace --locked --release
       - name: 编译并冒烟验证
         run: |
           case "$GITHUB_REF" in
