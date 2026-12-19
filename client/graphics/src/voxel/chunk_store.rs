@@ -102,7 +102,7 @@ impl VoxelRenderer {
         &self.opaque_draw
     }
 
-    /// 最近一帧的体素渲染统计快照，并刷新实时 `Arena` 页数与占用。
+    /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
     pub fn voxel_stats(&self) -> VoxelStats {
         let (pages, v, i) = self.arena_stats();
         self.last_stats.with_arena(pages, v, i)

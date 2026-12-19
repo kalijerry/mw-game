@@ -1,6 +1,6 @@
 //! 体素渲染每帧统计信息与纯计算辅助函数。
 
-/// 体素渲染器最近一帧的统计快照，供 F3 调试面板与基准测试读取。
+/// 体素渲染器上一帧的统计快照（逐帧绘制统计读取的是上一帧结果），供 F3 调试面板与基准测试读取。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VoxelStats {
     /// 本帧视锥剔除后的可见区块数（截断前）。
@@ -51,9 +51,7 @@ impl VoxelStats {
 
 /// 统计按单区块提交路径下主通道（不透明 + 附加动态模型 + 半透明）的 Draw Call 数。
 #[cfg(test)]
-pub(super) fn count_chunk_draw_calls(
-    parts: impl IntoIterator<Item = (bool, bool, bool)>,
-) -> usize {
+pub(super) fn count_chunk_draw_calls(parts: impl IntoIterator<Item = (bool, bool, bool)>) -> usize {
     parts
         .into_iter()
         .map(|(opaque, extra, translucent)| {
@@ -69,8 +67,9 @@ mod tests {
     #[test]
     fn stats_tracks_truncation_draw_calls_and_pages() {
         let visible = 5000;
-        let drawn = super::super::MAX_DRAWN.min(visible);
-        let draw_calls = count_chunk_draw_calls((0..drawn).map(|i| (true, i % 10 == 0, i % 4 == 0)));
+        let drawn = super::super::INITIAL_DRAWN_CAP.min(visible);
+        let draw_calls =
+            count_chunk_draw_calls((0..drawn).map(|i| (true, i % 10 == 0, i % 4 == 0)));
         let stats = VoxelStats::from_counts(visible, drawn, draw_calls, 3, 120_000, 180_000);
         assert_eq!(stats.visible_chunks, 5000);
         assert_eq!(stats.drawn_chunks, 4096);

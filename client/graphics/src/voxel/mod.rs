@@ -1,7 +1,10 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
 mod arena;
+#[doc(hidden)]
 pub mod batch;
+#[cfg(test)]
+mod batch_tests;
 mod chunk_store;
 pub mod compose;
 pub mod dynamic;
@@ -30,7 +33,7 @@ use textures::TileSet;
 use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
-pub const MAX_DRAWN: usize = 4096;
+pub const INITIAL_DRAWN_CAP: usize = 4096;
 /// Initial capacity hint and caster limit for the dedicated shadow origins buffer.
 pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
@@ -139,7 +142,7 @@ impl VoxelRenderer {
             globals: b.globals,
             origins: GrowBuffer::from_existing(
                 b.origins,
-                ORIGIN_BYTES * MAX_DRAWN as u64,
+                ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
                 "chunk origins",
                 origin_usage,
             ),
@@ -156,7 +159,7 @@ impl VoxelRenderer {
             opaque_indirect: GrowBuffer::new(
                 device,
                 "opaque indirect",
-                INDIRECT_BYTES * MAX_DRAWN as u64,
+                INDIRECT_BYTES * INITIAL_DRAWN_CAP as u64,
                 indirect_usage,
             ),
             translucent_indirect: GrowBuffer::new(

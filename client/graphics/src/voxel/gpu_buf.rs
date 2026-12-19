@@ -13,6 +13,18 @@ pub fn next_capacity(current: u64, needed: u64) -> u64 {
     cap
 }
 
+/// 根据设备上限计算缓冲扩容目标；若 `needed` 超过 `limit` 则钳制到 `limit` 并标记超限。
+pub(super) fn clamped_next_capacity(current: u64, needed: u64, limit: u64) -> (u64, bool) {
+    let overflow = needed > limit;
+    let target = next_capacity(current, needed).min(limit);
+    (target, overflow)
+}
+
+/// 计算单次 `write_buffer` 安全可写入的字节数（钳制到容量并按 4 字节对齐）。
+pub(super) fn clamped_write_len(data_len: usize, capacity: u64) -> usize {
+    ((data_len as u64).min(capacity) & !3) as usize
+}
+
 /// 可增长的 GPU 缓冲；扩容时由调用方决定是否重建依赖它的 `BindGroup`。
 pub(super) struct GrowBuffer {
     buffer: Buffer,
@@ -39,7 +51,12 @@ impl GrowBuffer {
     }
 
     /// 包装已有缓冲（例如管线构建阶段创建的初始 `origins` 缓冲）。
-    pub fn from_existing(buffer: Buffer, capacity: u64, label: &'static str, usage: BufferUsages) -> Self {
+    pub fn from_existing(
+        buffer: Buffer,
+        capacity: u64,
+        label: &'static str,
+        usage: BufferUsages,
+    ) -> Self {
         Self {
             buffer,
             capacity,
@@ -48,12 +65,35 @@ impl GrowBuffer {
         }
     }
 
-    /// 确保缓冲容量至少为 `needed` 字节；若发生了重建则返回 `true`。
+    /// 返回当前缓冲在设备上允许的最大字节数（存储缓冲同时受 `max_storage_buffer_binding_size` 约束）。
+    fn max_bytes(&self, device: &Device) -> u64 {
+        let limits = device.limits();
+        if self.usage.contains(BufferUsages::STORAGE) {
+            limits
+                .max_buffer_size
+                .min(u64::from(limits.max_storage_buffer_binding_size))
+        } else {
+            limits.max_buffer_size
+        }
+    }
+
+    /// 确保缓冲容量至少为 `needed` 字节；若发生重建则返回 `true`。
+    /// 超过设备上限时钳制到上限并打印告警，避免超限创建缓冲触发崩溃。
     pub fn ensure(&mut self, device: &Device, needed: u64) -> bool {
         if needed <= self.capacity {
             return false;
         }
-        let capacity = next_capacity(self.capacity, needed);
+        let limit = self.max_bytes(device);
+        let (capacity, overflow) = clamped_next_capacity(self.capacity, needed, limit);
+        if overflow {
+            eprintln!(
+                "缓冲 {} 需要 {needed} 字节，超过设备上限 {limit} 字节，已钳制到上限",
+                self.label
+            );
+        }
+        if capacity <= self.capacity {
+            return false;
+        }
         self.buffer = device.create_buffer(&BufferDescriptor {
             label: Some(self.label),
             size: capacity,
@@ -70,7 +110,10 @@ impl GrowBuffer {
             return false;
         }
         let grown = self.ensure(device, data.len() as u64);
-        queue.write_buffer(&self.buffer, 0, data);
+        let len = clamped_write_len(data.len(), self.capacity);
+        if len > 0 {
+            queue.write_buffer(&self.buffer, 0, &data[..len]);
+        }
         grown
     }
 
@@ -111,5 +154,14 @@ mod tests {
         assert_eq!(next_capacity(1024, 1025), 2048);
         assert_eq!(next_capacity(1024, 5000), 8192);
         assert_eq!(next_capacity(0, 100), 256);
+    }
+
+    #[test]
+    fn capacity_clamps_to_storage_limit() {
+        assert_eq!(clamped_next_capacity(1024, 1500, 4096), (2048, false));
+        assert_eq!(clamped_next_capacity(1024, 3000, 3500), (3500, false));
+        assert_eq!(clamped_next_capacity(1024, 5000, 4096), (4096, true));
+        assert_eq!(clamped_write_len(5000, 4096), 4096);
+        assert_eq!(clamped_write_len(5000, 4095), 4092);
     }
 }

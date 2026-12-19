@@ -1,6 +1,7 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod capture;
 mod device;
+mod device_select;
 mod diagnostics;
 mod draw_times;
 mod geometry;
@@ -12,13 +13,13 @@ pub mod voxel;
 pub use device::GpuReport;
 use device::Screen;
 pub use draw_times::DrawTimes;
-pub use voxel::VoxelStats;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
 use pipeline::{depth_attachment, Passes};
 use std::path::Path;
 use std::time::Instant;
+pub use voxel::VoxelStats;
 use wgpu::*;
 
 pub struct Renderer {
