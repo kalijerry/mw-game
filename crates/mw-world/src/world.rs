@@ -17,16 +17,20 @@ pub trait BlockAccess {
     }
 
     /// 返回指定区块的只读引用（用于调色板剪枝与邻域批量拷贝）；未加载或不支持时返回 `None`。
+    /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写此方法与 [`BlockAccess::is_uniform_air`]，
+    /// 避免快路径与 `block()` 语义不一致。
     fn chunk_ref(&self, _pos: ChunkPos) -> Option<&Chunk> {
         None
     }
 
     /// 返回指定区块的光照数组引用（用于邻域批量拷贝）；无光照或不支持时返回 `None`。
+    /// 覆写 [`BlockAccess::light`] 的实现建议一并覆写此方法以保持快路径一致。
     fn light_ref(&self, _pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
         None
     }
 
     /// 该区块是否整体视作空气（粗网格接缝视图可覆写此快路径）。
+    /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写 [`BlockAccess::chunk_ref`] 与此方法。
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
         self.chunk_ref(pos).is_some_and(Chunk::is_empty)
     }
@@ -121,20 +125,31 @@ impl World {
         self.block(pos).unwrap_or(AIR)
     }
 
-    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
-    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
-    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+    fn write_block(
+        &mut self,
+        pos: BlockPos,
+        id: BlockId,
+        light_if: impl FnOnce(BlockId, BlockId) -> bool,
+    ) -> Option<BlockId> {
         let chunk = self.chunks.get_mut(&pos.chunk())?;
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         if old != id {
             self.events
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
             self.mark_dirty_around(pos);
-            self.light_dirty.insert(pos.chunk());
-            self.bump_light_revision(pos.chunk());
+            if light_if(old, id) {
+                self.light_dirty.insert(pos.chunk());
+                self.bump_light_revision(pos.chunk());
+            }
             self.modified.insert(pos.chunk());
         }
         Some(old)
+    }
+
+    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
+    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
+    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+        self.write_block(pos, id, |_, _| true)
     }
 
     /// 按注册表光学属性精确标脏并写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
@@ -146,29 +161,16 @@ impl World {
         id: BlockId,
         registry: &dyn BlockRegistry,
     ) -> Option<BlockId> {
-        let chunk = self.chunks.get_mut(&pos.chunk())?;
-        let old = Arc::make_mut(chunk).set(pos.local(), id);
-        if old != id {
-            self.events
-                .push(WorldEvent::BlockChanged { pos, old, new: id });
-            self.mark_dirty_around(pos);
-            let old_opt = (
-                registry.is_opaque(old),
-                registry.emission(old),
-                registry.light_filter(old),
-            );
-            let new_opt = (
-                registry.is_opaque(id),
-                registry.emission(id),
-                registry.light_filter(id),
-            );
-            if old_opt != new_opt {
-                self.light_dirty.insert(pos.chunk());
-                self.bump_light_revision(pos.chunk());
-            }
-            self.modified.insert(pos.chunk());
-        }
-        Some(old)
+        self.write_block(pos, id, |old, new| {
+            let opt = |b| {
+                (
+                    registry.is_opaque(b),
+                    registry.emission(b),
+                    registry.light_filter(b),
+                )
+            };
+            opt(old) != opt(new)
+        })
     }
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。

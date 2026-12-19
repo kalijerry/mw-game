@@ -51,6 +51,7 @@ fn continuous_block_edits_rebuild_reliably() {
         let old = s.world().block_or_air(p);
         let next = if old == AIR { BlockId(1) } else { AIR };
         s.world_mut().set_block(p, next);
+        s.mark_interactive(p);
         settle(&mut s, START, &mut shown);
         let key = [p.chunk().x, p.chunk().y, p.chunk().z];
         let rev = shown.meshes.get(&key).map_or(0, |m| m.revision);

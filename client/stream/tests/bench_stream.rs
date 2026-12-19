@@ -40,9 +40,14 @@ fn run_case(threads: usize) {
     for i in 0..10 {
         let p = base.offset([i, 0, 0]);
         let old = s.world().block_or_air(p);
-        let next = if old == AIR { mw_world::BlockId(1) } else { AIR };
+        let next = if old == AIR {
+            mw_world::BlockId(1)
+        } else {
+            AIR
+        };
         let te = Instant::now();
         s.world_mut().set_block(p, next);
+        s.mark_interactive(p);
         settle(&mut s, START, &mut shown);
         let ms = te.elapsed().as_secs_f64() * 1000.0;
         edit_total_ms += ms;

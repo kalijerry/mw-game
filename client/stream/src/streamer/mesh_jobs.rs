@@ -38,23 +38,51 @@ impl ChunkStreamer {
             .collect()
     }
 
-    /// 后台网格化并发上限（玩家交互编辑可旁路）。
-    fn max_meshing(&self) -> usize {
+    /// 标记玩家直接编辑涉及的区块（含贴边邻区块），下次网格调度走 `Priority::Interactive`
+    /// 并旁路 `max_meshing`。未显式标记的常规重建（如初始加载、LOD 切换）受 `max_meshing` 约束。
+    pub fn mark_interactive(&mut self, pos: BlockPos) {
+        let c = pos.chunk();
+        self.interactive_dirty.insert(c);
+        let l = pos.local();
+        let reach = |v: u8| match v {
+            0 => -1,
+            v if i32::from(v) == mw_world::CHUNK_SIZE - 1 => 1,
+            _ => 0,
+        };
+        let (rx, ry, rz) = (reach(l.x), reach(l.y), reach(l.z));
+        for dx in [0, rx] {
+            for dy in [0, ry] {
+                for dz in [0, rz] {
+                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    if n != c && self.world.is_loaded(n) {
+                        self.interactive_dirty.insert(n);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
+    pub(super) fn max_meshing(&self) -> usize {
         (self.cfg.threads * 4).clamp(4, 32)
     }
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
         self.wanting_mesh.ensure_center(self.center);
         self.wanting_mesh.extend(self.world.take_dirty());
+        self.interactive_dirty
+            .retain(|p| self.wanting_mesh.contains(p));
         let mut budget = self.cfg.max_snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
         let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
         while let Some(pos) = self.wanting_mesh.pop() {
             let Some(chunk) = self.world.chunk(pos) else {
+                self.interactive_dirty.remove(&pos);
                 continue;
             };
             if chunk.is_empty() {
+                self.interactive_dirty.remove(&pos);
                 self.serial += 1;
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
@@ -63,15 +91,14 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            // 已完成过首次网格化的近处区块视为玩家交互编辑，走最高优先级并旁路 max_meshing。
-            let interactive = self.mesh_step.contains_key(&pos) && pos.dist_sq(self.center) <= 4;
+            let interactive = self.interactive_dirty.contains(&pos);
             if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }
             if !interactive && self.meshing >= max_meshing {
                 deferred.push(pos);
-                if pos.dist_sq(self.center) > 4 {
+                if self.interactive_dirty.is_empty() {
                     break;
                 }
                 continue;
@@ -80,6 +107,7 @@ impl ChunkStreamer {
                 deferred.push(pos);
                 continue;
             }
+            self.interactive_dirty.remove(&pos);
             budget -= 1;
             self.serial += 1;
             let serial = self.serial;

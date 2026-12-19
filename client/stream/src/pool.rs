@@ -36,7 +36,8 @@ impl Queues {
         if let Some(j) = self.interactive.pop_front() {
             return Some(j);
         }
-        if !self.urgent.is_empty() && (self.normal.is_empty() || self.urgent_streak < URGENT_QUOTA) {
+        if !self.urgent.is_empty() && (self.normal.is_empty() || self.urgent_streak < URGENT_QUOTA)
+        {
             self.urgent_streak += 1;
             return self.urgent.pop_front();
         }
@@ -182,15 +183,11 @@ mod tests {
         entered_rx.recv().unwrap();
         for n in 0..2 {
             let tx = tx.clone();
-            pool.submit_with(Priority::Normal, move || {
-                tx.send(("normal", n)).unwrap()
-            });
+            pool.submit_with(Priority::Normal, move || tx.send(("normal", n)).unwrap());
         }
         for n in 0..6 {
             let tx = tx.clone();
-            pool.submit_with(Priority::Urgent, move || {
-                tx.send(("urgent", n)).unwrap()
-            });
+            pool.submit_with(Priority::Urgent, move || tx.send(("urgent", n)).unwrap());
         }
         let tx_i = tx.clone();
         pool.submit_with(Priority::Interactive, move || {

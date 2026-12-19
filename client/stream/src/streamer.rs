@@ -52,6 +52,7 @@ pub struct ChunkStreamer {
     generating: HashSet<ChunkPos>,
     arrived: VecDeque<(ChunkPos, Chunk)>,
     wanting_mesh: mesh_queue::MeshQueue,
+    interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
@@ -102,6 +103,7 @@ impl ChunkStreamer {
             generating: HashSet::new(),
             arrived: VecDeque::new(),
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
+            interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
@@ -264,6 +266,7 @@ impl ChunkStreamer {
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
             self.wanting_mesh.remove(&pos);
+            self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
             self.metrics.on_unloaded(pos);
             if self.live.remove(&pos) {
