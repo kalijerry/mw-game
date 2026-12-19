@@ -15,12 +15,14 @@ const DAY_SECONDS: f32 = 600.;
 
 pub struct TitleScene {
     shell: Shell,
-    title: Title,
+    pub(super) title: Title,
     translator: Translator,
     points: (f32, f32),
     scale: f32,
     start: Instant,
-    notice: Option<String>,
+    pub(super) pad: super::gamepad::GamepadInput,
+    pub(super) pad_last: Instant,
+    pub(super) notice: Option<String>,
 }
 
 impl TitleScene {
@@ -48,6 +50,8 @@ impl TitleScene {
             points: (0., 0.),
             scale,
             start: Instant::now(),
+            pad: super::gamepad::GamepadInput::new(),
+            pad_last: Instant::now(),
             notice,
             shell,
         })
@@ -63,6 +67,9 @@ impl TitleScene {
         events: &ActiveEventLoop,
         event: WindowEvent,
     ) -> Result<Option<Launch>, String> {
+        if self.handle_rebind_event(&event) {
+            return Ok(None);
+        }
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
             WindowEvent::CloseRequested => events.exit(),
@@ -82,6 +89,7 @@ impl TitleScene {
         }
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
@@ -96,8 +104,23 @@ impl TitleScene {
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
-            for ev in self.translator.translate(&input, time, typing) {
-                for action in self.title.event(&ev) {
+            for ev in self
+                .translator
+                .translate(&input, time, typing)
+                .into_iter()
+                .chain(pad_events)
+            {
+                let was_listening = self.title.listening_key();
+                let actions = self.title.event(&ev);
+                if was_listening
+                    && !self.title.listening_key()
+                    && actions
+                        .iter()
+                        .any(|a| matches!(a, TitleAction::SettingsChanged(_)))
+                {
+                    self.save_title_settings();
+                }
+                for action in actions {
                     match action {
                         TitleAction::CreateWorld { seed_text, profile } => {
                             match seed_from_input(&seed_text) {
@@ -194,107 +217,5 @@ impl TitleScene {
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
         self.shell.window.request_redraw();
         Ok(None)
-    }
-
-    fn manage_world(&mut self, action: TitleAction) {
-        const KEEP_BACKUPS: usize = 5;
-        let res: Result<(String, Option<String>), String> = match action {
-            TitleAction::RenameWorld { slug, new_name } => {
-                storage::world_location(&slug).and_then(|(parent, _)| {
-                    mw_save::manage::rename_world(&parent, &slug, &slug, Some(&new_name))
-                        .map(|()| {
-                            (
-                                mw_ui::i18n::tr_args("desk.title.renamed", &[("name", &new_name)]),
-                                Some(slug),
-                            )
-                        })
-                        .map_err(|e| {
-                            mw_ui::i18n::tr_args(
-                                "desk.title.rename_failed",
-                                &[("error", &e.to_string())],
-                            )
-                        })
-                })
-            }
-            TitleAction::CopyWorld { slug } => storage::copy_world_slug(&slug).map(|dst| {
-                (
-                    mw_ui::i18n::tr_args("desk.title.copied", &[("name", &dst)]),
-                    Some(dst),
-                )
-            }),
-            TitleAction::BackupWorld { slug } => {
-                storage::world_location(&slug).and_then(|(_, dir)| {
-                    let stamp = storage::unique_backup_stamp(&dir, "b");
-                    mw_save::backup::create_backup(&dir, stamp, KEEP_BACKUPS)
-                        .map(|name| {
-                            (
-                                mw_ui::i18n::tr_args(
-                                    "desk.title.backup_created",
-                                    &[("name", &name)],
-                                ),
-                                Some(slug),
-                            )
-                        })
-                        .map_err(|e| {
-                            mw_ui::i18n::tr_args(
-                                "desk.title.backup_failed",
-                                &[("error", &e.to_string())],
-                            )
-                        })
-                })
-            }
-            TitleAction::RestoreBackup { slug, backup } => {
-                storage::world_location(&slug).and_then(|(_, dir)| {
-                    let stamp = storage::unique_backup_stamp(&dir, "pre-restore");
-                    mw_save::backup::restore_backup(&dir, &backup, stamp)
-                        .map(|pre| {
-                            (
-                                mw_ui::i18n::tr_args(
-                                    "desk.title.restored",
-                                    &[("backup", &backup), ("snapshot", &pre)],
-                                ),
-                                Some(slug),
-                            )
-                        })
-                        .map_err(|e| {
-                            mw_ui::i18n::tr_args(
-                                "desk.title.restore_failed",
-                                &[("error", &e.to_string())],
-                            )
-                        })
-                })
-            }
-            TitleAction::DeleteWorld { slug, confirm_slug } => storage::world_location(&slug)
-                .and_then(|(parent, _)| {
-                    mw_save::manage::delete_world(&parent, &slug, &confirm_slug)
-                        .map(|()| {
-                            (
-                                mw_ui::i18n::tr_args("desk.title.deleted", &[("name", &slug)]),
-                                None,
-                            )
-                        })
-                        .map_err(|e| {
-                            mw_ui::i18n::tr_args(
-                                "desk.title.delete_failed",
-                                &[("error", &e.to_string())],
-                            )
-                        })
-                }),
-            _ => return,
-        };
-        self.title.set_worlds(storage::world_entries());
-        match res {
-            Ok((msg, select)) => {
-                if let Some(s) = select {
-                    self.title.set_selected_world(&s);
-                }
-                self.title.set_status(Some(msg));
-                self.notice = None;
-            }
-            Err(err) => {
-                self.title.set_status(Some(err.clone()));
-                self.notice = Some(err);
-            }
-        }
     }
 }
