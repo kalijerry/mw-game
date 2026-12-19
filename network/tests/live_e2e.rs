@@ -43,7 +43,10 @@ fn spawn_live(
     BufReader::new(stdout).read_line(&mut ready)?;
     let parts: Vec<_> = ready.split_ascii_whitespace().collect();
     ensure!(
-        parts.len() == 7 && parts[0] == "READY" && parts[5] == "THREADS" && parts[3] == "SPKI-SHA256",
+        parts.len() == 7
+            && parts[0] == "READY"
+            && parts[5] == "THREADS"
+            && parts[3] == "SPKI-SHA256",
         "unexpected READY line: {ready:?}"
     );
     Ok((Guard(Some(child)), parts[1].into(), parts[4].into()))
