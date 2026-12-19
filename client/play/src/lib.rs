@@ -5,6 +5,8 @@
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
 mod access;
+mod actors;
+mod actors_save;
 mod admin;
 mod arrow_use;
 mod blocks;
@@ -16,6 +18,7 @@ mod containers_api;
 mod containers_save;
 mod creative;
 mod drop_look;
+mod environment;
 mod falling;
 mod fluid_pipes;
 mod fluids;
@@ -53,6 +56,10 @@ mod vault_tools;
 mod view_distance;
 mod wells;
 
+pub use actors::{WANDERER_KIND, WANDERER_SPEC};
+pub use actors_save::{
+    decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
+};
 pub use arrow_use::ARROW_ITEM;
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};
@@ -71,6 +78,7 @@ pub use mw_diet::Intensity;
 /// 与当前工场和存档使用相同编号的桌面物品及配方表。
 pub use mw_mod_machine::default_items;
 pub use mw_vitals::DamageSource;
+pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use pick::Pick;
 pub use pipes::Pipes;
 pub use survival::{Bindings, Hand, Mode, Survival};
