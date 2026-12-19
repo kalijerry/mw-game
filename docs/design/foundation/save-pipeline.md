@@ -85,6 +85,14 @@ checksum <trailing_checksum_hex>
 - 除末尾 `checksum` 行外的所有字节参与校验和计算（末尾校验和覆盖清单自身）。
 - 读侧遇到未知行或版本号高于支持值，按 `SaveError::Version` / 格式损坏拒绝。
 
+**维度命名空间**（落实 [dimensions.md](dimensions.md) 第 4 节，已在 `mw-save` 实现）：
+
+- 主维度 `base-overworld`（`MAIN_DIM`）的文件和清单行与上面完全相同；只有主维度时清单与单维度时逐字节相同。
+- 其他维度先声明 `dim <FileSlug>` 行，文件行多一个维度字段：`region <slug> <x> <y> <z> <文件> <字节> <校验和>`、`domain <slug> <域> <文件> <字节> <校验和>`，按字段数与主维度的行区分。声明过的维度即使没有文件也保留。
+- 磁盘名：`r.<slug>.<x>.<y>.<z>.<N>.mwr`、`state.<slug>.<域>.<N>.mws`。`FileSlug` 只含小写字母、数字和 `-`，域名再允许 `_`，都不含 `.`，所以按字段数可区分，同一代号下不同维度的同坐标区域不会重名。
+- 回收白名单（`is_managed`）认识带维度的名字，仍不碰 `map.bin`、`map.<slug>.bin` 等清单外文件。
+- 旧程序遇到未知的 `dim` 行或带维度字段的行会按损坏拒绝，是想要的版本闸门。
+
 ### 3.3 读档规则
 
 1. 列目录，找出所有 `save.<N>.manifest`，按 `N` 从大到小。

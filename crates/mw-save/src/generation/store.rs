@@ -2,7 +2,7 @@
 
 use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
-use super::names::{self, Pos3};
+use super::names::{self, is_main, Pos3, MAIN_DIM};
 use crate::error::SaveError;
 use crate::region::checksum;
 use std::collections::BTreeSet;
@@ -34,10 +34,10 @@ fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError
 /// 清单自身有效，且元数据、状态域校验通过，区域文件存在且字节数相符。
 fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
-    for f in m.domains.values() {
+    for f in m.domains.values().chain(m.dim_domains.values()) {
         verify(io, f, true)?;
     }
-    for f in m.regions.values() {
+    for f in m.regions.values().chain(m.dim_regions.values()) {
         verify(io, f, false)?;
     }
     Ok(())
@@ -113,15 +113,35 @@ impl<Io: SaveIo> GenStore<Io> {
             .transpose()
     }
 
-    /// 读一个状态域。没有这个域返回 `None`。
+    /// 读主维度的一个状态域。没有这个域返回 `None`。
     pub fn read_domain(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
-        let f = self.cur.as_ref().and_then(|m| m.domains.get(domain));
+        self.read_domain_in(MAIN_DIM, domain)
+    }
+
+    /// 读指定维度的一个状态域。
+    pub fn read_domain_in(&self, dim: &str, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        let m = self.cur.as_ref();
+        let f = if is_main(dim) {
+            m.and_then(|m| m.domains.get(domain))
+        } else {
+            m.and_then(|m| m.dim_domains.get(&(dim.to_string(), domain.to_string())))
+        };
         f.map(|f| verify(&self.io, f, true)).transpose()
     }
 
-    /// 读一个区域文件并核对校验和。没有这个区域返回 `None`。
+    /// 读主维度的一个区域文件并核对校验和。没有这个区域返回 `None`。
     pub fn read_region(&self, pos: Pos3) -> Result<Option<Vec<u8>>, SaveError> {
-        let f = self.cur.as_ref().and_then(|m| m.regions.get(&pos));
+        self.read_region_in(MAIN_DIM, pos)
+    }
+
+    /// 读指定维度的一个区域文件并核对校验和。
+    pub fn read_region_in(&self, dim: &str, pos: Pos3) -> Result<Option<Vec<u8>>, SaveError> {
+        let m = self.cur.as_ref();
+        let f = if is_main(dim) {
+            m.and_then(|m| m.regions.get(&pos))
+        } else {
+            m.and_then(|m| m.dim_regions.get(&(dim.to_string(), pos)))
+        };
         f.map(|f| verify(&self.io, f, true)).transpose()
     }
 
