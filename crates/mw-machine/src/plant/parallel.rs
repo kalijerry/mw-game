@@ -1,6 +1,8 @@
 //! One electrical decision for the whole grid, independent machine pages thereafter.
 use super::admission::Admission;
+use super::collect::Network;
 use super::dense::Dense;
+use super::rewire::Wiring;
 use super::{write_lock, Machine, Plant, ProductionRow};
 use mw_power::{PageExecutor, Wait};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,6 +15,8 @@ pub struct ParallelStats {
     pub star_solves: u64,
     /// Full-supply decisions for one or more radial networks.
     pub radial_solves: u64,
+    /// Full stable shortest-path decisions, excluding local ring reroutes.
+    pub mesh_solves: u64,
     /// Delegations to the original event driver.
     pub fallback_solves: u64,
     /// Time beyond the first potential batch completion in certified intervals.
@@ -28,6 +32,8 @@ pub(super) struct Parallel {
     // Ascending stable IDs. Cleared on removal, reconstructed once, never serialized.
     pub(super) cells: Vec<Cell>,
     pub(super) window: Option<Window>,
+    pub(super) wiring: Option<Wiring>,
+    pub(super) sites: Option<super::rewire::Sites>,
     pub(super) exchange: super::exchange::Exchange,
     // Populated only by hosts that explicitly bind physical terminals.
     pub(super) nodes: Vec<Option<usize>>,
@@ -63,6 +69,7 @@ impl Parallel {
     }
 
     pub(super) fn add(&mut self, mut machine: Machine, old_len: usize, id: usize) -> Cell {
+        self.sites = None;
         let previous = self.admission.take();
         self.invalidate();
         self.admission = Admission::append(previous, &mut machine, id);
@@ -77,6 +84,7 @@ impl Parallel {
         self.invalidate();
         self.cells.clear();
         self.nodes.clear();
+        self.sites = None;
     }
 
     // A face can outlive the call and mutate its inventory at any time.
@@ -106,11 +114,13 @@ impl Parallel {
     pub(super) fn grid_changed(&mut self) {
         self.exchange = Default::default();
         self.window = None;
+        self.wiring = None;
     }
 
     fn prepare_dispatch(&mut self, pool: &impl PageExecutor, size: usize) {
         self.exchange = Default::default();
         if self.window.is_none() {
+            self.wiring = None;
             if let Some(dense) = self.dense.take() {
                 // Private machines only. A re-solve must see the latest orders.
                 pool.for_each(&mut self.cells, size, |start, cells| {
@@ -182,15 +192,17 @@ impl Plant {
                         stats.fallback_solves += 1;
                         return Ok(stats);
                     };
-                    if plan.radial {
-                        stats.radial_solves += 1;
-                    } else {
-                        stats.star_solves += 1;
+                    match &plan.network {
+                        Network::Star => stats.star_solves += 1,
+                        Network::Radial => stats.radial_solves += 1,
+                        Network::Mesh(_) => stats.mesh_solves += 1,
                     }
                     (plan.window, Some(plan))
                 }
             };
             if plan.is_none() && target_ms == self.now {
+                self.parallel
+                    .publish_lines(&mut self.flows.link_used, pool, page_size)?;
                 return Ok(stats);
             }
             if window.left == 0 {
@@ -203,9 +215,12 @@ impl Plant {
             let boundary = dt == window.left;
             let shared = window.common.as_mut().map(|c| c.step(dt, boundary));
             let state = &mut self.parallel;
+            if boundary || shared.is_none() || state.dense.is_none() {
+                state.publish_lines(&mut self.flows.link_used, pool, page_size)?;
+            }
             if let Some(d) = shared.filter(|_| !boundary) {
-                if let Some(rows) = &mut state.dense {
-                    rows.step(d, pool, page_size);
+                if state.dense.is_some() {
+                    state.step_dense(d, &mut self.flows.link_used, pool, page_size)?;
                     stats.dense_steps += 1;
                 } else if plan.as_ref().is_some_and(|p| p.idle.is_none())
                     && state.cells.len() == self.next_id
@@ -258,6 +273,12 @@ impl Plant {
             state.window = None;
             if let Some(p) = plan {
                 self.flows = p.flows;
+                if let Network::Mesh(Some(ring)) = p.network {
+                    state.wiring = Some(Wiring::closed(ring));
+                }
+            }
+            if boundary {
+                state.wiring = None;
             }
             self.grid.advance(&self.flows, dt);
             self.now += dt;
