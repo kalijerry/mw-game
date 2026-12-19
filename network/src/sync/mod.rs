@@ -7,7 +7,7 @@ mod decode;
 mod publication;
 mod receive;
 
-pub use actors::{delta_to_wire, ActorClient, ActorPublication};
+pub use actors::{delta_to_wire, ActorClient, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
