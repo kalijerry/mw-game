@@ -1,6 +1,6 @@
 //! Receiver-side actor replication state and kind table mapping.
 
-use crate::WireError;
+use crate::{ActorUndoLog, WireError};
 use mw_world::NameTable;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -124,12 +124,12 @@ impl std::error::Error for ActorSyncError {}
 /// Receiver-side state that maps remote kind slots to local handles and applies deltas.
 #[derive(Debug, Clone, Default)]
 pub struct ActorReplicator {
-    remote_names: Vec<String>,
-    remote_seen: BTreeSet<String>,
+    pub(crate) remote_names: Vec<String>,
+    pub(crate) remote_seen: BTreeSet<String>,
     local_handles: BTreeMap<String, u32>,
-    to_local: Vec<Option<u32>>,
-    actors: BTreeMap<u64, ReplicatedActor>,
-    rev: u64,
+    pub(crate) to_local: Vec<Option<u32>>,
+    pub(crate) actors: BTreeMap<u64, ReplicatedActor>,
+    pub(crate) rev: u64,
 }
 
 impl ActorReplicator {
@@ -275,21 +275,7 @@ impl ActorReplicator {
 
     /// Validate and atomically apply a revisioned batch of incremental actor deltas.
     pub fn apply_batch(&mut self, batch: &ActorDeltaBatch) -> Result<(), ActorSyncError> {
-        if batch.base_rev != self.rev {
-            return Err(ActorSyncError::RevisionGap {
-                have: self.rev,
-                base: batch.base_rev,
-            });
-        }
-        if batch.new_rev <= batch.base_rev {
-            return Err(WireError::BadRun.into());
-        }
-        let mut staged = self.clone();
-        for delta in &batch.deltas {
-            staged.apply_delta(delta)?;
-        }
-        staged.rev = batch.new_rev;
-        *self = staged;
-        Ok(())
+        let mut log = ActorUndoLog::default();
+        self.apply_batch_logged(batch, &mut log)
     }
 }
