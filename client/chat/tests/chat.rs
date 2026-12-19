@@ -215,17 +215,13 @@ fn allowed_specs_and_suggest_for_filter_privileged_commands() {
     let non_priv: Vec<&str> = spec::allowed_specs(false).map(|s| s.name).collect();
     assert_eq!(spec::allowed_specs(true).count(), SPECS.len());
     assert_eq!(non_priv.len(), 13);
-    let priv_cmds = [
-        "gamemode", "tp", "time", "give", "clear", "fly", "speed", "kill", "heal", "spawnpoint",
-    ];
-    for name in priv_cmds {
+    let priv_cmds = "gamemode tp time give clear fly speed kill heal spawnpoint";
+    for name in priv_cmds.split_ascii_whitespace() {
         assert!(!non_priv.contains(&name), "{name} should be privileged");
     }
-    let open_cmds = [
-        "help", "pos", "seed", "cheats", "map", "minimap", "waypoint", "me", "clearchat", "diet",
-        "spawn", "home", "sethome",
-    ];
-    for name in open_cmds {
+    let open_cmds =
+        "help pos seed cheats map minimap waypoint me clearchat diet spawn home sethome";
+    for name in open_cmds.split_ascii_whitespace() {
         assert!(non_priv.contains(&name), "{name} should be non-privileged");
     }
     assert!(spec::suggest_for("/g", false).is_empty());
