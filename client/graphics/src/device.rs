@@ -28,9 +28,23 @@ fn pick_mode(vsync: bool, supported: &[PresentMode]) -> PresentMode {
         .unwrap_or(PresentMode::AutoNoVsync)
 }
 
+/// 当前后端与特性是否允许启用多重间接索引绘制。
+/// DX12 在 `wgpu-hal 24.0.4` 中 `draw_indexed_indirect` 硬编码 `first_instance = 0`，
+/// 启用会破坏按 `instance_index` 取原点的着色器契约，因此 DX12 强制回退逐条 `draw_indexed`。
+pub fn supports_mdi(backend: Backend, features: Features) -> bool {
+    backend != Backend::Dx12
+        && features.contains(Features::MULTI_DRAW_INDIRECT | Features::INDIRECT_FIRST_INSTANCE)
+}
+
+/// 渲染初始化时向适配器按需申请的可选特性集。
+const OPTIONAL_FEATURES: Features = crate::gpu_timer::FEATURES
+    .union(Features::MULTI_DRAW_INDIRECT)
+    .union(Features::INDIRECT_FIRST_INSTANCE);
+
 pub struct Screen {
     pub gpu: GpuReport,
     pub timer: Option<crate::gpu_timer::GpuTimer>,
+    pub mdi: bool,
     pub device: Device,
     pub queue: Queue,
     pub size: [u32; 2],
@@ -80,7 +94,7 @@ impl Screen {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
-                    required_features: adapter.features() & crate::gpu_timer::FEATURES,
+                    required_features: adapter.features() & OPTIONAL_FEATURES,
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -173,12 +187,16 @@ impl Screen {
             ],
         };
         let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let mdi = supports_mdi(info.backend, device.features());
         let mut gpu = gpu;
         gpu.details
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
+        gpu.details
+            .push(("multi_draw_indirect".into(), mdi.to_string()));
         Ok(Self {
             gpu,
             timer,
+            mdi,
             device,
             queue,
             size,
@@ -263,5 +281,15 @@ mod tests {
         assert_eq!(pick_mode(false, &all[..2]), PresentMode::Mailbox);
         assert_eq!(pick_mode(false, &all[..1]), PresentMode::AutoNoVsync);
         assert_eq!(pick_mode(true, &all), PresentMode::AutoVsync);
+    }
+
+    #[test]
+    fn mdi_disabled_on_dx12_and_when_features_missing() {
+        let both = Features::MULTI_DRAW_INDIRECT | Features::INDIRECT_FIRST_INSTANCE;
+        assert!(supports_mdi(Backend::Vulkan, both));
+        assert!(supports_mdi(Backend::Metal, both));
+        assert!(!supports_mdi(Backend::Dx12, both));
+        assert!(!supports_mdi(Backend::Vulkan, Features::MULTI_DRAW_INDIRECT));
+        assert!(!supports_mdi(Backend::Vulkan, Features::empty()));
     }
 }

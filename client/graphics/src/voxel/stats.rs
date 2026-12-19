@@ -50,6 +50,7 @@ impl VoxelStats {
 }
 
 /// 统计按单区块提交路径下主通道（不透明 + 附加动态模型 + 半透明）的 Draw Call 数。
+#[cfg(test)]
 pub(super) fn count_chunk_draw_calls(
     parts: impl IntoIterator<Item = (bool, bool, bool)>,
 ) -> usize {

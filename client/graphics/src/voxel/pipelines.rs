@@ -13,6 +13,9 @@ pub(super) struct Built {
     pub sky: RenderPipeline,
     pub globals: Buffer,
     pub origins: Buffer,
+    pub origin_layout: BindGroupLayout,
+    pub shadow_origins: Buffer,
+    pub shadow_origin_group: BindGroup,
     pub groups: [BindGroup; 3],
     pub shadow: Option<Shadow>,
 }
@@ -84,10 +87,18 @@ pub(super) fn build(
     });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
-        size: ORIGIN_BYTES * (MAX_DRAWN + MAX_SHADOW) as u64,
+        size: ORIGIN_BYTES * MAX_DRAWN as u64,
         usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
+    let shadow_origins = device.create_buffer(&BufferDescriptor {
+        label: Some("shadow chunk origins"),
+        size: ORIGIN_BYTES * MAX_SHADOW as u64,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let shadow_origin_group =
+        super::gpu_buf::origin_bind_group(device, &origin_layout, &shadow_origins);
     let array = TileArray::new(device, queue, tiles);
     let groups = [
         device.create_bind_group(&BindGroupDescriptor {
@@ -237,6 +248,9 @@ pub(super) fn build(
         sky,
         globals,
         origins,
+        origin_layout,
+        shadow_origins,
+        shadow_origin_group,
         groups,
         shadow,
     })

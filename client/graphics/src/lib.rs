@@ -90,7 +90,9 @@ impl Renderer {
         pack: &voxel::pack::ShaderPack,
     ) -> Result<String, String> {
         let s = &self.screen;
-        let v = voxel::VoxelRenderer::new(&s.device, &s.queue, s.format, s.samples, tiles, pack)?;
+        let v = voxel::VoxelRenderer::new(
+            &s.device, &s.queue, s.format, s.samples, s.mdi, tiles, pack,
+        )?;
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
         Ok(origin)
@@ -142,7 +144,7 @@ impl Renderer {
         let sky = DayCycle::new(self.time_of_day).state();
         let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             let vp = Camera::view_proj(frame, s.size);
-            v.prepare(&s.queue, vp, frame.eye, frame.seconds, &sky);
+            v.prepare(&s.device, &s.queue, vp, frame.eye, frame.seconds, &sky);
             v.draw_shadow(encoder);
             &*v
         });
