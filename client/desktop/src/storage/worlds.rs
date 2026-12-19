@@ -112,15 +112,29 @@ fn world_slug(dir: &Path) -> String {
 
 fn check_continue_world(dir: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(dir.join("world.txt"))
-        .map_err(|e| format!("无法读取 world.txt：{e}"))?;
-    let meta = mw_save::WorldMeta::from_text(&text).map_err(|e| format!("元数据损坏：{e}"))?;
+        .map_err(|e| mw_ui::i18n::tr_args("desk.worlds.read_err", &[("error", &e.to_string())]))?;
+    let meta = mw_save::WorldMeta::from_text(&text).map_err(|e| {
+        mw_ui::i18n::tr_args("desk.worlds.meta_corrupt", &[("error", &e.to_string())])
+    })?;
     if meta.spawn.is_none() {
-        return Err("缺少出生点".into());
+        return Err(mw_ui::i18n::tr("desk.worlds.missing_spawn"));
     }
     if !meta.records.contains_key("overrides") {
-        return Err("缺少保底记录".into());
+        return Err(mw_ui::i18n::tr("desk.worlds.missing_overrides"));
     }
     Ok(())
+}
+
+/// 校验指定世界目录是否可安全打开；失败时返回原因，绝不回落到其他存档。
+fn check_selected_world(dir: &Path) -> Result<PathBuf, String> {
+    check_continue_world(dir)?;
+    Ok(dir.to_path_buf())
+}
+
+/// 解析并校验选中的世界标识，通过时返回该世界目录，失败时返回可读原因且不回落。
+pub fn selected_world_dir(slug: &str) -> Result<PathBuf, String> {
+    let (_, dir) = world_location(slug)?;
+    check_selected_world(&dir)
 }
 
 /// 按最近游玩顺序检查候选世界元数据健康度，返回 `(可尝试路径, 已跳过 (slug, 原因))`。
@@ -148,12 +162,21 @@ pub fn format_skipped_notice(skipped: &[(String, String)]) -> Option<String> {
     if skipped.is_empty() {
         return None;
     }
+    let sep = mw_ui::i18n::tr("desk.worlds.skipped_sep");
     let list = skipped
         .iter()
-        .map(|(slug, reason)| format!("{slug}（{reason}）"))
+        .map(|(slug, reason)| {
+            mw_ui::i18n::tr_args(
+                "desk.worlds.skipped_item",
+                &[("slug", slug), ("reason", reason)],
+            )
+        })
         .collect::<Vec<_>>()
-        .join("，");
-    Some(format!("已跳过损坏存档：{list}"))
+        .join(&sep);
+    Some(mw_ui::i18n::tr_args(
+        "desk.worlds.skipped_corrupt",
+        &[("list", &list)],
+    ))
 }
 
 #[cfg(test)]
@@ -211,6 +234,30 @@ mod tests {
         assert!(notice.contains("newest-corrupt"));
         assert!(notice.contains("missing-spawn"));
         assert!(notice.contains("missing-overrides"));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn selected_world_opens_exact_save_and_never_falls_back_on_corrupt() {
+        let root = std::env::temp_dir().join(format!("mw-selected-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let valid_meta =
+            "mw-world-save 1\nseed 42\nspawn 0 64 0\nrecord overrides \nnames 1\nbase:air\n";
+        let first = make_world(&root, "alpha", valid_meta, 100);
+        let second = make_world(&root, "beta", valid_meta, 200);
+        let corrupt = make_world(&root, "bad", "not-a-valid-save\n", 300);
+
+        assert_eq!(check_selected_world(&first.dir), Ok(first.dir.clone()));
+        assert_eq!(check_selected_world(&second.dir), Ok(second.dir.clone()));
+        let err = check_selected_world(&corrupt.dir).expect_err("corrupt world must fail");
+        assert!(err.contains("元数据损坏"), "unexpected error: {err}");
+        let missing = root.join("missing");
+        let missing_err = check_selected_world(&missing).expect_err("missing world must fail");
+        assert!(
+            missing_err.contains("无法读取 world.txt"),
+            "unexpected error: {missing_err}"
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }

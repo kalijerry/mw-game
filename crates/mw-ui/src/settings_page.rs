@@ -223,10 +223,7 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
             Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
-                s.toggle(*f);
-                if *f == Field::Language {
-                    crate::i18n::sync_locale(&s.locale);
-                }
+                apply_toggle(*f, s);
                 Outcome::Changed
             }
             Some(Entry::Cell(Cell::Field(f))) => {
@@ -241,5 +238,13 @@ impl SettingsPage {
             }
             None => Outcome::None,
         }
+    }
+}
+
+/// 切换布尔/枚举设置项，并在切换语言时同步当前本地化器。
+pub(crate) fn apply_toggle(field: Field, s: &mut Settings) {
+    s.toggle(field);
+    if field == Field::Language {
+        crate::i18n::sync_locale(&s.locale);
     }
 }

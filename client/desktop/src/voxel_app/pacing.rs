@@ -53,6 +53,7 @@ impl Play {
         self.game.set_view_distance(radius, detail);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
+        crate::storage::sync_locale(&s.locale);
         if self.overlay.sfx.current_device() != wanted_device.as_deref() {
             match self.overlay.sfx.switch_device(wanted_device.as_deref()) {
                 Ok(()) => self.vui.ui.ui.set_audio_notice(None),
