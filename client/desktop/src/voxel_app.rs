@@ -35,6 +35,7 @@ struct Play {
     window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
+    world: Option<PathBuf>,
     game: VoxelGame,
     vui: VoxelUi,
     notice: (String, Instant),
@@ -84,7 +85,7 @@ impl Play {
         let mut overlay = Overlay::new(world.clone());
         overlay.start_audio(crate::voxel_pack::pack_dir());
         overlay.load_vitals(&mut game);
-        let vui = VoxelUi::in_world(&game, world)?;
+        let vui = VoxelUi::in_world(&game, world.clone())?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
@@ -94,6 +95,7 @@ impl Play {
             window,
             gui,
             gpu,
+            world,
             game,
             vui,
             notice: (String::new(), Instant::now()),
@@ -161,6 +163,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        view::set_environment(&mut self.gpu, &out.environment);
         let stats = self.game.stats();
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());
@@ -219,7 +222,7 @@ impl Play {
         let _ = self.gui.on_window_event(&self.window, &event);
         match event {
             WindowEvent::CloseRequested => {
-                self.save();
+                self.save_on_exit();
                 events.exit()
             }
             WindowEvent::Focused(focused) => self.on_focus(focused),

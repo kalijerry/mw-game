@@ -26,6 +26,7 @@ impl Settings {
                 | Field::AdvancedTips
                 | Field::DevProbe
                 | Field::MuteUnfocused
+                | Field::Language
         )
     }
 
@@ -38,6 +39,13 @@ impl Settings {
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
+            Field::Language => {
+                self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
+                    "en_us".to_owned()
+                } else {
+                    super::default_locale()
+                };
+            }
             _ => {}
         }
     }
@@ -67,6 +75,7 @@ impl Settings {
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
+            Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
@@ -100,7 +109,8 @@ impl Settings {
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
-            | Field::MuteUnfocused => {}
+            | Field::MuteUnfocused
+            | Field::Language => {}
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
@@ -115,29 +125,42 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return format!("{}%", (self.audio.channel_volume(ch) * 100.0).round());
         }
+        let on_off = |on: bool| {
+            crate::i18n::tr(if on {
+                "settings.val.on"
+            } else {
+                "settings.val.off"
+            })
+        };
         match f {
-            Field::RenderDistance => format!("{} 区块", self.render_distance),
-            Field::DetailDistance => format!("{} 区块", self.detail_distance),
+            Field::RenderDistance => crate::i18n::tr_args(
+                "settings.val.chunks",
+                &[("count", &self.render_distance.to_string())],
+            ),
+            Field::DetailDistance => crate::i18n::tr_args(
+                "settings.val.chunks",
+                &[("count", &self.detail_distance.to_string())],
+            ),
             Field::Fov => format!("{}°", self.fov),
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => "自动".into(),
+            Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),
             Field::GuiScale => format!("{}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
-            Field::MuteUnfocused => if self.audio.mute_unfocused {
-                "开"
-            } else {
-                "关"
-            }
-            .into(),
+            Field::MuteUnfocused => on_off(self.audio.mute_unfocused),
             Field::FpsCap => match self.fps_cap {
-                0 => "不限".into(),
+                0 => crate::i18n::tr("settings.val.unlimited"),
                 n => format!("{n}"),
             },
-            Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
-            Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
-            Field::LookPanel => if self.look_panel { "开" } else { "关" }.into(),
-            Field::AdvancedTips => if self.advanced_tips { "开" } else { "关" }.into(),
-            Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
+            Field::Vsync => on_off(self.vsync),
+            Field::ShowFps => on_off(self.show_fps),
+            Field::LookPanel => on_off(self.look_panel),
+            Field::AdvancedTips => on_off(self.advanced_tips),
+            Field::DevProbe => on_off(self.dev_probe),
+            Field::Language => match self.locale.as_str() {
+                "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
+                "en_us" => crate::i18n::tr("settings.lang.en_us"),
+                other => other.to_owned(),
+            },
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
