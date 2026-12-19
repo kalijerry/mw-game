@@ -4,8 +4,8 @@ mod worlds;
 
 pub use locale::{apply_locale, sync_locale};
 pub use worlds::{
-    continue_candidates, copy_world_slug, format_skipped_notice, unique_backup_stamp, unix_now,
-    world_entries, world_location,
+    continue_candidates, copy_world_slug, format_skipped_notice, selected_world_dir,
+    unique_backup_stamp, unix_now, world_entries, world_location,
 };
 
 use roots::{data_root, is_world};
