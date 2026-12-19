@@ -8,7 +8,7 @@ use crate::theme::PAD;
 /// 页签：名称和这一页的控件。
 pub const TABS: [(&str, &[Cell]); 6] = [
     (
-        "画面",
+        "settings.tab.graphics",
         &[
             Cell::Field(Field::RenderDistance),
             Cell::Field(Field::DetailDistance),
@@ -19,11 +19,11 @@ pub const TABS: [(&str, &[Cell]); 6] = [
         ],
     ),
     (
-        "操作",
+        "settings.tab.controls",
         &[Cell::Field(Field::Sensitivity), Cell::Keys, Cell::PadBinds],
     ),
     (
-        "可达性",
+        "settings.tab.accessibility",
         &[
             Cell::Field(Field::SneakMode),
             Cell::Field(Field::SprintMode),
@@ -35,16 +35,29 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::TriggerThreshold),
         ],
     ),
-    ("声音", &[Cell::Field(Field::Volume)]),
     (
-        "界面",
+        "settings.tab.audio",
+        &[
+            Cell::Field(Field::Volume),
+            Cell::Field(Field::MuteUnfocused),
+            Cell::Field(Field::AudioMusic),
+            Cell::Field(Field::AudioAmbient),
+            Cell::Field(Field::AudioBlocks),
+            Cell::Field(Field::AudioMovement),
+            Cell::Field(Field::AudioCreatures),
+            Cell::Field(Field::AudioUi),
+        ],
+    ),
+    (
+        "settings.tab.interface",
         &[
             Cell::Field(Field::GuiScale),
             Cell::Field(Field::LookPanel),
             Cell::Field(Field::AdvancedTips),
+            Cell::Field(Field::Language),
         ],
     ),
-    ("开发者", &[Cell::Field(Field::DevProbe)]),
+    ("settings.tab.dev", &[Cell::Field(Field::DevProbe)]),
 ];
 
 /// 一页里的一个控件。
@@ -135,6 +148,9 @@ pub(super) fn max_rows(cols: usize) -> usize {
         .unwrap_or(1)
 }
 
-pub(super) fn label(f: Field) -> &'static str {
-    FIELDS.iter().find(|x| x.0 == f).map_or("", |x| x.1)
+pub(super) fn label(f: Field) -> String {
+    FIELDS
+        .iter()
+        .find(|x| x.0 == f)
+        .map_or_else(String::new, |x| crate::i18n::tr(x.1))
 }

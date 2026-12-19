@@ -48,7 +48,7 @@ impl InputPromptMode {
             InputPromptMode::KeyboardMouse => key_label(keys.key(action)),
             InputPromptMode::Gamepad => pad
                 .button_of(action)
-                .map_or_else(|| "未绑定".into(), |b| b.label().into()),
+                .map_or_else(|| crate::i18n::tr("ui.pad.unbound"), |b| b.label()),
         }
     }
 }

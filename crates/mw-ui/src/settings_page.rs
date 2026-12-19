@@ -183,6 +183,9 @@ impl SettingsPage {
             Some(Cell::PadBinds) => Outcome::OpenPadBinds,
             Some(Cell::Field(f)) if Settings::is_toggle(f) => {
                 s.toggle(f);
+                if f == Field::Language {
+                    crate::i18n::sync_locale(&s.locale);
+                }
                 Outcome::Changed
             }
             Some(Cell::Field(f)) => {

@@ -16,7 +16,7 @@ const GAP: f32 = 2.0;
 const ROWS: usize = 12;
 
 /// 手柄改键页分组名称。
-pub const PAD_GROUPS: [&str; 2] = ["常用", "界面与功能"];
+pub const PAD_GROUPS: [&str; 2] = ["ui.pad.group.common", "ui.pad.group.ui"];
 
 /// 支持在手柄改键页中重新绑定的动作列表：`(动作, 分组下标)`。
 pub const PAD_ACTIONS: [(Action, usize); 17] = [
@@ -39,11 +39,11 @@ pub const PAD_ACTIONS: [(Action, usize); 17] = [
     (Action::Screenshot, 1),
 ];
 
-fn action_name(action: Action) -> &'static str {
+fn action_name(action: Action) -> String {
     ACTIONS
         .iter()
         .find(|entry| entry.0 == action)
-        .map_or("", |entry| entry.1)
+        .map_or_else(String::new, |entry| crate::i18n::tr(entry.1))
 }
 
 /// 手柄按键设置页状态。
@@ -104,7 +104,7 @@ impl PadBindsPage {
             i if i == n + 1 => {
                 s.pad_binds.reset();
                 self.listening = None;
-                self.note = "已恢复默认手柄按键".into();
+                self.note = crate::i18n::tr("ui.pad.reset_done");
             }
             i if i == n + 2 => {
                 self.listening = None;
@@ -123,8 +123,14 @@ impl PadBindsPage {
         let action = PAD_ACTIONS[i].0;
         let name = action_name(action);
         self.note = match s.pad_binds.rebind(action, button) {
-            Some(other) => format!("{} 与「{}」互换", button.label(), action_name(other)),
-            None => format!("{name} 改为 {}", button.label()),
+            Some(other) => crate::i18n::tr_args(
+                "ui.pad.swapped",
+                &[("button", &button.label()), ("action", &action_name(other))],
+            ),
+            None => crate::i18n::tr_args(
+                "ui.pad.rebound",
+                &[("action", &name), ("button", &button.label())],
+            ),
         };
         vec![UiAction::SettingsChanged(s.clone())]
     }
@@ -134,7 +140,10 @@ impl PadBindsPage {
         panel(
             out,
             Self::column(size),
-            &format!("手柄按键 · {}", PAD_GROUPS[self.group]),
+            &crate::i18n::tr_args(
+                "ui.pad.title",
+                &[("group", &crate::i18n::tr(PAD_GROUPS[self.group]))],
+            ),
         );
         let members = self.members();
         for (row, &i) in members.iter().enumerate() {
@@ -152,11 +161,11 @@ impl PadBindsPage {
                 Align::Left,
             );
             let shown = if self.listening == Some(i) {
-                "按下手柄键…"
+                crate::i18n::tr("ui.pad.press")
             } else {
                 s.pad_binds
                     .button_of(action)
-                    .map_or("未绑定", PadButton::label)
+                    .map_or_else(|| crate::i18n::tr("ui.pad.unbound"), PadButton::label)
             };
             out.text(
                 r.right() - 6.0,
@@ -168,17 +177,29 @@ impl PadBindsPage {
             );
         }
         let n = members.len();
-        let next = PAD_GROUPS[(self.group + 1) % PAD_GROUPS.len()];
+        let next = crate::i18n::tr(PAD_GROUPS[(self.group + 1) % PAD_GROUPS.len()]);
         let hover = |i| Self::row(size, i).contains(pointer.0, pointer.1);
         button(
             out,
             Self::row(size, n),
-            &format!("切换到：{next}"),
+            &crate::i18n::tr_args("ui.pad.switch_to", &[("group", &next)]),
             hover(n),
             true,
         );
-        button(out, Self::row(size, n + 1), "恢复默认", hover(n + 1), true);
-        button(out, Self::row(size, n + 2), "返回", hover(n + 2), true);
+        button(
+            out,
+            Self::row(size, n + 1),
+            &crate::i18n::tr("ui.pad.reset"),
+            hover(n + 1),
+            true,
+        );
+        button(
+            out,
+            Self::row(size, n + 2),
+            &crate::i18n::tr("ui.manage.back"),
+            hover(n + 2),
+            true,
+        );
         if !self.note.is_empty() {
             let c = Self::column(size);
             out.text(

@@ -24,6 +24,13 @@ impl Play {
         }
     }
 
+    pub(super) fn on_focus(&mut self, focused: bool) {
+        self.overlay.sfx.set_focused(focused);
+        if !focused {
+            self.grab(false);
+        }
+    }
+
     /// 采样本帧输入。鼠标增量、滚轮和单击事件取走后清零。
     pub(super) fn sample(&mut self, dt: f32) -> FrameInput {
         let held = |k| self.keys.contains(&k);
@@ -115,11 +122,11 @@ impl Play {
             }
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
-                self.save();
+                self.save_on_exit();
                 self.leave = true;
             }
             UiAction::ExitGame => {
-                self.save();
+                self.save_on_exit();
                 events.exit();
             }
             UiAction::ApplyTag(c) => {
@@ -140,5 +147,17 @@ impl Play {
         self.vui.save();
         self.overlay.save();
         self.overlay.save_vitals(&self.game);
+    }
+
+    /// 正常退出世界时存档并尽力创建一次滚动备份，失败只记日志不阻塞退出。
+    pub(super) fn save_on_exit(&mut self) {
+        self.save();
+        let Some(dir) = self.world.as_deref() else {
+            return;
+        };
+        let stamp = crate::storage::unique_backup_stamp(dir, "b");
+        if let Err(e) = mw_save::backup::create_backup(dir, stamp, 5) {
+            eprintln!("自动备份失败：{e}");
+        }
     }
 }

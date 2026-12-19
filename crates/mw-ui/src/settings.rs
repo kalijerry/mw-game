@@ -1,16 +1,24 @@
 //! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
 
 pub mod audio;
+mod control;
 mod fields;
 
 pub use fields::{Field, FIELDS, FPS_CAPS};
 
 use serde::{Deserialize, Serialize};
 
+fn default_locale() -> String {
+    crate::i18n::DEFAULT_LOCALE.to_owned()
+}
+
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    /// 当前界面语言标识（例如 `zh_cn`、`en_us`）。
+    #[serde(default = "default_locale")]
+    pub locale: String,
     /// 视距，区块数。
     pub render_distance: u32,
     /// 细节距离，区块数：这个范围内用完整网格，更远的按距离合并成粗网格。
@@ -50,6 +58,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            locale: default_locale(),
             render_distance: 12,
             detail_distance: 10,
             fov: 75.0,
@@ -73,6 +82,8 @@ impl Default for Settings {
 impl Settings {
     /// 将所有数值与子结构字段收敛到合法范围。
     pub fn clamped(mut self) -> Self {
+        self.locale = crate::i18n::Locale::parse(&self.locale)
+            .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
         self.render_distance = self.render_distance.clamp(2, 32);
         self.detail_distance = self.detail_distance.clamp(2, 32);
         self.fov = self.fov.clamp(50.0, 110.0);
@@ -93,7 +104,7 @@ impl Settings {
 
     /// 序列化为格式化的 JSON 字符串。
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).expect("设置可序列化")
+        serde_json::to_string_pretty(self).expect("settings must be serializable")
     }
 
     /// 文件损坏时返回错误，由调用方决定是否改用默认值。
