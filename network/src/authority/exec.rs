@@ -85,6 +85,7 @@ fn submit_to_world(
     st.sessions.disconnected(player, now);
     if world_receipt.revision > expected_revision {
         st.dirty_chunks.insert(receipt.chunk);
+        st.publish_dirty.insert(receipt.chunk);
     }
     Ok(receipt)
 }

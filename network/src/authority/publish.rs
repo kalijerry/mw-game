@@ -8,13 +8,18 @@ use mw_world::{Chunk, ChunkPos, NameTable, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-pub(super) fn build_items(explicit: &[String], snapshot: &DropsSnapshot) -> NameTable {
+pub(super) type PublicationMap = BTreeMap<ChunkPos, Arc<Publication>>;
+pub(super) type PublishedDrops = BTreeMap<ChunkPos, BTreeMap<u64, Entity>>;
+
+pub(super) fn build_items(explicit: &[String], snapshot: Option<&DropsSnapshot>) -> NameTable {
     if !explicit.is_empty() {
         return NameTable::from_names(explicit.to_vec());
     }
     let mut ids = BTreeSet::new();
-    for d in &snapshot.drops {
-        ids.insert(d.item);
+    if let Some(snapshot) = snapshot {
+        for d in &snapshot.drops {
+            ids.insert(d.item);
+        }
     }
     NameTable::from_names(
         ids.into_iter()
@@ -80,12 +85,16 @@ pub(super) fn build_publications(
     positions: &BTreeSet<ChunkPos>,
     revision: u64,
     chunks: &BTreeMap<ChunkPos, Chunk>,
-    drops: &DropsSnapshot,
+    drops: Option<&DropsSnapshot>,
     blocks: &Arc<NameTable>,
     items: &Arc<NameTable>,
     explicit_items: bool,
-) -> Result<BTreeMap<ChunkPos, Publication>> {
-    let mut by_chunk = group_drops(drops, items, explicit_items)?;
+) -> Result<(PublicationMap, PublishedDrops)> {
+    let mut by_chunk = match drops {
+        Some(snapshot) => group_drops(snapshot, items, explicit_items)?,
+        None => BTreeMap::new(),
+    };
+    by_chunk.retain(|pos, _| positions.contains(pos));
     let mut out = BTreeMap::new();
     for &pos in positions {
         let chunk = chunks
@@ -96,12 +105,16 @@ pub(super) fn build_publications(
             pos,
             revision,
             chunk,
-            entities: by_chunk.remove(&pos).unwrap_or_default(),
+            entities: by_chunk.get(&pos).cloned().unwrap_or_default(),
         };
         out.insert(
             pos,
-            Publication::new_with_items(scene, blocks.clone(), items.clone())?,
+            Arc::new(Publication::new_with_items(
+                scene,
+                blocks.clone(),
+                items.clone(),
+            )?),
         );
     }
-    Ok(out)
+    Ok((out, by_chunk))
 }

@@ -5,12 +5,13 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
 use super::pool::prepare_world;
-use super::publish::{build_items, build_publications, group_drops};
+use super::publish::{build_items, build_publications};
+use super::refresh::refresh_publications;
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::load_consistent_save;
-use crate::sync::{Publication, Scene};
+use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
@@ -28,19 +29,22 @@ const ROSTER_TTL_MS: u64 = 15_000;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) sessions: SessionServer,
-    blocks: Arc<NameTable>,
-    items: Arc<NameTable>,
+    pub(super) blocks: Arc<NameTable>,
+    pub(super) items: Arc<NameTable>,
     block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) publish_dirty: BTreeSet<ChunkPos>,
+    pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
-    last_terrain_rev: u64,
-    last_drops_rev: u64,
-    next_scene_rev: u64,
-    drops_enabled: bool,
-    explicit_items: bool,
+    pub(super) last_terrain_rev: u64,
+    pub(super) last_drops_rev: u64,
+    pub(super) next_scene_rev: u64,
+    pub(super) encoded_chunks: u64,
+    pub(super) drops_enabled: bool,
+    pub(super) explicit_items: bool,
     pub(super) started: Instant,
-    publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
+    pub(super) publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
 pub(super) enum SimRequest {
@@ -65,7 +69,7 @@ pub(super) enum SimRequest {
 pub(super) fn build_state(
     cfg: AuthorityConfig,
     positions: BTreeSet<ChunkPos>,
-    publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
+    publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 ) -> Result<(AuthorityState, ThreadBudget)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let block_names = (0..save.blocks.len())
@@ -110,7 +114,7 @@ pub(super) fn build_state(
         }
     }
     let explicit_items = !save.item_names.is_empty();
-    let items = Arc::new(build_items(&save.item_names, &save.drops));
+    let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
@@ -118,16 +122,15 @@ pub(super) fn build_state(
     let drops_snap = if drops_enabled {
         world
             .snapshot_of::<DropsSnapshot>(DROPS_ID)
-            .map(|(_, s)| s.clone())
-            .unwrap_or_default()
+            .map(|(_, s)| s)
     } else {
-        DropsSnapshot::default()
+        None
     };
-    let pubs = build_publications(
+    let (pubs, published_drops) = build_publications(
         &positions,
         cfg.initial_revision,
         &terrain_snap.chunks,
-        &drops_snap,
+        drops_snap,
         &blocks,
         &items,
         explicit_items,
@@ -146,10 +149,13 @@ pub(super) fn build_state(
             block_names,
             grants: cfg.grants,
             dirty_chunks: BTreeSet::new(),
+            publish_dirty: BTreeSet::new(),
+            published_drops,
             active_players: BTreeMap::new(),
             last_terrain_rev,
             last_drops_rev,
             next_scene_rev: cfg.initial_revision.saturating_add(1),
+            encoded_chunks: 0,
             drops_enabled,
             explicit_items,
             started: Instant::now(),
@@ -166,7 +172,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .world
                 .step()
                 .map_err(|e| anyhow!("authority step {e:?}"))
-                .and_then(|_| refresh_publications(st));
+                .and_then(|_| refresh_publications(st).map(|_| ()));
             let _ = reply.send(res);
         }
         SimRequest::Command {
@@ -216,6 +222,40 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
     }
 }
 
+#[cfg(test)]
+impl AuthorityState {
+    pub(super) fn for_test(
+        world: World,
+        blocks: Arc<NameTable>,
+        items: Arc<NameTable>,
+        publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
+        published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    ) -> Self {
+        let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
+        let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
+        Self {
+            world,
+            sessions: SessionServer::new(SessionConfig::default()),
+            blocks,
+            items,
+            block_names: Vec::new(),
+            grants: AuthorityGrants::new(),
+            dirty_chunks: BTreeSet::new(),
+            publish_dirty: BTreeSet::new(),
+            published_drops,
+            active_players: BTreeMap::new(),
+            last_terrain_rev,
+            last_drops_rev,
+            next_scene_rev: 2,
+            encoded_chunks: 0,
+            drops_enabled: true,
+            explicit_items: true,
+            started: Instant::now(),
+            publications,
+        }
+    }
+}
+
 fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
     let now = st.started.elapsed().as_millis() as u64;
     st.active_players
@@ -230,51 +270,4 @@ fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
         revision: st.next_scene_rev.saturating_sub(1),
         players,
     }
-}
-
-fn refresh_publications(st: &mut AuthorityState) -> Result<()> {
-    let cur_terrain = st.world.revision(TERRAIN_ID).unwrap_or(0);
-    let cur_drops = st.world.revision(DROPS_ID).unwrap_or(0);
-    if cur_terrain == st.last_terrain_rev && cur_drops == st.last_drops_rev {
-        return Ok(());
-    }
-    let rev = st.next_scene_rev;
-    st.next_scene_rev = rev.checked_add(1).context("scene revision overflow")?;
-    let terrain = st
-        .world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .context("missing terrain snapshot")?
-        .1;
-    let drops = if st.drops_enabled {
-        st.world
-            .snapshot_of::<DropsSnapshot>(DROPS_ID)
-            .map(|(_, s)| s.clone())
-            .unwrap_or_default()
-    } else {
-        DropsSnapshot::default()
-    };
-    let mut by_chunk = group_drops(&drops, &st.items, st.explicit_items)?;
-    let mut pubs = st
-        .publications
-        .write()
-        .map_err(|_| anyhow!("publications unavailable"))?;
-    for (&pos, chunk) in &terrain.chunks {
-        let scene = Scene {
-            pos,
-            revision: rev,
-            chunk: chunk.clone(),
-            entities: by_chunk.remove(&pos).unwrap_or_default(),
-        };
-        if let Some(pub_) = pubs.get_mut(&pos) {
-            pub_.advance_with_tables(scene, st.blocks.clone(), st.items.clone())?;
-        } else {
-            pubs.insert(
-                pos,
-                Publication::new_with_items(scene, st.blocks.clone(), st.items.clone())?,
-            );
-        }
-    }
-    st.last_terrain_rev = cur_terrain;
-    st.last_drops_rev = cur_drops;
-    Ok(())
 }
