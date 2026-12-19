@@ -88,7 +88,9 @@ mod tests {
 
         fn flush(&mut self) -> Result<(), SaveError> {
             if self.fail_flush {
-                Err(SaveError::Io(std::io::Error::other("simulated flush failure")))
+                Err(SaveError::Io(std::io::Error::other(
+                    "simulated flush failure",
+                )))
             } else {
                 Ok(())
             }
@@ -102,7 +104,9 @@ mod tests {
 
         fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
             if self.fail_write_state.as_deref() == Some(domain) {
-                return Err(SaveError::Io(std::io::Error::other("simulated state failure")));
+                return Err(SaveError::Io(std::io::Error::other(
+                    "simulated state failure",
+                )));
             }
             self.states.insert(domain.to_owned(), bytes.to_vec());
             Ok(())
@@ -149,6 +153,7 @@ mod tests {
         assert_eq!(dirty, BTreeSet::from([p0]));
 
         store.fail_write_state = None;
+        // 投递一条未消费事件，使 `save_at_boundary` 因存在待处理事件而失败。
         world.publish(0u8);
         assert!(save_boundary_with(&world, &sessions, &mut dirty, &mut store).is_err());
         assert_eq!(dirty, BTreeSet::from([p0]));
@@ -157,10 +162,7 @@ mod tests {
         place(&mut clean_world, 1, 2, 3, 1);
         save_boundary_with(&clean_world, &sessions, &mut dirty, &mut store).unwrap();
         assert!(dirty.is_empty());
-        assert_eq!(
-            store.chunks[&p0].get(LocalPos::new(1, 2, 3)),
-            BlockId(1)
-        );
+        assert_eq!(store.chunks[&p0].get(LocalPos::new(1, 2, 3)), BlockId(1));
     }
 
     #[test]
@@ -177,7 +179,11 @@ mod tests {
         // 模拟发布读取快照后再执行推进。
         world.step().unwrap();
         assert_eq!(
-            world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap().1.chunks[&p0]
+            world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .unwrap()
+                .1
+                .chunks[&p0]
                 .get(LocalPos::new(0, 0, 0)),
             BlockId(1)
         );

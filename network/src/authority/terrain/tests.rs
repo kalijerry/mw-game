@@ -65,14 +65,7 @@ fn refresh_snapshot_matches_full_snapshot_byte_for_byte() {
     sys.refresh_snapshot(&mut incremental);
 
     let full = sys.snapshot();
-    assert_eq!(incremental.placements, full.placements);
-    assert_eq!(incremental.chunks.len(), full.chunks.len());
-    for (pos, full_chunk) in &full.chunks {
-        let inc_chunk = incremental.chunks.get(pos).unwrap();
-        let full_bytes: Vec<u32> = full_chunk.iter().map(|(_, b)| b.0).collect();
-        let inc_bytes: Vec<u32> = inc_chunk.iter().map(|(_, b)| b.0).collect();
-        assert_eq!(inc_bytes, full_bytes, "mismatch at {pos:?}");
-    }
+    assert_eq!(incremental, full);
     assert!(sys.snapshot_dirty.is_empty());
 
     // 同一份存档编码应与从刷新快照恢复前完全一致。
