@@ -67,7 +67,7 @@ impl WorldManager {
             out.text(
                 p.x + p.w / 2.0,
                 p.y + 96.0,
-                &crate::i18n::tr("ui.manage.empty"),
+                crate::i18n::tr("ui.manage.empty"),
                 TITLE_SIZE,
                 TEXT_DIM,
                 Align::Center,
