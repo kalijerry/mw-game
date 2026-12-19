@@ -157,10 +157,11 @@ fn encode_decode_remaps_kinds_and_rejects_missing() {
     let mut book = ActorBook::new();
     let mut specs = BTreeMap::new();
     specs.insert(Handle(0), spec(Residency::Persistent, 1_333));
-    let active_id = book.spawn(Handle(0), specs[&Handle(0)], pose(500, 0, 500), 0);
-    let parked_id = book.spawn(Handle(0), specs[&Handle(0)], pose(17_000, 0, 0), 0);
+    let active_id = book.spawn(Handle(0), specs[&Handle(0)], pose(8_000, 0, 8_000), 0);
+    let parked_id = book.spawn(Handle(0), specs[&Handle(0)], pose(24_000, 0, 8_000), 0);
     book.step_passive(0, 250, 7, &specs);
     book.unload_chunk(ChunkPos { x: 1, y: 0, z: 0 });
+    assert_eq!(book.parked_len(), 1);
 
     let mut w = Writer::new();
     book.encode(&mut w);
