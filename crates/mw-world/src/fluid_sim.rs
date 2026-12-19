@@ -73,7 +73,10 @@ impl FluidSim {
             }
         }
         if !unloaded.is_empty() {
-            self.due.retain(|(_, p)| !unloaded.contains(&p.chunk()));
+            self.due.retain(|(_, p)| {
+                let cp = p.chunk();
+                !unloaded.contains(&cp) || world.is_loaded(cp)
+            });
         }
     }
 
@@ -112,7 +115,12 @@ impl FluidSim {
         }
     }
 
-    fn interval_at(&self, world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> Option<u64> {
+    fn interval_at(
+        &self,
+        world: &World,
+        registry: &dyn BlockRegistry,
+        pos: BlockPos,
+    ) -> Option<u64> {
         std::iter::once(pos)
             .chain(ALL6.iter().map(|&d| pos.offset(d)))
             .filter_map(|p| {
