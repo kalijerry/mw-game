@@ -13,6 +13,7 @@ pub mod chunk;
 pub mod coords;
 pub mod environment;
 pub mod face;
+mod face_buf;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
@@ -36,6 +37,7 @@ pub mod tilt;
 pub mod tint;
 pub mod tool;
 pub mod world;
+mod world_light;
 mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};

@@ -27,12 +27,27 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         .flatten()
 }
 
+/// 场景回复由发送方持有原始快照，其他请求沿用已有的独占缓冲。
+pub(crate) enum Reply {
+    Owned(Vec<u8>),
+    Scene(crate::sync::SceneReply),
+}
+
+impl Reply {
+    pub(crate) fn as_slice(&self) -> &[u8] {
+        match self {
+            Self::Owned(bytes) => bytes,
+            Self::Scene(reply) => &reply.bytes,
+        }
+    }
+}
+
 impl Handlers {
-    pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Reply> {
         let mut message = [0u8; REQUEST.len()];
         reader.read_exact(&mut message).await?;
         if &message == REQUEST {
-            return Ok(RESPONSE.to_vec());
+            return Ok(Reply::Owned(RESPONSE.to_vec()));
         }
         if &message == crate::sync::REQUEST {
             return self
@@ -40,7 +55,8 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("player sync disabled"))?
                 .respond(reader)
-                .await;
+                .await
+                .map(Reply::Scene);
         }
         if &message == crate::sync::ACTOR_REQUEST {
             return self
@@ -48,7 +64,8 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
                 .respond(reader)
-                .await;
+                .await
+                .map(Reply::Owned);
         }
         if &message == crate::authority::CMD_REQUEST {
             return self
@@ -56,7 +73,8 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond(reader)
-                .await;
+                .await
+                .map(Reply::Owned);
         }
         if &message == crate::authority::ROSTER_REQUEST {
             return self
@@ -64,7 +82,8 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
-                .await;
+                .await
+                .map(Reply::Owned);
         }
         ensure!(&message == snapshot::REQUEST, "unknown request");
         let source = self
@@ -73,7 +92,7 @@ impl Handlers {
             .ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
         let mut fields = [0; 12 + 32];
         reader.read_exact(&mut fields).await?;
-        snapshot::response(source, &fields)
+        snapshot::response(source, &fields).map(Reply::Owned)
     }
 }
 
