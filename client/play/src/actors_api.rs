@@ -62,7 +62,8 @@ impl VoxelGame {
         self.actors.sim_ms()
     }
 
-    /// 取出本周期累计的生物增量，供联机同步或观察者消费。
+    /// 取出自上一帧起累计的生物增量，供联机同步或观察者消费；
+    /// 每帧开始时未取走的旧增量会被丢弃，所以观察者须每帧至少取一次。
     pub fn drain_actor_deltas(&mut self) -> Vec<ActorDelta> {
         self.actors.drain_pending()
     }

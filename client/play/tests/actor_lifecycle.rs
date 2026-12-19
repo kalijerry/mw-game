@@ -159,3 +159,24 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn undrained_actor_deltas_do_not_accumulate_across_frames() {
+    let mut g = VoxelGame::open(None, 2026, cfg()).unwrap();
+    run(&mut g, 60);
+    let feet = g.player().body.pos;
+    let mm = [
+        (feet.x * 1_000.0) as i32,
+        (feet.y * 1_000.0) as i32,
+        (feet.z * 1_000.0) as i32,
+    ];
+    g.spawn_passive_actor(mm, Residency::Persistent);
+    // 无人调用 drain_actor_deltas 地跑很多帧，被动游走每帧都会产生增量。
+    run(&mut g, 400);
+    let pending = g.drain_actor_deltas();
+    assert!(
+        pending.len() <= 8,
+        "待取增量应只含最近一帧，实际累计 {} 条",
+        pending.len()
+    );
+}

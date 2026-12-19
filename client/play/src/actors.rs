@@ -163,6 +163,8 @@ impl ActorsState {
 
     pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
         self.last_deltas.clear();
+        // 待取增量只保留“上一帧起”的内容：无人取走时每帧丢弃旧增量，避免内存无限增长。
+        self.pending_deltas.clear();
         for event in events {
             let deltas = match *event {
                 WorldEvent::ChunkUnloaded(c) => self.book.unload_chunk(runtime_chunk(c)),
