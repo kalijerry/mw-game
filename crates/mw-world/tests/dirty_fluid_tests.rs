@@ -25,8 +25,14 @@ fn setup() -> (Registry, u8) {
     reg.register(glow_alt).unwrap();
     let water = reg
         .register_fluid(FluidSpec {
-            name: "base:water".into(), texture: 10, max_flow: 7, tick_interval: 5,
-            infinite: true, translucent: true, emission: 0, light_filter: 1,
+            name: "base:water".into(),
+            texture: 10,
+            max_flow: 7,
+            tick_interval: 5,
+            infinite: true,
+            translucent: true,
+            emission: 0,
+            light_filter: 1,
         })
         .unwrap();
     (reg, water)
@@ -108,14 +114,13 @@ fn set_block_with_only_dirties_when_optical_props_change() {
 fn set_block_with_matches_conservative_light_under_random_edits() {
     let (reg, water) = setup();
     let water_src = reg.fluid_block(water, 8).unwrap();
-    let palette = [
-        AIR, STONE, COBBLE, GLASS, GLOW, GLOW_ALT, water_src,
-        reg.fluid_block(water, 5).unwrap(), reg.fluid_block(water, 2).unwrap(),
-    ];
+    let palette = [AIR, STONE, COBBLE, GLASS, GLOW, GLOW_ALT, water_src];
+    let w5 = reg.fluid_block(water, 5).unwrap();
+    let w2 = reg.fluid_block(water, 2).unwrap();
+    let palette = [&palette[..], &[w5, w2]].concat();
 
     let mut w_opt = base_world();
     let mut w_ref = base_world();
-    // 预先放一小片水域与岩石挡墙，覆盖水下天光衰减与贴水挖开场景。
     for x in 0..8 {
         for z in 0..8 {
             w_opt.set_block_with(BlockPos::new(x, 3, z), water_src, &reg);
@@ -126,14 +131,14 @@ fn set_block_with_matches_conservative_light_under_random_edits() {
     w_ref.set_block(BlockPos::new(8, 3, 4), STONE);
     FloodLight.update(&mut w_opt, &reg);
     FloodLight.update(&mut w_ref, &reg);
-
     let mut rng = Rng(0x1076_0001_CAFE_BABE);
     for step in 0..240 {
-        let p = BlockPos::new(
+        let (x, y, z) = (
             (rng.next() % 20) as i32 - 4,
             (rng.next() % 10) as i32 - 2,
             (rng.next() % 20) as i32 - 4,
         );
+        let p = BlockPos::new(x, y, z);
         let id = palette[(rng.next() as usize) % palette.len()];
         w_opt.set_block_with(p, id, &reg);
         w_ref.set_block(p, id);
@@ -143,10 +148,11 @@ fn set_block_with_matches_conservative_light_under_random_edits() {
             let mut chunks: Vec<_> = w_ref.loaded().collect();
             chunks.sort();
             for cp in chunks {
+                let (a, b) = (w_opt.light_chunk(cp), w_ref.light_chunk(cp));
                 assert_eq!(
-                    w_opt.light_chunk(cp).map(|l| l.to_vec()),
-                    w_ref.light_chunk(cp).map(|l| l.to_vec()),
-                    "step {step} chunk {cp:?}"
+                    a.map(|l| l.to_vec()),
+                    b.map(|l| l.to_vec()),
+                    "{step} {cp:?}"
                 );
             }
         }
@@ -155,22 +161,17 @@ fn set_block_with_matches_conservative_light_under_random_edits() {
 
 #[test]
 fn fluid_dry_edit_skips_enqueue_while_adjacent_and_floor_edits_flow() {
+    let mut w = base_world();
     let (reg, water) = setup();
     let src = reg.fluid_block(water, 8).unwrap();
-    let mut w = base_world();
     let mut sim = FluidSim::new();
-
-    // 纯干燥区域改动不应入队。
     w.set_block_with(BlockPos::new(-10, 5, -10), STONE, &reg);
     let ev = w.drain_events();
     sim.process_events(&w, &reg, &ev, 0);
     assert_eq!(sim.pending(), 0);
-
-    // 挖开紧贴水源的石头：双方都是干的，但目标邻近水，必须触发流入。
-    w.set_block_with(BlockPos::new(0, 0, 1), STONE, &reg);
-    w.set_block_with(BlockPos::new(1, 0, 0), STONE, &reg);
-    w.set_block_with(BlockPos::new(-1, 0, 0), STONE, &reg);
-    w.set_block_with(BlockPos::new(0, 0, -1), STONE, &reg);
+    for (x, z) in [(0, 1), (1, 0), (-1, 0), (0, -1)] {
+        w.set_block_with(BlockPos::new(x, 0, z), STONE, &reg);
+    }
     w.set_block_with(BlockPos::new(0, 0, 0), src, &reg);
     let _ = w.drain_events();
     w.set_block_with(BlockPos::new(1, 0, 0), AIR, &reg);
@@ -185,10 +186,9 @@ fn fluid_dry_edit_skips_enqueue_while_adjacent_and_floor_edits_flow() {
     // 在两个相邻水源斜下方铺设实心垫底，必须形成无限水源。
     let mut w2 = base_world();
     let mut sim2 = FluidSim::new();
-    w2.set_block_with(BlockPos::new(4, 0, 5), STONE, &reg);
-    w2.set_block_with(BlockPos::new(6, 0, 5), STONE, &reg);
-    w2.set_block_with(BlockPos::new(4, 1, 5), src, &reg);
-    w2.set_block_with(BlockPos::new(6, 1, 5), src, &reg);
+    for (x, y, id) in [(4, 0, STONE), (6, 0, STONE), (4, 1, src), (6, 1, src)] {
+        w2.set_block_with(BlockPos::new(x, y, 5), id, &reg);
+    }
     let _ = w2.drain_events();
     w2.set_block_with(BlockPos::new(5, 0, 5), STONE, &reg);
     let ev2 = w2.drain_events();
@@ -196,10 +196,8 @@ fn fluid_dry_edit_skips_enqueue_while_adjacent_and_floor_edits_flow() {
     for t in 0..100 {
         sim2.step(&mut w2, &reg, t, usize::MAX);
     }
-    assert_eq!(
-        fluid_at(&w2, &reg, BlockPos::new(5, 1, 5)).map(|f| f.level),
-        Some(FluidInfo::SOURCE)
-    );
+    let lvl = fluid_at(&w2, &reg, BlockPos::new(5, 1, 5)).map(|f| f.level);
+    assert_eq!(lvl, Some(FluidInfo::SOURCE));
 }
 
 fn run_to_settle(w: &mut World, sim: &mut FluidSim, reg: &Registry, now: &mut u64, ticks: usize) {
@@ -218,8 +216,9 @@ fn fluid_new_enqueue_matches_unfiltered_enqueue_under_random_edits() {
     let chunks: Vec<ChunkPos> = w_ref.loaded().collect();
     let (mut rng, mut now) = (Rng(0xF101_D510_1076_0001), 0u64);
     for _ in 0..80 {
-        let p = BlockPos::new((rng.next() % 14) as i32 - 3, (rng.next() % 4) as i32, (rng.next() % 14) as i32 - 3);
-        let id = match rng.next() % 4 { 0 => AIR, 1 => STONE, _ => src };
+        let (x, y) = ((rng.next() % 14) as i32 - 3, (rng.next() % 4) as i32);
+        let p = BlockPos::new(x, y, (rng.next() % 14) as i32 - 3);
+        let id = [AIR, STONE, src, src][(rng.next() % 4) as usize];
         w_new.set_block_with(p, id, &reg);
         w_ref.set_block(p, id);
         let ev_new = w_new.drain_events();
@@ -240,7 +239,9 @@ fn fluid_new_enqueue_matches_unfiltered_enqueue_under_random_edits() {
     for cp in seen {
         for i in 0..CHUNK_VOLUME {
             let lp = LocalPos::from_index(i);
-            assert_eq!(w_new.chunk(cp).unwrap().get(lp), w_ref.chunk(cp).unwrap().get(lp), "chunk {cp:?} local {lp:?}");
+            let a = w_new.chunk(cp).unwrap().get(lp);
+            let b = w_ref.chunk(cp).unwrap().get(lp);
+            assert_eq!(a, b, "chunk {cp:?} local {lp:?}");
         }
     }
 }
@@ -284,4 +285,14 @@ fn fluid_unload_cleans_due_without_notifying_neighbors_and_step_skips_unloaded_b
         sim2.step(&mut w2, &reg, t, 1);
     }
     assert!(fluid_at(&w2, &reg, BlockPos::new(3, 0, 5)).is_some());
+    // 同批先卸载再重载时保留新排入项。
+    let cp = ChunkPos::new(1, 0, 0);
+    let mut w3 = base_world();
+    let mut sim3 = FluidSim::new();
+    let saved = w3.remove_chunk(cp).unwrap();
+    w3.insert_chunk(cp, saved);
+    w3.set_block_with(BlockPos::new(17, 0, 5), src, &reg);
+    let ev3 = w3.drain_events();
+    sim3.process_events(&w3, &reg, &ev3, 0);
+    assert!(sim3.pending() > 0);
 }

@@ -98,20 +98,31 @@ impl World {
         self.block(pos).unwrap_or(AIR)
     }
 
-    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
-    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
-    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+    fn write_block(
+        &mut self,
+        pos: BlockPos,
+        id: BlockId,
+        light_if: impl FnOnce(BlockId, BlockId) -> bool,
+    ) -> Option<BlockId> {
         let chunk = self.chunks.get_mut(&pos.chunk())?;
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         if old != id {
             self.events
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
             self.mark_dirty_around(pos);
-            self.light_dirty.insert(pos.chunk());
-            self.bump_light_revision(pos.chunk());
+            if light_if(old, id) {
+                self.light_dirty.insert(pos.chunk());
+                self.bump_light_revision(pos.chunk());
+            }
             self.modified.insert(pos.chunk());
         }
         Some(old)
+    }
+
+    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
+    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
+    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+        self.write_block(pos, id, |_, _| true)
     }
 
     /// 按注册表光学属性精确标脏并写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
@@ -123,29 +134,16 @@ impl World {
         id: BlockId,
         registry: &dyn BlockRegistry,
     ) -> Option<BlockId> {
-        let chunk = self.chunks.get_mut(&pos.chunk())?;
-        let old = Arc::make_mut(chunk).set(pos.local(), id);
-        if old != id {
-            self.events
-                .push(WorldEvent::BlockChanged { pos, old, new: id });
-            self.mark_dirty_around(pos);
-            let old_opt = (
-                registry.is_opaque(old),
-                registry.emission(old),
-                registry.light_filter(old),
-            );
-            let new_opt = (
-                registry.is_opaque(id),
-                registry.emission(id),
-                registry.light_filter(id),
-            );
-            if old_opt != new_opt {
-                self.light_dirty.insert(pos.chunk());
-                self.bump_light_revision(pos.chunk());
-            }
-            self.modified.insert(pos.chunk());
-        }
-        Some(old)
+        self.write_block(pos, id, |old, new| {
+            let opt = |b| {
+                (
+                    registry.is_opaque(b),
+                    registry.emission(b),
+                    registry.light_filter(b),
+                )
+            };
+            opt(old) != opt(new)
+        })
     }
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
