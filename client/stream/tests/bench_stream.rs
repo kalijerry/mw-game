@@ -40,7 +40,11 @@ fn run_case(threads: usize) {
     for i in 0..10 {
         let p = base.offset([i, 0, 0]);
         let old = s.world().block_or_air(p);
-        let next = if old == AIR { mw_world::BlockId(1) } else { AIR };
+        let next = if old == AIR {
+            mw_world::BlockId(1)
+        } else {
+            AIR
+        };
         let te = Instant::now();
         s.world_mut().set_block(p, next);
         settle(&mut s, START, &mut shown);

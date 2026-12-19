@@ -83,7 +83,11 @@ fn apply_region_is_atomic_when_last_chunk_revision_is_stale() {
     assert!(changed.is_empty(), "任何一项过期都必须整份丢弃");
     assert!(w.light_dirty(center), "丢弃后必须重排 center");
     for (cp, old) in before_all {
-        assert_eq!(w.light_chunk(cp).copied(), old, "区块 {cp:?} 不应被部分写入");
+        assert_eq!(
+            w.light_chunk(cp).copied(),
+            old,
+            "区块 {cp:?} 不应被部分写入"
+        );
     }
 }
 
@@ -148,7 +152,10 @@ fn compute_region_thread_local_reuse_has_no_cross_call_leak() {
     let w_air = fill_3x3x3();
     let r_air = compute_region(&w_air, &reg, center);
     for l in r_air.levels.iter().flatten() {
-        assert!(l.iter().all(|&b| b == 0xF0), "全空气世界应全部天光 15、方块光 0");
+        assert!(
+            l.iter().all(|&b| b == 0xF0),
+            "全空气世界应全部天光 15、方块光 0"
+        );
     }
     // 再次验证最初的发光结果不空。
     assert!(r_emit.levels[13].as_ref().unwrap()[LocalPos::new(5, 5, 5).index()] & 15 == 14);
