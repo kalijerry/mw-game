@@ -40,6 +40,7 @@ impl Play {
             )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());
+            overlay.load_home(&mut game);
             overlay.start_audio(crate::voxel_pack::pack_dir());
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game, world.clone())?;
