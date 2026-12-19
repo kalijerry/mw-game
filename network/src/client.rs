@@ -164,7 +164,9 @@ pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transpo
     Session::new(addr, trust).probe(mode).await
 }
 
-async fn read_frame(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
+pub(crate) async fn read_frame(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+) -> Result<Vec<u8>> {
     let len = reader.read_u32_le().await? as usize;
     ensure!(
         (snapshot::HEADER..=snapshot::HEADER + snapshot::MAX_BYTES).contains(&len),

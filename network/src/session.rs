@@ -18,7 +18,7 @@ use tokio::{
     io::{AsyncRead, AsyncReadExt, ReadBuf},
     net::TcpStream,
     sync::Mutex,
-    time::{sleep, timeout},
+    time::{sleep, timeout, timeout_at},
 };
 use tokio_rustls::client::TlsStream;
 
@@ -70,6 +70,8 @@ pub(crate) enum Failure {
     Stale(anyhow::Error),
     /// 建连被服务端拒绝（过载），可退避后重建。
     Refused(anyhow::Error),
+    /// 已经收到部分回复后连接断了：服务端可能已经执行，不能重发。
+    Partial(anyhow::Error),
     Final(anyhow::Error),
 }
 
@@ -109,10 +111,12 @@ impl Session {
     /// - 建连时被服务端拒绝（连接数已满）：按 0.25、0.5、1、2 秒退避再建，仍被拒则返回 `Busy`。
     /// - 服务端回复“忙”或请求超时：不在这里重试，以带类型的错误交给调用方。
     pub(crate) async fn request(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
+        // 重试与退避共用同一个总期限，不会各自再得一个 15 秒。
+        let deadline = tokio::time::Instant::now() + REQUEST_DEADLINE;
         let mut retried = false;
         let mut backoff = std::time::Duration::from_millis(250);
         loop {
-            match timeout(REQUEST_DEADLINE, self.attempt(mode, query)).await {
+            match timeout_at(deadline, self.attempt(mode, query)).await {
                 Ok(Ok(done)) => return Ok(done),
                 Ok(Err(Failure::Stale(_))) if !retried => {
                     retried = true;
@@ -120,11 +124,16 @@ impl Session {
                     self.lanes.clear(lane_of(query)).await;
                 }
                 Ok(Err(Failure::Refused(_))) if backoff <= std::time::Duration::from_secs(2) => {
-                    sleep(backoff).await;
+                    if timeout_at(deadline, sleep(backoff)).await.is_err() {
+                        return Err(RequestError::Timeout.into());
+                    }
                     backoff *= 2;
                 }
                 Ok(Err(
-                    Failure::Stale(error) | Failure::Refused(error) | Failure::Final(error),
+                    Failure::Stale(error)
+                    | Failure::Refused(error)
+                    | Failure::Partial(error)
+                    | Failure::Final(error),
                 )) => return Err(error),
                 Err(_) => {
                     self.live.lock().await.take();

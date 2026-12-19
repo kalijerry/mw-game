@@ -35,12 +35,19 @@ pub(crate) async fn write(
 
 /// 读帧头。长度超过回复上限、类型未知都拒绝，不会按对端声明的长度分配内存。
 pub(crate) async fn read_header(r: &mut (impl AsyncRead + Unpin)) -> Result<(u8, usize)> {
-    let mut head = [0u8; 5];
-    r.read_exact(&mut head).await?;
-    let len = u32::from_le_bytes([head[1], head[2], head[3], head[4]]) as usize;
-    ensure!((REQ..=CLOSE).contains(&head[0]), "unknown frame type");
+    let kind = r.read_u8().await?;
+    read_header_rest(kind, r).await
+}
+
+/// 帧头第一个字节已经读到，读完剩下的长度字段并校验。
+pub(crate) async fn read_header_rest(
+    kind: u8,
+    r: &mut (impl AsyncRead + Unpin),
+) -> Result<(u8, usize)> {
+    let len = r.read_u32_le().await? as usize;
+    ensure!((REQ..=CLOSE).contains(&kind), "unknown frame type");
     ensure!(len <= MAX_RESPONSE, "frame too large");
-    Ok((head[0], len))
+    Ok((kind, len))
 }
 
 pub(crate) async fn read_payload(r: &mut (impl AsyncRead + Unpin), len: usize) -> Result<Vec<u8>> {

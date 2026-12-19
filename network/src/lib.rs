@@ -16,6 +16,8 @@ mod session;
 mod session_tcp;
 pub mod snapshot;
 pub mod sync;
+#[cfg(test)]
+mod tcp_regress;
 pub mod trust;
 
 pub use client::{fetch_chunk, probe};

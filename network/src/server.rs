@@ -2,7 +2,7 @@ use crate::{
     identity::Identity,
     limiter::Limiter,
     limits::{clamp_to_fd_limit, Limits},
-    serve::Handlers,
+    serve::{shutdown, Handlers},
     serve_quic::serve_conn,
     serve_tcp::serve_tcp,
     snapshot::{Key, Publication},
@@ -169,7 +169,7 @@ impl Server {
         let mut workers = JoinSet::new();
         loop {
             tokio::select! {
-                _ = stop.changed() => break,
+                _ = shutdown(&mut stop) => break,
                 accepted = self.accept_tcp() => match accepted {
                     Ok((socket, peer)) => {
                         let _ = socket.set_nodelay(true);
