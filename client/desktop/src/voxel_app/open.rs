@@ -38,7 +38,11 @@ impl Play {
             )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());
-            overlay.start_audio(crate::voxel_pack::pack_dir());
+            overlay.load_home(&mut game);
+            overlay.start_audio_with_device(
+                crate::voxel_pack::pack_dir(),
+                settings.output_device.as_deref(),
+            );
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game, world.clone())?;
             for line in view::enable(
@@ -70,7 +74,7 @@ impl Play {
             world,
             game,
             vui,
-            notice: (String::new(), Instant::now()),
+            notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: Instant::now(),
             next_frame: Instant::now(),
@@ -98,11 +102,17 @@ impl Play {
             left_down: false,
             leave: false,
             pad: gamepad::GamepadInput::new(),
+            pad_ui: Vec::new(),
             net: None,
             last_loaded_sync: Instant::now(),
             thread_auto: settings.thread_auto,
         };
-        play.apply_settings();
+        crate::diag::set_world_meta(true, play.game.enabled_modules());
+        let now = Instant::now();
+        let notices = play.game.take_save_notices();
+        play.show_save_notices(notices);
+        play.notices.extend(play.vui.take_notices(), now);
+        play.init_settings();
         Ok(play)
     }
 }

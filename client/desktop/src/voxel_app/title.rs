@@ -2,6 +2,7 @@
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
 mod manage;
+mod pad;
 
 use super::shell::{seed_from_input, Launch, Shell};
 use crate::storage;
@@ -22,6 +23,8 @@ pub struct TitleScene {
     points: (f32, f32),
     scale: f32,
     start: Instant,
+    pad: super::gamepad::GamepadInput,
+    pad_last: Instant,
     notice: Option<String>,
 }
 
@@ -40,16 +43,25 @@ impl TitleScene {
         let worlds = storage::world_entries();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
-        let notice = match (extra, problem) {
-            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
-            (a, b) => a.or(b),
-        };
+        let notice = extra
+            .into_iter()
+            .chain(problem)
+            .reduce(|a, b| format!("{a}\n{b}"));
+        let mut title = Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds);
+        if let Some(crash) = crate::diag::latest_new_crash() {
+            title.set_crash_banner(Some(mw_ui::CrashBanner {
+                file_name: crash.file_name,
+                report: crash.report,
+            }));
+        }
         Ok(Self {
-            title: Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds),
+            title,
             translator: Translator::new(scale),
             points: (0., 0.),
             scale,
             start: Instant::now(),
+            pad: super::gamepad::GamepadInput::new(),
+            pad_last: Instant::now(),
             notice,
             shell,
         })
@@ -65,6 +77,9 @@ impl TitleScene {
         events: &ActiveEventLoop,
         event: WindowEvent,
     ) -> Result<Option<Launch>, String> {
+        if self.handle_rebind_event(&event) {
+            return Ok(None);
+        }
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
             WindowEvent::CloseRequested => events.exit(),
@@ -84,6 +99,7 @@ impl TitleScene {
         }
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let mut pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
@@ -98,8 +114,23 @@ impl TitleScene {
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
-            for ev in self.translator.translate(&input, time, typing) {
-                for action in self.title.event(&ev) {
+            for ev in self
+                .translator
+                .translate(&input, time, typing)
+                .into_iter()
+                .chain(std::mem::take(&mut pad_events))
+            {
+                let was_listening = self.title.listening_key();
+                let actions = self.title.event(&ev);
+                if was_listening
+                    && !self.title.listening_key()
+                    && actions
+                        .iter()
+                        .any(|a| matches!(a, TitleAction::SettingsChanged(_)))
+                {
+                    self.save_title_settings();
+                }
+                for action in actions {
                     match action {
                         TitleAction::CreateWorld { seed_text, profile } => {
                             match seed_from_input(&seed_text) {
@@ -129,9 +160,8 @@ impl TitleScene {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);
                             if candidates.is_empty() {
-                                self.notice = Some(
-                                    skipped_notice.unwrap_or_else(|| "没有可继续的存档".into()),
-                                );
+                                self.notice = skipped_notice
+                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
                             } else {
                                 launch = Some(Launch::Continue {
                                     candidates,
@@ -155,6 +185,17 @@ impl TitleScene {
                             }
                         }
                         TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),
+                        TitleAction::DismissCrashBanner { file_name } => {
+                            if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
+                                let msg = mw_ui::i18n::tr_args(
+                                    "desk.title.crash_ack_failed",
+                                    &[("error", &e.to_string())],
+                                );
+                                crate::diag::log(mw_telemetry::Level::Warn, "title", &msg);
+                                eprintln!("{msg}");
+                                self.notice = Some(msg);
+                            }
+                        }
                         TitleAction::Exit => events.exit(),
                         other => self.manage_world(other),
                     }

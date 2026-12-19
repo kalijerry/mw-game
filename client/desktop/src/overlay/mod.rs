@@ -115,8 +115,9 @@ impl Overlay {
             net_action: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
-        match home::load(out.world.as_deref()) {
-            Ok(points) => {
+        #[cfg(not(feature = "claims"))]
+        match home::read_waypoints(out.world.as_deref()) {
+            Ok((points, _)) => {
                 out.waypoints = points;
                 out.waypoints_ready = true;
             }
@@ -125,7 +126,28 @@ impl Overlay {
                 &[("err", &e.to_string())],
             )),
         }
+        #[cfg(feature = "claims")]
+        if out.world.is_none() {
+            out.waypoints_ready = true;
+        }
         out
+    }
+
+    /// 复用当前游戏会话唯一持锁的存档存储加载路标与个人家，避免并发另开 `DirStore`。
+    pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
+        if self.world.is_none() {
+            return;
+        }
+        match home::load_with_game(self.world.as_deref(), game) {
+            Ok(points) => {
+                self.waypoints = points;
+                self.waypoints_ready = true;
+            }
+            Err(e) => self.say_fail(tr_args(
+                "desk.overlay.waypoints_failed",
+                &[("err", &e.to_string())],
+            )),
+        }
     }
 
     /// 聊天框、全屏地图或联机断线弹窗打开着：鼠标要释放，按键归它们。
@@ -149,22 +171,36 @@ impl Overlay {
         std::mem::take(&mut self.swallow) || self.captures()
     }
 
-    pub fn save(&self) {
-        self.save_waypoints();
-        persist::save_map(self.world.as_deref(), &self.cache);
+    pub fn save(&self) -> Vec<String> {
+        let mut errs = Vec::new();
+        if let Some(e) = self.save_waypoints() {
+            errs.push(e);
+        }
+        if let Some(e) = persist::save_map(self.world.as_deref(), &self.cache) {
+            errs.push(e);
+        }
+        errs
     }
 
     /// 路标改动只存路标，不重写整张地图。
-    pub(crate) fn save_waypoints(&self) {
+    pub(crate) fn save_waypoints(&self) -> Option<String> {
         if self.waypoints_ready {
-            persist::save(self.world.as_deref(), &self.waypoints);
+            persist::save(self.world.as_deref(), &self.waypoints)
+        } else {
+            None
         }
     }
 
     /// 生命状态和重生点跟着世界存、读。
-    pub fn save_vitals(&self, game: &mw_play::VoxelGame) {
-        persist::save_vitals(self.world.as_deref(), game);
-        persist::save_diet(self.world.as_deref(), game);
+    pub fn save_vitals(&self, game: &mw_play::VoxelGame) -> Vec<String> {
+        let mut errs = Vec::new();
+        if let Some(e) = persist::save_vitals(self.world.as_deref(), game) {
+            errs.push(e);
+        }
+        if let Some(e) = persist::save_diet(self.world.as_deref(), game) {
+            errs.push(e);
+        }
+        errs
     }
 
     pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
@@ -174,7 +210,12 @@ impl Overlay {
 
     /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
     pub fn start_audio(&mut self, pack: Option<PathBuf>) {
-        self.sfx = crate::sfx::Sfx::open(pack);
+        self.start_audio_with_device(pack, None);
+    }
+
+    /// 接上指定输出设备的声卡和资源包里的音效（`None` 表示默认设备）。
+    pub fn start_audio_with_device(&mut self, pack: Option<PathBuf>, device: Option<&str>) {
+        self.sfx = crate::sfx::Sfx::open_with_device(pack, device);
     }
 
     pub(crate) fn set_cheats(&mut self, on: bool) {

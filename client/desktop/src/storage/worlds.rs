@@ -111,14 +111,16 @@ fn world_slug(dir: &Path) -> String {
 }
 
 fn check_continue_world(dir: &Path) -> Result<(), String> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))
-        .map_err(|e| format!("无法读取 world.txt：{e}"))?;
-    let meta = mw_save::WorldMeta::from_text(&text).map_err(|e| format!("元数据损坏：{e}"))?;
+    let _ = std::fs::read_to_string(dir.join("world.txt"))
+        .map_err(|e| mw_ui::i18n::tr_args("desk.worlds.read_err", &[("error", &e.to_string())]))?;
+    let meta = mw_save::read_world_meta(dir).map_err(|e| {
+        mw_ui::i18n::tr_args("desk.worlds.meta_corrupt", &[("error", &e.to_string())])
+    })?;
     if meta.spawn.is_none() {
-        return Err("缺少出生点".into());
+        return Err(mw_ui::i18n::tr("desk.worlds.missing_spawn"));
     }
     if !meta.records.contains_key("overrides") {
-        return Err("缺少保底记录".into());
+        return Err(mw_ui::i18n::tr("desk.worlds.missing_overrides"));
     }
     Ok(())
 }
@@ -160,12 +162,21 @@ pub fn format_skipped_notice(skipped: &[(String, String)]) -> Option<String> {
     if skipped.is_empty() {
         return None;
     }
+    let sep = mw_ui::i18n::tr("desk.worlds.skipped_sep");
     let list = skipped
         .iter()
-        .map(|(slug, reason)| format!("{slug}（{reason}）"))
+        .map(|(slug, reason)| {
+            mw_ui::i18n::tr_args(
+                "desk.worlds.skipped_item",
+                &[("slug", slug), ("reason", reason)],
+            )
+        })
         .collect::<Vec<_>>()
-        .join("，");
-    Some(format!("已跳过损坏存档：{list}"))
+        .join(&sep);
+    Some(mw_ui::i18n::tr_args(
+        "desk.worlds.skipped_corrupt",
+        &[("list", &list)],
+    ))
 }
 
 #[cfg(test)]
@@ -249,5 +260,21 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn check_continue_world_accepts_generational_save() {
+        let dir = std::env::temp_dir().join(format!("mw-desk-gen-continue-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut meta = mw_save::WorldMeta {
+            seed: 9,
+            spawn: Some([0, 64, 0]),
+            ..Default::default()
+        };
+        meta.records.insert("overrides".into(), String::new());
+        let _ =
+            mw_save::DirStore::create_generational(&dir, &mw_world::Registry::new(), meta).unwrap();
+        assert_eq!(check_continue_world(&dir), Ok(()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

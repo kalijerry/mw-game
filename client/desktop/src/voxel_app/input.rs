@@ -59,6 +59,7 @@ impl Play {
             && self.vui.ui.ui.listening_key()
         {
             self.vui.ui.ui.bind_key(&format!("{raw:?}"));
+            self.save_settings_now();
             return;
         }
         let name = format!("{raw:?}");
@@ -102,6 +103,7 @@ impl Play {
         );
         if down && !plain && self.vui.ui.ui.listening_key() {
             self.vui.ui.ui.bind_key(&name);
+            self.save_settings_now();
             return;
         }
         let focus = self.overlay.focus(self.vui.ui.open());
@@ -199,10 +201,7 @@ impl Play {
         let screen = (size.width as f32 / k, size.height as f32 / k);
         let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
         if let Some(note) = self.overlay.waypoint_at_hover(screen, &info) {
-            self.notice = (
-                note,
-                std::time::Instant::now() + std::time::Duration::from_secs(3),
-            );
+            self.push_notice(note);
         }
     }
 

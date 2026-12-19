@@ -6,11 +6,16 @@ mod action;
 mod connect;
 #[cfg(test)]
 mod connect_tests;
+mod crash_banner;
+#[cfg(test)]
+mod crash_banner_tests;
 mod create;
 mod manage;
 mod manage_draw;
+mod pad;
 
 pub use action::{ConnectMode, TitleAction, WorldProfileKind};
+pub use crash_banner::CrashBanner;
 pub use manage::{WorldEntry, WorldHealthBadge};
 
 use crate::draw::{Align, DrawList, Rect};
@@ -18,8 +23,9 @@ use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
 use crate::theme::*;
-use crate::widgets::button;
+use crate::widgets::{button, draw_focus_ring};
 use connect::ConnectPage;
+use crash_banner::CrashBannerView;
 use create::CreatePage;
 use manage::WorldManager;
 
@@ -40,6 +46,7 @@ pub struct Title {
     manage: WorldManager,
     create: CreatePage,
     connect: ConnectPage,
+    crash: CrashBannerView,
     in_create: bool,
     in_connect: bool,
     in_settings: bool,
@@ -47,6 +54,7 @@ pub struct Title {
     has_save: bool,
     size: (f32, f32),
     pointer: (f32, f32),
+    focus: Option<usize>,
 }
 
 impl Title {
@@ -58,6 +66,7 @@ impl Title {
             manage: WorldManager::new(size),
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
+            crash: CrashBannerView::new(size),
             in_create: false,
             in_connect: false,
             in_settings: false,
@@ -65,6 +74,7 @@ impl Title {
             has_save,
             size,
             pointer: (0.0, 0.0),
+            focus: None,
         }
     }
 
@@ -85,6 +95,26 @@ impl Title {
         self.manage.status = status;
     }
 
+    /// 设置或清除标题页顶部的新崩溃报告提示横幅。
+    pub fn set_crash_banner(&mut self, banner: Option<CrashBanner>) {
+        self.crash.set_banner(banner);
+    }
+
+    /// 当前是否正在展示崩溃提示横幅。
+    pub fn has_crash_banner(&self) -> bool {
+        self.crash.banner().is_some()
+    }
+
+    /// 更新标题设置页声音分页列出的输出设备名称列表。
+    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
+        self.menu.set_audio_devices(devices);
+    }
+
+    /// 设置标题设置页声音分页的设备切换或错误提示。
+    pub fn set_audio_notice(&mut self, notice: Option<String>) {
+        self.menu.set_audio_notice(notice);
+    }
+
     /// 按世界标识选中世界管理列表中的条目。
     pub fn set_selected_world(&mut self, slug: &str) {
         self.manage.select_slug(slug);
@@ -101,6 +131,7 @@ impl Title {
         self.manage.set_size(size);
         self.create.set_size(size);
         self.connect.set_size(size);
+        self.crash.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {
@@ -162,41 +193,55 @@ impl Title {
             }
             return actions;
         }
+        let (crash_actions, consumed) = self.crash.event(ev);
+        if consumed {
+            return crash_actions;
+        }
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
+                self.focus = None;
+                vec![]
+            }
+            UiEvent::Key(Key::Up | Key::Down) => {
+                self.step_focus(*ev == UiEvent::Key(Key::Up));
                 vec![]
             }
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => match self.hit().filter(|&i| self.enabled(i)) {
-                Some(0) => {
-                    self.open_create();
-                    vec![]
-                }
-                Some(1) => vec![TitleAction::Continue],
-                Some(2) => {
-                    self.connect.reset();
-                    self.in_connect = true;
-                    vec![]
-                }
-                Some(3) => {
-                    self.in_manage = true;
-                    vec![]
-                }
-                Some(4) => {
-                    self.in_settings = true;
-                    vec![]
-                }
-                Some(5) => vec![TitleAction::Exit],
-                _ => vec![],
-            },
+            } => self.activate(self.hit()),
+            UiEvent::Key(Key::Enter) if self.focus.is_some() => self.activate(self.focus),
             UiEvent::Key(Key::Enter) if self.has_save => vec![TitleAction::Continue],
             UiEvent::Key(Key::Enter) => {
                 self.open_create();
                 vec![]
             }
+            _ => vec![],
+        }
+    }
+
+    fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {
+        match item.filter(|&i| self.enabled(i)) {
+            Some(0) => {
+                self.open_create();
+                vec![]
+            }
+            Some(1) => vec![TitleAction::Continue],
+            Some(2) => {
+                self.connect.reset();
+                self.in_connect = true;
+                vec![]
+            }
+            Some(3) => {
+                self.in_manage = true;
+                vec![]
+            }
+            Some(4) => {
+                self.in_settings = true;
+                vec![]
+            }
+            Some(5) => vec![TitleAction::Exit],
             _ => vec![],
         }
     }
@@ -223,7 +268,12 @@ impl Title {
             self.manage.draw(out);
             return;
         }
+        if self.crash.is_open() {
+            self.crash.draw_modal(out);
+            return;
+        }
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        self.crash.draw_banner(out);
         let mid = self.size.0 / 2.0;
         let top = (self.size.1 * 0.32).floor();
         out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
@@ -237,13 +287,11 @@ impl Title {
         );
         for (i, key) in ITEMS.iter().enumerate() {
             let r = self.row(i);
-            button(
-                out,
-                r,
-                &crate::i18n::tr(key),
-                r.contains(self.pointer.0, self.pointer.1),
-                self.enabled(i),
-            );
+            let active = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(i);
+            button(out, r, &crate::i18n::tr(key), active, self.enabled(i));
+            if self.focus == Some(i) {
+                draw_focus_ring(out, r);
+            }
         }
     }
 }

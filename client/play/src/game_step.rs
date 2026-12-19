@@ -142,8 +142,10 @@ impl VoxelGame {
                     used_bed = true;
                     self.bind_bed_respawn(p);
                     match self.try_sleep_to_dawn(p) {
-                        Ok(_) => bed_notes.push("已入睡至黎明，并绑定床铺重生点".into()),
-                        Err(msg) => bed_notes.push(format!("已绑定床铺重生点（{msg}）")),
+                        Ok(_) => bed_notes.push(crate::i18n::tr("play.bed.slept")),
+                        Err(msg) => {
+                            bed_notes.push(crate::i18n::tr_args("play.bed.bound", &[("msg", msg)]))
+                        }
                     }
                 }
                 if !used_door && !used_bed {
@@ -250,17 +252,7 @@ impl VoxelGame {
             self.apply_damage(source, amount);
         }
         self.advance_environment();
-        if let Some(s) = self.saving.as_ref() {
-            s.evicted(update.evicted);
-        }
-        let mut autosave_due = false;
-        if self.saving.as_mut().is_some_and(|s| s.due(dt)) {
-            if self.manual_autosave {
-                autosave_due = true;
-            } else if let Err(e) = self.save() {
-                eprintln!("自动存档失败：{e}");
-            }
-        }
+        let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");
         notices.extend(bed_notes);
         let name = self.holding_name(survival.as_deref(), held);
@@ -283,6 +275,7 @@ impl VoxelGame {
                 vitals: self.vitals_view(),
                 died,
                 autosave_due,
+                save_notices,
                 placed,
                 bench,
                 environment: self.environment_view(),

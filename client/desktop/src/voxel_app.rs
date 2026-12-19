@@ -6,12 +6,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use shell::Shell;
-use std::{
-    collections::HashSet,
-    path::PathBuf,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{
     event::{ElementState, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
@@ -21,6 +16,7 @@ use winit::{
 
 mod binds;
 mod flow;
+mod flow_pad;
 mod gamepad;
 mod input;
 mod life;
@@ -29,6 +25,7 @@ mod open;
 mod pacing;
 mod pick;
 mod remote;
+mod save;
 pub(crate) mod shell;
 mod shot;
 mod status;
@@ -41,7 +38,7 @@ struct Play {
     world: Option<PathBuf>,
     game: VoxelGame,
     vui: VoxelUi,
-    notice: (String, Instant),
+    notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
     /// 帧率上限用：下一帧最早开始的时刻。
@@ -77,6 +74,7 @@ struct Play {
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
     pad: gamepad::GamepadInput,
+    pad_ui: Vec<mw_ui::UiEvent>,
     net: Option<mw_net::NetSession>,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -113,9 +111,8 @@ impl Play {
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
-        if let Some(n) = out.notices.pop() {
-            self.notice = (n, now + Duration::from_secs(3));
-        }
+        self.notices.extend(out.notices.drain(..), now);
+        self.show_save_notices(std::mem::take(&mut out.save_notices));
         let seconds = (now - self.start).as_secs_f32();
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
@@ -123,7 +120,7 @@ impl Play {
         view::set_environment(&mut self.gpu, &out.environment);
         let stats = self.game.stats();
         self.sync_overlay();
-        let notice = (now < self.notice.1).then(|| self.notice.0.clone());
+        let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
@@ -139,6 +136,9 @@ impl Play {
                     egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
                 )
             });
+        }
+        if !self.pad_ui.is_empty() {
+            self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let overlay = &self.overlay;
         let full = timed("ui", || {

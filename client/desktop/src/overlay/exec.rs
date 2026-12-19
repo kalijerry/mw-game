@@ -71,10 +71,11 @@ impl Overlay {
                 } else {
                     Mode::Survival
                 };
+                let mode_name = tr(mode.label_key());
                 if ui.set_mode(mode) {
-                    self.ok(tr_args("desk.exec.mode_set", &[("mode", mode.label())]));
+                    self.ok(tr_args("desk.exec.mode_set", &[("mode", &mode_name)]));
                 } else {
-                    self.ok(tr_args("desk.exec.mode_same", &[("mode", mode.label())]));
+                    self.ok(tr_args("desk.exec.mode_same", &[("mode", &mode_name)]));
                 }
                 game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
             }
@@ -84,7 +85,7 @@ impl Overlay {
                 if !self.waypoints_ready {
                     return self.fail(tr("desk.exec.sethome_broken"));
                 }
-                if let Err(e) = super::home::set(self.world.as_deref(), at) {
+                if let Err(e) = super::home::set_with_game(self.world.as_deref(), game, at) {
                     return self.fail(tr_args(
                         "desk.exec.sethome_fail",
                         &[("err", &e.to_string())],
