@@ -20,9 +20,17 @@ pub struct Shell {
 
 impl Shell {
     fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
+        Self::open_sized(events, compat, [1280., 800.])
+    }
+
+    pub(crate) fn open_sized(
+        events: &ActiveEventLoop,
+        compat: bool,
+        size: [f64; 2],
+    ) -> Result<Self, String> {
         let attrs = Window::default_attributes()
             .with_title(format!("mw-game {}", crate::build_tag()))
-            .with_inner_size(LogicalSize::new(1280., 800.))
+            .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
@@ -42,10 +50,10 @@ impl Shell {
     }
 }
 
-/// 要开的世界：存档目录和种子。已有存档时种子以存档为准。
-pub struct Launch {
-    pub dir: Option<PathBuf>,
-    pub seed: i64,
+/// 要开的世界：本地存档目录与种子，或远程权威服务端配置。
+pub enum Launch {
+    Local { dir: Option<PathBuf>, seed: i64 },
+    Remote(mw_net::RemoteConfig),
 }
 
 /// 新世界的种子：环境变量 `MW_SEED`，否则取当前时间打散成完整的 64 位。
@@ -96,7 +104,11 @@ impl App {
     }
 
     fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
-        match Play::open(shell, launch.dir, launch.seed, self.high) {
+        let opened = match launch {
+            Launch::Local { dir, seed } => Play::open(shell, dir, seed, self.high),
+            Launch::Remote(cfg) => Play::open_remote(shell, cfg, self.high),
+        };
+        match opened {
             Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
             Err(e) => self.fail(events, e),
         }
