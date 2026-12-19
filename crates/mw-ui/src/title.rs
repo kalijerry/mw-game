@@ -22,7 +22,12 @@ pub enum TitleAction {
     Exit,
 }
 
-const ITEMS: [&str; 4] = ["新建世界", "继续游戏", "设置", "退出游戏"];
+const ITEMS: [&str; 4] = [
+    "ui.title.new_world",
+    "ui.title.continue",
+    "ui.title.settings",
+    "ui.title.exit",
+];
 const WIDTH: f32 = 260.0;
 const ROW: f32 = 34.0;
 const GAP: f32 = 10.0;
@@ -127,17 +132,17 @@ impl Title {
         out.text(
             mid,
             top - 34.0,
-            "体素工业沙盒",
+            crate::i18n::tr("ui.title.subtitle"),
             TITLE_SIZE,
             TEXT_DIM,
             Align::Center,
         );
-        for (i, label) in ITEMS.iter().enumerate() {
+        for (i, key) in ITEMS.iter().enumerate() {
             let r = self.row(i);
             button(
                 out,
                 r,
-                label,
+                &crate::i18n::tr(key),
                 r.contains(self.pointer.0, self.pointer.1),
                 self.enabled(i),
             );
