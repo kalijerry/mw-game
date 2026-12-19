@@ -297,5 +297,4 @@ impl Play {
     }
 }
 
-/// 种子：环境变量 `MW_SEED`，否则固定值，方便复现。
 pub use shell::run;
