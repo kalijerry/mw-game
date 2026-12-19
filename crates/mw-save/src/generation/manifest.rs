@@ -1,11 +1,13 @@
 //! 第 N 代清单：规范文本格式，末行校验和覆盖其余全部字节。
 
-use super::names::{is_main, valid_slug, Pos3};
+use super::names::Pos3;
 use crate::error::SaveError;
 use crate::region::checksum;
 use std::collections::{BTreeMap, BTreeSet};
 
-const HEADER: &str = "mw-save-manifest 2";
+pub(super) const MAGIC: &str = "mw-save-manifest";
+/// 本程序能读的最高清单版本。更高的版本必须拒绝打开，而不是当作损坏退回上一代。
+pub(super) const MAX_VERSION: u32 = 3;
 
 /// 清单里对一个文件的引用。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,14 +53,16 @@ pub struct Manifest {
     pub dim_domains: BTreeMap<(String, String), FileRef>,
 }
 
-fn bad(what: &str) -> SaveError {
+pub(super) fn bad(what: &str) -> SaveError {
     SaveError::Corrupt(format!("清单：{what}"))
 }
 
 impl Manifest {
     /// 写成规范文本。
     pub fn to_text(&self) -> String {
-        let mut s = format!("{HEADER}\ngen {}\n", self.gen);
+        // 没有额外维度时仍是版本 2，和单维度存档逐字节相同；有额外维度写版本 3。
+        let version = if self.dims.is_empty() { 2 } else { 3 };
+        let mut s = format!("{MAGIC} {version}\ngen {}\n", self.gen);
         match self.prev {
             Some(p) => s.push_str(&format!("prev {p}\n")),
             None => s.push_str("prev none\n"),
@@ -93,117 +97,6 @@ impl Manifest {
         let sum = checksum(s.as_bytes());
         s.push_str(&format!("checksum {sum:08x}\n"));
         s
-    }
-
-    /// 解析并校验。末行校验和不符、未知行、缺必需行都按损坏处理。
-    pub fn from_text(text: &str) -> Result<Self, SaveError> {
-        let cut = text.rfind("checksum ").ok_or_else(|| bad("缺少校验和行"))?;
-        let (body, tail) = text.split_at(cut);
-        let want = tail
-            .trim_end()
-            .strip_prefix("checksum ")
-            .and_then(|h| u32::from_str_radix(h, 16).ok())
-            .ok_or_else(|| bad("校验和行不对"))?;
-        if checksum(body.as_bytes()) != want {
-            return Err(bad("校验不符"));
-        }
-        let mut lines = body.lines();
-        if lines.next() != Some(HEADER) {
-            return Err(bad("文件头不对"));
-        }
-        let (mut gen, mut prev, mut time, mut meta) = (None, None, None, None);
-        let (mut regions, mut domains) = (BTreeMap::new(), BTreeMap::new());
-        let (mut dims, mut dim_regions, mut dim_domains) =
-            (BTreeSet::new(), BTreeMap::new(), BTreeMap::new());
-        for line in lines {
-            let w: Vec<&str> = line.split(' ').collect();
-            let num = |s: &str| s.parse::<u64>().map_err(|_| bad("数字不对"));
-            let hex = |s: &str| u32::from_str_radix(s, 16).map_err(|_| bad("校验和不对"));
-            match w.as_slice() {
-                ["gen", n] => gen = Some(num(n)?),
-                ["dim", d] if valid_slug(d) && !is_main(d) => {
-                    dims.insert((*d).to_string());
-                }
-                ["prev", "none"] => prev = Some(None),
-                ["prev", n] => prev = Some(Some(num(n)?)),
-                ["time_ms", n] => time = Some(num(n)?),
-                ["meta", name, len, sum] => {
-                    meta = Some(FileRef {
-                        name: (*name).into(),
-                        len: num(len)?,
-                        sum: hex(sum)?,
-                    });
-                }
-                ["region", x, y, z, name, len, sum] => {
-                    let p = [x, y, z].map(|v| v.parse::<i32>());
-                    let [Ok(x), Ok(y), Ok(z)] = p else {
-                        return Err(bad("区域坐标不对"));
-                    };
-                    let f = FileRef {
-                        name: (*name).into(),
-                        len: num(len)?,
-                        sum: hex(sum)?,
-                    };
-                    regions.insert([x, y, z], f);
-                }
-                ["region", dim, x, y, z, name, len, sum] if valid_slug(dim) => {
-                    let p = [x, y, z].map(|v| v.parse::<i32>());
-                    let [Ok(x), Ok(y), Ok(z)] = p else {
-                        return Err(bad("区域坐标不对"));
-                    };
-                    let f = FileRef {
-                        name: (*name).into(),
-                        len: num(len)?,
-                        sum: hex(sum)?,
-                    };
-                    dim_regions.insert(((*dim).to_string(), [x, y, z]), f);
-                }
-                ["domain", dim, d, name, len, sum] if valid_slug(dim) => {
-                    let f = FileRef {
-                        name: (*name).into(),
-                        len: num(len)?,
-                        sum: hex(sum)?,
-                    };
-                    dim_domains.insert(((*dim).to_string(), (*d).to_string()), f);
-                }
-                ["domain", d, name, len, sum] => {
-                    let f = FileRef {
-                        name: (*name).into(),
-                        len: num(len)?,
-                        sum: hex(sum)?,
-                    };
-                    domains.insert((*d).to_string(), f);
-                }
-                _ => return Err(bad("未知行")),
-            }
-        }
-        Ok(Manifest {
-            gen: gen.ok_or_else(|| bad("缺 gen"))?,
-            prev: prev.ok_or_else(|| bad("缺 prev"))?,
-            time_ms: time.ok_or_else(|| bad("缺 time_ms"))?,
-            meta: meta.ok_or_else(|| bad("缺 meta"))?,
-            regions,
-            domains,
-            dims,
-            dim_regions,
-            dim_domains,
-        })
-        .and_then(|m| m.check_dims())
-    }
-
-    /// 非主维度的文件必须属于已声明的维度。
-    fn check_dims(self) -> Result<Self, SaveError> {
-        let used = self
-            .dim_regions
-            .keys()
-            .map(|k| &k.0)
-            .chain(self.dim_domains.keys().map(|k| &k.0));
-        for d in used {
-            if !self.dims.contains(d) || is_main(d) {
-                return Err(bad("文件属于未声明的维度"));
-            }
-        }
-        Ok(self)
     }
 
     /// 本清单引用的全部文件名。

@@ -9,11 +9,17 @@ pub type Pos3 = [i32; 3];
 /// 主维度的 `FileSlug`。主维度的文件沿用没有维度成分的旧名字。
 pub const MAIN_DIM: &str = "base-overworld";
 
-/// `FileSlug` 是否合法：非空，只含小写字母、数字和 `-`（尤其不含 `.`）。
+/// `FileSlug` 是否合法：`<命名空间>-<名称>`，两段都非空且只含 `[a-z0-9_]`，恰好一个 `-`。
+/// 它是 `DimensionId`（`命名空间:名称`）把 `:` 换成 `-` 的结果，所以不含 `.`，映射是单射。
+/// 清单解析、事务提交、文件命名和孤儿回收都用这一个函数。
 pub fn valid_slug(s: &str) -> bool {
-    !s.is_empty()
-        && s.bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    let part = |p: &str| {
+        !p.is_empty()
+            && p.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    };
+    s.split_once('-')
+        .is_some_and(|(ns, name)| part(ns) && part(name))
 }
 
 /// 域名是否合法：同 slug 再允许 `_`。

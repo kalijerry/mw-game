@@ -62,6 +62,8 @@ impl<Io: SaveIo> GenStore<Io> {
                 .and_then(|b| Manifest::from_text(&String::from_utf8_lossy(&b)))
                 .and_then(|m| complete(&io, &m).map(|()| m));
             match res {
+                // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
+                Err(e @ SaveError::Version(_)) => return Err(e),
                 Ok(m) => found.push(m),
                 Err(e) => problems.push(format!("第 {g} 代不完整：{e}")),
             }

@@ -10,10 +10,10 @@ fn two_dims(s: &mut GenStore<FaultIo>, n: u8) -> Result<u64, mw_save::SaveError>
     let mut tx = s.begin_commit();
     tx.set_meta(format!("seed 1\nn {n}\n").into_bytes());
     tx.put_region([0, 0, 0], vec![n; 30]);
-    tx.put_region_in("nether", [0, 0, 0], vec![n + 100; 30]);
+    tx.put_region_in("base-nether", [0, 0, 0], vec![n + 100; 30]);
     tx.put_domain("chests", vec![n; 10]);
-    tx.put_domain_in("nether", "chests", vec![n + 100; 10]);
-    tx.put_domain_in("nether", "claims", vec![n; 5]);
+    tx.put_domain_in("base-nether", "chests", vec![n + 100; 10]);
+    tx.put_domain_in("base-nether", "claims", vec![n; 5]);
     tx.commit(0)
 }
 
@@ -24,9 +24,9 @@ fn same_coordinate_and_domain_in_two_dimensions_never_collide() {
     let io = s.into_io();
     for n in [
         "r.0.0.0.1.mwr",
-        "r.nether.0.0.0.1.mwr",
+        "r.base-nether.0.0.0.1.mwr",
         "state.chests.1.mws",
-        "state.nether.chests.1.mws",
+        "state.base-nether.chests.1.mws",
     ] {
         assert!(io.list().unwrap().contains(&n.to_string()), "{n}");
         assert!(is_managed(n));
@@ -34,7 +34,7 @@ fn same_coordinate_and_domain_in_two_dimensions_never_collide() {
     let s = GenStore::open(io).unwrap();
     assert_eq!(s.read_region([0, 0, 0]).unwrap().unwrap(), vec![1; 30]);
     assert_eq!(
-        s.read_region_in("nether", [0, 0, 0]).unwrap().unwrap(),
+        s.read_region_in("base-nether", [0, 0, 0]).unwrap().unwrap(),
         vec![101; 30]
     );
     assert_eq!(
@@ -42,7 +42,7 @@ fn same_coordinate_and_domain_in_two_dimensions_never_collide() {
         vec![1; 30]
     );
     assert_eq!(
-        s.read_domain_in("nether", "chests").unwrap().unwrap(),
+        s.read_domain_in("base-nether", "chests").unwrap().unwrap(),
         vec![101; 10]
     );
     assert_eq!(s.read_domain("chests").unwrap().unwrap(), vec![1; 10]);
@@ -50,7 +50,7 @@ fn same_coordinate_and_domain_in_two_dimensions_never_collide() {
         s.read_domain("claims").unwrap().is_none(),
         "维度之间的域名互不可见"
     );
-    assert!(s.read_region_in("end", [0, 0, 0]).unwrap().is_none());
+    assert!(s.read_region_in("base-end", [0, 0, 0]).unwrap().is_none());
 }
 
 #[test]
@@ -90,10 +90,10 @@ fn dimension_manifest_roundtrips_and_declares_dims() {
     let mut s = fresh();
     two_dims(&mut s, 2).unwrap();
     let m = s.manifest().unwrap().clone();
-    assert_eq!(m.dims.iter().collect::<Vec<_>>(), ["nether"]);
+    assert_eq!(m.dims.iter().collect::<Vec<_>>(), ["base-nether"]);
     assert_eq!(Manifest::from_text(&m.to_text()).unwrap(), m);
     let text = m.to_text();
-    assert!(text.lines().any(|l| l == "dim nether"));
+    assert!(text.lines().any(|l| l == "dim base-nether"));
 }
 
 #[test]
@@ -119,21 +119,23 @@ fn parser_rejects_undeclared_or_main_dimension_declarations() {
 #[test]
 fn managed_names_cover_dimensions_and_leave_sidecars_alone() {
     for n in [
-        "r.nether.-1.0.3.7.mwr",
-        "state.deep-space.global.12.mws",
-        "r.nether.0.0.0.1.mwr.tmp",
+        "r.base-nether.-1.0.3.7.mwr",
+        "state.industry-deep_space.global.12.mws",
+        "r.base-nether.0.0.0.1.mwr.tmp",
     ] {
         assert!(is_managed(n), "{n}");
     }
     for n in [
         "map.bin",
-        "map.nether.bin",
+        "map.base-nether.bin",
         "player.json",
-        "r.Nether.0.0.0.1.mwr",
+        "r.Base-nether.0.0.0.1.mwr",
+        "r.nether.0.0.0.1.mwr",
+        "state.a--b.x.1.mws",
         "r.a.b.0.0.0.1.mwr",
-        "r.nether.0.0.1.mwr.x",
+        "r.base-nether.0.0.1.mwr.x",
         "state.a.b.c.1.mws",
-        "state.nether.my.chests.1.mws",
+        "state.base-nether.my.chests.1.mws",
     ] {
         assert!(!is_managed(n), "{n}");
     }
@@ -150,17 +152,17 @@ fn unchanged_dimension_files_are_inherited_and_survive_gc() {
     }
     let m = s.manifest().unwrap().clone();
     assert_eq!(
-        m.dim_regions[&("nether".to_string(), [0, 0, 0])].name,
-        "r.nether.0.0.0.1.mwr"
+        m.dim_regions[&("base-nether".to_string(), [0, 0, 0])].name,
+        "r.base-nether.0.0.0.1.mwr"
     );
     let io = s.into_io();
     assert!(io
         .list()
         .unwrap()
-        .contains(&"r.nether.0.0.0.1.mwr".to_string()));
+        .contains(&"r.base-nether.0.0.0.1.mwr".to_string()));
     let s = GenStore::open(io).unwrap();
     assert_eq!(
-        s.read_region_in("nether", [0, 0, 0]).unwrap().unwrap(),
+        s.read_region_in("base-nether", [0, 0, 0]).unwrap().unwrap(),
         vec![101; 30]
     );
 }
@@ -170,22 +172,28 @@ fn removing_a_dimension_domain_and_declaring_an_empty_dimension() {
     let mut s = fresh();
     two_dims(&mut s, 1).unwrap();
     let mut tx = s.begin_commit();
-    tx.remove_domain_in("nether", "claims").declare_dim("end");
+    tx.remove_domain_in("base-nether", "claims")
+        .declare_dim("base-end");
     tx.commit(0).unwrap();
-    assert!(s.read_domain_in("nether", "claims").unwrap().is_none());
-    assert!(s.read_domain_in("nether", "chests").unwrap().is_some());
+    assert!(s.read_domain_in("base-nether", "claims").unwrap().is_none());
+    assert!(s.read_domain_in("base-nether", "chests").unwrap().is_some());
     let s = GenStore::open(s.into_io()).unwrap();
-    assert!(s.manifest().unwrap().dims.contains("end"));
+    assert!(s.manifest().unwrap().dims.contains("base-end"));
 }
 
 #[test]
 fn bad_dimension_or_domain_names_are_refused_at_commit() {
     for (dim, dom) in [
-        ("Nether", "a"),
+        ("Base-nether", "a"),
+        ("nether", "a"),
+        ("a--b", "a"),
+        ("-", "a"),
+        ("a-b-c", "a"),
+        ("base-", "a"),
         ("a.b", "a"),
         ("", "a"),
-        ("nether", "a.b"),
-        ("nether", ""),
+        ("base-nether", "a.b"),
+        ("base-nether", ""),
     ] {
         let mut s = fresh();
         let mut tx = s.begin_commit();
@@ -201,6 +209,9 @@ fn crash_at_every_step_with_two_dimensions_yields_old_or_new() {
     let digest = |s: &GenStore<FaultIo>| {
         let m = s.manifest().unwrap();
         let mut out = vec![s.read_meta().unwrap().unwrap()];
+        for d in m.domains.keys() {
+            out.push(s.read_domain(d).unwrap().unwrap());
+        }
         for r in m.regions.keys() {
             out.push(s.read_region(*r).unwrap().unwrap());
         }

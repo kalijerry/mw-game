@@ -9,6 +9,7 @@ mod fault;
 mod io;
 mod legacy;
 mod manifest;
+mod manifest_parse;
 mod names;
 mod store;
 
