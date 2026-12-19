@@ -17,16 +17,20 @@ pub trait BlockAccess {
     }
 
     /// 返回指定区块的只读引用（用于调色板剪枝与邻域批量拷贝）；未加载或不支持时返回 `None`。
+    /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写此方法与 [`BlockAccess::is_uniform_air`]，
+    /// 避免快路径与 `block()` 语义不一致。
     fn chunk_ref(&self, _pos: ChunkPos) -> Option<&Chunk> {
         None
     }
 
     /// 返回指定区块的光照数组引用（用于邻域批量拷贝）；无光照或不支持时返回 `None`。
+    /// 覆写 [`BlockAccess::light`] 的实现建议一并覆写此方法以保持快路径一致。
     fn light_ref(&self, _pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
         None
     }
 
     /// 该区块是否整体视作空气（粗网格接缝视图可覆写此快路径）。
+    /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写 [`BlockAccess::chunk_ref`] 与此方法。
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
         self.chunk_ref(pos).is_some_and(Chunk::is_empty)
     }

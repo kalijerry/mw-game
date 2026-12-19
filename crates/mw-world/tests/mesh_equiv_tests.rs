@@ -146,6 +146,60 @@ fn tint_field_pruning_matches_slow_44_cubed_scan() {
     assert_eq!(t_fast.at(BlockPos::new(0, 5, 5)), [255, 40, 20]);
 }
 
+fn mesh_hash(m: &ChunkMesh) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut mix = |b: &[u8]| {
+        for &x in b {
+            h ^= u64::from(x);
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    for part in [&m.opaque, &m.translucent] {
+        mix(&(part.vertices.len() as u64).to_le_bytes());
+        for v in &part.vertices {
+            for f in v.pos {
+                mix(&f.to_bits().to_le_bytes());
+            }
+            for f in v.uv {
+                mix(&f.to_bits().to_le_bytes());
+            }
+            mix(&[v.face, v.sky_light, v.block_light, v.ao, v.flags]);
+            mix(&v.texture.to_le_bytes());
+            mix(&v.tint);
+        }
+        mix(&(part.indices.len() as u64).to_le_bytes());
+        for i in &part.indices {
+            mix(&i.to_le_bytes());
+        }
+    }
+    h
+}
+
+#[test]
+fn shaped_block_and_golden_hash_match_slow_view() {
+    let (mut reg, water) = setup();
+    let mut slab = BlockDef::solid("base:slab", 5);
+    slab.opaque = false;
+    slab.shape = Shape::Boxes(vec![Aabb::new([0; 3], [32, 16, 32])].into());
+    let slab_id = reg.register(slab).unwrap();
+    let mut w = rich_world(&reg, water);
+    w.set_block_with(BlockPos::new(6, 5, 6), slab_id, &reg);
+    FloodLight.update(&mut w, &reg);
+    let slow = SlowView(&w);
+    let cp = ChunkPos::new(0, 0, 0);
+    let cull_f = FaceCullMesher.mesh(&w, &reg, cp);
+    let cull_s = FaceCullMesher.mesh(&slow, &reg, cp);
+    let greedy_f = GreedyMesher.mesh(&w, &reg, cp);
+    let greedy_s = GreedyMesher.mesh(&slow, &reg, cp);
+    assert_eq!(cull_f, cull_s);
+    assert_eq!(greedy_f, greedy_s);
+    let (ch, gh) = (mesh_hash(&cull_f), mesh_hash(&greedy_f));
+    assert_eq!(ch, mesh_hash(&cull_s));
+    assert_eq!(gh, mesh_hash(&greedy_s));
+    assert_eq!(ch, 0x02d8_3809_b815_8643, "FaceCullMesher golden hash");
+    assert_eq!(gh, 0xd6e2_5318_693f_3aab, "GreedyMesher golden hash");
+}
+
 #[test]
 #[ignore]
 fn bench_meshing_suite() {

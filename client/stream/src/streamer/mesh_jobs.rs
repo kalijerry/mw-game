@@ -59,10 +59,7 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            if budget > 0
-                && !(budget < self.cfg.max_snapshots && time.spent())
-                && self.ready(pos)
-            {
+            if budget > 0 && !(budget < self.cfg.max_snapshots && time.spent()) && self.ready(pos) {
                 budget -= 1;
                 self.wanting_mesh.remove(&pos);
                 self.serial += 1;
