@@ -2,8 +2,8 @@
 //! suballocated from a few large pages instead of owning two buffers each, so a
 //! pass binds a page once and every chunk draws with `base_vertex` and a first
 //! index. Pages are fixed-size; a part larger than a page gets a page of its own.
-//! Empty pages are released immediately on `free` and slots are reused to keep
-//! GPU memory bounded during long sessions.
+//! Empty pages are released on `free` while keeping one spare empty page to
+//! avoid thrashing buffer allocations at streaming boundaries.
 use super::range_alloc::RangeAlloc;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -34,7 +34,13 @@ struct PageSlot<T> {
     index_ranges: RangeAlloc,
 }
 
-/// 支持空页立即回收与空槽复用的通用页池，纯记账逻辑便于无头单测验证。
+impl<T> PageSlot<T> {
+    fn is_empty(&self) -> bool {
+        self.vertex_ranges.used() == 0 && self.index_ranges.used() == 0
+    }
+}
+
+/// 支持空页回收（保留 1 张备用空页）与空槽复用的通用页池，纯记账逻辑便于无头单测验证。
 struct PagePool<T> {
     slots: Vec<Option<PageSlot<T>>>,
 }
@@ -87,14 +93,15 @@ impl<T> PagePool<T> {
         (page as u32, base_vertex, first_index)
     }
 
-    /// 归还区间；若整页已无任何存活占用，则立即丢弃底层缓冲并返回 `true`。
+    /// 归还区间；若整页已空闲且已存在其他备用空页，则释放底层缓冲并返回 `true`。
+    /// 始终最多保留 1 张备用空页，避免流式边界反复创建/销毁大缓冲。
     fn free(&mut self, s: &Slice) -> bool {
         let Some(p) = self.slots.get_mut(s.page as usize).and_then(Option::as_mut) else {
             return false;
         };
         p.vertex_ranges.free(s.base_vertex, s.vertex_count);
         p.index_ranges.free(s.first_index, s.index_count);
-        if p.vertex_ranges.used() == 0 && p.index_ranges.used() == 0 {
+        if p.is_empty() && self.empty_pages() > 1 {
             self.slots[s.page as usize] = None;
             while matches!(self.slots.last(), Some(None)) {
                 self.slots.pop();
@@ -102,6 +109,10 @@ impl<T> PagePool<T> {
             return true;
         }
         false
+    }
+
+    fn empty_pages(&self) -> usize {
+        self.slots.iter().flatten().filter(|p| p.is_empty()).count()
     }
 
     fn get(&self, page: u32) -> &T {
@@ -116,10 +127,9 @@ impl<T> PagePool<T> {
     }
 
     fn used(&self) -> (u32, u32) {
-        self.slots
-            .iter()
-            .flatten()
-            .fold((0, 0), |a, p| (a.0 + p.vertex_ranges.used(), a.1 + p.index_ranges.used()))
+        self.slots.iter().flatten().fold((0, 0), |a, p| {
+            (a.0 + p.vertex_ranges.used(), a.1 + p.index_ranges.used())
+        })
     }
 }
 
@@ -158,9 +168,9 @@ impl Arena {
     ) -> Slice {
         let vertex_count = (vertex_bytes.len() / VERTEX_BYTES) as u32;
         let index_count = indices.len() as u32;
-        let (page, base_vertex, first_index) = self
-            .pool
-            .alloc_with(vertex_count, index_count, |v, i| new_page(device, v, i));
+        let (page, base_vertex, first_index) =
+            self.pool
+                .alloc_with(vertex_count, index_count, |v, i| new_page(device, v, i));
         let p = self.pool.get(page);
         queue.write_buffer(
             &p.vertices,
@@ -181,7 +191,7 @@ impl Arena {
         }
     }
 
-    /// 释放一个切片；所在页完全空闲时立即释放 GPU 缓冲。
+    /// 释放一个切片；所在页空闲且已有备用空页时立即释放 GPU 缓冲。
     pub fn free(&mut self, s: &Slice) {
         self.pool.free(s);
     }
@@ -244,10 +254,15 @@ mod tests {
         for s in slices.drain(..) {
             pool.free(&s);
         }
-        assert_eq!(pool.live_pages(), 0, "全部释放后页数必须回落到 0 基线");
-        assert_eq!(pool.slots.len(), 0, "尾部空槽必须裁剪回收");
+        assert_eq!(pool.live_pages(), 1, "全部释放后应保留 1 张备用空页");
+        assert_eq!(pool.empty_pages(), 1);
         assert_eq!(pool.used(), (0, 0));
         assert!(max_slots >= 2);
+        let before = next_id;
+        let reused = alloc_slice(&mut pool, &mut next_id, 65_536, 98_304);
+        assert_eq!(next_id, before, "再次分配应直接复用备用空页，不新建缓冲");
+        pool.free(&reused);
+        assert_eq!(pool.live_pages(), 1);
     }
 
     #[test]
@@ -258,15 +273,19 @@ mod tests {
         let p1 = alloc_slice(&mut pool, &mut next_id, PAGE_VERTICES, PAGE_INDICES);
         let p2 = alloc_slice(&mut pool, &mut next_id, PAGE_VERTICES, PAGE_INDICES);
         assert_eq!((p0.page, p1.page, p2.page), (0, 1, 2));
-        assert!(pool.free(&p1));
-        assert_eq!(pool.live_pages(), 2);
+        // 第 1 张空页作为备用空页保留，不销毁重建。
+        assert!(!pool.free(&p1));
+        assert_eq!(pool.live_pages(), 3);
+        let before = next_id;
         let reused = alloc_slice(&mut pool, &mut next_id, PAGE_VERTICES, PAGE_INDICES);
-        assert_eq!(reused.page, 1, "应优先复用中间已释放的空页槽位");
+        assert_eq!(reused.page, 1, "应优先复用中间已空闲页槽位");
+        assert_eq!(next_id, before, "复用备用空页不应触发新建页");
         assert_eq!(pool.slots.len(), 3);
-        assert!(pool.free(&p0));
+        // 释放第 1 张空页保留，释放第 2、3 张空页回收。
+        assert!(!pool.free(&p0));
         assert!(pool.free(&reused));
         assert!(pool.free(&p2));
-        assert_eq!(pool.live_pages(), 0);
-        assert_eq!(pool.slots.len(), 0);
+        assert_eq!(pool.live_pages(), 1);
+        assert_eq!(pool.slots.len(), 1);
     }
 }

@@ -7,7 +7,7 @@ pub mod batch;
 mod batch_tests;
 mod chunk_store;
 pub mod compose;
-pub mod dynamic;
+mod dynamic;
 mod frame;
 mod gpu_buf;
 pub mod pack;
