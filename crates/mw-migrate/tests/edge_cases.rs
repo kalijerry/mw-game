@@ -21,6 +21,13 @@ fn empty_mwst() -> Vec<u8> {
     with_checksum(b"MWST".to_vec())
 }
 
+fn runtime_meta_mwst(version: u32, rest: &[u8]) -> Vec<u8> {
+    let mut body = b"MWST".to_vec();
+    body.extend_from_slice(&version.to_le_bytes());
+    body.extend_from_slice(rest);
+    with_checksum(body)
+}
+
 fn runtime_mwst(version: u32, payload: &[u8]) -> Vec<u8> {
     let mut body = b"MWST".to_vec();
     body.extend_from_slice(&version.to_le_bytes());
@@ -140,24 +147,50 @@ fn runtime_state_u32_version_and_scope_normalization() {
     expected_payload.push(0xAA);
     assert_eq!(fs.read(file).unwrap(), runtime_mwst(257, &expected_payload));
 
-    // Also verify runtime-meta framing rejects mismatched payload length.
-    let mut bad_meta = b"MWST".to_vec();
-    bad_meta.extend_from_slice(&1u32.to_le_bytes());
-    bad_meta.extend_from_slice(&9u32.to_le_bytes());
-    bad_meta.extend_from_slice(b"short");
-    let bad_meta = with_checksum(bad_meta);
-    let mut meta_fs = base_fs();
-    meta_fs
-        .files
-        .insert("state.runtime-meta.mws".into(), bad_meta);
-    let probed = probe(&meta_fs, &current_targets()).unwrap();
+    // Also verify base-* domain framing rejects mismatched payload length.
+    let mut bad_domain = b"MWST".to_vec();
+    bad_domain.extend_from_slice(&1u32.to_le_bytes());
+    bad_domain.extend_from_slice(&9u32.to_le_bytes());
+    bad_domain.extend_from_slice(b"short");
+    let bad_domain = with_checksum(bad_domain);
+    let mut bad_fs = base_fs();
+    bad_fs.files.insert("state.base-bad.mws".into(), bad_domain);
+    let probed = probe(&bad_fs, &current_targets()).unwrap();
     let entry = probed
         .files
         .iter()
-        .find(|f| f.name == "state.runtime-meta.mws")
+        .find(|f| f.name == "state.base-bad.mws")
         .unwrap();
     assert_eq!(entry.version, Some(1));
     assert!(!entry.checksum_ok);
+
+    // Verify runtime-meta uses [version: u32 LE][rest] with no payload_len prefix.
+    let mut meta_body = Vec::new();
+    meta_body.extend_from_slice(&1234u64.to_le_bytes()); // now_ms
+    meta_body.extend_from_slice(&0u64.to_le_bytes()); // dropped_events
+    let mut meta_fs = base_fs();
+    meta_fs.files.insert(
+        "state.runtime-meta.mws".into(),
+        runtime_meta_mwst(1, &meta_body),
+    );
+    let mut meta_reg = builtin();
+    meta_reg
+        .add(Box::new(RuntimeStep {
+            scope: Scope::State("runtime-meta".into()),
+            from: 1,
+            tag: 0x55,
+        }))
+        .unwrap();
+    let mut meta_targets = current_targets();
+    meta_targets.states.insert("runtime-meta".into(), 2);
+    let report = migrate(&mut meta_fs, &meta_reg, &meta_targets, &Options::default());
+    assert_eq!(report.outcome, Outcome::Migrated);
+    let mut expected_meta = meta_body;
+    expected_meta.push(0x55);
+    assert_eq!(
+        meta_fs.read("state.runtime-meta.mws").unwrap(),
+        runtime_meta_mwst(2, &expected_meta)
+    );
 }
 
 #[test]

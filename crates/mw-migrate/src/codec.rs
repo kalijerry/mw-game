@@ -14,8 +14,12 @@ pub fn meta_version(text: &str) -> Option<u32> {
         .parse()
         .ok()
 }
-fn is_runtime_state(domain: &str) -> bool {
-    domain == "runtime-meta" || domain.starts_with("base-") || domain.starts_with("base:")
+fn is_runtime_meta(domain: &str) -> bool {
+    domain == "runtime-meta"
+}
+
+fn is_runtime_domain(domain: &str) -> bool {
+    domain.starts_with("base-") || domain.starts_with("base:")
 }
 
 fn split_body(b: &[u8]) -> Option<(&[u8], &[u8])> {
@@ -29,7 +33,7 @@ pub fn version(scope: &Scope, b: &[u8]) -> Option<u32> {
         Scope::State(domain) => {
             let (body, _) = split_body(b)?;
             let rest = body.strip_prefix(b"MWST")?;
-            if is_runtime_state(domain) {
+            if is_runtime_meta(domain) || is_runtime_domain(domain) {
                 Some(u32::from_le_bytes(rest.get(..4)?.try_into().ok()?))
             } else {
                 Some(u32::from(*rest.first()?))
@@ -98,7 +102,11 @@ pub fn decode(scope: &Scope, b: &[u8]) -> Result<Payload, MigrateError> {
             if rest.is_empty() {
                 return Ok(Payload::State(Vec::new()));
             }
-            if is_runtime_state(domain) {
+            if is_runtime_meta(domain) {
+                let mut cursor = rest;
+                let _v = word(&mut cursor)?;
+                Ok(Payload::State(cursor.to_vec()))
+            } else if is_runtime_domain(domain) {
                 let mut cursor = rest;
                 let _v = u32::from_le_bytes(word(&mut cursor)?);
                 let len = u32::from_le_bytes(word(&mut cursor)?) as usize;
@@ -126,7 +134,12 @@ pub fn encode(scope: &Scope, v: u32, payload: Payload) -> Result<Vec<u8>, Migrat
         (Scope::Meta, Payload::Meta(text)) if meta_version(&text) == Some(v) => {
             return Ok(text.into_bytes())
         }
-        (Scope::State(domain), Payload::State(b)) if is_runtime_state(domain) => {
+        (Scope::State(domain), Payload::State(b)) if is_runtime_meta(domain) => {
+            out.extend(b"MWST");
+            out.extend(v.to_le_bytes());
+            out.extend(b);
+        }
+        (Scope::State(domain), Payload::State(b)) if is_runtime_domain(domain) => {
             let len = u32::try_from(b.len()).map_err(|_| BadOutput)?;
             out.extend(b"MWST");
             out.extend(v.to_le_bytes());
