@@ -4,8 +4,11 @@
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
+mod actor_host;
 mod actor_look;
 mod actors;
+mod actors_api;
+mod actors_reg;
 mod actors_save;
 mod admin;
 #[cfg(feature = "factory")]
@@ -37,6 +40,7 @@ mod falling;
 mod fluid_pipes;
 mod fluids;
 mod game;
+mod game_interact;
 mod game_step;
 mod hunger;
 #[cfg(feature = "factory")]
@@ -57,6 +61,8 @@ mod loose_api;
 mod models;
 mod output;
 mod pack;
+mod pack_ctx;
+mod pack_dispatch;
 mod pick;
 #[cfg(feature = "factory")]
 mod pipes;
@@ -86,7 +92,8 @@ mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 
-pub use actors::{WANDERER_KIND, WANDERER_SPEC};
+pub use actor_host::ActorHost;
+pub use actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
 };
@@ -119,7 +126,8 @@ pub use mw_diet::Intensity;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
-pub use pack::{GameplayPack, PackConfig, PACKS_ID};
+pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
+pub use pack_ctx::{InteractionOutcome, PackContext};
 pub use pick::Pick;
 #[cfg(feature = "factory")]
 pub use pipes::Pipes;
