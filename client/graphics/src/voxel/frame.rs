@@ -1,4 +1,4 @@
-//! 每帧体素绘制准备与通道记录：取消 `MAX_DRAWN` 截断、按页合批与独立半透明池排序。
+//! 每帧体素绘制准备与通道记录：取消 `INITIAL_DRAWN_CAP` 截断、按页合批与独立半透明池排序。
 use super::batch::{self, DrawEntry};
 use super::{gpu_buf, Globals, VoxelRenderer, VoxelStats};
 use glam::{Mat4, Vec3};
@@ -64,7 +64,8 @@ impl VoxelRenderer {
         // buffer (`first_instance`), preserving the `pack.rs` shader contract.
         self.opaque_draw = seen.iter().map(|s| s.0).collect();
         self.opaque_draw_set.clear();
-        self.opaque_draw_set.extend(self.opaque_draw.iter().copied());
+        self.opaque_draw_set
+            .extend(self.opaque_draw.iter().copied());
         let mut opaque_entries = Vec::with_capacity(seen.len());
         let mut translucent_entries = Vec::new();
         let data: Vec<[f32; 4]> = seen

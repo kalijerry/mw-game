@@ -17,7 +17,7 @@ impl Renderer {
         &self.screen.gpu
     }
 
-    /// 体素渲染器最近一帧的统计信息；未启用体素渲染时为 `None`。
+    /// 体素渲染器上一帧的统计信息（读取的是上一帧结果，其中 `Arena` 页数与占用为当前实时值）；未启用体素渲染时为 `None`。
     pub fn voxel_stats(&self) -> Option<VoxelStats> {
         self.voxel.as_ref().map(|v| v.voxel_stats())
     }

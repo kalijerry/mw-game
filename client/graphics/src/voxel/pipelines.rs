@@ -2,7 +2,7 @@
 use super::pack::ShaderPack;
 use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
-use super::{Globals, MAX_DRAWN, MAX_SHADOW, ORIGIN_BYTES};
+use super::{Globals, INITIAL_DRAWN_CAP, MAX_SHADOW, ORIGIN_BYTES};
 use crate::pipeline::DEPTH;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -88,7 +88,7 @@ pub(super) fn build(
     });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
-        size: ORIGIN_BYTES * MAX_DRAWN as u64,
+        size: ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
         usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
