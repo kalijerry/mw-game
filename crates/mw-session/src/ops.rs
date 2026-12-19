@@ -111,6 +111,12 @@ impl OpTable {
     }
 
     pub fn admit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
+        let result = self.check(p, op, d);
+        self.ledger.record(&result);
+        result
+    }
+
+    fn check(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
         if op.0 == 0 {
             return Admit::Invalid;
         }

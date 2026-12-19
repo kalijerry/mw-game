@@ -3,10 +3,12 @@
 //! 淘汰只翻转回执槽位并释放载荷，**不碰任何 `OpTable`**。各表在下一次访问某个玩家前
 //! 读到槽位已空，才把 `retired` 下界提到被淘汰的操作号，所以去重记录永远不丢，
 //! 账本也不需要反向锁表。
+mod metrics;
 use crate::{OpId, PlayerId};
+pub use metrics::ReceiptStats;
 use std::{
     collections::{BTreeMap, HashMap},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex},
 };
 
 /// 账本上限。
@@ -143,12 +145,17 @@ struct Inner {
     players: HashMap<PlayerId, Account>,
     evictions: u64,
     shared_hits: u64,
+    inserts: u64,
+    locks: u64,
+    contended: u64,
+    wait_ns: u64,
 }
 
 /// 多个 `OpTable` 共用的回执账本。
 pub struct ReceiptLedger {
     cfg: LedgerConfig,
     inner: Mutex<Inner>,
+    metrics: metrics::Metrics,
 }
 
 impl ReceiptLedger {
@@ -157,11 +164,8 @@ impl ReceiptLedger {
         Arc::new(Self {
             cfg,
             inner: Mutex::default(),
+            metrics: metrics::Metrics::default(),
         })
-    }
-
-    fn lock(&self) -> MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// 登记一条回执并按上限淘汰，返回它的槽位（可能已被淘汰）。
@@ -177,6 +181,7 @@ impl ReceiptLedger {
         let charge = payload.head.len() + body_len + self.cfg.entry_overhead;
         let slot = Arc::new(Slot(Mutex::new(Some(Arc::new(payload)))));
         let mut g = self.lock();
+        g.inserts += 1;
         let fresh = body_len > 0 && !g.shared.contains_key(&body);
         if body_len > 0 {
             *g.shared.entry(body).or_default() += 1;
