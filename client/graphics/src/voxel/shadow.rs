@@ -131,14 +131,12 @@ impl super::VoxelRenderer {
         eye: glam::Vec3,
     ) {
         if !self.shadow_on {
-            self.shadow_draw.clear();
             self.shadow_plan.clear();
             return;
         }
         if !self.shadow_dirty {
             return;
         }
-        self.shadow_draw.clear();
         let reach = (RADIUS + 14.) * (RADIUS + 14.);
         let mut near: Vec<([i32; 3], f32)> = self
             .chunks
@@ -173,7 +171,6 @@ impl super::VoxelRenderer {
                 [o[0], o[1], o[2], 0.]
             })
             .collect();
-        self.shadow_draw = near.into_iter().map(|n| n.0).collect();
         if self
             .shadow_origins
             .write_bytes(device, queue, bytemuck::cast_slice(&data))

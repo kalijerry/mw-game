@@ -17,7 +17,7 @@ mod pack_load_tests;
 mod pipelines;
 mod range_alloc;
 pub mod shadow;
-pub mod shadow_cache;
+mod shadow_cache;
 mod stats;
 pub mod textures;
 
@@ -95,7 +95,6 @@ pub struct VoxelRenderer {
     mdi: bool,
     last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
-    shadow_draw: Vec<[i32; 3]>,
     shadow_on: bool,
     srgb: bool,
     /// Distance where fog starts and ends, in blocks.
@@ -184,7 +183,6 @@ impl VoxelRenderer {
             ),
             groups: b.groups,
             shadow: b.shadow,
-            shadow_draw: vec![],
             shadow_on: false,
             chunks: HashMap::new(),
             arena: Arena::default(),

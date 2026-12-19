@@ -20,6 +20,7 @@ pub struct ShadowCache {
     last_sun_dir: Vec3,
     cached_light_vp: Mat4,
     chunks_dirty: bool,
+    redraw_count: u64,
 }
 
 impl ShadowCache {
@@ -63,11 +64,8 @@ impl ShadowCache {
         let moved_out = (eye.x - self.anchor_eye.x).abs() > HYSTERESIS_BLOCKS
             || (eye.y - self.anchor_eye.y).abs() > HYSTERESIS_BLOCKS
             || (eye.z - self.anchor_eye.z).abs() > HYSTERESIS_BLOCKS;
-        let sun_moved = sun_norm
-            .dot(self.last_sun_dir)
-            .clamp(-1.0, 1.0)
-            .acos()
-            > SUN_ANGLE_THRESHOLD_RAD;
+        let sun_moved =
+            sun_norm.dot(self.last_sun_dir).clamp(-1.0, 1.0).acos() > SUN_ANGLE_THRESHOLD_RAD;
         let redraw =
             !self.valid || !self.last_shadow_on || self.chunks_dirty || moved_out || sun_moved;
         if redraw {
@@ -78,10 +76,16 @@ impl ShadowCache {
             self.last_sun_dir = sun_norm;
             self.cached_light_vp = vp;
             self.chunks_dirty = false;
+            self.redraw_count = self.redraw_count.saturating_add(1);
             (true, vp)
         } else {
             (false, self.cached_light_vp)
         }
+    }
+
+    /// 累计触发阴影图重绘的次数。
+    pub fn redraws(&self) -> u64 {
+        self.redraw_count
     }
 
     /// 获取当前阴影图绑定的光空间矩阵。
@@ -164,5 +168,6 @@ mod tests {
         assert!(d_on);
         assert_eq!(vp_on, fake_vp(eye2, sun1));
         assert_eq!(vp_on, cache.cached_light_vp());
+        assert_eq!(cache.redraws(), 5);
     }
 }
