@@ -27,15 +27,19 @@ impl OpTable {
     /// [operation, digest, length, payload]...) in strictly ascending key order.
     /// 被账本淘汰的回执不写出，下界取淘汰后的有效下界，所以恢复后去重记录不丢。
     pub fn to_bytes(&self) -> Vec<u8> {
-        // Pin before sampling the prefix. Eviction publishes the prefix before
-        // dropping the last ledger reference. An operation can never vanish from both.
+        // Every missing payload proves retirement. Never rely on a failed Weak
+        // upgrade to synchronize with a separate load of the retirement counter.
         let live = |h: &History| {
-            let mut entries: Vec<_> = h
-                .done
-                .iter()
-                .filter_map(|(&op, (d, slot))| Some((op, *d, slot.upgrade()?)))
-                .collect();
-            let floor = h.prefix();
+            let mut entries = Vec::with_capacity(h.done.len());
+            let mut missing = 0;
+            for (&op, (d, slot)) in &h.done {
+                if let Some(data) = slot.upgrade() {
+                    entries.push((op, *d, data));
+                } else {
+                    missing = missing.max(op.0);
+                }
+            }
+            let floor = h.prefix().max(missing);
             entries.retain(|(op, _, _)| op.0 > floor);
             (floor, entries)
         };

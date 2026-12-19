@@ -117,7 +117,10 @@ impl OpTable {
                 Some(_) if op.0 <= h.prefix() => Admit::Stale { floor: h.floor() },
                 Some(payload) if *old == d => Admit::Replay(Receipt(payload)),
                 Some(_) => Admit::Conflict,
-                None => Admit::Stale { floor: h.floor() },
+                None => {
+                    h.retired.fetch_max(op.0, Release);
+                    Admit::Stale { floor: h.floor() }
+                }
             };
         }
         if let Some(old) = h.running.get(&op) {

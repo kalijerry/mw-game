@@ -231,9 +231,10 @@ impl Inner {
         else {
             return false;
         };
+        let (_, op, _) = key;
         self.players[&player].entries[&key]
             .retired
-            .fetch_max(key.1 .0, Release);
+            .fetch_max(op.0, Release);
         self.release(player, key);
         self.evictions += 1;
         true
