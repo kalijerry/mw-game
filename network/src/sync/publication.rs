@@ -107,6 +107,16 @@ impl Publication {
         Ok(())
     }
 
+    /// 判断 `scene` 在方块、实体和两张名称表上是否与当前发布完全一致（忽略修订号）。
+    /// 一致时无需重新编码，宿主可跳过该区块。
+    pub fn matches(&self, scene: &Scene, names: &Arc<NameTable>, items: &Arc<NameTable>) -> bool {
+        scene.pos == self.current.pos
+            && scene.chunk == self.current.chunk
+            && scene.entities == self.current.entities
+            && (Arc::ptr_eq(names, &self.names) || **names == *self.names)
+            && (Arc::ptr_eq(items, &self.items) || **items == *self.items)
+    }
+
     pub(super) fn pos(&self) -> ChunkPos {
         self.current.pos
     }

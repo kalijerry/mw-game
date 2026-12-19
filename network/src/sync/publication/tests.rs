@@ -59,3 +59,45 @@ fn delta_omits_unchanged_tables_and_appends_suffix_only() {
         vec![Kind::Table, Kind::ChunkDelta, Kind::Entity]
     );
 }
+
+#[test]
+fn matches_ignores_revision_but_sees_blocks_entities_and_tables() {
+    let pos = ChunkPos::new(0, 0, 0);
+    let blocks = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let items = Arc::new(NameTable::default());
+    let scene = Scene {
+        pos,
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: BTreeMap::new(),
+    };
+    let pub_ = Publication::new_with_items(scene.clone(), blocks.clone(), items.clone()).unwrap();
+    let mut same = scene.clone();
+    same.revision = 9;
+    assert!(pub_.matches(&same, &blocks, &items));
+
+    let mut edited = same.clone();
+    edited.chunk.set(LocalPos::from_index(0), BlockId(1));
+    assert!(!pub_.matches(&edited, &blocks, &items));
+
+    let mut with_entity = same.clone();
+    with_entity.entities.insert(
+        1,
+        Entity {
+            kind: 0,
+            pos: [0; 3],
+            data: Vec::new(),
+        },
+    );
+    assert!(!pub_.matches(&with_entity, &blocks, &items));
+
+    let grown = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+        "base:dirt".into(),
+    ]));
+    assert!(!pub_.matches(&same, &grown, &items));
+}

@@ -280,6 +280,10 @@ fn refresh_publications(st: &mut AuthorityState) -> Result<()> {
             entities: by_chunk.remove(&pos).unwrap_or_default(),
         };
         if let Some(pub_) = pubs.get_mut(&pos) {
+            // 方块、实体和名称表都没变的区块不重新编码，也不提高其发布修订号。
+            if pub_.matches(&scene, &st.blocks, &st.items) {
+                continue;
+            }
             pub_.advance_with_tables(scene, st.blocks.clone(), st.items.clone())?;
         } else {
             pubs.insert(
