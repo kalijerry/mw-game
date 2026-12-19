@@ -47,12 +47,26 @@ impl ChunkStreamer {
         self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
     }
 
-    pub(super) fn request_generation(&mut self, load: Vec<ChunkPos>) {
-        for pos in load {
-            if self.generating.len() >= self.cfg.max_generating {
-                break;
-            }
-            if !self.generating.insert(pos) {
+    /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
+    pub(super) fn refresh_load_offsets(&mut self) {
+        let radii = (self.cfg.radius_h, self.cfg.radius_v);
+        if self.offsets_radii != radii {
+            self.offsets_radii = radii;
+            self.load_offsets = ChunkLoader::sorted_offsets(radii.0, radii.1);
+        }
+    }
+
+    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
+    pub(super) fn request_generation_cursor(&mut self) {
+        self.refresh_load_offsets();
+        let center = self.center;
+        while self.generating.len() < self.cfg.max_generating
+            && self.load_cursor < self.load_offsets.len()
+        {
+            let [dx, dy, dz] = self.load_offsets[self.load_cursor];
+            self.load_cursor += 1;
+            let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+            if self.world.is_loaded(pos) || !self.generating.insert(pos) {
                 continue;
             }
             self.metrics.on_requested(pos);
@@ -61,7 +75,7 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
-            self.pool.submit(false, move || {
+            self.pool.submit_with(crate::pool::Priority::Normal, move || {
                 let t = Instant::now();
                 let chunk = source.generate(pos);
                 track(&ns, 0, t);
