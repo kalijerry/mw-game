@@ -29,14 +29,14 @@ fn environment_wire_tag_is_eight_and_nine_stays_unassigned() {
     assert_eq!((ver, kind), (WIRE_VERSION, Kind::Environment));
     assert_eq!(decode_environment(payload).unwrap(), sync);
 
-    for reserved in [9u8] {
-        let mut forged = frame.clone();
-        forged[4] = reserved;
-        let body_len = forged.len() - 4;
-        let crc = mw_wire::crc32(&forged[..body_len]).to_le_bytes();
-        forged[body_len..].copy_from_slice(&crc);
-        assert_eq!(open(&forged), Err(WireError::BadKind(reserved)));
-    }
+    let unassigned = 9u8;
+    let mut forged = frame.clone();
+    forged[4] = unassigned;
+    let body_len = forged.len() - 4;
+    let crc = mw_wire::crc32(&forged[..body_len]).to_le_bytes();
+    forged[body_len..].copy_from_slice(&crc);
+    assert_eq!(open(&forged), Err(WireError::BadKind(unassigned)));
+}
 }
 
 #[test]
