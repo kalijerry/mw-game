@@ -2,16 +2,12 @@
 
 use super::actors::{ActorClient, ActorPublication, MAX_BATCHES_PER_REPLY};
 use super::take;
-use crate::{
-    client::{connect, Channel},
-    trust::Trust,
-    Mode, Transport, DEADLINE,
-};
+use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Context, Result};
 use mw_wire::MAX_FRAME;
 use std::sync::Mutex;
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
+    io::{AsyncRead, AsyncReadExt},
     time::timeout,
 };
 
@@ -60,27 +56,22 @@ pub async fn sync_actors(
     trust: Trust,
     client: &mut ActorClient,
 ) -> Result<(Transport, usize)> {
+    sync_actors_with(&Session::new(addr, trust), mode, client).await
+}
+
+/// 在调用方持有的会话上拉取，轮询时复用同一条连接。
+pub async fn sync_actors_with(
+    session: &Session,
+    mode: Mode,
+    client: &mut ActorClient,
+) -> Result<(Transport, usize)> {
     let mut query = ACTOR_REQUEST.to_vec();
     query.extend(client.remote_table_len().to_le_bytes());
     query.extend(client.revision().to_le_bytes());
-    let channel = connect(addr, mode, trust).await?;
-    let (transport, raw) = timeout(DEADLINE, async {
-        match channel {
-            Channel::Quic(conn) => {
-                let (mut send, mut recv) = conn.open_bi().await?;
-                send.write_all(&query).await?;
-                send.finish()?;
-                Ok::<_, anyhow::Error>((Transport::Quic, read_frames(&mut recv).await?))
-            }
-            Channel::Tcp(mut stream) => {
-                stream.write_all(&query).await?;
-                stream.flush().await?;
-                Ok((Transport::Tcp, read_frames(&mut stream).await?))
-            }
-        }
-    })
-    .await
-    .context("actor sync timed out")??;
+    let (transport, mut reply) = session.request(mode, &query).await?;
+    let raw = timeout(REQUEST_DEADLINE, read_frames(&mut reply))
+        .await
+        .context("actor sync timed out")??;
     let mut rest = raw.as_slice();
     let count = u32::from_le_bytes(take(&mut rest)?) as usize;
     ensure!(count <= MAX_REPLY_FRAMES, "too many actor frames");
