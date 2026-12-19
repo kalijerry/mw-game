@@ -1,13 +1,13 @@
 //! 暂停菜单与改键子页的键盘/手柄导航辅助。
 #![forbid(unsafe_code)]
 
+use super::{Menu, Page};
 use crate::action::UiAction;
 use crate::input::{Key, UiEvent};
 use crate::keybinds::gamepad::NavDir;
-use crate::menu::{Menu, Page};
 
 impl Menu {
-    pub(crate) fn keys_nav_event(&mut self, ev: &UiEvent) -> Option<Vec<UiAction>> {
+    pub(super) fn keys_nav_event(&mut self, ev: &UiEvent) -> Option<Vec<UiAction>> {
         if self.keys.listening.is_some() {
             return None;
         }
@@ -28,7 +28,7 @@ impl Menu {
         Some(vec![])
     }
 
-    pub(crate) fn pad_binds_nav_event(&mut self, ev: &UiEvent) -> Option<Vec<UiAction>> {
+    pub(super) fn pad_binds_nav_event(&mut self, ev: &UiEvent) -> Option<Vec<UiAction>> {
         if self.pad_binds.listening.is_some() {
             return None;
         }

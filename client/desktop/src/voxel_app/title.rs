@@ -2,6 +2,7 @@
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
 mod manage;
+mod pad;
 
 use super::shell::{seed_from_input, Launch, Shell};
 use crate::storage;
@@ -17,14 +18,14 @@ const DAY_SECONDS: f32 = 600.;
 
 pub struct TitleScene {
     shell: Shell,
-    pub(super) title: Title,
+    title: Title,
     translator: Translator,
     points: (f32, f32),
     scale: f32,
     start: Instant,
-    pub(super) pad: super::gamepad::GamepadInput,
-    pub(super) pad_last: Instant,
-    pub(super) notice: Option<String>,
+    pad: super::gamepad::GamepadInput,
+    pad_last: Instant,
+    notice: Option<String>,
 }
 
 impl TitleScene {

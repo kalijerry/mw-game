@@ -1,8 +1,9 @@
 //! 标题菜单的键盘/鼠标改键拦截与手柄轮询分流。
 #![forbid(unsafe_code)]
 
-use super::title::TitleScene;
+use super::TitleScene;
 use crate::storage;
+use crate::voxel_app::binds;
 use mw_ui::{PadRoute, UiEvent};
 use std::time::Instant;
 use winit::{
@@ -46,7 +47,7 @@ impl TitleScene {
                     MouseButton::Left | MouseButton::Right | MouseButton::Middle
                 );
                 if *state == ElementState::Pressed && !plain && self.title.listening_key() {
-                    self.title.bind_key(&super::binds::mouse_name(*button));
+                    self.title.bind_key(&binds::mouse_name(*button));
                     self.save_title_settings();
                     return true;
                 }

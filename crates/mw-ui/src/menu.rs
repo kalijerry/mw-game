@@ -1,5 +1,7 @@
 //! 暂停菜单和设置页。
 
+mod nav;
+
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -36,8 +38,8 @@ pub struct Menu {
     pointer: (f32, f32),
     main_focus: Option<usize>,
     settings_page: SettingsPage,
-    pub(crate) keys: KeysPage,
-    pub(crate) pad_binds: PadBindsPage,
+    keys: KeysPage,
+    pad_binds: PadBindsPage,
 }
 
 impl Menu {

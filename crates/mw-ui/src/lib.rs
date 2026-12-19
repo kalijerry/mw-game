@@ -19,7 +19,6 @@ pub mod look_card;
 pub mod machine;
 mod machine_ctx;
 pub mod menu;
-mod menu_nav;
 pub mod pack_ui;
 pub mod pad_binds_page;
 pub mod pad_nav;
