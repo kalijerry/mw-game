@@ -141,23 +141,25 @@ fn chunks_are_rebuilt_rarely_during_initial_load() {
 #[test]
 fn threaded_light_equals_synchronous_relight_of_the_same_chunks() {
     let reg = registry();
-    let mut s = streamer(9, 3, 2, 2);
-    let mut shown = Shown::default();
-    settle(&mut s, START, &mut shown);
-    // 参考：把同样的区块放进新世界，用同步光照引擎算到稳定。
-    let mut reference = mw_world::World::new();
-    let mut order: Vec<_> = s.world().loaded().collect();
-    order.sort();
-    for p in &order {
-        reference.insert_chunk(*p, s.world().chunk(*p).unwrap().clone());
-    }
-    mw_world::FloodLight.update(&mut reference, &reg);
-    for p in order {
-        assert_eq!(
-            s.world().light_chunk(p).map(|l| l.to_vec()),
-            reference.light_chunk(p).map(|l| l.to_vec()),
-            "light differs at {p:?}"
-        );
+    for threads in [1, 2, 4] {
+        let mut s = streamer(9, threads, 2, 2);
+        let mut shown = Shown::default();
+        settle(&mut s, START, &mut shown);
+        // 参考：把同样的区块放进新世界，用同步光照引擎算到稳定。
+        let mut reference = mw_world::World::new();
+        let mut order: Vec<_> = s.world().loaded().collect();
+        order.sort();
+        for p in &order {
+            reference.insert_chunk(*p, s.world().chunk(*p).unwrap().clone());
+        }
+        mw_world::FloodLight.update(&mut reference, &reg);
+        for p in order {
+            assert_eq!(
+                s.world().light_chunk(p).map(|l| l.to_vec()),
+                reference.light_chunk(p).map(|l| l.to_vec()),
+                "light differs at {p:?} (threads={threads})"
+            );
+        }
     }
 }
 
@@ -195,4 +197,25 @@ fn edited_chunks_are_handed_back_when_unloaded_and_on_request() {
     assert_eq!(back.len(), 1);
     assert_eq!(back[0].1.get(spot.local()), BlockId(2));
     assert!(shown.evicted.len() <= 2, "未改动的区块不应交还");
+}
+
+#[test]
+fn empty_chunk_short_circuit_removes_live_mesh() {
+    let mut s = streamer(7, 2, 2, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    let air_cp = s
+        .world()
+        .loaded()
+        .find(|&p| s.world().chunk(p).is_some_and(mw_world::Chunk::is_empty))
+        .expect("at least one empty loaded chunk");
+    let pos = air_cp.origin().offset([4, 4, 4]);
+    let key = [air_cp.x, air_cp.y, air_cp.z];
+    assert!(!shown.meshes.contains_key(&key));
+    s.world_mut().set_block(pos, BlockId(1));
+    settle(&mut s, START, &mut shown);
+    assert!(shown.meshes.contains_key(&key));
+    s.world_mut().set_block(pos, AIR);
+    settle(&mut s, START, &mut shown);
+    assert!(!shown.meshes.contains_key(&key));
 }
