@@ -111,7 +111,7 @@ impl Publication {
         self.current.pos
     }
 
-    pub(crate) fn reply(&self, tag: [u8; 32]) -> Vec<u8> {
+    pub(super) fn reply(&self, tag: [u8; 32]) -> Vec<u8> {
         let body = if tag == self.tag {
             &[][..]
         } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
@@ -123,6 +123,11 @@ impl Publication {
         out.extend(self.tag);
         out.extend(body);
         out
+    }
+
+    #[cfg(test)]
+    pub(crate) fn reply_for_test(&self, tag: [u8; 32]) -> Vec<u8> {
+        self.reply(tag)
     }
 }
 

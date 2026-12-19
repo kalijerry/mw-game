@@ -81,6 +81,20 @@ pub(super) fn group_drops(
     Ok(out)
 }
 
+pub(super) fn group_drops_in<F>(
+    snapshot: &DropsSnapshot,
+    items: &NameTable,
+    explicit: bool,
+    mut keep: F,
+) -> Result<PublishedDrops>
+where
+    F: FnMut(&ChunkPos) -> bool,
+{
+    let mut out = group_drops(snapshot, items, explicit)?;
+    out.retain(|pos, _| keep(pos));
+    Ok(out)
+}
+
 pub(super) fn build_publications(
     positions: &BTreeSet<ChunkPos>,
     revision: u64,
@@ -90,11 +104,12 @@ pub(super) fn build_publications(
     items: &Arc<NameTable>,
     explicit_items: bool,
 ) -> Result<(PublicationMap, PublishedDrops)> {
-    let mut by_chunk = match drops {
-        Some(snapshot) => group_drops(snapshot, items, explicit_items)?,
+    let by_chunk = match drops {
+        Some(snapshot) => group_drops_in(snapshot, items, explicit_items, |pos| {
+            positions.contains(pos)
+        })?,
         None => BTreeMap::new(),
     };
-    by_chunk.retain(|pos, _| positions.contains(pos));
     let mut out = BTreeMap::new();
     for &pos in positions {
         let chunk = chunks
