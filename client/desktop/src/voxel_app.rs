@@ -28,7 +28,7 @@ mod lookat;
 mod pacing;
 mod pick;
 mod remote;
-mod shell;
+pub(crate) mod shell;
 mod shot;
 mod status;
 mod title;

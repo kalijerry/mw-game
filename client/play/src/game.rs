@@ -44,6 +44,7 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) actors: crate::actors::ActorsState,
+    pub(crate) attack_cooldown_ms: u64,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -104,7 +105,12 @@ impl VoxelGame {
         let simulation =
             PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
-        let actors = crate::actors::ActorsState::open(opened.seed, opened.saving.as_ref())?;
+        let actors = crate::actors::ActorsState::open(
+            opened.seed,
+            opened.saving.as_ref(),
+            &simulation.state().packs,
+            simulation.now_ms(),
+        )?;
         let bindings = Bindings::new(&*registry, &simulation.state().base.items);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -134,6 +140,7 @@ impl VoxelGame {
             env,
             times: Default::default(),
             actors,
+            attack_cooldown_ms: 0,
             block_tiles: Default::default(),
         })
     }
@@ -163,6 +170,41 @@ impl VoxelGame {
     /// 只读访问方块注册表。
     pub fn registry(&self) -> &Registry {
         &self.registry
+    }
+
+    /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
+    pub fn stream_is_idle(&self) -> bool {
+        self.streamer.is_idle()
+    }
+
+    /// 区块流累计耗时、队列峰值与等待耗时聚合。
+    pub fn stream_timings(&self) -> mw_stream::StreamTimings {
+        self.streamer.timings()
+    }
+
+    /// 区块是否已加载进内存世界。
+    pub fn is_chunk_loaded(&self, pos: mw_world::ChunkPos) -> bool {
+        self.streamer.is_chunk_loaded(pos)
+    }
+
+    /// 区块是否已完成至少一次当前代次的网格化（含全空区块）。
+    pub fn is_chunk_meshed(&self, pos: mw_world::ChunkPos) -> bool {
+        self.streamer.is_chunk_meshed(pos)
+    }
+
+    /// 以当前玩家眼位为中心的视距目标区块集合。
+    pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
+        let eye = self.player.camera().eye;
+        self.streamer.target_chunks(BlockPos::new(
+            eye.x.floor() as i32,
+            eye.y.floor() as i32,
+            eye.z.floor() as i32,
+        ))
+    }
+
+    /// 区块请求到加载、请求到首次网格完成的等待耗时样本（微秒）。
+    pub fn stream_wait_samples(&self) -> (&[u64], &[u64]) {
+        self.streamer.wait_samples()
     }
 
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
