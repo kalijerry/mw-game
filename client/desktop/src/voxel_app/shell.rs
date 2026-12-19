@@ -55,6 +55,7 @@ pub enum Launch {
     Local {
         dir: Option<PathBuf>,
         seed: i64,
+        profile: mw_play::WorldProfile,
         is_new: bool,
     },
     Continue {
@@ -122,12 +123,15 @@ impl App {
 
     fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
         match launch {
-            Launch::Local { dir, seed, is_new } => {
-                match Play::open(shell, dir, seed, self.high, is_new) {
-                    Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
-                    Err((shell, err)) => self.back_to_title(events, shell, err),
-                }
-            }
+            Launch::Local {
+                dir,
+                seed,
+                profile,
+                is_new,
+            } => match Play::open(shell, dir, seed, profile, self.high, is_new) {
+                Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
+                Err((shell, err)) => self.back_to_title(events, shell, err),
+            },
             Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.high) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
@@ -144,7 +148,14 @@ impl App {
                         .and_then(|n| n.to_str())
                         .unwrap_or("存档")
                         .to_owned();
-                    match Play::open(cur_shell, Some(dir), fresh_seed(), self.high, false) {
+                    match Play::open(
+                        cur_shell,
+                        Some(dir),
+                        fresh_seed(),
+                        mw_play::WorldProfile::stable(),
+                        self.high,
+                        false,
+                    ) {
                         Ok(mut play) => {
                             let mut notes = Vec::new();
                             if let Some(skip) = skipped_notice.take() {

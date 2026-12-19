@@ -99,19 +99,30 @@ impl TitleScene {
             for ev in self.translator.translate(&input, time, typing) {
                 for action in self.title.event(&ev) {
                     match action {
-                        TitleAction::CreateWorld { seed_text } => match seed_from_input(&seed_text)
-                        {
-                            Some(seed) => {
-                                launch = Some(Launch::Local {
-                                    dir: storage::new_world_dir(),
-                                    seed,
-                                    is_new: true,
-                                })
+                        TitleAction::CreateWorld { seed_text, profile } => {
+                            match seed_from_input(&seed_text) {
+                                Some(seed) => {
+                                    let profile = match profile {
+                                        mw_ui::WorldProfileKind::Stable => {
+                                            mw_play::WorldProfile::stable()
+                                        }
+                                        mw_ui::WorldProfileKind::Test => {
+                                            mw_play::WorldProfile::test()
+                                        }
+                                    };
+                                    launch = Some(Launch::Local {
+                                        dir: storage::new_world_dir(),
+                                        seed,
+                                        profile,
+                                        is_new: true,
+                                    });
+                                }
+                                None => {
+                                    self.notice =
+                                        Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
+                                }
                             }
-                            None => {
-                                self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
-                            }
-                        },
+                        }
                         TitleAction::Continue => {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);

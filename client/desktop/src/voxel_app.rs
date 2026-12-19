@@ -78,24 +78,39 @@ struct Play {
     pad: gamepad::GamepadInput,
     net: Option<mw_net::NetSession>,
     last_loaded_sync: Instant,
+    thread_auto: bool,
 }
 
 impl Play {
-    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 只在新世界时起作用。
+    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
     fn open(
         mut shell: Shell,
         world: Option<PathBuf>,
         seed: i64,
+        profile: mw_play::WorldProfile,
         high: bool,
         is_new: bool,
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
+        let settings = crate::storage::load_settings().0;
+        let mut radius_h = 0;
         let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
-            let mut game =
-                VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+            let (budget, thread_mode) = pacing::resolve_budget(&settings, &profile);
+            let view_cfg = pacing::view_config_for(&settings, budget.chunks);
+            radius_h = view_cfg.radius_h;
+            let available = std::thread::available_parallelism().map_or(1, usize::from);
+            let req_budget = thread_mode.resolve(available);
+            let mut game = VoxelGame::open_profile_with_budget(
+                &models,
+                world.clone(),
+                seed,
+                view_cfg,
+                profile,
+                req_budget,
+            )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());
             overlay.start_audio(crate::voxel_pack::pack_dir());
@@ -120,7 +135,7 @@ impl Play {
                 return Err((shell, e));
             }
         };
-        view::fit_fog(&mut shell.gpu, pacing::view_config().radius_h);
+        view::fit_fog(&mut shell.gpu, radius_h);
         let Shell { window, gui, gpu } = shell;
         window.request_redraw();
         let mut play = Self {
@@ -160,6 +175,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             net: None,
             last_loaded_sync: Instant::now(),
+            thread_auto: settings.thread_auto,
         };
         play.apply_settings();
         Ok(play)
