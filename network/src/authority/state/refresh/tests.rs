@@ -222,8 +222,8 @@ fn encoding_failure_leaves_publications_and_revision_untouched() {
     let p0 = ChunkPos::new(0, 0, 0);
     let p1 = ChunkPos::new(1, 0, 0);
     let (mut st, _) = build_fixture(&BTreeSet::from([p0, p1]), Vec::new());
-    let before_p0 = st.publications.read().unwrap()[&p0].reply([0; 32]);
-    let before_p1 = st.publications.read().unwrap()[&p1].reply([0; 32]);
+    let before_p0 = st.publications.read().unwrap()[&p0].reply_for_test([0; 32]);
+    let before_p1 = st.publications.read().unwrap()[&p1].reply_for_test([0; 32]);
     let rev_before = st.next_scene_rev;
 
     place(&mut st, 1, 1, 1, 1);
@@ -241,6 +241,12 @@ fn encoding_failure_leaves_publications_and_revision_untouched() {
     assert_eq!(st.next_scene_rev, rev_before);
     assert_eq!(st.encoded_chunks, 0);
     assert_eq!(st.publish_dirty, BTreeSet::from([p0, p1]));
-    assert_eq!(st.publications.read().unwrap()[&p0].reply([0; 32]), before_p0);
-    assert_eq!(st.publications.read().unwrap()[&p1].reply([0; 32]), before_p1);
+    assert_eq!(
+        st.publications.read().unwrap()[&p0].reply_for_test([0; 32]),
+        before_p0
+    );
+    assert_eq!(
+        st.publications.read().unwrap()[&p1].reply_for_test([0; 32]),
+        before_p1
+    );
 }

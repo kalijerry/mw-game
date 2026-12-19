@@ -1,12 +1,12 @@
 //! 实时权威服务独占模拟线程的状态构建、请求分发、发布刷新与边界落盘。
 
+use self::refresh::refresh_publications;
 use super::boundary::save_boundary;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
-use super::refresh::refresh_publications;
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
@@ -29,23 +29,32 @@ const ROSTER_TTL_MS: u64 = 15_000;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) sessions: SessionServer,
-    pub(super) blocks: Arc<NameTable>,
-    pub(super) items: Arc<NameTable>,
+    blocks: Arc<NameTable>,
+    items: Arc<NameTable>,
     block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
-    pub(super) dirty_chunks: BTreeSet<ChunkPos>,
-    pub(super) publish_dirty: BTreeSet<ChunkPos>,
-    pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    dirty_chunks: BTreeSet<ChunkPos>,
+    publish_dirty: BTreeSet<ChunkPos>,
+    published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
-    pub(super) last_terrain_rev: u64,
-    pub(super) last_drops_rev: u64,
-    pub(super) next_scene_rev: u64,
-    pub(super) encoded_chunks: u64,
-    pub(super) drops_enabled: bool,
-    pub(super) explicit_items: bool,
+    last_terrain_rev: u64,
+    last_drops_rev: u64,
+    next_scene_rev: u64,
+    encoded_chunks: u64,
+    drops_enabled: bool,
+    explicit_items: bool,
     pub(super) started: Instant,
-    pub(super) publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
+    publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
+
+impl AuthorityState {
+    pub(super) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
+        self.dirty_chunks.insert(pos);
+        self.publish_dirty.insert(pos);
+    }
+}
+
+mod refresh;
 
 pub(super) enum SimRequest {
     Tick(mpsc::Sender<Result<()>>),
@@ -120,9 +129,7 @@ pub(super) fn build_state(
         .context("missing terrain snapshot")?
         .1;
     let drops_snap = if drops_enabled {
-        world
-            .snapshot_of::<DropsSnapshot>(DROPS_ID)
-            .map(|(_, s)| s)
+        world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
     } else {
         None
     };

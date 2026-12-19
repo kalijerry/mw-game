@@ -1,8 +1,8 @@
 //! 基于脏集与掉落物差量的两阶段发布刷新（短读锁取引用 → 无锁编码 → 短写锁替换）。
 
-use super::publish::group_drops;
-use super::state::AuthorityState;
-use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use super::AuthorityState;
+use crate::authority::publish::group_drops_in;
+use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::sync::{Entity, Publication, Scene};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
@@ -62,15 +62,16 @@ where
     }
 
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
-        let mut grouped = if st.drops_enabled {
+        let grouped = if st.drops_enabled {
             match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-                Some((_, snap)) => group_drops(snap, &st.items, st.explicit_items)?,
+                Some((_, snap)) => group_drops_in(snap, &st.items, st.explicit_items, |pos| {
+                    terrain.chunks.contains_key(pos)
+                })?,
                 None => BTreeMap::new(),
             }
         } else {
             BTreeMap::new()
         };
-        grouped.retain(|pos, _| terrain.chunks.contains_key(pos));
         for (&pos, ents) in &grouped {
             if st.published_drops.get(&pos) != Some(ents) {
                 dirty.insert(pos);
@@ -160,3 +161,5 @@ where
 mod bench;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_extra;
