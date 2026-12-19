@@ -2,7 +2,7 @@
 use super::pack::ShaderPack;
 use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
-use super::{Globals, MAX_DRAWN, MAX_SHADOW, ORIGIN_BYTES};
+use super::{Globals, INITIAL_DRAWN_CAP, MAX_SHADOW, ORIGIN_BYTES};
 use crate::pipeline::DEPTH;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -13,6 +13,10 @@ pub(super) struct Built {
     pub sky: RenderPipeline,
     pub globals: Buffer,
     pub origins: Buffer,
+    pub origin_layout: BindGroupLayout,
+    pub shadow_origins: Buffer,
+    pub shadow_origin_group: BindGroup,
+    pub dynamic_origin_group: BindGroup,
     pub groups: [BindGroup; 3],
     pub shadow: Option<Shadow>,
 }
@@ -84,10 +88,27 @@ pub(super) fn build(
     });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
-        size: ORIGIN_BYTES * (MAX_DRAWN + MAX_SHADOW) as u64,
+        size: ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
         usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
+    let shadow_origins = device.create_buffer(&BufferDescriptor {
+        label: Some("shadow chunk origins"),
+        size: ORIGIN_BYTES * MAX_SHADOW as u64,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let shadow_origin_group =
+        super::gpu_buf::origin_bind_group(device, &origin_layout, &shadow_origins);
+    let dynamic_origin = device.create_buffer(&BufferDescriptor {
+        label: Some("dynamic zero origin"),
+        size: ORIGIN_BYTES,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    queue.write_buffer(&dynamic_origin, 0, bytemuck::cast_slice(&[0.0f32; 4]));
+    let dynamic_origin_group =
+        super::gpu_buf::origin_bind_group(device, &origin_layout, &dynamic_origin);
     let array = TileArray::new(device, queue, tiles);
     let groups = [
         device.create_bind_group(&BindGroupDescriptor {
@@ -237,6 +258,10 @@ pub(super) fn build(
         sky,
         globals,
         origins,
+        origin_layout,
+        shadow_origins,
+        shadow_origin_group,
+        dynamic_origin_group,
         groups,
         shadow,
     })

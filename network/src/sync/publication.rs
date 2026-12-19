@@ -132,6 +132,11 @@ impl Publication {
             self.full.clone()
         }
     }
+
+    #[cfg(test)]
+    pub(crate) fn reply_for_test(&self, tag: [u8; 32]) -> Vec<u8> {
+        self.reply(tag).to_vec()
+    }
 }
 
 fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Result<()> {

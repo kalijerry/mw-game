@@ -1,16 +1,10 @@
-//! 流式加载的后台任务：请求、光照、网格化与放入世界。
+//! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
-use super::budget::Budget;
 use super::*;
-use crate::convert::part;
-use crate::lod::step_for;
-use crate::snapshot::Snapshot;
-use mw_world::{apply_region, compute_region};
-use mw_world::{CoarseView, LodMesher};
 use std::sync::atomic::Ordering;
 
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
-const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
+pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
 
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
@@ -53,92 +47,26 @@ impl ChunkStreamer {
         self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
     }
 
-    pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: Box<RegionLight>) {
-        self.bump_busy(pos, false);
-        if self.lighting.get(&pos) != Some(&serial) {
-            return;
-        }
-        self.lighting.remove(&pos);
-        for changed in apply_region(&mut self.world, pos, *region) {
-            self.world.mark_mesh_dirty(changed);
-            changed
-                .neighbors26()
-                .into_iter()
-                .for_each(|n| self.world.mark_mesh_dirty(n));
+    /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
+    pub(super) fn refresh_load_offsets(&mut self) {
+        let radii = (self.cfg.radius_h, self.cfg.radius_v);
+        if self.offsets_radii != radii {
+            self.offsets_radii = radii;
+            self.load_offsets = ChunkLoader::sorted_offsets(radii.0, radii.1);
         }
     }
 
-    /// 光照任务以 `pos` 为中心，会改写 5 × 5 × 5 范围内的区块，范围内的网格都要等它完成。
-    pub(super) fn bump_busy(&mut self, pos: ChunkPos, up: bool) {
-        for dy in -2..=2 {
-            for dz in -2..=2 {
-                for dx in -2..=2 {
-                    let p = ChunkPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
-                    let n = self.light_busy.entry(p).or_default();
-                    if up {
-                        *n += 1;
-                    } else {
-                        *n -= 1;
-                        if *n == 0 {
-                            self.light_busy.remove(&p);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    pub(super) fn request_light(&mut self) {
-        self.waiting_light.extend(self.world.take_light_dirty());
-        let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
-        list.sort_by_key(|p| (p.dist_sq(self.center), *p));
-        let mut budget = self.cfg.max_snapshots;
-        let time = Budget::new(SNAPSHOT_BUDGET);
-        for pos in list {
-            if !self.world.is_loaded(pos) {
-                self.waiting_light.remove(&pos);
-                continue;
-            }
-            // 复制 5×5×5 区块的快照很重，一帧最多花这么久，剩下的下一帧再交。
-            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
-                break;
-            }
-            if !self.neighbours_present(pos) {
-                continue;
-            }
-            budget -= 1;
-            self.waiting_light.remove(&pos);
-            self.serial += 1;
-            let serial = self.serial;
-            self.lighting.insert(pos, serial);
-            self.bump_busy(pos, true);
-            // 主线程只收集共享指针，5×5×5 的小世界到工作线程里再拼。
-            let shared = self.world.share_around(pos, 2);
-            let (registry, tx, ns) = (
-                Arc::clone(&self.registry),
-                self.tx.clone(),
-                Arc::clone(&self.worker_ns),
-            );
-            self.pool.submit(true, move || {
-                let t = Instant::now();
-                let mini = World::from_shared(shared);
-                let region = Box::new(compute_region(&mini, &*registry, pos));
-                track(&ns, 1, t);
-                let _ = tx.send(Msg::Lit {
-                    pos,
-                    serial,
-                    region,
-                });
-            });
-        }
-    }
-
-    pub(super) fn request_generation(&mut self, load: Vec<ChunkPos>) {
-        for pos in load {
-            if self.generating.len() >= self.cfg.max_generating {
-                break;
-            }
-            if !self.generating.insert(pos) {
+    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
+    pub(super) fn request_generation_cursor(&mut self) {
+        self.refresh_load_offsets();
+        let center = self.center;
+        while self.generating.len() < self.cfg.max_generating
+            && self.load_cursor < self.load_offsets.len()
+        {
+            let [dx, dy, dz] = self.load_offsets[self.load_cursor];
+            self.load_cursor += 1;
+            let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+            if self.world.is_loaded(pos) || !self.generating.insert(pos) {
                 continue;
             }
             self.metrics.on_requested(pos);
@@ -147,12 +75,13 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
-            self.pool.submit(false, move || {
-                let t = Instant::now();
-                let chunk = source.generate(pos);
-                track(&ns, 0, t);
-                let _ = tx.send(Msg::Generated(pos, chunk));
-            });
+            self.pool
+                .submit_with(crate::pool::Priority::Normal, move || {
+                    let t = Instant::now();
+                    let chunk = source.generate(pos);
+                    track(&ns, 0, t);
+                    let _ = tx.send(Msg::Generated(pos, chunk));
+                });
         }
     }
 
@@ -169,107 +98,10 @@ impl ChunkStreamer {
             }
         }
     }
-
-    /// 玩家换了区块后，步长变了的区块重新网格化。
-    pub(super) fn retier(&mut self) {
-        if self.cfg.lod.is_empty() || self.center == self.tiered_at {
-            return;
-        }
-        self.tiered_at = self.center;
-        let stale: Vec<ChunkPos> = self
-            .mesh_step
-            .iter()
-            .filter(|(p, s)| step_for(&self.cfg.lod, self.center, **p, **s) != **s)
-            .map(|(p, _)| *p)
-            .collect();
-        // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
-        let fine_next_to: Vec<ChunkPos> = stale
-            .iter()
-            .flat_map(|p| neighbours(*p))
-            .filter(|n| self.mesh_step.get(n).copied() == Some(1))
-            .collect();
-        self.wanting_mesh.extend(stale);
-        self.wanting_mesh.extend(fine_next_to);
-    }
-
-    /// 邻接的区块里，当前以粗网格显示的那些。
-    fn coarse_around(&self, pos: ChunkPos) -> HashSet<ChunkPos> {
-        neighbours(pos)
-            .filter(|n| self.mesh_step.get(n).is_some_and(|s| *s > 1))
-            .collect()
-    }
-
-    pub(super) fn request_meshes(&mut self) {
-        self.wanting_mesh.extend(self.world.take_dirty());
-        let mut list: Vec<ChunkPos> = self.wanting_mesh.iter().copied().collect();
-        list.sort_by_key(|p| (p.dist_sq(self.center), *p));
-        let mut budget = self.cfg.max_snapshots;
-        let time = Budget::new(SNAPSHOT_BUDGET);
-        for pos in list {
-            if !self.world.is_loaded(pos) {
-                self.wanting_mesh.remove(&pos);
-            } else if budget > 0
-                && !(budget < self.cfg.max_snapshots && time.spent())
-                && self.ready(pos)
-            {
-                budget -= 1;
-                self.wanting_mesh.remove(&pos);
-                self.serial += 1;
-                let serial = self.serial;
-                self.latest.insert(pos, serial);
-                self.meshing += 1;
-                let shared = self.world.share_around(pos, 1);
-                let step = step_for(
-                    &self.cfg.lod,
-                    self.center,
-                    pos,
-                    self.mesh_step.get(&pos).copied().unwrap_or(1),
-                );
-                self.mesh_step.insert(pos, step);
-                let (mesher, registry, slots, tx, ns) = (
-                    if step > 1 {
-                        Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>
-                    } else {
-                        Arc::clone(&self.mesher)
-                    },
-                    Arc::clone(&self.registry),
-                    Arc::clone(&self.slots),
-                    self.tx.clone(),
-                    Arc::clone(&self.worker_ns),
-                );
-                let skirt = (step > 1).then_some(step as f32);
-                // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
-                let coarse = if step == 1 {
-                    self.coarse_around(pos)
-                } else {
-                    HashSet::new()
-                };
-                self.pool.submit(true, move || {
-                    let t = Instant::now();
-                    let snap = Snapshot::from_shared(shared);
-                    let is_coarse = |c: ChunkPos| coarse.contains(&c);
-                    let m = if coarse.is_empty() {
-                        mesher.mesh(&snap, &*registry, pos)
-                    } else {
-                        mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
-                    };
-                    track(&ns, 2, t);
-                    let _ = tx.send(Msg::Meshed {
-                        pos,
-                        serial,
-                        opaque: part(&m.opaque, &*slots, skirt),
-                        translucent: part(&m.translucent, &*slots, None),
-                    });
-                });
-            }
-        }
-        let s = self.stats();
-        self.metrics.record_peaks(s);
-    }
 }
 
 /// 区块周围 26 个相邻区块。
-fn neighbours(p: ChunkPos) -> impl Iterator<Item = ChunkPos> {
+pub(super) fn neighbours(p: ChunkPos) -> impl Iterator<Item = ChunkPos> {
     (-1..=1).flat_map(move |dy| {
         (-1..=1).flat_map(move |dz| {
             (-1..=1)
@@ -279,7 +111,95 @@ fn neighbours(p: ChunkPos) -> impl Iterator<Item = ChunkPos> {
     })
 }
 
-fn track(ns: &[AtomicU64; 6], kind: usize, since: Instant) {
+pub(super) fn track(ns: &[AtomicU64; 6], kind: usize, since: Instant) {
     ns[kind].fetch_add(since.elapsed().as_nanos() as u64, Ordering::Relaxed);
     ns[kind + 3].fetch_add(1, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, FaceCullMesher, Registry};
+
+    struct EmptySrc;
+    impl ChunkSource for EmptySrc {
+        fn generate(&self, _pos: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+    }
+
+    fn test_streamer(threads: usize, rh: i32, rv: i32) -> ChunkStreamer {
+        let mut reg = Registry::new();
+        reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+        let cfg = StreamConfig {
+            threads,
+            radius_h: rh,
+            radius_v: rv,
+            max_generating: 2,
+            ..StreamConfig::default()
+        };
+        ChunkStreamer::new(
+            Arc::new(EmptySrc),
+            Arc::new(reg),
+            Arc::new(FaceCullMesher),
+            cfg,
+        )
+    }
+
+    #[test]
+    fn cursor_resets_when_crossing_chunk_boundary_and_set_view() {
+        let mut s = test_streamer(1, 3, 2);
+        let _ = s.update(BlockPos::new(8, 8, 8));
+        let advanced = s.load_cursor;
+        assert!(advanced > 0);
+        // 跨区块移动：游标必须归零（若生成槽位有空位则从头推进，已满则停在 0）。
+        s.generating.clear();
+        s.load_cursor = s.load_offsets.len();
+        let _ = s.update(BlockPos::new(40, 8, 8));
+        assert!(s.load_cursor > 0 && s.load_cursor <= s.cfg.max_generating);
+        s.load_cursor = s.load_offsets.len();
+        let _ = s.update(BlockPos::new(72, 8, 8));
+        assert_eq!(s.load_cursor, 0);
+        // set_view 改半径：刷新偏移表并重置游标。
+        let old_len = s.load_offsets.len();
+        s.load_cursor = s.load_offsets.len();
+        s.set_view(5, 2);
+        assert_eq!(s.view_radius(), 5);
+        assert_eq!(s.load_cursor, 0);
+        assert!(s.load_offsets.len() > old_len);
+    }
+
+    #[test]
+    fn max_meshing_caps_non_interactive_while_interactive_bypasses() {
+        let mut s = test_streamer(1, 3, 2);
+        s.center = ChunkPos::new(0, 0, 0);
+        let max_m = s.max_meshing();
+        assert_eq!(max_m, 4);
+        // 放入 5×5×5 实心区块，保证 (0,0,0) 与 (1,0,0) 的 26 邻都齐全。
+        for dy in -2..=2 {
+            for dz in -2..=2 {
+                for dx in -2..=2 {
+                    let cp = ChunkPos::new(dx, dy, dz);
+                    s.world
+                        .insert_chunk(cp, Chunk::filled(mw_world::BlockId(1)));
+                }
+            }
+        }
+        // 非交互重建应严格受 max_meshing = 4 约束。
+        let mut out = StreamUpdate::default();
+        s.request_meshes(&mut out);
+        assert!(s.meshing <= max_m, "meshing={} > max={max_m}", s.meshing);
+        // 模拟已达上限：常规脏区块被挡住，显式 mark_interactive 的区块仍可旁路派发。
+        s.meshing = max_m;
+        let p_normal = BlockPos::new(4, 4, 4);
+        let p_inter = BlockPos::new(16 + 4, 4, 4);
+        s.world.set_block(p_normal, mw_world::BlockId(1));
+        s.world.mark_mesh_dirty(p_normal.chunk());
+        s.request_meshes(&mut out);
+        assert_eq!(s.meshing, max_m);
+        s.world.mark_mesh_dirty(p_inter.chunk());
+        s.mark_interactive(p_inter);
+        s.request_meshes(&mut out);
+        assert_eq!(s.meshing, max_m + 1);
+    }
 }
