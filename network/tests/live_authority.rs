@@ -21,7 +21,6 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
 
 const BIN: &str = env!("CARGO_BIN_EXE_mw-network");
 const TICKET: [u8; 32] = [73; 32];
@@ -84,7 +83,6 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
     let trust = Trust::Pinned(id.fingerprint());
 
     let auth = AuthorityService::open(AuthorityConfig::new(&save_dir, make_grants()?))?;
-    let ticker = auth.spawn_ticker(Duration::from_millis(20));
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
         .await?
         .with_authority(auth.clone());
@@ -133,6 +131,8 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         .is_err());
     assert_eq!(auth.placements()?, 1);
 
+    // 不开后台定时推进：放置命令自己发布一个新修订，客户端恰好落后一个修订才能拿到增量；
+    // 定时推进在慢机器上会多发布几个修订，只能回完整快照。
     // 增量同步应返回 Delta 且包含新放置的 base:stone。
     let (_, how2, v2) = client
         .fetch_scene(
@@ -149,7 +149,6 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
 
     // 在安全边界落盘并模拟重启，验证方块持久化和跨重启 OpId 幂等回放。
     auth.save_at_boundary(&save_dir)?;
-    ticker.abort();
     handle.abort();
 
     let auth2 = AuthorityService::open(AuthorityConfig::new(&save_dir, make_grants()?))?;
