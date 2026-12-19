@@ -69,8 +69,7 @@ impl ComponentGraph {
                 }
                 timer += 1;
                 let (hv, pu, g) = (heavy[u], self.parent_node[base + u], noff + u);
-                for k in self.csr_head[g]..self.csr_head[g + 1] {
-                    let v = self.csr_to[k];
+                for &v in &self.csr_to[self.csr_head[g]..self.csr_head[g + 1]] {
                     if v != pu && v != hv {
                         stack.push((v, v));
                     }

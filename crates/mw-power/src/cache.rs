@@ -94,12 +94,11 @@ impl DispatchCache {
         );
 
         let comp_epochs = grid.comp_epochs();
-        for c in 0..comp.comp_count {
+        for (c, &epoch) in comp_epochs.iter().enumerate().take(comp.comp_count) {
             let start = self.offsets[c];
             let end = self.offsets[c + 1];
             let comp_loads = &self.scratch_loads[start..end];
             let comp_pos = &self.scratch_pos[start..end];
-            let epoch = comp_epochs[c];
             let hit = self.entries[c]
                 .as_ref()
                 .is_some_and(|e| e.epoch == epoch && e.loads.as_slice() == comp_loads);
