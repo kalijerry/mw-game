@@ -15,7 +15,7 @@ flowchart LR
   runtime[mw-runtime] --> save
   runtime --> migrate
   runtime -. telemetry 特性 .-> tel[mw-telemetry]
-  survey --> save
+  survey[mw-survey] --> save
   structure[mw-structure] --> world
   oredist[mw-oredist] --> worldgen
   oredist --> fluid
