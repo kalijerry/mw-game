@@ -32,17 +32,23 @@ fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
     game.save().unwrap();
     drop(game);
 
-    fs::write(d.join("state.chests.mws"), b"MWST\x01corrupt-chests").unwrap();
+    let broken = b"MWST\x01corrupt-chests";
+    fs::write(d.join("state.chests.mws"), broken).unwrap();
 
     let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     let notices = reopened.take_save_notices();
     assert!(
-        notices
-            .iter()
-            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains("chests"))),
+        notices.iter().any(|n| match n {
+            SaveNotice::Quarantined(file) => file == "state.chests.mws.corrupt",
+            SaveNotice::ReadProblem(reason) => reason.contains("chests"),
+            _ => false,
+        }),
         "expected chests corruption notice, got {notices:?}"
     );
-    assert!(d.join("state.chests.mws.corrupt").exists());
+    assert_eq!(
+        fs::read(d.join("state.chests.mws.corrupt")).unwrap(),
+        broken
+    );
     let _ = fs::remove_dir_all(d);
 }
 
@@ -62,27 +68,32 @@ fn corrupt_region_file_emits_visible_notice_and_keeps_corrupt_copy() {
     game.save().unwrap();
     drop(game);
 
-    fs::write(d.join(&region_name), b"not-a-valid-region-file").unwrap();
+    let broken = b"not-a-valid-region-file";
+    fs::write(d.join(&region_name), broken).unwrap();
+    // 迁移可能先隔离坏文件，正常读取路径则由区块加载器报告损坏。
+    let migrated = format!("{region_name}.corrupt");
+    let reported = |n: &SaveNotice| match n {
+        SaveNotice::Quarantined(file) => file == &migrated,
+        SaveNotice::ReadProblem(reason) => reason.contains(&region_name),
+        _ => false,
+    };
 
     let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     let mut seen = reopened.take_save_notices();
     for _ in 0..80 {
         let out = reopened.frame(&FrameInput::default(), 0.016);
         seen.extend(out.save_notices);
-        if seen
-            .iter()
-            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains(&region_name)))
-        {
+        if seen.iter().any(reported) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     assert!(
-        seen.iter()
-            .any(|n| matches!(n, SaveNotice::ReadProblem(s) if s.contains(&region_name))),
+        seen.iter().any(reported),
         "expected corrupt region notice for {region_name}, got {seen:?}"
     );
-    assert!(d.join(format!("{region_name}.corrupt")).exists() || d.join(&corrupt_name).exists());
+    let preserved = fs::read(d.join(migrated)).or_else(|_| fs::read(d.join(corrupt_name)));
+    assert_eq!(preserved.unwrap(), broken);
     let _ = fs::remove_dir_all(d);
 }
 
