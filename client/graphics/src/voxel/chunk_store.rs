@@ -40,6 +40,7 @@ impl VoxelRenderer {
                 ),
             };
             self.chunks.insert(m.key, chunk);
+            self.shadow_cache.mark_chunk_changed(m.key);
         }
     }
 
@@ -51,6 +52,7 @@ impl VoxelRenderer {
             if let Some(s) = &c.translucent {
                 self.translucent_arena.free(s);
             }
+            self.shadow_cache.mark_chunk_changed(key);
         }
     }
 
@@ -66,6 +68,7 @@ impl VoxelRenderer {
             self.remove(k);
         }
         self.dynamic.clear();
+        self.shadow_cache.mark_all_dirty();
     }
 
     pub fn has_chunks(&self) -> bool {

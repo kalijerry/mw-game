@@ -14,6 +14,7 @@ mod pack_load_tests;
 mod pipelines;
 mod range_alloc;
 pub mod shadow;
+pub mod shadow_cache;
 mod stats;
 pub mod textures;
 
@@ -69,6 +70,10 @@ pub struct VoxelRenderer {
     origin_layout: BindGroupLayout,
     shadow_origins: GrowBuffer,
     shadow_origin_group: BindGroup,
+    shadow_indirect: GrowBuffer,
+    shadow_plan: BatchPlan,
+    shadow_cache: shadow_cache::ShadowCache,
+    shadow_dirty: bool,
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
     opaque_indirect: GrowBuffer,
@@ -151,6 +156,15 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             shadow_origin_group: b.shadow_origin_group,
+            shadow_indirect: GrowBuffer::new(
+                device,
+                "shadow indirect",
+                INDIRECT_BYTES * MAX_SHADOW as u64,
+                indirect_usage,
+            ),
+            shadow_plan: BatchPlan::default(),
+            shadow_cache: shadow_cache::ShadowCache::default(),
+            shadow_dirty: false,
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
             opaque_indirect: GrowBuffer::new(
