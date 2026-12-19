@@ -28,15 +28,18 @@ pub enum Kind {
     ChunkDelta = 3,
     Entity = 4,
     Request = 5,
+    /// 世界环境快照同步消息；预留标签 6、7 供实体表与增量同步（#975）使用。
+    Environment = 8,
 }
 impl Kind {
-    fn tag(self) -> u8 {
+    pub(crate) fn tag(self) -> u8 {
         match self {
             Self::ChunkFull => 1,
             Self::Table => 2,
             Self::ChunkDelta => 3,
             Self::Entity => 4,
             Self::Request => 5,
+            Self::Environment => 8,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -46,6 +49,7 @@ impl Kind {
             3 => Self::ChunkDelta,
             4 => Self::Entity,
             5 => Self::Request,
+            8 => Self::Environment,
             _ => return Err(BadKind(n)),
         })
     }
