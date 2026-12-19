@@ -82,24 +82,46 @@ struct Play {
 
 impl Play {
     /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 只在新世界时起作用。
-    fn open(shell: Shell, world: Option<PathBuf>, seed: i64, high: bool) -> Result<Self, String> {
-        let Shell {
-            window,
-            gui,
-            mut gpu,
-        } = shell;
-        let (models, problems) = crate::voxel_pack::models();
-        problems.iter().for_each(|p| eprintln!("{p}"));
-        let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
-        game.set_manual_autosave(true);
-        let mut overlay = Overlay::new(world.clone());
-        overlay.start_audio(crate::voxel_pack::pack_dir());
-        overlay.load_vitals(&mut game);
-        let vui = VoxelUi::in_world(&game, world.clone())?;
-        for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
-            eprintln!("{line}");
-        }
-        view::fit_fog(&mut gpu, pacing::view_config().radius_h);
+    #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
+    fn open(
+        mut shell: Shell,
+        world: Option<PathBuf>,
+        seed: i64,
+        high: bool,
+        is_new: bool,
+    ) -> Result<Self, (Shell, String)> {
+        let existed = world.as_ref().is_some_and(|d| d.exists());
+        let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
+            let (models, problems) = crate::voxel_pack::models();
+            problems.iter().for_each(|p| eprintln!("{p}"));
+            let mut game =
+                VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+            game.set_manual_autosave(true);
+            let mut overlay = Overlay::new(world.clone());
+            overlay.start_audio(crate::voxel_pack::pack_dir());
+            overlay.load_vitals(&mut game);
+            let vui = VoxelUi::in_world(&game, world.clone())?;
+            for line in view::enable(
+                &mut shell.gpu,
+                &game.tile_blocks(),
+                &game.tile_names(),
+                high,
+            )? {
+                eprintln!("{line}");
+            }
+            Ok((game, overlay, vui))
+        })();
+        let (game, overlay, vui) = match setup {
+            Ok(ready) => ready,
+            Err(e) => {
+                if let Some(dir) = world.as_deref().filter(|_| is_new && !existed) {
+                    let _ = std::fs::remove_dir_all(dir);
+                }
+                return Err((shell, e));
+            }
+        };
+        view::fit_fog(&mut shell.gpu, pacing::view_config().radius_h);
+        let Shell { window, gui, gpu } = shell;
         window.request_redraw();
         let mut play = Self {
             window,
