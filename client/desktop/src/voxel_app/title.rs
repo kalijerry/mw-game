@@ -32,20 +32,20 @@ impl TitleScene {
 
     pub fn new_with_notice(shell: Shell, extra: Option<String>) -> Result<Self, String> {
         let (settings, problem) = storage::load_settings();
+        storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
         let worlds = storage::world_entries();
-        let has_save = !worlds.is_empty();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
-        let notice = match (extra, problem) {
-            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
-            (a, b) => a.or(b),
-        };
+        let notice = extra
+            .into_iter()
+            .chain(problem)
+            .reduce(|a, b| format!("{a}\n{b}"));
         Ok(Self {
-            title: Title::new((0., 0.), settings, has_save).with_worlds(worlds),
+            title: Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds),
             translator: Translator::new(scale),
             points: (0., 0.),
             scale,
@@ -129,9 +129,8 @@ impl TitleScene {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);
                             if candidates.is_empty() {
-                                self.notice = Some(
-                                    skipped_notice.unwrap_or_else(|| "没有可继续的存档".into()),
-                                );
+                                self.notice = skipped_notice
+                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
                             } else {
                                 launch = Some(Launch::Continue {
                                     candidates,
@@ -154,7 +153,7 @@ impl TitleScene {
                                 self.notice = Some(e);
                             }
                         }
-                        TitleAction::SettingsChanged(_) => {}
+                        TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),
                         TitleAction::Exit => events.exit(),
                         other => self.manage_world(other),
                     }
