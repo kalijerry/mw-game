@@ -133,7 +133,7 @@ fn measure(threads: usize, rounds: usize, shared: bool) {
     let end = spans.iter().map(|t| t.1).max().unwrap();
     let elapsed = (end - start).as_secs_f64();
 
-    // 排除预热。锁计数只覆盖共享账本，单个回执槽位的锁只影响请求耗时。
+    // 排除预热。锁计数只覆盖账本。预热、生成测试数据和销毁表均不计时。
     let (mut locks, mut contended, mut wait_ns, mut hits, mut stale) =
         (0u64, 0u64, 0u64, 0u64, 0u64);
     for (ledger, prior) in ledgers.iter().zip(before) {
@@ -168,6 +168,10 @@ fn measure(threads: usize, rounds: usize, shared: bool) {
 }
 
 fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("capacity") {
+        capacity();
+        return Ok(());
+    }
     let rounds: usize = std::env::args().nth(1).map_or(Ok(5000), |s| s.parse())?;
     ensure!(
         (1..=100_000).contains(&rounds),
@@ -180,4 +184,58 @@ fn main() -> Result<()> {
         measure(threads, rounds, true);
     }
     Ok(())
+}
+
+// 全服预算压力。按操作号轮转每位玩家，分离同区观察与分散探索。
+// 每个批次只有 21 次新读取，随后在同一个历史窗口上探测重试，不插入补读。
+fn capacity() {
+    const AGES: [u64; 11] = [0, 1, 3, 7, 11, 12, 13, 14, 15, 16, 20];
+    println!("players,shared,MiB,charge_B,retries,hits,resync,shares,bytes,player_max_B");
+    for (count, shared) in [(1, false), (8, false), (32, false), (32, true)] {
+        for mib in [16, 32] {
+            for charge in [4096, 1_232_487, 4 * (1 << 20) + 48 + 128] {
+                let ledger = ReceiptLedger::new(LedgerConfig {
+                    per_player: mib << 20,
+                    ..Default::default()
+                });
+                let mut scene = OpTable::with_ledger(16, ledger.clone(), 0);
+                for op in 1u64..=21 {
+                    let mut common = None;
+                    for n in 1..=count {
+                        let p = PlayerId(n);
+                        let body = || Arc::<[u8]>::from(vec![op as u8; charge - 128]);
+                        let data = if shared {
+                            common.get_or_insert_with(body).clone()
+                        } else {
+                            body()
+                        };
+                        assert_eq!(scene.admit(p, OpId(op), Digest(op)), Admit::New);
+                        scene.commit_shared(p, OpId(op), vec![0; 80], data).unwrap();
+                    }
+                }
+                for n in 1..=count {
+                    for age in AGES {
+                        let op = 21 - age;
+                        match scene.admit(PlayerId(n), OpId(op), Digest(op)) {
+                            Admit::Replay(r) => assert_eq!(r.body()[0], op as u8),
+                            Admit::Stale { .. } => (),
+                            _ => panic!("lost deduplication"),
+                        }
+                    }
+                }
+                let s = ledger.stats();
+                assert_eq!(s.hits + s.stale, count * AGES.len() as u64);
+                assert!(s.max_player_bytes <= mib << 20 && s.bytes <= 256 << 20);
+                println!(
+                    "{count},{shared},{mib},{charge},{},{},{},{},{},{}",
+                    s.hits + s.stale,
+                    s.hits,
+                    s.stale,
+                    s.shares,
+                    s.bytes,
+                    s.max_player_bytes
+                );
+            }
+        }
+    }
 }
