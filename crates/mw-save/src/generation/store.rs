@@ -1,44 +1,36 @@
 //! 代文件存档的只读侧：找出最新的完整一代，按清单读取文件，清理孤儿。
 
 use super::io::SaveIo;
-use super::manifest::{FileRef, Manifest};
+use super::manifest::Manifest;
 use super::names::{self, is_main, Pos3, MAIN_DIM};
+use super::scrub::verify_ref;
 use crate::error::SaveError;
-use crate::region::checksum;
 use std::collections::BTreeSet;
+
+/// 开档时钉住的初始 `N-1` 代（清单名及其引用的全部文件），后台巡检通过前 GC 禁止回收。
+pub(super) struct PinnedGen {
+    pub(super) gen: u64,
+    pub(super) names: BTreeSet<String>,
+}
 
 /// 代文件存档。读档只认完整写完的一代；写入走 [`super::CommitTx`]。
 pub struct GenStore<Io: SaveIo> {
     pub(super) io: Io,
     pub(super) cur: Option<Manifest>,
     pub(super) prev: Option<Manifest>,
+    pub(super) pinned: Option<PinnedGen>,
     pub(super) next_gen: u64,
     pub(super) problems: Vec<String>,
 }
 
-fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError> {
-    let bad = |what: &str| SaveError::Corrupt(format!("{}：{what}", f.name));
-    if io.len(&f.name)? != Some(f.len) {
-        return Err(bad("缺失或字节数不符"));
-    }
-    if !full {
-        return Ok(Vec::new());
-    }
-    let bytes = io.read(&f.name)?;
-    if checksum(&bytes) != f.sum {
-        return Err(bad("校验不符"));
-    }
-    Ok(bytes)
-}
-
 /// 清单自身有效，且元数据、状态域校验通过，区域文件存在且字节数相符。
 fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
-    verify(io, &m.meta, true)?;
+    verify_ref(io, &m.meta, true)?;
     for f in m.domains.values().chain(m.dim_domains.values()) {
-        verify(io, f, true)?;
+        verify_ref(io, f, true)?;
     }
     for f in m.regions.values().chain(m.dim_regions.values()) {
-        verify(io, f, false)?;
+        verify_ref(io, f, false)?;
     }
     Ok(())
 }
@@ -93,6 +85,7 @@ impl<Io: SaveIo> GenStore<Io> {
             io,
             cur: it.next(),
             prev: it.next(),
+            pinned: None,
             next_gen,
             problems,
         })
@@ -106,6 +99,25 @@ impl<Io: SaveIo> GenStore<Io> {
     /// 当前代清单。
     pub fn manifest(&self) -> Option<&Manifest> {
         self.cur.as_ref()
+    }
+
+    /// 钉住当前保存的上一代（开档时的 `N-1`），后台巡检通过前 GC 不会回收它。
+    pub fn pin_prev(&mut self) -> Option<u64> {
+        let m = self.prev.as_ref()?;
+        let mut names = BTreeSet::from([names::manifest_name(m.gen)]);
+        names.extend(m.files().map(String::from));
+        self.pinned = Some(PinnedGen { gen: m.gen, names });
+        Some(m.gen)
+    }
+
+    /// 当前被钉住的代号；未钉住或已解除时为 `None`。
+    pub fn pinned_gen(&self) -> Option<u64> {
+        self.pinned.as_ref().map(|p| p.gen)
+    }
+
+    /// 解除对初始 `N-1` 代的钉住，后续提交可按常规规则回收。
+    pub fn release_pin(&mut self) {
+        self.pinned = None;
     }
 
     /// 读档时遇到的问题（跳过的不完整代等）。
@@ -122,7 +134,7 @@ impl<Io: SaveIo> GenStore<Io> {
     pub fn read_meta(&self) -> Result<Option<Vec<u8>>, SaveError> {
         self.cur
             .as_ref()
-            .map(|m| verify(&self.io, &m.meta, true))
+            .map(|m| verify_ref(&self.io, &m.meta, true))
             .transpose()
     }
 
@@ -139,7 +151,7 @@ impl<Io: SaveIo> GenStore<Io> {
         } else {
             m.and_then(|m| m.dim_domains.get(&(dim.to_string(), domain.to_string())))
         };
-        f.map(|f| verify(&self.io, f, true)).transpose()
+        f.map(|f| verify_ref(&self.io, f, true)).transpose()
     }
 
     /// 读主维度的一个区域文件并核对校验和。没有这个区域返回 `None`。
@@ -155,10 +167,10 @@ impl<Io: SaveIo> GenStore<Io> {
         } else {
             m.and_then(|m| m.dim_regions.get(&(dim.to_string(), pos)))
         };
-        f.map(|f| verify(&self.io, f, true)).transpose()
+        f.map(|f| verify_ref(&self.io, f, true)).transpose()
     }
 
-    /// 清理崩溃遗留的临时文件和不被保留两代引用的受管文件，返回删除个数。
+    /// 清理崩溃遗留的临时文件和不被保留两代（及钉住代）引用的受管文件，返回删除个数。
     /// 只碰白名单文件名；调用方必须持有存档锁（只读打开的场合不要调用）。
     pub fn cleanup_orphans(&mut self) -> Result<usize, SaveError> {
         let keep = self.kept_names();
@@ -177,6 +189,9 @@ impl<Io: SaveIo> GenStore<Io> {
         for m in self.cur.iter().chain(self.prev.iter()) {
             keep.insert(names::manifest_name(m.gen));
             keep.extend(m.files().map(String::from));
+        }
+        if let Some(p) = &self.pinned {
+            keep.extend(p.names.iter().cloned());
         }
         keep
     }

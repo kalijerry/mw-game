@@ -57,22 +57,25 @@ fn craft_once(
 
 /// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
 const BASE_DOMAINS: [&str; 8] = [
-    "state.actor_clock.mws",
-    "state.actor_names.mws",
-    "state.actors.mws",
-    "state.chests.mws",
-    "state.drops.mws",
-    "state.environment.mws",
-    "state.furnaces.mws",
-    "state.runtime_local.mws",
+    "actor_clock",
+    "actor_names",
+    "actors",
+    "chests",
+    "drops",
+    "environment",
+    "furnaces",
+    "runtime_local",
 ];
 
 fn state_files(dir: &Path) -> Vec<String> {
-    let mut out: Vec<_> = std::fs::read_dir(dir)
-        .unwrap()
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|n| n.starts_with("state."))
+    let names = mw_save::current_generation_files(dir).unwrap_or_default();
+    let mut out: Vec<String> = names
+        .into_iter()
+        .filter_map(|n| {
+            let rest = n.strip_prefix("state.")?.strip_suffix(".mws")?;
+            let dom = rest.rsplit_once('.').map_or(rest, |(d, _)| d);
+            Some(dom.to_owned())
+        })
         .collect();
     out.sort();
     out
@@ -225,7 +228,7 @@ fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
         (at, stone_id, stone_item)
     };
 
-    let meta = std::fs::read_to_string(dir.join("world.txt")).unwrap();
+    let meta = mw_save::read_world_meta(&dir).unwrap().to_text();
     assert!(!meta.contains("test:"), "空包不应污染方块名称表");
     assert_eq!(state_files(&dir), BASE_DOMAINS, "空包不应污染存档域");
 

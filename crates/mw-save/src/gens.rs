@@ -4,8 +4,7 @@
 //! `docs/design/foundation/save-pipeline.md` 第 9 节）。代文件世界目前不支持 `fork_terrain`。
 
 use crate::error::SaveError;
-use crate::generation::SaveIo;
-use crate::generation::{DirIo, GenStore, Pos3};
+use crate::generation::{DirIo, GenStore, Pos3, ScrubHandle, ScrubState};
 use crate::meta::WorldMeta;
 use crate::region::{self, RegionPos};
 use crate::store::DirStore;
@@ -28,6 +27,8 @@ pub(crate) struct Batch {
 pub(crate) struct Gens {
     pub(crate) store: GenStore<DirIo>,
     pub(crate) batch: Option<Batch>,
+    pub(crate) scrub: Option<ScrubHandle>,
+    pub(crate) scrub_reported: bool,
 }
 
 /// 文本是否是代文件布局的 `world.txt` 桩。
@@ -61,8 +62,52 @@ impl DirStore {
         tx.set_meta(text.into_bytes());
         tx.commit(0)?;
         crate::backup::write_atomic(&dir.join("world.txt"), STUB.as_bytes())?;
-        out.gens = Some(Gens { store, batch: None });
+        out.gens = Some(Gens {
+            store,
+            batch: None,
+            scrub: None,
+            scrub_reported: false,
+        });
         Ok(out)
+    }
+
+    /// 非阻塞轮询开档后台区域巡检：通过则解除 `N-1` 钉住，失败则保留 `N-1` 并上报问题。
+    pub fn poll_scrub(&mut self) -> ScrubState {
+        let Some(g) = self.gens.as_mut() else {
+            return ScrubState::Passed;
+        };
+        let state = g
+            .scrub
+            .as_mut()
+            .map_or(ScrubState::Passed, ScrubHandle::poll);
+        match &state {
+            ScrubState::Passed => {
+                g.store.release_pin();
+                g.scrub = None;
+            }
+            ScrubState::Failed(errs) if !g.scrub_reported => {
+                g.scrub_reported = true;
+                for e in errs {
+                    eprintln!("{e}");
+                    self.problems.push(e.clone());
+                }
+            }
+            _ => {}
+        }
+        state
+    }
+
+    /// 阻塞等待开档后台区域巡检完成并应用钉住/上报策略。
+    pub fn wait_scrub(&mut self) -> ScrubState {
+        if let Some(s) = self.gens.as_mut().and_then(|g| g.scrub.as_mut()) {
+            let _ = s.wait();
+        }
+        self.poll_scrub()
+    }
+
+    /// 当前因后台巡检而钉住的初始 `N-1` 代号；未钉住或已解除时为 `None`。
+    pub fn pinned_generation(&self) -> Option<u64> {
+        self.gens.as_ref().and_then(|g| g.store.pinned_gen())
     }
 
     /// 按代文件布局打开已有存档，只认最大的完整一代。
@@ -76,7 +121,24 @@ impl DirStore {
         } else {
             DirIo::new(dir)?
         };
-        let store = GenStore::open(io)?;
+        let mut store = GenStore::open(io)?;
+        let scrub = if !readonly && store.pinned_gen().is_none() {
+            if let Some(m) = store
+                .manifest()
+                .filter(|m| !m.regions.is_empty() || !m.dim_regions.is_empty())
+                .cloned()
+            {
+                if store.pin_prev().is_some() {
+                    Some(ScrubHandle::spawn(DirIo::open_readonly(dir)?, m))
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let bytes = store
             .read_meta()?
             .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
@@ -85,7 +147,12 @@ impl DirStore {
         let meta = WorldMeta::from_text(&text)?;
         let mut out = Self::new(dir.to_path_buf(), registry, meta);
         out.problems.extend(store.problems().iter().cloned());
-        out.gens = Some(Gens { store, batch: None });
+        out.gens = Some(Gens {
+            store,
+            batch: None,
+            scrub,
+            scrub_reported: false,
+        });
         out.readonly = readonly;
         Ok(out)
     }
@@ -152,6 +219,7 @@ impl DirStore {
 
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        let _ = self.poll_scrub();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.removed.remove(domain);
@@ -165,6 +233,7 @@ impl DirStore {
 
     pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        let _ = self.poll_scrub();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.domains.remove(domain);
@@ -179,6 +248,7 @@ impl DirStore {
     /// 改了元数据：批次里只做标记，批次外立即提交一代。
     pub(crate) fn gen_meta_changed(&mut self) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        let _ = self.poll_scrub();
         let text = self.meta().to_text();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
@@ -193,6 +263,7 @@ impl DirStore {
     /// 把脏区域、缓冲的域和元数据合成一代提交。
     pub(crate) fn gen_flush(&mut self) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        let _ = self.poll_scrub();
         let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
         let mut regions = Vec::new();
         for r in dirty {
@@ -216,45 +287,6 @@ impl DirStore {
         }
         tx.commit(0)?;
         self.dirty.clear();
-        Ok(())
-    }
-
-    /// 另存代文件布局世界的已落盘地形：把当前代的区域和状态域提交成新目录的第 1 代。
-    pub(crate) fn fork_generational(&self, out: &mut Self) -> Result<(), SaveError> {
-        let src = self.gens.as_ref().expect("代文件布局");
-        let mut store = GenStore::open(DirIo::new(&out.dir)?)?;
-        let mut tx = store.begin_commit();
-        tx.set_meta(out.meta.to_text().into_bytes());
-        if let Some(m) = src.store.manifest() {
-            for r in m.regions.keys() {
-                if let Some(b) = src.store.read_region(*r)? {
-                    tx.put_region(*r, b);
-                }
-            }
-            for d in m.domains.keys() {
-                if let Some(b) = src.store.read_domain(d)? {
-                    tx.put_domain(d, b);
-                }
-            }
-            // 额外维度：声明（含空维度）、区域和状态域都要带走。
-            for dim in &m.dims {
-                tx.declare_dim(dim);
-            }
-            for (dim, r) in m.dim_regions.keys() {
-                if let Some(b) = src.store.read_region_in(dim, *r)? {
-                    tx.put_region_in(dim, *r, b);
-                }
-            }
-            for (dim, d) in m.dim_domains.keys() {
-                if let Some(b) = src.store.read_domain_in(dim, d)? {
-                    tx.put_domain_in(dim, d, b);
-                }
-            }
-        }
-        tx.commit(0)?;
-        crate::backup::write_atomic(&out.dir.join("world.txt"), STUB.as_bytes())?;
-        DirIo::new(&out.dir)?.fsync_dir()?;
-        out.gens = Some(Gens { store, batch: None });
         Ok(())
     }
 }

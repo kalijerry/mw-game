@@ -32,11 +32,11 @@ pub(super) fn init_demo(dir: &Path) -> Result<()> {
         .into(),
         ..WorldMeta::default()
     };
-    let mut store = DirStore::create(&save_dir, &blocks, meta)?;
+    let mut store = DirStore::create_generational(&save_dir, &blocks, meta)?;
+    store.begin_batch();
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::new(0, 0, 0), BlockId(2));
     store.put(DEMO_POS, &chunk);
-    store.flush()?;
 
     let mut modules = ModuleSet::new();
     modules.add(DropsModule);
@@ -51,6 +51,7 @@ pub(super) fn init_demo(dir: &Path) -> Result<()> {
         })
         .unwrap();
     world.save(&mut store).unwrap();
+    store.flush()?;
 
     let id = Identity::load_or_create(&dir.join("id"))?;
     fs::write(dir.join("names"), "base:air\nbase:stone\nbase:sand\n")?;

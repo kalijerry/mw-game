@@ -39,3 +39,22 @@ pub fn upgrade_layout(
     let import = import_legacy(dir)?;
     Ok(LayoutReport { backup, import })
 }
+
+/// 若目录仍为旧布局则执行备份与布局升级，并输出提示。
+pub(crate) fn ensure_generational(
+    dir: &Path,
+    stamp: u64,
+    keep_backups: usize,
+) -> Result<(), crate::OpenError> {
+    let map = |e| match e {
+        MigrateError::Save(se) => crate::OpenError::Save(se),
+        other => crate::OpenError::InvalidMeta(format!("布局升级失败：{other:?}")),
+    };
+    if needs_layout_upgrade(dir).map_err(map)? {
+        let report = upgrade_layout(dir, stamp, keep_backups).map_err(map)?;
+        if let Some(backup) = &report.backup {
+            eprintln!("已将旧布局存档升级为代文件布局，备份位置：{backup}");
+        }
+    }
+    Ok(())
+}

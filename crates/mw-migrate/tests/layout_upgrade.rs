@@ -61,3 +61,26 @@ fn missing_world_txt_is_an_error() {
     std::fs::create_dir_all(&dir).unwrap();
     assert!(needs_layout_upgrade(&dir).is_err());
 }
+
+#[test]
+fn open_or_upgrade_automatically_upgrades_legacy_save() {
+    let dir = legacy("auto-open");
+    let opened = mw_migrate::open_or_upgrade(
+        &dir,
+        &mw_migrate::builtin(),
+        &mw_migrate::current_targets(),
+        &mw_migrate::Options {
+            stamp: 202,
+            ..Default::default()
+        },
+        |p| DirStore::open(p, &registry()),
+        |_| Ok(()),
+    )
+    .unwrap();
+    assert!(opened.store.is_generational());
+    assert!(!needs_layout_upgrade(&dir).unwrap());
+    assert!(dir.join("backups/b.202/world.txt").exists());
+    let mut store = opened.store;
+    assert_eq!(store.read_state("chests").unwrap().unwrap(), b"abc");
+    assert!(store.get(ChunkPos::new(1, 1, 1)).unwrap().is_some());
+}

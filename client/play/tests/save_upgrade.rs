@@ -1,7 +1,7 @@
 //! `VoxelGame` 存档锁、生成器版本钉选与未知版本拒绝打开测试。
 
 use mw_play::VoxelGame;
-use mw_save::{DirStore, WorldMeta};
+use mw_save::DirStore;
 use mw_stream::StreamConfig;
 use mw_world::Registry;
 use std::fs;
@@ -32,8 +32,11 @@ fn new_world_writes_v1_generator_pin_and_locks_directory() {
     let game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
     assert!(d.join(".mw-lock").exists());
 
-    let text = fs::read_to_string(d.join("world.txt")).unwrap();
-    let meta = WorldMeta::from_text(&text).unwrap();
+    assert_eq!(
+        fs::read_to_string(d.join("world.txt")).unwrap(),
+        mw_save::GENERATIONAL_STUB
+    );
+    let meta = mw_save::read_world_meta(&d).unwrap();
     assert_eq!(
         meta.records.get("generator.version").map(String::as_str),
         Some("1")

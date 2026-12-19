@@ -9,7 +9,6 @@ use crate::error::SaveError;
 use crate::gens::{is_stub, STUB};
 use crate::meta::WorldMeta;
 use crate::region;
-use std::fs;
 use std::path::Path;
 
 /// 一次导入的结果。
@@ -46,10 +45,11 @@ fn legacy_domain(name: &str) -> Option<&str> {
     (!d.is_empty() && d.bytes().all(ok)).then_some(d)
 }
 
-/// 把 `dir` 里的旧布局存档导入成第 1 代并换上桩。已经是代文件布局时只清理旧文件。
-pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
-    let mut io = DirIo::new(dir)?;
-    let world = fs::read_to_string(dir.join("world.txt"))?;
+/// 在任意 [`SaveIo`] 上把旧布局存档导入成第 1 代并换上桩。便于用 `FaultIo` 做逐 I/O 崩溃注入测试。
+pub fn import_legacy_io<Io: SaveIo>(io: &mut Io) -> Result<LegacyImport, SaveError> {
+    let world_bytes = io.read("world.txt")?;
+    let world = String::from_utf8(world_bytes)
+        .map_err(|_| SaveError::Corrupt("world.txt 不是 UTF-8".into()))?;
     let mut out = LegacyImport {
         already: is_stub(&world),
         ..LegacyImport::default()
@@ -59,20 +59,15 @@ pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
     let mut domains = Vec::new();
     for name in &names {
         if let Some(r) = legacy_region(name) {
-            match fs::read(dir.join(name))
-                .map_err(SaveError::from)
-                .and_then(|b| {
-                    region::decode(&b)?;
-                    Ok(b)
-                }) {
+            match io.read(name).and_then(|b| {
+                region::decode(&b)?;
+                Ok(b)
+            }) {
                 Ok(bytes) => regions.push((name.clone(), r, bytes)),
                 Err(e) => out.skipped.push(format!("{name}：{e}")),
             }
         } else if let Some(d) = legacy_domain(name) {
-            match fs::read(dir.join(name))
-                .map_err(SaveError::from)
-                .and_then(|b| crate::state::decode(&b))
-            {
+            match io.read(name).and_then(|b| crate::state::decode(&b)) {
                 Ok(bytes) => domains.push((name.clone(), d.to_string(), bytes)),
                 Err(e) => out.skipped.push(format!("{name}：{e}")),
             }
@@ -80,7 +75,11 @@ pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
     }
     if !out.already {
         WorldMeta::from_text(&world)?;
-        let mut store = GenStore::open(DirIo::new(dir)?)?;
+        let mut store = GenStore::open(&mut *io)?;
+        if store.generation() == 0 {
+            // 清理上次中断留下的未提交受管文件（不碰旧布局文件与 world.txt）。
+            store.cleanup_orphans()?;
+        }
         let mut tx = store.begin_commit();
         tx.set_meta(world.into_bytes());
         for (_, r, bytes) in &regions {
@@ -90,10 +89,12 @@ pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
             tx.put_domain(d, bytes.clone());
         }
         out.generation = tx.commit(0)?;
-        crate::backup::write_atomic(&dir.join("world.txt"), STUB.as_bytes())?;
+        io.write_file("world.txt.tmp", STUB.as_bytes())?;
+        io.fsync_file("world.txt.tmp")?;
+        io.rename_replace("world.txt.tmp", "world.txt")?;
         io.fsync_dir()?;
     } else {
-        out.generation = GenStore::open(DirIo::new(dir)?)?.generation();
+        out.generation = GenStore::open(&mut *io)?.generation();
     }
     out.regions = regions.len();
     out.domains = domains.len();
@@ -108,4 +109,10 @@ pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
     }
     io.fsync_dir()?;
     Ok(out)
+}
+
+/// 把 `dir` 里的旧布局存档导入成第 1 代并换上桩。已经是代文件布局时只清理旧文件。
+pub fn import_legacy(dir: &Path) -> Result<LegacyImport, SaveError> {
+    let mut io = DirIo::new(dir)?;
+    import_legacy_io(&mut io)
 }

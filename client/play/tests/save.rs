@@ -100,8 +100,10 @@ fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
         g.save().unwrap();
         (press, gen, stone)
     };
-    assert!(d.join("state.machines.mws").exists());
-    assert!(d.join("state.power-blocks.mws").exists());
+    let ro = mw_save::DirStore::open_readonly(&d, &mw_world::Registry::new()).unwrap();
+    assert!(ro.has_state("machines").unwrap());
+    assert!(ro.has_state("power-blocks").unwrap());
+    drop(ro);
     let mut g = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     run(&mut g, 300);
     let kept = g

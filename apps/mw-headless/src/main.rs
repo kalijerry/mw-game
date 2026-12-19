@@ -123,7 +123,8 @@ fn run() -> Result<(), String> {
                 let (blocks, meta) = terrain
                     .as_ref()
                     .map_or((&registry, meta), |t| (t.blocks(), t.metadata()));
-                DirStore::create(dir, blocks, meta).map_err(|e| format!("创建存档失败，{e}"))?
+                DirStore::create_generational(dir, blocks, meta)
+                    .map_err(|e| format!("创建存档失败，{e}"))?
             }
         };
         output.begin_batch();

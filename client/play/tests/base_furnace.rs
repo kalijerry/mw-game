@@ -201,7 +201,12 @@ fn save_reload_roundtrips_and_missing_domain_loads_empty() {
         g.save().unwrap();
         (pos, ore)
     };
-    assert!(dir.join("state.furnaces.mws").exists());
+    assert!(
+        mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new())
+            .unwrap()
+            .has_state("furnaces")
+            .unwrap()
+    );
     {
         let mut reopened = sandbox(Some(dir.clone()), 99);
         let f = reopened.furnace_at(pos).unwrap();
@@ -210,7 +215,11 @@ fn save_reload_roundtrips_and_missing_domain_loads_empty() {
         assert_eq!((guard.fuel_left_ms, guard.progress_ms), (31_000, 1_000));
         assert_eq!(guard.active_recipe.as_deref(), Some("smelt_copper"));
     }
-    std::fs::remove_file(dir.join("state.furnaces.mws")).unwrap();
+    {
+        use mw_save::StateStore;
+        let mut s = mw_save::DirStore::open_writable(&dir, &mw_world::Registry::new()).unwrap();
+        s.remove_state("furnaces").unwrap();
+    }
     assert!(sandbox(Some(dir.clone()), 99).furnaces().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }

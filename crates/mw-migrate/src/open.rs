@@ -279,8 +279,16 @@ where
     } else {
         None
     };
+    let mut validate = Some(validate_meta);
+    if targets.meta == mw_save::FORMAT_VERSION && !mw_save::is_generational_dir(dir) {
+        let meta = mw_save::read_world_meta(dir)?;
+        validate.take().unwrap()(&meta).map_err(OpenError::InvalidMeta)?;
+        crate::layout::ensure_generational(dir, options.stamp, options.keep_backups)?;
+    }
     let store = open_store(dir)?;
-    validate_meta(store.meta()).map_err(OpenError::InvalidMeta)?;
+    if let Some(f) = validate {
+        f(store.meta()).map_err(OpenError::InvalidMeta)?;
+    }
     Ok(OpenedSave {
         store,
         upgrade,

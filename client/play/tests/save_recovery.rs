@@ -44,9 +44,14 @@ fn valid_mwst_garbage(version: u32, payload: &[u8]) -> Vec<u8> {
 #[test]
 fn corrupt_runtime_and_pack_state_checksum_are_quarantined_and_world_opens() {
     let d = temp_dir("bad-checksum");
-    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
-    game.save().unwrap();
-    drop(game);
+    let mut meta = mw_save::WorldMeta {
+        seed: 2026,
+        spawn: Some([0, 64, 0]),
+        ..Default::default()
+    };
+    meta.records.insert("overrides".into(), String::new());
+    let _legacy = mw_save::DirStore::create(&d, &mw_world::Registry::new(), meta.clone()).unwrap();
+    drop(_legacy);
 
     let files = [
         "state.runtime_local.mws",
@@ -72,11 +77,19 @@ fn corrupt_runtime_and_pack_state_checksum_are_quarantined_and_world_opens() {
     }
     drop(reopened);
 
-    // 再次写入损坏的同类文件，应使用唯一备份与隔离名继续恢复。
-    fs::write(d.join("state.runtime_local.mws"), b"MWST\x02corrupt-again").unwrap();
-    let reopened2 = VoxelGame::open(Some(d.clone()), 999, cfg())
+    // 另一份旧布局目录预置已有 .corrupt 与再次损坏的同类文件，应使用唯一隔离名继续恢复。
+    let d2 = temp_dir("bad-checksum-repeat");
+    let _legacy2 = mw_save::DirStore::create(&d2, &mw_world::Registry::new(), meta).unwrap();
+    drop(_legacy2);
+    fs::write(
+        d2.join("state.runtime_local.mws.corrupt"),
+        b"MWST\x01first-corrupt",
+    )
+    .unwrap();
+    fs::write(d2.join("state.runtime_local.mws"), b"MWST\x02corrupt-again").unwrap();
+    let reopened2 = VoxelGame::open(Some(d2.clone()), 999, cfg())
         .expect("repeated corruption should still reopen cleanly");
-    let corrupt_copies = fs::read_dir(&d)
+    let corrupt_copies = fs::read_dir(&d2)
         .unwrap()
         .flatten()
         .filter_map(|e| e.file_name().into_string().ok())
@@ -88,6 +101,7 @@ fn corrupt_runtime_and_pack_state_checksum_are_quarantined_and_world_opens() {
     );
     drop(reopened2);
     let _ = fs::remove_dir_all(d);
+    let _ = fs::remove_dir_all(d2);
 }
 
 #[test]

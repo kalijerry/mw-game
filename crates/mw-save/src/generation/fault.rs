@@ -134,6 +134,14 @@ impl SaveIo for FaultIo {
         Ok(())
     }
 
+    fn rename_replace(&mut self, from: &str, to: &str) -> Result<(), SaveError> {
+        self.step("rename_replace")?;
+        let id = self.id_of(from)?;
+        self.dir.remove(from);
+        self.dir.insert(to.to_string(), id);
+        Ok(())
+    }
+
     fn remove(&mut self, name: &str) -> Result<(), SaveError> {
         self.step("remove")?;
         self.dir.remove(name);

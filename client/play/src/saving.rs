@@ -153,8 +153,8 @@ pub fn open(
                     .insert("overrides".into(), encode_overrides(&world.overrides));
                 meta.records.insert(RECORD_KEY.into(), profile.encode());
                 write_pin(&mut meta.records, &GeneratorPin::default());
-                let store =
-                    DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
+                let store = DirStore::create_generational(d.clone(), registry, meta)
+                    .map_err(|e| e.to_string())?;
                 let source = Arc::new(SavedSource::new(world.gen, store));
                 Ok((
                     source.clone() as Arc<dyn ChunkSource + Send + Sync>,

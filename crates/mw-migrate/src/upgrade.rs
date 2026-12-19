@@ -32,6 +32,11 @@ pub fn needs_upgrade(fs: &dyn SaveFs, targets: &Targets) -> Result<bool, Refusal
     if view.files.iter().any(|f| f.kind == FileKind::Journal) {
         return Ok(true);
     }
+    if let Ok(bytes) = fs.read(crate::plan::META) {
+        if bytes == mw_save::GENERATIONAL_STUB.as_bytes() {
+            return Ok(false);
+        }
+    }
     let meta = view
         .files
         .iter()

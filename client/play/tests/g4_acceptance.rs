@@ -253,16 +253,15 @@ fn g4_farm_husbandry_combat_end_to_end() {
         (farm_pos, trough_pos, cow_a, cow_b)
     };
 
+    let ro = mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new()).unwrap();
     for domain in [
         FARM_PLOTS_DOMAIN,
         HUSBANDRY_PENS_DOMAIN,
         COMBAT_STATE_DOMAIN,
     ] {
-        assert!(
-            dir.join(format!("state.{domain}.mws")).exists(),
-            "missing domain {domain}"
-        );
+        assert!(ro.has_state(domain).unwrap(), "missing domain {domain}");
     }
+    drop(ro);
 
     let reopened = VoxelGame::open(Some(dir.clone()), 999, cfg()).unwrap();
     assert!(reopened.active_actor_count() >= 3);
