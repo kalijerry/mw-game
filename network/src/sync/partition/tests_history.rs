@@ -209,3 +209,39 @@ fn eviction_keeps_index_and_stats_consistent_under_churn() {
         assert!(h.stats().bytes <= frame * 40);
     }
 }
+
+#[test]
+fn frame_queue_never_grows_past_the_per_chunk_limit() {
+    let mut h = History::new(cfg(256, usize::MAX));
+    h.publish(&[Op::Spawn {
+        chunk: A,
+        delta: spawn(1, 0),
+    }]);
+    for x in 0..600 {
+        h.publish(&[mv(A, 1, 1, x)]);
+    }
+    assert_eq!(h.head(A).unwrap().1, 601);
+    assert!(
+        h.queue_capacity(A) <= 256,
+        "队列容量 {} 超过帧数上限，第 257 帧不能触发翻倍扩容",
+        h.queue_capacity(A)
+    );
+}
+
+#[test]
+fn fully_evicted_chunk_releases_its_queue_capacity() {
+    let frame = one_event_frame();
+    let mut h = History::new(cfg(256, frame));
+    for x in 0..200 {
+        h.publish(&[mv(A, 1, 1, x)]);
+    }
+    assert!(h.queue_capacity(A) >= 1);
+    // 同占用时坐标小的先淘汰：B 的新帧让 A 的唯一一帧被挤掉。
+    h.publish(&[Op::Spawn {
+        chunk: B,
+        delta: spawn(2, 0),
+    }]);
+    assert_eq!(h.stats().bytes, frame);
+    assert_eq!(h.queue_capacity(A), 0, "清空后不再保留队列槽位");
+    assert!(h.queue_capacity(B) >= 1);
+}

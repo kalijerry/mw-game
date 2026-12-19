@@ -132,15 +132,16 @@ impl History {
         self.by_bytes.remove(&(s.bytes, Reverse(chunk)));
         s.rev += 1;
         let frame = Frame::new(s.rev, events);
-        s.bytes += frame.cost;
-        self.stats.bytes += frame.cost;
-        s.frames.push_back(frame);
-        while s.frames.len() > self.cfg.frames_per_chunk {
+        // 先裁剪再追加：队列容量不会超过每区块帧数上限，也就不会因多出的一帧而翻倍扩容。
+        while s.frames.len() >= self.cfg.frames_per_chunk.max(1) {
             let f = s.frames.pop_front().expect("len > 0");
             s.bytes -= f.cost;
             self.stats.bytes -= f.cost;
             self.stats.trimmed_frames += 1;
         }
+        s.bytes += frame.cost;
+        self.stats.bytes += frame.cost;
+        s.frames.push_back(frame);
         self.by_bytes.insert((s.bytes, Reverse(chunk)));
     }
 
@@ -157,6 +158,10 @@ impl History {
             s.bytes -= f.cost;
             self.stats.bytes -= f.cost;
             self.stats.evicted_frames += 1;
+            if s.frames.is_empty() {
+                // 全部淘汰后释放队列容量，否则已淘汰的区块仍占着未计费的槽位。
+                s.frames = VecDeque::new();
+            }
             if s.bytes > 0 {
                 self.by_bytes.insert((s.bytes, Reverse(pos)));
             }
@@ -203,5 +208,13 @@ impl History {
     /// 下一个将分配的发布序号（用于诊断）。
     pub fn next_seq(&self) -> u64 {
         self.next_seq
+    }
+}
+
+#[cfg(test)]
+impl History {
+    /// 测试用：某区块帧队列实际保留的槽位数。
+    pub(super) fn queue_capacity(&self, chunk: ChunkPos) -> usize {
+        self.streams.get(&chunk).map_or(0, |s| s.frames.capacity())
     }
 }
