@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 pub(crate) type Guard = fn(&World, &crate::RawCmd) -> Result<(), String>;
 
-type Commit = dyn Fn(&mut dyn Any, &mut dyn Any, u64) -> (bool, bool) + Send + Sync;
+type Commit = dyn Fn(&mut dyn Any, &mut dyn Any, u64, Option<&rayon::ThreadPool>) -> (bool, bool)
+    + Send
+    + Sync;
 
 #[derive(Clone)]
 pub(crate) struct Joint {
@@ -23,13 +25,28 @@ impl ModuleSet {
         other: &'static str,
         commit: fn(&mut A, &mut B, u64) -> (bool, bool),
     ) {
+        self.coordinate_with_pool(primary, other, move |a, b, now, _| commit(a, b, now));
+    }
+
+    /// 与 [`ModuleSet::coordinate`] 使用相同的提交规则。正常推进和步间命令都可
+    /// 在回调期间借用世界线程池。单线程世界传入 `None`，由回调直接串行执行。
+    pub fn coordinate_with_pool<A: System, B: System>(
+        &mut self,
+        primary: &'static str,
+        other: &'static str,
+        commit: impl Fn(&mut A, &mut B, u64, Option<&rayon::ThreadPool>) -> (bool, bool)
+            + Send
+            + Sync
+            + 'static,
+    ) {
         self.joints.push(Joint {
             sides: [(primary, TypeId::of::<A>()), (other, TypeId::of::<B>())],
-            commit: Arc::new(move |a, b, now| {
+            commit: Arc::new(move |a, b, now, pool| {
                 commit(
                     a.downcast_mut().expect("已校验主系统类型"),
                     b.downcast_mut().expect("已校验对端类型"),
                     now,
+                    pool,
                 )
             }),
         });
@@ -66,7 +83,12 @@ pub(crate) fn run(world: &mut World, now: u64) {
             }
         }
         let (Some(a), Some(b)) = (a, b) else { continue };
-        let (first, second) = (joint.commit)(a.system.system_mut(), b.system.system_mut(), now);
+        let (first, second) = (joint.commit)(
+            a.system.system_mut(),
+            b.system.system_mut(),
+            now,
+            world.pool.as_deref(),
+        );
         a.dirty |= first;
         if second {
             if b.due == Some(now) {
@@ -81,8 +103,36 @@ pub(crate) fn run(world: &mut World, now: u64) {
     }
 }
 
+pub(crate) fn next_due(
+    wake: Option<crate::Wake>,
+    current: Option<u64>,
+    now: u64,
+    tick_ms: u64,
+) -> Option<u64> {
+    let next_tick = || now.checked_add(tick_ms - now % tick_ms);
+    match wake {
+        None => current.or_else(next_tick),
+        Some(crate::Wake::Idle) => None,
+        Some(crate::Wake::EveryTick) => next_tick(),
+        Some(crate::Wake::At(t)) if t > now => Some(t),
+        // 命令已经提交。无效时刻最早在下一毫秒处理，避免同刻自旋。
+        Some(crate::Wake::At(_)) => now.checked_add(1),
+    }
+}
+
+fn pair_mut<T>(items: &mut [T], left: usize, right: usize) -> (&mut T, &mut T) {
+    assert_ne!(left, right, "联合结算双方不能为同一系统");
+    if left < right {
+        let (head, tail) = items.split_at_mut(right);
+        (&mut head[left], &mut tail[0])
+    } else {
+        let (head, tail) = items.split_at_mut(left);
+        (&mut tail[0], &mut head[right])
+    }
+}
+
 /// 两个固定步之间修改拓扑或投料时，旧状态先运行到命令时刻。
-/// 候选副本只用于非整步命令。命令被拒绝时双方及修订号均不变。
+/// 候选副本只用于非整步命令。命令被拒绝时全部参与者及修订号均不变。
 pub(crate) fn between_ticks(
     world: &mut World,
     cmd: &crate::RawCmd,
@@ -92,48 +142,76 @@ pub(crate) fn between_ticks(
     if now % u64::from(world.cfg.tick_ms) == 0 {
         return Ok(None);
     }
-    let Some(joint) = world
-        .joints
-        .iter()
-        .find(|j| j.sides.iter().any(|s| s.0 == cmd.target))
-    else {
-        return Ok(None);
-    };
-    let (mut a, mut b) = (None, None);
-    for node in world.batches.iter_mut().flat_map(|batch| &mut batch.nodes) {
-        if node.name == joint.sides[0].0 {
-            a = Some(node);
-        } else if node.name == joint.sides[1].0 {
-            b = Some(node);
+    let mut locations: BTreeMap<&'static str, (usize, usize)> = BTreeMap::new();
+    for (bi, batch) in world.batches.iter().enumerate() {
+        for (ni, node) in batch.nodes.iter().enumerate() {
+            locations.insert(node.name, (bi, ni));
         }
     }
-    let (Some(a), Some(b)) = (a, b) else {
+    let mut active = Vec::new();
+    let mut participants: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for (ji, joint) in world.joints.iter().enumerate() {
+        let [left, right] = [joint.sides[0].0, joint.sides[1].0];
+        if left != cmd.target && right != cmd.target {
+            continue;
+        }
+        if !locations.contains_key(left) || !locations.contains_key(right) {
+            continue;
+        }
+        let next_idx = participants.len();
+        let li = *participants.entry(left).or_insert(next_idx);
+        let next_idx = participants.len();
+        let ri = *participants.entry(right).or_insert(next_idx);
+        active.push((ji, li, ri));
+    }
+    if active.is_empty() {
         return Ok(None);
-    };
-    let candidate = |node: &Node| {
-        node.system
-            .restore(node.version, &node.system.save())
-            .map_err(Rejected)
-    };
-    let mut left = candidate(a)?;
-    let mut right = candidate(b)?;
-    let (change_a, change_b) = (joint.commit)(left.system_mut(), right.system_mut(), now);
-    let (target, other, changed) = if cmd.target == a.name {
-        (&mut left, b.name, change_b)
-    } else {
-        (&mut right, a.name, change_a)
-    };
-    let result = target
+    }
+    let mut ordered: Vec<(&'static str, usize, usize)> = vec![("", 0, 0); participants.len()];
+    for (&name, &idx) in &participants {
+        let (bi, ni) = locations[name];
+        ordered[idx] = (name, bi, ni);
+    }
+    let mut candidates = Vec::with_capacity(ordered.len());
+    for &(_, bi, ni) in &ordered {
+        let node = &world.batches[bi].nodes[ni];
+        candidates.push(
+            node.system
+                .restore(node.version, &node.system.save())
+                .map_err(Rejected)?,
+        );
+    }
+    let mut changed = vec![false; ordered.len()];
+    for (ji, li, ri) in active {
+        let (left, right) = pair_mut(&mut candidates, li, ri);
+        let (change_a, change_b) = (world.joints[ji].commit)(
+            left.system_mut(),
+            right.system_mut(),
+            now,
+            world.pool.as_deref(),
+        );
+        changed[li] |= change_a;
+        changed[ri] |= change_b;
+    }
+    let target_idx = participants[cmd.target.as_str()];
+    let result = candidates[target_idx]
         .command_as(cmd.player, now, &cmd.payload)
         .map_err(Rejected)?;
-    a.system = left;
-    b.system = right;
-    if changed {
-        let node = if a.name == other { a } else { b };
-        node.revision += 1;
-        world
-            .views
-            .insert(node.name, (node.revision, node.system.snapshot()));
+    let tick_ms = u64::from(world.cfg.tick_ms);
+    for ((name, bi, ni), (system, did_change)) in
+        ordered.into_iter().zip(candidates.into_iter().zip(changed))
+    {
+        let node = &mut world.batches[bi].nodes[ni];
+        node.system = system;
+        if name != cmd.target && did_change {
+            node.revision += 1;
+            if node.due.is_none() {
+                node.due = next_due(node.system.wake_after_command(now), node.due, now, tick_ms);
+            }
+            world
+                .views
+                .insert(node.name, (node.revision, node.system.snapshot()));
+        }
     }
     Ok(Some(result))
 }
