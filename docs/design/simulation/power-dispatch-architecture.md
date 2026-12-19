@@ -4,7 +4,7 @@
 
 **基线代码**　本文所有符号、行号与约束均核对自合入 #1060/#1063/#1064 后的配电基线 `e071d06`（当前仓库 `main` 为 `27d147a`，其间仅合入存档恢复加固 #1061，未改动 `mw-power`、`mw-machine`、`mw-mod-power`、`mw-runtime`）。
 
-**核心结论**：把分散在 `Grid::allocate`、`Plant::plan` 与 `plant/reuse.rs` 中的算法选择、缓存与并行逻辑收口为 `mw-power` 内的统一调度层 `Dispatcher`（严格保持 `mw-power` 零外部依赖）；用双入口区分“已按标准优先级排序的纯电分配”与“机器侧批窗口探针”，以分量级局部坐标缓存 + 跨分量 `Wait` 精确调和保证字节级等价与有界内存，通过权重平衡递归 `join` 驱动两级线程预算并行，分 6 个可独立回退的小 PR 演进落地。
+**核心结论**：把分散在 `Grid::allocate`、`Plant::plan` 与 `plant/reuse.rs` 中的算法选择、缓存与并行逻辑收口为 `mw-power` 内的统一调度层 `Dispatcher`（严格保持 `mw-power` 零外部依赖）；用双入口区分“已按标准优先级排序的纯电分配”与“机器侧批窗口探针”，以分量级局部坐标缓存 + 跨分量 `Wait` 精确调和保证字节级等价与有界内存，通过权重平衡递归 `join` 驱动两级线程预算并行，分 7 个可独立回退的小 PR 演进落地。
 
 ---
 
@@ -19,10 +19,13 @@
 | 万台长干线（#1066 记录，#1060） | 10,000 台 / 500 发电机，拥塞约 7.5% 获电 | 稳态 **9.8 ms**；首步 **55 ms** | — | — | 合入 #1060 前 5,000 台首步为 18.7 s |
 | 万台长干线（#1066 记录，#1062 参考） | 同上 | 稳态 **20.6 ms**；首步 **577 ms** | — | — | 已选型弃用其树实现，仅保留缓存/并发思路作参考 |
 | 长干线端到端（[long-trunk-1049.md](../../reports/long-trunk-1049.md)） | 2,000 台 / 100 发电机，40×50 ms | 均步 **0.935 ms**（基线 87.45 ms） | **1.271 ms** | — | 4T 反慢 36%，根因在 `Plant::plan` 无效探针（见第 4.5 节） |
-| 十万台单源星形（[dense-plant-939.md](../../reports/dense-plant-939.md)） | 100,000 台，1 电源，100 支路 | 温步 **0.431 ms**；冷步约 7.35 ms | **0.195 ms** | **0.129 ms** | 命中 `Parallel.window` + 稠密 SoA |
+| 十万台单源星形推进（[dense-plant-939.md](../../reports/dense-plant-939.md)） | 100,000 台，1 电源，100 支路 | 温步 **0.347 ms**；冷步 **16.639 ms** | **0.139 ms**（冷 8.711 ms） | **0.133 ms**（冷 **7.354 ms**） | 仅推进，命中 `Parallel.window` + 稠密 SoA |
+| 十万台单源星形推进加快照（[grid-read-943.md](../../reports/grid-read-943.md)） | 同上 | 温步 **0.431 ms**；冷步 1.688 ms | **0.195 ms** | **0.129 ms** | 推进 + 生产快照全量读取校验 |
 | 十万台单源环网编辑（[ring-grid-1049.md](../../reports/ring-grid-1049.md)） | 100,000 节点/机器，单边拆接 + 全读 | P50 **0.817 ms**（冷重建 18.89 ms） | **0.290 ms** | **0.244 ms** | `Ring` 证书增量发布，不重建拓扑 |
 | 十万台多源线缆方块（[cable-blocks-1049.md](../../reports/cable-blocks-1049.md)） | 128k 线缆方块，100 电源，100k 机器 | P50 **0.960 ms**（全重建 88.53 ms） | **0.355 ms** | **0.311 ms** | `edit_p50` 仅 **0.035–0.075 ms** |
 | 星形事件驱动基线（[production-networks-933.md](../../reports/production-networks-933.md)） | 100,000 台，50 ms × 20 步 | 4,371.4 ms（40 次分配） | — | — | 合并调用降至 2 次后 257.5 ms |
+
+> 注：目前 `docs/reports/` 尚无独立归档的 10k 基准报告（`long-trunk-1049.md` 最大规模为 2,000 台；上表 `10k/500` 数字引自 #1066 实测记录）。各 PR 落地时须同步补齐万台级实测基线。
 
 ### 0.2 为何 #1062 比 #1060 慢（设计避坑依据）
 
@@ -66,7 +69,7 @@ flowchart TD
     MAC["mw-machine: Plant (LoadsVersion, Window/Wiring, ParallelStats)"]
     OPT["mw-power-opt: OptAllocator (Custom 旁路, 完整未拆分输入)"]
     subgraph PWR["mw-power (零依赖, 纯数据入出, forbid unsafe)"]
-        GRID["Grid (grid_id, topo_epoch, state_epoch, raw_state_epoch, node_comp, comp_epoch)"]
+        GRID["Grid (grid_id, topo_epoch, state_epoch, node_comp, comp_epoch)"]
         DISP["Dispatcher: dispatch_shared / try_dispatch_window / dispatch_reference"]
         IDX["ComponentIndex (按 topo_epoch 懒建, 含 CompDescriptor 与 ComponentClass)"]
         CACHE["DispatchCache (单活跃 grid_id: WholeCacheEntry + Vec<Option<CompEntry>>)"]
@@ -114,18 +117,19 @@ $$E_{\text{usable}} = \{ e \in \text{spec.links} \mid \text{topo.link\_usable}(e
 | `Star`（星形） | $\mu_c = 0 \land V_c \ge 2 \land S_c = 1 \land T_c = 0 \land \neg\text{has\_tx} \land \neg\text{has\_parallel}$ 且分量内所有边均直连唯一电源节点 $r$（运行期若存在负载位于 $r$ 上则回退 `Tree`） | `StarPaged` → `RadialFast` → `TreeEuler` → `General` | 100k 共网星形 |
 | `SingleRing`（单环） | $\mu_c = 1 \land S_c = 1 \land T_c = 0 \land \neg\text{has\_tx} \land \neg\text{has\_parallel}$ | `SingleRingFast`（#1063）→ `MeshOptimized` → `General` | 单源环网（允许挂辐射支路） |
 | `Tree`（树形） | $\mu_c = 0 \land \neg\text{has\_parallel}$ 且非 `Star`（含 $V_c = 1$、单源树、多源长干线、含变压器/储能的树） | `MultiSourceLineFast`（若 $S_c \ge 2 \land \text{deg}\le 2 \land T_c=0 \land \neg\text{has\_tx}$）→ `RadialFast`（若 $S_c=1$）→ `TreeEuler`（深树启用 HLD 守卫）→ `General` | 10k/500 长干线、变压器树 |
-| `MultiSource`（多电源单环） | $\mu_c = 1 \land S_c \ge 2 \land T_c = 0 \land \neg\text{has\_tx} \land \neg\text{has\_parallel}$ | `MultiSourceRingFast`（#1064）→ `MeshOptimized` → `General` | 128k 线缆方块多源环网 |
+| `MultiSource`（多电源单环/开链） | $\mu_c = 1 \land S_c \ge 2 \land T_c = 0 \land \neg\text{has\_tx} \land \neg\text{has\_parallel}$（闭合环）；且在 `Tree` 链前端同时覆盖 $\mu_c = 0 \land S_c \ge 2 \land \text{deg}\le 2 \land T_c = 0 \land \neg\text{has\_tx}$ 的断环开链（见 [multi.rs](../../../crates/mw-power/src/mesh/multi.rs)） | `MultiSourceRingFast` / `MultiSourceLineFast`（#1064）→ `MeshOptimized` → `General` | 128k 线缆方块多源环网、断环长链 |
 | `Mesh`（一般网状） | 其余所有拓扑（$\mu_c \ge 2$、含平行边、环上含储能或变压器） | `MeshOptimized` → `General` | 多环网孔、双回平行线、混合储能网 |
+
+> **命名与职责说明**：`MultiSource` 对应的 [multi.rs](../../../crates/mw-power/src/mesh/multi.rs) 首行即为 `//! 多源环和断环后的长链。`（`Line { closed: bool }` 同时处理闭合环与 `deg <= 2` 断环开链，而 `forest.rs` 仅支持单源树），因此**不宜**缩窄改名为 `MultiSourceRing`。同时，`ComponentClass` 只缓存**结构静态判定**（随 `topo_epoch` 算一次，消除嵌套结构遮蔽与每步重复扫图），各求解器 `try_solve` 只负责**动态运行期前提**（等需求 `q`、`available % q == 0`、无拥塞等），两者正交、不构成重复判据。
 
 > **无电源分量（$S_c = 0 \land T_c = 0$）**：走常量级快速路径，不分配路由工作集，直接把所有 `TermStatus::Ok && demand > 0 && demand <= port_left` 负载本地记为 `(local_fail_rank = None, Wait::SourceShort)`，交由跨分量调和层决定是否升级为 `Wait::NoPath`（修正 #1062 对 $S_c+T_c=0$ 直接硬编码 `Wait::NoPath` 的语义错误）。
 
-### 2.3 边界讨论：近似树阈值 `K_NEAR_TREE`
+### 2.3 边界原则：删除 `K_NEAR_TREE` 近似阈值
 
-**建议默认取值 `K_NEAR_TREE = 0`**（严格区分树 $\mu_c = 0$、单环 $\mu_c = 1$、网状 $\mu_c \ge 2$）：
+经评审确认，**直接删除 `K_NEAR_TREE` 参数**，并立为硬原则：**拓扑分类只影响速度、绝不影响结果**。
 
-- **正确性风险**：`FlowAllocator` 按 **BFS 跳数 + 每顶点按 `spec.links` 下标升序**决胜增广路径与 `Wait::Link(edge)`。对 $\mu_c \ge 2$ 引入弦边/环基近似捷径会改变环边流量分布与平局选择，破坏逐字段等价断言。
-- **性能收益不足**：在密集工业网格（如 `long_trunk`、`ring_grid`、`cable_blocks`）上几乎每个线缆节点都挂有负载，二度链收缩近乎压缩 0 个节点；而 $\mu_c \ge 2$ 的真正瓶颈是未剪枝的重复 BFS，已在第 3.4 节用**精确等价的逆向多源残差 BFS + 逆向批量 `blocked()`** 解决（百倍级提速且零语义偏差）。
-- 该阈值已列入第 9 节待 Jerry 拍板；若维护者要求探索 $K > 0$，则单独拆分为可选 `PR-3b`。
+- **正确性风险**：`FlowAllocator` 按 **BFS 跳数 + 每顶点按 `spec.links` 下标升序**决胜增广路径与 `Wait::Link(edge)`。任何针对 $\mu_c \ge 2$ 的近似弦边/环基捷径都会改变环边流量分布与平局选择，破坏逐字段等价断言，故 $K > 0$ 近似路径本就不可用。
+- **未来少环网优化路径**：若后续实测确需针对少量环的网状图做进一步提速，应作为 `Mesh` 类别下的**精确求解器**（通过 `supports()` 谓词声明精确适用条件并过全字段差分校验）注册进来，而非引入近似阈值。当前 $\mu_c \ge 2$ 先通过第 3.4 节**精确等价的逆向多源残差 BFS + 逆向批量 `blocked()`** 消除 3–5 s 悬崖。
 
 ### 2.4 复杂度与增量更新
 
@@ -177,22 +181,34 @@ pub fn dispatch_reference(
 
 ### 3.2 `Allocator` trait 演进与 `OptAllocator` 边界
 
-在现有 `Allocator` 上新增内置策略描述符，保留 `Plant::new(grid, Box<dyn Allocator>)` 与全部 25+ 调用点兼容：
+在现有 `Allocator` 上新增**不可伪造的密封返回证明** `BuiltinProof`，保留 `Grid::allocate(&dyn Allocator, ...)` 与全部 31 处 `Plant::new(grid, Box<dyn Allocator>)` 调用点兼容：
 
 ```rust
 pub enum BuiltinMethod { Flow, Greedy }
 
+/// 外部 crate 无法构造 `BuiltinProof(())`，从编译期杜绝第三方伪造内置策略跳过 `allocate()`。
+#[doc(hidden)]
+pub struct BuiltinProof(pub(crate) ());
+
 pub trait Allocator: Send + Sync {
     fn allocate(&self, input: &AllocInput) -> Allocation;
-    /// 内置纯策略返回 Some(method)；自定义或 OptAllocator 恒返回 None。
-    fn builtin_method(&self) -> Option<BuiltinMethod> { None }
-    /// 正交能力：是否可跨独立 Plant 并发执行（Plant::advance_networks）。
+    /// 仅 mw-power 内置 FlowAllocator / GreedyAllocator 可返回 Some；外部实现编译期只能返回 None。
+    #[doc(hidden)]
+    fn builtin_proof(&self) -> Option<(BuiltinMethod, BuiltinProof)> { None }
+    /// 正交能力：跨独立 Plant 并发执行纯度（Plant::advance_networks）；保留供 OptAllocator/自定义算法使用。
     fn supports_independent_networks(&self) -> bool { false }
-    // 旧 supports_flow_windows / mesh / multi_source / greedy_line 在 PR-2c 中收敛并标为弃用。
+    // 旧的 4 个算法等价开关（supports_flow_windows / mesh / multi_source / greedy_line）在 PR-2c 中收敛并标为弃用。
+}
+
+pub fn builtin_method(allocator: &dyn Allocator) -> Option<BuiltinMethod> {
+    allocator.builtin_proof().map(|(m, _)| m)
 }
 ```
 
-**强制隔离规则**：任何 `builtin_method() == None` 的实现（包括 `mw-power-opt::OptAllocator`、测试用 `Counted`、`ReserveAll`）**一律绕过 `DispatchCache` 与分量拆分**，直接接收完整未拆分的 `AllocInput`，以保住 `OptAllocator` 的全局 `LoadClass` 分组阈值（12）、`Hint` 切换成本回滚与 [reuse/tests.rs](../../../crates/mw-machine/src/plant/reuse/tests.rs) 契约。
+**为何不改为“仅在 `Plant` 构造处用枚举 + 一次性弃用全部 5 个 `supports_*`”**：
+1. `Grid::allocate(&self, allocator: &dyn Allocator, loads)` 本身不经过 `Plant`（被 `Grid::dispatch`、`mw-mod-power`、`mw-logistics` 等 20+ 处直接调用），仍需在 `&dyn Allocator` 上安全识别内置 `Flow`/`Greedy`。
+2. `supports_independent_networks()` 描述的是**跨网并发纯度**而非算法等价性；若一并弃用，纯函数的 `OptAllocator` 及未来自定义算法将被永久逐出 `Plant::advance_networks` 并行路径。
+3. **强制隔离规则**：任何 `builtin_method(alloc) == None` 的实现（含 `mw-power-opt::OptAllocator`、`ReserveAll`、`Counted`）**一律绕过 `DispatchCache` 与分量拆分**，直接接收完整未拆分的 `AllocInput`（`plant/reuse/tests.rs` 中的 `Counted` 迁移为在 `FlowAllocator` 上验证 `DispatchCache` 命中计数 + 单独验证 `Custom` 恒直调 `allocate()`）。
 
 ### 3.3 窄接口 `ComponentSolver` 与静态注册表
 
@@ -243,10 +259,11 @@ pub trait ComponentSolver {
 
 - **`Grid` 内持有（随 `Grid` 移动/交换，天然适配 `exchange_grid`）**：
   - `grid_id: u64`（`AtomicU64` 分配，**仅用于缓存隔离，严禁写入存档、`Allocation`、`PartialEq` 或 `World::digest()`**；必须手写 `impl Clone for Grid` 分配新 `grid_id`，杜绝克隆后对称修改撞键！）
+    > **为何不能用既有 `Grid::layout: Arc<()>`（`layout_token()`）替代 `grid_id`**：(1) `self.layout = Arc::new(())` 在**每次拓扑编辑**（`remove_cable`/`insert_cable`/`set_network` 等）时都会轮换，导致“同网改 1 条线”与 `exchange_grid`“换入另一张网”无法区分，破坏跨 `topo_epoch` 的 99/100 分量继承；(2) 现行 `#[derive(Clone)]` 让克隆网共享同一 `Arc<()>`，非拓扑编辑后即撞键；(3) `Weak<()>` 无 `Copy`/`Eq`/`Hash`，直接转指针整数会有 ABA 复用风险。
   - `topo_epoch: u64`（与既有 `layout: Arc<()>` / `layout_token()` 同步递增）
   - `state_epoch: u64`（仅在 `source_effective`/`store_effective` 或拓扑变化时递增）
-  - `raw_state_epoch: u64`（任何原始燃料/自由出力/储能变动即递增，供需要原始值的自定义旁路使用）
-  - `node_comp: Vec<u32>`、`comp_epoch: Vec<u64>`、`comp_count: usize`
+  - `node_comp: Vec<u32>`、`comp_epoch: Vec<u64>`、`comp_count: usize`（**精简掉 `raw_state_epoch`**：自定义算法当前不进缓存，若将来引入显式 opt-in 缓存再补）
+    > **必须保留 `comp_epoch`**：这是 #1066 第 3 条明确要求的分量版本；仅靠整网 `state_epoch`，单台发电机变出力时要么整网重算（违背局部失效），要么在 `DispatchCache` 里额外复制并每步比对全量 `O(S+B)` 终端快照。`Grid` 在修改入口已天然知道所属 `c`，维护 `comp_epoch[c]` 仅需 $O(1)$。
 - **`DispatchCache` 内持有（`Send + Sync`，位于 `mw-power`，调用方如 `Plant` 持有）**：
   - **单活跃电网上限**：`grid_id` 不匹配立即整表清空，杜绝多电网/重载泄漏；不使用无界 `HashMap`。
   - **`ComponentIndex`**：按 `(grid_id, topo_epoch)` 懒建。
@@ -277,22 +294,22 @@ fn store_effective(&self, i: usize) -> (Power, Power) {
 }
 ```
 
-- 在 `add_fuel`、`set_free_output`、`set_stored` 与 `advance` 中，**先检查 `status == TermStatus::Ok` 再索引 `node_comp[port.node]`**，仅当 `before != after` 时才递增 `comp_epoch[c]` 与 `state_epoch`（`raw_state_epoch` 则照常递增）。
+- 在 `add_fuel`、`set_free_output`、`set_stored` 与 `advance` 中，**先检查 `status == TermStatus::Ok` 再索引 `node_comp[port.node]`**，仅当 `before != after` 时才递增 `comp_epoch[c]` 与 `state_epoch`。
 - **`advance` 必须遍历全部 `Ok` 储能**（即使 `store_in == 0 && store_out == 0`），因为 `store.leak > 0` 会让满电储能自放电进入可充电带。
 
 ### 4.3 完整缓存失效规则矩阵
 
-| 变更事件 | `grid_id` | `topo_epoch` | `state_epoch` | `raw_state_epoch` | `comp_epoch` | `ComponentIndex` / `WholeCacheEntry` / `CompEntry` | `Plant.parallel.wiring` |
-| --- | :---: | :---: | :---: | :---: | :---: | --- | :---: |
-| `Grid::new` / 读档重建 | 新 ID | 0 | 0 | 0 | 全 0 | 全部冷态 | 清空 |
-| `Grid::clone`（手写 `Clone`） | **新 ID** | 复制 | 复制 | 复制 | 复制 | 触发新 ID 淘汰，零串扰 | N/A |
-| `set_network` / `add_*` / `retire_*` / `set_*_node` | 不变 | +1 | +1 | +1 | 重置 | `Whole` 失效；`Comp` 按结构指纹+判等尝试继承 | 清空 |
-| `remove_cable` / `insert_cable` / `unplug_cable_block` / `restore_cable_block`（**含已认证单环边**） | 不变 | **+1** | **+1** | **+1** | 同步更新 | `Whole` 必失效（防 `link_used.len()` 错位与全局边下标平移！）；`cycle.is_some()` 时跳过 `build_topology` | 仅认证单环路径由 `Wiring` 增量发布 |
-| 任意失败的拓扑修改（返回 `Err`/`false`） | 不变 | 不变 | 不变 | 不变 | 不变 | 严格原子无操作 | 不变 |
-| `add_fuel` / `set_free_output` / `set_stored` / `advance` | 不变 | 不变 | 有效值变则 +1 | 变则 +1 | 仅对应 `c` +1 | 未变分量保持命中；变 `c` 重算 | 不变（耗尽按窗限失效） |
-| `Plant::exchange_grid` / `mem::swap` | 随 `Grid` 走 | 随 `Grid` 走 | 随 `Grid` 走 | 随 `Grid` 走 | 随 `Grid` 走 | 由 `grid_id` 隔离 | 按 `Arc<()>` 身份停放/恢复 |
-| `loads` 或 `LoadsVersion` 变化 | 不变 | 不变 | 不变 | 不变 | 不变 | 仅重算 `comp_loads` 变动的分量 | 按 `Plant::plan` 规则 |
-| `method` 切换（`Flow` ↔ `Greedy`） | 不变 | 不变 | 不变 | 不变 | 不变 | 整表清空重算 | 清空 |
+| 变更事件 | `grid_id` | `topo_epoch` | `state_epoch` | `comp_epoch` | `ComponentIndex` / `WholeCacheEntry` / `CompEntry` | `Plant.parallel.wiring` |
+| --- | :---: | :---: | :---: | :---: | --- | :---: |
+| `Grid::new` / 读档重建 | 新 ID | 0 | 0 | 全 0 | 全部冷态 | 清空 |
+| `Grid::clone`（手写 `Clone`） | **新 ID** | 复制 | 复制 | 复制 | 触发新 ID 淘汰，零串扰 | N/A |
+| `set_network` / `add_*` / `retire_*` / `set_*_node` | 不变 | +1 | +1 | 重置 | `Whole` 失效；`Comp` 按结构指纹+判等尝试继承 | 清空 |
+| `remove_cable` / `insert_cable` / `unplug_cable_block` / `restore_cable_block`（**含已认证单环边**） | 不变 | **+1** | **+1** | 同步更新 | `Whole` 必失效（防 `link_used.len()` 错位与全局边下标平移！）；`cycle.is_some()` 时跳过 `build_topology` | 仅认证单环路径由 `Wiring` 增量发布 |
+| 任意失败的拓扑修改（返回 `Err`/`false`） | 不变 | 不变 | 不变 | 不变 | 严格原子无操作 | 不变 |
+| `add_fuel` / `set_free_output` / `set_stored` / `advance` | 不变 | 不变 | 有效值变则 +1 | 仅对应 `c` +1 | 未变分量保持命中；变 `c` 重算 | 不变（耗尽按窗限失效） |
+| `Plant::exchange_grid` / `mem::swap` | 随 `Grid` 走 | 随 `Grid` 走 | 随 `Grid` 走 | 随 `Grid` 走 | 由 `grid_id` 隔离 | 按 `Arc<()>` 身份停放/恢复 |
+| `loads` 或 `LoadsVersion` 变化 | 不变 | 不变 | 不变 | 不变 | 仅重算 `comp_loads` 变动的分量 | 按 `Plant::plan` 规则 |
+| `method` 切换（`Flow` ↔ `Greedy`） | 不变 | 不变 | 不变 | 不变 | 整表清空重算 | 清空 |
 
 > **关键设计修正**：旧草案曾设想“认证单环边编辑仅递增 `comp_epoch[c]`、不递增 `topo_epoch`”。反驳审查证实这会导致 4 类致命破坏（`WholeCacheEntry` 返回旧 `link_used.len()`、全局 `spec.links` 平移导致 CSR 越界与他分量边错位、`node_comp` 失步，且 `Cycle` 本身只存在于单分量图上无“他分量”可保）。现强制要求**所有成功的边增删都递增 `topo_epoch`**，同时保住 `cycle.is_some()` 跳过 `build_topology` 与 `Wiring` 零重建热路径。
 
@@ -307,15 +324,18 @@ fn store_effective(&self, i: usize) -> (Power, Power) {
 3. `local_failures` **仅收集** `status == Ok && demand > 0 && demand <= port_left && need > 0` 的负载，记录 `(local_ord, Option<(global_rank, Wait)>)`；注意**若某供应方未阻塞地部分交付 `moved == have > 0`，`local_fail_rank` 保持不变**；`Star` 的耗尽位置须取供应余量 `1 -> 0` 的精确全局负载下标而非页尾。
 4. 组装阶段（`comp_count <= 1` 或无失败负载时 $O(1)$ 跳过）：将所有 `local_ord` 投影回本次调用的 `current_global_idx`，按 `global_idx` 升序扫描失败负载与 `BTreeSet<(usize, usize)>`（各分量当前最大活跃 `global_rank`），每步只查看集合顶部最多 2 项，总复杂度严格为 $O(S \log S + L_{\text{fail}})$，**100% 精确等价**且兼容部分缓存命中与任意线程数。
 
+> **关于未来是否简化为分量局部 `Wait` 的核查备忘**：#1067 评审建议在 PR-1/2 之后另开小 PR 删除跨分量调和器。需注意两点源码事实：(1) `Wait` 确实不进存档与 `World::digest()`，但**不只进 `format_wait`**，它还直接驱动桌面端准星读数 [look_factory.rs](../../../client/play/src/look_factory.rs)（`NoPath`→“没有供电”、`SourceShort`→“电力不足”、`Link(_)`→“线路过载”）；(2) 现有快路径**并未**盲写 `SourceShort`（[collect.rs](../../../crates/mw-machine/src/plant/collect.rs) 第 158–163 行遇非 `SourceShort` 即拒绝窗口并回退串行）；(3) 若将来修改该规则，必须区分“分量无任何供应（$S_c+T_c=0$）→ `Wait::NoPath`”与“本地供应耗尽 → `Wait::SourceShort`”，否则会破坏欠额线缆隔断测试（`mw-power-opt/tests/dispatch.rs` 中同 `segment_of` 但无可用路径的负载）。PR-1/2 期间严格保留调和器以兑现 #1066 第 2 条与现有金标测试。
+
 ### 4.5 机器侧 `LoadsVersion` 与无效探针抑制
 
-- 在 `mw-power` 定义纯值类型 `#[derive(Copy, Clone, Eq, PartialEq)] pub struct LoadsVersion(pub u64);`。
-- `mw-machine::Plant` 仅在 `!exposed && self.clients.is_empty()` 且任何影响负载的因素（机器增删、端口重绑、`machine_mut`、批次状态切换）均维护单调版本号时传 `Some(LoadsVersion(v))`；若存在动态 `PowerClient::requests(now)` 或外部持有可变句柄，则传 `None` 走精确切片判等。
+- 在 `mw-power` 定义纯值类型 `#[derive(Copy, Clone, Eq, PartialEq)] pub struct LoadsVersion(pub u64);`，入口收 `Option<LoadsVersion>`，并在 `#[cfg(debug_assertions)]` 下对 `Some(ver)` 命中额外执行 `debug_assert_eq!(cached.loads, loads)` 防止漏加版本号引发静默旧值。
+- **接入节奏**：因当前 `Plant::solve` 每步仍重构 `Vec<LoadReq>`，10k 条切片直接比较仅 ~20–40 µs，故 **PR-2c 中 `mw-machine` 暂传 `None`**（仅保留 API 形态供未来免重构路径与稳定负载方使用）；本阶段稳态省下的 ~1.5–2.5 ms 主要来自下述 `non_windowable` 探针抑制。
 - **`Plant::parallel.non_windowable` 状态缓存**：记录 `(grid_id, topo_epoch, loads_ver)` 已被窗口探针拒绝的不可窗化状态，直到拓扑或负载态变化前直接跳过 `advance_parallel -> self.plan()`。这可立即消除 `long_trunk` 10k/500 稳态每步浪费的 **~1.5–2.5 ms**（`Summary::gather` + 必然失败的 `allocate_radial` 全量 `sort` 与万次堆分配），并同时根治 `long_trunk` 2k 4T **反慢 36%** 的根因！
 
 ### 4.6 线程预算与两级确定性并行
 
-- **运行时桥接合规路径**：遵循 [0007-platform-and-dlc.md](../../decisions/0007-platform-and-dlc.md) 第 3 条，在 [region.rs](../../../crates/mw-runtime/src/region.rs) 中为泛型 `Par<'a>` 补充非业务通用原语（`join`、`for_each_chunked`、`generate_chunked`、`threads`），并在 `ModuleSet::coordinate_with_pool`（[joint.rs](../../../crates/mw-runtime/src/joint.rs)）中暴露 `Par<'_>`（目前真实工厂热路径 [apps/mw-headless/src/lib.rs](../../../apps/mw-headless/src/lib.rs) `wire_circuit` 正是走 `coordinate_with_pool` 而非 `Context::par()`）。如此 `mw-mod-power` / `mw-mod-machine` 无需引入 `rayon` 依赖即可零分配实现 `mw_power::PageExecutor`（`PowerSystem::command` 未带 `Par` 时走 `SerialExecutor`）。
+- **运行时桥接合规路径（顺带将 `rayon` 收回 `mw-runtime`）**：遵循 [0007-platform-and-dlc.md](../../decisions/0007-platform-and-dlc.md) 第 3 条，在 [region.rs](../../../crates/mw-runtime/src/region.rs) 中为泛型 `Par<'a>` 补充最小通用原语集合：`join`（**必须无 `grain`**）、`for_each_chunked`（固定页边界并传起始下标，内部统一 `grain = (len / (pool.current_num_threads() * 8)).max(1)`）、`generate`、`threads` 与 **`in_pool`**（外层进池一次；各原语内以 `pool.current_thread_index().is_some()` 守卫，既防漏进全局池，也避免递归 `join` 重复 `pool.install`）。将 `ModuleSet::coordinate_with_pool`（[joint.rs](../../../crates/mw-runtime/src/joint.rs)）改为传递 `Par<'_>`（同步迁移仅有的 3 个外部调用点：`apps/mw-headless/src/lib.rs`、`crates/mw-mod-machine/tests/production_overview.rs`、`crates/mw-runtime/tests/joint_pool.rs`），并顺带标弃用另外两处公开泄漏 `rayon::ThreadPool` 的旧接口（`ModuleSet::pool` 与 `Par::with_pool`）。如此 `mw-mod-power` / `mw-mod-machine` 无需依赖 `rayon` 即可零分配实现 `mw_power::PageExecutor`。
+- **模式门控与桌面现状**：[profile.rs](../../../crates/mw-runtime/src/profile.rs) 第 10 行已明确 `SimMode`“只决定怎么执行”（且 `fluidfield`、`thermal`、`game_budget.rs`、`pacing.rs` 均以 `profile.sim.sharded()` 控制确定性分区并行），故 PR-4 先挂 `SimMode::Test` 与仓库约定完全一致；晋升至 `Stable` 后改由 `ThreadMode`/`ThreadBudget` 控制（线程数 1 自动串行并保留显式关闭开关）。需如实标注：目前**仅 `apps/mw-headless` 将线程池接入电网**，桌面端（`client/play` `LocalWorld` + `Workshop` 串行 `tick_to`）尚未接入 `SimPool`。
 - **两级防争用并行调度**：
   - **一级（多分量并行）**：当 `dirty_comps.len() >= 2 && total_work >= PAR_COMP_THRESHOLD` 时，按工作量降序（LPT）排列脏分量，然后采用**权重平衡递归 `exec.join`**（在 `prefix_weight ≈ total_weight / 2` 处切分），分量内部传 `SerialExecutor`。
     > **关键避坑**：**严禁**对 LPT 排序任务直接调 `exec.for_each(&mut tasks, 1, ...)`！`apps/mw-headless/src/lib.rs` 中 `Pages::grain()` 会按 `len / (threads * 8)` 计算 `with_min_len(batch)`，当 `K >= 16T` 时把最重的 `batch` 个分量强行熔合并到 Thread 0 串行执行，使 4T 加速比从 `4.0×` 坍缩到 **`1.15×`**。递归 `join` 直接映射到 `rayon::join`，完全绕开 `grain()` 合并。
@@ -327,30 +347,31 @@ fn store_effective(&self, i: usize) -> (Power, Power) {
 
 ## 5. 演进路径、PR 切分、回退点与万台级验收数字
 
-### 5.1 六个可独立合并与回退的 PR
+### 5.1 七个可独立合并与回退的 PR
 
-| 步骤 | 范围与主要文件 | 独立回退点 | 关键验收 |
+| 步骤 | 范围与主要文件 | 独立回退点 | 关键验收（目标门控） |
 | --- | --- | --- | --- |
-| **Step 0**（已合入 `e071d06`） | #1060 分量/树剪枝/稠密 `Plant::solve` + #1063 单源环 + #1064 线缆方块/多源环 | — | 当前基线：10k/500 稳态 9.8 ms / 首步 55 ms |
-| **PR-1**（底座骨架，串行） | `Grid` 版本号（手写 `Clone`）、`node_comp`、懒建 `ComponentIndex`、`Dispatcher`/`DispatchCache`（`Arc<Allocation>`、局部序号缓存、$O(S \log S + L_{\text{fail}})$ 调和）、`TreeEuler` $O(\log S)$ 索引与平坦 `port_left`；**暂保留 `Grid::allocate` 旧 `mesh_dispatch`/`greedy_line` 短路防退化** | 单 PR revert，或运行时 `DispatchPolicy::Legacy` | 10k/500 首步 ≤ 30 ms 纯 / ≤ 55 ms 端到端；稳态 ≤ 9.8 ms；差分测试全字段一致 |
+| **Step 0**（已合入 `e071d06`） | #1060 分量/树剪枝/稠密 `Plant::solve` + #1063 单源环 + #1064 线缆方块/多源环 | — | 实测基线：10k/500 稳态 9.8 ms / 首步 55 ms（#1066 记录） |
+| **PR-1a**（调度与缓存骨架，串行） | `Grid` 版本号（手写 `Clone`、`topo_epoch`、`state_epoch`、`comp_epoch`）、`node_comp`、懒建 `ComponentIndex`、`Dispatcher`/`DispatchCache`（`Arc<Allocation>`、局部序号缓存、$O(S \log S + L_{\text{fail}})$ 调和），**封装未改动的 #1060 求解器**并暂保留旧 `mesh_dispatch`/`greedy_line` 短路 | 单 PR revert，或运行时 `DispatchPolicy::Legacy` | 10k/500 不退化（首步 ≤ 55 ms / 稳态 ≤ 9.8 ms）；全字段差分一致 |
+| **PR-1b**（`TreeEuler` 提速） | `TreeEuler` $O(\log S)$ 欧拉区间活跃供应索引与平坦 `port_left` 快速路径（严格保留 `demand == 0` 端口初始化） | revert PR-1b（不影响调度骨架） | 10k/500 首步纯求解 ≤ 20–30 ms；全字段差分一致 |
 | **PR-2a**（星形与辐射注册） | 将 `Star`、`Radial` 改造为分量局部并注册入 `SolverRegistry`（纯 `mw-power`，串行） | 注销 2 条注册项 / revert PR-2a | 10k 星形冷 ≤ 1.5 ms、温 ≤ 0.2 ms；100k 基线零退化 |
-| **PR-2b**（环网与多源注册） | 将 `SingleRing`（#1063）、`MultiSourceLine`（#1064）改造为分量局部并注册；新增 `try_dispatch_window`；保住 `cycle.is_some()` 认证编辑旁路；移除 `Grid::allocate` 分散短路 | revert PR-2b（不影响 `Star`/`Radial`/`Tree`） | 10k 单环/多源冷 ≤ 2.0 / 4.0 ms；安全拆接 P50 ≤ 0.5 / 0.6 ms；128k 方块编辑零退化 |
-| **PR-2c**（`Plant` 接线收口） | 新增 `plant/dispatch.rs` 接 `LoadsVersion` 与 `non_windowable` 探针抑制；built-in 迁离 `plant/reuse.rs`；收窄 `Allocator::supports_*` 保留 `OptAllocator`/自定义旁路 | revert PR-2c（纯 `mw-machine` 适配） | 10k/500 稳态降至 **≤ 7.5 ms**；`long_trunk` 2k 4T 退化消除（4T ≤ 1.10× 1T）；`reuse/tests.rs` 全过 |
+| **PR-2b**（环网与多源注册） | 将 `SingleRing`（#1063）、`MultiSource`（#1064）改造为分量局部并注册；新增 `try_dispatch_window`；保住 `cycle.is_some()` 认证编辑旁路；移除 `Grid::allocate` 分散短路 | revert PR-2b（不影响 `Star`/`Radial`/`Tree`） | 10k 单环/多源冷 ≤ 2.0 / 4.0 ms；安全拆接 P50 ≤ 0.5 / 0.6 ms；128k 方块编辑零退化 |
+| **PR-2c**（`Plant` 接线收口） | 新增 `plant/dispatch.rs` 接 `non_windowable` 探针抑制（暂传 `LoadsVersion` 为 `None`）；built-in 迁离 `plant/reuse.rs`；引入不可伪造 `BuiltinProof` 并收窄 4 个算法等价开关（保留 `supports_independent_networks`） | revert PR-2c（纯 `mw-machine` 适配） | 10k/500 稳态降至 **≤ 7.5 ms**；`long_trunk` 2k 4T 退化消除（4T ≤ 1.10× 1T）；`reuse/tests.rs` 迁移通过 |
 | **PR-3**（网状与深树强化） | `MeshSolver` 接入 CSR、`seen_gen` 可续跑 BFS、修正延迟 `blocked()`、逆向残差 BFS 死节点过滤、逆向批量 `blocked()`、`i64`/`u32` 紧凑数组；`TreeEuler` 增加直径 >64 自适应 HLD 守卫 | 将 `Mesh` 注册项切回 `GeneralFlow` | 10k 网状提速 **≥ 3×**（稀疏 ≤ 40 ms / 百乘百 ≤ 100 ms）；极端深链 < 50 ms（消灭 2.4 s 悬崖） |
-| **PR-4**（两级并行与配置门控） | `mw-runtime::Par` 增通用原语、`ParExecutor` 桥接、权重平衡递归 `join`、`WorldProfile` 门控（默认仅 `SimMode::Test` 开启 → 压测达标转 `Stable`）、登记 `mw-bench` | 切回 `WorldProfile::stable()` 或 `SerialExecutor`（零存档影响） | 32 分量混合 10k：4T **≥ 2.5×**、8T **≥ 3.5×**；1/2/4/8T 摘要一致 |
+| **PR-4**（两级并行与收口 `rayon`） | `mw-runtime::Par` 增最小通用原语与 `in_pool`、`coordinate_with_pool` 改传 `Par<'_>`、`ParExecutor` 桥接、权重平衡递归 `join`、`SimMode::Test` 先行门控、登记 `mw-bench` | 切回 `WorldProfile::stable()` / `SerialExecutor`（零存档影响） | 32 分量混合 10k：4T **≥ 2.5×**、8T **≥ 3.5×**；1/2/4/8T 摘要一致 |
 
-### 5.2 万台级验收数字矩阵（Linux x86_64 `--release`）
+### 5.2 万台级验收数字矩阵（Linux x86_64 `--release`，明确区分“实测基线”与“目标门控”）
 
-为防止只测全供理想场景掩盖 28×–100× 拥塞悬崖，验收包含 **5 种单拓扑 + 1 种混合多分量子图** 共 6 个万台级基准：
+为防止只测全供理想场景掩盖 28×–100× 拥塞悬崖，验收包含 **5 种单拓扑 + 1 种混合多分量子图** 共 6 个万台级基准。**下表中标注“未测”的 10k 项为预期目标门控（非已测基线），须在对应 PR 中补测归档至 `docs/reports/`：**
 
-| 基准场景（万台级） | 首步冷态（1T） | 稳态命中（1T） | 边界/编辑/拥塞态 | 多线程门控（1/2/4/8T） | 落地 PR |
-| --- | ---: | ---: | ---: | --- | --- |
-| 1. 树形/长干线（10k/500，拥塞 ~7.5% 获电） | ≤ **55 ms** 端到端（≤ 30 ms 纯；$O(\log S)$ 目标 ≤ 20 ms） | ≤ **9.8 ms** 端到端（PR-2c ≤ **7.5 ms**；纯命中 ≤ **0.2 ms**） | 边界 ≤ **15 ms**；断接恢复 ≤ **15 ms** | 单分量 4T ≤ **1.10×** 1T；摘要一致 | PR-1 / 2c / 4 |
-| 2. 星形（10k，1 源 100 支路；100%/75%/拥塞） | ≤ **1.5 ms** | ≤ **0.2 ms** | 单支路拥塞回退 ≤ **5.0 ms** | 4T 冷 ≤ **0.8 ms**；100k 温 ≤ **0.14 ms** @ 8T | PR-2a / 2c / 4 |
-| 3. 单环（10k 节点，1 源；100%/75%/拥塞） | ≤ **2.0 ms** | ≤ **0.2 ms** | 安全拆接 ≤ **0.5 ms**（1T）；拥塞回退 ≤ **25 ms** | 4T 安全拆接 ≤ **0.25 ms**；100k ≤ **0.25 ms** @ 8T | PR-2b / 3 / 4 |
-| 4. 多电源线/环（10k，20–100 源；100%/75%/耗尽） | ≤ **4.0 ms** | ≤ **0.2 ms** | 安全拆块 ≤ **0.6 ms**（1T）；燃料耗尽重算 ≤ **8.0 ms** | 4T 安全拆块 ≤ **0.30 ms**；128k ≤ **0.32 ms** @ 8T | PR-2b / 2c / 4 |
-| 5. 一般网状（10k，100×100 多环+平行边，75% 拥塞） | PR-1/2 零退化；PR-3 **≥ 3×**（稀疏 ≤ **40 ms** / 稠密 ≤ **100 ms**） | ≤ **0.2 ms** | 供应变动重算同冷态上限 | 单分量 4T ≤ **1.10×** 1T；摘要一致 | PR-1 / 3 / 4 |
-| 6. 混合多分量子图（32 分量 × ~312 台：4 类各 8） | PR-3 ≤ **25 ms**（1T） | ≤ **0.3 ms** | **1/32 脏分量 ≤ 1.5× 单分量耗时**（验证局部失效） | 冷态 32 分量：**4T ≥ 2.5×**，**8T ≥ 3.5×**；摘要一致 | PR-1 / 3 / 4 |
+| 基准场景（万台级） | 实测基线（当前 `main`） | 目标：首步冷态（1T） | 目标：稳态命中（1T） | 目标：边界/编辑/拥塞态 | 目标：多线程门控（1/2/4/8T） | 落地 PR |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| 1. 树形/长干线（10k/500，拥塞 ~7.5% 获电） | #1066 记录：冷 **55 ms** / 稳 **9.8 ms**（2k 归档见 `long-trunk-1049.md`） | ≤ **55 ms** 端到端（PR-1b 纯 ≤ 20–30 ms） | ≤ **9.8 ms** 端到端（PR-2c ≤ **7.5 ms**；纯命中 ≤ **0.2 ms**） | 边界 ≤ **15 ms**；断接恢复 ≤ **15 ms** | 单分量 4T ≤ **1.10×** 1T；摘要一致 | PR-1a/1b / 2c / 4 |
+| 2. 星形（10k，1 源 100 支路；100%/75%/拥塞） | 10k **未测**（100k 温 0.133 ms @ 8T） | ≤ **1.5 ms** | ≤ **0.2 ms** | 单支路拥塞回退 ≤ **5.0 ms** | 4T 冷 ≤ **0.8 ms**；100k 温 ≤ **0.14 ms** @ 8T | PR-2a / 2c / 4 |
+| 3. 单环（10k 节点，1 源；100%/75%/拥塞） | 10k **未测**（100k 拆接 0.244 ms @ 8T） | ≤ **2.0 ms** | ≤ **0.2 ms** | 安全拆接 ≤ **0.5 ms**（1T）；拥塞回退 ≤ **25 ms** | 4T 安全拆接 ≤ **0.25 ms**；100k ≤ **0.25 ms** @ 8T | PR-2b / 3 / 4 |
+| 4. 多电源线/环（10k，20–100 源；100%/75%/耗尽） | 10k **未测**（128k 方块 0.311 ms @ 8T） | ≤ **4.0 ms** | ≤ **0.2 ms** | 安全拆块 ≤ **0.6 ms**（1T）；燃料耗尽重算 ≤ **8.0 ms** | 4T 安全拆块 ≤ **0.30 ms**；128k ≤ **0.32 ms** @ 8T | PR-2b / 2c / 4 |
+| 5. 一般网状（10k，100×100 多环+平行边，75% 拥塞） | **未测**（待 PR-1a 补基线） | PR-1/2 零退化；PR-3 **≥ 3×**（稀疏 ≤ **40 ms** / 稠密 ≤ **100 ms**） | ≤ **0.2 ms** | 供应变动重算同冷态上限 | 单分量 4T ≤ **1.10×** 1T；摘要一致 | PR-1a / 3 / 4 |
+| 6. 混合多分量子图（32 分量 × ~312 台：4 类各 8） | **未测**（待 PR-1a 补基线） | PR-3 ≤ **25 ms**（1T） | ≤ **0.3 ms** | **1/32 脏分量 ≤ 1.5× 单分量耗时**（验证局部失效） | 冷态 32 分量：**4T ≥ 2.5×**，**8T ≥ 3.5×**；摘要一致 | PR-1a / 3 / 4 |
 
 ---
 
@@ -405,17 +426,17 @@ fn store_effective(&self, i: usize) -> (Power, Power) {
 | 性能 | 100k `WholeCacheEntry` 复制会摧毁 0.129–0.311 ms 窗口基线；`loads_hash` 对单槽为负优化 | FATAL | 窗口探针绝不触碰 `WholeCacheEntry`/`ComponentIndex`；移除 `loads_hash` 并改返回 `Arc<Allocation>`（第 3.1/4.1 节） |
 | 性能 | `Pages::grain()` 把 LPT 最重分量熔并到 Thread 0（4T 从 4.0× 跌至 1.15×） | FATAL | 改为权重平衡递归 `exec.join` 调度（第 4.6 节） |
 | 性能 | 10k/500 存在 $O(L \cdot S)$ 扫描与深树 2.4 s $O(L \cdot V)$ 悬崖；100×100 网状存在 3–5 s BFS 悬崖 | FATAL | 树加 $O(\log S)$ 欧拉区间索引 + 自适应 HLD；网状加逆向残差 BFS 过滤与批量 `blocked()`（第 3.4 节） |
-| 边界/演进 | `Plant::plan` 依赖机器序窗口证明；`mw_runtime::Par` 缺 `join`/分块原语；旧 PR-2 过胖难回退 | FATAL | 拆双入口、扩展通用 `Par`（待拍板）、细拆为 6 个独立 PR、`non_windowable` 抑制无效探针（第 3.1/4.6/5.1 节） |
+| 边界/演进 | `Plant::plan` 依赖机器序窗口证明；`mw_runtime::Par` 缺 `join`/分块原语；旧 PR-2 过胖难回退 | FATAL | 拆双入口、扩展通用 `Par`（待拍板）、细拆为 7 个独立 PR、`non_windowable` 抑制无效探针（第 3.1/4.6/5.1 节） |
+| 评审轮 #1067 | `builtin_method()` 可被第三方伪造；`PR-1` 混杂骨架与树算法；5.2 节混排实测与目标；0.1 节混淆 `dense-plant-939.md` 与 `grid-read-943.md`；`raw_state_epoch` 冗余；`K_NEAR_TREE` 多余 | HIGH | 改用不可伪造 `BuiltinProof` 返回证明并保留 `supports_independent_networks`；拆 `PR-1a`/`PR-1b`；5.2 节拆列实测基线与目标门控；修正 0.1 节报告引用；删除 `raw_state_epoch` 与 `K_NEAR_TREE`；`Par` 增 `in_pool` 与无 `grain` `join`（第 0.1/2.3/3.2/4.1/4.6/5.1 节） |
 
 ---
 
 ## 9. 待 Jerry 拍板事项
 
-进入任何 `crates/` 实现 PR 前，需维护者确认以下 6 项取舍：
+经 #1067 首轮评审，**已达成共识并写入正文**：删除 `K_NEAR_TREE`、删除 `raw_state_epoch`、采用 `Arc<Allocation>`、拆分为 `PR-1a`/`PR-1b` 共 7 个小 PR、`BuiltinProof` 密封内置识别、`mw-machine` 暂缓接入 `LoadsVersion`、`Par` 最小扩展并收回 `rayon`。
 
-1. **近似树归类阈值 `K_NEAR_TREE`**：**推荐 `K = 0`**（严格 `Tree = 0`、`SingleRing / MultiSource = 1`、`Mesh >= 2`，配合精确逆向 BFS 加速 `Mesh`）；若需探索 $K \ge 2$，请指定阈值并单独拆为可选 `PR-3b`。
-2. **默认并行策略与 `WorldProfile` 晋升门控**：**推荐 PR-4 默认仅在 `SimMode::Test`（`base:test`）启用分量并行**，设 `dirty_comps >= 2 && total_work >= PAR_COMP_THRESHOLD` 防单分量退化；压测满足 1/2/4/8T 摘要一致、4T P99 ≤ 10 ms 且零单分量退化后，再切入 `base:stable`。
-3. **跨分量 `Wait::NoPath` 历史语义去留**：**推荐保留 100% 精确历史语义**（通过第 4.4 节 $O(S \log S + L_{\text{fail}})$ 调和实现，零行为变更）；仅当未来允许破坏性规则变更时，才改为分量局部 `Wait`。
-4. **零拷贝 `Arc<Allocation>` 与 `LoadsVersion(u64)` 契约**：**推荐新增** `Dispatcher::dispatch_shared -> Arc<Allocation>` 与 `Option<LoadsVersion>`（同时保留 `Grid::allocate -> Allocation` 兼容），对齐稳态零堆分配目标与 #1066“机器侧只传版本信息”。
-5. **`OptAllocator` 与自定义 `Allocator` 边界**：**推荐确认** `builtin_method() == None` 的实现始终接收完整未拆分 `AllocInput` 并绕过 `DispatchCache`，保住 [allocator-opt.md](../power/allocator-opt.md) 全局分组/切换成本语义与自定义测试断言。
-6. **`mw-runtime::Par` 扩展通用并发原语**：**推荐在 [region.rs](../../../crates/mw-runtime/src/region.rs) 中为 `Par` 增加非业务 `join` / `for_each_chunked` / `generate_chunked` / `threads` 并在 `coordinate_with_pool` 暴露**，使 `mw-mod-*` 零 `rayon` 依赖即可实现 `PageExecutor`；备选方案为保持 `mw-runtime` 零改动，由宿主层（如 `mw-headless`）继续直接提供 `Pages`。
+进入 `crates/` 实现 PR 前，仍需确认以下 **3 项拍板点**：
+
+1. **跨分量 `Wait::NoPath` 后续是否单开语义 PR 改为分量局部 `Wait`**：PR-1/2 期间确定保留（兑现 #1066 第 2 条与金标测试）；待 PR-2c 合入后，是否立项单独小 PR 调整参考实现并删除调和器？（若调整，须区分 $S_c + T_c = 0 \to$ `Wait::NoPath` 与本地耗尽 `Wait::SourceShort`，保住 `mw-power-opt/tests/dispatch.rs` 与准星文案。）
+2. **PR-4 晋升 `ThreadMode`/`ThreadBudget` 时机与桌面端接入优先级**：PR-4 先挂 `SimMode::Test`（对齐 [profile.rs](../../../crates/mw-runtime/src/profile.rs) 与既有模块），达标（1/2/4/8T 摘要一致、单分量零退化、登记 `mw-bench`）后转交 `ThreadMode`/`ThreadBudget`；是否将桌面端（`client/play` `LocalWorld` + `Workshop`）接入 `SimPool` 排入后续里程碑？
+3. **`mw-runtime` 收口 `rayon` 公开接口范围**：PR-4 迁移 `coordinate_with_pool` 的 3 个外部调用点时，是否一并移除/标弃用另外两处公开泄漏 `rayon::ThreadPool` 的旧接口（`ModuleSet::pool` 与 `Par::with_pool`，各自仅剩 1 处测试调用）？
