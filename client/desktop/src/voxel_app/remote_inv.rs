@@ -5,9 +5,9 @@
 
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
-use mw_play::{Action, RemoteCmd};
+use mw_play::{Action, RemoteCmd, Tell};
 use mw_world::BlockPos;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct RemoteInv {
@@ -19,6 +19,8 @@ pub(super) struct RemoteInv {
     awaiting_chest: Option<BlockPos>,
     /// 窗口开着的箱子发过命令，等命令落定后重新取一次服务端内容。
     chest_dirty: bool,
+    /// 结论要告诉玩家的命令（进食、开门、睡觉）。
+    tell: BTreeMap<PredictionId, Tell>,
 }
 
 impl RemoteInv {
@@ -46,7 +48,12 @@ impl RemoteInv {
         }
     }
 
-    /// 命令有了结论。返回它是否是背包或拾取命令。
+    /// 取走这条命令的提示方式；不需要提示的命令返回 `Tell::Quiet`。
+    pub(super) fn take_tell(&mut self, prediction: PredictionId) -> Tell {
+        self.tell.remove(&prediction).unwrap_or(Tell::Quiet)
+    }
+
+    /// 命令有了结论。返回它是否是这里发出的命令。
     pub(super) fn settle(&mut self, prediction: PredictionId) -> bool {
         self.pending.remove(&prediction)
     }
@@ -83,6 +90,9 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             count,
             expect_rev: 0,
         },
+        RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
+        RemoteCmd::Door { lower } => SessionCmd::Door { lower },
+        RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
     }
 }
 
@@ -127,12 +137,16 @@ impl Play {
         {
             self.remote_inv.chest_dirty = true;
         }
+        cmds.extend(self.game.remote_use_cmds());
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_attack_cmd());
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
             if let Some(key) = session.send(session_cmd(cmd)) {
                 self.remote_inv.pending.insert(key);
+                if cmd.tell() != Tell::Quiet {
+                    self.remote_inv.tell.insert(key, cmd.tell());
+                }
             }
         }
         // 右键了箱子：向服务端要内容，到了再开窗。

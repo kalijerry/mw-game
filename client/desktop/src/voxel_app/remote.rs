@@ -12,7 +12,7 @@ use mw_net::{
     negotiate_server_packs, CommandFailure, NetSession, RemoteChunkSource, RemoteConfig,
     SessionCmd, SessionEvent, SessionState,
 };
-use mw_play::{pack_config_from_requirements, VoxelGame};
+use mw_play::{pack_config_from_requirements, Tell, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use std::{
     collections::HashSet,
@@ -196,6 +196,9 @@ impl Play {
                     self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
                 }
                 SessionEvent::CommandAck { prediction, .. } => {
+                    if self.remote_inv.take_tell(prediction) == Tell::Slept {
+                        self.push_notice(tr("desk.net.slept"));
+                    }
                     self.remote_inv.settle(prediction);
                     self.game.await_remote_snapshot(prediction.0)
                 }
@@ -206,7 +209,12 @@ impl Play {
                     ..
                 } => {
                     // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
+                    // 进食、开门、睡觉被拒时说明原因。
+                    let tell = self.remote_inv.take_tell(prediction);
                     if self.remote_inv.settle(prediction) {
+                        if tell != Tell::Quiet {
+                            self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
+                        }
                         continue;
                     }
                     match failure {
@@ -217,6 +225,7 @@ impl Play {
                     }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
+                SessionEvent::Died { relic, .. } => self.on_remote_death(relic),
                 other => self.handle_remote_chat_event(other),
             }
         }
@@ -232,10 +241,17 @@ impl Play {
 
     pub(super) fn forward_remote_edit(&mut self) {
         let Some(session) = &self.net else { return };
-        self.game.send_remote_edits(|pos, block| {
+        self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
             let cmd = if block == "base:air" {
                 SessionCmd::BreakBlock { pos }
+            } else if let Some(click) = click {
+                // 带朝向的放置：服务端按被点的面和放置环境选楼梯、台阶、朝向方块的变体。
+                SessionCmd::UseBlock {
+                    pos: click.pos,
+                    face: click.face,
+                    look: click.look,
+                }
             } else {
                 SessionCmd::PlaceBlock {
                     pos,
