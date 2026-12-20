@@ -36,9 +36,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
     assert_eq!(
         items.len(),
-        original.len() + 2 + (507 + 13) + (225 + 6) + 29
+        original.len() + 2 + (507 + 13 - 10) + (225 + 6) + 29
     );
-    // 13 与 6 为洁净车间分组的物品与机器壳（最后接入）。29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
+    // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -72,8 +72,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .makers(expected_id)
             .into_iter()
             .filter(|r| old.key != "torch" || r.id != "torch_from_charcoal")
-            // 冶炼线的暂定配方只是给旧物品多一个来源，旧来源一条不少。
-            .filter(|r| !r.id.starts_with("shardm_ore_"))
+            // 分片配方（冶炼线、与旧表重复而改作别名的物品）只是给旧物品多一些来源，旧来源一条不少。
+            .filter(|r| !r.id.starts_with("shardm_") && !r.id.starts_with("shard_"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -87,8 +87,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .into_iter()
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
-                let is_new_use = r.id.starts_with("shardm_shell_")
-                    || r.id.starts_with("shardm_ore_")
+                let is_new_use = r.id.starts_with("shardm_")
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
@@ -131,8 +130,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6) + 8 + 5
+        old_recipes.all().len() + 3 + 30 + (251 - 6) + (225 + 6) + 8 + 5
     );
+    // 251 条一档机器配方里有 6 条与旧配方完全相同（物品改作别名后），不重复接入。
     // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
     // 另有洁净车间的切片与制芯片配方 4 档各 2 条，共 8；冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
