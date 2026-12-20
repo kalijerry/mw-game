@@ -1,5 +1,8 @@
 //! 玩法包静态清单汇总、确定性解析及与联机权威必需清单的互转辅助。
 
+mod select;
+pub use select::{pack_config_from_requirements, pack_config_from_saved, read_saved_pack_config};
+
 use crate::pack::PackConfig;
 use mw_runtime::{
     resolve_packs, PackError, PackManifest, PackPlan, PackRequirements, SavedPacks, ENGINE_VERSION,
@@ -112,119 +115,6 @@ pub fn format_pack_error(err: &PackError) -> String {
 pub fn resolve_pack_plan(config: &PackConfig) -> Result<PackPlan, String> {
     let manifests = pack_manifests_for(config)?;
     resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| format_pack_error(&e))
-}
-
-/// 根据服务端下发的权威 [`PackRequirements`] 构造客户端 [`PackConfig`]。
-///
-/// 校验底座版本、摘要以及必需包是否全部在本地已编译支持；空列表构造纯底座配置。
-pub fn pack_config_from_requirements(req: &PackRequirements) -> Result<PackConfig, String> {
-    if req.engine_version != ENGINE_VERSION {
-        return Err(format!(
-            "底座版本不匹配：服务端 {}，本地 {}",
-            req.engine_version, ENGINE_VERSION
-        ));
-    }
-    if !req.verify_digest() {
-        return Err("服务端必需玩法包清单摘要校验失败".into());
-    }
-    #[cfg_attr(
-        not(any(
-            feature = "factory",
-            feature = "vault",
-            feature = "farm",
-            feature = "husbandry",
-            feature = "combat"
-        )),
-        allow(unused_mut)
-    )]
-    let mut cfg = PackConfig::sandbox_only();
-    #[cfg(feature = "factory")]
-    let mut factory_parts = 0u8;
-    for entry in &req.required {
-        if entry.version != ENGINE_VERSION {
-            return Err(format!(
-                "玩法包版本不匹配：{} 服务端 {}，本地 {}",
-                entry.id, entry.version, ENGINE_VERSION
-            ));
-        }
-        match entry.id.as_str() {
-            #[cfg(feature = "factory")]
-            "fluidfield" | "logistics" | "machine" | "power" | "structure" => {
-                cfg.enable_factory = true;
-                factory_parts += 1;
-            }
-            #[cfg(feature = "vault")]
-            "vault" => cfg.enable_vault = true,
-            #[cfg(feature = "farm")]
-            "farm" => cfg.enable_farm = true,
-            #[cfg(feature = "husbandry")]
-            "husbandry" => cfg.enable_husbandry = true,
-            #[cfg(feature = "combat")]
-            "combat" => cfg.enable_combat = true,
-            other => {
-                return Err(format!(
-                    "本地未包含服务端必需的玩法包：{other}@{}",
-                    entry.version
-                ));
-            }
-        }
-    }
-    #[cfg(feature = "factory")]
-    if cfg.enable_factory && factory_parts != 5 {
-        return Err("服务端工厂玩法包清单不完整".into());
-    }
-    let local_plan = resolve_pack_plan(&cfg)?;
-    let local_req = PackRequirements::from_plan(ENGINE_VERSION, &local_plan);
-    req.verify_client(&local_req)
-        .map_err(|e| format!("玩法包清单校验失败：{e}"))?;
-    Ok(cfg)
-}
-
-/// 从已有存档的 `SavedPacks` 恢复对应开关配置（仅启用存档记录且当前编译支持的包）。
-pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
-    #[cfg_attr(
-        not(any(
-            feature = "factory",
-            feature = "vault",
-            feature = "farm",
-            feature = "husbandry",
-            feature = "combat"
-        )),
-        allow(unused_mut)
-    )]
-    let mut cfg = PackConfig::sandbox_only();
-    for (id, _) in saved.iter() {
-        match id {
-            #[cfg(feature = "factory")]
-            "fluidfield" | "logistics" | "machine" | "power" | "structure" => {
-                cfg.enable_factory = true;
-            }
-            #[cfg(feature = "vault")]
-            "vault" => cfg.enable_vault = true,
-            #[cfg(feature = "farm")]
-            "farm" => cfg.enable_farm = true,
-            #[cfg(feature = "husbandry")]
-            "husbandry" => cfg.enable_husbandry = true,
-            #[cfg(feature = "combat")]
-            "combat" => cfg.enable_combat = true,
-            _ => {}
-        }
-    }
-    cfg
-}
-
-/// 读取存档目录元数据中的玩法包开关；旧档无记录时回退为当前编译默认配置。
-pub fn read_saved_pack_config(dir: &std::path::Path) -> PackConfig {
-    let Ok(meta) = mw_save::read_world_meta(dir) else {
-        return PackConfig::default();
-    };
-    let Some(raw) = meta.records.get(mw_runtime::SAVED_PACKS_RECORD_KEY) else {
-        return PackConfig::default();
-    };
-    match SavedPacks::decode_text(raw) {
-        Ok(saved) => pack_config_from_saved(&saved),
-        Err(_) => PackConfig::default(),
-    }
 }
 
 /// 归并编译期特性与用户开关，挂载内置包并解析出确定性计划与权威必需清单。
