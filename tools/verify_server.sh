@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Windows 的 Git Bash 会把以 / 开头的参数（如 "/give stone 4"）改写成磁盘路径，这里关掉。
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL='*'
+
 if [[ $# -ne 1 ]]; then
     echo "用法: bash tools/verify_server.sh <MW_NETWORK_BIN>" >&2
     exit 1
