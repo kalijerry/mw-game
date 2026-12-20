@@ -6,7 +6,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
-use mw_mod_combat::host::{sky_penalty, Target, MOB_WANDERER_KIND};
+use mw_mod_combat::host::{sky_penalty, Target, MOB_KINDS};
 use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
@@ -102,11 +102,11 @@ pub(super) fn advance(
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
     let turn = combat.host.view().spawn_counter as usize % players.len();
     let feet = players[turn].1.map(f64::from);
-    let active = wildlife.active_of(MOB_WANDERER_KIND).len();
+    let active = wildlife.active_of_any(&MOB_KINDS).len();
     if let Some(plan) = combat.host.plan_spawn(now, active, feet, &ground) {
         let [x, y, z] = plan.feet;
         let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
-        let id = wildlife.spawn_with(MOB_WANDERER_KIND, pos_mm, plan.residency);
+        let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
         combat.host.finish_spawn(&plan, id, now);
     }
     combat.host.sync_gone(now, &wildlife.live_ids());
@@ -119,7 +119,7 @@ pub(super) fn advance(
             pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],
         })
         .collect();
-    let mobs = wildlife.active_of(MOB_WANDERER_KIND);
+    let mobs = wildlife.active_of_any(&MOB_KINDS);
     let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
     for id in out.frozen {
         wildlife.freeze(id);

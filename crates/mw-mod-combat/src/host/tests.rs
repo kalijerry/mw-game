@@ -5,8 +5,8 @@ use mw_runtime::{ActorPose, Residency};
 use std::collections::BTreeSet;
 
 /// 地面在 y < 5 的整片实心，光照由字段给定。
-struct Flat {
-    light: u8,
+pub(super) struct Flat {
+    pub light: u8,
 }
 
 impl Ground for Flat {
@@ -32,7 +32,7 @@ impl ActorLookup for Book {
     }
 }
 
-fn at(x: i32, z: i32) -> ActorPose {
+pub(super) fn at(x: i32, z: i32) -> ActorPose {
     ActorPose {
         pos_mm: [x, 5_000, z],
         vel_mm_s: [0; 3],
@@ -40,7 +40,7 @@ fn at(x: i32, z: i32) -> ActorPose {
     }
 }
 
-fn open_empty(seed: u64) -> CombatHost {
+pub(super) fn open_empty(seed: u64) -> CombatHost {
     CombatHost::open(seed, 0, None, &Book(vec![])).unwrap().0
 }
 

@@ -1,7 +1,8 @@
 //! 敌怪追击与近战：只算决定，不碰世界。宿主把位姿与玩家伤害落实到自己的世界。
 
 use super::data::{
-    BASE_MOB_DAMAGE, MOB_AGGRO_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
+    ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
+    MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
     MOB_CHASE_SPEED_MM_S,
 };
 use super::driver::CombatHost;
@@ -58,6 +59,12 @@ impl CombatHost {
                 continue;
             };
             let (elite, last_attack_ms) = (mob.elite.clone(), mob.last_attack_ms);
+            let archer = mob.kind == MOB_ARCHER_KIND;
+            let (reach_mm, cooldown_ms) = if archer {
+                (ARCHER_RANGE_MM, ARCHER_COOLDOWN_MS)
+            } else {
+                (MOB_ATTACK_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS)
+            };
             let near = targets.iter().map(|t| {
                 let dx = t.pos_mm[0] - i64::from(pose.pos_mm[0]);
                 let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
@@ -71,9 +78,20 @@ impl CombatHost {
             }
             out.frozen.push(id);
             let dist = (dist_sq as f64).sqrt().max(1.0);
-            if dt_ms > 0 && dist > 1_200.0 {
+            // 前进为 1、后退为 -1、原地为 0：近战一路贴上去，远程保持在射程内的舒适距离。
+            let heading: i64 = if !archer {
+                i64::from(dist > 1_200.0)
+            } else if dist > ARCHER_HOLD_MAX_MM as f64 {
+                1
+            } else if dist < ARCHER_HOLD_MIN_MM as f64 {
+                -1
+            } else {
+                0
+            };
+            if dt_ms > 0 && (heading != 0 || archer) {
                 let speed_pct = elite.as_ref().map_or(100, Elite::speed_percent) as i64;
-                let step = (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
+                let step =
+                    heading * (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
                 let move_x = (dx as f64 / dist * step as f64).round() as i32;
                 let move_z = (dz as f64 / dist * step as f64).round() as i32;
                 let yaw = ((dx as f64).atan2(dz as f64).to_degrees() * 1_000.0)
@@ -102,8 +120,8 @@ impl CombatHost {
                 };
                 out.poses.push((id, next));
             }
-            if dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
-                && now_ms >= last_attack_ms.saturating_add(MOB_ATTACK_COOLDOWN_MS)
+            if dist_sq <= reach_mm * reach_mm
+                && now_ms >= last_attack_ms.saturating_add(cooldown_ms)
             {
                 let dmg_pct = elite.as_ref().map_or(100, Elite::damage_percent);
                 let raw = (BASE_MOB_DAMAGE * dmg_pct / 100).max(1);

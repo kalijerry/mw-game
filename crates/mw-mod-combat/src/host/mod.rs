@@ -10,6 +10,8 @@ mod save;
 mod spawn;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_kinds;
 
 pub use ai::{AiOutput, MobHit, Target};
 pub use data::*;
