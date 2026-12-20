@@ -51,6 +51,7 @@ pub(super) struct State {
     pub(super) live: BTreeMap<ChunkPos, BTreeMap<u64, Tracked>>,
     swept_at: u64,
     server_seq: u64,
+    pub(super) stats: super::PartitionStats,
 }
 
 /// 分区生物同步服务。宿主在世界推进后调用 [`PartitionService::publish`]，在视野变化时调用
@@ -72,6 +73,10 @@ impl PartitionService {
         names: Vec<String>,
         authorize: impl Fn(&[u8; 32]) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
     ) -> Result<Self> {
+        ensure!(
+            cfg.page_entities > 0,
+            "actor page must hold at least one entity"
+        );
         ensure!(
             (1..=MAX_REQUEST_CHUNKS).contains(&cfg.max_chunks),
             "max_chunks must be within 1..={MAX_REQUEST_CHUNKS}"
@@ -104,6 +109,7 @@ impl PartitionService {
                 live: BTreeMap::new(),
                 swept_at: 0,
                 server_seq: 0,
+                stats: Default::default(),
             }),
         })
     }
@@ -238,6 +244,7 @@ impl PartitionService {
             let reply = self.one(&mut st, player, item, room, now);
             let before = out.len();
             encode_chunk(&mut out, &reply);
+            st.stats.record(item, &reply);
             debug_assert_eq!(out.len() - before, super::codec::chunk_bytes(&reply));
             ensure!(
                 out.len() + later <= MAX_REPLY_BYTES,

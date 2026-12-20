@@ -24,6 +24,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST
+        || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
         || tag == crate::authority::CHAT_POLL_REQUEST
         || tag == crate::authority::SERVER_CMD_REQUEST;
@@ -73,7 +74,10 @@ impl Handlers {
                 .map(Reply::Owned);
         }
         if &message == crate::sync::ACTOR_REQUEST {
-            // 全世界的 `MWA1` 流默认不再提供：只有显式挂载内部测试用的 `world_wide` 服务才有。
+            // 已挂载分区服务时，即使宿主还挂着内部测试服务也不能退回全世界流。
+            if self.partition.is_some() {
+                return Err(crate::RequestError::Incompatible.into());
+            }
             return self
                 .actors
                 .as_ref()
@@ -97,6 +101,15 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::REQUIREMENTS_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_requirements(reader)
                 .await
                 .map(Reply::Owned);
         }

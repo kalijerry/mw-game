@@ -4,7 +4,7 @@ use super::codec::*;
 use super::msg::*;
 use crate::sync::{PartEvent, PartPose, PartTracked};
 use anyhow::{bail, ensure, Context, Result};
-use mw_wire::WireActorDelta as D;
+use mw_wire::{WireActorDelta as D, MAX_FRAME};
 use mw_world::ChunkPos;
 
 struct Reader<'a>(&'a [u8]);
@@ -131,7 +131,7 @@ fn read_payload(r: &mut Reader, chunk: ChunkPos) -> Result<Payload> {
             let mut frames = Vec::with_capacity(n);
             for _ in 0..n {
                 let (rev, count) = (r.u64()?, r.u32()? as usize);
-                ensure!(count * 25 <= r.left(), "bad actor event count");
+                ensure!(count <= r.left() / 25, "bad actor event count");
                 let mut events = Vec::with_capacity(count);
                 for _ in 0..count {
                     events.push(read_event(r, chunk)?);
@@ -148,7 +148,7 @@ fn read_payload(r: &mut Reader, chunk: ChunkPos) -> Result<Payload> {
             let (sub_epoch, stream_epoch, rev, snapshot) = (r.u64()?, r.u64()?, r.u64()?, r.u64()?);
             let (offset, next, count) = (r.u32()?, r.u32()?, r.u32()? as usize);
             ensure!(
-                count * ENTITY_BYTES <= r.left(),
+                count <= r.left().min(MAX_FRAME - RECORD_MIN - SNAPSHOT_HEAD) / ENTITY_BYTES,
                 "bad snapshot entity count"
             );
             let mut entities = Vec::with_capacity(count);

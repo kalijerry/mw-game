@@ -2,6 +2,7 @@
 //!
 //! 服务端处理次序与客户端请求次序独立。按区块先比较订阅代次，再比较服务端处理序号。
 //! 本地序号只用于识别已被分页游标取代的首包。换服或重新登录时须重建本地镜像。
+//! 主动离开视野后，离开前发出的请求一律丢弃：重新进入时以当时的本地序号为下界。
 
 use super::decode::decode_reply;
 use super::msg::*;
@@ -23,6 +24,8 @@ struct Applied {
     epoch: u64,
     server_seq: u64,
     request: u64,
+    /// 本地请求序号下界：不大于它的请求发出时本区块尚未进入（或已离开）视野。
+    floor: u64,
 }
 
 /// 客户端状态：镜像、名称表映射和每个区块正在进行的快照。
@@ -44,6 +47,13 @@ impl PartClient {
             next_seq: 0,
             applied: BTreeMap::new(),
         }
+    }
+
+    /// 主动离开视野，丢弃未安装页与已安装实体。重新进入时从新快照开始。
+    pub fn leave(&mut self, chunk: ChunkPos) {
+        self.pending.remove(&chunk);
+        self.applied.remove(&chunk);
+        self.mirror.leave(chunk);
     }
 
     /// 实体镜像。实体里的 `kind_slot` 是远端槽号，用 [`PartClient::local_kind`] 换成本地句柄。
@@ -68,6 +78,11 @@ impl PartClient {
         let items = chunks
             .iter()
             .map(|&chunk| {
+                // 初次进入或离开后重进，以本次之前的序号为下界，不保留离开区块的条目。
+                self.applied.entry(chunk).or_insert(Applied {
+                    floor: self.next_seq - 1,
+                    ..Applied::default()
+                });
                 let mut it = Item::new(chunk);
                 if let Some(p) = self.pending.get(&chunk) {
                     it.sub_epoch = p.key.sub_epoch;
@@ -114,7 +129,13 @@ impl PartClient {
         };
         for (item, r) in req.items.iter().zip(reply.chunks) {
             let chunk = r.chunk;
-            let last = self.applied.get(&chunk).copied().unwrap_or_default();
+            // 已离开视野的区块，或离开前发出的请求，在改动镜像前丢弃。
+            let Some(last) = self.applied.get(&chunk).copied() else {
+                continue;
+            };
+            if req.seq <= last.floor {
+                continue;
+            }
             // Deferred 没有读取结果，不能挡住在途的撤权或进度。
             let Some(payload) = r.payload else {
                 if reply.server_seq > last.server_seq {
@@ -141,6 +162,7 @@ impl PartClient {
                     epoch,
                     server_seq: reply.server_seq,
                     request: req.seq,
+                    floor: last.floor,
                 },
             );
             if let Payload::Revoked { through } = payload {

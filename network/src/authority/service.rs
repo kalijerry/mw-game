@@ -1,18 +1,21 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
 use super::grants::AuthorityGrants;
+use super::handshake::{HandshakeReply, MAX_APPEARANCE_LEN, MAX_HANDSHAKE_LEN};
+use super::packs::PackInfo;
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
-use mw_runtime::{ThreadBudget, ThreadMode};
+use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget, ThreadMode};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, RwLock};
-use std::time::Duration;
+use std::sync::{mpsc, Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// 实时权威服务的启动配置。
 #[derive(Clone, Debug)]
@@ -31,10 +34,28 @@ pub struct AuthorityConfig {
     pub thread_mode: Option<ThreadMode>,
     /// 回执字节预算，命令服务与场景同步服务共用。
     pub receipts: mw_session::LedgerConfig,
+    /// 按玩家（`PlayerId`）跨传输共享的聊天与命令限流配置。
+    pub rate_limits: mw_session::RateConfig,
+    /// 显式模式下为本服启用的内容，自动模式下为可供恢复的已安装清单。
+    pub packs: Vec<PackManifest>,
+    /// 是否按存档的当前选择从已安装清单中装配。
+    pub restore_packs: bool,
+    /// 存档记录的玩法包在开服装配中缺失时的处理策略。
+    pub missing_pack_policy: MissingPackPolicy,
 }
 
 impl AuthorityConfig {
-    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`）。
+    /// 恢复世界当前启用的玩法包。缺少必需包时默认拒开，已明确休眠的包仍保留。
+    pub fn from_saved(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
+        Self {
+            packs: mw_pack_host::BUILTINS.to_vec(),
+            restore_packs: true,
+            missing_pack_policy: MissingPackPolicy::Refuse,
+            ..Self::new(save_dir, grants)
+        }
+    }
+
+    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`，纯底座空包清单）。
     pub fn new(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
         Self {
             save_dir: save_dir.into(),
@@ -44,6 +65,10 @@ impl AuthorityConfig {
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),
+            rate_limits: mw_session::RateConfig::default(),
+            packs: Vec::new(),
+            restore_packs: false,
+            missing_pack_policy: MissingPackPolicy::KeepDormant,
         }
     }
 }
@@ -55,6 +80,9 @@ pub struct AuthorityService {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
+    pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
+    pub(super) started: Instant,
+    packs: PackInfo,
 }
 
 impl Drop for AuthorityService {
@@ -70,19 +98,20 @@ impl AuthorityService {
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
+        let rate_limits = cfg.rate_limits;
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<ThreadBudget>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackInfo)>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
                 let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
-                    Ok((st, budget)) => {
-                        let _ = ready_tx.send(Ok(budget));
+                    Ok((st, budget, packs)) => {
+                        let _ = ready_tx.send(Ok((budget, packs)));
                         st
                     }
                     Err(err) => {
@@ -94,13 +123,16 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        let budget = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, packs) = ready_rx.recv().context("authority thread stopped")??;
         Ok(Arc::new(Self {
             queue,
             grants,
             publications,
             budget,
             ledger,
+            rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
+            started: Instant::now(),
+            packs,
         }))
     }
 
@@ -112,6 +144,16 @@ impl AuthorityService {
     /// 本次权威服务实际生效的线程预算。
     pub fn thread_budget(&self) -> ThreadBudget {
         self.budget
+    }
+
+    /// 从当前生效装配计划导出的权威必需玩法包清单与摘要。
+    pub fn requirements(&self) -> &PackRequirements {
+        &self.packs.requirements
+    }
+
+    /// 升序列出只保留版本和数据、没有装配到本服的玩法包。
+    pub fn dormant_packs(&self) -> &[String] {
+        &self.packs.dormant
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
@@ -170,5 +212,44 @@ impl AuthorityService {
             move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
             Arc::clone(&self.ledger),
         )
+    }
+
+    /// 核对进服前的必需玩法包清单；纯外观资源包差异不阻断进入，且绝不在此登记在线玩家。
+    pub(crate) async fn respond_requirements(
+        &self,
+        reader: &mut (impl AsyncRead + Unpin),
+    ) -> Result<Vec<u8>> {
+        let mut ticket = [0u8; 32];
+        reader.read_exact(&mut ticket).await?;
+        self.grants
+            .authorize_any(&ticket)
+            .context("requirements access denied")?;
+        let req_len = reader.read_u32_le().await? as usize;
+        ensure!(
+            (1..=MAX_HANDSHAKE_LEN).contains(&req_len),
+            "invalid handshake requirements length"
+        );
+        let mut req_bytes = vec![0u8; req_len];
+        reader.read_exact(&mut req_bytes).await?;
+        let app_len = reader.read_u16_le().await? as usize;
+        ensure!(
+            app_len <= MAX_APPEARANCE_LEN,
+            "appearance pack identifier too long"
+        );
+        let mut app_bytes = vec![0u8; app_len];
+        reader.read_exact(&mut app_bytes).await?;
+        let _appearance =
+            std::str::from_utf8(&app_bytes).context("invalid appearance pack utf8")?;
+        let local = PackRequirements::from_bytes(&req_bytes).map_err(|e| anyhow::anyhow!(e))?;
+        let reply = match self.requirements().verify_client(&local) {
+            Ok(()) => HandshakeReply::Accepted {
+                server: self.requirements().clone(),
+            },
+            Err(mismatch) => HandshakeReply::Rejected {
+                mismatch,
+                server: self.requirements().clone(),
+            },
+        };
+        reply.encode()
     }
 }

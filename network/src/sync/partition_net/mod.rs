@@ -11,6 +11,8 @@ mod decode;
 mod live;
 mod msg;
 mod service;
+mod stats;
+pub use stats::PartitionStats;
 #[cfg(test)]
 mod tests_codec;
 #[cfg(test)]

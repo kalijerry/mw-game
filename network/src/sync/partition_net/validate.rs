@@ -48,7 +48,7 @@ pub(super) fn check(status: Status, payload: &Option<Payload>) -> Result<()> {
                 "complete status with more snapshot pages"
             );
             ensure!(
-                !entities.is_empty() && *next as usize == *offset as usize + entities.len(),
+                !entities.is_empty() && Some(*next) == offset.checked_add(entities.len() as u32),
                 "bad snapshot page offsets"
             );
             Ok(())

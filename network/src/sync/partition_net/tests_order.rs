@@ -147,3 +147,24 @@ fn new_subscription_can_arrive_before_the_old_denial() {
     assert_eq!(c.mirror().synced(A).unwrap().sub_epoch, epoch);
     assert_eq!(c.mirror().len(), 2);
 }
+
+#[test]
+fn replies_sent_before_leaving_are_dropped_after_reentry() {
+    let svc = service(PartitionConfig::default());
+    svc.grant(P1, A);
+    svc.publish(&[spawn_op(A, 1, 2)]);
+    let mut c = client();
+    let before = c.request(&[A]);
+    let old = serve(&svc, &T1, &before, None);
+    c.leave(A);
+    // 离开后、重新请求前到达的旧回复不能让区块重现。
+    assert!(c.apply(&before, &old).unwrap().current.is_empty());
+    assert!(c.mirror().is_empty());
+    let again = c.request(&[A]);
+    // 重新进入后，离开前发出的请求仍被丢弃，新请求正常安装。
+    assert!(c.apply(&before, &old).unwrap().current.is_empty());
+    assert!(c.mirror().is_empty());
+    let fresh = serve(&svc, &T1, &again, None);
+    assert_eq!(c.apply(&again, &fresh).unwrap().current, [A]);
+    assert_eq!(c.mirror().len(), 1);
+}

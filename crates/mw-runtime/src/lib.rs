@@ -21,12 +21,13 @@ pub use command::{CommandError, RawCmd, Receipt};
 pub use context::Context;
 pub use module::{
     resolve_packs, BuildError, Builder, MissingPackPolicy, Module, ModuleSet, PackDep, PackError,
-    PackManifest, PackPlan, SavedPacks, SemVer, WorldConfig,
+    PackManifest, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
+    SemVer, WorldConfig, ENGINE_VERSION, PACK_REQUIREMENTS_VERSION, SAVED_PACKS_RECORD_KEY,
 };
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
-pub use persist::{LoadReport, SaveError};
+pub use persist::{read_saved_packs, LoadReport, SaveError};
 pub use region::{
     step_shards, Par, RegionGrid, RegionId, Shard, SimPool, ThreadBudget, ThreadMode, WorldWorkers,
 };

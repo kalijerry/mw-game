@@ -2,6 +2,7 @@
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
 mod manage;
+mod packs;
 mod pad;
 
 use super::shell::{seed_from_input, Launch, Shell};
@@ -47,7 +48,9 @@ impl TitleScene {
             .into_iter()
             .chain(problem)
             .reduce(|a, b| format!("{a}\n{b}"));
-        let mut title = Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds);
+        let mut title = Title::new((0., 0.), settings, !worlds.is_empty())
+            .with_worlds(worlds)
+            .with_available_packs(packs::AVAILABLE);
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
@@ -133,30 +136,30 @@ impl TitleScene {
                 }
                 for action in actions {
                     match action {
-                        TitleAction::CreateWorld { seed_text, profile } => {
-                            match seed_from_input(&seed_text) {
-                                Some(seed) => {
-                                    let profile = match profile {
-                                        mw_ui::WorldProfileKind::Stable => {
-                                            mw_play::WorldProfile::stable()
-                                        }
-                                        mw_ui::WorldProfileKind::Test => {
-                                            mw_play::WorldProfile::test()
-                                        }
-                                    };
-                                    launch = Some(Launch::Local {
-                                        dir: storage::new_world_dir(),
-                                        seed,
-                                        profile,
-                                        is_new: true,
-                                    });
-                                }
-                                None => {
-                                    self.notice =
-                                        Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
-                                }
+                        TitleAction::CreateWorld {
+                            seed_text,
+                            profile,
+                            packs,
+                        } => match seed_from_input(&seed_text) {
+                            Some(seed) => {
+                                let profile = match profile {
+                                    mw_ui::WorldProfileKind::Stable => {
+                                        mw_play::WorldProfile::stable()
+                                    }
+                                    mw_ui::WorldProfileKind::Test => mw_play::WorldProfile::test(),
+                                };
+                                launch = Some(Launch::Local {
+                                    dir: storage::new_world_dir(),
+                                    seed,
+                                    profile,
+                                    packs: Some(packs),
+                                    is_new: true,
+                                });
                             }
-                        }
+                            None => {
+                                self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
+                            }
+                        },
                         TitleAction::Continue => {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);

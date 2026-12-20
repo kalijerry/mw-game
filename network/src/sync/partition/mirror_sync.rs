@@ -195,6 +195,13 @@ impl Mirror {
         self.sync.staging.remove(&chunk);
     }
 
+    /// 主动离开视野并清理本地状态。调用方负责丢弃离开前尚在途的回复。
+    pub(crate) fn leave(&mut self, chunk: ChunkPos) {
+        self.entities.retain(|_, t| t.chunk != chunk);
+        self.sync.revoked.remove(&chunk);
+        self.reset_sync(chunk);
+    }
+
     /// 收到 `NoAccess` 时清理对应代次及更早的状态，重新授权后的实体与暂存分别保留。
     /// 首次请求代次为 0，由调用方先核对回复次序，确认后清理整个区块。
     pub fn no_access(&mut self, chunk: ChunkPos, sub_epoch: u64) {
