@@ -94,6 +94,14 @@ fn sleeping_binds_the_bed_and_skips_the_night_only_when_it_is_night() {
     let view = g.environment_view();
     assert!(view.phase_ms < view.day_length_ms / 2, "跳到日出附近");
     assert_eq!(g.base_snapshot().now_ms, sim + 16, "睡觉不改权威时钟");
+    for _ in 0..3 {
+        g.frame_with(&Default::default(), 0.016, &mut s);
+    }
+    let later = g.environment_view();
+    assert!(
+        later.phase_ms < later.day_length_ms / 2,
+        "跳夜写进权威环境，之后的帧推进不会退回午夜"
+    );
 }
 
 /// 一个背包：主背包第 0 格 40 块石头，第 1 格 5 个浆果。

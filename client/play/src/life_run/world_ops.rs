@@ -11,7 +11,6 @@ use glam::Vec3;
 use mw_actions::life::LifeAction;
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
-use mw_mod_environment::EnvironmentState;
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_mod_vitals::Op as VitalsOp;
 use mw_player::PlayerConfig;
@@ -129,11 +128,6 @@ impl VoxelGame {
         let feet = self.player.body.pos;
         let items = self.life_items();
         let now = self.dim.simulation.now_ms();
-        let mut env = EnvironmentState::new(
-            self.env.env.clone(),
-            self.env.weather.clone(),
-            self.admin.seed as u64,
-        );
         let p = self
             .dim
             .simulation
@@ -167,10 +161,11 @@ impl VoxelGame {
             store: &mut store,
             tstate: &mut p.actions.terrain,
             boxes: &mut boxes,
-            env: Some(&mut env),
+            env: Some(self.env.domain_mut()),
         };
-        self.life.dom.execute(rig, action, now)?;
-        self.env.env = env.env().clone();
+        let ran = self.life.dom.execute(rig, action, now);
+        self.env.refresh();
+        ran?;
         if let Some(rp) = players.core(LOCAL_PLAYER).and_then(|c| c.respawn) {
             self.life.respawn = Some(Vec3::new(
                 rp.pos[0] as f32,
