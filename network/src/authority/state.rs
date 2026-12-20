@@ -5,7 +5,7 @@ use super::boundary::save_boundary;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
-use super::packs::{load_world_packs, resolve_plan};
+use super::packs::{PackInfo, Resolved};
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
@@ -15,7 +15,7 @@ use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, PackRequirements, ThreadBudget, World, WorldConfig};
+use mw_runtime::{ModuleSet, SavedPacks, ThreadBudget, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
@@ -29,6 +29,7 @@ const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) struct AuthorityState {
     pub(super) world: World,
+    pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
     blocks: Arc<NameTable>,
     items: Arc<NameTable>,
@@ -81,9 +82,10 @@ pub(super) fn build_state(
     positions: BTreeSet<ChunkPos>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
-) -> Result<(AuthorityState, ThreadBudget, PackRequirements)> {
-    let (pack_plan, requirements) = resolve_plan(&cfg.packs)?;
+) -> Result<(AuthorityState, ThreadBudget, PackInfo)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
+    let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -106,7 +108,7 @@ pub(super) fn build_state(
     if drops_enabled {
         set.add(DropsModule);
     }
-    set.with_pack_plan(pack_plan.clone());
+    set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
     let mut world = set
         .build(WorldConfig {
@@ -116,15 +118,7 @@ pub(super) fn build_state(
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
-    let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
-    let (loaded_runtime, _dormant) = load_world_packs(
-        &mut world,
-        &mut store,
-        &save.meta,
-        &pack_plan,
-        cfg.missing_pack_policy,
-    )?;
-    if loaded_runtime {
+    if packs.load(&mut world, &mut store)? {
         if let Some(bytes) = store.read_state("authority-sessions")? {
             sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
                 .map_err(|e| anyhow!("authority session restore {e:?}"))?;
@@ -158,6 +152,7 @@ pub(super) fn build_state(
     Ok((
         AuthorityState {
             world,
+            pack_history: packs.history,
             sessions,
             blocks,
             items,
@@ -177,7 +172,7 @@ pub(super) fn build_state(
             publications,
         },
         budget,
-        requirements,
+        packs.info,
     ))
 }
 
@@ -206,6 +201,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Save(dir, reply) => {
             let res = save_boundary(
                 &st.world,
+                &st.pack_history,
                 &st.sessions,
                 &st.block_names,
                 &mut st.dirty_chunks,
@@ -251,6 +247,7 @@ impl AuthorityState {
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
             world,
+            pack_history: SavedPacks::default(),
             sessions: SessionServer::new(SessionConfig::default()),
             blocks,
             items,
