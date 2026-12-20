@@ -72,12 +72,14 @@ PACKAGES = {
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
+    "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
@@ -91,9 +93,7 @@ PACKAGES = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
-    "mw-graphics": ("client/graphics", {
-        "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
-    }),
+    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
@@ -101,18 +101,17 @@ PACKAGES = {
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
-        "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
-TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+TEST_ONLY = {"mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
-# 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完文档后改为 warn 并从这里删除。
-# 名单外的包不得用 allow 绕过 missing_docs。见 Issue 556。
+# 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
 DOC_DEBT = {
     "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-core", "mw-crops",
     "mw-culture", "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid",
