@@ -80,6 +80,8 @@ mod pick;
 #[cfg(feature = "factory")]
 mod pipes;
 mod placement;
+mod player_host;
+mod player_record;
 mod production;
 mod production_api;
 mod production_hooks;
@@ -181,6 +183,8 @@ pub use packs::{
 pub use pick::Pick;
 #[cfg(feature = "factory")]
 pub use pipes::Pipes;
+pub use player_host::{PlayerHost, PlayerLoadError};
+pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
 #[cfg(feature = "factory")]
 pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;

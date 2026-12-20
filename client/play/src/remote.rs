@@ -81,6 +81,7 @@ impl VoxelGame {
             fluids: Default::default(),
             terrain_end,
             saving: None,
+            player_slot: Default::default(),
             manual_autosave: false,
             profile,
             workers,
