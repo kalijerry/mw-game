@@ -10,8 +10,8 @@
 
 use mw_play::{Action, ContainerOp, InvOp, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PALETTE, KIND_PLACE, KIND_QUICK, KIND_SORT,
-    KIND_THROW,
+    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_LOCK, KIND_PALETTE, KIND_PLACE, KIND_QUICK,
+    KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
 
@@ -49,10 +49,13 @@ const INV_CLICK: u8 = 0;
 const INV_DRAG: u8 = 1;
 const INV_QUICK: u8 = 2;
 
-/// 副手格与收纳包格的点选，`slot2` 选区：0 副手、1 收纳包；按键 2 是整堆移进主背包。
+/// 副手、收纳包、升级槽、背部槽的点选，`slot2` 选区：0 副手、1 收纳包、2 升级槽、3 背部槽；按键 2 是整堆移进主背包。
 const INV_SECTION: u8 = 4;
 const SECTION_OFF: u16 = 0;
 const SECTION_PACK: u16 = 1;
+const SECTION_UPGRADE: u16 = 2;
+const SECTION_BACK: u16 = 3;
+const SECTION_GRID: u16 = 4;
 const SECTION_QUICK: u8 = 2;
 /// 整理主背包、切换锁定。
 const INV_SORT: u8 = 5;
@@ -106,11 +109,17 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             },
             _ => None,
         },
-        (Region::Off | Region::Pack, _) => {
-            let section = if op.region == Region::Off {
-                SECTION_OFF
-            } else {
-                SECTION_PACK
+        (Region::Result, _) if op.kind == KIND_CRAFT => Some(Action::Craft {
+            dim: u8::try_from(op.slot2).ok()?,
+            mode: op.button.min(1),
+        }),
+        (Region::Off | Region::Pack | Region::Upgrade | Region::Back | Region::Grid, _) => {
+            let section = match op.region {
+                Region::Off => SECTION_OFF,
+                Region::Pack => SECTION_PACK,
+                Region::Upgrade => SECTION_UPGRADE,
+                Region::Back => SECTION_BACK,
+                _ => SECTION_GRID,
             };
             match op.kind {
                 KIND_CLICK if op.button <= 1 => Some(inv(INV_SECTION, op, section, op.button)),
@@ -146,7 +155,9 @@ pub(super) fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
 
 /// 逐条翻译，翻不了的跳过。联机用：服务端只收有对应命令的那部分，其余由服务端背包快照纠正。
 pub fn translate_each(ops: &[SlotOp], window: Window) -> Vec<Action> {
+    // 合成格与成品：服务端还没有 `Craft` 线命令，只发格操作会让物品卡在服务端的格里，整块跳过。
     ops.iter()
+        .filter(|op| !matches!(op.region, Region::Grid | Region::Result))
         .filter_map(|op| translate_one(op, window))
         .collect()
 }

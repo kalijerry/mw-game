@@ -44,6 +44,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
         }
         return true;
     };
+    players.set_recipes(p.base.recipes.clone());
     let specs = p
         .actions
         .specs
@@ -63,6 +64,8 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
         if !close_players(&players, &items, s) {
             eprintln!("动作钩子：背包写回失败，物品表不一致");
         }
+        // 升级槽的增容核会改全局堆叠倍数，写回后与背包对齐。
+        s.items.set_stack_factor(s.inv.stack_factor(s.items));
     }
     changed_any
 }

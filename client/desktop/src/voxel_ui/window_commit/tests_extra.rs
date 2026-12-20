@@ -104,3 +104,58 @@ fn a_creative_palette_click_goes_through_the_palette_action() {
     }
     assert_eq!(vui.ui.player().cursor.0, Some(full));
 }
+
+#[test]
+fn equipping_a_strap_goes_through_the_action_and_grows_the_inventory() {
+    let (mut g, mut vui, _) = setup();
+    let strap = ItemStack::new(vui.ui.items().id("strap").unwrap(), 1);
+    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(strap));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    let base = vui.ui.player().inv.len();
+    // 预测：背带落进升级槽，主背包随之扩容。
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = None;
+        s.inv.upgrades.set(0, Some(strap));
+        s.inv.sync(s.items);
+    });
+    let mut op = click(Region::Upgrade, KIND_CLICK);
+    op.slot = 0;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert_eq!(vui.ui.player().inv.len(), base, "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().upgrades.get(0), Some(strap));
+    assert_eq!(vui.ui.player().inv.len(), base + 9);
+    assert_eq!(vui.ui.player().cursor.0, None);
+}
+
+#[test]
+fn taking_a_crafting_result_goes_through_the_craft_action() {
+    let (mut g, mut vui, _) = setup();
+    let id = |k: &str| vui.ui.items().id(k).unwrap();
+    let (log, plank) = (id("log"), id("plank"));
+    vui.ui
+        .with_survival(|s| s.inv.grid.set(0, Some(ItemStack::new(log, 2))));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    // 预测：一份成品放到光标，格里少一块。
+    vui.ui.with_survival(|s| {
+        s.inv.grid.set(0, Some(ItemStack::new(log, 1)));
+        s.inv.cursor.0 = Some(ItemStack::new(plank, 4));
+    });
+    let mut op = click(Region::Result, mw_ui::slot_ops::KIND_CRAFT);
+    op.slot2 = 2;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert_eq!(vui.ui.player().cursor.0, None, "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().cursor.0, Some(ItemStack::new(plank, 4)));
+    assert_eq!(vui.ui.player().grid.get(0), Some(ItemStack::new(log, 1)));
+}

@@ -25,7 +25,6 @@ use mw_mod_combat::host::{
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::environment::WeatherRegistry;
 use std::collections::VecDeque;
-use std::sync::Arc;
 
 pub(in crate::authority) use step::MobHit;
 
@@ -52,33 +51,18 @@ pub(in crate::authority) fn kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSp
     }
 }
 
-/// 玩家背包用的物品表：计划里有战斗且没有显式物品表时，在基础沙盒与农耕物品之后追加战斗物品。
-/// 其余情形返回 `None`，由调用方沿用原有的选择。
-pub(in crate::authority) fn items(
+/// 计划里有战斗时把战斗物品追加到目录末尾（在基础沙盒与其他包之后），返回是否追加。
+pub(in crate::authority) fn append_items(
     plan: &PackPlan,
-    given: &Option<Arc<ItemRegistry>>,
-) -> Result<Option<Arc<ItemRegistry>>> {
-    if given.is_some() || !plan.contains(COMBAT_PACK) {
-        return Ok(None);
-    }
-    let mut catalog = mw_items::Catalog::default();
-    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow!("sandbox items {e:?}"))?;
-    #[cfg(feature = "farm")]
-    if plan.contains(mw_pack_host::FARM_MANIFEST.id) {
-        catalog
-            .append(
-                mw_mod_farm::host::FARM_ITEMS_JSON,
-                mw_mod_farm::host::FARM_RECIPES_JSON,
-            )
-            .map_err(|e| anyhow!("farm items {e:?}"))?;
+    catalog: &mut mw_items::Catalog,
+) -> Result<bool> {
+    if !plan.contains(COMBAT_PACK) {
+        return Ok(false);
     }
     catalog
         .append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
         .map_err(|e| anyhow!("combat items {e:?}"))?;
-    let (items, _) = catalog
-        .build()
-        .map_err(|e| anyhow!("combat catalog {e:?}"))?;
-    Ok(Some(Arc::new(items)))
+    Ok(true)
 }
 
 /// 生物台账读数，导入旧布局用。

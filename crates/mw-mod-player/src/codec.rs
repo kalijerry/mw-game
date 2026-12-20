@@ -78,6 +78,7 @@ fn read_player_inv(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         back: read_inv(r, reg)?,
         pack: read_inv(r, reg)?,
         off: read_inv(r, reg)?,
+        grid: Inventory::new(mw_items::player::GRID_SLOTS),
     })
 }
 
@@ -146,5 +147,9 @@ pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<Play
     if !r.is_empty() {
         return Err("玩家存档存在多余字节".into());
     }
-    Ok(PlayersState { reg, entries })
+    Ok(PlayersState {
+        reg,
+        entries,
+        recipes: Default::default(),
+    })
 }

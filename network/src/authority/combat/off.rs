@@ -4,7 +4,6 @@ use crate::authority::state::AuthorityState;
 use anyhow::Result;
 use mw_items::ItemRegistry;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
-use std::sync::Arc;
 
 pub(in crate::authority) struct CombatServer(std::convert::Infallible);
 
@@ -18,11 +17,8 @@ pub(in crate::authority) fn kinds(_: &PackPlan) -> Vec<(&'static str, ActorSpec)
     Vec::new()
 }
 
-pub(in crate::authority) fn items(
-    _: &PackPlan,
-    _: &Option<Arc<ItemRegistry>>,
-) -> Result<Option<Arc<ItemRegistry>>> {
-    Ok(None)
+pub(in crate::authority) fn append_items(_: &PackPlan, _: &mut mw_items::Catalog) -> Result<bool> {
+    Ok(false)
 }
 
 pub(in crate::authority) mod attack {

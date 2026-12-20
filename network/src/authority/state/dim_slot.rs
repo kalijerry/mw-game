@@ -28,10 +28,19 @@ pub(in crate::authority) struct DimSlot {
     pub(super) last_drops_rev: u64,
     pub(super) encoded_chunks: u64,
     pub(super) publications: Pubs,
+    /// 该维度的容器状态：箱子按坐标属于所在维度，维度之间互不串用。
+    pub(super) chests: crate::authority::chests::ChestHost,
+    /// 该维度的生物、环境与物理。
+    pub(super) wildlife: crate::authority::wildlife::Wildlife,
 }
 
 impl DimSlot {
-    pub(super) fn new(world: World, publications: Pubs) -> Self {
+    pub(super) fn new(
+        world: World,
+        publications: Pubs,
+        chests: crate::authority::chests::ChestHost,
+        wildlife: crate::authority::wildlife::Wildlife,
+    ) -> Self {
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
@@ -43,6 +52,8 @@ impl DimSlot {
             chunk_revs: BTreeMap::new(),
             encoded_chunks: 0,
             publications,
+            chests,
+            wildlife,
         }
     }
 }
@@ -60,17 +71,19 @@ impl AuthorityState {
         swap(&mut self.last_drops_rev, &mut slot.last_drops_rev);
         swap(&mut self.encoded_chunks, &mut slot.encoded_chunks);
         swap(&mut self.publications, &mut slot.publications);
+        swap(&mut self.chests, &mut slot.chests);
+        swap(&mut self.wildlife, &mut slot.wildlife);
     }
 
-    /// 容器状态由宿主按坐标全局持有，目前只属于主维度；额外维度里改动容器的操作一律拒绝，
-    /// 免得同一坐标的箱子在两个维度之间串用。`touches` 为本次提交是否带容器差量。
-    pub(in crate::authority) fn reject_containers_off_main(&self, touches: bool) -> Result<()> {
-        if touches && !self.cur_dim.is_main() {
-            return Err(anyhow!(
-                "rejected: containers exist only in the main dimension"
-            ));
-        }
-        Ok(())
+    /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
+    pub(in crate::authority) fn chest_part(
+        &self,
+        stage: &mw_mod_containers::ContainersStage,
+    ) -> Option<crate::authority::handoff_hook::Part> {
+        self.chests.part(stage).map(|mut part| {
+            part.name = qualify(&part.name, &self.cur_dim);
+            part
+        })
     }
 
     /// 当前维度的出生点（脚下方块坐标）：主维度取世界元数据，额外维度取维度定义，可能没有。
@@ -133,4 +146,21 @@ pub(in crate::authority) fn split_qualified(name: &str) -> Result<(&str, Dimensi
 pub(crate) struct DimHandle {
     pub(crate) pubs: Pubs,
     pub(in crate::authority) loader: Arc<crate::authority::service::loader::Loader>,
+}
+
+/// 开服结果：状态、线程预算、玩法包信息与各额外维度的对外句柄。
+pub(in crate::authority) type Built = (
+    AuthorityState,
+    mw_runtime::ThreadBudget,
+    crate::authority::packs::PackInfo,
+    BTreeMap<DimensionId, DimHandle>,
+);
+
+impl AuthorityState {
+    pub(in crate::authority) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
+        self.dirty_chunks.insert(pos);
+        self.publish_dirty.insert(pos);
+        let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
+        *rev = rev.saturating_add(1);
+    }
 }

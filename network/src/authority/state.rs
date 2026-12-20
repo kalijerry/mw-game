@@ -1,12 +1,13 @@
 //! 实时权威服务独占模拟线程的状态定义与启动装配。
 
+pub(super) use self::dim_slot::Built;
 pub(super) use self::dim_slot::{qualify, split_qualified};
 pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
 use super::grants::AuthorityGrants;
-use super::packs::{PackInfo, Resolved};
+use super::packs::Resolved;
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
@@ -17,7 +18,7 @@ use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, SavedPacks, ThreadBudget, World, WorldConfig};
+use mw_runtime::{ModuleSet, SavedPacks, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
@@ -28,9 +29,9 @@ use std::time::Instant;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) wildlife: Wildlife,
-    /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
+    /// 选装玩法包宿主（农耕、畜牧、战斗）；计划里没有该包或未启用同名特性时为空。
     pub(super) farm: Option<super::farm::FarmServer>,
-    /// 选装战斗宿主；计划里没有战斗或未启用 `combat` 特性时为空。
+    pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) combat: Option<super::combat::CombatServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
@@ -80,19 +81,9 @@ pub(super) struct AuthorityState {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
-impl AuthorityState {
-    pub(super) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
-        self.dirty_chunks.insert(pos);
-        self.publish_dirty.insert(pos);
-        let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
-        *rev = rev.saturating_add(1);
-    }
-}
-
 mod dim_build;
 mod dim_slot;
 mod mount;
-mod open_extras;
 mod refresh;
 pub(super) use mount::Mount;
 
@@ -102,19 +93,14 @@ pub(super) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-) -> Result<(
-    AuthorityState,
-    ThreadBudget,
-    PackInfo,
-    BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>,
-)> {
+) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
-    super::farm::prepare_blocks(&packs.plan, &mut save.blocks)?;
+    super::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -170,12 +156,12 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = open_extras::items(&packs.plan, &cfg.items)?;
+    let item_reg = super::pack_wire::items(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
-    let (farm, block_table) = super::farm::open(
+    let (hosts, block_table) = super::pack_wire::open(
         &packs.plan,
         &mut store,
         &item_reg,
@@ -183,11 +169,19 @@ pub(super) fn build_state(
         save.meta.seed,
         world.now_ms(),
     )?;
-    let (wildlife, combat) = open_extras::wildlife(
+    let wildlife = Wildlife::open_with(
+        &mut store,
+        save.meta.seed,
+        world.now_ms(),
+        &positions,
+        cfg.wildlife,
+        &super::pack_wire::actor_kinds(&packs.plan),
+    )?;
+    let combat = super::combat::open(
         &packs.plan,
         &mut store,
         (save.meta.seed, world.now_ms()),
-        (&positions, cfg.wildlife),
+        &wildlife,
         (&item_reg, &block_names),
     )?;
     let explicit_items = !save.item_names.is_empty();
@@ -235,7 +229,8 @@ pub(super) fn build_state(
         AuthorityState {
             world,
             wildlife,
-            farm,
+            farm: hosts.farm,
+            husbandry: hosts.husbandry,
             combat,
             spawn: save.meta.spawn,
             resident: Default::default(),
@@ -280,8 +275,13 @@ pub(super) fn build_state(
         &mut state,
         &save.dimensions,
         &cfg.save_dir,
-        &positions,
-        regional,
+        dim_build::Host {
+            positions: &positions,
+            regional,
+            seed: save.meta.seed,
+            wildlife: cfg.wildlife,
+            policy: packs.runtime_policy,
+        },
     )?;
     // 先重放交接日志，再开放入场。
     let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;
