@@ -20,11 +20,12 @@ use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_combat::host::{
     ActorInfo, ActorLookup, CombatHost, BONE_ITEM, COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON,
-    COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_SPEC, MOB_WANDERER_KIND, WOODEN_SWORD,
+    COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_KINDS, MOB_SPEC, WOODEN_SWORD,
 };
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
+use mw_session::PlayerId;
 use mw_world::environment::WeatherRegistry;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
 pub(in crate::authority) use step::MobHit;
 
@@ -40,12 +41,14 @@ pub(in crate::authority) struct CombatServer {
     hits: VecDeque<MobHit>,
     flags: Vec<ground::Flags>,
     weather: WeatherRegistry,
+    /// 创造模式玩家：敌怪不索敌、不追击，但仍可在其附近刷怪。
+    passive: BTreeSet<PlayerId>,
 }
 
 /// 计划里有战斗时，生物台账要登记的敌怪种类。
 pub(in crate::authority) fn kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
     if plan.contains(COMBAT_PACK) {
-        vec![(MOB_WANDERER_KIND, MOB_SPEC)]
+        MOB_KINDS.iter().map(|&k| (k, MOB_SPEC)).collect()
     } else {
         Vec::new()
     }
@@ -72,7 +75,7 @@ impl ActorLookup for Book<'_> {
     fn actor(&self, id: u64) -> Option<ActorInfo> {
         let rec = self.0.actor_record(id)?;
         Some(ActorInfo {
-            is_mob: self.0.is_kind(id, MOB_WANDERER_KIND),
+            is_mob: MOB_KINDS.iter().any(|k| self.0.is_kind(id, k)),
             pos_mm: rec.pose.pos_mm,
         })
     }
@@ -109,6 +112,7 @@ pub(in crate::authority) fn open(
         hits: VecDeque::new(),
         flags: ground::flag_table(block_names)?,
         weather: WeatherRegistry::new(),
+        passive: BTreeSet::new(),
     }))
 }
 
@@ -122,6 +126,7 @@ impl CombatServer {
             hits: VecDeque::new(),
             flags: Vec::new(),
             weather: WeatherRegistry::new(),
+            passive: BTreeSet::new(),
         }
     }
 

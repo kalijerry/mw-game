@@ -5,8 +5,8 @@ use mw_runtime::{ActorPose, Residency};
 use std::collections::BTreeSet;
 
 /// 地面在 y < 5 的整片实心，光照由字段给定。
-struct Flat {
-    light: u8,
+pub(super) struct Flat {
+    pub light: u8,
 }
 
 impl Ground for Flat {
@@ -32,7 +32,7 @@ impl ActorLookup for Book {
     }
 }
 
-fn at(x: i32, z: i32) -> ActorPose {
+pub(super) fn at(x: i32, z: i32) -> ActorPose {
     ActorPose {
         pos_mm: [x, 5_000, z],
         vel_mm_s: [0; 3],
@@ -40,7 +40,7 @@ fn at(x: i32, z: i32) -> ActorPose {
     }
 }
 
-fn open_empty(seed: u64) -> CombatHost {
+pub(super) fn open_empty(seed: u64) -> CombatHost {
     CombatHost::open(seed, 0, None, &Book(vec![])).unwrap().0
 }
 
@@ -106,6 +106,7 @@ fn mob_chases_waits_and_strikes_on_cooldown() {
     let me = [Target {
         key: 3,
         pos_mm: [0, 0],
+        eye_y_mm: 6_620,
     }];
     // 远处的怪不动；12 格内开始追，一秒走 2200 毫米。
     let far = at(20_000, 0);
@@ -146,6 +147,7 @@ fn nearest_player_is_chosen_with_ties_to_the_lower_key() {
     let t = |key, x| Target {
         key,
         pos_mm: [x, 0],
+        eye_y_mm: 6_620,
     };
     let pose = at(0, 0);
     let out = host.step_ai(5_000, 0, &[(1, pose)], &[t(9, 1_000), t(4, -1_000)], &g);
@@ -238,4 +240,40 @@ fn unreadable_current_state_starts_empty_with_a_note() {
     assert!(note.is_some());
     assert!(host.view().enemies.is_empty());
     assert!(CombatHost::open(1, 0, Some(&[9, 0, 0, 0]), &Book(vec![])).is_err());
+}
+
+/// 实心山体，y 在 8 到 10 之间有一层洞腔；洞里光照为 0。
+struct Hill;
+
+impl Ground for Hill {
+    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+        Some(Cell {
+            solid: p[1] < 20 && !(8..=10).contains(&p[1]),
+            liquid: false,
+        })
+    }
+    fn light(&self, _: [i32; 3]) -> u8 {
+        0
+    }
+}
+
+#[test]
+fn spawn_never_picks_a_cavity_under_the_surface() {
+    let host = open_empty(9);
+    // 玩家在山脚，往下找落点会先碰到洞腔；头顶封着岩石，不能刷。
+    assert!(host.plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Hill).is_none());
+    // 同样的暗处换成露天地表则能刷。
+    assert!(host
+        .plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
+        .is_some());
+}
+
+#[test]
+fn night_darkens_the_open_sky_for_spawning() {
+    assert_eq!(sky_penalty(0, false), 0);
+    assert_eq!(sky_penalty(0, true), NIGHT_SKY_PENALTY);
+    assert_eq!(sky_penalty(15, true), 15, "更暗的天气不被夜间值冲淡");
+    // 满天光扣完夜间值后，应落在刷怪亮度上限以内。
+    assert!(mw_combat::can_spawn_hostile(15 - sky_penalty(0, true)));
+    assert!(!mw_combat::can_spawn_hostile(15 - sky_penalty(0, false)));
 }
