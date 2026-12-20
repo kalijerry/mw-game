@@ -180,6 +180,7 @@ impl Actors {
         self.client = Some(client);
     }
 
+    /// 在地形请求之前调用：收取已完成的生物回复并发起下一批，不等待网络。
     pub(super) async fn tick(&mut self, live: &LiveClient, cfg: &RemoteConfig) {
         if self
             .request

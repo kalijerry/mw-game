@@ -79,6 +79,8 @@ async fn busy_keeps_installed_state_but_rejection_clears_it() {
         mode: Mode::Tcp,
         ticket: [0; 32],
         trust: Trust::Inspect,
+        expected_packs: crate::PackRequirements::empty(crate::ENGINE_VERSION),
+        appearance_pack: None,
     };
     let live = LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
     let pos = ChunkPos::new(1, 2, 3);

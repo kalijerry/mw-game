@@ -62,8 +62,23 @@ fn connect(server: &Server, id: &Identity, mode: Mode, blocks: Registry) -> NetS
         trust: Trust::Pinned(id.fingerprint()),
         ticket: TICKET,
         mode,
+        expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+        appearance_pack: None,
     };
     NetSession::connect(cfg, Arc::new(blocks))
+}
+
+/// 进服握手由权威服务应答，分区服务需与其挂在同一宿主上。
+fn authority(home: &std::path::Path, blocks: &Registry) -> Arc<AuthorityService> {
+    let dir = home.join("save");
+    let mut store = DirStore::create(&dir, blocks, WorldMeta::default()).unwrap();
+    store.put(ORIGIN, &Chunk::default());
+    store.flush().unwrap();
+    drop(store);
+    let mut grants = AuthorityGrants::new();
+    let ticket = hash_ticket(&TICKET);
+    grants.grant(ticket, PLAYER, 1, ORIGIN).unwrap();
+    AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap()
 }
 
 async fn until(mut ready: impl FnMut() -> bool) {
@@ -103,6 +118,7 @@ async fn exercise(mode: Mode) {
     let server = Server::bind("127.0.0.1:0".parse().unwrap(), mode, &id)
         .await
         .unwrap()
+        .with_authority(authority(home.path(), &Registry::new()))
         .with_partition(service.clone());
     let session = connect(&server, &id, mode, Registry::new());
     let task = tokio::spawn(server.run());
@@ -187,22 +203,12 @@ async fn actor_interest_and_reconnect_over_tcp() {
 async fn unsupported_actor_requests_leave_authority_commands_working() {
     let home = tempfile::tempdir().unwrap();
     let id = Identity::load_or_create(&home.path().join("id")).unwrap();
-    let dir = home.path().join("save");
     let mut blocks = Registry::new();
     blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let mut store = DirStore::create(&dir, &blocks, WorldMeta::default()).unwrap();
-    store.put(ORIGIN, &Chunk::default());
-    store.flush().unwrap();
-    drop(store);
-    let mut grants = AuthorityGrants::new();
-    grants
-        .grant(hash_ticket(&TICKET), PLAYER, 1, ORIGIN)
-        .unwrap();
-    let auth = AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap();
     let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id)
         .await
         .unwrap()
-        .with_authority(auth);
+        .with_authority(authority(home.path(), &blocks));
     let session = connect(&server, &id, Mode::Tcp, blocks);
     let task = tokio::spawn(server.run());
     session
@@ -240,6 +246,7 @@ async fn large_snapshot_is_installed_only_after_the_last_page() {
     let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id)
         .await
         .unwrap()
+        .with_authority(authority(home.path(), &Registry::new()))
         .with_partition(service.clone());
     let session = connect(&server, &id, Mode::Tcp, Registry::new());
     let task = tokio::spawn(server.run());
