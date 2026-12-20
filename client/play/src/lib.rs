@@ -38,6 +38,15 @@ mod debug_probe;
 pub mod dimension;
 mod dimension_api;
 pub use dimension_api::main_dimension_slug;
+mod dimension_clock;
+mod dimension_landing;
+mod dimension_make;
+mod dimension_records;
+mod dimension_save;
+mod dimension_travel;
+pub use dimension_travel::{
+    parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
+};
 mod doors;
 mod drop_look;
 mod dropped;
@@ -70,6 +79,7 @@ mod industry_save;
 #[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
+mod life_respawn;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;

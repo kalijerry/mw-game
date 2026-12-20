@@ -8,15 +8,19 @@
 //! [`DimensionTable::switch_to`] 只交换两者，不重建任何东西。
 
 use crate::actors::ActorsState;
+use crate::dimension_make::DimMaker;
 use crate::falling::Falling;
 use crate::fluids::Fluids;
 use crate::host::Host;
 use crate::pack::PackConfig;
+use crate::pack_factory::PackFactory;
 use crate::production::PlayState;
 use crate::saving::Saving;
-use mw_stream::{ChunkStreamer, StreamConfig};
+use mw_scene::voxel::slots::TextureSlots;
+use mw_stream::{ChunkStreamer, SlotMap, StreamConfig};
 use mw_world::{ChunkSource, GreedyMesher, Registry};
-use mw_worldgen::dimension::DimensionId;
+use mw_worldgen::dimension::{DimensionDef, DimensionId};
+use mw_worldgen::Palette;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -88,6 +92,12 @@ impl DimensionInstance {
 pub struct DimensionTable {
     active: DimensionId,
     parked: BTreeMap<DimensionId, DimensionInstance>,
+    /// 额外维度的定义，按创建顺序，即写进存档维度表的顺序。
+    defs: Vec<DimensionDef>,
+    /// 造额外维度的材料；测试里直接登记实例的表没有它。
+    maker: Option<DimMaker>,
+    /// 换维的登记表、各维度的上次位置、落点搜索与待移除网格。
+    pub(crate) travel: crate::dimension_travel::Travel,
 }
 
 impl DimensionTable {
@@ -96,12 +106,74 @@ impl DimensionTable {
         Self {
             active: DimensionId::main(),
             parked: BTreeMap::new(),
+            defs: Vec::new(),
+            maker: None,
+            travel: Default::default(),
         }
+    }
+
+    /// 带造额外维度材料的表：调色板、玩法包开关、世界种子、流式参数与贴图槽位映射。
+    pub(crate) fn for_game(
+        palette: Palette,
+        config: &PackConfig,
+        seed: i64,
+        cfg: &StreamConfig,
+        slots: &Arc<TextureSlots>,
+    ) -> Self {
+        let slots = slots.clone();
+        let slot_of: SlotMap = Arc::new(move |id| slots.slot(id));
+        let packs = PackFactory::flags_of(config);
+        Self {
+            maker: Some(DimMaker::new(palette, packs, seed, cfg.clone(), slot_of)),
+            ..Self::new()
+        }
+    }
+
+    pub(crate) fn maker(&self) -> Option<&DimMaker> {
+        self.maker.as_ref()
+    }
+
+    /// 额外维度的定义，按创建顺序。
+    pub fn defs(&self) -> &[DimensionDef] {
+        &self.defs
+    }
+
+    /// 登记一个新建维度：定义进维度表，实例停放。标识已存在时拒绝。
+    pub(crate) fn register(
+        &mut self,
+        def: DimensionDef,
+        inst: DimensionInstance,
+    ) -> Result<(), String> {
+        self.park(def.id.clone(), inst)?;
+        self.defs.push(def);
+        Ok(())
+    }
+
+    /// 是否有停放实例。
+    pub(crate) fn has_parked(&self) -> bool {
+        !self.parked.is_empty()
+    }
+
+    /// 某个停放实例的模拟时刻。
+    pub(crate) fn parked_now_ms(&self, id: &DimensionId) -> Option<u64> {
+        self.parked.get(id).map(|i| i.simulation.now_ms())
+    }
+
+    /// 全部停放实例，按标识排序。
+    pub(crate) fn parked_mut(
+        &mut self,
+    ) -> impl Iterator<Item = (&DimensionId, &mut DimensionInstance)> {
+        self.parked.iter_mut()
     }
 
     /// 当前活动维度。
     pub fn active(&self) -> &DimensionId {
         &self.active
+    }
+
+    /// 活动维度的存档命名空间：主维度是 `None`，额外维度是 `FileSlug`。
+    pub(crate) fn scope_slug(&self) -> Option<String> {
+        (!self.active.is_main()).then(|| self.active.file_slug())
     }
 
     /// 全部维度（活动加停放），按标识排序。
@@ -112,13 +184,18 @@ impl DimensionTable {
         ids
     }
 
+    /// 联机时权威端决定玩家所在的维度，本端只有一个实例可换：只改活动标识，让随活动维度
+    /// 切换的叠加层数据（小地图缓存、路标）跟着换。
+    pub(crate) fn relabel_active(&mut self, id: DimensionId) {
+        self.active = id;
+    }
+
     /// 表里是否有该维度。
     pub fn contains(&self, id: &DimensionId) -> bool {
         *id == self.active || self.parked.contains_key(id)
     }
 
     /// 登记一个停放实例；标识已存在时拒绝。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn park(&mut self, id: DimensionId, inst: DimensionInstance) -> Result<(), String> {
         if self.contains(&id) {
             return Err(format!("维度已存在：{}", id.as_str()));
