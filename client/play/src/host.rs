@@ -65,6 +65,12 @@ impl Host {
             .ok_or("远程局不能停用服务端模块")?
             .disable(id)
     }
+    pub fn preview_interval(&self, elapsed: Duration) -> mw_runtime::local::Interval {
+        self.local()
+            .map_or(mw_runtime::local::Interval { from: 0, to: 0 }, |world| {
+                world.preview_interval(elapsed)
+            })
+    }
     pub fn advance(&mut self, elapsed: Duration, frame: &mut Frame<'_>) {
         if let Some(local) = self.local_mut() {
             local.advance(elapsed, frame);

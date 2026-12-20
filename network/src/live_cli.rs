@@ -142,6 +142,8 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         publish,
         thread_mode,
         receipts: Default::default(),
+        packs: Vec::new(),
+        missing_pack_policy: mw_runtime::MissingPackPolicy::KeepDormant,
         wildlife: Default::default(),
     };
     let authority = AuthorityService::open(cfg)?;

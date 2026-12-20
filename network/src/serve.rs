@@ -12,6 +12,7 @@ pub(crate) struct Handlers {
     pub(crate) snapshots: Option<Source>,
     pub(crate) sync: Option<Arc<crate::sync::SyncService>>,
     pub(crate) actors: Option<Arc<crate::sync::ActorSyncService>>,
+    pub(crate) partition: Option<Arc<crate::sync::PartitionService>>,
     pub(crate) authority: Option<Arc<crate::authority::AuthorityService>>,
 }
 
@@ -25,6 +26,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::QUERY_REQUEST
         || tag == crate::authority::PRESENCE_REQUEST
         || tag == crate::authority::WILDLIFE_REQUEST
+        || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
@@ -71,18 +73,31 @@ impl Handlers {
                 .authority
                 .as_ref()
                 .ok_or(crate::RequestError::Incompatible)?
-                .respond_wildlife(reader)
+                .respond_environment(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::sync::PARTITION_REQUEST {
+            if let Some(authority) = &self.authority {
+                return authority.respond_wildlife(reader).await.map(Reply::Owned);
+            }
+            return self
+                .partition
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("partitioned actor sync disabled"))?
+                .respond(reader)
                 .await
                 .map(Reply::Owned);
         }
         if &message == crate::sync::ACTOR_REQUEST {
+            // 全世界的 `MWA1` 流默认不再提供：只有显式挂载内部测试用的 `world_wide` 服务才有。
             if self.authority.is_some() {
                 return Err(crate::RequestError::Incompatible.into());
             }
             return self
                 .actors
                 .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
+                .ok_or_else(|| anyhow::Error::new(crate::RequestError::Incompatible))?
                 .respond(reader)
                 .await
                 .map(Reply::Owned);
@@ -198,6 +213,7 @@ mod tests {
             crate::authority::QUERY_REQUEST,
             crate::authority::PRESENCE_REQUEST,
             crate::authority::WILDLIFE_REQUEST,
+            crate::sync::PARTITION_REQUEST,
             crate::authority::CMD_REQUEST,
             crate::authority::ROSTER_REQUEST,
             crate::authority::CHAT_SEND_REQUEST,

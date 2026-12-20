@@ -3,14 +3,13 @@ mod admin;
 mod client;
 mod limits;
 pub use limits::WildlifeLimits;
-mod pages;
 mod streams;
 #[cfg(test)]
 mod tests;
 mod wire;
 
 use super::{state::SimRequest, AuthorityGrants, AuthorityService};
-use crate::sync::MAX_REPLY_BYTES;
+use crate::sync::PartitionService;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_runtime::{
     actors_save, ActorBook, ActorDelta, ActorSpec, Handle, Registry, RegistryBuilder, Residency,
@@ -31,7 +30,7 @@ use tokio::{
 
 pub use client::{WildActor, WildlifeClient, WildlifeView};
 pub(super) use wire::Query;
-pub(crate) use wire::REQUEST;
+pub(crate) const REQUEST: &[u8; 4] = b"MWE1";
 
 pub(super) struct Wildlife {
     registry: Registry,
@@ -95,7 +94,8 @@ impl Wildlife {
         for pos in outside {
             book.unload_chunk(runtime_chunk(pos));
         }
-        let mut streams = Streams::new(limits);
+        let table = registry.names(ACTOR_KIND).context("missing actor table")?;
+        let mut streams = Streams::new(limits, table.names().to_vec())?;
         let initial = book
             .active()
             .copied()
@@ -184,23 +184,15 @@ impl Wildlife {
         let (player, _) = grants
             .authorize_any(&query.ticket)
             .context("invalid ticket")?;
-        self.streams.expire();
-        let table = self
-            .registry
-            .names(ACTOR_KIND)
-            .context("missing actor table")?;
-        let mut out = wire::header(&query, &self.env, table.names())?;
-        let len = query.chunks.len();
-        for (index, (pos, have)) in query.chunks.into_iter().enumerate() {
-            let allowed = grants
-                .subscription(player, pos)
-                .filter(|_| self.loaded.contains(&pos));
-            let budget = MAX_REPLY_BYTES.saturating_sub(out.len() + (len - index) * wire::HEADER);
-            self.streams
-                .read(&self.book, (player, pos), allowed, have, budget)
-                .write(&mut out)?;
+        if query.body.is_empty() {
+            return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.env)
+                .map_err(|e| anyhow!("environment frame {e:?}"));
         }
-        Ok(out)
+        self.streams.reply(player, &query.body, |pos| {
+            grants
+                .subscription(player, pos)
+                .filter(|_| self.loaded.contains(&pos))
+        })
     }
 }
 
@@ -209,12 +201,38 @@ impl AuthorityService {
         &self,
         reader: &mut (impl AsyncRead + Unpin),
     ) -> Result<Vec<u8>> {
-        let mut bytes = Vec::new();
-        reader.take(8192).read_to_end(&mut bytes).await?;
-        let query = Query::read(&bytes)?;
+        let ticket = self.wildlife_ticket(reader).await?;
+        let body = PartitionService::read_body(reader, wire::LIMIT).await?;
+        ensure!(reader.read(&mut [0]).await? == 0, "trailing actor request");
+        self.wildlife_query(Query { ticket, body }).await
+    }
+
+    pub(crate) async fn respond_environment(
+        &self,
+        reader: &mut (impl AsyncRead + Unpin),
+    ) -> Result<Vec<u8>> {
+        let ticket = self.wildlife_ticket(reader).await?;
+        ensure!(
+            reader.read(&mut [0]).await? == 0,
+            "trailing environment request"
+        );
+        self.wildlife_query(Query {
+            ticket,
+            body: Vec::new(),
+        })
+        .await
+    }
+
+    async fn wildlife_ticket(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<[u8; 32]> {
+        let mut ticket = [0; 32];
+        reader.read_exact(&mut ticket).await?;
         self.grants
-            .authorize_any(&query.ticket)
+            .authorize_any(&ticket)
             .context("invalid ticket")?;
+        Ok(ticket)
+    }
+
+    async fn wildlife_query(&self, query: Query) -> Result<Vec<u8>> {
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Wildlife { query, reply })?;
         rx.await.context("authority stopped")?

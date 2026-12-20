@@ -196,7 +196,7 @@ impl AuthorityGrants {
         match guard.authorize(player, pos, 0) {
             PartAccess::Granted(epoch) => epoch.checked_add(offset),
             PartAccess::NoAccess if guard.epoch(player, pos).is_none() => offset.checked_add(1),
-            PartAccess::NoAccess => None,
+            PartAccess::NoAccess | PartAccess::Stale => None,
         }
     }
 

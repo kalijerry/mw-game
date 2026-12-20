@@ -4,9 +4,9 @@ use anyhow::Result;
 use mw_network::{
     authority::{hash_ticket, AuthorityConfig, AuthorityService, LiveClient, WildlifeClient},
     identity::Identity,
-    sync::{sync_actors, ActorClient},
+    sync::{sync_actors, sync_partition_with, ActorClient, PartClient},
     trust::Trust,
-    Mode, RequestError, Server,
+    Mode, RequestError, Server, Session,
 };
 use mw_runtime::{
     actors_save::encode_actor_names, ActorBook, ActorPose, ActorSpec, Handle, NameTable, Residency,
@@ -89,6 +89,15 @@ async fn two_encrypted_views_share_one_clock_and_cross_chunk_lifecycle() -> Resu
         assert!(unknown.fetch_wildlife(mode, &mut va, &[POS]).await.is_err());
     }
     let both = [POS, NEXT];
+    // 主线分区客户端直接读取权威端，不经过环境通道或联机封装。
+    let session = Session::new(addr, trust.clone());
+    let mut parts = PartClient::new(&names);
+    let (_, report) = sync_partition_with(&session, Mode::Quic, TICKET, &mut parts, &both).await?;
+    assert_eq!(report.current, both);
+    let actor = parts.mirror().get(id).unwrap();
+    assert_eq!(actor.chunk, POS);
+    assert_eq!(parts.local_kind(actor.kind_slot), Some(0));
+    assert_eq!(actor.pose.pos_mm, [15990, 1200, 3000]);
     assert!(a
         .fetch_wildlife(Mode::Quic, &mut va, &both)
         .await?
@@ -110,6 +119,11 @@ async fn two_encrypted_views_share_one_clock_and_cross_chunk_lifecycle() -> Resu
     let moved = va.view().unwrap();
     assert_eq!(moved.actors.len(), 1);
     assert_eq!(moved.actors[0].pos_mm, [16040, 1200, 3000]);
+    sync_partition_with(&session, Mode::Quic, TICKET, &mut parts, &[NEXT, POS]).await?;
+    assert_eq!(parts.mirror().len(), 1);
+    let actor = parts.mirror().get(id).unwrap();
+    assert_eq!(actor.chunk, NEXT);
+    assert_eq!(actor.pose.pos_mm, moved.actors[0].pos_mm);
     assert!(vb.view().unwrap().actors.is_empty());
     assert_eq!(moved.env, vb.view().unwrap().env);
     assert_eq!(moved.env.sim_ms(), 50);
@@ -118,6 +132,9 @@ async fn two_encrypted_views_share_one_clock_and_cross_chunk_lifecycle() -> Resu
     }
     assert_eq!(a.fetch_wildlife(Mode::Quic, &mut va, &both).await?, both);
     assert!(va.view().unwrap().actors.is_empty());
+    let (_, denied) = sync_partition_with(&session, Mode::Quic, TICKET, &mut parts, &both).await?;
+    assert_eq!(denied.no_access, both);
+    assert!(parts.mirror().is_empty());
     assert!(a
         .fetch_scene(Mode::Quic, OpId(1), POS, None, &blocks, None)
         .await
@@ -133,6 +150,10 @@ async fn two_encrypted_views_share_one_clock_and_cross_chunk_lifecycle() -> Resu
         .is_err());
     a.fetch_wildlife(Mode::Tcp, &mut va, &both).await?;
     assert_eq!(va.view().unwrap().actors[0].pos_mm[0], 16090);
+    let tcp = Session::new(addr, trust.clone());
+    let (_, restored) = sync_partition_with(&tcp, Mode::Tcp, TICKET, &mut parts, &both).await?;
+    assert_eq!(restored.current, both);
+    assert_eq!(parts.mirror().get(id).unwrap().pose.pos_mm[0], 16090);
     auth.save_at_boundary(&dir)?;
     handle.abort();
     let restart = AuthorityService::open(cfg)?;

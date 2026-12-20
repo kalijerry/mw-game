@@ -4,6 +4,7 @@ pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
 use super::grants::AuthorityGrants;
+use super::packs::{load_world_packs, resolve_plan};
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
@@ -14,7 +15,7 @@ use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
+use mw_runtime::{ModuleSet, PackRequirements, ThreadBudget, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
@@ -66,7 +67,8 @@ pub(super) fn build_state(
     positions: BTreeSet<ChunkPos>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
-) -> Result<(AuthorityState, ThreadBudget)> {
+) -> Result<(AuthorityState, ThreadBudget, PackRequirements)> {
+    let (pack_plan, requirements) = resolve_plan(&cfg.packs)?;
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
@@ -100,6 +102,7 @@ pub(super) fn build_state(
             set.add(DropsModule);
         }
     }
+    set.with_pack_plan(pack_plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
     let mut world = set
         .build(WorldConfig {
@@ -111,10 +114,14 @@ pub(super) fn build_state(
     let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
     let mut srv_sessions =
         SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
-    if has_runtime {
-        world
-            .load(&mut store)
-            .map_err(|e| anyhow!("authority world load {e:?}"))?;
+    let (loaded_runtime, _dormant) = load_world_packs(
+        &mut world,
+        &mut store,
+        &save.meta,
+        &pack_plan,
+        cfg.missing_pack_policy,
+    )?;
+    if loaded_runtime {
         if let Some(bytes) = store.read_state("authority-sessions")? {
             sessions =
                 SessionServer::restore_in(SessionConfig::default(), &bytes, Arc::clone(&ledger), 1)
@@ -189,6 +196,7 @@ pub(super) fn build_state(
             publications,
         },
         budget,
+        requirements,
     ))
 }
 

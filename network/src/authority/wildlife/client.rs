@@ -1,14 +1,14 @@
-//! 一条会话一次请求。先整包校验，再按区块暂存或安装。撤权清掉驻留和未完成分页。
-use super::{super::LiveClient, pages, wire::*};
+//! 生物使用主线分区同步，环境独立读取。先处理生物撤权，即使环境读取失败也不会恢复旧镜像。
+use super::{super::LiveClient, wire::LIMIT, REQUEST};
 use crate::{
     limits::REQUEST_DEADLINE,
-    sync::{PartMirror, PartStage, PartTracked, MAX_REPLY_BYTES},
+    sync::{part_encode_request, PartClient, PartRequest, MAX_REPLY_BYTES},
     Mode,
 };
-use anyhow::{ensure, Context, Result};
-use mw_wire::EnvironmentSync;
+use anyhow::{anyhow, ensure, Context, Result};
+use mw_wire::{EnvironmentSync, MAX_FRAME};
 use mw_world::{environment::Environment, ChunkPos};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use tokio::{io::AsyncReadExt, time::timeout};
 
 /// 已验证的可见生物，不对外暴露会话槽位。
@@ -39,223 +39,131 @@ pub struct WildlifeView {
     pub actors: Vec<WildActor>,
 }
 
-/// 单一入场的增量基线。断线或切换世界时丢弃。
-#[derive(Default)]
+/// 单一入场的分区镜像和环境基线。断线或切换世界时丢弃。
 pub struct WildlifeClient {
-    mirror: PartMirror,
-    cursors: BTreeMap<ChunkPos, Cursor>,
-    names: Vec<String>,
+    parts: PartClient,
+    interest: BTreeSet<ChunkPos>,
     env: Option<EnvironmentSync>,
     serial: u64,
-    applied: u64,
+}
+
+impl Default for WildlifeClient {
+    fn default() -> Self {
+        Self {
+            // 本层只转发稳定名称，由展示端映射到实际装配的本地种类。
+            parts: PartClient::new(&Default::default()),
+            interest: BTreeSet::new(),
+            env: None,
+            serial: 0,
+        }
+    }
 }
 
 impl WildlifeClient {
     /// 丢弃已经离开视野的区块和续页状态。
     pub fn retain(&mut self, positions: &BTreeSet<ChunkPos>) {
-        let gone: Vec<_> = self
-            .cursors
-            .keys()
-            .filter(|p| !positions.contains(p))
-            .copied()
-            .collect();
+        let gone: Vec<_> = self.interest.difference(positions).copied().collect();
         for pos in gone {
             self.forget(pos);
         }
     }
 
-    /// 撤销指定区块，仅移除仍然属于该区块的驻留。
+    /// 移除指定区块的驻留、未完成分页和在途请求，保留已经跨区的生物。
     pub fn forget(&mut self, pos: ChunkPos) {
-        self.cursors.remove(&pos);
-        // 本地移出视野不撤销服务端授权，再次进入可以按相同代次读全量。
-        self.mirror.no_access(pos, 0);
+        if self.interest.remove(&pos) {
+            self.parts.forget(pos);
+            self.serial += 1;
+        }
     }
 
-    /// 返回合并所有当前订阅的视图。第一次收到环境之前没有视图。
+    /// 合并当前可见生物。首次取得环境前没有视图，种类名称分批到达时只显示已知名称。
     pub fn view(&self) -> Option<WildlifeView> {
         let env = self.env.as_ref()?;
-        Some(WildlifeView {
-            serial: self.applied,
-            revision: env.revision,
-            env: env.env.clone(),
-            actors: self
-                .mirror
-                .iter()
-                .map(|(&id, t)| WildActor {
+        let actors = self
+            .parts
+            .mirror()
+            .iter()
+            .filter_map(|(&id, t)| {
+                Some(WildActor {
                     id,
-                    kind: self.names[t.kind_slot as usize].clone(),
+                    kind: self.parts.kind_name(t.kind_slot)?.to_owned(),
                     pos_mm: t.pose.pos_mm,
                     vel_mm_s: t.pose.vel_mm_s,
                     yaw_mdeg: t.pose.yaw_mdeg,
                 })
-                .collect(),
+            })
+            .collect();
+        Some(WildlifeView {
+            serial: self.serial,
+            revision: env.revision,
+            env: env.env.clone(),
+            actors,
         })
     }
 
-    pub(super) fn query(&mut self, ticket: [u8; 32], positions: &[ChunkPos]) -> Result<Query> {
+    pub(super) fn query(&mut self, positions: &[ChunkPos]) -> Result<PartRequest> {
         ensure!(
             positions.len() <= LIMIT
                 && positions.iter().collect::<BTreeSet<_>>().len() == positions.len(),
             "invalid wildlife interest"
         );
-        self.serial = self
-            .serial
-            .checked_add(1)
-            .context("request sequence exhausted")?;
-        Ok(Query {
-            ticket,
-            seq: self.serial,
-            chunks: positions
-                .iter()
-                .map(|&pos| (pos, self.cursors.get(&pos).copied().unwrap_or_default()))
-                .collect(),
-        })
+        self.interest.extend(positions);
+        Ok(self.parts.request(positions))
     }
 
-    pub(super) fn apply(&mut self, q: &Query, raw: &[u8]) -> Result<Vec<ChunkPos>> {
-        if q.seq <= self.applied {
-            return Ok(vec![]);
+    pub(super) fn apply(&mut self, req: &PartRequest, raw: &[u8]) -> Result<Vec<ChunkPos>> {
+        let report = self.parts.apply(req, raw)?;
+        if !report.current.is_empty() || !report.more.is_empty() || !report.no_access.is_empty() {
+            self.serial += 1;
         }
-        let reply = Reply::decode(q, raw)?;
-        ensure!(reply.names.starts_with(&self.names), "actor table changed");
-        let mut pending: usize = self.cursors.values().map(|c| c.offset as usize).sum();
-        for ((pos, old), p) in q.chunks.iter().zip(&reply.parts) {
-            ensure!(
-                *old == self.cursors.get(pos).copied().unwrap_or_default(),
-                "obsolete actor query"
-            );
-            let c = p.cursor;
-            if matches!(p.status, DENIED | RESTART | DEFERRED) {
-                ensure!(c.sub == old.sub, "wrong subscription");
-                continue;
-            }
-            ensure!(
-                c.sub != 0 && (old.sub == 0 || c.sub == old.sub),
-                "subscription mismatch"
-            );
-            ensure!(
-                (p.status == PARTIAL) == (c.token != 0 && c.offset != 0),
-                "invalid page"
-            );
-            match p.status {
-                CURRENT => ensure!(*old == c, "wrong unchanged baseline"),
-                DELTA => ensure!(
-                    c.epoch == old.epoch
-                        && c.rev > old.rev
-                        && c.sub == old.sub
-                        && old.token == 0
-                        && p.events.windows(2).all(|w| w[0].seq <= w[1].seq)
-                        && p.events.chunk_by(|a, b| a.seq == b.seq).count() as u64
-                            == c.rev - old.rev,
-                    "wrong delta baseline"
-                ),
-                SNAPSHOT | PARTIAL => {
-                    if old.token != 0 {
-                        ensure!(
-                            c.epoch == old.epoch && c.rev == old.rev && old.offset != 0,
-                            "snapshot changed"
-                        );
-                    }
-                    if p.status == PARTIAL {
-                        ensure!(
-                            (old.token == 0 || old.token == c.token)
-                                && c.offset as usize == old.offset as usize + p.events.len(),
-                            "wrong page offset"
-                        );
-                        pending += p.events.len();
-                        ensure!(
-                            pending <= (32 << 20) / std::mem::size_of::<(u64, PartTracked)>(),
-                            "too much pending wildlife"
-                        );
-                    }
-                }
-                _ => unreachable!(),
-            }
-        }
-        self.names = reply.names;
-        self.applied = q.seq;
+        Ok(report.no_access)
+    }
+
+    pub(super) fn apply_environment(&mut self, raw: &[u8]) -> Result<()> {
+        let (_, env) = mw_wire::open_environment(raw)
+            .map_err(|e| anyhow!("invalid environment frame: {e:?}"))?;
         if self
             .env
             .as_ref()
-            .is_none_or(|e| e.revision < reply.env.revision)
+            .is_none_or(|old| old.revision < env.revision)
         {
-            self.env = Some(reply.env);
+            self.env = Some(env);
+            self.serial += 1;
         }
-        let mut denied = Vec::new();
-        for (p, (_, old)) in reply.parts.into_iter().zip(&q.chunks) {
-            let pos = p.pos;
-            let c = p.cursor;
-            match p.status {
-                DENIED => {
-                    self.cursors.remove(&pos);
-                    self.mirror.no_access(pos, old.sub);
-                    denied.push(pos);
-                }
-                RESTART => {
-                    self.cursors.remove(&pos);
-                    self.mirror.abandon_snapshot(pos);
-                }
-                DEFERRED | CURRENT => {}
-                PARTIAL | SNAPSHOT => {
-                    if old.token == 0 && !self.mirror.begin_snapshot(pos, c.sub, c.epoch, c.rev) {
-                        continue;
-                    }
-                    let page: Vec<_> = p.events.iter().map(pages::tracked).collect();
-                    ensure!(
-                        self.mirror
-                            .stage_page(pos, c.sub, old.offset as usize, &page)
-                            == PartStage::Ok,
-                        "obsolete page"
-                    );
-                    if p.status == SNAPSHOT {
-                        ensure!(
-                            self.mirror.install_snapshot(pos, c.sub),
-                            "obsolete snapshot"
-                        );
-                    }
-                    self.cursors.insert(pos, c);
-                }
-                DELTA => {
-                    for (i, frame) in p.events.chunk_by(|a, b| a.seq == b.seq).enumerate() {
-                        ensure!(
-                            self.mirror.apply_frame(
-                                pos,
-                                c.sub,
-                                c.epoch,
-                                old.rev + i as u64 + 1,
-                                frame
-                            ),
-                            "actor delta gap"
-                        );
-                    }
-                    self.cursors.insert(pos, c);
-                }
-                _ => unreachable!(),
-            }
-        }
-        Ok(denied)
+        Ok(())
     }
 }
 
 impl LiveClient {
-    /// 按授权区块拉取 MWA2 生物增量及完整环境，返回被拒绝的区块。最多 64 块。
+    /// 先拉取最多 64 个授权区块的 MWA2 生物增量，随后单独请求 MWE1 环境。
+    /// 返回被拒绝的区块。空视野也会同步环境。
     pub async fn fetch_wildlife(
         &self,
         mode: Mode,
         client: &mut WildlifeClient,
         positions: &[ChunkPos],
     ) -> Result<Vec<ChunkPos>> {
-        let q = client.query(self.ticket, positions)?;
-        let (_, reply) = self.session.request(mode, &q.encode()).await?;
+        let req = client.query(positions)?;
+        let actors = part_encode_request(&self.ticket, req.have_table, &req.items);
+        let bytes = self.wildlife_reply(mode, &actors, MAX_REPLY_BYTES).await?;
+        let denied = client.apply(&req, &bytes)?;
+        let mut env = REQUEST.to_vec();
+        env.extend(self.ticket);
+        let bytes = self.wildlife_reply(mode, &env, MAX_FRAME).await?;
+        client.apply_environment(&bytes)?;
+        Ok(denied)
+    }
+
+    async fn wildlife_reply(&self, mode: Mode, query: &[u8], limit: usize) -> Result<Vec<u8>> {
+        let (_, reply) = self.session.request(mode, query).await?;
         let mut bytes = Vec::new();
         timeout(
             REQUEST_DEADLINE,
-            reply
-                .take(MAX_REPLY_BYTES as u64 + 1)
-                .read_to_end(&mut bytes),
+            reply.take(limit as u64 + 1).read_to_end(&mut bytes),
         )
         .await
-        .context("MWA2 timeout")??;
-        client.apply(&q, &bytes)
+        .context("wildlife request timed out")??;
+        ensure!(bytes.len() <= limit, "oversized wildlife reply");
+        Ok(bytes)
     }
 }

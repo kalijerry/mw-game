@@ -11,6 +11,7 @@ mod dispatch;
 mod exec;
 mod exec_srv;
 mod grants;
+mod packs;
 mod pool;
 mod presence;
 mod publish;

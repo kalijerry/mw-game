@@ -8,7 +8,7 @@ use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
-use mw_runtime::{ThreadBudget, ThreadMode};
+use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget, ThreadMode};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -34,12 +34,16 @@ pub struct AuthorityConfig {
     pub thread_mode: Option<ThreadMode>,
     /// 回执字节预算，命令服务与场景同步服务共用。
     pub receipts: mw_session::LedgerConfig,
+    /// 本服启用的可选玩法包静态清单（空列表表示纯底座服务）。
+    pub packs: Vec<PackManifest>,
+    /// 存档记录的玩法包在开服装配中缺失时的处理策略。
+    pub missing_pack_policy: MissingPackPolicy,
     /// 分区生物的历史与固定版本暂存预算。
     pub wildlife: super::WildlifeLimits,
 }
 
 impl AuthorityConfig {
-    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`）。
+    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`，纯底座空包清单）。
     pub fn new(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
         Self {
             save_dir: save_dir.into(),
@@ -49,6 +53,8 @@ impl AuthorityConfig {
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),
+            packs: Vec::new(),
+            missing_pack_policy: MissingPackPolicy::KeepDormant,
             wildlife: Default::default(),
         }
     }
@@ -63,6 +69,7 @@ pub struct AuthorityService {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
+    requirements: PackRequirements,
 }
 
 impl Drop for AuthorityService {
@@ -88,13 +95,13 @@ impl AuthorityService {
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<ThreadBudget>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackRequirements)>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
                 let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
-                    Ok((st, budget)) => {
-                        let _ = ready_tx.send(Ok(budget));
+                    Ok((st, budget, requirements)) => {
+                        let _ = ready_tx.send(Ok((budget, requirements)));
                         st
                     }
                     Err(err) => {
@@ -106,7 +113,7 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        let budget = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, requirements) = ready_rx.recv().context("authority thread stopped")??;
         let loads = if grants.regional() {
             Some(terrain::Loads::new(dir, budget)?)
         } else {
@@ -120,6 +127,7 @@ impl AuthorityService {
             publications,
             budget,
             ledger,
+            requirements,
         }))
     }
 
@@ -131,6 +139,11 @@ impl AuthorityService {
     /// 本次权威服务实际生效的线程预算。
     pub fn thread_budget(&self) -> ThreadBudget {
         self.budget
+    }
+
+    /// 从当前生效装配计划导出的权威必需玩法包清单与摘要。
+    pub fn requirements(&self) -> &PackRequirements {
+        &self.requirements
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
