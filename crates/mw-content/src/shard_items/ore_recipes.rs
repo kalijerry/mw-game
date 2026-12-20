@@ -27,7 +27,7 @@ const RECIPES: &[OreRecipe] = &[
     // 洗选：3 份破碎矿石分出 2 份粉与 1 份尾砂。
     OreRecipe {
         tail: "wash_iron",
-        station: "washer",
+        station: "washer_t1",
         input: ("iron_dust", 3),
         main: ("powder_iron", 2),
         side: Some(("tailings", 1)),
@@ -35,7 +35,7 @@ const RECIPES: &[OreRecipe] = &[
     },
     OreRecipe {
         tail: "wash_copper",
-        station: "washer",
+        station: "washer_t1",
         input: ("copper_dust", 3),
         main: ("powder_copper", 2),
         side: Some(("tailings", 1)),
@@ -44,7 +44,7 @@ const RECIPES: &[OreRecipe] = &[
     // 分离：4 份尾砂补收 1 份主产物（旧表的粉）。
     OreRecipe {
         tail: "separate_iron",
-        station: "separator",
+        station: "separator_t3",
         input: ("tailings", 4),
         main: ("iron_dust", 1),
         side: None,
@@ -53,7 +53,7 @@ const RECIPES: &[OreRecipe] = &[
     // 直接熔炼：3 份矿石出 2 份锭与 1 份炉渣，声明损耗。
     OreRecipe {
         tail: "smelt_iron_ore",
-        station: "ore_furnace",
+        station: "furnace_t2",
         input: ("iron_ore", 3),
         main: ("iron_ingot", 2),
         side: Some(("slag", 1)),
@@ -61,7 +61,7 @@ const RECIPES: &[OreRecipe] = &[
     },
     OreRecipe {
         tail: "smelt_copper_ore",
-        station: "ore_furnace",
+        station: "furnace_t2",
         input: ("copper_ore", 3),
         main: ("copper_ingot", 2),
         side: Some(("slag", 1)),
