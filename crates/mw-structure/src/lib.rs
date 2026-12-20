@@ -16,6 +16,7 @@ mod blueprint;
 mod check;
 mod data;
 pub mod industry_structures_2;
+pub mod industry_structures_1;
 mod tracker;
 
 pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};

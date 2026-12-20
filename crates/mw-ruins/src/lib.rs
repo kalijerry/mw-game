@@ -8,6 +8,9 @@ mod island;
 mod loot;
 mod plan;
 mod stage;
+pub mod world_deep_ruins;
+pub mod world_frontier_islands;
+pub mod world_pocket_plots;
 
 pub use blocks::*;
 pub use island::*;
