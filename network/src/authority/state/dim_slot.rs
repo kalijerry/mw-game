@@ -62,6 +62,17 @@ impl AuthorityState {
         swap(&mut self.publications, &mut slot.publications);
     }
 
+    /// 容器状态由宿主按坐标全局持有，目前只属于主维度；额外维度里改动容器的操作一律拒绝，
+    /// 免得同一坐标的箱子在两个维度之间串用。`touches` 为本次提交是否带容器差量。
+    pub(in crate::authority) fn reject_containers_off_main(&self, touches: bool) -> Result<()> {
+        if touches && !self.cur_dim.is_main() {
+            return Err(anyhow!(
+                "rejected: containers exist only in the main dimension"
+            ));
+        }
+        Ok(())
+    }
+
     /// 已建成实例的额外维度，升序。
     pub(in crate::authority) fn extra_dims(&self) -> Vec<DimensionId> {
         self.parked.keys().cloned().collect()

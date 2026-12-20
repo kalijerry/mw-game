@@ -42,15 +42,30 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             button,
             expect_rev: 0,
         },
+        RemoteCmd::Container {
+            pos,
+            kind,
+            slot,
+            count,
+        } => SessionCmd::Container {
+            pos,
+            kind,
+            slot,
+            count,
+            expect_rev: 0,
+        },
     }
 }
 
 impl Play {
     /// 每帧在界面处理完输入之后调用。
     pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
-        let Some(session) = &self.net else { return };
-        // 窗口里的格子操作经共用的翻译层变成动作；服务端目前只有背包命令，
-        // 箱格动作等服务端的箱包命令接上后再发。
+        let Some(session) = &self.net else {
+            // 单机：窗口里的格子操作撤销预测后经 `mw-actions` 提交。
+            self.vui.stage_window_ops(&mut self.game);
+            return;
+        };
+        // 窗口里的格子操作经共用的翻译层变成动作，背包与箱格动作都按序发给服务端。
         let window = self.vui.window();
         let ops = self.vui.ui.take_slot_ops();
         let mut cmds: Vec<RemoteCmd> = crate::voxel_ui::translate_each(&ops, window)
@@ -61,6 +76,12 @@ impl Play {
                     slot: op.slot,
                     slot2: op.slot2,
                     button: op.button,
+                }),
+                Action::Container { pos, op } => Some(RemoteCmd::Container {
+                    pos,
+                    kind: op.kind,
+                    slot: op.slot,
+                    count: op.count,
                 }),
                 _ => None,
             })

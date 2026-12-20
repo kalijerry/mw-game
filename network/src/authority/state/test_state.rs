@@ -20,6 +20,9 @@ impl AuthorityState {
             players: super::super::players::Players::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
+            chests: super::super::chests::ChestHost::new(Arc::new(
+                mw_sandbox::builtin().unwrap().0,
+            )),
             save_dir: std::path::PathBuf::new(),
             resident: Default::default(),
             spawn: None,

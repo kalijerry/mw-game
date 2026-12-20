@@ -1,0 +1,120 @@
+//! 单机窗口：界面照常在本地预测，帧末把预测撤销，改由 `mw-actions` 提交并以权威结果为准。
+//!
+//! 每帧画界面前取一份背包与箱格快照；画完后取走格子操作并翻成动作（见 `window_ops`）。
+//! 全部翻得了、且预测只动了背包主格、光标和箱格，就把这些撤销回快照，动作进队列，
+//! 下一帧开头由 `base:actions` 钩子按到达序提交。只要有一条翻不了、或预测碰了别的字段
+//! （合成格、升级槽、副手、背部槽、收纳包、锁定标记……），就保留预测，仍走原来的直接写路径。
+//! 联机时这些记录由 `remote_inv` 发给服务端，本模块不介入。
+
+use super::window_ops::translate;
+use super::VoxelUi;
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::{VoxelGame, FURNACE_SLOTS};
+use mw_world::BlockPos;
+
+/// 画界面前的快照。
+pub(super) struct Pre {
+    inv: PlayerInv,
+    chest: Option<(BlockPos, Vec<Option<ItemStack>>)>,
+}
+
+/// 单机窗口的预测快照与已翻译、等下一帧提交的动作。
+#[derive(Default)]
+pub(super) struct Local {
+    pre: Option<Pre>,
+    staged: Vec<mw_play::Action>,
+}
+
+/// 预测只许动这两处（主格与光标）之外的背包字段不变。
+fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
+    let mut probe = post.clone();
+    probe.inv = pre.inv.clone();
+    probe.cursor = pre.cursor;
+    probe == *pre
+}
+
+impl VoxelUi {
+    /// 画界面前调用：窗口开着就记下快照。
+    pub(super) fn snapshot_window(&mut self, game: &mut VoxelGame) {
+        self.local.pre = None;
+        if !self.ui.window_open() {
+            return;
+        }
+        let chest = self.container_pos().and_then(|pos| {
+            let slots = if self.chest.is_some() {
+                let shared = game.chest_at(pos)?;
+                let chest = shared.read().unwrap_or_else(|e| e.into_inner());
+                chest.slots().to_vec()
+            } else {
+                let shared = game.furnace_at(pos)?;
+                let f = shared.read().unwrap_or_else(|e| e.into_inner());
+                (0..FURNACE_SLOTS).map(|i| f.slot(i)).collect()
+            };
+            Some((pos, slots))
+        });
+        self.local.pre = Some(Pre {
+            inv: self.ui.player().clone(),
+            chest,
+        });
+    }
+
+    /// 单机每帧画完界面后调用：能翻成动作的格子操作撤销预测并排队，其余保留预测。
+    pub fn stage_window_ops(&mut self, game: &mut VoxelGame) {
+        let ops = self.ui.take_slot_ops();
+        let Some(pre) = self.local.pre.take() else {
+            return;
+        };
+        if ops.is_empty() {
+            return;
+        }
+        let Some(actions) = translate(&ops, self.window()) else {
+            return;
+        };
+        if actions.is_empty() || !only_covered_changed(&pre.inv, self.ui.player()) {
+            return;
+        }
+        // 撤销预测：背包与箱格回到快照，由动作按规则重做。
+        let restored = pre.inv.clone();
+        self.ui.with_survival(|s| *s.inv = restored);
+        if let Some((pos, slots)) = pre.chest {
+            if self.chest.is_some() {
+                let Some(shared) = game.chest_at(pos) else {
+                    return;
+                };
+                let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
+                if !chest.restore_slots(slots) {
+                    return;
+                }
+            } else {
+                // 熔炉只换槽内物品，燃烧状态由模拟步推进，不在预测里。
+                let Some(shared) = game.furnace_at(pos) else {
+                    return;
+                };
+                let mut f = shared.write().unwrap_or_else(|e| e.into_inner());
+                for (i, stack) in slots.into_iter().enumerate() {
+                    f.set_slot(i, stack, u32::MAX);
+                }
+            }
+        }
+        self.local.staged.extend(actions);
+    }
+
+    /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。
+    pub(super) fn submit_staged(&mut self, game: &mut VoxelGame) {
+        for action in self.local.staged.drain(..) {
+            game.queue_action(action);
+        }
+        for res in game.take_action_results() {
+            if let Err(e) = res.outcome {
+                crate::diag::log(
+                    mw_telemetry::Level::Info,
+                    "voxel_ui",
+                    &format!("窗口动作被拒绝：{:?} {e:?}", res.action),
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

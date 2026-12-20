@@ -23,7 +23,7 @@ factory = [
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
-combat = ["dep:mw-combat"]
+combat = ["dep:mw-combat", "dep:mw-mod-combat"]
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
@@ -33,6 +33,7 @@ mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
 mw-mod-player = { path = "../../crates/mw-mod-player" }
 mw-mod-terrain = { path = "../../crates/mw-mod-terrain" }
+mw-mod-vitals = { path = "../../crates/mw-mod-vitals" }
 mw-mod-physics = { path = "../../crates/mw-mod-physics" }
 mw-mod-environment = { path = "../../crates/mw-mod-environment" }
 mw-mod-actors = { path = "../../crates/mw-mod-actors" }
@@ -71,3 +72,4 @@ mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
 mw-genome = { path = "../../crates/mw-genome", optional = true }
 mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
 mw-combat = { path = "../../crates/mw-combat", optional = true }
+mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
