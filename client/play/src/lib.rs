@@ -203,7 +203,7 @@ pub use packs::{
 #[cfg(feature = "husbandry")]
 pub use packs::{
     husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
-    HUSBANDRY_PACK_ID, HUSBANDRY_PENS_DOMAIN, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 pub use pick::Pick;
 #[cfg(feature = "factory")]
