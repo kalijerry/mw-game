@@ -4,7 +4,7 @@
 use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
-    ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_WANDERER_KIND,
+    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_WANDERER_KIND,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
@@ -34,7 +34,7 @@ impl Ground for WorldGround<'_> {
     fn light(&self, p: [i32; 3]) -> u8 {
         let l = self.world.light(BlockPos::new(p[0], p[1], p[2]));
         l.sky
-            .saturating_sub(self.env.sky_light_penalty)
+            .saturating_sub(sky_penalty(self.env.sky_light_penalty, self.env.is_night))
             .max(l.block)
     }
 }

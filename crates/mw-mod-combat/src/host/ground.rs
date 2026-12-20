@@ -40,3 +40,16 @@ pub fn open_above(g: &dyn Ground, feet: [i32; 3], height: i32) -> bool {
             .is_none_or(|c| !c.solid && !c.liquid)
     })
 }
+
+/// 夜里敌怪判暗用的天光扣减：露天天光降到 3，不超过刷怪的亮度上限。
+pub const NIGHT_SKY_PENALTY: u8 = 12;
+
+/// 刷怪读天光时用的扣减：取天气扣减与夜间扣减的较大者。
+/// 没有它，露天地表永远是亮的，怪只会在洞里刷。
+pub fn sky_penalty(weather_penalty: u8, is_night: bool) -> u8 {
+    if is_night {
+        weather_penalty.max(NIGHT_SKY_PENALTY)
+    } else {
+        weather_penalty
+    }
+}

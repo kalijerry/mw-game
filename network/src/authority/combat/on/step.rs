@@ -6,7 +6,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
-use mw_mod_combat::host::{Target, MOB_WANDERER_KIND};
+use mw_mod_combat::host::{sky_penalty, Target, MOB_WANDERER_KIND};
 use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
@@ -60,7 +60,7 @@ impl AuthorityState {
             combat,
             &mut self.wildlife,
             snap,
-            view.sky_light_penalty,
+            sky_penalty(view.sky_light_penalty, view.is_night),
             &players,
             now,
         );

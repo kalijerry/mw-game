@@ -265,3 +265,13 @@ fn spawn_never_picks_a_cavity_under_the_surface() {
         .plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
         .is_some());
 }
+
+#[test]
+fn night_darkens_the_open_sky_for_spawning() {
+    assert_eq!(sky_penalty(0, false), 0);
+    assert_eq!(sky_penalty(0, true), NIGHT_SKY_PENALTY);
+    assert_eq!(sky_penalty(15, true), 15, "更暗的天气不被夜间值冲淡");
+    // 满天光扣完夜间值后，应落在刷怪亮度上限以内。
+    assert!(mw_combat::can_spawn_hostile(15 - sky_penalty(0, true)));
+    assert!(!mw_combat::can_spawn_hostile(15 - sky_penalty(0, false)));
+}
