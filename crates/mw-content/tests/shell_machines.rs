@@ -37,15 +37,15 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
         made += ours.len();
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条。
-    assert_eq!(shells.len(), 233);
-    assert_eq!(made, 225);
+    assert_eq!(shells.len(), 233 + 6);
+    assert_eq!(made, 225 + 6);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225
+        225 + 6
     );
 }
 
@@ -87,10 +87,16 @@ fn recipe_split_follows_machine_families() {
         .iter()
         .filter(|r| r.id.starts_with("shardm_shell_") && r.station == "assembler")
         .count();
-    assert_eq!(asm, 195);
-    // 行为映射的方块恰好是升级配方的那 30 台。
-    let mapped = mapped_shell_keys();
-    assert_eq!(mapped, want.into_iter().collect());
+    assert_eq!(asm, 195 + 6);
+    // 行为映射的方块是升级配方的那 30 台，加上洁净车间 4 台与装配线 5 台（它们没有上一档，走装配机配方）。
+    let mut want_mapped = want;
+    (3..=6).for_each(|t| {
+        want_mapped.insert(format!("cleanroom_controller_t{t}"));
+    });
+    (3..=7).for_each(|t| {
+        want_mapped.insert(format!("assembly_line_controller_t{t}"));
+    });
+    assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
 #[test]
@@ -187,8 +193,9 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为行为映射里的 30 台壳：26 台加工机、2 块光伏、2 块电池；电缆旧表已有。
-    assert_eq!(c.skipped_blocks().len(), 30);
+    // 跳过的恰为行为映射里的 39 台壳：26 台加工机、2 块光伏、2 块电池，加洁净车间 4 台、装配线 5 台；
+    // 电缆旧表已有。
+    assert_eq!(c.skipped_blocks().len(), 30 + 4 + 5);
 }
 
 #[test]
