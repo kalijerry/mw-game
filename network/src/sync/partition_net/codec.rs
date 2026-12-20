@@ -1,4 +1,4 @@
-//! `MWA2` 编码。小端；回复总大小由服务端按预算控制，这里只负责格式。
+//! `MWA2` 编码。小端。服务端按区块增量写入并用这里的精确大小控制预算。
 
 use super::msg::*;
 use crate::sync::{PartEvent, PartPose, PartTracked};
@@ -9,11 +9,25 @@ pub(super) const TAG_SPAWN: u8 = 0;
 pub(super) const TAG_MOVE: u8 = 1;
 pub(super) const TAG_REMOVE: u8 = 2;
 
+/// 一个快照实体的编码字节数。
+pub const ENTITY_BYTES: usize = 8 + 8 + 8 + 4 + 28;
+/// `Current` 负载（含种类字节）的编码字节数。
+pub const CURRENT_PAYLOAD: usize = 1 + 24;
+/// `Frames` 负载头：种类、两个代次、帧数。
+pub const FRAMES_HEAD: usize = 1 + 16 + 2;
+/// 每帧头：修订号加事件数。
+pub const FRAME_HEAD: usize = 8 + 4;
+/// `Snapshot` 负载头：种类、四个 u64、三个 u32。
+pub const SNAPSHOT_HEAD: usize = 1 + 32 + 12;
+/// `Restart` 负载的编码字节数。
+pub const RESTART_PAYLOAD: usize = 1;
+
 /// 编码请求。区块不得重复，数量不得超过 [`MAX_REQUEST_CHUNKS`]。
-pub fn encode_request(ticket: &[u8; 32], items: &[Item]) -> Vec<u8> {
+pub fn encode_request(ticket: &[u8; 32], have_table: u32, items: &[Item]) -> Vec<u8> {
     assert!(items.len() <= MAX_REQUEST_CHUNKS);
     let mut out = REQUEST.to_vec();
     out.extend(ticket);
+    out.extend(have_table.to_le_bytes());
     out.extend((items.len() as u16).to_le_bytes());
     for i in items {
         chunk(&mut out, i.chunk);
@@ -39,12 +53,24 @@ fn pose(out: &mut Vec<u8>, p: &PartPose) {
     out.extend(p.yaw_mdeg.to_le_bytes());
 }
 
-/// 一个事件的编码字节数上限（出生记录最大）。
-pub const MAX_EVENT_BYTES: usize = 8 + 8 + 1 + 8 + 4 + 28;
-/// 一个快照实体的编码字节数。
-pub const ENTITY_BYTES: usize = 8 + 8 + 8 + 4 + 28;
+/// 一个事件的精确编码字节数。
+pub fn event_bytes(e: &PartEvent) -> usize {
+    8 + 8
+        + 1
+        + 8
+        + match e.delta {
+            D::Spawned { .. } => 4 + 28,
+            D::Moved { .. } => 28,
+            D::Removed { .. } => 0,
+        }
+}
 
-pub(super) fn event(out: &mut Vec<u8>, e: &PartEvent) {
+/// 一帧的精确编码字节数（含帧头）。
+pub fn frame_bytes(events: &[PartEvent]) -> usize {
+    FRAME_HEAD + events.iter().map(event_bytes).sum::<usize>()
+}
+
+fn event(out: &mut Vec<u8>, e: &PartEvent) {
     out.extend(e.seq.to_le_bytes());
     out.extend(e.res.to_le_bytes());
     match e.delta {
@@ -97,6 +123,22 @@ fn entity(out: &mut Vec<u8>, id: u64, t: &PartTracked) {
     out.extend(t.seq.to_le_bytes());
     out.extend(t.kind_slot.to_le_bytes());
     pose(out, &t.pose);
+}
+
+/// 一个区块回复的精确编码字节数。
+pub fn chunk_bytes(r: &ChunkReply) -> usize {
+    RECORD_MIN
+        + match &r.payload {
+            None => 0,
+            Some(Payload::Current { .. }) => CURRENT_PAYLOAD,
+            Some(Payload::Frames { frames, .. }) => {
+                FRAMES_HEAD + frames.iter().map(|(_, e)| frame_bytes(e)).sum::<usize>()
+            }
+            Some(Payload::Snapshot { entities, .. }) => {
+                SNAPSHOT_HEAD + entities.len() * ENTITY_BYTES
+            }
+            Some(Payload::Restart) => RESTART_PAYLOAD,
+        }
 }
 
 /// 编码一个区块回复。
@@ -161,11 +203,28 @@ pub fn encode_chunk(out: &mut Vec<u8>, r: &ChunkReply) {
     }
 }
 
-/// 编码整个回复：区块数加各区块记录。服务端按区块增量写入，这个整体版本只给测试用。
+/// 名称表增量的编码字节数。
+pub fn table_bytes(t: &TableUpdate) -> usize {
+    4 + 2 + t.names.iter().map(|n| 2 + n.len()).sum::<usize>()
+}
+
+/// 编码回复头：名称表增量加区块数。
+pub fn encode_head(out: &mut Vec<u8>, table: &TableUpdate, chunks: usize) {
+    out.extend(table.base_len.to_le_bytes());
+    out.extend((table.names.len() as u16).to_le_bytes());
+    for n in &table.names {
+        out.extend((n.len() as u16).to_le_bytes());
+        out.extend(n.as_bytes());
+    }
+    out.extend((chunks as u16).to_le_bytes());
+}
+
+/// 编码整个回复。服务端按区块增量写入，这个整体版本给测试用。
 #[cfg(test)]
-pub fn encode_reply(chunks: &[ChunkReply]) -> Vec<u8> {
-    let mut out = (chunks.len() as u16).to_le_bytes().to_vec();
-    for c in chunks {
+pub fn encode_reply(r: &Reply) -> Vec<u8> {
+    let mut out = Vec::new();
+    encode_head(&mut out, &r.table, r.chunks.len());
+    for c in &r.chunks {
         encode_chunk(&mut out, c);
     }
     out

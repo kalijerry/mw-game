@@ -6,7 +6,16 @@ use mw_world::ChunkPos;
 /// 请求标记。
 pub const REQUEST: &[u8; 4] = b"MWA2";
 /// 协议层单次请求区块数的硬上限；服务端可以配置更小的值。
-pub const MAX_REQUEST_CHUNKS: usize = 256;
+/// 请求长度 `42 + 48n` 必须不超过传输层的请求上限，见下面的编译期断言。
+pub const MAX_REQUEST_CHUNKS: usize = 128;
+/// 一次回复里名称表增量的字节上限；名称表更长时分多次回复下发。
+pub const MAX_TABLE_BYTES: usize = 64 << 10;
+/// 单个种类名称的字节上限。
+pub const MAX_NAME_BYTES: usize = 255;
+/// 区块记录头：坐标 12 字节加状态 1 字节，任何一条回复的最小开销（`Deferred`、`NoAccess` 就是它）。
+pub const RECORD_MIN: usize = 13;
+
+const _: () = assert!(42 + 48 * MAX_REQUEST_CHUNKS <= crate::limits::MAX_REQUEST);
 /// 单次回复总字节上限，与 `MWA1` 一致。
 pub const MAX_REPLY_BYTES: usize = crate::sync::MAX_REPLY_BYTES;
 /// 一页快照没有后续页时的偏移。
@@ -43,12 +52,31 @@ impl Item {
     }
 }
 
+/// 种类名称表增量：从 `base_len` 起追加的名称。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TableUpdate {
+    /// 这些名称接在客户端已有的多少个名称之后。
+    pub base_len: u32,
+    /// 追加的名称。
+    pub names: Vec<String>,
+}
+
+/// 整条回复：名称表增量加各区块回复。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reply {
+    /// 种类名称表增量，没有新名称时为空。
+    pub table: TableUpdate,
+    /// 与请求一一对应的区块回复。
+    pub chunks: Vec<ChunkReply>,
+}
+
 /// 区块的处理状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     /// 本次已处理完，有负载。
     Complete,
-    /// 处理了一部分（帧被截断或快照还有后续页），客户端应继续请求。
+    /// 还没完：帧被截断、快照还有后续页，或快照末页装完后区块修订号已经往前走了，
+    /// 客户端应当立即继续请求。
     Partial,
     /// 本次预算内没有处理到，下次再请求。
     Deferred,

@@ -1,85 +1,17 @@
-//! 服务端与客户端的串联测试（不经网络）：用 `handle` 直接收发字节。
+//! 服务端与客户端的串联测试（不经网络）：授权、分页、撤权、卸载、历史淘汰。
 
 use super::codec::encode_request;
+use super::tests_util::*;
 use super::*;
-use crate::sync::partition::{Op, StoreConfig};
-use mw_session::PlayerId;
-use mw_wire::WireActorDelta as D;
+use crate::sync::partition::{HistoryConfig, Op, StoreConfig};
 use mw_world::ChunkPos;
-use std::sync::Arc;
-
-const A: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
-const B: ChunkPos = ChunkPos { x: 1, y: 0, z: 0 };
-const P1: PlayerId = PlayerId(1);
-const P2: PlayerId = PlayerId(2);
-const T1: [u8; 32] = [1; 32];
-const T2: [u8; 32] = [2; 32];
-
-fn service(cfg: PartitionConfig) -> Arc<PartitionService> {
-    Arc::new(PartitionService::new(cfg, |t| match t[0] {
-        1 => Some((P1, 1)),
-        2 => Some((P2, 1)),
-        _ => None,
-    }))
-}
-fn spawn(id: u64, x: i32) -> D {
-    D::Spawned {
-        id,
-        kind_slot: 1,
-        pos_mm: [x, 0, 0],
-        vel_mm_s: [0; 3],
-        yaw_mdeg: 0,
-    }
-}
-fn moved(id: u64, x: i32) -> D {
-    D::Moved {
-        id,
-        pos_mm: [x, 0, 0],
-        vel_mm_s: [0; 3],
-        yaw_mdeg: 0,
-    }
-}
-fn spawn_op(chunk: ChunkPos, id: u64, x: i32) -> Op {
-    Op::Spawn {
-        chunk,
-        delta: spawn(id, x),
-    }
-}
-
-/// 一轮请求：生成请求字节、服务端处理、客户端应用。
-fn round(
-    svc: &PartitionService,
-    c: &mut PartClient,
-    ticket: &[u8; 32],
-    chunks: &[ChunkPos],
-) -> PartReport {
-    let items = c.items(chunks);
-    let req = encode_request(ticket, &items);
-    let raw = svc.handle(ticket, &req[36..]).unwrap();
-    c.apply(&items, &raw).unwrap()
-}
-/// 一直请求到没有后续内容为止。
-fn drain(
-    svc: &PartitionService,
-    c: &mut PartClient,
-    ticket: &[u8; 32],
-    chunks: &[ChunkPos],
-) -> usize {
-    for n in 1..50 {
-        let r = round(svc, c, ticket, chunks);
-        if r.more.is_empty() && r.deferred.is_empty() {
-            return n;
-        }
-    }
-    panic!("没有收敛");
-}
 
 #[test]
 fn only_granted_chunks_are_visible_and_ungranted_look_absent() {
     let svc = service(PartitionConfig::default());
     svc.publish(&[spawn_op(A, 1, 10), spawn_op(B, 2, 20)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     let r = round(&svc, &mut c, &T1, &[A, B]);
     assert_eq!(r.no_access, vec![B]);
     assert_eq!(c.mirror().len(), 1);
@@ -89,14 +21,14 @@ fn only_granted_chunks_are_visible_and_ungranted_look_absent() {
     let r2 = round(&svc, &mut c, &T1, &[far]);
     assert_eq!(r2.no_access, vec![far]);
     // 另一个玩家看不到 P1 的授权。
-    let mut c2 = PartClient::new();
+    let mut c2 = client();
     assert_eq!(round(&svc, &mut c2, &T2, &[A]).no_access, vec![A]);
 }
 
 #[test]
 fn bad_ticket_is_denied_before_anything_is_decoded() {
     let svc = service(PartitionConfig::default());
-    let req = encode_request(&[9; 32], &[Item::new(A)]);
+    let req = encode_request(&[9; 32], 0, &[Item::new(A)]);
     assert!(svc.handle(&[9; 32], &req[36..]).is_err());
 }
 
@@ -105,7 +37,7 @@ fn snapshot_then_increments_converge_and_then_report_current() {
     let svc = service(PartitionConfig::default());
     svc.publish(&[spawn_op(A, 1, 10)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     drain(&svc, &mut c, &T1, &[A]);
     assert_eq!(c.mirror().get(1).unwrap().pose.pos_mm[0], 10);
     assert_eq!(round(&svc, &mut c, &T1, &[A]).current, vec![A]);
@@ -137,7 +69,7 @@ fn big_chunk_over_the_reply_budget_arrives_in_pages_while_the_world_changes() {
     let ops: Vec<Op> = (1..=450).map(|id| spawn_op(A, id, id as i32)).collect();
     svc.publish(&ops);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     let mut rounds = 0;
     loop {
         rounds += 1;
@@ -168,7 +100,7 @@ fn revocation_clears_the_client_and_regrant_forces_a_fresh_snapshot() {
     let svc = service(PartitionConfig::default());
     svc.publish(&[spawn_op(A, 1, 10)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     drain(&svc, &mut c, &T1, &[A]);
     assert_eq!(c.mirror().len(), 1);
     svc.revoke(P1, A);
@@ -191,7 +123,7 @@ fn revocation_in_the_middle_of_a_snapshot_stops_the_pages() {
     let ops: Vec<Op> = (1..=6).map(|id| spawn_op(A, id, 0)).collect();
     svc.publish(&ops);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     assert_eq!(round(&svc, &mut c, &T1, &[A]).more, vec![A]);
     svc.revoke(P1, A);
     assert_eq!(round(&svc, &mut c, &T1, &[A]).no_access, vec![A]);
@@ -213,7 +145,7 @@ fn many_chunks_share_the_reply_budget_and_deferred_ones_finish_later() {
         svc.publish(&ops);
         svc.grant(P1, *ch);
     }
-    let mut c = PartClient::new();
+    let mut c = client();
     let first = round(&svc, &mut c, &T1, &chunks);
     // 40 × 2000 × 56 字节远超 4 MiB：一次装不下，剩下的 Deferred 或 Partial。
     assert!(!first.deferred.is_empty() || !first.more.is_empty());
@@ -231,7 +163,7 @@ fn unload_invalidates_streams_and_old_clients_get_a_fresh_snapshot() {
     let svc = service(PartitionConfig::default());
     svc.publish(&[spawn_op(A, 1, 1)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     drain(&svc, &mut c, &T1, &[A]);
     svc.unload(A);
     svc.publish(&[spawn_op(A, 5, 5)]);
@@ -247,14 +179,16 @@ fn staging_budget_refusal_is_deferred_not_an_error() {
             per_player_bytes: 100,
             total_bytes: 100,
             ttl_ms: 1000,
+            done_grace_ms: 1000,
         },
+        page_entities: 5,
         ..PartitionConfig::default()
     };
     let svc = service(cfg);
     let ops: Vec<Op> = (1..=10).map(|id| spawn_op(A, id, 0)).collect();
     svc.publish(&ops);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     assert_eq!(round(&svc, &mut c, &T1, &[A]).deferred, vec![A]);
     assert!(c.mirror().is_empty());
 }
@@ -262,7 +196,7 @@ fn staging_budget_refusal_is_deferred_not_an_error() {
 #[test]
 fn history_eviction_makes_a_lagging_client_resnapshot() {
     let cfg = PartitionConfig {
-        history: crate::sync::partition::HistoryConfig {
+        history: HistoryConfig {
             frames_per_chunk: 4,
             total_bytes: usize::MAX,
         },
@@ -271,7 +205,7 @@ fn history_eviction_makes_a_lagging_client_resnapshot() {
     let svc = service(cfg);
     svc.publish(&[spawn_op(A, 1, 0)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
+    let mut c = client();
     drain(&svc, &mut c, &T1, &[A]);
     for x in 1..20 {
         svc.publish(&[Op::Move {
@@ -289,11 +223,10 @@ fn a_reply_for_other_chunks_is_rejected_and_leaves_state_untouched() {
     let svc = service(PartitionConfig::default());
     svc.publish(&[spawn_op(A, 1, 1)]);
     svc.grant(P1, A);
-    let mut c = PartClient::new();
-    let items = c.items(&[A]);
-    let req = encode_request(&T1, &items);
-    let raw = svc.handle(&T1, &req[36..]).unwrap();
-    let wrong = c.items(&[B]);
+    let mut c = client();
+    let req = c.request(&[A]);
+    let raw = serve(&svc, &T1, &req, None);
+    let wrong = c.request(&[B]);
     assert!(c.apply(&wrong, &raw).is_err());
     assert!(c.mirror().is_empty());
 }

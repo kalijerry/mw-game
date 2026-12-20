@@ -13,11 +13,17 @@ mod service;
 #[cfg(test)]
 mod tests_codec;
 #[cfg(test)]
+mod tests_codec_limits;
+#[cfg(test)]
+mod tests_review;
+#[cfg(test)]
 mod tests_service;
+#[cfg(test)]
+mod tests_util;
 
-pub use client::{sync_partition, sync_partition_with, PartClient, PartReport};
+pub use client::{sync_partition, sync_partition_with, PartClient, PartReport, PartRequest};
 pub use codec::encode_request;
 pub use decode::decode_reply;
 pub(crate) use msg::REQUEST;
-pub use msg::{ChunkReply, Item, Payload, Status};
+pub use msg::{ChunkReply, Item, Payload, Reply, Status, TableUpdate};
 pub use service::{PartitionConfig, PartitionService};

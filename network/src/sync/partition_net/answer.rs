@@ -1,83 +1,100 @@
 //! 服务端对单个区块请求项的回答：鉴权、快照分页、增量帧或新建快照。
+//!
+//! 每种回复都先算出精确的编码大小，放不下就 `Deferred`，不会写出超出本轮预算的内容。
 
-use super::codec::{ENTITY_BYTES, MAX_EVENT_BYTES};
+use super::codec::*;
 use super::msg::*;
-use super::service::{PartitionService, State, RECORD_MIN};
+use super::service::{PartitionService, State};
 use crate::sync::partition::{Access, PageResult, SnapshotId, Tracked, Version};
 use crate::sync::PartEvent;
 use mw_session::PlayerId;
+use mw_wire::MAX_FRAME;
 use mw_world::ChunkPos;
 
+fn deferred(chunk: ChunkPos) -> ChunkReply {
+    ChunkReply {
+        chunk,
+        status: Status::Deferred,
+        payload: None,
+    }
+}
+
 impl PartitionService {
+    /// 一页快照最多放多少实体：受本轮剩余空间和配置的页大小限制。放不下一个就是 0。
+    fn page_limit(&self, room: usize) -> usize {
+        let fit = room.saturating_sub(RECORD_MIN + SNAPSHOT_HEAD) / ENTITY_BYTES;
+        fit.min(self.cfg.page_entities)
+    }
+
+    /// 回答一个请求项。`room` 是本轮还能放这一项的字节数（已扣除后续各项的保底开销）。
     pub(super) fn one(
         &self,
         st: &mut State,
         player: PlayerId,
         item: &Item,
         room: usize,
-        first: bool,
         now: u64,
     ) -> ChunkReply {
         let chunk = item.chunk;
-        let reply = |status, payload| ChunkReply {
-            chunk,
-            status,
-            payload,
-        };
         let sub = match st.subs.authorize(player, chunk, item.sub_epoch) {
             Access::Granted(e) => e,
             Access::NoAccess => {
+                // 真正没有授权：这个玩家在这个区块名下不该再有暂存快照。
                 st.store.drop_player_chunk(player, chunk);
-                return reply(Status::NoAccess, None);
+                return ChunkReply {
+                    chunk,
+                    status: Status::NoAccess,
+                    payload: None,
+                };
+            }
+            Access::Stale => {
+                // 撤权后又重新授权：旧订阅的请求作废，但不能动这次新订阅名下的暂存快照。
+                return ChunkReply {
+                    chunk,
+                    status: Status::NoAccess,
+                    payload: None,
+                };
             }
         };
         if item.snapshot != 0 {
-            let max = self.page_limit(room);
-            return match st.store.page(
-                SnapshotId(item.snapshot),
-                player,
-                chunk,
-                sub,
-                item.offset as usize,
-                max,
-                now,
-            ) {
-                PageResult::Page {
-                    entities,
-                    next,
-                    version,
-                } => snapshot_reply(
-                    chunk,
-                    sub,
-                    version,
-                    item.snapshot,
-                    item.offset,
-                    next,
-                    entities,
-                ),
-                PageResult::Restart => reply(Status::Complete, Some(Payload::Restart)),
-                PageResult::NoAccess => reply(Status::NoAccess, None),
-            };
+            return self.continue_snapshot(st, player, item, sub, room, now);
         }
         if item.stream_epoch == 0 {
             return self.begin(st, player, chunk, sub, room, now);
         }
         match st.history.read(chunk, item.stream_epoch, item.rev) {
-            crate::sync::PartRead::Current => reply(
-                Status::Complete,
-                Some(Payload::Current {
-                    sub_epoch: sub,
-                    stream_epoch: item.stream_epoch,
-                    rev: item.rev,
-                }),
-            ),
+            crate::sync::PartRead::Current => {
+                let reply = ChunkReply {
+                    chunk,
+                    status: Status::Complete,
+                    payload: Some(Payload::Current {
+                        sub_epoch: sub,
+                        stream_epoch: item.stream_epoch,
+                        rev: item.rev,
+                    }),
+                };
+                if chunk_bytes(&reply) <= room {
+                    reply
+                } else {
+                    deferred(chunk)
+                }
+            }
             crate::sync::PartRead::NeedSnapshot => self.begin(st, player, chunk, sub, room, now),
             crate::sync::PartRead::Frames(frames) => {
                 let mut taken: Vec<(u64, Vec<PartEvent>)> = Vec::new();
-                let mut used = RECORD_MIN + 1 + 16 + 2;
+                let mut used = RECORD_MIN + FRAMES_HEAD;
                 let mut all = true;
                 for f in frames {
-                    let cost = 12 + f.events.len() * MAX_EVENT_BYTES;
+                    let cost = frame_bytes(&f.events);
+                    if cost > MAX_FRAME {
+                        // 单帧超过协议上限：不论排在第几个、本轮还剩多少空间都发不出去，
+                        // 这条流只能走固定版本快照。前面已取的帧照常发，下一轮再换快照。
+                        if taken.is_empty() {
+                            return self.begin(st, player, chunk, sub, room, now);
+                        }
+                        all = false;
+                        break;
+                    }
                     if used + cost > room {
                         all = false;
                         break;
@@ -86,36 +103,80 @@ impl PartitionService {
                     taken.push((f.rev, f.events.clone()));
                 }
                 if taken.is_empty() {
-                    // 一帧也放不下：整条回复的第一个区块仍放不下说明这帧永远发不出去，改发快照。
-                    return if first {
-                        self.begin(st, player, chunk, sub, room, now)
-                    } else {
-                        reply(Status::Deferred, None)
-                    };
+                    return deferred(chunk);
                 }
                 let status = if all {
                     Status::Complete
                 } else {
                     Status::Partial
                 };
-                reply(
+                ChunkReply {
+                    chunk,
                     status,
-                    Some(Payload::Frames {
+                    payload: Some(Payload::Frames {
                         sub_epoch: sub,
                         stream_epoch: item.stream_epoch,
                         frames: taken,
                     }),
-                )
+                }
             }
         }
     }
 
-    fn page_limit(&self, room: usize) -> usize {
-        let fit = room.saturating_sub(RECORD_MIN + 1 + 32 + 12) / ENTITY_BYTES;
-        fit.min(self.cfg.page_entities)
+    fn continue_snapshot(
+        &self,
+        st: &mut State,
+        player: PlayerId,
+        item: &Item,
+        sub: u64,
+        room: usize,
+        now: u64,
+    ) -> ChunkReply {
+        let chunk = item.chunk;
+        let max = self.page_limit(room);
+        if max == 0 {
+            // 保留游标：客户端下一轮带着同一个句柄和偏移再来。
+            return deferred(chunk);
+        }
+        match st.store.page(
+            SnapshotId(item.snapshot),
+            player,
+            chunk,
+            sub,
+            item.offset as usize,
+            max,
+            now,
+        ) {
+            PageResult::Page {
+                entities,
+                next,
+                version,
+            } => snapshot_reply(
+                st,
+                chunk,
+                sub,
+                version,
+                item.snapshot,
+                item.offset,
+                next,
+                entities,
+            ),
+            PageResult::Restart if room >= RECORD_MIN + RESTART_PAYLOAD => ChunkReply {
+                chunk,
+                status: Status::Complete,
+                payload: Some(Payload::Restart),
+            },
+            PageResult::Restart => deferred(chunk),
+            PageResult::NoAccess => ChunkReply {
+                chunk,
+                status: Status::NoAccess,
+                payload: None,
+            },
+        }
     }
 
-    /// 为区块暂存一份固定版本快照并返回第一页。预算不足时 `Deferred`。
+    /// 给区块建一份固定版本快照并返回第一页。能一页放下就直接返回，不占暂存额度；
+    /// 要分页才暂存，并且先预检额度，被拒绝时不复制实体、不持锁做无用功。
     fn begin(
         &self,
         st: &mut State,
@@ -126,43 +187,45 @@ impl PartitionService {
         now: u64,
     ) -> ChunkReply {
         let max = self.page_limit(room);
-        if max == 0 {
-            return ChunkReply {
-                chunk,
-                status: Status::Deferred,
-                payload: None,
-            };
+        let count = st.live.get(&chunk).map_or(0, |m| m.len());
+        // 空块也要有一页的位置。
+        if room < RECORD_MIN + SNAPSHOT_HEAD || (count > 0 && max == 0) {
+            return deferred(chunk);
         }
         let (stream_epoch, rev) = st.history.ensure_stream(chunk);
-        let entities: Vec<(u64, Tracked)> = st
-            .live
-            .get(&chunk)
-            .map(|m| m.iter().map(|(k, v)| (*k, *v)).collect())
-            .unwrap_or_default();
         let version = Version { stream_epoch, rev };
-        let Ok(id) = st.store.begin(player, chunk, sub, version, entities, now) else {
-            return ChunkReply {
-                chunk,
-                status: Status::Deferred,
-                payload: None,
-            };
+        let all = |st: &State| -> Vec<(u64, Tracked)> {
+            st.live
+                .get(&chunk)
+                .map(|m| m.iter().map(|(k, v)| (*k, *v)).collect())
+                .unwrap_or_default()
+        };
+        if count <= max {
+            // 单页：不暂存。
+            return snapshot_reply(st, chunk, sub, version, 0, 0, None, all(st));
+        }
+        if !st.store.admits(player, chunk, count) {
+            return deferred(chunk);
+        }
+        let Ok(id) = st.store.begin(player, chunk, sub, version, all(st), now) else {
+            return deferred(chunk);
         };
         match st.store.page(id, player, chunk, sub, 0, max, now) {
             PageResult::Page {
                 entities,
                 next,
                 version,
-            } => snapshot_reply(chunk, sub, version, id.0, 0, next, entities),
-            _ => ChunkReply {
-                chunk,
-                status: Status::Deferred,
-                payload: None,
-            },
+            } => snapshot_reply(st, chunk, sub, version, id.0, 0, next, entities),
+            _ => deferred(chunk),
         }
     }
 }
 
+/// 组装一页快照回复。末页如果区块修订号已经走过快照版本，状态给 `Partial`，
+/// 让客户端装完立刻续取增量，不会停在旧状态上还报告已追平。
+#[allow(clippy::too_many_arguments)]
 fn snapshot_reply(
+    st: &State,
     chunk: ChunkPos,
     sub: u64,
     version: Version,
@@ -171,9 +234,10 @@ fn snapshot_reply(
     next: Option<usize>,
     entities: Vec<SnapEntity>,
 ) -> ChunkReply {
+    let behind = st.history.head(chunk) != Some((version.stream_epoch, version.rev));
     ChunkReply {
         chunk,
-        status: if next.is_some() {
+        status: if next.is_some() || behind {
             Status::Partial
         } else {
             Status::Complete

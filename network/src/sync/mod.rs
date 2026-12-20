@@ -34,7 +34,8 @@ pub(crate) use partition_net::REQUEST as PARTITION_REQUEST;
 pub use partition_net::{
     decode_reply as part_decode_reply, encode_request as part_encode_request, sync_partition,
     sync_partition_with, ChunkReply as PartChunkReply, Item as PartItem, PartClient, PartReport,
-    PartitionConfig, PartitionService, Payload as PartPayload, Status as PartStatus,
+    PartRequest, PartitionConfig, PartitionService, Payload as PartPayload, Reply as PartReply,
+    Status as PartStatus, TableUpdate as PartTableUpdate,
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};

@@ -1,11 +1,16 @@
-//! 网络客户端：持有镜像，生成 `MWA2` 请求，应用回复。
+//! 网络客户端：持有镜像和名称表，生成 `MWA2` 请求，应用回复。
+//!
+//! 每个请求带一个本地递增的序号。回复可能乱序或迟到（连接重试、两路并发）：某个区块只接受
+//! 序号不小于已应用最大序号的回复，比它旧的回复在改动镜像前整条丢弃。
 
 use super::codec::encode_request;
 use super::decode::decode_reply;
 use super::msg::*;
-use crate::sync::partition::{Mirror, Stage};
+use crate::sync::partition::{Mirror, SnapKey, Stage};
 use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Context, Result};
+use mw_runtime::NameTable;
+use mw_wire::{ActorKindTable, ActorReplicator};
 use mw_world::ChunkPos;
 use std::{collections::BTreeMap, net::SocketAddr};
 use tokio::{io::AsyncReadExt, time::timeout};
@@ -15,7 +20,7 @@ use tokio::{io::AsyncReadExt, time::timeout};
 pub struct PartReport {
     /// 已追平的区块。
     pub current: Vec<ChunkPos>,
-    /// 还有后续内容（帧被截断或快照还有后续页）的区块，应立即继续请求。
+    /// 还没完的区块（增量被截断、快照有后续页或装完后仍落后、对不上要重来），应立即再请求。
     pub more: Vec<ChunkPos>,
     /// 本次没有处理到的区块，稍后再请求。
     pub deferred: Vec<ChunkPos>,
@@ -23,40 +28,70 @@ pub struct PartReport {
     pub no_access: Vec<ChunkPos>,
 }
 
+/// 一个已生成的请求：请求项、客户端已有的名称表长度和本地序号。
+#[derive(Clone, Debug)]
+pub struct PartRequest {
+    /// 各区块请求项。
+    pub items: Vec<Item>,
+    /// 客户端已有的名称表长度。
+    pub have_table: u32,
+    /// 本地请求序号，随请求递增。
+    pub seq: u64,
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Pending {
-    sub_epoch: u64,
-    snapshot: u64,
+    key: SnapKey,
     next: u32,
 }
 
-/// 客户端状态：镜像加每个区块正在进行的快照。
-#[derive(Debug, Default)]
+/// 客户端状态：镜像、名称表映射和每个区块正在进行的快照。
 pub struct PartClient {
     mirror: Mirror,
+    kinds: ActorReplicator,
     pending: BTreeMap<ChunkPos, Pending>,
+    next_seq: u64,
+    applied: BTreeMap<ChunkPos, u64>,
 }
 
 impl PartClient {
-    /// 空客户端。
-    pub fn new() -> Self {
-        Self::default()
+    /// 用本地 `"actor"` 名称表创建客户端。远端槽号靠回复里的名称表重映射成本地句柄。
+    pub fn new(local_kinds: &NameTable) -> Self {
+        Self {
+            mirror: Mirror::new(),
+            kinds: ActorReplicator::from_local_names(local_kinds.names()),
+            pending: BTreeMap::new(),
+            next_seq: 0,
+            applied: BTreeMap::new(),
+        }
     }
 
-    /// 实体镜像。
+    /// 实体镜像。实体里的 `kind_slot` 是远端槽号，用 [`PartClient::local_kind`] 换成本地句柄。
     pub fn mirror(&self) -> &Mirror {
         &self.mirror
     }
 
-    /// 为给定区块生成请求项：进行中的快照带游标，已同步的带代次与修订号，其余全零。
-    pub fn items(&self, chunks: &[ChunkPos]) -> Vec<Item> {
-        chunks
+    /// 远端槽号对应的本地种类句柄；名称表还没收到该槽，或本地没有这个种类时为 `None`，
+    /// 调用方不应把远端槽号直接当本地句柄用。
+    pub fn local_kind(&self, remote_slot: u32) -> Option<u32> {
+        self.kinds.resolve_slot(remote_slot).ok().map(|(_, h)| h)
+    }
+
+    /// 已同步的远端名称表长度。
+    pub fn table_len(&self) -> u32 {
+        self.kinds.remote_table_len()
+    }
+
+    /// 为给定区块生成请求：进行中的快照带游标，已同步的带代次与修订号，其余全零。
+    pub fn request(&mut self, chunks: &[ChunkPos]) -> PartRequest {
+        self.next_seq += 1;
+        let items = chunks
             .iter()
             .map(|&chunk| {
                 let mut it = Item::new(chunk);
                 if let Some(p) = self.pending.get(&chunk) {
-                    it.sub_epoch = p.sub_epoch;
-                    it.snapshot = p.snapshot;
+                    it.sub_epoch = p.key.sub_epoch;
+                    it.snapshot = p.key.snapshot;
                     it.offset = p.next;
                 } else if let Some(s) = self.mirror.synced(chunk) {
                     it.sub_epoch = s.sub_epoch;
@@ -65,17 +100,40 @@ impl PartClient {
                 }
                 it
             })
-            .collect()
+            .collect();
+        PartRequest {
+            items,
+            have_table: self.kinds.remote_table_len(),
+            seq: self.next_seq,
+        }
     }
 
-    /// 应用一次回复。`items` 是对应请求的各项，回复必须与之逐个对应。
-    /// 不合法的回复整体拒绝，已有状态不变（先解码再应用）。
-    pub fn apply(&mut self, items: &[Item], raw: &[u8]) -> Result<PartReport> {
-        let chunks: Vec<ChunkPos> = items.iter().map(|i| i.chunk).collect();
-        let replies = decode_reply(raw, &chunks)?;
+    /// 应用一次回复。不合法的回复整体拒绝，已有状态不变（先解码校验，再应用）。
+    /// 某个区块的回复比已应用过的更晚发出的回复还旧，就只丢这个区块，不改镜像。
+    pub fn apply(&mut self, req: &PartRequest, raw: &[u8]) -> Result<PartReport> {
+        let chunks: Vec<ChunkPos> = req.items.iter().map(|i| i.chunk).collect();
+        let reply = decode_reply(raw, &chunks)?;
+        let have = self.kinds.remote_table_len();
+        ensure!(
+            reply.table.base_len <= have,
+            "actor table update leaves a gap"
+        );
+        // 名称表只往后追加：落后的回复带的是已有的前缀，跳过。
+        if reply.table.base_len == have && !reply.table.names.is_empty() {
+            self.kinds
+                .apply_table(&ActorKindTable {
+                    base_len: have,
+                    names: reply.table.names,
+                })
+                .context("actor kind table rejected")?;
+        }
         let mut report = PartReport::default();
-        for (item, r) in items.iter().zip(replies) {
+        for (item, r) in req.items.iter().zip(reply.chunks) {
             let chunk = r.chunk;
+            if self.applied.get(&chunk).is_some_and(|&s| req.seq < s) {
+                continue;
+            }
+            self.applied.insert(chunk, req.seq);
             match r.status {
                 Status::NoAccess => {
                     self.mirror.no_access(chunk, item.sub_epoch);
@@ -84,14 +142,10 @@ impl PartClient {
                 }
                 Status::Deferred => report.deferred.push(chunk),
                 Status::Complete | Status::Partial => {
-                    let more = r.status == Status::Partial;
-                    let ok = self.payload(chunk, r.payload.context("missing payload")?)?;
-                    if ok && more {
-                        report.more.push(chunk);
-                    } else if ok {
+                    let ok = self.payload(chunk, r.payload.context("missing payload")?);
+                    if ok && r.status == Status::Complete {
                         report.current.push(chunk);
                     } else {
-                        // 对不上（漏页、版本不连续）：丢弃进度，下一轮从快照重新开始。
                         report.more.push(chunk);
                     }
                 }
@@ -100,8 +154,9 @@ impl PartClient {
         Ok(report)
     }
 
-    fn payload(&mut self, chunk: ChunkPos, p: Payload) -> Result<bool> {
-        Ok(match p {
+    /// 应用一个区块的负载，返回是否顺利（不顺利时调用方应立即重新请求）。
+    fn payload(&mut self, chunk: ChunkPos, p: Payload) -> bool {
+        match p {
             Payload::Current {
                 sub_epoch,
                 stream_epoch,
@@ -114,20 +169,16 @@ impl PartClient {
                 stream_epoch,
                 frames,
             } => {
-                let mut ok = true;
                 for (rev, events) in &frames {
                     if !self
                         .mirror
                         .apply_frame(chunk, sub_epoch, stream_epoch, *rev, events)
                     {
-                        ok = false;
-                        break;
+                        self.mirror.reset_sync(chunk);
+                        return false;
                     }
                 }
-                if !ok {
-                    self.mirror.reset_sync(chunk);
-                }
-                ok
+                true
             }
             Payload::Snapshot {
                 sub_epoch,
@@ -138,36 +189,31 @@ impl PartClient {
                 next,
                 entities,
             } => {
-                if offset == 0
-                    && !self
-                        .mirror
-                        .begin_snapshot(chunk, sub_epoch, stream_epoch, rev)
-                {
+                let key = SnapKey {
+                    sub_epoch,
+                    stream_epoch,
+                    rev,
+                    snapshot,
+                };
+                if offset == 0 && !self.mirror.begin_snapshot(chunk, key) {
                     self.pending.remove(&chunk);
-                    return Ok(false);
+                    return false;
                 }
                 match self
                     .mirror
-                    .stage_page(chunk, sub_epoch, offset as usize, &entities)
+                    .stage_page(chunk, key, offset as usize, &entities)
                 {
                     Stage::Ok => {}
                     Stage::Dropped | Stage::Gap => {
                         self.pending.remove(&chunk);
-                        return Ok(false);
+                        return false;
                     }
                 }
                 if next == NO_NEXT {
                     self.pending.remove(&chunk);
-                    self.mirror.install_snapshot(chunk, sub_epoch)
+                    self.mirror.install_snapshot(chunk, key)
                 } else {
-                    self.pending.insert(
-                        chunk,
-                        Pending {
-                            sub_epoch,
-                            snapshot,
-                            next,
-                        },
-                    );
+                    self.pending.insert(chunk, Pending { key, next });
                     true
                 }
             }
@@ -176,7 +222,7 @@ impl PartClient {
                 self.pending.remove(&chunk);
                 false
             }
-        })
+        }
     }
 }
 
@@ -200,23 +246,22 @@ pub async fn sync_partition_with(
     client: &mut PartClient,
     chunks: &[ChunkPos],
 ) -> Result<(Transport, PartReport)> {
-    ensure!(chunks.len() <= MAX_REQUEST_CHUNKS, "too many chunks");
-    let items = client.items(chunks);
-    let (transport, mut reply) = session
-        .request(mode, &encode_request(&ticket, &items))
-        .await?;
-    let raw = timeout(REQUEST_DEADLINE, read_reply(&mut reply, chunks.len()))
+    ensure!(
+        chunks.len() <= MAX_REQUEST_CHUNKS,
+        "at most {MAX_REQUEST_CHUNKS} chunks per request"
+    );
+    let req = client.request(chunks);
+    let query = encode_request(&ticket, req.have_table, &req.items);
+    let (transport, mut reply) = session.request(mode, &query).await?;
+    let raw = timeout(REQUEST_DEADLINE, read_reply(&mut reply))
         .await
         .context("actor sync timed out")??;
-    let report = client.apply(&items, &raw)?;
+    let report = client.apply(&req, &raw)?;
     Ok((transport, report))
 }
 
-/// 读回复：长度没有前缀，按格式边读边解析不现实，所以读到流结束，同时限制总量。
-async fn read_reply(
-    reader: &mut (impl tokio::io::AsyncRead + Unpin),
-    _chunks: usize,
-) -> Result<Vec<u8>> {
+/// 回复没有总长度前缀，读到流结束；总量先限制再收，不信任对端。
+async fn read_reply(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
     let mut buf = Vec::new();
     reader
         .take(MAX_REPLY_BYTES as u64 + 1)

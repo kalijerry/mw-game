@@ -33,10 +33,20 @@ fn spawn(chunk: ChunkPos, id: u64) -> PartOp {
     }
 }
 
+const KINDS: [&str; 1] = ["base:wanderer"];
+
 fn service() -> Arc<PartitionService> {
-    Arc::new(PartitionService::new(PartitionConfig::default(), |t| {
-        (*t == TICKET).then_some((PLAYER, 1))
-    }))
+    let cfg = PartitionConfig {
+        max_chunks: 128,
+        ..PartitionConfig::default()
+    };
+    let names = KINDS.iter().map(|n| n.to_string()).collect();
+    let svc = PartitionService::new(cfg, names, |t| (*t == TICKET).then_some((PLAYER, 1)));
+    Arc::new(svc.unwrap())
+}
+
+fn new_client() -> PartClient {
+    PartClient::new(&NameTable::from_names(KINDS.iter().map(|n| n.to_string()).collect()).unwrap())
 }
 
 async fn start(
@@ -62,7 +72,7 @@ async fn only_granted_chunks_arrive_on_both_transports_and_revocation_clears() -
     svc.grant(PLAYER, A);
     let (addr, trust, _home) = start(svc.clone(), Limits::default()).await?;
     for mode in [Mode::Quic, Mode::Tcp] {
-        let mut client = PartClient::new();
+        let mut client = new_client();
         let (_, report) =
             sync_partition(addr, mode, trust.clone(), TICKET, &mut client, &[A, B]).await?;
         assert_eq!(report.no_access, vec![B], "{mode:?}");
@@ -72,7 +82,7 @@ async fn only_granted_chunks_arrive_on_both_transports_and_revocation_clears() -
         assert_eq!(again.current, vec![A], "{mode:?}: 已追平");
     }
     // 撤权后下一次请求得到 NoAccess，客户端清空该区块。
-    let mut client = PartClient::new();
+    let mut client = new_client();
     sync_partition(addr, Mode::Quic, trust.clone(), TICKET, &mut client, &[A]).await?;
     assert_eq!(client.mirror().len(), 2);
     svc.revoke(PLAYER, A);
@@ -95,7 +105,7 @@ async fn wrong_ticket_is_rejected_and_requests_use_the_player_pool() -> Result<(
     };
     let (addr, trust, _home) = start(svc, limits).await?;
     for mode in [Mode::Quic, Mode::Tcp] {
-        let mut client = PartClient::new();
+        let mut client = new_client();
         for bad in [[0u8; 32], [8u8; 32]] {
             let r = sync_partition(addr, mode, trust.clone(), bad, &mut client, &[A]).await;
             assert!(r.is_err(), "{mode:?}: 错误票据必须被拒绝");
@@ -139,7 +149,7 @@ async fn many_big_chunks_converge_over_both_transports_within_the_reply_budget()
     }
     let (addr, trust, _home) = start(svc, Limits::default()).await?;
     for mode in [Mode::Quic, Mode::Tcp] {
-        let mut client = PartClient::new();
+        let mut client = new_client();
         let mut rounds = 0;
         while client.mirror().len() < 24 * 4000 {
             sync_partition(addr, mode, trust.clone(), TICKET, &mut client, &chunks).await?;
@@ -150,6 +160,30 @@ async fn many_big_chunks_converge_over_both_transports_within_the_reply_budget()
             rounds > 1,
             "{mode:?}: 96000 个实体约 5.4 MB，超过一次 4 MiB 回复"
         );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_full_128_chunk_request_fits_both_transports() -> Result<()> {
+    let svc = service();
+    let chunks: Vec<ChunkPos> = (0..128).map(|x| ChunkPos { x, y: 0, z: 0 }).collect();
+    for ch in &chunks {
+        svc.publish(&[spawn(*ch, ch.x as u64 + 1)]);
+        svc.grant(PLAYER, *ch);
+    }
+    let (addr, trust, _home) = start(svc, Limits::default()).await?;
+    for mode in [Mode::Quic, Mode::Tcp] {
+        let mut client = new_client();
+        let mut rounds = 0;
+        while client.mirror().len() < 128 {
+            sync_partition(addr, mode, trust.clone(), TICKET, &mut client, &chunks).await?;
+            rounds += 1;
+            assert!(rounds < 10, "{mode:?}: 不收敛");
+        }
+        let too_many: Vec<ChunkPos> = (0..129).map(|x| ChunkPos { x, y: 0, z: 0 }).collect();
+        let err = sync_partition(addr, mode, trust.clone(), TICKET, &mut client, &too_many).await;
+        assert!(err.is_err(), "{mode:?}: 客户端拒绝超过 128 个区块");
     }
     Ok(())
 }

@@ -1,4 +1,4 @@
-//! `MWA2` 编解码测试：往返、截断、超限、重复区块。
+//! `MWA2` 编解码测试：往返、精确大小、截断、超限、自洽校验。
 
 use super::codec::*;
 use super::decode::*;
@@ -18,58 +18,32 @@ fn ev(seq: u64, delta: D) -> PartEvent {
         delta,
     }
 }
-fn sample() -> Vec<ChunkReply> {
-    let pose = PartPose {
+fn spawn(id: u64) -> D {
+    D::Spawned {
+        id,
+        kind_slot: 9,
         pos_mm: [1, -2, 3],
         vel_mm_s: [4, 5, -6],
         yaw_mdeg: 90,
+    }
+}
+fn snap(next: u32, offset: u32, n: usize) -> Payload {
+    let pose = PartPose {
+        pos_mm: [1, 2, 3],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
     };
-    vec![
-        ChunkReply {
-            chunk: A,
-            status: Status::Partial,
-            payload: Some(Payload::Frames {
-                sub_epoch: 2,
-                stream_epoch: 3,
-                frames: vec![(
-                    5,
-                    vec![
-                        ev(
-                            10,
-                            D::Spawned {
-                                id: 1,
-                                kind_slot: 9,
-                                pos_mm: [1, -2, 3],
-                                vel_mm_s: [4, 5, -6],
-                                yaw_mdeg: 90,
-                            },
-                        ),
-                        ev(
-                            11,
-                            D::Moved {
-                                id: 1,
-                                pos_mm: [2, 2, 2],
-                                vel_mm_s: [0; 3],
-                                yaw_mdeg: 1,
-                            },
-                        ),
-                        ev(12, D::Removed { id: 1 }),
-                    ],
-                )],
-            }),
-        },
-        ChunkReply {
-            chunk: B,
-            status: Status::Complete,
-            payload: Some(Payload::Snapshot {
-                sub_epoch: 1,
-                stream_epoch: 2,
-                rev: 3,
-                snapshot: 4,
-                offset: 0,
-                next: NO_NEXT,
-                entities: vec![(
-                    8,
+    Payload::Snapshot {
+        sub_epoch: 1,
+        stream_epoch: 2,
+        rev: 3,
+        snapshot: 4,
+        offset,
+        next,
+        entities: (0..n as u64)
+            .map(|i| {
+                (
+                    i,
                     PartTracked {
                         chunk: B,
                         res: 1,
@@ -77,58 +51,106 @@ fn sample() -> Vec<ChunkReply> {
                         kind_slot: 3,
                         pose,
                     },
-                )],
-            }),
+                )
+            })
+            .collect(),
+    }
+}
+pub(super) fn one(status: Status, payload: Option<Payload>) -> Reply {
+    Reply {
+        table: TableUpdate::default(),
+        chunks: vec![ChunkReply {
+            chunk: A,
+            status,
+            payload,
+        }],
+    }
+}
+fn sample() -> Reply {
+    Reply {
+        table: TableUpdate {
+            base_len: 2,
+            names: vec!["base:wanderer".into(), "a:b".into()],
         },
-    ]
+        chunks: vec![
+            ChunkReply {
+                chunk: A,
+                status: Status::Partial,
+                payload: Some(Payload::Frames {
+                    sub_epoch: 2,
+                    stream_epoch: 3,
+                    frames: vec![(
+                        5,
+                        vec![
+                            ev(10, spawn(1)),
+                            ev(
+                                11,
+                                D::Moved {
+                                    id: 1,
+                                    pos_mm: [2; 3],
+                                    vel_mm_s: [0; 3],
+                                    yaw_mdeg: 1,
+                                },
+                            ),
+                            ev(12, D::Removed { id: 1 }),
+                        ],
+                    )],
+                }),
+            },
+            ChunkReply {
+                chunk: B,
+                status: Status::Complete,
+                payload: Some(snap(NO_NEXT, 0, 1)),
+            },
+        ],
+    }
 }
 
 #[test]
-fn reply_round_trips_with_exact_sizes() {
+fn reply_round_trips_and_every_chunk_size_is_exact() {
     let raw = encode_reply(&sample());
-    let back = decode_reply(&raw, &[A, B]).unwrap();
-    assert_eq!(back, sample());
-    // 一个出生事件占 MAX_EVENT_BYTES，一个实体占 ENTITY_BYTES。
-    let mut one = Vec::new();
-    encode_chunk(
-        &mut one,
-        &ChunkReply {
-            chunk: B,
+    assert_eq!(decode_reply(&raw, &[A, B]).unwrap(), sample());
+    let r = sample();
+    let total = table_bytes(&r.table) + 2 + r.chunks.iter().map(chunk_bytes).sum::<usize>();
+    assert_eq!(raw.len(), total, "计算的大小必须等于实际编码");
+    for c in [
+        ChunkReply {
+            chunk: A,
+            status: Status::Deferred,
+            payload: None,
+        },
+        ChunkReply {
+            chunk: A,
+            status: Status::NoAccess,
+            payload: None,
+        },
+        ChunkReply {
+            chunk: A,
             status: Status::Complete,
-            payload: Some(Payload::Snapshot {
-                sub_epoch: 0,
-                stream_epoch: 0,
-                rev: 0,
-                snapshot: 0,
-                offset: 0,
-                next: NO_NEXT,
-                entities: vec![],
+            payload: Some(Payload::Restart),
+        },
+        ChunkReply {
+            chunk: A,
+            status: Status::Complete,
+            payload: Some(Payload::Current {
+                sub_epoch: 1,
+                stream_epoch: 2,
+                rev: 3,
             }),
         },
+    ] {
+        let mut out = Vec::new();
+        encode_chunk(&mut out, &c);
+        assert_eq!(out.len(), chunk_bytes(&c), "{c:?}");
+    }
+    assert_eq!(
+        chunk_bytes(&ChunkReply {
+            chunk: A,
+            status: Status::Deferred,
+            payload: None
+        }),
+        RECORD_MIN
     );
-    let mut with = one.clone();
-    with.clear();
-    let e = sample();
-    let Some(Payload::Snapshot { entities, .. }) = &e[1].payload else {
-        panic!()
-    };
-    encode_chunk(
-        &mut with,
-        &ChunkReply {
-            chunk: B,
-            status: Status::Complete,
-            payload: Some(Payload::Snapshot {
-                sub_epoch: 0,
-                stream_epoch: 0,
-                rev: 0,
-                snapshot: 0,
-                offset: 0,
-                next: NO_NEXT,
-                entities: entities.clone(),
-            }),
-        },
-    );
-    assert_eq!(with.len() - one.len(), ENTITY_BYTES);
 }
 
 #[test]
@@ -152,61 +174,84 @@ fn reply_must_match_the_requested_chunks_exactly() {
 
 #[test]
 fn hostile_counts_cannot_force_allocation() {
-    // 声明 65535 帧、没有后续字节。
-    let mut raw = 1u16.to_le_bytes().to_vec();
-    for v in [A.x, A.y, A.z] {
-        raw.extend(v.to_le_bytes());
-    }
-    raw.push(0); // Complete
-    raw.push(1); // Frames
-    raw.extend([0u8; 16]);
-    raw.extend(u16::MAX.to_le_bytes());
-    assert!(decode_reply(&raw, &[A]).is_err());
-    // 声明 2^32-1 个实体。
-    let mut snap = 1u16.to_le_bytes().to_vec();
-    for v in [A.x, A.y, A.z] {
-        snap.extend(v.to_le_bytes());
-    }
-    snap.push(0);
-    snap.push(2);
-    snap.extend([0u8; 32 + 4 + 4]);
-    snap.extend(u32::MAX.to_le_bytes());
-    assert!(decode_reply(&snap, &[A]).is_err());
-    // 整条回复超过总预算。
+    let head = |kind: u8| {
+        let mut raw = encode_reply(&one(Status::Deferred, None));
+        raw.truncate(raw.len() - 1);
+        raw.push(0); // Complete
+        raw.push(kind);
+        raw
+    };
+    let mut frames = head(1);
+    frames.extend([0u8; 16]);
+    frames.extend(u16::MAX.to_le_bytes());
+    assert!(decode_reply(&frames, &[A]).is_err());
+    let mut ents = head(2);
+    ents.extend([0u8; 32 + 4 + 4]);
+    ents.extend(u32::MAX.to_le_bytes());
+    assert!(decode_reply(&ents, &[A]).is_err());
+    // 声明很多名称、没有内容。
+    let mut table = 0u32.to_le_bytes().to_vec();
+    table.extend(u16::MAX.to_le_bytes());
+    assert!(decode_reply(&table, &[]).is_err());
     assert!(decode_reply(&vec![0u8; MAX_REPLY_BYTES + 1], &[]).is_err());
 }
 
 #[test]
-fn request_round_trips_and_rejects_duplicates_and_oversize() {
-    let items = vec![
-        Item {
-            chunk: A,
-            sub_epoch: 1,
-            stream_epoch: 2,
-            rev: 3,
-            snapshot: 4,
-            offset: 5,
-        },
-        Item::new(B),
-    ];
-    let raw = encode_request(&[7; 32], &items);
-    assert_eq!(&raw[..4], REQUEST);
-    assert_eq!(&raw[4..36], &[7u8; 32]);
-    let back = decode_request_items(&raw[36..], 64).unwrap();
-    assert_eq!(back, items);
+fn status_and_payload_must_agree_or_the_whole_reply_is_rejected() {
+    let cur = Payload::Current {
+        sub_epoch: 1,
+        stream_epoch: 2,
+        rev: 3,
+    };
+    let ok = |r: Reply| decode_reply(&encode_reply(&r), &[A]).is_ok();
+    assert!(ok(one(Status::Complete, Some(cur.clone()))));
     assert!(
-        decode_request_items(&raw[36..], 1).is_err(),
-        "超过服务端上限"
+        !ok(one(Status::Partial, Some(cur))),
+        "Current 不能是 Partial"
     );
-    let dup = encode_request(&[0; 32], &[Item::new(A), Item::new(A)]);
-    assert!(decode_request_items(&dup[36..], 64).is_err(), "重复区块");
-    for cut in 0..raw.len() - 36 {
-        assert!(
-            decode_request_items(&raw[36..36 + cut], 64).is_err(),
-            "cut {cut}"
-        );
-    }
-    let mut bad = raw[36..].to_vec();
-    bad.push(0);
-    assert!(decode_request_items(&bad, 64).is_err(), "多余字节");
+    assert!(!ok(one(Status::Partial, Some(Payload::Restart))));
+    assert!(!ok(one(Status::Complete, None)), "缺负载");
+    assert!(
+        !ok(one(Status::Deferred, Some(Payload::Restart))),
+        "多出负载"
+    );
+    assert!(
+        !ok(one(Status::Complete, Some(snap(5, 0, 5)))),
+        "还有后续页却标 Complete"
+    );
+    assert!(ok(one(Status::Partial, Some(snap(5, 0, 5)))));
+    assert!(
+        !ok(one(Status::Partial, Some(snap(7, 0, 5)))),
+        "下一页偏移没接在本页之后"
+    );
+    assert!(
+        !ok(one(Status::Partial, Some(snap(0, 0, 0)))),
+        "空页不能有后续"
+    );
+    assert!(
+        ok(one(Status::Partial, Some(snap(NO_NEXT, 5, 2)))),
+        "末页装完仍落后：Partial"
+    );
+}
+
+#[test]
+fn frames_must_be_contiguous_and_within_the_frame_limit() {
+    let f = |revs: &[u64]| Payload::Frames {
+        sub_epoch: 1,
+        stream_epoch: 2,
+        frames: revs.iter().map(|r| (*r, vec![ev(1, spawn(1))])).collect(),
+    };
+    let ok =
+        |p: Payload| decode_reply(&encode_reply(&one(Status::Complete, Some(p))), &[A]).is_ok();
+    assert!(ok(f(&[4, 5, 6])));
+    assert!(!ok(f(&[4, 6])), "跳号");
+    assert!(!ok(f(&[5, 4])), "倒序");
+    assert!(!ok(f(&[])), "空帧列表");
+    // 单帧超过 1 MiB：20,000 个出生事件。
+    let big = Payload::Frames {
+        sub_epoch: 1,
+        stream_epoch: 2,
+        frames: vec![(1, (0..20_000).map(|i| ev(1, spawn(i))).collect())],
+    };
+    assert!(!ok(big), "超过单帧上限");
 }
