@@ -4,7 +4,9 @@ use super::*;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_QUICK, KIND_THROW};
+use mw_ui::slot_ops::{
+    SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_PALETTE, KIND_QUICK, KIND_THROW,
+};
 use mw_ui::slots::Region;
 use mw_world::BlockRegistry;
 
@@ -40,6 +42,7 @@ fn push_op(vui: &mut VoxelUi, op: SlotOp) {
     match &mut vui.ui.ui.screen {
         mw_ui::Screen::Machine(s) => s.panel.ops.push(op),
         mw_ui::Screen::Inventory(s) => s.panel.ops.push(op),
+        mw_ui::Screen::Creative(s) => s.ops.push(op),
         _ => {}
     }
 }
@@ -226,6 +229,29 @@ fn dropping_the_cursor_outside_the_panel_goes_through_a_throw_action() {
         .map(|d| d.count)
         .sum();
     assert_eq!(on_ground, 2);
+}
+
+#[test]
+fn a_creative_palette_click_goes_through_the_palette_action() {
+    let (mut g, mut vui, _) = setup();
+    assert!(vui.ui.set_mode(crate::survival::Mode::Creative));
+    vui.ui.ui.set_creative(true);
+    vui.ui.ui.open_inventory(false);
+    assert!(vui.ui.window_open(), "创造物品栏也是窗口");
+    vui.snapshot_window(&mut g);
+    let id = vui.ui.items().id("dirt").unwrap();
+    let full = ItemStack::new(id, vui.ui.items().max_stack(id));
+    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(full));
+    let mut op = click(Region::Player, KIND_PALETTE);
+    (op.slot, op.slot2) = ((id.0 & 0xffff) as u16, (id.0 >> 16) as u16);
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert_eq!(vui.ui.player().cursor.0, None, "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().cursor.0, Some(full));
 }
 
 #[test]
