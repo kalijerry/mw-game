@@ -4,12 +4,14 @@
 //! 界面照常在本地预测，同时记下每个操作（见 `mw_ui::slot_ops`）。这里只翻有对应动作的
 //! 那部分：玩家主背包格的点选、双击凑堆、连续拖放、快速移动，以及箱子窗口里箱格的
 //! 点选、按格放下与快速取出，以及箱子窗口里把整格背包物品快速移进箱子。只要有一个操作没有
-//! 对应动作（合成格、升级槽、背部槽、整理、上锁、面板外丢出、数字键互换、熔炉窗口
+//! 对应动作（合成格、升级槽、背部槽、面板外丢出、数字键互换、熔炉窗口
 //! 里整格移进去……），整批返回
 //! `None`，宿主按原来的直接写路径处理，不会只执行一半。
 
 use mw_play::{Action, ContainerOp, InvOp};
-use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_DRAG, KIND_PLACE, KIND_QUICK};
+use mw_ui::slot_ops::{
+    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PLACE, KIND_QUICK, KIND_SORT,
+};
 use mw_ui::slots::Region;
 
 /// 记录来自哪种窗口。
@@ -51,6 +53,9 @@ const INV_SECTION: u8 = 4;
 const SECTION_OFF: u16 = 0;
 const SECTION_PACK: u16 = 1;
 const SECTION_QUICK: u8 = 2;
+/// 整理主背包、切换锁定。
+const INV_SORT: u8 = 5;
+const INV_LOCK: u8 = 6;
 
 /// 箱包互转种类：取出整份、左键点选、右键点选、从光标放下。
 const BOX_TAKE: u8 = 0;
@@ -73,6 +78,8 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
     match (op.region, window) {
         (Region::Player, _) => match op.kind {
             KIND_CLICK => Some(inv(INV_CLICK, op, 0, op.button)),
+            KIND_SORT => Some(inv(INV_SORT, op, 0, 0)),
+            KIND_LOCK => Some(inv(INV_LOCK, op, 0, 0)),
             KIND_DRAG => Some(inv(INV_DRAG, op, op.slot2, op.button)),
             KIND_QUICK => match window {
                 Window::Inventory => Some(inv(INV_QUICK, op, 0, 0)),
@@ -267,6 +274,25 @@ mod tests {
         assert_eq!(got, [sec(0, 0, 1), sec(4, 1, 2)]);
         let drag = [op(Region::Off, KIND_PLACE, 0, 0, 2)];
         assert_eq!(translate(&drag, Window::Inventory), None);
+    }
+
+    #[test]
+    fn sorting_and_locking_become_inventory_actions() {
+        let mut lock = op(Region::Player, KIND_LOCK, 12, 0, 0);
+        lock.slot = 12;
+        let ops = [op(Region::Player, KIND_SORT, 0, 0, 0), lock];
+        let act = |kind, slot| {
+            Action::Inv(InvOp {
+                kind,
+                slot,
+                slot2: 0,
+                button: 0,
+            })
+        };
+        assert_eq!(
+            translate(&ops, Window::Inventory).unwrap(),
+            [act(5, 0), act(6, 12)]
+        );
     }
 
     #[test]
