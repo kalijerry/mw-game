@@ -1,11 +1,14 @@
 //! 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口。
 
+mod config;
 mod source;
 mod worker;
 
+pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    AuthorityCommand, ChatKind, CommandReceipt, ServerCommandOutcome, ServerCommandReceipt,
+    AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
+    RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
 };
 pub use mw_network::authority::{PlayerPose, VisiblePlayer};
 pub use mw_network::sync::SceneDrop;
@@ -14,37 +17,11 @@ pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
 
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
-use std::fmt;
-use std::net::SocketAddr;
 use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
-
-/// 连接至实时权威服务端的配置。票据仅在内存中持有，绝不打印或落盘。
-#[derive(Clone)]
-pub struct RemoteConfig {
-    /// 服务端套接字地址。
-    pub addr: SocketAddr,
-    /// 证书信任策略（私服公钥指纹固定或公网域名校验）。
-    pub trust: Trust,
-    /// 32 字节玩家认证票据。
-    pub ticket: [u8; 32],
-    /// 传输模式（自动竞速、仅 QUIC 或仅 TCP）。
-    pub mode: Mode,
-}
-
-impl fmt::Debug for RemoteConfig {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RemoteConfig")
-            .field("addr", &self.addr)
-            .field("trust", &self.trust)
-            .field("ticket", &"[REDACTED]")
-            .field("mode", &self.mode)
-            .finish()
-    }
-}
 
 /// 联机会话连接状态。
 #[derive(Clone, Debug, PartialEq, Eq)]

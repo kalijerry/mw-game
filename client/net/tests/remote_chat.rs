@@ -86,6 +86,8 @@ fn pair() -> (NetSession, NetSession, Room) {
     let join = |ticket, mode| {
         NetSession::connect(
             RemoteConfig {
+                expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+                appearance_pack: None,
                 addr,
                 mode,
                 ticket: [ticket; 32],

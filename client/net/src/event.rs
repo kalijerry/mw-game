@@ -19,6 +19,20 @@ pub enum CommandFailure {
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
+    /// 进服前玩法包清单与底座版本握手通过。
+    HandshakeAccepted {
+        /// 完成握手的加密传输协议。
+        transport: Transport,
+        /// 服务端权威必需玩法包清单。
+        requirements: PackRequirements,
+    },
+    /// 进服前玩法包清单或底座版本不匹配，已拒绝进入世界。
+    HandshakeRejected {
+        /// 结构化拒绝原因。
+        mismatch: RequirementMismatch,
+        /// 服务端权威必需玩法包清单。
+        server: PackRequirements,
+    },
     /// 服务端广播的聊天消息。
     ChatMessage {
         /// 服务端单调递增的消息序号。

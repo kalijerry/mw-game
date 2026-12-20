@@ -134,6 +134,8 @@ fn worker_forwards_scene_and_world_state_without_simulating_or_picking_up() {
         .unwrap()
         .with_authority(bus.clone());
     let cfg = RemoteConfig {
+        expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+        appearance_pack: None,
         addr: server.local_addr(),
         trust: Trust::Pinned(id.fingerprint()),
         ticket: key,

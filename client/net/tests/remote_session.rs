@@ -76,6 +76,10 @@ where
             let matched = pred(&ev);
             seen.push(match &ev {
                 SessionEvent::Spawn { feet } => format!("Spawn({feet:?})"),
+                SessionEvent::HandshakeAccepted { .. } => "HandshakeAccepted".into(),
+                SessionEvent::HandshakeRejected { mismatch, .. } => {
+                    format!("HandshakeRejected({mismatch})")
+                }
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
@@ -132,6 +136,8 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         trust: Trust::Pinned(id.fingerprint()),
         ticket: TICKET,
         mode: Mode::Tcp,
+        expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+        appearance_pack: None,
     };
     let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
     session.set_loaded_chunks(vec![ORIGIN_CHUNK]);

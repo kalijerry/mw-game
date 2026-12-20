@@ -1,13 +1,18 @@
-//! 远程联机接入、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+
+mod connect;
+
+pub(super) use connect::parse_connect;
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::{overlay::NetAction, overlay::NetHudState, overlay::Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Vec2, Vec3};
 use mw_net::{
-    CommandFailure, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
+    negotiate_server_packs, CommandFailure, NetSession, RemoteChunkSource, RemoteConfig,
+    SessionCmd, SessionEvent, SessionState,
 };
-use mw_play::{PackConfig, VoxelGame};
+use mw_play::{pack_config_from_requirements, VoxelGame};
 use mw_ui::i18n::tr_args;
 use std::{
     collections::HashSet,
@@ -16,20 +21,25 @@ use std::{
 
 const LOADED_SYNC_INTERVAL: Duration = Duration::from_millis(250);
 
-mod config;
-pub(super) use config::parse_connect;
-
 impl Play {
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题界面
     pub(super) fn open_remote(
         mut shell: Shell,
-        cfg: RemoteConfig,
+        mut cfg: RemoteConfig,
         high: bool,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
         let (budget, view_cfg) = pacing::requested_view(&settings);
         let radius_h = view_cfg.radius_h;
         let setup = (|| -> Result<_, String> {
+            let appearance = crate::voxel_pack::pack_dir()
+                .and_then(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned));
+            // 进服前先完成必需玩法包清单握手，再按服务端权威清单构造客户端配置。
+            let (_transport, server_req) = negotiate_server_packs(&cfg, appearance.as_deref())?;
+            let pack_cfg = pack_config_from_requirements(&server_req)?;
+            cfg.expected_packs = server_req;
+            cfg.appearance_pack = appearance;
+
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (source, req_rx) = RemoteChunkSource::pair();
@@ -38,7 +48,7 @@ impl Play {
                 source.clone(),
                 Vec3::ZERO,
                 view_cfg,
-                PackConfig::default(),
+                pack_cfg,
                 budget,
             )?;
             let mut overlay = Overlay::new(None);
@@ -117,6 +127,17 @@ impl Play {
         };
         for ev in session.poll_events() {
             match ev {
+                SessionEvent::HandshakeAccepted { .. } => {}
+                SessionEvent::HandshakeRejected { mismatch, .. } => {
+                    let msg = tr_args(
+                        "desk.net.handshake_rejected",
+                        &[("error", &mismatch.to_string())],
+                    );
+                    self.apply_net_state(SessionState::Disconnected {
+                        reason: msg.clone(),
+                    });
+                    self.push_notice(msg);
+                }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
                 SessionEvent::ChunkUpdated {

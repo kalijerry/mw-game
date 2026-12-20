@@ -7,6 +7,8 @@ use mw_world::Registry;
 
 fn worker() -> (Worker, mpsc::Receiver<SessionEvent>) {
     let cfg = RemoteConfig {
+        expected_packs: crate::PackRequirements::empty(crate::ENGINE_VERSION),
+        appearance_pack: None,
         addr: "127.0.0.1:1".parse().unwrap(),
         trust: Trust::Inspect,
         ticket: [37; 32],

@@ -52,11 +52,57 @@ impl Worker {
         self.emit(SessionEvent::Spawn { feet });
     }
 
+    fn reject_handshake(
+        &mut self,
+        mismatch: mw_network::authority::RequirementMismatch,
+        server: mw_network::authority::PackRequirements,
+    ) {
+        let reason = mismatch.to_string();
+        self.connected = false;
+        self.next_retry_at = None;
+        self.outbox.pause();
+        self.srv_outbox.pause();
+        for (prediction, _) in std::mem::take(&mut self.queued_cmds) {
+            self.emit(SessionEvent::CommandErr {
+                prediction,
+                op: None,
+                failure: crate::CommandFailure::NotSent,
+                error: reason.clone(),
+            });
+        }
+        self.emit(SessionEvent::HandshakeRejected { mismatch, server });
+        self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
+            reason,
+        }));
+    }
+
     pub(super) async fn try_connect(&mut self) {
         let started = Instant::now();
-        match self.probe_alive().await {
-            Ok(transport) => {
+        if let Err(err) = self.probe_alive().await {
+            if self.next_retry_at.is_some() {
+                self.enter_reconnect(err);
+            }
+            return;
+        }
+        let reply = self
+            .client
+            .handshake_packs(
+                self.cfg.mode,
+                &self.cfg.expected_packs,
+                self.cfg.appearance_pack.as_deref(),
+            )
+            .await;
+        match reply {
+            Ok((transport, mw_network::authority::HandshakeReply::Accepted { server })) => {
+                if let Err(mismatch) = server.verify_client(&self.cfg.expected_packs) {
+                    self.reject_handshake(mismatch, server);
+                    return;
+                }
                 let rtt_ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
+                self.emit(SessionEvent::HandshakeAccepted {
+                    transport,
+                    requirements: server,
+                });
                 let spawn = match self.client.fetch_spawn(self.cfg.mode).await {
                     Ok(spawn) => spawn,
                     Err(error) => {
@@ -95,8 +141,14 @@ impl Worker {
                 self.last_chat_at = past;
                 self.last_roster_at = past;
             }
-            Err(err) if self.next_retry_at.is_some() => self.enter_reconnect(err),
-            Err(_) => {}
+            Ok((_, mw_network::authority::HandshakeReply::Rejected { mismatch, server })) => {
+                self.reject_handshake(mismatch, server);
+            }
+            Err(err) => {
+                if !self.stop_on_protocol_error(RequestError::of(&err)) {
+                    self.enter_reconnect(err.to_string());
+                }
+            }
         }
     }
 

@@ -1,5 +1,6 @@
-//! 解析联机表单，不在错误信息中暴露票据。
-use mw_net::{Mode, RemoteConfig, Trust};
+//! 远程连接表单解析：地址、证书信任策略、票据与传输模式（错误提示绝不包含票据原文）。
+
+use mw_net::{Mode, PackRequirements, RemoteConfig, Trust, ENGINE_VERSION};
 use mw_ui::{i18n::tr, ConnectMode};
 use std::net::SocketAddr;
 
@@ -46,7 +47,7 @@ fn parse_ticket(raw: &str) -> Result<[u8; 32], String> {
 }
 
 /// 将连接页文本表单解析为 [`RemoteConfig`]；错误提示绝不包含票据原文。
-pub(crate) fn parse_connect(
+pub(in crate::voxel_app) fn parse_connect(
     addr: &str,
     trust: &str,
     ticket: &str,
@@ -65,5 +66,7 @@ pub(crate) fn parse_connect(
         trust,
         ticket,
         mode,
+        expected_packs: PackRequirements::empty(ENGINE_VERSION),
+        appearance_pack: None,
     })
 }
