@@ -1,5 +1,7 @@
 //! 可选内置玩法包模块：均通过特性开关装配，默认关闭时不参与编译。
 
+mod registered;
+
 #[cfg(feature = "farm")]
 pub mod farm;
 #[cfg(feature = "farm")]
