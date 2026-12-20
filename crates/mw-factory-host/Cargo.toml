@@ -15,3 +15,4 @@ mw-mod-power.workspace = true
 mw-mod-structure.workspace = true
 mw-save.workspace = true
 mw-world.workspace = true
+mw-mod-factory.workspace = true

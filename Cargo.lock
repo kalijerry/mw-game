@@ -530,6 +530,7 @@ version = "0.2.0"
 dependencies = [
  "mw-items",
  "mw-machine",
+ "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-machine",
