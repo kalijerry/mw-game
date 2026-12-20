@@ -220,6 +220,7 @@ fn standalone_system_despawn_and_v2_round_trip() {
     s.command(0, b"adopt 2 base:mob_wanderer 1 0 0 10 10 0 1,3")
         .unwrap();
     s.command(0, b"mode regen_on_hit 1").unwrap();
+    s.command(0, b"spawn_state 7 4000").unwrap();
     s.command(0, b"despawn 1").unwrap();
     assert!(s.command(0, b"despawn 1").is_err());
     assert_eq!(s.view().kills, 0, "移除不算击倒");
@@ -229,4 +230,8 @@ fn standalone_system_despawn_and_v2_round_trip() {
         .unwrap();
     assert_eq!(back.view(), s.view());
     assert!(back.view().regen_on_hit);
+    assert_eq!(
+        (back.view().spawn_counter, back.view().last_spawn_ms),
+        (7, 4000)
+    );
 }

@@ -82,6 +82,11 @@ impl CombatSystem {
                 self.state.last_spawn_ms = num(at)?;
                 Ok(self.state.enemies[&id].fighter.max_hp)
             }
+            ["spawn_state", n, at] => {
+                self.state.spawn_counter = num(n)?;
+                self.state.last_spawn_ms = num(at)?;
+                Ok(0)
+            }
             ["despawn", id] => {
                 self.state
                     .enemies
