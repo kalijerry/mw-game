@@ -8,7 +8,7 @@
 | --- | --- | ---: | ---: |
 | 空内核 | `mw_items::Catalog::default().build()?` | 0 | 0 |
 | 基础沙盒 | `mw_sandbox::builtin()?` | 87 | 23 |
-| 现有试玩 | `mw_content::default_items()?`，桌面可用 `mw_play::default_items()?` | 863 | 542 |
+| 现有试玩 | `mw_content::default_items()?`，桌面可用 `mw_play::default_items()?` | 863 | 545 |
 
 `mw-items` 只提供类型、校验、背包和合成能力，没有内容表。`mw-world` 的新注册表保留编号 0 的空气。`mw-worldgen` 的常规地形调色板不安装外部稀有矿种。当前桌面仍选择完整试玩，客户端的玩法开关和界面拆分由 #954 另行跟进。
 
