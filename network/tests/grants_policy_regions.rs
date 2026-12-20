@@ -4,6 +4,7 @@ use anyhow::Result;
 use mw_network::authority::{hash_ticket, AuthorityGrants};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
+use std::fmt::Write as _;
 
 const TICKET: [u8; 32] = [5; 32];
 const SPAWN: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -12,10 +13,10 @@ const FAR: ChunkPos = ChunkPos::new(3, 0, 0);
 fn grants(extra: &str) -> Result<AuthorityGrants> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("access.txt");
-    let digest: String = hash_ticket(&TICKET)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let mut digest = String::new();
+    for b in hash_ticket(&TICKET) {
+        write!(digest, "{b:02x}")?;
+    }
     std::fs::write(
         &path,
         format!("revision 1\n{digest} 1 1 0 0 0\nregion 1 edit 0 0 0 4 0 0\nname 1 Alice\n{extra}"),
