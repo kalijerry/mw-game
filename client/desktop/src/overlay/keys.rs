@@ -10,8 +10,6 @@ pub enum Press {
     Pass,
     /// 用掉了。`submitted` 是聊天框提交出来的东西，由窗口循环交给命令执行。
     Used(Option<Submitted>),
-    /// 联机原文，留给服务端解析和鉴权。
-    Remote(String),
 }
 
 fn chat_key(k: Key) -> Option<ChatKey> {
@@ -38,16 +36,6 @@ impl Overlay {
     /// （鼠标已捕获、没有物品界面）。
     pub fn key(&mut self, k: Key, text: Option<&str>, repeat: bool, in_play: bool) -> Press {
         if self.chat.is_open() {
-            if self.net.is_some() && matches!(k, Key::Enter | Key::NumpadEnter) {
-                let text = self.chat.line.take();
-                self.chat.close();
-                self.swallow = true;
-                return if text.trim().is_empty() {
-                    Press::Used(None)
-                } else {
-                    Press::Remote(text.trim().to_owned())
-                };
-            }
             return match chat_key(k) {
                 Some(ck) => {
                     let was_open = self.chat.is_open();

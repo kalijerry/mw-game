@@ -105,21 +105,19 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: settings.thread_auto,
         };
-        crate::diag::set_world_meta(false, play.game.enabled_modules());
+        crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
         Ok(play)
     }
 
     pub(super) fn poll_remote(&mut self) {
-        let events = match self.net.as_ref() {
-            Some(session) => session.poll_events(),
-            None => return,
+        let Some(session) = self.net.as_ref() else {
+            return;
         };
-        for ev in events {
+        for ev in session.poll_events() {
             match ev {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
-                SessionEvent::Chat { lines, status } => self.overlay.remote_chat(lines, status),
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
                 SessionEvent::ChunkUpdated {
                     pos,
@@ -158,6 +156,7 @@ impl Play {
                     }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
+                other => self.handle_remote_chat_event(other),
             }
         }
         self.peers.send(&self.game, self.net.as_ref());

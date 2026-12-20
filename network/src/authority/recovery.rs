@@ -28,6 +28,8 @@ pub struct Spawn {
     pub instance: [u8; 16],
     /// 已使用的最高写操作号。
     pub commands: OpId,
+    /// 管理命令回执账本的最高操作号，与普通编辑隔离。
+    pub server_commands: OpId,
     /// 已使用的最高场景读取号。
     pub scenes: OpId,
 }
@@ -94,6 +96,13 @@ impl Query {
                 out.extend(coord.to_le_bytes());
             }
             out.extend(table.high_water(player).0.to_le_bytes());
+            out.extend(
+                st.srv_sessions
+                    .operations()
+                    .high_water(player)
+                    .0
+                    .to_le_bytes(),
+            );
         }
         Ok(out)
     }
@@ -153,7 +162,7 @@ impl LiveClient {
     async fn read_authority(&self, mode: Mode, req: &[u8]) -> Result<Vec<u8>> {
         let (_, reply) = self.session.request(mode, req).await?;
         let mut buf = Vec::new();
-        timeout(REQUEST_DEADLINE, reply.take(46).read_to_end(&mut buf))
+        timeout(REQUEST_DEADLINE, reply.take(53).read_to_end(&mut buf))
             .await
             .map_err(|_| RequestError::Timeout)??;
         Ok(buf)
@@ -163,7 +172,7 @@ impl LiveClient {
     pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
         let data = self.read_authority(mode, &req).await?;
-        ensure!(data.len() == 44, "invalid spawn length");
+        ensure!(data.len() == 52, "invalid spawn length");
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
             *v = f32::from_le_bytes(raw.try_into()?);
@@ -172,8 +181,9 @@ impl LiveClient {
         Ok(Spawn {
             feet,
             commands: OpId(u64::from_le_bytes(data[12..20].try_into()?)),
-            scenes: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
-            instance: data[28..44].try_into()?,
+            server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
+            scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
+            instance: data[36..52].try_into()?,
         })
     }
 

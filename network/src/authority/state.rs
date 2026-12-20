@@ -1,51 +1,48 @@
-//! 实时权威服务独占模拟线程的状态构建、请求分发、发布刷新与边界落盘。
+//! 实时权威服务独占模拟线程的状态定义与启动装配。
 
-use self::refresh::refresh_publications;
-use super::boundary::save_boundary;
-use super::command::{AuthorityCommand, CommandReceipt};
-use super::exec::execute_command;
+pub(super) use self::refresh::refresh_publications;
+use super::chat_hub::ChatHub;
+pub(super) use super::dispatch::{handle_request, SimRequest};
 use super::grants::AuthorityGrants;
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
-use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
+use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
-use super::wildlife::{Query, Wildlife};
+use super::wildlife::Wildlife;
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
-use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
+use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
-use std::sync::{mpsc, Arc, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Instant;
-use tokio::sync::oneshot;
-
-const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) struct AuthorityState {
-    pub(super) chat: super::chat::Chat,
     pub(super) world: World,
     pub(super) wildlife: Wildlife,
+    pub(super) spawn: Option<[i64; 3]>,
+    resident: std::collections::VecDeque<ChunkPos>,
+    pub(super) presence: super::presence::Players,
     pub(super) sessions: SessionServer,
+    pub(super) srv_sessions: SessionServer,
+    pub(super) chat: ChatHub,
+    pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     items: Arc<NameTable>,
     pub(super) block_names: Vec<String>,
-    pub(super) spawn: Option<[i64; 3]>,
     pub(super) grants: AuthorityGrants,
-    resident: std::collections::VecDeque<ChunkPos>,
-    dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
-    pub(super) presence: super::presence::Players,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
     last_terrain_rev: u64,
     last_drops_rev: u64,
-    next_scene_rev: u64,
+    pub(super) next_scene_rev: u64,
     encoded_chunks: u64,
     drops_enabled: bool,
     explicit_items: bool,
@@ -54,9 +51,6 @@ pub(super) struct AuthorityState {
 }
 
 impl AuthorityState {
-    pub(super) fn publish_changes(&mut self) -> Result<usize> {
-        refresh_publications(self)
-    }
     pub(super) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
         self.dirty_chunks.insert(pos);
         self.publish_dirty.insert(pos);
@@ -66,33 +60,6 @@ impl AuthorityState {
 mod mount;
 mod refresh;
 pub(super) use mount::Mount;
-
-pub(super) enum SimRequest {
-    Mount(Box<Mount>),
-    Read(super::recovery::Query),
-    Chat(super::chat::Query),
-    Tick(mpsc::Sender<Result<()>>),
-    Wildlife {
-        query: Query,
-        reply: oneshot::Sender<Result<Vec<u8>>>,
-    },
-    Command {
-        ticket: [u8; 32],
-        op: OpId,
-        raw: Vec<u8>,
-        cmd: AuthorityCommand,
-        target: ChunkPos,
-        reply: oneshot::Sender<Result<CommandReceipt>>,
-    },
-    Save(PathBuf, mpsc::Sender<Result<()>>),
-    Placements(mpsc::Sender<Result<u64>>),
-    Roster(mpsc::Sender<Result<RosterSnapshot>>),
-    Presence(super::presence::Query),
-    RosterQuery {
-        ticket: [u8; 32],
-        reply: oneshot::Sender<Result<RosterSnapshot>>,
-    },
-}
 
 pub(super) fn build_state(
     cfg: AuthorityConfig,
@@ -142,13 +109,20 @@ pub(super) fn build_state(
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
+    let mut srv_sessions =
+        SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
     if has_runtime {
         world
             .load(&mut store)
             .map_err(|e| anyhow!("authority world load {e:?}"))?;
         if let Some(bytes) = store.read_state("authority-sessions")? {
-            sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
-                .map_err(|e| anyhow!("authority session restore {e:?}"))?;
+            sessions =
+                SessionServer::restore_in(SessionConfig::default(), &bytes, Arc::clone(&ledger), 1)
+                    .map_err(|e| anyhow!("authority session restore {e:?}"))?;
+        }
+        if let Some(bytes) = store.read_state("authority-server-cmds")? {
+            srv_sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
+                .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
     let wildlife = Wildlife::open(
@@ -188,20 +162,22 @@ pub(super) fn build_state(
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     Ok((
         AuthorityState {
-            chat: Default::default(),
             world,
             wildlife,
+            spawn: save.meta.spawn,
+            resident: Default::default(),
+            presence: Default::default(),
             sessions,
+            srv_sessions,
+            chat: ChatHub::default(),
+            srv_world: ServerWorldState::default(),
             blocks,
             items,
             block_names,
-            spawn: save.meta.spawn,
             grants: cfg.grants,
-            resident: Default::default(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
-            presence: Default::default(),
             active_players: BTreeMap::new(),
             last_terrain_rev,
             last_drops_rev,
@@ -216,75 +192,5 @@ pub(super) fn build_state(
     ))
 }
 
-pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
-    match req {
-        SimRequest::Mount(m) => m.apply(st),
-        SimRequest::Read(query) => query.reply(st),
-        SimRequest::Presence(query) => query.respond(st),
-        SimRequest::Chat(q) => q.respond(st),
-        SimRequest::Wildlife { query, reply } => {
-            let _ = reply.send(st.wildlife.reply(&st.grants, query));
-        }
-        SimRequest::Tick(reply) => {
-            st.expire_players();
-            let res = st
-                .world
-                .step()
-                .map_err(|e| anyhow!("authority step {e:?}"))
-                .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
-                .and_then(|_| refresh_publications(st).map(|_| ()));
-            let _ = reply.send(res);
-        }
-        SimRequest::Command {
-            ticket,
-            op,
-            raw,
-            cmd,
-            target,
-            reply,
-        } => {
-            let res = execute_command(st, &ticket, op, &raw, &cmd, target)
-                .and_then(|r| refresh_publications(st).map(|_| r));
-            let _ = reply.send(res);
-        }
-        SimRequest::Save(dir, reply) => {
-            let res = save_boundary(
-                &st.world,
-                &st.wildlife,
-                &st.sessions,
-                &st.block_names,
-                &mut st.dirty_chunks,
-                &dir,
-            );
-            let _ = reply.send(res);
-        }
-        SimRequest::Placements(reply) => {
-            let count = st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .map_or(0, |(_, s)| s.placements);
-            let _ = reply.send(Ok(count));
-        }
-        SimRequest::Roster(reply) => {
-            let _ = reply.send(Ok(roster_snapshot(st)));
-        }
-        SimRequest::RosterQuery { ticket, reply } => {
-            let res = st
-                .grants
-                .authorize_any(&ticket)
-                .context("roster access denied")
-                .map(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
-                    roster_snapshot(st)
-                });
-            let _ = reply.send(res);
-        }
-    }
-}
-
 #[cfg(test)]
 mod test_state;
-
-mod roster;
-use self::roster::roster_snapshot;

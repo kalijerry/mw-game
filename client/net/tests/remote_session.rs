@@ -75,7 +75,6 @@ where
         for ev in session.poll_events() {
             let matched = pred(&ev);
             seen.push(match &ev {
-                SessionEvent::Chat { lines, .. } => format!("Chat({})", lines.len()),
                 SessionEvent::Spawn { feet } => format!("Spawn({feet:?})"),
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
@@ -86,6 +85,13 @@ where
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")
+                }
+                SessionEvent::ChatMessage { seq, sender, .. } => {
+                    format!("ChatMessage({seq}, {})", sender.0)
+                }
+                SessionEvent::ChatErr { error } => format!("ChatErr({error})"),
+                SessionEvent::ServerCommandResult { op, ok, .. } => {
+                    format!("ServerCommandResult({op:?}, {ok})")
                 }
             });
             if matched {

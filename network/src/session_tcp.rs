@@ -29,7 +29,9 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         || query.starts_with(crate::authority::INTEREST_REQUEST)
         || query.starts_with(crate::authority::SPAWN_REQUEST)
         || query.starts_with(crate::authority::QUERY_REQUEST)
-        || query.starts_with(crate::authority::CHAT_REQUEST)
+        || query.starts_with(crate::authority::CHAT_SEND_REQUEST)
+        || query.starts_with(crate::authority::CHAT_POLL_REQUEST)
+        || query.starts_with(crate::authority::SERVER_CMD_REQUEST)
         || query.starts_with(crate::authority::CMD_REQUEST)
         || query.starts_with(crate::authority::PRESENCE_REQUEST)
         || query.starts_with(crate::authority::ROSTER_REQUEST);

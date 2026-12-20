@@ -26,6 +26,7 @@ mod pacing;
 mod pick;
 mod players;
 mod remote;
+mod remote_chat;
 mod remote_life;
 mod save;
 pub(crate) mod shell;

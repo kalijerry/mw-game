@@ -19,12 +19,32 @@ pub enum CommandFailure {
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
-    /// 经游标去重的公开发言与本人的可选命令结论。
-    Chat {
-        /// 按服务端广播顺序排列的发言。
-        lines: Vec<ChatLine>,
-        /// 命令反馈或发言失败。普通发言回显只走公开广播。
-        status: Option<ChatStatus>,
+    /// 服务端广播的聊天消息。
+    ChatMessage {
+        /// 服务端单调递增的消息序号。
+        seq: u64,
+        /// 发送者已验玩家编号。
+        sender: PlayerId,
+        /// 消息类别（发言/动作/系统）。
+        kind: ChatKind,
+        /// UTF-8 消息正文。
+        text: String,
+    },
+    /// 服务端聊天发送被拒绝。
+    ChatErr {
+        /// 失败原因说明。
+        error: String,
+    },
+    /// 服务端斜杠命令执行回执。
+    ServerCommandResult {
+        /// 幂等操作编号。
+        op: OpId,
+        /// 是否成功被服务端受理（含受控待交接）。
+        ok: bool,
+        /// 相关修订号或序号。
+        revision: u64,
+        /// 服务端返回的结果说明。
+        message: String,
     },
     /// 连接状态发生变更。
     StateChanged(SessionState),

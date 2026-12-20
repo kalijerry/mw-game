@@ -24,7 +24,6 @@ mod map_source;
 mod net_draw;
 mod persist;
 mod probe_panel;
-mod remote_chat;
 mod say;
 mod stage;
 mod status_draw;

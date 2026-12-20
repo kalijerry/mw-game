@@ -113,9 +113,9 @@ printf '%s\n' "$demo/ticket" "$demo/guest"
 cargo run --locked -- live 127.0.0.1:28080 auto "$demo/id" --world "$demo/save" --access "$demo/access"
 ```
 
-1. 核对 `READY` 行与初始化时的 `SPKI-SHA256` 指纹。另开两个终端，在 `network/` 下各运行一次 `cargo run --manifest-path ../client/Cargo.toml --locked -p mw-desktop --bin mw-game`。
+1. 核对 `READY` 行与初始化时的 `SPKI-SHA256` 指纹。另开两个终端，切到 `client/` 下各运行一次 `cargo run --locked -p mw-desktop --bin mw-game`。
 2. 在标题页打开联机表单，填入 `127.0.0.1:28080`、核对过的指纹和上面打印的票据文件路径。玩家 7 用 `ticket`，玩家 8 用 `guest`。票据栏也接受原票据的 64 位十六进制文本，勿填授权表里的摘要。两端可分别选 QUIC 和 TCP。
-3. 等脚下和身体所占的区块加载完成。玩家 7 用 `/setblock 1 0 0 stone` 扩出相邻地面，再用 `/tp ~1 ~ ~` 移到这格。两人分开后可见对方的姓名、位置与朝向。按住 Tab 查看近期活跃的玩家号。用 Ctrl+C 停服，等进程完成存档再重启。
+3. 等脚下和身体所占的区块加载完成。玩家 7 用 `/setblock 1 0 0 stone` 扩出相邻地面，再用 `/tp 1.5 1 0.5` 移到这格。两人分开后可见对方的姓名、位置与朝向。按住 Tab 查看近期活跃的玩家号。用 Ctrl+C 停服，等进程完成存档再重启。
 
 ### 聊天与权限
 
@@ -124,11 +124,11 @@ cargo run --locked -- live 127.0.0.1:28080 auto "$demo/id" --world "$demo/save" 
 | 示例 | 生效条件与范围 |
 | --- | --- |
 | `/setblock 1 0 0 stone` | 区块已挂载且可编辑。省略命名空间时补 `base:` |
-| `/tp spawn`、`/tp ~1 ~ ~` | 仅传送自己，服务端复核目标授权和身体碰撞。`/tp` 和 `/setblock` 的 `~` 均相对服务端确认的脚底坐标 |
+| `/tp 1.5 1 0.5` | 仅传送自己，服务端复核目标授权和身体碰撞。联机传送使用绝对坐标 |
 | `/time query`、`/time set noon`、`/time add 2`、`/time stop`、`/time start` | 按小时查询或调整昼夜。停止昼夜变化时模拟继续推进 |
 | `/weather clear`、`/weather rain`、`/weather thunder` | 改变全服天气 |
 
-**联机暂不支持 `/give`**。即使写入 `allow 7 give` 也只会收到不可用提示。发物品要等 [B6 玩家分片与物品交接](../docs/design/foundation/online-loop.md)接入。当前桌面端能展示服务端的生物与地面物品，联机背包、容器交易和拾取入账尚未接通。联机命令失败时不会改在本机执行。
+**联机 `/give` 只登记待交接请求。** 配置 `allow 7 give` 后返回 `Deferred`，不会直接写入背包。发物品要等 [B6 玩家分片与物品交接](../docs/design/foundation/online-loop.md)接入。当前桌面端能展示服务端的生物与地面物品，联机背包、容器交易和拾取入账尚未接通。联机命令失败时不会改在本机执行。
 
 ### 改块和重连
 

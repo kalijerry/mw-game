@@ -5,7 +5,7 @@ mod worker;
 
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    AuthorityCommand, ChatLine, ChatReply, ChatStatus, CommandReceipt,
+    AuthorityCommand, ChatKind, CommandReceipt, ServerCommandOutcome, ServerCommandReceipt,
 };
 pub use mw_network::authority::{PlayerPose, VisiblePlayer};
 pub use mw_network::sync::SceneDrop;
@@ -115,6 +115,15 @@ pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {
     SendCmd(PredictionId, SessionCmd),
+    SendChat {
+        serial: u64,
+        kind: ChatKind,
+        text: String,
+    },
+    SendServerCmd {
+        serial: u64,
+        line: String,
+    },
     SetLoadedChunks(Vec<ChunkPos>),
     Reconnect,
     Disconnect,
@@ -129,7 +138,6 @@ pub struct NetSession {
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     _worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
-    chat_tx: mpsc::SyncSender<String>,
 }
 
 impl NetSession {
@@ -148,7 +156,6 @@ impl NetSession {
     ) -> Self {
         let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
-        let (chat_tx, chat_rx) = mpsc::sync_channel(8);
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let worker = std::thread::Builder::new()
@@ -163,7 +170,6 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
-                        chat_rx,
                     },
                 )
             })
@@ -176,7 +182,6 @@ impl NetSession {
             event_rx: Mutex::new(event_rx),
             _worker: worker,
             prediction: AtomicU64::new(0),
-            chat_tx,
         }
     }
 
@@ -202,14 +207,26 @@ impl NetSession {
             .send_replace((self.spawn_serial.load(Ordering::Relaxed), pose));
     }
 
-    /// 将原始输入发往服务端。队列有界，失败时不阻塞窗口或回落到本地命令。
-    pub fn send_chat(&self, text: String) -> Result<(), ChatStatus> {
-        if text.trim().is_empty() || text.len() > 512 || text.chars().any(char::is_control) {
-            return Err(ChatStatus::Invalid);
-        }
-        self.chat_tx
-            .try_send(text)
-            .map_err(|_| ChatStatus::Unavailable)
+    /// 异步发送一条普通聊天消息至服务端广播通道。
+    pub fn send_chat(&self, text: impl Into<String>) {
+        self.send_chat_with_kind(ChatKind::Say, text);
+    }
+
+    /// 异步发送指定类别（发言或 `/me` 动作）的聊天消息至服务端广播通道。
+    pub fn send_chat_with_kind(&self, kind: ChatKind, text: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendChat {
+            serial: self.spawn_serial.load(Ordering::Relaxed),
+            kind,
+            text: text.into(),
+        });
+    }
+
+    /// 异步提交一条服务端斜杠命令（如 `"/setblock 1 2 3 base:stone"`），由服务端逐项鉴权执行。
+    pub fn send_server_command(&self, line: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendServerCmd {
+            serial: self.spawn_serial.load(Ordering::Relaxed),
+            line: line.into(),
+        });
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。

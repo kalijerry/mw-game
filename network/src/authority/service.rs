@@ -1,7 +1,6 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
 pub(super) mod terrain;
-use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
@@ -10,7 +9,6 @@ use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
 use mw_runtime::{ThreadBudget, ThreadMode};
-use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -193,49 +191,5 @@ impl AuthorityService {
             Arc::clone(&self.ledger),
         )
         .with_subscription(move |player, pos| subscriptions.subscription(player, pos))
-    }
-
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        let op = OpId(reader.read_u64_le().await?);
-        ensure!(op.0 > 0, "invalid operation id");
-        let len = reader.read_u32_le().await? as usize;
-        ensure!((1..=MAX_CMD_LEN).contains(&len), "invalid command length");
-        let mut raw = vec![0u8; len];
-        reader.read_exact(&mut raw).await?;
-        let cmd = AuthorityCommand::decode(&raw)?;
-        let target = cmd.chunk_pos();
-        // 鉴权在进入队列之前完成：无效票据不占用模拟线程的队列容量。
-        self.grants
-            .authorize(&ticket, target)
-            .context("command access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue.request(SimRequest::Command {
-            ticket,
-            op,
-            raw,
-            cmd,
-            target,
-            reply,
-        })?;
-        let receipt = rx.await.context("authority stopped")??;
-        Ok(receipt.encode().to_vec())
-    }
-
-    pub(crate) async fn respond_roster(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        self.grants
-            .authorize_any(&ticket)
-            .context("roster access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue
-            .request(SimRequest::RosterQuery { ticket, reply })?;
-        let snapshot = rx.await.context("authority stopped")??;
-        snapshot.encode()
     }
 }

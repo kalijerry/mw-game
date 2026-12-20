@@ -13,6 +13,7 @@ impl Worker {
         self.connected = false;
         self.reset_scenes();
         self.outbox.pause();
+        self.srv_outbox.pause();
         self.attempt = self.attempt.saturating_add(1);
         let backoff = self.backoff_ms;
         self.next_retry_at = Some(Instant::now() + Duration::from_millis(backoff));
@@ -65,9 +66,15 @@ impl Worker {
                         return;
                     }
                 };
-                let same_instance = self.instance.replace(spawn.instance) == Some(spawn.instance);
+                let previous = self.instance.replace(spawn.instance);
+                let same_instance = previous == Some(spawn.instance);
+                if previous.is_some() && !same_instance {
+                    self.expire_server_requests();
+                    self.min_server_serial = self.presence.spawn_serial.wrapping_add(1);
+                }
                 self.leave_presence().await;
                 self.outbox.advance_past(spawn.commands);
+                self.srv_outbox.advance_past(spawn.server_commands);
                 self.scene_op = self.scene_op.max(spawn.scenes.0);
                 self.install_spawn(spawn.feet);
                 self.connected = true;
@@ -80,8 +87,12 @@ impl Worker {
                     rtt_ms,
                 }));
                 self.recover_pending(same_instance).await;
+                if self.connected {
+                    self.replay_pending_srv_cmds().await;
+                }
                 let past = Instant::now() - Duration::from_secs(10);
                 self.last_sync_at = past;
+                self.last_chat_at = past;
                 self.last_roster_at = past;
             }
             Err(err) if self.next_retry_at.is_some() => self.enter_reconnect(err),

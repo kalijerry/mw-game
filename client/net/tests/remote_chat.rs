@@ -1,8 +1,6 @@
 //! 两个真实会话经不同传输互聊、互见，覆盖重复命令及传送后重新等待碰撞区块。
 
-use mw_net::{
-    ChatStatus, Mode, NetSession, OpId, PlayerId, PlayerPose, RemoteConfig, SessionEvent, Trust,
-};
+use mw_net::{Mode, NetSession, OpId, PlayerId, PlayerPose, RemoteConfig, SessionEvent, Trust};
 use mw_network::{
     authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
     identity::Identity,
@@ -27,16 +25,16 @@ fn ticket_hex(id: u8) -> String {
 #[derive(Default)]
 struct Seen {
     lines: Vec<(PlayerId, String)>,
-    feedback: Vec<ChatStatus>,
+    feedback: Vec<bool>,
 }
 
 impl Seen {
     fn read(&mut self, session: &NetSession) {
         for event in session.poll_events() {
-            if let SessionEvent::Chat { lines, status } = event {
-                self.lines
-                    .extend(lines.into_iter().map(|line| (line.player, line.text)));
-                self.feedback.extend(status);
+            match event {
+                SessionEvent::ChatMessage { sender, text, .. } => self.lines.push((sender, text)),
+                SessionEvent::ServerCommandResult { ok, .. } => self.feedback.push(ok),
+                _ => {}
             }
         }
     }
@@ -114,13 +112,13 @@ fn pair() -> (NetSession, NetSession, Room) {
 #[test]
 fn two_clients_exchange_chat_and_commands_remain_private() {
     let (a, b, room) = pair();
-    assert_eq!(a.send_chat("中".repeat(171)), Err(ChatStatus::Invalid));
-    assert_eq!(b.send_chat("a\nb".into()), Err(ChatStatus::Invalid));
-    a.send_chat("山脚见".to_owned()).unwrap();
-    b.send_chat("好".to_owned()).unwrap();
+    report_spawn(&a, 0.5);
+    report_spawn(&b, 0.2);
+    a.send_chat("山脚见");
+    b.send_chat("好");
     let cmd = "/setblock 3 1 1 stone";
-    a.send_chat(cmd.to_owned()).unwrap();
-    b.send_chat("/setblock 5 1 1 stone".to_owned()).unwrap();
+    a.send_server_command(cmd);
+    b.send_server_command("/setblock 5 1 1 stone");
     let (mut a_seen, mut b_seen) = (Seen::default(), Seen::default());
     wait_for("两端的聊天与指令结果", || {
         a_seen.read(&a);
@@ -134,19 +132,17 @@ fn two_clients_exchange_chat_and_commands_remain_private() {
     assert_eq!(a_seen.lines.len(), 2);
     assert!(a_seen.lines.contains(&(PlayerId(7), "山脚见".into())));
     assert!(a_seen.lines.contains(&(PlayerId(8), "好".into())));
-    assert_eq!(a_seen.feedback, vec![ChatStatus::Ok]);
-    assert_eq!(b_seen.feedback, vec![ChatStatus::Denied]);
+    assert_eq!(a_seen.feedback, vec![true]);
+    assert_eq!(b_seen.feedback, vec![false]);
     assert_eq!(room.auth.placements().unwrap(), 1);
     room.rt.block_on(async {
         let duplicate = &room.duplicate;
         let spawn = duplicate.fetch_spawn(Mode::Tcp).await.unwrap();
-        let reply = duplicate
-            .chat(Mode::Tcp, spawn.instance, 2, 2, cmd)
+        assert_eq!(spawn.server_commands, OpId(1));
+        duplicate
+            .submit_server_command(Mode::Tcp, spawn.server_commands, cmd)
             .await
             .unwrap();
-        assert_eq!(reply.status, ChatStatus::Ok);
-        assert!(reply.lines.is_empty());
-        assert_eq!(reply.next, 3);
         let (_, _, view) = duplicate
             .fetch_scene(
                 Mode::Tcp,
@@ -223,7 +219,7 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
     wait_for_peer(&a, 8, "岩石", peer);
 
     let target = [10.5, 2., 3.5];
-    a.send_chat("/tp 10.5 2 3.5".into()).unwrap();
+    a.send_server_command("/tp 10.5 2 3.5");
     // 暂缓主线程收取新出生点。旧帧仍在上报，不能把传送撤回或触发纠正。
     let arrival = PlayerPose {
         feet: target,
@@ -240,11 +236,8 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
                     a.set_pose(None);
                     spawned = true;
                 }
-                SessionEvent::Chat {
-                    status: Some(result),
-                    ..
-                } => {
-                    assert_eq!(result, ChatStatus::Teleport(target));
+                SessionEvent::ServerCommandResult { ok, .. } => {
+                    assert!(ok);
                     confirmed = true;
                 }
                 SessionEvent::ChunkUpdated { pos, .. } if spawned => {

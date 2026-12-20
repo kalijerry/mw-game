@@ -25,6 +25,8 @@ impl AuthorityState {
             )
             .unwrap(),
             sessions: SessionServer::new(SessionConfig::default()),
+            srv_sessions: SessionServer::new(SessionConfig::default()),
+            srv_world: ServerWorldState::default(),
             block_names: blocks.names().to_vec(),
             blocks,
             items,

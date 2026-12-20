@@ -1,17 +1,17 @@
-//! 两个独立加密连接验证消息投递、拒绝不写入、旧实例拒绝及丢回执后的原号重试。
+//! 两个独立加密连接验证拒绝不写入、命令去重与传送和环境的权威同步。
 #[allow(dead_code)]
 mod support;
 use anyhow::Result;
 use mw_network::{
     authority::{
-        hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, ChatStatus, LiveClient,
-        PlayerMove,
+        hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient, PlayerMove,
+        WildlifeClient,
     },
     identity::Identity,
     trust::Trust,
     Mode, Server,
 };
-use mw_session::PlayerId;
+use mw_session::OpId;
 use std::fmt::Write;
 use support::{create_save, TICKET};
 
@@ -40,59 +40,14 @@ async fn two_clients_chat_and_operators_write_once() -> Result<()> {
     let task = tokio::spawn(s.run());
     let make = |t| LiveClient::new(addr, Trust::Pinned(identity.fingerprint()), t);
     let (a, b) = (make(TICKET), make(ticket2));
-    let instance = a.fetch_spawn(Mode::Tcp).await?.instance;
-    let reply = b.chat(Mode::Quic, instance, 1, 0, "你好").await?;
-    assert_eq!(reply.next, 2);
-    assert_eq!(
-        a.chat(Mode::Tcp, instance, 0, 0, "").await?.lines,
-        reply.lines
-    );
-    let reply = a.chat(Mode::Tcp, instance, 1, 1, "hello").await?;
-    assert_eq!(reply.lines[0].player, PlayerId(7));
-    assert_eq!(
-        b.chat(Mode::Quic, instance, 0, 1, "").await?.lines,
-        reply.lines
-    );
-    let place = "/setblock 2 3 4 stone";
-    for (i, cmd) in [
-        place,
-        "/tp 4 5 6",
-        "/give stone",
-        "/time set noon",
-        "/weather rain",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        assert_eq!(
-            b.chat(Mode::Tcp, instance, i as u64 + 2, 2, cmd)
-                .await?
-                .status,
-            ChatStatus::Denied
-        );
-    }
-    assert_eq!(auth.placements()?, 0);
-    for mode in [Mode::Quic, Mode::Tcp] {
-        assert_eq!(
-            a.chat(mode, instance, 2, 2, place).await?.status,
-            ChatStatus::Ok
-        );
-    }
-    assert_eq!(auth.placements()?, 1);
-    assert_eq!(
-        a.chat(Mode::Tcp, instance, 2, 2, "other").await?.status,
-        ChatStatus::Expired
-    );
-    assert_eq!(
-        a.chat(Mode::Tcp, instance, 3, 2, "/give stone")
-            .await?
-            .status,
-        ChatStatus::Unavailable
-    );
-    let mut old = instance;
-    old[0] ^= 1;
-    assert!(a.chat(Mode::Tcp, old, 4, 2, place).await.is_err());
-    assert_eq!(auth.placements()?, 1);
+    assert!(b
+        .submit_server_command(Mode::Tcp, OpId(1), "/time set night")
+        .await
+        .is_err());
+    assert!(a
+        .submit_server_command(Mode::Tcp, OpId(1), "/tp 5 4 5")
+        .await
+        .is_err());
     let (_, open) = a.update_presence(Mode::Quic, PlayerMove::default()).await?;
     a.update_presence(
         Mode::Quic,
@@ -103,10 +58,8 @@ async fn two_clients_chat_and_operators_write_once() -> Result<()> {
         },
     )
     .await?;
-    assert_eq!(
-        a.chat(Mode::Tcp, instance, 4, 2, "/tp 5 4 5").await?.status,
-        ChatStatus::Teleport([5., 4., 5.])
-    );
+    a.submit_server_command(Mode::Tcp, OpId(4), "/tp 5 4 5")
+        .await?;
     assert_eq!(a.fetch_spawn(Mode::Tcp).await?.feet, [5., 4., 5.]);
     for (seq, cmd) in [
         (5, "/time set noon"),
@@ -115,24 +68,27 @@ async fn two_clients_chat_and_operators_write_once() -> Result<()> {
         (7, "/weather rain"),
         (8, "/time stop"),
     ] {
-        assert_eq!(
-            a.chat(Mode::Tcp, instance, seq, 2, cmd).await?.status,
-            ChatStatus::Ok
-        )
+        a.submit_server_command(Mode::Tcp, OpId(seq), cmd).await?;
     }
     auth.tick()?;
+    let (_, reply) = a
+        .submit_server_command(Mode::Quic, OpId(9), "/time query")
+        .await?;
+    assert!(reply.message.contains("14.00h (frozen)"));
+    assert!(a
+        .submit_server_command(Mode::Tcp, OpId(10), "/weather not-registered")
+        .await
+        .is_err());
+    let mut view = WildlifeClient::default();
+    b.fetch_wildlife(Mode::Quic, &mut view, &[support::POS])
+        .await?;
+    let env = view.view().unwrap().env;
+    assert_eq!(env.weather(), mw_world::environment::WEATHER_RAIN);
     assert_eq!(
-        a.chat(Mode::Quic, instance, 9, 2, "/time query")
-            .await?
-            .status,
-        ChatStatus::Time(14.)
+        env.phase_ms(),
+        mw_world::environment::DEFAULT_DAY_MS * 14 / 24
     );
-    assert_eq!(
-        a.chat(Mode::Tcp, instance, 10, 2, "/weather not-registered")
-            .await?
-            .status,
-        ChatStatus::Invalid
-    );
+    assert_eq!(env.sim_ms(), 50);
     task.abort();
     Ok(())
 }

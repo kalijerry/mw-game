@@ -23,11 +23,13 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::INTEREST_REQUEST
         || tag == crate::authority::SPAWN_REQUEST
         || tag == crate::authority::QUERY_REQUEST
-        || tag == crate::authority::CHAT_REQUEST
+        || tag == crate::authority::PRESENCE_REQUEST
         || tag == crate::authority::WILDLIFE_REQUEST
         || tag == crate::authority::CMD_REQUEST
-        || tag == crate::authority::PRESENCE_REQUEST
-        || tag == crate::authority::ROSTER_REQUEST;
+        || tag == crate::authority::ROSTER_REQUEST
+        || tag == crate::authority::CHAT_SEND_REQUEST
+        || tag == crate::authority::CHAT_POLL_REQUEST
+        || tag == crate::authority::SERVER_CMD_REQUEST;
     carries
         .then(|| request.get(4..36)?.try_into().ok())
         .flatten()
@@ -105,15 +107,6 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
-        if &message == crate::authority::CHAT_REQUEST {
-            return self
-                .authority
-                .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("chat disabled"))?
-                .respond_chat(reader)
-                .await
-                .map(Reply::Owned);
-        }
         if &message == crate::authority::CMD_REQUEST {
             return self
                 .authority
@@ -138,6 +131,33 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_SEND_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_send(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_POLL_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_poll(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::SERVER_CMD_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_server_cmd(reader)
                 .await
                 .map(Reply::Owned);
         }
@@ -172,5 +192,22 @@ mod tests {
         actors.extend([6; 32]);
         assert_eq!(ticket_of(&actors), Some([6; 32]), "生物同步请求带票据");
         assert_eq!(ticket_of(&scene[..20]), None);
+        for tag in [
+            crate::authority::INTEREST_REQUEST,
+            crate::authority::SPAWN_REQUEST,
+            crate::authority::QUERY_REQUEST,
+            crate::authority::PRESENCE_REQUEST,
+            crate::authority::WILDLIFE_REQUEST,
+            crate::authority::CMD_REQUEST,
+            crate::authority::ROSTER_REQUEST,
+            crate::authority::CHAT_SEND_REQUEST,
+            crate::authority::CHAT_POLL_REQUEST,
+            crate::authority::SERVER_CMD_REQUEST,
+        ] {
+            let mut request = tag.to_vec();
+            request.extend([7; 32]);
+            assert_eq!(ticket_of(&request), Some([7; 32]), "{tag:?}");
+            assert_eq!(ticket_of(&request[..35]), None);
+        }
     }
 }

@@ -11,7 +11,7 @@ pub(in crate::authority) struct Mount {
 }
 
 impl Mount {
-    pub(super) fn apply(self, st: &mut AuthorityState) {
+    pub(in crate::authority) fn apply(self, st: &mut AuthorityState) {
         let pos = self.work.pos;
         let result = if self.work.needed(&st.grants) {
             self.loaded.and_then(|chunk| st.install(pos, chunk))

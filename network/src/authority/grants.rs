@@ -1,10 +1,12 @@
 //! 实时权威服务端与场景同步共用的玩家票据授权表。
 
+mod permissions;
 mod region;
 use anyhow::{bail, ensure, Context, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
+pub use permissions::CommandPerm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -29,7 +31,7 @@ pub struct AuthorityGrants {
     tickets: BTreeMap<TicketDigest, (PlayerId, u64)>,
     regions: region::Regions,
     names: BTreeMap<PlayerId, String>,
-    commands: BTreeSet<(PlayerId, String)>,
+    command_perms: BTreeMap<PlayerId, BTreeSet<CommandPerm>>,
     visible: BTreeSet<(PlayerId, ChunkPos)>,
     subscriptions: Arc<RwLock<Subscriptions>>,
 }
@@ -97,11 +99,8 @@ impl AuthorityGrants {
             if let ["allow", id, names] = fields.as_slice() {
                 let player = PlayerId(id.parse()?);
                 for name in names.split(',') {
-                    ensure!(
-                        matches!(name, "setblock" | "tp" | "weather" | "time" | "give"),
-                        "invalid command permission"
-                    );
-                    grants.commands.insert((player, name.to_owned()));
+                    let perm = CommandPerm::parse(name).context("invalid command permission")?;
+                    grants.grant_command(player, perm);
                 }
                 continue;
             }
@@ -138,7 +137,7 @@ impl AuthorityGrants {
             );
         }
         ensure!(
-            grants.commands.iter().all(|(p, _)| players.contains_key(p)),
+            grants.command_perms.keys().all(|p| players.contains_key(p)),
             "unknown command player"
         );
         Ok((version, grants))
@@ -233,9 +232,6 @@ impl AuthorityGrants {
         self.tickets.get(&hash_ticket(ticket)).copied()
     }
 
-    pub(super) fn permits_command(&self, id: PlayerId, name: &str) -> bool {
-        self.commands.contains(&(id, name.to_owned()))
-    }
     /// 返回授权表覆盖的全部去重区块坐标。
     pub fn positions(&self) -> BTreeSet<ChunkPos> {
         self.visible.iter().map(|&(_, pos)| pos).collect()
