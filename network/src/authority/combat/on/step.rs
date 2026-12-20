@@ -11,6 +11,9 @@ use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
 
+/// 站立眼高，与单机玩家配置一致。
+const EYE_HEIGHT: f32 = 1.62;
+
 /// 敌怪对玩家的一次命中。伤害已按精英词缀与护甲结算，玩家体征接线按它扣血。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::authority) struct MobHit {
@@ -117,6 +120,7 @@ pub(super) fn advance(
         .map(|&(id, f)| Target {
             key: id.0,
             pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],
+            eye_y_mm: ((f[1] + EYE_HEIGHT) * 1_000.0) as i64,
         })
         .collect();
     let mobs = wildlife.active_of_any(&MOB_KINDS);

@@ -104,6 +104,7 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
             (ctx.player_pos.x * 1_000.0) as i64,
             (ctx.player_pos.z * 1_000.0) as i64,
         ],
+        eye_y_mm: (ctx.player_eye.y * 1_000.0) as i64,
     };
     let ground = WorldGround {
         world: ctx.world,

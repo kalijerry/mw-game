@@ -2,6 +2,7 @@
 
 use super::tests::{at, open_empty, Flat};
 use super::*;
+use super::{line_clear, Cell, Ground};
 use mw_runtime::ActorPose;
 use std::collections::BTreeSet;
 
@@ -21,6 +22,7 @@ fn archer_keeps_its_distance_and_shoots_from_range_on_its_own_cooldown() {
     let me = [Target {
         key: 3,
         pos_mm: [0, 0],
+        eye_y_mm: 6_620,
     }];
     // 10 格外：超出射程，朝玩家走一秒 2200 毫米，不出手。
     let (far, mid, near) = (at(10_000, 0), at(6_500, 0), at(3_000, 0));
@@ -57,6 +59,7 @@ fn zombie_has_no_ranged_attack_and_spawns_include_both_kinds() {
     let me = [Target {
         key: 3,
         pos_mm: [0, 0],
+        eye_y_mm: 6_620,
     }];
     // 同样 6.5 格，近战僵尸在走近而不是射击。
     let out = host.step_ai(2_000, 1_000, &[(2, at(6_500, 0))], &me, &g);
@@ -75,4 +78,46 @@ fn zombie_has_no_ranged_attack_and_spawns_include_both_kinds() {
         host.send(now, &format!("despawn {}", 100 + i));
     }
     assert_eq!(kinds, BTreeSet::from([MOB_WANDERER_KIND, MOB_ARCHER_KIND]));
+}
+
+/// 地面在 y < 5 实心，另有一堵墙：x 在 3 格（3000..4000 毫米）、y 5 到 12，一直延伸。
+struct Walled;
+
+impl Ground for Walled {
+    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+        Some(Cell {
+            solid: p[1] < 5 || (p[0] == 3 && (5..=12).contains(&p[1])),
+            liquid: false,
+        })
+    }
+    fn light(&self, _: [i32; 3]) -> u8 {
+        0
+    }
+}
+
+#[test]
+fn archer_cannot_shoot_through_a_wall_but_walks_toward_the_player() {
+    let mut host = open_empty(1);
+    let me = [Target {
+        key: 3,
+        pos_mm: [0, 0],
+        eye_y_mm: 6_620,
+    }];
+    let mid = at(6_500, 0);
+    adopt_archer(&mut host, 2, &mid);
+    // 墙在 3 到 4 格之间，怪在 6.5 格：本在舒适带，可被挡住就不射，还会往前走一秒 2200 毫米找视线。
+    let out = host.step_ai(2_000, 1_000, &[(2, mid)], &me, &Walled);
+    assert!(out.hits.is_empty());
+    assert_eq!(out.poses[0].1.pos_mm, [4_300, 5_000, 0]);
+    // 同一位置没有墙就射。
+    let out = host.step_ai(2_000, 0, &[(2, mid)], &me, &Flat { light: 0 });
+    assert_eq!(out.hits.len(), 1);
+}
+
+#[test]
+fn line_clear_checks_the_wall_between_endpoints_only() {
+    let eye = |x| [x, 6_500, 0];
+    assert!(!line_clear(&Walled, eye(6_500), eye(0)));
+    assert!(line_clear(&Walled, eye(6_500), eye(4_500)), "墙在线外");
+    assert!(line_clear(&Flat { light: 0 }, eye(6_500), eye(0)));
 }

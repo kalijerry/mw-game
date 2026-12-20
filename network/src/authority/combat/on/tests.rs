@@ -4,9 +4,7 @@ use super::ground::flag_table;
 use super::step::advance;
 use super::*;
 use crate::authority::terrain::TerrainSnapshot;
-use mw_mod_combat::host::{
-    Cell, Ground, MobHit as RefHit, Target, MOB_KINDS, SPAWN_INTERVAL_MS,
-};
+use mw_mod_combat::host::{Cell, Ground, MobHit as RefHit, Target, MOB_KINDS, SPAWN_INTERVAL_MS};
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
@@ -102,6 +100,7 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
         let me_t = Target {
             key: ME.0,
             pos_mm: [(me[0] * 1_000.0) as i64, (me[2] * 1_000.0) as i64],
+            eye_y_mm: ((me[1] + 1.62) * 1_000.0) as i64,
         };
         let out = host.step_ai(now, now - last, &mobs, &[me_t], &Dark);
         for (id, pose) in out.poses {

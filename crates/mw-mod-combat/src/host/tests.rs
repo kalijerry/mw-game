@@ -106,6 +106,7 @@ fn mob_chases_waits_and_strikes_on_cooldown() {
     let me = [Target {
         key: 3,
         pos_mm: [0, 0],
+        eye_y_mm: 6_620,
     }];
     // 远处的怪不动；12 格内开始追，一秒走 2200 毫米。
     let far = at(20_000, 0);
@@ -146,6 +147,7 @@ fn nearest_player_is_chosen_with_ties_to_the_lower_key() {
     let t = |key, x| Target {
         key,
         pos_mm: [x, 0],
+        eye_y_mm: 6_620,
     };
     let pose = at(0, 0);
     let out = host.step_ai(5_000, 0, &[(1, pose)], &[t(9, 1_000), t(4, -1_000)], &g);
