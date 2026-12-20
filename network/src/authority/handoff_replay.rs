@@ -98,8 +98,9 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
     if name == <PlayerDomain as Domain>::ID || name == DIM_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.players.stable_rev(PlayerId(rec.player)))
-    } else if name == CONTAINERS_ID {
-        Ok(st.chests.rev())
+    } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
+        let (_, dim) = super::state::split_qualified(name)?;
+        Ok(st.in_dim(&dim, |st| st.chests.rev())?)
     } else {
         // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由该维度的世界给出，
         // 额外维度的域名带 `@维度标识`。
@@ -153,12 +154,16 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             let stage = PlayerStage::decode(&d.stage).map_err(|e| anyhow!("player stage: {e}"))?;
             st.players
                 .commit_player(PlayerId(rec.player), stage, rec.now_ms);
-        } else if d.name == CONTAINERS_ID {
+        } else if super::state::split_qualified(&d.name)?.0 == CONTAINERS_ID {
+            let (_, dim) = super::state::split_qualified(&d.name)?;
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
-            st.chests.commit(stage, rec.now_ms);
-            if st.chests.rev() != d.post_rev {
-                bail!("domain {} redone to revision {}", d.name, st.chests.rev());
+            let rev = st.in_dim(&dim, |st| {
+                st.chests.commit(stage, rec.now_ms);
+                st.chests.rev()
+            })?;
+            if rev != d.post_rev {
+                bail!("domain {} redone to revision {rev}", d.name);
             }
         } else {
             let (domain, dim) = super::state::split_qualified(&d.name)?;
