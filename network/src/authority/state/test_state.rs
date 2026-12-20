@@ -12,6 +12,7 @@ impl AuthorityState {
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
             chat: Default::default(),
+            dims: Default::default(),
             presence: Default::default(),
             resident: Default::default(),
             spawn: None,
