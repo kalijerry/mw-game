@@ -51,6 +51,7 @@ pub mod logistics_bundled_conduits;
 pub mod logistics_drawers;
 pub mod logistics_machine_covers;
 pub mod logistics_misc_3;
+pub mod logistics_transfer_nodes;
 pub mod net;
 pub mod payload;
 pub mod pipes;
