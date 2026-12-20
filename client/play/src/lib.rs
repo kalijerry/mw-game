@@ -75,6 +75,7 @@ pub mod i18n;
 mod industry;
 #[cfg(feature = "factory")]
 mod industry_fuel;
+#[cfg(feature = "factory")]
 mod industry_pipes;
 #[cfg(feature = "factory")]
 mod industry_save;
@@ -169,6 +170,7 @@ pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
 #[cfg(feature = "factory")]
 pub use industry::Industry;
+#[cfg(feature = "factory")]
 pub use industry_fuel::GeneratorFuel;
 #[cfg(feature = "factory")]
 pub use labeler_use::{LabelRequest, LABELER_ITEM};
