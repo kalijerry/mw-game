@@ -18,9 +18,9 @@ pub const CHIP_MS: u64 = 8000;
 /// 控制器最低档与最高档。
 pub const TIERS: std::ops::RangeInclusive<u8> = 3..=6;
 
-/// 第 `tier` 档控制器的工位名。
+/// 第 `tier` 档控制器的工位名，与方块名相同（展示世界按工位名找设备）。
 pub fn station(tier: u8) -> String {
-    format!("cleanroom_t{tier}")
+    format!("cleanroom_controller_t{tier}")
 }
 
 /// 第 `tier` 档控制器做的晶圆与芯片代数：三档对应第二代。
