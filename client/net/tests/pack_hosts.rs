@@ -90,6 +90,17 @@ fn both_hosts_open_identical_order_and_the_client_reads_the_scene() {
         );
         let stop = server.shutdown_handle();
         let task = runtime.spawn(server.run());
+        let (_, advertised) = runtime
+            .block_on(client.fetch_requirements(Mode::Tcp, Some("local-look")))
+            .unwrap();
+        assert_eq!(advertised, requirements);
+        let (_, reply) = runtime
+            .block_on(client.handshake_packs(Mode::Tcp, &requirements, Some("local-look")))
+            .unwrap();
+        assert_eq!(
+            reply.verify_for_entry(&requirements).unwrap(),
+            &requirements
+        );
         runtime
             .block_on(client.fetch_scene(Mode::Tcp, OpId(100), pos, None, &*blocks, None))
             .unwrap();
