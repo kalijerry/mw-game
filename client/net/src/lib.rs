@@ -1,5 +1,6 @@
 //! 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口。
 
+mod actors;
 mod config;
 mod source;
 mod worker;
@@ -15,6 +16,8 @@ pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
+
+pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
 use std::num::NonZeroU64;
@@ -102,6 +105,9 @@ pub(crate) enum WorkerMsg {
         line: String,
     },
     SetLoadedChunks(Vec<ChunkPos>),
+    EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
+    SetActorChunks(Vec<ChunkPos>),
+    DisableActors,
     Reconnect,
     Disconnect,
 }
@@ -113,6 +119,7 @@ pub struct NetSession {
     spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
+    actors: actors::ActorFeed,
     _worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
 }
@@ -157,6 +164,7 @@ impl NetSession {
             spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
+            actors: actors::ActorFeed::default(),
             _worker: worker,
             prediction: AtomicU64::new(0),
         }

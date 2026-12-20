@@ -1,7 +1,12 @@
-//! 实时权威服务端与场景同步共用的玩家票据授权表。
+//! 实时权威服务端与场景同步共用的玩家票据授权表与身份策略。
+//!
+//! 区块访问由三层共同决定：动态访问策略（封禁、踢出、白名单）、静态授权（出生区块与
+//! `region` 规则）和宿主维护的订阅代次。任何一层拒绝，请求都不能读取或修改区块。
 
 mod permissions;
 mod region;
+use super::grants_policy::apply_directive;
+use super::policy::SharedPolicy;
 use anyhow::{bail, ensure, Context, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
@@ -25,15 +30,17 @@ pub fn hash_ticket(ticket: &TicketDigest) -> TicketDigest {
         .expect("SHA-256")
 }
 
-/// 维护玩家票据摘要、会话代次与可见/可操作区块集合的授权表。
+/// 维护玩家票据摘要、会话代次、区块集合、命令权限与动态访问策略的授权表。
+///
+/// 克隆共享同一运行期访问策略（管理员、封禁、踢出、白名单、显示名）和订阅代次。
 #[derive(Clone, Debug, Default)]
 pub struct AuthorityGrants {
     tickets: BTreeMap<TicketDigest, (PlayerId, u64)>,
     regions: region::Regions,
-    names: BTreeMap<PlayerId, String>,
     command_perms: BTreeMap<PlayerId, BTreeSet<CommandPerm>>,
     visible: BTreeSet<(PlayerId, ChunkPos)>,
     subscriptions: Arc<RwLock<Subscriptions>>,
+    pub(super) policy: SharedPolicy,
 }
 
 impl AuthorityGrants {
@@ -65,7 +72,7 @@ impl AuthorityGrants {
         Ok(())
     }
 
-    /// 从文本授权文件解析 `(初始修订号, AuthorityGrants)`。
+    /// 从文本授权文件解析 `(初始修订号, AuthorityGrants)`，完全兼容旧格式。
     pub fn from_access_file(path: &Path) -> Result<(u64, Self)> {
         let text = fs::read_to_string(path)?;
         let mut lines = text
@@ -81,27 +88,12 @@ impl AuthorityGrants {
         let mut grants = Self::new();
         let mut players = BTreeMap::new();
         for line in lines {
-            if let Some(line) = line.strip_prefix("name ") {
-                let (id, name) = line.split_once(' ').context("expected player and name")?;
-                let player = PlayerId(id.parse()?);
-                ensure!(
-                    !grants.names.contains_key(&player),
-                    "duplicate player name entry"
-                );
-                grants.set_display_name(player, name)?;
-                continue;
-            }
             let fields: Vec<_> = line.split_ascii_whitespace().collect();
             if let ["region", args @ ..] = fields.as_slice() {
                 grants.regions.add(args)?;
                 continue;
             }
-            if let ["allow", id, names] = fields.as_slice() {
-                let player = PlayerId(id.parse()?);
-                for name in names.split(',') {
-                    let perm = CommandPerm::parse(name).context("invalid command permission")?;
-                    grants.grant_command(player, perm);
-                }
+            if apply_directive(&mut grants, &fields)? {
                 continue;
             }
             let &[token, id, generation, x, y, z] = fields.as_slice() else {
@@ -140,24 +132,32 @@ impl AuthorityGrants {
             grants.command_perms.keys().all(|p| players.contains_key(p)),
             "unknown command player"
         );
+        // 管理员命令留下的封禁与白名单变更在授权文件之后重放，之后的变更继续写入同一日志。
+        let log = super::policy_log::path_for(path);
+        super::policy_log::replay(&grants, &log)?;
+        grants.policy.set_log(log);
         Ok((version, grants))
     }
 
-    /// 登记仅供显示的姓名。不同玩家可以重名，不参与授权或去重。
-    pub fn set_display_name(&mut self, player: PlayerId, name: &str) -> Result<()> {
-        ensure!(
-            player.0 != 0 && mw_wire::valid_player_name(name),
-            "invalid display name"
-        );
-        self.names.insert(player, name.to_owned());
-        Ok(())
+    /// 展示用姓名：未登记时显示玩家号。只用于显示，不参与授权或去重。
+    pub(super) fn shown_name(&self, player: PlayerId) -> String {
+        self.display_name(player)
+            .unwrap_or_else(|| format!("玩家 {}", player.0))
     }
 
-    pub(super) fn display_name(&self, player: PlayerId) -> String {
-        self.names
-            .get(&player)
-            .cloned()
-            .unwrap_or_else(|| format!("玩家 {}", player.0))
+    /// 仅凭明文票据解析已验 `(PlayerId, generation)`，不做封禁/踢出/白名单过滤。
+    pub(crate) fn resolve_ticket(&self, ticket: &TicketDigest) -> Option<(PlayerId, u64)> {
+        self.tickets.get(&hash_ticket(ticket)).copied()
+    }
+
+    /// 先把封禁或白名单变更写入策略日志，再改内存；写日志失败时命令整体失败。
+    pub(crate) fn record_policy(&self, line: &str) -> Result<()> {
+        self.policy.record(line)
+    }
+
+    /// 检查已验玩家当前是否未被封禁、未被踢出且满足白名单要求。
+    pub fn check_allowed(&self, player: PlayerId) -> Result<()> {
+        self.policy.check_allowed(player)
     }
 
     pub(super) fn still_visible(
@@ -170,9 +170,9 @@ impl AuthorityGrants {
         self.tickets.get(digest) == Some(&(id, generation)) && self.allowed(id, pos)
     }
 
-    /// 校验明文票据并检查其是否拥有指定区块的访问权限。
+    /// 校验明文票据、动态访问策略及指定区块访问权限。
     pub fn authorize(&self, ticket: &TicketDigest, pos: ChunkPos) -> Option<(PlayerId, u64)> {
-        let &(player, generation) = self.tickets.get(&hash_ticket(ticket))?;
+        let (player, generation) = self.resolve_ticket(ticket)?;
         self.allowed(player, pos).then_some((player, generation))
     }
 
@@ -185,8 +185,9 @@ impl AuthorityGrants {
         self.subscription(player, pos).is_some()
     }
 
+    /// 当前订阅代次。封禁、踢出冷却中或不在白名单的玩家没有任何订阅。
     pub(super) fn subscription(&self, player: PlayerId, pos: ChunkPos) -> Option<u64> {
-        if !self.granted(player, pos) {
+        if self.policy.check_allowed(player).is_err() || !self.granted(player, pos) {
             return None;
         }
         let offset = self
@@ -227,9 +228,11 @@ impl AuthorityGrants {
             .context("missing subscription")
     }
 
-    /// 校验明文票据是否属于任意已登记的授权玩家，不限定具体区块。
+    /// 校验明文票据与动态访问策略，不限定具体区块。
     pub fn authorize_any(&self, ticket: &TicketDigest) -> Option<(PlayerId, u64)> {
-        self.tickets.get(&hash_ticket(ticket)).copied()
+        let (player, generation) = self.resolve_ticket(ticket)?;
+        self.policy.check_allowed(player).ok()?;
+        Some((player, generation))
     }
 
     /// 返回授权表覆盖的全部去重区块坐标。

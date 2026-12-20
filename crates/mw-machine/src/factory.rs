@@ -11,7 +11,8 @@ use crate::{Machine, Recipe};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
 use mw_logistics::store::Tank;
-use mw_world::{BlockPos, World, WorldEvent};
+use mw_world::{BlockId, BlockPos, ChunkPos, World, WorldEvent};
+use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// The factory side of a world: cable blocks, machine blocks, generator and
@@ -42,27 +43,41 @@ impl Factory {
     /// terminals, then apply a local cable edit or rebuild the network once.
     /// Items from removed machines come back as drops.
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        // Stone, dirt and the like never touch the network: skip the rebuild.
+        let drops = self.update_wiring(world, events);
+        self.power.refresh_sky(world, events);
+        drops
+    }
+
+    fn update_wiring(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        // A terrain unload leaves every production node resident. Only actual
+        // wiring edits or a difference found on reload need a new topology.
         let relevant = |id| {
             self.cables.is_cable(id) || self.machines.is_machine(id) || self.power.is_terminal(id)
         };
-        let touches = events.iter().any(|e| match *e {
-            WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
-            _ => true,
+        let edited = events.iter().any(|e| {
+            matches!(*e, WorldEvent::BlockChanged { old, new, .. }
+                if relevant(old) || relevant(new))
         });
-        // A block over a panel changes its output without touching the network.
-        self.power.refresh_sky(world, events);
-        if !touches || self.try_cable_edit(events) {
+        if !edited
+            && !events
+                .iter()
+                .any(|e| matches!(e, WorldEvent::ChunkLoaded(_)))
+        {
             return Vec::new();
         }
-        self.cables.apply(world, events);
+        if self.try_cable_edit(events) {
+            return Vec::new();
+        }
+        let changed = self.cables.apply(world, events);
+        if !changed && !edited {
+            return Vec::new();
+        }
         // Provisional node 0 is replaced by `rewire` below, in the same call.
         let drops = self.machines.sync(&mut self.plant, |_| 0, events);
         self.power.sync(self.plant.grid_mut(), |_| 0, events);
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
         self.connect_cables(&terminals);
-        self.power.refresh_sky(world, events);
         drops
     }
 
@@ -166,5 +181,95 @@ impl Factory {
             t = next;
         }
         Ok(())
+    }
+}
+
+/// Only observed device cells are indexed. No terrain is retained.
+#[derive(Default)]
+pub(crate) struct Terminals(BTreeMap<ChunkPos, BTreeMap<[u8; 3], BlockId>>);
+
+impl Terminals {
+    pub fn insert(&mut self, pos: BlockPos, block: BlockId) {
+        let p = pos.local();
+        self.0
+            .entry(pos.chunk())
+            .or_default()
+            .insert([p.x, p.y, p.z], block);
+    }
+
+    pub fn remove(&mut self, pos: BlockPos) {
+        if let Some(chunk) = self.0.get_mut(&pos.chunk()) {
+            let p = pos.local();
+            chunk.remove(&[p.x, p.y, p.z]);
+            if chunk.is_empty() {
+                self.0.remove(&pos.chunk());
+            }
+        }
+    }
+
+    fn in_chunk(&self, c: ChunkPos) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
+        self.0
+            .get(&c)
+            .into_iter()
+            .flatten()
+            .map(move |(&p, &block)| (c.origin().offset(p.map(i32::from)), block))
+    }
+}
+
+impl Factory {
+    /// 已经登记的机器和电力端子。读回纯地形区块也需核对先前设备是否还在。
+    pub fn terminals_in(&self, c: ChunkPos) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
+        self.machines
+            .observed
+            .in_chunk(c)
+            .chain(self.power.observed.in_chunk(c))
+    }
+}
+
+// Sort only one group of live terminals at a time. Neither the cable map nor
+// the holes left by retired machine and grid slots need a second copy.
+fn by_attachment<S: Ord>(
+    cells: impl Iterator<Item = (S, BlockPos)>,
+) -> impl Iterator<Item = BlockPos> {
+    std::iter::once_with(move || {
+        let mut ordered: Vec<_> = cells.collect();
+        ordered.sort_unstable();
+        ordered.into_iter().map(|(_, pos)| pos)
+    })
+    .flatten()
+}
+
+/// 工场驻留格的职责。线缆、机器和电力端子各自拥有独立的接入顺序。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResidentKind {
+    /// 生产机器。
+    Machine,
+    /// 发电机或储能设备。
+    Power,
+    /// 电缆。
+    Cable,
+}
+
+impl Factory {
+    /// 冷启动按机器接入顺序、发电机与电池共用的接入顺序、线缆坐标顺序重建。
+    /// 只给出常驻位置，不含宿主的额外端子。实际方块由宿主从已提交区块读取。
+    pub fn resident_cells(&self) -> impl Iterator<Item = (BlockPos, ResidentKind)> + '_ {
+        let machines =
+            by_attachment(self.machines.attachments()).map(|p| (p, ResidentKind::Machine));
+        let power = by_attachment(self.power.attachments(self.plant.grid()))
+            .map(|p| (p, ResidentKind::Power));
+        machines
+            .chain(power)
+            .chain(self.cables.positions().map(|p| (p, ResidentKind::Cable)))
+    }
+
+    /// 已观测的光伏遮挡。最低位代表上方第一格，最高位代表第 64 格。
+    pub fn panel_shade(&self, pos: BlockPos) -> Option<u64> {
+        self.power.sky.mask(pos)
+    }
+
+    /// 在方块登记后恢复遮挡。当前位置没有光伏板时忽略旧值。
+    pub fn restore_panel_shade(&mut self, pos: BlockPos, mask: u64) {
+        self.power.sky.restore(pos, mask);
     }
 }

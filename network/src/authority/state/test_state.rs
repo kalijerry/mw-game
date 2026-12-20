@@ -16,6 +16,7 @@ impl AuthorityState {
             resident: Default::default(),
             spawn: None,
             world,
+            pack_history: Default::default(),
             wildlife: Wildlife::open(
                 &mut mw_runtime::MemoryStore::default(),
                 0,

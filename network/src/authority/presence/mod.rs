@@ -96,7 +96,7 @@ impl AuthorityState {
                 self.grants.authorize(ticket, target)?;
                 Some(VisiblePlayer {
                     id: other.0,
-                    name: self.grants.display_name(other),
+                    name: self.grants.shown_name(other),
                     pose: p.pose,
                 })
             })

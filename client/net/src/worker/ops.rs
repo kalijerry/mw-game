@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
+        self.reset_actors();
         self.connected = false;
         self.reset_scenes();
         self.outbox.pause();
@@ -245,6 +246,9 @@ impl Worker {
     }
 
     pub(super) async fn sync_chunks(&mut self) {
+        if let Some(actors) = &mut self.actors {
+            actors.tick(&self.client, &self.cfg).await;
+        }
         for pos in std::mem::take(&mut self.collision) {
             if !self.views.contains_key(&pos) && self.connected {
                 self.fetch_chunk(pos).await;

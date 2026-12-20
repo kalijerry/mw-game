@@ -8,25 +8,37 @@ mod answer;
 mod client;
 mod codec;
 mod decode;
+mod live;
 mod msg;
 mod service;
+mod stats;
+pub use stats::PartitionStats;
 #[cfg(test)]
 mod tests_codec;
 #[cfg(test)]
 mod tests_codec_limits;
+#[cfg(test)]
+mod tests_edges;
+#[cfg(test)]
+mod tests_order;
+#[cfg(test)]
+mod tests_paging;
 #[cfg(test)]
 mod tests_review;
 #[cfg(test)]
 mod tests_service;
 #[cfg(test)]
 mod tests_util;
+mod transport;
+mod validate;
 
-pub use client::{sync_partition, sync_partition_with, PartClient, PartReport, PartRequest};
+pub use client::PartClient;
 pub use codec::encode_request;
 pub use decode::decode_reply;
 pub(crate) use msg::REQUEST;
-pub use msg::{ChunkReply, Item, Payload, Reply, Status, TableUpdate};
+pub use msg::{ChunkReply, Item, PartReport, PartRequest, Payload, Reply, Status, TableUpdate};
 pub use service::{PartitionConfig, PartitionService};
+pub use transport::{sync_partition, sync_partition_with};
 
 use super::partition::Access;
 use anyhow::{ensure, Result};
@@ -64,12 +76,19 @@ impl PartitionService {
         body: &[u8],
         subscription: impl Fn(ChunkPos) -> Option<u64>,
     ) -> Result<Vec<u8>> {
-        self.reply_at(player, body, self.now_ms(), |_, item| {
-            match subscription(item.chunk) {
+        // 宿主的订阅代次不在本服务的订阅表里。拒绝只作废请求所持的代次：客户端据此
+        // 清理该订阅，较旧请求的拒绝由客户端按（代次、服务端序号）排除。
+        let held: &dyn Fn(&msg::Item) -> u64 = &|item| item.sub_epoch;
+        self.reply_at(
+            player,
+            body,
+            self.now_ms(),
+            |_, item| match subscription(item.chunk) {
                 Some(sub) if item.sub_epoch == 0 || item.sub_epoch == sub => Access::Granted(sub),
                 Some(_) => Access::Stale,
                 None => Access::NoAccess,
-            }
-        })
+            },
+            Some(held),
+        )
     }
 }

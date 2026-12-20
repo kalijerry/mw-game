@@ -71,7 +71,7 @@ impl WildlifeClient {
     /// 移除指定区块的驻留、未完成分页和在途请求，保留已经跨区的生物。
     pub fn forget(&mut self, pos: ChunkPos) {
         if self.interest.remove(&pos) {
-            self.parts.forget(pos);
+            self.parts.leave(pos);
             self.serial += 1;
         }
     }

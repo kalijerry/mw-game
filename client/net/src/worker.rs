@@ -10,6 +10,8 @@ mod resync_tests;
 mod wildlife;
 mod writes;
 
+mod actors;
+
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
@@ -32,6 +34,7 @@ struct Worker {
     cfg: RemoteConfig,
     client: LiveClient,
     wildlife: mw_network::authority::WildlifeClient,
+    actors: Option<actors::Actors>,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
     event_tx: mpsc::Sender<SessionEvent>,
@@ -75,6 +78,7 @@ impl Worker {
             cfg,
             client,
             wildlife: Default::default(),
+            actors: None,
             blocks,
             source,
             event_tx,
@@ -123,6 +127,7 @@ impl Worker {
     fn handle_msg(&mut self, msg: WorkerMsg) -> bool {
         match msg {
             WorkerMsg::Disconnect => {
+                self.actors = None;
                 self.connected = false;
                 self.outbox.pause();
                 self.srv_outbox.pause();
@@ -134,6 +139,7 @@ impl Worker {
             }
             WorkerMsg::Reconnect => {
                 self.reset_scenes();
+                self.reset_actors();
                 self.connected = false;
                 self.outbox.pause();
                 self.srv_outbox.pause();
@@ -150,6 +156,16 @@ impl Worker {
                     self.invalidate_scene(pos);
                 }
             }
+            WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
+                self.actors = None;
+                self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
+            }
+            WorkerMsg::SetActorChunks(chunks) => {
+                if let Some(actors) = &mut self.actors {
+                    actors.set_chunks(chunks);
+                }
+            }
+            WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::SendCmd(prediction, cmd) => self
                 .queued_cmds
                 .push_back((prediction, cmd.into_authority())),

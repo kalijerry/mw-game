@@ -11,8 +11,11 @@ mod dispatch;
 mod exec;
 mod exec_srv;
 mod grants;
+mod grants_policy;
 mod handshake;
 mod packs;
+mod policy;
+mod policy_log;
 mod pool;
 mod presence;
 mod publish;
@@ -25,6 +28,7 @@ mod roster;
 mod service;
 mod spawn;
 mod srv_cmd;
+mod srv_cmd_admin;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
@@ -47,6 +51,7 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
+pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
@@ -56,4 +61,5 @@ pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
     ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
 };
+pub use srv_cmd_admin::WhitelistOp;
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};

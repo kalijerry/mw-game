@@ -24,6 +24,14 @@ pub struct MachineKind {
     pub tanks_out: Vec<u32>,
 }
 
+impl Machine {
+    /// 方块机器查配方用的本局方块编号。由放置或加载事件绑定，独立机器没有此编号。
+    /// 该编号不跨存档，恢复库存和在制批次时仍沿用新世界注册表中的编号。
+    pub fn recipe_block(&self) -> Option<BlockId> {
+        self.recipe_block
+    }
+}
+
 /// Items returned to the player when a machine block is broken or replaced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dropped {
@@ -40,6 +48,7 @@ pub struct BlockEntities {
     layout: Arc<()>,
     kinds: BTreeMap<BlockId, MachineKind>,
     at: BTreeMap<BlockPos, usize>,
+    pub(crate) observed: crate::factory::Terminals,
     next_port_seq: u32,
     /// Saved state waiting for the machine block at that position to appear.
     parked: BTreeMap<BlockPos, MachineState>,
@@ -86,6 +95,12 @@ impl BlockEntities {
         self.parked.insert(pos, state);
     }
 
+    // Plant ids increase on attachment and are never recycled. Avoid taking
+    // a machine lock or reading its inventory to reconstruct that order.
+    pub(crate) fn attachments(&self) -> impl Iterator<Item = (usize, BlockPos)> + '_ {
+        self.at.iter().map(|(&pos, &id)| (id, pos))
+    }
+
     /// Positions of all machine blocks, ascending. Pass them to
     /// [`crate::CableMap::network`] as terminals.
     pub fn positions(&self) -> Vec<BlockPos> {
@@ -121,6 +136,7 @@ impl BlockEntities {
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
+                    self.observed.remove(pos);
                     dropped.push(Dropped {
                         pos,
                         fluids: machine.fluids(),
@@ -129,6 +145,10 @@ impl BlockEntities {
                 }
             }
             if let Some(kind) = self.kinds.get(&new) {
+                // 同批区块扫描和放置事件都可能报告该位置，勿留下仍会自动开工的孤立机器。
+                if self.at.contains_key(&pos) {
+                    continue;
+                }
                 let port = Port {
                     node: node_of(pos),
                     tier: kind.tier,
@@ -136,7 +156,7 @@ impl BlockEntities {
                     seq: self.next_port_seq,
                 };
                 self.next_port_seq += 1;
-                let machine = Machine::new(
+                let mut machine = Machine::new(
                     kind.tier,
                     kind.slots,
                     port,
@@ -144,7 +164,7 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out);
-                let mut machine = machine;
+                machine.recipe_block = Some(new);
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }
@@ -153,6 +173,7 @@ impl BlockEntities {
                     plant.machine_mut(id).restore(state);
                 }
                 self.at.insert(pos, id);
+                self.observed.insert(pos, new);
             }
         }
         dropped

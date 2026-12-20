@@ -1,4 +1,4 @@
-//! 管理命令的逐项许可。
+//! 管理命令的逐项许可。管理员权限同时登记到共享策略，由策略作最终判定。
 use super::*;
 
 /// 服务端斜杠命令权限项，默认全部拒绝（最小权限）。
@@ -14,6 +14,8 @@ pub enum CommandPerm {
     Time,
     /// `/weather` 调整世界天气。
     Weather,
+    /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
+    Admin,
 }
 
 impl CommandPerm {
@@ -25,6 +27,7 @@ impl CommandPerm {
             "tp" => Some(Self::Tp),
             "time" => Some(Self::Time),
             "weather" => Some(Self::Weather),
+            "admin" => Some(Self::Admin),
             _ => None,
         }
     }
@@ -37,6 +40,7 @@ impl CommandPerm {
             Self::Tp => "tp",
             Self::Time => "time",
             Self::Weather => "weather",
+            Self::Admin => "admin",
         }
     }
 }
@@ -45,6 +49,9 @@ impl AuthorityGrants {
     /// 授予指定玩家某项服务端命令权限。
     pub fn grant_command(&mut self, player: PlayerId, perm: CommandPerm) {
         self.command_perms.entry(player).or_default().insert(perm);
+        if perm == CommandPerm::Admin {
+            self.policy.set_admin(player, true);
+        }
     }
 
     /// 批量授予指定玩家多项服务端命令权限。
@@ -53,11 +60,16 @@ impl AuthorityGrants {
         player: PlayerId,
         perms: impl IntoIterator<Item = CommandPerm>,
     ) {
-        self.command_perms.entry(player).or_default().extend(perms);
+        for perm in perms {
+            self.grant_command(player, perm);
+        }
     }
 
-    /// 检查玩家是否拥有指定服务端命令权限（默认拒绝）。
+    /// 检查玩家是否拥有指定服务端命令权限（默认拒绝；管理员权限须经 `admin` 集合核验）。
     pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
+        if perm == CommandPerm::Admin {
+            return self.policy.is_admin(player);
+        }
         self.command_perms
             .get(&player)
             .is_some_and(|set| set.contains(&perm))
@@ -65,6 +77,10 @@ impl AuthorityGrants {
 
     /// 返回玩家当前已获授的全部服务端命令权限。
     pub fn allowed_commands(&self, player: PlayerId) -> BTreeSet<CommandPerm> {
-        self.command_perms.get(&player).cloned().unwrap_or_default()
+        let mut perms = self.command_perms.get(&player).cloned().unwrap_or_default();
+        if self.policy.is_admin(player) {
+            perms.insert(CommandPerm::Admin);
+        }
+        perms
     }
 }

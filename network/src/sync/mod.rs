@@ -19,24 +19,26 @@ pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 pub use contention::SceneLocks;
 pub use decode::SceneDrop;
+pub use mw_runtime::NameTable as ActorNameTable;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
+pub use mw_wire::WireActorDelta;
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
 pub use partition::{
     Access as PartAccess, Event as PartEvent, Frame as PartFrame, History as PartHistory,
     HistoryConfig as PartHistoryConfig, HistoryStats as PartHistoryStats, Mirror as PartMirror,
     Op as PartOp, PageResult as PartPageResult, Pose as PartPose, Read as PartRead,
-    Refuse as PartRefuse, SnapshotId as PartSnapshotId, SnapshotStore as PartSnapshotStore,
-    Stage as PartStage, StoreConfig as PartStoreConfig, StoreStats as PartStoreStats,
-    Subscriptions as PartSubscriptions, Synced as PartSynced, Tracked as PartTracked,
-    Version as PartVersion, DEFAULT_GONE_CAP as PART_GONE_CAP,
+    Refuse as PartRefuse, SnapKey as PartSnapKey, SnapshotId as PartSnapshotId,
+    SnapshotStore as PartSnapshotStore, Stage as PartStage, StoreConfig as PartStoreConfig,
+    StoreStats as PartStoreStats, Subscriptions as PartSubscriptions, Synced as PartSynced,
+    Tracked as PartTracked, Version as PartVersion, DEFAULT_GONE_CAP as PART_GONE_CAP,
 };
 pub(crate) use partition_net::REQUEST as PARTITION_REQUEST;
 pub use partition_net::{
     decode_reply as part_decode_reply, encode_request as part_encode_request, sync_partition,
     sync_partition_with, ChunkReply as PartChunkReply, Item as PartItem, PartClient, PartReport,
-    PartRequest, PartitionConfig, PartitionService, Payload as PartPayload, Reply as PartReply,
-    Status as PartStatus, TableUpdate as PartTableUpdate,
+    PartRequest, PartitionConfig, PartitionService, PartitionStats, Payload as PartPayload,
+    Reply as PartReply, Status as PartStatus, TableUpdate as PartTableUpdate,
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};

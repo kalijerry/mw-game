@@ -2,11 +2,11 @@
 
 use super::codec::{encode_chunk, encode_head, table_bytes};
 use super::decode::decode_request;
+use super::live::apply_live;
 use super::msg::*;
 use crate::sync::partition::{
     Access, History, HistoryConfig, Op, SnapshotStore, StoreConfig, Subscriptions, Tracked,
 };
-use crate::sync::{PartEvent, PartPose};
 use crate::RequestError;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
@@ -51,6 +51,8 @@ pub(super) struct State {
     /// 本次可见期内首次读取的（订阅代次、流代次、修订号），客户端不得自行降低基线。
     pub(super) floors: BTreeMap<(PlayerId, ChunkPos), (u64, u64, u64)>,
     swept_at: u64,
+    server_seq: u64,
+    pub(super) stats: super::PartitionStats,
 }
 
 /// 分区生物同步服务。宿主在世界推进后调用 [`PartitionService::publish`]，在视野变化时调用
@@ -73,6 +75,10 @@ impl PartitionService {
         authorize: impl Fn(&[u8; 32]) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
     ) -> Result<Self> {
         ensure!(
+            cfg.page_entities > 0,
+            "actor page must hold at least one entity"
+        );
+        ensure!(
             (1..=MAX_REQUEST_CHUNKS).contains(&cfg.max_chunks),
             "max_chunks must be within 1..={MAX_REQUEST_CHUNKS}"
         );
@@ -81,6 +87,16 @@ impl PartitionService {
                 .iter()
                 .all(|n| (1..=MAX_NAME_BYTES).contains(&n.len())),
             "actor kind names must be 1..={MAX_NAME_BYTES} bytes"
+        );
+        ensure!(cfg.page_entities > 0, "empty snapshot page");
+        ensure!(u32::try_from(names.len()).is_ok(), "actor table too large");
+        ensure!(
+            names
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                == names.len(),
+            "duplicate actor kind"
         );
         Ok(Self {
             started: Instant::now(),
@@ -94,6 +110,8 @@ impl PartitionService {
                 live: BTreeMap::new(),
                 floors: BTreeMap::new(),
                 swept_at: 0,
+                server_seq: 0,
+                stats: Default::default(),
             }),
         })
     }
@@ -102,8 +120,17 @@ impl PartitionService {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// 发布一批操作并更新当前实体表。返回发布序号。
+    /// 发布一批操作并更新当前实体表。返回发布序号，空批或未知种类槽整批不发布，返回 None。
     pub fn publish(&self, ops: &[Op]) -> Option<u64> {
+        if ops.iter().any(|op| match op {
+            Op::Spawn {
+                delta: D::Spawned { kind_slot, .. },
+                ..
+            } => *kind_slot as usize >= self.names.len(),
+            _ => false,
+        }) {
+            return None;
+        }
         let mut st = self.lock();
         let (seq, events) = st.history.publish_events(ops)?;
         for e in &events {
@@ -179,17 +206,24 @@ impl PartitionService {
     /// 同 [`PartitionService::handle`]，时钟由调用方给出（毫秒），测试用它推进时间。
     pub fn handle_at(&self, ticket: &[u8; 32], body: &[u8], now: u64) -> Result<Vec<u8>> {
         let (player, _) = (self.authorize)(ticket).context("actor access denied")?;
-        self.reply_at(player, body, now, |st, item| {
-            st.subs.authorize(player, item.chunk, item.sub_epoch)
-        })
+        self.reply_at(
+            player,
+            body,
+            now,
+            |st, item| st.subs.authorize(player, item.chunk, item.sub_epoch),
+            None,
+        )
     }
 
+    /// `revoked` 为空时，`NoAccess` 的撤销代次上界取自本服务的订阅表；宿主自行维护
+    /// 订阅代次时由它给出上界，否则客户端无法据此清理已失效的状态。
     pub(super) fn reply_at(
         &self,
         player: PlayerId,
         body: &[u8],
         now: u64,
         authorize: impl Fn(&State, &Item) -> Access,
+        revoked: Option<&dyn Fn(&Item) -> u64>,
     ) -> Result<Vec<u8>> {
         let (have_table, items) = decode_request(body, self.cfg.max_chunks)?;
         let have = have_table as usize;
@@ -197,22 +231,38 @@ impl PartitionService {
         ensure!(have <= self.names.len(), RequestError::Rejected);
         let table = self.table_update(have);
         let mut out = Vec::new();
-        encode_head(&mut out, &table, items.len());
-        debug_assert_eq!(out.len(), table_bytes(&table) + 2);
         let mut st = self.lock();
-        if now >= st.swept_at + SWEEP_EVERY_MS {
+        // 请求可能逆序到达。序号与订阅检查、区块读数在同一临界区内确定。
+        st.server_seq = st
+            .server_seq
+            .checked_add(1)
+            .context("actor reply sequence exhausted")?;
+        encode_head(
+            &mut out,
+            st.server_seq,
+            self.names.len() as u32,
+            &table,
+            items.len(),
+        );
+        debug_assert_eq!(out.len(), table_bytes(&table) + REPLY_HEAD);
+        if now.saturating_sub(st.swept_at) >= SWEEP_EVERY_MS {
             st.swept_at = now;
             st.store.expire(now);
         }
         for (i, item) in items.iter().enumerate() {
-            // 每个后续区块至少要留下一条 `Deferred`/`NoAccess` 的位置，所以这一项放得下的
-            // 任何回复都必须算上其余项的保底开销。
-            let later = (items.len() - i - 1) * RECORD_MIN;
+            // 即使余下区块全部撤权，仍要能逐项给出代次。
+            let later = (items.len() - i - 1) * RECORD_RESERVE;
             let room = MAX_REPLY_BYTES.saturating_sub(out.len() + later);
             let access = authorize(&st, item);
-            let reply = self.one(&mut st, player, item, access, room, now);
+            let mut reply = self.one(&mut st, player, item, access, room, now);
+            if let (Some(revoked), Some(Payload::Revoked { through })) =
+                (revoked, reply.payload.as_mut())
+            {
+                *through = revoked(item);
+            }
             let before = out.len();
             encode_chunk(&mut out, &reply);
+            st.stats.record(item, &reply);
             debug_assert_eq!(out.len() - before, super::codec::chunk_bytes(&reply));
             ensure!(
                 out.len() + later <= MAX_REPLY_BYTES,
@@ -236,60 +286,6 @@ impl PartitionService {
         TableUpdate {
             base_len: have as u32,
             names,
-        }
-    }
-}
-
-fn apply_live(live: &mut BTreeMap<ChunkPos, BTreeMap<u64, Tracked>>, e: &PartEvent) {
-    match e.delta {
-        D::Spawned {
-            id,
-            kind_slot,
-            pos_mm,
-            vel_mm_s,
-            yaw_mdeg,
-        } => {
-            let t = Tracked {
-                chunk: e.chunk,
-                res: e.res,
-                seq: e.seq,
-                kind_slot,
-                pose: PartPose {
-                    pos_mm,
-                    vel_mm_s,
-                    yaw_mdeg,
-                },
-            };
-            live.entry(e.chunk).or_default().insert(id, t);
-        }
-        D::Moved {
-            id,
-            pos_mm,
-            vel_mm_s,
-            yaw_mdeg,
-        } => {
-            if let Some(t) = live
-                .get_mut(&e.chunk)
-                .and_then(|m| m.get_mut(&id))
-                .filter(|t| t.res == e.res)
-            {
-                t.seq = e.seq;
-                t.pose = PartPose {
-                    pos_mm,
-                    vel_mm_s,
-                    yaw_mdeg,
-                };
-            }
-        }
-        D::Removed { id } => {
-            if let Some(m) = live.get_mut(&e.chunk) {
-                if m.get(&id).is_some_and(|t| t.res == e.res) {
-                    m.remove(&id);
-                }
-                if m.is_empty() {
-                    live.remove(&e.chunk);
-                }
-            }
         }
     }
 }

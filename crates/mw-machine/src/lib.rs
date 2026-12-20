@@ -1,7 +1,7 @@
 //! Processing machines as block entities: recipes, batches, progress and a plant
 //! driver that schedules them against an `mw-power` grid.
 //!
-//! A machine knows nothing about world blocks. Callers give it a power port (a grid
+//! A machine never queries the world for blocks. Callers give it a power port (a grid
 //! node) and move items through the [`ItemIo`] trait, so the voxel world, logistics
 //! and GUI layers can each hold it through the small trait they need.
 //!
@@ -60,7 +60,7 @@ pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use faces::MachineFace;
-pub use factory::Factory;
+pub use factory::{Factory, ResidentKind};
 pub use furnace::{Furnace, FurnaceBlock, FurnaceRecipe, FurnaceSpec};
 pub use furnace_handle::FurnaceHandle;
 pub use furnace_state::{FurnaceRunState, FurnaceState};

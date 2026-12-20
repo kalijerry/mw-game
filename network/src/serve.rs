@@ -79,20 +79,21 @@ impl Handlers {
                 .map(Reply::Owned);
         }
         if &message == crate::sync::PARTITION_REQUEST {
-            if let Some(authority) = &self.authority {
-                return authority.respond_wildlife(reader).await.map(Reply::Owned);
+            // 宿主显式挂载的分区服务优先；否则由实时权威服按自身授权提供生物同步。
+            if let Some(partition) = &self.partition {
+                return partition.respond(reader).await.map(Reply::Owned);
             }
             return self
-                .partition
+                .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("partitioned actor sync disabled"))?
-                .respond(reader)
+                .respond_wildlife(reader)
                 .await
                 .map(Reply::Owned);
         }
         if &message == crate::sync::ACTOR_REQUEST {
-            // 全世界的 `MWA1` 流默认不再提供：只有显式挂载内部测试用的 `world_wide` 服务才有。
-            if self.authority.is_some() {
+            // 实时权威服或已挂载分区服务时，都不能退回全世界的 `MWA1` 流（仅内部测试服务单独挂载时可用）。
+            if self.authority.is_some() || self.partition.is_some() {
                 return Err(crate::RequestError::Incompatible.into());
             }
             return self
