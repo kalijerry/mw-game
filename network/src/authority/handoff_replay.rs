@@ -89,7 +89,7 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
         return match st.load_player_shard(player)? {
             Some(shard) => {
                 let spawn = st.world_spawn();
-                st.players.admit(player, Some(shard), spawn, rec.now_ms);
+                st.admit_player(player, Some(shard), spawn, rec.now_ms);
                 Ok(1)
             }
             None => Ok(0),
@@ -98,6 +98,10 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
     if name == <PlayerDomain as Domain>::ID || name == DIM_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.players.stable_rev(PlayerId(rec.player)))
+    } else if name == super::vitals::JOURNAL_DOMAIN {
+        // 体征与玩家表同时入场；崩溃前的伤害与死亡只在日志里，修订从分片起算。
+        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
+        Ok(st.vitals.stable_rev(rec.player))
     } else if name == CONTAINERS_ID {
         Ok(st.chests.rev())
     } else {
@@ -142,8 +146,7 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             let spawn: [f64; 3] = bits
                 .try_into()
                 .map_err(|_| anyhow!("admit record needs three coordinates"))?;
-            st.players
-                .admit(PlayerId(rec.player), None, spawn, rec.now_ms);
+            st.admit_player(PlayerId(rec.player), None, spawn, rec.now_ms);
         } else if d.name == DIM_DOMAIN {
             let dim = std::str::from_utf8(&d.stage).map_err(|_| anyhow!("dimension name"))?;
             st.players.set_dimension(PlayerId(rec.player), dim);
@@ -151,6 +154,11 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             let stage = PlayerStage::decode(&d.stage).map_err(|e| anyhow!("player stage: {e}"))?;
             st.players
                 .commit_player(PlayerId(rec.player), stage, rec.now_ms);
+        } else if d.name == super::vitals::JOURNAL_DOMAIN {
+            st.vitals.redo(rec.player, &d.stage, rec.now_ms)?;
+            if st.vitals.stable_rev(rec.player) != d.post_rev {
+                bail!("domain {} redone to revision {}", d.name, d.post_rev);
+            }
         } else if d.name == CONTAINERS_ID {
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
