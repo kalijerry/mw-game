@@ -26,6 +26,8 @@ use std::time::Instant;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) wildlife: Wildlife,
+    /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
+    pub(super) farm: Option<super::farm::FarmServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -88,6 +90,10 @@ pub(super) fn build_state(
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
+    // 农耕方块补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
+    if packs.plan.contains(mw_pack_host::FARM_MANIFEST.id) {
+        super::farm::ensure_farm_blocks(&mut save.blocks)?;
+    }
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -145,18 +151,30 @@ pub(super) fn build_state(
     }
     let item_reg = match cfg.items.clone() {
         Some(reg) => reg,
-        None => Arc::new(
-            mw_sandbox::builtin()
-                .map_err(|e| anyhow!("builtin items {e:?}"))?
-                .0,
-        ),
+        None => match super::farm::default_items(&packs.plan)? {
+            Some(reg) => Arc::new(reg),
+            None => Arc::new(
+                mw_sandbox::builtin()
+                    .map_err(|e| anyhow!("builtin items {e:?}"))?
+                    .0,
+            ),
+        },
     };
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
-    let block_table = Arc::new(super::block_table::BlockTable::build(
-        &block_names,
+    let farm = super::farm::FarmServer::open(
+        &packs.plan,
+        &mut store,
         &item_reg,
-    )?);
+        &block_names,
+        save.meta.seed,
+        world.now_ms(),
+    )?;
+    let mut block_table = super::block_table::BlockTable::build(&block_names, &item_reg)?;
+    if farm.is_some() {
+        super::farm::apply_specs(&mut block_table);
+    }
+    let block_table = Arc::new(block_table);
     let wildlife = Wildlife::open(
         &mut store,
         save.meta.seed,
@@ -208,6 +226,7 @@ pub(super) fn build_state(
         AuthorityState {
             world,
             wildlife,
+            farm,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),
