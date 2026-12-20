@@ -6,6 +6,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod cast;
+pub mod magic_life_essence_gear;
 pub mod material;
 pub mod tool;
 pub mod tools_modular_tools_1;
