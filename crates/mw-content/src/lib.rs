@@ -12,6 +12,7 @@ mod data;
 pub mod shard;
 pub mod shard_blocks;
 pub mod shard_items;
+pub mod shard_names;
 
 pub use content::{Content, ContentError, TIER1_JSON};
 pub use shard::*;

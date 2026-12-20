@@ -50,3 +50,14 @@ fn provisional_machine_recipes_reach_the_crusher_station() {
     // 分片目录里压碎机配方共 140 条。
     assert_eq!(n, 140);
 }
+
+#[test]
+fn shard_items_and_machine_shells_show_chinese_names() {
+    let g = game();
+    let items = g.items();
+    for (key, want) in [("crusher_t2", "粉碎机 T2"), ("ingot_iron", "铁锭")] {
+        let id = items.id(key).unwrap_or_else(|| panic!("缺少物品 {key}"));
+        let def = items.get(id);
+        assert_eq!(mw_play::i18n::item_def_name(def), want, "{key}");
+    }
+}

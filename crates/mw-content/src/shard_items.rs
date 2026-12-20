@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_blocks::shell_blocks;
+use crate::shard_names::zh_name;
 
 mod balance;
 mod groups;
@@ -147,7 +148,12 @@ pub fn append_shard_items(
     let items: Vec<Value> = rows
         .iter()
         .map(|(key, e)| {
-            let name = e.fields.get("name").and_then(Value::as_str).unwrap_or(key);
+            let name = e
+                .fields
+                .get("name")
+                .and_then(Value::as_str)
+                .or_else(|| zh_name(key))
+                .unwrap_or(key);
             json!({"key": key, "name": name, "category": "material",
                    "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})
         })
@@ -161,7 +167,7 @@ pub fn append_shard_items(
             continue;
         }
         items.push(
-            json!({"key": shell.key, "name": shell.key, "category": "device",
+            json!({"key": shell.key, "name": zh_name(&shell.key).unwrap_or(&shell.key), "category": "device",
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
         );
         report.shell_items_added += 1;
