@@ -1968,8 +1968,15 @@ name = "mw-packs"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-mod-combat",
  "mw-mod-farm",
- "mw-pack-host",
+ "mw-mod-fluidfield",
+ "mw-mod-husbandry",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-power",
+ "mw-mod-structure",
+ "mw-mod-vault",
  "mw-runtime",
  "mw-world",
 ]

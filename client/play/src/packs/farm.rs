@@ -21,7 +21,7 @@ pub(crate) use mw_mod_farm::host::empty_farm;
 /// 农耕包在共享注册表里的内容声明，与服务端同一份。
 fn registered() -> &'static dyn mw_packs::PackContent {
     mw_packs::builtin()
-        .get(mw_pack_host::FARM_MANIFEST.id)
+        .get(mw_mod_farm::MANIFEST.id)
         .expect("farm is registered when the farm feature is on")
         .content
 }

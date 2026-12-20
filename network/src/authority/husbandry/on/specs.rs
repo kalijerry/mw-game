@@ -7,8 +7,8 @@ use mw_mod_husbandry::host::{
 use mw_mod_terrain::BreakSpec;
 use mw_world::Registry;
 
-/// 清单里的畜牧包标识，对应 `mw_pack_host::HUSBANDRY_MANIFEST`。
-pub(in crate::authority) const HUSBANDRY_PACK: &str = mw_pack_host::HUSBANDRY_MANIFEST.id;
+/// 清单里的畜牧包标识，对应 `mw_mod_husbandry::MANIFEST`。
+pub(in crate::authority) const HUSBANDRY_PACK: &str = mw_mod_husbandry::MANIFEST.id;
 
 /// 把饲槽与围栏补进存档方块表，已有的保留原编号。
 pub(in crate::authority) fn ensure_pen_blocks(blocks: &mut Registry) -> anyhow::Result<()> {
