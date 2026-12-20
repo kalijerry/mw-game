@@ -127,9 +127,9 @@ WIRING = {
         "rayon", "serde_json",
     }),
     "mw-packs": ("crates/mw-packs", {
-        "mw-content", "mw-items", "mw-machine", "mw-mod-farm", "mw-mod-fluidfield",
-        "mw-mod-logistics", "mw-mod-machine", "mw-mod-power", "mw-mod-structure", "mw-mod-vault",
-        "mw-pack-host", "mw-runtime", "mw-vault", "mw-world",
+        "mw-content", "mw-items", "mw-machine", "mw-mod-combat", "mw-mod-farm", "mw-mod-fluidfield",
+        "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-power", "mw-mod-structure",
+        "mw-mod-vault", "mw-pack-host", "mw-runtime", "mw-vault", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {

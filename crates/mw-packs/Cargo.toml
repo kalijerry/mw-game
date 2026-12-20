@@ -13,6 +13,8 @@ factory = [
     "dep:mw-mod-machine", "dep:mw-mod-power", "dep:mw-mod-structure",
 ]
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault"]
+husbandry = ["dep:mw-mod-husbandry"]
+combat = ["dep:mw-mod-combat"]
 
 [dependencies]
 mw-items.workspace = true
@@ -29,3 +31,5 @@ mw-mod-machine = { workspace = true, optional = true }
 mw-mod-power = { workspace = true, optional = true }
 mw-mod-structure = { workspace = true, optional = true }
 mw-mod-vault = { workspace = true, optional = true }
+mw-mod-husbandry = { workspace = true, optional = true }
+mw-mod-combat = { workspace = true, optional = true }

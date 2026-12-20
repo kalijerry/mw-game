@@ -10,10 +10,14 @@
 #![forbid(unsafe_code)]
 
 mod builtin;
+#[cfg(feature = "combat")]
+mod combat;
 #[cfg(feature = "factory")]
 mod factory;
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "husbandry")]
+mod husbandry;
 mod registry;
 #[cfg(feature = "vault")]
 mod vault;

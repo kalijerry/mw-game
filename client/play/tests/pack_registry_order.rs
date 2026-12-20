@@ -10,7 +10,7 @@ fn plan() -> mw_runtime::PackPlan {
     let all: Vec<_> = mw_packs::builtin()
         .manifests()
         .into_iter()
-        .filter(|m| m.id != "farm")
+        .filter(|m| !matches!(m.id, "farm" | "husbandry" | "combat"))
         .collect();
     resolve_packs(ENGINE_VERSION, &all).unwrap()
 }
