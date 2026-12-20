@@ -7,8 +7,9 @@
 use crate::registry::{NoContent, PackEntry, PackRegistry};
 
 /// 编译期已启用的内置玩法包，顺序固定、只在末尾追加。
+#[allow(clippy::vec_init_then_push)]
 pub fn builtin() -> PackRegistry {
-    #[allow(unused_mut, clippy::vec_init_then_push)]
+    #[allow(unused_mut)]
     let mut entries: Vec<PackEntry> = Vec::new();
     #[cfg(feature = "farm")]
     entries.push(PackEntry {
