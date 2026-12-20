@@ -125,3 +125,9 @@ fn background_mode_after_patrolled_open_loses_nothing_over_many_commits() {
     assert!(r.problems().is_empty(), "{:?}", r.problems());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn dir_store_stays_send_and_sync() {
+    fn check<T: Send + Sync>() {}
+    check::<DirStore>();
+}

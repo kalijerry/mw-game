@@ -13,6 +13,8 @@
 
 pub mod background;
 pub mod backup;
+pub use backup_link::create_backup_background;
+mod backup_link;
 mod bgstore;
 mod bytes;
 mod chunks;
