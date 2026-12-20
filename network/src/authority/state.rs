@@ -30,6 +30,8 @@ pub(super) struct AuthorityState {
     pub(super) wildlife: Wildlife,
     /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
     pub(super) farm: Option<super::farm::FarmServer>,
+    /// 选装战斗宿主；计划里没有战斗或未启用 `combat` 特性时为空。
+    pub(super) combat: Option<super::combat::CombatServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -90,6 +92,7 @@ impl AuthorityState {
 mod dim_build;
 mod dim_slot;
 mod mount;
+mod open_extras;
 mod refresh;
 pub(super) use mount::Mount;
 
@@ -167,7 +170,7 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = super::farm::items(&packs.plan, cfg.items.clone())?;
+    let item_reg = open_extras::items(&packs.plan, &cfg.items)?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
@@ -180,12 +183,12 @@ pub(super) fn build_state(
         save.meta.seed,
         world.now_ms(),
     )?;
-    let wildlife = Wildlife::open(
+    let (wildlife, combat) = open_extras::wildlife(
+        &packs.plan,
         &mut store,
-        save.meta.seed,
-        world.now_ms(),
-        &positions,
-        cfg.wildlife,
+        (save.meta.seed, world.now_ms()),
+        (&positions, cfg.wildlife),
+        (&item_reg, &block_names),
     )?;
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
@@ -233,6 +236,7 @@ pub(super) fn build_state(
             world,
             wildlife,
             farm,
+            combat,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),

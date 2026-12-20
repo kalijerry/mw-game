@@ -17,6 +17,7 @@ mod client;
 mod client_chat;
 mod client_chest;
 mod client_death;
+mod combat;
 mod command;
 mod command_codec;
 #[cfg(test)]
@@ -31,6 +32,7 @@ mod dispatch;
 mod exec;
 mod exec_act;
 mod exec_act_commit;
+mod exec_attack;
 mod exec_inv;
 mod exec_kill;
 mod exec_place;

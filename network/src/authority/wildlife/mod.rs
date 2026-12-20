@@ -2,6 +2,8 @@
 mod admin;
 mod client;
 mod domain;
+#[cfg(feature = "combat")]
+mod hostile;
 mod limits;
 pub use limits::WildlifeLimits;
 mod physics;
@@ -74,6 +76,7 @@ fn read_actor_group(
 }
 
 impl Wildlife {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn open(
         store: &mut dyn StateStore,
         seed: i64,
@@ -81,8 +84,21 @@ impl Wildlife {
         positions: &BTreeSet<ChunkPos>,
         limits: WildlifeLimits,
     ) -> Result<Self> {
-        let template = ActorsState::new(seed as u64, &[(WANDERER, WANDERER_SPEC)])
-            .map_err(anyhow::Error::msg)?;
+        Self::open_with(store, seed, now, positions, limits, &[])
+    }
+
+    /// 同 [`Self::open`]，另登记选装玩法包的生物种类；存档名称表里没有的追加到表尾。
+    pub(super) fn open_with(
+        store: &mut dyn StateStore,
+        seed: i64,
+        now: u64,
+        positions: &BTreeSet<ChunkPos>,
+        limits: WildlifeLimits,
+        extra: &[(&str, ActorSpec)],
+    ) -> Result<Self> {
+        let mut kinds = vec![(WANDERER, WANDERER_SPEC)];
+        kinds.extend_from_slice(extra);
+        let template = ActorsState::new(seed as u64, &kinds).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =
             decode_group(&template, |d| raw.get(d).cloned()).map_err(anyhow::Error::msg)?;
