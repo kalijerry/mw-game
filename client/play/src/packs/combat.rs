@@ -41,21 +41,21 @@ impl CombatPack {
             let sys = self.build(ctx);
             self.sys = Some(sys);
         }
-        self.sys.as_mut().expect("刚装入")
+        self.sys.as_mut().expect("just installed")
     }
 
     fn build(&mut self, ctx: &mut PackContext<'_>) -> CombatSystem {
         let seed = ctx.seed as u64;
-        let mut sys = CombatSystem::new(seed).expect("内置敌怪表可解析");
+        let mut sys = CombatSystem::new(seed).expect("built-in mob table parses");
         let cmd = |sys: &mut CombatSystem, text: String| {
             if let Err(e) = sys.command(ctx.now_ms, text.as_bytes()) {
-                eprintln!("战斗系统拒绝命令“{text}”：{e}");
+                eprintln!("combat system rejected command '{text}': {e}");
             }
         };
         match self.stored.take() {
             Some(Stored::Current(bytes)) => match sys.restore(2, &bytes) {
                 Ok(restored) => return restored,
-                Err(e) => eprintln!("战斗状态读不出，按空白开始：{e}"),
+                Err(e) => eprintln!("combat state unreadable, starting empty: {e}"),
             },
             Some(Stored::Legacy(data)) => import_legacy(&mut sys, data, ctx, &cmd),
             None => {}
@@ -82,7 +82,7 @@ fn import_legacy(
             continue;
         };
         if ctx.actors.kind_name(rec.kind) != Some(MOB_WANDERER_KIND) {
-            eprintln!("战斗记录 {} 对应的生物不是敌怪，未导入", m.id);
+            eprintln!("combat record {} is not a hostile mob, not imported", m.id);
             continue;
         }
         let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
@@ -103,7 +103,10 @@ fn import_legacy(
         // 旧档的再生由词缀推出；两者不符说明数据来源不明，不保留这只。
         let regen = sys.view().enemies.get(&m.id).map(|e| e.fighter.regen_per_s);
         if regen.is_some_and(|r| r != m.regen_per_s) {
-            eprintln!("战斗记录 {} 的再生与词缀不符，未导入", m.id);
+            eprintln!(
+                "combat record {} regen does not match its affixes, not imported",
+                m.id
+            );
             cmd(sys, format!("despawn {}", m.id));
         }
     }
@@ -184,7 +187,7 @@ impl GameplayPack for CombatPack {
             return InteractionOutcome::Consumed;
         };
         if let Err(e) = sys.command(now, format!("hit {actor_id} {dmg}").as_bytes()) {
-            eprintln!("战斗系统拒绝攻击：{e}");
+            eprintln!("combat system rejected attack: {e}");
             return InteractionOutcome::Consumed;
         }
         if !sys.view().enemies.contains_key(&actor_id) {

@@ -37,7 +37,7 @@ pub(crate) fn adopt_default(sys: &mut CombatSystem, id: u64, pose: &ActorPose, n
     let [x, y, z] = pose.pos_mm.map(|v| v.div_euclid(1_000));
     let cmd = format!("adopt {id} {MOB_WANDERER_KIND} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 -");
     if let Err(e) = sys.command(now_ms, cmd.as_bytes()) {
-        eprintln!("战斗系统无法登记生物 {id}：{e}");
+        eprintln!("combat system could not register mob {id}: {e}");
     }
 }
 
@@ -121,7 +121,7 @@ pub(crate) fn try_spawn_mob(sys: &mut CombatSystem, ctx: &mut PackContext<'_>) {
         None => format!("spawn_state {} {}", idx.saturating_add(1), ctx.now_ms),
     };
     if let Err(e) = sys.command(ctx.now_ms, cmd.as_bytes()) {
-        eprintln!("战斗系统拒绝刷怪：{e}");
+        eprintln!("combat system rejected spawn: {e}");
     }
 }
 
