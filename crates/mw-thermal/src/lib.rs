@@ -7,6 +7,7 @@ pub mod fuel;
 pub mod generator;
 pub mod geothermal;
 pub mod incinerator;
+pub mod power_steam_boilers;
 pub mod rotor;
 pub mod solar;
 pub mod turbine;
