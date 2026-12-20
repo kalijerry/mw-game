@@ -9,6 +9,8 @@ mod boundary;
 mod chat;
 mod chat_hub;
 mod chests;
+mod chests_legacy;
+mod chests_migrate;
 mod chests_view;
 mod client;
 mod client_chat;
