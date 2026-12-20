@@ -1,0 +1,65 @@
+{
+ "generators": [
+  {
+   "block": "base:generator_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 90,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 115200,
+    "items": {
+     "coal": 600,
+     "charcoal": 480,
+     "log": 180
+    }
+   }
+  },
+  {
+   "block": "base:incinerator_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 38400,
+    "items": {
+     "sawdust": 20,
+     "straw": 32,
+     "tar_residue": 120,
+     "plastic_scrap": 240
+    }
+   }
+  }
+ ],
+ "transformers": [
+  {
+   "block": "base:transformer_t1",
+   "high_tier": 1
+  },
+  {
+   "block": "base:transformer_t2",
+   "high_tier": 2
+  },
+  {
+   "block": "base:transformer_t3",
+   "high_tier": 3
+  },
+  {
+   "block": "base:transformer_t4",
+   "high_tier": 4
+  },
+  {
+   "block": "base:transformer_t5",
+   "high_tier": 5
+  },
+  {
+   "block": "base:transformer_t6",
+   "high_tier": 6
+  },
+  {
+   "block": "base:transformer_t7",
+   "high_tier": 7
+  }
+ ]
+}
