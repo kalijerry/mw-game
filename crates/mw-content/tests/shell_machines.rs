@@ -86,23 +86,27 @@ fn recipe_split_follows_machine_families() {
         "separator_t6",
         "furnace_t2",
         "furnace_t3",
+        // 冷却器 3 至 4 档，上一档是旧表已有的二档冷却器。
+        "cooler_t3",
+        "cooler_t4",
     ] {
         want.insert(k.to_string());
     }
-    assert_eq!(want.len(), 38);
+    assert_eq!(want.len(), 40);
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
     );
-    // 其余走装配机，数量为 225 - 38。
+    // 其余走装配机，数量为 225 - 40。
     let asm = recipes
         .all()
         .iter()
         .filter(|r| r.id.starts_with("shardm_shell_") && r.station == "assembler")
         .count();
-    assert_eq!(asm, 187);
-    // 行为映射的方块是升级配方的那 38 台，加上两台没有上一档的起始档：洗选机一档与分离机三档。
+    assert_eq!(asm, 185);
+    // 行为映射的方块是升级配方的那 40 台，加上三台没有上一档的起始档：洗选机一档、分离机三档与二档冷却器。
     let mapped = mapped_shell_keys();
+    want.insert("cooler_t2".to_string());
     want.insert("washer_t1".to_string());
     want.insert("separator_t3".to_string());
     assert_eq!(mapped, want.into_iter().collect());
@@ -202,9 +206,9 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为行为映射里的 40 台壳：36 台加工机、2 块光伏、2 块电池；电缆旧表已有。
-    // 36 = 原 26 台，加洗选机 4、分离机 4、熔炉 2。
-    assert_eq!(c.skipped_blocks().len(), 40);
+    // 跳过的恰为行为映射里的 42 台壳：38 台加工机、2 块光伏、2 块电池；电缆旧表已有。
+    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；二档冷却器旧表已有，不在跳过之列。
+    assert_eq!(c.skipped_blocks().len(), 42);
 }
 
 #[test]

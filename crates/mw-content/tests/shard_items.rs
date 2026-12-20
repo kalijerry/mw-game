@@ -54,7 +54,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块，其中 8 个已有同名物品。
-    assert_eq!(reg.len(), old + items.len() + (233 - 8) + 29);
+    assert_eq!(reg.len(), old + items.len() + (233 - 8) + 29 + 2);
     // 再接物流方块的 29 个放置物品：三档箱、两档罐、三种物品管各八档。
     let mut keys = BTreeSet::new();
     for (i, id) in items.iter().enumerate() {
@@ -97,8 +97,11 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
     // 机器壳放置物品 225 个各一条暂定配方：有上一档同类机器的 38 台走工作台升级，其余 187 走装配机。
     // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
-    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2);
-    assert_eq!(r.shell_recipes.assembler, 195 - 8);
+    // 再加冷却器 3 至 4 档 2 台（上一档是已有的二档冷却器），工作台共 40，装配机 185。
+    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2);
+    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2);
+    // 热锭物品：铁、铜各一种。
+    assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
     // 其余被跳过的：8 条带 outputs_milli 等附加字段，1 条格式不符。
