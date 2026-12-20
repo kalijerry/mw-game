@@ -12,13 +12,17 @@
 mod builtin;
 #[cfg(feature = "combat")]
 mod combat;
-#[cfg(feature = "factory")]
-mod factory;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+#[cfg(feature = "logistics")]
+mod logistics;
+#[cfg(feature = "machine")]
+mod machine;
 mod registry;
+#[cfg(feature = "structure")]
+mod structure;
 #[cfg(feature = "vault")]
 mod vault;
 
