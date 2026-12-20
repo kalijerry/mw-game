@@ -31,8 +31,9 @@ let (items, recipes) = catalog.build()?;
 | 2 | `mw_content::append_region_items` | [遗迹与外域](../../crates/mw-content/data/region_items.json) | 41 / 0 |
 | 3 | `mw_machine::append_items` | [工厂](../../crates/mw-machine/data/) | 66 / 77 |
 | 4 | `mw_vault::append_items` | [库网](../../crates/mw-vault/data/) | 160 / 161 |
+| 5 | `mw_content::shard_items::append_shard_items` | [工业类分片](../../crates/mw-content/data/shards/)：industry、power、logistics、world 的 `item` 条目 | 507 / 30 |
 
-区域物品与工厂可以分别装入。库网配方用到工厂的材料和设备。空桶是沙盒用具，旧配方需要铁板，因此保留在工厂包中。只装沙盒时可以使用空桶，工作台没有该配方。
+第 5 步只在 `mw_content::default_items` 中装入，`mw-play` 另有自己的装配，尚未接入。分片里的 `block`、`material`、带机器的配方暂不接入。区域物品与工厂可以分别装入。库网配方用到工厂的材料和设备。空桶是沙盒用具，旧配方需要铁板，因此保留在工厂包中。只装沙盒时可以使用空桶，工作台没有该配方。
 
 [`Catalog::append`](../../crates/mw-items/src/catalog.rs) 接受两份 JSON 文本，顶层分别为 `{"items":[...]}` 和 `{"recipes":[...]}`，允许空列表。重复键、格式错误或无效分段会拒绝整次追加。`build` 最后统一分配编号，校验堆叠上限与配方引用，构造正向及反向索引。若缺少某个包所需的物品，装配失败。不要将不完整的表交给存档读取器，也不要按另一套组合的数字编号读取背包。
 

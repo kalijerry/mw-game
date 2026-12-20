@@ -1207,7 +1207,10 @@
       "tier": null,
       "role": "记录一种结构的外壳格、端口与伸缩段",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blueprint_blank"
+      ]
     },
     {
       "file": "content",
@@ -1233,7 +1236,21 @@
       "tier": "—（×12）",
       "role": "每种结构一张，对应第 2.1 节的 12 种控制器，可在世界中投影预览",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blueprint_smelter",
+        "base:blueprint_forming",
+        "base:blueprint_foundry",
+        "base:blueprint_ore_complex",
+        "base:blueprint_chem",
+        "base:blueprint_tower",
+        "base:blueprint_assembly_line",
+        "base:blueprint_cleanroom",
+        "base:blueprint_server_room",
+        "base:blueprint_culture",
+        "base:blueprint_compartment_tank",
+        "base:blueprint_beam"
+      ]
     },
     {
       "file": "content",
@@ -1296,7 +1313,12 @@
       "tier": "t1–t3",
       "role": "决定冶炼炉最高温度 2,000、3,000、4,500 度，每层支撑 20 批",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:liner_t1",
+        "base:liner_t2",
+        "base:liner_t3"
+      ]
     },
     {
       "file": "content",
@@ -1330,7 +1352,12 @@
       "tier": "t1–t3",
       "role": "束能每秒净增 50 起，耗能每秒 30 起，高档增速更快",
       "origin": "energy-window",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:accelerator_t1",
+        "base:accelerator_t2",
+        "base:accelerator_t3"
+      ]
     },
     {
       "file": "content",
@@ -1345,7 +1372,10 @@
       "tier": null,
       "role": "束能不高于下阈值时开、不低于上阈值时关，阈值可在窗口内设定",
       "origin": "energy-window",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:regulator"
+      ]
     },
     {
       "file": "content",

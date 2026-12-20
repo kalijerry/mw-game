@@ -18,7 +18,10 @@
       "tier": "2",
       "role": "最佳流量 200，峰值效率 70%，寿命 20 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_iron"
+      ]
     },
     {
       "file": "content",
@@ -33,7 +36,10 @@
       "tier": "3",
       "role": "最佳流量 400，峰值效率 80%，寿命 40 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_steel"
+      ]
     },
     {
       "file": "content",
@@ -48,7 +54,10 @@
       "tier": "4",
       "role": "最佳流量 800，峰值效率 85%，寿命 80 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_titanium"
+      ]
     },
     {
       "file": "content",
@@ -63,7 +72,10 @@
       "tier": "5",
       "role": "最佳流量 1,600，峰值效率 90%，寿命 160 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_refractory"
+      ]
     },
     {
       "file": "content",
@@ -78,7 +90,10 @@
       "tier": "0",
       "role": "风机叶片，额定 8，空域半径 4",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_wood"
+      ]
     },
     {
       "file": "content",
@@ -93,7 +108,10 @@
       "tier": "1",
       "role": "风机叶片，额定 24，空域半径 6",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_metal"
+      ]
     },
     {
       "file": "content",
@@ -108,7 +126,10 @@
       "tier": "2",
       "role": "风机叶片，额定 72，空域半径 8",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_composite"
+      ]
     },
     {
       "file": "content",
@@ -186,7 +207,10 @@
       "tier": null,
       "role": "柜内插槽，给手持电池从柜内存量充电，不占能量口",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_charge_slot"
+      ]
     },
     {
       "file": "content",
@@ -201,7 +225,10 @@
       "tier": "1",
       "role": "手持电池，容量 2,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t1"
+      ]
     },
     {
       "file": "content",
@@ -216,7 +243,10 @@
       "tier": "2",
       "role": "手持电池，容量 16,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t2"
+      ]
     },
     {
       "file": "content",
@@ -231,7 +261,10 @@
       "tier": "3",
       "role": "手持电池，容量 120,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t3"
+      ]
     },
     {
       "file": "content",
@@ -246,7 +279,10 @@
       "tier": "1",
       "role": "储能柜配方部件，一级柜用 4 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_pack_t1"
+      ]
     },
     {
       "file": "content",
@@ -261,7 +297,10 @@
       "tier": "2",
       "role": "储能柜配方部件，二级柜用 8 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_pack_t2"
+      ]
     },
     {
       "file": "content",
@@ -276,7 +315,10 @@
       "tier": "3",
       "role": "三级储能柜配方部件，用 8 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:capacitor_pack_t3"
+      ]
     },
     {
       "file": "content",
@@ -949,7 +991,10 @@
       "tier": null,
       "role": "固体燃料，热值 300/份",
       "origin": "fuel-generators.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:firewood"
+      ]
     },
     {
       "file": "content",
@@ -1000,7 +1045,10 @@
       "tier": null,
       "role": "固体燃料，热值 1,600/份，焦炉另出焦油",
       "origin": "fuel-generators.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:coke"
+      ]
     },
     {
       "file": "content",
@@ -1107,7 +1155,10 @@
       "tier": null,
       "role": "可燃废料，热值 80/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:straw"
+      ]
     },
     {
       "file": "content",
@@ -1122,7 +1173,10 @@
       "tier": null,
       "role": "可燃废料，热值 300/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tar_residue"
+      ]
     },
     {
       "file": "content",
@@ -1137,7 +1191,10 @@
       "tier": null,
       "role": "可燃废料，热值 600/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:plastic_scrap"
+      ]
     },
     {
       "file": "content",
@@ -1167,7 +1224,10 @@
       "tier": null,
       "role": "焚烧产物，每 10 份固体废料 1 份，可用于肥料或建材",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ash"
+      ]
     },
     {
       "file": "content",
@@ -1362,7 +1422,10 @@
       "tier": "3",
       "role": "耗尽后留在格子里，交化工篇再处理",
       "origin": "fission-core.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:fission_rod_spent"
+      ]
     },
     {
       "file": "content",
@@ -1423,7 +1486,10 @@
       "tier": null,
       "role": "焚烧炉和大型内衬配方用",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:firebrick"
+      ]
     },
     {
       "file": "content",
