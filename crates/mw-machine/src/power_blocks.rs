@@ -52,6 +52,7 @@ pub struct PowerBlocks {
     generators: BTreeMap<BlockId, GeneratorKind>,
     storages: BTreeMap<BlockId, StorageKind>,
     at: BTreeMap<BlockPos, Terminal>,
+    pub(crate) observed: crate::factory::Terminals,
     /// Open sky above each sun-driven source.
     sky: PanelSky,
     next_seq: u32,
@@ -162,6 +163,7 @@ impl PowerBlocks {
             let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
                 self.sky.remove(pos);
+                self.observed.remove(pos);
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
                     Terminal::Store(i) => grid.retire_store(i),
@@ -211,6 +213,7 @@ impl PowerBlocks {
             } else {
                 continue;
             }
+            self.observed.insert(pos, new);
             self.next_seq += 1;
             changed = true;
         }

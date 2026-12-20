@@ -241,3 +241,34 @@ fn loading_then_breaking_a_saved_machine_returns_parked_stock_once() {
     assert!(site.factory.machines.parked().next().is_none());
     assert!(site.factory.machines.machine_at(pos).is_none());
 }
+
+#[test]
+fn reloading_changed_terrain_reconciles_only_the_returning_devices() {
+    let mut site = Legacy::new();
+    let pos = BlockPos::new(15, 0, -1);
+    let c = pos.chunk();
+    site.world.insert_chunk(c, Chunk::default());
+    let bank = site.reg.lookup("base:battery").unwrap();
+    let generator = site.reg.lookup("base:generator").unwrap();
+    // 同一批先放置再卸载，在重新载入的区块里电池已换成发电机。
+    site.world.set_block(pos, bank);
+    let mut chunk = site.world.remove_chunk(c).unwrap();
+    chunk.set(pos.local(), generator);
+    site.world.insert_chunk(c, chunk);
+    let events = site.world.drain_events();
+    site::apply(&mut site.factory, &site.world, &events);
+    assert!(site.factory.power.store_at(pos).is_none());
+    assert!(site.factory.power.source_at(pos).is_some());
+    assert_eq!(
+        site.factory.terminals_in(c).collect::<Vec<_>>(),
+        [(pos, generator)]
+    );
+
+    // 再进入一片纯空气，不会留下虚假的电源。
+    site.world.remove_chunk(c).unwrap();
+    site.world.insert_chunk(c, Chunk::default());
+    let events = site.world.drain_events();
+    site::apply(&mut site.factory, &site.world, &events);
+    assert!(site.factory.power.source_at(pos).is_none());
+    assert_eq!(site.factory.terminals_in(c).count(), 0);
+}

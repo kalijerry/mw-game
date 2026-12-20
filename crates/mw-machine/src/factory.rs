@@ -10,7 +10,8 @@ use crate::recipe::ItemId;
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
 use mw_logistics::store::Tank;
-use mw_world::{BlockPos, World, WorldEvent};
+use mw_world::{BlockId, BlockPos, ChunkPos, World, WorldEvent};
+use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// The factory side of a world: cable blocks, machine blocks, generator and
@@ -164,5 +165,47 @@ impl Factory {
             t = next;
         }
         Ok(())
+    }
+}
+
+/// Only observed device cells are indexed. No terrain is retained.
+#[derive(Default)]
+pub(crate) struct Terminals(BTreeMap<ChunkPos, BTreeMap<[u8; 3], BlockId>>);
+
+impl Terminals {
+    pub fn insert(&mut self, pos: BlockPos, block: BlockId) {
+        let p = pos.local();
+        self.0
+            .entry(pos.chunk())
+            .or_default()
+            .insert([p.x, p.y, p.z], block);
+    }
+
+    pub fn remove(&mut self, pos: BlockPos) {
+        if let Some(chunk) = self.0.get_mut(&pos.chunk()) {
+            let p = pos.local();
+            chunk.remove(&[p.x, p.y, p.z]);
+            if chunk.is_empty() {
+                self.0.remove(&pos.chunk());
+            }
+        }
+    }
+
+    fn in_chunk(&self, c: ChunkPos) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
+        self.0
+            .get(&c)
+            .into_iter()
+            .flatten()
+            .map(move |(&p, &block)| (c.origin().offset(p.map(i32::from)), block))
+    }
+}
+
+impl Factory {
+    /// 已经登记的机器和电力端子。读回纯地形区块也需核对先前设备是否还在。
+    pub fn terminals_in(&self, c: ChunkPos) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
+        self.machines
+            .observed
+            .in_chunk(c)
+            .chain(self.power.observed.in_chunk(c))
     }
 }
