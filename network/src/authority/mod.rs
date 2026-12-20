@@ -6,6 +6,7 @@ mod client;
 mod command;
 mod exec;
 mod grants;
+mod packs;
 mod pool;
 mod publish;
 mod queue;
