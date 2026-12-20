@@ -21,12 +21,10 @@ impl FactoryState {
         out.extend(self.industry.apply(world, events));
         self.structures.apply(world, events);
         let structures = &self.structures;
-        self.thermal.apply_formed(
-            &mut self.industry.shop.factory,
-            world,
-            events,
-            |pos| structures.formed_info(pos),
-        );
+        self.thermal
+            .apply_formed(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
         out.extend(self.thermal.take_dropped());
         out.extend(
             self.industry
