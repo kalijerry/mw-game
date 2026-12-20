@@ -3,7 +3,9 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
-use crate::saving_meta::{generator_catalog, parse_pos, parse_vec, validate_world_pin, SaveNotice};
+mod respawn;
+
+use crate::saving_meta::{generator_catalog, parse_vec, validate_world_pin, SaveNotice};
 use glam::Vec3;
 use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
@@ -86,8 +88,7 @@ pub fn open(
             .get("player")
             .and_then(|t| parse_vec(t))
             .unwrap_or(at_spawn);
-        let respawn = meta.records.get("respawn").and_then(|t| parse_vec(t));
-        let respawn_bed = meta.records.get("respawn_bed").and_then(|t| parse_pos(t));
+        let (respawn, respawn_bed) = respawn::read(&meta, d, &mut pending);
         pending.extend(
             store
                 .missing_blocks()
@@ -145,6 +146,7 @@ pub fn open(
                 meta.records
                     .insert("overrides".into(), encode_overrides(&world.overrides));
                 meta.records.insert(RECORD_KEY.into(), profile.encode());
+                respawn::write(&mut meta, None, None);
                 write_pin(&mut meta.records, &GeneratorPin::default());
                 let store =
                     DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
@@ -255,24 +257,7 @@ impl Saving {
                 .update_meta(|m| {
                     m.records
                         .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
-                    let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
-                        Some(val) => {
-                            m.records.insert(k.into(), val);
-                        }
-                        None => {
-                            m.records.remove(k);
-                        }
-                    };
-                    set(
-                        m,
-                        "respawn",
-                        respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
-                    );
-                    set(
-                        m,
-                        "respawn_bed",
-                        respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
-                    );
+                    respawn::write(m, respawn, respawn_bed);
                 })
                 .and_then(|()| s.flush());
             if res.is_err() {
