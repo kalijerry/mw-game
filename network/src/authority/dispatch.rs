@@ -67,6 +67,11 @@ pub(super) enum SimRequest {
         ticket: [u8; 32],
         reply: oneshot::Sender<Result<super::inv_query::InvSnapshot>>,
     },
+    ChestQuery {
+        ticket: [u8; 32],
+        pos: [i32; 3],
+        reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
+    },
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
@@ -84,6 +89,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .step()
                 .map_err(|e| anyhow!("authority step {e:?}"))
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
+                .and_then(|_| st.step_physics())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
                 .and_then(|()| tick_extra(st));
             let _ = reply.send(res);
@@ -169,6 +175,9 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::Roster(reply) => {
             let _ = reply.send(Ok(roster_snapshot(st)));
+        }
+        SimRequest::ChestQuery { ticket, pos, reply } => {
+            let _ = reply.send(super::chest_query::answer(st, &ticket, pos));
         }
         SimRequest::InvQuery { ticket, reply } => {
             let res = st
