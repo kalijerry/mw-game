@@ -1,12 +1,15 @@
 //! 世界运行实例：装配系统、调度步进、命令提交、快照只读视图、确定性摘要与持久化。
 
+mod commit;
 mod events;
 mod exec;
+mod group;
 mod host;
 mod names;
 mod packs;
 mod steady;
 
+pub use group::{GroupCmd, Part};
 pub use steady::{SteadyContext, SteadySpan};
 
 use crate::command::{CommandError, CommandLog, Lookup, RawCmd, Receipt};
@@ -46,6 +49,8 @@ pub enum RunError {
     },
     /// 推进目标超出 `u64` 毫秒上限。
     ClockOverflow,
+    /// 分组提交在部分应用后失败，世界已置毒，拒绝继续推进。
+    Poisoned(String),
 }
 
 /// 持有全部状态、注册表、调度计划与命令账本的唯一权威世界实例。
@@ -62,6 +67,7 @@ pub struct World {
     pub(crate) next_seq: u64,
     pub(crate) dropped_events: u64,
     pub(crate) commands: CommandLog,
+    pub(crate) poisoned: Option<String>,
     /// 最近一次读档的持久名称表，含本次未装配的条目。保存时只追加不重排。
     pub(crate) persisted_tables: BTreeMap<String, NameTable>,
     pub(crate) kept_domains: BTreeMap<String, (u64, Option<u64>)>,
@@ -108,6 +114,7 @@ impl World {
             next_seq: 0,
             dropped_events: 0,
             commands: CommandLog::default(),
+            poisoned: None,
             persisted_tables: BTreeMap::new(),
             kept_domains: BTreeMap::new(),
             pack_plan: None,
@@ -187,13 +194,26 @@ impl World {
 
     /// 按幂等账本和预期修订号提交一条外部命令。
     pub fn submit(&mut self, cmd: RawCmd) -> Result<Receipt, CommandError> {
+        self.refuse_if_poisoned()?;
         match self.commands.lookup(&cmd) {
             Lookup::Hit(receipt) => return Ok(receipt),
             Lookup::Conflict => return Err(CommandError::Conflict),
             Lookup::Retired => return Err(CommandError::Rejected("操作编号已退役".into())),
             Lookup::Miss => {}
         }
-        let receipt = self.apply_checked(&cmd)?;
+        let actual = self
+            .revision(&cmd.target)
+            .ok_or_else(|| CommandError::UnknownTarget(cmd.target.clone()))?;
+        if cmd.expected_revision != actual {
+            return Err(CommandError::Stale {
+                expected: cmd.expected_revision,
+                actual,
+            });
+        }
+        for guard in &self.guards {
+            guard(self, &cmd).map_err(CommandError::Rejected)?;
+        }
+        let receipt = self.commit_command(&cmd)?;
         self.commands.record(&cmd, receipt.clone());
         Ok(receipt)
     }
@@ -242,6 +262,9 @@ impl World {
 
     /// 将当前世界时钟、注册表名称表、命令账本和各系统域写入存储。
     pub fn save(&self, store: &mut dyn StateStore) -> Result<(), SaveError> {
+        if let Some(why) = &self.poisoned {
+            return Err(SaveError::Format(format!("世界已置毒，拒绝存档：{why}")));
+        }
         save_world(self, store)
     }
 

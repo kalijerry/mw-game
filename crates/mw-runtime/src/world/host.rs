@@ -20,6 +20,7 @@ impl World {
     }
 
     pub(super) fn apply_checked(&mut self, cmd: &RawCmd) -> Result<Receipt, CommandError> {
+        self.refuse_if_poisoned()?;
         let actual = self
             .revision(&cmd.target)
             .ok_or_else(|| CommandError::UnknownTarget(cmd.target.clone()))?;
@@ -32,34 +33,6 @@ impl World {
         for guard in &self.guards {
             guard(self, cmd).map_err(CommandError::Rejected)?;
         }
-        let committed = crate::joint::between_ticks(self, cmd)?;
-        let tick_ms = u64::from(self.cfg.tick_ms);
-        let target_node = self
-            .batches
-            .iter_mut()
-            .flat_map(|b| b.nodes.iter_mut())
-            .find(|n| n.name == cmd.target)
-            .expect("已核对系统和修订");
-        let output = match committed {
-            Some(output) => output,
-            None => target_node
-                .system
-                .command_as(cmd.player, self.now_ms, &cmd.payload)
-                .map_err(CommandError::Rejected)?,
-        };
-        target_node.revision += 1;
-        let now = self.now_ms;
-        target_node.due = crate::joint::next_due(
-            target_node.system.wake_after_command(now),
-            target_node.due,
-            now,
-            tick_ms,
-        );
-        target_node.publish(&mut self.views);
-        let receipt = Receipt {
-            revision: target_node.revision,
-            output,
-        };
-        Ok(receipt)
+        self.commit_command(cmd)
     }
 }
