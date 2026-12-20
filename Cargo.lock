@@ -1146,6 +1146,7 @@ dependencies = [
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-world",
  "serde",
  "serde_json",
