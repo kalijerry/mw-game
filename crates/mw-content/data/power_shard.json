@@ -1,4 +1,21 @@
 {
+ "fluids": [
+  "water",
+  "hydrogen",
+  "oxygen",
+  "crude_oil",
+  "light_gas",
+  "naphtha",
+  "light_oil",
+  "heavy_oil",
+  "bitumen",
+  "residue_k1",
+  "residue_k2",
+  "residue_k3",
+  "residue_k4",
+  "coolant",
+  "warm_water"
+ ],
  "generators": [
   {
    "block": "base:generator_t2",
@@ -12,6 +29,21 @@
      "coal": 600,
      "charcoal": 480,
      "log": 180
+    }
+   }
+  },
+  {
+   "block": "base:combustion_chamber_controller_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 270,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 345600,
+    "items": {
+     "coal": 800,
+     "charcoal": 640,
+     "log": 240
     }
    }
   },
@@ -60,6 +92,30 @@
   {
    "block": "base:transformer_t7",
    "high_tier": 7
+  }
+ ],
+ "fluid_generators": [
+  {
+   "block": "base:gas_generator_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 3,
+   "tank_ml": 4000,
+   "fuels": {
+    "light_gas": 1800
+   }
+  },
+  {
+   "block": "base:gas_generator_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 90,
+   "priority": 3,
+   "tank_ml": 16000,
+   "fuels": {
+    "light_gas": 1800
+   }
   }
  ]
 }
