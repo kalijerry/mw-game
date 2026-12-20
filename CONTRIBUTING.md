@@ -106,7 +106,7 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
-| `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`；其余域包随后续波次加入 |
+| `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
@@ -126,6 +126,8 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |
+| `mw-mod-physics` | `mw-runtime`、`mw-world` |
+| `mw-mod-environment` | `mw-runtime`、`mw-world` |
 | `mw-mod-automation` | `mw-pathfind`、`mw-runtime`、`mw-steward` |
 | `mw-mod-chronicle` | `mw-bridge`、`mw-chronicle`、`mw-runtime` |
 | `mw-mod-claims` | `mw-claims`、`mw-runtime`、`mw-world` |
