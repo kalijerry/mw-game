@@ -234,10 +234,10 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.advance_parked();
         placed = self
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);
-        self.advance_parked();
         for (source, amount) in pending_damage {
             self.apply_damage(source, amount);
         }
