@@ -60,6 +60,8 @@ struct Frozen {
 
 impl Drop for Frozen {
     fn drop(&mut self) {
+        // 耗尽描述符时，递归删除临时目录本身也要先能打开目录。
+        self.readers.clear();
         if !self.temp.as_os_str().is_empty() {
             let _ = fs::remove_dir_all(&self.temp);
         }

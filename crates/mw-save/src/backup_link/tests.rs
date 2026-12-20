@@ -210,3 +210,38 @@ fn dropping_a_draft_releases_hard_links() {
     assert_eq!(count(), before);
     assert!(list_backups(&w.path).unwrap().is_empty());
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn exhausted_descriptors_release_partial_capture() {
+    const CHILD: &str = "MW_BACKUP_FD_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        // 仅对子进程限额，不能干扰同一测试进程中的其他并发用例。
+        let result = std::process::Command::new("sh")
+            .args(["-c", r#"ulimit -n 16 && exec "$0" --exact "$1""#])
+            .arg(std::env::current_exe().unwrap())
+            .arg("backup_link::tests::exhausted_descriptors_release_partial_capture")
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&result.stdout);
+        assert!(
+            result.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        return;
+    }
+    let w = World::new("fd");
+    let mut store = DirStore::open(&w.path, &w.reg).unwrap();
+    store.begin_batch();
+    for i in 0..MAX_OPEN {
+        store.write_state(&format!("slot-{i}"), b"data").unwrap();
+    }
+    store.flush().unwrap();
+    drop(store);
+    let result = Frozen::capture(&w.path, "b.8", no_link);
+    // Linux EMFILE，已打开一批回退句柄，侧车也已经复制。
+    assert!(matches!(result, Err(SaveError::Io(e)) if e.raw_os_error() == Some(24)));
+    assert_eq!(fs::read_dir(w.path.join(BACKUPS_DIR)).unwrap().count(), 0);
+}
