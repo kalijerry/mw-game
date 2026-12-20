@@ -15,6 +15,14 @@ pub fn hover(game: &mut VoxelGame) {
     game.set_flying(true);
 }
 
+/// 玩家若已死亡就复活：死亡状态下右键无效。须在传送之前调用，复活会回到出生点。
+pub fn revive(game: &mut VoxelGame) {
+    if game.vitals_view().dead {
+        game.respawn();
+        game.heal(20);
+    }
+}
+
 /// 把玩家传到 `at` 上方并等到那里的方块可读。
 pub fn goto(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
     game.teleport(Vec3::new(

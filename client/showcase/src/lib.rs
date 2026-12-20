@@ -16,6 +16,7 @@
 pub mod coverage;
 pub mod ctx;
 pub mod factory;
+pub mod fauna;
 pub mod garden;
 pub mod report;
 

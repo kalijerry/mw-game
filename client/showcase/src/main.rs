@@ -9,7 +9,7 @@
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
-use mw_showcase::{coverage, ctx, factory, garden, report};
+use mw_showcase::{coverage, ctx, factory, fauna, garden, report};
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
 use std::path::PathBuf;
@@ -100,6 +100,10 @@ fn run() -> Result<bool, String> {
     let (mut yard, plots) = garden::build(&mut game)?;
     garden::grow(&mut game);
     yard.lines.extend(garden::verify(&mut game, &plots, "")?);
+    let (mut ranch, cows) = fauna::ranch(&mut game)?;
+    ranch.lines.extend(fauna::verify(&mut game, &cows, "")?);
+    let (mut range, mobs) = fauna::range(&mut game)?;
+    range.lines.extend(fauna::verify(&mut game, &mobs, "")?);
     game.save()?;
     drop(game);
     // 重新打开存档，确认运转的工厂随存档保存，读回后还在继续产出。
@@ -132,9 +136,15 @@ fn run() -> Result<bool, String> {
     }
     yard.lines
         .extend(garden::verify(&mut game, &plots, "读档后：")?);
+    ranch
+        .lines
+        .extend(fauna::verify(&mut game, &cows, "读档后：")?);
+    range
+        .lines
+        .extend(fauna::verify(&mut game, &mobs, "读档后：")?);
     game.save()?;
     drop(game);
-    let zones = [zone, yard];
+    let zones = [zone, yard, ranch, range];
     let pending: Vec<String> = cov
         .pending
         .iter()

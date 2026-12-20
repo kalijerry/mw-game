@@ -1971,6 +1971,7 @@ dependencies = [
  "mw-items",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-scene",
  "mw-stream",
  "mw-world",

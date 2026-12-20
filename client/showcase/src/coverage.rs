@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 pub const PENDING: &str = include_str!("../pending.txt");
 
 /// 当前分区实际覆盖的玩法包标识。新增分区时在这里登记。
-pub const COVERED: &[&str] = &["power", "machine", "farm"];
+pub const COVERED: &[&str] = &["power", "machine", "farm", "husbandry", "combat"];
 
 /// 解析暂缓清单为 标识 → 原因。
 pub fn parse_pending(text: &str) -> BTreeMap<String, String> {
