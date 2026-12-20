@@ -10,6 +10,7 @@ from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
+from pack_shell_blocks import shell_blocks
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -120,6 +121,14 @@ def blocks():
                                     "parts": conduit_parts(kind, tier), "tag_overlay": tag_overlay(kind)}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
+    # Logistics shard blocks reuse the look of the part they extend (mirrors `mw_content::logistics_blocks`).
+    for tier in range(TIERS):
+        for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
+            b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
+    for tier in (1, 2, 3):
+        b[f"chest_t{tier}"] = dict(b["chest_copper"])
+    for tier in (1, 2):
+        b[f"tank_t{tier}"] = dict(b["tank"])
     b.update(vault_blocks())
     b.update(fluid_field_blocks())
     b.update(world_blocks())
@@ -137,6 +146,8 @@ def blocks():
         b[m]["parts"] = machine_parts(m)
     for part, source in KILN_PARTS.items():
         b[part] = dict(b[source])
+    for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
+        b.setdefault(key, entry)
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:

@@ -56,7 +56,8 @@ ALLOWED = {
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
-    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
+    "pack_shell_blocks": set(),
+    "pack_manifest": {"pack_palette", "pack_shell_blocks", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "gen_default_pack": {"pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_fluids", "pack_crate", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
@@ -238,7 +239,7 @@ class PackTests(unittest.TestCase):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
         for k, spec in blocks.items():
-            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe", "wire"), k)
+            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "pipe_sealed", "pipe_wide", "pipe_wide_sealed", "fluid_pipe", "wire"), k)
         errors = []
         check_pack.check_parts(COMMITTED, "base:x", blocks["base:cable_t0"]["tag_overlay"], 16, errors, tpls)
         self.assertTrue(any("reserved" in e for e in errors))  # not valid as plain parts
