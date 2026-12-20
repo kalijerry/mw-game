@@ -46,6 +46,7 @@ pub mod industry_materials_3;
 pub mod industry_materials_4;
 pub mod industry_materials_5;
 pub mod industry_materials_7;
+pub mod industry_materials_6;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
