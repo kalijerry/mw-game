@@ -234,6 +234,32 @@ fn gas_tank_and_fuel_survive_a_save_round_trip() {
     assert_eq!(back.generator_status(at(0)).unwrap().fuel, fuel);
 }
 
+/// 蒸汽的流体编号：接在化工流体表末尾。
+const STEAM: u32 = 14;
+
+#[test]
+fn steam_engine_turns_tank_steam_into_power() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    assert_eq!(ind.fluid_key(STEAM), Some("steam"));
+    let (world, events) = row(&g, &[(0, "base:steam_engine_t0")]);
+    ind.apply(&world, &events);
+    assert!(ind.is_generator(at(0)));
+    ind.with_machine(at(0), |m| {
+        m.tanks_in[0].write().unwrap().fill(STEAM, 1000).unwrap()
+    })
+    .unwrap();
+    for _ in 0..50 {
+        ind.tick(0.1);
+    }
+    let held = ind.generator_status(at(0)).unwrap().fuel;
+    assert!(held > 0, "蒸汽已进入发电机的燃料缓冲");
+    let left = ind
+        .read_machine(at(0), |m| m.tanks_in[0].read().unwrap().amount())
+        .unwrap();
+    assert!(left < 1000);
+}
+
 #[derive(Default)]
 struct Mem(HashMap<String, Vec<u8>>);
 
