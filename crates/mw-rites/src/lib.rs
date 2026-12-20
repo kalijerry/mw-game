@@ -6,6 +6,7 @@ mod cauldron;
 mod data;
 mod feed;
 mod life;
+pub mod magic_ritual_circles_1;
 mod node;
 mod overcharge;
 mod replicate;
