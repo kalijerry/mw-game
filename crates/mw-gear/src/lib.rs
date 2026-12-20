@@ -8,6 +8,7 @@
 pub mod cast;
 pub mod material;
 pub mod tool;
+pub mod tools_accessory_slots;
 
 pub use cast::{Pool, UNITS_PER_PART_UNIT};
 pub use material::{Material, MaterialError, MaterialTable};
