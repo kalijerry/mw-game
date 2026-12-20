@@ -19,3 +19,4 @@ mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
 mw-runtime = { path = "../../crates/mw-runtime" }
+mw-fluidfield = { path = "../../crates/mw-fluidfield" }

@@ -3,7 +3,7 @@
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::BlockPos;
+use mw_world::{BlockId, BlockPos};
 use std::time::{Duration, Instant};
 
 /// 等一个区块流进来的上限。
@@ -30,6 +30,11 @@ pub fn goto(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
         at.y as f32 + 2.0,
         at.z as f32 + 0.5,
     ));
+    wait_loaded(game, at)
+}
+
+/// 推进帧直到 `at` 所在区块可读；跨区块的布局要对每一端都调用。
+pub fn wait_loaded(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
     let deadline = Instant::now() + LOAD_LIMIT;
     while game.block(at).is_none() {
         if Instant::now() > deadline {
@@ -38,6 +43,13 @@ pub fn goto(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
         game.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(2));
     }
+    Ok(())
+}
+
+/// 等 `at` 所在区块加载后再放方块，避免布局跨区块边界时写入被丢掉。
+pub fn put(game: &mut VoxelGame, at: BlockPos, block: BlockId) -> Result<(), String> {
+    wait_loaded(game, at)?;
+    game.set_block(at, block);
     Ok(())
 }
 

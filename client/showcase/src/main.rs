@@ -9,7 +9,7 @@
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
-use mw_showcase::{coverage, ctx, factory, fauna, garden, report};
+use mw_showcase::{coverage, ctx, factory, fauna, garden, kiln, lines, report, vault, wells};
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
 use std::path::PathBuf;
@@ -104,6 +104,10 @@ fn run() -> Result<bool, String> {
     ranch.lines.extend(fauna::verify(&mut game, &cows, "")?);
     let (mut range, mobs) = fauna::range(&mut game)?;
     range.lines.extend(fauna::verify(&mut game, &mobs, "")?);
+    let (mut field, pump) = wells::build(&mut game, o.seed)?;
+    let (mut belt, belts) = lines::build(&mut game)?;
+    let mut oven = kiln::build(&mut game)?;
+    let mut disks = vault::build(&mut game)?;
     game.save()?;
     drop(game);
     // 重新打开存档，确认运转的工厂随存档保存，读回后还在继续产出。
@@ -142,9 +146,15 @@ fn run() -> Result<bool, String> {
     range
         .lines
         .extend(fauna::verify(&mut game, &mobs, "读档后：")?);
+    if let Some(p) = pump {
+        field.lines.push(wells::verify(&mut game, p)?);
+    }
+    belt.lines.extend(lines::verify(&mut game, &belts)?);
+    oven.lines.push(kiln::verify(&mut game)?);
+    disks.lines.push(vault::verify(&mut game)?);
     game.save()?;
     drop(game);
-    let zones = [zone, yard, ranch, range];
+    let zones = [zone, yard, ranch, range, field, belt, oven, disks];
     let pending: Vec<String> = cov
         .pending
         .iter()
