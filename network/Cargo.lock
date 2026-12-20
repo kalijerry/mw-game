@@ -530,9 +530,12 @@ dependencies = [
  "glam",
  "mw-items",
  "mw-mod-containers",
+ "mw-mod-diet",
  "mw-mod-drops",
+ "mw-mod-environment",
  "mw-mod-player",
  "mw-mod-terrain",
+ "mw-mod-vitals",
  "mw-player",
  "mw-runtime",
  "mw-sandbox",
@@ -545,6 +548,14 @@ version = "0.2.0"
 dependencies = [
  "libc",
  "minidump-writer",
+]
+
+[[package]]
+name = "mw-diet"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -583,12 +594,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-diet"
+version = "0.2.0"
+dependencies = [
+ "mw-diet",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-drops"
 version = "0.2.0"
 dependencies = [
  "mw-drops",
  "mw-items",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-environment"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -606,6 +633,14 @@ dependencies = [
  "mw-runtime",
  "mw-sandbox",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-vitals"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vitals",
 ]
 
 [[package]]
@@ -703,6 +738,10 @@ version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
+
+[[package]]
+name = "mw-vitals"
+version = "0.2.0"
 
 [[package]]
 name = "mw-wire"
