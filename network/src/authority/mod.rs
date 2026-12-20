@@ -6,6 +6,7 @@ mod act_terrain;
 mod act_views;
 mod block_table;
 mod boundary;
+mod boundary_dims;
 mod chat;
 mod chat_hub;
 mod chest_query;

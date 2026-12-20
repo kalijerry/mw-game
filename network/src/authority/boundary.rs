@@ -40,7 +40,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             if let Some(log) = &st.handoff {
                 store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
             }
-            dim_revs = save_extra_dims(st, &mut store)?;
+            dim_revs = super::boundary_dims::save_extra_dims(st, &mut store)?;
             save_boundary_with_srv(
                 &st.world,
                 &st.sessions,
@@ -68,40 +68,6 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         }
     }
     res
-}
-
-/// 额外维度的脏区块、容器与系统域写进各自的维度命名空间，与主维度同一批次提交。
-/// 返回各维度待登记的容器修订；提交成功之后才清脏集并登记。
-fn save_extra_dims(
-    st: &mut AuthorityState,
-    store: &mut DirStore,
-) -> Result<Vec<(mw_worldgen::dimension::DimensionId, Option<u64>)>> {
-    let mut revs = Vec::new();
-    for dim in st.extra_dims() {
-        let rev = st.in_dim(&dim, |st| {
-            let slug = dim.file_slug();
-            let snap = st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .context("missing terrain snapshot")?
-                .1;
-            store.in_dimension(&slug, |s| {
-                for &pos in &st.dirty_chunks {
-                    if let Some(chunk) = snap.chunks.get(&pos) {
-                        s.put(pos, chunk);
-                    }
-                }
-                st.wildlife.save(s)?;
-                let rev = st.chests.stage_save(s)?;
-                st.world
-                    .save_at_boundary(s)
-                    .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
-                Ok::<_, anyhow::Error>(rev)
-            })
-        })??;
-        revs.push((dim, rev));
-    }
-    Ok(revs)
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
