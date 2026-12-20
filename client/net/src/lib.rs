@@ -63,6 +63,8 @@ pub struct PlayerInfo {
 }
 
 mod cmd;
+#[cfg(test)]
+mod cmd_tests;
 pub use cmd::SessionCmd;
 
 mod event;

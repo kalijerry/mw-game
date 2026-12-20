@@ -93,6 +93,3 @@ impl SessionCmd {
         }
     }
 }
-
-#[cfg(test)]
-mod cmd_tests;
