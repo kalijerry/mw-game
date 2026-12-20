@@ -14,4 +14,4 @@ jobs:
         shell: bash
         run: |
           cargo build --release --locked --manifest-path network/Cargo.toml
-          bash tools/verify_server.sh network/target/release/mw-network.exe
+          bash -x tools/verify_server.sh network/target/release/mw-network.exe
