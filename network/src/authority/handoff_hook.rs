@@ -50,13 +50,13 @@ impl AuthorityState {
     }
 
     /// 玩家域的一条日志描述。`revs` 是跨重启稳定的 `(提交前, 提交后)` 修订。
-    pub(super) fn player_record<'a>(
+    pub(super) fn player_record(
         who: (PlayerId, OpId, u64, Digest),
         handoff: Handoff,
         revs: (u64, u64),
         stage: Vec<u8>,
-        receipt: &'a [u8],
-    ) -> AppliedOp<'a> {
+        receipt: &[u8],
+    ) -> AppliedOp<'_> {
         let part = Part {
             name: <mw_mod_player::PlayerDomain as mw_runtime::Domain>::ID.to_owned(),
             pre: revs.0,
@@ -66,13 +66,13 @@ impl AuthorityState {
         Self::record(Ledger::Command, who, handoff, vec![part], receipt)
     }
 
-    fn record<'a>(
+    fn record(
         ledger: Ledger,
         who: (PlayerId, OpId, u64, Digest),
         handoff: Handoff,
         parts: Vec<Part>,
-        receipt: &'a [u8],
-    ) -> AppliedOp<'a> {
+        receipt: &[u8],
+    ) -> AppliedOp<'_> {
         let (player, op, now, digest) = who;
         AppliedOp {
             player: player.0,
