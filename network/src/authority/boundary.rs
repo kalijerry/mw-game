@@ -25,9 +25,8 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let res = super::players_io::stage_players(st, &mut store)
         .map(|s| staged = s)
         .and_then(|()| {
-            // 容器与玩家分片、世界同一批次；只在有改动时写。
+            // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
             chest_rev = st.chests.stage_save(&mut store)?;
-            // 体征与饮食分片同批次预写，与玩家分片一样只写变化的。
             vitals_saved = st.vitals.stage_save(&mut store)?;
             diet_saved = st.diets.stage_save(&mut store)?;
             Ok(())
@@ -91,6 +90,7 @@ fn save_extra_dims(
                         s.put(pos, chunk);
                     }
                 }
+                st.wildlife.save(s)?;
                 let rev = st.chests.stage_save(s)?;
                 st.world
                     .save_at_boundary(s)

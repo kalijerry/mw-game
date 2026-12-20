@@ -31,6 +31,7 @@ mod death_scatter;
 mod death_site;
 mod diet;
 mod diet_io;
+mod dim_route;
 mod dim_switch;
 mod dispatch;
 mod exec;

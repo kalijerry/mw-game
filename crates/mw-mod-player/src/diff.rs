@@ -5,8 +5,8 @@ use crate::stage::{PlayerStage, PlayerWrite};
 use crate::{Mode, PlayerCore};
 use mw_items::{Inventory, ItemRegistry, PlayerInv};
 
-/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手。
-pub(crate) const AREAS: u8 = 5;
+/// 区域数：0 主背包（含快捷栏）、1 升级槽、2 背部槽、3 收纳包、4 副手、5 合成格。
+pub(crate) const AREAS: u8 = 6;
 const MODES: [Mode; 2] = [Mode::Survival, Mode::Creative];
 
 fn area(p: &PlayerInv, a: u8) -> &Inventory {
@@ -15,7 +15,8 @@ fn area(p: &PlayerInv, a: u8) -> &Inventory {
         1 => &p.upgrades,
         2 => &p.back,
         3 => &p.pack,
-        _ => &p.off,
+        4 => &p.off,
+        _ => &p.grid,
     }
 }
 
@@ -25,7 +26,8 @@ fn area_mut(p: &mut PlayerInv, a: u8) -> &mut Inventory {
         1 => &mut p.upgrades,
         2 => &mut p.back,
         3 => &mut p.pack,
-        _ => &mut p.off,
+        4 => &mut p.off,
+        _ => &mut p.grid,
     }
 }
 
@@ -40,20 +42,36 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
     if let Some(rp) = w.respawn {
         core.respawn = rp;
     }
-    for (&(m, a, i), rec) in &w.slots {
-        let Some(mode) = Mode::from_code(m) else {
-            continue;
-        };
-        let inv = area_mut(core.inv_mut(mode), a);
-        let i = usize::from(i);
-        if i >= inv.len() {
-            continue;
+    // 升级槽与背部槽先落，格数跟上之后再写主背包与收纳包。
+    for part in [true, false] {
+        for (&(m, a, i), rec) in &w.slots {
+            if (a == 1 || a == 2) != part {
+                continue;
+            }
+            let Some(mode) = Mode::from_code(m) else {
+                continue;
+            };
+            let inv = area_mut(core.inv_mut(mode), a);
+            let i = usize::from(i);
+            if i >= inv.len() {
+                continue;
+            }
+            match rec {
+                None => inv.set(i, None),
+                Some(r) => {
+                    if let Some(s) = from_rec(reg, r) {
+                        inv.set(i, Some(s));
+                    }
+                }
+            }
         }
-        match rec {
-            None => inv.set(i, None),
-            Some(r) => {
-                if let Some(s) = from_rec(reg, r) {
-                    inv.set(i, Some(s));
+        if part {
+            for mode in MODES {
+                if w.slots
+                    .keys()
+                    .any(|&(m, a, _)| m == mode.code() && (a == 1 || a == 2))
+                {
+                    core.inv_mut(mode).fit(reg);
                 }
             }
         }
