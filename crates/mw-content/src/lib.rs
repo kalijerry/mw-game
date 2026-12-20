@@ -8,17 +8,20 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 pub mod catalog;
 mod content;
+mod content_cooler;
 mod content_fluid_gen;
 mod content_shell;
 mod data;
 pub mod logistics_blocks;
 mod power_shard;
 pub mod shard;
+pub mod shard_alias;
 pub mod shard_blocks;
 pub mod shard_items;
 pub mod shard_names;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
+pub use content_cooler::chem_fluid_id;
 pub use content_shell::SHELL_JSON;
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;
@@ -47,4 +50,13 @@ fn catalog_base() -> Result<Catalog, DataError> {
     mw_machine::append_items(&mut catalog)?;
     mw_vault::append_items(&mut catalog)?;
     Ok(catalog)
+}
+
+impl Content {
+    /// 将已装配的配方表交给排产器建立索引。移出后 recipes_for 返回空切片。
+    pub fn take_recipes(
+        &mut self,
+    ) -> std::collections::BTreeMap<mw_world::BlockId, Vec<mw_machine::Recipe>> {
+        std::mem::take(&mut self.recipes)
+    }
 }
