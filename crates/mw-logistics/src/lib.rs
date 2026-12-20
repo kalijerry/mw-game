@@ -46,6 +46,7 @@ pub mod grid;
 pub mod junction;
 pub mod labeler;
 pub mod links;
+pub mod logistics_misc_3;
 pub mod net;
 pub mod payload;
 pub mod pipes;
