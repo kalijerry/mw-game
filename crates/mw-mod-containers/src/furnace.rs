@@ -55,3 +55,24 @@ pub(crate) fn admit(slot: u32, dir: Dir, key: &ResKey) -> Result<(), Reject> {
         _ => Ok(()),
     }
 }
+
+/// 光标点选（`Swap`）的放入规则：槽里换成 `to`。输出槽只能减少同种物品，燃料槽只收燃料。
+pub(crate) fn admit_swap(
+    slot: u32,
+    from: &Option<(ResKey, u32)>,
+    to: &Option<(ResKey, u32)>,
+) -> Result<(), Reject> {
+    let Some((key, n)) = to else {
+        return Ok(());
+    };
+    match slot {
+        FURNACE_OUTPUT_SLOT => match from {
+            Some((have, left)) if have == key && n <= left => Ok(()),
+            _ => Err(Reject::Invalid("输出槽不接收放入")),
+        },
+        FURNACE_FUEL_SLOT if fuel_burn_ms(&key.item).is_none() => {
+            Err(Reject::Invalid("该物品不是燃料"))
+        }
+        _ => Ok(()),
+    }
+}

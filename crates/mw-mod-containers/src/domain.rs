@@ -70,6 +70,25 @@ fn run(
             let delta = if *dir == Dir::ToPlayer { -n } else { n };
             Ok((Write::Image(img), vec![(key.clone(), delta)]))
         }
+        Plan::Swap {
+            pos,
+            slot,
+            from,
+            to,
+        } => {
+            let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+                furnace::admit_swap(*slot, from, to)?;
+            }
+            ops::swap(&mut img, *slot, from, to, max)?;
+            let mut rows: Vec<(ResKey, i64)> = Vec::new();
+            for (stack, sign) in [(from, -1i64), (to, 1)] {
+                if let Some((k, n)) = stack {
+                    rows.push((k.clone(), sign * i64::from(*n)));
+                }
+            }
+            Ok((Write::Image(img), rows))
+        }
         Plan::Put { pos, stacks } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
             if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
@@ -129,6 +148,25 @@ fn plan_of(
                 count: *count,
                 dir: *dir,
                 key: ResKey::new(key.item.clone(), key.data.clone()),
+            };
+            (plan, *pos, *expect)
+        }
+        Intent::Swap {
+            pos,
+            slot,
+            from,
+            to,
+            expect,
+        } => {
+            let norm = |s: &Option<(ResKey, u32)>| {
+                s.as_ref()
+                    .map(|(k, n)| (ResKey::new(k.item.clone(), k.data.clone()), *n))
+            };
+            let plan = Plan::Swap {
+                pos: *pos,
+                slot: *slot,
+                from: norm(from),
+                to: norm(to),
             };
             (plan, *pos, *expect)
         }
@@ -202,7 +240,7 @@ impl Domain for ContainersDomain {
         }
         let pos = match plan {
             Plan::Create { pos, .. } | Plan::Clear { pos, .. } => *pos,
-            Plan::Transfer { pos, .. } | Plan::Put { pos, .. } => *pos,
+            Plan::Transfer { pos, .. } | Plan::Put { pos, .. } | Plan::Swap { pos, .. } => *pos,
         };
         stage.put(pos, write);
         Ok(())

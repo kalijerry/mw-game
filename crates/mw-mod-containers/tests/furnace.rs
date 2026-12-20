@@ -202,3 +202,25 @@ fn damaged_furnace_bytes_are_refused_and_change_nothing() {
     assert!(c.decode_furnaces(&bytes).is_err(), "重复坐标");
     assert_eq!(c.len(), 1);
 }
+
+#[test]
+fn cursor_swaps_follow_the_same_slot_rules() {
+    let mut c = world();
+    let swap = |slot: u32, from: Option<(ResKey, u32)>, to: Option<(ResKey, u32)>| Intent::Swap {
+        pos: POS,
+        slot,
+        from,
+        to,
+        expect: None,
+    };
+    let one = |k: &str| Some((ResKey::plain(k), 1));
+    assert!(run(&mut c, &swap(2, None, one("coal"))).is_ok());
+    assert_eq!(
+        run(&mut c, &swap(2, one("coal"), one("iron_ore"))),
+        Err(Reject::Invalid("该物品不是燃料"))
+    );
+    assert_eq!(
+        run(&mut c, &swap(3, None, one("iron"))),
+        Err(Reject::Invalid("输出槽不接收放入"))
+    );
+}
