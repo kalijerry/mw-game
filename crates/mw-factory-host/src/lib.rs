@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod drive;
 mod fuel;
 mod industry;
 mod pipes_run;
