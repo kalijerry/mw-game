@@ -1,9 +1,10 @@
 //! 战斗包与单机世界的读数适配：地面、台账与玩家位置换成宿主规则要的形状。
 //! 刷怪、追击与伤害公式都在 `mw_mod_combat::host`，这里不含规则。
 
+use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
-    ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_WANDERER_KIND,
+    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_KINDS,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
@@ -33,7 +34,7 @@ impl Ground for WorldGround<'_> {
     fn light(&self, p: [i32; 3]) -> u8 {
         let l = self.world.light(BlockPos::new(p[0], p[1], p[2]));
         l.sky
-            .saturating_sub(self.env.sky_light_penalty)
+            .saturating_sub(sky_penalty(self.env.sky_light_penalty, self.env.is_night))
             .max(l.block)
     }
 }
@@ -45,7 +46,10 @@ impl ActorLookup for ActorBook<'_, '_> {
     fn actor(&self, id: u64) -> Option<ActorInfo> {
         let rec = self.0.record(id)?;
         Some(ActorInfo {
-            is_mob: self.0.kind_name(rec.kind) == Some(MOB_WANDERER_KIND),
+            is_mob: self
+                .0
+                .kind_name(rec.kind)
+                .is_some_and(|k| MOB_KINDS.contains(&k)),
             pos_mm: rec.pose.pos_mm,
         })
     }
@@ -55,7 +59,11 @@ impl ActorLookup for ActorBook<'_, '_> {
 pub(crate) fn active_mobs(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
     ctx.actors
         .active()
-        .filter(|r| ctx.actors.kind_name(r.kind) == Some(MOB_WANDERER_KIND))
+        .filter(|r| {
+            ctx.actors
+                .kind_name(r.kind)
+                .is_some_and(|k| MOB_KINDS.contains(&k))
+        })
         .map(|r| (r.id, r.pose))
         .collect()
 }
@@ -76,7 +84,7 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
     let spawned = ctx
         .actors
-        .spawn_kind(MOB_WANDERER_KIND, pos_mm, Some(plan.residency));
+        .spawn_kind(plan.kind, pos_mm, Some(plan.residency));
     host.finish_spawn(&plan, spawned, ctx.now_ms);
 }
 
@@ -96,13 +104,20 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
             (ctx.player_pos.x * 1_000.0) as i64,
             (ctx.player_pos.z * 1_000.0) as i64,
         ],
+        eye_y_mm: (ctx.player_eye.y * 1_000.0) as i64,
     };
     let ground = WorldGround {
         world: ctx.world,
         registry: ctx.registry,
         env: ctx.env,
     };
-    let out = host.step_ai(ctx.now_ms, dt_ms, &mobs, &[me], &ground);
+    // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
+    let targets: &[Target] = if ctx.mode == Mode::Creative {
+        &[]
+    } else {
+        &[me]
+    };
+    let out = host.step_ai(ctx.now_ms, dt_ms, &mobs, targets, &ground);
     for id in out.frozen {
         ctx.actors.set_next_turn_ms(id, u64::MAX);
     }
