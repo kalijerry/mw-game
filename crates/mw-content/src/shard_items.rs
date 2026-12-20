@@ -12,8 +12,10 @@ use serde_json::{json, Value};
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_blocks::shell_blocks;
+use crate::shard_names::zh_name;
 
 mod balance;
+pub mod cleanroom_recipes;
 mod cooler;
 mod groups;
 mod ore_recipes;
@@ -50,6 +52,8 @@ pub struct ShardReport {
     pub ore_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
+    /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
+    pub cleanroom_recipes: usize,
     /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
     pub logistics_items_added: usize,
     /// 冷却器配套的热锭物品数，见 `cooler`。
@@ -164,7 +168,10 @@ pub fn append_shard_items(
     let items: Vec<Value> = rows
         .iter()
         .map(|(key, e)| {
-            let name = e.fields.get("name").and_then(Value::as_str).unwrap_or(key);
+            // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
+            let name = zh_name(key)
+                .or_else(|| e.fields.get("name").and_then(Value::as_str))
+                .unwrap_or(key);
             json!({"key": key, "name": name, "category": "material",
                    "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})
         })
@@ -179,7 +186,7 @@ pub fn append_shard_items(
             continue;
         }
         items.push(
-            json!({"key": shell.key, "name": shell.key, "category": "device",
+            json!({"key": shell.key, "name": zh_name(&shell.key).unwrap_or(&shell.key), "category": "device",
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
         );
         new_shells.push(shell.key.clone());
@@ -239,6 +246,10 @@ pub fn append_shard_items(
     let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
+    // 洁净车间的暂定配方：原料与产出都已登记才接入。
+    let clean = cleanroom_recipes::cleanroom_recipes(&all_known);
+    report.cleanroom_recipes = clean.len();
+    recipes.extend(clean);
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);
