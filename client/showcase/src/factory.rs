@@ -130,20 +130,7 @@ pub fn build(
             ));
             continue;
         }
-        for _ in 0..8 {
-            if ind.add_fuel(gen_at, "coal", COAL_STEP) == 0 {
-                break;
-            }
-        }
-        for line in &cell.recipes {
-            for (key, n) in &line.inputs {
-                let Some(item) = ind.items().id(key) else {
-                    continue;
-                };
-                let want = n * BATCHES;
-                ind.with_machine(at, |mach| mach.input.insert(item.0, want));
-            }
-        }
+        stock(ind, cell, at);
         placed.push((cell.clone(), at));
     }
     advance_ms(game, run_ms);
@@ -151,6 +138,28 @@ pub fn build(
         report.lines.push(verify(game, cell, *at, 0));
     }
     Ok((report, placed))
+}
+
+/// 给设备所在单元补足燃料和原料（发电机在设备西侧两格）。
+pub fn stock(ind: &mut mw_play::Industry, cell: &Cell, at: BlockPos) {
+    let gen_at = BlockPos::new(at.x - 2, at.y, at.z);
+    for _ in 0..8 {
+        if ind.add_fuel(gen_at, "coal", COAL_STEP) == 0 {
+            break;
+        }
+    }
+    for line in &cell.recipes {
+        // 输出口满了设备会停；展示世界里还没接物流，这里先把成品取走腾位。
+        if let Some(item) = ind.items().id(&line.product) {
+            ind.with_machine(at, |mach| mach.output.extract(item.0, u32::MAX));
+        }
+        for (key, n) in &line.inputs {
+            let Some(item) = ind.items().id(key) else {
+                continue;
+            };
+            ind.with_machine(at, |mach| mach.input.insert(item.0, n * BATCHES));
+        }
+    }
 }
 
 /// 读设备输出，返回产出的物品键与数量。

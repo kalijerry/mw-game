@@ -1946,6 +1946,7 @@ name = "mw-showcase"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-items",
  "mw-play",
  "mw-player",
  "mw-scene",

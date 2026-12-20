@@ -5,6 +5,5 @@ logistics 物流线分区：箱子到设备的输送链，待做
 fluidfield 流体田分区：抽水机接田与管道，待做
 structure 窑炉多方块结构分区，待做
 vault 库网分区，依赖工厂分区的产物，待做
-farm 花园分区：耕地、灌溉、作物各阶段，待做
 husbandry 牧场分区，待做
 combat 战斗靶场分区，待做

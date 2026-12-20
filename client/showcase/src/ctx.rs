@@ -9,6 +9,12 @@ use std::time::{Duration, Instant};
 /// 等一个区块流进来的上限。
 const LOAD_LIMIT: Duration = Duration::from_secs(180);
 
+/// 让玩家飞行：摔落、窒息不会在搭建中把玩家弄死（死亡会让右键失效）。
+pub fn hover(game: &mut VoxelGame) {
+    game.allow_flight(true);
+    game.set_flying(true);
+}
+
 /// 把玩家传到 `at` 上方并等到那里的方块可读。
 pub fn goto(game: &mut VoxelGame, at: BlockPos) -> Result<(), String> {
     game.teleport(Vec3::new(

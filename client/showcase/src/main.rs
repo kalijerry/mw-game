@@ -9,7 +9,7 @@
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
-use mw_showcase::{coverage, ctx, factory, report};
+use mw_showcase::{coverage, ctx, factory, garden, report};
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
 use std::path::PathBuf;
@@ -91,34 +91,61 @@ fn run() -> Result<bool, String> {
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let mut game = open(&world, o.seed)?;
+    ctx::hover(&mut game);
     let (mut zone, placed) = factory::build(&mut game, o.run_ms)?;
+    let saved: std::collections::BTreeMap<i32, u32> = placed
+        .iter()
+        .map(|(c, at)| (at.z, factory::outputs(&mut game, c, *at).values().sum()))
+        .collect();
+    let (mut yard, plots) = garden::build(&mut game)?;
+    garden::grow(&mut game);
+    yard.lines.extend(garden::verify(&mut game, &plots, "")?);
     game.save()?;
     drop(game);
     // 重新打开存档，确认运转的工厂随存档保存，读回后还在继续产出。
     let mut game = open(&world, o.seed)?;
-    let mut before = Vec::new();
+    ctx::hover(&mut game);
     for (cell, at) in &placed {
         ctx::goto(&mut game, *at)?;
-        before.push(factory::outputs(&mut game, cell, *at).values().sum::<u32>());
+        let kept: u32 = factory::outputs(&mut game, cell, *at).values().sum();
+        let total = saved.get(&at.z).copied().unwrap_or(0);
+        zone.lines.push(if kept >= total && total > 0 {
+            format!("ok 读档后保留 {} 的产出 {kept}", cell.station)
+        } else {
+            format!(
+                "FAIL 读档后 {} 的产出丢失（存前 {total}，读回 {kept}）",
+                cell.station
+            )
+        });
+        if let Some(ind) = game.industry() {
+            factory::stock(ind, cell, *at);
+        }
     }
+    let before: Vec<u32> = placed
+        .iter()
+        .map(|(c, at)| factory::outputs(&mut game, c, *at).values().sum())
+        .collect();
     ctx::advance_ms(&mut game, 20_000);
     for ((cell, at), b) in placed.iter().zip(&before) {
         let line = factory::verify(&mut game, cell, *at, *b);
         zone.lines.push(format!("读档后继续：{line}"));
     }
+    yard.lines
+        .extend(garden::verify(&mut game, &plots, "读档后：")?);
     game.save()?;
     drop(game);
+    let zones = [zone, yard];
     let pending: Vec<String> = cov
         .pending
         .iter()
         .map(|(i, w)| format!("{i}：{w}"))
         .collect();
-    let text = report::render(&o.commit, std::slice::from_ref(&zone), &pending);
+    let text = report::render(&o.commit, &zones, &pending);
     std::fs::write(out.join("ZONES.md"), &text).map_err(|e| e.to_string())?;
-    for l in &zone.lines {
+    for l in zones.iter().flat_map(|z| &z.lines) {
         println!("{l}");
     }
-    Ok(!zone.failed())
+    Ok(!zones.iter().any(|z| z.failed()))
 }
 
 fn main() -> ExitCode {

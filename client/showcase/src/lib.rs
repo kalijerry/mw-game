@@ -7,6 +7,7 @@
 //!
 //! - [`ctx`]：游戏驱动（传送、等区块、推进游戏时间）。
 //! - [`factory`]：工厂区，每种设备一个“发电机 - 线缆 - 设备”单元，灌料后验证真的在产出。
+//! - [`garden`]：花园区，像玩家一样开垦、播种，作物随游戏时间成熟。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
 #![warn(missing_docs)]
@@ -15,6 +16,7 @@
 pub mod coverage;
 pub mod ctx;
 pub mod factory;
+pub mod garden;
 pub mod report;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
