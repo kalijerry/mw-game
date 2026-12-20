@@ -1,6 +1,6 @@
 # 世界 · 流体物理（水与熔岩）
 
-**状态**　已实现（水与熔岩）。熔岩对玩家的伤害等生命值系统的伤害接口出来后接入。逻辑在 `mw-world` 的 `fluid_*` 模块，游戏循环接线在 `client/play/src/fluids.rs`。
+**状态**　已实现（水与熔岩）。熔岩对玩家的伤害等生命值系统的伤害接口出来后接入。逻辑在 `mw-world` 的 `fluid_*` 模块，游戏循环接线在 `client/play/src/physics.rs`（物理域 `mw-mod-physics`）。
 
 ## 方块与液位
 
