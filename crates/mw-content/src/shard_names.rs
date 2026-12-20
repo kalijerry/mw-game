@@ -46,7 +46,7 @@ mod tests {
         assert!(keys.len() > 500);
         for k in keys {
             let n = zh_name(&k).unwrap_or_else(|| panic!("缺少中文名 {k}"));
-            assert!(n.chars().any(|c| !c.is_ascii()), "{k} 的名称 {n} 不含中文");
+            assert!(!n.is_ascii(), "{k} 的名称 {n} 不含中文");
             if let Some(prev) = seen.insert(n, k.clone()) {
                 panic!("显示名 {n} 重复：{prev} 与 {k}");
             }
