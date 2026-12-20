@@ -26,7 +26,7 @@ pub(crate) fn write_rec(w: &mut Writer, rec: &VitalsRec) {
     ] {
         w.u32(v);
     }
-    w.u8(u8::from(s.dead) | u8::from(s.invulnerable) << 1)
+    w.u8(u8::from(s.dead) | (u8::from(s.invulnerable) << 1))
         .u64(rec.death_seq);
 }
 
