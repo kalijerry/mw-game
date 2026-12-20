@@ -13,6 +13,7 @@ mod scatter;
 mod table;
 mod validation;
 pub mod world_orbital_mining;
+pub mod world_ore;
 mod wrr;
 
 pub use clumps::*;
