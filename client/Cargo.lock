@@ -1489,9 +1489,12 @@ dependencies = [
  "glam",
  "mw-items",
  "mw-mod-containers",
+ "mw-mod-diet",
  "mw-mod-drops",
+ "mw-mod-environment",
  "mw-mod-player",
  "mw-mod-terrain",
+ "mw-mod-vitals",
  "mw-player",
  "mw-runtime",
  "mw-sandbox",
@@ -1746,6 +1749,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-environment"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -1829,6 +1840,14 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-vitals"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vitals",
 ]
 
 [[package]]
