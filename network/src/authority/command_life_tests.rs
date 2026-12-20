@@ -23,9 +23,9 @@ fn life_commands_round_trip_with_fixed_little_endian_layout() {
         assert!(AuthorityCommand::decode(&bytes[..bytes.len() - 1]).is_err());
     }
     let [eat, door, sleep] = samples().map(|c| c.encode().unwrap());
-    assert_eq!(eat, [7, 0x02, 0x01]);
+    assert_eq!(eat, [10, 0x02, 0x01]);
     assert_eq!(door.len(), 21);
-    assert_eq!(&door[..6], &[8, 0xff, 0xff, 0xff, 0xff, 70]);
+    assert_eq!(&door[..6], &[11, 0xff, 0xff, 0xff, 0xff, 70]);
     assert_eq!(u64::from_le_bytes(door[13..21].try_into().unwrap()), 9);
     assert_eq!(sleep.len(), 13);
     assert_eq!(sleep[0], 9);
@@ -51,6 +51,6 @@ fn only_door_and_sleep_need_a_chunk_grant_and_the_target_follows_the_block() {
 #[test]
 fn unknown_tags_after_the_life_commands_stay_rejected() {
     assert!(AuthorityCommand::decode(&[10, 0, 0]).is_err());
-    assert!(AuthorityCommand::decode(&[7]).is_err());
-    assert!(AuthorityCommand::decode(&[8; 20]).is_err());
+    assert!(AuthorityCommand::decode(&[10]).is_err());
+    assert!(AuthorityCommand::decode(&[11; 20]).is_err());
 }
