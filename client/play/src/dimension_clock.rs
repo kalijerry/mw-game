@@ -75,8 +75,6 @@ impl VoxelGame {
                     results: Vec::new(),
                     times: &mut times,
                     notices: &mut notices,
-                    requests: Vec::new(),
-                    results: Vec::new(),
                 };
                 inst.simulation.advance_where(
                     Duration::from_millis(ms),
