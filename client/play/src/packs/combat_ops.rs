@@ -1,6 +1,7 @@
 //! 战斗包与单机世界的读数适配：地面、台账与玩家位置换成宿主规则要的形状。
 //! 刷怪、追击与伤害公式都在 `mw_mod_combat::host`，这里不含规则。
 
+use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
     ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_WANDERER_KIND,
@@ -102,7 +103,13 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         registry: ctx.registry,
         env: ctx.env,
     };
-    let out = host.step_ai(ctx.now_ms, dt_ms, &mobs, &[me], &ground);
+    // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
+    let targets: &[Target] = if ctx.mode == Mode::Creative {
+        &[]
+    } else {
+        &[me]
+    };
+    let out = host.step_ai(ctx.now_ms, dt_ms, &mobs, targets, &ground);
     for id in out.frozen {
         ctx.actors.set_next_turn_ms(id, u64::MAX);
     }

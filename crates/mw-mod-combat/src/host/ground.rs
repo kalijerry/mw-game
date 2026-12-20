@@ -31,3 +31,12 @@ pub fn standable_feet(g: &dyn Ground, x: i32, z: i32, top_y: i32, depth: i32) ->
         ok.then_some([x, y, z])
     })
 }
+
+/// 脚位 `feet` 头顶是否露天：头上方 `height` 格内没有固体或液体（未加载的格不当作遮挡）。
+/// 刷怪用它把落点限制在地表，避免刷进洞穴或山体里的空腔。
+pub fn open_above(g: &dyn Ground, feet: [i32; 3], height: i32) -> bool {
+    (2..2 + height).all(|dy| {
+        g.cell([feet[0], feet[1] + dy, feet[2]])
+            .is_none_or(|c| !c.solid && !c.liquid)
+    })
+}

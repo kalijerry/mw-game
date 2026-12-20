@@ -239,3 +239,29 @@ fn unreadable_current_state_starts_empty_with_a_note() {
     assert!(host.view().enemies.is_empty());
     assert!(CombatHost::open(1, 0, Some(&[9, 0, 0, 0]), &Book(vec![])).is_err());
 }
+
+/// 实心山体，y 在 8 到 10 之间有一层洞腔；洞里光照为 0。
+struct Hill;
+
+impl Ground for Hill {
+    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+        Some(Cell {
+            solid: p[1] < 20 && !(8..=10).contains(&p[1]),
+            liquid: false,
+        })
+    }
+    fn light(&self, _: [i32; 3]) -> u8 {
+        0
+    }
+}
+
+#[test]
+fn spawn_never_picks_a_cavity_under_the_surface() {
+    let host = open_empty(9);
+    // 玩家在山脚，往下找落点会先碰到洞腔；头顶封着岩石，不能刷。
+    assert!(host.plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Hill).is_none());
+    // 同样的暗处换成露天地表则能刷。
+    assert!(host
+        .plan_spawn(5_000, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
+        .is_some());
+}
