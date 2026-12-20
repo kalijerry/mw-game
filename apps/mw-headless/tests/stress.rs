@@ -1,5 +1,6 @@
 //! 时间加速压测开关：仅 `stress` 特性可用，加速不改变确定性。
 
+#[cfg(feature = "stress")]
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
