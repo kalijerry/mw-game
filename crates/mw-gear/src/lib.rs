@@ -9,7 +9,10 @@ pub mod cast;
 pub mod magic_enchantment_overcharge;
 pub mod material;
 pub mod tool;
+pub mod tools_accessory_slots;
 pub mod tools_modular_tools_1;
+pub mod tools_modular_tools_2;
+pub mod tools_modular_tools_3;
 
 pub use cast::{Pool, UNITS_PER_PART_UNIT};
 pub use material::{Material, MaterialError, MaterialTable};
