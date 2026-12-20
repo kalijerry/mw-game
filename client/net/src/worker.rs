@@ -4,6 +4,8 @@ mod ops;
 #[cfg(test)]
 mod resync_tests;
 
+mod actors;
+
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, LiveClient};
 use mw_network::sync::View;
@@ -24,6 +26,7 @@ const LOOP_TICK: Duration = Duration::from_millis(20);
 struct Worker {
     cfg: RemoteConfig,
     client: LiveClient,
+    actors: Option<actors::Actors>,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
     event_tx: mpsc::Sender<SessionEvent>,
@@ -54,6 +57,7 @@ impl Worker {
         Self {
             cfg,
             client,
+            actors: None,
             blocks,
             source,
             event_tx,
@@ -85,6 +89,7 @@ impl Worker {
     fn handle_msg(&mut self, msg: WorkerMsg) -> bool {
         match msg {
             WorkerMsg::Disconnect => {
+                self.actors = None;
                 self.connected = false;
                 self.outbox.pause();
                 self.source.clear_cache();
@@ -94,6 +99,7 @@ impl Worker {
                 return false;
             }
             WorkerMsg::Reconnect => {
+                self.reset_actors();
                 self.connected = false;
                 self.outbox.pause();
                 self.attempt = 0;
@@ -105,6 +111,16 @@ impl Worker {
             WorkerMsg::SetLoadedChunks(chunks) => {
                 self.loaded = chunks.into_iter().collect();
             }
+            WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
+                self.actors = None;
+                self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
+            }
+            WorkerMsg::SetActorChunks(chunks) => {
+                if let Some(actors) = &mut self.actors {
+                    actors.set_chunks(chunks);
+                }
+            }
+            WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::SendCmd(cmd) => self.queued_cmds.push_back(cmd.into_authority()),
         }
         true
