@@ -13,8 +13,8 @@ use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, RwLock};
-use std::time::Duration;
+use std::sync::{mpsc, Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// 实时权威服务的启动配置。
@@ -34,6 +34,8 @@ pub struct AuthorityConfig {
     pub thread_mode: Option<ThreadMode>,
     /// 回执字节预算，命令服务与场景同步服务共用。
     pub receipts: mw_session::LedgerConfig,
+    /// 按玩家（`PlayerId`）跨传输共享的聊天与命令限流配置。
+    pub rate_limits: mw_session::RateConfig,
     /// 显式模式下为本服启用的内容，自动模式下为可供恢复的已安装清单。
     pub packs: Vec<PackManifest>,
     /// 是否按存档的当前选择从已安装清单中装配。
@@ -63,6 +65,7 @@ impl AuthorityConfig {
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),
+            rate_limits: mw_session::RateConfig::default(),
             packs: Vec::new(),
             restore_packs: false,
             missing_pack_policy: MissingPackPolicy::KeepDormant,
@@ -77,6 +80,8 @@ pub struct AuthorityService {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
+    pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
+    pub(super) started: Instant,
     packs: PackInfo,
 }
 
@@ -93,6 +98,7 @@ impl AuthorityService {
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
+        let rate_limits = cfg.rate_limits;
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
@@ -124,6 +130,8 @@ impl AuthorityService {
             publications,
             budget,
             ledger,
+            rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
+            started: Instant::now(),
             packs,
         }))
     }
