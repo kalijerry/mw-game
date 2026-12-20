@@ -54,7 +54,6 @@ impl Players {
         self.state.core(player.0)
     }
 
-    #[cfg(test)]
     pub(super) fn rev(&self, player: PlayerId) -> u64 {
         self.state.rev(player.0)
     }
@@ -92,14 +91,13 @@ impl Players {
         self.saved.insert(player.0, if fresh { 0 } else { rev });
     }
 
-    /// 在玩家自己的状态上执行一个操作，返回新修订。拒绝时状态不变。
-    pub(super) fn apply(
-        &mut self,
+    /// 核对并算出一个操作的暂存差量，不改状态。拒绝时返回错误。
+    pub(super) fn plan(
+        &self,
         player: PlayerId,
         op: Op,
         expect_rev: Option<u64>,
-        now_ms: u64,
-    ) -> Result<u64> {
+    ) -> Result<PlayerStage> {
         let intent = Intent {
             player: player.0,
             expect_rev,
@@ -110,8 +108,36 @@ impl Players {
         let mut stage = PlayerStage::default();
         PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
             .map_err(|r| anyhow!("rejected: {r:?}"))?;
+        Ok(stage)
+    }
+
+    /// 提交已核对的差量（不可失败），返回该玩家的新修订。
+    pub(super) fn commit_stage(
+        &mut self,
+        player: PlayerId,
+        stage: PlayerStage,
+        now_ms: u64,
+    ) -> u64 {
         commit(&mut self.state, stage, now_ms);
-        Ok(self.state.rev(player.0))
+        self.state.rev(player.0)
+    }
+
+    /// 跨重启稳定的修订：分片修订加本进程内的增量，交接日志用它判断“已含/未含”。
+    pub(super) fn stable_rev(&self, player: PlayerId) -> u64 {
+        let base = self.carry.get(&player.0).map_or(1, |c| c.base_rev.max(1));
+        base + self.state.rev(player.0).saturating_sub(1)
+    }
+
+    /// 在玩家自己的状态上执行一个操作，返回新修订。拒绝时状态不变。
+    pub(super) fn apply(
+        &mut self,
+        player: PlayerId,
+        op: Op,
+        expect_rev: Option<u64>,
+        now_ms: u64,
+    ) -> Result<u64> {
+        let stage = self.plan(player, op, expect_rev)?;
+        Ok(self.commit_stage(player, stage, now_ms))
     }
 
     /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。

@@ -543,6 +543,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-journal"
+version = "0.2.0"
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -574,6 +578,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-crashdump",
  "mw-items",
+ "mw-journal",
  "mw-mod-drops",
  "mw-mod-player",
  "mw-pack-host",

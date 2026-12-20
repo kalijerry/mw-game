@@ -138,7 +138,7 @@ WIRING = {
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
     "mw-network": ("network", {
-        "anyhow", "aws-lc-rs", "mw-items", "mw-mod-drops", "mw-mod-player", "mw-pack-host",
+        "anyhow", "aws-lc-rs", "mw-items", "mw-journal", "mw-mod-drops", "mw-mod-player", "mw-pack-host",
         "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
