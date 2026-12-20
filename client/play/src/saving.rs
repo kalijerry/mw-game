@@ -55,6 +55,7 @@ pub struct Opened {
 }
 
 /// 新开一局，或在 `dir` 里已有存档时接着玩。
+#[allow(clippy::too_many_arguments)] // 开档入口同时接收路径、种子、注册表、调色板、配置、预算、包计划与缺失策略
 pub fn open(
     dir: Option<PathBuf>,
     seed: i64,
