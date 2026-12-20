@@ -81,11 +81,12 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .into_iter()
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
-                !r.id.starts_with("shardm_shell_")
-                    && !((old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
-                        || (old.key == "fiber" && r.id == "bed")
-                        || (matches!(old.key.as_str(), "charcoal" | "stick")
-                            && r.id == "torch_from_charcoal"))
+                let is_new_use = r.id.starts_with("shardm_shell_")
+                    || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
+                    || (old.key == "fiber" && r.id == "bed")
+                    || (matches!(old.key.as_str(), "charcoal" | "stick")
+                        && r.id == "torch_from_charcoal");
+                !is_new_use
             })
             .map(|r| recipe_signature(&items, r))
             .collect();
