@@ -68,6 +68,12 @@ fn result_slot_refuses_mismatched_cursor_and_close_returns_grid_items() {
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     assert_eq!(p.inv.count(w.items.id("log").unwrap()), 2);
     assert_eq!(p.inv.count(w.items.id("stone").unwrap()), 5);
+    // 关窗退回留下一条记录，窗口已经关了也取得到。
+    let ops = ui.take_slot_ops();
+    assert!(ops
+        .iter()
+        .any(|o| o.kind == mw_ui::slot_ops::KIND_GRID_CLEAR));
+    assert!(ui.take_slot_ops().is_empty());
 }
 
 #[test]
@@ -89,13 +95,7 @@ fn drag_over_grid_splits_evenly_and_outside_click_drops() {
         goto(&mut ui, &d, &mut p, r);
     }
     release(&mut ui, &d, &mut p, Button::Left);
-    let Screen::Inventory(s) = &ui.screen else {
-        panic!()
-    };
-    assert_eq!(
-        [0, 1, 2].map(|i| s.grid.cells.get(i).unwrap().count),
-        [2, 2, 2]
-    );
+    assert_eq!([0, 1, 2].map(|i| p.grid.get(i).unwrap().count), [2, 2, 2]);
     assert_eq!(p.cursor.0, None);
     p.cursor.0 = Some(stack(&w, "sand", 3));
     ui.event(&UiEvent::Move { x: 2.0, y: 2.0 }, &d, &mut p, None);

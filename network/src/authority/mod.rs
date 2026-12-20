@@ -49,12 +49,14 @@ mod handoff;
 mod handoff_hook;
 mod handoff_replay;
 mod handshake;
+mod husbandry;
 mod inv_query;
 mod life_env;
 mod life_plan;
 mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
+mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
