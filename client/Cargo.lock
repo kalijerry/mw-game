@@ -1483,6 +1483,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-actions"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-items",
+ "mw-mod-containers",
+ "mw-mod-drops",
+ "mw-mod-player",
+ "mw-mod-terrain",
+ "mw-player",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-audio"
 version = "0.2.0"
 
@@ -1705,6 +1721,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-containers"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -1789,6 +1813,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-terrain"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -1820,10 +1853,13 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-actions",
  "mw-crashdump",
  "mw-items",
+ "mw-mod-containers",
  "mw-mod-drops",
  "mw-mod-player",
+ "mw-mod-terrain",
  "mw-pack-host",
  "mw-player-store",
  "mw-runtime",
