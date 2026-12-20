@@ -16,8 +16,8 @@ pub mod recipe_data;
 pub mod save;
 pub mod sort;
 pub mod tool;
-pub mod tools_misc;
 pub mod tools_inventory_sorting;
+pub mod tools_misc;
 pub mod transfer;
 pub mod tree;
 
