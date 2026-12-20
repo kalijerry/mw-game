@@ -12,6 +12,7 @@ pub mod rig;
 mod scatter;
 mod table;
 mod validation;
+pub mod world_mobile_stations;
 mod wrr;
 
 pub use clumps::*;
