@@ -534,6 +534,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-items"
+version = "0.2.0"
+dependencies = [
+ "mw-payload",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -545,6 +554,7 @@ name = "mw-mod-drops"
 version = "0.2.0"
 dependencies = [
  "mw-drops",
+ "mw-items",
  "mw-runtime",
 ]
 
@@ -579,6 +589,10 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
 ]
+
+[[package]]
+name = "mw-payload"
+version = "0.2.0"
 
 [[package]]
 name = "mw-runtime"
