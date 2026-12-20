@@ -10,9 +10,21 @@
 #![forbid(unsafe_code)]
 
 mod builtin;
+#[cfg(feature = "combat")]
+mod combat;
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "husbandry")]
+mod husbandry;
+#[cfg(feature = "logistics")]
+mod logistics;
+#[cfg(feature = "machine")]
+mod machine;
 mod registry;
+#[cfg(feature = "structure")]
+mod structure;
+#[cfg(feature = "vault")]
+mod vault;
 
 pub use builtin::builtin;
-pub use registry::{ActorKind, PackContent, PackEntry, PackRegistry};
+pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};

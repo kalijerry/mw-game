@@ -1,6 +1,6 @@
 //! 内容声明接口与按计划汇总的注册表。
 
-use mw_items::{Catalog, DataError};
+use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_runtime::{ActorSpec, PackManifest, PackPlan};
 use mw_world::Registry;
 
@@ -13,11 +13,34 @@ pub struct ActorKind {
     pub spec: ActorSpec,
 }
 
+/// 方块登记的先后阶段。方块编号按登记顺序分配，旧存档依赖它，所以宿主按阶段依次调用，
+/// 中间穿插的底座登记（门、床）由宿主自己做。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlockStage {
+    /// 底座门、床之前：机器与库网的主体方块。
+    Foundation,
+    /// 底座门、床之后、各玩法包之前：结构件（如窑炉）。
+    Structures,
+    /// 各玩法包的方块（农耕、畜牧、战斗）。[`PackContent::register_blocks`] 属于此阶段。
+    Packs,
+    /// 全部旧方块之后：机器壳、物流方块，旧编号不变。
+    Tail,
+}
+
 /// 一个玩法包的静态内容声明。所有方法都不依赖宿主，默认什么都不带。
 pub trait PackContent: Sync {
     /// 开新档时登记本包全部方块（重复登记会报错）。
     fn register_blocks(&self, _registry: &mut Registry) -> Result<(), String> {
         Ok(())
+    }
+
+    /// 按阶段登记方块。默认只在 [`BlockStage::Packs`] 转给 [`Self::register_blocks`]，
+    /// 需要更早或更晚登记的包覆盖本方法。
+    fn register_blocks_at(&self, stage: BlockStage, registry: &mut Registry) -> Result<(), String> {
+        match stage {
+            BlockStage::Packs => self.register_blocks(registry),
+            _ => Ok(()),
+        }
     }
 
     /// 读已有方块表时补登记缺少的方块，已有的保留原编号。返回新登记的个数。
@@ -30,11 +53,26 @@ pub trait PackContent: Sync {
         Ok(())
     }
 
+    /// 接在全部包物品之后追加的条目。`known` 是此前全部条目建成的物品表，用来判断引用能否解析。
+    fn append_late_items(
+        &self,
+        _catalog: &mut Catalog,
+        _known: &ItemRegistry,
+    ) -> Result<(), DataError> {
+        Ok(())
+    }
+
     /// 本包需要在生物域登记的种类。
     fn actor_kinds(&self) -> Vec<ActorKind> {
         Vec::new()
     }
 }
+
+/// 只有清单、没有内容声明的包（内容仍由宿主自己登记，或本来就没有）。
+#[allow(dead_code)]
+pub(crate) struct NoContent;
+
+impl PackContent for NoContent {}
 
 /// 注册表中的一项：清单（决定是否装配、依赖与存档域）加内容声明。
 #[derive(Clone, Copy)]
@@ -72,6 +110,15 @@ impl PackRegistry {
         self.entries.iter().find(|e| e.manifest.id == id)
     }
 
+    /// 按“模块登记标识”（如 `base:block_power`）查找所属包的清单。
+    /// 无窗口宿主按模块标识挑清单，由此取得，不再手抄映射。
+    pub fn by_module(&self, module: &str) -> Option<PackManifest> {
+        self.entries
+            .iter()
+            .map(|e| e.manifest)
+            .find(|m| m.domains.contains(&module))
+    }
+
     fn planned<'a>(&'a self, plan: &'a PackPlan) -> impl Iterator<Item = &'a PackEntry> {
         self.entries.iter().filter(|e| plan.contains(e.manifest.id))
     }
@@ -95,10 +142,33 @@ impl PackRegistry {
         Ok(n)
     }
 
-    /// 新档开局时计划里的各包登记全部方块。
+    /// 新档开局时计划里的各包登记全部方块（[`BlockStage::Packs`] 阶段）。
     pub fn register_blocks(&self, plan: &PackPlan, registry: &mut Registry) -> Result<(), String> {
+        self.register_blocks_at(plan, BlockStage::Packs, registry)
+    }
+
+    /// 计划里的各包在指定阶段登记方块，按注册顺序。
+    pub fn register_blocks_at(
+        &self,
+        plan: &PackPlan,
+        stage: BlockStage,
+        registry: &mut Registry,
+    ) -> Result<(), String> {
         for e in self.planned(plan) {
-            e.content.register_blocks(registry)?;
+            e.content.register_blocks_at(stage, registry)?;
+        }
+        Ok(())
+    }
+
+    /// 计划里的各包追加接在全部物品之后的条目。`known` 见 [`PackContent::append_late_items`]。
+    pub fn append_late_items(
+        &self,
+        plan: &PackPlan,
+        catalog: &mut Catalog,
+        known: &ItemRegistry,
+    ) -> Result<(), DataError> {
+        for e in self.planned(plan) {
+            e.content.append_late_items(catalog, known)?;
         }
         Ok(())
     }
