@@ -43,7 +43,7 @@
 | 块 | 范围 | 依赖 |
 |---|---|---|
 | A 骨架与试点 | `mw-packs`、农耕内容声明，单机与服务端改用 | 本 PR |
-| B 畜牧、战斗内容声明 | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
+| B 畜牧、战斗内容声明（已做：`husbandry`、`combat` 特性，顺序农耕、畜牧、战斗） | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
 | C 清单单源（已做） | 注册表生成 `pack_manifests_for`、握手清单、`mw-headless` 的 `manifest_for`；`mw-pack-host` 的 `BUILTINS` 与各 `*_MANIFEST` 删除，以 `mw-mod-*::MANIFEST` 为准 | A |
 | D 单机装配 | `append_builtin_packs`、`PackConfig` 开关改由注册表驱动；`GameplayPack` 由条目构造 | B、C |
 | E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据） | A |
@@ -60,5 +60,5 @@ B、C、E 互不依赖，可同时做。D、F、G 各自等前置合入。每块
 
 ## 8. 风险
 
-- 两套清单已收敛为 `mw-mod-*::MANIFEST`。存档的包记录只含标识与版本，二者两套一致，所以旧档不受影响；唯一差别是 `domains`：旧清单写盘域名（`farm_plots` 等），模块清单写模块登记标识（`base:farm` 等）。`domains` 只用于装配时的域冲突检查，不参与存档读写，写盘域名仍由宿主适配层持有，未改。无窗口宿主按模块标识选清单靠 `domains`，所以模块清单必须列全自己的登记标识（有测试核对）。
+- 两套清单已收敛为 `mw-mod-*::MANIFEST`。存档的包记录只含标识与版本，两套一致，所以旧档不受影响；唯一差别是 `domains`：旧清单写盘域名（`farm_plots` 等），模块清单写模块登记标识（`base:farm` 等）。`domains` 只用于装配时的冲突检查，不参与存档读写，写盘域名仍由宿主适配层持有，未改。无窗口宿主按模块标识选清单靠 `domains`，所以模块清单必须列全自己的登记标识（有测试核对）。
 - 物品与生物编号依赖追加顺序，注册表顺序必须与现有服务端顺序一致（农耕、畜牧、战斗）。

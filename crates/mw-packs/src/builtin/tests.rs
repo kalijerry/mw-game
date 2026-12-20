@@ -41,6 +41,32 @@ fn registered_ids_are_unique() {
     assert_eq!(ids.len(), sorted.len());
 }
 
+#[cfg(all(feature = "farm", feature = "husbandry", feature = "combat"))]
+#[test]
+fn order_matches_the_persisted_append_order() {
+    let ids: Vec<_> = builtin().manifests().iter().map(|m| m.id).collect();
+    assert_eq!(&ids[..3], ["farm", "husbandry", "combat"]);
+}
+
+#[cfg(all(feature = "husbandry", feature = "combat"))]
+#[test]
+fn actor_kinds_keep_the_persisted_registration_order() {
+    let reg = builtin();
+    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
+    let kinds: Vec<_> = reg.actor_kinds(&plan).iter().map(|k| k.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            "base:animal_dairy",
+            "base:animal_fowl",
+            "base:mob_wanderer",
+            "base:mob_wanderer_ranged"
+        ]
+    );
+    let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();
+    assert!(reg.actor_kinds(&none).is_empty());
+}
+
 #[cfg(feature = "farm")]
 #[test]
 fn farm_is_registered_under_the_persisted_id() {

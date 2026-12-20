@@ -2,7 +2,7 @@
 //!
 //! 清单一律取各 `mw-mod-*::MANIFEST`（模块拥有自己的清单）。存档只记包标识与版本，
 //! 标识与版本沿用历史取值，所以旧档读得回来；清单里的 `domains` 是模块登记标识，
-//! 不是写盘的域名。顺序只能在末尾追加。
+//! 不是写盘的域名。顺序只能在末尾追加（决定物品与生物编号）。
 
 use crate::registry::{NoContent, PackEntry, PackRegistry};
 
@@ -19,12 +19,12 @@ pub fn builtin() -> PackRegistry {
     #[cfg(feature = "husbandry")]
     entries.push(PackEntry {
         manifest: mw_mod_husbandry::MANIFEST,
-        content: &NoContent,
+        content: &crate::husbandry::Husbandry,
     });
     #[cfg(feature = "combat")]
     entries.push(PackEntry {
         manifest: mw_mod_combat::MANIFEST,
-        content: &NoContent,
+        content: &crate::combat::Combat,
     });
     #[cfg(feature = "fluidfield")]
     entries.push(PackEntry {
