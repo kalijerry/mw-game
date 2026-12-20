@@ -160,11 +160,9 @@ pub fn append_shard_items(
     let items: Vec<Value> = rows
         .iter()
         .map(|(key, e)| {
-            let name = e
-                .fields
-                .get("name")
-                .and_then(Value::as_str)
-                .or_else(|| zh_name(key))
+            // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
+            let name = zh_name(key)
+                .or_else(|| e.fields.get("name").and_then(Value::as_str))
                 .unwrap_or(key);
             json!({"key": key, "name": name, "category": "material",
                    "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})

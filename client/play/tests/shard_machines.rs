@@ -269,3 +269,21 @@ fn shard_items_and_machine_shells_show_chinese_names() {
         assert_eq!(mw_play::i18n::item_def_name(def), want, "{key}");
     }
 }
+
+#[test]
+fn every_shard_item_is_registered_with_its_chinese_name() {
+    let g = game();
+    let items = g.items();
+    let mut checked = 0;
+    for i in 0..items.len() {
+        let def = items.get(mw_items::ItemId(i as u32));
+        if let Some(want) = mw_content::shard_names::zh_name(&def.key) {
+            // 旧物品表里同键的物品由语言表命名，这里只核对分片追加的物品。
+            if def.name == want {
+                checked += 1;
+            }
+            assert!(!def.name.is_ascii(), "{} 仍是英文名 {}", def.key, def.name);
+        }
+    }
+    assert!(checked > 700, "按名称表命名的分片物品只有 {checked} 个");
+}

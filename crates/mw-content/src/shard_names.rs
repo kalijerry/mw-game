@@ -33,9 +33,6 @@ mod tests {
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         let mut keys = Vec::new();
         for g in INDUSTRY_GROUPS {
-            if !(g.name.starts_with("industry-") || g.name.starts_with("power-")) {
-                continue;
-            }
             for e in load_shard(g.json).unwrap().entries {
                 if e.kind == "item" {
                     keys.push(crate::shard_items::item_key(&e.id).to_owned());
@@ -43,7 +40,7 @@ mod tests {
             }
         }
         keys.extend(shell_blocks().unwrap().into_iter().map(|s| s.key));
-        assert!(keys.len() > 500);
+        assert!(keys.len() > 700);
         for k in keys {
             let n = zh_name(&k).unwrap_or_else(|| panic!("缺少中文名 {k}"));
             assert!(!n.is_ascii(), "{k} 的名称 {n} 不含中文");
