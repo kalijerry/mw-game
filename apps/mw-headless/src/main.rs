@@ -5,6 +5,7 @@
 mod args;
 mod bridge;
 mod diag;
+mod hotspots;
 mod log;
 mod offline;
 mod scale;
@@ -95,7 +96,8 @@ fn run() -> Result<(), String> {
         opts.line,
         &opts.disabled,
     ));
-    world.set_telemetry(telemetry);
+    hotspots::start(&telemetry, &opts);
+    world.set_telemetry(telemetry.clone());
     if let Some(input) = &mut store {
         let report = world.load(input).map_err(|e| format!("读档失败，{e:?}"))?;
         for name in report.kept_domains {
@@ -169,6 +171,7 @@ fn run() -> Result<(), String> {
             );
         }
     }
+    hotspots::finish(&telemetry, &opts)?;
     println!("digest={:016x}", world.digest());
     if let Some(message) = delivery_error {
         return Err(message);
@@ -209,10 +212,12 @@ fn open_checked(path: &std::path::Path, registry: &Registry) -> Result<DirStore,
         Err(refusal) => return Err(format!("存档无法打开：{refusal:?}")),
     }
     let store = DirStore::open(path, registry).map_err(|e| format!("打开存档失败，{e}"))?;
-    let pin = mw_worldgen::versioning::read_pin(&store.meta().records)
+    let table = mw_worldgen::dimension::read_table(&store.meta().records, store.meta().spawn)
         .map_err(|e| format!("存档生成器版本无效，{e}"))?;
-    if !matches!(pin.version, 1 | 2) {
-        return Err(format!("不支持的世界生成器版本：{}", pin.version));
+    for dim in &table {
+        if !matches!(dim.pin.version, 1 | 2) {
+            return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
+        }
     }
     Ok(store)
 }

@@ -34,6 +34,8 @@ mod containers;
 mod containers_api;
 mod creative;
 mod debug_probe;
+pub mod dimension;
+mod dimension_api;
 mod doors;
 mod drop_look;
 mod dropped;
@@ -75,6 +77,7 @@ mod output;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+mod pack_factory;
 mod pack_manifest;
 pub mod packs;
 mod pick;
@@ -157,6 +160,7 @@ pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
 pub use pack_ctx::{InteractionOutcome, PackContext};
+pub use pack_factory::{PackCtorFn, PackFactory};
 #[cfg(feature = "combat")]
 pub use pack_manifest::COMBAT_MANIFEST;
 #[cfg(feature = "farm")]

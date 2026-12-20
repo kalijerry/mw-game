@@ -79,10 +79,10 @@ impl VoxelGame {
         state.motions.clear();
         state.alpha = 0.;
         for a in actors {
-            let Some(kind) = self.actors.kind_table().handle(&a.kind) else {
+            let Some(kind) = self.dim.actors.kind_table().handle(&a.kind) else {
                 continue;
             };
-            let Some(spec) = self.actors.spec(kind) else {
+            let Some(spec) = self.dim.actors.spec(kind) else {
                 continue;
             };
             let pose = ActorPose {
@@ -127,7 +127,7 @@ impl VoxelGame {
         if state.scenes.get(&pos).is_some_and(|r| *r > revision) {
             return;
         }
-        let items = &self.simulation.state().base.items;
+        let items = &self.dim.simulation.state().base.items;
         state.scenes.insert(pos, revision);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         for d in drops {

@@ -17,8 +17,29 @@ impl VoxelGame {
         self.saving.as_ref().map(|s| s.with_store(f))
     }
 
-    /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
+    /// 开启后台写盘：存档只暂存并交给写盘线程，主线程不做区块编码和 fsync。
+    /// 退出、手动存档用 [`VoxelGame::save`]（等落盘），自动存档用 [`VoxelGame::save_async`]。
+    pub fn set_background_save(&mut self) -> Result<(), String> {
+        match self.saving.as_ref() {
+            Some(s) => s
+                .with_store(|st| st.enable_background())
+                .map_err(|e| e.to_string()),
+            None => Ok(()),
+        }
+    }
+
+    /// 立刻存档：改过的区块、玩家位置、元数据，返回时已落盘。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
+        self.save_with(true)
+    }
+
+    /// 同 [`VoxelGame::save`]，但后台写盘模式下只交接不等待；失败留待下次自动重试，
+    /// 上次提交失败会在这里返回错误。未开启后台写盘时与 `save` 相同。
+    pub fn save_async(&mut self) -> Result<(), String> {
+        self.save_with(false)
+    }
+
+    fn save_with(&mut self, durable: bool) -> Result<(), String> {
         if self.saving.is_some() {
             self.settle_container_changes();
         }
@@ -27,11 +48,11 @@ impl VoxelGame {
         };
         s.defer_eviction_flush();
         // 两域全部编码通过后再取走脏区块或执行任何域写入。
-        let base = &self.simulation.state().base;
+        let base = &self.dim.simulation.state().base;
         crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
         let chests = crate::chests_save::encode(&base.chests)?;
         let furnaces = crate::furnaces_save::encode(&base.furnaces, &base.items)?;
-        let modified = self.streamer.take_modified();
+        let modified = self.dim.streamer.take_modified();
         let feet = self.player.body.pos;
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
@@ -41,7 +62,7 @@ impl VoxelGame {
             plan: &self.pack_plan,
             profile: &self.profile,
         };
-        s.save_with_packs(
+        let result = s.save_with_packs(
             modified,
             feet,
             respawn,
@@ -54,23 +75,35 @@ impl VoxelGame {
                         return vec![format!("{key}：{e}")];
                     }
                 }
-                let mut problems = self.simulation.save(store);
+                let mut problems = self.dim.simulation.save(store);
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));
                 }
-                if let Err(e) = self.actors.save(store) {
+                if let Err(e) = self.dim.actors.save(store) {
                     problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
                 }
                 problems
             },
-        )
+        );
+        match (result, durable) {
+            (Ok(()), true) => s
+                .with_store(|st| {
+                    if st.is_background() {
+                        st.barrier()
+                    } else {
+                        Ok(())
+                    }
+                })
+                .map_err(|e| e.to_string()),
+            (r, _) => r,
+        }
     }
 
     // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
     // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
     fn settle_container_changes(&mut self) {
-        let world = self.streamer.world();
-        let simulation = &mut self.simulation;
+        let world = self.dim.streamer.world();
+        let simulation = &mut self.dim.simulation;
         use crate::base_state::{CHESTS_ID, FURNACES_ID};
         let events = world.pending_events();
         if !events
@@ -106,8 +139,8 @@ impl VoxelGame {
 
     /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
     pub fn enabled_modules(&self) -> Vec<String> {
-        let mut modules = self.simulation.enabled_modules();
-        for pack in &self.simulation.state().packs {
+        let mut modules = self.dim.simulation.enabled_modules();
+        for pack in &self.dim.simulation.state().packs {
             let id = pack.id().to_owned();
             if !modules.contains(&id) {
                 modules.push(id);
@@ -133,7 +166,7 @@ impl VoxelGame {
         }
         let due = s.due(dt);
         if due && !self.manual_autosave {
-            if let Err(e) = self.save() {
+            if let Err(e) = self.save_async() {
                 notices.push(SaveNotice::AutosaveFailed(e));
             }
         }
@@ -202,5 +235,39 @@ mod tests {
             .unwrap();
         assert!(chunk.iter().all(|(_, id)| id == BlockId(1)));
         let _ = fs::remove_dir_all(root);
+    }
+}
+
+#[cfg(test)]
+mod background_tests {
+    use crate::game::VoxelGame;
+    use mw_save::DirStore;
+    use mw_stream::StreamConfig;
+    use mw_world::Registry;
+
+    #[test]
+    fn background_autosave_hands_off_and_manual_save_waits_for_disk() {
+        let dir = std::env::temp_dir().join(format!("mw-bg-play-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg = StreamConfig {
+            radius_h: 1,
+            radius_v: 1,
+            threads: 1,
+            ..StreamConfig::default()
+        };
+        let mut game = VoxelGame::open(Some(dir.clone()), 11, cfg).unwrap();
+        game.set_background_save().unwrap();
+        assert!(game.with_save_store(|s| s.is_background()).unwrap());
+        game.save_async().unwrap();
+        game.save().unwrap();
+        // save() 返回时已落盘：不关游戏就能从另一个只读句柄读到当前代。
+        let read = DirStore::open_readonly(&dir, &Registry::new()).unwrap();
+        assert_eq!(
+            read.generation(),
+            game.with_save_store(|s| s.generation()).unwrap()
+        );
+        assert!(read.problems().is_empty());
+        drop(game);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

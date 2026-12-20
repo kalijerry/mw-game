@@ -87,9 +87,9 @@
 
 1. **设计与存档基础**（已完成），见第 4 节。
 2. **时间与生产前置**（第 7 节第 3 点）。工场排单已接入事件循环，查配方已脱离区块。其余生产依赖、农田天气窗口和统一毫秒余数分别推进。
-3. **`WorldProfile`/`WorldMeta` 兼容迁移**：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
+3. **`WorldProfile`/`WorldMeta` 兼容迁移**（已完成，见下文第 3 步改动）：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
 4. **`GameplayPack` 工厂化**。
-5. **`VoxelGame` 维度实例拆分**：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
+5. **`VoxelGame` 维度实例拆分**（实例表已落地，见下文第 5 步改动）：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
 6. **领地与勘测等按坐标索引的子系统接入维度实例**。
 7. **联机多维协议**（`DimensionId` 加 `dim_epoch`）与联机玩家分片存储。
 8. **玩法包接线**：远行舱、航段、外域按扩展点注册。
@@ -110,6 +110,12 @@
 - `crates/mw-mod-machine/src/workshop.rs`、`client/play/src/production_hooks.rs` 与 `client/play/src/industry.rs` 在工场推进时只传时长，省去每次遍历机器位置、读取方块和建表。
 - `crates/mw-mod-machine/tests/workshop_orders.rs` 将电缆和发电机留在相邻区块，对比机器在首单前、换单前和换单时卸载的产量、在制与耗能。另测替换、拆除、重复放置报告和方块编号变动后的存档重载。`client/play/tests/` 下的 `industry.rs`、`pipes.rs`、`fluid_pipes.rs`、`disabled_modules.rs` 同步调用入口。
 - 剩余依赖包括电缆卸载时断网、太阳能遮挡在缺块时失真、管线与箱罐端点重建、跨区块结构复检、农田水源与畜栏绑定。重新开档后从未加载过的机器和电力设备仍只停放存档状态，需另行恢复生产实例。
+
+### 第 5 步实例表改动
+
+- `client/play/src/dimension.rs` 定义 `DimensionInstance`（地形流、玩法状态、流体、下落、生物）与 `DimensionTable`（活动标识加停放实例）。`DimensionInstance::open` 是单机读档、远程联机和额外维度共用的建造入口。
+- `VoxelGame` 的 `dim` 字段持有活动实例，借用拆分与单维度时代相同；`switch_dimension` 只交换活动与停放实例，玩家、背包、注册表、时钟、环境、存档目录留在宿主。`client/play/src/dimension_api.rs` 含入口与同坐标隔离测试。
+- 单维度存档的读写路径未改，字节与旧版相同。表里目前只有主维度；额外维度的创建、停放实例按全局时钟推进与存档、渲染与小地图按活动维度、`/dim`、单机玩家并入清单留给第 6、7 步与后续 PR。
 
 ## 10. 风险与待确认
 
@@ -135,3 +141,10 @@
 只在代文件布局写入。没有索引的旧档仍在区块首次加载时接入设备，下一次保存纳入已观察的位置。旧程序重存导致的过期索引在时钟不一致时不启用。启用工场时拒绝未知版本、重复坐标、非法类别、截断和多余数据。未启用工场时原样保留该域。
 
 [异地重开测试](../../../client/play/tests/grid_cold.rs)对照原地、离区和离区后两次重启，在第 2、6、16 秒检查加工进度、库存、预留、耗能、燃料和时钟。管网端点、额外热力端子、跨区块结构和维度实例仍需各自恢复。新档中的普通机器与电网通过此路径恢复，旧档里从未观察过的工场不会被全图搜索。
+
+### 第 3 步：维度表与 preset 下沉
+
+- `crates/mw-worldgen/src/dimension.rs`：`DimensionId`、`DimensionDef`（钉选加出生点）、`read_table`/`write_table`。主维度继续用 `generator.version`、`generator.preset` 与元数据 `spawn`，只有主维度的存档与旧版逐字节相同；额外维度由 `dimensions` 记录列出，字段为 `dim.<FileSlug>.generator.{version,preset}` 与 `dim.<FileSlug>.spawn`。目前没有代码写入额外维度，写入仍受第 4 节第 3 点的版本闸门约束。
+- `crates/mw-runtime/src/profile.rs`：`WorldProfile` 去掉 `preset`，`encode` 不再写 `preset=`；`decode` 继续接受旧键，`decode_legacy` 把它交还调用方。
+- 读取点：`client/play/src/saving_meta.rs`（`main_pin` 在没有 `generator.preset` 时采用旧档的 `preset=`，`validate_world_pin` 校验全部维度）、`client/play/src/saving.rs`、`apps/mw-headless/src/main.rs`（逐维度检查版本）。`network/src/save_read.rs` 不依赖 `mw-worldgen`，仍只校验主维度的记录键，额外维度的校验待第 7 步随联机协议接入。
+- 测试：`crates/mw-worldgen/tests/dimensions.rs`（旧档、往返、缩回单维度、非法记录）、`crates/mw-runtime/tests/region.rs`（旧键）、`client/play/src/saving_meta.rs` 内的旧档与额外维度校验。

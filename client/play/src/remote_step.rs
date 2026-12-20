@@ -28,7 +28,7 @@ impl VoxelGame {
         };
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
-        let view = WorldView::new(self.streamer.world(), &*self.registry);
+        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let mut out = self.player.update(&view, &input, dt);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
@@ -46,8 +46,8 @@ impl VoxelGame {
             }
         }
         let eye = out.camera.eye.floor().as_ivec3();
-        let update = self.streamer.update(BlockPos::new(eye.x, eye.y, eye.z));
-        self.streamer.world_mut().drain_events();
+        let update = self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z));
+        self.dim.streamer.world_mut().drain_events();
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life

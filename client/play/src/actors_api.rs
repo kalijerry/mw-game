@@ -10,7 +10,7 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return u64::MAX;
         }
-        self.actors.spawn_passive(pos_mm, residency)
+        self.dim.actors.spawn_passive(pos_mm, residency)
     }
 
     /// 按已登记的种类名称生成生物；未登记该种类时返回 `None`。
@@ -23,7 +23,7 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return None;
         }
-        self.actors.spawn_kind(kind, pos_mm, residency)
+        self.dim.actors.spawn_kind(kind, pos_mm, residency)
     }
 
     /// 在世界坐标（米）生成一个常驻被动生物，给演示和截图用。
@@ -37,7 +37,7 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return vec![];
         }
-        self.actors.step_ms(dt_ms, self.workers.par())
+        self.dim.actors.step_ms(dt_ms, self.workers.par())
     }
 
     /// 取回用于渲染与拾取的插值生物实例列表。
@@ -45,7 +45,7 @@ impl VoxelGame {
         if let Some(state) = &self.remote_life {
             return state.instances(alpha);
         }
-        self.actors.instances(alpha)
+        self.dim.actors.instances(alpha)
     }
 
     /// 对当前活跃生物执行 AABB 射线命中检测。
@@ -59,7 +59,7 @@ impl VoxelGame {
         if let Some(state) = &self.remote_life {
             return state.records.get(&id).copied();
         }
-        self.actors.record(id)
+        self.dim.actors.record(id)
     }
 
     /// 活跃生物总数。
@@ -67,12 +67,12 @@ impl VoxelGame {
         if let Some(state) = &self.remote_life {
             return state.records.len();
         }
-        self.actors.active_len()
+        self.dim.actors.active_len()
     }
 
     /// 停放桶中的持久生物总数。
     pub fn parked_actor_count(&self) -> usize {
-        self.actors.parked_len()
+        self.dim.actors.parked_len()
     }
 
     /// 当前被动生物模拟时钟（毫秒）。
@@ -80,22 +80,22 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return self.env.env.sim_ms();
         }
-        self.actors.sim_ms()
+        self.dim.actors.sim_ms()
     }
 
     /// 开关生物增量的累积，默认关闭，避免无人消费时内存增长。
     /// 同步方或观察者须先开启，并按自己的节奏调用 [`Self::drain_actor_deltas`]；关闭时会丢弃已积的增量。
     pub fn set_actor_delta_capture(&mut self, on: bool) {
-        self.actors.set_capture_deltas(on);
+        self.dim.actors.set_capture_deltas(on);
     }
 
     /// 取出开启累积后产生的生物增量，供联机同步或观察者消费；未开启累积时恒为空。
     pub fn drain_actor_deltas(&mut self) -> Vec<ActorDelta> {
-        self.actors.drain_pending()
+        self.dim.actors.drain_pending()
     }
 
     /// 返回当前 `"actor"` 种类名称表。
     pub fn actor_kind_table(&self) -> &NameTable {
-        self.actors.kind_table()
+        self.dim.actors.kind_table()
     }
 }

@@ -69,7 +69,7 @@ impl VoxelGame {
             awaiting_snapshot: false,
         });
         self.set_block(pos, block);
-        self.streamer.mark_interactive(pos);
+        self.dim.streamer.mark_interactive(pos);
         true
     }
 
@@ -97,10 +97,11 @@ impl VoxelGame {
         });
         for pos in failed {
             if let Some(block) = edits.replay(pos) {
-                self.streamer
+                self.dim
+                    .streamer
                     .world_mut()
                     .set_block_with(pos, block, &*self.registry);
-                self.streamer.mark_interactive(pos);
+                self.dim.streamer.mark_interactive(pos);
             }
         }
     }
@@ -131,7 +132,7 @@ impl VoxelGame {
         let pos = edits.pending.remove(index).pos;
         if let Some(block) = edits.replay(pos) {
             self.set_block(pos, block);
-            self.streamer.mark_interactive(pos);
+            self.dim.streamer.mark_interactive(pos);
         }
     }
 
@@ -148,6 +149,6 @@ impl VoxelGame {
                 waiting.insert(pos);
             }
         }
-        self.streamer.revoke(pos);
+        self.dim.streamer.revoke(pos);
     }
 }

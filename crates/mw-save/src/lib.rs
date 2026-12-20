@@ -11,7 +11,11 @@
 //! 增删方块或调整登记顺序都不会让旧存档错位。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod background;
 pub mod backup;
+pub use backup_link::create_backup_background;
+mod backup_link;
+mod bgstore;
 mod bytes;
 mod chunks;
 mod codec;
@@ -20,6 +24,7 @@ mod error;
 mod fork;
 pub mod generation;
 mod gens;
+mod gens_fork;
 mod gens_ops;
 pub mod manage;
 mod meta;
@@ -32,7 +37,7 @@ pub use bytes::{decode_entries, encode_entries, Reader, Writer};
 pub use codec::{decode_chunk, encode_chunk};
 pub use environment::{EnvironmentSave, ENVIRONMENT_DOMAIN};
 pub use error::SaveError;
-pub use gens::STUB as GENERATIONAL_STUB;
+pub use gens::{is_stub as is_generational_stub, STUB as GENERATIONAL_STUB};
 pub use gens_ops::read_world_meta;
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use source::SavedSource;

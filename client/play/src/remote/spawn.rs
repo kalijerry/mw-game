@@ -36,7 +36,7 @@ impl VoxelGame {
         }
         self.reset_remote_life();
         for pos in self.loaded_chunks() {
-            self.streamer.revoke(pos);
+            self.dim.streamer.revoke(pos);
         }
         let feet = Vec3::from_array(feet);
         self.admin.spawn = feet;
@@ -63,7 +63,7 @@ impl VoxelGame {
             .is_some_and(|e| e.collision.is_some())
         {
             let eye = camera.eye.floor().as_ivec3();
-            self.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
+            self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
         } else {
             Default::default()
         };
