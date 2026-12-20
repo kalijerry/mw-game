@@ -10,6 +10,7 @@ pub mod hydrogen;
 pub mod lines;
 pub mod meter;
 pub mod power_long_range_transmission;
+pub mod power_grid_transmission;
 pub mod pumped;
 pub mod remote;
 pub mod switch;
