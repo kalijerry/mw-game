@@ -8,6 +8,7 @@ use super::{
 use crate::{limits::REQUEST_DEADLINE, sync::SyncService, Mode, RequestError};
 use anyhow::{ensure, Context, Result};
 use mw_session::{Digest, OpId};
+use mw_wire::DimScope;
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
     sync::oneshot,
@@ -20,7 +21,7 @@ pub(crate) const QUERY_REQUEST: &[u8; 4] = b"MWQ1";
 pub(super) const NOT_EXECUTED: &[u8] = b"refused-v1";
 
 /// 经鉴权的出生基线。两个编号空间各自从已见上界后分配。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Spawn {
     /// 权威脚底中心位置。
     pub feet: [f32; 3],
@@ -32,6 +33,8 @@ pub struct Spawn {
     pub server_commands: OpId,
     /// 已使用的最高场景读取号。
     pub scenes: OpId,
+    /// 玩家当前的维度与 `dim_epoch`。
+    pub scope: DimScope,
 }
 
 /// 重验原票据、目标授权、操作号及业务体后取得的结论。
@@ -45,15 +48,16 @@ pub enum CommandOutcome {
     Unknown,
 }
 
-pub(super) fn command_digest(generation: u64, raw: &[u8]) -> Digest {
+/// 摘要覆盖授权代次、请求的 `DimensionId`、`dim_epoch` 和命令字节。
+pub(super) fn command_digest(generation: u64, scope: &DimScope, raw: &[u8]) -> Digest {
     let mut input = generation.to_le_bytes().to_vec();
     input.extend_from_slice(raw);
-    mw_session::digest(&input)
+    mw_session::scoped_digest(scope.dim.as_str(), scope.epoch, &input)
 }
 
 pub(super) struct Query {
     ticket: [u8; 32],
-    command: Option<(OpId, Vec<u8>)>,
+    command: Option<(OpId, Vec<u8>, DimScope)>,
     reply: oneshot::Sender<Result<Vec<u8>>>,
 }
 
@@ -70,14 +74,14 @@ impl Query {
             .context("invalid ticket")?;
         let table = st.sessions.operations();
         let mut out = Vec::new();
-        if let Some((op, raw)) = &self.command {
+        if let Some((op, raw, scope)) = &self.command {
             let cmd = AuthorityCommand::decode(raw)?;
             st.grants
                 .authorize(&self.ticket, cmd.chunk_pos())
                 .context("query denied")?;
             out.extend(op.0.to_le_bytes());
             out.extend(mw_session::digest(raw).0.to_le_bytes());
-            match table.receipt(player, *op, command_digest(generation, raw)) {
+            match table.receipt(player, *op, command_digest(generation, scope, raw)) {
                 None => out.push(0),
                 Some(receipt) if receipt.head() == NOT_EXECUTED => out.push(1),
                 Some(receipt) => {
@@ -114,6 +118,7 @@ impl AuthorityService {
         tag: &[u8; 4],
         reader: &mut (impl AsyncRead + Unpin),
         sync: Option<&SyncService>,
+        scope: Option<&DimScope>,
     ) -> Result<Vec<u8>> {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
@@ -134,7 +139,7 @@ impl AuthorityService {
             self.grants
                 .authorize(&ticket, cmd.chunk_pos())
                 .context("query denied")?;
-            Some((op, raw))
+            Some((op, raw, scope.context("query without scope")?.clone()))
         } else {
             None
         };
@@ -153,16 +158,21 @@ impl AuthorityService {
             let scenes = sync.context("sync unavailable")?.high_water(player)?;
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
+            bytes.extend(self.dims.current(player).encode());
         }
         Ok(bytes)
     }
 }
 
 impl LiveClient {
-    async fn read_authority(&self, mode: Mode, req: &[u8]) -> Result<Vec<u8>> {
-        let (_, reply) = self.session.request(mode, req).await?;
+    async fn read_authority(&self, mode: Mode, req: &[u8], scoped: bool) -> Result<Vec<u8>> {
+        let (_, reply) = if scoped {
+            self.session.request_in(mode, req, &self.dims).await?
+        } else {
+            self.session.request(mode, req).await?
+        };
         let mut buf = Vec::new();
-        timeout(REQUEST_DEADLINE, reply.take(53).read_to_end(&mut buf))
+        timeout(REQUEST_DEADLINE, reply.take(128).read_to_end(&mut buf))
             .await
             .map_err(|_| RequestError::Timeout)??;
         Ok(buf)
@@ -171,8 +181,12 @@ impl LiveClient {
     /// 读取当前开服实例中这个玩家的安全出生位置和操作号上界。
     pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
-        let data = self.read_authority(mode, &req).await?;
-        ensure!(data.len() == 52, "invalid spawn length");
+        let data = self.read_authority(mode, &req, false).await?;
+        ensure!(data.len() > 52, "invalid spawn length");
+        let scope =
+            DimScope::decode(&data[52..]).map_err(|e| anyhow::anyhow!("spawn scope {e:?}"))?;
+        // 入场与重连以服务端当前作用域为准，开服实例更换后时代可能回到低值。
+        self.dims.reset(scope.clone());
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
             *v = f32::from_le_bytes(raw.try_into()?);
@@ -184,22 +198,35 @@ impl LiveClient {
             server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
             scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
             instance: data[36..52].try_into()?,
+            scope,
         })
     }
 
-    /// 只核账，不重发写请求。响应必须回显原号、摘要及有效结论。
+    /// 只核账，不重发写请求。响应必须回显原号、摘要及有效结论。按当前作用域核对。
     pub async fn query_command(
         &self,
         mode: Mode,
         op: OpId,
         cmd: &AuthorityCommand,
     ) -> Result<CommandOutcome> {
+        self.query_command_in(mode, op, cmd, &self.scope()).await
+    }
+
+    /// 按原请求发出时的作用域核账。摘要含维度和 `dim_epoch`，换了时代再问只会得到“未知”。
+    pub async fn query_command_in(
+        &self,
+        mode: Mode,
+        op: OpId,
+        cmd: &AuthorityCommand,
+        scope: &DimScope,
+    ) -> Result<CommandOutcome> {
         let raw = cmd.encode()?;
         let mut req = [QUERY_REQUEST.as_slice(), &self.ticket].concat();
+        scope.encode_into(&mut req);
         req.extend(op.0.to_le_bytes());
         req.extend((raw.len() as u32).to_le_bytes());
         req.extend(&raw);
-        let data = self.read_authority(mode, &req).await?;
+        let data = self.read_authority(mode, &req, true).await?;
         ensure!(
             data.len() >= 17
                 && data[..8] == op.0.to_le_bytes()

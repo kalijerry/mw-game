@@ -1,5 +1,6 @@
 //! 已安装区块按固定批次复查访问权。清理缓存、未完成分页和主线程显示走同一条事件队列。
 use super::{SessionEvent, Worker};
+use mw_network::RequestError;
 use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
@@ -36,7 +37,9 @@ impl Worker {
                     }
                 }
                 Err(e) => {
-                    self.enter_reconnect(e.to_string());
+                    if !self.recover_dimension(RequestError::of(&e)).await {
+                        self.enter_reconnect(e.to_string());
+                    }
                     return;
                 }
             }

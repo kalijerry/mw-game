@@ -35,6 +35,7 @@ pub struct PartClient {
     pending: BTreeMap<ChunkPos, Pending>,
     next_seq: u64,
     applied: BTreeMap<ChunkPos, Applied>,
+    pub(super) dims: crate::DimTracker,
 }
 
 impl PartClient {
@@ -46,6 +47,7 @@ impl PartClient {
             pending: BTreeMap::new(),
             next_seq: 0,
             applied: BTreeMap::new(),
+            dims: Default::default(),
         }
     }
 

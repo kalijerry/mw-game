@@ -1,9 +1,12 @@
 //! 请求分发：把一个已读入的请求交给对应的服务。QUIC 与 TCP 共用。
+pub(crate) use crate::serve_scope::Reply;
 use crate::{
+    serve_scope::Body,
     snapshot::{self, Source},
     REQUEST, RESPONSE,
 };
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
+use mw_wire::DimScope;
 use std::sync::Arc;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
@@ -32,56 +35,46 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
         || tag == crate::authority::CHAT_POLL_REQUEST
-        || tag == crate::authority::SERVER_CMD_REQUEST;
+        || tag == crate::authority::SERVER_CMD_REQUEST
+        || tag == crate::authority::DIM_REQUEST;
     carries
         .then(|| request.get(4..36)?.try_into().ok())
         .flatten()
 }
 
-/// 场景回复由发送方持有原始快照，其他请求沿用已有的独占缓冲。
-pub(crate) enum Reply {
-    Owned(Vec<u8>),
-    Scene(crate::sync::SceneReply),
-}
-
-impl Reply {
-    pub(crate) fn as_slice(&self) -> &[u8] {
-        match self {
-            Self::Owned(bytes) => bytes,
-            Self::Scene(reply) => &reply.bytes,
-        }
-    }
-}
-
 impl Handlers {
-    pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Reply> {
-        let mut message = [0u8; REQUEST.len()];
-        reader.read_exact(&mut message).await?;
-        if &message == REQUEST {
-            return Ok(Reply::Owned(RESPONSE.to_vec()));
+    /// 已读到标记的请求交给对应服务。`scope` 是作用域请求里已解出并通过核对的维度作用域。
+    pub(crate) async fn route(
+        &self,
+        message: &[u8; 4],
+        reader: &mut (impl AsyncRead + Unpin),
+        scope: Option<&DimScope>,
+    ) -> Result<Body> {
+        if message == REQUEST {
+            return Ok(Body::Owned(RESPONSE.to_vec()));
         }
-        if &message == crate::sync::REQUEST {
+        if message == crate::sync::REQUEST {
             return self
                 .sync
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("player sync disabled"))?
-                .respond(reader)
+                .respond(reader, scope.context("scene request without scope")?)
                 .await
-                .map(Reply::Scene);
+                .map(Body::Scene);
         }
-        if &message == crate::authority::WILDLIFE_REQUEST {
+        if message == crate::authority::WILDLIFE_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or(crate::RequestError::Incompatible)?
                 .respond_environment(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::sync::PARTITION_REQUEST {
+        if message == crate::sync::PARTITION_REQUEST {
             // 宿主显式挂载的分区服务优先；否则由实时权威服按自身授权提供生物同步。
             if let Some(partition) = &self.partition {
-                return partition.respond(reader).await.map(Reply::Owned);
+                return partition.respond(reader).await.map(Body::Owned);
             }
             return self
                 .authority
@@ -89,9 +82,9 @@ impl Handlers {
                 .ok_or_else(|| anyhow::anyhow!("partitioned actor sync disabled"))?
                 .respond_wildlife(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::sync::ACTOR_REQUEST {
+        if message == crate::sync::ACTOR_REQUEST {
             // 实时权威服或已挂载分区服务时，都不能退回全世界的 `MWA1` 流（仅内部测试服务单独挂载时可用）。
             if self.authority.is_some() || self.partition.is_some() {
                 return Err(crate::RequestError::Incompatible.into());
@@ -102,99 +95,107 @@ impl Handlers {
                 .ok_or_else(|| anyhow::Error::new(crate::RequestError::Incompatible))?
                 .respond(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::INTEREST_REQUEST {
+        if message == crate::authority::INTEREST_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("terrain disabled"))?
                 .respond_interest(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::SPAWN_REQUEST
-            || &message == crate::authority::QUERY_REQUEST
+        if message == crate::authority::SPAWN_REQUEST || message == crate::authority::QUERY_REQUEST
         {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority disabled"))?
-                .respond_read(&message, reader, self.sync.as_deref())
+                .respond_read(message, reader, self.sync.as_deref(), scope)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::CMD_REQUEST {
+        if message == crate::authority::CMD_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond(reader)
+                .respond(reader, scope.context("command without scope")?)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::PRESENCE_REQUEST {
+        if message == crate::authority::PRESENCE_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("presence disabled"))?
                 .respond_presence(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::ROSTER_REQUEST {
+        if message == crate::authority::DIM_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("dimensions disabled"))?
+                .respond_dimension(reader)
+                .await
+                .map(Body::Owned);
+        }
+        if message == crate::authority::ROSTER_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::REQUIREMENTS_REQUEST {
+        if message == crate::authority::REQUIREMENTS_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_requirements(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::CHAT_SEND_REQUEST {
+        if message == crate::authority::CHAT_SEND_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_chat_send(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::CHAT_POLL_REQUEST {
+        if message == crate::authority::CHAT_POLL_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_chat_poll(reader)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        if &message == crate::authority::SERVER_CMD_REQUEST {
+        if message == crate::authority::SERVER_CMD_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-                .respond_server_cmd(reader)
+                .respond_server_cmd(reader, scope.context("command without scope")?)
                 .await
-                .map(Reply::Owned);
+                .map(Body::Owned);
         }
-        ensure!(&message == snapshot::REQUEST, "unknown request");
+        ensure!(message == snapshot::REQUEST, "unknown request");
         let source = self
             .snapshots
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
         let mut fields = [0; 12 + 32];
         reader.read_exact(&mut fields).await?;
-        snapshot::response(source, &fields).map(Reply::Owned)
+        snapshot::response(source, &fields).map(Body::Owned)
     }
 }
 
@@ -231,6 +232,7 @@ mod tests {
             crate::authority::CHAT_SEND_REQUEST,
             crate::authority::CHAT_POLL_REQUEST,
             crate::authority::SERVER_CMD_REQUEST,
+            crate::authority::DIM_REQUEST,
         ] {
             let mut request = tag.to_vec();
             request.extend([7; 32]);

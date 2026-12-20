@@ -8,6 +8,7 @@ use super::state::SimRequest;
 use crate::RequestError;
 use anyhow::{ensure, Context, Result};
 use mw_session::{OpId, PlayerId, RateKind};
+use mw_wire::DimScope;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -30,7 +31,11 @@ impl AuthorityService {
         Ok(())
     }
 
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    pub(crate) async fn respond(
+        &self,
+        reader: &mut (impl AsyncRead + Unpin),
+        scope: &DimScope,
+    ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
         let op = OpId(reader.read_u64_le().await?);
@@ -54,6 +59,7 @@ impl AuthorityService {
             raw,
             cmd,
             target,
+            scope: scope.clone(),
             reply,
         })?;
         let receipt = rx.await.context("authority stopped")??;
@@ -126,6 +132,7 @@ impl AuthorityService {
     pub(crate) async fn respond_server_cmd(
         &self,
         reader: &mut (impl AsyncRead + Unpin),
+        scope: &DimScope,
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
@@ -161,6 +168,7 @@ impl AuthorityService {
             op,
             raw_line,
             cmd,
+            scope: scope.clone(),
             reply,
         })?;
         let receipt = rx.await.context("authority stopped")??;

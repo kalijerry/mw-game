@@ -10,6 +10,7 @@ mod codec;
 mod decode;
 mod live;
 mod msg;
+mod scope;
 mod service;
 mod stats;
 pub use stats::PartitionStats;

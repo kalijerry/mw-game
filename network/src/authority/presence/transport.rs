@@ -48,12 +48,13 @@ impl LiveClient {
     ) -> Result<(Transport, Presence)> {
         let mut req = PRESENCE_REQUEST.to_vec();
         req.extend(self.ticket);
+        self.dims.current().encode_into(&mut req);
         req.extend(
             input
                 .seal()
                 .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?,
         );
-        let (transport, reply) = self.session.request(mode, &req).await?;
+        let (transport, reply) = self.session.request_in(mode, &req, &self.dims).await?;
         let mut bytes = Vec::new();
         timeout(
             REQUEST_DEADLINE,

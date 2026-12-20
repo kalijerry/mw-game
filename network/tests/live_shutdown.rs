@@ -168,19 +168,18 @@ fn init_demo(demo: &Path) -> Result<()> {
     Ok(())
 }
 
+const ECHO: usize = 1 + 14 + 8; // 作用域回显：长度、`base:overworld`、时代。
+
 fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
     let cmd = AuthorityCommand::PlaceBlock {
         pos,
         block: "base:stone".into(),
     }
     .encode()?;
-    let mut req = Vec::with_capacity(4 + 32 + 8 + 4 + cmd.len());
-    req.extend_from_slice(b"MWC1");
-    req.extend_from_slice(ticket);
-    req.extend_from_slice(&op.to_le_bytes());
-    req.extend_from_slice(&(cmd.len() as u32).to_le_bytes());
-    req.extend_from_slice(&cmd);
-    Ok(req)
+    let scope = mw_wire::DimScope::initial().encode();
+    let len = (cmd.len() as u32).to_le_bytes();
+    let parts = [&b"MWC1"[..], ticket, &scope, &op.to_le_bytes(), &len, &cmd];
+    Ok(parts.concat())
 }
 
 async fn assert_quic_close_code_three(conn: &quinn::Connection) {
@@ -230,10 +229,10 @@ async fn live_stop_file_drains_inflight_sends_close_code_three_and_saves() -> Re
     fs::write(&stop, b"stop")?;
     let (kind, body) = timeout(Duration::from_secs(5), read_frame(&mut tcp)).await??;
     assert_eq!((kind, body[0]), (2, 0));
-    let r_tcp = CommandReceipt::decode(&body[1..])?;
+    let r_tcp = CommandReceipt::decode(&body[1 + ECHO..])?;
     let q_body = timeout(Duration::from_secs(5), qr.read_to_end(64)).await??;
     assert_eq!(q_body[0], 0);
-    let r_quic = CommandReceipt::decode(&q_body[1..])?;
+    let r_quic = CommandReceipt::decode(&q_body[1 + ECHO..])?;
     assert_eq!(r_tcp.placements.max(r_quic.placements), 2);
     assert_eq!(
         timeout(Duration::from_secs(5), read_frame(&mut tcp)).await??,
@@ -260,7 +259,7 @@ async fn live_stop_file_drains_inflight_sends_close_code_three_and_saves() -> Re
         write_frame(&mut tcp2, 1, &place_req(&ticket, op, pos)?).await?;
         let (kind, body) = read_frame(&mut tcp2).await?;
         assert_eq!((kind, body[0]), (2, 0));
-        assert_eq!(CommandReceipt::decode(&body[1..])?.placements, want);
+        assert_eq!(CommandReceipt::decode(&body[1 + ECHO..])?.placements, want);
     }
     fs::write(&stop, b"stop")?;
     assert!(g2.0.take().unwrap().wait()?.success());

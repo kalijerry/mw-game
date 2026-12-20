@@ -18,6 +18,9 @@ pub enum RequestError {
     ResyncRequired,
     /// 获得授权的区块无法从存档安全还原，未经修复不得用生成结果替换。
     TerrainUnreadable,
+    /// 请求或回复的 `dim_epoch` 与服务端当前不符，或服务端已换维。
+    /// 写请求已封存为未执行（或根本没有入账），读请求没有副作用。先取得“维度已变”消息再按新作用域重发。
+    StaleDimension,
     /// 无法识别的状态。保留原码，停用交互，不能视为业务拒绝。
     Unknown(u8),
 }
@@ -38,6 +41,7 @@ impl RequestError {
             Self::Incompatible => 4,
             Self::ResyncRequired => 5,
             Self::TerrainUnreadable => 6,
+            Self::StaleDimension => 7,
             Self::Unknown(code) => code,
         }
     }
@@ -49,6 +53,7 @@ impl RequestError {
             4 => Self::Incompatible,
             5 => Self::ResyncRequired,
             6 => Self::TerrainUnreadable,
+            7 => Self::StaleDimension,
             3 => Self::Rejected,
             _ => Self::Unknown(code),
         }
@@ -71,6 +76,7 @@ impl fmt::Display for RequestError {
             Self::Rejected => "request rejected",
             Self::Incompatible => "protocol version incompatible, upgrade client or server",
             Self::TerrainUnreadable => "saved terrain unavailable",
+            Self::StaleDimension => "dimension changed, refresh the dimension scope first",
             Self::ResyncRequired => "receipt expired, resynchronize before retrying",
         })
     }

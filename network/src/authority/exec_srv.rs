@@ -13,6 +13,7 @@ pub(super) fn execute_server_command(
     op: OpId,
     raw_line: &str,
     cmd: &ServerCommand,
+    scope: &mw_wire::DimScope,
 ) -> Result<ServerCommandReceipt> {
     let (player, generation) = st
         .grants
@@ -33,6 +34,8 @@ pub(super) fn execute_server_command(
     digest_input.extend_from_slice(b"MWX1");
     digest_input.extend_from_slice(&generation.to_le_bytes());
     digest_input.extend_from_slice(raw_line.as_bytes());
+    // 请求的维度与时代也进摘要：同一操作号换时代重放会冲突，不会重放另一时代已执行的回执。
+    digest_input.extend(scope.encode());
     let digest = mw_session::digest(&digest_input);
 
     st.srv_sessions.expire(player, now);
@@ -91,6 +94,15 @@ fn run_inner(
 ) -> Result<ServerCommandReceipt> {
     match cmd {
         ServerCommand::SetBlock { pos, block } => run_setblock(st, *pos, block),
+        ServerCommand::Dim { id } => {
+            let scope = st.dims.switch(player, id)?;
+            Ok(ServerCommandReceipt {
+                outcome: ServerCommandOutcome::Applied,
+                revision: scope.epoch,
+                chunk: None,
+                message: format!("dimension {} epoch {}", scope.dim.as_str(), scope.epoch),
+            })
+        }
         ServerCommand::Give { item, count } => {
             let seq = st.srv_world.record_give(player, item, *count);
             Ok(ServerCommandReceipt {

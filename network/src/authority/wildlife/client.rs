@@ -144,7 +144,10 @@ impl LiveClient {
         positions: &[ChunkPos],
     ) -> Result<Vec<ChunkPos>> {
         let req = client.query(positions)?;
-        let actors = part_encode_request(&self.ticket, req.have_table, &req.items);
+        let actors = crate::dims::scoped_request(
+            part_encode_request(&self.ticket, req.have_table, &req.items),
+            &self.dims.current(),
+        );
         let bytes = self.wildlife_reply(mode, &actors, MAX_REPLY_BYTES).await?;
         let denied = client.apply(&req, &bytes)?;
         let mut env = REQUEST.to_vec();
@@ -155,7 +158,12 @@ impl LiveClient {
     }
 
     async fn wildlife_reply(&self, mode: Mode, query: &[u8], limit: usize) -> Result<Vec<u8>> {
-        let (_, reply) = self.session.request(mode, query).await?;
+        // `MWA2` 带作用域，回复以回显的作用域开头；`MWE1` 环境不属于任何维度作用域。
+        let (_, reply) = if query.starts_with(crate::sync::PARTITION_REQUEST) {
+            self.session.request_in(mode, query, &self.dims).await?
+        } else {
+            self.session.request(mode, query).await?
+        };
         let mut bytes = Vec::new();
         timeout(
             REQUEST_DEADLINE,

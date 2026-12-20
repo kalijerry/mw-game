@@ -138,6 +138,7 @@ impl SyncService {
     pub(crate) async fn respond(
         &self,
         reader: &mut (impl AsyncRead + Unpin),
+        scope: &mw_wire::DimScope,
     ) -> Result<SceneReply> {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
@@ -164,7 +165,8 @@ impl SyncService {
         request.extend(generation.to_le_bytes());
         let sub = (self.subscription)(player, pos).context("scene subscription revoked")?;
         request.extend(sub.to_le_bytes());
-        let digest = mw_session::digest(&request);
+        // 摘要含请求的维度与 `dim_epoch`：同一操作号换时代重放会冲突，不会拿到旧时代的缓存回复。
+        let digest = mw_session::scoped_digest(scope.dim.as_str(), scope.epoch, &request);
         let outcome = {
             let mut sessions = self.sessions(player)?;
             let now = self.started.elapsed().as_millis() as u64;

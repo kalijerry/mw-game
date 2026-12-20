@@ -105,8 +105,8 @@ pub(crate) async fn answer(
         }
     };
     let (status, body) = match &outcome {
-        Ok(body) => (RequestError::STATUS_OK, body.as_slice()),
-        Err(error) => (error.status(), &[][..]),
+        Ok(body) => (RequestError::STATUS_OK, body.parts()),
+        Err(error) => (error.status(), [&[][..], &[][..]]),
     };
     let deadline = deadline.max(Instant::now() + STATUS_GRACE);
     let sent = timeout_at(deadline, frame::write_reply(stream, status, body)).await;

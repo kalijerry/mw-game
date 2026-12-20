@@ -6,6 +6,7 @@ use super::terrain::TERRAIN_ID;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_runtime::RawCmd;
 use mw_session::{Admit, OpId, Phase, PlayerId};
+use mw_wire::{DimScope, ScopeCheck};
 use mw_world::ChunkPos;
 
 pub(super) fn execute_command(
@@ -15,12 +16,13 @@ pub(super) fn execute_command(
     raw: &[u8],
     cmd: &AuthorityCommand,
     target_chunk: ChunkPos,
+    scope: &DimScope,
 ) -> Result<CommandReceipt> {
     let (player, generation) = st
         .grants
         .authorize(ticket, target_chunk)
         .context("command access denied")?;
-    let digest = super::recovery::command_digest(generation, raw);
+    let digest = super::recovery::command_digest(generation, scope, raw);
     let now = st.started.elapsed().as_millis() as u64;
     st.active_players.insert(player, now);
     st.sessions.expire(player, now);
@@ -59,6 +61,9 @@ pub(super) fn execute_command(
         st.sessions.disconnected(player, now);
         return Ok(receipt);
     }
+    if !st.dims.accepts(player, scope) {
+        return refuse_stale(st, player, op, now, scope);
+    }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
     let AuthorityCommand::PlaceBlock { block, .. } = cmd;
     if !st.block_names.contains(block)
@@ -76,6 +81,26 @@ pub(super) fn execute_command(
         return Err(crate::RequestError::Rejected.into());
     }
     submit_to_world(st, player, op, cmd, now)
+}
+
+/// 作用域的时代或维度不符：写入前就确定不执行，封存在原操作号下，回复明确的维度过期。
+fn refuse_stale(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    op: OpId,
+    now: u64,
+    scope: &DimScope,
+) -> Result<CommandReceipt> {
+    let saved = st
+        .sessions
+        .commit(player, op, super::recovery::NOT_EXECUTED.to_vec());
+    st.sessions.disconnected(player, now);
+    saved.map_err(|_| anyhow!("session commit failed"))?;
+    Err(match st.dims.check(player, scope) {
+        ScopeCheck::Late | ScopeCheck::Ahead => crate::RequestError::StaleDimension,
+        _ => crate::RequestError::Rejected,
+    }
+    .into())
 }
 
 fn submit_to_world(

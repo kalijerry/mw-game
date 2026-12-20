@@ -151,8 +151,14 @@ impl Worker {
             Ok((_transport, receipt)) => {
                 self.srv_outbox.on_result(op);
                 if receipt.outcome == ServerCommandOutcome::Applied {
-                    if let Ok(ServerCommand::Tp { pos }) = ServerCommand::parse(&line) {
-                        self.install_spawn(pos.map(|v| v as f32));
+                    match ServerCommand::parse(&line) {
+                        Ok(ServerCommand::Tp { pos }) => self.install_spawn(pos.map(|v| v as f32)),
+                        // 换维命令已执行，回执回显旧作用域。取回“维度已变”消息并清理旧缓存。
+                        Ok(ServerCommand::Dim { .. }) => {
+                            self.recover_dimension(Some(RequestError::StaleDimension))
+                                .await;
+                        }
+                        _ => {}
                     }
                 }
                 self.emit(SessionEvent::ServerCommandResult {
@@ -203,5 +209,27 @@ impl Worker {
         let id = self.next_chat_id;
         self.next_chat_id = self.next_chat_id.saturating_add(1).max(1);
         self.pending_chat.push_back((id, kind, text));
+    }
+
+    pub(super) async fn poll_roster(&mut self) {
+        self.last_roster_at = Instant::now();
+        match self.client.fetch_roster(self.cfg.mode).await {
+            Ok((_transport, snap)) => {
+                let players = snap
+                    .players
+                    .into_iter()
+                    .map(|id| crate::PlayerInfo { id })
+                    .collect();
+                self.emit(SessionEvent::Roster {
+                    revision: snap.revision,
+                    players,
+                });
+            }
+            Err(err) => {
+                if !self.stop_on_protocol_error(RequestError::of(&err)) {
+                    self.enter_reconnect(err.to_string());
+                }
+            }
+        }
     }
 }

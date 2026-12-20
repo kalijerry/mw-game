@@ -103,7 +103,9 @@ async fn write_reply(
     match outcome {
         Ok(body) => {
             send.write_all(&[RequestError::STATUS_OK]).await?;
-            send.write_all(body.as_slice()).await?;
+            for part in body.parts() {
+                send.write_all(part).await?;
+            }
         }
         Err(error) => send.write_all(&[error.status()]).await?,
     }

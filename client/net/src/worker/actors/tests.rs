@@ -11,6 +11,7 @@ fn each_retry_visits_every_chunk_and_rotates_the_first_request() {
             ActorNameTable::default(),
             chunks.clone(),
             Default::default(),
+            Default::default(),
         );
         for &first in chunks.iter().take(3) {
             let mut visited = BTreeSet::new();
@@ -52,6 +53,7 @@ fn leaving_and_immediately_returning_discards_the_inflight_reply() {
         ActorNameTable::default(),
         vec![a, b],
         Default::default(),
+        Default::default(),
     );
     assert_eq!(actors.batch(), [a, b]);
     let client = actors.client.take().unwrap();
@@ -84,7 +86,13 @@ async fn busy_keeps_installed_state_but_rejection_clears_it() {
     };
     let live = LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
     let pos = ChunkPos::new(1, 2, 3);
-    let mut actors = Actors::new(64, ActorNameTable::default(), vec![pos], Default::default());
+    let mut actors = Actors::new(
+        64,
+        ActorNameTable::default(),
+        vec![pos],
+        Default::default(),
+        Default::default(),
+    );
     let client = actors.client.take().unwrap();
     actors.install(
         client,

@@ -2,6 +2,7 @@
 use super::{Duration, Instant, SessionEvent, Worker};
 use crate::PlayerPose;
 use mw_network::authority::PlayerMove;
+use mw_network::RequestError;
 use tokio::sync::watch;
 
 #[derive(Default)]
@@ -56,7 +57,9 @@ impl Worker {
                     self.presence.sequence = 0;
                 }
                 Err(e) => {
-                    self.enter_reconnect(e.to_string());
+                    if !self.recover_dimension(RequestError::of(&e)).await {
+                        self.enter_reconnect(e.to_string());
+                    }
                     return;
                 }
             }
@@ -80,6 +83,9 @@ impl Worker {
                 });
             }
             Err(e) => {
+                if self.recover_dimension(RequestError::of(&e)).await {
+                    return;
+                }
                 if mw_network::RequestError::of(&e) == Some(mw_network::RequestError::Rejected) {
                     self.presence.lease = 0;
                 }

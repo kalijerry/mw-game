@@ -3,6 +3,7 @@
 use anyhow::{bail, ensure, Context, Result};
 use mw_runtime::{PackRequirements, RequirementMismatch, SemVer};
 use mw_save::{Reader, Writer};
+use tokio::io::AsyncReadExt;
 
 /// 玩法包与底座版本握手请求标签（走现有 `mw/2` 逻辑帧，同时支持 QUIC 与 TCP）。
 pub(crate) const REQUIREMENTS_REQUEST: &[u8; 4] = b"MWR1";
@@ -228,4 +229,19 @@ fn decode_mismatch(r: &mut Reader<'_>) -> Result<RequirementMismatch> {
         }
         other => bail!("unknown mismatch tag {other}"),
     })
+}
+
+pub(super) async fn read_handshake(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+) -> Result<Vec<u8>> {
+    let mut len_buf = [0u8; 4];
+    reader.read_exact(&mut len_buf).await?;
+    let len = u32::from_le_bytes(len_buf) as usize;
+    ensure!(
+        (1..=MAX_HANDSHAKE_LEN * 2).contains(&len),
+        "handshake reply length out of bounds"
+    );
+    let mut body = vec![0u8; len];
+    reader.read_exact(&mut body).await?;
+    Ok(body)
 }

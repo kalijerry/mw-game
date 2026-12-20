@@ -56,6 +56,17 @@ pub(super) fn parse_whitelist(args: &[&str]) -> Result<ServerCommand> {
     Ok(ServerCommand::Whitelist(op))
 }
 
+pub(super) fn parse_dim(args: &[&str]) -> Result<ServerCommand> {
+    let &[id] = args else {
+        bail!("usage: /dim <dimension id>");
+    };
+    ensure!(
+        mw_wire::WireDim::parse(id).is_ok(),
+        "invalid dimension id: {id}"
+    );
+    Ok(ServerCommand::Dim { id: id.to_owned() })
+}
+
 fn parse_player_id(raw: &str) -> Result<PlayerId> {
     let id: u64 = raw.parse()?;
     ensure!(id > 0, "invalid player id");

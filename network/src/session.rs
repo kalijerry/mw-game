@@ -105,6 +105,22 @@ impl Session {
         .context("probe timed out")?
     }
 
+    /// 发出带维度作用域的请求。回复体以服务端回显的作用域开头：先交给 `dims` 校验，
+    /// 迟到（低时代）的回复在这里丢弃，通过后才把余下的回复体交给调用方。
+    pub(crate) async fn request_in(
+        &self,
+        mode: Mode,
+        query: &[u8],
+        dims: &crate::DimTracker,
+    ) -> Result<(Transport, Reply)> {
+        let (transport, mut reply) = self.request(mode, query).await?;
+        let echoed = timeout(REQUEST_DEADLINE, crate::dims::read_scope(&mut reply))
+            .await
+            .map_err(|_| RequestError::Timeout)??;
+        dims.admit(&echoed)?;
+        Ok((transport, reply))
+    }
+
     /// 发出一个请求并读到状态字节。
     ///
     /// - 连接层失败且还没收到任何回复字节：只读请求在新连接上重发一次，写请求由上层先核账。

@@ -1,7 +1,9 @@
 //! 实时权威服务端斜杠命令通道（`MWX1`）的解析、权限映射、回执编解码与受控状态。
 
 use super::grants::CommandPerm;
-use super::srv_cmd_admin::{parse_ban, parse_kick, parse_unban, parse_whitelist, WhitelistOp};
+use super::srv_cmd_admin::{
+    parse_ban, parse_dim, parse_kick, parse_unban, parse_whitelist, WhitelistOp,
+};
 use super::srv_cmd_parse::{parse_give, parse_setblock, parse_time, parse_tp, parse_weather};
 use anyhow::{bail, ensure, Context, Result};
 use mw_session::PlayerId;
@@ -73,6 +75,11 @@ pub enum ServerCommand {
         /// 目标已验玩家编号。
         target: PlayerId,
     },
+    /// 管理员把自己换到指定维度并推进 `dim_epoch`。服务端目前只托管主维度，换到其他维度被拒绝。
+    Dim {
+        /// 目标 `DimensionId`。
+        id: String,
+    },
     /// 管理员管理白名单开关与成员。
     Whitelist(WhitelistOp),
 }
@@ -98,6 +105,7 @@ impl ServerCommand {
             "ban" => parse_ban(&parts[1..]),
             "unban" => parse_unban(&parts[1..]),
             "whitelist" => parse_whitelist(&parts[1..]),
+            "dim" => parse_dim(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -110,9 +118,11 @@ impl ServerCommand {
             Self::Tp { .. } => CommandPerm::Tp,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
-            Self::Kick { .. } | Self::Ban { .. } | Self::Unban { .. } | Self::Whitelist(_) => {
-                CommandPerm::Admin
-            }
+            Self::Kick { .. }
+            | Self::Ban { .. }
+            | Self::Unban { .. }
+            | Self::Whitelist(_)
+            | Self::Dim { .. } => CommandPerm::Admin,
         }
     }
 

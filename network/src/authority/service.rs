@@ -87,6 +87,7 @@ pub struct AuthorityService {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
+    pub(super) dims: Arc<super::dims::DimTable>,
     pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
     pub(super) started: Instant,
     packs: PackInfo,
@@ -114,13 +115,21 @@ impl AuthorityService {
         let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
+        let dims = Arc::new(super::dims::DimTable::default());
+        let thread_dims = Arc::clone(&dims);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackInfo)>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
-                let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
+                let mut st = match build_state(
+                    cfg,
+                    positions,
+                    pubs_for_thread,
+                    thread_ledger,
+                    thread_dims,
+                ) {
                     Ok((st, budget, packs)) => {
                         let _ = ready_tx.send(Ok((budget, packs)));
                         st
@@ -148,6 +157,7 @@ impl AuthorityService {
             publications,
             budget,
             ledger,
+            dims,
             rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
             started: Instant::now(),
             packs,

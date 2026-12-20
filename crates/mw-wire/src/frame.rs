@@ -40,6 +40,8 @@ pub enum Kind {
     PlayerMove = 11,
     /// 自己的权威位姿与完整可见玩家集合。
     Presence = 12,
+    /// 服务端通知玩家当前维度与新的 `dim_epoch`，见 [`crate::DimScope`]。
+    DimChanged = 13,
 }
 impl Kind {
     pub(crate) fn tag(self) -> u8 {
@@ -55,6 +57,7 @@ impl Kind {
             Self::ItemTable => 9,
             Self::PlayerMove => 11,
             Self::Presence => 12,
+            Self::DimChanged => 13,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -70,6 +73,7 @@ impl Kind {
             9 => Self::ItemTable,
             11 => Self::PlayerMove,
             12 => Self::Presence,
+            13 => Self::DimChanged,
             _ => return Err(BadKind(n)),
         })
     }

@@ -1,7 +1,8 @@
 //! 在选定的连接上提交一次请求。所有帧都通过校验后才返回新的视图。
 use super::{decode::decode, wire, MAX_REPLY, REQUEST};
 use crate::{
-    limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, Mode, Transport,
+    limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, DimTracker, Mode,
+    Transport,
 };
 use anyhow::{ensure, Context, Result};
 use mw_session::OpId;
@@ -19,6 +20,7 @@ pub use super::decode::View;
 pub struct Client {
     session: Arc<Session>,
     ticket: [u8; 32],
+    dims: DimTracker,
 }
 
 impl Client {
@@ -29,7 +31,17 @@ impl Client {
 
     /// 与其他客户端共用同一条连接会话。
     pub fn with_session(session: Arc<Session>, ticket: [u8; 32]) -> Self {
-        Self { session, ticket }
+        Self {
+            session,
+            ticket,
+            dims: DimTracker::default(),
+        }
+    }
+
+    /// 与同一连接上的其他客户端共用作用域记录。请求带它的当前作用域，低时代的迟到回复被丢弃。
+    pub fn with_dims(mut self, dims: DimTracker) -> Self {
+        self.dims = dims;
+        self
     }
 
     /// 请求一个场景（仅按方块注册表重映射，掉落物保留远端物品槽位供 `View::drop_item_name` 查询）。
@@ -83,9 +95,10 @@ impl Client {
         let req = wire(try_seal(WIRE_VERSION, Kind::Request, &payload))?;
         let mut query = REQUEST.to_vec();
         query.extend(self.ticket);
+        self.dims.current().encode_into(&mut query);
         query.extend((req.len() as u32).to_le_bytes());
         query.extend(req);
-        let (transport, mut reply) = self.session.request(mode, &query).await?;
+        let (transport, mut reply) = self.session.request_in(mode, &query, &self.dims).await?;
         let data = timeout(REQUEST_DEADLINE, read_reply(&mut reply))
             .await
             .context("scene request timed out")??;

@@ -33,6 +33,7 @@ pub(super) enum SimRequest {
         raw: Vec<u8>,
         cmd: AuthorityCommand,
         target: ChunkPos,
+        scope: mw_wire::DimScope,
         reply: oneshot::Sender<Result<CommandReceipt>>,
     },
     ServerCommand {
@@ -40,6 +41,7 @@ pub(super) enum SimRequest {
         op: OpId,
         raw_line: String,
         cmd: ServerCommand,
+        scope: mw_wire::DimScope,
         reply: oneshot::Sender<Result<ServerCommandReceipt>>,
     },
     ChatSend {
@@ -88,9 +90,10 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             raw,
             cmd,
             target,
+            scope,
             reply,
         } => {
-            let res = execute_command(st, &ticket, op, &raw, &cmd, target)
+            let res = execute_command(st, &ticket, op, &raw, &cmd, target, &scope)
                 .and_then(|r| refresh_publications(st).map(|_| r));
             let _ = reply.send(res);
         }
@@ -99,9 +102,10 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             op,
             raw_line,
             cmd,
+            scope,
             reply,
         } => {
-            let res = execute_server_command(st, &ticket, op, &raw_line, &cmd)
+            let res = execute_server_command(st, &ticket, op, &raw_line, &cmd, &scope)
                 .and_then(|r| refresh_publications(st).map(|_| r));
             let _ = reply.send(res);
         }

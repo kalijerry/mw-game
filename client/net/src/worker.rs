@@ -3,6 +3,9 @@
 mod chat;
 #[cfg(test)]
 mod chat_tests;
+#[cfg(test)]
+mod dim_tests;
+mod dims;
 mod ops;
 mod presence;
 #[cfg(test)]
@@ -158,7 +161,13 @@ impl Worker {
             }
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;
-                self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
+                self.actors = Some(actors::Actors::new(
+                    max_chunks,
+                    local_kinds,
+                    chunks,
+                    feed,
+                    self.client.dim_tracker(),
+                ));
             }
             WorkerMsg::SetActorChunks(chunks) => {
                 if let Some(actors) = &mut self.actors {

@@ -103,6 +103,7 @@ mod tests {
         let query = try_seal(WIRE_VERSION, Kind::Request, &body).unwrap();
         let mut request = REQUEST.to_vec();
         request.extend([7; 32]);
+        mw_wire::DimScope::initial().encode_into(&mut request);
         request.extend((query.len() as u32).to_le_bytes());
         request.extend(query);
 
@@ -117,7 +118,7 @@ mod tests {
         };
         assert_eq!(header[0], RESP);
         let len = u32::from_le_bytes(header[1..].try_into().unwrap()) as usize;
-        let bytes = len - 1; // 去掉传输层状态字节。
+        let bytes = len - 1 - mw_wire::DimScope::initial().encoded_len(); // 去掉状态字节与作用域回显。
         assert!(bytes > 0);
         assert_eq!(ledger.total_bytes(), 0);
         assert_eq!(metrics.snapshot(), (bytes, bytes));

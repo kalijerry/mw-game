@@ -2,6 +2,7 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
+use tokio::io::AsyncReadExt;
 
 pub(crate) const ROSTER_REQUEST: &[u8; 4] = b"MWL1";
 
@@ -52,4 +53,17 @@ impl RosterSnapshot {
         }
         Ok(Self { revision, players })
     }
+}
+
+pub(super) async fn read_roster(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+) -> Result<Vec<u8>> {
+    let mut header = [0u8; 12];
+    reader.read_exact(&mut header).await?;
+    let count = u32::from_le_bytes(header[8..12].try_into()?) as usize;
+    ensure!(count <= MAX_ROSTER_PLAYERS, "roster count too large");
+    let mut body = vec![0u8; 12 + count * 8];
+    body[..12].copy_from_slice(&header);
+    reader.read_exact(&mut body[12..]).await?;
+    Ok(body)
 }

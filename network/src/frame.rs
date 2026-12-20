@@ -23,32 +23,34 @@ pub(crate) async fn write(
     kind: u8,
     payload: &[u8],
 ) -> std::io::Result<()> {
-    write_parts(w, kind, &[], payload).await
+    write_parts(w, kind, &[], &[payload]).await
 }
 
 /// 将状态和回复直接拼入最终帧，避免为添加一个状态字节再复制整份场景。
 pub(crate) async fn write_reply(
     w: &mut (impl AsyncWrite + Unpin),
     status: u8,
-    body: &[u8],
+    body: [&[u8]; 2],
 ) -> std::io::Result<()> {
-    write_parts(w, RESP, &[status], body).await
+    write_parts(w, RESP, &[status], &body).await
 }
 
 async fn write_parts(
     w: &mut (impl AsyncWrite + Unpin),
     kind: u8,
     prefix: &[u8],
-    payload: &[u8],
+    payload: &[&[u8]],
 ) -> std::io::Result<()> {
-    let size = prefix.len() + payload.len();
+    let size = prefix.len() + payload.iter().map(|p| p.len()).sum::<usize>();
     let len = (size as u32).to_le_bytes();
     // 帧头与载荷合成一次写出：分两次写会触发 Nagle 与延迟确认，每个小请求多等约 40 毫秒。
     let mut frame = Vec::with_capacity(5 + size);
     frame.push(kind);
     frame.extend_from_slice(&len);
     frame.extend_from_slice(prefix);
-    frame.extend_from_slice(payload);
+    for part in payload {
+        frame.extend_from_slice(part);
+    }
     w.write_all(&frame).await?;
     w.flush().await
 }

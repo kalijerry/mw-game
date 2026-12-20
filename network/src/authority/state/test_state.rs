@@ -32,6 +32,7 @@ impl AuthorityState {
             blocks,
             items,
             grants: AuthorityGrants::new(),
+            dims: Default::default(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,

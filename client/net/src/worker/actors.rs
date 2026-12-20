@@ -6,6 +6,7 @@ use crate::actors::ActorFeed;
 use crate::{ActorNameTable, ActorSnapshot, ActorStatus, RemoteConfig};
 use mw_network::authority::LiveClient;
 use mw_network::sync::{sync_partition_with, PartClient, PartReport};
+use mw_network::DimTracker;
 use mw_network::RequestError;
 use mw_world::ChunkPos;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -23,6 +24,7 @@ pub(super) struct Actors {
     max_chunks: usize,
     local_kinds: ActorNameTable,
     feed: ActorFeed,
+    dims: DimTracker,
     client: Option<PartClient>,
     request: Option<JoinHandle<Reply>>,
     /// 请求在途时曾经离开的区块。即使立刻回来，也要先丢弃旧回复与分页。
@@ -49,10 +51,12 @@ impl Actors {
         local_kinds: ActorNameTable,
         chunks: Vec<ChunkPos>,
         feed: ActorFeed,
+        dims: DimTracker,
     ) -> Self {
         feed.publish(Some(ActorSnapshot::default()));
         Self {
-            client: Some(PartClient::new(&local_kinds)),
+            client: Some(PartClient::new(&local_kinds).with_dims(dims.clone())),
+            dims,
             max_chunks,
             local_kinds,
             feed,
@@ -71,7 +75,7 @@ impl Actors {
         if let Some(task) = self.request.take() {
             task.abort();
         }
-        self.client = Some(PartClient::new(&self.local_kinds));
+        self.client = Some(PartClient::new(&self.local_kinds).with_dims(self.dims.clone()));
         self.status.clear();
         self.round.clear();
         self.left.clear();

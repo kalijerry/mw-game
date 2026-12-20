@@ -127,6 +127,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         prediction: PredictionId(2.try_into().unwrap()),
         op,
         cmd: next,
+        scope: w.client.scope(),
         retries: 0,
     });
     w.client

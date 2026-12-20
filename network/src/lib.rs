@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 pub mod authority;
 mod client;
+mod dims;
 mod error;
 mod frame;
 pub mod identity;
@@ -10,6 +11,7 @@ mod limits;
 pub mod save_read;
 mod serve;
 mod serve_quic;
+mod serve_scope;
 mod serve_tcp;
 mod server;
 mod session;
@@ -21,6 +23,7 @@ mod tcp_regress;
 pub mod trust;
 
 pub use client::{fetch_chunk, probe};
+pub use dims::DimTracker;
 pub use error::RequestError;
 pub use limiter::Limiter;
 pub use limits::Limits;

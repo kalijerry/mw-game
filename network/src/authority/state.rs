@@ -38,6 +38,7 @@ pub(super) struct AuthorityState {
     items: Arc<NameTable>,
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
+    pub(super) dims: Arc<super::dims::DimTable>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
@@ -68,6 +69,7 @@ pub(super) fn build_state(
     positions: BTreeSet<ChunkPos>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
+    dims: Arc<super::dims::DimTable>,
 ) -> Result<(AuthorityState, ThreadBudget, PackInfo)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
@@ -178,6 +180,7 @@ pub(super) fn build_state(
             items,
             block_names,
             grants: cfg.grants,
+            dims,
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,

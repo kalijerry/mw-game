@@ -31,8 +31,11 @@ pub async fn sync_partition_with(
         "at most {MAX_REQUEST_CHUNKS} chunks per request"
     );
     let req = client.request(chunks);
-    let query = encode_request(&ticket, req.have_table, &req.items);
-    let (transport, mut reply) = session.request(mode, &query).await?;
+    let query = crate::dims::scoped_request(
+        encode_request(&ticket, req.have_table, &req.items),
+        &client.dims().current(),
+    );
+    let (transport, mut reply) = session.request_in(mode, &query, client.dims()).await?;
     let raw = read_reply(&mut reply, REQUEST_DEADLINE).await?;
     let report = client.apply(&req, &raw)?;
     Ok((transport, report))

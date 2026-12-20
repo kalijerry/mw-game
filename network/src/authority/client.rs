@@ -5,8 +5,8 @@ use super::chat::{
     MAX_CHAT_POLL,
 };
 use super::command::{AuthorityCommand, CommandReceipt, CMD_REQUEST};
-use super::handshake::{encode_request, HandshakeReply, MAX_HANDSHAKE_LEN};
-use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS, ROSTER_REQUEST};
+use super::handshake::{encode_request, read_handshake, HandshakeReply};
+use super::roster::{read_roster, RosterSnapshot, ROSTER_REQUEST};
 use super::srv_cmd::{ServerCommandReceipt, MAX_SERVER_CMD_LEN, SERVER_CMD_REQUEST};
 use crate::{
     limits::REQUEST_DEADLINE,
@@ -14,11 +14,12 @@ use crate::{
     snapshot::Transfer,
     sync::{Client as SceneClient, View},
     trust::Trust,
-    Mode, RequestError, Transport,
+    DimTracker, Mode, RequestError, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_runtime::{PackRequirements, ENGINE_VERSION};
 use mw_session::{OpId, Outbox};
+use mw_wire::DimScope;
 use mw_world::{BlockRegistry, ChunkPos};
 use std::{net::SocketAddr, sync::Arc};
 use tokio::io::AsyncReadExt;
@@ -29,6 +30,7 @@ pub struct LiveClient {
     pub(super) session: Arc<Session>,
     pub(super) ticket: [u8; 32],
     outbox: Outbox,
+    pub(super) dims: DimTracker,
 }
 
 impl LiveClient {
@@ -43,6 +45,7 @@ impl LiveClient {
             session: Arc::new(Session::new(addr, trust)),
             ticket,
             outbox: Outbox::new(),
+            dims: DimTracker::default(),
         }
     }
 
@@ -56,7 +59,8 @@ impl LiveClient {
         blocks: &dyn BlockRegistry,
         local_items: Option<&[String]>,
     ) -> Result<(Transport, Transfer, View)> {
-        let client = SceneClient::with_session(self.session.clone(), self.ticket);
+        let client = SceneClient::with_session(self.session.clone(), self.ticket)
+            .with_dims(self.dims.clone());
         match local_items {
             Some(items) => {
                 client
@@ -71,10 +75,11 @@ impl LiveClient {
     pub async fn prepare_chunk(&self, mode: Mode, pos: ChunkPos) -> Result<()> {
         let mut req = super::INTEREST_REQUEST.to_vec();
         req.extend(self.ticket);
+        self.dims.current().encode_into(&mut req);
         for c in [pos.x, pos.y, pos.z] {
             req.extend(c.to_le_bytes());
         }
-        let (_, mut reply) = self.session.request(mode, &req).await?;
+        let (_, mut reply) = self.session.request_in(mode, &req, &self.dims).await?;
         ensure!(
             timeout(REQUEST_DEADLINE, reply.read_u8()).await?? == 1,
             "invalid terrain reply"
@@ -89,15 +94,28 @@ impl LiveClient {
         op: OpId,
         cmd: &AuthorityCommand,
     ) -> Result<(Transport, CommandReceipt)> {
+        self.submit_command_in(mode, op, cmd, &self.scope()).await
+    }
+
+    /// 按给定作用域提交。同一操作号重试必须带原作用域：摘要含维度与 `dim_epoch`，换了时代会冲突。
+    /// 时代低于服务端当前值时，请求被封存为未执行并返回 [`RequestError::StaleDimension`]。
+    pub async fn submit_command_in(
+        &self,
+        mode: Mode,
+        op: OpId,
+        cmd: &AuthorityCommand,
+        scope: &DimScope,
+    ) -> Result<(Transport, CommandReceipt)> {
         ensure!(op.0 > 0, "invalid operation id");
         let body = cmd.encode()?;
         let mut req = Vec::with_capacity(CMD_REQUEST.len() + 32 + 8 + 4 + body.len());
         req.extend_from_slice(CMD_REQUEST);
         req.extend_from_slice(&self.ticket);
+        scope.encode_into(&mut req);
         req.extend_from_slice(&op.0.to_le_bytes());
         req.extend_from_slice(&(body.len() as u32).to_le_bytes());
         req.extend_from_slice(&body);
-        let (transport, mut reply) = self.session.request(mode, &req).await?;
+        let (transport, mut reply) = self.session.request_in(mode, &req, &self.dims).await?;
         let reply = timeout(REQUEST_DEADLINE, async {
             let mut buf = [0u8; 28];
             reply.read_exact(&mut buf).await?;
@@ -218,13 +236,14 @@ impl LiveClient {
             !body.is_empty() && body.len() <= MAX_SERVER_CMD_LEN,
             "command length out of range"
         );
-        let mut req = Vec::with_capacity(SERVER_CMD_REQUEST.len() + 32 + 8 + 4 + body.len());
+        let mut req = Vec::with_capacity(SERVER_CMD_REQUEST.len() + 32 + 8 + 4 + body.len() + 80);
         req.extend_from_slice(SERVER_CMD_REQUEST);
         req.extend_from_slice(&self.ticket);
+        self.dims.current().encode_into(&mut req);
         req.extend_from_slice(&op.0.to_le_bytes());
         req.extend_from_slice(&(body.len() as u32).to_le_bytes());
         req.extend_from_slice(body);
-        let (transport, mut reply) = self.session.request(mode, &req).await?;
+        let (transport, mut reply) = self.session.request_in(mode, &req, &self.dims).await?;
         let data = timeout(REQUEST_DEADLINE, async {
             let mut out = Vec::new();
             reply.read_to_end(&mut out).await?;
@@ -262,28 +281,4 @@ impl LiveClient {
         self.outbox.on_result(op);
         Ok((transport, op, receipt))
     }
-}
-
-async fn read_roster(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
-    let mut header = [0u8; 12];
-    reader.read_exact(&mut header).await?;
-    let count = u32::from_le_bytes(header[8..12].try_into()?) as usize;
-    ensure!(count <= MAX_ROSTER_PLAYERS, "roster count too large");
-    let mut body = vec![0u8; 12 + count * 8];
-    body[..12].copy_from_slice(&header);
-    reader.read_exact(&mut body[12..]).await?;
-    Ok(body)
-}
-
-async fn read_handshake(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
-    let mut len_buf = [0u8; 4];
-    reader.read_exact(&mut len_buf).await?;
-    let len = u32::from_le_bytes(len_buf) as usize;
-    ensure!(
-        (1..=MAX_HANDSHAKE_LEN * 2).contains(&len),
-        "handshake reply length out of bounds"
-    );
-    let mut body = vec![0u8; len];
-    reader.read_exact(&mut body).await?;
-    Ok(body)
 }

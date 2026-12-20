@@ -91,7 +91,7 @@
 4. **`GameplayPack` 工厂化**。
 5. **`VoxelGame` 维度实例拆分**（实例表已落地，见下文第 5 步改动）：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
 6. **领地与勘测等按坐标索引的子系统接入维度实例**。
-7. **联机多维协议**（`DimensionId` 加 `dim_epoch`）与联机玩家分片存储。
+7. **联机多维协议**（`DimensionId` 加 `dim_epoch`）与联机玩家分片存储。协议部分已完成，见下文“第 7 步协议改动”。服务端多维度实例与按维度的联机玩家分片存储仍待后续 PR。
 8. **玩法包接线**：远行舱、航段、外域按扩展点注册。
 
 验收：新旧档来回读写一致；两个维度同坐标互不影响；崩溃注入下玩家与箱子不撕裂；非活跃维度与活跃维度时间一致，不同更新频率与线程数得到相同工业状态；切维时迟到的旧维度包不影响新维度。
@@ -116,6 +116,15 @@
 - `client/play/src/dimension.rs` 定义 `DimensionInstance`（地形流、玩法状态、流体、下落、生物）与 `DimensionTable`（活动标识加停放实例）。`DimensionInstance::open` 是单机读档、远程联机和额外维度共用的建造入口。
 - `VoxelGame` 的 `dim` 字段持有活动实例，借用拆分与单维度时代相同；`switch_dimension` 只交换活动与停放实例，玩家、背包、注册表、时钟、环境、存档目录留在宿主。`client/play/src/dimension_api.rs` 含入口与同坐标隔离测试。
 - 单维度存档的读写路径未改，字节与旧版相同。表里目前只有主维度；额外维度的创建、停放实例按全局时钟推进与存档、渲染与小地图按活动维度、`/dim`、单机玩家并入清单留给第 6、7 步与后续 PR。
+
+### 第 7 步协议改动
+
+- 线格式与规则见[线上协议](../../standards/wire.md)“维度作用域”一节。`crates/mw-wire/src/dimension.rs` 定义 `WireDim`、`DimScope`、`ScopeCheck` 与 `DimChanged` 帧（标签 13）。`mw-wire` 不依赖 `mw-worldgen`：`WireDim` 与 `DimensionId` 使用同一文法，由 `mw-network` 在边界转换。
+- `crates/mw-session/src/lib.rs` 的 `scoped_digest` 把维度与 `dim_epoch` 折进重放摘要。
+- 服务端：`network/src/authority/dims.rs` 持有每个玩家的当前作用域，`serve_scope.rs` 在分发层统一读取作用域、核对时代并回显。`MWC1` 的过期请求封存为未执行（`exec.rs`），`/dim` 目前只接受主维度。
+- 客户端：`network/src/dims.rs` 的 `DimTracker` 丢弃迟到回复。`client/net` 在收到状态 7 后取回“维度已变”消息，清理旧缓存并发出 `SessionEvent::DimensionChanged`。桌面端的流式加载与渲染重置是单独的 PR。
+- 测试：`crates/mw-wire/tests/dimension.rs`、`crates/mw-session/tests/scope.rs`、`network/tests/live_dimension.rs`（回环服务端加客户端，覆盖旧时代写入不执行、回执核账、旧时代读被拒、未托管维度）、`client/net/src/worker/dim_tests.rs`。
+- 后续：①权威端多维度实例，`/dim` 才能换到其他维度，届时每个维度各持一份地形与发布缓存；②联机玩家分片按维度存储，作用域表随分片落盘；③非主维度的 `save_read` 校验（见第 3 步改动）。
 
 ## 10. 风险与待确认
 

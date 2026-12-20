@@ -11,7 +11,7 @@ pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
 };
-pub use mw_network::authority::{PlayerPose, VisiblePlayer};
+pub use mw_network::authority::{DimScope, PlayerPose, VisiblePlayer};
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
