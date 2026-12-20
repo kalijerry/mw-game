@@ -1,6 +1,5 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
-use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
 use super::handshake::{HandshakeReply, MAX_APPEARANCE_LEN, MAX_HANDSHAKE_LEN};
 use super::queue::{Queue, REQUEST_CAPACITY};
@@ -10,14 +9,12 @@ use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
 use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget, ThreadMode};
-use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, RwLock};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
-use tokio::sync::oneshot;
 
 /// 实时权威服务的启动配置。
 #[derive(Clone, Debug)]
@@ -61,8 +58,8 @@ impl AuthorityConfig {
 
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
 pub struct AuthorityService {
-    queue: Arc<Queue>,
-    grants: AuthorityGrants,
+    pub(super) queue: Arc<Queue>,
+    pub(super) grants: AuthorityGrants,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
@@ -188,50 +185,6 @@ impl AuthorityService {
             move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
             Arc::clone(&self.ledger),
         )
-    }
-
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        let op = OpId(reader.read_u64_le().await?);
-        ensure!(op.0 > 0, "invalid operation id");
-        let len = reader.read_u32_le().await? as usize;
-        ensure!((1..=MAX_CMD_LEN).contains(&len), "invalid command length");
-        let mut raw = vec![0u8; len];
-        reader.read_exact(&mut raw).await?;
-        let cmd = AuthorityCommand::decode(&raw)?;
-        let target = cmd.chunk_pos();
-        // 鉴权在进入队列之前完成：无效票据不占用模拟线程的队列容量。
-        self.grants
-            .authorize(&ticket, target)
-            .context("command access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue.request(SimRequest::Command {
-            ticket,
-            op,
-            raw,
-            cmd,
-            target,
-            reply,
-        })?;
-        let receipt = rx.await.context("authority stopped")??;
-        Ok(receipt.encode().to_vec())
-    }
-
-    pub(crate) async fn respond_roster(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        self.grants
-            .authorize_any(&ticket)
-            .context("roster access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue
-            .request(SimRequest::RosterQuery { ticket, reply })?;
-        let snapshot = rx.await.context("authority stopped")??;
-        snapshot.encode()
     }
 
     /// 核对进服前的必需玩法包清单；纯外观资源包差异不阻断进入，且绝不在此登记在线玩家。
