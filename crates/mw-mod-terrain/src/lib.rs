@@ -30,3 +30,14 @@ pub use view::{chunk_of, BlockPos, TerrainRead, TerrainWrite};
 
 /// 地形域与系统的稳定标识，同 `mw_runtime::System::name`。
 pub const TERRAIN_ID: &str = "base:terrain";
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "terrain",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["terrain"],
+    domains: &[TERRAIN_ID],
+};
