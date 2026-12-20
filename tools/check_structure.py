@@ -85,6 +85,7 @@ PACKAGES = {
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
     **WIRING,
+    "mw-actions": ("crates/mw-actions", {"glam", "mw-player", "mw-runtime"}),
     "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
