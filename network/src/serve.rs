@@ -12,6 +12,7 @@ pub(crate) struct Handlers {
     pub(crate) snapshots: Option<Source>,
     pub(crate) sync: Option<Arc<crate::sync::SyncService>>,
     pub(crate) actors: Option<Arc<crate::sync::ActorSyncService>>,
+    pub(crate) partition: Option<Arc<crate::sync::PartitionService>>,
     pub(crate) authority: Option<Arc<crate::authority::AuthorityService>>,
 }
 
@@ -20,8 +21,13 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let tag = request.get(..4)?;
     let carries = tag == crate::sync::REQUEST
         || tag == crate::sync::ACTOR_REQUEST
+        || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
-        || tag == crate::authority::ROSTER_REQUEST;
+        || tag == crate::authority::ROSTER_REQUEST
+        || tag == crate::authority::REQUIREMENTS_REQUEST
+        || tag == crate::authority::CHAT_SEND_REQUEST
+        || tag == crate::authority::CHAT_POLL_REQUEST
+        || tag == crate::authority::SERVER_CMD_REQUEST;
     carries
         .then(|| request.get(4..36)?.try_into().ok())
         .flatten()
@@ -58,11 +64,21 @@ impl Handlers {
                 .await
                 .map(Reply::Scene);
         }
+        if &message == crate::sync::PARTITION_REQUEST {
+            return self
+                .partition
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("partitioned actor sync disabled"))?
+                .respond(reader)
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::sync::ACTOR_REQUEST {
+            // 全世界的 `MWA1` 流默认不再提供：只有显式挂载内部测试用的 `world_wide` 服务才有。
             return self
                 .actors
                 .as_ref()
-                .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
+                .ok_or_else(|| anyhow::Error::new(crate::RequestError::Incompatible))?
                 .respond(reader)
                 .await
                 .map(Reply::Owned);
@@ -82,6 +98,42 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::REQUIREMENTS_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_requirements(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_SEND_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_send(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_POLL_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_poll(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::SERVER_CMD_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_server_cmd(reader)
                 .await
                 .map(Reply::Owned);
         }

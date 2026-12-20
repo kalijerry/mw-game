@@ -142,6 +142,9 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         publish,
         thread_mode,
         receipts: Default::default(),
+        rate_limits: Default::default(),
+        packs: Vec::new(),
+        missing_pack_policy: mw_runtime::MissingPackPolicy::KeepDormant,
     };
     let authority = AuthorityService::open(cfg)?;
     let ticker = authority.spawn_ticker(Duration::from_millis(50));

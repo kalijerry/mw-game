@@ -1,43 +1,22 @@
 //! 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口。
 
+mod config;
 mod source;
 mod worker;
 
-pub use mw_network::authority::{AuthorityCommand, CommandReceipt};
+pub use config::{negotiate_server_packs, RemoteConfig};
+pub use mw_network::authority::{
+    AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
+    RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
+};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
 
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
-use std::fmt;
-use std::net::SocketAddr;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
-
-/// 连接至实时权威服务端的配置。票据仅在内存中持有，绝不打印或落盘。
-#[derive(Clone)]
-pub struct RemoteConfig {
-    /// 服务端套接字地址。
-    pub addr: SocketAddr,
-    /// 证书信任策略（私服公钥指纹固定或公网域名校验）。
-    pub trust: Trust,
-    /// 32 字节玩家认证票据。
-    pub ticket: [u8; 32],
-    /// 传输模式（自动竞速、仅 QUIC 或仅 TCP）。
-    pub mode: Mode,
-}
-
-impl fmt::Debug for RemoteConfig {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RemoteConfig")
-            .field("addr", &self.addr)
-            .field("trust", &self.trust)
-            .field("ticket", &"[REDACTED]")
-            .field("mode", &self.mode)
-            .finish()
-    }
-}
 
 /// 联机会话连接状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -106,6 +85,20 @@ impl SessionCmd {
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
+    /// 进服前玩法包清单与底座版本握手通过。
+    HandshakeAccepted {
+        /// 完成握手的加密传输协议。
+        transport: Transport,
+        /// 服务端权威必需玩法包清单。
+        requirements: PackRequirements,
+    },
+    /// 进服前玩法包清单或底座版本不匹配，已拒绝进入世界。
+    HandshakeRejected {
+        /// 结构化拒绝原因。
+        mismatch: RequirementMismatch,
+        /// 服务端权威必需玩法包清单。
+        server: PackRequirements,
+    },
     /// 连接状态发生变更。
     StateChanged(SessionState),
     /// 远端区块快照或增量更新已到达。
@@ -138,10 +131,39 @@ pub enum SessionEvent {
         /// 错误说明。
         error: String,
     },
+    /// 服务端广播的聊天消息。
+    ChatMessage {
+        /// 服务端单调递增的消息序号。
+        seq: u64,
+        /// 发送者已验玩家编号。
+        sender: PlayerId,
+        /// 消息类别（发言/动作/系统）。
+        kind: ChatKind,
+        /// UTF-8 消息正文。
+        text: String,
+    },
+    /// 服务端聊天发送被拒绝。
+    ChatErr {
+        /// 失败原因说明。
+        error: String,
+    },
+    /// 服务端斜杠命令执行回执。
+    ServerCommandResult {
+        /// 幂等操作编号。
+        op: OpId,
+        /// 是否成功被服务端受理（含受控待交接）。
+        ok: bool,
+        /// 相关修订号或序号。
+        revision: u64,
+        /// 服务端返回的结果说明。
+        message: String,
+    },
 }
 
 pub(crate) enum WorkerMsg {
     SendCmd(SessionCmd),
+    SendChat { kind: ChatKind, text: String },
+    SendServerCmd(String),
     SetLoadedChunks(Vec<ChunkPos>),
     Reconnect,
     Disconnect,
@@ -192,6 +214,24 @@ impl NetSession {
     /// 异步提交一条玩家操作命令（经 `Outbox` 分配或排队，断线重连后幂等重发）。
     pub fn send(&self, cmd: SessionCmd) {
         let _ = self.cmd_tx.send(WorkerMsg::SendCmd(cmd));
+    }
+
+    /// 异步发送一条普通聊天消息至服务端广播通道。
+    pub fn send_chat(&self, text: impl Into<String>) {
+        self.send_chat_with_kind(ChatKind::Say, text);
+    }
+
+    /// 异步发送指定类别（发言或 `/me` 动作）的聊天消息至服务端广播通道。
+    pub fn send_chat_with_kind(&self, kind: ChatKind, text: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendChat {
+            kind,
+            text: text.into(),
+        });
+    }
+
+    /// 异步提交一条服务端斜杠命令（如 `"/setblock 1 2 3 base:stone"`），由服务端逐项鉴权执行。
+    pub fn send_server_command(&self, line: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendServerCmd(line.into()));
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。

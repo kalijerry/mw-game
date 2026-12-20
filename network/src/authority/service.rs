@@ -1,22 +1,20 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
-use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
+use super::handshake::{HandshakeReply, MAX_APPEARANCE_LEN, MAX_HANDSHAKE_LEN};
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
-use mw_runtime::{ThreadBudget, ThreadMode};
-use mw_session::OpId;
+use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget, ThreadMode};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, RwLock};
-use std::time::Duration;
+use std::sync::{mpsc, Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncReadExt};
-use tokio::sync::oneshot;
 
 /// 实时权威服务的启动配置。
 #[derive(Clone, Debug)]
@@ -35,10 +33,16 @@ pub struct AuthorityConfig {
     pub thread_mode: Option<ThreadMode>,
     /// 回执字节预算，命令服务与场景同步服务共用。
     pub receipts: mw_session::LedgerConfig,
+    /// 按玩家（`PlayerId`）跨传输共享的聊天与命令限流配置。
+    pub rate_limits: mw_session::RateConfig,
+    /// 本服启用的可选玩法包静态清单（空列表表示纯底座服务）。
+    pub packs: Vec<PackManifest>,
+    /// 存档记录的玩法包在开服装配中缺失时的处理策略。
+    pub missing_pack_policy: MissingPackPolicy,
 }
 
 impl AuthorityConfig {
-    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`）。
+    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`，纯底座空包清单）。
     pub fn new(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
         Self {
             save_dir: save_dir.into(),
@@ -48,17 +52,23 @@ impl AuthorityConfig {
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),
+            rate_limits: mw_session::RateConfig::default(),
+            packs: Vec::new(),
+            missing_pack_policy: MissingPackPolicy::KeepDormant,
         }
     }
 }
 
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
 pub struct AuthorityService {
-    queue: Arc<Queue>,
-    grants: AuthorityGrants,
+    pub(super) queue: Arc<Queue>,
+    pub(super) grants: AuthorityGrants,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
+    pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
+    pub(super) started: Instant,
+    requirements: PackRequirements,
 }
 
 impl Drop for AuthorityService {
@@ -74,19 +84,20 @@ impl AuthorityService {
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
+        let rate_limits = cfg.rate_limits;
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<ThreadBudget>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackRequirements)>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
                 let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
-                    Ok((st, budget)) => {
-                        let _ = ready_tx.send(Ok(budget));
+                    Ok((st, budget, requirements)) => {
+                        let _ = ready_tx.send(Ok((budget, requirements)));
                         st
                     }
                     Err(err) => {
@@ -98,13 +109,16 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        let budget = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, requirements) = ready_rx.recv().context("authority thread stopped")??;
         Ok(Arc::new(Self {
             queue,
             grants,
             publications,
             budget,
             ledger,
+            rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
+            started: Instant::now(),
+            requirements,
         }))
     }
 
@@ -116,6 +130,11 @@ impl AuthorityService {
     /// 本次权威服务实际生效的线程预算。
     pub fn thread_budget(&self) -> ThreadBudget {
         self.budget
+    }
+
+    /// 从当前生效装配计划导出的权威必需玩法包清单与摘要。
+    pub fn requirements(&self) -> &PackRequirements {
+        &self.requirements
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
@@ -176,35 +195,8 @@ impl AuthorityService {
         )
     }
 
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        let op = OpId(reader.read_u64_le().await?);
-        ensure!(op.0 > 0, "invalid operation id");
-        let len = reader.read_u32_le().await? as usize;
-        ensure!((1..=MAX_CMD_LEN).contains(&len), "invalid command length");
-        let mut raw = vec![0u8; len];
-        reader.read_exact(&mut raw).await?;
-        let cmd = AuthorityCommand::decode(&raw)?;
-        let target = cmd.chunk_pos();
-        // 鉴权在进入队列之前完成：无效票据不占用模拟线程的队列容量。
-        self.grants
-            .authorize(&ticket, target)
-            .context("command access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue.request(SimRequest::Command {
-            ticket,
-            op,
-            raw,
-            cmd,
-            target,
-            reply,
-        })?;
-        let receipt = rx.await.context("authority stopped")??;
-        Ok(receipt.encode().to_vec())
-    }
-
-    pub(crate) async fn respond_roster(
+    /// 核对进服前的必需玩法包清单；纯外观资源包差异不阻断进入，且绝不在此登记在线玩家。
+    pub(crate) async fn respond_requirements(
         &self,
         reader: &mut (impl AsyncRead + Unpin),
     ) -> Result<Vec<u8>> {
@@ -212,11 +204,33 @@ impl AuthorityService {
         reader.read_exact(&mut ticket).await?;
         self.grants
             .authorize_any(&ticket)
-            .context("roster access denied")?;
-        let (reply, rx) = oneshot::channel();
-        self.queue
-            .request(SimRequest::RosterQuery { ticket, reply })?;
-        let snapshot = rx.await.context("authority stopped")??;
-        snapshot.encode()
+            .context("requirements access denied")?;
+        let req_len = reader.read_u32_le().await? as usize;
+        ensure!(
+            (1..=MAX_HANDSHAKE_LEN).contains(&req_len),
+            "invalid handshake requirements length"
+        );
+        let mut req_bytes = vec![0u8; req_len];
+        reader.read_exact(&mut req_bytes).await?;
+        let app_len = reader.read_u16_le().await? as usize;
+        ensure!(
+            app_len <= MAX_APPEARANCE_LEN,
+            "appearance pack identifier too long"
+        );
+        let mut app_bytes = vec![0u8; app_len];
+        reader.read_exact(&mut app_bytes).await?;
+        let _appearance =
+            std::str::from_utf8(&app_bytes).context("invalid appearance pack utf8")?;
+        let local = PackRequirements::from_bytes(&req_bytes).map_err(|e| anyhow::anyhow!(e))?;
+        let reply = match self.requirements.verify_client(&local) {
+            Ok(()) => HandshakeReply::Accepted {
+                server: self.requirements.clone(),
+            },
+            Err(mismatch) => HandshakeReply::Rejected {
+                mismatch,
+                server: self.requirements.clone(),
+            },
+        };
+        reply.encode()
     }
 }

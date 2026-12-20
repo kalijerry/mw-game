@@ -14,6 +14,7 @@ impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
         self.connected = false;
         self.outbox.pause();
+        self.srv_outbox.pause();
         self.attempt = self.attempt.saturating_add(1);
         let backoff = self.backoff_ms;
         self.next_retry_at = Some(Instant::now() + Duration::from_millis(backoff));
@@ -31,26 +32,69 @@ impl Worker {
             .map_err(|e| e.to_string())
     }
 
+    fn reject_handshake(
+        &mut self,
+        mismatch: mw_network::authority::RequirementMismatch,
+        server: mw_network::authority::PackRequirements,
+    ) {
+        let reason = mismatch.to_string();
+        self.connected = false;
+        self.next_retry_at = None;
+        self.outbox.pause();
+        self.queued_cmds.clear();
+        self.emit(SessionEvent::HandshakeRejected { mismatch, server });
+        self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
+            reason,
+        }));
+    }
+
     pub(super) async fn try_connect(&mut self) {
         let started = Instant::now();
-        match self.probe_alive().await {
-            Ok(transport) => {
+        if let Err(err) = self.probe_alive().await {
+            self.enter_reconnect(err);
+            return;
+        }
+        let reply = self
+            .client
+            .handshake_packs(
+                self.cfg.mode,
+                &self.cfg.expected_packs,
+                self.cfg.appearance_pack.as_deref(),
+            )
+            .await;
+        match reply {
+            Ok((transport, mw_network::authority::HandshakeReply::Accepted { server })) => {
+                if let Err(mismatch) = server.verify_client(&self.cfg.expected_packs) {
+                    self.reject_handshake(mismatch, server);
+                    return;
+                }
                 let rtt_ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
                 self.connected = true;
                 self.attempt = 0;
                 self.backoff_ms = INITIAL_BACKOFF_MS;
                 self.next_retry_at = None;
                 self.cooldowns.clear();
+                self.emit(SessionEvent::HandshakeAccepted {
+                    transport,
+                    requirements: server,
+                });
                 self.emit(SessionEvent::StateChanged(SessionState::Connected {
                     transport,
                     rtt_ms,
                 }));
                 self.replay_pending().await;
+                if self.connected {
+                    self.replay_pending_srv_cmds().await;
+                }
                 let past = Instant::now() - Duration::from_secs(10);
                 self.last_sync_at = past;
+                self.last_chat_at = past;
                 self.last_roster_at = past;
             }
-            Err(err) => self.enter_reconnect(err),
+            Ok((_, mw_network::authority::HandshakeReply::Rejected { mismatch, server })) => {
+                self.reject_handshake(mismatch, server);
+            }
+            Err(err) => self.enter_reconnect(err.to_string()),
         }
     }
 
