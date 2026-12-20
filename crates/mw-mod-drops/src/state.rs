@@ -10,20 +10,26 @@ impl DropsSystem {
         self.drops.iter()
     }
     /// 在指定位置散落，按物品上限拆分，冷却单位为秒。
+    ///
+    /// 旧入口，按物品编号与半径吞食的接口，待单机切换到结构化意图后删除。
     pub fn scatter(&mut self, pos: [f32; 3], item: u32, count: u32, max: u32, delay: f32) {
         self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
         self.drops.scatter(pos, item, count, max, delay);
+        self.touched();
     }
     /// 按给定初速投出一堆物品，冷却单位为秒。
     pub fn spawn(&mut self, pos: [f32; 3], vel: [f32; 3], item: u32, count: u32, delay: f32) {
         self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
         self.drops.spawn(pos, vel, item, count, delay);
+        self.touched();
     }
     /// 推进一个物理步，按地形、水流和堆叠上限合并或移除物品。
     pub fn step(&mut self, dt: f32, ground: &dyn Field, limit: &dyn Fn(u32) -> u32) {
         self.drops.tick(dt, ground, limit);
     }
     /// 按玩家中心拾取。回调返回未收下的件数，结果仅含实际取走的数量。
+    ///
+    /// 已弃用的旧入口：按半径吞食。新代码用 [`crate::Intent::Take`] 按编号拾取。
     pub fn collect(
         &mut self,
         body: [f32; 3],
@@ -31,6 +37,9 @@ impl DropsSystem {
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
         let taken = self.drops.collect(body, dt, accept);
+        if !taken.is_empty() {
+            self.rev = self.rev.saturating_add(1);
+        }
         self.total_picked = self
             .total_picked
             .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
@@ -70,6 +79,14 @@ impl DropsSystem {
         self.total_spawned = self.item_sum();
         self.total_picked = 0;
         self.queued.clear();
+        self.finish_load();
         Ok(())
+    }
+}
+
+impl DropsSystem {
+    /// 待发的拾取事件，下个 `tick` 发出。
+    pub fn queued_events(&self) -> &[crate::DropCollected] {
+        &self.queued
     }
 }

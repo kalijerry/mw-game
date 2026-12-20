@@ -1,26 +1,11 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 
+use crate::field::FlatGround;
 use crate::{codec, commands, DROPS_ID};
 use mw_drops::{Drops, Field};
+use mw_items::ItemRegistry;
 use mw_runtime::{Context, Stage, System, Wake};
-
-struct FlatField {
-    ground_y: i32,
-}
-
-impl Field for FlatField {
-    fn solid(&self, cell: [i32; 3]) -> bool {
-        cell[1] <= self.ground_y
-    }
-
-    fn wet(&self, _cell: [i32; 3]) -> bool {
-        false
-    }
-
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
-        [0.0; 2]
-    }
-}
+use std::sync::Arc;
 
 /// 单次玩家靠近拾取掉落物后向同刻后续阶段发出的事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,7 +19,7 @@ pub struct DropCollected {
 /// 单个世界掉落物的只读视图。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DropView {
-    /// 掉落物稳定编号。
+    /// 掉落物稳定编号，从 1 起。
     pub id: u64,
     /// 当前位置，单位米。
     pub pos: [f32; 3],
@@ -75,6 +60,10 @@ pub struct DropsSystem {
     pub(crate) dirty: bool,
     pub(crate) drops: Drops,
     pub(crate) queued: Vec<DropCollected>,
+    /// 域内修订，每次改动掉落集合的提交与旧命令加一，物理推进不加。不落盘。
+    pub(crate) rev: u64,
+    pub(crate) items: Option<Arc<ItemRegistry>>,
+    pub(crate) field: Option<Arc<dyn Field + Send + Sync>>,
 }
 
 impl Default for DropsSystem {
@@ -95,6 +84,9 @@ impl DropsSystem {
             dirty: false,
             drops: Drops::new(),
             queued: Vec::new(),
+            rev: 0,
+            items: None,
+            field: None,
         }
     }
 
@@ -138,6 +130,10 @@ impl System for DropsSystem {
         Stage::Sim
     }
 
+    fn version(&self) -> u32 {
+        codec::VERSION
+    }
+
     fn first_wake(&self) -> Wake {
         self.wake()
     }
@@ -147,11 +143,15 @@ impl System for DropsSystem {
         let now = ctx.now_ms();
         if !self.drops.is_empty() && now > self.now_ms {
             let dt = (now - self.now_ms) as f32 / 1000.0;
-            let field = FlatField {
-                ground_y: self.ground_y,
+            let flat = FlatGround(self.ground_y);
+            let field: &dyn Field = match &self.field {
+                Some(host) => host.as_ref(),
+                None => &flat,
             };
-            let max_stack = self.max_stack;
-            self.drops.tick(dt, &field, &|_| max_stack);
+            let (reg, fallback) = (&self.items, self.max_stack);
+            self.drops.tick(dt, field, &|item| {
+                crate::field::stack_limit(reg, item, fallback)
+            });
         }
         self.now_ms = now;
         for ev in self.queued.drain(..) {
@@ -197,6 +197,10 @@ impl System for DropsSystem {
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        codec::restore_state(self.version(), version, bytes)
+        let mut next = codec::restore_state(version, bytes)?;
+        next.items = self.items.clone();
+        next.field = self.field.clone();
+        next.finish_load();
+        Ok(next)
     }
 }

@@ -221,10 +221,10 @@ fn save_restore_and_disable_module() {
         .unwrap();
     sys.command(0, b"collect 3000 1000 3000 5").unwrap();
     let saved = sys.save();
-    let restored = sys.restore(1, &saved).unwrap();
+    let restored = sys.restore(2, &saved).unwrap();
     assert_eq!(restored.save(), saved);
-    assert!(sys.restore(2, &saved).is_err());
-    assert!(sys.restore(1, &[0xFF, 0x00, 0x01]).is_err());
+    assert!(sys.restore(3, &saved).is_err());
+    assert!(sys.restore(2, &[0xFF, 0x00, 0x01]).is_err());
 
     let mut trimmed = ModuleSet::new();
     trimmed

@@ -1,4 +1,7 @@
-//! 世界掉落物运行时命令解析与执行。
+//! 世界掉落物运行时文本命令解析与执行。
+//!
+//! 已弃用：`spawn`、`scatter`、`collect` 保留到单机切换到结构化意图为止，
+//! 新代码用 [`crate::DropsDomain`] 的 `Intent::{Spawn, Take}`。
 
 use crate::system::{DropCollected, DropsSystem};
 
@@ -63,6 +66,7 @@ pub(crate) fn exec_cmd(
                 .ok_or("掉落物生成失败或场内数量已达上限")?;
             sys.total_spawned += u64::from(count);
             sys.dirty = true;
+            sys.touched();
             Ok(id.to_le_bytes().to_vec())
         }
         "scatter" => {
@@ -74,18 +78,20 @@ pub(crate) fn exec_cmd(
             if count == 0 {
                 return Err("撒落数量必须大于 0".into());
             }
-            if count.div_ceil(sys.max_stack) as usize > sys.drops.params.cap {
+            let max = sys.limit_of(item).max(1);
+            if count.div_ceil(max) as usize > sys.drops.params.cap {
                 return Err("单次散落超出容量".into());
             }
             if sys.drops.is_empty() {
                 sys.now_ms = now_ms;
             }
             sys.drops
-                .scatter(pos, item, count, sys.max_stack, delay_ms as f32 / 1000.0);
+                .scatter(pos, item, count, max, delay_ms as f32 / 1000.0);
             let spawned = count;
             if spawned > 0 {
                 sys.total_spawned += u64::from(spawned);
                 sys.dirty = true;
+                sys.touched();
             }
             Ok(spawned.to_le_bytes().to_vec())
         }
@@ -106,6 +112,7 @@ pub(crate) fn exec_cmd(
             if taken_total > 0 {
                 sys.total_picked += u64::from(taken_total);
                 sys.dirty = true;
+                sys.touched();
             }
             for (item, count) in picked {
                 sys.queued.push(DropCollected { item, count });

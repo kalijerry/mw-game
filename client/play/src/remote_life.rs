@@ -151,6 +151,8 @@ impl VoxelGame {
                         pos: d.pos_mm.map(|n| n as f32 / 1000.),
                         vel: [0.; 3],
                         item,
+                        key: key.to_string(),
+                        data: Vec::new(),
                         count: d.count,
                         age: 0.,
                         delay: 0.,

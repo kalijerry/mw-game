@@ -3,15 +3,19 @@
 use crate::bytes::{decode, encode, DecodeError};
 use crate::physics::{step, Field};
 
-/// 一个掉落物：一堆同种物品。
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// 一个掉落物：一堆同种物品。物品键与附加数据都相同才算同种，才会合并。
+#[derive(Clone, Debug, PartialEq)]
 pub struct ItemDrop {
     /// 本存档内唯一的编号，渲染可用来区分上下浮动的相位。
     pub id: u64,
     pub pos: [f32; 3],
     pub vel: [f32; 3],
-    /// 物品编号，含义由物品表定义。
+    /// 物品编号，含义由物品表定义，只在同一份物品表内有效。
     pub item: u32,
+    /// 稳定物品键，不随物品表重排而变；旧档与未登记物品表的调用为空串。
+    pub key: String,
+    /// 完整附加数据，按键升序。数据不同的堆不合并。
+    pub data: Vec<(String, Vec<u8>)>,
     pub count: u32,
     /// 已存在的秒数，满 [`Params::lifetime`] 消失。
     pub age: f32,
@@ -60,8 +64,8 @@ impl Default for Params {
 /// 世界里所有的掉落物。
 #[derive(Clone, Debug, Default)]
 pub struct Drops {
-    list: Vec<ItemDrop>,
-    next: u64,
+    pub(crate) list: Vec<ItemDrop>,
+    pub(crate) next: u64,
     pub params: Params,
 }
 
@@ -92,16 +96,30 @@ impl Drops {
         count: u32,
         delay: f32,
     ) -> Option<u64> {
+        self.spawn_keyed(pos, vel, (item, "", &[]), count, delay)
+    }
+
+    /// 同 [`Drops::spawn`]，另带稳定物品键与完整附加数据。编号从 1 起，0 保留给“新建”。
+    pub fn spawn_keyed(
+        &mut self,
+        pos: [f32; 3],
+        vel: [f32; 3],
+        (item, key, data): (u32, &str, &[(String, Vec<u8>)]),
+        count: u32,
+        delay: f32,
+    ) -> Option<u64> {
         if count == 0 {
             return None;
         }
-        let id = self.next;
-        self.next += 1;
+        let id = self.next.max(1);
+        self.next = id + 1;
         self.list.push(ItemDrop {
             id,
             pos,
             vel,
             item,
+            key: key.to_string(),
+            data: data.to_vec(),
             count,
             age: 0.0,
             delay,
@@ -124,8 +142,7 @@ impl Drops {
         while left > 0 {
             let n = left.min(max);
             left -= n;
-            let id = self.next;
-            let a = (id as f32) * 2.399_963;
+            let a = (self.next.max(1) as f32) * 2.399_963;
             let v = [a.cos() * 1.2, 3.0, a.sin() * 1.2];
             self.spawn(pos, v, item, n, delay);
         }
@@ -150,16 +167,18 @@ impl Drops {
         while i < self.list.len() {
             let mut j = i + 1;
             while j < self.list.len() {
-                let (a, b) = (self.list[i], self.list[j]);
+                let (a, b) = (&self.list[i], &self.list[j]);
                 let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= r2;
                 let room = max_stack(a.item).saturating_sub(a.count);
-                if a.item == b.item && close && room > 0 {
-                    let moved = room.min(b.count);
+                let same = a.item == b.item && a.key == b.key && a.data == b.data;
+                if same && close && room > 0 {
+                    let (delay, age, bcount) = (a.delay.max(b.delay), a.age.min(b.age), b.count);
+                    let moved = room.min(bcount);
                     self.list[i].count += moved;
                     // 合并后沿用更晚的拾取冷却和更小的年龄，避免刚丢出的东西被立刻吸回。
-                    self.list[i].delay = a.delay.max(b.delay);
-                    self.list[i].age = a.age.min(b.age);
-                    if moved == b.count {
+                    self.list[i].delay = delay;
+                    self.list[i].age = age;
+                    if moved == bcount {
                         self.list.swap_remove(j);
                         continue;
                     }
@@ -213,12 +232,17 @@ impl Drops {
         got
     }
 
-    /// 存成字节。
+    /// 存成第 1 版字节：不含物品键与附加数据，旧档与单机存档沿用。
     pub fn to_bytes(&self) -> Vec<u8> {
-        encode(&self.list, self.next)
+        encode(&self.list, self.next, 1)
     }
 
-    /// 从字节还原，替换现有的掉落物，参数保持不变。
+    /// 存成第 2 版字节：另含稳定物品键与完整附加数据。
+    pub fn to_bytes_v2(&self) -> Vec<u8> {
+        encode(&self.list, self.next, 2)
+    }
+
+    /// 从第 1 或第 2 版字节还原，替换现有的掉落物，参数保持不变。第 1 版的键为空串、无数据。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), DecodeError> {
         let (list, next) = decode(bytes)?;
         self.list = list;

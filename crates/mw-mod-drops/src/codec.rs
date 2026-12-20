@@ -4,6 +4,9 @@ use crate::system::{DropCollected, DropsSystem};
 use mw_drops::Drops;
 use mw_runtime::{Reader, Writer};
 
+/// 当前存档域版本。第 2 版的掉落物含稳定键与附加数据，第 1 版读入时迁移。
+pub(crate) const VERSION: u32 = 2;
+
 pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     let mut w = Writer::new();
     w.u64(sys.now_ms)
@@ -12,7 +15,7 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
         .u64(sys.total_spawned)
         .u64(sys.total_picked)
         .u32(u32::from(sys.dirty))
-        .bytes(&sys.drops.to_bytes())
+        .bytes(&sys.drops.to_bytes_v2())
         .u32(sys.queued.len() as u32);
     for ev in &sys.queued {
         w.u32(ev.item).u32(ev.count);
@@ -20,12 +23,8 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     w.finish()
 }
 
-pub(crate) fn restore_state(
-    expected_version: u32,
-    version: u32,
-    bytes: &[u8],
-) -> Result<DropsSystem, String> {
-    if version != expected_version {
+pub(crate) fn restore_state(version: u32, bytes: &[u8]) -> Result<DropsSystem, String> {
+    if !(1..=VERSION).contains(&version) {
         return Err(format!("不支持的掉落物系统版本 {version}"));
     }
     let mut r = Reader::new(bytes);
@@ -64,5 +63,8 @@ pub(crate) fn restore_state(
         dirty: dirty_flag == 1,
         drops,
         queued,
+        rev: 0,
+        items: None,
+        field: None,
     })
 }
