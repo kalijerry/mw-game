@@ -10,6 +10,8 @@ use std::path::Path;
 
 #[allow(dead_code)]
 pub mod chests;
+#[allow(dead_code)]
+pub mod death;
 
 pub const TICKET: [u8; 32] = [73; 32];
 pub const POS: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -229,4 +231,17 @@ pub fn stored_player(
         .load(PlayerId(player))
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .ok_or_else(|| anyhow::anyhow!("no shard"))
+}
+
+/// 在额外维度（`FileSlug`）的 `POS` 区块里放一块石头，让该维度有可站的地面。
+#[allow(dead_code)]
+pub fn add_dim_ground(dir: &Path, blocks: &Registry, slug: &str, at: (u8, u8, u8)) -> Result<()> {
+    use mw_save::ChunkStore;
+    let mut store = DirStore::open(dir, blocks)?;
+    let mut chunk = Chunk::default();
+    chunk.set(LocalPos::new(at.0, at.1, at.2), BlockId(1));
+    store.begin_batch();
+    store.in_dimension(slug, |s| s.put(POS, &chunk));
+    store.flush()?;
+    Ok(())
 }

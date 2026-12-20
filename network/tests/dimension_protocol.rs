@@ -12,7 +12,9 @@ use std::sync::Arc;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_dimension_save, give, make_grants, DEEP_RECORDS, POS, TICKET};
+use support::{
+    add_dim_ground, create_dimension_save, give, make_grants, DEEP_RECORDS, POS, TICKET,
+};
 
 const PLAYER: PlayerId = PlayerId(7);
 const MODES: [Mode; 2] = [Mode::Quic, Mode::Tcp];
@@ -28,6 +30,8 @@ async fn rig() -> Result<Rig> {
     let home = tempfile::tempdir()?;
     let save = home.path().join("save");
     let blocks = create_dimension_save(&save, &DEEP_RECORDS)?;
+    // 换维要按落点规则入场，深层维度得有可站的地面。
+    add_dim_ground(&save, &blocks, "expedition-deep", (0, 0, 0))?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let auth = AuthorityService::open(AuthorityConfig::new(&save, make_grants()?))?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -100,28 +104,25 @@ async fn stale_epoch_write_is_dropped_by_the_server_on_both_transports() -> Resu
 }
 
 #[tokio::test]
-async fn extra_dimension_without_an_instance_never_touches_the_main_world() -> Result<()> {
+async fn extra_dimension_writes_stay_in_that_dimension() -> Result<()> {
     let r = rig().await?;
     let away = r.auth.dimensions().switch(PLAYER, deep())?;
     assert_eq!(away.epoch, 1);
     let spawn = r.client.fetch_spawn(Mode::Quic).await?;
     assert_eq!(spawn.scope, away);
-    for mode in MODES {
-        let err = r
+    for (i, mode) in MODES.into_iter().enumerate() {
+        // 深层维度有自己的模拟实例：写入生效，但不计入主维度。
+        let (_, receipt) = r
             .client
-            .submit_command(mode, OpId(1), &place(1))
-            .await
-            .expect_err("未挂载的维度不接受写入");
-        assert_eq!(RequestError::of(&err), Some(RequestError::Rejected));
-        let err = r
-            .client
-            .fetch_scene(mode, OpId(2), POS, None, &r.blocks, None)
-            .await
-            .expect_err("未挂载的维度不发布区块");
-        assert_eq!(RequestError::of(&err), Some(RequestError::Rejected));
-        assert!(r.client.prepare_chunk(mode, POS).await.is_err());
+            .submit_command(mode, OpId(1 + i as u64), &place(1 + i as i32))
+            .await?;
+        assert_eq!(receipt.placements, 1 + i as u64);
+        r.client
+            .fetch_scene(mode, OpId(10 + i as u64), POS, None, &r.blocks, None)
+            .await?;
+        r.client.prepare_chunk(mode, POS).await?;
     }
-    assert_eq!(r.auth.placements()?, 0);
+    assert_eq!(r.auth.placements()?, 0, "主维度没有被写入");
 
     // 未声明的维度连切换都不行。
     assert!(r

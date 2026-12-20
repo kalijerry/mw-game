@@ -44,6 +44,8 @@ pub enum Action {
         face: u8,
         /// 使用的手。
         hand: u8,
+        /// 放置环境编码，见 `mw_world::Placement::to_code`；`LOOK_NONE` 表示按手持方块原样放。
+        look: u8,
     },
     /// 拾取地面掉落。
     Pickup {
@@ -58,6 +60,15 @@ pub enum Action {
         pos: [i32; 3],
         /// 转移细节。
         op: ContainerOp,
+    },
+    /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
+    Throw {
+        /// 来源：0 手持格，1 光标（见 `base::throw`）。
+        from: u8,
+        /// 丢出件数，至少 1。
+        count: u32,
+        /// 丢出方向的水平角与俯仰角，见 `encode_aim`。
+        aim: [u16; 2],
     },
 }
 
@@ -74,6 +85,8 @@ pub enum OpKind {
     Inv,
     /// 箱包互转。
     Container,
+    /// 丢出。
+    Throw,
 }
 
 impl Action {
@@ -85,6 +98,7 @@ impl Action {
             Self::Pickup { .. } => OpKind::Pickup,
             Self::Inv(_) => OpKind::Inv,
             Self::Container { .. } => OpKind::Container,
+            Self::Throw { .. } => OpKind::Throw,
         }
     }
 }

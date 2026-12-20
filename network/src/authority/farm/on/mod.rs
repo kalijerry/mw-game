@@ -14,15 +14,18 @@ pub(in crate::authority) mod plan;
 mod specs;
 mod step;
 
+use crate::authority::block_table::BlockTable;
 use anyhow::{Context, Result};
 use mw_items::ItemRegistry;
 use mw_mod_farm::host::{FarmHost, FARM_PLOTS_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_world::environment::WeatherRegistry;
 use mw_world::ChunkPos;
+use mw_world::Registry;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-pub(in crate::authority) use specs::{apply_specs, default_items, ensure_farm_blocks, FARM_PACK};
+use specs::{apply_specs, default_items, ensure_farm_blocks, FARM_PACK};
 
 /// 农耕宿主与它需要的世界读数。
 pub(in crate::authority) struct FarmServer {
@@ -39,6 +42,46 @@ pub(in crate::authority) struct FarmServer {
     seen: BTreeSet<ChunkPos>,
     revs: BTreeMap<[i32; 3], u64>,
     last_op: u64,
+}
+
+/// 玩家背包用的物品表：显式给定的优先；否则按计划追加农耕物品，没有农耕就是纯底座。
+pub(in crate::authority) fn items(
+    plan: &PackPlan,
+    given: Option<Arc<ItemRegistry>>,
+) -> Result<Arc<ItemRegistry>> {
+    if let Some(items) = given {
+        return Ok(items);
+    }
+    if let Some(items) = default_items(plan)? {
+        return Ok(Arc::new(items));
+    }
+    let (items, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("builtin items {e:?}"))?;
+    Ok(Arc::new(items))
+}
+
+/// 计划里有农耕时，把农耕方块补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
+pub(in crate::authority) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
+    if plan.contains(FARM_PACK) {
+        ensure_farm_blocks(blocks)?;
+    }
+    Ok(())
+}
+
+/// 装配农耕宿主，并建好方块规则表：宿主接线时把农耕方块的破坏规格补进表里。
+pub(in crate::authority) fn open(
+    plan: &PackPlan,
+    store: &mut dyn StateStore,
+    items: &ItemRegistry,
+    block_names: &[String],
+    seed: i64,
+    now: u64,
+) -> Result<(Option<FarmServer>, Arc<BlockTable>)> {
+    let farm = FarmServer::open(plan, store, items, block_names, seed, now)?;
+    let mut table = BlockTable::build(block_names, items)?;
+    if farm.is_some() {
+        apply_specs(&mut table);
+    }
+    Ok((farm, Arc::new(table)))
 }
 
 impl FarmServer {

@@ -12,30 +12,41 @@ use mw_session::PlayerId;
 pub(in crate::authority) struct FarmServer(std::convert::Infallible);
 
 impl FarmServer {
-    pub(in crate::authority) fn open(
-        _: &PackPlan,
-        _: &mut dyn StateStore,
-        _: &mw_items::ItemRegistry,
-        _: &[String],
-        _: i64,
-        _: u64,
-    ) -> Result<Option<Self>> {
-        Ok(None)
-    }
-
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
 }
 
-pub(in crate::authority) fn default_items(_: &PackPlan) -> Result<Option<mw_items::ItemRegistry>> {
-    Ok(None)
+pub(in crate::authority) fn items(
+    _: &PackPlan,
+    given: Option<std::sync::Arc<mw_items::ItemRegistry>>,
+) -> Result<std::sync::Arc<mw_items::ItemRegistry>> {
+    match given {
+        Some(items) => Ok(items),
+        None => {
+            let (items, _) =
+                mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("builtin items {e:?}"))?;
+            Ok(std::sync::Arc::new(items))
+        }
+    }
 }
 
-pub(in crate::authority) fn apply_specs(_: &mut BlockTable) {}
-
-pub(in crate::authority) fn ensure_farm_blocks(_: &mut mw_world::Registry) -> Result<()> {
+pub(in crate::authority) fn prepare_blocks(_: &PackPlan, _: &mut mw_world::Registry) -> Result<()> {
     Ok(())
+}
+
+pub(in crate::authority) fn open(
+    _: &PackPlan,
+    _: &mut dyn StateStore,
+    items: &mw_items::ItemRegistry,
+    block_names: &[String],
+    _: i64,
+    _: u64,
+) -> Result<(Option<FarmServer>, std::sync::Arc<BlockTable>)> {
+    Ok((
+        None,
+        std::sync::Arc::new(BlockTable::build(block_names, items)?),
+    ))
 }
 
 pub(in crate::authority) mod plan {

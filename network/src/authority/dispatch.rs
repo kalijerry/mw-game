@@ -67,6 +67,11 @@ pub(super) enum SimRequest {
         ticket: [u8; 32],
         reply: oneshot::Sender<Result<super::inv_query::InvSnapshot>>,
     },
+    DeathQuery {
+        ticket: [u8; 32],
+        after: u64,
+        reply: oneshot::Sender<Result<super::death_query::DeathNotice>>,
+    },
     ChestQuery {
         ticket: [u8; 32],
         pos: [i32; 3],
@@ -91,7 +96,8 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_physics())
                 .and_then(|_| st.step_farm())
-                .and_then(|_| refresh_publications(st).map(|_| ()));
+                .and_then(|_| refresh_publications(st).map(|_| ()))
+                .and_then(|()| tick_extra(st));
             let _ = reply.send(res);
         }
         SimRequest::Command {
@@ -103,8 +109,12 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             target,
             reply,
         } => {
-            let res = execute_command(st, &ticket, op, &scope, &raw, &cmd, target)
-                .and_then(|r| refresh_publications(st).map(|_| r));
+            let res = st
+                .in_dim(&scope.dim, |st| {
+                    execute_command(st, &ticket, op, &scope, &raw, &cmd, target)
+                        .and_then(|r| refresh_publications(st).map(|_| r))
+                })
+                .and_then(|r| r);
             let _ = reply.send(res);
         }
         SimRequest::ServerCommand {
@@ -114,8 +124,13 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             cmd,
             reply,
         } => {
-            let res = execute_server_command(st, &ticket, op, &raw_line, &cmd)
-                .and_then(|r| refresh_publications(st).map(|_| r));
+            let dim = issuer_dim(st, &ticket);
+            let res = st
+                .in_dim(&dim, |st| {
+                    execute_server_command(st, &ticket, op, &raw_line, &cmd)
+                        .and_then(|r| refresh_publications(st).map(|_| r))
+                })
+                .and_then(|r| r);
             let _ = reply.send(res);
         }
         SimRequest::ChatSend {
@@ -170,6 +185,23 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::ChestQuery { ticket, pos, reply } => {
             let _ = reply.send(super::chest_query::answer(st, &ticket, pos));
         }
+        SimRequest::DeathQuery {
+            ticket,
+            after,
+            reply,
+        } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("death notice access denied")
+                .and_then(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    st.ensure_player(player, &ticket, now)?;
+                    Ok(super::death_query::answer(st, player, after))
+                });
+            let _ = reply.send(res);
+        }
         SimRequest::InvQuery { ticket, reply } => {
             let res = st
                 .grants
@@ -196,6 +228,34 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
     }
+}
+
+/// 服务端命令作用在发令玩家当前所在维度；没有实例的维度退回主维度（`/dim` 本身只改玩家）。
+pub(super) fn issuer_dim(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+) -> mw_worldgen::dimension::DimensionId {
+    let current = st
+        .grants
+        .authorize_any(ticket)
+        .map(|(player, _)| st.dims.current(player).dim);
+    match current {
+        Some(dim) if st.extra_dims().contains(&dim) => dim,
+        _ => mw_worldgen::dimension::DimensionId::main(),
+    }
+}
+
+/// 额外维度各自推进一步并刷新发布。
+fn tick_extra(st: &mut AuthorityState) -> Result<()> {
+    for dim in st.extra_dims() {
+        st.in_dim(&dim, |st| {
+            st.world
+                .step()
+                .map_err(|e| anyhow!("authority step {e:?}"))
+                .and_then(|_| refresh_publications(st).map(|_| ()))
+        })??;
+    }
+    Ok(())
 }
 
 /// 生物读取在模拟线程上再核对一次作用域：入队之后才发生的换维也使旧请求作废。

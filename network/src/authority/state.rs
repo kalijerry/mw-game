@@ -1,5 +1,7 @@
 //! 实时权威服务独占模拟线程的状态定义与启动装配。
 
+pub(super) use self::dim_slot::{qualify, split_qualified};
+pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
@@ -34,6 +36,8 @@ pub(super) struct AuthorityState {
     pub(super) players: super::players::Players,
     /// 箱子与遗物箱，由宿主独占。
     pub(super) chests: super::chests::ChestHost,
+    /// 体征与死亡通知，由宿主独占。
+    pub(super) vitals: super::vitals::VitalsHost,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -50,6 +54,16 @@ pub(super) struct AuthorityState {
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<crate::dimension::DimGate>,
+    /// 当前换进状态里运行的维度；主维度的字段平时就在状态里。
+    pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
+    /// 额外维度的模拟实例，换入换出见 `dim_slot`。
+    parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
+    /// 额外维度定义里的出生点。
+    dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
+    /// 刚换维、等着按落点规则入场的玩家；只在内存里，入场后清除。
+    pub(super) landing: BTreeSet<PlayerId>,
+    /// 各维度的区块来源，重放日志时用来补载未驻留的区块。
+    loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
@@ -59,7 +73,7 @@ pub(super) struct AuthorityState {
     pub(super) next_scene_rev: u64,
     encoded_chunks: u64,
     drops_enabled: bool,
-    explicit_items: bool,
+    pub(super) explicit_items: bool,
     pub(super) started: Instant,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
@@ -73,6 +87,8 @@ impl AuthorityState {
     }
 }
 
+mod dim_build;
+mod dim_slot;
 mod mount;
 mod refresh;
 pub(super) use mount::Mount;
@@ -83,17 +99,19 @@ pub(super) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-) -> Result<(AuthorityState, ThreadBudget, PackInfo)> {
+) -> Result<(
+    AuthorityState,
+    ThreadBudget,
+    PackInfo,
+    BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>,
+)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
-    // 农耕方块补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
-    if packs.plan.contains(mw_pack_host::FARM_MANIFEST.id) {
-        super::farm::ensure_farm_blocks(&mut save.blocks)?;
-    }
+    super::farm::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -149,20 +167,12 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = match cfg.items.clone() {
-        Some(reg) => reg,
-        None => match super::farm::default_items(&packs.plan)? {
-            Some(reg) => Arc::new(reg),
-            None => Arc::new(
-                mw_sandbox::builtin()
-                    .map_err(|e| anyhow!("builtin items {e:?}"))?
-                    .0,
-            ),
-        },
-    };
+    let item_reg = super::farm::items(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
-    let farm = super::farm::FarmServer::open(
+    // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
+    let vitals = super::vitals::VitalsHost::load(&mut store)?;
+    let (farm, block_table) = super::farm::open(
         &packs.plan,
         &mut store,
         &item_reg,
@@ -170,11 +180,6 @@ pub(super) fn build_state(
         save.meta.seed,
         world.now_ms(),
     )?;
-    let mut block_table = super::block_table::BlockTable::build(&block_names, &item_reg)?;
-    if farm.is_some() {
-        super::farm::apply_specs(&mut block_table);
-    }
-    let block_table = Arc::new(block_table);
     let wildlife = Wildlife::open(
         &mut store,
         save.meta.seed,
@@ -220,6 +225,7 @@ pub(super) fn build_state(
         }
         None => 0,
     };
+    let regional = cfg.grants.regional();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let mut state = {
@@ -232,6 +238,7 @@ pub(super) fn build_state(
             presence: Default::default(),
             players: super::players::Players::new(item_reg),
             chests,
+            vitals,
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),
@@ -245,7 +252,12 @@ pub(super) fn build_state(
             chunk_revs: BTreeMap::new(),
             block_names,
             grants: cfg.grants,
-            dims,
+            dims: Arc::clone(&dims),
+            cur_dim: mw_worldgen::dimension::DimensionId::main(),
+            parked: BTreeMap::new(),
+            dim_spawns: BTreeMap::new(),
+            landing: BTreeSet::new(),
+            loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
@@ -260,14 +272,24 @@ pub(super) fn build_state(
             publications,
         }
     };
+    let handles = dim_build::attach(
+        &mut state,
+        &save.dimensions,
+        &cfg.save_dir,
+        &positions,
+        regional,
+    )?;
     // 先重放交接日志，再开放入场。
     let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;
     if replayed != Default::default() {
         // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
         refresh_publications(&mut state)?;
+        for dim in state.extra_dims() {
+            state.in_dim(&dim, refresh_publications)??;
+        }
         eprintln!("mw-network: journal replay {replayed:?}");
     }
-    Ok((state, budget, packs.info))
+    Ok((state, budget, packs.info, handles))
 }
 
 #[cfg(test)]

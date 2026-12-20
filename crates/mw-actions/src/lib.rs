@@ -21,7 +21,9 @@ mod request;
 mod run;
 pub mod table;
 
+pub use base::throw::{encode_aim, FROM_CURSOR, FROM_HELD};
 pub use merge::{merge, merge_allowed, Lookup, Merged, Part};
+pub use mw_world::LOOK_NONE;
 pub use request::{Action, ContainerOp, HandoffKind, InvOp, OpKind, Outcome, Request};
 pub use run::{run, Wiring};
 pub use table::{spec, OpSpec};

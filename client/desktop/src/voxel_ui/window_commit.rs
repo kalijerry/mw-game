@@ -1,9 +1,9 @@
 //! 单机窗口：界面照常在本地预测，帧末把预测撤销，改由 `mw-actions` 提交并以权威结果为准。
 //!
 //! 每帧画界面前取一份背包与箱格快照；画完后取走格子操作并翻成动作（见 `window_ops`）。
-//! 全部翻得了、且预测只动了背包主格、光标、副手格、收纳包格和箱格，就把这些撤销回快照，动作进队列，
+//! 全部翻得了、且预测只动了背包主格、光标、副手格、收纳包格、锁定标记和箱格，就把这些撤销回快照，动作进队列，
 //! 下一帧开头由 `base:actions` 钩子按到达序提交。只要有一条翻不了、或预测碰了别的字段
-//! （合成格、升级槽、背部槽、锁定标记……），就保留预测，仍走原来的直接写路径。
+//! （合成格、升级槽、背部槽……），就保留预测，仍走原来的直接写路径。
 //! 联机时这些记录由 `remote_inv` 发给服务端，本模块不介入。
 
 use super::window_ops::translate;
@@ -23,15 +23,18 @@ pub(super) struct Pre {
 pub(super) struct Local {
     pre: Option<Pre>,
     staged: Vec<mw_play::Action>,
+    /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
+    thrown: Vec<ItemStack>,
 }
 
-/// 预测只许动主格、光标、副手格和收纳包格，其余背包字段须不变。
+/// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。
 fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
     let mut probe = post.clone();
     probe.inv = pre.inv.clone();
     probe.cursor = pre.cursor;
     probe.off = pre.off.clone();
     probe.pack = pre.pack.clone();
+    probe.locked = pre.locked.clone();
     probe == *pre
 }
 
@@ -69,7 +72,7 @@ impl VoxelUi {
         if ops.is_empty() {
             return;
         }
-        let Some(actions) = translate(&ops, self.window()) else {
+        let Some(mut actions) = translate(&ops, self.window()) else {
             return;
         };
         if actions.is_empty() || !only_covered_changed(&pre.inv, self.ui.player()) {
@@ -98,7 +101,29 @@ impl VoxelUi {
                 }
             }
         }
+        // 丢出的方向取提交这一刻的视线；记下界面随后会发出的同一堆 `Drop`。
+        let aim = game.throw_aim();
+        let cursor = pre.inv.cursor.0;
+        for action in &mut actions {
+            if let mw_play::Action::Throw { count, aim: a, .. } = action {
+                *a = aim;
+                if let Some(c) = cursor {
+                    self.local.thrown.push(c.with_count(*count));
+                }
+            }
+        }
         self.local.staged.extend(actions);
+    }
+
+    /// 界面发出的窗口外丢出若已排成请求，返回真并销掉这条记录，调用方不应再直接丢。
+    pub(crate) fn swallow_drop(&mut self, stack: ItemStack) -> bool {
+        match self.local.thrown.iter().position(|t| *t == stack) {
+            Some(i) => {
+                self.local.thrown.remove(i);
+                true
+            }
+            None => false,
+        }
     }
 
     /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。

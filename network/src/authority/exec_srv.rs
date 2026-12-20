@@ -119,6 +119,7 @@ fn run_inner(
             Ok(receipt)
         }
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
+        ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
@@ -248,11 +249,16 @@ fn run_dim(
         chunk: None,
         message: format!("switched to {dim}"),
     };
-    let logged = st.log_dimension(who, dim, &receipt.encode()?)?;
+    // 离开处只在位姿有效时才有：没有已发布位姿的玩家不记。
+    let leave = st.player_position(player).map(|f| f.map(f64::from));
+    let logged = st.log_dimension(who, dim, leave, &receipt.encode()?)?;
     if let Err(e) = st.dims.switch(player, id) {
         st.void_logged(logged, player, who.1, who.2);
         bail!("dimension switch failed: {e}");
     }
-    st.players.set_dimension(player, dim);
+    st.players.change_dimension(player, dim, leave);
+    // 位姿作废：客户端按状态 7 重取作用域后，从落点规则给出的位置重新入场。
+    st.leave(player);
+    st.landing.insert(player);
     Ok(receipt)
 }
