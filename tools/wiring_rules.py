@@ -133,7 +133,7 @@ WIRING = {
         "mw-mod-containers", "mw-mod-diet", "mw-mod-drops", "mw-mod-fluidfield",
         "mw-mod-logistics", "mw-mod-machine", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault",
-        "mw-pack-host", "mw-player", "mw-power", "mw-migrate", "mw-runtime", "mw-sandbox",
+        "mw-pack-host", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-scene", "mw-stream", "mw-vault", "mw-vault-site",
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
