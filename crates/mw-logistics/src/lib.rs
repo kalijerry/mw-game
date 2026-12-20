@@ -47,6 +47,7 @@ pub mod junction;
 pub mod labeler;
 pub mod links;
 pub mod logistics_bundled_conduits;
+pub mod logistics_bulk_barrels;
 pub mod net;
 pub mod payload;
 pub mod pipes;
