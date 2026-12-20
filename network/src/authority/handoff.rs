@@ -1,7 +1,7 @@
 //! 交接日志的服务端写入侧：成功的操作先落日志，再提交各域，最后封存会话回执。
 //!
-//! 日志由 `mw-journal` 提供，载荷对它不透明。本模块约定记录里 `output` 的前 8 字节是
-//! 请求摘要（小端），其后是回执字节；`Sealed` 的 `output` 只有摘要。恢复时据此把结果
+//! 日志由 `mw-journal` 提供，载荷对它不透明。本模块约定记录里 `output` 的前 9 字节是
+//! 账本标记（0 玩家命令、1 服务端斜杠命令）与请求摘要（小端），其后是回执字节；`Sealed` 只有这 9 字节。恢复时据此把结果
 //! 放回会话账本，语义与回执账本一致：原操作号重试得到原结果，不再执行。
 //!
 //! 普通操作只追加，不等落盘；拾取、拆箱、箱包互转、遗物类交接写完调 `sync`。
@@ -17,11 +17,19 @@ use std::path::Path;
 /// 世界批次里的状态域名。
 pub(super) const JOURNAL_DOMAIN: &str = "authority-journal";
 
+/// 回执放在哪张会话账本里：玩家命令，或服务端斜杠命令（独立账本）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Ledger {
+    Command = 0,
+    Server = 1,
+}
+
 /// 一条成功操作的描述。
 pub(super) struct AppliedOp<'a> {
     pub(super) player: u64,
     pub(super) op: u64,
     pub(super) now_ms: u64,
+    pub(super) ledger: Ledger,
     pub(super) digest: Digest,
     pub(super) handoff: Handoff,
     /// `(域名, 提交前修订)`。
@@ -36,18 +44,28 @@ pub(super) struct HandoffLog {
     journal: Journal,
 }
 
-fn with_digest(digest: Digest, receipt: &[u8]) -> Vec<u8> {
-    let mut out = digest.0.to_le_bytes().to_vec();
+fn with_digest(ledger: Ledger, digest: Digest, receipt: &[u8]) -> Vec<u8> {
+    let mut out = vec![ledger as u8];
+    out.extend_from_slice(&digest.0.to_le_bytes());
     out.extend_from_slice(receipt);
     out
 }
 
 /// 拆出记录输出里的摘要与回执字节。
-pub(super) fn split_output(output: &[u8]) -> Result<(Digest, &[u8])> {
+pub(super) fn split_output(output: &[u8]) -> Result<(Ledger, Digest, &[u8])> {
     let (head, rest) = output
-        .split_at_checked(8)
+        .split_at_checked(9)
         .ok_or_else(|| anyhow!("journal output too short"))?;
-    Ok((Digest(u64::from_le_bytes(head.try_into()?)), rest))
+    let ledger = match head[0] {
+        0 => Ledger::Command,
+        1 => Ledger::Server,
+        other => bail!("unknown session ledger {other}"),
+    };
+    Ok((
+        ledger,
+        Digest(u64::from_le_bytes(head[1..].try_into()?)),
+        rest,
+    ))
 }
 
 /// 实例号放在日志目录里，首次创建时随机生成并落盘，之后沿用。
@@ -94,7 +112,7 @@ impl HandoffLog {
             handoff: op.handoff,
             pre: op.pre.clone(),
             domains: op.domains.clone(),
-            output: with_digest(op.digest, op.receipt),
+            output: with_digest(op.ledger, op.digest, op.receipt),
         };
         let seq = self.append(&rec)?;
         if op.handoff != Handoff::None {
@@ -122,7 +140,7 @@ impl HandoffLog {
             handoff: Handoff::None,
             pre: Vec::new(),
             domains: Vec::new(),
-            output: with_digest(digest, &[]),
+            output: with_digest(Ledger::Command, digest, &[]),
         })
     }
 

@@ -39,7 +39,10 @@ pub(super) struct AuthorityState {
     pub(super) chat: ChatHub,
     pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
-    items: Arc<NameTable>,
+    pub(super) items: Arc<NameTable>,
+    pub(super) block_table: Arc<super::block_table::BlockTable>,
+    /// 宿主维护的每区块修订，每次地形改动加一，供客户端预期修订与操作核对。
+    pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<crate::dimension::DimGate>,
@@ -61,6 +64,8 @@ impl AuthorityState {
     pub(super) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
         self.dirty_chunks.insert(pos);
         self.publish_dirty.insert(pos);
+        let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
+        *rev = rev.saturating_add(1);
     }
 }
 
@@ -144,6 +149,10 @@ pub(super) fn build_state(
                 .0,
         ),
     };
+    let block_table = Arc::new(super::block_table::BlockTable::build(
+        &block_names,
+        &item_reg,
+    )?);
     let wildlife = Wildlife::open(
         &mut store,
         save.meta.seed,
@@ -208,6 +217,8 @@ pub(super) fn build_state(
             srv_world: ServerWorldState::default(),
             blocks,
             items,
+            block_table,
+            chunk_revs: BTreeMap::new(),
             block_names,
             grants: cfg.grants,
             dims,
@@ -228,6 +239,8 @@ pub(super) fn build_state(
     // 先重放交接日志，再开放入场。
     let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;
     if replayed != Default::default() {
+        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
+        refresh_publications(&mut state)?;
         eprintln!("mw-network: journal replay {replayed:?}");
     }
     Ok((state, budget, packs.info))

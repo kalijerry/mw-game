@@ -26,7 +26,8 @@ struct Carry {
 
 /// 全体在场玩家。
 pub(super) struct Players {
-    state: PlayersState,
+    pub(super) state: PlayersState,
+    pub(super) reg: Arc<ItemRegistry>,
     carry: BTreeMap<u64, Carry>,
     /// 已落盘的本进程修订，与当前修订不同即为脏。
     saved: BTreeMap<u64, u64>,
@@ -35,7 +36,8 @@ pub(super) struct Players {
 impl Players {
     pub(super) fn new(reg: Arc<ItemRegistry>) -> Self {
         Self {
-            state: PlayersState::new(reg),
+            state: PlayersState::new(reg.clone()),
+            reg,
             carry: BTreeMap::new(),
             saved: BTreeMap::new(),
         }
@@ -112,7 +114,7 @@ impl Players {
     }
 
     /// 提交已核对的差量（不可失败），返回该玩家的新修订。
-    pub(super) fn commit_stage(
+    pub(super) fn commit_player(
         &mut self,
         player: PlayerId,
         stage: PlayerStage,
@@ -128,26 +130,13 @@ impl Players {
         base + self.state.rev(player.0).saturating_sub(1)
     }
 
-    /// 在玩家自己的状态上执行一个操作，返回新修订。拒绝时状态不变。
-    pub(super) fn apply(
-        &mut self,
-        player: PlayerId,
-        op: Op,
-        expect_rev: Option<u64>,
-        now_ms: u64,
-    ) -> Result<u64> {
-        let stage = self.plan(player, op, expect_rev)?;
-        Ok(self.commit_stage(player, stage, now_ms))
-    }
-
-    /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。
-    pub(super) fn give(
-        &mut self,
+    /// 发放物品的差量，物品名接受省略 `base:` 的写法。不改状态。
+    pub(super) fn plan_give(
+        &self,
         player: PlayerId,
         item: &str,
         count: u32,
-        now_ms: u64,
-    ) -> Result<u64> {
+    ) -> Result<PlayerStage> {
         // 物品表里基础物品不带命名空间，命令里两种写法都接受。
         let bare = item.strip_prefix("base:").unwrap_or(item);
         let Some(key) = [item, bare]
@@ -163,7 +152,20 @@ impl Players {
             },
             count,
         };
-        self.apply(player, op, None, now_ms)
+        self.plan(player, op, None)
+    }
+
+    /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。
+    #[cfg(test)]
+    pub(super) fn give(
+        &mut self,
+        player: PlayerId,
+        item: &str,
+        count: u32,
+        now_ms: u64,
+    ) -> Result<u64> {
+        let stage = self.plan_give(player, item, count)?;
+        Ok(self.commit_player(player, stage, now_ms))
     }
 
     /// 自上次落盘以来变化的玩家快照。
