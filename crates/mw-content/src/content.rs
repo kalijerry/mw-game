@@ -1,8 +1,8 @@
 use crate::data::*;
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 use mw_machine::{
-    CableKind, Factory, FluidIo, FreeModel, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe,
-    StorageKind,
+    CableKind, Factory, FluidFuel, FluidIo, FreeModel, FuelSpec, GeneratorKind, MachineKind, Mode,
+    Recipe, StorageKind,
 };
 use mw_power::ChargeMode;
 use mw_world::{BlockId, BlockRegistry};
@@ -36,8 +36,9 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
     transformers: Vec<(BlockId, u8)>,
+    pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
-    machines: Vec<(BlockId, MachineKind)>,
+    pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
     pub(crate) skipped: Vec<String>,
@@ -107,6 +108,7 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
+            fluid_generators: vec![],
             storages: vec![],
             machines: vec![],
             recipes: BTreeMap::new(),
@@ -155,6 +157,7 @@ impl Content {
             };
             out.generators.push((block(&g.block)?, kind));
         }
+        out.add_fluid_generators(&d.fluid_generators, &block, &fluid)?;
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
@@ -228,6 +231,11 @@ impl Content {
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
         for &(b, tier) in &self.transformers {
             factory.cables.register_transformer(b, tier);
+        }
+        for (b, k, f) in &self.fluid_generators {
+            factory
+                .power
+                .register_fluid_generator(*b, k.clone(), f.clone());
         }
         for (b, k) in &self.generators {
             factory.power.register_generator(*b, k.clone());
