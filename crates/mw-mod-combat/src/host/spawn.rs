@@ -1,16 +1,23 @@
 //! 刷怪：落点与光照判定、精英骰序。骰序沿用旧单机包，同一世界刷出同样的精英。
 
-use super::data::{MAX_HOSTILE_MOBS, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS};
+use super::data::{
+    ARCHER_SPAWN_PERCENT, MAX_HOSTILE_MOBS, MOB_ARCHER_KIND, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS,
+};
 use super::driver::CombatHost;
-use super::ground::{standable_feet, Ground};
+use super::ground::{open_above, standable_feet, Ground};
 use mw_combat::{can_spawn_hostile, elite_roll, judge, pick_affixes, Elite};
 use mw_runtime::Residency;
+
+/// 落点头顶要露天的高度（格）。
+const SURFACE_OPEN_HEIGHT: i32 = 12;
 
 /// 一次已选好地点、等宿主落实的刷怪。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpawnPlan {
     /// 刷怪序号，也是骰序的第一个输入。
     pub idx: u64,
+    /// 刷出的敌怪种类：近战僵尸类或远程骷髅类。
+    pub kind: &'static str,
     /// 落脚的整格位置。
     pub feet: [i32; 3],
     /// 离基地（原点）的水平距离，决定精英概率。
@@ -60,7 +67,8 @@ pub(super) fn plan(
         py + 6,
         12,
     )?;
-    if !can_spawn_hostile(g.light(feet)) {
+    // 只在地表刷：头顶被山体、屋顶或洞顶遮住的空腔不算，怪不会从地下冒出来。
+    if !open_above(g, feet, SURFACE_OPEN_HEIGHT) || !can_spawn_hostile(g.light(feet)) {
         return None;
     }
     let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;
@@ -69,8 +77,15 @@ pub(super) fn plan(
     } else {
         Residency::Ephemeral
     };
+    // 种类单独用一个骰位，不动旧骰序里的方向与精英判定。
+    let kind = if judge(seed, &[idx, 20]) % 100 < ARCHER_SPAWN_PERCENT {
+        MOB_ARCHER_KIND
+    } else {
+        MOB_WANDERER_KIND
+    };
     Some(SpawnPlan {
         idx,
+        kind,
         feet,
         dist,
         residency,
@@ -94,8 +109,8 @@ impl CombatHost {
         let [x, y, z] = plan.feet;
         let text = match spawned {
             Some(id) => format!(
-                "spawn_at {id} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {now_ms}",
-                plan.idx, plan.dist
+                "spawn_at {id} {} {x} {y} {z} {} {} {now_ms}",
+                plan.kind, plan.idx, plan.dist
             ),
             None => format!("spawn_state {} {now_ms}", plan.idx.saturating_add(1)),
         };
