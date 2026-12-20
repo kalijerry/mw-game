@@ -48,6 +48,7 @@ pub mod labeler;
 pub mod links;
 pub mod logistics_bulk_barrels;
 pub mod logistics_misc_1;
+pub mod logistics_drawers;
 pub mod net;
 pub mod payload;
 pub mod pipes;
