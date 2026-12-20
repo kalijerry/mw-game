@@ -12,7 +12,9 @@ pub mod rig;
 mod scatter;
 mod table;
 mod validation;
+pub mod world_excavation_rig;
 pub mod world_ore;
+pub mod world_remote_extractor;
 mod wrr;
 
 pub use clumps::*;
