@@ -3,7 +3,10 @@
 mod source;
 mod worker;
 
-pub use mw_network::authority::{AuthorityCommand, CommandReceipt};
+pub use mw_network::authority::{
+    AuthorityCommand, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
+    RequirementMismatch, SemVer, ENGINE_VERSION,
+};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
@@ -26,6 +29,10 @@ pub struct RemoteConfig {
     pub ticket: [u8; 32],
     /// 传输模式（自动竞速、仅 QUIC 或仅 TCP）。
     pub mode: Mode,
+    /// 客户端期望与服务端完全匹配的必需玩法包清单及摘要（纯底座为空列表）。
+    pub expected_packs: PackRequirements,
+    /// 可选的本地纯外观资源包标识，仅随握手附带上报，差异不阻断进服。
+    pub appearance_pack: Option<String>,
 }
 
 impl fmt::Debug for RemoteConfig {
@@ -35,8 +42,24 @@ impl fmt::Debug for RemoteConfig {
             .field("trust", &self.trust)
             .field("ticket", &"[REDACTED]")
             .field("mode", &self.mode)
+            .field("expected_packs", &self.expected_packs.ordered_ids())
+            .field("appearance_pack", &self.appearance_pack)
             .finish()
     }
+}
+
+/// 在进入远端世界之前向服务端请求权威必需玩法包清单（走 `MWR1` 逻辑帧，不发布在线玩家）。
+pub fn negotiate_server_packs(
+    cfg: &RemoteConfig,
+    appearance_pack: Option<&str>,
+) -> Result<(Transport, PackRequirements), String> {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("failed to create async runtime: {e}"))?;
+    let client = mw_network::authority::LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
+    rt.block_on(client.fetch_requirements(cfg.mode, appearance_pack))
+        .map_err(|e| e.to_string())
 }
 
 /// 联机会话连接状态。
@@ -106,6 +129,20 @@ impl SessionCmd {
 /// 由后台联机工作线程发回主线程的事件。
 #[derive(Clone, Debug)]
 pub enum SessionEvent {
+    /// 进服前玩法包清单与底座版本握手通过。
+    HandshakeAccepted {
+        /// 完成握手的加密传输协议。
+        transport: Transport,
+        /// 服务端权威必需玩法包清单。
+        requirements: PackRequirements,
+    },
+    /// 进服前玩法包清单或底座版本不匹配，已拒绝进入世界。
+    HandshakeRejected {
+        /// 结构化拒绝原因。
+        mismatch: RequirementMismatch,
+        /// 服务端权威必需玩法包清单。
+        server: PackRequirements,
+    },
     /// 连接状态发生变更。
     StateChanged(SessionState),
     /// 远端区块快照或增量更新已到达。

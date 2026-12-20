@@ -593,6 +593,7 @@ desk.net.players_title = 在线玩家（{count}） · r{rev}
 desk.net.players_empty = 暂无在线玩家
 desk.net.player_row = 玩家 #{id}
 desk.net.cmd_err = 操作提示 · {error}
+desk.net.handshake_rejected = 玩法包清单不匹配，已拒绝进入世界：{error}
 item.log = 原木
 item.plank = 木板
 item.stick = 木棒

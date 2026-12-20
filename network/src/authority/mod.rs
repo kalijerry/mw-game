@@ -6,6 +6,7 @@ mod client;
 mod command;
 mod exec;
 mod grants;
+mod handshake;
 mod packs;
 mod pool;
 mod publish;
@@ -19,6 +20,11 @@ pub use client::LiveClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt};
 pub use grants::{hash_ticket, AuthorityGrants, TicketDigest};
+pub use handshake::HandshakeReply;
+pub(crate) use handshake::REQUIREMENTS_REQUEST;
+pub use mw_runtime::{
+    PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
+};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 pub use service::{AuthorityConfig, AuthorityService};
