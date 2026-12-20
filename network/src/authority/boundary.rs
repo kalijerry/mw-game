@@ -20,6 +20,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let mut staged = Vec::new();
     let mut chest_rev = None;
     let mut vitals_saved = Vec::new();
+    let mut diet_saved = Vec::new();
     let res = super::players_io::stage_players(st, &mut store)
         .map(|s| staged = s)
         .and_then(|()| {
@@ -27,6 +28,8 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             chest_rev = st.chests.stage_save(&mut store)?;
             // 体征分片同批次预写，与玩家分片一样按玩家分片、只写变化的。
             vitals_saved = st.vitals.stage_save(&mut store)?;
+            // 饮食分片同批次预写。
+            diet_saved = st.diets.stage_save(&mut store)?;
             Ok(())
         })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
@@ -50,6 +53,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     } else {
         st.players.mark_saved(&staged);
         st.vitals.mark_saved(&vitals_saved);
+        st.diets.mark_saved(&diet_saved);
         for dim in st.extra_dims() {
             let _ = st.in_dim(&dim, |st| st.dirty_chunks.clear());
         }

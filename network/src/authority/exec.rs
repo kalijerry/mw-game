@@ -75,6 +75,11 @@ pub(super) fn execute_command(
         AuthorityCommand::Inv { .. } => {
             super::exec_inv::run_inv(st, ticket, player, op, digest, cmd, now)
         }
+        AuthorityCommand::Eat { .. }
+        | AuthorityCommand::Door { .. }
+        | AuthorityCommand::Sleep { .. } => {
+            super::exec_life::run_life_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }

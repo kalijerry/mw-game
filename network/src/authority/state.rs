@@ -36,6 +36,8 @@ pub(super) struct AuthorityState {
     pub(super) chests: super::chests::ChestHost,
     /// 体征与死亡通知，由宿主独占。
     pub(super) vitals: super::vitals::VitalsHost,
+    /// 饮食状态，由宿主独占。
+    pub(super) diets: super::diet::DietHost,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -176,6 +178,8 @@ pub(super) fn build_state(
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
+    // 饮食分片同样：损坏拒绝开服，缺失按配置强度新建。
+    let diets = super::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;
     let block_table = Arc::new(super::block_table::BlockTable::build(
         &block_names,
         &item_reg,
@@ -238,6 +242,7 @@ pub(super) fn build_state(
             players: super::players::Players::new(item_reg),
             chests,
             vitals,
+            diets,
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),

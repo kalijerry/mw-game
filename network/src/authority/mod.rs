@@ -19,6 +19,9 @@ mod client_chest;
 mod client_death;
 mod command;
 mod command_codec;
+mod command_life;
+#[cfg(test)]
+mod command_life_tests;
 #[cfg(test)]
 mod command_tests;
 mod death;
@@ -26,6 +29,8 @@ mod death_commit;
 mod death_query;
 mod death_scatter;
 mod death_site;
+mod diet;
+mod diet_io;
 mod dim_switch;
 mod dispatch;
 mod exec;
@@ -33,6 +38,7 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_inv;
 mod exec_kill;
+mod exec_life;
 mod exec_place;
 mod exec_srv;
 mod grants;
@@ -42,6 +48,11 @@ mod handoff_hook;
 mod handoff_replay;
 mod handshake;
 mod inv_query;
+mod life_env;
+mod life_plan;
+mod life_tick;
+#[cfg(test)]
+mod life_tick_tests;
 mod packs;
 mod players;
 mod players_io;
