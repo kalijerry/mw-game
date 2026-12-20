@@ -75,6 +75,7 @@ impl Audit {
     pub fn frame(&mut self, input: &FrameInput) -> mw_play::FrameOutput {
         let mut out = self.vui.frame(&mut self.game, input, 1. / 60.);
         view::upload(&mut self.gpu, &mut out);
+        view::set_environment(&mut self.gpu, &out.environment);
         out
     }
 
@@ -83,6 +84,14 @@ impl Audit {
             self.frame(&FrameInput::default());
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
+    }
+
+    /// 把世界时钟拨到 `hours`（0..24）并冻结，渲染与光照都按游戏里的时刻走。
+    pub fn set_hour(&mut self, hours: f32) {
+        self.game.set_time_hours(hours);
+        self.game.set_time_frozen(true);
+        self.time = hours / 24.;
+        self.idle(3);
     }
 
     /// 等区块与光照流水线空闲、玩家站稳。
@@ -198,7 +207,7 @@ fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
         dir: dir.to_path_buf(),
         lines: Vec::new(),
         fails: 0,
-        time: 0.45,
+        time: 0.5,
         ctx,
     })
 }

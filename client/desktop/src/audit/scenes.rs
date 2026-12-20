@@ -7,6 +7,7 @@ use mw_ui::{Key, Screen};
 
 pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     a.lines.push("## 世界与界面".into());
+    a.set_hour(12.);
     a.shot("01-world-day")?;
     inventory(a)?;
     looks(a)?;
@@ -15,11 +16,21 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     a.lines.push("## 可交互方块".into());
     a.usable_blocks()?;
     a.lines.push("## 昼夜".into());
-    for (name, t) in [("dusk", 0.72), ("night", 0.95), ("dawn", 0.05)] {
-        a.time = t;
+    if std::env::var_os("MW_AUDIT_SWEEP").is_some() {
+        for h in 0..24 {
+            a.set_hour(h as f32);
+            a.shot(&format!("sweep-{h:02}"))?;
+        }
+    }
+    for (name, hours) in [
+        ("dusk", 18.5),
+        ("night", 23.5),
+        ("dawn", 5.5),
+        ("noon", 12.),
+    ] {
+        a.set_hour(hours);
         a.shot(&format!("clock-{name}"))?;
     }
-    a.time = 0.45;
     Ok(())
 }
 
