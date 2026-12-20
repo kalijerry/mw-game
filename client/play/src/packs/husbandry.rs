@@ -39,7 +39,7 @@ impl HusbandryPack {
     /// 创建空的畜牧玩法包。
     pub fn new() -> Self {
         Self {
-            sys: HusbandryModule::system(0).expect("内置畜牧规则有效"),
+            sys: HusbandryModule::system(0).expect("built-in husbandry rules are valid"),
             dirty_chunks: BTreeSet::new(),
         }
     }
