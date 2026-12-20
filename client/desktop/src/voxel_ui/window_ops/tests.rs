@@ -207,25 +207,11 @@ fn grid_clicks_and_taking_the_result_become_actions() {
 }
 
 #[test]
-fn online_translates_the_crafting_grid_and_the_result() {
+fn online_skips_the_crafting_grid_until_the_server_has_a_craft_command() {
     let mut take = op(Region::Result, mw_ui::slot_ops::KIND_CRAFT, 0, 0, 0);
     take.slot2 = 2;
     let ops = [op(Region::Grid, KIND_CLICK, 0, 0, 0), take];
-    assert_eq!(
-        translate_each(&ops, Window::Inventory),
-        [
-            Action::Inv(InvOp {
-                kind: 4,
-                slot: 0,
-                slot2: 4,
-                button: 0
-            }),
-            Action::Craft { dim: 2, mode: 0 }
-        ]
-    );
-    // 单个翻不了的操作只跳过它，不拖累同批其余操作。
-    let swap = op(Region::Grid, KIND_SWAP, 0, 0, 0);
-    assert_eq!(translate_each(&[swap, take], Window::Inventory).len(), 1);
+    assert!(translate_each(&ops, Window::Inventory).is_empty());
 }
 
 #[test]

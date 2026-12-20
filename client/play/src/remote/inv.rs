@@ -62,31 +62,6 @@ pub enum RemoteCmd {
         /// 床的世界坐标。
         bed: [i32; 3],
     },
-    /// 取合成格成品。
-    Craft {
-        /// 合成格边长，2 随身、3 工作台。
-        dim: u8,
-        /// 0 做一份放到光标，1 反复做。
-        mode: u8,
-    },
-    /// 关窗：合成格与光标上的物品退回背包。
-    GridClear,
-    /// 从手持格（0）或光标（1）向视线方向丢出。
-    Throw {
-        /// 来源。
-        from: u8,
-        /// 件数。
-        count: u32,
-        /// 水平角与俯仰角，`encode_aim` 的编码。
-        aim: [u16; 2],
-    },
-    /// 创造物品栏取物。
-    Palette {
-        /// 物品表序号。
-        item: u32,
-        /// 按键。
-        button: u8,
-    },
 }
 
 /// 命令的结论要不要告诉玩家。背包与拾取没有画面预测，抢拾失败很常见，所以默认不打扰。
@@ -104,7 +79,7 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } | Self::Throw { .. } => Tell::Fail,
+            Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             _ => Tell::Quiet,
         }
@@ -119,7 +94,7 @@ pub(crate) struct Sync {
     asked: BTreeMap<u64, u32>,
     /// 本帧选中、尚未发出的攻击目标。
     pub(super) attack: Option<u64>,
-    /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉、丢出。
+    /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。
     pub(super) uses: Vec<RemoteCmd>,
 }
 

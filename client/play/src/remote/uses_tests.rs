@@ -116,39 +116,6 @@ fn only_food_counts_as_eating() {
 }
 
 #[test]
-fn throw_held_sends_one_or_the_whole_stack_along_the_view() {
-    let mut game = remote();
-    let items = catalog();
-    let stone = items.id("stone").unwrap();
-    let mut inv = PlayerInv::new();
-    inv.inv.set(0, Some(ItemStack::new(stone, 7)));
-    let s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    let aim = game.throw_aim();
-    assert!(game.remote_throw_held(&s, false));
-    assert!(game.remote_throw_held(&s, true));
-    assert_eq!(
-        game.remote_use_cmds(),
-        [
-            RemoteCmd::Throw {
-                from: 0,
-                count: 1,
-                aim
-            },
-            RemoteCmd::Throw {
-                from: 0,
-                count: 7,
-                aim
-            }
-        ]
-    );
-    assert_eq!(s.inv.inv.get(0).map(|st| st.count), Some(7), "本机背包不动");
-}
-
-#[test]
 fn death_record_carries_position_and_relic() {
     let mut game = remote();
     game.apply_remote_spawn([2.5, 16., 3.5]);

@@ -184,7 +184,7 @@ impl Play {
                     ..
                 } => {
                     // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
-                    // 进食、开门、睡觉、丢出被拒时说明原因。
+                    // 进食、开门、睡觉被拒时说明原因。
                     let tell = self.remote_inv.take_tell(prediction);
                     if self.remote_inv.settle(prediction) {
                         if tell != Tell::Quiet {

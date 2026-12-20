@@ -1,12 +1,12 @@
-//! 联机使用类操作的决策：右键门与床、按住右键吃东西、丢出手持物与死亡通知。
+//! 联机使用类操作的决策：右键门与床、按住右键吃东西与死亡通知。
 //!
-//! 本机不预测这些操作的结果：门、床、食物与丢出都由服务端裁决，回来的区块与背包快照覆盖本机画面。
+//! 本机不预测这些操作的结果：门、床与食物都由服务端裁决，回来的区块与背包快照覆盖本机画面。
 //! 这里只判断“玩家做了什么”，把 [`RemoteCmd`] 攒在同步状态里，由宿主取走再发出。
 
 use super::RemoteCmd;
 use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
-use crate::{Death, VoxelGame, FROM_HELD};
+use crate::{Death, VoxelGame};
 use mw_player::{FrameInput, UseAction};
 use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
@@ -67,21 +67,6 @@ impl VoxelGame {
             let slot = u16::try_from(slot).unwrap_or(u16::MAX);
             self.push_remote_use(RemoteCmd::Eat { slot });
         }
-    }
-
-    /// 丢出手持格一件或整组，方向取当前视线。没有可丢的东西返回假。
-    /// 本机背包不动，丢出后以服务端回来的背包为准。
-    pub fn remote_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
-        let Some(held) = s.inv.held().filter(|h| h.data.is_none()) else {
-            return false;
-        };
-        let cmd = RemoteCmd::Throw {
-            from: FROM_HELD,
-            count: if whole { held.count } else { 1 },
-            aim: self.throw_aim(),
-        };
-        self.push_remote_use(cmd);
-        true
     }
 
     /// 服务端通知本玩家死亡：给界面一份与单机相同的死亡记录。

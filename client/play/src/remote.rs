@@ -7,7 +7,6 @@ mod inv;
 mod place;
 mod spawn;
 mod uses;
-mod window_cmd;
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
