@@ -8,6 +8,7 @@
 //! `spawn_at id 生物名 x y z 序号 离基地距离 时刻` 按旧骰序刷怪（基础生命 10，已由宿主判过光照），并记下刷怪计数与时刻。
 //! `attacked id 时刻` 记录最近一次攻击玩家的时刻。
 //! `adopt id 生物名 x y z 生命 上限 攻击时刻 词缀` 导入旧存档中的敌人，词缀为逗号分隔的编号 0–5 或 `-`。
+//! `despawn id` 移出已不在世的敌人，不计击倒数。
 //! `mode regen_on_hit 0|1` 为 1 时，再生只在受击时结算，不再每整秒结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -47,7 +48,7 @@ impl Module for CombatModule {
             "block",
             ["base:guard_turret_t1", "base:guard_turret_t2"].map(str::to_owned),
         )?;
-        b.system(Combat {
+        b.system(CombatSystem {
             seed: b.seed(),
             table,
             state: Default::default(),
@@ -100,10 +101,26 @@ pub struct CombatSnapshot {
     /// 再生只在受击时结算，不再每整秒结算。
     pub regen_on_hit: bool,
 }
-struct Combat {
+/// 战斗系统本体。单机宿主直接持有它并通过 [`System::command`] 发命令；联机由 [`CombatModule`] 装配。
+pub struct CombatSystem {
     seed: u64,
     table: MobTable,
     state: CombatSnapshot,
+}
+impl CombatSystem {
+    /// 以世界种子建立空的战斗系统。
+    pub fn new(seed: u64) -> Result<Self, String> {
+        let table = MobTable::from_json(MOBS_JSON).map_err(|e| format!("{e:?}"))?;
+        Ok(Self {
+            seed,
+            table,
+            state: Default::default(),
+        })
+    }
+    /// 当前战场状态的借用。
+    pub fn view(&self) -> &CombatSnapshot {
+        &self.state
+    }
 }
 impl CombatSnapshot {
     fn wake(&self) -> Wake {
@@ -133,7 +150,7 @@ impl CombatSnapshot {
     }
 }
 
-impl System for Combat {
+impl System for CombatSystem {
     type Snapshot = CombatSnapshot;
     fn name(&self) -> &'static str {
         COMBAT_ID

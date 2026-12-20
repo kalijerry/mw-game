@@ -209,3 +209,24 @@ fn adopt_rejects_unknown_kind_zero_hp_and_bad_affix() {
     run(&mut w, 1, "adopt 1 base:mob_wanderer 1 0 0 5 10 0 -").unwrap();
     assert!(run(&mut w, 1, "adopt 1 base:mob_wanderer 1 0 0 5 10 0 -").is_err());
 }
+
+#[test]
+fn standalone_system_despawn_and_v2_round_trip() {
+    use mw_mod_combat::CombatSystem;
+    use mw_runtime::System;
+    let mut s = CombatSystem::new(17).unwrap();
+    s.command(0, b"adopt 1 base:mob_wanderer 1 0 0 4 10 99 -")
+        .unwrap();
+    s.command(0, b"adopt 2 base:mob_wanderer 1 0 0 10 10 0 1,3")
+        .unwrap();
+    s.command(0, b"mode regen_on_hit 1").unwrap();
+    s.command(0, b"despawn 1").unwrap();
+    assert!(s.command(0, b"despawn 1").is_err());
+    assert_eq!(s.view().kills, 0, "移除不算击倒");
+    let back = CombatSystem::new(17)
+        .unwrap()
+        .restore(s.version(), &s.save())
+        .unwrap();
+    assert_eq!(back.view(), s.view());
+    assert!(back.view().regen_on_hit);
+}

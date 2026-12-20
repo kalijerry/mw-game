@@ -4,7 +4,7 @@ use mw_runtime::{Reader, Writer};
 fn point(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
     Ok([r.i32()?, r.i32()?, r.i32()?])
 }
-impl Combat {
+impl CombatSystem {
     pub(super) fn encode(&self) -> Vec<u8> {
         let s = &self.state;
         let mut w = Writer::new();

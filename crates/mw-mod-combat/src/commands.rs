@@ -21,7 +21,7 @@ fn pos(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
     Ok([num(x)?, num(y)?, num(z)?])
 }
 
-impl Combat {
+impl CombatSystem {
     pub(super) fn known(&self, key: &str) -> bool {
         self.table
             .kinds
@@ -81,6 +81,13 @@ impl Combat {
                 self.state.spawn_counter = idx.saturating_add(1);
                 self.state.last_spawn_ms = num(at)?;
                 Ok(self.state.enemies[&id].fighter.max_hp)
+            }
+            ["despawn", id] => {
+                self.state
+                    .enemies
+                    .remove(&num::<u64>(id)?)
+                    .ok_or("敌人不存在")?;
+                Ok(0)
             }
             ["attacked", id, at] => {
                 self.state
