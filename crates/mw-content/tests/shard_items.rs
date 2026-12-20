@@ -8,6 +8,12 @@ use mw_content::shard_items::{append_shard_items, item_key, INDUSTRY_GROUPS};
 use mw_items::Catalog;
 
 const PREFIXES: [&str; 4] = ["industry-", "power-", "logistics-", "world-"];
+/// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
+const NOT_WIRED: [&str; 1] = ["industry-circuits"];
+
+fn wired(group: &str) -> bool {
+    PREFIXES.iter().any(|p| group.starts_with(p)) && !NOT_WIRED.contains(&group)
+}
 
 fn wired_entries(kind: &str) -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
@@ -15,7 +21,11 @@ fn wired_entries(kind: &str) -> Vec<String> {
     // 接入顺序：按前缀 industry、power、logistics、world，组内按目录名升序。
     PREFIXES
         .iter()
-        .flat_map(|p| shards.iter().filter(move |s| s.group.starts_with(p)))
+        .flat_map(|p| {
+            shards
+                .iter()
+                .filter(move |s| s.group.starts_with(p) && wired(&s.group))
+        })
         .flat_map(|s| s.entries.iter())
         .filter(|e| e.kind == kind)
         .map(|e| e.id.clone())
@@ -29,7 +39,7 @@ fn group_table_matches_every_industry_directory() {
         .unwrap()
         .into_iter()
         .map(|s| s.group)
-        .filter(|g| PREFIXES.iter().any(|p| g.starts_with(p)))
+        .filter(|g| wired(g))
         .collect();
     let table: BTreeSet<String> = INDUSTRY_GROUPS.iter().map(|g| g.name.to_owned()).collect();
     assert_eq!(on_disk, table);
@@ -78,6 +88,12 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.items_added, wired_entries("item").len());
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
-    assert_eq!(r.recipes_added, 30);
+    // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
+    // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
+    assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
+    // 其余被跳过的：8 条带 outputs_milli 等附加字段，1 条格式不符。
+    assert_eq!(r.recipes_skipped.get("带附加规则字段").copied(), Some(8));
+    assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
+    assert!(!r.recipes_skipped.contains_key("工位无暂定平衡"));
     c.build().unwrap();
 }

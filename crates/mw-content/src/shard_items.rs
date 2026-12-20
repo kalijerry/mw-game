@@ -2,6 +2,7 @@
 //!
 //! 只接入 `kind = "item"` 条目；`material` 是材料性质说明，不是可持有物，方块与机器本体
 //! 需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。
+//! 机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,7 +11,11 @@ use serde_json::{json, Value};
 
 use crate::shard::{load_shard, ShardEntry};
 
+mod balance;
 mod groups;
+pub use balance::{
+    energy_for, station_balance, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
+};
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
@@ -63,8 +68,8 @@ fn amount(list: &Value, known: &impl Fn(&str) -> bool) -> Result<Vec<(String, u6
     Ok(out)
 }
 
-/// 转换后的配方：工位、输入、单一产出、工时。
-type Converted = (String, Vec<(String, u64)>, (String, u64), u64);
+/// 转换后的配方：工位、输入、单一产出、工时、能耗（徒手为 0）、是否暂定。
+type Converted = (String, Vec<(String, u64)>, (String, u64), u64, u64, bool);
 
 fn convert(recipe: &Value, known: &impl Fn(&str) -> bool) -> Result<Converted, &'static str> {
     let obj = recipe.as_object().ok_or("配方格式不符")?;
@@ -76,12 +81,13 @@ fn convert(recipe: &Value, known: &impl Fn(&str) -> bool) -> Result<Converted, &
     }) {
         return Err("带附加规则字段");
     }
-    // 机器配方在工厂里按“能耗 / 工时”结算，分片没给能耗，不编数，只接徒手配方。
-    let station = match obj.get("machine") {
-        None | Some(Value::Null) => HAND_STATION.to_owned(),
-        Some(Value::String(_)) => return Err("机器配方缺能耗"),
+    // 机器配方的能耗与默认工时来自暂定平衡表；表里没有的工位不接入。
+    let machine = match obj.get("machine") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(m)) => Some(station_balance(item_key(m)).ok_or("工位无暂定平衡")?),
         Some(_) => return Err("配方格式不符"),
     };
+    let station = machine.map_or(HAND_STATION, |b| b.station).to_owned();
     let inputs = amount(obj.get("inputs").ok_or("配方格式不符")?, known)?;
     let mut outputs = amount(obj.get("outputs").ok_or("配方格式不符")?, known)?;
     if inputs.is_empty() {
@@ -90,15 +96,20 @@ fn convert(recipe: &Value, known: &impl Fn(&str) -> bool) -> Result<Converted, &
     if outputs.len() != 1 {
         return Err("多产出");
     }
-    let time = obj
-        .get("ms")
-        .or(obj.get("time_ms"))
-        .map_or(Some(0), Value::as_u64);
+    let given = obj.get("ms").or(obj.get("time_ms"));
+    let time = match (given, machine) {
+        (Some(v), _) => v.as_u64().ok_or("配方格式不符")?,
+        (None, Some(b)) => b.default_ms,
+        (None, None) => 0,
+    };
+    let energy = machine.map_or(0, |b| energy_for(b, time));
     Ok((
         station,
         inputs,
         outputs.remove(0),
-        time.ok_or("配方格式不符")?,
+        time,
+        energy,
+        machine.is_some(),
     ))
 }
 
@@ -147,25 +158,26 @@ pub fn append_shard_items(
             continue;
         };
         for r in list {
-            let (station, inputs, out, time) = match convert(r, &is_known) {
+            let (station, inputs, out, time, energy, prov) = match convert(r, &is_known) {
                 Ok(v) => v,
                 Err(why) => {
                     *report.recipes_skipped.entry(why).or_default() += 1;
                     continue;
                 }
             };
-            let sig = (station.clone(), inputs.clone(), out.clone(), time);
+            let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
             if !seen.insert(sig) {
                 *report.recipes_skipped.entry("重复配方").or_default() += 1;
                 continue;
             }
-            let id = format!("shard_{}_{}", out.0, recipes.len());
+            let prefix = if prov { PROVISIONAL_PREFIX } else { "shard_" };
+            let id = format!("{prefix}{}_{}", out.0, recipes.len());
             let ins: Vec<Value> = inputs
                 .iter()
                 .map(|(k, n)| json!({"item": k, "count": n}))
                 .collect();
             recipes.push(json!({"id": id, "station": station,
-                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time}));
+                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
         }
     }
     report.recipes_added = recipes.len();

@@ -119,7 +119,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3 + 30);
+    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3 + 30 + 251);
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
     let bed_recipe = recipes.get("bed").expect("bed recipe");
@@ -134,6 +134,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .filter(|r| {
             !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed")
                 && !r.id.starts_with("shard_")
+                && !r.id.starts_with("shardm_")
         })
         .map(|r| recipe_signature(&items, r))
         .collect();
