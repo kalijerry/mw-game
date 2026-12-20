@@ -9,16 +9,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 
+use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
 
 mod balance;
 mod groups;
+mod ore_recipes;
+mod shell_recipes;
 pub use balance::{
-    energy_for, station_balance, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
+    assembled_cost, energy_for, station_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX,
+    STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
@@ -32,12 +38,18 @@ pub const HAND_STATION: &str = "hand";
 pub struct ShardReport {
     /// 追加的物品数。
     pub items_added: usize,
-    /// 追加的配方数。
+    /// 追加的分片配方数（不含机器壳放置物品的配方，见 `shell_recipes`）。
     pub recipes_added: usize,
     /// 因 `kind = "material"` 而未转成物品的条目数。
     pub materials_skipped: usize,
     /// 机器壳方块对应追加的放置物品数。
     pub shell_items_added: usize,
+    /// 冶炼线（洗选、分离、直接熔炼）的暂定机器配方数，见 `ore_recipes`。
+    pub ore_recipes: usize,
+    /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
+    pub shell_recipes: ShellRecipeCount,
+    /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
+    pub logistics_items_added: usize,
     /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
     pub blocks_skipped: usize,
     /// 被跳过的配方，按原因归类计数。
@@ -162,6 +174,7 @@ pub fn append_shard_items(
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
     let mut items = items;
     let mut shell_keys = BTreeSet::new();
+    let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
         if is_known(&shell.key) || !shell_keys.insert(shell.key.clone()) {
             continue;
@@ -170,7 +183,18 @@ pub fn append_shard_items(
             json!({"key": shell.key, "name": zh_name(&shell.key).unwrap_or(&shell.key), "category": "device",
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
         );
+        new_shells.push(shell.key.clone());
         report.shell_items_added += 1;
+    }
+
+    // 物流方块（高档箱罐、各式物品管）的放置物品，同样不重复追加。
+    for b in logistics_blocks() {
+        if is_known(&b.key) || !shell_keys.insert(b.key.clone()) {
+            continue;
+        }
+        items.push(json!({"key": b.key, "name": b.key, "category": "device",
+                          "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
+        report.logistics_items_added += 1;
     }
 
     let mut seen = BTreeSet::new();
@@ -202,7 +226,15 @@ pub fn append_shard_items(
                 "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
         }
     }
+    // 机器壳放置物品的暂定配方，接在机器配方之后；引用物品以追加后的整张表为准。
+    let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
+    let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
+    let ore = ore_recipes(&all_known);
+    report.ore_recipes = ore.len();
+    recipes.extend(ore);
+    recipes.extend(shell);
+    report.shell_recipes = count;
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

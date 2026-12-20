@@ -34,7 +34,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len() + 2 + 507 + 225);
+    assert_eq!(items.len(), original.len() + 2 + 507 + 225 + 29);
+    // 29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -68,6 +69,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .makers(expected_id)
             .into_iter()
             .filter(|r| old.key != "torch" || r.id != "torch_from_charcoal")
+            // 冶炼线的暂定配方只是给旧物品多一个来源，旧来源一条不少。
+            .filter(|r| !r.id.starts_with("shardm_ore_"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -80,10 +83,14 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .uses(expected_id)
             .into_iter()
             .filter(|r| {
-                !((old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
+                // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
+                let is_new_use = r.id.starts_with("shardm_shell_")
+                    || r.id.starts_with("shardm_ore_")
+                    || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
-                        && r.id == "torch_from_charcoal"))
+                        && r.id == "torch_from_charcoal");
+                !is_new_use
             })
             .map(|r| recipe_signature(&items, r))
             .collect();
@@ -119,7 +126,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3 + 30 + 251);
+    assert_eq!(
+        recipes.all().len(),
+        old_recipes.all().len() + 3 + 30 + 251 + 225 + 5
+    );
+    // 新增 225 条：机器壳放置物品 233 个减去旧表已有的 8 个，每个一条暂定配方；另加冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
     let bed_recipe = recipes.get("bed").expect("bed recipe");

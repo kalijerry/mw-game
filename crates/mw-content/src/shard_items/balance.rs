@@ -55,6 +55,26 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 1000,
     },
+    // 冶炼线的三个工位（分片说明列只给出输入输出的类别，没有数量、工时与功率，全部暂定）。
+    // 工位名取该系列最低一档机器的物品键（与压板、车床的做法一致），同系列各档共用一份配方。
+    StationBalance {
+        station: "washer_t1",
+        tier: 1,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "separator_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 5000,
+    },
+    StationBalance {
+        station: "furnace_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 4000,
+    },
 ];
 
 /// 查工位的暂定参数。
@@ -65,4 +85,46 @@ pub fn station_balance(station: &str) -> Option<&'static StationBalance> {
 /// 配方能耗：工时按步数计，乘功率档。
 pub fn energy_for(b: &StationBalance, time_ms: u64) -> u64 {
     time_ms / STEP_MS * u64::from(b.power)
+}
+
+/// 高档机器升级配方的零件表（待平衡，暂定值）：档位、铁板、齿轮、电路板。
+///
+/// 配方为三乘三工作台格：中心放上一档的同类机器，外圈八格放一根本档电缆和七份零件，
+/// 因此每档三项之和恒为 7。档位越高，板越少、电路板越多；累计成本另由逐档嵌套的上一档机器带入。
+pub const UPGRADE_PARTS: &[(u8, u32, u32, u32)] = &[
+    (2, 4, 2, 1),
+    (3, 3, 2, 2),
+    (4, 2, 2, 3),
+    (5, 2, 1, 4),
+    (6, 1, 1, 5),
+    (7, 1, 0, 6),
+];
+
+/// 装配机配方的材料与工时（待平衡，暂定值），用于没有上一档同类机器的机器壳。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AssembledCost {
+    /// 铁板数。
+    pub plates: u32,
+    /// 齿轮数。
+    pub gears: u32,
+    /// 电路板数。
+    pub circuits: u32,
+    /// 工时，单位毫秒。
+    pub time_ms: u64,
+}
+
+/// 第 `tier` 档（0 档与 1 档同价）的装配机暂定成本：铁板 2 + 2 档、齿轮 1 + 档、电路板 档、工时 4 秒加每档 1 秒。
+pub const fn assembled_cost(tier: u8) -> AssembledCost {
+    let t = if tier == 0 { 1 } else { tier as u32 };
+    AssembledCost {
+        plates: 2 + 2 * t,
+        gears: 1 + t,
+        circuits: t,
+        time_ms: 4000 + 1000 * t as u64,
+    }
+}
+
+/// 装配机配方能耗：一档装配机每 50 毫秒耗一份，与已有装配机配方一致。
+pub const fn energy_for_time(time_ms: u64) -> u64 {
+    time_ms / STEP_MS
 }
