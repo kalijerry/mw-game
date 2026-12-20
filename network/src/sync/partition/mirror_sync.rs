@@ -183,6 +183,13 @@ impl Mirror {
         true
     }
 
+    /// 增量对不上（不连续、代次变了）：忘掉该区块的同步位置，下次请求从完整快照重新开始。
+    /// 已有实体保留到新快照安装为止，这样画面不会闪空。
+    pub fn reset_sync(&mut self, chunk: ChunkPos) {
+        self.sync.synced.remove(&chunk);
+        self.sync.staging.remove(&chunk);
+    }
+
     /// 收到 `NoAccess`：清掉该区块的全部实体和同步状态，记下撤销代次。
     /// `sub_epoch` 是客户端发出请求时持有的代次；此后不大于它的迟到数据都被丢弃。
     pub fn no_access(&mut self, chunk: ChunkPos, sub_epoch: u64) {
