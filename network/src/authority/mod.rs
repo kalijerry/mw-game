@@ -11,6 +11,8 @@ mod exec;
 mod exec_srv;
 mod grants;
 mod grants_policy;
+mod handshake;
+mod packs;
 mod policy;
 mod policy_log;
 mod pool;
@@ -34,6 +36,11 @@ pub use client::LiveClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt};
 pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
+pub use handshake::HandshakeReply;
+pub(crate) use handshake::REQUIREMENTS_REQUEST;
+pub use mw_runtime::{
+    PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
+};
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
