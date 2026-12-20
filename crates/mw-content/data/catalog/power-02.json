@@ -177,7 +177,10 @@
       "tier": "2",
       "role": "容量 400,000，能量口宽 1",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_t2"
+      ]
     },
     {
       "file": "content",
@@ -192,7 +195,10 @@
       "tier": "3",
       "role": "容量 3,000,000，能量口宽 2",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_t3"
+      ]
     },
     {
       "file": "content",
@@ -511,7 +517,10 @@
       "tier": "1",
       "role": "连接第 1 级与第 0 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t1"
+      ]
     },
     {
       "file": "content",
@@ -526,7 +535,10 @@
       "tier": "2",
       "role": "连接第 2 级与第 1 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t2"
+      ]
     },
     {
       "file": "content",
@@ -541,7 +553,10 @@
       "tier": "3",
       "role": "连接第 3 级与第 2 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t3"
+      ]
     },
     {
       "file": "content",
@@ -556,7 +571,10 @@
       "tier": "4",
       "role": "连接第 4 级与第 3 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t4"
+      ]
     },
     {
       "file": "content",
@@ -571,7 +589,10 @@
       "tier": "5",
       "role": "连接第 5 级与第 4 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t5"
+      ]
     },
     {
       "file": "content",
@@ -586,7 +607,10 @@
       "tier": "6",
       "role": "连接第 6 级与第 5 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t6"
+      ]
     },
     {
       "file": "content",
@@ -601,7 +625,10 @@
       "tier": "7",
       "role": "连接第 7 级与第 6 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t7"
+      ]
     },
     {
       "file": "content",
@@ -616,7 +643,10 @@
       "tier": "4",
       "role": "容量 3,000，不分能级，只能经端站接入",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t4"
+      ]
     },
     {
       "file": "content",
@@ -631,7 +661,10 @@
       "tier": "6",
       "role": "容量 30,000",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t6"
+      ]
     },
     {
       "file": "content",
@@ -646,7 +679,10 @@
       "tier": "7",
       "role": "容量 300,000",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t7"
+      ]
     },
     {
       "file": "content",
@@ -661,7 +697,10 @@
       "tier": "1",
       "role": "一侧接能级 1 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t1"
+      ]
     },
     {
       "file": "content",
@@ -676,7 +715,10 @@
       "tier": "2",
       "role": "一侧接能级 2 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t2"
+      ]
     },
     {
       "file": "content",
@@ -691,7 +733,10 @@
       "tier": "3",
       "role": "一侧接能级 3 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t3"
+      ]
     },
     {
       "file": "content",
@@ -706,7 +751,10 @@
       "tier": "4",
       "role": "一侧接能级 4 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t4"
+      ]
     },
     {
       "file": "content",
@@ -721,7 +769,10 @@
       "tier": "5",
       "role": "一侧接能级 5 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t5"
+      ]
     },
     {
       "file": "content",
@@ -736,7 +787,10 @@
       "tier": "6",
       "role": "一侧接能级 6 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t6"
+      ]
     },
     {
       "file": "content",
@@ -751,7 +805,10 @@
       "tier": "7",
       "role": "一侧接能级 7 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t7"
+      ]
     },
     {
       "file": "content",
@@ -766,7 +823,10 @@
       "tier": "4",
       "role": "每段最长 64 格，中继塔处可转向和分支",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t4"
+      ]
     },
     {
       "file": "content",
@@ -781,7 +841,10 @@
       "tier": "6",
       "role": "同上，二级",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t6"
+      ]
     },
     {
       "file": "content",
@@ -796,7 +859,10 @@
       "tier": "7",
       "role": "同上，三级",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t7"
+      ]
     },
     {
       "file": "content",
@@ -811,7 +877,10 @@
       "tier": null,
       "role": "成对使用，容量 10,000，每端固定自耗 200 单位/秒，双向",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:remote_station"
+      ]
     },
     {
       "file": "content",
@@ -886,7 +955,10 @@
       "tier": "0",
       "role": "贴在设备或线缆上显示 1 个读数，随首台发电机解锁",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:readout_plate"
+      ]
     },
     {
       "file": "content",
@@ -901,7 +973,10 @@
       "tier": "2",
       "role": "可拼接屏幕，从基地对象列表挑多个对象的多个读数",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:info_screen"
+      ]
     },
     {
       "file": "content",
@@ -916,7 +991,10 @@
       "tier": "2",
       "role": "读数越过上下阈值时输出控制信号，带回差",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:threshold_switch"
+      ]
     },
     {
       "file": "content",

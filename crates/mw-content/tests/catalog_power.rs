@@ -61,7 +61,8 @@ fn sample_2_prefix_and_first_generator() {
     assert_eq!(e.tier.as_deref(), Some("1"));
     assert!(e.role.contains("上限 30"));
     let g = find(&f, "generator_t2");
-    assert!(g.existing.is_empty());
+    // 机器壳方块接入后，二档发电机有了占位方块与放置物品。
+    assert_eq!(g.existing, ["base:generator_t2"]);
     assert!(g.role.contains("上限 90"));
 }
 
@@ -176,6 +177,19 @@ fn sample_6_current_inventory() {
             .flat_map(|f| &f.entries)
             .flat_map(|e| &e.ids)
             .filter(|id| wired.contains(*id))
+            .cloned(),
+    );
+    // 工业与电力分片里的机器壳方块也已登记为方块与放置物品。
+    let shells: BTreeSet<String> = mw_content::shard_blocks::shell_blocks()
+        .unwrap()
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    expected.extend(
+        f.iter()
+            .flat_map(|f| &f.entries)
+            .flat_map(|e| &e.ids)
+            .filter(|id| shells.contains(*id))
             .cloned(),
     );
     assert_eq!(known, expected);

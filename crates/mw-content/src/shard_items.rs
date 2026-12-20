@@ -10,6 +10,7 @@ use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 
 use crate::shard::{load_shard, ShardEntry};
+use crate::shard_blocks::shell_blocks;
 
 mod balance;
 mod groups;
@@ -34,7 +35,9 @@ pub struct ShardReport {
     pub recipes_added: usize,
     /// 因 `kind = "material"` 而未转成物品的条目数。
     pub materials_skipped: usize,
-    /// 因 `kind = "block"` 而未接入的条目数。
+    /// 机器壳方块对应追加的放置物品数。
+    pub shell_items_added: usize,
+    /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
     pub blocks_skipped: usize,
     /// 被跳过的配方，按原因归类计数。
     pub recipes_skipped: BTreeMap<&'static str, usize>,
@@ -150,6 +153,19 @@ pub fn append_shard_items(
         })
         .collect();
     report.items_added = items.len();
+    // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
+    let mut items = items;
+    let mut shell_keys = BTreeSet::new();
+    for shell in shell_blocks()? {
+        if is_known(&shell.key) || !shell_keys.insert(shell.key.clone()) {
+            continue;
+        }
+        items.push(
+            json!({"key": shell.key, "name": shell.key, "category": "device",
+                          "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
+        );
+        report.shell_items_added += 1;
+    }
 
     let mut seen = BTreeSet::new();
     let mut recipes = Vec::new();

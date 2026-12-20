@@ -10,6 +10,7 @@ pub mod catalog;
 mod content;
 mod data;
 pub mod shard;
+pub mod shard_blocks;
 pub mod shard_items;
 
 pub use content::{Content, ContentError, TIER1_JSON};
