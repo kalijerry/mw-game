@@ -31,3 +31,43 @@ pub fn standable_feet(g: &dyn Ground, x: i32, z: i32, top_y: i32, depth: i32) ->
         ok.then_some([x, y, z])
     })
 }
+
+/// 脚位 `feet` 头顶是否露天：头上方 `height` 格内没有固体或液体（未加载的格不当作遮挡）。
+/// 刷怪用它把落点限制在地表，避免刷进洞穴或山体里的空腔。
+pub fn open_above(g: &dyn Ground, feet: [i32; 3], height: i32) -> bool {
+    (2..2 + height).all(|dy| {
+        g.cell([feet[0], feet[1] + dy, feet[2]])
+            .is_none_or(|c| !c.solid && !c.liquid)
+    })
+}
+
+/// 夜里敌怪判暗用的天光扣减：露天天光降到 3，不超过刷怪的亮度上限。
+pub const NIGHT_SKY_PENALTY: u8 = 12;
+
+/// 刷怪读天光时用的扣减：取天气扣减与夜间扣减的较大者。
+/// 没有它，露天地表永远是亮的，怪只会在洞里刷。
+pub fn sky_penalty(weather_penalty: u8, is_night: bool) -> u8 {
+    if is_night {
+        weather_penalty.max(NIGHT_SKY_PENALTY)
+    } else {
+        weather_penalty
+    }
+}
+
+/// 两点（毫米）之间的视线是否畅通：沿线每 500 毫米取一格，遇到固体就算被挡。
+/// 未加载的格不当作遮挡，端点所在的格也不查（脚和眼睛可以贴着墙）。
+pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
+    let d = [0, 1, 2].map(|k| (to_mm[k] - from_mm[k]) as f64);
+    let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let steps = (len / 500.0).ceil() as i64;
+    let cell_of = |p: [f64; 3]| p.map(|v| (v / 1_000.0).floor() as i32);
+    let (first, last) = (
+        cell_of(from_mm.map(|v| v as f64)),
+        cell_of(to_mm.map(|v| v as f64)),
+    );
+    (1..steps).all(|i| {
+        let t = i as f64 / steps as f64;
+        let c = cell_of([0, 1, 2].map(|k| from_mm[k] as f64 + d[k] * t));
+        c == first || c == last || g.cell(c).is_none_or(|cell| !cell.solid)
+    })
+}

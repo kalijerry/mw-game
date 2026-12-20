@@ -1054,6 +1054,9 @@ dependencies = [
 [[package]]
 name = "mw-power"
 version = "0.2.0"
+dependencies = [
+ "mw-content",
+]
 
 [[package]]
 name = "mw-power-opt"
@@ -1065,6 +1068,9 @@ dependencies = [
 [[package]]
 name = "mw-reactor"
 version = "0.2.0"
+dependencies = [
+ "mw-content",
+]
 
 [[package]]
 name = "mw-research"
@@ -1146,6 +1152,7 @@ dependencies = [
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-world",
  "serde",
  "serde_json",
@@ -1168,6 +1175,9 @@ dependencies = [
 [[package]]
 name = "mw-thermal"
 version = "0.2.0"
+dependencies = [
+ "mw-content",
+]
 
 [[package]]
 name = "mw-ui"
