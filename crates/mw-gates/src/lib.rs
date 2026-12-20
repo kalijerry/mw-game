@@ -9,6 +9,7 @@ pub mod link;
 pub mod pocket;
 pub mod realm;
 pub mod station;
+pub mod world_gate_network;
 
 pub use access::*;
 pub use address::*;
