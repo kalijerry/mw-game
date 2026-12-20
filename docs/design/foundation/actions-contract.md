@@ -162,3 +162,13 @@ tag 1 在 `Use` 落地的同一 PR 删除（`mw/3` 尚未发布，无兼容负�
 - **仍走直写的路径。** 创造模式、副手与状态族变体（台阶、半砖、壁挂火把）放置、熔炉与无需工具档位的方块、被模组包 `dispatch_break_block` 接管的挖掘、背包已满时的挖掘（回退到旧路径，方块照常破碎，掉落留在地上）、`throw_held`、`drop_item`、机器溢出，以及 `client/desktop` 里箱子与背包窗口对副本的直接编辑。
 - **语义差异。** 基座挖掘遇到工具不符会拒绝（旧路径是破碎但不掉落），掉落直接入包，箱内物品整体转入背包；拾取为整堆或拒绝（旧路径可部分拾取）。磁吸仅牵引，实际拾取走 `Pickup` 请求。
 - **已知缺口。** 基座的创造模式挖掘仍会掉落并磨损工具。门与植物上半格的边缘情形仍走旧路径。
+
+## 8. 物理、环境、生物三域接入单机（#1198）
+
+单机宿主 `client/play` 的三条旧写路径已换成域包，规则与存档格式不变。
+
+- **物理**（`client/play/src/physics.rs`）：每个维度实例各持一份 `PhysicsState`。`base:terrain` 的 `PreSim` 钩子把世界事件登记成通知（方块变化）与区块进出，在只读视图上推进到本步末，拟议的格子变化交给地形域 `commit` 经 `WorldWriter` 写入；碎掉的方块换成物品，门的另一半同步处理。流体每 50 ms、下落与支撑每 60 ms 一步，取代旧的浮点秒计时。停放很久的维度回来时用 `PhysicsState::resync` 对齐时钟，不把停放期间当欠时补算。物理状态暂不单独存档，读档后靠区块载入重新登记待查项，与旧行为一致。
+- **环境**（`client/play/src/environment.rs`）：会话持有 `EnvironmentState`，推进、设时、冻结、设天气、睡觉跳夜都经 `check`/`apply`/`commit` 的操作，存档仍是 `environment` v1。远程局的环境由服务端镜像，直接换入。
+- **生物**（`client/play/src/actors.rs`）：台账、时钟、规格归 `mw-mod-actors` 的 `ActorsState`。生成、移除、位姿、转向时刻、区块停放与唤醒、被动推进都是域操作。域包为此新增 `Op::SetPose`、`Op::SetNextTurn`、`Op::Step` 与 `Op::Spawn.residency`，并给单机一个就地快路径 `ActorsState::run_local`：与 `check → apply → commit` 同结果，但不复制整份台账，测试里与域路径逐步对照。存档仍走 `actors`、`actor_names`、`actor_clock` 三个域。
+
+**偏差。** 域的 `View` 默认 `'static`，物理借不到世界，所以物理在宿主里直接调 `PhysicsState::advance`，不走 `PhysicsDomain::check/apply`（其结果相同，修订计数不进单机存档）。

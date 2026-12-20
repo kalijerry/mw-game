@@ -9,11 +9,10 @@
 
 use crate::actors::ActorsState;
 use crate::dimension_make::DimMaker;
-use crate::falling::Falling;
-use crate::fluids::Fluids;
 use crate::host::Host;
 use crate::pack::PackConfig;
 use crate::pack_factory::PackFactory;
+use crate::physics::Physics;
 use crate::production::PlayState;
 use crate::saving::Saving;
 use mw_scene::voxel::slots::TextureSlots;
@@ -29,8 +28,7 @@ pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,
-    pub(crate) fluids: Fluids,
-    pub(crate) falling: Falling,
+    pub(crate) physics: Physics,
     pub(crate) actors: ActorsState,
 }
 
@@ -59,8 +57,7 @@ impl DimensionInstance {
         Ok(Self {
             streamer,
             simulation: Host::Local(Box::new(simulation)),
-            fluids: Default::default(),
-            falling: Default::default(),
+            physics: Default::default(),
             actors,
         })
     }
@@ -81,8 +78,7 @@ impl DimensionInstance {
         Ok(Self {
             streamer,
             simulation,
-            fluids: Default::default(),
-            falling: Default::default(),
+            physics: Default::default(),
             actors,
         })
     }

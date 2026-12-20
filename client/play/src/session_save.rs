@@ -72,7 +72,7 @@ impl VoxelGame {
         let feet = self.player.body.pos;
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
-        let env_save = EnvironmentSave(self.env.env.clone());
+        let env_save = EnvironmentSave(self.env.env().clone());
         let snapshot = crate::saving_packs::PackSnapshot {
             history: &self.saved_packs,
             plan: &self.pack_plan,

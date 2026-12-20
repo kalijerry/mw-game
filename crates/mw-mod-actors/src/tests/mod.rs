@@ -2,6 +2,7 @@
 
 mod codec;
 mod flow;
+mod local;
 
 use crate::*;
 use mw_runtime::action::Stage;
@@ -50,6 +51,7 @@ pub(crate) fn spawn(s: &mut ActorsState, kind: &str, pos: [i32; 3]) {
         Op::Spawn {
             kind: kind.into(),
             pos_mm: pos,
+            residency: None,
         },
     )
     .unwrap();

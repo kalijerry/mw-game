@@ -1,6 +1,6 @@
 //! 意图：操作加可选的预期修订。
 
-use mw_runtime::ChunkPos;
+use mw_runtime::{ActorPose, ChunkPos, Residency};
 
 /// 生物域的操作。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,6 +11,28 @@ pub enum Op {
         kind: String,
         /// 位置（毫米）。
         pos_mm: [i32; 3],
+        /// 覆盖种类规格里的驻留方式，`None` 沿用规格。
+        residency: Option<Residency>,
+    },
+    /// 直接设置活跃实体的位姿并同步区块索引；位姿不变不产生事件。
+    SetPose {
+        /// 实体编号。
+        id: u64,
+        /// 新位姿。
+        pose: ActorPose,
+    },
+    /// 设置活跃实体下一次被动转向的时刻（`u64::MAX` 暂停被动游走）。
+    SetNextTurn {
+        /// 实体编号。
+        id: u64,
+        /// 时刻（游戏毫秒）。
+        next_turn_ms: u64,
+    },
+    /// 只整数推进被动游走到 `until_ms`，不做区块停放与唤醒（区块进出由宿主另用
+    /// [`Op::Park`]、[`Op::Unpark`] 通知）。切段推进与一次推进结果相同。
+    Step {
+        /// 目标游戏毫秒，不得早于当前时刻。
+        until_ms: u64,
     },
     /// 移除活跃实体。
     Despawn {

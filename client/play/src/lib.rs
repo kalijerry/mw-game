@@ -10,6 +10,7 @@ mod actor_look;
 mod actors;
 mod actors_api;
 mod actors_reg;
+mod actors_render;
 use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
@@ -53,10 +54,8 @@ mod dropped;
 mod environment;
 #[cfg(feature = "factory")]
 mod factory_state;
-mod falling;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
-mod fluids;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
@@ -94,6 +93,7 @@ mod pack_dispatch;
 mod pack_factory;
 mod pack_manifest;
 pub mod packs;
+mod physics;
 mod pick;
 #[cfg(feature = "factory")]
 mod pipes;

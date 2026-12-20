@@ -173,3 +173,17 @@ fn first_round_runs_in_due_order_and_stops_at_capped_class() {
     // 50 60 100 120 150 180 200，下一个是 240 的下落步，已满三步，本轮停。
     assert_eq!(order, [F, G, F, G, F, G, F]);
 }
+
+#[test]
+fn resync_drops_owed_time_but_keeps_queues() {
+    let mut s = PhysicsState::new();
+    s.fall.gravity.insert(crate::fall::key_of([0, 5, 0]));
+    s.resync(10_000);
+    assert_eq!(s.now_ms(), 10_000);
+    assert!(s.owed_fluid_ms() < crate::FLUID_STEP_MS);
+    assert!(s.owed_fall_ms() < crate::FALL_STEP_MS);
+    assert_eq!(s.pending_gravity(), 1);
+    // 不早于现时才动。
+    s.resync(5);
+    assert_eq!(s.now_ms(), 10_000);
+}

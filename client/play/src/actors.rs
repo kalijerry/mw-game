@@ -4,12 +4,12 @@ use crate::actors_reg::build_registry;
 use crate::actors_save::{load_from_store, save_to_store};
 use crate::pack::GameplayPack;
 use crate::saving::Saving;
+use mw_mod_actors::{ActorEvent, ActorsRead, ActorsState as DomainState, Op};
 use mw_runtime::local::Interval;
 use mw_runtime::{
     ActorBook, ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Handle, NameTable, Par,
-    Registry, Residency, StateStore, ACTOR_KIND,
+    Registry, Reject, Residency, StateStore, ACTOR_KIND,
 };
-use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 use mw_world::WorldEvent;
 use std::collections::BTreeMap;
 
@@ -40,18 +40,16 @@ fn snapshot_active_poses(book: &ActorBook, out: &mut BTreeMap<u64, ActorPose>) {
     }
 }
 
+/// 单机生物状态：台账、时钟与规格归生物域 `base:actors`，所有写入走域的操作；
+/// 本结构另管渲染插值、增量累积与种类的渲染方块。
 pub(crate) struct ActorsState {
-    registry: Registry,
-    wanderer: Handle,
-    book: ActorBook,
-    specs: BTreeMap<Handle, ActorSpec>,
+    pub(crate) registry: Registry,
+    pub(crate) dom: DomainState,
     tile_blocks: BTreeMap<String, String>,
-    prev_poses: BTreeMap<u64, ActorPose>,
+    pub(crate) prev_poses: BTreeMap<u64, ActorPose>,
     pending_deltas: Vec<ActorDelta>,
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
-    sim_ms: u64,
-    seed: u64,
 }
 
 impl ActorsState {
@@ -62,53 +60,68 @@ impl ActorsState {
         sim_now_ms: u64,
     ) -> Result<Self, String> {
         let built = build_registry(packs)?;
-        let (registry, wanderer, specs, tile_blocks) = (
-            built.registry,
-            built.wanderer,
-            built.specs,
-            built.tile_blocks,
-        );
-        let mut book = ActorBook::new();
-        let mut sim_ms = 0;
+        let (registry, specs, tile_blocks) = (built.registry, built.specs, built.tile_blocks);
+        let table = registry
+            .names(ACTOR_KIND)
+            .ok_or_else(|| "缺少生物种类名称表".to_owned())?;
+        let mut kinds = Vec::new();
+        for name in table.names() {
+            let handle = table
+                .handle(name)
+                .ok_or_else(|| format!("缺少生物种类 {name}"))?;
+            let spec = specs
+                .get(&handle)
+                .ok_or_else(|| format!("缺少生物种类规格 {name}"))?;
+            kinds.push((name.as_str(), *spec));
+        }
+        let mut dom = DomainState::new(seed as u64, &kinds)?;
         if let Some(s) = saving {
             match s.with_store(|store| load_from_store(store, &registry)) {
-                Ok((b, t)) => {
-                    book = b;
-                    sim_ms = t;
-                }
+                Ok((book, clock)) => dom = dom.with_book(book, clock)?,
                 Err(e) => eprintln!("存档里的生物状态读不出：{e}"),
             }
         }
-        sim_ms = sim_ms.max(sim_now_ms);
+        dom.skip_clock_to(sim_now_ms);
         let mut prev_poses = BTreeMap::new();
-        snapshot_active_poses(&book, &mut prev_poses);
+        snapshot_active_poses(dom.book(), &mut prev_poses);
         Ok(Self {
             registry,
-            wanderer,
-            book,
-            specs,
+            dom,
             tile_blocks,
             prev_poses,
             pending_deltas: Vec::new(),
             capture_deltas: false,
             last_deltas: Vec::new(),
-            sim_ms,
-            seed: seed as u64,
         })
     }
 
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        save_to_store(store, &self.registry, &self.book, self.sim_ms)
+        save_to_store(store, &self.registry, self.dom.book(), self.dom.clock_ms())
     }
 
     pub(crate) fn tile_block(&self, kind_name: &str) -> Option<&str> {
         self.tile_blocks.get(kind_name).map(String::as_str)
     }
 
+    /// 经域提交一个操作，返回对应的增量；被拒绝时状态不变。
+    fn run(&mut self, op: Op, par: Par<'_>) -> Result<Vec<ActorDelta>, Reject> {
+        let events = self.dom.run_local(&op, par)?;
+        let book = self.dom.book();
+        Ok(events
+            .iter()
+            .filter_map(|e| match *e {
+                ActorEvent::Spawned { id, .. } => book.get(id).map(|r| ActorDelta::Spawned(*r)),
+                ActorEvent::Moved { id, .. } => {
+                    book.get(id).map(|r| ActorDelta::Moved { id, pose: r.pose })
+                }
+                ActorEvent::Removed { id } => Some(ActorDelta::Removed { id }),
+            })
+            .collect())
+    }
+
     pub(crate) fn spawn_passive(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
-        let mut spec = WANDERER_SPEC;
-        spec.residency = residency;
-        self.spawn_handle(self.wanderer, spec, pos_mm)
+        self.spawn_named(WANDERER_KIND, pos_mm, Some(residency))
+            .expect("底座生物种类已登记")
     }
 
     pub(crate) fn spawn_kind(
@@ -117,52 +130,62 @@ impl ActorsState {
         pos_mm: [i32; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
-        let handle = self.registry.handle(ACTOR_KIND, kind)?;
-        let mut spec = *self.specs.get(&handle)?;
-        if let Some(r) = residency {
-            spec.residency = r;
-        }
-        Some(self.spawn_handle(handle, spec, pos_mm))
+        self.spawn_named(kind, pos_mm, residency)
     }
 
-    fn spawn_handle(&mut self, kind: Handle, spec: ActorSpec, pos_mm: [i32; 3]) -> u64 {
-        let pose = ActorPose {
+    fn spawn_named(
+        &mut self,
+        kind: &str,
+        pos_mm: [i32; 3],
+        residency: Option<Residency>,
+    ) -> Option<u64> {
+        let op = Op::Spawn {
+            kind: kind.to_owned(),
             pos_mm,
-            vel_mm_s: [0; 3],
-            yaw_mdeg: 0,
+            residency,
         };
-        let id = self.book.spawn(kind, spec, pose, self.sim_ms);
-        self.prev_poses.insert(id, pose);
-        if let Some(rec) = self.book.get(id) {
-            self.push_pending(&[ActorDelta::Spawned(*rec)]);
-        }
-        id
+        let deltas = self.run(op, Par::serial()).ok()?;
+        let Some(ActorDelta::Spawned(rec)) = deltas.first().copied() else {
+            return None;
+        };
+        self.prev_poses.insert(rec.id, rec.pose);
+        self.push_pending(&deltas);
+        Some(rec.id)
     }
 
     pub(crate) fn remove_actor(&mut self, id: u64) -> Option<ActorRecord> {
-        let rec = self.book.remove(id)?;
+        let rec = self.record(id)?;
+        let deltas = self.run(Op::Despawn { id }, Par::serial()).ok()?;
         self.prev_poses.remove(&id);
-        self.push_pending(&[ActorDelta::Removed { id }]);
+        self.push_pending(&deltas);
         Some(rec)
     }
 
     pub(crate) fn set_actor_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
-        let delta = self.book.set_pose(id, pose)?;
-        self.push_pending(&[delta]);
-        Some(delta)
+        let deltas = self.run(Op::SetPose { id, pose }, Par::serial()).ok()?;
+        self.push_pending(&deltas);
+        deltas.first().copied()
     }
 
     pub(crate) fn set_actor_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
-        self.book.set_next_turn_ms(id, next_turn_ms)
+        self.run(Op::SetNextTurn { id, next_turn_ms }, Par::serial())
+            .is_ok()
     }
 
     pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
         self.last_deltas.clear();
         for event in events {
-            let deltas = match *event {
-                WorldEvent::ChunkUnloaded(c) => self.book.unload_chunk(runtime_chunk(c)),
-                WorldEvent::ChunkLoaded(c) => self.book.load_chunk(runtime_chunk(c)),
+            let op = match *event {
+                WorldEvent::ChunkUnloaded(c) => Op::Park {
+                    region: runtime_chunk(c),
+                },
+                WorldEvent::ChunkLoaded(c) => Op::Unpark {
+                    region: runtime_chunk(c),
+                },
                 _ => continue,
+            };
+            let Ok(deltas) = self.run(op, Par::serial()) else {
+                continue;
             };
             self.track_lifecycle(&deltas);
             self.last_deltas.extend_from_slice(&deltas);
@@ -172,8 +195,8 @@ impl ActorsState {
 
     pub(crate) fn step_frame(&mut self, time: Interval, par: Par<'_>) {
         // 旧档或单独步进过的生物可能已经走到帧末之后，不能重放已处理的时间。
-        self.sim_ms = self.sim_ms.max(time.from);
-        let deltas = self.step_ms(time.to.saturating_sub(self.sim_ms), par);
+        self.dom.skip_clock_to(time.from);
+        let deltas = self.step_ms(time.to.saturating_sub(self.dom.clock_ms()), par);
         self.last_deltas.extend_from_slice(&deltas);
     }
 
@@ -181,35 +204,33 @@ impl ActorsState {
         if dt_ms == 0 {
             return Vec::new();
         }
-        snapshot_active_poses(&self.book, &mut self.prev_poses);
-        let deltas = self
-            .book
-            .step_passive_with(self.sim_ms, dt_ms, self.seed, &self.specs, par);
-        self.sim_ms = self.sim_ms.saturating_add(dt_ms);
+        snapshot_active_poses(self.dom.book(), &mut self.prev_poses);
+        let until_ms = self.dom.clock_ms().saturating_add(dt_ms);
+        let deltas = self.run(Op::Step { until_ms }, par).unwrap_or_default();
         self.push_pending(&deltas);
         deltas
     }
 
     pub(crate) fn record(&self, id: u64) -> Option<ActorRecord> {
-        self.book.get(id).copied()
+        self.dom.book().get(id).copied()
     }
     pub(crate) fn active_len(&self) -> usize {
-        self.book.len()
+        self.dom.book().len()
     }
     pub(crate) fn parked_len(&self) -> usize {
-        self.book.parked_len()
+        self.dom.book().parked_len()
     }
     pub(crate) fn active_iter(&self) -> impl Iterator<Item = &ActorRecord> {
-        self.book.active()
+        self.dom.book().active()
     }
     pub(crate) fn parked_iter(&self) -> impl Iterator<Item = &ActorRecord> {
-        self.book.parked()
+        self.dom.book().parked()
     }
     pub(crate) fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
-        self.book.in_chunk(chunk)
+        self.dom.book().in_chunk(chunk)
     }
     pub(crate) fn spec(&self, kind: Handle) -> Option<ActorSpec> {
-        self.specs.get(&kind).copied()
+        self.dom.specs().get(&kind).copied()
     }
     pub(crate) fn kind_name(&self, handle: Handle) -> Option<&str> {
         self.registry.names(ACTOR_KIND)?.name(handle)
@@ -223,7 +244,7 @@ impl ActorsState {
         &self.last_deltas
     }
     pub(crate) fn sim_ms(&self) -> u64 {
-        self.sim_ms
+        self.dom.clock_ms()
     }
     /// 开关待取增量的累积；默认关闭，由联机同步等消费方显式开启。关闭时丢弃已积的增量。
     pub(crate) fn set_capture_deltas(&mut self, on: bool) {
@@ -239,33 +260,6 @@ impl ActorsState {
     }
     pub(crate) fn drain_pending(&mut self) -> Vec<ActorDelta> {
         std::mem::take(&mut self.pending_deltas)
-    }
-
-    pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
-        let Some(names) = self.registry.names(ACTOR_KIND) else {
-            return Vec::new();
-        };
-        let mut motions = Vec::with_capacity(self.book.len());
-        for (&id, &prev) in &self.prev_poses {
-            let Some(rec) = self.book.get(id) else {
-                continue;
-            };
-            let Some(spec) = self.specs.get(&rec.kind) else {
-                continue;
-            };
-            let kind_name = names.name(rec.kind).unwrap_or(WANDERER_KIND).to_owned();
-            motions.push(ActorMotion {
-                id,
-                kind_name,
-                prev_pos_mm: prev.pos_mm,
-                curr_pos_mm: rec.pose.pos_mm,
-                prev_yaw_mdeg: prev.yaw_mdeg,
-                curr_yaw_mdeg: rec.pose.yaw_mdeg,
-                half_width_mm: spec.half_width_mm,
-                height_mm: spec.height_mm,
-            });
-        }
-        interpolate_actors(&motions, alpha)
     }
 
     fn track_lifecycle(&mut self, deltas: &[ActorDelta]) {

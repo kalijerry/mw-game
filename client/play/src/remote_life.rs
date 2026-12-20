@@ -1,6 +1,7 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
 use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
+use mw_mod_environment::EnvironmentRead;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 use mw_world::{environment::Environment, Chunk, ChunkPos, CHUNK_SIZE};
@@ -72,7 +73,8 @@ impl VoxelGame {
         }
         state.serial = serial;
         if revision > state.revision {
-            self.env.env = env;
+            self.env =
+                mw_mod_environment::EnvironmentState::new(env, self.env.weather().clone(), 0);
             state.revision = revision;
         }
         let previous = std::mem::take(&mut state.records);

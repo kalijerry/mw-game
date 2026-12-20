@@ -53,7 +53,7 @@ impl VoxelGame {
         )?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let env = crate::environment::EnvState::open(None);
+        let env = crate::environment::open_env(None, 0);
         let player = Player::new(spawn, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();

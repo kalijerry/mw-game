@@ -5,6 +5,10 @@
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
+use mw_mod_environment::{
+    commit, EnvironmentDomain, EnvironmentRead, EnvironmentStage, EnvironmentState, Intent, Op,
+};
+use mw_runtime::{Domain, Reject};
 use mw_save::EnvironmentSave;
 use mw_world::environment::{
     Environment, EnvironmentView, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_CLEAR,
@@ -12,56 +16,56 @@ use mw_world::environment::{
 };
 use mw_world::BlockPos;
 
-/// 会话持有的环境状态与天气注册表。
-pub(crate) struct EnvState {
-    pub env: Environment,
-    pub weather: WeatherRegistry,
-    pub frozen: bool,
+/// 会话持有的环境状态：环境域 `base:environment` 的状态，时间与天气只经域的操作改写。
+pub(crate) type EnvState = EnvironmentState;
+
+/// 打开或初始化环境状态；无存档时从默认晴朗早上（`07:12`）开始。
+pub(crate) fn open_env(saving: Option<&Saving>, seed: u64) -> EnvState {
+    let weather = WeatherRegistry::new();
+    let mut env = Environment::new(DEFAULT_DAY_MS).expect("默认昼夜长度有效");
+    env.set_time_of_day(TimeOfDay::Day.phase_ms(DEFAULT_DAY_MS));
+    if let Some(s) = saving {
+        let mut save = EnvironmentSave(env);
+        for problem in s.with_store(|store| mw_save::load_all(store, &mut [&mut save])) {
+            eprintln!("存档里的环境状态读不出：{problem}");
+        }
+        env = save.0;
+    }
+    EnvironmentState::new(env, weather, seed)
 }
 
-impl EnvState {
-    /// 打开或初始化环境状态；无存档时从默认晴朗早上（`07:12`）开始。
-    pub fn open(saving: Option<&Saving>) -> Self {
-        let weather = WeatherRegistry::new();
-        let mut env = Environment::new(DEFAULT_DAY_MS).expect("默认昼夜长度有效");
-        env.set_time_of_day(TimeOfDay::Day.phase_ms(DEFAULT_DAY_MS));
-        if let Some(s) = saving {
-            let mut save = EnvironmentSave(env);
-            for problem in s.with_store(|store| mw_save::load_all(store, &mut [&mut save])) {
-                eprintln!("存档里的环境状态读不出：{problem}");
-            }
-            env = save.0;
-        }
-        Self {
-            env,
-            weather,
-            frozen: false,
-        }
-    }
+/// 经环境域核对、叠加并提交一个操作；被拒绝时状态不变。
+pub(crate) fn run_op(state: &mut EnvState, op: Op) -> Result<(), &'static str> {
+    let intent = Intent {
+        op,
+        expect_rev: None,
+    };
+    let checked = EnvironmentDomain::check(&*state, &intent).map_err(|r| match r {
+        Reject::Invalid(msg) => msg,
+        _ => "环境操作被拒绝",
+    })?;
+    let mut stage = EnvironmentStage::default();
+    EnvironmentDomain::apply(&*state, &mut stage, &checked.plan).map_err(|_| "环境操作被拒绝")?;
+    commit(state, &stage);
+    Ok(())
 }
 
 impl VoxelGame {
     /// 每帧用权威整数毫秒时钟推进环境与天气；冻结时仅保持视觉昼夜相位不变。
     pub(crate) fn advance_environment(&mut self) {
-        let sim_ms = self.dim.simulation.now_ms();
-        let seed = self.admin.seed as u64;
-        if self.env.frozen {
-            let phase = self.env.env.phase_ms();
-            self.env.env.advance_to(sim_ms, seed, &self.env.weather);
-            self.env.env.set_time_of_day(phase);
-        } else {
-            self.env.env.advance_to(sim_ms, seed, &self.env.weather);
-        }
+        let until_ms = self.dim.simulation.now_ms();
+        // 冻结时域内保持相位；时钟不会倒退，倒退的请求被域拒绝即可忽略。
+        let _ = run_op(&mut self.env, Op::Advance { until_ms });
     }
 
     /// 生成只读环境快照，供渲染、音效与界面消费。
     pub fn environment_view(&self) -> EnvironmentView {
-        self.env.env.view(&self.env.weather)
+        self.env.env().view(self.env.weather())
     }
 
     /// 只读访问当前天气注册表。
     pub fn weather_registry(&self) -> &WeatherRegistry {
-        &self.env.weather
+        self.env.weather()
     }
 
     /// 按昼夜预设设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
@@ -70,7 +74,12 @@ impl VoxelGame {
             return;
         }
         let day_len = self.environment_view().day_length_ms;
-        self.env.env.set_time_of_day(time.phase_ms(day_len));
+        let _ = run_op(
+            &mut self.env,
+            Op::SetTime {
+                phase_ms: time.phase_ms(day_len) % day_len.max(1),
+            },
+        );
     }
 
     /// 按毫秒相位设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
@@ -78,7 +87,13 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return;
         }
-        self.env.env.set_time_of_day(phase_ms);
+        let day_len = self.environment_view().day_length_ms.max(1);
+        let _ = run_op(
+            &mut self.env,
+            Op::SetTime {
+                phase_ms: phase_ms % day_len,
+            },
+        );
     }
 
     /// 按 24 小时制设置视觉时刻（`0.0..24.0` 回绕）；只改 `solar_offset_ms`，绝不改 `sim_ms`。
@@ -88,9 +103,7 @@ impl VoxelGame {
         }
         let frac = (hours as f64 / 24.0).rem_euclid(1.0);
         let day_len = self.environment_view().day_length_ms as f64;
-        self.env
-            .env
-            .set_time_of_day((frac * day_len).round() as u64);
+        self.set_time_phase_ms((frac * day_len).round() as u64);
     }
 
     /// 按小时增量拨动视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
@@ -108,12 +121,12 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return;
         }
-        self.env.frozen = frozen;
+        let _ = run_op(&mut self.env, Op::FreezeDaylight(frozen));
     }
 
     /// 当前视觉昼夜是否已冻结。
     pub fn time_frozen(&self) -> bool {
-        self.env.frozen
+        self.env.frozen()
     }
 
     /// 显式切换天气；支持短名 `clear`、`rain`、`thunder` 或完整 `namespace:path`。
@@ -127,7 +140,8 @@ impl VoxelGame {
             "thunder" => WEATHER_THUNDER,
             other => other,
         };
-        self.env.env.set_weather(resolved, &self.env.weather)?;
+        run_op(&mut self.env, Op::SetWeather(resolved.to_owned()))
+            .map_err(|_| format!("未知天气标识：{resolved}"))?;
         Ok(resolved.to_owned())
     }
 
@@ -138,7 +152,11 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return Err("远程局由服务端处理睡眠");
         }
-        let skipped = self.env.env.try_sleep_to_dawn(&self.env.weather)?;
+        let before = self.env.env().view(self.env.weather());
+        run_op(&mut self.env, Op::SkipNight)?;
+        let after = self.env.env().view(self.env.weather());
+        let day = before.day_length_ms.max(1);
+        let skipped = (after.phase_ms + day - before.phase_ms) % day;
         self.bind_bed_respawn(bed_pos);
         Ok(skipped)
     }

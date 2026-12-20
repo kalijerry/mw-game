@@ -113,6 +113,7 @@ fn stage_codec_roundtrip_and_rejects_garbage() {
     let op = Op::Spawn {
         kind: "base:cow".into(),
         pos_mm: [5, 6, 7],
+        residency: None,
     };
     ActorsDomain::apply(&s, &mut stage, &op).unwrap();
     let bytes = stage.encode();

@@ -8,6 +8,7 @@ use crate::pack::PACKS_ID;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::survival::{Mode, Survival};
 use glam::{IVec3, Vec3};
+use mw_mod_environment::EnvironmentRead;
 use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
@@ -60,7 +61,7 @@ impl VoxelGame {
                 notices: io.notices,
                 pending_damage: io.pending_damage,
                 env: io.env,
-                weather: &self.env.weather,
+                weather: self.env.weather(),
                 player_pos: io.player_pos,
                 player_eye: io.player_eye,
                 seed: self.admin.seed,

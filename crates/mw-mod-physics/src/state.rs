@@ -79,6 +79,17 @@ impl PhysicsState {
         self.rev
     }
 
+    /// 把时钟直接对齐到 `now_ms`：欠时作废，待查队列保留。
+    /// 用于停放很久后重新活动的维度，免得把停放期间的时间当欠时一步步补算。
+    /// 不早于现时则不动。
+    pub fn resync(&mut self, now_ms: u64) {
+        if now_ms > self.now_ms {
+            self.now_ms = now_ms;
+            self.fluid_steps = now_ms / FLUID_STEP_MS;
+            self.fall_steps = now_ms / FALL_STEP_MS;
+        }
+    }
+
     /// 宿主改了某格（玩家挖放、地形提交）：本格和邻格排入待查。
     pub fn notify_changed(&mut self, view: &dyn PhysicsRead, pos: Pos) {
         self.observe(&Cells::new(view), &[bp(pos)]);

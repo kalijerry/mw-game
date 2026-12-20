@@ -78,7 +78,7 @@ impl VoxelGame {
     /// 当前被动生物模拟时钟（毫秒）。
     pub fn actor_sim_ms(&self) -> u64 {
         if self.remote_life.is_some() {
-            return self.env.env.sim_ms();
+            return self.env.env().sim_ms();
         }
         self.dim.actors.sim_ms()
     }

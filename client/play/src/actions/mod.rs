@@ -22,7 +22,7 @@ pub use mw_actions::{Action, ContainerOp, HandoffKind, InvOp};
 pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
-pub(crate) use snapshot::SpecTable;
+pub(crate) use snapshot::{SpecTable, WorldWriter};
 
 use mw_items::ItemStack;
 use mw_mod_terrain::TerrainState;

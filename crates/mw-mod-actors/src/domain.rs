@@ -38,12 +38,17 @@ impl Domain for ActorsDomain {
                 }
             }
             op => {
+                if let Op::SetPose { id, .. } | Op::SetNextTurn { id, .. } = op {
+                    view.book().get(*id).ok_or(Reject::Missing)?;
+                }
                 match op {
                     Op::Spawn { kind, .. } => {
                         let h = view.names().handle(kind).ok_or(Reject::Missing)?;
                         view.specs().get(&h).ok_or(Reject::Missing)?;
                     }
-                    Op::Advance { until_ms, .. } if *until_ms < view.clock_ms() => {
+                    Op::Advance { until_ms, .. } | Op::Step { until_ms }
+                        if *until_ms < view.clock_ms() =>
+                    {
                         return Err(Reject::Invalid("推进目标早于当前时刻"));
                     }
                     _ => {}
@@ -74,7 +79,7 @@ impl Domain for ActorsDomain {
             .after
             .clone()
             .unwrap_or_else(|| (view.book().clone(), view.clock_ms()));
-        let events = run_op(view, &mut book, &mut clock, plan)?;
+        let events = run_op(view, &mut book, &mut clock, plan, mw_runtime::Par::serial())?;
         stage.after = Some((book, clock));
         stage.events.extend(events);
         Ok(())

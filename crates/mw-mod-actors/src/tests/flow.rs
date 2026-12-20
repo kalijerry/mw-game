@@ -102,6 +102,7 @@ fn spawn_ids_are_deterministic_and_never_reused() {
     let bad = Op::Spawn {
         kind: "base:unknown".into(),
         pos_mm: [0; 3],
+        residency: None,
     };
     assert_eq!(run(&mut a, bad), Err(Reject::Missing));
     let back = Op::Advance {

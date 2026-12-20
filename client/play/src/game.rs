@@ -153,7 +153,7 @@ impl VoxelGame {
         let saved_packs = opened.saved_packs.clone();
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let env = crate::environment::EnvState::open(opened.saving.as_ref());
+        let env = crate::environment::open_env(opened.saving.as_ref(), opened.seed as u64);
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;

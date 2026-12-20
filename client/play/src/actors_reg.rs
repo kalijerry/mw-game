@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 
 pub(crate) struct BuiltActors {
     pub registry: Registry,
-    pub wanderer: Handle,
     pub specs: BTreeMap<Handle, ActorSpec>,
     pub tile_blocks: BTreeMap<String, String>,
 }
@@ -37,12 +36,8 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         specs.insert(handle, reg.spec);
         tile_blocks.insert(reg.kind.to_owned(), reg.tile_block.to_owned());
     }
-    let wanderer = registry
-        .handle(ACTOR_KIND, WANDERER_KIND)
-        .ok_or_else(|| "缺少底座生物种类".to_owned())?;
     Ok(BuiltActors {
         registry,
-        wanderer,
         specs,
         tile_blocks,
     })
