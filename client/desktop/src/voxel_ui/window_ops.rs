@@ -168,10 +168,9 @@ pub(super) fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
 }
 
 /// 逐条翻译，翻不了的跳过。联机用：服务端只收有对应命令的那部分，其余由服务端背包快照纠正。
+/// 合成格点选、取成品与关窗清格服务端都有对应命令，和背包格操作一样按序翻译。
 pub fn translate_each(ops: &[SlotOp], window: Window) -> Vec<Action> {
-    // 合成格与成品：服务端还没有 `Craft` 线命令，只发格操作会让物品卡在服务端的格里，整块跳过。
     ops.iter()
-        .filter(|op| !matches!(op.region, Region::Grid | Region::Result))
         .filter_map(|op| translate_one(op, window))
         .collect()
 }

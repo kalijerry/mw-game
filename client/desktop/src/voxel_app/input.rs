@@ -182,7 +182,10 @@ impl Play {
         let whole = self.ctrl[0] || self.ctrl[1];
         let game = &mut self.game;
         if self.net.is_some() {
-            self.vui.ui.with_survival(|s| game.throw_held(s, whole));
+            // 联机：丢出由服务端裁决，本机背包等服务端回来的快照。
+            self.vui
+                .ui
+                .with_survival(|s| game.remote_throw_held(s, whole));
         } else {
             self.vui
                 .ui

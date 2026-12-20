@@ -5,8 +5,8 @@
 
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
-use mw_play::{Action, RemoteCmd};
-use std::collections::BTreeSet;
+use mw_play::{RemoteCmd, Tell};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct RemoteInv {
@@ -14,6 +14,8 @@ pub(super) struct RemoteInv {
     pending: BTreeSet<PredictionId>,
     /// 最近一份服务端背包：是否创造、编码字节。
     latest: Option<(bool, Vec<u8>)>,
+    /// 结论要告诉玩家的命令（进食、开门、睡觉、丢出）。
+    tell: BTreeMap<PredictionId, Tell>,
 }
 
 impl RemoteInv {
@@ -21,7 +23,12 @@ impl RemoteInv {
         self.latest = Some((creative, data));
     }
 
-    /// 命令有了结论。返回它是否是背包或拾取命令。
+    /// 取走这条命令的提示方式；不需要提示的命令返回 `Tell::Quiet`。
+    pub(super) fn take_tell(&mut self, prediction: PredictionId) -> Tell {
+        self.tell.remove(&prediction).unwrap_or(Tell::Quiet)
+    }
+
+    /// 命令有了结论。返回它是否是这里发出的命令。
     pub(super) fn settle(&mut self, prediction: PredictionId) -> bool {
         self.pending.remove(&prediction)
     }
@@ -55,6 +62,13 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             count,
             expect_rev: 0,
         },
+        RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
+        RemoteCmd::Door { lower } => SessionCmd::Door { lower },
+        RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
+        RemoteCmd::Craft { dim, mode } => SessionCmd::Craft { dim, mode },
+        RemoteCmd::GridClear => SessionCmd::GridClear,
+        RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
+        RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
     }
 }
 
@@ -69,30 +83,22 @@ impl Play {
         // 窗口里的格子操作经共用的翻译层变成动作，背包与箱格动作都按序发给服务端。
         let window = self.vui.window();
         let ops = self.vui.ui.take_slot_ops();
+        // 丢出的方向取提交这一刻的视线。
+        let aim = self.game.throw_aim();
         let mut cmds: Vec<RemoteCmd> = crate::voxel_ui::translate_each(&ops, window)
             .into_iter()
-            .filter_map(|action| match action {
-                Action::Inv(op) => Some(RemoteCmd::Inv {
-                    kind: op.kind,
-                    slot: op.slot,
-                    slot2: op.slot2,
-                    button: op.button,
-                }),
-                Action::Container { pos, op } => Some(RemoteCmd::Container {
-                    pos,
-                    kind: op.kind,
-                    slot: op.slot,
-                    count: op.count,
-                }),
-                _ => None,
-            })
+            .filter_map(|action| RemoteCmd::from_action(action, aim))
             .collect();
+        cmds.extend(self.game.remote_use_cmds());
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_attack_cmd());
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
             if let Some(key) = session.send(session_cmd(cmd)) {
                 self.remote_inv.pending.insert(key);
+                if cmd.tell() != Tell::Quiet {
+                    self.remote_inv.tell.insert(key, cmd.tell());
+                }
             }
         }
         if !self.remote_inv.pending.is_empty() {
