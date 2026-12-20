@@ -94,14 +94,15 @@ impl AuthorityGrants {
                 grants.regions.add(args)?;
                 continue;
             }
-            if let ["allow", id, name] = fields.as_slice() {
-                ensure!(
-                    matches!(*name, "setblock" | "tp" | "weather" | "time" | "give"),
-                    "invalid command permission"
-                );
-                grants
-                    .commands
-                    .insert((PlayerId(id.parse()?), name.to_string()));
+            if let ["allow", id, names] = fields.as_slice() {
+                let player = PlayerId(id.parse()?);
+                for name in names.split(',') {
+                    ensure!(
+                        matches!(name, "setblock" | "tp" | "weather" | "time" | "give"),
+                        "invalid command permission"
+                    );
+                    grants.commands.insert((player, name.to_owned()));
+                }
                 continue;
             }
             let &[token, id, generation, x, y, z] = fields.as_slice() else {

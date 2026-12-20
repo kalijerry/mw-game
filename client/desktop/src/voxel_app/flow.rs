@@ -79,6 +79,11 @@ impl Play {
 
     /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝。
     pub(super) fn toggle_mode_key(&mut self) {
+        if self.net.is_some() {
+            self.overlay
+                .remote_chat(Vec::new(), Some(mw_net::ChatStatus::Unavailable));
+            return;
+        }
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         let text = if self.overlay.may_cheat(creative) {
             self.vui.ui.toggle_mode().map_or_else(

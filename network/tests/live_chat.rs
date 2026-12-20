@@ -20,9 +20,7 @@ async fn two_clients_chat_and_operators_write_once() -> Result<()> {
     let home = tempfile::tempdir()?;
     let save = home.path().join("save");
     create_save(&save)?;
-    let mut access = String::from(
-        "revision 1\nallow 7 setblock\nallow 7 tp\nallow 7 time\nallow 7 weather\nallow 7 give\n",
-    );
+    let mut access = String::from("revision 1\nallow 7 setblock,tp,time,weather\nallow 7 give\n");
     let ticket2 = [19; 32];
     for (id, ticket) in [(7, TICKET), (8, ticket2)] {
         for b in hash_ticket(&ticket) {
