@@ -1,0 +1,17 @@
+name: Windows 服务端验证（临时）
+on:
+  pull_request:
+    paths:
+      - .github/workflows/win-verify-tmp.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: 编译并验证服务端
+        shell: bash
+        run: |
+          cargo build --release --locked --manifest-path network/Cargo.toml
+          bash tools/verify_server.sh network/target/release/mw-network.exe
