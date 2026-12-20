@@ -79,7 +79,11 @@ impl PlayState {
             let (state, clock) = match saving {
                 Some(s) => s.with_store(|store| {
                     crate::factory_state::FactoryState::open(
-                        registry, f_items, &f_recipes, seed, Some(store),
+                        registry,
+                        f_items,
+                        &f_recipes,
+                        seed,
+                        Some(store),
                     )
                 }),
                 None => crate::factory_state::FactoryState::open(
