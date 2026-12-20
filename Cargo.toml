@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
+mw-mod-environment = { path = "crates/mw-mod-environment" }
 mw-mod-worldext = { path = "crates/mw-mod-worldext" }
 mw-mod-survey = { path = "crates/mw-mod-survey" }
 mw-mod-reactor = { path = "crates/mw-mod-reactor" }
@@ -34,6 +35,7 @@ mw-mod-logistics = { path = "crates/mw-mod-logistics" }
 mw-mod-fluidfield = { path = "crates/mw-mod-fluidfield" }
 mw-mod-drops = { path = "crates/mw-mod-drops" }
 mw-mod-player = { path = "crates/mw-mod-player" }
+mw-mod-actors = { path = "crates/mw-mod-actors" }
 mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
@@ -41,6 +43,7 @@ mw-mod-research = { path = "crates/mw-mod-research" }
 mw-mod-diet = { path = "crates/mw-mod-diet" }
 mw-mod-gear = { path = "crates/mw-mod-gear" }
 mw-mod-containers = { path = "crates/mw-mod-containers" }
+mw-mod-vitals = { path = "crates/mw-mod-vitals" }
 mw-mod-economy = { path = "crates/mw-mod-economy" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }

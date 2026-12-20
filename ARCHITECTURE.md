@@ -102,6 +102,7 @@
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。
 - `mw-mod-player` 是玩家域接线模块（背包段），在 `mw-runtime` 中管理两套背包、模式、选中格、权威位姿与个人重生点，实现领域契约 `Domain`，提供 `PlayerRead`、`PlayerStage` 与不可失败的 `commit`。
+- `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。旧客户端与服务端路径暂留，由接线 PR 切换。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
@@ -110,6 +111,8 @@
 - `mw-mod-gear` 是组装工具、扩展背包与夜间照明接线模块，在 `mw-runtime` 中管理工具锻造与磨损修复、背包扩容过滤吸附、泛光灯能耗积分与暗度档位切换及 `ToolEvent` 事件。
 - `mw-mod-containers` 是箱子与遗物箱领域包，实现 `mw_runtime::action::Domain`：槽位转移、整箱清空、遗物放入，以 `base:chests` v3 编码持久化，容器是否存在由编排层传入，不读地形；熔炉留待后续。
 - `mw-mod-terrain` 是地形域的领域契约实现（状态域 `base:terrain` v1），唯一写格子：放置、移除、木门两半一并切换，`BreakSpec` 给出硬度、工具门槛、掉落表与容器种类。只通过宿主实现的 `TerrainRead`/`TerrainWrite` 访问区块，`check`/`apply` 为纯函数，`commit` 推进区块修订且不可失败；v1 编码与旧服务端 `TerrainSystem` 逐字节一致。方块与物品的名字对应、掉落表在 `mw-sandbox::mapping`。旧 `TerrainSystem` 暂留，由接线 PR 删除。
+- `mw-mod-vitals` 是玩家体征领域包，实现 `mw_runtime::action::Domain`：伤害、回复、按游戏毫秒固定步长的时间推进（溺水、熔岩、自然回复，任意切分结果一致）、重生与创造免伤，死亡产生按玩家单调递增的死亡序号供 `mw-actions` 编排遗物；规则全部来自 `mw-vitals`，以 `base:vitals` v1 编码持久化，并可导入旧 `vitals.txt`。
+- `mw-mod-environment` 是时间与天气域的领域契约实现（状态域 `base:environment` v1，载荷与单机 `environment` v1 逐字节相同），唯一写者：`Advance{until_ms}` 按 `mw-world::environment` 确定性推进天气（切段与一次推进一致）、`SetTime`、`FreezeDaylight`、`SetWeather` 与睡眠 `SkipNight`。跳夜只改太阳相位，不快进熔炉、生物或工业，全员入睡与床有效由编排层校验；全局时钟由宿主传入，每个维度实例各持一份状态。作用域为整域 `Whole`，守恒账为空，`commit` 不可失败。
 - `mw-mod-economy` 是工分兑换、奖励袋与奖杯引导接线模块，在 `mw-runtime` 中托管工分账本与日限额兑换、保底奖励袋发放与防重开启、里程碑奖杯颁发及四类经济事件。
 - `mw-mod-farm` 是田地、杂交、温室与野生植物接线模块，在 `mw-runtime` 中推进作物生长、相邻杂交、温室供给与收获，并持久化各格状态。
 - `mw-mod-survey` 是勘探图层接线模块，按场地键投影已发现的矿床、流体田和遗迹，并处理探测器扫描与区块可见性；个人路标仍归地图模块。
@@ -161,5 +164,6 @@
 - `mw-vitals` 是玩家生命的纯规则，不依赖任何包：`DamageSource` 伤害来源枚举、`Vitals::apply_damage` 统一的伤害入口（熔岩、战斗、命令都从这里进）、摔落、着火、溺水与氧气、窒息、虚空、自然回复，以及创造模式免伤、死亡与重生；全部用整数毫秒和整点生命，所有数值在 `VitalsConfig`。`mw-play` 的 `life.rs` 负责接到世界上：按脚下和头部的方块判断环境、落地时报摔落、生存死亡时把背包收进遗物箱（`base:chest_iron`，附近空格，放不下的留在背包里）、`VoxelGame::apply_damage`、`respawn`、`set_respawn` 是对外入口，`FrameOutput.vitals/died` 交给界面。桌面 `overlay` 的 `vitals_draw`（生命条、氧气条、死亡画面）和 `death`（聊天提示与最近三个死亡点）只读这些快照；`/kill`、`/heal`、`/spawnpoint` 在 `exec`，生命状态与重生点存在世界目录 `vitals.txt`。饥饿接 `mw-diet`：`play/src/hunger.rs` 持有饱腹条，按饮食强度预设（轻松默认无条，标准、严格有条）随游戏时间下降；物品数据的 `food` 字段声明饱足和营养类别；手持食物右键长按 1.6 秒吃掉一件；饱腹为 0 时向 `Surroundings.regen` 传假停自然回复，严格强度还禁疾跑，任何强度都不扣血；创造模式不消耗。`/diet` 查看或设置强度（只能调低，作弊或创造可调高），状态存 `diet.txt`。营养与多样性增益（`Nutrients`、`Variety`）尚未接。
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。
 - `mw-play` 是体素世界里的一局游戏：出生点、流式加载、玩家和方块编辑串成每帧一次的调用，输入是 `FrameInput`，输出是相机、网格增删和准星目标；世界里的机器由 `Industry` 管：放下方块就有机器，拆掉就还出物品（`FrameOutput.drops`），右键机器得到 `opened`，工厂随帧时间运转；不含窗口、输入设备和 GPU。`VoxelGame::open(存档目录, …)` 有存档就接着玩，没有就新建：卸载的改动区块即时写入 `mw-save`，每 30 秒和退出时落盘，玩家位置一并保存；每帧取走世界事件，避免队列累积。机器和电力方块的状态（`Industry::save_state`/`load_state`）随同一次落盘写进 `state.machines.mws`、`state.power-blocks.mws`。桌面客户端只有一个入口 `mw-game`：先进标题主菜单（`mw-ui` 的 `Title`，窗口部分在 `voxel_app/title`），选新建世界或继续游戏后开这一局，游戏里可返回标题（`--snapshot 路径` 离屏截图）。窗口循环和画面辅助在 `voxel_app`、`voxel_view`；每个世界一个存档目录，在用户数据目录的 `worlds/` 下。建局时登记晶体网络的方块，把共振晶矿和充能共振晶矿作为稀有矿团交给生成器。
+- `mw-showcase` 生成展示测试世界：在 `mw-worldgen` 的超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上，按游戏当前配方表为每种设备搭“发电机 - 线缆 - 设备”单元，灌料后推进游戏时间，再存档重读，确认设备仍在产出。玩法包与分区的对照在 `coverage.rs`：新包既没有分区也没登记 `pending.txt` 就失败。CI 见 `showcase.yml`（检查）和 `nightly.yml`（作为独立文件挂到滚动版）。
 - `mw-uipaint` 把 `mw-ui` 的绘制命令画成 egui 图形，并把 egui 输入事件翻译成界面事件。图标经 `IconSource` 接口提供，默认是不依赖贴图的平面图标，换材质包图标只需换实现。
 - `mw-graphics` 独占绘制设备、显存、阴影、呈现和截图。地形只上传一次，工场实例与静态阴影在修订号变化时更新。每帧更新相机、运动部件和界面。备用启动参数沿用同一图形库，底层后端的独立替换与真机设备恢复仍待验证。

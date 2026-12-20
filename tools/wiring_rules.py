@@ -1,7 +1,11 @@
 """接线模块及宿主的直接依赖白名单。分层方向仍由底座规则检查。"""
 
 WIRING = {
-    "mw-actions": ("crates/mw-actions", {"glam", "mw-player", "mw-runtime"}),
+    "mw-actions": ("crates/mw-actions", {
+        "glam", "mw-items", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-environment", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
+        "mw-player", "mw-runtime", "mw-sandbox", "mw-world",
+    }),
     "mw-mod-automation": ("crates/mw-mod-automation", {
         "mw-pathfind", "mw-runtime", "mw-steward",
     }),
@@ -26,11 +30,20 @@ WIRING = {
     "mw-mod-drops": ("crates/mw-mod-drops", {
         "mw-drops", "mw-items", "mw-runtime",
     }),
+    "mw-mod-actors": ("crates/mw-mod-actors", {
+        "mw-runtime",
+    }),
     "mw-mod-player": ("crates/mw-mod-player", {
         "mw-items", "mw-runtime",
     }),
+    "mw-mod-environment": ("crates/mw-mod-environment", {
+        "mw-runtime", "mw-world",
+    }),
     "mw-mod-terrain": ("crates/mw-mod-terrain", {
         "mw-runtime", "mw-sandbox", "mw-world",
+    }),
+    "mw-mod-vitals": ("crates/mw-mod-vitals", {
+        "mw-runtime", "mw-vitals",
     }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
         "mw-economy", "mw-runtime",

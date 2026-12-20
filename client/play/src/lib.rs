@@ -64,6 +64,7 @@ mod game;
 mod game_budget;
 mod game_interact;
 mod game_step;
+mod game_stream;
 mod host;
 mod hunger;
 pub mod i18n;
