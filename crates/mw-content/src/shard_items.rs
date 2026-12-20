@@ -227,10 +227,6 @@ pub fn append_shard_items(
                     continue;
                 }
             };
-            if catalog.has_process_recipe(&station, &inputs, (&out.0, out.1)) {
-                *report.recipes_skipped.entry("与旧配方相同").or_default() += 1;
-                continue;
-            }
             let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
             if !seen.insert(sig) {
                 *report.recipes_skipped.entry("重复配方").or_default() += 1;

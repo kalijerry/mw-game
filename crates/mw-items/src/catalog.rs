@@ -46,19 +46,6 @@ impl Catalog {
         Ok(())
     }
 
-    /// 已登记的配方里是否有同工位、同输入、同产出的加工配方，不比较工时与能耗。
-    /// 用于接入新配方前去掉与旧配方重复的条目。
-    pub fn has_process_recipe(
-        &self,
-        station: &str,
-        inputs: &[(String, u64)],
-        output: (&str, u64),
-    ) -> bool {
-        self.recipes
-            .iter()
-            .any(|r| r.same_process(station, inputs, output))
-    }
-
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
     ///
     /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。

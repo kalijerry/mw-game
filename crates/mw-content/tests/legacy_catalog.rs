@@ -130,9 +130,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + (251 - 6) + (225 + 6) + 8 + 5
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6) + 8 + 5
     );
-    // 251 条一档机器配方里有 6 条与旧配方完全相同（物品改作别名后），不重复接入。
     // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
     // 另有洁净车间的切片与制芯片配方 4 档各 2 条，共 8；冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");

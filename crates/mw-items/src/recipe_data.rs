@@ -41,35 +41,6 @@ pub(crate) struct Entry {
     energy: u32,
 }
 
-impl Entry {
-    /// 是否是同工位、同输入（含数量）、同产出的加工配方，不比较工时与能耗。
-    pub(crate) fn same_process(
-        &self,
-        station: &str,
-        inputs: &[(String, u64)],
-        out: (&str, u64),
-    ) -> bool {
-        let Some(own) = &self.inputs else {
-            return false;
-        };
-        if self.station != station
-            || self.output.item != out.0
-            || u64::from(self.output.count) != out.1
-            || own.len() != inputs.len()
-        {
-            return false;
-        }
-        let mut a: Vec<_> = own
-            .iter()
-            .map(|x| (x.item.as_str(), u64::from(x.count)))
-            .collect();
-        let mut b: Vec<_> = inputs.iter().map(|(k, n)| (k.as_str(), *n)).collect();
-        a.sort_unstable();
-        b.sort_unstable();
-        a == b
-    }
-}
-
 fn hand() -> String {
     "hand".into()
 }

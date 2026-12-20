@@ -108,9 +108,7 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
     // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
-    // 其中 6 条与旧配方同工位同输入同产出（物品改作别名后才看得出），不重复接入。
-    assert_eq!(r.recipes_skipped.get("与旧配方相同").copied(), Some(6));
-    assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21 - 6);
+    assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
     // 机器壳放置物品 225 个各一条暂定配方：有上一档同类机器的 38 台走工作台升级，其余 187 走装配机，
     // 洁净车间 6 个壳另走装配机（共 193）。
     // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
