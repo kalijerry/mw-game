@@ -1,5 +1,6 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
+pub(super) mod terrain;
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
 use super::queue::{Queue, REQUEST_CAPACITY};
@@ -35,6 +36,8 @@ pub struct AuthorityConfig {
     pub thread_mode: Option<ThreadMode>,
     /// 回执字节预算，命令服务与场景同步服务共用。
     pub receipts: mw_session::LedgerConfig,
+    /// 分区生物的历史与固定版本暂存预算。
+    pub wildlife: super::WildlifeLimits,
 }
 
 impl AuthorityConfig {
@@ -48,14 +51,17 @@ impl AuthorityConfig {
             publish: PublishOptions::default(),
             thread_mode: None,
             receipts: mw_session::LedgerConfig::default(),
+            wildlife: Default::default(),
         }
     }
 }
 
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
 pub struct AuthorityService {
-    queue: Arc<Queue>,
-    grants: AuthorityGrants,
+    pub(super) queue: Arc<Queue>,
+    pub(super) instance: [u8; 16],
+    pub(super) grants: AuthorityGrants,
+    loads: Option<terrain::Loads>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
@@ -71,9 +77,13 @@ impl AuthorityService {
     /// 从一致快照存档启动独占模拟线程并构建初始场景发布缓存。
     pub fn open(cfg: AuthorityConfig) -> Result<Arc<Self>> {
         ensure!(cfg.initial_revision > 0, "invalid initial revision");
+        let mut instance = [0; 16];
+        aws_lc_rs::rand::fill(&mut instance)
+            .map_err(|_| anyhow::anyhow!("startup id unavailable"))?;
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
+        let dir = cfg.save_dir.clone();
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
@@ -99,8 +109,15 @@ impl AuthorityService {
                 }
             })?;
         let budget = ready_rx.recv().context("authority thread stopped")??;
+        let loads = if grants.regional() {
+            Some(terrain::Loads::new(dir, budget)?)
+        } else {
+            None
+        };
         Ok(Arc::new(Self {
+            loads,
             queue,
+            instance,
             grants,
             publications,
             budget,
@@ -168,12 +185,14 @@ impl AuthorityService {
     /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
     pub fn sync_service(self: &Arc<Self>) -> SyncService {
         let grants = self.grants.clone();
+        let subscriptions = self.grants.clone();
         let pubs = Arc::clone(&self.publications);
         SyncService::with_ledger(
             move |ticket, pos| grants.authorize(ticket, pos),
             move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
             Arc::clone(&self.ledger),
         )
+        .with_subscription(move |player, pos| subscriptions.subscription(player, pos))
     }
 
     pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {

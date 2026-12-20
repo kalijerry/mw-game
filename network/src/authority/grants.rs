@@ -1,5 +1,6 @@
 //! 实时权威服务端与场景同步共用的玩家票据授权表。
 
+mod region;
 use anyhow::{bail, ensure, Context, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
@@ -7,6 +8,9 @@ use mw_world::ChunkPos;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+use std::sync::{Arc, RwLock};
+
+use crate::sync::{PartAccess, PartSubscriptions as Subscriptions};
 
 /// 票据摘要类型（SHA-256）。
 pub type TicketDigest = [u8; 32];
@@ -23,7 +27,11 @@ pub fn hash_ticket(ticket: &TicketDigest) -> TicketDigest {
 #[derive(Clone, Debug, Default)]
 pub struct AuthorityGrants {
     tickets: BTreeMap<TicketDigest, (PlayerId, u64)>,
+    regions: region::Regions,
+    names: BTreeMap<PlayerId, String>,
+    commands: BTreeSet<(PlayerId, String)>,
     visible: BTreeSet<(PlayerId, ChunkPos)>,
+    subscriptions: Arc<RwLock<Subscriptions>>,
 }
 
 impl AuthorityGrants {
@@ -71,7 +79,31 @@ impl AuthorityGrants {
         let mut grants = Self::new();
         let mut players = BTreeMap::new();
         for line in lines {
+            if let Some(line) = line.strip_prefix("name ") {
+                let (id, name) = line.split_once(' ').context("expected player and name")?;
+                let player = PlayerId(id.parse()?);
+                ensure!(
+                    !grants.names.contains_key(&player),
+                    "duplicate player name entry"
+                );
+                grants.set_display_name(player, name)?;
+                continue;
+            }
             let fields: Vec<_> = line.split_ascii_whitespace().collect();
+            if let ["region", args @ ..] = fields.as_slice() {
+                grants.regions.add(args)?;
+                continue;
+            }
+            if let ["allow", id, name] = fields.as_slice() {
+                ensure!(
+                    matches!(*name, "setblock" | "tp" | "weather" | "time" | "give"),
+                    "invalid command permission"
+                );
+                grants
+                    .commands
+                    .insert((PlayerId(id.parse()?), name.to_string()));
+                continue;
+            }
             let &[token, id, generation, x, y, z] = fields.as_slice() else {
                 bail!("expected ticket SHA-256, player, generation and three chunk coordinates");
             };
@@ -97,15 +129,102 @@ impl AuthorityGrants {
             )?;
         }
         ensure!(!grants.visible.is_empty(), "access list is empty");
+        grants.regions.validate(&players)?;
+        for (player, p) in &grants.visible {
+            ensure!(
+                grants.regions.permits(*player, *p, false, true),
+                "spawn grant intersects denied region"
+            );
+        }
+        ensure!(
+            grants.commands.iter().all(|(p, _)| players.contains_key(p)),
+            "unknown command player"
+        );
         Ok((version, grants))
+    }
+
+    /// 登记仅供显示的姓名。不同玩家可以重名，不参与授权或去重。
+    pub fn set_display_name(&mut self, player: PlayerId, name: &str) -> Result<()> {
+        ensure!(
+            player.0 != 0 && mw_wire::valid_player_name(name),
+            "invalid display name"
+        );
+        self.names.insert(player, name.to_owned());
+        Ok(())
+    }
+
+    pub(super) fn display_name(&self, player: PlayerId) -> String {
+        self.names
+            .get(&player)
+            .cloned()
+            .unwrap_or_else(|| format!("玩家 {}", player.0))
+    }
+
+    pub(super) fn still_visible(
+        &self,
+        digest: &TicketDigest,
+        id: PlayerId,
+        generation: u64,
+        pos: ChunkPos,
+    ) -> bool {
+        self.tickets.get(digest) == Some(&(id, generation)) && self.allowed(id, pos)
     }
 
     /// 校验明文票据并检查其是否拥有指定区块的访问权限。
     pub fn authorize(&self, ticket: &TicketDigest, pos: ChunkPos) -> Option<(PlayerId, u64)> {
         let &(player, generation) = self.tickets.get(&hash_ticket(ticket))?;
-        self.visible
-            .contains(&(player, pos))
-            .then_some((player, generation))
+        self.allowed(player, pos).then_some((player, generation))
+    }
+
+    fn granted(&self, player: PlayerId, pos: ChunkPos) -> bool {
+        self.regions
+            .permits(player, pos, false, self.visible.contains(&(player, pos)))
+    }
+
+    fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
+        self.subscription(player, pos).is_some()
+    }
+
+    pub(super) fn subscription(&self, player: PlayerId, pos: ChunkPos) -> Option<u64> {
+        if !self.granted(player, pos) {
+            return None;
+        }
+        let offset = self
+            .regions
+            .offset(player, pos, self.visible.contains(&(player, pos)))?;
+        let guard = self.subscriptions.read().ok()?;
+        match guard.authorize(player, pos, 0) {
+            PartAccess::Granted(epoch) => epoch.checked_add(offset),
+            PartAccess::NoAccess if guard.epoch(player, pos).is_none() => offset.checked_add(1),
+            PartAccess::NoAccess => None,
+        }
+    }
+
+    /// 在既有授权范围内撤销或恢复访问。共享克隆同步生效，代次只在权限改变时递增。
+    pub fn set_visible(&self, player: PlayerId, pos: ChunkPos, visible: bool) -> Result<u64> {
+        ensure!(self.granted(player, pos), "outside grant");
+        let offset = self
+            .regions
+            .offset(player, pos, self.visible.contains(&(player, pos)))
+            .context("outside view")?;
+        let mut guard = self
+            .subscriptions
+            .write()
+            .map_err(|_| anyhow::anyhow!("subscription lock"))?;
+        ensure!(
+            guard.epoch(player, pos) != Some(u64::MAX),
+            "subscription exhausted"
+        );
+        if visible || guard.epoch(player, pos).is_none() {
+            guard.grant(player, pos);
+        }
+        if !visible {
+            guard.revoke(player, pos);
+        }
+        guard
+            .epoch(player, pos)
+            .and_then(|e| e.checked_add(offset))
+            .context("missing subscription")
     }
 
     /// 校验明文票据是否属于任意已登记的授权玩家，不限定具体区块。
@@ -113,6 +232,9 @@ impl AuthorityGrants {
         self.tickets.get(&hash_ticket(ticket)).copied()
     }
 
+    pub(super) fn permits_command(&self, id: PlayerId, name: &str) -> bool {
+        self.commands.contains(&(id, name.to_owned()))
+    }
     /// 返回授权表覆盖的全部去重区块坐标。
     pub fn positions(&self) -> BTreeSet<ChunkPos> {
         self.visible.iter().map(|&(_, pos)| pos).collect()

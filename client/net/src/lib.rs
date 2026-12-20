@@ -3,7 +3,12 @@
 mod source;
 mod worker;
 
-pub use mw_network::authority::{AuthorityCommand, CommandReceipt};
+pub use mw_network::authority::WildlifeView;
+pub use mw_network::authority::{
+    AuthorityCommand, ChatLine, ChatReply, ChatStatus, CommandReceipt,
+};
+pub use mw_network::authority::{PlayerPose, VisiblePlayer};
+pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
@@ -11,6 +16,8 @@ pub use source::RemoteChunkSource;
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
 use std::fmt;
 use std::net::SocketAddr;
+use std::num::NonZeroU64;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
@@ -103,45 +110,11 @@ impl SessionCmd {
     }
 }
 
-/// 由后台联机工作线程发回主线程的事件。
-#[derive(Clone, Debug)]
-pub enum SessionEvent {
-    /// 连接状态发生变更。
-    StateChanged(SessionState),
-    /// 远端区块快照或增量更新已到达。
-    ChunkUpdated {
-        /// 区块坐标。
-        pos: ChunkPos,
-        /// 服务端发布的场景修订号。
-        revision: u64,
-        /// 最新权威区块数据。
-        chunk: Chunk,
-    },
-    /// 在线玩家列表刷新。
-    Roster {
-        /// 服务端当前发布的场景修订号。
-        revision: u64,
-        /// 当前活跃玩家列表。
-        players: Vec<PlayerInfo>,
-    },
-    /// 权威命令已确认生效。
-    CommandAck {
-        /// 幂等操作编号。
-        op: OpId,
-        /// 服务端返回的回执。
-        receipt: CommandReceipt,
-    },
-    /// 权威命令被拒绝，或回执过期、执行结果无法确认。
-    CommandErr {
-        /// 幂等操作编号。
-        op: OpId,
-        /// 错误说明。
-        error: String,
-    },
-}
+mod event;
+pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {
-    SendCmd(SessionCmd),
+    SendCmd(PredictionId, SessionCmd),
     SetLoadedChunks(Vec<ChunkPos>),
     Reconnect,
     Disconnect,
@@ -150,9 +123,13 @@ pub(crate) enum WorkerMsg {
 /// 面向主线程的无阻塞联机会话句柄。
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
+    pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     _worker: Option<JoinHandle<()>>,
+    prediction: AtomicU64,
+    chat_tx: mpsc::SyncSender<String>,
 }
 
 impl NetSession {
@@ -171,16 +148,35 @@ impl NetSession {
     ) -> Self {
         let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
+        let (chat_tx, chat_rx) = mpsc::sync_channel(8);
         let src = Arc::clone(&source);
+        let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
-            .spawn(move || worker::run(cfg, blocks, src, req_rx, cmd_rx, event_tx))
+            .spawn(move || {
+                worker::run(
+                    cfg,
+                    blocks,
+                    src,
+                    worker::Channels {
+                        req_rx,
+                        cmd_rx,
+                        event_tx,
+                        pose_rx,
+                        chat_rx,
+                    },
+                )
+            })
             .ok();
         Self {
             source,
+            pose,
+            spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
             _worker: worker,
+            prediction: AtomicU64::new(0),
+            chat_tx,
         }
     }
 
@@ -189,9 +185,31 @@ impl NetSession {
         Arc::clone(&self.source)
     }
 
-    /// 异步提交一条玩家操作命令（经 `Outbox` 分配或排队，断线重连后幂等重发）。
-    pub fn send(&self, cmd: SessionCmd) {
-        let _ = self.cmd_tx.send(WorkerMsg::SendCmd(cmd));
+    /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。
+    pub fn send(&self, cmd: SessionCmd) -> Option<PredictionId> {
+        let last = self
+            .prediction
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .ok()?;
+        let prediction = PredictionId(NonZeroU64::new(last + 1)?);
+        self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        Some(prediction)
+    }
+
+    /// 位姿只保留最新一份，不与可靠命令共用排队额度。失去碰撞基线时传空。
+    pub fn set_pose(&self, pose: Option<PlayerPose>) {
+        self.pose
+            .send_replace((self.spawn_serial.load(Ordering::Relaxed), pose));
+    }
+
+    /// 将原始输入发往服务端。队列有界，失败时不阻塞窗口或回落到本地命令。
+    pub fn send_chat(&self, text: String) -> Result<(), ChatStatus> {
+        if text.trim().is_empty() || text.len() > 512 || text.chars().any(char::is_control) {
+            return Err(ChatStatus::Invalid);
+        }
+        self.chat_tx
+            .try_send(text)
+            .map_err(|_| ChatStatus::Unavailable)
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
@@ -206,6 +224,9 @@ impl NetSession {
         };
         let mut out = Vec::new();
         while let Ok(ev) = rx.try_recv() {
+            if matches!(ev, SessionEvent::Spawn { .. }) {
+                self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+            }
             out.push(ev);
         }
         out

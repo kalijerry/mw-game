@@ -13,6 +13,7 @@ use std::path::Path;
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
 pub(super) fn save_boundary(
     world: &World,
+    wildlife: &super::wildlife::Wildlife,
     sessions: &SessionServer,
     block_names: &[String],
     dirty_chunks: &mut BTreeSet<ChunkPos>,
@@ -22,7 +23,9 @@ pub(super) fn save_boundary(
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = save_boundary_with(world, sessions, dirty_chunks, &mut store);
+    let res = wildlife
+        .save(&mut store)
+        .and_then(|()| save_boundary_with(world, sessions, dirty_chunks, &mut store));
     if res.is_err() {
         store.abort_batch();
     }

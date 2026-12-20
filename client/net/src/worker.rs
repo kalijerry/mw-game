@@ -1,8 +1,12 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
+mod chat;
 mod ops;
+mod presence;
 #[cfg(test)]
 mod resync_tests;
+mod wildlife;
+mod writes;
 
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, LiveClient};
@@ -24,16 +28,23 @@ const LOOP_TICK: Duration = Duration::from_millis(20);
 struct Worker {
     cfg: RemoteConfig,
     client: LiveClient,
+    wildlife: mw_network::authority::WildlifeClient,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
     event_tx: mpsc::Sender<SessionEvent>,
     outbox: Outbox,
-    queued_cmds: VecDeque<AuthorityCommand>,
+    queued_cmds: VecDeque<(crate::PredictionId, AuthorityCommand)>,
+    in_flight: Option<writes::Pending>,
+    instance: Option<[u8; 16]>,
+    chat: chat::Chat,
+    collision: BTreeSet<ChunkPos>,
     loaded: BTreeSet<ChunkPos>,
     pending_chunks: VecDeque<ChunkPos>,
     views: HashMap<ChunkPos, View>,
     cooldowns: HashMap<ChunkPos, Instant>,
+    refresh_start: usize,
     scene_op: u64,
+    presence: presence::Updates,
     connected: bool,
     attempt: u32,
     backoff_ms: u64,
@@ -54,16 +65,23 @@ impl Worker {
         Self {
             cfg,
             client,
+            wildlife: Default::default(),
             blocks,
             source,
             event_tx,
             outbox: Outbox::new(),
             queued_cmds: VecDeque::new(),
+            in_flight: None,
+            instance: None,
+            chat: chat::Chat::default(),
+            collision: BTreeSet::new(),
             loaded: BTreeSet::new(),
             pending_chunks: VecDeque::new(),
             views: HashMap::new(),
             cooldowns: HashMap::new(),
+            refresh_start: 0,
             scene_op: 0,
+            presence: Default::default(),
             connected: false,
             attempt: 0,
             backoff_ms: INITIAL_BACKOFF_MS,
@@ -78,7 +96,7 @@ impl Worker {
     }
 
     fn next_scene_op(&mut self) -> OpId {
-        self.scene_op = self.scene_op.saturating_add(1).max(1);
+        self.scene_op += 1;
         OpId(self.scene_op)
     }
 
@@ -87,13 +105,14 @@ impl Worker {
             WorkerMsg::Disconnect => {
                 self.connected = false;
                 self.outbox.pause();
-                self.source.clear_cache();
+                self.reset_scenes();
                 self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
                     reason: "disconnected".to_owned(),
                 }));
                 return false;
             }
             WorkerMsg::Reconnect => {
+                self.reset_scenes();
                 self.connected = false;
                 self.outbox.pause();
                 self.attempt = 0;
@@ -103,22 +122,41 @@ impl Worker {
                 self.emit(SessionEvent::StateChanged(SessionState::Connecting));
             }
             WorkerMsg::SetLoadedChunks(chunks) => {
-                self.loaded = chunks.into_iter().collect();
+                let next = chunks.into_iter().collect();
+                let old = std::mem::replace(&mut self.loaded, next);
+                for pos in old.difference(&self.loaded).copied().collect::<Vec<_>>() {
+                    self.invalidate_scene(pos);
+                }
             }
-            WorkerMsg::SendCmd(cmd) => self.queued_cmds.push_back(cmd.into_authority()),
+            WorkerMsg::SendCmd(prediction, cmd) => self
+                .queued_cmds
+                .push_back((prediction, cmd.into_authority())),
         }
         true
     }
+}
+
+pub(super) struct Channels {
+    pub(super) req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
+    pub(super) cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
+    pub(super) event_tx: mpsc::Sender<SessionEvent>,
+    pub(super) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
+    pub(super) chat_rx: mpsc::Receiver<String>,
 }
 
 pub(crate) fn run(
     cfg: RemoteConfig,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
-    mut req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
-    mut cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
-    event_tx: mpsc::Sender<SessionEvent>,
+    channels: Channels,
 ) {
+    let Channels {
+        mut req_rx,
+        mut cmd_rx,
+        event_tx,
+        pose_rx,
+        chat_rx,
+    } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -130,26 +168,36 @@ pub(crate) fn run(
     };
     rt.block_on(async move {
         let mut w = Worker::new(cfg, blocks, source, event_tx);
+        w.presence.pose = Some(pose_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         loop {
             while let Ok(msg) = cmd_rx.try_recv() {
                 if !w.handle_msg(msg) {
+                    w.leave_presence().await;
                     return;
                 }
             }
             while let Ok(pos) = req_rx.try_recv() {
-                if !w.pending_chunks.contains(&pos) {
+                if w.pending_chunks.len() < 256 && !w.pending_chunks.contains(&pos) {
                     w.pending_chunks.push_back(pos);
                 }
             }
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
+                        let previous = w.instance;
                         w.try_connect().await;
+                        if previous.is_some() && w.instance != previous {
+                            w.reset_chat(&chat_rx);
+                        }
                     }
                 }
             } else {
+                w.poll_presence().await;
                 w.flush_queued_cmds().await;
+                if w.connected {
+                    w.poll_chat(&chat_rx).await;
+                }
                 if w.connected {
                     w.sync_chunks().await;
                 }

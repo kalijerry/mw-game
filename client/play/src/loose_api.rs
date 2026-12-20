@@ -60,6 +60,11 @@ impl VoxelGame {
 
     /// 世界里全部的掉落物，渲染每帧读一次。
     pub fn loose_items(&self) -> impl Iterator<Item = &ItemDrop> {
-        self.simulation.state().base.loose.all().iter()
+        let local = self.simulation.state().base.loose.all().iter();
+        let remote = self
+            .remote_life
+            .iter()
+            .flat_map(|s| s.drops.values().map(|(_, _, drop)| drop));
+        local.chain(remote)
     }
 }

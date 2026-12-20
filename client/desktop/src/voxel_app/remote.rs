@@ -1,88 +1,23 @@
 //! 远程联机接入、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
 
 use super::{gamepad, pacing, shell::Shell, Play};
-use crate::{overlay::NetAction, overlay::NetBadgeKind, overlay::NetHudState, overlay::Overlay};
+use crate::{overlay::NetAction, overlay::NetHudState, overlay::Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use mw_net::{
-    Mode, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, SessionState,
-    Transport, Trust,
+    CommandFailure, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
 };
-use mw_play::{FrameOutput, PackConfig, VoxelGame};
-use mw_player::MiningEvent;
-use mw_ui::{i18n::tr, i18n::tr_args, ConnectMode};
+use mw_play::{PackConfig, VoxelGame};
+use mw_ui::i18n::tr_args;
 use std::{
     collections::HashSet,
-    net::SocketAddr,
     time::{Duration, Instant},
 };
 
 const LOADED_SYNC_INTERVAL: Duration = Duration::from_millis(250);
 
-fn decode_hex32(s: &str) -> Option<[u8; 32]> {
-    if s.len() != 64 || !s.is_ascii() {
-        return None;
-    }
-    let mut out = [0u8; 32];
-    for (i, slot) in out.iter_mut().enumerate() {
-        *slot = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok()?;
-    }
-    Some(out)
-}
-
-fn parse_trust(raw: &str) -> Result<Trust, String> {
-    let s = raw.trim();
-    if s.is_empty() {
-        return Err(tr("desk.net.bad_trust"));
-    }
-    if s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()) {
-        Ok(Trust::Pinned(s.to_ascii_lowercase()))
-    } else {
-        Ok(Trust::Public(s.to_owned()))
-    }
-}
-
-fn parse_ticket(raw: &str) -> Result<[u8; 32], String> {
-    let s = raw.trim();
-    if let Some(bytes) = decode_hex32(s) {
-        return Ok(bytes);
-    }
-    let bytes = std::fs::read(s).map_err(|_| tr("desk.net.ticket_file_err"))?;
-    if bytes.len() == 32 {
-        let mut out = [0u8; 32];
-        out.copy_from_slice(&bytes);
-        return Ok(out);
-    }
-    if let Ok(text) = std::str::from_utf8(&bytes) {
-        if let Some(decoded) = decode_hex32(text.trim()) {
-            return Ok(decoded);
-        }
-    }
-    Err(tr("desk.net.bad_ticket"))
-}
-
-/// 将连接页文本表单解析为 [`RemoteConfig`]；错误提示绝不包含票据原文。
-pub(super) fn parse_connect(
-    addr: &str,
-    trust: &str,
-    ticket: &str,
-    mode: ConnectMode,
-) -> Result<RemoteConfig, String> {
-    let addr: SocketAddr = addr.trim().parse().map_err(|_| tr("desk.net.bad_addr"))?;
-    let trust = parse_trust(trust)?;
-    let ticket = parse_ticket(ticket)?;
-    let mode = match mode {
-        ConnectMode::Auto => Mode::Auto,
-        ConnectMode::Quic => Mode::Quic,
-        ConnectMode::Tcp => Mode::Tcp,
-    };
-    Ok(RemoteConfig {
-        addr,
-        trust,
-        ticket,
-        mode,
-    })
-}
+mod config;
+pub(super) use config::parse_connect;
 
 impl Play {
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题界面
@@ -101,7 +36,7 @@ impl Play {
             let game = VoxelGame::open_remote_with_budget(
                 &models,
                 source.clone(),
-                Vec3::new(0.5, 6.0, 0.5),
+                Vec3::ZERO,
                 view_cfg,
                 PackConfig::default(),
                 budget,
@@ -166,6 +101,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: Some(session),
+            peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: settings.thread_auto,
         };
@@ -183,19 +119,48 @@ impl Play {
         for ev in events {
             match ev {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
-                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
-                    self.game.apply_remote_chunk(pos, chunk);
+                SessionEvent::Chat { lines, status } => self.overlay.remote_chat(lines, status),
+                SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
+                SessionEvent::ChunkUpdated {
+                    pos,
+                    revision,
+                    chunk,
+                    drops,
+                } => self.install_scene(pos, revision, chunk, drops),
+                SessionEvent::Wildlife(view) => self.install_wildlife(view),
+                SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
+                SessionEvent::Presence {
+                    correction,
+                    players,
+                    received,
+                } => {
+                    self.peers
+                        .apply(&mut self.game, correction, players, received);
                 }
                 SessionEvent::Roster { revision, players } => {
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
                 }
-                SessionEvent::CommandAck { .. } => {}
-                SessionEvent::CommandErr { error, .. } => {
+                SessionEvent::CommandAck { prediction, .. } => {
+                    self.game.await_remote_snapshot(prediction.0)
+                }
+                SessionEvent::CommandErr {
+                    prediction,
+                    failure,
+                    error,
+                    ..
+                } => {
+                    match failure {
+                        CommandFailure::NotSent | CommandFailure::NotExecuted => {
+                            self.game.reject_remote_edit(prediction.0)
+                        }
+                        CommandFailure::Unknown => self.game.await_remote_snapshot(prediction.0),
+                    }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
             }
         }
+        self.peers.send(&self.game, self.net.as_ref());
         if self.last_loaded_sync.elapsed() >= LOADED_SYNC_INTERVAL {
             self.last_loaded_sync = Instant::now();
             let loaded = self.game.loaded_chunks();
@@ -205,81 +170,20 @@ impl Play {
         }
     }
 
-    fn apply_net_state(&mut self, state: SessionState) {
-        match state {
-            SessionState::Connecting => {
-                self.overlay.set_net_status(
-                    NetBadgeKind::Connecting,
-                    tr("desk.net.connecting"),
-                    None,
-                    false,
-                );
-            }
-            SessionState::Connected { transport, rtt_ms } => {
-                let name = match transport {
-                    Transport::Quic => "QUIC",
-                    Transport::Tcp => "TCP",
-                };
-                self.overlay.set_net_status(
-                    NetBadgeKind::Connected,
-                    tr_args(
-                        "desk.net.connected",
-                        &[("transport", name), ("rtt", &rtt_ms.to_string())],
-                    ),
-                    None,
-                    false,
-                );
-            }
-            SessionState::Reconnecting {
-                attempt,
-                backoff_ms,
-                last_error,
-            } => {
-                let badge = tr_args(
-                    "desk.net.reconnecting",
-                    &[("attempt", &attempt.to_string())],
-                );
-                let detail = tr_args(
-                    "desk.net.modal_attempt",
-                    &[
-                        ("attempt", &attempt.to_string()),
-                        ("backoff", &backoff_ms.to_string()),
-                        ("error", &last_error),
-                    ],
-                );
-                self.overlay
-                    .set_net_status(NetBadgeKind::Reconnecting, badge, Some(detail), true);
-                self.grab(false);
-            }
-            SessionState::Disconnected { reason } => {
-                self.overlay.set_net_status(
-                    NetBadgeKind::Disconnected,
-                    tr("desk.net.disconnected"),
-                    Some(reason),
-                    true,
-                );
-                self.grab(false);
-            }
-        }
-    }
-
-    pub(super) fn forward_remote_edit(&self, out: &FrameOutput) {
-        let Some(session) = &self.net else {
-            return;
-        };
-        if let Some(pos) = out.placed {
-            if let Some(block) = self.game.block_name_at(IVec3::new(pos.x, pos.y, pos.z)) {
-                session.send(SessionCmd::PlaceBlock {
-                    pos: [pos.x, pos.y, pos.z],
-                    block,
-                });
-            }
-        }
-        if let MiningEvent::Break(cell) = out.mining {
-            session.send(SessionCmd::BreakBlock {
-                pos: [cell.x, cell.y, cell.z],
-            });
-        }
+    pub(super) fn forward_remote_edit(&mut self) {
+        let Some(session) = &self.net else { return };
+        self.game.send_remote_edits(|pos, block| {
+            let pos = [pos.x, pos.y, pos.z];
+            let cmd = if block == "base:air" {
+                SessionCmd::BreakBlock { pos }
+            } else {
+                SessionCmd::PlaceBlock {
+                    pos,
+                    block: block.to_owned(),
+                }
+            };
+            session.send(cmd).map(|key| key.0)
+        });
     }
 
     pub(super) fn handle_net_action(&mut self, action: NetAction) {

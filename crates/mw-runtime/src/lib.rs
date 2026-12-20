@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod actors_save;
 mod command;
 mod context;
 mod joint;

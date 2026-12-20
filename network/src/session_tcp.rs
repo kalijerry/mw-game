@@ -26,7 +26,12 @@ struct Conn {
 /// 通道编号：`0` 小请求，`1` 大回复。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
     let small = query.starts_with(REQUEST)
+        || query.starts_with(crate::authority::INTEREST_REQUEST)
+        || query.starts_with(crate::authority::SPAWN_REQUEST)
+        || query.starts_with(crate::authority::QUERY_REQUEST)
+        || query.starts_with(crate::authority::CHAT_REQUEST)
         || query.starts_with(crate::authority::CMD_REQUEST)
+        || query.starts_with(crate::authority::PRESENCE_REQUEST)
         || query.starts_with(crate::authority::ROSTER_REQUEST);
     usize::from(!small)
 }

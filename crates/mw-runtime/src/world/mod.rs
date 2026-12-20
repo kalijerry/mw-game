@@ -2,6 +2,7 @@
 
 mod events;
 mod exec;
+mod host;
 mod names;
 mod packs;
 mod steady;
@@ -192,46 +193,7 @@ impl World {
             Lookup::Retired => return Err(CommandError::Rejected("操作编号已退役".into())),
             Lookup::Miss => {}
         }
-        let actual = self
-            .revision(&cmd.target)
-            .ok_or_else(|| CommandError::UnknownTarget(cmd.target.clone()))?;
-        if cmd.expected_revision != actual {
-            return Err(CommandError::Stale {
-                expected: cmd.expected_revision,
-                actual,
-            });
-        }
-        for guard in &self.guards {
-            guard(self, &cmd).map_err(CommandError::Rejected)?;
-        }
-        let committed = crate::joint::between_ticks(self, &cmd)?;
-        let tick_ms = u64::from(self.cfg.tick_ms);
-        let target_node = self
-            .batches
-            .iter_mut()
-            .flat_map(|b| b.nodes.iter_mut())
-            .find(|n| n.name == cmd.target)
-            .expect("已核对系统和修订");
-        let output = match committed {
-            Some(output) => output,
-            None => target_node
-                .system
-                .command_as(cmd.player, self.now_ms, &cmd.payload)
-                .map_err(CommandError::Rejected)?,
-        };
-        target_node.revision += 1;
-        let now = self.now_ms;
-        target_node.due = crate::joint::next_due(
-            target_node.system.wake_after_command(now),
-            target_node.due,
-            now,
-            tick_ms,
-        );
-        target_node.publish(&mut self.views);
-        let receipt = Receipt {
-            revision: target_node.revision,
-            output,
-        };
+        let receipt = self.apply_checked(&cmd)?;
         self.commands.record(&cmd, receipt.clone());
         Ok(receipt)
     }

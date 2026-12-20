@@ -1,12 +1,16 @@
 //! 远程联机模式入口：跳过本地存档与地形生成，注入外部区块来源与远端权威更新。
 
+mod edits;
+mod spawn;
+
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
 use crate::game::VoxelGame;
+use crate::host::Host;
 use crate::life::Life;
 use crate::pack::PackConfig;
-use crate::production::PlayState;
 use crate::survival::Bindings;
+pub(crate) use edits::Edits;
 use glam::Vec3;
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
@@ -64,7 +68,7 @@ impl VoxelGame {
             enable_combat,
             packs: mounted_packs,
         };
-        let simulation = PlayState::open(&registry, 0, None, effective)?;
+        let simulation = Host::remote(&registry, effective)?;
         let env = crate::environment::EnvState::open(None);
         let actors = crate::actors::ActorsState::open(
             0,
@@ -82,6 +86,7 @@ impl VoxelGame {
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
             .with_slots(Arc::new(move |id| mapper.slot(id)));
         Ok(Self {
+            remote_edits: Some(Edits::default()),
             streamer,
             registry,
             player,
@@ -89,6 +94,7 @@ impl VoxelGame {
             slots,
             models: models.clone(),
             simulation,
+            remote_life: Some(Default::default()),
             look: Default::default(),
             bindings,
             falling: Default::default(),
@@ -111,7 +117,10 @@ impl VoxelGame {
     }
 
     /// 应用远端权威区块快照：替换本地区块并触发重光照与网格重建，不标记为本地已修改。
-    pub fn apply_remote_chunk(&mut self, pos: ChunkPos, chunk: Chunk) {
+    pub fn apply_remote_chunk(&mut self, pos: ChunkPos, mut chunk: Chunk) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.install(pos, &mut chunk);
+        }
         self.streamer.world_mut().insert_chunk(pos, chunk);
     }
 
@@ -125,3 +134,6 @@ impl VoxelGame {
         self.registry.clone()
     }
 }
+
+#[cfg(test)]
+mod tests;

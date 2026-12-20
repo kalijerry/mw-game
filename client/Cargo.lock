@@ -1687,6 +1687,7 @@ dependencies = [
  "mw-telemetry",
  "mw-wire",
  "mw-world",
+ "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",

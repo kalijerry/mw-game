@@ -163,6 +163,17 @@ impl Play {
         match self.overlay.key(k, text, repeat, in_play) {
             Press::Used(Some(sent)) => self.overlay.submit(sent, &mut self.game, &mut self.vui.ui),
             Press::Used(None) => {}
+            Press::Remote(text) => {
+                let result = self
+                    .net
+                    .as_ref()
+                    .filter(|_| self.game.remote_ready())
+                    .ok_or(mw_net::ChatStatus::Unavailable)
+                    .and_then(|session| session.send_chat(text));
+                if let Err(reason) = result {
+                    self.overlay.remote_chat(Vec::new(), Some(reason));
+                }
+            }
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
         }

@@ -3,6 +3,7 @@
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
 use crate::bucket_use::bucket_use;
+use crate::host::Host;
 use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::pack::PackConfig;
@@ -11,7 +12,6 @@ use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use mw_player::FrameInput;
 use mw_player::{Player, PlayerConfig};
-use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{BlockAccess, BlockId, BlockPos, GreedyMesher, Registry};
@@ -20,13 +20,15 @@ use std::sync::Arc;
 
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
+    pub(crate) remote_edits: Option<crate::remote::Edits>,
     pub(crate) streamer: ChunkStreamer,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
-    pub(crate) simulation: LocalWorld<PlayState>,
+    pub(crate) simulation: Host,
+    pub(crate) remote_life: Option<crate::remote_life::RemoteLife>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
@@ -144,13 +146,15 @@ impl VoxelGame {
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         Ok(Self {
+            remote_edits: None,
             streamer,
             registry,
             player,
             hotbar,
             slots,
             models: models.clone(),
-            simulation,
+            simulation: Host::Local(Box::new(simulation)),
+            remote_life: None,
             look: Default::default(),
             bindings,
             falling: Default::default(),
@@ -263,6 +267,9 @@ impl VoxelGame {
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
         let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
+        if self.remote_edits.is_some() {
+            return out;
+        }
         #[cfg(feature = "factory")]
         {
             out.label = crate::labeler_use::label_request(self, input, survival, out.target);

@@ -20,7 +20,13 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let tag = request.get(..4)?;
     let carries = tag == crate::sync::REQUEST
         || tag == crate::sync::ACTOR_REQUEST
+        || tag == crate::authority::INTEREST_REQUEST
+        || tag == crate::authority::SPAWN_REQUEST
+        || tag == crate::authority::QUERY_REQUEST
+        || tag == crate::authority::CHAT_REQUEST
+        || tag == crate::authority::WILDLIFE_REQUEST
         || tag == crate::authority::CMD_REQUEST
+        || tag == crate::authority::PRESENCE_REQUEST
         || tag == crate::authority::ROSTER_REQUEST;
     carries
         .then(|| request.get(4..36)?.try_into().ok())
@@ -58,12 +64,53 @@ impl Handlers {
                 .await
                 .map(Reply::Scene);
         }
+        if &message == crate::authority::WILDLIFE_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or(crate::RequestError::Incompatible)?
+                .respond_wildlife(reader)
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::sync::ACTOR_REQUEST {
+            if self.authority.is_some() {
+                return Err(crate::RequestError::Incompatible.into());
+            }
             return self
                 .actors
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
                 .respond(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::INTEREST_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("terrain disabled"))?
+                .respond_interest(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::SPAWN_REQUEST
+            || &message == crate::authority::QUERY_REQUEST
+        {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority disabled"))?
+                .respond_read(&message, reader, self.sync.as_deref())
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("chat disabled"))?
+                .respond_chat(reader)
                 .await
                 .map(Reply::Owned);
         }
@@ -73,6 +120,15 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::PRESENCE_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("presence disabled"))?
+                .respond_presence(reader)
                 .await
                 .map(Reply::Owned);
         }

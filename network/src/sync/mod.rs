@@ -17,6 +17,7 @@ pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 pub use contention::SceneLocks;
+pub use decode::SceneDrop;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
@@ -60,6 +61,7 @@ pub struct SyncService {
     replies: Arc<SceneReplyMetrics>,
     authorize: Box<Authorize>,
     source: Box<Source>,
+    subscription: Box<dyn Fn(PlayerId, ChunkPos) -> Option<u64> + Send + Sync>,
 }
 impl SyncService {
     /// 鉴权函数每次都须校验完整票据及读取权限，返回权威玩家号和恢复代次。
@@ -94,7 +96,15 @@ impl SyncService {
             }),
             authorize: Box::new(authorize),
             source: Box::new(source),
+            subscription: Box::new(|_, _| Some(1)),
         }
+    }
+    pub(crate) fn with_subscription(
+        mut self,
+        subscription: impl Fn(PlayerId, ChunkPos) -> Option<u64> + Send + Sync + 'static,
+    ) -> Self {
+        self.subscription = Box::new(subscription);
+        self
     }
     /// 场景会话锁计数。通过该句柄可区分场景服务与回执账本的锁竞争。
     pub fn lock_metrics(&self) -> Arc<SceneLocks> {
@@ -104,6 +114,10 @@ impl SyncService {
     /// 读取未发送完毕的场景回复字节，包含已被回执缓存淘汰的在途数据。
     pub fn reply_metrics(&self) -> Arc<SceneReplyMetrics> {
         self.replies.clone()
+    }
+
+    pub(crate) fn high_water(&self, player: PlayerId) -> Result<OpId> {
+        Ok(self.sessions(player)?.operations().high_water(player))
     }
 
     fn sessions(&self, player: PlayerId) -> Result<std::sync::MutexGuard<'_, Server>> {
@@ -138,6 +152,8 @@ impl SyncService {
         let (player, generation) = (self.authorize)(&ticket, pos).context("access denied")?;
         // 校验完成后才能进入会话门禁。相同操作号不可跨代次复用。
         request.extend(generation.to_le_bytes());
+        let sub = (self.subscription)(player, pos).context("scene subscription revoked")?;
+        request.extend(sub.to_le_bytes());
         let digest = mw_session::digest(&request);
         let outcome = {
             let mut sessions = self.sessions(player)?;
