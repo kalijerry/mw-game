@@ -13,6 +13,7 @@
 
 pub mod background;
 pub mod backup;
+mod bgstore;
 mod bytes;
 mod chunks;
 mod codec;
@@ -21,6 +22,7 @@ mod error;
 mod fork;
 pub mod generation;
 mod gens;
+mod gens_fork;
 mod gens_ops;
 pub mod manage;
 mod meta;

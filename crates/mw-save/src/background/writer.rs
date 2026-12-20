@@ -7,6 +7,7 @@ use crate::generation::{GenStore, Manifest, SaveIo};
 use crate::region::{self, Entries, RegionPos};
 use mw_world::BlockId;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, RwLock};
 use std::thread::{self, JoinHandle};
@@ -24,6 +25,11 @@ pub struct SaveWriter<Io: SaveIo + Send + 'static> {
 
 impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
     pub fn spawn(store: GenStore<Io>) -> Self {
+        Self::spawn_with_unpin(store, Arc::new(AtomicBool::new(false)))
+    }
+
+    /// 同 [`SaveWriter::spawn`]。`unpin` 被置位后，写盘线程在下一次提交前解除钉住并回收旧文件。
+    pub fn spawn_with_unpin(store: GenStore<Io>, unpin: Arc<AtomicBool>) -> Self {
         let snapshot: Snapshot = Arc::new(RwLock::new(store.manifest().cloned().map(Arc::new)));
         let (tx, brx) = mpsc::sync_channel::<SaveBatch>(1);
         let (rtx, rx) = mpsc::channel();
@@ -33,6 +39,10 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
             .spawn(move || {
                 let mut store = store;
                 for batch in brx {
+                    if unpin.swap(false, Ordering::SeqCst) {
+                        store.unpin();
+                        let _ = store.cleanup_orphans();
+                    }
                     let id = batch.id;
                     let result = commit(&mut store, &batch).map_err(|e| e.to_string());
                     if result.is_ok() {
