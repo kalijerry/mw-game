@@ -10,6 +10,7 @@ pub mod catalog;
 mod content;
 mod content_shell;
 mod data;
+pub mod logistics_blocks;
 mod power_shard;
 pub mod shard;
 pub mod shard_blocks;
