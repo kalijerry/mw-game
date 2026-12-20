@@ -46,7 +46,7 @@
 | B 畜牧、战斗内容声明 | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
 | C 清单单源 | 注册表生成 `pack_manifests_for`、`BUILTINS`、`mw-headless` 的 `manifest_for`；收敛 `mw-pack-host` 与 `mw-mod-*::MANIFEST` 的两套清单（标识与存档域不同，需写迁移说明） | A |
 | D 单机装配 | `append_builtin_packs`、`PackConfig` 开关改由注册表驱动；`GameplayPack` 由条目构造 | B、C |
-| E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据） | A |
+| E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据）。已做：`BlockStage` 分阶段登记保持旧方块编号，`append_late_items` 接分片物品，单机 `registry_setup` 已改用，编号一致性测试在 `client/play/tests/pack_registry_order.rs` | A |
 | F 工厂线服务端 | 条目 `install(&mut ModuleSet)`；服务端 `state.rs` 按计划装配模块、存档域与命令；服务端跑展示世界做验收 | E |
 | G 工厂线单机迁移 | `production.rs`、`factory_state` 改经条目 `install`，今天已接的工业接线（#1427 至 #1438）行为不变 | E、F |
 

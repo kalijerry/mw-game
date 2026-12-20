@@ -6,6 +6,35 @@ use crate::registry::PackRegistry;
 pub fn builtin() -> PackRegistry {
     #[allow(unused_mut)]
     let mut entries = Vec::new();
+    // 工厂线与库网先于农耕：旧版物品与方块编号依赖“机器、库网在前，农耕、畜牧、战斗在后”。
+    #[cfg(feature = "factory")]
+    entries.extend([
+        crate::registry::PackEntry {
+            manifest: mw_mod_machine::MANIFEST,
+            content: &crate::factory::Machine,
+        },
+        crate::registry::PackEntry {
+            manifest: mw_mod_logistics::MANIFEST,
+            content: &crate::factory::Logistics,
+        },
+        crate::registry::PackEntry {
+            manifest: mw_mod_structure::MANIFEST,
+            content: &crate::factory::Structure,
+        },
+        crate::registry::PackEntry {
+            manifest: mw_mod_power::MANIFEST,
+            content: &crate::factory::Power,
+        },
+        crate::registry::PackEntry {
+            manifest: mw_mod_fluidfield::MANIFEST,
+            content: &crate::factory::FluidField,
+        },
+    ]);
+    #[cfg(feature = "vault")]
+    entries.push(crate::registry::PackEntry {
+        manifest: mw_mod_vault::MANIFEST,
+        content: &crate::vault::Vault,
+    });
     #[cfg(feature = "farm")]
     entries.push(crate::registry::PackEntry {
         manifest: mw_pack_host::FARM_MANIFEST,

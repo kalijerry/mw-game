@@ -8,6 +8,11 @@ publish.workspace = true
 [features]
 default = []
 farm = ["dep:mw-mod-farm"]
+factory = [
+    "dep:mw-content", "dep:mw-machine", "dep:mw-mod-fluidfield", "dep:mw-mod-logistics",
+    "dep:mw-mod-machine", "dep:mw-mod-power", "dep:mw-mod-structure",
+]
+vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault"]
 
 [dependencies]
 mw-items.workspace = true
@@ -15,3 +20,12 @@ mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
+mw-content = { workspace = true, optional = true }
+mw-machine = { workspace = true, optional = true }
+mw-vault = { workspace = true, optional = true }
+mw-mod-fluidfield = { workspace = true, optional = true }
+mw-mod-logistics = { workspace = true, optional = true }
+mw-mod-machine = { workspace = true, optional = true }
+mw-mod-power = { workspace = true, optional = true }
+mw-mod-structure = { workspace = true, optional = true }
+mw-mod-vault = { workspace = true, optional = true }
