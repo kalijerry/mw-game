@@ -186,7 +186,9 @@ impl Worker {
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
         if matches!(
             cmd,
-            AuthorityCommand::Inv { .. } | AuthorityCommand::Pickup { .. }
+            AuthorityCommand::Inv { .. }
+                | AuthorityCommand::Pickup { .. }
+                | AuthorityCommand::Eat { .. }
         ) {
             return;
         }

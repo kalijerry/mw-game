@@ -41,6 +41,7 @@ mod exec_kill;
 mod exec_life;
 mod exec_place;
 mod exec_srv;
+mod farm;
 mod grants;
 mod grants_policy;
 mod handoff;
