@@ -675,6 +675,7 @@ name = "mw-magic"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+ "serde_json",
 ]
 
 [[package]]
