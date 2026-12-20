@@ -150,6 +150,10 @@ impl AuthorityGrants {
             )?;
         }
         ensure!(!grants.visible.is_empty(), "access list is empty");
+        // 管理员命令留下的封禁与白名单变更在授权文件之后重放，之后的变更继续写入同一日志。
+        let log = super::policy_log::path_for(path);
+        super::policy_log::replay(&grants, &log)?;
+        grants.policy.set_log(log);
         Ok((version, grants))
     }
 
@@ -194,6 +198,11 @@ impl AuthorityGrants {
     /// 仅凭明文票据解析已验 `(PlayerId, generation)`，不做封禁/踢出/白名单过滤。
     pub(crate) fn resolve_ticket(&self, ticket: &TicketDigest) -> Option<(PlayerId, u64)> {
         self.tickets.get(&hash_ticket(ticket)).copied()
+    }
+
+    /// 先把封禁或白名单变更写入策略日志，再改内存；写日志失败时命令整体失败。
+    pub(crate) fn record_policy(&self, line: &str) -> Result<()> {
+        self.policy.record(line)
     }
 
     /// 检查已验玩家当前是否未被封禁、未被踢出且满足白名单要求。

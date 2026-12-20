@@ -72,8 +72,6 @@ pub(super) fn execute_admin(
     st: &mut AuthorityState,
     cmd: &ServerCommand,
 ) -> Result<ServerCommandReceipt> {
-    let rev = st.srv_world.env_revision.saturating_add(1);
-    st.srv_world.env_revision = rev;
     let message = match cmd {
         ServerCommand::Kick { target, reason } => {
             st.grants.kick(*target);
@@ -87,6 +85,7 @@ pub(super) fn execute_admin(
             msg
         }
         ServerCommand::Ban { target, reason } => {
+            st.grants.record_policy(&format!("ban {}", target.0))?;
             st.grants.ban(*target);
             evict_player(st, *target);
             let msg = if reason.is_empty() {
@@ -98,11 +97,14 @@ pub(super) fn execute_admin(
             msg
         }
         ServerCommand::Unban { target } => {
+            st.grants.record_policy(&format!("unban {}", target.0))?;
             st.grants.unban(*target);
             format!("unbanned player #{}", target.0)
         }
         ServerCommand::Whitelist(op) => match *op {
             WhitelistOp::SetEnabled(on) => {
+                st.grants
+                    .record_policy(if on { "whitelist on" } else { "whitelist off" })?;
                 st.grants.set_whitelist_enabled(on);
                 if on {
                     "whitelist enabled".to_owned()
@@ -111,16 +113,22 @@ pub(super) fn execute_admin(
                 }
             }
             WhitelistOp::Add(target) => {
+                st.grants
+                    .record_policy(&format!("whitelist add {}", target.0))?;
                 st.grants.whitelist_add(target);
                 format!("whitelisted player #{}", target.0)
             }
             WhitelistOp::Remove(target) => {
+                st.grants
+                    .record_policy(&format!("whitelist remove {}", target.0))?;
                 st.grants.whitelist_remove(target);
                 format!("removed player #{} from whitelist", target.0)
             }
         },
         _ => bail!("not an admin command"),
     };
+    let rev = st.srv_world.env_revision.saturating_add(1);
+    st.srv_world.env_revision = rev;
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: rev,

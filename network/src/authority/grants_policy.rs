@@ -25,9 +25,15 @@ impl AuthorityGrants {
         self.policy.is_admin(player)
     }
 
-    /// 踢出玩家（立即使其现有会话与后续请求失效，直至显式恢复）。
+    /// 踢出玩家：现有会话失效，[`KICK_COOLDOWN`](super::policy::KICK_COOLDOWN) 内拒绝重新接入，
+    /// 之后可以正常重连。踢出不写入策略日志，服务端重启后自动解除。
     pub fn kick(&self, player: PlayerId) {
         self.policy.kick(player);
+    }
+
+    /// 按指定冷却时间踢出玩家（测试与运维脚本用）。
+    pub fn kick_for(&self, player: PlayerId, cooldown: std::time::Duration) {
+        self.policy.kick_for(player, cooldown);
     }
 
     /// 解除踢出状态，允许玩家重新发起请求。

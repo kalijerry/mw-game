@@ -12,6 +12,7 @@ mod exec_srv;
 mod grants;
 mod grants_policy;
 mod policy;
+mod policy_log;
 mod pool;
 mod publish;
 mod queue;
