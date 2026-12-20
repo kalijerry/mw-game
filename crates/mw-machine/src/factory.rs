@@ -41,27 +41,41 @@ impl Factory {
     /// terminals, then apply a local cable edit or rebuild the network once.
     /// Items from removed machines come back as drops.
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        // Stone, dirt and the like never touch the network: skip the rebuild.
+        let drops = self.update_wiring(world, events);
+        self.power.refresh_sky(world, events);
+        drops
+    }
+
+    fn update_wiring(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        // A terrain unload leaves every production node resident. Only actual
+        // wiring edits or a difference found on reload need a new topology.
         let relevant = |id| {
             self.cables.is_cable(id) || self.machines.is_machine(id) || self.power.is_terminal(id)
         };
-        let touches = events.iter().any(|e| match *e {
-            WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
-            _ => true,
+        let edited = events.iter().any(|e| {
+            matches!(*e, WorldEvent::BlockChanged { old, new, .. }
+                if relevant(old) || relevant(new))
         });
-        // A block over a panel changes its output without touching the network.
-        self.power.refresh_sky(world, events);
-        if !touches || self.try_cable_edit(events) {
+        if !edited
+            && !events
+                .iter()
+                .any(|e| matches!(e, WorldEvent::ChunkLoaded(_)))
+        {
             return Vec::new();
         }
-        self.cables.apply(world, events);
+        if self.try_cable_edit(events) {
+            return Vec::new();
+        }
+        let changed = self.cables.apply(world, events);
+        if !changed && !edited {
+            return Vec::new();
+        }
         // Provisional node 0 is replaced by `rewire` below, in the same call.
         let drops = self.machines.sync(&mut self.plant, |_| 0, events);
         self.power.sync(self.plant.grid_mut(), |_| 0, events);
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
         self.connect_cables(&terminals);
-        self.power.refresh_sky(world, events);
         drops
     }
 

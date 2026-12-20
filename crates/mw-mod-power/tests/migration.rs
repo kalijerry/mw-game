@@ -166,3 +166,78 @@ fn a_save_from_before_the_migration_resumes_like_an_unbroken_run() {
     assert_eq!(energy(&resumed), energy(&unbroken));
     assert_eq!(old.levels(139_000), energy(&resumed));
 }
+
+#[test]
+fn loading_and_editing_a_chunk_registers_each_terminal_once() {
+    let mut site = Legacy::new();
+    let pos = BlockPos::new(-1, 9, 0);
+    let bank = site.reg.lookup("base:battery").unwrap();
+    site.world.insert_chunk(pos.chunk(), Chunk::default());
+    site.world.set_block(pos, bank);
+    let events = site.world.drain_events();
+    site::apply(&mut site.factory, &site.world, &events);
+    assert_eq!(site.factory.power.store_at(pos), Some(0));
+    site.factory.plant.grid_mut().set_stored(0, 100);
+
+    // Repeated loads during one batch must not recreate the battery or clear charge.
+    for _ in 0..2 {
+        let chunk = site.world.remove_chunk(pos.chunk()).unwrap();
+        site.world.insert_chunk(pos.chunk(), chunk);
+    }
+    let events = site.world.drain_events();
+    site::apply(&mut site.factory, &site.world, &events);
+    assert_eq!(site.factory.power.store_at(pos), Some(0));
+    assert_eq!(site.factory.plant.grid().stored(0), 100);
+}
+
+#[test]
+fn loading_then_breaking_a_saved_machine_returns_parked_stock_once() {
+    let mut site = Legacy::new();
+    let pos = BlockPos::new(0, 3, -9);
+    let machine = site
+        .reg
+        .register(mw_world::BlockDef::solid("base:fixture", 1))
+        .unwrap();
+    site.factory.machines.register(
+        machine,
+        mw_machine::MachineKind {
+            tier: 1,
+            slots: 1,
+            width: 1,
+            input_cap: 10,
+            output_cap: 10,
+            tanks_in: vec![],
+            tanks_out: vec![],
+        },
+    );
+    site.factory.machines.park(
+        pos,
+        mw_machine::MachineState {
+            input: vec![mw_machine::SlotState {
+                item: 7,
+                count: 4,
+                reserved: 0,
+                cap: 10,
+            }],
+            output: vec![],
+            order: None,
+            batches: vec![],
+            next_seq: 0,
+            energy_used: 0,
+            tanks_in: vec![],
+            tanks_out: vec![],
+            reserved_out: vec![],
+        },
+    );
+    let mut chunk = Chunk::default();
+    chunk.set(pos.local(), machine);
+    site.world.insert_chunk(pos.chunk(), chunk);
+    site.world.set_block(pos, AIR);
+    let events = site.world.drain_events();
+    let drops = site::apply(&mut site.factory, &site.world, &events);
+    assert_eq!(drops.len(), 1);
+    assert_eq!(drops[0].pos, pos);
+    assert_eq!(drops[0].items, vec![(7, 4)]);
+    assert!(site.factory.machines.parked().next().is_none());
+    assert!(site.factory.machines.machine_at(pos).is_none());
+}
