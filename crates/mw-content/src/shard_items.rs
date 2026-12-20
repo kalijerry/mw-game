@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
 
+use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_blocks::shell_blocks;
 
@@ -42,6 +43,8 @@ pub struct ShardReport {
     pub shell_items_added: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
+    /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
+    pub logistics_items_added: usize,
     /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
     pub blocks_skipped: usize,
     /// 被跳过的配方，按原因归类计数。
@@ -172,6 +175,16 @@ pub fn append_shard_items(
         );
         new_shells.push(shell.key.clone());
         report.shell_items_added += 1;
+    }
+
+    // 物流方块（高档箱罐、各式物品管）的放置物品，同样不重复追加。
+    for b in logistics_blocks() {
+        if is_known(&b.key) || !shell_keys.insert(b.key.clone()) {
+            continue;
+        }
+        items.push(json!({"key": b.key, "name": b.key, "category": "device",
+                          "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
+        report.logistics_items_added += 1;
     }
 
     let mut seen = BTreeSet::new();
