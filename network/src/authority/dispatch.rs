@@ -78,6 +78,11 @@ pub(super) enum SimRequest {
         pos: [i32; 3],
         reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
     },
+    FactoryQuery {
+        ticket: [u8; 32],
+        pos: [i32; 3],
+        reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
+    },
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
@@ -194,6 +199,9 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .in_dim(&dim, |st| super::chest_query::answer(st, &ticket, pos))
                 .and_then(|r| r);
             let _ = reply.send(res);
+        }
+        SimRequest::FactoryQuery { ticket, pos, reply } => {
+            let _ = reply.send(super::factory_query::answer(st, &ticket, pos));
         }
         SimRequest::DeathQuery {
             ticket,
