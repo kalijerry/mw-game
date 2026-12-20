@@ -19,11 +19,13 @@ impl VoxelGame {
 
     /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
+        if self.saving.is_some() {
+            self.settle_container_changes();
+        }
         let Some(s) = self.saving.as_mut() else {
             return Ok(());
         };
         s.defer_eviction_flush();
-        Self::settle_container_changes(&mut self.simulation, self.streamer.world());
         // 两域全部编码通过后再取走脏区块或执行任何域写入。
         let base = &self.simulation.state().base;
         crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
@@ -54,10 +56,9 @@ impl VoxelGame {
 
     // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
     // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
-    fn settle_container_changes(
-        simulation: &mut mw_runtime::local::LocalWorld<crate::production::PlayState>,
-        world: &mw_world::World,
-    ) {
+    fn settle_container_changes(&mut self) {
+        let world = self.streamer.world();
+        let simulation = &mut self.simulation;
         use crate::base_state::{CHESTS_ID, FURNACES_ID};
         let events = world.pending_events();
         if !events
