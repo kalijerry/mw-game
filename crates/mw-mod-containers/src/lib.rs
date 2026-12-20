@@ -34,3 +34,14 @@ pub const CONTAINERS_ID: &str = "base:chests";
 
 /// 单个容器的格数上限，与存档编码一致。
 pub const MAX_SLOTS: u32 = 1024;
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "containers",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["containers"],
+    domains: &[CONTAINERS_ID],
+};
