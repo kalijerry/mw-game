@@ -11,8 +11,9 @@ use std::path::Path;
 #[allow(dead_code)]
 pub mod chests;
 #[allow(dead_code)]
-pub mod craft;
 pub mod combat;
+#[allow(dead_code)]
+pub mod craft;
 #[allow(dead_code)]
 pub mod death;
 #[allow(dead_code)]
