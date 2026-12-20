@@ -40,6 +40,10 @@ impl Workshop {
         let chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
+        // 电力分片：已登记的线缆、发电机与储能柜接入同一电网。
+        Content::load_power_shard(&items, recipes, blocks)
+            .map_err(|e| e.0)?
+            .install(&mut factory);
         Ok(Self {
             factory,
             content,
