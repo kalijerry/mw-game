@@ -16,12 +16,14 @@ use crate::shard_blocks::shell_blocks;
 mod balance;
 pub mod cleanroom_recipes;
 mod groups;
+mod ore_recipes;
 mod shell_recipes;
 pub use balance::{
     assembled_cost, energy_for, station_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX,
     STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
@@ -42,6 +44,8 @@ pub struct ShardReport {
     pub materials_skipped: usize,
     /// 机器壳方块对应追加的放置物品数。
     pub shell_items_added: usize,
+    /// 冶炼线（洗选、分离、直接熔炼）的暂定机器配方数，见 `ore_recipes`。
+    pub ore_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -227,6 +231,9 @@ pub fn append_shard_items(
     let clean = cleanroom_recipes::cleanroom_recipes(&all_known);
     report.cleanroom_recipes = clean.len();
     recipes.extend(clean);
+    let ore = ore_recipes(&all_known);
+    report.ore_recipes = ore.len();
+    recipes.extend(ore);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

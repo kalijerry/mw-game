@@ -98,9 +98,13 @@ fn report_counts_match_independent_tallies() {
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
     // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
     assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
-    // 机器壳放置物品 225 个各一条暂定配方：有行为映射的 30 台走工作台升级，其余 195 走装配机，洁净车间 6 个壳另走装配机（共 201）。
-    assert_eq!(r.shell_recipes.workbench, 30);
-    assert_eq!(r.shell_recipes.assembler, 195 + 6);
+    // 机器壳放置物品 225 个各一条暂定配方：有上一档同类机器的 38 台走工作台升级，其余 187 走装配机，
+    // 洁净车间 6 个壳另走装配机（共 193）。
+    // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
+    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2);
+    assert_eq!(r.shell_recipes.assembler, 195 - 8 + 6);
+    // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
+    assert_eq!(r.ore_recipes, 2 + 1 + 2);
     // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
     // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
     assert_eq!(r.cleanroom_recipes, 8);

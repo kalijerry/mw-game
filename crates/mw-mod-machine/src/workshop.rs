@@ -47,6 +47,10 @@ impl Workshop {
         shell.install(&mut factory);
         let shell_chem = Content::load_shell_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         shell_chem.install(&mut factory);
+        // 电力分片：已登记的燃料发电机接入同一电网。
+        Content::load_power_shard(&items, recipes, blocks)
+            .map_err(|e| e.0)?
+            .install(&mut factory);
         Ok(Self {
             factory,
             content,
