@@ -1715,6 +1715,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-actors"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-claims"
 version = "0.2.0"
 dependencies = [
@@ -1798,6 +1805,14 @@ dependencies = [
  "mw-power-opt",
  "mw-runtime",
  "mw-structure",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
  "mw-world",
 ]
 
@@ -1935,13 +1950,16 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-migrate",
+ "mw-mod-actors",
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
+ "mw-mod-environment",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",
