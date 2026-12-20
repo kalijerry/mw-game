@@ -194,6 +194,9 @@ fn mandatory_selection_and_keep_dormant_survive_runtime_checkpoint() -> Result<(
     );
     let mut store = DirStore::open_readonly(dir, &Registry::new())?;
     assert_eq!(store.read_state("farm_plots")?.unwrap(), b"saved field");
+    for key in ["authority-sessions", "authority-server-cmds"] {
+        assert!(store.read_state(key)?.is_some(), "存档缺少回执记录 {key}");
+    }
     drop(store);
     let auto = AuthorityService::open(AuthorityConfig::from_saved(dir, grants()))?;
     assert_eq!(auto.requirements().ordered_ids(), ["combat"]);

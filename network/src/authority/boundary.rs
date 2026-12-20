@@ -1,5 +1,6 @@
 //! 权威服务安全边界落盘辅助函数。
 
+use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::block_registry;
 use anyhow::{anyhow, Context, Result};
@@ -11,20 +12,20 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
-pub(super) fn save_boundary(
-    world: &World,
-    pack_history: &mw_runtime::SavedPacks,
-    sessions: &SessionServer,
-    block_names: &[String],
-    dirty_chunks: &mut BTreeSet<ChunkPos>,
-    dir: &Path,
-) -> Result<()> {
-    let names = block_names.iter().skip(1).map(String::as_str);
+pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    let names = st.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = super::packs::save(&mut store, world, pack_history)
-        .and_then(|()| save_boundary_with(world, sessions, dirty_chunks, &mut store));
+    let res = super::packs::save(&mut store, &st.world, &st.pack_history).and_then(|()| {
+        save_boundary_with_srv(
+            &st.world,
+            &st.sessions,
+            Some(&st.srv_sessions),
+            &mut st.dirty_chunks,
+            &mut store,
+        )
+    });
     if res.is_err() {
         store.abort_batch();
     }
@@ -32,9 +33,20 @@ pub(super) fn save_boundary(
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
+#[cfg(test)]
 pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
     world: &World,
     sessions: &SessionServer,
+    dirty_chunks: &mut BTreeSet<ChunkPos>,
+    store: &mut S,
+) -> Result<()> {
+    save_boundary_with_srv(world, sessions, None, dirty_chunks, store)
+}
+
+fn save_boundary_with_srv<S: ChunkStore + StateStore>(
+    world: &World,
+    sessions: &SessionServer,
+    srv_sessions: Option<&SessionServer>,
     dirty_chunks: &mut BTreeSet<ChunkPos>,
     store: &mut S,
 ) -> Result<()> {
@@ -48,6 +60,9 @@ pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
         }
     }
     store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
+    if let Some(srv) = srv_sessions {
+        store.write_state("authority-server-cmds", &srv.operations().to_bytes())?;
+    }
     world
         .save_at_boundary(store)
         .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
