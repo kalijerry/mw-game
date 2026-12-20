@@ -33,6 +33,8 @@ mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
 mw-mod-player = { path = "../../crates/mw-mod-player" }
 mw-mod-terrain = { path = "../../crates/mw-mod-terrain" }
+mw-mod-vitals = { path = "../../crates/mw-mod-vitals" }
+mw-mod-environment = { path = "../../crates/mw-mod-environment" }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
 mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
