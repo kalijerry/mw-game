@@ -85,18 +85,45 @@ impl VoxelGame {
             craftable_only: false,
         };
         let entries = self.vault_entries(term, &view)?;
-        Some(
-            entries
-                .into_iter()
-                .map(|e| VaultLine {
-                    key: e.key,
-                    fluid: e.medium == Medium::Fluid,
-                    name: e.name,
-                    count: e.count,
-                    craftable: e.craftable,
-                })
-                .collect(),
-        )
+        let mut lines: Vec<VaultLine> = entries
+            .into_iter()
+            .map(|e| VaultLine {
+                key: e.key,
+                fluid: e.medium == Medium::Fluid,
+                name: e.name,
+                count: e.count,
+                craftable: e.craftable,
+            })
+            .collect();
+        if f.items {
+            self.add_craftables(term, &f.search, &mut lines);
+        }
+        Some(lines)
+    }
+
+    /// 能下单做的物品打上记号；网络里还没有的排在最后，数量记 0。
+    fn add_craftables(&mut self, term: BlockPos, search: &str, lines: &mut Vec<VaultLine>) {
+        let needle = search.to_lowercase();
+        for key in self.order_craftables(term) {
+            if let Some(l) = lines.iter_mut().find(|l| !l.fluid && l.key == key) {
+                l.craftable = true;
+                continue;
+            }
+            if key as usize >= self.items().len() {
+                continue;
+            }
+            let def = self.items().get(mw_items::ItemId(key));
+            let name = crate::i18n::item_def_name(def);
+            if name.to_lowercase().contains(&needle) || def.key.contains(&needle) {
+                lines.push(VaultLine {
+                    key,
+                    fluid: false,
+                    name,
+                    count: 0,
+                    craftable: true,
+                });
+            }
+        }
     }
 
     /// 取出物品，返回实际取出的件数。网络不在线或没有时为 0。
@@ -113,5 +140,27 @@ impl VoxelGame {
             Some(Ok(put)) => put as u32,
             _ => 0,
         }
+    }
+}
+
+impl VoxelGame {
+    /// 右键能开库网窗口的格：终端，或盘架（空手或手持非盘物品开驱动器窗口，手持盘照旧是插入）。
+    pub(crate) fn vault_window_target(
+        &self,
+        p: mw_world::BlockPos,
+        survival: Option<&crate::survival::Survival>,
+    ) -> Option<mw_world::BlockPos> {
+        let holds_disk = survival.is_some_and(|s| {
+            s.inv
+                .held()
+                .is_some_and(|h| crate::vault::disk_for(&s.items.get(h.item).key).is_some())
+        });
+        self.dim
+            .simulation
+            .state()
+            .vault
+            .as_ref()
+            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
+            .map(|_| p)
     }
 }
