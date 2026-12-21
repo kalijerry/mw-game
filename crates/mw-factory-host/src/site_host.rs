@@ -74,6 +74,7 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     ops: u64,
     dismantled: Vec<Dismantled>,
+    pub(crate) watches: Vec<crate::world_pump::Watch>,
 }
 
 impl SiteHost {
@@ -95,6 +96,7 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            watches: Vec::new(),
         })
     }
 
@@ -202,6 +204,7 @@ impl SiteHost {
                 _ => {}
             }
         }
+        self.pump_watched(world);
     }
 
     /// 取走自上次以来被拆除的站点回执，按发生顺序。

@@ -10,6 +10,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod command;
+mod device_kind;
+mod devices;
 mod embed;
 mod field;
 pub mod host;
@@ -18,6 +20,10 @@ mod seedbank;
 mod site;
 mod system;
 
+pub use devices::{
+    FarmDevice, FarmDeviceSnapshot, FarmDeviceView, FarmDevicesModule, DEVICE_BLOCKS,
+    DEVICE_PROBES, FARM_DEVICES_ID,
+};
 pub use embed::CellView;
 pub use field::CropView;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
