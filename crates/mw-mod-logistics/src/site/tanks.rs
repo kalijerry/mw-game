@@ -14,10 +14,20 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
-pub(crate) const TANK_KINDS: [(&str, u32); 3] = [
+pub(crate) const TANK_KINDS: [(&str, u32); 11] = [
     ("base:tank", 12_000),
     ("base:tank_t1", 36_000),
     ("base:tank_t2", 96_000),
+    // 大容量储罐 t0 至 t7：256 升起，每升一档乘四（分片 logistics-misc-1，规则见
+    // `mw_logistics::logistics_misc_1::mass_tank_capacity`）。
+    ("base:mass_tank_t0", 256_000),
+    ("base:mass_tank_t1", 1_024_000),
+    ("base:mass_tank_t2", 4_096_000),
+    ("base:mass_tank_t3", 16_384_000),
+    ("base:mass_tank_t4", 65_536_000),
+    ("base:mass_tank_t5", 262_144_000),
+    ("base:mass_tank_t6", 1_048_576_000),
+    ("base:mass_tank_t7", 4_194_304_000),
 ];
 
 /// 一根连柱最多几个罐。
@@ -50,6 +60,11 @@ impl Tanks {
                 .collect(),
             tanks: BTreeMap::new(),
         }
+    }
+
+    /// 这个方块是不是储罐型号。
+    pub fn is_tank_block(&self, block: BlockId) -> bool {
+        self.kinds.iter().any(|k| k.0 == block)
     }
 
     /// 这一格是不是储罐方块。
@@ -89,22 +104,35 @@ impl Tanks {
     /// 竖向相邻、同型号的罐连在一起；空罐不能连通两种不同液体，遇到异种液体
     /// 或第九个罐时另起一柱。这一格不是储罐时为空。
     pub fn column_at(&mut self, world: &World, pos: BlockPos) -> Vec<Cell> {
+        // 先把连柱里的罐都建出来，读取视图与只读版本共用同一套分组。
+        let mut p = pos;
+        while self.capacity_of(world, p).is_some() && world.block(p) == world.block(pos) {
+            self.tank_at(world, p);
+            p = BlockPos::new(p.x, p.y + 1, p.z);
+        }
+        self.peek_column(world, pos)
+    }
+
+    /// 与 [`Tanks::column_at`] 同一个连柱，但只读：没建过的罐按空罐算，不新建。
+    /// 联机服务端回答窗口查询时用，查询不该改变工厂状态。
+    pub fn peek_column(&self, world: &World, pos: BlockPos) -> Vec<Cell> {
         let Some(cap) = self.capacity_of(world, pos) else {
             return Vec::new();
         };
-        let same = |t: &Self, p: BlockPos| {
-            t.capacity_of(world, p) == Some(cap) && world.block(p) == world.block(pos)
+        let same = |p: BlockPos| {
+            self.capacity_of(world, p) == Some(cap) && world.block(p) == world.block(pos)
         };
         let mut bottom = pos;
-        while same(self, BlockPos::new(bottom.x, bottom.y - 1, bottom.z)) {
+        while same(BlockPos::new(bottom.x, bottom.y - 1, bottom.z)) {
             bottom = BlockPos::new(bottom.x, bottom.y - 1, bottom.z);
         }
         let mut groups: Vec<Vec<Cell>> = vec![Vec::new()];
         let mut fluid: Option<FluidId> = None;
         let mut p = bottom;
-        while same(self, p) {
+        while same(p) {
             let contents = self
-                .tank_at(world, p)
+                .tanks
+                .get(&p)
                 .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents());
             let full = groups.last().is_some_and(|g| g.len() >= COLUMN_MAX);
             let clash = matches!((fluid, contents), (Some(a), Some((b, _))) if a != b);
@@ -151,6 +179,11 @@ impl Tanks {
             }
         }
         drops
+    }
+
+    /// 已经建出来的罐数（没被用到过的罐不算）。
+    pub fn built(&self) -> usize {
+        self.tanks.len()
     }
 
     pub(crate) fn all(&self) -> &BTreeMap<BlockPos, Shared<Tank>> {

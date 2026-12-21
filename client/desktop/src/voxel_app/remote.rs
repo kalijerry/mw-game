@@ -1,5 +1,6 @@
 //! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
 
+mod ack;
 mod connect;
 
 pub(super) use connect::parse_connect;
@@ -85,8 +86,7 @@ impl Play {
             keys: HashSet::new(),
             last: now,
             next_frame: now,
-            frame_ms: 0.,
-            fps: 0.,
+            display: Default::default(),
             present: String::new(),
             start: now,
             locked: false,
@@ -115,6 +115,8 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
+            ready: None,
+            immediate: true,
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
@@ -174,8 +176,7 @@ impl Play {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
                     let open = self.remote_inv.chest_arrived(pos);
                     // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
-                    let refresh =
-                        self.vui.open_chest_pos() == Some(pos) && self.remote_inv.settled();
+                    let refresh = self.vui.open_box_pos() == Some(pos) && self.remote_inv.settled();
                     if open.is_none() && !refresh {
                         continue;
                     }
@@ -190,24 +191,26 @@ impl Play {
                         self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
                     }
                 }
+                #[cfg(feature = "factory")]
+                SessionEvent::PipeCargo(marks) => self.game.set_remote_pipe_cargo(marks),
+                #[cfg(feature = "factory")]
+                SessionEvent::MachineContents { pos, data, .. } => {
+                    self.on_machine_contents(pos, data)
+                }
+                #[cfg(feature = "factory")]
+                SessionEvent::MachineQueryFailed { pos, error } => {
+                    self.on_machine_failed(pos, &error)
+                }
                 SessionEvent::ChestQueryFailed { pos, error } => {
                     self.remote_inv
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));
                     self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
                 }
-                SessionEvent::CommandAck { prediction, .. } => {
-                    match self.remote_inv.take_tell(prediction) {
-                        Tell::Slept => self.push_notice(tr("desk.net.slept")),
-                        // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
-                        Tell::Respawn => {
-                            self.game.remote_respawned();
-                            self.overlay.on_respawn();
-                        }
-                        _ => {}
-                    }
-                    self.remote_inv.settle(prediction);
-                    self.game.await_remote_snapshot(prediction.0)
-                }
+                SessionEvent::CommandAck {
+                    prediction,
+                    receipt,
+                    ..
+                } => self.on_command_ack(prediction, receipt.placements),
                 SessionEvent::CommandErr {
                     prediction,
                     failure,
@@ -221,7 +224,8 @@ impl Play {
                         self.game.remote_respawn_refused();
                     }
                     if self.remote_inv.settle(prediction) {
-                        if tell != Tell::Quiet {
+                        // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
+                        if !matches!(tell, Tell::Quiet | Tell::Use) {
                             self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                         }
                         continue;

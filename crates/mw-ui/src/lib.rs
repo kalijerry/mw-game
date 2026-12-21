@@ -15,9 +15,13 @@ pub mod inventory_screen;
 pub mod keybinds;
 mod keys_page;
 pub mod label_screen;
+pub mod list_screen;
 pub mod look_card;
 pub mod machine;
 mod machine_ctx;
+pub mod machine_recipe;
+pub mod machine_spec;
+pub mod machine_valve;
 pub mod menu;
 pub mod notice;
 pub mod pack_ui;
@@ -33,11 +37,13 @@ mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;
+pub mod tank_screen;
 pub mod theme;
 pub mod tips;
 pub mod title;
 pub mod ui;
 mod ui_audio;
+mod ui_open;
 mod ui_scope;
 pub mod vault_screen;
 pub mod widgets;
@@ -51,12 +57,14 @@ pub use keybinds::gamepad::{radial_deadzone, GridFocus, NavDir, PadBinds, PadBut
 pub use keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
 pub use keybinds::{function_hint, hud_hint, key_label, Action, KeyBinds};
 pub use label_screen::{TagChoice, TagPalette};
+pub use list_screen::{ListChoice, ListRow};
 pub use look_card::LookCard;
 pub use notice::{NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use pack_ui::UiScope;
 pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
+pub use tank_screen::{TankRow, TankScreen};
 pub use title::{
     ConnectMode, CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge,
     WorldProfileKind,

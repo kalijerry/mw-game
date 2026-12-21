@@ -14,6 +14,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod magic_infusion_interface;
+pub mod magic_essence_research_1;
 
 mod bridge;
 mod cauldron;
@@ -23,6 +24,7 @@ mod field;
 mod furnace;
 mod infusion;
 pub mod magic_automation_arms;
+pub mod magic_essence_network_storage;
 
 pub use bridge::{check_no_arbitrage, Arbitrage, Burner, BURNER_MAX_PER_S, ENERGY_PER_HEAT};
 pub use cauldron::{cauldron, CauldronError, CAULDRON_MS};

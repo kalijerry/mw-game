@@ -19,6 +19,7 @@ mw-mod-magic = { path = "crates/mw-mod-magic" }
 mw-mod-husbandry = { path = "crates/mw-mod-husbandry" }
 mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
+mw-packs = { path = "crates/mw-packs" }
 mw-mod-endgame = { path = "crates/mw-mod-endgame" }
 mw-mod-culture = { path = "crates/mw-mod-culture" }
 mw-mod-combat = { path = "crates/mw-mod-combat" }
@@ -28,6 +29,8 @@ mw-mod-automation = { path = "crates/mw-mod-automation" }
 mw-worldgen = { path = "crates/mw-worldgen" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-actions = { path = "crates/mw-actions" }
+mw-factory-host = { path = "crates/mw-factory-host" }
+mw-mod-factory = { path = "crates/mw-mod-factory" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }
 mw-mod-machine = { path = "crates/mw-mod-machine" }
@@ -39,6 +42,8 @@ mw-mod-player = { path = "crates/mw-mod-player" }
 mw-mod-actors = { path = "crates/mw-mod-actors" }
 mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
+mw-mod-powerplant = { path = "crates/mw-mod-powerplant" }
+mw-mod-storage = { path = "crates/mw-mod-storage" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
 mw-mod-research = { path = "crates/mw-mod-research" }
 mw-mod-diet = { path = "crates/mw-mod-diet" }

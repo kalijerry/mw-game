@@ -14,6 +14,15 @@ pub struct Tier1 {
     pub cables: Vec<CableDef>,
     #[serde(default)]
     pub generators: Vec<GeneratorDef>,
+    /// Blocks that count as flowing liquid for terrain-driven generators.
+    #[serde(default)]
+    pub liquids: Vec<String>,
+    #[serde(default)]
+    pub fluid_generators: Vec<FluidGeneratorDef>,
+    #[serde(default)]
+    pub transformers: Vec<TransformerDef>,
+    #[serde(default)]
+    pub bus: Vec<BusDef>,
     #[serde(default)]
     pub storages: Vec<StorageDef>,
     #[serde(default)]
@@ -26,6 +35,40 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+}
+
+/// A generator that burns fluid from its own input tank, fed by pipes.
+#[derive(Deserialize)]
+pub struct FluidGeneratorDef {
+    pub block: String,
+    pub tier: u8,
+    pub width: u8,
+    pub max_output: u64,
+    pub priority: u8,
+    /// Tank size in millilitres.
+    pub tank_ml: u32,
+    /// Fluid key to milliunits of energy per millilitre.
+    pub fuels: BTreeMap<String, u64>,
+}
+
+/// A block that joins cables of `high_tier` and the tier below.
+#[derive(Deserialize)]
+pub struct TransformerDef {
+    pub block: String,
+    pub high_tier: u8,
+}
+
+/// A busbar line (`line`), relay tower (`relay`), terminal (`terminal`) or
+/// remote station (`remote`). Lines and relays carry `capacity` units per
+/// second; a terminal joins a segment of `tier`.
+#[derive(Deserialize)]
+pub struct BusDef {
+    pub block: String,
+    pub kind: String,
+    #[serde(default)]
+    pub capacity: u64,
+    #[serde(default)]
+    pub tier: u8,
 }
 
 #[derive(Deserialize)]
@@ -43,9 +86,13 @@ pub struct GeneratorDef {
     pub max_output: u64,
     pub priority: u8,
     pub fuel: Option<FuelDef>,
-    /// `"sun"` for a panel whose output follows the day.
+    /// `"sun"` for a panel whose output follows the day, `"flow:N/D"` for a wheel
+    /// that gives N/D units per liquid cell around it.
     #[serde(default)]
     pub free: Option<String>,
+    /// Units one hand turn adds to the buffer; set for hand-turned generators.
+    #[serde(default)]
+    pub turn_units: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -84,6 +131,9 @@ pub struct FluidRecipeDef {
     pub station: String,
     pub inputs: Vec<(String, u32)>,
     pub outputs: Vec<(String, u32)>,
+    /// Items the batch also takes (a boiler's fuel), by item key.
+    #[serde(default)]
+    pub items: Vec<(String, u32)>,
     pub time_ms: u32,
     pub energy: u32,
     /// Outputs come out of the ground; the world's source gate limits them.
