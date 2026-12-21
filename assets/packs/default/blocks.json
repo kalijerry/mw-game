@@ -45,12 +45,64 @@
       },
       "model": "faces"
     },
+    "base:alarm_horn_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 9
+      },
+      "model": "faces"
+    },
+    "base:alarm_horn_ready": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:alarm_lamp": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:alarm_lamp_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#ff5a4a",
+        "level": 9
+      },
+      "model": "faces"
+    },
+    "base:alarm_lamp_ready": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "light": {
+        "color": "#ff5a4a",
+        "level": 2
       },
       "model": "faces"
     },
@@ -1360,75 +1412,13 @@
     },
     "base:camera_probe": {
       "faces": {
-        "all": "plate"
+        "down": "camera_side",
+        "front": "camera_front",
+        "side": "camera_side",
+        "up": "camera_side"
       },
       "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "plate"
-            },
-            "from": [
-              5,
-              0,
-              5
-            ],
-            "to": [
-              11,
-              3,
-              11
-            ]
-          },
-          {
-            "faces": {
-              "all": "plate"
-            },
-            "from": [
-              7,
-              3,
-              7
-            ],
-            "to": [
-              9,
-              8,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "plate"
-            },
-            "from": [
-              3,
-              8,
-              3
-            ],
-            "to": [
-              13,
-              13,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "glass"
-            },
-            "from": [
-              5,
-              9,
-              12
-            ],
-            "to": [
-              11,
-              12,
-              13
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
+      "model": "faces"
     },
     "base:candle": {
       "faces": {
@@ -4891,6 +4881,15 @@
       "model": "faces"
     },
     "base:drawer_4": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:drawer_convert": {
       "faces": {
         "down": "cooling_rack_top",
         "front": "cooling_rack_front",

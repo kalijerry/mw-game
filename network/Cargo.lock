@@ -693,6 +693,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enclosure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 
@@ -708,6 +715,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -717,10 +725,13 @@ dependencies = [
  "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-plant-hall",
+ "mw-plant-line",
  "mw-power",
  "mw-runtime",
  "mw-save",
@@ -732,6 +743,14 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-gear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -759,6 +778,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-payload",
  "serde",
  "serde_json",
@@ -1015,6 +1035,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-plant"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-machine",
+ "mw-plant-hall",
+ "mw-plant-line",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-player"
 version = "0.2.0"
 dependencies = [
@@ -1046,6 +1079,14 @@ dependencies = [
  "mw-structure",
  "mw-thermal",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-research"
+version = "0.2.0"
+dependencies = [
+ "mw-research",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -1184,6 +1225,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-magic",
  "mw-mod-power",
+ "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -1199,6 +1241,21 @@ version = "0.2.0"
 [[package]]
 name = "mw-payload"
 version = "0.2.0"
+
+[[package]]
+name = "mw-plant-hall"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-plant-line"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+]
 
 [[package]]
 name = "mw-player"
@@ -1230,6 +1287,10 @@ dependencies = [
 
 [[package]]
 name = "mw-reactor"
+version = "0.2.0"
+
+[[package]]
+name = "mw-research"
 version = "0.2.0"
 
 [[package]]

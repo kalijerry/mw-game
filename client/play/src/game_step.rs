@@ -60,6 +60,7 @@ impl VoxelGame {
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
+        self.wear_effects(survival.as_deref());
         let out = {
             let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
@@ -147,7 +148,8 @@ impl VoxelGame {
                     }
                     #[cfg(feature = "factory")]
                     {
-                        tank = Some(p).filter(|&p| self.is_tank_at(p));
+                        tank = Some(p)
+                            .filter(|&p| self.is_tank_at(p) || self.site_page_at(p).is_some());
                     }
                     let base = &self.dim.simulation.state().base;
                     let world = self.dim.streamer.world();
@@ -175,7 +177,7 @@ impl VoxelGame {
                     // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
                     #[cfg(feature = "factory")]
                     if opened.is_none() {
-                        used_block = self.industry().is_some_and(|i| i.use_block(p));
+                        used_block = self.use_factory_block(p);
                         if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
                             use_notes.push(crate::i18n::tr(key));
                         }
@@ -206,11 +208,7 @@ impl VoxelGame {
             opened = Some(crate::POUCH);
         }
         self.times.lap("edit");
-        let update = self.dim.streamer.update(BlockPos::new(
-            out.camera.eye.x.floor() as i32,
-            out.camera.eye.y.floor() as i32,
-            out.camera.eye.z.floor() as i32,
-        ));
+        let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);

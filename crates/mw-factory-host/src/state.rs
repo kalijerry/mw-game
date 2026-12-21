@@ -1,12 +1,14 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::industry::Industry;
+use crate::outage::OutageSite;
 use crate::residency;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_endgame_site::{EndgameSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
+use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
 use mw_mod_storage::StorageSite;
 use mw_mod_structure::{kiln_blueprint_json, StructureSite};
@@ -33,6 +35,9 @@ pub const THERMAL: &str = "workshop_thermal";
 pub const SMELTER_IO: &str = "workshop_smelter_io";
 /// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
 pub const POWERPLANTS: &str = "workshop_powerplants";
+
+/// 巨型工厂厂房域。
+pub const PLANT_HALLS: &str = "workshop_plant_halls";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 
@@ -60,14 +65,24 @@ pub struct FactoryState {
     pub thermal: ThermalSite,
     /// 大型多方块发电设备。
     pub powerplants: PowerPlantSite,
+    /// 巨型工厂厂房。
+    pub(crate) plant: PlantFactory,
+    /// 报警灯与蜂鸣器。
+    pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
+    /// 机房控制器位置。
+    pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 断电记录仪。
+    pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
+    /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
+    pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pending: Option<residency::Pending>,
 }
 
@@ -86,6 +101,7 @@ impl FactoryState {
         industry.register_switch_use();
         industry.register_diode_use();
         industry.register_creative_use();
+        industry.inline.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -117,6 +133,8 @@ impl FactoryState {
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
+        let catalog = crate::plant_catalog::catalog(registry, &industry);
+        let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         Ok((
             Self {
                 industry,
@@ -127,10 +145,15 @@ impl FactoryState {
                 structures,
                 thermal,
                 powerplants,
+                plant,
+                alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
+                compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                outage: OutageSite::new(registry),
                 sites: None,
+                camera_loads: Default::default(),
                 pending,
             },
             now,
@@ -169,6 +192,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(PLANT_HALLS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.plant.site.load(&bytes) {
+                    eprintln!("存档里的厂房状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的厂房状态读取失败，已跳过：{e}"),
+        }
         match store.read_state(STORAGE) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.storage.load(&bytes) {
@@ -196,6 +228,7 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
         }
+        self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -235,6 +268,9 @@ impl FactoryState {
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {
             failed.push(format!("{POWERPLANTS}：{e}"));
         }
+        if let Err(e) = store.write_state(PLANT_HALLS, &self.plant.site.save()) {
+            failed.push(format!("{PLANT_HALLS}：{e}"));
+        }
         let array = self.storage.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
@@ -247,6 +283,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
             failed.push(format!("{VAULT_TOWER}：{e}"));
         }
+        self.save_outage(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

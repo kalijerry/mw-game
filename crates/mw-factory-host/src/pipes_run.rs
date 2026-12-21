@@ -22,15 +22,16 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
         self.covers.rebuild(world, &self.shop.factory, containers);
         self.covers
             .rebuild_tanks(world, &self.shop.factory, containers.tanks());
+        self.run_inline(world, containers, events);
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
@@ -54,14 +55,15 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
         self.covers.rebuild(world, &self.shop.factory, chests);
         self.covers.rebuild_tanks(world, &self.shop.factory, tanks);
+        self.run_inline(world, chests, events);
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);

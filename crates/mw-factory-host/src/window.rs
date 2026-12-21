@@ -52,7 +52,7 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn usable(&self, pos: [i32; 3]) -> bool {
-        self.state.industry.usable(at(pos))
+        self.state.camera_at(at(pos)).is_some() || self.state.industry.usable(at(pos))
     }
 
     fn route_desk(&self, pos: [i32; 3]) -> bool {
@@ -64,6 +64,10 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+        if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
+            let sites = self.state.sites.as_ref();
+            return sites.is_some_and(|s| s.pressable(at(pos), key));
+        }
         if parse_valve(spec).is_some() {
             return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
         }
@@ -106,7 +110,7 @@ impl FactoryState {
         for a in stage.ops() {
             let op = &a.op;
             if op.kind == Kind::Use {
-                if !self.industry.use_block(at(op.pos)) {
+                if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
                 }
                 done.push(1);
@@ -117,6 +121,12 @@ impl FactoryState {
                     let visit =
                         mw_mod_factory::frequency::Visit::logged(op).ok_or("同频日志无效")?;
                     self.frequencies.apply(visit, self.industry.items())?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(key) = op.item.strip_prefix(crate::SITE_SPEC) {
+                    let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
+                    sites.press(at(op.pos), key)?;
                     done.push(1);
                     continue;
                 }

@@ -3,12 +3,28 @@
 use crate::drive_screen::{DriveDisk, DriveScreen};
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
+use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
-use crate::ui::{Screen, Ui};
+use crate::ui::{Data, Screen, Ui};
 use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
+    pub fn open_recipes(&mut self, data: &Data) {
+        let mut screen = RecipeScreen::new(self.size, data.items);
+        screen.book = self.dock.book.clone();
+        self.screen = Screen::Recipes(Box::new(screen));
+    }
+
+    /// 打开普通背包；`workbench` 为真时合成格是 3×3。
+    pub fn open_inventory(&mut self, workbench: bool) {
+        self.dock.window.close();
+        self.screen = Screen::Inventory(Box::new(crate::inventory_screen::InventoryScreen::new(
+            self.size,
+            if workbench { 3 } else { 2 },
+        )));
+    }
+
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
     pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
         self.screen = Screen::Label(Box::new(LabelScreen::new(
@@ -59,6 +75,21 @@ impl Ui {
     /// 打开只读的储罐页：`rows` 自上而下，`total` 是合计一行。
     pub fn open_tank(&mut self, title: String, rows: Vec<TankRow>, total: String) {
         self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));
+    }
+
+    /// 打开站点页：几行状态与一列按钮，按钮回报 `SitePress(序号)`。
+    pub fn open_site(&mut self, title: String, rows: Vec<String>, buttons: Vec<String>) {
+        let mut screen = crate::site_screen::SiteScreen::new(self.size, title, rows, buttons);
+        // 刷新同一页时指针位置不能丢，否则不动鼠标就点不中。
+        if let Screen::Site(old) = &self.screen {
+            screen.keep_pointer(old);
+        }
+        self.screen = Screen::Site(Box::new(screen));
+    }
+
+    /// 站点页是否开着。
+    pub fn site_open(&self) -> bool {
+        matches!(self.screen, Screen::Site(_))
     }
 
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。

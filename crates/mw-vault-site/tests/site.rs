@@ -1,6 +1,7 @@
 use mw_vault::channels::Verdict;
 use mw_vault::media::{Medium, Store};
 use mw_vault::register_vault_blocks;
+use mw_vault::vault::Stock;
 use mw_vault_site::{Racks, Role, Site};
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
 
@@ -109,11 +110,10 @@ fn racks_assemble_store_and_persist() {
         "no such slot"
     );
 
-    let mut vault = racks.assemble(&[rack]);
+    let mut vault = racks.net(&[rack].into()).unwrap();
     assert_eq!(vault.total(Medium::Item, 5), 700);
     assert_eq!(vault.extract(Medium::Item, 5, 200), 200);
     vault.insert(Medium::Item, 6, 40);
-    racks.write_back(&[rack], &vault);
     assert_eq!(racks.disk(rack, 0).unwrap().count(5), 500);
 
     let bytes = racks.save(&names);
@@ -123,6 +123,15 @@ fn racks_assemble_store_and_persist() {
     let d = back.disk(rack, 0).unwrap();
     assert_eq!((d.count(5), d.count(6), d.priority), (500, 40, 3));
     assert_eq!(back.save(&names), bytes, "saving again is byte-identical");
+
+    // 按盘架分条的写法读回同样的内容；坏条目整体拒绝，原状态不变。
+    let mut entries = racks.entries(&names);
+    let mut paged = Racks::new();
+    assert_eq!(paged.load_entries(&entries, &keys), Ok(0));
+    assert_eq!(paged.save(&names), bytes);
+    entries[0].1.push(0);
+    assert!(paged.load_entries(&entries, &keys).is_err());
+    assert_eq!(paged.save(&names), bytes);
 }
 
 #[test]
