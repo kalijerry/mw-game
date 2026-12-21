@@ -1,4 +1,6 @@
-//! 分片装配用的内置分组表：固定顺序为 industry、power、logistics、world，组内按目录名升序；`industry-circuits` 是例外，排在最后。
+//! 分片装配用的内置分组表。工业类表 [`INDUSTRY_GROUPS`] 固定顺序为 industry、power、logistics、world，
+//! 组内按目录名升序；`industry-circuits` 是例外，排在最后。魔法与终局各有一张表，只含带 `item` 或
+//! `block` 条目的 -later 分组，由 `shard_extra` 接入。
 
 /// 一个内置分片分组：目录名与随包嵌入的 `shard.json` 文本。
 pub struct ShardGroup {
@@ -108,4 +110,78 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("world-region-access-later"),
     group!("world-survey-map-later"),
     group!("world-terrain-generation-later"),
+    // 工具与装备后期分组（phase:later）：追加在末尾，前面的物品与方块编号保持不变。
+    group!("tools-animated-doors-later"),
+    group!("tools-area-builder-later"),
+    group!("tools-base-turrets-later"),
+    group!("tools-block-variants-later-1"),
+    group!("tools-block-variants-later-2"),
+    group!("tools-blueprint-projection-later"),
+    group!("tools-catwalks-later"),
+    group!("tools-claims-and-homes-later"),
+    group!("tools-coin-exchange-later"),
+    group!("tools-display-furniture-later"),
+    group!("tools-expedition-pack-later"),
+    group!("tools-floodlights-later"),
+    group!("tools-floor-markings-later"),
+    group!("tools-guide-pages-later"),
+    group!("tools-hostile-fauna-later"),
+    group!("tools-inventory-sorting-later"),
+    group!("tools-look-at-info-later"),
+    group!("tools-map-waypoints-later"),
+    group!("tools-misc-later-1"),
+    group!("tools-misc-later-2"),
+    group!("tools-mob-variants-later"),
+    group!("tools-modular-armor-later"),
+    group!("tools-modular-tools-later"),
+    group!("tools-neutral-anger-later"),
+    group!("tools-powered-suit-later"),
+    group!("tools-puzzle-vaults-later"),
+    group!("tools-quest-guidance-later"),
+    group!("tools-reward-bags-later"),
+    group!("tools-tool-material-traits-later"),
+    group!("tools-trophies-later"),
+    group!("tools-utility-blocks-later"),
+    // 生物类后期分组（phase:later）：追加在末尾，前面的编号不变。
+    group!("bio-cls-comb-later"),
+    group!("bio-cls-crop-later"),
+    group!("bio-cls-dish-later-1"),
+    group!("bio-cls-dish-later-2"),
+    group!("bio-cls-dish-later-3"),
+    group!("bio-cls-field-later"),
+    group!("bio-cls-ingredient-later"),
+    group!("bio-cls-machine-later"),
+    group!("bio-cls-module-later"),
+    group!("bio-cls-rule-later"),
+    group!("bio-cls-seed-later"),
+    group!("bio-cls-supply-later-1"),
+    group!("bio-cls-supply-later-2"),
+    group!("bio-cls-tool-later"),
+];
+
+/// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。
+/// `fluid` 与 `data` 条目（流体、预设、任务、升级）不接，所以 fluid、preset、quest、upgrade 与 misc 分组不在表里。
+pub const ENDGAME_GROUPS: &[ShardGroup] = &[
+    group!("endgame-cls-component-1"),
+    group!("endgame-cls-component-2"),
+    group!("endgame-cls-component-later"),
+    group!("endgame-cls-decor-later"),
+    group!("endgame-cls-dense-core"),
+    group!("endgame-cls-reward"),
+    group!("endgame-cls-reward-later"),
+    group!("endgame-cls-structure-1"),
+    group!("endgame-cls-structure-2"),
+    group!("endgame-cls-structure-later"),
+];
+
+/// 魔法包（`magic`）接入的分组：本轮合入的 7 个 -later 分组，按目录名升序。
+/// 更早合入的 15 个魔法分组暂未接入（它们与本表互不重复，之后在表末尾追加即可，前面的编号不变）。
+pub const MAGIC_GROUPS: &[ShardGroup] = &[
+    group!("magic-enchantment-overcharge-later"),
+    group!("magic-essence-network-storage-later"),
+    group!("magic-essence-research-later"),
+    group!("magic-flower-mana-network-later"),
+    group!("magic-life-essence-altar-later"),
+    group!("magic-misc-later"),
+    group!("magic-ritual-circles-later"),
 ];

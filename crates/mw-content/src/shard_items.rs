@@ -32,7 +32,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
-pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
@@ -188,7 +188,8 @@ pub fn append_shard_items(
 
     let items: Vec<Value> = rows
         .iter()
-        .filter(|(key, _)| !is_alias(key))
+        // 玩法包（如战斗包的骨头）先装入时已有同名物品，分片不再重复追加。
+        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none())
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
             let name = zh_name(key)
