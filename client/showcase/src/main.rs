@@ -137,6 +137,7 @@ fn run() -> Result<bool, String> {
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
+    let mut collector = mw_showcase::endgame::build(&mut game)?;
     lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
@@ -195,6 +196,9 @@ fn run() -> Result<bool, String> {
     bees.lines.extend(apiary::verify(&mut game, "读档后："));
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
+    collector
+        .lines
+        .extend(mw_showcase::endgame::verify(&mut game)?);
     // 调度分区最后核对：它要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
     locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
@@ -210,7 +214,7 @@ fn run() -> Result<bool, String> {
     drop(game);
     let zones = [
         zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, bin, sink, locked,
-        frequency, oven, foundry, disks, burners, atoms, big,
+        frequency, oven, foundry, disks, burners, atoms, collector, big,
     ];
     let pending: Vec<String> = cov
         .pending
