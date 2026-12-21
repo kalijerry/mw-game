@@ -2,6 +2,7 @@
 
 #[cfg(feature = "factory")]
 mod covers;
+#[cfg(feature = "factory")]
 mod frequency;
 #[cfg(feature = "factory")]
 mod open;
