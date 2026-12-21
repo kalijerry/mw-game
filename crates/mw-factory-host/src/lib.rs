@@ -8,6 +8,7 @@
 
 mod chunks;
 mod configure;
+mod crank;
 mod drive;
 mod drive_chests;
 mod fuel;
