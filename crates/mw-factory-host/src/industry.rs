@@ -21,6 +21,8 @@ pub struct Industry {
     pub fluid_pipes: FluidPipes,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
+    /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
+    pub(crate) pending_remote: Option<mw_world::BlockPos>,
 }
 
 impl Industry {
@@ -41,6 +43,7 @@ impl Industry {
             pipes,
             fluid_pipes,
             uses: Vec::new(),
+            pending_remote: None,
         }
     }
 

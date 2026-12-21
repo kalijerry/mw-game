@@ -14,6 +14,7 @@ mod industry;
 mod machine_window;
 mod pipes_run;
 mod power_view;
+mod remote_use;
 mod residency;
 mod save;
 mod state;

@@ -156,6 +156,10 @@ impl Bus {
             .map(|(&a, &b)| (a, b))
     }
 
+    pub(super) fn is_remote(&self, pos: BlockPos) -> bool {
+        self.at.get(&pos) == Some(&BusBlock::Remote)
+    }
+
     pub(super) fn partner(&self, a: BlockPos) -> Option<BlockPos> {
         self.pairs.get(&a).copied()
     }
