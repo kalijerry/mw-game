@@ -106,7 +106,7 @@ impl Site {
             .chests
             .chest_at(&self.world, at([5, 0, 0]))
             .expect("箱子");
-        let held = chest.read().unwrap().count_of(dust.into());
+        let held = chest.read().unwrap().count_of(dust);
         [
             input,
             output,
