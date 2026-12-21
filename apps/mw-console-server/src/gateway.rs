@@ -1,6 +1,7 @@
 use mw_console::Limiter;
 use mw_console_auth::{AuthError, Devices, PairCodes};
 use std::collections::BTreeMap;
+use std::fmt::Write;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -115,7 +116,10 @@ impl Gateway {
             .add(account, name, &raw, now_ms)
             .map_err(GatewayError::Auth)?;
         self.save(&s)?;
-        let token = raw.iter().map(|b| format!("{b:02x}")).collect();
+        let token = raw.iter().fold(String::with_capacity(64), |mut t, b| {
+            let _ = write!(t, "{b:02x}");
+            t
+        });
         Ok(Paired {
             account,
             device,
