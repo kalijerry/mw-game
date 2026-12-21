@@ -16,7 +16,8 @@ pub struct Workshop {
     pub factory: Factory,
     content: Content,
     chem: Content,
-    choices: std::sync::Arc<mw_machine::OrderSelector>,
+    choices: std::sync::Arc<choices::Choices>,
+    selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
 }
 
@@ -57,11 +58,14 @@ impl Workshop {
             &mut shell_chem,
             &mut power,
         ]);
+        let choices = std::sync::Arc::new(choices);
+        let picker = choices.clone();
         Ok(Self {
             factory,
             content,
             chem,
-            choices: std::sync::Arc::new(move |_, machine| choices.order(machine)),
+            choices,
+            selector: std::sync::Arc::new(move |_, machine| picker.order(machine)),
             items,
         })
     }
@@ -101,7 +105,8 @@ impl Workshop {
     /// 按机器创建时绑定的方块类型和当前库存排产。推进期间无需访问地形。
     pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
-        self.factory.tick_with_orders(target, self.choices.as_ref())
+        self.factory
+            .tick_with_orders(target, self.selector.as_ref())
     }
 
     /// 在宿主预算内跑完整事件循环。共享端口的交接仍在阶段屏障处按顺序发生。
@@ -117,7 +122,7 @@ impl Workshop {
         let small = self.factory.plant.flows().loads.len() < 1536;
         let run = |par| {
             self.factory
-                .tick_indexed(target, &Pages(par), &self.choices, phase)
+                .tick_indexed(target, &Pages(par), &self.selector, phase)
         };
         match pool {
             Some(pool) if small => run(pool.par()),
