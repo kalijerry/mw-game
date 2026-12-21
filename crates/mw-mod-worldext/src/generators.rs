@@ -1,5 +1,5 @@
 //! 先统一方块名称，再把遗迹、岛和区域矿床挂到无图形的生成阶段。
-use crate::late::{late_blocks, LATE};
+use crate::late::{late_blocks, LATE, OWNED_ELSEWHERE};
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
@@ -111,7 +111,9 @@ impl Generators {
             if blocks.lookup(&id).is_none() {
                 blocks.register(BlockDef::solid(&id, 0))?;
             }
-            extra.push(id);
+            if !OWNED_ELSEWHERE.contains(name) {
+                extra.push(id);
+            }
         }
         let mut regions = BTreeMap::new();
         for table in tables {
@@ -218,6 +220,11 @@ fn region(
                 id("ore_reef_crystal")?,
                 id("ore_reef_slag")?,
                 id("ore_root_11")?,
+            ],
+            outcrop: [
+                Some(id("outcrop_reef_crystal")?),
+                Some(id("outcrop_reef_slag")?),
+                None,
             ],
         };
         return Ok(island_worldgen(
