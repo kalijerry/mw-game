@@ -14,6 +14,9 @@ use crate::world_share::SharedChunk;
 /// 一层 16×16 格的天光。
 type Layer = [u8; 256];
 
+/// 一列里的一个区块：高度、在待估列表里的下标（只用来挡光的没有）、内容。
+type Entry = (i32, Option<usize>, Arc<Chunk>);
+
 /// 天光穿过一个区块，`each` 按从上到下的次序收到每层下标与该层的天光。
 fn descend(
     chunk: &Chunk,
@@ -51,8 +54,7 @@ pub fn estimate_sky(
     if parts.iter().all(|p| p.lit.is_some()) {
         return;
     }
-    // 每个水平位置一列：区块的高度，以及它在 `parts` 里的下标（只用来挡光的没有）。
-    let mut columns: HashMap<(i32, i32), Vec<(i32, Option<usize>, Arc<Chunk>)>> = HashMap::new();
+    let mut columns: HashMap<(i32, i32), Vec<Entry>> = HashMap::new();
     let mut add = |pos: ChunkPos, at: Option<usize>, chunk: &Arc<Chunk>| {
         let column = columns.entry((pos.x, pos.z)).or_default();
         column.push((pos.y, at, Arc::clone(chunk)));
@@ -79,7 +81,7 @@ pub fn estimate_sky(
             let cells = light.get_or_insert([0; CHUNK_VOLUME]);
             descend(chunk, registry, &mut sky, |y, layer| {
                 for (cell, &level) in cells[y * 256..][..256].iter_mut().zip(layer) {
-                    *cell = (*cell & 15) | (*cell >> 4).max(level) << 4;
+                    *cell = (*cell & 15) | ((*cell >> 4).max(level) << 4);
                 }
             });
             parts[i].light = light.map(Arc::new);
