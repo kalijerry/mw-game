@@ -533,6 +533,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enclosure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 dependencies = [
@@ -887,10 +894,12 @@ dependencies = [
 name = "mw-mod-endgame-site"
 version = "0.2.0"
 dependencies = [
+ "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
  "mw-power",
  "mw-runtime",
+ "mw-structure",
  "mw-world",
 ]
 
@@ -1223,6 +1232,14 @@ dependencies = [
 [[package]]
 name = "mw-payload"
 version = "0.2.0"
+
+[[package]]
+name = "mw-plant-hall"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-player"

@@ -47,11 +47,14 @@ enum Action {
     },
 }
 
+/// 快照结果的回送端。
+type SnapshotReply = Sender<Result<Vec<u8>, String>>;
+
 /// 游戏线程和网关线程共享的订单队列。
 #[derive(Default)]
 pub(super) struct Orders {
     queue: Mutex<VecDeque<Job>>,
-    snapshots: Mutex<Vec<Sender<Result<Vec<u8>, String>>>>,
+    snapshots: Mutex<Vec<SnapshotReply>>,
 }
 
 impl Orders {

@@ -1,6 +1,6 @@
 // 意图队列：离线时记下指令，连上后逐条走和在线时相同的 /api/command。回执只存在本机。
-// 网关的幂等表只在内存里，宿主重启后同一编号会再执行一次，所以“发出去了但没收到回执”的
-// 指令不自动重发，留给玩家核对后决定。
+// 独立服务端把回执存盘，单机网关的幂等表只在内存里、重启后同一编号会再执行一次，所以
+// “发出去了但没收到回执”的指令不自动重发，留给玩家核对后决定。
 
 const KEY = "mw-intents";
 const MAX = 100;
@@ -62,7 +62,8 @@ export function createQueue(storage, fetcher, now = () => Date.now()) {
       Object.assign(item, { status: "done", note: JSON.stringify(answer.result) });
     } else if (res.status === 202) {
       Object.assign(item, { status: "confirm", ticket: answer.ticket, note: "需要确认" });
-    } else if (res.status === 429 || res.status === 401) {
+    } else if (res.status === 429 || res.status === 401 || answer.reason === "starting") {
+      // 宿主还在恢复上次的状态时稍后用同一编号重发。
       item.status = "queued";
       more = false;
     } else {

@@ -31,6 +31,7 @@ mod remote_use;
 mod residency;
 mod save;
 mod site_host;
+mod source;
 mod state;
 mod switch_use;
 mod tank_window;
@@ -52,7 +53,7 @@ pub use mw_mod_factory::{
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use state::structure_blueprints;
-pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL};
+pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
 pub use vacuum::{
