@@ -3,6 +3,7 @@
 //! 与 [`FactoryState::on_events`]、[`FactoryState::advance`] 的顺序一致，只是管线重建改走宿主箱子、
 //! 流体改走储罐，推进改用宿主给的线程池。
 
+use crate::site_stock::WithTrays;
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::ChestAccess;
@@ -34,6 +35,7 @@ impl FactoryState {
         self.structures.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
+            out.extend(sites.take_spilled());
         }
         let structures = &self.structures;
         self.thermal.apply_formed(
@@ -66,10 +68,14 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drain_endgame();
         out.extend(self.plant_events(world, device_events));
+        let mut chests = WithTrays {
+            chests,
+            sites: self.sites.as_mut(),
+        };
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,
-            chests,
+            &mut chests,
             &mut self.tanks,
             device_events,
         ));
@@ -109,6 +115,7 @@ impl FactoryState {
         self.thermal.step_racks(target);
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
         Ok(())
     }

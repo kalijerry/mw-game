@@ -50,6 +50,9 @@ pub struct SiteHost {
     pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
+    pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
+    pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
+    pub(crate) spilled: Vec<mw_machine::Dropped>,
 }
 
 impl SiteHost {
@@ -91,6 +94,9 @@ impl SiteHost {
             crafts: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
+            stocks: Vec::new(),
+            trays: Default::default(),
+            spilled: Vec::new(),
         })
     }
 
@@ -168,6 +174,7 @@ impl SiteHost {
                     if old != new && !self.same_family(old, new) =>
                 {
                     if let Some(b) = self.binding(old) {
+                        self.spill(pos);
                         match self.command(b.target, "dismantle", pos, "") {
                             Ok(receipt) => self.dismantled.push(Dismantled {
                                 target: b.target,
@@ -248,6 +255,9 @@ impl SiteHost {
         store
             .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
             .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
+        store
+            .write_state(&format!("{DOMAIN_PREFIX}trays"), &self.encode_trays())
+            .map_err(|e| format!("{DOMAIN_PREFIX}trays：{e}"))?;
         self.sim
             .save(&mut Prefixed(store))
             .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
@@ -264,22 +274,15 @@ impl SiteHost {
                 .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
             self.ops = u64::from_le_bytes(raw);
         }
+        if let Some(bytes) = store
+            .read_state(&format!("{DOMAIN_PREFIX}trays"))
+            .map_err(|e| format!("{DOMAIN_PREFIX}trays：{e}"))?
+        {
+            self.decode_trays(&bytes)?;
+        }
         self.sim
             .load(&mut Prefixed(store))
             .map(drop)
             .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
-    }
-}
-
-impl crate::FactoryState {
-    /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
-    pub fn install_sites(
-        &mut self,
-        modules: &ModuleSet,
-        bindings: &[SiteBinding],
-        registry: &Registry,
-    ) -> Result<(), String> {
-        self.sites = Some(SiteHost::new(modules, bindings, registry)?);
-        Ok(())
     }
 }

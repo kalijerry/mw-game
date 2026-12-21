@@ -42,6 +42,7 @@ mod site_family;
 mod site_host;
 mod site_prefix;
 mod site_press;
+mod site_stock;
 mod slices;
 mod state;
 mod switch_use;
