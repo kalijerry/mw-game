@@ -234,13 +234,14 @@ fn withdrawing_gives_the_input_stock_back_and_never_more_than_is_there() {
 }
 
 /// 测试用处理者：认领机器所在格，使用一次往输入口塞一个铜矿。
-fn crank_usable(_: &mw_factory_host::Industry, at: mw_world::BlockPos) -> bool {
-    at == POS
+fn crank_usable(_: &mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool {
+    cell == POS
 }
 
-fn crank_act(ind: &mut mw_factory_host::Industry, at: mw_world::BlockPos) -> bool {
-    let ore = ind.items().id("copper_ore").unwrap().0;
-    ind.with_machine(at, |m| m.input.insert(ore, 1)) == Some(1)
+fn crank_act(shop: &mut mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool {
+    let id = shop.items().id("copper_ore").unwrap().0;
+    let moved = shop.with_machine(cell, |m| m.input.insert(id, 1));
+    moved.is_some_and(|n| n > 0)
 }
 
 #[test]
