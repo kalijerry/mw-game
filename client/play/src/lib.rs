@@ -132,6 +132,8 @@ mod physics_host;
 mod pick;
 #[cfg(feature = "factory")]
 mod pipes;
+#[cfg(feature = "factory")]
+mod place_rules;
 mod placement;
 mod player_host;
 mod player_record;

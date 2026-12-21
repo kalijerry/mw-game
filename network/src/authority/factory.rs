@@ -250,6 +250,7 @@ mod chunks;
 mod clock;
 mod domain;
 mod replayed_returns;
+mod rules;
 mod vacuum;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
