@@ -135,9 +135,8 @@ impl Providers {
 
 impl Site {
     /// 和 `term` 挨着同一张网络的在线设备，按位置升序（不含 `term` 自己）。
-    /// 每次调用都重新划分网络，只在打开窗口和下单时用。
     pub fn peers_of(&self, term: BlockPos) -> Vec<BlockPos> {
-        let (_, labels) = self.layout().allocate_labelled();
+        let labels = &self.topology().labels;
         let touching = |p: BlockPos| -> BTreeSet<usize> {
             let around = [
                 [1, 0, 0],
