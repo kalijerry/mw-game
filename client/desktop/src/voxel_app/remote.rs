@@ -57,7 +57,7 @@ impl Play {
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
             let shaders =
-                super::shaders::Shaders::start(&mut shell.gpu, &game, high, settings.high_shaders)?;
+                super::shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
             Ok((game, overlay, vui, shaders, session))
         })();

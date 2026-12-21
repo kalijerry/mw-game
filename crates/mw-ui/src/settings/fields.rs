@@ -31,7 +31,7 @@ pub enum Field {
     MuteUnfocused,
     /// 垂直同步。
     Vsync,
-    /// 光影档位：标准或高。
+    /// 光影档位。
     Shaders,
     /// 帧率上限（0 为不限）。
     FpsCap,

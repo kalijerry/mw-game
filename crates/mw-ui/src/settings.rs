@@ -3,8 +3,10 @@
 pub mod audio;
 mod control;
 mod fields;
+mod shaders;
 
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use shaders::ShaderTier;
 
 use serde::{Deserialize, Serialize};
 
@@ -48,8 +50,8 @@ pub struct Settings {
     pub master_volume: f32,
     /// 是否开启垂直同步。
     pub vsync: bool,
-    /// 是否用高档光影（阴影、光柱、水面反射）。
-    pub high_shaders: bool,
+    /// 光影档位。
+    pub shaders: ShaderTier,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -101,7 +103,7 @@ impl Default for Settings {
             gui_scale: 0.0,
             master_volume: 0.8,
             vsync: true,
-            high_shaders: false,
+            shaders: ShaderTier::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,

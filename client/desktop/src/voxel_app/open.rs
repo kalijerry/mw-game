@@ -48,8 +48,7 @@ impl Play {
             );
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game)?;
-            let shaders =
-                shaders::Shaders::start(&mut shell.gpu, &game, high, settings.high_shaders)?;
+            let shaders = shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
             Ok((game, overlay, vui, shaders))
         })();
         let (game, overlay, vui, shaders) = match setup {
