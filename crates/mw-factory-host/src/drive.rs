@@ -46,6 +46,11 @@ impl FactoryState {
             });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
+        self.resolvers
+            .apply(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
+        self.resolvers.relink(&self.industry.shop.factory);
         self.drain_endgame();
         out.extend(
             self.industry
@@ -73,6 +78,7 @@ impl FactoryState {
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
+        self.resolvers.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);

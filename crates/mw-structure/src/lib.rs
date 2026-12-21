@@ -20,6 +20,7 @@ pub mod industry_structures_1;
 pub mod industry_structures_2;
 pub mod industry_structures_later;
 pub mod power_plants;
+pub mod resolver_blueprint;
 pub mod smelter_blueprint;
 mod tracker;
 pub mod vault_blueprint;

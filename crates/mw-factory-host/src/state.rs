@@ -3,7 +3,7 @@
 use crate::industry::Industry;
 use crate::residency;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::{EndgameSite, VaultSite};
+use mw_mod_endgame_site::{EndgameSite, ResolverIds, ResolverSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
@@ -24,6 +24,7 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     out.extend(PowerPlantSite::blueprints(registry));
     out.extend(StorageSite::blueprint(registry));
     out.extend(VaultSite::blueprint(registry));
+    out.extend(ResolverSite::blueprints(registry));
     out
 }
 
@@ -41,6 +42,9 @@ pub const ENDGAME_SITE: &str = "workshop_endgame_site";
 
 /// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
 pub const VAULT_TOWER: &str = "workshop_vault_tower";
+
+/// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
+pub const RESOLVER: &str = "workshop_resolver";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -66,6 +70,8 @@ pub struct FactoryState {
     pub endgame: EndgameSite,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 天体解析炉。
+    pub resolvers: ResolverSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
@@ -117,6 +123,11 @@ impl FactoryState {
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
+        let ids = ResolverIds::resolve(
+            |k| industry.items().id(k).map(|i| i.0),
+            |k| industry.shop.fluid_id(k),
+        );
+        let resolvers = ResolverSite::install(&mut industry.shop.factory, registry, ids);
         Ok((
             Self {
                 industry,
@@ -130,6 +141,7 @@ impl FactoryState {
                 storage: StorageSite::new(registry),
                 endgame,
                 vault_towers: VaultSite::new(registry),
+                resolvers,
                 sites: None,
                 pending,
             },
@@ -196,6 +208,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(RESOLVER) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.resolvers.load(&bytes) {
+                    eprintln!("存档里的解析炉状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的解析炉状态读取失败，已跳过：{e}"),
+        }
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -246,6 +267,9 @@ impl FactoryState {
         let towers = self.vault_towers.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
             failed.push(format!("{VAULT_TOWER}：{e}"));
+        }
+        if let Err(e) = store.write_state(RESOLVER, &self.resolvers.save()) {
+            failed.push(format!("{RESOLVER}：{e}"));
         }
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {

@@ -175,6 +175,13 @@ fn recipe_split_follows_machine_families() {
             "dense_compressor",
             "star_fuel_synthesizer",
             "particle_collector",
+            // 解析炉的四个口、工质调制器与高温工质冷却器。
+            "resolver_sample_port",
+            "resolver_output_port",
+            "resolver_medium_in",
+            "resolver_medium_out",
+            "resolver_medium_mixer",
+            "hot_medium_cooler",
         ]
         .map(String::from),
     );
@@ -280,9 +287,10 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局三台（致密压缩机、星核燃料合成器、微粒收集器）。
     // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
+    // 再加解析炉 6 台（四个口、调制器、冷却器）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 6
     );
 }
 
