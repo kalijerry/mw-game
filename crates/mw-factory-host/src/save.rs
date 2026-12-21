@@ -13,7 +13,9 @@ const FILTERS: &str = "pipes_filters";
 const LISTS: &str = "pipes_lists";
 const LIMITS: &str = "pipes_limits";
 const DRIVES: &str = "pipes_drives";
+const TREES: &str = "pipes_trees";
 const NODES: &str = "pipes_nodes";
+const FLIGHTS: &str = "pipes_flights";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
@@ -43,8 +45,20 @@ impl Industry {
         store
             .write_state(DRIVES, &self.pipes.save_drives())
             .map_err(|e| e.to_string())?;
+        let trees = self.pipes.save_trees(|i| {
+            ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
+        })?;
+        store
+            .write_state(TREES, &trees)
+            .map_err(|e| e.to_string())?;
         store
             .write_state(NODES, &self.pipes.save_nodes())
+            .map_err(|e| e.to_string())?;
+        let flights = self.pipes.save_flights(|i| {
+            ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
+        });
+        store
+            .write_state(FLIGHTS, &flights)
             .map_err(|e| e.to_string())?;
         store
             .write_state(ITEMS, &packets)
@@ -65,6 +79,18 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的物品管线在途状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(TREES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .pipes
+                    .load_trees(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的分叉管网在途状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的分叉管网在途状态读取失败，已跳过：{e}"),
         }
         match store.read_state(FILTERS) {
             Ok(Some(bytes)) => {
@@ -116,6 +142,18 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的传输节点读取失败，已跳过：{e}"),
+        }
+        match store.read_state(FLIGHTS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .pipes
+                    .load_flights(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的传输节点在途货物读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的传输节点在途货物读取失败，已跳过：{e}"),
         }
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {
