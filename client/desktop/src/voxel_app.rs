@@ -126,16 +126,12 @@ impl Play {
         self.sync_overlay();
         let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
-<<<<<<< HEAD
         let cargo = self.cargo_marks();
-        let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
-=======
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
             self.gpu.gpu_ms(),
         );
->>>>>>> origin/main
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
         let (marks, (eye, forward)) = (self.frame_marks(&out, cargo), self.camera_view(&out));
