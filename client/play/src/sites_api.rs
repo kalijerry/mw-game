@@ -22,7 +22,7 @@ impl VoxelGame {
     }
 
     /// 蜂箱站点（木蜂箱或工业蜂场）当前的读数；没有站点时为 `None`。
-    #[cfg(feature = "husbandry")]
+    #[cfg(all(feature = "factory", feature = "husbandry"))]
     pub fn apiary_view(&mut self, pos: BlockPos) -> Option<mw_mod_husbandry::HusbandrySnapshot> {
         let f = self
             .dim
