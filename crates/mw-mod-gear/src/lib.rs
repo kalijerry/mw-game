@@ -7,14 +7,37 @@
 //! `base:gear_rack`，命令为 `place x y z`、`melt x y z 材料 份数`、
 //! `assemble x y z 形状 刃 柄 箍`、`mine x y z 等级 硬度`、`repair x y z 份数`、
 //! `unequip x y z`、`fill x y z 罐号 液体 毫升` 和 `refuel x y z 罐号`。
+//!
+//! 随身工具另有 `tool_mod 编号 haste|reinforce 等级`（或 `timber`）、`kit_use 编号 游戏日`、
+//! `tool_dig 编号 硬度等级 方块值`、`tool_attack 编号 基础伤害`、`dummy_hit 木桩 编号 基础伤害`、
+//! `tool_ore 编号 矿石 熔炼产物|-`、`trinket_equip 饰品`、`trinket_unequip 饰品`；
+//! 后期组：`later_craft 编号 mattock|cleaver 刃 柄 箍`、`later_use 编号 磨损`、
+//! `later_dig 编号 dirt|sand|gravel|wood|rock 硬度等级 方块值`、`later_dismantle 编号`、`shard_smelt 材料`、
+//! `mold_press 形状 有木部件0|1`、`blade_cast 材料 形状`、`melee_equip sword|spear|cleaver`、
+//! `chest_put 标识`、`later_tip 编号`。
+//! 护甲：`armor_assemble 编号 部位 甲片 衬里 扣件 甲片份数`、`armor_mod 编号 step|fireproof|featherfall|breath`、
+//! `armor_equip 编号`、`armor_unequip 部位`、`armor_wear 编号 磨损`、`armor_repair 编号 点数`、
+//! `armor_fall 基础伤害`、`armor_lava`、`armor_scrap 编号`。
+//! 动力服：`suit_fit 部件 [容量]`、`suit_remove 槽位`、`suit_power 槽位 电量`、`suit_charge 秒`、
+//! `suit_switch 槽位 0|1`、`suit_dig area|precise 连挖格数`、`suit_thrust 模式 秒`、`suit_hover 0|1`、
+//! `suit_relay 0|1`、`suit_shield 伤害`、`suit_vials 支数`、`suit_medkit 耗电`、`suit_status`。
+//! 区域建造器：`area_build 编号 l1|l2|l3`、`area_upgrade 编号 rate|saving`、`area_link 编号 0|1`、
+//! `area_run 编号 fill|clear|replace|copy|paste 区域|stakes 方块 毫秒 背包料 背包位 联网料 联网位 能量`、
+//! `area_undo`、`area_measure 两角`、`area_stake x y z`、`area_stake_clear`、`area_cell x y z 方块`。
+//! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod cmd_ext;
 mod codec;
+mod codec_ext;
 mod commands;
+mod extra;
 mod forge;
+mod later;
 mod model;
+mod outfit;
 mod persist;
 mod rack;
 pub use rack::{GearView, RackSnapshot, RACK_ID};
@@ -22,7 +45,11 @@ mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use model::{BagView, GearSnapshot, LampView, ToolEvent, ToolView};
+pub use later::{
+    AreaBuilderView, AreaLaterView, ArmorLaterView, ArmorPieceView, LaterToolView, LaterView,
+    SuitLaterView, SuitPartView, ToolsLaterView,
+};
+pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
 pub use mw_gear::Shape;
 pub use mw_wear::{BagTier, Darkness, Dir};
 pub use system::GearSystem;

@@ -5,8 +5,10 @@
 //! [`Parsed`] 里加一个分支，核对（[`Industry::configurable`]）与落地（[`Industry::configure`]）
 //! 共用同一个解析，窗口读回用 [`Industry::config_of`]。
 
+use crate::configure_route::Route;
 use crate::industry::Industry;
-use mw_mod_factory::{parse_filter, parse_limit, parse_list, parse_node};
+use mw_mod_factory::{parse_cover, parse_filter, parse_limit, parse_list, parse_node};
+use mw_mod_logistics::site::{CoverCfg, Covers};
 use mw_world::BlockPos;
 
 /// 解析后的设置。
@@ -19,10 +21,14 @@ enum Parsed {
     Limit(u32),
     /// 传输节点的提速件数。
     Node(u8),
+    /// 调度节点的模块、扩位件、下单。
+    Route(Route),
+    /// 机器面件：面序号与要贴的件（`None` 为取下）。
+    Cover(u8, Option<CoverCfg>),
 }
 
 impl Industry {
-    fn resolve(&self, keys: &[&str]) -> Result<Vec<u32>, String> {
+    pub(crate) fn resolve(&self, keys: &[&str]) -> Result<Vec<u32>, String> {
         keys.iter()
             .map(|n| {
                 let key = n.strip_prefix("base:").unwrap_or(n);
@@ -35,6 +41,9 @@ impl Industry {
     }
 
     fn parse_config(&self, spec: &str) -> Result<Parsed, String> {
+        if let Some(route) = self.parse_route_config(spec) {
+            return route.map(Parsed::Route);
+        }
         if let Some(keys) = parse_filter(spec) {
             return Ok(Parsed::Filter(self.resolve(&keys)?));
         }
@@ -46,6 +55,17 @@ impl Industry {
         }
         if let Some(kits) = parse_node(spec) {
             return Ok(Parsed::Node(kits));
+        }
+        if let Some(c) = parse_cover(spec) {
+            let cfg = match c.set {
+                None => None,
+                Some((pull, tier, keys)) => Some(CoverCfg {
+                    tier,
+                    pull,
+                    keys: self.resolve(&keys)?,
+                }),
+            };
+            return Ok(Parsed::Cover(c.face, cfg));
         }
         Err(format!("不认识的设置 {spec}"))
     }
@@ -64,6 +84,11 @@ impl Industry {
             Ok(Parsed::Node(kits)) => {
                 self.pipes.is_node(cell) && kits <= mw_mod_logistics::site::MAX_KITS
             }
+            Ok(Parsed::Route(op)) => self.route_fits(cell, &op),
+            Ok(Parsed::Cover(face, cfg)) => match cfg {
+                Some(cfg) => Covers::check(face, &cfg).is_ok(),
+                None => face < mw_mod_logistics::site::FACES,
+            },
             Err(_) => false,
         }
     }
@@ -75,6 +100,17 @@ impl Industry {
             Parsed::List(exit, ids) => self.pipes.set_list(cell, exit, &ids),
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
+            Parsed::Route(op) => return self.configure_route(cell, op),
+            Parsed::Cover(face, Some(cfg)) => {
+                return self
+                    .covers
+                    .set(cell, face, cfg)
+                    .map_err(|e| format!("{cell:?} 设置被拒绝：{e:?}"));
+            }
+            Parsed::Cover(face, None) => {
+                self.covers.remove(cell, face);
+                return Ok(());
+            }
         }
         .map_err(|e| format!("{cell:?} 设置被拒绝：{e:?}"))
     }
@@ -88,6 +124,9 @@ impl Industry {
                 .map(|&i| items.get(mw_items::ItemId(i)).key.clone())
                 .collect()
         };
+        if self.pipes().is_route(cell) {
+            return self.route_config_of(cell);
+        }
         let mut out = vec![format!(
             "{}{}",
             mw_mod_factory::FILTER_PREFIX,
@@ -100,6 +139,11 @@ impl Industry {
         }
         if self.pipes.is_node(cell) {
             out.push(mw_mod_factory::node_item(self.pipes.node_kits(cell)));
+        }
+        for (face, c) in self.covers.at(cell) {
+            let keys = keys(&c.keys);
+            let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+            out.push(mw_mod_factory::cover_item(face, c.pull, c.tier, &keys));
         }
         for (_, exit, ids) in self.pipes.lists().filter(|r| r.0 == cell) {
             out.push(format!(

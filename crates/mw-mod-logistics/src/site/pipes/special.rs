@@ -24,6 +24,20 @@ impl Pipes {
         }
     }
 
+    /// 一条直链这次不建：它压在传输节点管的格子上，或里面有没设箭头的单向管（方向必须由玩家给出）。
+    pub(super) fn chain_blocked(
+        &self,
+        chain: &Chain,
+        covered: &BTreeSet<BlockPos>,
+        conduits: &Conduits,
+    ) -> bool {
+        chain.cells.iter().any(|c| {
+            covered.contains(c)
+                || (self.specials.get(c) == Some(&Special::Check)
+                    && conduits.arrows().get(*c).is_none())
+        })
+    }
+
     /// 这一格是哪种特殊管件，普通管返回 `None`。
     pub fn special_at(&self, cell: BlockPos) -> Option<Special> {
         self.specials.get(&cell).copied()
@@ -45,6 +59,11 @@ impl Pipes {
                     }
                     if part.is_some() || conduits.blocks().part(old).is_some() {
                         self.dirty = true;
+                    }
+                    if conduits.blocks().part(old) == Some(Part::RouteNode)
+                        && part != Some(Part::RouteNode)
+                    {
+                        self.forget_route(pos);
                     }
                     match part {
                         Some(p) => self.parts.insert(pos, p),
@@ -95,7 +114,12 @@ impl Pipes {
             [0, 0, -1],
         ]
         .iter()
-        .any(|s| self.parts.get(&pos.offset(*s)) == Some(&Part::TransferNode))
+        .any(|s| {
+            matches!(
+                self.parts.get(&pos.offset(*s)),
+                Some(Part::TransferNode | Part::RouteNode)
+            )
+        })
     }
 
     /// 设一格限量管的每种物品上限；0 清除。非限量管拒绝。

@@ -23,9 +23,17 @@ pub trait ChestAccess {
     ) -> Option<(usize, Shared<dyn ItemStore>)>;
     /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
     fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
+    /// 这个方块是缓冲箱时返回它的档位（0 到 3），否则 `None`。
+    fn buffer_tier(&self, _block: BlockId) -> Option<u8> {
+        None
+    }
 }
 
 impl ChestAccess for Containers {
+    fn buffer_tier(&self, block: BlockId) -> Option<u8> {
+        self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
+    }
+
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
         self.is_chest(world, pos)
     }
@@ -51,7 +59,7 @@ impl ChestAccess for Containers {
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 13] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
@@ -61,7 +69,35 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
     ("base:chest_t3", 72),
     // 订单入库口：单档 72 格，存取和箱子一样（设计：logistics/content.md 第 12 节）。
     ("base:warehouse", 72),
+    // 后期容器（分片 logistics-misc-later）：展示箱与防爆柜，格数取自规则模块常量。
+    (
+        "base:chest_display",
+        mw_logistics::logistics_misc_later::DISPLAY_SLOTS,
+    ),
+    (
+        "base:chest_blast",
+        mw_logistics::logistics_misc_later::BLAST_CHEST_SLOTS,
+    ),
+    // 缓冲箱 t0 至 t3：格数是 64 件一组的组数（1、2、4、9），排出见 `buffers.rs`。
+    ("base:buffer_chest_t0", 1),
+    ("base:buffer_chest_t1", 2),
+    ("base:buffer_chest_t2", 4),
+    ("base:buffer_chest_t3", 9),
 ];
+
+/// 缓冲箱的方块名前缀；后面接档位 0 到 3。
+pub const BUFFER_PREFIX: &str = "base:buffer_chest_t";
+
+/// 注册表里有的缓冲箱方块和档位。
+pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
+    (0..4u8)
+        .filter_map(|t| {
+            registry
+                .lookup(&format!("{BUFFER_PREFIX}{t}"))
+                .map(|b| (b, t))
+        })
+        .collect()
+}
 
 /// 当前加载和停放的箱体与储罐。
 pub struct Containers {
@@ -69,6 +105,8 @@ pub struct Containers {
     kinds: Vec<(BlockId, usize)>,
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
     limit: u32,
+    /// 缓冲箱方块和它的档位。
+    buffers: Vec<(BlockId, u8)>,
     chests: BTreeMap<BlockPos, Shared<Chest>>,
     /// 储罐，和箱子同一个入口。
     pub(crate) tanks: Tanks,
@@ -83,6 +121,7 @@ impl Containers {
                 .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))
                 .collect(),
             limit: stack_limit.max(1),
+            buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
             tanks: Tanks::new(registry),
         }
@@ -177,5 +216,29 @@ impl Containers {
 
     pub(crate) fn limit(&self) -> u32 {
         self.limit
+    }
+}
+
+#[cfg(test)]
+mod later_kinds {
+    use super::*;
+    use crate::site::tanks::Tanks;
+    use mw_world::{BlockDef, Registry};
+
+    #[test]
+    fn display_and_blast_chests_and_blast_tank_are_containers() {
+        let mut reg = Registry::new();
+        for (name, _) in CHEST_KINDS {
+            reg.register(BlockDef::solid(name, 1)).unwrap();
+        }
+        reg.register(BlockDef::solid("base:tank_blast", 1)).unwrap();
+        let c = Containers::new(&reg, 64);
+        let t = Tanks::new(&reg);
+        for (name, slots) in [("base:chest_display", 24), ("base:chest_blast", 54)] {
+            let id = reg.lookup(name).unwrap();
+            assert!(c.is_container_block(id), "{name}");
+            assert_eq!(c.kinds.iter().find(|k| k.0 == id).map(|k| k.1), Some(slots));
+        }
+        assert!(t.is_tank_block(reg.lookup("base:tank_blast").unwrap()));
     }
 }

@@ -62,6 +62,8 @@ pub(crate) fn save_state(sys: &GearSystem) -> Vec<u8> {
             .u32(u32::from(ev.broken))
             .u32(ev.remaining);
     }
+    crate::codec_ext::write(sys, &mut w);
+    crate::later::write(&sys.later, &sys.table, &mut w);
     w.finish()
 }
 
@@ -138,6 +140,8 @@ pub(crate) fn restore_state(
             remaining,
         });
     }
+    let ext = crate::codec_ext::read(&mut r, &tools)?;
+    let later = crate::later::read(&mut r, &table)?;
     if !r.is_empty() {
         return Err("装备存档存在多余字节".into());
     }
@@ -151,5 +155,10 @@ pub(crate) fn restore_state(
         lamps,
         dirty: dirty_flag == 1,
         queued,
+        extras: ext.extras,
+        loadout: ext.loadout,
+        kits: ext.kits,
+        dummies: ext.dummies,
+        later,
     })
 }

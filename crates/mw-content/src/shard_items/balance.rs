@@ -82,12 +82,45 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 4000,
     },
+    // 铸造控制器：熔化、合金、铸造三种工艺共用一个工位（暂定，合金配方与合金炉相同）。
+    StationBalance {
+        station: "foundry_controller_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 3000,
+    },
     // 回收机：同系列各档共用一份拆解表（损耗未声明，暂定）。
     StationBalance {
         station: "recycler_t2",
         tier: 2,
         power: 1,
         default_ms: 3000,
+    },
+    // 混合机与离心机：同系列各档共用一份配方（比例、工时与功率分片未给，全部暂定）。
+    StationBalance {
+        station: "mixer_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "centrifuge_t2",
+        tier: 2,
+        power: 2,
+        default_ms: 4000,
+    },
+    // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
+    StationBalance {
+        station: "dense_compressor",
+        tier: 5,
+        power: 4,
+        default_ms: 100_000,
+    },
+    StationBalance {
+        station: "star_fuel_synthesizer",
+        tier: 6,
+        power: 6,
+        default_ms: 20_000,
     },
 ];
 
