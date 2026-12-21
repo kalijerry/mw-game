@@ -8,10 +8,12 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod codec;
-mod modules;
 mod net;
 mod net_codec;
 mod net_port;
+mod rite_altar;
+mod rite_codec;
+mod site_modules;
 mod store;
 mod store_codec;
 mod table;
@@ -22,25 +24,18 @@ use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
-pub use modules::{EssenceStoreModule, InfusionTableModule};
 pub use net::{EssenceNet, NetView, PortView};
 pub use net_port::PortKind;
+pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
+pub use site_modules::{
+    EssenceStoreModule, InfusionTableModule, RiteAltarModule, ALTAR_BLOCK, PORT_BLOCKS,
+    STORE_BLOCK, TABLE_BLOCKS,
+};
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};
-pub use tuning::{LINK_RANGE, MAX_CELLS, PORT_BUFFER, TABLE_TANK_T1, TABLE_TANK_T2};
-
-/// 一级与二级注谐台方块。
-pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
-
-/// 谐质存储终端方块。
-pub const STORE_BLOCK: &str = "base:essence_terminal";
-/// 转换口、供给口、导入口、导出口方块，放置参数依次为 `converter`、`supply`、`import`、`export`。
-pub const PORT_BLOCKS: [(&str, &str); 4] = [
-    ("base:essence_converter", "converter"),
-    ("base:essence_supply_port", "supply"),
-    ("base:essence_import_port", "import"),
-    ("base:essence_export_port", "export"),
-];
+pub use tuning::{
+    LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, PORT_BUFFER, TABLE_TANK_T1, TABLE_TANK_T2,
+};
 
 /// 仪式模块、系统与存档标识。
 pub const MAGIC_ID: &str = "base:magic";
@@ -281,5 +276,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID, TABLE_ID],
+    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID],
 };

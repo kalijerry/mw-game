@@ -1,0 +1,68 @@
+//! 三个站点模块（存储终端、注谐台、仪式祭台）与各自绑定的方块名，供站点宿主装入。
+
+use crate::{EssenceNet, InfusionTable, RiteAltar, ALTAR_ID, STORE_ID, TABLE_ID};
+use mw_runtime::{BuildError, Builder, Module};
+
+/// 一级与二级注谐台方块。
+pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
+
+/// 谐质存储终端方块。
+pub const STORE_BLOCK: &str = "base:essence_terminal";
+
+/// 转换口、供给口、导入口、导出口方块，放置参数依次为 `converter`、`supply`、`import`、`export`。
+pub const PORT_BLOCKS: [(&str, &str); 4] = [
+    ("base:essence_converter", "converter"),
+    ("base:essence_supply_port", "supply"),
+    ("base:essence_import_port", "import"),
+    ("base:essence_export_port", "export"),
+];
+
+/// 仪式祭台方块。
+pub const ALTAR_BLOCK: &str = "base:ritual_altar";
+
+/// 谐质存储终端站点模块，供站点宿主装入。
+pub struct EssenceStoreModule;
+impl Module for EssenceStoreModule {
+    fn id(&self) -> &'static str {
+        STORE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids(
+            "block",
+            std::iter::once(STORE_BLOCK)
+                .chain(PORT_BLOCKS.map(|(b, _)| b))
+                .map(str::to_owned),
+        )?;
+        b.system(EssenceNet::default())
+    }
+}
+
+/// 注谐台站点模块，供站点宿主装入。
+pub struct InfusionTableModule;
+impl Module for InfusionTableModule {
+    fn id(&self) -> &'static str {
+        TABLE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", TABLE_BLOCKS.map(str::to_owned))?;
+        b.system(mw_runtime::sites::Sites::<InfusionTable>::new(b.seed()))
+    }
+}
+
+/// 仪式祭台站点模块，供站点宿主装入。
+pub struct RiteAltarModule;
+impl Module for RiteAltarModule {
+    fn id(&self) -> &'static str {
+        ALTAR_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [ALTAR_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<RiteAltar>::new(b.seed()))
+    }
+}
