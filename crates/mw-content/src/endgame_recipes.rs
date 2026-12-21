@@ -9,9 +9,8 @@
 //!   留待规则接线，因此输入口容量按批量放大（见 `shell_machines.json`）。
 //! 配方编号带 `shardm_endgame_` 前缀，便于整体检索与替换。
 
-use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
-use super::groups::ENDGAME_GROUPS;
 use crate::shard::load_shard;
+use crate::shard_items::{energy_for, station_balance, ENDGAME_GROUPS, PROVISIONAL_PREFIX};
 use mw_items::{Catalog, DataError};
 use serde_json::{json, Value};
 

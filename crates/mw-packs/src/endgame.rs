@@ -1,8 +1,9 @@
 //! 终局包的内容声明：分片里的物品与占位方块，接在全部旧方块与物品之后。
 
 use crate::registry::{BlockStage, PackContent};
+use mw_content::endgame_recipes::append_endgame_recipes;
 use mw_content::shard_extra::{append_extra_items, register_extra_blocks};
-use mw_content::shard_items::{append_endgame_recipes, ENDGAME_GROUPS};
+use mw_content::shard_items::ENDGAME_GROUPS;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_world::Registry;
 

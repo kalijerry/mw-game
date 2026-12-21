@@ -89,6 +89,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 3000,
     },
+    // 混合机与离心机：同系列各档共用一份配方（比例、工时与功率分片未给，全部暂定）。
+    StationBalance {
+        station: "mixer_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "centrifuge_t2",
+        tier: 2,
+        power: 2,
+        default_ms: 4000,
+    },
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",
