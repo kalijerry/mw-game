@@ -1,6 +1,8 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
+use crate::watch::{Bell, Watchers};
 use crate::{Blocked, FluidId, ItemId, Stack};
+use std::sync::Arc;
 
 /// Something that can give and take items. `give` returns how many items
 /// were accepted; the caller keeps the rest.
@@ -172,10 +174,15 @@ impl ItemStore for Chest {
 }
 
 /// Single fluid tank in millilitres. An emptied tank forgets its fluid.
+///
+/// Every change of contents wakes the lines asleep on the tank, so change a tank
+/// that is already wired through its methods. Assigning a new value over it would
+/// drop the listeners; a clone starts without any.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tank {
     capacity: u32,
     fluid: Option<(FluidId, u32)>,
+    watchers: Watchers,
 }
 
 impl Tank {
@@ -183,7 +190,12 @@ impl Tank {
         Self {
             capacity,
             fluid: None,
+            watchers: Watchers::default(),
         }
+    }
+
+    pub(crate) fn watch(&mut self, bell: Arc<Bell>) {
+        self.watchers.add(bell);
     }
 
     pub fn contents(&self) -> Option<(FluidId, u32)> {
@@ -200,6 +212,7 @@ impl Tank {
         self.fluid = contents
             .map(|(f, a)| (f, a.min(self.capacity)))
             .filter(|c| c.1 > 0);
+        self.watchers.ring();
     }
 
     pub fn amount(&self) -> u32 {
@@ -212,30 +225,26 @@ impl Tank {
 
     /// Accepts as much as fits. A different fluid is refused outright.
     pub fn fill(&mut self, fluid: FluidId, ml: u32) -> Result<u32, Blocked> {
-        match &mut self.fluid {
-            Some((f, _)) if *f != fluid => Err(Blocked::FluidMismatch),
-            Some((_, a)) => {
-                let n = ml.min(self.capacity - *a);
-                *a += n;
-                Ok(n)
-            }
-            None => {
-                let n = ml.min(self.capacity);
-                self.fluid = (n > 0).then_some((fluid, n));
-                Ok(n)
-            }
+        if self.fluid.is_some_and(|(f, _)| f != fluid) {
+            return Err(Blocked::FluidMismatch);
         }
+        let n = ml.min(self.space());
+        if n > 0 {
+            self.fluid = Some((fluid, self.amount() + n));
+            self.watchers.ring();
+        }
+        Ok(n)
     }
 
     pub fn drain(&mut self, max: u32) -> Option<(FluidId, u32)> {
-        let (f, a) = self.fluid.as_mut()?;
-        let n = max.min(*a);
-        let out = (*f, n);
-        *a -= n;
-        if *a == 0 {
-            self.fluid = None;
+        let (f, a) = self.fluid?;
+        let n = max.min(a);
+        if n == 0 {
+            return None;
         }
-        (n > 0).then_some(out)
+        self.fluid = (a > n).then_some((f, a - n));
+        self.watchers.ring();
+        Some((f, n))
     }
 }
 
