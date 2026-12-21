@@ -632,6 +632,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-content",
+ "mw-gridstore",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -766,6 +767,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-payload",
  "serde",
  "serde_json",
