@@ -6,6 +6,9 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod chest;
+mod recipes;
+
+pub use recipes::{recipe_pick, RecipeRow};
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -13,13 +16,15 @@ use std::collections::BTreeMap;
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Machine, MachineView, Status};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::machine_recipe::RecipePick;
 use mw_ui::Rect;
 
 /// 输入格和输出格的数量，各排成两行两列。
 pub const IN_SLOTS: usize = 4;
 pub const OUT_SLOTS: usize = 4;
 
-fn layout(title: &str) -> MachineSpec {
+/// 机器窗口的槽位与量表布局：左四格输入、右四格输出，中间进度条，左侧供电条。
+pub fn layout(title: &str) -> MachineSpec {
     let slot = |col: usize, row: usize, base: f32, role| SlotSpec {
         x: base + col as f32 * 39.0,
         y: 6.0 + row as f32 * 39.0,
@@ -59,9 +64,13 @@ pub struct MachineAdapter<'a> {
     /// 摆进格子的数量。机器里放不下格子的部分不在其中，也就不会被误取走。
     shown_in: BTreeMap<u32, u32>,
     shown_out: BTreeMap<u32, u32>,
+    /// 配方按钮的选项与本次窗口里点出的选择。
+    pick: Option<RecipePick>,
+    chosen: Option<Option<u32>>,
 }
 
-fn fill(
+/// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
+pub fn fill(
     reg: &ItemRegistry,
     slots: &mut Inventory,
     range: std::ops::Range<usize>,
@@ -85,7 +94,8 @@ fn fill(
     shown
 }
 
-fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
+/// 统计 `range` 内各物品的总件数。
+pub fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
     let mut t = BTreeMap::new();
     for s in range.filter_map(|i| slots.get(i)) {
         *t.entry(s.item.0).or_insert(0) += s.count;
@@ -109,7 +119,20 @@ impl<'a> MachineAdapter<'a> {
             slots,
             shown_in,
             shown_out,
+            pick: None,
+            chosen: None,
         }
+    }
+
+    /// 给窗口加上配方按钮。
+    pub fn with_recipes(mut self, pick: Option<RecipePick>) -> Self {
+        self.pick = pick;
+        self
+    }
+
+    /// 玩家在窗口里点出的配方选择：没点过为 `None`，点到自动为 `Some(None)`。
+    pub fn chosen(&self) -> Option<Option<u32>> {
+        self.chosen
     }
 
     /// 把界面里的变化写回机器，返回机器放不下、应退还给玩家的物品。
@@ -184,5 +207,17 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         slot < IN_SLOTS && self.machine.input.space(item.0) > 0
+    }
+
+    fn recipes(&self) -> Option<RecipePick> {
+        let mut pick = self.pick.clone()?;
+        if let Some(c) = self.chosen {
+            pick.current = c;
+        }
+        Some(pick)
+    }
+
+    fn choose_recipe(&mut self, choice: Option<u32>) {
+        self.chosen = Some(choice);
     }
 }

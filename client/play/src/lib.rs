@@ -107,6 +107,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
@@ -170,7 +172,9 @@ pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{GeneratorFuel, Industry};
+pub use mw_factory_host::{
+    recipe_item, GeneratorFuel, GeneratorWindow, Industry, MachineWindow, RecipeRow, WindowState,
+};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -210,7 +214,7 @@ pub use packs::{
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
-pub use pipes::Pipes;
+pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
 #[cfg(feature = "factory")]

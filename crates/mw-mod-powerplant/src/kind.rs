@@ -1,0 +1,124 @@
+//! 设备种类：控制器方块、蓝图编号、存档标签，以及成形后是否满足运转条件。
+
+use crate::device::{Device, Ids};
+use crate::incinerator::Incinerator;
+use crate::ports::{Ports, Role};
+use crate::turbine::{SteamTurbine, ROTOR_KEYS};
+use mw_power::{rated_power, SourceKind};
+use mw_structure::power_plants as bp;
+use mw_world::BlockRegistry;
+
+/// 物料入口口对每种可烧物品留的容量。
+const PORT_ITEM_CAP: u32 = 64;
+
+/// 一种大型发电设备。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Kind {
+    /// 大型焚烧炉。
+    Incinerator,
+    /// 大型汽轮机。
+    Turbine,
+}
+
+/// 全部种类，存档标签按此顺序编号。
+pub const ALL: [Kind; 2] = [Kind::Incinerator, Kind::Turbine];
+
+impl Kind {
+    /// 存档标签。
+    pub fn tag(self) -> u8 {
+        ALL.iter().position(|k| *k == self).expect("在 ALL 里") as u8
+    }
+
+    /// 由存档标签得到种类。
+    pub fn from_tag(tag: u8) -> Option<Self> {
+        ALL.get(usize::from(tag)).copied()
+    }
+
+    /// 蓝图编号。
+    pub fn blueprint_id(self) -> &'static str {
+        match self {
+            Self::Incinerator => bp::INCINERATOR_ID,
+            Self::Turbine => bp::TURBINE_ID,
+        }
+    }
+
+    /// 控制器方块名与它的档位。
+    pub fn controllers(self) -> Vec<(String, u8)> {
+        match self {
+            Self::Incinerator => vec![("base:incinerator_large_controller_t3".to_owned(), 3)],
+            Self::Turbine => vec![("base:turbine_controller_t3".to_owned(), 3)],
+        }
+    }
+
+    /// 发电口在电网里是缓冲发电源还是常开的发电源。
+    pub fn source_kind(self) -> SourceKind {
+        match self {
+            Self::Incinerator | Self::Turbine => SourceKind::Fuel,
+        }
+    }
+
+    /// 成形后是否满足运转条件：口方块真的放上了，而不是留着外壳。
+    pub fn ready(self, ports: &Ports) -> bool {
+        let has = |r| ports.count(r) > 0;
+        let power = ports.list().any(|(r, _)| matches!(r, Role::Power(_)));
+        power
+            && match self {
+                Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
+                Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
+            }
+    }
+
+    /// 一个口机器新接上时，给它开设备要收的物品容量。
+    pub(crate) fn open_port(self, role: Role, pos: mw_world::BlockPos, ports: &Ports, ids: &Ids) {
+        let (keys, cap): (&[&str], u32) = match (self, role) {
+            (Self::Incinerator, Role::ItemIn) => {
+                (&["straw", "tar_residue", "plastic_scrap"], PORT_ITEM_CAP)
+            }
+            (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
+            _ => return,
+        };
+        ports.at(pos, |m| {
+            for key in keys {
+                if let Some(item) = ids.item(key) {
+                    m.input.set_capacity(item, cap);
+                }
+            }
+        });
+    }
+
+    /// 空的新设备。
+    pub fn new_device(self) -> Box<dyn Device> {
+        match self {
+            Self::Incinerator => Box::new(Incinerator::new()),
+            Self::Turbine => Box::new(SteamTurbine::new()),
+        }
+    }
+
+    /// 从存档字节读回设备。
+    pub fn restore(self, bytes: &[u8]) -> Option<Box<dyn Device>> {
+        match self {
+            Self::Incinerator => Some(Box::new(Incinerator::restore(bytes)?)),
+            Self::Turbine => Some(Box::new(SteamTurbine::restore(bytes)?)),
+        }
+    }
+
+    /// 方块表里认得的控制器：方块编号与档位。
+    pub(crate) fn lookup(
+        blocks: &dyn BlockRegistry,
+    ) -> std::collections::BTreeMap<mw_world::BlockId, (Kind, u8)> {
+        let mut out = std::collections::BTreeMap::new();
+        for kind in ALL {
+            for (name, tier) in kind.controllers() {
+                if let Some(id) = blocks.lookup(&name) {
+                    out.insert(id, (kind, tier));
+                }
+            }
+        }
+        out
+    }
+}
+
+/// 第 `tier` 档发电口的额定输出（单位/秒）。
+pub fn port_rating(tier: u8) -> u64 {
+    rated_power(tier)
+}

@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod chunks;
 mod drive;
 mod drive_chests;
 mod fuel;
@@ -16,10 +17,14 @@ mod power_view;
 mod residency;
 mod save;
 mod state;
+mod use_block;
 mod window;
+mod window_codec;
 
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, WindowState};
+pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use mw_mod_factory::recipe_item;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
+pub use use_block::UseHandler;
 pub use window::FactoryView;

@@ -4,7 +4,9 @@ mod attack;
 mod chest;
 mod dimension;
 mod edits;
+mod furnace;
 mod inv;
+mod open;
 mod place;
 mod respawn;
 mod spawn;
@@ -138,6 +140,8 @@ mod tests;
 
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod respawn_tests;
 #[cfg(test)]

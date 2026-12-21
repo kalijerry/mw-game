@@ -1,5 +1,6 @@
+use crate::content_recipes::machine_recipes;
 use crate::data::*;
-use mw_items::{ItemRegistry, Kind, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_machine::{
     CableKind, Factory, FluidFuel, FluidIo, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe,
     StorageKind,
@@ -16,6 +17,8 @@ pub const CHEM1_JSON: &str = include_str!("../data/chem1.json");
 pub(crate) const FLUID_RECIPE_BASE: u32 = 100_000;
 /// 机器壳化工配方的编号起点，与一档化工配方的编号段错开。
 pub(crate) const SHELL_FLUID_RECIPE_BASE: u32 = 110_000;
+/// 电力分片流体配方（锅炉）的编号起点。
+pub(crate) const POWER_FLUID_RECIPE_BASE: u32 = 120_000;
 
 /// Energy per unit, in milliunits.
 const MILLI: u64 = 1000;
@@ -29,7 +32,7 @@ impl std::fmt::Display for ContentError {
     }
 }
 
-fn err<T>(msg: String) -> Result<T, ContentError> {
+pub(crate) fn err<T>(msg: String) -> Result<T, ContentError> {
     Err(ContentError(msg))
 }
 
@@ -38,6 +41,7 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
+    pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
@@ -112,6 +116,7 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
+            bus: vec![],
             liquids: vec![],
             fluid_generators: vec![],
             storages: vec![],
@@ -167,6 +172,7 @@ impl Content {
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
+        out.add_bus(&d.bus, &block)?;
         for s in &d.storages {
             let charge = match s.charge.as_str() {
                 "free_only" => ChargeMode::FreeOnly,
@@ -209,7 +215,11 @@ impl Content {
                 list.push(Recipe {
                     id: fluid_base + n as u32,
                     min_tier: m.tier,
-                    inputs: vec![],
+                    inputs: r
+                        .items
+                        .iter()
+                        .map(|(k, n)| Ok((item(k)?, *n)))
+                        .collect::<Result<_, ContentError>>()?,
                     outputs: vec![],
                     fluids: FluidIo {
                         inputs: side(&r.inputs)?,
@@ -248,47 +258,4 @@ impl Content {
     pub fn recipes_for(&self, block: BlockId) -> &[Recipe] {
         self.recipes.get(&block).map_or(&[], |v| v.as_slice())
     }
-}
-
-/// `Process` recipes of one station as machine recipes. Their `energy` is the
-/// whole batch, so power is energy over time and must come out whole.
-fn machine_recipes(
-    reg: &RecipeRegistry,
-    station: &str,
-    tier: u8,
-) -> Result<Vec<Recipe>, ContentError> {
-    let mut out = Vec::new();
-    for (index, r) in reg
-        .all()
-        .iter()
-        .enumerate()
-        .filter(|(_, r)| r.station == station)
-    {
-        let Kind::Process {
-            inputs,
-            time_ms,
-            energy,
-        } = &r.kind
-        else {
-            continue;
-        };
-        if *time_ms == 0 || u64::from(*energy) * MILLI % u64::from(*time_ms) != 0 {
-            return err(format!(
-                "recipe {}: energy {energy} over {time_ms} ms is not whole power",
-                r.id
-            ));
-        }
-        out.push(Recipe {
-            id: index as u32,
-            min_tier: tier,
-            inputs: inputs.iter().map(|s| (s.item.0, s.count)).collect(),
-            outputs: vec![(r.output.item.0, r.output.count)],
-            fluids: Default::default(),
-            modes: vec![Mode {
-                duration_ms: u64::from(*time_ms),
-                power: u64::from(*energy) * MILLI / u64::from(*time_ms),
-            }],
-        });
-    }
-    Ok(out)
 }

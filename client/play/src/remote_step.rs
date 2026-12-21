@@ -41,7 +41,11 @@ impl VoxelGame {
             }
         }
         self.pick_remote_attack(&input, &out, dt);
-        if !self.pick_remote_use(out.action) {
+        let mut ask = Default::default();
+        if self.pick_remote_use(out.action) {
+            // 门与床已有去处。
+        } else {
+            ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }
@@ -77,11 +81,11 @@ impl VoxelGame {
                 mining: out.mining,
                 holding: name,
                 drops: vec![],
-                opened: None,
+                opened: ask.opened,
                 opened_vault: None,
                 notices: vec![],
-                chest: None,
-                furnace: None,
+                chest: ask.chest,
+                furnace: ask.furnace,
                 #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),
@@ -89,7 +93,7 @@ impl VoxelGame {
                 autosave_due: false,
                 save_notices: vec![],
                 placed,
-                bench: false,
+                bench: ask.bench,
                 environment: self.environment_view(),
                 actors: self.actor_instances(alpha),
             },

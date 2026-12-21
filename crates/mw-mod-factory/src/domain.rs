@@ -1,6 +1,8 @@
 //! 工厂域：`check` 按空位截断并记账，`apply` 在已暂存差量上叠加。
 
-use crate::{Applied, FactoryOp, FactoryRead, FactoryStage, Intent, Kind, FACTORY_ID};
+use crate::{
+    parse_recipe, Applied, FactoryOp, FactoryRead, FactoryStage, Intent, Kind, FACTORY_ID, USE_ITEM,
+};
 use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope};
 
 /// 核对后的计划：已按空位截断的操作。
@@ -28,6 +30,27 @@ fn available(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Re
 fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Result<Plan, Reject> {
     if op.n == 0 {
         return Err(Reject::Invalid("数量须为正"));
+    }
+    if op.kind == Kind::Use {
+        if !view.usable(op.pos) {
+            return Err(Reject::Missing);
+        }
+        return Ok(Plan {
+            op: FactoryOp {
+                n: 1,
+                item: USE_ITEM.to_owned(),
+                ..op.clone()
+            },
+        });
+    }
+    if op.kind == Kind::Choose {
+        let choice = parse_recipe(&op.item).ok_or(Reject::Invalid("配方编码不对"))?;
+        if !view.offers(op.pos, choice) {
+            return Err(Reject::Missing);
+        }
+        return Ok(Plan {
+            op: FactoryOp { n: 1, ..op.clone() },
+        });
     }
     let n = op.n.min(available(view, stage, op)?);
     if n == 0 {
@@ -58,13 +81,20 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
     }
     let plan = plan_of(view, &FactoryStage::default(), &intent.op)?;
     let n = i64::from(plan.op.n);
-    let delta = if plan.op.kind == Kind::Take { -n } else { n };
+    let delta = if matches!(plan.op.kind, Kind::Take | Kind::Withdraw) {
+        -n
+    } else {
+        n
+    };
     let mut ledger = Ledger::default();
-    ledger.push(
-        ResKey::plain(plan.op.item.clone()),
-        Place::Machine(plan.op.pos),
-        delta,
-    );
+    // 选配方与使用方块不动库存，不记账。
+    if !matches!(plan.op.kind, Kind::Choose | Kind::Use) {
+        ledger.push(
+            ResKey::plain(plan.op.item.clone()),
+            Place::Machine(plan.op.pos),
+            delta,
+        );
+    }
     let pin = Pin {
         scope: scope(),
         rev: actual,

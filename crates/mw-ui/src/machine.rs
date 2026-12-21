@@ -9,6 +9,7 @@ use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::{machine_height, main_rows};
 use crate::machine_ctx::Ctx;
+use crate::machine_recipe::{self, RecipePick};
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
@@ -72,6 +73,16 @@ pub trait MachineModel {
     fn sortable(&self) -> bool {
         false
     }
+    /// 标题栏右侧的一行状态文字，例如“运转中”或“停摆：电量不足”。默认没有。
+    fn status(&self) -> Option<String> {
+        None
+    }
+    /// 这台机器的配方选项；没有可选配方的设备返回 `None`，窗口上就没有配方按钮。
+    fn recipes(&self) -> Option<RecipePick> {
+        None
+    }
+    /// 玩家点了配方按钮：`None` 为自动。设备落实选择，窗口不管结果。
+    fn choose_recipe(&mut self, _choice: Option<u32>) {}
 }
 
 pub struct MachineScreen {
@@ -179,6 +190,20 @@ impl MachineScreen {
             return actions;
         }
         if let UiEvent::Press {
+            button: b @ (Button::Left | Button::Right),
+            ..
+        } = ev
+        {
+            if machine_recipe::click(
+                machine,
+                self.origin,
+                self.panel.pointer,
+                *b == Button::Right,
+            ) {
+                return Vec::new();
+            }
+        }
+        if let UiEvent::Press {
             button: Button::Left,
             ..
         } = ev
@@ -214,6 +239,7 @@ impl MachineScreen {
         let reg = data.items;
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, self.rect, &machine.spec().title);
+        machine_recipe::status_note(out, self.rect, machine.status());
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),
             Region::Machine => machine.inv().get(t.index),
@@ -262,6 +288,9 @@ impl MachineScreen {
                 r.contains(px, py),
                 true,
             );
+        }
+        if let Some(pick) = machine.recipes() {
+            machine_recipe::draw(out, self.origin, &pick, (px, py), self.size);
         }
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
         if let Some(h) = hint {

@@ -9,12 +9,27 @@ fn table_holds_fuel_generators_and_transformers() {
     assert_eq!(
         keys,
         [
+            "bus",
+            "cables",
             "fluid_generators",
+            "fluid_recipes",
             "fluids",
             "generators",
             "liquids",
+            "machines",
             "transformers"
         ]
+    );
+    // 能量口：一至七级、宽 1、2、4 共 21 个，上限为该级额定功率 10×3^级 乘宽度。
+    let ports = d["cables"].as_array().unwrap();
+    assert_eq!(ports.len(), 21);
+    let p = ports
+        .iter()
+        .find(|c| c["block"] == "base:energy_port_t3_w2")
+        .unwrap();
+    assert_eq!(
+        (p["tier"].as_u64(), p["capacity"].as_u64()),
+        (Some(3), Some(540))
     );
     let trs = d["transformers"].as_array().unwrap();
     assert_eq!(trs.len(), 7);
@@ -36,7 +51,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:combustion_chamber_controller_t3",
             "base:incinerator_t1",
             "base:waterwheel_t0",
-            "base:waterwheel_t1"
+            "base:waterwheel_t1",
+            "base:wind_hub"
         ]
     );
 }
@@ -65,4 +81,31 @@ fn fluid_ids_match_the_chemistry_content() {
             "base:plasma_turbine_controller_t5"
         ]
     );
+}
+
+#[test]
+fn bus_blocks_register_when_the_world_has_them() {
+    use mw_machine::{Factory, Plant};
+    use mw_power::{FlowAllocator, Grid, GridSpec};
+    use mw_world::{BlockDef, BlockRegistry};
+    let names = [
+        "base:busbar_t4",
+        "base:busbar_relay_t6",
+        "base:busbar_terminal_t3",
+        "base:remote_station",
+    ];
+    let mut reg = Registry::new();
+    for (i, n) in names.iter().enumerate() {
+        reg.register(BlockDef::solid(n, i as u32 + 1)).unwrap();
+    }
+    let (items, recipes) = default_items().unwrap();
+    let content = Content::load_power_shard(&items, &recipes, &reg).unwrap();
+    let mut factory = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(FlowAllocator),
+    ));
+    content.install(&mut factory);
+    for n in names {
+        assert!(factory.cables.is_bus(reg.lookup(n).unwrap()), "{n}");
+    }
 }
