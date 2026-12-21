@@ -47,6 +47,7 @@ mod slices;
 mod state;
 mod switch_use;
 mod tank_window;
+mod tool_use;
 mod use_block;
 mod vacuum;
 mod window;
@@ -71,6 +72,7 @@ pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::structure_blueprints;
 pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use tank_window::{TankCell, TankWindow};
+pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};
 pub use use_block::UseHandler;
 pub use vacuum::{
     is_vacuum_card, vacuum_samples, VacuumCandidate, VacuumSite, SNAPSHOT_CARD, VACUUM,

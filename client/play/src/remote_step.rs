@@ -48,6 +48,8 @@ impl VoxelGame {
         let used = self.pick_remote_use(out.action);
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        let used =
+            used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
