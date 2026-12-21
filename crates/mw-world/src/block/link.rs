@@ -3,7 +3,7 @@
 use super::{BlockId, Registry};
 
 impl Registry {
-    /// 设置已登记方块接受哪些连接组的臂。机器壳在登记之后才知道自己连哪些管线。
+    /// 设置已登记方块接受哪些连接组的臂。带臂的方块在登记之后才知道自己连哪些组。
     pub fn set_link_groups(&mut self, id: BlockId, groups: u32) -> Result<(), String> {
         let def = self
             .defs
