@@ -107,7 +107,7 @@ impl FarmSystem {
             self.stock.fertilizer = breeder_spend(self.stock.fertilizer).ok_or("肥料不足")?;
             let mut rng = KeyedRoller {
                 seed: self.seed,
-                subject: u64::from(key_of(a.0, a.1).0) << 32 | u64::from(key_of(b.0, b.1).0),
+                subject: (u64::from(a.0) << 32) | u64::from(b.0),
                 event: self.now,
             };
             breed(&self.crops, a, b, &here, &mut rng)
