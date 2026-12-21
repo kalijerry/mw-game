@@ -11,12 +11,13 @@ use mw_magic::magic_essence_network_storage::Kind;
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
 /// 旧格式版本，读入后下次写成当前版本：v1 没有谐罐段、端口不带罐位置，v2 没有管段表和泵表，
-/// v3 没有工作台表。
+/// v3 没有工作台表，v4 的工作台不带缓存、箱子与配方。
 const NO_TANKS: u8 = 1;
 const NO_PIPES: u8 = 2;
 const NO_BENCHES: u8 = 3;
+pub(crate) const NO_CHEST: u8 = 4;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -246,7 +247,7 @@ impl EssenceNet {
         let benches = if version > NO_BENCHES { r.u32()? } else { 0 };
         for _ in 0..benches {
             let p = get_pos(&mut r)?;
-            let bench = decode_bench(&get_block(&mut r)?)?;
+            let bench = decode_bench(&get_block(&mut r)?, version)?;
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
@@ -261,8 +262,9 @@ impl EssenceNet {
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
+            let known = |t| out.tanks.contains_key(&t) || out.benches.contains_key(&t);
             if port.link.is_some_and(|l| !out.terminals.contains_key(&l))
-                || port.tank.is_some_and(|t| !out.tanks.contains_key(&t))
+                || port.tank.is_some_and(|t| !known(t))
             {
                 return Err("端口连着不存在的设备".into());
             }

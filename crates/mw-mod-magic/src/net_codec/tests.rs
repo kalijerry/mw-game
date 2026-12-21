@@ -25,6 +25,17 @@ fn old_save(version: u8) -> Vec<u8> {
         bytes.extend(0u32.to_le_bytes());
         bytes.extend(0u32.to_le_bytes());
     }
+    // v4 起多工作台表，这里放一张空闲的工作台。
+    if version > NO_BENCHES {
+        let mut bench = vec![0];
+        put_amounts(&mut bench, &none);
+        bench.extend([0, 0]);
+        bench.extend(0u32.to_le_bytes());
+        bench.extend([0; 4]);
+        bytes.extend(1u32.to_le_bytes());
+        put_pos(&mut bytes, BlockPos::new(4, 2, 3));
+        put_block(&mut bytes, &bench);
+    }
     bytes.extend(1u32.to_le_bytes());
     put_pos(&mut bytes, BlockPos::new(1, 2, 3));
     put_block(&mut bytes, &port);
@@ -33,7 +44,7 @@ fn old_save(version: u8) -> Vec<u8> {
 
 #[test]
 fn saves_from_earlier_versions_still_load() {
-    for version in [NO_TANKS, NO_PIPES, NO_BENCHES] {
+    for version in [NO_TANKS, NO_PIPES, NO_BENCHES, NO_CHEST] {
         let net = EssenceNet::decode(&old_save(version)).unwrap();
         assert_eq!((net.settled, net.ports.len()), (7, 1), "v{version}");
         let again = EssenceNet::decode(&net.encode()).unwrap();
