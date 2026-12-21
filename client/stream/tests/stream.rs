@@ -1,14 +1,7 @@
 mod common;
-use common::{settle, streamer, Shown};
+use common::{registry, settle, streamer, Shown};
 use mw_world::{BlockAccess, BlockId};
-use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, Registry, AIR};
-use mw_worldgen::Palette;
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    Palette::register(&mut reg).unwrap();
-    reg
-}
+use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, AIR};
 
 const START: BlockPos = BlockPos::new(8, 70, 8);
 
