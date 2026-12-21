@@ -184,4 +184,9 @@ impl Industry {
     pub fn is_machine(&self, pos: BlockPos) -> bool {
         self.shop.is_machine(pos)
     }
+
+    /// Whether an in-line grid meter stands at `pos`.
+    pub fn is_meter(&self, pos: BlockPos) -> bool {
+        self.shop.factory.cables.is_meter_at(pos)
+    }
 }
