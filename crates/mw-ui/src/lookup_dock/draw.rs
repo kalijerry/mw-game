@@ -2,7 +2,7 @@
 
 use mw_items::{Inventory, ItemStack};
 
-use super::{DockMode, LookupDock};
+use super::LookupDock;
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::{button, panel, slot};
