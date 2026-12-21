@@ -10,6 +10,7 @@ mod hound;
 mod mobs;
 mod save;
 mod shield;
+pub mod tools_mob_variants_later;
 mod turret;
 
 pub use anger::*;
