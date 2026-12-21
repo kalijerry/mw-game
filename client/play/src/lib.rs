@@ -1,7 +1,7 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
 //!
-//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
-//! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
+//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
+
 mod access;
 mod actions;
 mod actor_host;
@@ -128,6 +128,7 @@ pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub mod packs;
@@ -178,7 +179,6 @@ mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
-
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -225,7 +225,6 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
     TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
-/// 管线标签名称的最大长度，界面据此限制输入。
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
@@ -241,34 +240,7 @@ pub use mw_runtime::{
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
-pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
-pub use pack_ctx::{InteractionOutcome, PackContext, PackEvent};
-pub use pack_factory::{PackCtorFn, PackFactory};
-#[cfg(feature = "combat")]
-pub use pack_manifest::COMBAT_MANIFEST;
-#[cfg(feature = "farm")]
-pub use pack_manifest::FARM_MANIFEST;
-#[cfg(feature = "husbandry")]
-pub use pack_manifest::HUSBANDRY_MANIFEST;
-pub use pack_manifest::{
-    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
-    read_saved_pack_config, resolve_pack_plan,
-};
-#[cfg(feature = "combat")]
-pub use packs::{
-    combat_pack, economy_pack, CombatPack, EconomyPack, BONE_ITEM, COMBAT_PACK_ID,
-    COMBAT_STATE_DOMAIN, ECONOMY_PACK_ID, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
-};
-#[cfg(feature = "farm")]
-pub use packs::{
-    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
-};
-#[cfg(feature = "husbandry")]
-pub use packs::{
-    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
-};
+pub use pack_exports::*;
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]

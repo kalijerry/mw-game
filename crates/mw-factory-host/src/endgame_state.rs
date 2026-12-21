@@ -1,19 +1,11 @@
 //! 终局设备站点（收集器、储能塔、解析炉）的装配与读写档。
 
+use crate::domains::{ENDGAME_SITE, RESOLVER, VAULT_TOWER};
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{ResolverIds, ResolverSite};
 use mw_save::StateStore;
 use mw_world::Registry;
-
-/// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
-pub const ENDGAME_SITE: &str = "workshop_endgame_site";
-
-/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
-pub const VAULT_TOWER: &str = "workshop_vault_tower";
-
-/// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
-pub const RESOLVER: &str = "workshop_resolver";
 
 /// 解析出宿主编号，把解析炉客户端装进工厂。
 pub(crate) fn install_resolvers(industry: &mut Industry, registry: &Registry) -> ResolverSite {
