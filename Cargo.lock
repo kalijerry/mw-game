@@ -651,6 +651,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-research",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -1535,6 +1536,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]

@@ -56,7 +56,9 @@ pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
-pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
+pub use light::{
+    apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
+};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;
@@ -68,7 +70,7 @@ pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
-pub use selection::{fills_cell, selection_boxes};
+pub use selection::{selection_boxes, sight_boxes};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};
 pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};
