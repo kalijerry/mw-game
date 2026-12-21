@@ -45,6 +45,7 @@ mod gate;
 pub mod industry_chemistry;
 pub mod industry_chemistry_later;
 pub mod industry_circuits;
+pub mod industry_cls_machine_later;
 pub mod industry_materials_1;
 pub mod industry_materials_2;
 pub mod industry_materials_3;
