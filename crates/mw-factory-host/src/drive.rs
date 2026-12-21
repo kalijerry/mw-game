@@ -22,6 +22,7 @@ impl FactoryState {
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));
         self.structures.apply(world, events);
+        self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
         }
@@ -67,6 +68,7 @@ impl FactoryState {
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
         edits.extend(self.camera_block_edits(world));
+        edits.extend(self.alarms.edits(world, &self.industry));
         edits
     }
 

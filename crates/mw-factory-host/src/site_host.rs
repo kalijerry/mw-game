@@ -44,7 +44,8 @@ pub struct SiteHost {
     ops: u64,
     dismantled: Vec<Dismantled>,
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
-    families: Vec<Vec<BlockId>>,
+    pub(crate) families: Vec<Vec<BlockId>>,
+    pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
@@ -84,40 +85,18 @@ impl SiteHost {
             ops: 0,
             dismantled: Vec::new(),
             families,
+            resolver: None,
             watches: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
         })
     }
 
-    fn binding(&self, block: BlockId) -> Option<SiteBinding> {
+    pub(crate) fn binding(&self, block: BlockId) -> Option<SiteBinding> {
         self.bound
             .iter()
             .find(|(id, _)| *id == block)
             .map(|(_, b)| *b)
-    }
-
-    /// 与 `block` 同一状态族里序号为 `index` 的变体；`block` 没有状态时为 `None`。
-    pub fn variant_of(&self, block: BlockId, index: u8) -> Option<BlockId> {
-        self.families
-            .iter()
-            .find(|f| f.contains(&block))?
-            .get(usize::from(index))
-            .copied()
-    }
-
-    fn same_family(&self, a: BlockId, b: BlockId) -> bool {
-        self.families
-            .iter()
-            .any(|f| f.contains(&a) && f.contains(&b))
-    }
-
-    /// 放下 `block` 时的命令参数：有状态族的方块带变体序号，其余用绑定里写的。
-    fn place_args(&self, block: BlockId, binding: &SiteBinding) -> String {
-        self.families
-            .iter()
-            .find_map(|f| f.iter().position(|&v| v == block))
-            .map_or_else(|| binding.place_args.to_owned(), |i| i.to_string())
     }
 
     /// 这个方块是否由本宿主托管。
@@ -243,6 +222,11 @@ impl SiteHost {
             .advance(ms)
             .map(drop)
             .map_err(|e| format!("站点推进失败：{e:?}"))
+    }
+
+    /// 站点运行时世界的只读访问，供页面描述函数读快照。
+    pub fn sim(&self) -> &Sim {
+        &self.sim
     }
 
     /// 站点世界的游戏时钟，毫秒。
