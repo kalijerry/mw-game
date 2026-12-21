@@ -66,6 +66,12 @@ pub fn collect<V: WorldRequests + Send + Sync + 'static>(
         .collect()
 }
 
+/// 视图实现它，宿主据此把当前是否下雨告诉关心天气的站点（只读，命令 `rain 0|1`）。
+pub trait RainAware {
+    /// 站点上次听到的下雨状态；不关心天气返回 `None`。
+    fn rain_seen(&self) -> Option<bool>;
+}
+
 /// 站点自己的请求箱：排请求、认领答复、随存档。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outbox {

@@ -85,6 +85,8 @@ pub struct SiteHost {
     pub(crate) blocks: Vec<String>,
     pub(crate) world_sites: Vec<(&'static str, CollectRequests)>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
+    pub(crate) raining: bool,
 }
 
 impl SiteHost {
@@ -106,11 +108,11 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
-            blocks: (0..registry.len() as u32)
-                .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
-                .collect(),
+            blocks: crate::world_pump::block_names(registry),
             world_sites: Vec::new(),
             watches: Vec::new(),
+            rain_watches: Vec::new(),
+            raining: false,
         })
     }
 
