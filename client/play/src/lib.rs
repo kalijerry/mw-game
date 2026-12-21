@@ -40,8 +40,12 @@ mod debug_probe;
 pub mod dimension;
 mod dimension_api;
 #[cfg(feature = "factory")]
+mod pipe_cargo;
+#[cfg(feature = "factory")]
 mod sorter_api;
 pub use dimension_api::main_dimension_slug;
+#[cfg(feature = "factory")]
+pub use pipe_cargo::{item_color, PipeCargo};
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
