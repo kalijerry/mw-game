@@ -80,6 +80,11 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 分叉管与分拣管放在最后，已有方块的编号不变。
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
+    // 抽屉柜（分片 logistics-drawers）：三种柜是每格容量独立的箱子，联柜器暂为占位整格。
+    for key in ["drawer_1", "drawer_2", "drawer_4"] {
+        out.push(block(key.to_owned(), LogisticsLook::Chest));
+    }
+    out.push(block("drawer_hub".into(), LogisticsLook::Shell));
     for b in later_blocks() {
         if out.iter().all(|o| o.key != b.key) {
             out.push(b);
@@ -114,7 +119,7 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
 /// 后期分组里已经接上运转的方块外观；其余仍是占位整格。
 fn later_look(key: &str) -> LogisticsLook {
     match key {
-        "chest_display" | "chest_blast" => LogisticsLook::Chest,
+        "chest_display" | "chest_blast" | "drawer_slim_2" | "drawer_slim_4" => LogisticsLook::Chest,
         "tank_blast" => LogisticsLook::Tank,
         _ => LogisticsLook::Shell,
     }
