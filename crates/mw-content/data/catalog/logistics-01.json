@@ -251,6 +251,9 @@
       "ids": [
         "base:freq_chest"
       ],
+      "existing": [
+        "base:freq_chest"
+      ],
       "name": "同频箱",
       "kind": "block",
       "class": "storage",
