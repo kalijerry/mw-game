@@ -10,6 +10,7 @@ pub mod magic_life_essence_altar;
 pub mod magic_life_essence_altar_later;
 pub mod magic_ritual_circles_1;
 pub mod magic_ritual_circles_2;
+pub mod magic_ritual_circles_later;
 mod node;
 mod overcharge;
 mod replicate;
