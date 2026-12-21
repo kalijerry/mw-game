@@ -262,6 +262,16 @@ impl Registry {
         Ok(())
     }
 
+    /// 设置已登记方块接受哪些连接组的臂。机器壳在登记之后才知道自己连哪些管线。
+    pub fn set_link_groups(&mut self, id: BlockId, groups: u32) -> Result<(), String> {
+        let def = self
+            .defs
+            .get_mut(id.0 as usize)
+            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
+        def.link_groups = groups;
+        Ok(())
+    }
+
     /// 登记新方块。名称重复或编号用尽时返回错误。
     pub fn register(&mut self, def: BlockDef) -> Result<BlockId, String> {
         if self.names.contains_key(&def.name) {
