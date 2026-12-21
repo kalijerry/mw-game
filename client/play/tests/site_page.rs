@@ -92,5 +92,29 @@ fn farm_machines_have_pages_and_buttons_work() {
     game.set_block(p, nursery);
     run(&mut game, p);
     press(&mut game, "water");
-    assert_eq!(row(&game, p, "farm_water"), Some(SiteValue::Text("4".into())));
+    assert_eq!(
+        row(&game, p, "farm_water"),
+        Some(SiteValue::Text("4".into()))
+    );
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn research_board_page_names_the_sample_it_wants() {
+    let mut game = VoxelGame::open(None, 939, cfg()).unwrap();
+    let f = game.player().body.pos.floor().as_ivec3();
+    let p = BlockPos::new(f.x + 2, f.y, f.z);
+    run(&mut game, p);
+    let block = game.registry().lookup("base:compute_rack").unwrap();
+    game.set_block(p, block);
+    run(&mut game, p);
+    assert_eq!(game.site_page_at(p).unwrap().kind, "industry_research");
+    assert_eq!(
+        row(&game, p, "ir_next"),
+        Some(SiteValue::Text("冲压工艺（控制板 T1）".into()))
+    );
+    assert_eq!(
+        row(&game, p, "ir_job"),
+        Some(SiteValue::Key("empty".into()))
+    );
 }

@@ -5,6 +5,8 @@
 
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "research")]
+mod research;
 mod wire;
 
 use mw_runtime::World;
@@ -48,6 +50,8 @@ pub fn has_site_page(block: &str) -> bool {
     match block {
         #[cfg(feature = "culture")]
         crate::LAB_TERMINAL_BLOCK => true,
+        #[cfg(feature = "research")]
+        crate::RESEARCH_BOARD_BLOCK => true,
         #[cfg(feature = "farm")]
         b if farm::is_block(b) => true,
         _ => {
@@ -65,6 +69,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "farm")]
     if let Some(page) = farm::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "research")]
+    if let Some(page) = research::describe(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);

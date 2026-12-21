@@ -1179,3 +1179,7 @@ play.fluid.molten_tin = 熔融锡
 play.fluid.molten_titanium = 熔融钛
 play.fluid.molten_tungsten = 熔融钨
 play.fluid.molten_zinc = 熔融锌
+ui.site.title.industry_research = 工业研究
+ui.site.row.ir_job = 进行中：{v}
+ui.site.row.ir_next = 样品放进研究台即可开题：{v}
+ui.site.row.ir_done = 已完成：{v}
