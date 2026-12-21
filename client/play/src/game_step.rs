@@ -106,7 +106,9 @@ impl VoxelGame {
         let mut chest = None;
         let mut furnace = None;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
-        let (mut sorter, mut tank): (Option<BlockPos>, Option<BlockPos>) = (None, None);
+        let mut sorter: Option<BlockPos> = None;
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
+        let mut tank: Option<BlockPos> = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
@@ -265,11 +267,7 @@ impl VoxelGame {
             FrameOutput {
                 camera: out.camera,
                 meshes: update.meshes,
-                removed: {
-                    let mut r = self.take_stale_meshes();
-                    r.extend(update.removed);
-                    r
-                },
+                removed: self.take_stale_meshes(update.removed),
                 target: out.target,
                 mining: out.mining,
                 holding: name,
