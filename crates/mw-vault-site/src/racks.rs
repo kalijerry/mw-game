@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use mw_vault::media::{Medium, Store};
 use mw_vault::vault::Vault;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 
 /// 一个盘架的盘位数。
 pub const SLOTS: usize = 8;
@@ -64,6 +64,24 @@ impl Racks {
     /// 有盘的盘架位置。
     pub fn positions(&self) -> Vec<BlockPos> {
         self.racks.keys().copied().collect()
+    }
+
+    /// 该位置有没有盘架记录（取空了盘的也算）。
+    pub fn contains(&self, rack: BlockPos) -> bool {
+        self.racks.contains_key(&rack)
+    }
+
+    /// `chunk` 里有盘的盘架位置，按位置升序。只查该区块的坐标段，不走全部盘架。
+    pub fn positions_in(&self, chunk: ChunkPos) -> impl Iterator<Item = BlockPos> + '_ {
+        let o = chunk.origin();
+        let last = CHUNK_SIZE - 1;
+        let columns = if self.racks.is_empty() { 0 } else { CHUNK_SIZE };
+        (0..columns).flat_map(move |x| {
+            self.racks
+                .range(o.offset([x, 0, 0])..=o.offset([x, last, last]))
+                .map(|(&p, _)| p)
+                .filter(move |p| p.chunk() == chunk)
+        })
     }
 
     /// 取走一个盘架上的全部盘，盘架拆除时用。
