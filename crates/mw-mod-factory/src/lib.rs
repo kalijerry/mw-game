@@ -24,8 +24,8 @@ pub use notice::{
 };
 pub use op::{
     filter_item, limit_item, list_item, node_item, parse_filter, parse_limit, parse_list,
-    parse_node, parse_recipe, recipe_item, FactoryOp, Intent, Kind, FILTER_PREFIX, LIMIT_PREFIX,
-    LIST_PREFIX, NODE_PREFIX, USE_ITEM,
+    parse_node, parse_recipe, parse_valve, recipe_item, valve_item, FactoryOp, Intent, Kind,
+    FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, USE_ITEM, VALVE_PREFIX,
 };
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
