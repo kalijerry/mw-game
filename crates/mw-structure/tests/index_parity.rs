@@ -144,6 +144,31 @@ impl Rig {
         self.assert_same();
     }
 
+    /// 混合批次：参考实现按改动前的顺序，先处理编辑再重报。返回本批有没有区块流入、流出。
+    fn feed_mixed(&mut self) -> (bool, bool) {
+        let events = self.world.drain_events();
+        let mut loaded = Vec::new();
+        let mut gone = false;
+        for e in &events {
+            match *e {
+                WorldEvent::ChunkLoaded(c) => loaded.push(c),
+                WorldEvent::ChunkUnloaded(c) => {
+                    gone = true;
+                    self.new.on_chunk_unloaded(c);
+                }
+                WorldEvent::BlockChanged { .. } => {}
+            }
+        }
+        self.new.on_chunks_loaded(&self.world, &loaded);
+        self.new.on_events(&self.world, &events);
+        for &c in &loaded {
+            self.old.scan_chunk(&self.world, c);
+        }
+        self.old.on_events(&self.world, &events);
+        self.old.load_chunks(&self.world, &loaded);
+        (!loaded.is_empty(), gone)
+    }
+
     /// 把这一批事件交给两边，返回各自的事件序列。
     fn feed(&mut self) -> (Vec<StructureEvent>, Vec<StructureEvent>) {
         let events = self.world.drain_events();
@@ -222,13 +247,15 @@ fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
     }
 }
 
-/// 流出、流入与编辑混在一起。控制器自己的区块在场时，两边结果始终相同；不在场时新实现保持上次结果，
-/// 改动前则看旁边碰巧有没有别的控制器在场，可能把它判为散架，等区块回来再重新成形。
+/// 流出、流入与编辑混在一起。控制器自己的区块在场时，每次有区块流入后两边结果都相同，与批次怎么混无关。
+/// 允许的差异只有两种：控制器自己不在场时，新实现保持上次结果，改动前则看旁边碰巧有没有别的控制器在场；
+/// 区块刚流出、还没有区块流入时，改动前会被够不到结构的邻近编辑提前触发重查。
 #[test]
 fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
     let (mut compared, mut formed, mut kept) = (0, 0, 0);
     for seed in 200..232 {
         let mut r = Rig::open(seed);
+        let mut pending = false;
         for _ in 0..100 {
             for _ in 0..r.rng.below(4) {
                 match r.rng.below(4) {
@@ -237,15 +264,16 @@ fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
                     _ => r.edit(),
                 }
             }
-            r.feed();
+            let (loads, gone) = r.feed_mixed();
+            pending = (pending || gone) && !loads;
             for c in r.new.controllers() {
                 let (new, old) = (r.new.state(c), r.old.state(c));
-                if r.world.is_loaded(c.chunk()) {
+                if r.world.is_loaded(c.chunk()) && !pending {
                     assert_eq!(new, old, "种子 {seed} {c:?}");
                     compared += 1;
                     formed += usize::from(matches!(new, Some(Check::Formed(_))));
                 } else if new != old {
-                    assert!(matches!(old, Some(Check::Broken(_))));
+                    assert!(matches!(old, Some(Check::Broken(_))) || !r.world.is_loaded(c.chunk()));
                     kept += 1;
                 }
             }

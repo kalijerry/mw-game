@@ -3,13 +3,16 @@
 //! 只用 `StructureSite`、`StructureSystem` 与 `check` 的公开接口，换到旧提交上也能原样编译，便于前后对比。
 //! 布局与编辑序列全部写死，不含随机数；`检查次数` 与机器快慢无关，是主信号，耗时作辅助。
 //!
-//! cargo run --release --locked -p mw-mod-structure --example structure_index -- [规模,…] [加载上限] [读档上限]
+//! cargo run --release --locked -p mw-mod-structure --example structure_index -- [规模,…] [加载上限] [读档上限] [阵列上限]
 #![deny(missing_docs, unsafe_code)]
 
 use mw_mod_structure::{
     kiln_blueprint_json, kiln_bricks, StructureModule, StructureSite, KILN_BLOCKS,
 };
 use mw_runtime::System;
+use mw_structure::array_blueprint::{
+    array_block_names, array_blueprint_json, ARRAY_CONTROLLER, ARRAY_SHELLS,
+};
 use mw_structure::{check, Blueprint};
 use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, Registry, World, WorldEvent};
 use std::collections::BTreeSet;
@@ -199,6 +202,62 @@ fn telescope() {
     });
 }
 
+/// 常驻内存（MiB），只在 Linux 上有；别的平台报 0。
+fn rss_mib() -> f64 {
+    std::fs::read_to_string("/proc/self/statm")
+        .ok()
+        .and_then(|s| s.split(' ').nth(1)?.parse::<f64>().ok())
+        .map_or(0.0, |pages| pages * 4_096.0 / 1_048_576.0)
+}
+
+/// 最长的真实蓝图：储能阵列能伸 64 节。只放控制器，不成形，每次检查都要试遍全部长度。
+fn arrays(n: usize) {
+    let mut reg = Registry::new();
+    for name in array_block_names() {
+        reg.register(BlockDef::solid(&name, 0)).unwrap();
+    }
+    let id = |name: &str| reg.lookup(name).unwrap();
+    let (ctrl, shell) = (id(ARRAY_CONTROLLER), id(ARRAY_SHELLS[0]));
+    let at = |i: usize| {
+        let p = place(i, n);
+        BlockPos::new(p.x * 2, p.y * 2, p.z * 2)
+    };
+    let mut world = World::new();
+    let mut events = Vec::new();
+    for i in 0..n {
+        world.insert_chunk(at(i).chunk(), Chunk::filled(mw_world::AIR));
+        world.set_block(at(i), ctrl);
+        events.push(changed(at(i), mw_world::AIR, ctrl));
+    }
+    world.drain_events();
+    let mut site = StructureSite::new(&reg, &[&array_blueprint_json()]).unwrap();
+    let (start, before) = (Instant::now(), rss_mib());
+    site.apply(&world, &events);
+    println!(
+        "建储能阵列 n={n}：登记 {:.1} ms，常驻内存增加 {:.1} MiB",
+        start.elapsed().as_secs_f64() * 1e3,
+        rss_mib() - before
+    );
+    sample("阵列旁编辑", n, 200, |i| {
+        let pos = at((i / 2).wrapping_mul(7_919) % n).offset([0, 1, 0]);
+        let (old, new) = if i % 2 == 0 {
+            (mw_world::AIR, shell)
+        } else {
+            (shell, mw_world::AIR)
+        };
+        world.set_block(pos, new);
+        let before = site.checks_run();
+        site.apply(&world, &[changed(pos, old, new)]);
+        site.checks_run() - before
+    });
+    sample("阵列区块", n, 200, |i| {
+        let chunk = at(i.wrapping_mul(7_919) % n).chunk();
+        let before = site.checks_run();
+        site.apply(&world, &[WorldEvent::ChunkLoaded(chunk)]);
+        site.checks_run() - before
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cap = |i: usize| -> usize {
@@ -208,6 +267,9 @@ fn main() {
     let sizes = args.first().map_or("1000,10000,100000", String::as_str);
     telescope();
     for n in sizes.split(',').map(|s| s.parse().expect("规模须为整数")) {
+        if n <= cap(3) {
+            arrays(n);
+        }
         let mut r = rig(n);
         println!("建场景 n={n}：登记控制器 {:.1} ms", r.setup_ms);
         edit(&mut r, false);

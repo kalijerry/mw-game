@@ -84,3 +84,25 @@ fn a_chunk_load_only_rechecks_structures_that_reach_into_it() {
     assert!(site.changes() > changes && !site.formed(gone));
     assert_eq!(site.snapshot().formed, 19);
 }
+
+#[test]
+fn a_restored_world_matches_the_live_one_when_an_optional_cell_hangs_in_a_late_chunk() {
+    // 烟囱落在 y=16 的区块，那里还没有方块；远处放一块砖才带出这个区块，砖的坐标排在窑前或窑后都一样。
+    for far in ["15 31 15", "0 31 0"] {
+        let mut live = system();
+        let [ctrl, brick, port] = KILN_BLOCKS;
+        let at = BlockPos::new(6, 13, 6);
+        let mut cells = vec![(at, ctrl), (at.offset([-1, 0, 0]), port)];
+        cells.extend(kiln_bricks().into_iter().map(|d| (at.offset(d), brick)));
+        for (p, name) in cells {
+            let cmd = format!("place {} {} {} {name}", p.x, p.y, p.z);
+            live.command(0, cmd.as_bytes()).unwrap();
+        }
+        assert_eq!(live.snapshot().formed, 0, "烟囱所在区块还没有");
+        live.command(0, format!("place {far} {brick}").as_bytes())
+            .unwrap();
+        assert_eq!(live.snapshot().formed, 1, "{far}");
+        let restored = system().restore(1, &live.save()).unwrap();
+        assert_eq!(restored.snapshot().formed, 1, "{far}");
+    }
+}

@@ -88,7 +88,8 @@ impl StructureSite {
 
     /// 接入本帧的编辑和区块流入流出，返回成形情况是否有变化。跨区块的端口比控制器后到时也要刷新旧结果。
     ///
-    /// 要给完整事件，纯地形区块也不能滤掉：结构的可空格可能正落在那里。这类区块看一眼调色板就放过，开销可以忽略。
+    /// 要给完整事件，纯地形区块也不能滤掉：结构的可空格可能正落在那里。
+    /// 这类区块里不会有控制器，看一眼调色板就不再逐格找；范围碰得到它的结构仍要各重查一次。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
         let before = self.0.changes();
         let mut loaded = Vec::new();

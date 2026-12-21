@@ -39,8 +39,6 @@ struct Tracked {
 #[derive(Default)]
 pub struct Structures {
     blueprints: Vec<Blueprint>,
-    /// [`Blueprint::reach`] of each blueprint, computed once.
-    reaches: Vec<i32>,
     /// The first blueprint each controller block belongs to.
     by_block: HashMap<BlockId, usize>,
     tracked: BTreeMap<BlockPos, Tracked>,
@@ -58,7 +56,7 @@ impl Structures {
         for &block in &bp.controllers {
             self.by_block.entry(block).or_insert(index);
         }
-        self.reaches.push(bp.reach());
+        self.index.add_shape(&bp);
         self.blueprints.push(bp);
         index
     }
@@ -157,7 +155,7 @@ impl Structures {
             issues: vec![],
         });
         self.tracked.insert(pos, Tracked { blueprint, last });
-        self.index.insert(pos, self.reaches[blueprint]);
+        self.index.insert((pos, blueprint));
         self.recheck(world, pos, out);
         true
     }
@@ -176,7 +174,7 @@ impl Structures {
         if self.blueprint_for(block) == Some(t.blueprint) {
             return false;
         }
-        self.index.remove(pos, self.reaches[t.blueprint]);
+        self.index.remove((pos, t.blueprint));
         self.formed -= usize::from(matches!(t.last, Check::Formed(_)));
         self.tracked.remove(&pos);
         self.send(StructureEvent::Removed { controller: pos }, out);
@@ -237,7 +235,7 @@ impl Structures {
         }
         let mut stale: BTreeSet<BlockPos> = BTreeSet::new();
         for chunk in std::mem::take(&mut self.unloaded).iter().chain(chunks) {
-            stale.extend(self.index.touching(*chunk).map(|(c, _)| c));
+            stale.extend(self.index.touching(*chunk));
         }
         let mut out = Vec::new();
         for &chunk in chunks {
@@ -260,7 +258,8 @@ impl Structures {
         out
     }
 
-    /// A chunk went away. Results stay as they are until chunks load again.
+    /// A chunk went away. Results stay as they are until chunks load again or a
+    /// block in the structure's own box changes.
     pub fn on_chunk_unloaded(&mut self, chunk: ChunkPos) {
         if self.index.touches(chunk) {
             self.unloaded.insert(chunk);

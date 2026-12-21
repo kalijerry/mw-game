@@ -25,7 +25,7 @@ mod scan;
 pub mod smelter_blueprint;
 mod tracker;
 
-pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};
+pub use blueprint::{Blueprint, Bounds, Cell, Facing, PortKind, Slot, Telescope};
 pub use check::{check, Check, Formed, Issue, Report};
 pub use data::BlueprintError;
 pub use tracker::{StructureEvent, Structures};

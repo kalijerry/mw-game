@@ -3,7 +3,7 @@
 mod check;
 
 pub use check::check;
-use mw_structure::{Blueprint, Check, Facing, Report, StructureEvent};
+use mw_structure::{Blueprint, Cell, Check, Facing, Report, StructureEvent};
 use mw_world::{BlockAccess, BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,7 +122,7 @@ impl Structures {
                 out.push(StructureEvent::Removed { controller: pos });
             }
             for (&c, t) in &self.tracked {
-                let r = self.blueprints[t.blueprint].reach();
+                let r = reach(&self.blueprints[t.blueprint]);
                 if (pos.x - c.x).abs() <= r && (pos.y - c.y).abs() <= r && (pos.z - c.z).abs() <= r
                 {
                     dirty.insert(c);
@@ -154,7 +154,8 @@ impl Structures {
         out
     }
 
-    /// 改动前 `StructureSite::apply` 处理区块加载的做法，逐条照搬，只多返回事件。
+    /// 改动前 `StructureSite::apply` 处理区块加载的做法：先扫描新区块，再把全部已加载的控制器重报一遍。
+    /// 原来重报排在本批编辑之后；这里单独成一步，只有不含编辑的批次才能比事件先后，混合批次比最终状态。
     pub fn load_chunks(
         &mut self,
         world: &dyn BlockAccess,
@@ -177,4 +178,23 @@ impl Structures {
         out.extend(self.on_events(world, &reload));
         out
     }
+}
+
+/// 改动前的检查半径：任一轴上离控制器最远的距离，四面八方取同一个数。
+fn reach(bp: &Blueprint) -> i32 {
+    let max_n = bp.telescope.as_ref().map_or(0, |t| t.max as i32);
+    let mut r = 0;
+    let mut see = |c: &Cell, shift: [i32; 3], n: i32| {
+        for (a, &at) in c.at.iter().enumerate() {
+            r = r.max((at + shift[a] * n).abs());
+        }
+    };
+    bp.cells.iter().for_each(|c| see(c, [0; 3], 0));
+    if let Some(t) = &bp.telescope {
+        for n in 0..=max_n {
+            t.cells.iter().for_each(|c| see(c, t.step, n));
+            t.tail.iter().for_each(|c| see(c, t.step, n));
+        }
+    }
+    r
 }

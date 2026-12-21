@@ -30,31 +30,30 @@ impl FactoryState {
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
-        self.structures.apply(world, machine_events);
+        // 成形情况可能因被滤掉的纯地形区块而变，这时下面读成形结果的设备也要看到完整事件，否则会漏接。
+        let site_events = if self.structures.apply(world, machine_events) {
+            machine_events
+        } else {
+            device_events
+        };
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
         }
         let structures = &self.structures;
-        self.thermal.apply_formed(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
+        self.thermal
+            .apply_formed(&mut self.industry.shop.factory, world, site_events, |pos| {
+                structures.formed_info(pos)
+            });
         out.extend(self.thermal.take_dropped());
-        self.powerplants.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
+        self.powerplants
+            .apply(&mut self.industry.shop.factory, world, site_events, |pos| {
+                structures.formed_info(pos)
+            });
         self.powerplants.relink(&self.industry.shop.factory);
-        self.storage.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
+        self.storage
+            .apply(&mut self.industry.shop.factory, world, site_events, |pos| {
+                structures.formed_info(pos)
+            });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drain_endgame();

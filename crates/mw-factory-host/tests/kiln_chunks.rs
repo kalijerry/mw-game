@@ -68,8 +68,12 @@ fn a_kiln_under_an_empty_chunk_forms_when_that_chunk_arrives_last() {
     let events = w.drain_events();
     state.on_events_with_chests(&w, &events, &events, &mut chests);
     assert!(!state.structures.formed(at), "头顶区块还没到");
+    let port = at.offset([-1, 0, 0]);
+    let node = |s: &FactoryState| s.industry.shop.factory.extra_terminal_node(port);
+    assert_eq!(node(&state), None);
     w.insert_chunk(ChunkPos::new(0, 1, 0), Chunk::filled(AIR));
     let events = w.drain_events();
     state.on_events_with_chests(&w, &[], &events, &mut chests);
     assert!(state.structures.formed(at));
+    assert!(node(&state).is_some(), "成形的同一刻就要接上电网");
 }
