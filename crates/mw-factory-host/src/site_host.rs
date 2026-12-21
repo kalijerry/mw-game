@@ -44,6 +44,8 @@ pub struct SiteHost {
     dismantled: Vec<Dismantled>,
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
+    /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
+    pub(crate) families: Vec<Vec<BlockId>>,
     pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
@@ -60,16 +62,31 @@ impl SiteHost {
         let sim = modules
             .build(WorldConfig::default())
             .map_err(|e| format!("站点宿主装配失败：{e:?}"))?;
-        let bound = bindings
-            .iter()
-            .filter_map(|b| Some((registry.lookup(b.block)?, *b)))
-            .collect();
+        let mut bound = Vec::new();
+        let mut families = Vec::new();
+        for b in bindings {
+            let Some(id) = registry.lookup(b.block) else {
+                continue;
+            };
+            let family: Vec<BlockId> = registry.state(id).map_or_else(Vec::new, |s| {
+                (0..s.kind.variants())
+                    .filter_map(|i| registry.variant(id, i))
+                    .collect()
+            });
+            if family.is_empty() {
+                bound.push((id, *b));
+            } else {
+                bound.extend(family.iter().map(|&v| (v, *b)));
+                families.push(family);
+            }
+        }
         Ok(Self {
             sim,
             bound,
             ops: 0,
             dismantled: Vec::new(),
             blocked: None,
+            families,
             resolver: None,
             watches: Vec::new(),
             rain_watches: Vec::new(),
@@ -77,7 +94,7 @@ impl SiteHost {
         })
     }
 
-    fn binding(&self, block: BlockId) -> Option<SiteBinding> {
+    pub(crate) fn binding(&self, block: BlockId) -> Option<SiteBinding> {
         self.bound
             .iter()
             .find(|(id, _)| *id == block)
@@ -152,7 +169,9 @@ impl SiteHost {
         }
         for event in events {
             match *event {
-                WorldEvent::BlockChanged { pos, old, new } if old != new => {
+                WorldEvent::BlockChanged { pos, old, new }
+                    if old != new && !self.same_family(old, new) =>
+                {
                     if let Some(b) = self.binding(old) {
                         match self.command(b.target, "dismantle", pos, "") {
                             Ok(receipt) => self.dismantled.push(Dismantled {
@@ -164,7 +183,8 @@ impl SiteHost {
                         }
                     }
                     if let Some(b) = self.binding(new) {
-                        if let Err(e) = self.command(b.target, "place", pos, b.place_args) {
+                        let args = self.place_args(new, &b);
+                        if let Err(e) = self.command(b.target, "place", pos, &args) {
                             eprintln!("建立站点失败：{e}");
                         }
                     }
@@ -174,11 +194,14 @@ impl SiteHost {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
                                 let p = c.origin().offset([x, y, z]);
-                                let Some(b) = world.block(p).and_then(|id| self.binding(id)) else {
+                                let Some((id, b)) =
+                                    world.block(p).and_then(|id| Some((id, self.binding(id)?)))
+                                else {
                                     continue;
                                 };
                                 // 已有站点时被拒绝，不报错。
-                                let _ = self.command(b.target, "place", p, b.place_args);
+                                let args = self.place_args(id, &b);
+                                let _ = self.command(b.target, "place", p, &args);
                             }
                         }
                     }
