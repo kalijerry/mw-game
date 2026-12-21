@@ -107,7 +107,11 @@ const PACKS: [&str; 13] = [
 pub fn default_export() -> Result<Value, String> {
     let packs = mw_packs::builtin();
     let plan = PackPlan {
-        ordered: packs.manifests(),
+        ordered: packs
+            .manifests()
+            .into_iter()
+            .filter(|m| PACKS.contains(&m.id))
+            .collect(),
     };
     let fill = |catalog: &mut Catalog| -> Result<(), String> {
         mw_sandbox::append_items(catalog).map_err(|e| format!("{e:?}"))?;
