@@ -1,6 +1,8 @@
-//! 站点模块与方块标识：谐质存储终端、注谐台、研究台。
+//! 四个站点模块（存储终端、注谐台、仪式祭台、研究台）与各自绑定的方块名，供站点宿主装入。
 
-use crate::{EssenceStore, InfusionTable, ResearchDesk, RESEARCH_ID, STORE_ID, TABLE_ID};
+use crate::{
+    EssenceStore, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
+};
 use mw_runtime::{BuildError, Builder, Module};
 
 /// 一级与二级注谐台方块。
@@ -8,6 +10,10 @@ pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_ta
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
+
+/// 仪式祭台方块。
+pub const ALTAR_BLOCK: &str = "base:ritual_altar";
+
 /// 研究台方块。
 pub const RESEARCH_BLOCK: &str = "base:research_desk";
 
@@ -36,6 +42,20 @@ impl Module for InfusionTableModule {
         reg.kind("block");
         reg.ids("block", TABLE_BLOCKS.map(str::to_owned))?;
         b.system(mw_runtime::sites::Sites::<InfusionTable>::new(b.seed()))
+    }
+}
+
+/// 仪式祭台站点模块，供站点宿主装入。
+pub struct RiteAltarModule;
+impl Module for RiteAltarModule {
+    fn id(&self) -> &'static str {
+        ALTAR_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [ALTAR_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<RiteAltar>::new(b.seed()))
     }
 }
 
