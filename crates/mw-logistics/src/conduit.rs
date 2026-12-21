@@ -86,11 +86,35 @@ pub fn variant_name(variant: Variant, tier: u8) -> String {
     format!("{}_t{}", variant.stem(), tier)
 }
 
+/// Single-tier junction pieces. They link like a tier 0 item pipe; a cell that touches three or
+/// more pipe cells forks, and a sorter's exits can carry whitelists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum JunctionKind {
+    /// `base:pipe_fork`: exits take turns.
+    Fork,
+    /// `base:pipe_sorter`: each exit has its own whitelist.
+    Sorter,
+}
+
+impl JunctionKind {
+    /// Both kinds, in registration order.
+    pub const ALL: [JunctionKind; 2] = [JunctionKind::Fork, JunctionKind::Sorter];
+
+    /// Block name, `base:pipe_fork` or `base:pipe_sorter`.
+    pub fn block_name(self) -> &'static str {
+        match self {
+            JunctionKind::Fork => "base:pipe_fork",
+            JunctionKind::Sorter => "base:pipe_sorter",
+        }
+    }
+}
+
 /// Which registered blocks are conduits, and what each one is.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConduitBlocks {
     by_id: BTreeMap<BlockId, (Family, u8)>,
     variants: BTreeMap<BlockId, Variant>,
+    junctions: BTreeMap<BlockId, JunctionKind>,
 }
 
 impl ConduitBlocks {
@@ -116,7 +140,23 @@ impl ConduitBlocks {
                 }
             }
         }
-        Self { by_id, variants }
+        let mut junctions = BTreeMap::new();
+        for k in JunctionKind::ALL {
+            if let Some(id) = reg.lookup(k.block_name()) {
+                by_id.insert(id, (Family::ItemPipe, 0));
+                junctions.insert(id, k);
+            }
+        }
+        Self {
+            by_id,
+            variants,
+            junctions,
+        }
+    }
+
+    /// Whether this block is a fork or sorter piece.
+    pub fn junction(&self, id: BlockId) -> Option<JunctionKind> {
+        self.junctions.get(&id).copied()
     }
 
     /// Build variant of an item pipe block; plain pipes are [`Variant::Open`].

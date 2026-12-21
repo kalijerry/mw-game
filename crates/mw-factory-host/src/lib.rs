@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod chunks;
+mod configure;
 mod drive;
 mod drive_chests;
 mod fuel;

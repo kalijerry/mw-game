@@ -15,6 +15,10 @@ pub enum LogisticsLook {
     Tank,
     /// 物品管：细连接件，不挡视线。
     Pipe,
+    /// 分叉管：与物品管同形，没有窗口。
+    Fork,
+    /// 分拣管：与物品管同形，右键开分拣名单窗口。
+    Sorter,
 }
 
 /// 一个待登记的物流方块。
@@ -53,6 +57,8 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
             out.push(block(format!("{stem}_t{t}"), LogisticsLook::Pipe));
         }
     }
+    out.push(block("pipe_fork".into(), LogisticsLook::Fork));
+    out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
     out
 }
 
@@ -67,14 +73,17 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
         let mut def: BlockDef = match b.look {
             LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
             LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
-            LogisticsLook::Pipe => {
+            LogisticsLook::Pipe | LogisticsLook::Fork | LogisticsLook::Sorter => {
                 let mut d = slots.solid(&b.id, TextureLayout::Cube)?;
                 // 与同档标准物品管一致：细连接件，选得中，不遮挡邻格。
                 d.opaque = false;
                 d
             }
         };
-        def.usable = b.look != LogisticsLook::Pipe;
+        def.usable = matches!(
+            b.look,
+            LogisticsLook::Chest | LogisticsLook::Tank | LogisticsLook::Sorter
+        );
         ids.push(reg.register(def)?);
     }
     Ok(ids)

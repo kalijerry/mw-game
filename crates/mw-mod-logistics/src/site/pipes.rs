@@ -69,6 +69,8 @@ pub struct Pipes {
     item_count: u32,
     /// 管格上设的入口白名单。
     filters: BTreeMap<BlockPos, Vec<u32>>,
+    /// 分拣管各出口的名单，键是岔口格和出口序号。
+    lists: BTreeMap<(BlockPos, u8), Vec<u32>>,
 }
 
 impl Pipes {
@@ -86,6 +88,7 @@ impl Pipes {
             parked: Parked::new(),
             item_count: item_count as u32,
             filters: BTreeMap::new(),
+            lists: BTreeMap::new(),
         }
     }
 
@@ -102,6 +105,7 @@ impl Pipes {
                 WorldEvent::BlockChanged { pos, old, new } => {
                     if !is_pipe(new) {
                         self.forget_filter(pos);
+                        self.forget_lists(pos);
                     }
                     self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
                 }
@@ -280,4 +284,6 @@ impl Pipes {
 mod filter;
 mod item_transit;
 mod link;
+mod lists;
 pub use filter::FilterError;
+pub use lists::{MAX_EXITS, MAX_ITEMS};
