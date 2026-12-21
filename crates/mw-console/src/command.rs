@@ -33,6 +33,11 @@ pub enum ConsoleCommand {
         #[serde(default)]
         desk: Option<[i32; 3]>,
     },
+    /// 给 `at` 处的机器锁定配方编号；`None` 回到按料自动。
+    SetRecipe {
+        at: [i32; 3],
+        recipe: Option<u32>,
+    },
     CancelOrder {
         order: u64,
     },
@@ -40,6 +45,9 @@ pub enum ConsoleCommand {
         item: String,
         keep_at_least: u64,
         keep_at_most: Option<u64>,
+        /// 维持库存的调度节点坐标；缺省表示不指定。
+        #[serde(default)]
+        node: Option<[i32; 3]>,
     },
     SetAlertSubscription {
         rule: u32,
@@ -149,6 +157,7 @@ fn diagnose(s: &str) -> ParseError {
                 | "SetPriority"
                 | "SetLabel"
                 | "PlaceOrder"
+                | "SetRecipe"
                 | "CancelOrder"
                 | "SetTarget"
                 | "SetAlertSubscription"
