@@ -20,12 +20,16 @@ impl Renderer {
             pixels_per_point,
         };
         let t0 = Instant::now();
-        let paint = ctx.tessellate(shapes, pixels_per_point);
+        let redone = self.hud_cache.update(ctx, shapes, pixels_per_point, s.size);
         let mesh = t0.elapsed();
         let t1 = Instant::now();
-        let extra = self
-            .hud
-            .update_buffers(&s.device, &s.queue, encoder, &paint, &screen);
+        let paint = &self.hud_cache.paint;
+        let extra = if redone {
+            self.hud
+                .update_buffers(&s.device, &s.queue, encoder, paint, &screen)
+        } else {
+            Vec::new()
+        };
         let upload = t1.elapsed();
         let t2 = Instant::now();
         let pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -41,7 +45,7 @@ impl Renderer {
             })],
             ..Default::default()
         });
-        self.hud.render(&mut pass.forget_lifetime(), &paint, &screen);
+        self.hud.render(&mut pass.forget_lifetime(), paint, &screen);
         (extra, [mesh, upload, t2.elapsed()])
     }
 }

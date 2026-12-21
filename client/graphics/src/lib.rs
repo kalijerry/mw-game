@@ -6,6 +6,7 @@ mod diagnostics;
 mod draw_times;
 mod geometry;
 mod gpu_timer;
+mod hud_cache;
 mod hud_pass;
 mod hud_sync;
 mod pipeline;
@@ -36,6 +37,7 @@ pub struct Renderer {
     moving: Batch,
     avatars: Vec<(mw_scene::scene::Cube, glam::Quat)>,
     hud: egui_wgpu::Renderer,
+    hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
@@ -77,6 +79,7 @@ impl Renderer {
             pipelines,
             mesh,
             hud,
+            hud_cache: Default::default(),
             voxel: None,
             shots: Default::default(),
             scratch: None,

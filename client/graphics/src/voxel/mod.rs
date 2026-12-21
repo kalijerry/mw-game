@@ -6,6 +6,7 @@ pub mod batch;
 #[cfg(test)]
 mod batch_tests;
 mod chunk_store;
+mod chunk_table;
 pub mod compose;
 mod dynamic;
 mod frame;
@@ -16,6 +17,9 @@ pub mod pack_load;
 mod pack_load_tests;
 mod pipelines;
 mod range_alloc;
+mod select;
+#[cfg(test)]
+mod select_tests;
 pub mod shadow;
 mod shadow_cache;
 mod stats;
@@ -23,19 +27,19 @@ pub mod textures;
 
 pub use stats::VoxelStats;
 
-use arena::{Arena, Slice};
+use arena::Arena;
 use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
-use std::collections::{HashMap, HashSet};
 use textures::TileSet;
 use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
 pub const INITIAL_DRAWN_CAP: usize = 4096;
-/// Initial capacity hint and caster limit for the dedicated shadow origins buffer.
+/// Most chunks drawn into the shadow map; the nearest win.
 pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
@@ -55,13 +59,6 @@ struct Globals {
     horizon: [f32; 4],
     light_vp: [f32; 16],
     shadow: [f32; 4],
-}
-
-#[derive(Default)]
-struct GpuChunk {
-    revision: u64,
-    opaque: Option<Slice>,
-    translucent: Option<Slice>,
 }
 
 // 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
@@ -96,24 +93,23 @@ pub struct VoxelRenderer {
     globals: Buffer,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
-    shadow_origins: GrowBuffer,
-    shadow_origin_group: BindGroup,
+    /// 投射阴影的区块由近到远，与它们的批计划；和主画面共用 `origins`。
+    shadow_order: select::NearFar,
     shadow_plan: BatchPlan,
+    shadow_heads: Vec<u32>,
     shadow_cache: shadow_cache::ShadowCache,
     shadow_dirty: bool,
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
     groups: [BindGroup; 3],
-    chunks: HashMap<[i32; 3], GpuChunk>,
+    chunks: ChunkTable,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
-    opaque_draw: Vec<[i32; 3]>,
-    opaque_draw_set: HashSet<[i32; 3]>,
-    opaque_plan: BatchPlan,
-    translucent_plan: BatchPlan,
+    /// 主画面的可见区块与批计划，跨帧沿用。
+    selection: select::Selection,
     indirect: Option<IndirectBuffers>,
     last_stats: VoxelStats,
     /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
@@ -174,13 +170,8 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             origin_layout: b.origin_layout,
-            shadow_origins: GrowBuffer::from_existing(
-                b.shadow_origins,
-                ORIGIN_BYTES * MAX_SHADOW as u64,
-                "shadow chunk origins",
-                origin_usage,
-            ),
-            shadow_origin_group: b.shadow_origin_group,
+            shadow_order: select::NearFar::default(),
+            shadow_heads: Vec::new(),
             shadow_plan: BatchPlan::default(),
             shadow_cache: shadow_cache::ShadowCache::default(),
             shadow_dirty: false,
@@ -189,14 +180,11 @@ impl VoxelRenderer {
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,
-            chunks: HashMap::new(),
+            chunks: ChunkTable::default(),
             arena: Arena::default(),
             translucent_arena: Arena::default(),
             queue: queue.clone(),
-            opaque_draw: vec![],
-            opaque_draw_set: HashSet::new(),
-            opaque_plan: BatchPlan::default(),
-            translucent_plan: BatchPlan::default(),
+            selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
             prepare_times: Default::default(),
