@@ -41,6 +41,7 @@ pub enum Screen {
     Drive(Box<DriveScreen>),
     Pattern(Box<crate::pattern_screen::PatternScreen>),
     Providers(Box<crate::provider_screen::ProviderScreen>),
+    Order(Box<crate::order_screen::OrderScreen>),
     Menu(Box<Menu>),
     /// 轮盘、交互菜单、动作搜索。
     Quick(Box<crate::quick::QuickScreen>),
@@ -179,6 +180,7 @@ impl Ui {
             Screen::Drive(s) => s.event(ev),
             Screen::Pattern(s) => s.event(ev, data.items),
             Screen::Providers(s) => s.event(ev),
+            Screen::Order(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
             Screen::Quick(s) => s.event(ev),
         };
@@ -274,6 +276,7 @@ impl Ui {
             Screen::Drive(s) => s.draw(data.items, out),
             Screen::Pattern(s) => s.draw(data.items, out),
             Screen::Providers(s) => s.draw(data.items, out),
+            Screen::Order(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
             Screen::Quick(s) => s.draw(out),
         }

@@ -60,6 +60,26 @@ pub enum UiAction {
         group: usize,
         slot: usize,
     },
+    /// 库网终端：给这种物品下单。
+    OrderOpen {
+        item: u32,
+    },
+    /// 库网终端：打开订单进度。
+    OrderJobs,
+    /// 下单窗口：算一份计划。
+    OrderPlan {
+        item: u32,
+        qty: u64,
+    },
+    /// 下单窗口：确认开工。
+    OrderStart {
+        item: u32,
+        qty: u64,
+    },
+    /// 订单列表：撤单、放弃或清除。
+    OrderCancel {
+        id: u64,
+    },
     /// 磁盘驱动器窗口：取出这个盘位里的盘。
     DriveEject {
         slot: usize,

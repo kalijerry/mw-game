@@ -3,6 +3,7 @@
 //! 本模块连接底座库网和玩家背包。终端界面、取放物品的操作各有自己的层，
 //! 通过 [`VaultNet`] 的几个小接口交换数据。
 
+pub(crate) mod order;
 pub(crate) mod pattern;
 
 use crate::saving::Saving;
@@ -22,6 +23,7 @@ use mw_world::{BlockPos, BlockRegistry};
 const RACKS_DOMAIN: &str = "vault-racks";
 /// 工艺卡状态在存档里的域名。
 const CARDS_DOMAIN: &str = "vault-cards";
+const ORDERS_DOMAIN: &str = "vault-orders";
 
 pub struct VaultNet {
     network: Network,
@@ -29,6 +31,7 @@ pub struct VaultNet {
     pub(crate) pending: Vec<crate::vault_disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
+    pub(crate) orders: order::Orders,
     /// 盘架分页域最后一次写出或读入的记录。
     pages: PageLedger,
 }
@@ -68,6 +71,7 @@ impl VaultNet {
             network: Network::new(blocks),
             pending: Vec::new(),
             providers: Providers::default(),
+            orders: Default::default(),
             pages: PageLedger::default(),
         }
     }
@@ -95,6 +99,13 @@ impl VaultNet {
         if let Err(e) = store.write_state(CARDS_DOMAIN, &self.providers.save()) {
             failed.push(format!("{CARDS_DOMAIN}：{e}"));
         }
+        let orders = self.orders.save(items);
+        if let Err(e) = orders.and_then(|b| {
+            let written = store.write_state(ORDERS_DOMAIN, &b);
+            written.map_err(|e| e.to_string())
+        }) {
+            failed.push(format!("{ORDERS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -109,6 +120,9 @@ impl VaultNet {
         if let Err(e) = self.load_cards(store) {
             failed.push(format!("{CARDS_DOMAIN}：{e}"));
         }
+        if let Err(e) = self.load_orders(store, items) {
+            failed.push(format!("{ORDERS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
         }
@@ -118,6 +132,17 @@ impl VaultNet {
     fn load_cards(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
         if let Some(bytes) = store.read_state(CARDS_DOMAIN).map_err(|e| e.to_string())? {
             self.providers = Providers::load(&bytes)?;
+        }
+        Ok(())
+    }
+
+    fn load_orders(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(ORDERS_DOMAIN).map_err(|e| e.to_string())? {
+            self.orders = order::Orders::load(&bytes, items)?;
         }
         Ok(())
     }

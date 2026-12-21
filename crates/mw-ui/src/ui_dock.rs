@@ -24,6 +24,7 @@ impl Ui {
                 | Screen::Drive(_)
                 | Screen::Pattern(_)
                 | Screen::Providers(_)
+                | Screen::Order(_)
                 | Screen::Tank(_)
                 | Screen::Disposal(_)
                 | Screen::Site(_)

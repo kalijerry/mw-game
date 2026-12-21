@@ -113,6 +113,11 @@ impl Play {
             | UiAction::PatternWrite(_)
             | UiAction::PatternTake { .. }
             | UiAction::PatternPut { .. }
+            | UiAction::OrderOpen { .. }
+            | UiAction::OrderJobs
+            | UiAction::OrderPlan { .. }
+            | UiAction::OrderStart { .. }
+            | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }
             | UiAction::DriveInsert { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

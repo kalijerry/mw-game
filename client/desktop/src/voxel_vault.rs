@@ -37,6 +37,7 @@ impl VoxelUi {
         if let Some(pos) = at {
             self.open_terminal(game, pos);
         }
+        self.refresh_orders(game);
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -90,6 +91,7 @@ impl VoxelUi {
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
         self.drive_action(game, action);
         self.card_action(game, action);
+        self.order_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {
             return;
         };
