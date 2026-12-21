@@ -62,6 +62,7 @@ pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
 mod doors;
+mod openable;
 mod drop_look;
 mod dropped;
 mod environment;

@@ -719,6 +719,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blocks"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
@@ -814,6 +823,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-pathfind",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -992,6 +1002,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-endgame",
  "mw-mod-farm",
@@ -1007,6 +1018,10 @@ dependencies = [
  "mw-vault",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-pathfind"
+version = "0.2.0"
 
 [[package]]
 name = "mw-payload"
