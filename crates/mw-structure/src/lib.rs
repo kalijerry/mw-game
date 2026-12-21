@@ -9,17 +9,19 @@
 //!   telescoping section; loaded from JSON by block name.
 //! - [`check`]: a pure function over any [`mw_world::BlockAccess`].
 //! - [`Structures`]: tracks controllers and rechecks only the structures a block
-//!   change can touch, never by polling.
+//!   change or a loaded chunk can touch, never by polling.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod array_blueprint;
 mod blueprint;
 mod check;
 mod data;
+mod index;
 pub mod industry_structures_1;
 pub mod industry_structures_2;
 pub mod industry_structures_later;
 pub mod power_plants;
+mod scan;
 pub mod smelter_blueprint;
 mod tracker;
 

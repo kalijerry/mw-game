@@ -12,8 +12,9 @@ use mw_world::{World, WorldEvent};
 impl FactoryState {
     /// 同 [`FactoryState::on_events`]，物品管线经宿主箱子重建。
     ///
-    /// `device_events` 供管线标签、储罐、结构、热力与管线使用（宿主可先滤掉纯地形区块加载）；
-    /// `machine_events` 供机器与电网使用，须是完整事件，纯石头屋顶和清空的线路区块也会改变供电。
+    /// `device_events` 供管线标签、储罐、热力与管线使用（宿主可先滤掉纯地形区块加载）；
+    /// `machine_events` 供机器、电网与结构使用，须是完整事件：纯石头屋顶和清空的线路区块会改变供电，
+    /// 结构的可空格也可能落在纯空气区块里。
     pub fn on_events_with_chests(
         &mut self,
         world: &World,
@@ -29,7 +30,7 @@ impl FactoryState {
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
-        self.structures.apply(world, device_events);
+        self.structures.apply(world, machine_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
         }

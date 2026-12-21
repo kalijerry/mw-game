@@ -47,3 +47,29 @@ fn a_kiln_across_a_chunk_edge_forms_when_the_chunks_flow_in_after_a_reload() {
         assert!(state.structures.formed(O), "区块流入顺序 {order:?}");
     }
 }
+
+/// 烟囱两格可空着，正落在头顶的纯空气区块里。宿主会把这种区块从设备事件里滤掉，
+/// 结构必须从完整事件得知它到了，否则窑体会一直等下去。
+#[test]
+fn a_kiln_under_an_empty_chunk_forms_when_that_chunk_arrives_last() {
+    let reg = registry();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let at = BlockPos::new(6, 13, 6);
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    let id = |n: &str| reg.lookup(&format!("base:{n}")).unwrap();
+    for d in mw_mod_structure::kiln_bricks() {
+        w.set_block(at.offset(d), id("kiln_brick"));
+    }
+    w.set_block(at.offset([-1, 0, 0]), id("kiln_port"));
+    w.set_block(at, id("kiln_ctrl"));
+    let mut chests = Containers::new(&reg, 64);
+    let events = w.drain_events();
+    state.on_events_with_chests(&w, &events, &events, &mut chests);
+    assert!(!state.structures.formed(at), "头顶区块还没到");
+    w.insert_chunk(ChunkPos::new(0, 1, 0), Chunk::filled(AIR));
+    let events = w.drain_events();
+    state.on_events_with_chests(&w, &[], &events, &mut chests);
+    assert!(state.structures.formed(at));
+}
