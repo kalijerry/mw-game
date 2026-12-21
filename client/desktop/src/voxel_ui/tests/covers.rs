@@ -1,7 +1,7 @@
 //! 面件与直插方块窗口：应用后写进那一格，再打开能读回。
 
 use super::*;
-use mw_play::CoverTarget;
+use mw_play::sorter_api::cover::CoverTarget;
 use mw_ui::{FormChoice, FormValue};
 
 /// 玩家旁边放一个方块。

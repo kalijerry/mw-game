@@ -41,8 +41,6 @@ mod container_migration;
 mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
-#[cfg(feature = "factory")]
-mod cover_api;
 mod creative;
 mod debug_probe;
 pub mod dimension;
@@ -54,13 +52,7 @@ mod pipe_cargo;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
-mod sorter_api;
-#[cfg(feature = "factory")]
-pub use cover_api::CoverTarget;
-#[cfg(feature = "factory")]
-pub use mw_factory_host::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
-};
+pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
@@ -187,7 +179,6 @@ mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
-
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,

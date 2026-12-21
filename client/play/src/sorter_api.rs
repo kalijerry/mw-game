@@ -4,6 +4,9 @@
 //! 单机与联机共用同一套文本。
 
 use crate::game::VoxelGame;
+
+/// 面件与直插方块设置窗口的会话入口。
+pub mod cover;
 use mw_world::{BlockPos, BlockRegistry};
 
 const NEIGHBOURS: [[i32; 3]; 6] = [

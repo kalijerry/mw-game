@@ -5,10 +5,10 @@
 
 use super::VoxelUi;
 use mw_items::ItemId;
-use mw_play::{
+use mw_play::sorter_api::cover::{
     cover_item, inline_item, parse_cover, parse_inline, CoverTarget, CoverWant, InlineWant,
-    VoxelGame,
 };
+use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{FormChoice, FormField, FormValue, UiAction};
 use mw_world::BlockPos;
