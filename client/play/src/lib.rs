@@ -225,6 +225,9 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
     TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+/// 管线标签名称的最大长度，界面据此限制输入。
+#[cfg(feature = "factory")]
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
@@ -295,6 +298,3 @@ pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
-/// 管线标签名称的最大长度，界面据此限制输入。
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
