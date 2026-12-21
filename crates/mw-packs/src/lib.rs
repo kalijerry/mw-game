@@ -22,6 +22,7 @@ mod endgame;
 mod farm;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+mod intent;
 #[cfg(feature = "logistics")]
 mod logistics;
 #[cfg(feature = "machine")]
@@ -38,6 +39,7 @@ mod vault;
 mod worldext;
 
 pub use builtin::builtin;
+pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
