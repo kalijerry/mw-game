@@ -122,10 +122,14 @@ impl Play {
     }
 
     /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
-    pub(super) fn frame_marks(&mut self, out: &mw_play::FrameOutput) -> Vec<mw_scene::scene::Cube> {
+    pub(super) fn frame_marks(
+        &self,
+        out: &mw_play::FrameOutput,
+        cargo: Vec<mw_scene::scene::Cube>,
+    ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
         let mut marks = super::view::marks(out);
-        marks.extend(self.cargo_marks());
+        marks.extend(cargo);
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.view != mw_player::ViewMode::First {
@@ -143,7 +147,7 @@ impl Play {
 
     /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。
     #[cfg(feature = "factory")]
-    fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
+    pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         let marks: Vec<_> = self
             .game
             .pipe_cargo()
@@ -161,7 +165,7 @@ impl Play {
     }
 
     #[cfg(not(feature = "factory"))]
-    fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
+    pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         Vec::new()
     }
 
