@@ -52,6 +52,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 49
             + 91
             + 54
+            + 3 // 混合机的混合粉物品：玻璃配料、硅还原混料、硫煤混粉（推导见 mw-content 的 legacy_catalog 测试）
             + 223 // 生物类后期分组的分片物品（11 个分组 item 条目合计 17+20+30+30+25+12+15+20+30+18+6）
             + EXTRA
             + 3 * usize::from(farm)
@@ -63,7 +64,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + 63 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + 63 + 6 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种），6 为混合机与离心机配方（三种混合各一条混合、一条拆回）
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
