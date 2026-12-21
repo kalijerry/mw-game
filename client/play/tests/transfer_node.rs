@@ -219,3 +219,38 @@ fn settings_go_through_the_one_configure_entry_and_read_back() {
     fx.ind.configure(z(3, 1), "limit:0").unwrap();
     assert_eq!(fx.ind.pipe_limit(z(3, 1)), None);
 }
+
+#[test]
+fn right_clicking_a_limiter_or_a_node_cycles_through_its_settings() {
+    let mut fx = build();
+    let limiter = fx.reg.lookup("base:pipe_limiter").unwrap();
+    fx.world.set_block(z(3, 1), limiter);
+    fx.settle();
+    assert!(fx.ind.usable(z(3, 1)) && fx.ind.usable(z(1, 1)));
+    assert!(!fx.ind.usable(z(2, 1)), "普通管右键没有效果");
+    let mut caps = Vec::new();
+    for _ in 0..8 {
+        assert!(fx.ind.use_block(z(3, 1)));
+        assert!(fx.ind.take_notice().is_some());
+        caps.push(fx.ind.pipe_limit(z(3, 1)));
+    }
+    assert_eq!(
+        caps,
+        [
+            Some(1),
+            Some(4),
+            Some(8),
+            Some(16),
+            Some(32),
+            Some(64),
+            None,
+            Some(1)
+        ]
+    );
+    let mut kits = Vec::new();
+    for _ in 0..5 {
+        assert!(fx.ind.use_block(z(1, 1)));
+        kits.push(fx.ind.pipes().node_kits(z(1, 1)));
+    }
+    assert_eq!(kits, [1, 2, 3, 0, 1]);
+}
