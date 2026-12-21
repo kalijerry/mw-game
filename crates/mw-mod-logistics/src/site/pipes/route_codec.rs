@@ -101,7 +101,7 @@ pub(super) fn write_plug(o: &mut Out, p: &Plug, name: &dyn Fn(u32) -> Option<Str
     let mark = o.0.len();
     let ok = match p {
         Plug::Core(Module::Receive { item, priority }) => {
-            let key = item.map(|i| name(i));
+            let key = item.map(name);
             if key.as_ref().is_some_and(|k| k.is_none()) {
                 false
             } else {
