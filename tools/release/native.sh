@@ -5,17 +5,17 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 # 两个架构交给同一次调度，共用宿主侧的宏、构建脚本与编译并发预算。
 native() {
-    local workspace="$1" name="$2"
-    shift 2
+    local workspace="$1" name="$2" target="$3"
+    shift 3
     if [[ "$RUNNER_OS" == macOS ]]; then
         local arm=aarch64-apple-darwin intel=x86_64-apple-darwin
         (cd "$workspace" && cargo build --release --locked "$@" --target "$arm" --target "$intel")
-        binary="$workspace/target/$name-universal"
-        lipo -create -output "$binary" "$workspace/target/$arm/release/$name" "$workspace/target/$intel/release/$name"
+        binary="$target/$name-universal"
+        lipo -create -output "$binary" "$target/$arm/release/$name" "$target/$intel/release/$name"
         codesign --force --sign - "$binary"
     else
         (cd "$workspace" && cargo build --release --locked "$@")
-        binary="$workspace/target/release/$name"
+        binary="$target/release/$name"
         if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
     fi
 }
@@ -30,7 +30,7 @@ test)
     ;;
 client)
     if [[ -n "${PGO_CLIENT:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_CLIENT"; fi
-    native client mw-game -p mw-desktop
+    native client mw-game client/target -p mw-desktop
     smoke_dir="$(mktemp -d)"
     trap 'rm -rf "$smoke_dir"' EXIT
     MW_SAVE_DIR="$smoke_dir" "$binary" --smoke
@@ -45,16 +45,14 @@ client)
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
     if [[ "$RUNNER_OS" == macOS ]]; then rustup target add x86_64-apple-darwin; fi
-    native network mw-network
+    native network mw-network network/target
     bash tools/verify_server.sh "$binary"
     echo "SRV=$binary" >> "$MW_OUTPUT"
     ;;
 mcp)
     # 服务端与辅助工具使用相同的根工具链。能复用时由编译器按指纹复用依赖。
-    cargo build --release --locked -p mw-mcp --target-dir network/target
-    mcp=network/target/release/mw-mcp
-    if [[ "$RUNNER_OS" == Windows ]]; then mcp+=.exe; fi
-    echo "MCP=$mcp" >> "$MW_OUTPUT"
+    native . mw-mcp network/target -p mw-mcp --target-dir network/target
+    echo "MCP=$binary" >> "$MW_OUTPUT"
     ;;
 *) echo "未知发版步骤 $1" >&2; exit 1 ;;
 esac

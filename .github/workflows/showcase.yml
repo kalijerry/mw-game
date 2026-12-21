@@ -42,14 +42,9 @@ jobs:
       - name: 准备快检工具链
         run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
       # 内容缓存按天滚动。展示世界与玩法测试共用配置，只有主干测试可回写。
-      - name: 安装编译缓存
+      - name: 计算缓存日期
         id: clock
-        run: |
-          echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          if ! command -v sccache; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends sccache
-          fi
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         id: deps
         with:
@@ -63,15 +58,9 @@ jobs:
             play-v3-${{ runner.os }}-${{ runner.arch }}-
       # 快检复用玩法测试的依赖，真正发版仍按发布配置编译。
       - name: 构建并检查玩法包覆盖
-        working-directory: client
-        env:
-          RUSTC_WRAPPER: sccache
-          SCCACHE_DIR: /home/runner/.cache/sccache
-          SCCACHE_CACHE_SIZE: 750M
         run: |
-          cargo build --profile ci-test --locked -p mw-showcase
-          sccache --show-stats
-          ./target/ci-test/mw-showcase --check-coverage
+          bash tools/ci/play.sh read build --profile ci-test --locked -p mw-showcase
+          (cd client && ./target/ci-test/mw-showcase --check-coverage)
       - name: 生成并验证
         working-directory: client
         run: |

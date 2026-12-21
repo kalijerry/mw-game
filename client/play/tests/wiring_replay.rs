@@ -9,7 +9,7 @@ use mw_world::BlockRegistry;
 
 #[test]
 fn repeat_sandbox_operations() {
-    let (mut g, seed) = game_where(|f| f == Some("water"));
+    let (mut g, seed) = game_where(7, |f| f == Some("water"));
     let p = place_pump(&mut g);
     let origin = pump_pos(&g).offset([0, 4, 0]);
     let at = |x| origin.offset([x, 0, 0]);

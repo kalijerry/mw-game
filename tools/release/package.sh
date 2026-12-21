@@ -6,18 +6,19 @@ mkdir -p "$d/assets/packs"
 cp -r assets/packs/default "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
 cp "$2" "$d/"
-cp "$MCP" "$d/"
 cp docs/guides/devtools.md "$d/开发者工具说明.md"
 printf '%s\n' "$3" > "$d/BUILD.txt"
 if [[ "$RUNNER_OS" == Windows ]]; then
+    cp "$MCP" "$d/mw-mcp.exe"
     cp "$EXE" "$d/mw-game.exe"
     cp "$SRV" "$d/mw-network.exe"
     7z a -tzip "$d.zip" "./$d" > /dev/null
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
+    cp "$MCP" "$d/mw-mcp"
     cp "$EXE" "$d/mw-game"
     cp "$SRV" "$d/mw-network"
-    chmod +x "$d/mw-game" "$d/mw-network"
+    chmod +x "$d/mw-game" "$d/mw-network" "$d/mw-mcp"
     if [[ "$RUNNER_OS" == macOS ]]; then
         ditto -c -k --keepParent "$d" "$d.zip"
         echo "asset=$d.zip" >> "$MW_OUTPUT"

@@ -19,9 +19,12 @@ case "${PWD##*/}" in
     network) name=mw-network; dst=target ;;
     *) name=mw-mcp; dst=network/target ;;
 esac
-if [[ "$RUNNER_OS" == macOS && "$name" != mw-mcp ]]; then
+if [[ "$RUNNER_OS" == macOS ]]; then
     # 通用包每个工作区只调一次，两个目标都要实际请求。
-    mkdir -p "$dst"
+    for arch in aarch64-apple-darwin x86_64-apple-darwin; do
+        mkdir -p "$dst/$arch/release"
+        cp "$FAKE" "$dst/$arch/release/$name"
+    done
     [[ " $* " == *" --target aarch64-apple-darwin "* ]]
     [[ " $* " == *" --target x86_64-apple-darwin "* ]]
     exit 0
@@ -56,7 +59,7 @@ class NativeRelease(unittest.TestCase):
         self.script("tools/verify_server.sh", 'test -x "$1"')
         self.script("bin/program", BIN)
         self.script("bin/cargo", CARGO)
-        self.script("bin/lipo", 'cp "$FAKE" "$3"')
+        self.script("bin/lipo", 'test -x "$4" && test -x "$5" && cp "$FAKE" "$3"')
         self.script("bin/rustup", 'test "$2" = add')
         self.script("bin/codesign", 'test -x "$4"')
         self.env = dict(os.environ, PATH=f"{root}/bin:{os.environ['PATH']}",
@@ -104,11 +107,18 @@ class NativeRelease(unittest.TestCase):
 
     def test_universal_builds(self):
         self.env["RUNNER_OS"] = "macOS"
-        for step in ["client", "server"]:
+        for step in ["client", "server", "mcp"]:
             self.execute("native", step)
-        self.assertEqual(len((self.root / "commands").read_text().splitlines()), 2)
+        self.assertEqual(len((self.root / "commands").read_text().splitlines()), 3)
         self.assertEqual((self.root / "env").read_text().splitlines(),
-                         ["EXE=client/target/mw-game-universal", "SRV=network/target/mw-network-universal"])
+                         ["EXE=client/target/mw-game-universal", "SRV=network/target/mw-network-universal",
+                          "MCP=network/target/mw-mcp-universal"])
+        self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
+        self.script("bin/ditto", 'test -x "$4/mw-mcp"')
+        for f in ["assets/fonts/font", "assets/packs/default/index", "docs/guides/devtools.md", "README.txt"]:
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text("fixture")
+        self.execute("package", "bundle", "README.txt", "build test")
 
     def test_executable_suffix(self):
         self.env["RUNNER_OS"] = "Windows"

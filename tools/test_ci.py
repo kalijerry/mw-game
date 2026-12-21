@@ -83,3 +83,22 @@ class QuickCheck(unittest.TestCase):
         (self.root / "Cargo.lock").write_text("package = []\n")
         self.execute("deps", "root", ok=False)
         self.assertFalse(self.log.exists())
+
+    def test_read_only_cache_and_main_writer(self):
+        self.env.update(HOME=str(self.root))
+        self.env.pop("RUSTC_WRAPPER", None)
+        self.stub("sudo", "exit 9")
+        self.stub("cargo", 'echo "${RUSTC_WRAPPER:-off} $*" >> "$LOG"')
+        self.stub("sccache", 'echo "$SCCACHE_DIR $SCCACHE_CACHE_SIZE $*" >> "$LOG"')
+        self.execute("play", "read", "build", "--locked")
+        self.assertEqual(self.log.read_text().splitlines(), ["off build --locked"])
+        self.execute("play", "write", "test", "--locked")
+        cache = self.root / ".cache/sccache"
+        stats = f"{cache} 750M --show-stats"
+        self.assertEqual(self.log.read_text().splitlines()[-2:], ["sccache test --locked", stats])
+        cache.mkdir(parents=True)
+        self.execute("play", "read", "build", "--locked")
+        self.assertEqual(self.log.read_text().splitlines()[-2:], ["sccache build --locked", stats])
+        self.stub("cargo", "exit 7")
+        self.execute("play", "read", "build", ok=False)
+        self.execute("play", "unknown", ok=False)

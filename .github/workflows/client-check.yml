@@ -49,14 +49,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 准备桌面开发包
+      - name: 并行准备工具链与桌面开发包
         run: |
+          bash tools/ci/rust.sh client rustfmt clippy >> "$GITHUB_ENV" &
+          toolchain=$!
           if ! pkg-config --exists alsa libudev; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+            packages=(libasound2-dev libudev-dev pkg-config)
+            if ! sudo apt-get install -y --no-install-recommends "${packages[@]}"; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "${packages[@]}"
+            fi
           fi
-      - name: 准备快检工具链
-        run: bash tools/ci/rust.sh client clippy >> "$GITHUB_ENV"
+          wait "$toolchain"
+      - name: 提前检查客户端格式
+        working-directory: client
+        run: cargo fmt --all -- --check
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         id: deps
         with:
@@ -107,14 +114,9 @@ jobs:
       - name: 准备快检工具链
         run: bash tools/ci/rust.sh client >> "$GITHUB_ENV"
       # 内容缓存按天滚动。展示世界与玩法测试共用配置，只有主干测试可回写。
-      - name: 安装编译缓存
+      - name: 计算缓存日期
         id: clock
-        run: |
-          echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-          if ! command -v sccache; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends sccache
-          fi
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         id: deps
         with:
@@ -128,14 +130,7 @@ jobs:
             play-v3-${{ runner.os }}-${{ runner.arch }}-
       # 流式地形测试在调试配置下会超时，保留继承发布配置的 ci-test。
       - name: mw-play 测试
-        working-directory: client
-        env:
-          RUSTC_WRAPPER: sccache
-          SCCACHE_DIR: /home/runner/.cache/sccache
-          SCCACHE_CACHE_SIZE: 750M
-        run: |
-          cargo test -p mw-play --locked --profile ci-test
-          sccache --show-stats
+        run: bash tools/ci/play.sh ${{ github.event_name == 'push' && 'write' || 'read' }} test -p mw-play --locked --profile ci-test
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
         if: ${{ github.event_name == 'push' && steps.deps.outputs.cache-hit != 'true' }}
         with:
