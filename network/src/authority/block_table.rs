@@ -37,10 +37,23 @@ pub(super) fn reference() -> Result<&'static Registry> {
 /// 核心是 10..22，再收 1/32 余量），连接臂不挡；太阳能板是薄板；其余按整格。
 fn unregistered_sight(name: &str) -> Aabb {
     let short = name.strip_prefix("base:").unwrap_or(name);
-    let conduit = short == "wire"
-        || ["cable", "pipe", "fluid_pipe", "vault_line_"]
-            .iter()
-            .any(|p| short.starts_with(p));
+    // 去掉末尾的等级后缀再整名比对：`cable_junction` 这类整格方块不能算进来。
+    let family = match short.rsplit_once("_t") {
+        Some((head, tier)) if tier.parse::<u8>().is_ok() => head,
+        _ => short,
+    };
+    let conduit = [
+        "wire",
+        "cable",
+        "pipe",
+        "fluid_pipe",
+        "pipe_sealed",
+        "pipe_wide",
+        "pipe_wide_sealed",
+        "vault_line_light",
+        "vault_line_trunk",
+    ]
+    .contains(&family);
     if conduit {
         Aabb::new([11; 3], [21; 3])
     } else if short == "solar_panel_t1" {
