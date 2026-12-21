@@ -13,7 +13,7 @@ use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::conduit::{Family, Special};
 use mw_logistics::links::{LinkSet, SharedLinks};
-use mw_logistics::net::{scan, Chain, Ends};
+use mw_logistics::net::{scan, Chain, Ends, Skipped};
 use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
@@ -62,6 +62,8 @@ pub struct Pipes {
     parts: BTreeMap<BlockPos, mw_logistics::conduit::Part>,
     /// 抽取管源端泵的状态，线重建后接着用。
     drive_state: BTreeMap<BlockPos, drive::DriveState>,
+    /// 带岔口的管网（分叉、分拣）。
+    trees: trees::Trees,
     /// 传输节点的运行集，和它们的设置与进度。
     /// 小型动力机的电网口。
     motors: motor::Motors,
@@ -95,6 +97,7 @@ impl Pipes {
             parts: BTreeMap::new(),
             drive_state: BTreeMap::new(),
             motors,
+            trees: trees::Trees::new(factory),
             nodes,
             node_cfg: BTreeMap::new(),
         }
@@ -156,6 +159,7 @@ impl Pipes {
         }
         let covered = self.node_covered(world, conduits, factory, chests);
         let mut chains: Vec<Chain> = Vec::new();
+        let mut branches = Vec::new();
         let mut seen = BTreeSet::new();
         for &seed in &self.cells {
             if !seen.insert(seed) {
@@ -166,15 +170,20 @@ impl Pipes {
                 chests,
                 world,
             };
-            let Ok(chain) = scan(
+            let chain = match scan(
                 world,
                 conduits.blocks(),
                 conduits.tags(),
                 &ends,
                 &WithArrows(conduits.arrows()),
                 seed,
-            ) else {
-                continue;
+            ) {
+                Ok(chain) => chain,
+                Err(Skipped::Branch(_)) => {
+                    branches.push(seed);
+                    continue;
+                }
+                Err(_) => continue,
             };
             seen.extend(chain.cells.iter().copied());
             if chain.cells.iter().any(|c| covered.contains(c)) {
@@ -248,28 +257,7 @@ impl Pipes {
         }
         let mut back = transit::release(&mut self.parked, world);
         for (run, mut link) in old.into_iter().flatten() {
-            // 源箱子已经拆掉：它的存储没人认领了，货物不能退进去，要交给调用方。
-            let alive = match run.ends.0 {
-                End::Chest(pos, id) => chests.chest_identity(pos) == Some(id),
-                End::Machine(_) => true,
-            };
-            for stack in link.line.drain() {
-                let taken = if alive {
-                    link.src
-                        .write()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .give(stack)
-                } else {
-                    0
-                };
-                if taken < stack.count {
-                    back.push(Dropped {
-                        pos: run.chain.source,
-                        items: vec![(stack.item, stack.count - taken)],
-                        fluids: Vec::new(),
-                    });
-                }
-            }
+            give_back(chests, &run, &mut link, &mut back);
         }
         self.runs = runs;
         self.links
@@ -278,6 +266,7 @@ impl Pipes {
             .replace(items, Vec::new());
         self.record_motor_slots(factory);
         self.apply_filters();
+        back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
         self.rebuild_nodes(world, conduits, factory, chests);
         back
     }
@@ -294,6 +283,8 @@ mod node;
 mod node_net;
 mod node_save;
 mod special;
-use ends::WorldEnds;
+mod trees;
+mod trees_codec;
+use ends::{give_back, WorldEnds};
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
