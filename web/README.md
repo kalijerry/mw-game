@@ -50,6 +50,12 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 
 宿主进程内嵌用法：实现 `ViewSource`，用 `Gateway::open` 与 `serve` 在回环端口上启动，用 `Gateway::issue_code` 给玩家显示配对码。尚未做：增量推送（现在每次发整份快照）、指令、历史曲线。`--views` 的文件源仅用于样例与联调，真实视图由服务端接线层提供。
 
+### 世界地图
+
+网关带 `MapService` 时开放 `/api/map/...`（只读，同样要令牌）：`GET /api/map/dims`、`/api/map/{dim}/meta`、`/api/map/{dim}/tile/{level}/{tx}/{tz}`（列数据瓦片，`ETag` 加 `If-None-Match` 走 304）、`/api/map/{dim}/layer/{kind}`。WebSocket 首帧加 `"map": "<维度>"` 后，瓦片变化时收到 `{"type":"tile","dim":..,"tile":[级别,tx,tz,修订号]}`。宿主实现 `MapProvider`（按列读已加载或已落盘的地表，绝不触发生成；可选提供迷雾与图层），区块变化时调用 `MapService::invalidate_chunk`，瓦片由限速队列（默认每秒 8 块）重算。
+
+试用：`cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --demo-map`，配对后点“地图”。`--demo-map` 是合成地形，只用于联调。网页瓦片目前只缓存在内存里，离线缓存、机器与线网图层留待后续。
+
 ## 物品与配方百科
 
 `web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 按服务端同样的顺序装配全部内置玩法包的物品与配方后导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。滚动版与正式版发版时由工作流生成 `mw-wiki.zip`，作为独立附件上传。
