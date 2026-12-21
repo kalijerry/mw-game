@@ -152,5 +152,6 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
         .count();
     // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
     // 再加洁净车间 4 台、装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。
-    assert_eq!(machines, 36 + 3 + 4 + 5 + 5);
+    // 合金炉 5 台也是机器。
+    assert_eq!(machines, 36 + 3 + 4 + 5 + 5 + 5);
 }
