@@ -10,11 +10,11 @@ use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::LabelScreen;
 use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
-use crate::{menu::Menu, pack_ui::UiScope};
-use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::settings::Settings;
 use crate::vault_screen::VaultScreen;
 use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{menu::Menu, pack_ui::UiScope};
+use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
 /// 界面读取的只读数据。
