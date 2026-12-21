@@ -13,7 +13,7 @@ use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::conduit::{Family, Special};
 use mw_logistics::links::{LinkSet, SharedLinks};
-use mw_logistics::net::{scan, Chain, Ends};
+use mw_logistics::net::{scan, Chain, Ends, Skipped};
 use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
@@ -62,6 +62,8 @@ pub struct Pipes {
     parts: BTreeMap<BlockPos, mw_logistics::conduit::Part>,
     /// 抽取管源端泵的状态，线重建后接着用。
     drive_state: BTreeMap<BlockPos, drive::DriveState>,
+    /// 带岔口的管网（分叉、分拣）。
+    trees: trees::Trees,
 }
 
 impl Pipes {
@@ -84,6 +86,7 @@ impl Pipes {
             limits: BTreeMap::new(),
             parts: BTreeMap::new(),
             drive_state: BTreeMap::new(),
+            trees: trees::Trees::new(factory),
         }
     }
 
@@ -142,6 +145,7 @@ impl Pipes {
             return Vec::new();
         }
         let mut chains: Vec<Chain> = Vec::new();
+        let mut branches = Vec::new();
         let mut seen = BTreeSet::new();
         for &seed in &self.cells {
             if !seen.insert(seed) {
@@ -152,15 +156,20 @@ impl Pipes {
                 chests,
                 world,
             };
-            let Ok(chain) = scan(
+            let chain = match scan(
                 world,
                 conduits.blocks(),
                 conduits.tags(),
                 &ends,
                 &WithArrows(conduits.arrows()),
                 seed,
-            ) else {
-                continue;
+            ) {
+                Ok(chain) => chain,
+                Err(Skipped::Branch(_)) => {
+                    branches.push(seed);
+                    continue;
+                }
+                Err(_) => continue,
             };
             seen.extend(chain.cells.iter().copied());
             chains.push(chain);
@@ -260,24 +269,8 @@ impl Pipes {
             .unwrap_or_else(|e| e.into_inner())
             .replace(items, Vec::new());
         self.apply_filters();
+        back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
         back
-    }
-
-    /// 一端的身份和存储句柄。`source` 为真时机器取货按物品表，否则只收货。
-    fn open_end<C: ChestAccess>(
-        &self,
-        factory: &Factory,
-        chests: &mut C,
-        world: &World,
-        pos: BlockPos,
-        source: bool,
-    ) -> Option<(End, Shared<dyn ItemStore>)> {
-        if let Some(id) = factory.machines.machine_at(pos) {
-            let end = if source { self.item_count } else { 0 };
-            return Some((End::Machine(id), factory.machine_face_range(id, end)?));
-        }
-        let (identity, store) = chests.chest_endpoint(world, pos)?;
-        Some((End::Chest(pos, identity), store))
     }
 }
 
@@ -288,6 +281,8 @@ mod item_transit;
 mod link;
 mod lists;
 mod special;
+mod trees;
+mod trees_codec;
 use ends::WorldEnds;
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
