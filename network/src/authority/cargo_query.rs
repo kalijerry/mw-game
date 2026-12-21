@@ -27,7 +27,7 @@ pub fn encode_marks(marks: &[CargoMark]) -> Result<Vec<u8>> {
     out.extend_from_slice(&(marks.len() as u32).to_le_bytes());
     for m in marks {
         out.extend_from_slice(&encode_pos(m.cell));
-        out.push(u8::from(m.from.is_some()) | u8::from(m.to.is_some()) << 1);
+        out.push(u8::from(m.from.is_some()) | (u8::from(m.to.is_some()) << 1));
         for side in [m.from, m.to].into_iter().flatten() {
             out.extend_from_slice(&encode_pos(side));
         }
