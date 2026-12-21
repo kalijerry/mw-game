@@ -54,6 +54,9 @@ fn formed(id: &str, controller: &str) -> (Registry, World, Blueprint, mw_structu
     (reg, w, bp, f)
 }
 
+/// 一张用例：蓝图、控制器、总格数、各口种类的期望数。
+type Case = (&'static str, &'static str, usize, Vec<(PortKind, usize)>);
+
 fn count(f: &mw_structure::Formed, kind: PortKind) -> usize {
     f.ports.iter().filter(|(_, k)| *k == kind).count()
 }
@@ -61,7 +64,7 @@ fn count(f: &mw_structure::Formed, kind: PortKind) -> usize {
 #[test]
 fn every_blueprint_parses_and_forms_with_its_ports() {
     // 期望的口数按各文件开头的布局说明：(蓝图, 控制器, 总格数含控制器, [(口种类, 数)])。
-    let cases: [(&str, &str, usize, Vec<(PortKind, usize)>); 6] = [
+    let cases: [Case; 6] = [
         // 3×3×3 表面 26 格，加控制器之外 25 个蓝图格。
         (
             INCINERATOR_ID,
