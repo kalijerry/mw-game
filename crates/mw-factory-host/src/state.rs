@@ -1,5 +1,6 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
+use crate::blueprints::structure_blueprints;
 use crate::industry::Industry;
 use crate::outage::OutageSite;
 use crate::residency;
@@ -10,24 +11,10 @@ use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
-use mw_mod_storage::StorageSite;
-use mw_mod_structure::{kiln_blueprint_json, StructureSite};
+use mw_mod_storage::{PumpedSite, StorageSite};
+use mw_mod_structure::StructureSite;
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
-
-/// 宿主要跟踪的全部多方块蓝图：窑体、冶炼、大型发电设备与阵列存储，方块表缺方块的不装。
-///
-/// 服务端、单机与联机客户端（只用它认出成形结构来画整体模型）共用这一份。
-pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
-    let mut out = vec![kiln_blueprint_json()];
-    // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
-    out.extend(mw_mod_structure::smelter_blueprint(registry));
-    // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
-    out.extend(PowerPlantSite::blueprints(registry));
-    out.extend(StorageSite::blueprint(registry));
-    out.extend(VaultSite::blueprint(registry));
-    out
-}
 
 /// 工厂热力站点在存档里的域名。
 pub const THERMAL: &str = "workshop_thermal";
@@ -71,6 +58,8 @@ pub struct FactoryState {
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
     pub storage: StorageSite,
+    /// 抽水蓄能站。
+    pub pumped: PumpedSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
     /// 机房控制器位置。
@@ -132,6 +121,7 @@ impl FactoryState {
             |k| industry.shop.fluid_id(k),
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
+        let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
@@ -148,6 +138,7 @@ impl FactoryState {
                 plant,
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
+                pumped,
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
@@ -229,6 +220,7 @@ impl FactoryState {
             Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
         }
         self.load_outage(store);
+        self.load_pumped(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -284,6 +276,7 @@ impl FactoryState {
             failed.push(format!("{VAULT_TOWER}：{e}"));
         }
         self.save_outage(store, &mut failed);
+        self.save_pumped(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);
