@@ -13,9 +13,11 @@ mod camera_power;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
+mod compute;
 mod configure;
 mod configure_route;
 mod cover_text;
+mod craft_pump;
 mod crank;
 mod creative_use;
 mod domains;
@@ -60,7 +62,9 @@ pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use domains::{ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
+pub use machine_window::{
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+};
 pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
