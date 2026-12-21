@@ -112,6 +112,7 @@ jobs:
           bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
           sccache --show-stats
       - name: 只保留外部依赖的构建缓存
+        if: ${{ github.event_name == 'push' }}
         shell: bash
         run: |
           # 新检出会重新编译工作区成员。让 Cargo 一并清掉它们的测试、示例和指纹。
@@ -121,6 +122,7 @@ jobs:
           rm -rf target/debug/incremental
           du -sh target
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
         with:
           path: |
             ~/.cargo/registry

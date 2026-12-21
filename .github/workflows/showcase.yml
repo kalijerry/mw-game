@@ -10,12 +10,9 @@ on:
       - 'Cargo.*'
       - 'assets/**'
       - '**/workflows/showcase.yml'
+  # PR 上只在本工作流自身改动时跑；玩法改动合到 main 后检查，滚动版发版前也会生成一遍。
   pull_request:
     paths:
-      - 'client/**'
-      - 'crates/**'
-      - 'Cargo.*'
-      - 'assets/**'
       - '**/workflows/showcase.yml'
 permissions:
   contents: read
@@ -63,6 +60,7 @@ jobs:
           cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA" --mega 1500
           cat "$RUNNER_TEMP/showcase/ZONES.md"
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
         with:
           path: |
             ~/.cargo/registry

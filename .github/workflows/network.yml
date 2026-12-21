@@ -1,8 +1,27 @@
 name: 加密连接快检
-# 路径要覆盖 mw-network 的全部路径依赖（crates、apps/mw-pack-host）及其编译期嵌入的 web、语言文件。
+# PR 上只在服务端自身、协议与会话等直接依赖变动时跑；其余共享包的改动合到 main 后按全部路径依赖检查
+# （crates、apps/mw-pack-host 及编译期嵌入的 web、语言文件）。
 on:
   pull_request:
-    paths: &inputs
+    paths:
+      - 'network/**'
+      - 'apps/mw-pack-host/**'
+      - 'crates/mw-actions/**'
+      - 'crates/mw-console-gateway/**'
+      - 'crates/mw-factory-host/**'
+      - 'crates/mw-journal/**'
+      - 'crates/mw-player-store/**'
+      - 'crates/mw-session/**'
+      - 'crates/mw-wire/**'
+      - 'Cargo.toml'
+      - 'tools/verify_server.sh'
+      - '!**/*.md'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '**/workflows/network.yml'
+  push:
+    branches: [main]
+    paths:
       - 'network/**'
       - 'crates/**'
       - 'apps/mw-pack-host/**'
@@ -15,9 +34,6 @@ on:
       - '.cargo/**'
       - 'rust-toolchain*'
       - '**/workflows/network.yml'
-  push:
-    branches: [main]
-    paths: *inputs
 permissions:
   contents: read
 concurrency:
@@ -58,6 +74,7 @@ jobs:
       - run: bash network/check.sh x86_64-unknown-linux-gnu
       - run: sccache --show-stats
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
         with:
           path: |
             ~/.cargo/registry

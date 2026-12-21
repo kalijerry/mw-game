@@ -72,6 +72,7 @@ jobs:
           cargo test -p mw-desktop --no-default-features --locked -- gameui::tests
           ./target/debug/mw-game --smoke
       - name: 缓存里只保留外部依赖
+        if: ${{ github.event_name == 'push' }}
         working-directory: client
         run: |
           cargo metadata --locked --format-version 1 |
@@ -80,6 +81,7 @@ jobs:
           rm -rf target/debug/incremental
           du -sh target
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
         with:
           path: |
             ~/.cargo/registry
@@ -125,6 +127,7 @@ jobs:
           cargo test -p mw-play --locked --profile ci-test
           sccache --show-stats
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
         with:
           path: |
             ~/.cargo/registry
