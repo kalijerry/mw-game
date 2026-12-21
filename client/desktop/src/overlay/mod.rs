@@ -33,6 +33,7 @@ mod say;
 mod stage;
 mod status_draw;
 mod vitals_draw;
+mod vitals_icons;
 mod web_console;
 
 pub use clock::DayClock;
