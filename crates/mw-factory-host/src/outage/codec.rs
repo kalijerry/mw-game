@@ -96,3 +96,31 @@ impl OutageSite {
         Ok(())
     }
 }
+
+/// 断电记录仪的记录域；旧存档没有它，按没有记录读入。
+pub const OUTAGE: &str = "workshop_outage";
+
+impl crate::FactoryState {
+    pub(crate) fn load_outage(&mut self, store: &mut dyn mw_save::StateStore) {
+        match store.read_state(OUTAGE) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.outage.load(&bytes) {
+                    eprintln!("存档里的断电记录读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的断电记录读取失败，已跳过：{e}"),
+        }
+    }
+
+    pub(crate) fn save_outage(
+        &self,
+        store: &mut dyn mw_save::StateStore,
+        failed: &mut Vec<String>,
+    ) {
+        let bytes = self.outage.save(self.industry.now_ms());
+        if let Err(e) = store.write_state(OUTAGE, &bytes) {
+            failed.push(format!("{OUTAGE}：{e}"));
+        }
+    }
+}
