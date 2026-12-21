@@ -46,8 +46,8 @@ fn terminal_page_appears_persists_and_disappears() {
     let page = game.site_page_at(p).expect("终端应有页面");
     assert_eq!(page.kind, "lab");
     // 新站点：实验台空闲，培养罐还没接种所以停机。
-    assert_eq!(row(&game, p, "lab"), Some(SiteValue::Key("idle")));
-    assert_eq!(row(&game, p, "vat"), Some(SiteValue::Key("stalled")));
+    assert_eq!(row(&game, p, "lab"), Some(SiteValue::Key("idle".into())));
+    assert_eq!(row(&game, p, "vat"), Some(SiteValue::Key("stalled".into())));
     let on = page.actions.iter().find(|a| a.key == "power_on").unwrap();
     game.site_press(p, on).unwrap();
     game.save().unwrap();
