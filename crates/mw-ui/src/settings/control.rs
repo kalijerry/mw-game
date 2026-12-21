@@ -60,6 +60,7 @@ impl Settings {
         matches!(
             f,
             Field::Vsync
+                | Field::Shaders
                 | Field::ShowFps
                 | Field::LookPanel
                 | Field::AdvancedTips
@@ -80,6 +81,7 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Shaders => self.high_shaders = !self.high_shaders,
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
@@ -121,6 +123,7 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Shaders => self.high_shaders as u8 as f32,
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -183,6 +186,7 @@ impl Settings {
             Field::SimThreads => self.sim_threads = threads_at(t),
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
+            | Field::Shaders
             | Field::ShowFps
             | Field::LookPanel
             | Field::AdvancedTips
@@ -237,6 +241,11 @@ impl Settings {
                 n => format!("{n}"),
             },
             Field::Vsync => on_off(self.vsync),
+            Field::Shaders => crate::i18n::tr(if self.high_shaders {
+                "settings.val.shaders_high"
+            } else {
+                "settings.val.shaders_standard"
+            }),
             Field::ShowFps => on_off(self.show_fps),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
