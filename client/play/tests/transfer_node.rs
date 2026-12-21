@@ -16,10 +16,6 @@ struct Fx {
     cont: Containers,
 }
 
-fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 1, 1)
-}
-
 fn z(x: i32, z: i32) -> BlockPos {
     BlockPos::new(x, 1, z)
 }
@@ -107,7 +103,6 @@ impl Fx {
 fn the_node_lists_destinations_nearest_first_and_hands_packets_out_in_turn() {
     let mut fx = build();
     let dust = fx.id("copper_dust");
-    let (_, _) = (0, 0);
     let (list, _) = fx.ind.pipes().node_report(z(1, 1)).unwrap();
     assert_eq!(list, [z(2, 0), z(3, 0), z(5, 1)]);
     fx.give(dust, 24);
