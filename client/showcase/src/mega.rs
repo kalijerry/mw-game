@@ -7,7 +7,7 @@
 use crate::ctx::{goto, put, revive, settle, wait_loaded};
 use crate::factory::{machines, Cell, COAL_STEP};
 use crate::lines::{derive, Line};
-use crate::mega_grid::{bus, trunk};
+use crate::mega_grid::lay;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
@@ -206,10 +206,7 @@ pub fn build(
             stood = x;
         }
         wait_loaded(game, BlockPos::new(x + width, Y, z))?;
-        if x == ORIGIN_X {
-            trunk(game, b.cable, ORIGIN_X - 1, Y, z, ROW_PITCH)?;
-        }
-        bus(game, b.cable, Y, z, x..=x + width)?;
+        lay(game, b.cable, (x, width, z), (ORIGIN_X, Y, ROW_PITCH))?;
         let m = if i % 3 == 0 && !lines.is_empty() {
             Some(linked(game, &b, &lines[(i / 3) % lines.len()], x, z)?)
         } else if cells.is_empty() {

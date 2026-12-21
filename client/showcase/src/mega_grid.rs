@@ -43,3 +43,18 @@ pub fn trunk(
     }
     Ok(())
 }
+
+/// 铺一个模块宽度的母线；每排第一个模块先接主干。`row` 为 `(x, 宽度, z)`，
+/// `grid` 为 `(工厂西端 x, 高度, 行距)`。
+pub fn lay(
+    game: &mut VoxelGame,
+    cable: BlockId,
+    row: (i32, i32, i32),
+    grid: (i32, i32, i32),
+) -> Result<(), String> {
+    let ((x, width, z), (west, y, pitch)) = (row, grid);
+    if x == west {
+        trunk(game, cable, west - 1, y, z, pitch)?;
+    }
+    bus(game, cable, y, z, x..=x + width)
+}
