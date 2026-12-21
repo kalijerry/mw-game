@@ -5,6 +5,7 @@
 
 mod codec;
 mod nets;
+mod providers;
 mod racks;
 mod role;
 mod site;
@@ -14,6 +15,7 @@ mod topology;
 
 pub use codec::{decode_disk, encode_disk};
 pub use nets::NetStock;
+pub use providers::{Provider, Providers, CARD_SLOTS};
 pub use racks::{Disk, Racks, SLOTS};
 pub use role::{classify, role_of, Role};
 pub use site::Site;

@@ -56,6 +56,8 @@ pub struct VoxelUi {
     /// 正在显示的磁盘驱动器窗口对应的盘架位置。
     #[cfg(feature = "vault")]
     pub(crate) drive: Option<BlockPos>,
+    #[cfg(feature = "vault")]
+    pub(crate) cards: Option<crate::voxel_pattern::CardWindow>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
@@ -105,6 +107,8 @@ impl VoxelUi {
             terminal: None,
             #[cfg(feature = "vault")]
             drive: None,
+            #[cfg(feature = "vault")]
+            cards: None,
             #[cfg(feature = "factory")]
             label_at: None,
             #[cfg(feature = "factory")]
@@ -172,6 +176,7 @@ impl VoxelUi {
             {
                 self.terminal = None;
                 self.drive = None;
+                self.cards = None;
             }
         }
         actions

@@ -3,6 +3,8 @@
 //! 本模块连接底座库网和玩家背包。终端界面、取放物品的操作各有自己的层，
 //! 通过 [`VaultNet`] 的几个小接口交换数据。
 
+pub(crate) mod pattern;
+
 use crate::saving::Saving;
 use mw_items::ItemRegistry;
 pub use mw_mod_vault::disk_for;
@@ -13,15 +15,20 @@ use mw_save::{decode_entries, StateStore};
 use mw_vault::media::Medium;
 use mw_vault::terminal::{Entry, Terminal};
 use mw_vault::Key;
+use mw_vault_site::Providers;
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 盘架状态在存档里的域名。
 const RACKS_DOMAIN: &str = "vault-racks";
+/// 工艺卡状态在存档里的域名。
+const CARDS_DOMAIN: &str = "vault-cards";
 
 pub struct VaultNet {
     network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
     pub(crate) pending: Vec<crate::vault_disks::Pending>,
+    /// 装配台和供料口里的工艺卡。
+    pub(crate) providers: Providers,
     /// 盘架分页域最后一次写出或读入的记录。
     pages: PageLedger,
 }
@@ -60,6 +67,7 @@ impl VaultNet {
         Self {
             network: Network::new(blocks),
             pending: Vec::new(),
+            providers: Providers::default(),
             pages: PageLedger::default(),
         }
     }
@@ -84,6 +92,9 @@ impl VaultNet {
         if let Err(e) = self.save_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(CARDS_DOMAIN, &self.providers.save()) {
+            failed.push(format!("{CARDS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -95,10 +106,20 @@ impl VaultNet {
         if let Err(e) = self.load_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
         }
+        if let Err(e) = self.load_cards(store) {
+            failed.push(format!("{CARDS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
         }
         failed
+    }
+
+    fn load_cards(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(CARDS_DOMAIN).map_err(|e| e.to_string())? {
+            self.providers = Providers::load(&bytes)?;
+        }
+        Ok(())
     }
 
     /// 按代提交的存储里盘架分页保存，一页覆盖一小片空间；其他存储整域写。

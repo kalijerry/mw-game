@@ -39,6 +39,8 @@ pub enum Screen {
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
+    Pattern(Box<crate::pattern_screen::PatternScreen>),
+    Providers(Box<crate::provider_screen::ProviderScreen>),
     Menu(Box<Menu>),
     /// 轮盘、交互菜单、动作搜索。
     Quick(Box<crate::quick::QuickScreen>),
@@ -175,6 +177,8 @@ impl Ui {
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
+            Screen::Pattern(s) => s.event(ev, data.items),
+            Screen::Providers(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
             Screen::Quick(s) => s.event(ev),
         };
@@ -268,6 +272,8 @@ impl Ui {
             Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
+            Screen::Pattern(s) => s.draw(data.items, out),
+            Screen::Providers(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
             Screen::Quick(s) => s.draw(out),
         }

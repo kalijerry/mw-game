@@ -109,6 +109,10 @@ impl Play {
             | UiAction::VaultPutHeld
             | UiAction::VaultPattern(_)
             | UiAction::VaultCraft { .. }
+            | UiAction::PatternEdit(_)
+            | UiAction::PatternWrite(_)
+            | UiAction::PatternTake { .. }
+            | UiAction::PatternPut { .. }
             | UiAction::DriveEject { .. }
             | UiAction::DriveInsert { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
