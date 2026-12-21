@@ -954,6 +954,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -1431,6 +1432,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
