@@ -26,6 +26,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .map(|s| staged = s)
         .and_then(|()| {
             // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
+            st.chests.catch_up_all(st.world.now_ms());
             chest_rev = st.chests.stage_save(&mut store)?;
             vitals_saved = st.vitals.stage_save(&mut store)?;
             diet_saved = st.diets.stage_save(&mut store)?;
@@ -36,6 +37,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
         .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
+        .and_then(|()| st.factory.as_mut().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| {
             // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
             if let Some(log) = &st.handoff {

@@ -7,23 +7,28 @@ mod act_views;
 mod block_table;
 mod boundary;
 mod boundary_dims;
+mod cargo_query;
 mod chat;
 mod chat_hub;
 mod chest_query;
 mod chests;
+mod chests_furnace;
 mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
 mod client;
+mod client_cargo;
 mod client_chat;
 mod client_chest;
 mod client_death;
+mod client_factory;
 mod combat;
 mod command;
 mod command_codec;
 mod command_craft;
 #[cfg(test)]
 mod command_craft_tests;
+mod command_factory;
 mod command_life;
 #[cfg(test)]
 mod command_life_tests;
@@ -44,6 +49,7 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
 mod exec_craft;
+mod exec_factory;
 mod exec_inv;
 mod exec_kill;
 mod exec_life;
@@ -51,12 +57,18 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod factory;
+mod factory_query;
+mod factory_step;
 mod farm;
 mod grants;
 mod grants_policy;
 mod handoff;
+#[cfg(test)]
+mod handoff_beat_tests;
 mod handoff_hook;
 mod handoff_replay;
+mod handoff_rev;
 mod handshake;
 mod husbandry;
 mod inv_query;
@@ -97,6 +109,8 @@ mod wildlife;
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
+pub(crate) use cargo_query::CARGO_REQUEST;
+pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
@@ -109,11 +123,14 @@ pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
+pub use factory_query::MachineSnapshot;
+pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
+pub use mw_factory_host::CargoMark;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };

@@ -3,10 +3,10 @@
 
 use crate::cables::Network;
 use crate::recipe::ItemId;
-use crate::solar::{sun_permille, FreeModel, PanelSky};
+use crate::solar::{FreeModel, PanelSky};
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Weak};
 
 /// A fuel tank: items turn into energy at a fixed value each.
@@ -58,7 +58,21 @@ pub struct PowerBlocks {
     next_seq: u32,
     /// Saved fuel or charge (milliunits) waiting for its block to appear.
     parked: BTreeMap<BlockPos, Energy>,
+    /// Fluid generators: what each block burns from its machine tank.
+    fluid_fuel: BTreeMap<BlockId, crate::fuel_feed::FluidFuel>,
+    /// Feeds already running, by position: (machine id, grid source).
+    /// Blocks that count as flowing liquid.
+    liquids: BTreeSet<BlockId>,
+    /// Generators the player turns by hand, with the energy of one turn.
+    manual: BTreeMap<BlockId, Energy>,
+    pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
+    site: site_terminal::Terminals,
 }
+
+mod fuel;
+mod site;
+mod site_terminal;
+pub use site_terminal::{SiteKind, SiteSpec};
 
 impl PowerBlocks {
     pub(crate) fn layout_token(&self) -> Weak<()> {
@@ -71,7 +85,7 @@ impl PowerBlocks {
 
     pub fn register_generator(&mut self, block: BlockId, kind: GeneratorKind) {
         self.layout = Arc::default();
-        let sun = kind.free == Some(FreeModel::Sun);
+        let sun = kind.free.is_some_and(FreeModel::uses_sky);
         if self.generators.insert(block, kind).is_some() {
             for (&pos, &terminal) in &self.at {
                 if matches!(terminal, Terminal::Source(_, b) if b == block) {
@@ -143,7 +157,9 @@ impl PowerBlocks {
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {
-        self.at.keys().copied().collect()
+        let mut all: Vec<BlockPos> = self.at.keys().copied().collect();
+        all.extend(self.site.positions());
+        all
     }
 
     pub fn source_at(&self, pos: BlockPos) -> Option<usize> {
@@ -207,7 +223,7 @@ impl PowerBlocks {
                 if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
                     grid.add_fuel(i, e.min(fuel.tank));
                 }
-                if g.free == Some(FreeModel::Sun) {
+                if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos);
                 }
                 self.at.insert(pos, Terminal::Source(i, new));
@@ -249,10 +265,10 @@ impl PowerBlocks {
             let Some(g) = self.generators.get(&b) else {
                 continue;
             };
-            if g.free == Some(FreeModel::Sun) {
+            if let Some(free) = g.free.filter(|f| f.uses_sky()) {
                 let open = self.sky.open(*pos);
                 let out = if open {
-                    g.max_output * sun_permille(ms) / 1000
+                    g.max_output * free.sky_permille(ms) / 1000
                 } else {
                     0
                 };
@@ -278,23 +294,7 @@ impl PowerBlocks {
                 Terminal::Store(i) => stores.push((i, node)),
             }
         }
+        self.site.rewire(net, &mut sources, &mut stores);
         grid.set_terminal_nodes(&sources, &stores);
-    }
-
-    /// Put fuel items into the tank at `pos`. Returns how many were taken.
-    pub fn insert_fuel(&self, grid: &mut Grid, pos: BlockPos, item: ItemId, n: u32) -> u32 {
-        let Some(Terminal::Source(i, block)) = self.at.get(&pos).copied() else {
-            return 0;
-        };
-        let Some(fuel) = self.generators.get(&block).and_then(|g| g.fuel.as_ref()) else {
-            return 0;
-        };
-        let Some(&(_, value)) = fuel.values.iter().find(|v| v.0 == item) else {
-            return 0;
-        };
-        let room = fuel.tank.saturating_sub(grid.fuel(i));
-        let taken = u64::from(n).min(room / value.max(1));
-        grid.add_fuel(i, taken * value);
-        taken as u32
     }
 }
