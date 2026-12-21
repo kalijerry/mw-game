@@ -15,12 +15,14 @@ use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
 
+mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
 mod cooler;
 mod groups;
 mod ore_recipes;
 mod shell_recipes;
+pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
@@ -30,7 +32,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
-pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
@@ -54,6 +56,8 @@ pub struct ShardReport {
     pub shell_items_added: usize,
     /// 冶炼线（洗选、分离、直接熔炼）的暂定机器配方数，见 `ore_recipes`。
     pub ore_recipes: usize,
+    /// 合金炉的暂定合金配方数，见 `alloy_recipes`。
+    pub alloy_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -184,7 +188,8 @@ pub fn append_shard_items(
 
     let items: Vec<Value> = rows
         .iter()
-        .filter(|(key, _)| !is_alias(key))
+        // 玩法包（如战斗包的骨头）先装入时已有同名物品，分片不再重复追加。
+        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none())
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
             let name = zh_name(key)
@@ -272,6 +277,9 @@ pub fn append_shard_items(
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);
+    let alloys = alloy_recipes(&all_known);
+    report.alloy_recipes = alloys.len();
+    recipes.extend(alloys);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

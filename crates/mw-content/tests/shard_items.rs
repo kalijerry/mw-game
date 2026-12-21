@@ -7,18 +7,61 @@ use mw_content::shard::load_dir;
 use mw_content::shard_items::{append_shard_items, item_key, INDUSTRY_GROUPS};
 use mw_items::Catalog;
 
-const PREFIXES: [&str; 4] = ["industry-", "power-", "logistics-", "world-"];
+const PREFIXES: [&str; 6] = [
+    "industry-",
+    "power-",
+    "logistics-",
+    "world-",
+    "tools-",
+    "bio-cls-",
+];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
 const NOT_WIRED: [&str; 0] = [];
 /// 最后接入的分组：排在其余分组之后，使前面的物品与方块编号不变。
 const LAST: &str = "industry-circuits";
 
 fn is_later(group: &str) -> bool {
-    group.ends_with("-later")
+    group.contains("-later")
 }
 
+/// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
+const TOOLS_WIRED: [&str; 31] = [
+    "tools-animated-doors-later",
+    "tools-area-builder-later",
+    "tools-base-turrets-later",
+    "tools-block-variants-later-1",
+    "tools-block-variants-later-2",
+    "tools-blueprint-projection-later",
+    "tools-catwalks-later",
+    "tools-claims-and-homes-later",
+    "tools-coin-exchange-later",
+    "tools-display-furniture-later",
+    "tools-expedition-pack-later",
+    "tools-floodlights-later",
+    "tools-floor-markings-later",
+    "tools-guide-pages-later",
+    "tools-hostile-fauna-later",
+    "tools-inventory-sorting-later",
+    "tools-look-at-info-later",
+    "tools-map-waypoints-later",
+    "tools-misc-later-1",
+    "tools-misc-later-2",
+    "tools-mob-variants-later",
+    "tools-modular-armor-later",
+    "tools-modular-tools-later",
+    "tools-neutral-anger-later",
+    "tools-powered-suit-later",
+    "tools-puzzle-vaults-later",
+    "tools-quest-guidance-later",
+    "tools-reward-bags-later",
+    "tools-tool-material-traits-later",
+    "tools-trophies-later",
+    "tools-utility-blocks-later",
+];
+
 fn wired(group: &str) -> bool {
-    PREFIXES.iter().any(|p| group.starts_with(p)) && !NOT_WIRED.contains(&group)
+    let tools_later = !group.starts_with("tools-") || TOOLS_WIRED.contains(&group);
+    PREFIXES.iter().any(|p| group.starts_with(p)) && tools_later && !NOT_WIRED.contains(&group)
 }
 
 fn wired_entries(kind: &str) -> Vec<String> {
@@ -70,13 +113,15 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
     assert_eq!(aliased.len(), 10);
     let (reg, recipes) = mw_content::default_items().unwrap();
+    // 终局与魔法分组追加在表尾：item 条目 98 + 51，block 条目的放置物品 149 + 41（推导见 legacy_catalog）。
+    const EXTRA: usize = (98 + 51) + (149 + 41);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44) + 2
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49 + 91) + 2 + EXTRA
     );
     // 再接物流方块的 46 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管。
     let mut keys = BTreeSet::new();
@@ -118,7 +163,7 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     assert_eq!(r.items_added, wired_entries("item").len() - 10);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    assert_eq!(r.logistics_items_added, 46 + 44);
+    assert_eq!(r.logistics_items_added, 46 + 44 + 49 + 91);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
@@ -129,10 +174,14 @@ fn report_counts_match_independent_tallies() {
     // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
     // 冷却器 3 至 4 档 2 台（上一档是已有的二档冷却器）也走工作台升级，工作台共 40；
     // 装配机 = 231 - 40 = 191（主线 193 减去这 2 台）。
-    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2);
+    // 合金炉 2 至 5 档 4 台（上一档是一档合金炉）也走工作台升级。
+    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2 + 4);
     // 手摇发电机是零档，没有上一档，走装配机，再加 1。
     // 后期分组的 145 个新壳全部走装配机。
-    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2 + 6 + 1 + 145);
+    // 其中合金炉 2 至 5 档 4 台改走工作台升级，所以后期壳里走装配机的是 145 - 4。
+    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2 + 6 + 1 + 145 - 4);
+    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料。
+    assert_eq!(r.alloy_recipes, 5);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
@@ -144,9 +193,10 @@ fn report_counts_match_independent_tallies() {
     // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，
     // 带 suggested、duration 等附加字段），所以附加字段一类再加 1。
+    // 生物类后期分组的 102 条配方（蜂巢离心 17、菜肴 30+30+25 条）都带 unit、machine 等附加字段，同样跳过。
     assert_eq!(
         r.recipes_skipped.get("带附加规则字段").copied(),
-        Some(8 + 4 + 1)
+        Some(8 + 4 + 1 + 102)
     );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
     c.build().unwrap();

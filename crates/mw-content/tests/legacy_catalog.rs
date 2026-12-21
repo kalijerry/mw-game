@@ -29,6 +29,10 @@ fn recipe_signature(
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
+    // 终局与魔法分组（本轮接入）新增物品 339，接在表尾，推导见 shard_extra 测试：
+    // item 条目 98（终局 33+21+8+13+11+12）加 51（魔法 6+2+7+1+6+9+20），
+    // block 条目的放置物品 190（终局 32+45+41+31=149，魔法 4+2+7+6+13+9=41）。
+    const EXTRA: usize = (98 + 51) + (149 + 41);
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
@@ -36,11 +40,21 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
     assert_eq!(
         items.len(),
-        original.len() + 2 + (507 + 13 + 56 - 10) + (225 + 6 + 145) + (46 + 44) + 2 + 1
+        original.len()
+            + 2
+            + (507 + 13 + 56 + 45 + 107 + 46 + 223 - 10)
+            + (225 + 6 + 145)
+            + (46 + 44 + 49 + 91)
+            + 2
+            + 1
+            + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
     // 后期分组（#645 至 #779，18 个 -later 分组）新增：56 为其 item 条目（工业 8：misc 5、ore 1、structures 2；电力 15：1、3、3、1、2、4、1；物流 33：3、5、7、8、10）；
     // 145 为工业与电力 -later 分组的机器壳方块 147 个（工业 6+28+36+5+4=79，电力 14+8+4+5+21+8+8=68）减去已是旧表物品的 electrolyzer_t1、water_pump_t1；44 为物流 -later 分组的方块（5+4+29+2+4）占位放置物品。
+    // 世界类后期分组（#747 至 #783，11 个 world-*-later 分组）另加 45 个 item 条目（秘境 13、杂项 11、区域通行 5、地貌带 5、跃迁门 4、地形生成 3、深层遗迹 2、地块 1、勘测 1，其余两组没有 item）；其 block、trigger、fluid、data 条目与世界前期分组一样不登记。
+    // 生物类后期分组（14 个 bio-cls-*-later）新增：223 为其 item 条目（各分片 shard.json 里 kind 为 item 的条目逐组相加；其余 block、data 等条目不登记）。
+    // 工具类后期分组（31 个 tools-*-later，后 15 个 + 前 16 个）新增：107 + 46 为其 item 条目（前 16 个分组：区域建造器 5、炮台 4、外观 1 与 2、蓝图 3、领地 2、背囊 4、灯具 5、标线 12、指南 1、敌对生物 7），49 + 91 为其 block 条目（前 16 个分组：门 21、区域建造器 4、炮台 8、外观 3 与 2、蓝图 1、栈道 22、领地 4、兑换 1、展示 17、灯具 8）（占位整格方块，放置物品同名）。
     // 2 为冷却器配套的热锭物品：热铁锭、热铜锭。最后的 1 为手摇发电机的放置物品（最后接入的分组）。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
@@ -133,8 +147,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5
     );
+    // 合金炉的暂定合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料（钢与不锈钢配料未声明，不接）。
     // 后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
     // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
     // 手摇发电机的放置物品也有一条暂定配方，共 1 条。

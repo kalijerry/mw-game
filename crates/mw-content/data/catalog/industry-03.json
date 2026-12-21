@@ -89,7 +89,10 @@
       "role": "卤水拆出的盐，作调味与化工原料",
       "origin": "生物类",
       "phase": "later",
-      "owner": "bio"
+      "owner": "bio",
+      "existing": [
+        "base:salt"
+      ]
     },
     {
       "file": "content-supplement",
@@ -107,6 +110,7 @@
       "origin": "工具类",
       "phase": "later",
       "existing": [
+        "base:wrench",
         "base:tool_wrench"
       ],
       "owner": "tools",
@@ -129,7 +133,11 @@
       "role": "首次成形结构与首张蓝图的里程碑",
       "origin": "工具类",
       "phase": "later",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:trophy_first_structure",
+        "base:trophy_first_blueprint"
+      ]
     },
     {
       "file": "content-supplement",
@@ -146,7 +154,11 @@
       "role": "蓝图旋转、镜像与分层查看",
       "origin": "工具类",
       "phase": "later",
-      "owner": "tools"
+      "owner": "tools",
+      "existing": [
+        "base:blueprint_scanner",
+        "base:projection_marker"
+      ]
     }
   ]
 }
