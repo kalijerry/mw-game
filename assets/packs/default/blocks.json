@@ -728,7 +728,16 @@
         "side": "steam_boiler_side",
         "up": "steam_boiler_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_boiler_front",
+          "side": "steam_boiler_side",
+          "top": "steam_boiler_top"
+        },
+        "template": "steam_boiler"
+      }
     },
     "base:boiler_water_tank_t2": {
       "faces": {
@@ -7779,7 +7788,16 @@
         "side": "steam_engine_side",
         "up": "steam_engine_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_engine_front",
+          "side": "steam_engine_side",
+          "top": "steam_engine_top"
+        },
+        "template": "steam_engine"
+      }
     },
     "base:hardpan": {
       "faces": {
@@ -13028,7 +13046,16 @@
         "side": "steam_boiler_side",
         "up": "steam_boiler_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_boiler_front",
+          "side": "steam_boiler_side",
+          "top": "steam_boiler_top"
+        },
+        "template": "steam_boiler"
+      }
     },
     "base:solar_mount": {
       "faces": {
@@ -13098,7 +13125,16 @@
         "side": "steam_tank_side",
         "up": "steam_tank_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_tank_front",
+          "side": "steam_tank_side",
+          "top": "steam_tank_top"
+        },
+        "template": "steam_tank"
+      }
     },
     "base:source_chamber": {
       "faces": {
@@ -13549,7 +13585,16 @@
         "side": "steam_engine_side",
         "up": "steam_engine_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_engine_front",
+          "side": "steam_engine_side",
+          "top": "steam_engine_top"
+        },
+        "template": "steam_engine"
+      }
     },
     "base:steam_engine_t1": {
       "faces": {
@@ -13558,7 +13603,16 @@
         "side": "steam_engine_side",
         "up": "steam_engine_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_engine_front",
+          "side": "steam_engine_side",
+          "top": "steam_engine_top"
+        },
+        "template": "steam_engine"
+      }
     },
     "base:steam_engine_t2": {
       "faces": {
@@ -13576,7 +13630,16 @@
         "side": "steam_tank_side",
         "up": "steam_tank_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_tank_front",
+          "side": "steam_tank_side",
+          "top": "steam_tank_top"
+        },
+        "template": "steam_tank"
+      }
     },
     "base:steam_superheater_t3": {
       "faces": {
@@ -13594,7 +13657,16 @@
         "side": "steam_tank_side",
         "up": "steam_tank_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_tank_front",
+          "side": "steam_tank_side",
+          "top": "steam_tank_top"
+        },
+        "template": "steam_tank"
+      }
     },
     "base:steam_valve_t3": {
       "faces": {
@@ -16638,7 +16710,16 @@
         "side": "steam_tank_side",
         "up": "steam_tank_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_tank_front",
+          "side": "steam_tank_side",
+          "top": "steam_tank_top"
+        },
+        "template": "steam_tank"
+      }
     },
     "base:water_pump_t1": {
       "faces": {
@@ -16696,7 +16777,16 @@
         "side": "steam_engine_side",
         "up": "steam_engine_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_engine_front",
+          "side": "steam_engine_side",
+          "top": "steam_engine_top"
+        },
+        "template": "steam_engine"
+      }
     },
     "base:waterwheel_t1": {
       "faces": {
@@ -16705,7 +16795,16 @@
         "side": "steam_engine_side",
         "up": "steam_engine_top"
       },
-      "model": "faces"
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "steam_engine_front",
+          "side": "steam_engine_side",
+          "top": "steam_engine_top"
+        },
+        "template": "steam_engine"
+      }
     },
     "base:weather_sensor": {
       "faces": {

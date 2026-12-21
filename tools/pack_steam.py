@@ -9,6 +9,7 @@ import math
 
 from pack_canvas import Canvas
 from pack_palette import RAMPS, ramp
+from pack_steam_parts import steam_parts
 
 BRASS = ramp("#4a3318", "#7a5a22", "#a8802e", "#d2aa48", "#f2d985")
 WOOD, BARK, SLATE, AMBER = RAMPS["wood"], RAMPS["bark"], RAMPS["slate"], RAMPS["amber"]
@@ -135,6 +136,6 @@ def steam_blocks():
     out = {}
     for look, keys in LOOKS.items():
         for key in keys:
-            out[key] = {"model": "faces", "faces": {"front": look + "_front", "side": look + "_side",
-                                                    "up": look + "_top", "down": look + "_top"}}
+            out[key] = {"feature": "factory", "parts": steam_parts(look), "model": "faces",
+                        "faces": {"front": look + "_front", "side": look + "_side", "up": look + "_top", "down": look + "_top"}}
     return out
