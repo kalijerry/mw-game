@@ -61,6 +61,12 @@ impl Ui {
         self.screen = Screen::Tank(Box::new(TankScreen::new(self.size, title, rows, total)));
     }
 
+    /// 打开站点页：几行状态与一列按钮，按钮回报 `SitePress(序号)`。
+    pub fn open_site(&mut self, title: String, rows: Vec<String>, buttons: Vec<String>) {
+        let screen = crate::site_screen::SiteScreen::new(self.size, title, rows, buttons);
+        self.screen = Screen::Site(Box::new(screen));
+    }
+
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。
     pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
         self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));

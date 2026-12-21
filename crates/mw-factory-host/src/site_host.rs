@@ -223,6 +223,11 @@ impl SiteHost {
             .map_err(|e| format!("站点推进失败：{e:?}"))
     }
 
+    /// 站点运行时世界的只读访问，供页面描述函数读快照。
+    pub fn sim(&self) -> &Sim {
+        &self.sim
+    }
+
     /// 站点世界的游戏时钟，毫秒。
     pub fn now_ms(&self) -> u64 {
         self.sim.now_ms()

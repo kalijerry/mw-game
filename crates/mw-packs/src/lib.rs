@@ -29,6 +29,7 @@ mod machine;
 #[cfg(feature = "magic")]
 mod magic;
 mod registry;
+mod site_page;
 mod sites;
 #[cfg(feature = "structure")]
 mod structure;
@@ -41,6 +42,7 @@ pub use builtin::builtin;
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+pub use site_page::{describe_site, SiteAction, SitePage, SiteValue};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
