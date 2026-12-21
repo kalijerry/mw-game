@@ -180,12 +180,13 @@ fn run() -> Result<bool, String> {
     }
     belt.lines.extend(lines::verify(&mut game, &belts)?);
     sorter.lines.extend(sorting::verify(&mut game)?);
-    router.lines.extend(routing::verify(&mut game)?);
     oven.lines.push(kiln::verify(&mut game)?);
     foundry.lines.push(smelting::verify(&mut game)?);
     disks.lines.push(vault::verify(&mut game)?);
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
+    // 调度分区最后核对：它要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
+    router.lines.extend(routing::verify(&mut game)?);
     lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
