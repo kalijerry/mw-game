@@ -192,10 +192,11 @@ impl Play {
         cmds.extend(self.game.remote_attack_cmd());
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
+            let tell = cmd.tell();
             if let Some(key) = session.send(session_cmd(cmd)) {
                 self.remote_inv.pending.insert(key);
-                if cmd.tell() != Tell::Quiet {
-                    self.remote_inv.tell.insert(key, cmd.tell());
+                if tell != Tell::Quiet {
+                    self.remote_inv.tell.insert(key, tell);
                 }
             }
         }
