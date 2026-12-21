@@ -12,6 +12,8 @@ use mw_world::{BlockPos, BlockRegistry};
 
 /// 流体单元区西端离原点的距离，夹在管线区与分拣区之间。
 const ORIGIN_X: i32 = 250;
+/// 流体单元区沿 z 的起点，错开物流区与管线区的行（它们从 z=0 起搭，同一位置会被后搭的覆盖）。
+const ORIGIN_Z: i32 = 1000;
 /// 单元之间的间距（沿 z）。
 const PITCH: i32 = 3;
 
@@ -25,7 +27,7 @@ const CELLS: &[(&str, Option<&str>, &str)] = &[
 ];
 
 fn at(i: usize) -> BlockPos {
-    BlockPos::new(ORIGIN_X + 2, PLACE_Y, i as i32 * PITCH)
+    BlockPos::new(ORIGIN_X + 2, PLACE_Y, ORIGIN_Z + i as i32 * PITCH)
 }
 
 fn fill(game: &mut VoxelGame, pos: BlockPos, fluid: &str) {
@@ -46,7 +48,11 @@ fn fill(game: &mut VoxelGame, pos: BlockPos, fluid: &str) {
 pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "fluid_cells".into(),
-        center: [ORIGIN_X + 1, PLACE_Y, CELLS.len() as i32 * PITCH / 2],
+        center: [
+            ORIGIN_X + 1,
+            PLACE_Y,
+            ORIGIN_Z + CELLS.len() as i32 * PITCH / 2,
+        ],
         title: format!("{} 种流体设备各一个运转单元（电解槽、空分机）", CELLS.len()),
         lines: Vec::new(),
     };
@@ -91,10 +97,6 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
 pub fn verify(game: &mut VoxelGame, prefix: &str) -> Vec<String> {
     let mut lines = Vec::new();
     for (i, (name, water, out)) in CELLS.iter().enumerate() {
-        // 一档电解槽走旧机器的严格编码，输出罐读档后为空（已知问题，待另查）；读档后的核对跳过它。
-        if !prefix.is_empty() && *name == "electrolyzer_t1" {
-            continue;
-        }
         let pos = at(i);
         let _ = goto(game, pos);
         settle(game, 5);
