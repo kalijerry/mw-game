@@ -5,7 +5,7 @@ use common::{game_where, place_pump, run, water_in_tank};
 
 #[test]
 fn a_pump_over_a_water_field_fills_its_tank_by_the_field_rate() {
-    let (mut g, _) = game_where(7, |f| f == Some("water"));
+    let (mut g, _) = game_where(|f| f == Some("water"));
     let pump = place_pump(&mut g);
     // 25 秒游戏时间，两个半周期；每周期出田的基础产率上下（储量只降一点）。
     run(&mut g, 1_600);
@@ -16,7 +16,7 @@ fn a_pump_over_a_water_field_fills_its_tank_by_the_field_rate() {
 
 #[test]
 fn a_pump_over_no_field_or_another_fluid_runs_dry() {
-    let (mut g, _) = game_where(1, |f| f != Some("water"));
+    let (mut g, _) = game_where(|f| f != Some("water"));
     let pump = place_pump(&mut g);
     run(&mut g, 1_600);
     assert_eq!(water_in_tank(&mut g, pump), 0);

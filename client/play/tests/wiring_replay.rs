@@ -9,7 +9,7 @@ use mw_world::BlockRegistry;
 
 #[test]
 fn repeat_sandbox_operations() {
-    let (mut g, seed) = game_where(7, |f| f == Some("water"));
+    let (mut g, seed) = game_where(|f| f == Some("water"));
     let p = place_pump(&mut g);
     let origin = pump_pos(&g).offset([0, 4, 0]);
     let at = |x| origin.offset([x, 0, 0]);
@@ -94,7 +94,7 @@ fn repeat_sandbox_operations() {
         .map(|d| d.count)
         .sum::<u32>();
     println!("seed={seed} pump={water} network={online}/{stock} chest={chest} tank={tank} copper={onsite}/{pipes}/{delivered} loose={loose}");
-    assert_eq!((seed, water, onsite, pipes, delivered), (7, 3437, 0, 0, 6));
+    assert_eq!((seed, water, onsite, pipes, delivered), (1, 3670, 0, 0, 6));
     assert_eq!((online, stock, chest, tank, loose), (true, 321, 40, 700, 7));
     assert_eq!(onsite + pipes + delivered, 6);
     assert!((800..=4000).contains(&water));

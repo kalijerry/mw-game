@@ -38,9 +38,8 @@ pub fn pump_pos(g: &VoxelGame) -> BlockPos {
 
 /// 找一局：抽水机位置下面的田的流体满足 `want`，并且三格内不跨田。
 #[cfg(feature = "factory")]
-pub fn game_where(preferred: i64, want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
-    // 先试已知场景，重算田的类型和边界。生成规则变动时仍能搜索全部候选。
-    for seed in std::iter::once(preferred).chain((1..400).filter(|&s| s != preferred)) {
+pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
+    for seed in 1..400 {
         let Ok(mut g) = VoxelGame::new(seed, cfg()) else {
             continue; // 有的种子找不到出生点，按设计报错。
         };

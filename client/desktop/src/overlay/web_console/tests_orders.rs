@@ -34,8 +34,8 @@ fn order(op: u64, desk: [i32; 3], item: &str) -> String {
     )
 }
 
-#[test]
-fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
+// 区块在后台生成，固定帧数无法保证工作线程已经提交了目标格。
+fn game_with(name: &str) -> (VoxelGame, mw_world::BlockPos) {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -43,22 +43,37 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::new(7, cfg).unwrap();
-    let web = WebConsole::start(0, None).unwrap();
     for _ in 0..60 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }
     let p = game.player().body.pos;
-    let (x, y, z) = (
+    let at = mw_world::BlockPos::new(
         p.x.floor() as i32 + 2,
         p.y.floor() as i32,
         p.z.floor() as i32,
     );
-    let at = mw_world::BlockPos::new(x, y, z);
-    let desk = game.registry().lookup("base:route_desk_block").unwrap();
-    game.set_block(at, desk);
+    let start = Instant::now();
+    while game.block(at).is_none() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "目标区块未加载 {at:?}"
+        );
+        game.frame(&FrameInput::default(), 1. / 60.);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let id = game.registry().lookup(name).unwrap();
+    game.set_block(at, id).expect("在已加载的区块放置设备");
     for _ in 0..10 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }
+    (game, at)
+}
+
+#[test]
+fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
+    let (mut game, at) = game_with("base:route_desk_block");
+    let (x, y, z) = (at.x, at.y, at.z);
+    let web = WebConsole::start(0, None).unwrap();
     assert!(game.is_route_desk(at));
     let code = web.pair_code().unwrap();
     let addr = web.addr;
@@ -106,29 +121,9 @@ fn a_web_order_reaches_the_request_desk_and_other_cells_are_refused() {
 
 #[test]
 fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let (mut game, at) = game_with("base:former_t1");
+    let (x, y, z) = (at.x, at.y, at.z);
     let web = WebConsole::start(0, None).unwrap();
-    for _ in 0..60 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
-    let p = game.player().body.pos;
-    let (x, y, z) = (
-        p.x.floor() as i32 + 2,
-        p.y.floor() as i32,
-        p.z.floor() as i32,
-    );
-    let at = mw_world::BlockPos::new(x, y, z);
-    let former = game.registry().lookup("base:former_t1").unwrap();
-    game.set_block(at, former);
-    for _ in 0..10 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
     let options = game.industry().unwrap().machine_recipe_options(at);
     assert!(options.len() > 1, "the former can make several things");
     let pick = options[options.len() - 1];
@@ -174,29 +169,9 @@ fn a_web_recipe_choice_locks_a_machine_and_auto_releases_it() {
 
 #[test]
 fn a_web_target_needs_confirming_then_replaces_the_nodes_old_target() {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let (mut game, at) = game_with("base:route_node");
+    let (x, y, z) = (at.x, at.y, at.z);
     let web = WebConsole::start(0, None).unwrap();
-    for _ in 0..60 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
-    let p = game.player().body.pos;
-    let (x, y, z) = (
-        p.x.floor() as i32 + 2,
-        p.y.floor() as i32,
-        p.z.floor() as i32,
-    );
-    let at = mw_world::BlockPos::new(x, y, z);
-    let node = game.registry().lookup("base:route_node").unwrap();
-    game.set_block(at, node);
-    for _ in 0..10 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
     let addr = web.addr;
     let code = web.pair_code().unwrap();
     let paired = std::thread::spawn(move || {
