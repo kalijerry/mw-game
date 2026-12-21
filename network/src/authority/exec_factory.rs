@@ -76,6 +76,9 @@ fn plan(
     else {
         bail!("not a factory command");
     };
+    if !st.chests.containers.locks.allows(*pos, player.0) {
+        bail!("容器已上锁");
+    }
     let kind = Kind::from_code(*kind).ok_or_else(|| anyhow!("unknown factory kind"))?;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
@@ -148,7 +151,7 @@ fn commit(
         .ok_or_else(|| anyhow!("no factory line"))?;
     let mut receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
-        revision: host.rev() + 1,
+        revision: host.rev() + u64::from(!factory_stage.ops().is_empty()),
         placements: 0,
     };
     let mut parts = Vec::new();

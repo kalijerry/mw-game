@@ -166,6 +166,12 @@ fn run_setblock(
     pos: [i32; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
+    if st.chests.containers.disposals.get(pos).is_some() {
+        bail!("先拆除原弃置点");
+    }
+    if st.chests.containers.locks.get(pos).is_some() {
+        bail!("请先拆除原有箱罐");
+    }
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
     let block = if block.contains(':') {
         block.to_owned()

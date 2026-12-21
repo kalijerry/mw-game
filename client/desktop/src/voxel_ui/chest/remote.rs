@@ -41,7 +41,7 @@ impl VoxelUi {
                 mw_play::disposal::DisposalSummary::decode(data).ok_or("弃置记录摘要无效")?
             };
             if open {
-                self.show_disposal(pos, summary);
+                self.show_disposal(pos, summary, game.is_sink(pos));
             }
         } else if game.is_furnace_block(pos) {
             game.install_remote_furnace(pos, data)?;
@@ -49,7 +49,9 @@ impl VoxelUi {
                 self.open_furnace(game, pos);
             }
         } else {
+            let (access, data) = mw_play::LockWindow::window(data)?;
             game.install_remote_chest(pos, data)?;
+            self.lock.open(pos, false, access);
             if open {
                 self.open_chest(game, pos);
             }

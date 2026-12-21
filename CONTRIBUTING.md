@@ -125,7 +125,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-research` | `mw-runtime`、`mw-research` |
 | `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
-| `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置规则） |
+| `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置与容器锁规则） |
 | `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |
@@ -150,7 +150,7 @@ python3 -B -m unittest discover -s tools
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-world`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
-| `mw-map` | 无，位于客户端工作区 |
+| `mw-map` | 无，位于 `crates/`，客户端与服务端共用 |
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
@@ -174,6 +174,7 @@ python3 -B -m unittest discover -s tools
 | PR 修改网络工作区 | 在 `ubuntu-24.04` 上检查加密连接 |
 | PR 修改共享工具链 | 两项快检都执行 |
 | 推送 `v*` 版本标签，或手动启动 | 全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
+| 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版与 PR 快检不做。手动启动勾选 `pgo`，或 PR 修改发版文件，会演练一遍训练与优化构建 |
 
 PR 和主干推送只跑上面的快检，纯文档改动跳过编译。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 
