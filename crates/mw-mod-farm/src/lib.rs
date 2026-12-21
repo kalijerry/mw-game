@@ -10,16 +10,24 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod command;
+mod device_kind;
+mod devices;
 mod embed;
 mod field;
 pub mod host;
+mod modules;
 mod persist;
 mod seedbank;
 mod site;
 mod system;
 
+pub use devices::{
+    FarmDevice, FarmDeviceSnapshot, FarmDeviceView, FarmDevicesModule, DEVICE_BLOCKS,
+    DEVICE_PROBES, FARM_DEVICES_ID,
+};
 pub use embed::CellView;
 pub use field::CropView;
+pub use modules::GhModules;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
 use mw_genome::Climate;
 use mw_runtime::{BuildError, Builder, Module};
@@ -55,6 +63,7 @@ impl FarmModule {
             spots: [RegenSpot::default(); 2],
             outputs: BTreeMap::new(),
             seeds: BTreeMap::new(),
+            gh_modules: GhModules::default(),
             now: 0,
         }
     }
