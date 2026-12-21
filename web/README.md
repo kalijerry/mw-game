@@ -59,3 +59,7 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 ### 种子预览（浏览器内生成）
 
 `python3 -B tools/build_seed_preview.py` 把 `apps/mw-seed-preview` 编成 `web/seed-preview.wasm`（不入库），在 `web/` 下 `python3 -m http.server 8080`，打开 `seed.html`，输入种子即可看地形俯视图。不需要服务端。实测数据见 `docs/design/web/browser-play.md` 的“A0 实测”。
+
+### 单机本机网关
+
+桌面客户端设置环境变量 `MW_WEB_CONSOLE_PORT`（0 表示系统选端口）后，进游戏时在进程内开一个只监听回环地址的网关：标准错误打印地址和 8 位配对码（5 分钟内有效，只能用一次，过期重进游戏），浏览器打开后配对，点“地图”看当前世界。游戏线程每 100 毫秒最多发布 6 个区块列的地表到共享的 `ColumnStore`，网关线程只读这份存储，不碰世界，也不让世界生成新区块。回标题或退出游戏时网关关闭，端口释放。目前总览是空的，路标图层有数据，领地图层为空，没有迷雾。
