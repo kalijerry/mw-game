@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use mw_network::authority::{AuthorityConfig, AuthorityService};
-use mw_save::{DirStore, StateStore};
+use mw_save::DirStore;
 
 #[allow(dead_code)]
 mod support;
