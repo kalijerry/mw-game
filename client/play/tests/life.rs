@@ -104,14 +104,9 @@ fn falling_into_the_void_kills() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let at = g.player().body.pos;
-    g.teleport(glam::Vec3::new(at.x, -40.0, at.z));
-    // 落点区块载入前玩家停在原处，先等它载入，再数掉落用的帧。
-    let deadline = Instant::now() + Duration::from_secs(60);
-    while g.teleporting() && Instant::now() < deadline {
-        g.frame(&FrameInput::default(), 0.05);
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    let mut dead = g.vitals_view().dead;
+    // 落点在实心地层里时，传送会把玩家往上抬出方块。落点要够深，抬完仍在世界底部以下。
+    g.teleport(glam::Vec3::new(at.x, -2000.0, at.z));
+    let mut dead = false;
     for _ in 0..600 {
         dead |= g.frame(&FrameInput::default(), 0.05).vitals.dead;
         if dead {

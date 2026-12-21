@@ -6,8 +6,10 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
 
-pub use crate::furnaces_cell::SharedFurnace;
-use crate::furnaces_cell::{FurnaceCell, WakeList};
+mod cell;
+
+use cell::WakeList;
+pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";

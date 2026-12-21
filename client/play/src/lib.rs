@@ -84,7 +84,6 @@ mod fluid_pipes;
 mod frequency;
 mod furnaces;
 mod furnaces_api;
-mod furnaces_cell;
 mod furnaces_save;
 mod furnaces_sim;
 #[cfg(feature = "factory")]
@@ -203,10 +202,9 @@ pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use furnaces::{
-    fuel_burn_ms, Furnace, FurnaceStack, Furnaces, SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT,
-    FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
+    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
-pub use furnaces_cell::{FurnaceCell, FurnaceWrite};
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
 #[cfg(feature = "factory")]
