@@ -13,8 +13,8 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
-pub mod magic_essence_research_2;
 pub mod magic_essence_research_1;
+pub mod magic_essence_research_2;
 
 mod bridge;
 mod cauldron;
