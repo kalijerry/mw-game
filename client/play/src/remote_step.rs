@@ -50,6 +50,11 @@ impl VoxelGame {
         }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
+        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
+        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
+        if self.pick_remote_feed(&input, &out, holding) {
+            out.action = None;
+        }
         let used = self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();
@@ -58,6 +63,8 @@ impl VoxelGame {
                 if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        let used =
+            used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
@@ -90,8 +97,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life
