@@ -46,7 +46,10 @@ mod tests {
     fn only_recipe_choices_and_route_settings_pass() {
         assert!(web_allows(Kind::Choose, "recipe:3"));
         assert!(web_allows(Kind::Configure, "route:order:copper_dust:4"));
-        assert!(web_allows(Kind::Configure, "route:add:maintain:copper_dust:9"));
+        assert!(web_allows(
+            Kind::Configure,
+            "route:add:maintain:copper_dust:9"
+        ));
         for bad in [
             "disk:write",
             "remote:bind",
@@ -58,7 +61,13 @@ mod tests {
         ] {
             assert!(!web_allows(Kind::Configure, bad), "{bad}");
         }
-        for kind in [Kind::Insert, Kind::Fuel, Kind::Take, Kind::Withdraw, Kind::Use] {
+        for kind in [
+            Kind::Insert,
+            Kind::Fuel,
+            Kind::Take,
+            Kind::Withdraw,
+            Kind::Use,
+        ] {
             assert!(!web_allows(kind, "route:order:copper_dust:4"), "{kind:?}");
         }
     }
