@@ -80,10 +80,13 @@ pub(in crate::authority) fn clear(
                 let Some(chunk) = terrain.chunks.get(&p.chunk()) else {
                     return false;
                 };
-                let boxes = st.block_table.collision_boxes(chunk.get(p.local()));
-                if boxes
-                    .iter()
-                    .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
+                let id = chunk.get(p.local());
+                if !st.block_table.passable(id)
+                    && st
+                        .block_table
+                        .collision_boxes(id)
+                        .iter()
+                        .any(|&b| sweeps(from, to, [x, y, z], b, lo, hi))
                 {
                     return false;
                 }
