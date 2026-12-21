@@ -34,3 +34,9 @@ pub fn actions(ext: &mut Extensions) {
 - 回调在客户端主线程执行。要改世界就发既有的动作或命令，单机与联机才一致。
 - 按键触发目前只认 `Global` 和 `Play` 两层；`Window`、`Vehicle`、`Tool` 层的动作可以登记和改键，但还不会由按键触发。
 - 自带动作（`mw:` 开头）不经过这个接口。
+
+## WASM 模组怎样接（Issue #1047）
+
+在 WASM 宿主那一侧做一层转接即可，本包不需要改：模组声明的动作转成 `ActionDef` 调
+`register`（命名空间用模组自己的），菜单项调 `add_block_item`，再用 `subscribe` 订阅该命名空间，
+把 `Trigger` 的动作 id、方块名和坐标传进模组。冲突处理和改键界面自动生效，模组不接触物理键。
