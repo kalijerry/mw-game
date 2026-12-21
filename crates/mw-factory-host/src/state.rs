@@ -1,13 +1,14 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::blueprints::structure_blueprints;
+use crate::domains::{PLANT_HALLS, POWERPLANTS, SMELTER_IO, STORAGE, THERMAL};
 use crate::industry::Industry;
 use crate::outage::OutageSite;
 use crate::residency;
+use crate::source::Source;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_endgame_site::{EndgameSite, VaultSite};
-use mw_mod_logistics::site::Conduits;
-use mw_mod_logistics::site::Tanks;
+use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
@@ -15,24 +16,6 @@ use mw_mod_storage::{PumpedSite, StorageSite};
 use mw_mod_structure::StructureSite;
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
-
-/// 工厂热力站点在存档里的域名。
-pub const THERMAL: &str = "workshop_thermal";
-/// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
-pub const SMELTER_IO: &str = "workshop_smelter_io";
-/// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
-pub const POWERPLANTS: &str = "workshop_powerplants";
-
-/// 巨型工厂厂房域。
-pub const PLANT_HALLS: &str = "workshop_plant_halls";
-/// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
-pub const STORAGE: &str = "workshop_storage";
-
-/// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
-pub const ENDGAME_SITE: &str = "workshop_endgame_site";
-
-/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
-pub const VAULT_TOWER: &str = "workshop_vault_tower";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -84,6 +67,30 @@ impl FactoryState {
         seed: i64,
         store: Option<&mut DirStore>,
     ) -> Result<(Self, u64), String> {
+        match store {
+            Some(store) => Self::open_from(registry, items, recipes, seed, Source::Dir(store)),
+            None => Self::open_from(registry, items, recipes, seed, Source::Empty),
+        }
+    }
+
+    /// 从任意存储开厂（网页预演用）。不恢复区块索引，宿主喂回工厂方块后调用 [`Self::align`]。
+    pub fn open_restored(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        store: &mut dyn StateStore,
+    ) -> Result<(Self, u64), String> {
+        Self::open_from(registry, items, recipes, seed, Source::Plain(store))
+    }
+
+    fn open_from(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        mut source: Source<'_>,
+    ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_remote_use();
@@ -95,10 +102,10 @@ impl FactoryState {
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
-        if let Some(store) = store {
+        if let Some(store) = source.state() {
             frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
-            pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
+            let ok = problems.is_empty();
             for problem in problems {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
@@ -107,6 +114,9 @@ impl FactoryState {
             }
             for problem in tanks.load_state(store) {
                 eprintln!("存档里的储罐读不出：{problem}");
+            }
+            if let Source::Dir(dir) = &source {
+                pending = residency::Pending::read(dir, &industry.shop.factory, ok)?;
             }
         }
         let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
@@ -201,24 +211,7 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
         }
-        match store.read_state(ENDGAME_SITE) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.endgame.load(&bytes) {
-                    eprintln!("存档里的终局设备状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的终局设备状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(VAULT_TOWER) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.vault_towers.load(&bytes) {
-                    eprintln!("存档里的储能塔状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
-        }
+        self.load_endgame(store);
         self.load_outage(store);
         self.load_pumped(store);
         if let Some(sites) = &mut self.sites {
@@ -267,14 +260,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
-        let endgame = self.endgame.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(ENDGAME_SITE, &endgame) {
-            failed.push(format!("{ENDGAME_SITE}：{e}"));
-        }
-        let towers = self.vault_towers.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
-            failed.push(format!("{VAULT_TOWER}：{e}"));
-        }
+        self.save_endgame(store, &mut failed);
         self.save_outage(store, &mut failed);
         self.save_pumped(store, &mut failed);
         if let Some(sites) = &self.sites {

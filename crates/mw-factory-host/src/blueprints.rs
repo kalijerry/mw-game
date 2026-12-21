@@ -1,4 +1,4 @@
-//! 多方块蓝图清单。
+//! 宿主要跟踪的多方块蓝图清单。
 
 use mw_mod_endgame_site::VaultSite;
 use mw_mod_powerplant::PowerPlantSite;

@@ -51,7 +51,7 @@ mod pipe_cargo;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
-mod sorter_api;
+pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
@@ -179,7 +179,6 @@ mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
-
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -226,7 +225,6 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
     TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
-/// 管线标签名称的最大长度，界面据此限制输入。
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
