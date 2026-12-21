@@ -26,7 +26,7 @@ mod window_codec;
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
-pub use mw_mod_factory::recipe_item;
+pub use mw_mod_factory::{filter_item, list_item, recipe_item, FILTER_PREFIX, LIST_PREFIX};
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use use_block::UseHandler;
 pub use window::FactoryView;

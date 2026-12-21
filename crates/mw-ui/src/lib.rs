@@ -40,6 +40,7 @@ pub mod tips;
 pub mod title;
 pub mod ui;
 mod ui_audio;
+mod ui_open;
 mod ui_scope;
 pub mod vault_screen;
 pub mod widgets;
