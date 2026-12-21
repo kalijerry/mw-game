@@ -41,6 +41,9 @@ mod worldext;
 pub use builtin::builtin;
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
+/// 被动农区机器要看周围方块，宿主用这些登记世界读取。
+#[cfg(feature = "farm")]
+pub use mw_mod_farm::{FarmDeviceView, DEVICE_PROBES, FARM_DEVICES_ID};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 pub use site_page::{describe_site, has_site_page, site_action, SiteAction, SitePage, SiteValue};
 #[cfg(feature = "culture")]
