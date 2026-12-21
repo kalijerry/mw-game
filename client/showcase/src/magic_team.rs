@@ -9,22 +9,13 @@
 //! - 收纳袋放 100 件、堆叠上限 64，全部放得下，读档后取 100 实取 100。
 
 use mw_play::VoxelGame;
-use mw_runtime::RawCmd;
 
 const RESEARCH: &str = "base:research_store";
 const GEAR: &str = "base:magic_gear";
 
-fn send(game: &mut VoxelGame, target: &str, op: u64, text: &str) -> Result<Vec<u8>, String> {
-    let cmd = RawCmd {
-        player: 1,
-        op,
-        expected_revision: game.production_revision(target).ok_or("缺少魔法系统")?,
-        target: target.into(),
-        payload: text.as_bytes().to_vec(),
-    };
-    game.production_command(cmd)
-        .map(|r| r.output)
-        .map_err(|e| format!("{target} 命令 {text}：{e:?}"))
+fn send(game: &mut VoxelGame, target: &str, text: &str) -> Result<Vec<u8>, String> {
+    game.site_system_command(target, 1, text)
+        .map_err(|e| format!("{target} 命令 {text}：{e}"))
 }
 
 /// 搭建：登记样本、解锁、穿装备并受击。失败写成 `FAIL` 行。
@@ -39,8 +30,8 @@ pub fn build(game: &mut VoxelGame) -> Vec<String> {
         (GEAR, "equip reach"),
     ];
     let mut lines = Vec::new();
-    for (i, (target, text)) in script.into_iter().enumerate() {
-        if let Err(e) = send(game, target, 1_000_000 + i as u64, text) {
+    for (target, text) in script {
+        if let Err(e) = send(game, target, text) {
             lines.push(format!("FAIL {e}"));
         }
     }
@@ -62,11 +53,7 @@ fn line(name: &str, got: Result<Vec<u8>, String>, want: &str) -> String {
 
 /// 读档后核对；会改动装备状态，只调用一次。
 pub fn verify(game: &mut VoxelGame) -> Vec<String> {
-    let mut op = 2_000_000;
-    let mut ask = |game: &mut VoxelGame, target: &str, text: &str| {
-        op += 1;
-        send(game, target, op, text)
-    };
+    let ask = send;
     let mut lines = vec![line(
         "样本已存档（重复登记返回 0）",
         ask(game, RESEARCH, "register base:iron_ingot rigid 4 flow 4"),
