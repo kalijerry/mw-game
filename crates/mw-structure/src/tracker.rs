@@ -43,8 +43,8 @@ pub struct Structures {
     by_block: HashMap<BlockId, usize>,
     tracked: BTreeMap<BlockPos, Tracked>,
     index: ReachIndex,
-    /// Unloaded chunks some structure reaches into, looked at on the next load.
-    unloaded: BTreeSet<ChunkPos>,
+    /// Chunks some structure reaches into that changed since its last check.
+    deferred: BTreeSet<ChunkPos>,
     formed: usize,
     checks: u64,
     changes: u64,
@@ -183,7 +183,7 @@ impl Structures {
 
     /// Apply block changes. Each affected structure is checked once, however many
     /// of its blocks changed. Chunk events are ignored here; pass those to
-    /// [`Self::on_chunks_loaded`] and [`Self::on_chunk_unloaded`].
+    /// [`Self::on_chunks_loaded`] and [`Self::defer_chunk`].
     pub fn on_events(
         &mut self,
         world: &dyn BlockAccess,
@@ -202,7 +202,7 @@ impl Structures {
                 fresh.remove(&pos);
             }
             dirty.extend(self.index.reaching(pos));
-            dirty.extend(self.index.missing_near(&self.unloaded, pos));
+            dirty.extend(self.index.missing_near(&self.deferred, pos));
             if self.adopt(world, pos, &mut out) {
                 fresh.insert(pos);
             }
@@ -219,7 +219,7 @@ impl Structures {
     }
 
     /// Chunks came in. Follows the controllers in them, then rechecks the
-    /// structures that reach into them or into a chunk unloaded since the last
+    /// structures that reach into them or into a chunk deferred since the last
     /// call, once each. A structure whose controller is itself not loaded keeps
     /// its last result until its chunk returns.
     pub fn on_chunks_loaded(
@@ -231,7 +231,7 @@ impl Structures {
             return Vec::new();
         }
         let mut stale: BTreeSet<BlockPos> = BTreeSet::new();
-        for chunk in std::mem::take(&mut self.unloaded).iter().chain(chunks) {
+        for chunk in std::mem::take(&mut self.deferred).iter().chain(chunks) {
             stale.extend(self.index.touching(*chunk));
         }
         let mut out = Vec::new();
@@ -255,34 +255,12 @@ impl Structures {
         out
     }
 
-    /// Chunks of plain terrain came in, holding no controller, port or shell. They
-    /// can only fill in what an unformed structure was waiting for, so just those
-    /// are rechecked. Formed ones wait for the next [`Self::on_chunks_loaded`].
-    pub fn on_terrain_loaded(
-        &mut self,
-        world: &dyn BlockAccess,
-        chunks: &[ChunkPos],
-    ) -> Vec<StructureEvent> {
-        let mut waiting: BTreeSet<BlockPos> = BTreeSet::new();
-        for &chunk in chunks {
-            waiting.extend(self.index.touching(chunk));
-            self.on_chunk_unloaded(chunk);
-        }
-        let mut out = Vec::new();
-        for c in waiting {
-            let unformed = matches!(self.state(c), Some(Check::Broken(_)));
-            if unformed && world.block(c).is_some() {
-                self.recheck(world, c, &mut out);
-            }
-        }
-        out
-    }
-
-    /// A chunk went away. Results stay until chunks load again or a block changes
-    /// within [`Blueprint::reach`] of the controller.
-    pub fn on_chunk_unloaded(&mut self, chunk: ChunkPos) {
+    /// A chunk changed, went away or came in without a recheck being due yet.
+    /// Results stay until [`Self::on_chunks_loaded`] runs or a block changes within
+    /// [`Blueprint::reach`] of the controller; either then rechecks what reaches it.
+    pub fn defer_chunk(&mut self, chunk: ChunkPos) {
         if self.index.touches(chunk) {
-            self.unloaded.insert(chunk);
+            self.deferred.insert(chunk);
         }
     }
 

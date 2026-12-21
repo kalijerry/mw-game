@@ -49,9 +49,9 @@ fn a_kiln_across_a_chunk_edge_forms_when_the_chunks_flow_in_after_a_reload() {
 }
 
 /// 烟囱两格可空着，正落在头顶的纯空气区块里。宿主会把这种区块从设备事件里滤掉，
-/// 结构必须从完整事件得知它到了，否则窑体会一直等下去。
+/// 结构要从完整事件里记下它，下次有别的区块流入时补上，否则窑体会一直等下去。
 #[test]
-fn a_kiln_under_an_empty_chunk_forms_when_that_chunk_arrives_last() {
+fn a_kiln_under_an_empty_chunk_forms_at_the_next_load_after_it() {
     let reg = registry();
     let (items, recipes) = mw_content::default_items().unwrap();
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
@@ -74,6 +74,10 @@ fn a_kiln_under_an_empty_chunk_forms_when_that_chunk_arrives_last() {
     w.insert_chunk(ChunkPos::new(0, 1, 0), Chunk::filled(AIR));
     let events = w.drain_events();
     state.on_events_with_chests(&w, &[], &events, &mut chests);
+    // 远处任意一个有设备的区块流入，窑体随之成形，同一刻接上电网。
+    w.insert_chunk(ChunkPos::new(9, 0, 0), Chunk::filled(id("kiln_brick")));
+    let events = w.drain_events();
+    state.on_events_with_chests(&w, &events, &events, &mut chests);
     assert!(state.structures.formed(at));
     assert!(node(&state).is_some(), "成形的同一刻就要接上电网");
 }

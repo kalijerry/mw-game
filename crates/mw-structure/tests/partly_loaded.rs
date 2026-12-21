@@ -36,39 +36,25 @@ fn formed(s: &Structures) -> bool {
 }
 
 #[test]
-fn terrain_never_breaks_a_formed_structure_but_the_next_real_load_checks_it() {
+fn a_deferred_chunk_is_looked_at_on_the_next_load() {
     let (mut w, _, mut s) = built();
     let chunk = w.remove_chunk(EAST).unwrap();
-    s.on_chunk_unloaded(EAST);
+    s.defer_chunk(EAST);
+    assert!(formed(&s), "记下不等于重查");
     w.insert_chunk(FAR, Chunk::filled(AIR));
-    let changes = s.changes();
-    assert_eq!(s.on_terrain_loaded(&w, &[FAR, HERE]), []);
-    assert!(formed(&s));
-    assert_eq!(s.changes(), changes);
-
-    // 有设备的区块流入时，缺着的外壳照旧算散架；区块原样回来就重新成形。
     let out = s.on_chunk_loaded(&w, FAR);
     assert!(matches!(&out[..], [StructureEvent::Broken { .. }]));
     w.insert_chunk(EAST, chunk);
-    let out = s.on_terrain_loaded(&w, &[EAST]);
-    assert!(matches!(&out[..], [StructureEvent::Formed { .. }]));
-}
-
-#[test]
-fn terrain_swapped_in_place_of_a_shell_is_noticed_at_the_next_real_load() {
-    let (mut w, _, mut s) = built();
-    w.insert_chunk(EAST, Chunk::filled(AIR));
-    assert_eq!(s.on_terrain_loaded(&w, &[EAST]), []);
-    w.insert_chunk(FAR, Chunk::filled(AIR));
+    s.defer_chunk(EAST);
     let out = s.on_chunk_loaded(&w, FAR);
-    assert!(matches!(&out[..], [StructureEvent::Broken { .. }]));
+    assert!(matches!(&out[..], [StructureEvent::Formed { .. }]));
 }
 
 #[test]
 fn a_structure_keeps_its_result_while_the_controllers_chunk_is_away() {
     let (mut w, _, mut s) = built();
     let chunk = w.remove_chunk(HERE).unwrap();
-    s.on_chunk_unloaded(HERE);
+    s.defer_chunk(HERE);
     w.insert_chunk(FAR, Chunk::filled(AIR));
     assert_eq!(s.on_chunk_loaded(&w, FAR), []);
     assert_eq!(s.on_chunk_loaded(&w, EAST), []);

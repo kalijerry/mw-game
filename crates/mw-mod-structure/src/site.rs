@@ -103,7 +103,7 @@ impl StructureSite {
         for event in events {
             match *event {
                 WorldEvent::ChunkLoaded(chunk) => loaded.push(chunk),
-                WorldEvent::ChunkUnloaded(chunk) => self.0.on_chunk_unloaded(chunk),
+                WorldEvent::ChunkUnloaded(chunk) => self.0.defer_chunk(chunk),
                 WorldEvent::BlockChanged { .. } => {}
             }
         }
@@ -114,19 +114,21 @@ impl StructureSite {
 
     /// 同 [`Self::apply`]，`events` 已滤掉纯地形区块的流入，`all` 是滤之前的完整事件。
     ///
-    /// 结构的可空格可能正落在被滤掉的区块里，所以它们流入时，还没成形的结构要再看一次。
-    /// 已成形的不在这时重查：外壳有一块流出时若随便一块地形流入就判散架，设备会跟着撤掉、丢掉进度。
+    /// 被滤掉的区块不当场触发重查，只记下来：结构的可空格可能落在里面，
+    /// 下次有别的区块流入或附近有编辑时，碰得到它的结构要一并重查。
     pub fn apply_filtered(
         &mut self,
         world: &World,
         events: &[WorldEvent],
         all: &[WorldEvent],
     ) -> bool {
-        let changed = self.apply(world, events);
         let given: BTreeSet<ChunkPos> = events.iter().filter_map(loaded).collect();
-        let mut terrain: Vec<ChunkPos> = all.iter().filter_map(loaded).collect();
-        terrain.retain(|c| !given.contains(c));
-        changed | !self.0.on_terrain_loaded(world, &terrain).is_empty()
+        for chunk in all.iter().filter_map(loaded) {
+            if !given.contains(&chunk) {
+                self.0.defer_chunk(chunk);
+            }
+        }
+        self.apply(world, events)
     }
 
     /// 指定控制器上次增量检查的结果。

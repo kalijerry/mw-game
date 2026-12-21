@@ -3,7 +3,8 @@ mod reference;
 
 use mw_structure::{Blueprint, Check, StructureEvent, Structures};
 use mw_world::{
-    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR,
+    BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World,
+    WorldEvent, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -129,6 +130,9 @@ impl Rig {
         let nth = self.rng.below(self.away.len());
         let pos = *self.away.keys().nth(nth).unwrap();
         let mut chunk = self.away.remove(&pos).unwrap();
+        if self.rng.below(4) == 0 {
+            chunk = Chunk::filled(AIR);
+        }
         if self.rng.below(3) == 0 {
             let to = self.ids[self.rng.below(self.ids.len())];
             let from = self.ids[self.rng.below(self.ids.len())];
@@ -145,13 +149,19 @@ impl Rig {
     }
 
     /// 混合批次：参考实现按改动前的顺序，先处理编辑再重报。
-    fn feed_mixed(&mut self) {
+    fn feed_mixed(&mut self, filtered: bool) {
         let events = self.world.drain_events();
         let mut loaded = Vec::new();
         for e in &events {
             match *e {
+                // 单机宿主滤掉纯地形区块的流入：原实现看不到，新实现只记下。
+                WorldEvent::ChunkLoaded(c)
+                    if filtered && self.world.chunk(c).is_some_and(Chunk::is_empty) =>
+                {
+                    self.new.defer_chunk(c)
+                }
                 WorldEvent::ChunkLoaded(c) => loaded.push(c),
-                WorldEvent::ChunkUnloaded(c) => self.new.on_chunk_unloaded(c),
+                WorldEvent::ChunkUnloaded(c) => self.new.defer_chunk(c),
                 WorldEvent::BlockChanged { .. } => {}
             }
         }
@@ -171,7 +181,7 @@ impl Rig {
         for e in &events {
             match *e {
                 WorldEvent::ChunkLoaded(c) => loaded.push(c),
-                WorldEvent::ChunkUnloaded(c) => self.new.on_chunk_unloaded(c),
+                WorldEvent::ChunkUnloaded(c) => self.new.defer_chunk(c),
                 WorldEvent::BlockChanged { .. } => {}
             }
         }
@@ -247,20 +257,28 @@ fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
 #[test]
 fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
     let (mut compared, mut formed, mut kept) = (0, 0, 0);
-    for seed in 200..232 {
+    for seed in 200..328 {
         let mut r = Rig::open(seed);
         for _ in 0..100 {
             for _ in 0..r.rng.below(4) {
                 match r.rng.below(4) {
                     0 => r.unload(),
                     1 => r.load(),
+                    // 不经流出，在场的区块直接换成空的。
+                    2 if r.rng.below(6) == 0 => {
+                        let (x, y, z) = chunks().nth(r.rng.below(24)).unwrap();
+                        let pos = ChunkPos::new(x, y, z);
+                        r.away.remove(&pos);
+                        r.world.insert_chunk(pos, Chunk::filled(AIR));
+                    }
                     _ => r.edit(),
                 }
             }
-            r.feed_mixed();
+            r.feed_mixed(seed % 2 == 0);
             for c in r.new.controllers() {
                 let (new, old) = (r.new.state(c), r.old.state(c));
-                if r.world.is_loaded(c.chunk()) {
+                // 所在区块换成空的、又被宿主滤掉时，控制器已经没了，两边都要等下次重查才撤销。
+                if r.world.block(c).is_some_and(|b| b != AIR) {
                     assert_eq!(new, old, "种子 {seed} {c:?}");
                     compared += 1;
                     formed += usize::from(matches!(new, Some(Check::Formed(_))));

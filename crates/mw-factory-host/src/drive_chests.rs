@@ -13,8 +13,8 @@ impl FactoryState {
     /// 同 [`FactoryState::on_events`]，物品管线经宿主箱子重建。
     ///
     /// `device_events` 供管线标签、储罐、结构、热力与管线使用（宿主可先滤掉纯地形区块加载）；
-    /// `machine_events` 供机器与电网使用，须是完整事件：纯石头屋顶和清空的线路区块会改变供电；
-    /// 还没成形的结构也靠它得知可空格所在的纯空气区块到了。
+    /// `machine_events` 供机器与电网使用，须是完整事件，纯石头屋顶和清空的线路区块也会改变供电；
+    /// 结构也从中记下被滤掉的地形区块，留到下次重查时一并看。
     pub fn on_events_with_chests(
         &mut self,
         world: &World,
@@ -30,37 +30,38 @@ impl FactoryState {
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
-        // 成形情况可能因被滤掉的纯地形区块而变，这时下面读成形结果的设备也要看到完整事件，否则会漏接。
-        let site_events = if self
-            .structures
-            .apply_filtered(world, device_events, machine_events)
-        {
-            machine_events
-        } else {
-            device_events
-        };
+        self.structures
+            .apply_filtered(world, device_events, machine_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
         }
         let structures = &self.structures;
-        self.thermal
-            .apply_formed(&mut self.industry.shop.factory, world, site_events, |pos| {
-                structures.formed_info(pos)
-            });
+        self.thermal.apply_formed(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
         out.extend(self.thermal.take_dropped());
-        self.powerplants
-            .apply(&mut self.industry.shop.factory, world, site_events, |pos| {
-                structures.formed_info(pos)
-            });
+        self.powerplants.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
         self.powerplants.relink(&self.industry.shop.factory);
-        self.storage
-            .apply(&mut self.industry.shop.factory, world, site_events, |pos| {
-                structures.formed_info(pos)
-            });
-        self.vault_towers
-            .apply(&mut self.industry.shop.factory, world, site_events, |pos| {
-                structures.formed_info(pos)
-            });
+        self.storage.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
+        self.vault_towers.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            |pos| structures.formed_info(pos),
+        );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drain_endgame();
