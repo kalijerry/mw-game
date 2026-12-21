@@ -269,6 +269,7 @@ fn install_pack_sites(
             &mw_packs::DEVICE_PROBES,
             registry,
         );
+        sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
     }
     Ok(())
 }
