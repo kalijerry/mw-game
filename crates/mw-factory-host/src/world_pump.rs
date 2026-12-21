@@ -3,9 +3,9 @@
 //! 站点代码两边相同。
 
 use crate::SiteHost;
-use mw_runtime::sites::world_link::{WorldRequest, WorldRequests};
+use mw_runtime::sites::world_link::{RainAware, WorldRequest, WorldRequests};
 use mw_runtime::sites::SiteViews;
-use mw_world::BlockPos;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
 
 /// 宿主给泵的世界读写口。方块用名字表示，站点不认识编号。
 pub trait WorldAccess {
@@ -15,7 +15,99 @@ pub trait WorldAccess {
     fn set_block(&mut self, pos: BlockPos, name: &str) -> bool;
 }
 
+/// 一个登记了世界读取的站点模块：宿主每次喂世界事件后自动答复它的请求。
+pub(crate) struct Watch {
+    pump: fn(&mut SiteHost, &str, &mut dyn WorldAccess) -> usize,
+    target: &'static str,
+    names: Vec<(BlockId, &'static str)>,
+}
+
+/// 一个关心天气的站点模块。
+pub(crate) type RainWatch = (fn(&mut SiteHost, &str, bool), &'static str);
+
+fn tell_rain<V: RainAware + Send + Sync + 'static>(
+    host: &mut SiteHost,
+    target: &str,
+    raining: bool,
+) {
+    let stale: Vec<BlockPos> = match host.snapshot::<SiteViews<V>>() {
+        Some(views) => views
+            .iter()
+            .filter(|(_, v)| v.rain_seen().is_some_and(|seen| seen != raining))
+            .map(|(p, _)| BlockPos::new(p.x, p.y, p.z))
+            .collect(),
+        None => return,
+    };
+    for pos in stale {
+        if let Err(e) = host.command(target, "rain", pos, &u8::from(raining).to_string()) {
+            eprintln!("天气通知失败：{e}");
+        }
+    }
+}
+
+/// 只读的世界口：只认得出登记时给的方块，别的写 `other`，没载入返回 `None`。
+struct ReadOnly<'a> {
+    world: &'a World,
+    names: &'a [(BlockId, &'static str)],
+}
+
+impl WorldAccess for ReadOnly<'_> {
+    fn block_name(&self, pos: BlockPos) -> Option<String> {
+        let id = self.world.block(pos)?;
+        let name = self.names.iter().find(|(b, _)| *b == id);
+        Some(name.map_or("other", |n| n.1).into())
+    }
+    fn set_block(&mut self, _: BlockPos, _: &str) -> bool {
+        false
+    }
+}
+
 impl SiteHost {
+    /// 登记只读世界请求：`target` 站点（视图类型 `V`）要认得出 `blocks` 里的方块。
+    /// 写请求一律答复失败；要改世界的模块由宿主用 [`Self::pump_world`] 接自己的授权路径。
+    pub fn watch_world<V: WorldRequests + Send + Sync + 'static>(
+        &mut self,
+        target: &'static str,
+        blocks: &[&'static str],
+        registry: &Registry,
+    ) {
+        let names = blocks
+            .iter()
+            .filter_map(|&n| Some((registry.lookup(n)?, n)))
+            .collect();
+        self.watches.push(Watch {
+            pump: Self::pump_world::<V>,
+            target,
+            names,
+        });
+    }
+
+    /// 登记关心天气的站点模块：之后 [`Self::set_raining`] 的状态在喂世界事件时告诉它。
+    pub fn watch_rain<V: RainAware + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.rain_watches.push((tell_rain::<V>, target));
+    }
+
+    /// 宿主每刻报告当前是否下雨。
+    pub fn set_raining(&mut self, raining: bool) {
+        self.raining = raining;
+    }
+
+    pub(crate) fn pump_watched(&mut self, world: &World) {
+        for i in 0..self.rain_watches.len() {
+            let (tell, target) = self.rain_watches[i];
+            tell(self, target, self.raining);
+        }
+        let watches = std::mem::take(&mut self.watches);
+        for w in &watches {
+            let mut access = ReadOnly {
+                world,
+                names: &w.names,
+            };
+            (w.pump)(self, w.target, &mut access);
+        }
+        self.watches = watches;
+    }
+
     /// 执行 `target` 站点（视图类型 `V`）当前挂着的世界请求并答复，返回处理的请求数。
     ///
     /// 顺序固定：站点位置升序、编号升序，所以同样的世界与请求在单机与服务端结果相同。
