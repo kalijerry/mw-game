@@ -72,7 +72,7 @@ pub(super) fn extend(
                 continue;
             }
             "base:automation" => {
-                s.add(mw_mod_automation::Connected(live::observe));
+                s.add(mw_mod_automation::Connected(live::observer));
             }
             "base:machine" => {
                 s.add(machine().wired());
