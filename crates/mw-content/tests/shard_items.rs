@@ -17,9 +17,27 @@ fn is_later(group: &str) -> bool {
     group.contains("-later")
 }
 
+/// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
+const TOOLS_WIRED: [&str; 15] = [
+    "tools-look-at-info-later",
+    "tools-map-waypoints-later",
+    "tools-misc-later-1",
+    "tools-misc-later-2",
+    "tools-mob-variants-later",
+    "tools-modular-armor-later",
+    "tools-modular-tools-later",
+    "tools-neutral-anger-later",
+    "tools-powered-suit-later",
+    "tools-puzzle-vaults-later",
+    "tools-quest-guidance-later",
+    "tools-reward-bags-later",
+    "tools-tool-material-traits-later",
+    "tools-trophies-later",
+    "tools-utility-blocks-later",
+];
+
 fn wired(group: &str) -> bool {
-    // 工具类只接入后期（-later）分组；首版工具分组尚未接线。
-    let tools_later = !group.starts_with("tools-") || group.contains("-later");
+    let tools_later = !group.starts_with("tools-") || TOOLS_WIRED.contains(&group);
     PREFIXES.iter().any(|p| group.starts_with(p)) && tools_later && !NOT_WIRED.contains(&group)
 }
 

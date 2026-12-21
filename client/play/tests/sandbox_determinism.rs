@@ -44,6 +44,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         a.items().len(),
         356 + 790
             + 245
+            + 45
             + 107
             + 49
             + 3 * usize::from(farm)
