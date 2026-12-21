@@ -17,13 +17,16 @@ mod configure_route;
 mod cover_text;
 mod crank;
 mod creative_use;
+mod domains;
 mod drive;
 mod drive_chests;
 mod endgame_drain;
 pub mod frequency;
 mod fuel;
 mod industry;
+mod inline_host;
 mod machine_window;
+mod outage;
 mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
@@ -37,6 +40,7 @@ mod residency;
 mod save;
 mod site_host;
 mod site_press;
+mod slices;
 mod source;
 mod state;
 mod switch_use;
@@ -50,9 +54,10 @@ mod world_pump;
 pub use blueprints::structure_blueprints;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
+pub use domains::{ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
 pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
@@ -61,7 +66,7 @@ pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
-pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
+pub use state::FactoryState;
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
 pub use vacuum::{

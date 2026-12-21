@@ -1,7 +1,11 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::blueprints::structure_blueprints;
+use crate::domains::{
+    ENDGAME_SITE, PLANT_HALLS, POWERPLANTS, SMELTER_IO, STORAGE, THERMAL, VAULT_TOWER,
+};
 use crate::industry::Industry;
+use crate::outage::OutageSite;
 use crate::residency;
 use crate::source::Source;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -14,24 +18,6 @@ use mw_mod_storage::StorageSite;
 use mw_mod_structure::StructureSite;
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
-
-/// 工厂热力站点在存档里的域名。
-pub const THERMAL: &str = "workshop_thermal";
-/// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
-pub const SMELTER_IO: &str = "workshop_smelter_io";
-/// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
-pub const POWERPLANTS: &str = "workshop_powerplants";
-
-/// 巨型工厂厂房域。
-pub const PLANT_HALLS: &str = "workshop_plant_halls";
-/// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
-pub const STORAGE: &str = "workshop_storage";
-
-/// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
-pub const ENDGAME_SITE: &str = "workshop_endgame_site";
-
-/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
-pub const VAULT_TOWER: &str = "workshop_vault_tower";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -61,6 +47,8 @@ pub struct FactoryState {
     pub endgame: EndgameSite,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 断电记录仪。
+    pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
@@ -105,6 +93,7 @@ impl FactoryState {
         industry.register_switch_use();
         industry.register_diode_use();
         industry.register_creative_use();
+        industry.inline.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -156,6 +145,7 @@ impl FactoryState {
                 storage: StorageSite::new(registry),
                 endgame,
                 vault_towers: VaultSite::new(registry),
+                outage: OutageSite::new(registry),
                 sites: None,
                 pending,
             },
@@ -231,6 +221,7 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
         }
+        self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -285,6 +276,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
             failed.push(format!("{VAULT_TOWER}：{e}"));
         }
+        self.save_outage(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

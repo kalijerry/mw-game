@@ -1739,6 +1739,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1766,6 +1767,14 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-gear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1811,6 +1820,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-payload",
  "serde",
  "serde_json",
