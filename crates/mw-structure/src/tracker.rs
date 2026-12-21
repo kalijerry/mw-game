@@ -1,5 +1,5 @@
 use crate::blueprint::Blueprint;
-use crate::check::{check, Check, Formed, Report};
+use crate::check::{check, partly_unloaded, Check, Formed, Report};
 use crate::index::ReachIndex;
 use crate::scan::find_blocks;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent};
@@ -114,6 +114,13 @@ impl Structures {
         if t.last == now {
             return;
         }
+        // A formed structure with a chunk away stays formed while the rest of it holds.
+        // That chunk's return checks it again.
+        if let Check::Formed(was) = &t.last {
+            if partly_unloaded(&self.blueprints[t.blueprint], pos, was, world) {
+                return;
+            }
+        }
         let was = std::mem::replace(&mut t.last, now.clone());
         self.formed -= usize::from(matches!(was, Check::Formed(_)));
         self.formed += usize::from(matches!(now, Check::Formed(_)));
@@ -224,7 +231,8 @@ impl Structures {
     /// Chunks came in. Follows the controllers in them, then rechecks the
     /// structures that reach into them or into a chunk unloaded since the last
     /// call, once each. A structure whose controller is itself not loaded keeps
-    /// its last result until its chunk returns.
+    /// its last result until its chunk returns, and so does a formed structure
+    /// with other cells not loaded, as long as every loaded cell still matches.
     pub fn on_chunks_loaded(
         &mut self,
         world: &dyn BlockAccess,

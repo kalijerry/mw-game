@@ -153,6 +153,28 @@ impl<'a> Attempt<'a> {
     }
 }
 
+/// Does everything still loaded match `was`, with some of its cells not loaded? Then
+/// nothing says the structure broke; it is only partly out of sight.
+pub(crate) fn partly_unloaded(
+    bp: &Blueprint,
+    origin: BlockPos,
+    was: &Formed,
+    world: &dyn BlockAccess,
+) -> bool {
+    let attempt = Attempt {
+        bp,
+        origin,
+        facing: was.facing,
+        segments: was.segments,
+        world,
+    };
+    let mut missing = false;
+    attempt.mismatches().all(|(_, _, found)| {
+        missing = true;
+        found.is_none()
+    }) && missing
+}
+
 /// Is the structure of `bp` built around the controller at `origin`? Tries the
 /// four facings in order and, for a telescoping section, the most segments that
 /// fit. When nothing is complete the report is the attempt with the fewest

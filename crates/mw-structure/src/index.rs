@@ -93,3 +93,42 @@ impl ReachIndex {
         self.buckets.contains_key(&chunk)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cell, Slot, Telescope};
+
+    #[test]
+    fn removing_a_controller_leaves_nothing_behind() {
+        let cell = |at| Cell {
+            at,
+            slot: Slot::Shell {
+                allowed: vec![],
+                optional: false,
+            },
+        };
+        let mut index = ReachIndex::default();
+        index.add_shape(&Blueprint {
+            id: "long".into(),
+            controllers: vec![],
+            cells: vec![cell([0, 20, 0])],
+            telescope: Some(Telescope {
+                step: [1, 0, 0],
+                cells: vec![cell([1, 0, 0])],
+                tail: vec![cell([1, 0, 0])],
+                min: 1,
+                max: 64,
+            }),
+        });
+        let all = [(0, 0, 0), (-1, 3, 40), (5, 0, 0)].map(|(x, y, z)| BlockPos::new(x, y, z));
+        all.iter().for_each(|&c| index.insert((c, 0)));
+        assert!(index.buckets.len() > 8);
+        for (gone, &c) in all.iter().enumerate() {
+            index.remove((c, 0));
+            let left = index.buckets.values().flatten();
+            assert!(left.clone().all(|e| all[gone + 1..].contains(&e.0)));
+        }
+        assert!(index.buckets.is_empty());
+    }
+}

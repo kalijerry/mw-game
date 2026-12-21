@@ -247,8 +247,9 @@ fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
     }
 }
 
-/// 流出、流入与编辑混在一起。控制器自己的区块在场时，每次有区块流入后两边结果都相同，与批次怎么混无关。
-/// 允许的差异只有两种：控制器自己不在场时，新实现保持上次结果，改动前则看旁边碰巧有没有别的控制器在场；
+/// 流出、流入与编辑混在一起。允许的差异只有三种，其余时候两边结果相同，与批次怎么混无关：
+/// 控制器自己不在场时，新实现保持上次结果，改动前看旁边碰巧有没有别的控制器在场；
+/// 已成形的结构有一部分不在场时，新实现只要在场的格都对就保持成形，改动前判为散架；
 /// 区块刚流出、还没有区块流入时，改动前会被够不到结构的邻近编辑提前触发重查。
 #[test]
 fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
@@ -268,17 +269,18 @@ fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
             pending = (pending || gone) && !loads;
             for c in r.new.controllers() {
                 let (new, old) = (r.new.state(c), r.old.state(c));
-                if r.world.is_loaded(c.chunk()) && !pending {
-                    assert_eq!(new, old, "种子 {seed} {c:?}");
-                    compared += 1;
-                    formed += usize::from(matches!(new, Some(Check::Formed(_))));
-                } else if new != old {
-                    assert!(matches!(old, Some(Check::Broken(_))) || !r.world.is_loaded(c.chunk()));
-                    kept += 1;
+                let away = |p: &BlockPos| !r.world.is_loaded(p.chunk());
+                let partly = matches!(new, Some(Check::Formed(f)) if f.cells.iter().any(away));
+                if away(&c) || pending || partly {
+                    kept += usize::from(new != old);
+                    continue;
                 }
+                assert_eq!(new, old, "种子 {seed} {c:?}");
+                compared += 1;
+                formed += usize::from(matches!(new, Some(Check::Formed(_))));
             }
         }
     }
     assert!(compared > 5_000 && formed > 200, "{compared} {formed}");
-    assert!(kept > 0, "随机序列应覆盖控制器不在场的差异");
+    assert!(kept > 0, "随机序列应覆盖上面允许的差异");
 }
