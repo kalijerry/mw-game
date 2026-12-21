@@ -184,6 +184,8 @@ impl Rig {
         if matches!(panel, Panel::Moving | Panel::Debug) {
             (hud.pos, hud.yaw) = (eye, yaw);
         }
+        // 累计建网格次数随加载快慢变，固定住才能逐像素对比。
+        hud.meshes = 0;
         hud.show_fps = true;
         hud.fps = 240.;
         hud.prompt_hint = Some("E 背包  ·  Esc 菜单".into());

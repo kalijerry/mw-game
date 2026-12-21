@@ -1,10 +1,14 @@
-//! 界面网格的跨帧沿用：图形逐个相同就继续用上一帧的三角网格，也不再上传。
+//! 界面网格的跨帧沿用：图形按固定个数分段，整段相同就继续用上一帧的三角网格；
+//! 每一段都相同时连上传也省掉。
 //!
 //! 比较只求便宜和稳妥：文字按“是不是同一份排版”判断，认不出来就当作变了。网格先看是不是同一份，
 //! 不是再逐点比，因为每张图片（如小地图）每帧都会新建一个四顶点网格。
 use egui::epaint::{ClippedPrimitive, ClippedShape, TessellationOptions};
 use egui::Shape;
 use std::sync::Arc;
+
+/// 一段的图形个数。小了每段的固定开销占比高，大了一个数字变化就连累更多图形。
+const SEGMENT: usize = 32;
 
 /// 图形之外影响网格与上传内容的条件。
 #[derive(Clone, Copy, PartialEq)]
@@ -21,11 +25,13 @@ struct Setup {
 pub(crate) struct HudCache {
     setup: Option<Setup>,
     shapes: Vec<ClippedShape>,
+    /// 每段在 `paint` 里占几个网格。
+    counts: Vec<usize>,
     pub paint: Vec<ClippedPrimitive>,
 }
 
 impl HudCache {
-    /// 换上本帧的图形。返回 `true` 表示 `paint` 已重做，需要重新上传。
+    /// 换上本帧的图形。返回 `true` 表示 `paint` 有变化，需要重新上传。
     pub fn update(
         &mut self,
         ctx: &egui::Context,
@@ -39,12 +45,41 @@ impl HudCache {
             atlas: ctx.fonts(|f| f.font_image_size()),
             options: ctx.tessellation_options(|o| *o),
         };
-        if self.setup == Some(setup) && same_list(&self.shapes, &shapes) {
-            return false;
+        if self.setup != Some(setup) {
+            // 旧网格全部作废。
+            self.shapes.clear();
+            self.counts.clear();
+            self.paint.clear();
         }
         self.setup = Some(setup);
-        self.shapes.clone_from(&shapes);
-        self.paint = ctx.tessellate(shapes, pixels_per_point);
+        let segments = shapes.len().div_ceil(SEGMENT);
+        let kept = |i: usize, new: &[ClippedShape]| {
+            let old = self.shapes.chunks(SEGMENT).nth(i);
+            old.is_some_and(|old| same_list(old, new))
+        };
+        let kept: Vec<bool> = shapes
+            .chunks(SEGMENT)
+            .enumerate()
+            .map(|(i, new)| kept(i, new))
+            .collect();
+        if segments == self.counts.len() && kept.iter().all(|k| *k) {
+            return false;
+        }
+        let mut old = std::mem::take(&mut self.paint).into_iter();
+        let old_counts = std::mem::take(&mut self.counts);
+        for (i, new) in shapes.chunks(SEGMENT).enumerate() {
+            let before = self.paint.len();
+            let reused = old.by_ref().take(old_counts.get(i).copied().unwrap_or(0));
+            if kept[i] {
+                self.paint.extend(reused);
+            } else {
+                reused.for_each(drop);
+                self.paint
+                    .extend(ctx.tessellate(new.to_vec(), pixels_per_point));
+            }
+            self.counts.push(self.paint.len() - before);
+        }
+        self.shapes = shapes;
         true
     }
 }
@@ -103,18 +138,28 @@ mod tests {
                 .run_ui(raw, |ui| draw(&ui.ctx().layer_painter(LayerId::debug())));
             let want = self.ctx.tessellate(out.shapes.clone(), ppp);
             let redone = self.cache.update(&self.ctx, out.shapes, ppp, [400, 300]);
-            assert_eq!(want.len(), self.cache.paint.len());
-            for (a, b) in want.iter().zip(&self.cache.paint) {
-                assert_eq!(a.clip_rect, b.clip_rect);
-                match (&a.primitive, &b.primitive) {
-                    (egui::epaint::Primitive::Mesh(a), egui::epaint::Primitive::Mesh(b)) => {
-                        assert_eq!(a, b)
-                    }
-                    _ => panic!("只画了网格"),
-                }
-            }
+            assert_eq!(merged(&want), merged(&self.cache.paint));
             redone
         }
+    }
+
+    /// 分段会在段边界多切一刀。把裁剪框和贴图相同的相邻网格接起来，才好和一次算完的比。
+    fn merged(list: &[ClippedPrimitive]) -> Vec<(Rect, egui::Mesh)> {
+        let mut out: Vec<(Rect, egui::Mesh)> = Vec::new();
+        for p in list {
+            let egui::epaint::Primitive::Mesh(mesh) = &p.primitive else {
+                panic!("只画了网格");
+            };
+            match out.last_mut() {
+                Some((clip, last))
+                    if *clip == p.clip_rect && last.texture_id == mesh.texture_id =>
+                {
+                    last.append_ref(mesh)
+                }
+                _ => out.push((p.clip_rect, mesh.clone())),
+            }
+        }
+        out
     }
 
     fn panel(p: &egui::Painter, text: &str, w: f32) {
@@ -141,6 +186,39 @@ mod tests {
         assert!(r.frame(1., |p| panel(p, "12:01", 61.)), "矩形变了");
         assert!(r.frame(2., |p| panel(p, "12:01", 61.)), "像素密度变了");
         assert!(r.frame(2., |_| {}), "图形没了");
+    }
+
+    #[test]
+    fn a_change_in_one_segment_keeps_the_meshes_of_the_others() {
+        let mut r = Rig {
+            ctx: egui::Context::default(),
+            cache: HudCache::default(),
+        };
+        let row = |p: &egui::Painter, n: usize, moved: usize| {
+            for i in 0..n {
+                let y = if i == moved { 9. } else { 5. };
+                let at = Rect::from_min_size(pos2(i as f32 * 3., y), vec2(2., 2.));
+                p.rect_filled(at, 0., Color32::RED);
+            }
+        };
+        let n = SEGMENT * 3;
+        let address = |r: &Rig, i: usize| match &r.cache.paint[i].primitive {
+            egui::epaint::Primitive::Mesh(m) => m.vertices.as_ptr(),
+            _ => panic!("只画了网格"),
+        };
+        r.frame(1., |p| row(p, n, n));
+        assert_eq!(r.cache.counts, [1, 1, 1]);
+        let before = [0, 1, 2].map(|i| address(&r, i));
+        assert!(r.frame(1., |p| row(p, n, SEGMENT + 1)));
+        assert_eq!(address(&r, 0), before[0], "前一段原样沿用");
+        assert_eq!(address(&r, 2), before[2], "后一段原样沿用");
+        // 变短、变长、缩到空再回来，每一步 `frame` 都核对与重新计算的相同。
+        for n in [n - 1, SEGMENT * 2, SEGMENT * 2 + 5, 1, n] {
+            assert!(r.frame(1., |p| row(p, n, n)));
+            assert!(!r.frame(1., |p| row(p, n, n)));
+        }
+        assert!(r.frame(1., |_| {}));
+        assert!(r.frame(1., |p| row(p, n, n)));
     }
 
     #[test]
