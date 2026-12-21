@@ -1,5 +1,5 @@
-//! 配方站的附加资料：机器等级，以及不进物品配方表的流体配方。
-//! 由持有机器数据的包装配，界面只读；物品和液体都用标识指代。
+//! 配方站的附加资料：设备等级，以及不进物品配方表的流体配方。
+//! 由持有设备数据的包装配，界面只读；物品和液体都用标识指代。
 
 use std::collections::BTreeMap;
 
@@ -23,7 +23,7 @@ pub struct StationBook {
 }
 
 impl StationBook {
-    /// 登记一台机器能跑 `station` 的配方；多台时记最低等级。
+    /// 登记一台设备能跑 `station` 的配方；多台时记最低等级。
     pub fn add_station(&mut self, station: &str, tier: u8) {
         let t = self.tiers.entry(station.to_owned()).or_insert(tier);
         *t = (*t).min(tier);
@@ -33,7 +33,7 @@ impl StationBook {
         self.fluids.push(recipe);
     }
 
-    /// 能跑该配方站的最低机器等级。
+    /// 能跑该配方站的最低设备等级。
     pub fn tier(&self, station: &str) -> Option<u8> {
         self.tiers.get(station).copied()
     }
