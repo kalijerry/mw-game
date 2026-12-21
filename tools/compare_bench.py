@@ -62,7 +62,7 @@ def exit_code(doc):
     """确认的退化优先；有场景没测成就不能算通过。"""
     if bench_judge.regressions(doc["rows"]):
         return 1
-    if doc["skipped"] or not doc["rows"]:
+    if doc["skipped"] or doc["empty"] or not doc["rows"]:
         return 4
     return 3 if bench_judge.listed(doc["rows"], "maybe-slower") else 0
 
@@ -85,7 +85,7 @@ def measure(args, cpus, reason, out):
                 "format": FORMAT, "base": commit, "head": bench_exec.git("rev-parse", "HEAD"),
                 "head_dirty": bool(bench_exec.git("status", "--porcelain", "--untracked-files=no")),
                 "full": args.full, "rounds": args.rounds, "system": bench_exec.machine(cpus, reason),
-                "skipped": skipped,
+                "skipped": skipped, "empty": [],
                 "rows": [], "base_cases": [], "cases": [],
             }
             for case in cases:
@@ -95,6 +95,8 @@ def measure(args, cpus, reason, out):
                     for row in rows:
                         row["note"] += " 两侧二进制相同"
                 doc["rows"] += rows
+                if only and not rows:
+                    doc["empty"].append(case)
                 for key, series in zip(("base_cases", "cases"), pair, strict=True):
                     doc[key].append(bench_judge.curve_case(series))
                 save(doc, out)
@@ -118,6 +120,7 @@ def render(doc):
         "# 性能对比", f"基线 `{doc['base'][:12]}`，当前 `{doc['head'][:12]}`{'（含未提交改动）' if doc['head_dirty'] else ''}，"
         f"每批每侧 {doc['rounds']} 轮，{pinned}，{system['cpu']}，{system['rustc']}。",
         *(["**没测完**：基线上构建不了 " + "、".join(doc["skipped"]) + "，构建错误见日志。"] if doc["skipped"] else []),
+        *(["**没测完**：点名的 " + "、".join(doc["empty"]) + " 没有不超过 --max-n 的档位。"] if doc["empty"] else []),
         "判定：" + (bench_judge.headline(doc["rows"]) if doc["rows"] else "没有测到任何场景。"),
         bench_judge.render_compare(doc["rows"]), "## 当前版本的分布", bench_judge.render_curve(doc["cases"]),
         "## 规模斜率", check_scale_slope.render(slopes),

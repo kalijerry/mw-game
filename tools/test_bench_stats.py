@@ -177,9 +177,10 @@ class RepoTests(unittest.TestCase):
     def test_unmeasured_cases_never_pass(self):
         same = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2)))
         worse = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))
-        code = lambda rows, *skipped: compare_bench.exit_code({"rows": rows, "skipped": skipped})  # noqa: E731
+        code = lambda rows, *skipped: compare_bench.exit_code({"rows": rows, "skipped": skipped, "empty": []})  # noqa: E731
         self.assertEqual([code(same), code(same, "b"), code([]), code([], "b")], [0, 4, 4, 4])
         self.assertEqual([code(worse), code(worse, "b")], [1, 1])
+        self.assertEqual(compare_bench.exit_code({"rows": same, "skipped": [], "empty": ["b"]}), 4)
 
     def test_tick_copies_are_identical(self):
         texts = {(ROOT / s / "scale_curve" / "tick.rs").read_text(encoding="utf-8") for *_, s in bench_exec.SUITES}
