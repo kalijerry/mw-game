@@ -6,7 +6,7 @@ use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, HallIo, Part, PlantSite, PortKind};
 use mw_plant_hall::{Capability, HallType};
 use mw_plant_line::Res;
-use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR};
 
 const WALL: BlockId = BlockId(1);
 const DOOR_SHUT: BlockId = BlockId(2);
@@ -62,12 +62,14 @@ fn catalog() -> Catalog {
     }
 }
 
+/// 方块表，加上没载入的区块。
 #[derive(Default)]
-struct Grid(HashMap<BlockPos, BlockId>);
+struct Grid(HashMap<BlockPos, BlockId>, Vec<ChunkPos>);
 
 impl BlockAccess for Grid {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        Some(self.0.get(&pos).copied().unwrap_or(AIR))
+        let here = !self.1.contains(&pos.chunk());
+        here.then(|| self.0.get(&pos).copied().unwrap_or(AIR))
     }
 }
 
@@ -219,4 +221,54 @@ fn removing_the_terminal_returns_the_stock() {
     // 90% 起每批 6 片。
     assert_eq!(back + made / 6, 9);
     assert_eq!(site.view(TERM), None);
+}
+
+/// 主厂区所在区块流出，留在场的西墙又被改动：设备、在制批次与洁净度都保留，回来后接着生产。
+#[test]
+fn an_unloaded_chunk_keeps_the_devices_the_work_and_the_clean_air() {
+    let (mut world, mut site) = built();
+    let mut io = Io {
+        stock: 6,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 97_000);
+    let before = site.view(TERM).unwrap();
+    assert!(before.busy > 0 && before.formed);
+
+    let home = TERM.chunk();
+    world.1.push(home);
+    // 相关部件变化会重新汇总，外壳变化会重检成形；两件事都看不到另一半。
+    world.set(&mut site, p(-1, 1, 1), FILTER);
+    world.set(&mut site, p(-1, 2, 2), FILTER);
+    site.recheck(&world);
+    let view = site.view(TERM).unwrap();
+    assert_eq!((view.devices, view.busy), (2, before.busy));
+    assert!(view.formed);
+    assert_eq!(view.cleanliness, before.cleanliness);
+
+    world.1.clear();
+    site.on_events(&world, &[WorldEvent::ChunkLoaded(home)]);
+    run(&world, &mut site, &mut io, 30_000);
+    let view = site.view(TERM).unwrap();
+    assert!(view.formed && view.devices == 2);
+    let made = io.got.get(&Res::Item(20)).copied().unwrap_or(0);
+    assert!(made >= 6 * 6, "六批都要出货，不多不少地接上：{made}");
+    assert_eq!((io.stock, view.busy), (0, 0));
+}
+
+/// 走远期间西墙真的破了：区块回来后照实判漏，不能一直靠旧结果。
+#[test]
+fn a_hole_made_while_a_chunk_was_away_is_found_when_it_returns() {
+    let (mut world, mut site) = built();
+    let mut io = Io::default();
+    run(&world, &mut site, &mut io, 1_000);
+    let home = TERM.chunk();
+    world.1.push(home);
+    world.set(&mut site, p(-1, 1, 1), AIR);
+    site.recheck(&world);
+    world.1.clear();
+    site.on_events(&world, &[WorldEvent::ChunkLoaded(home)]);
+    run(&world, &mut site, &mut io, 50);
+    let view = site.view(TERM).unwrap();
+    assert_eq!((view.formed, view.cleanliness), (false, 0));
 }

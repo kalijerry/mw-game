@@ -156,6 +156,8 @@ impl PlantSite {
                     hall.gaps.clear();
                     hall.stale = true;
                 }
+                // 有区块没载入，看不全：保持原来的成形与洁净度，区块回来会再判。
+                Some(Verdict::Unloaded(_)) => {}
                 other => {
                     hall.gaps = match other {
                         Some(Verdict::Leaking(gaps)) => gaps.clone(),

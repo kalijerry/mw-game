@@ -81,6 +81,8 @@ pub(crate) struct Hall {
     pub saved_line: Option<Vec<u8>>,
     /// 内部方块变过，需要重新汇总。
     pub stale: bool,
+    /// 上次汇总时没载入的一格；它载入之前不再汇总。
+    pub waiting: Option<BlockPos>,
 }
 
 impl Hall {
@@ -100,6 +102,7 @@ impl Hall {
             line: Line::new(Port::default(), Port::default(), BUFFER),
             saved_line: None,
             stale: false,
+            waiting: None,
         }
     }
 
@@ -108,10 +111,20 @@ impl Hall {
         let Some(formed) = &self.formed else {
             return;
         };
+        // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
+        if self.waiting.is_some_and(|p| world.block(p).is_none()) {
+            return;
+        }
+        self.waiting = None;
+        let mut away = None;
         let mut ports = BTreeMap::new();
         let mut devices = BTreeMap::new();
         let points: Points = census(&formed.interior, |pos| {
-            match catalog.part(world.block(pos)?)? {
+            let Some(block) = world.block(pos) else {
+                away = Some(pos);
+                return None;
+            };
+            match catalog.part(block)? {
                 Part::Provider {
                     capability, amount, ..
                 } => return Some((capability, amount)),
@@ -125,6 +138,10 @@ impl Hall {
             }
             None::<(Capability, u64)>
         });
+        if away.is_some() {
+            self.waiting = away;
+            return;
+        }
         self.open_doors = formed
             .doors
             .iter()

@@ -37,33 +37,7 @@ impl FactoryState {
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
         }
-        let structures = &self.structures;
-        self.thermal.apply_formed(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
-        out.extend(self.thermal.take_dropped());
-        self.powerplants.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
-        self.powerplants.relink(&self.industry.shop.factory);
-        self.storage.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
-        self.vault_towers.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
+        out.extend(self.apply_structures(world, device_events));
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.compute.apply(world, device_events);

@@ -2,7 +2,7 @@
 
 use crate::industry::Industry;
 use crate::outage::OutageSite;
-use crate::residency;
+use crate::{residency, structure_shapes};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_endgame_site::{EndgameSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
@@ -13,7 +13,7 @@ use mw_mod_powerplant::{Ids, PowerPlantSite};
 use mw_mod_storage::StorageSite;
 use mw_mod_structure::{kiln_blueprint_json, StructureSite};
 use mw_save::{DirStore, StateStore};
-use mw_world::Registry;
+use mw_world::{BlockId, BlockPos, Registry};
 
 /// 宿主要跟踪的全部多方块蓝图：窑体、冶炼、大型发电设备与阵列存储，方块表缺方块的不装。
 ///
@@ -46,6 +46,24 @@ pub const ENDGAME_SITE: &str = "workshop_endgame_site";
 
 /// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
 pub const VAULT_TOWER: &str = "workshop_vault_tower";
+
+/// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
+fn load_domain(
+    store: &mut dyn StateStore,
+    key: &str,
+    what: &str,
+    load: impl FnOnce(&[u8]) -> Result<(), String>,
+) {
+    match store.read_state(key) {
+        Ok(Some(bytes)) => {
+            if let Err(e) = load(&bytes) {
+                eprintln!("存档里的{what}读不出，已跳过：{e}");
+            }
+        }
+        Ok(None) => {}
+        Err(e) => eprintln!("存档里的{what}读取失败，已跳过：{e}"),
+    }
+}
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -84,6 +102,8 @@ pub struct FactoryState {
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pending: Option<residency::Pending>,
+    /// 读档时按存下的形状接回来的结构，等设备状态读回后接手。
+    pub(crate) recalled: Vec<(BlockPos, BlockId)>,
 }
 
 impl FactoryState {
@@ -93,7 +113,7 @@ impl FactoryState {
         items: ItemRegistry,
         recipes: &RecipeRegistry,
         seed: i64,
-        store: Option<&mut DirStore>,
+        mut store: Option<&mut DirStore>,
     ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
@@ -106,7 +126,7 @@ impl FactoryState {
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
-        if let Some(store) = store {
+        if let Some(store) = store.as_deref_mut() {
             frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
             pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
@@ -126,7 +146,9 @@ impl FactoryState {
         thermal.bind_items(industry.items());
         let blueprints = structure_blueprints(registry);
         let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
-        let structures = StructureSite::new(registry, &blueprints)?;
+        let mut structures = StructureSite::new(registry, &blueprints)?;
+        let recalled =
+            store.map_or_else(Vec::new, |s| structure_shapes::recall(&mut structures, s));
         let ids = Ids::resolve(
             |k| industry.items().id(k).map(|i| i.0),
             |k| industry.shop.fluid_id(k),
@@ -155,6 +177,7 @@ impl FactoryState {
                 sites: None,
                 camera_loads: Default::default(),
                 pending,
+                recalled,
             },
             now,
         ))
@@ -174,75 +197,34 @@ impl FactoryState {
         if let Err(e) = self.industry.load_transit(store) {
             eprintln!("存档里的管线在途状态读不出，已跳过：{e}");
         }
-        match store.read_state(THERMAL) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.thermal.load(&bytes, now_ms) {
-                    eprintln!("存档里的热力状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的热力状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(POWERPLANTS) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.powerplants.load(&bytes) {
-                    eprintln!("存档里的发电设备状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(PLANT_HALLS) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.plant.site.load(&bytes) {
-                    eprintln!("存档里的厂房状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的厂房状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(STORAGE) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.storage.load(&bytes) {
-                    eprintln!("存档里的储能阵列状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(ENDGAME_SITE) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.endgame.load(&bytes) {
-                    eprintln!("存档里的终局设备状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的终局设备状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(VAULT_TOWER) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.vault_towers.load(&bytes) {
-                    eprintln!("存档里的储能塔状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
-        }
+        load_domain(store, THERMAL, "热力状态", |b| {
+            self.thermal.load(b, now_ms)
+        });
+        load_domain(store, POWERPLANTS, "发电设备状态", |b| {
+            self.powerplants.load(b)
+        });
+        load_domain(store, PLANT_HALLS, "厂房状态", |b| {
+            self.plant.site.load(b)
+        });
+        load_domain(store, STORAGE, "储能阵列状态", |b| {
+            self.storage.load(b)
+        });
+        load_domain(store, ENDGAME_SITE, "终局设备状态", |b| {
+            self.endgame.load(b)
+        });
+        load_domain(store, VAULT_TOWER, "储能塔状态", |b| {
+            self.vault_towers.load(b)
+        });
         self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
             }
         }
-        match store.read_state(SMELTER_IO) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.thermal.load_io(&bytes) {
-                    eprintln!("存档里的冶炼物料状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的冶炼物料状态读取失败，已跳过：{e}"),
-        }
+        load_domain(store, SMELTER_IO, "冶炼物料状态", |b| {
+            self.thermal.load_io(b)
+        });
+        self.resume_structures();
         self.vacuum.restore(store)
     }
 
@@ -253,6 +235,9 @@ impl FactoryState {
             failed.push(e);
         }
         if let Err(e) = residency::save(&self.industry.shop.factory, store) {
+            failed.push(e);
+        }
+        if let Err(e) = structure_shapes::save(&self.structures, store) {
             failed.push(e);
         }
         if let Err(e) = self.industry.save_transit(store) {

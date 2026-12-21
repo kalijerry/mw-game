@@ -45,6 +45,7 @@ mod site_prefix;
 mod site_press;
 mod slices;
 mod state;
+mod structure_shapes;
 mod switch_use;
 mod tank_window;
 mod use_block;
