@@ -1,6 +1,7 @@
 //! 跨区块边界的多方块读档后仍成形（#1595）：窑体的控制器放在区块的 z 起始面上，十五块砖的外壁伸进
 //! z-1 的相邻区块，读档后等那一块流入，窑仍成形。窑体只有一个控制器，所以被跟踪与成形的结构都是 1 个。
 //!
+#[allow(dead_code)]
 mod common;
 use common::{cfg, pump_pos, run};
 use mw_play::VoxelGame;
