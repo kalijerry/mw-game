@@ -11,6 +11,7 @@ mod camera;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
+mod compute;
 mod configure;
 mod configure_route;
 mod cover_text;
