@@ -1,16 +1,15 @@
 //! 面件与直插方块的设置窗口：按现有设置摆表单，应用时换回设置文本。
 //!
-//! 写入走 `VoxelGame::configure_pipe`，与联机共用同一套文本。联机时直插方块的现值由服务端给；
-//! 面件窗口读不到现值，按默认值打开。
+//! 写入走 `VoxelGame::configure_pipe`，与联机共用同一套文本。联机时窗口的现值都由服务端给。
 
 use super::VoxelUi;
+
+mod apply;
 use mw_items::ItemId;
-use mw_play::sorter_api::cover::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverTarget, CoverWant, InlineWant,
-};
+use mw_play::sorter_api::cover::{parse_cover, parse_inline, CoverTarget, CoverWant, InlineWant};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
-use mw_ui::{FormChoice, FormField, FormValue, UiAction};
+use mw_ui::{FormChoice, FormField, UiAction};
 use mw_world::BlockPos;
 
 /// 窗口对应的是什么，应用时按它解读各字段。
@@ -51,13 +50,48 @@ fn tier(item: &str) -> u8 {
 }
 
 impl VoxelUi {
-    /// 手持面件右键了一个面：单机按现有设置摆表单，联机按默认值。
+    /// 手持面件右键了一个面：单机按现有设置摆表单；联机先向服务端查现值，到了再开窗。
     pub(super) fn open_cover(&mut self, game: &mut VoxelGame, target: CoverTarget) {
-        let lines = if self.local.online {
-            Vec::new()
+        if self.local.online {
+            self.local.cover_query = Some((target, false));
         } else {
-            game.pipe_config(target.pos)
+            let lines = game.pipe_config(target.pos);
+            self.show_cover(target, &lines);
+        }
+    }
+
+    /// 要向服务端查询的面件位置，每次登记只给一次。
+    pub fn take_cover_query(&mut self) -> Option<BlockPos> {
+        let (target, sent) = self.local.cover_query.as_mut()?;
+        (!std::mem::replace(sent, true)).then_some(target.pos)
+    }
+
+    /// 服务端内容到了。是在等的那一格就按其中的现值开面件窗口并返回 `true`。
+    pub fn cover_arrived(&mut self, pos: BlockPos, data: Option<&[u8]>) -> Result<bool, String> {
+        if !self.cover_waiting(pos) {
+            return Ok(false);
+        }
+        let Some((target, _)) = self.local.cover_query.take() else {
+            return Ok(false);
         };
+        let lines = mw_play::PipeWindow::split_covers(data.unwrap_or_default())?.0;
+        self.show_cover(target, &lines);
+        Ok(true)
+    }
+
+    /// 查询失败：不开面件窗口。
+    pub fn cover_failed(&mut self, pos: BlockPos) {
+        if self.cover_waiting(pos) {
+            self.local.cover_query = None;
+        }
+    }
+
+    fn cover_waiting(&self, pos: BlockPos) -> bool {
+        matches!(&self.local.cover_query, Some((t, true)) if t.pos == pos)
+    }
+
+    /// `lines` 是这一格现有的设置文本行。
+    fn show_cover(&mut self, target: CoverTarget, lines: &[String]) {
         let current = lines
             .iter()
             .filter_map(|l| parse_cover(l))
@@ -204,81 +238,5 @@ impl VoxelUi {
             }
         }
         tr("desk.vui.sorter_applied")
-    }
-
-    fn form_specs(
-        &self,
-        target: &FormTarget,
-        form: &FormChoice,
-    ) -> Result<(BlockPos, Vec<String>), String> {
-        let reg = self.ui.items();
-        let keys = |v: Option<&FormValue>| -> Vec<String> {
-            match v {
-                Some(FormValue::Items(ids)) => {
-                    ids.iter().map(|&i| reg.get(i).key.clone()).collect()
-                }
-                _ => Vec::new(),
-            }
-        };
-        let at = |i: usize| match form.values.get(i) {
-            Some(FormValue::Choice(v)) => *v,
-            _ => 0,
-        };
-        let num = |v: Option<&FormValue>| match v {
-            Some(FormValue::Number(n)) => *n,
-            _ => 0,
-        };
-        match target {
-            FormTarget::Cover(t) => {
-                if form.remove {
-                    return Ok((t.pos, vec![cover_item(t.face, None)]));
-                }
-                let item = t.item.as_str();
-                let pull = at(0) == 1;
-                let listed = keys(form.values.last());
-                let listed: Vec<&str> = listed.iter().map(String::as_str).collect();
-                let want = if item.starts_with("cover_push") {
-                    CoverWant::Push {
-                        pull,
-                        tier: tier(item),
-                        keys: listed,
-                    }
-                } else if item.starts_with("cover_pump") {
-                    CoverWant::Pump {
-                        pull,
-                        tier: tier(item),
-                    }
-                } else if item == "cover_meter" {
-                    let Some(&key) = listed.first() else {
-                        return Err(tr("ui.cover.need_item"));
-                    };
-                    CoverWant::Meter {
-                        pull,
-                        mode: MODES[at(1).min(MODES.len() - 1)],
-                        n: num(form.values.get(2)),
-                        key,
-                    }
-                } else if item == "cover_signal" {
-                    CoverWant::Signal(SOURCES[at(0).min(SOURCES.len() - 1)])
-                } else {
-                    CoverWant::Switch(num(form.values.first()).min(15) as u8)
-                };
-                Ok((t.pos, vec![cover_item(t.face, Some(&want))]))
-            }
-            FormTarget::Inline(pos, device) => {
-                if *device == "base:inline_splitter" {
-                    let shares = form.values.iter().map(|v| num(Some(v)) as u8).collect();
-                    return Ok((*pos, vec![inline_item(&InlineWant::Share(shares))]));
-                }
-                let listed = keys(form.values.first());
-                let names: Vec<&str> = listed.iter().map(String::as_str).collect();
-                let mut specs = vec![inline_item(&InlineWant::Allow(names.clone()))];
-                if *device == "base:inline_regulator" {
-                    let n = num(form.values.get(1));
-                    specs.extend(names.iter().map(|k| inline_item(&InlineWant::Count(k, n))));
-                }
-                Ok((*pos, specs))
-            }
-        }
     }
 }

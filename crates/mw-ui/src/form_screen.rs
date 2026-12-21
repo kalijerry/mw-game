@@ -194,6 +194,11 @@ impl FormScreen {
         vec![UiAction::ApplyForm(choice), UiAction::Closed]
     }
 
+    /// 表单当前的各字段。
+    pub fn fields(&self) -> &[FormField] {
+        &self.fields
+    }
+
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
             UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
