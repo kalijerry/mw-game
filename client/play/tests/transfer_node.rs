@@ -152,9 +152,12 @@ fn boost_kits_shorten_the_interval_and_survive_a_save() {
     let mut fx = build();
     let dust = fx.id("copper_dust");
     fx.give(dust, 200);
-    assert!(fx.ind.pipes.set_node_kits(z(1, 1), 3));
-    assert!(!fx.ind.pipes.set_node_kits(z(1, 1), 4));
-    assert!(!fx.ind.pipes.set_node_kits(z(2, 1), 1), "管不是节点");
+    fx.ind.pipes.set_node_kits(z(1, 1), 3).unwrap();
+    assert!(fx.ind.pipes.set_node_kits(z(1, 1), 4).is_err());
+    assert!(
+        fx.ind.pipes.set_node_kits(z(2, 1), 1).is_err(),
+        "管不是节点"
+    );
     fx.settle();
     fx.run(4.0);
     let moved: u32 = fx.at_dests(dust).iter().sum();
@@ -195,4 +198,24 @@ fn slicing_time_differently_gives_the_same_deliveries_and_the_pointer_is_saved()
     c.ind.load_transit(&mut store).unwrap();
     c.settle();
     assert_eq!(a.ind.pipes().save_nodes(), c.ind.pipes().save_nodes());
+}
+
+#[test]
+fn settings_go_through_the_one_configure_entry_and_read_back() {
+    let mut fx = build();
+    let limiter = fx.reg.lookup("base:pipe_limiter").unwrap();
+    fx.world.set_block(z(3, 1), limiter);
+    fx.settle();
+    assert!(fx.ind.configurable(z(1, 1), "node:2"));
+    assert!(!fx.ind.configurable(z(1, 1), "node:4"), "最多 3 个提速件");
+    assert!(!fx.ind.configurable(z(2, 1), "node:1"), "普通管不是节点");
+    assert!(fx.ind.configurable(z(3, 1), "limit:5"));
+    assert!(!fx.ind.configurable(z(2, 1), "limit:5"), "普通管不是限量管");
+    fx.ind.configure(z(1, 1), "node:2").unwrap();
+    fx.ind.configure(z(3, 1), "limit:5").unwrap();
+    assert!(fx.ind.configure(z(2, 1), "limit:5").is_err());
+    assert!(fx.ind.config_of(z(1, 1)).contains(&"node:2".to_owned()));
+    assert!(fx.ind.config_of(z(3, 1)).contains(&"limit:5".to_owned()));
+    fx.ind.configure(z(3, 1), "limit:0").unwrap();
+    assert_eq!(fx.ind.pipe_limit(z(3, 1)), None);
 }

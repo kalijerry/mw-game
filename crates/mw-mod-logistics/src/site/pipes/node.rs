@@ -175,9 +175,9 @@ impl Pipes {
     }
 
     /// 设一个节点装的提速件数（0 到 3）。非节点方块拒绝。
-    pub fn set_node_kits(&mut self, cell: BlockPos, kits: u8) -> bool {
-        if self.parts.get(&cell) != Some(&Part::TransferNode) || kits > BOOST_MAX {
-            return false;
+    pub fn set_node_kits(&mut self, cell: BlockPos, kits: u8) -> Result<(), FilterError> {
+        if !self.is_node(cell) || kits > BOOST_MAX {
+            return Err(FilterError::NotAPipe);
         }
         let mut set = self.nodes.write().unwrap_or_else(|e| e.into_inner());
         let live = set.runs.iter_mut().find(|r| r.pos == cell);
@@ -191,12 +191,21 @@ impl Pipes {
             cfg.next_ms = 0;
             self.dirty = true;
         }
-        true
+        Ok(())
+    }
+
+    /// 这一格是不是传输节点。
+    pub fn is_node(&self, cell: BlockPos) -> bool {
+        self.parts.get(&cell) == Some(&Part::TransferNode)
     }
 
     /// 一个节点装的提速件数。
     pub fn node_kits(&self, cell: BlockPos) -> u8 {
-        self.node_cfg.get(&cell).map_or(0, |c| c.kits)
+        let set = self.nodes.read().unwrap_or_else(|e| e.into_inner());
+        match set.runs.iter().find(|r| r.pos == cell) {
+            Some(r) => r.cfg.kits,
+            None => self.node_cfg.get(&cell).map_or(0, |c| c.kits),
+        }
     }
 
     /// 一个节点现在的目的地（按投递顺序）和没动货的原因，给探测工具和窗口读。

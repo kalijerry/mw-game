@@ -10,6 +10,20 @@ use mw_logistics::conduit::{Part, Special};
 const LIMIT_VERSION: u8 = 1;
 
 impl Pipes {
+    /// 这一格是不是限量管。
+    pub fn is_limiter(&self, cell: BlockPos) -> bool {
+        self.special_at(cell) == Some(Special::Limiter)
+    }
+
+    /// 这一格最多能设几项过滤：筛管 9 项，别的管 6 项。
+    pub fn filter_max(&self, cell: BlockPos) -> usize {
+        if self.special_at(cell) == Some(Special::Filter) {
+            mw_logistics::logistics_transfer_nodes::FILTER_MAX
+        } else {
+            mw_logistics::tag::MAX_FILTER
+        }
+    }
+
     /// 这一格是哪种特殊管件，普通管返回 `None`。
     pub fn special_at(&self, cell: BlockPos) -> Option<Special> {
         self.specials.get(&cell).copied()
