@@ -4,7 +4,7 @@ use crate::check::{footprint, Check, Formed};
 use crate::memory::Remembered;
 use crate::tracker::Structures;
 use crate::{Blueprint, Facing};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, AIR};
 
 /// 一座成形结构的形状。方块不在里面：读档时从同一代地形读，不存第二份。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +82,9 @@ impl Structures {
 
     /// 读档：区块都还没载入时，按存下的形状接回成形结构。`read` 从存下的地形批量取方块。
     /// 返回接回来的控制器与它的方块；对不上蓝图的不接，等区块载入后照常检查。
+    ///
+    /// 宿主只存改过的区块，读不到的格子落在从没改过的地形里，不会有放下的部件，按空处理：
+    /// 只有可空的格子能这样通过，必需的部件读不到就接不回。
     pub fn recall<E>(
         &mut self,
         shapes: &[Shape],
@@ -107,9 +110,7 @@ impl Structures {
             }
         }
         for (&pos, block) in cells.iter().zip(read(&cells)?) {
-            if let Some(block) = block {
-                self.memory.keep(pos, block);
-            }
+            self.memory.keep(pos, block.unwrap_or(AIR));
         }
         let nothing = World::new();
         let mut out = Vec::new();

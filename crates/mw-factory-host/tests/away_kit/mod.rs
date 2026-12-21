@@ -8,7 +8,9 @@ use mw_factory_host::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Containers;
 use mw_save::{ChunkStore, DirStore, SaveError, StateStore};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent};
+use mw_world::{
+    BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR,
+};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -70,7 +72,7 @@ impl Site {
 
     pub fn build(&mut self) {
         for c in chunks() {
-            self.world.insert_chunk(c, Chunk::filled(mw_world::AIR));
+            self.world.insert_chunk(c, Chunk::filled(AIR));
         }
         for (pos, name) in layout() {
             self.world.set_block(pos, self.id(name));
@@ -192,7 +194,8 @@ impl Site {
         for c in chunks().collect::<Vec<_>>() {
             self.unload(c);
         }
-        for (&c, chunk) in &self.away {
+        // 真实宿主只存改过的区块，这里当作全空的都没改过。
+        for (&c, chunk) in self.away.iter().filter(|(_, k)| !k.is_empty()) {
             store.put(c, chunk);
         }
         assert!(self.state.save_domains(&mut store).is_empty());

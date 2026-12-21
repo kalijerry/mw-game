@@ -144,3 +144,24 @@ fn breaking_a_loaded_part_still_breaks_the_structure_and_repairing_restores_it()
         assert_eq!(s.stored(port), Some(full));
     });
 }
+
+/// 半高的塔，上面的空位在从没改过、所以没存的区块里：重启后不等那个区块，马上接回电网。
+#[test]
+fn a_tower_reaching_into_an_unsaved_chunk_is_back_on_the_grid_after_a_restart() {
+    both(|mut s| {
+        let port = TOWER.offset([0, -1, 0]);
+        // 三层装得下的量，拆层不会触发超容停机。
+        let held = 5_000_000_000_000;
+        let f = &mut s.state.industry.shop.factory;
+        let i = f.power.site_store(port).unwrap();
+        f.plant.grid_mut().set_stored(i, held);
+        for y in 4..=5 {
+            s.world.set_block(TOWER.offset([0, y, 0]), AIR);
+        }
+        s.flush();
+        assert_eq!(s.stored(port), Some(held));
+        let s = s.restart();
+        assert!(s.state.structures.formed(TOWER));
+        assert_eq!(s.stored(port), Some(held));
+    });
+}

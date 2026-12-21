@@ -1,5 +1,7 @@
 //! 边界分类、检测上限与边界摘要。
 
+use std::collections::BTreeSet;
+
 use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::interior::Interior;
@@ -80,4 +82,31 @@ where
         }
     }
     Some(sum)
+}
+
+/// 已成形的空间在场的边界里变开放的格，按坐标排序，最多 [`crate::MAX_GAPS`] 个。
+///
+/// 有区块没载入、洪泛走不完时用它判断：没载入的格不算洞，在场的洞不必等区块回来。
+pub fn holes<W, F>(world: &W, interior: &Interior, classify: F) -> Vec<BlockPos>
+where
+    W: BlockAccess + ?Sized,
+    F: Fn(BlockId) -> Shell,
+{
+    let mut out = BTreeSet::new();
+    for run in interior.runs() {
+        for y in run.lo..=run.hi {
+            let here = BlockPos::new(run.x, y, run.z);
+            for step in DIRS {
+                let next = here.offset(step);
+                if !interior.contains(next) && world.block(next).map(&classify) == Some(Shell::Open)
+                {
+                    out.insert(next);
+                    if out.len() >= crate::MAX_GAPS {
+                        return out.into_iter().collect();
+                    }
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
 }

@@ -81,8 +81,10 @@ pub(crate) struct Hall {
     pub saved_line: Option<Vec<u8>>,
     /// 内部方块变过，需要重新汇总。
     pub stale: bool,
-    /// 上次汇总时没载入的一格；它载入之前不再汇总。
+    /// 上次汇总时没载入的一格；它载入后要再汇总一次。
     pub waiting: Option<BlockPos>,
+    /// 上次汇总到的能力点来源，区块不在场时沿用。
+    providers: BTreeMap<BlockPos, (Capability, u64)>,
 }
 
 impl Hall {
@@ -103,31 +105,53 @@ impl Hall {
             saved_line: None,
             stale: false,
             waiting: None,
+            providers: BTreeMap::new(),
         }
     }
 
-    /// 重新汇总能力点、设备与出入口。区块未加载时保持原状。
+    /// 漏了：不再成形，洁净度清零。
+    pub fn breach(&mut self, gaps: Vec<BlockPos>) {
+        self.gaps = gaps;
+        self.formed = None;
+        self.air.breach();
+    }
+
+    /// 内部变过，或上次没看到的那一格回来了，该重新汇总。
+    pub fn due<W: BlockAccess + ?Sized>(&self, world: &W) -> bool {
+        self.stale || self.waiting.is_some_and(|p| world.block(p).is_some())
+    }
+
+    /// 重新汇总能力点、设备与出入口。没载入的格沿用上次的结果，在场的照实更新。
     pub fn survey<W: BlockAccess + ?Sized>(&mut self, world: &W, catalog: &Catalog) {
         let Some(formed) = &self.formed else {
             return;
         };
-        // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
-        if self.waiting.is_some_and(|p| world.block(p).is_none()) {
+        // 还没汇总过就没有上次的结果可沿用，那一格回来之前不必从头再看。
+        let first = self.assessment.is_none() || self.saved_line.is_some();
+        if first && self.waiting.is_some_and(|p| world.block(p).is_none()) {
             return;
         }
-        self.waiting = None;
         let mut away = None;
+        let mut providers = BTreeMap::new();
         let mut ports = BTreeMap::new();
         let mut devices = BTreeMap::new();
         let points: Points = census(&formed.interior, |pos| {
             let Some(block) = world.block(pos) else {
+                // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
                 away = Some(pos);
-                return None;
+                ports.extend(self.ports.get(&pos).map(|&k| (pos, k)));
+                devices.extend(self.devices.get(&pos).map(|&i| (pos, i)));
+                let kept = self.providers.get(&pos).copied();
+                providers.extend(kept.map(|k| (pos, k)));
+                return kept;
             };
             match catalog.part(block)? {
                 Part::Provider {
                     capability, amount, ..
-                } => return Some((capability, amount)),
+                } => {
+                    providers.insert(pos, (capability, amount));
+                    return Some((capability, amount));
+                }
                 Part::Port(kind) => {
                     ports.insert(pos, kind);
                 }
@@ -138,19 +162,16 @@ impl Hall {
             }
             None::<(Capability, u64)>
         });
-        if away.is_some() {
-            self.waiting = away;
+        self.waiting = away;
+        if first && away.is_some() {
             return;
         }
-        self.open_doors = formed
-            .doors
-            .iter()
-            .copied()
-            .filter(|&p| {
-                let part = world.block(p).and_then(|b| catalog.part(b));
-                part == Some(Part::Door { open: true })
-            })
-            .collect();
+        self.providers = providers;
+        let open = |p: &BlockPos| match world.block(*p) {
+            Some(b) => catalog.part(b) == Some(Part::Door { open: true }),
+            None => self.open_doors.contains(p),
+        };
+        self.open_doors = formed.doors.iter().copied().filter(open).collect();
         let Some(hall) = catalog.halls.get(self.kind) else {
             return;
         };

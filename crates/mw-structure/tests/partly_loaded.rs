@@ -149,6 +149,33 @@ fn saved_shapes_are_recalled_before_any_chunk_loads() {
     assert_eq!(wrong.tracked_count(), 0);
 }
 
+/// 可空的格子落在从没改过、所以没存的区块里：按空处理，照样接回；必需的部件缺了不行。
+#[test]
+fn an_unsaved_chunk_counts_as_empty_when_shapes_are_recalled() {
+    let (mut w, reg, _) = built();
+    let json = SPLIT.replace(
+        r#"[1,0,0],"blocks":["base:shell"]"#,
+        r#"[1,0,0],"blocks":["base:shell"],"optional":true"#,
+    );
+    let open = || {
+        let mut s = Structures::default();
+        s.add_blueprint(Blueprint::from_json(&json, &reg).unwrap());
+        s
+    };
+    w.set_block(AT.offset([1, 0, 0]), AIR);
+    let mut s = open();
+    s.on_chunks_loaded(&w, &[HERE, EAST]);
+    assert!(formed(&s));
+    let shapes: Vec<Shape> = s.shapes().collect();
+    let read = |cells: &[BlockPos]| {
+        let saved = |&p: &BlockPos| (p.chunk() == HERE).then(|| w.block(p)).flatten();
+        Ok::<_, ()>(cells.iter().map(saved).collect())
+    };
+    let mut back = open();
+    assert_eq!(back.recall(&shapes, read).unwrap().len(), 1);
+    assert_eq!(back.state(AT), s.state(AT));
+}
+
 /// 逐朝向、逐长度展开全部格，独立核对范围盒没有漏。
 fn assert_covered(bp: &Blueprint) {
     for facing in Facing::ALL {

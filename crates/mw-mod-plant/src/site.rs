@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mw_enclosure::{Limits, Rooms, Verdict};
+use mw_enclosure::{holes, Limits, Rooms, Verdict};
 use mw_plant_hall::{depths, inner_minimum};
 use mw_plant_line::{Stock, TICK_MS};
 use mw_world::{BlockAccess, BlockPos, WorldEvent, CHUNK_SIZE};
@@ -87,7 +87,7 @@ impl PlantSite {
                 _ => {}
             }
         }
-        for hall in self.halls.values_mut().filter(|h| h.stale) {
+        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
             hall.survey(world, &self.catalog);
         }
         gone
@@ -156,20 +156,22 @@ impl PlantSite {
                     hall.gaps.clear();
                     hall.stale = true;
                 }
-                // 有区块没载入，看不全：保持原来的成形与洁净度，区块回来会再判。
-                Some(Verdict::Unloaded(_)) => {}
-                other => {
-                    hall.gaps = match other {
-                        Some(Verdict::Leaking(gaps)) => gaps.clone(),
-                        _ => Vec::new(),
+                // 有区块没载入，看不全：在场的边界没有洞就保持原来的成形与洁净度，区块回来会再判。
+                Some(Verdict::Unloaded(_)) => {
+                    let Some(formed) = &hall.formed else {
+                        continue;
                     };
-                    hall.formed = None;
-                    hall.air.breach();
+                    let gaps = holes(world, &formed.interior, |b| catalog.shell(b));
+                    if !gaps.is_empty() {
+                        hall.breach(gaps);
+                    }
                 }
+                Some(Verdict::Leaking(gaps)) => hall.breach(gaps.clone()),
+                _ => hall.breach(Vec::new()),
             }
         }
         self.rank();
-        for hall in self.halls.values_mut().filter(|h| h.stale) {
+        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
             hall.survey(world, &self.catalog);
         }
     }
