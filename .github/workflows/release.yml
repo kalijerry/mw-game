@@ -188,7 +188,7 @@ jobs:
           d="mw-${VERSION}-${{ matrix.name }}"
           mkdir -p "$d/assets/packs"
           cp -r assets/packs/default "$d/assets/packs/"
-          bash tools/nightly/assets.sh "$d"
+          cp -r assets/fonts "$d/assets/"
           cp tools/release/README-正式版.txt "$d/"
           cp "$MCP" "$d/"
           cp docs/guides/devtools.md "$d/开发者工具说明.md"
