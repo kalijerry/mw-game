@@ -8,6 +8,7 @@ pub mod fission;
 pub mod fusion;
 pub mod power_enriched_fuel_reactor;
 pub mod power_fission_core;
+pub mod power_fission_core_later;
 pub mod power_fusion;
 pub mod power_waste_to_power;
 
