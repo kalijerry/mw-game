@@ -7,6 +7,8 @@ use mw_machine::register_machine_blocks;
 use mw_mod_machine::Workshop;
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 
+type Tank = Option<(String, u32)>;
+
 fn place(device: &str) -> (Workshop, BlockPos) {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
@@ -37,14 +39,14 @@ fn place(device: &str) -> (Workshop, BlockPos) {
     (shop, spot)
 }
 
-fn tank_out(shop: &Workshop, spot: BlockPos, i: usize) -> Option<(String, u32)> {
+fn tank_out(shop: &Workshop, spot: BlockPos, i: usize) -> Tank {
     let c = shop
         .read_machine(spot, |m| m.tanks_out[i].read().unwrap().contents())
         .unwrap();
     c.map(|(f, a)| (shop.fluid_key(f).unwrap().to_owned(), a))
 }
 
-fn run(device: &str, water: u32, ms: u64) -> (Option<(String, u32)>, Option<(String, u32)>) {
+fn run(device: &str, water: u32, ms: u64) -> (Tank, Tank) {
     let (mut shop, spot) = place(device);
     let id = shop.fluid_id("water").unwrap();
     shop.with_machine(spot, |m| {
