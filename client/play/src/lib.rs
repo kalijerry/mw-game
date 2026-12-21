@@ -143,6 +143,8 @@ mod remote;
 mod remote_life;
 mod remote_step;
 #[cfg(feature = "factory")]
+mod stall_marks;
+#[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use remote_life::{RemoteActor, RemoteDrop};
@@ -216,8 +218,8 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
-    WindowState, FILTER_PREFIX, LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
+    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
@@ -289,3 +291,5 @@ pub use vault_region::REGION_ENTRY;
 /// 管线标签名称的最大长度，界面据此限制输入。
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
+#[cfg(feature = "factory")]
+pub use stall_marks::StallKind;

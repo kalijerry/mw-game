@@ -152,6 +152,8 @@ impl Play {
         use crate::debug_marks as dm;
         let mut marks = super::view::marks(out);
         marks.extend(cargo);
+        #[cfg(feature = "factory")]
+        marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.view != mw_player::ViewMode::First {

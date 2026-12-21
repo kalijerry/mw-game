@@ -44,7 +44,21 @@ fn tank_rows(m: &Machine) -> Vec<TankRow> {
     tanks
 }
 
+fn item_name(items: &ItemRegistry, key: &str) -> String {
+    items
+        .id(key)
+        .and_then(|id| crate::dropped::item_def(items, id.0))
+        .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
+}
+
 impl VoxelGame {
+    /// 机器窗口的状态行，和准星信息、联机窗口用同一套原因；那里没有机器为 `None`。
+    pub fn machine_status(&self, pos: BlockPos, items: &ItemRegistry) -> Option<String> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        let w = factory.machine_window(pos, 0)?;
+        Some(status_text(&w, &|key| item_name(items, key)))
+    }
+
     /// 只读读取机器的准星摘要行；工厂未启用或模块停用时返回空列表。
     pub(crate) fn factory_machine_lines(
         &self,
@@ -70,12 +84,7 @@ impl VoxelGame {
             .industry
             .read_machine(pos, tank_rows)
             .unwrap_or_default();
-        let item_name = |key: &str| {
-            items
-                .id(key)
-                .and_then(|id| crate::dropped::item_def(items, id.0))
-                .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
-        };
+        let item_name = |key: &str| item_name(items, key);
         let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
         rows.extend(progress_text(&w).map(LookLine::detail));
         if let Some(g) = &w.generator {

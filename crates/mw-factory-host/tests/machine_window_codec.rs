@@ -1,6 +1,6 @@
 //! 机器窗口内容的规范编码：往返、拒绝截断与多余字节、拒绝未知版本。
 
-use mw_factory_host::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+use mw_factory_host::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
 
 fn sample() -> MachineWindow {
     MachineWindow {
@@ -8,6 +8,12 @@ fn sample() -> MachineWindow {
         state: WindowState::Idle,
         reason: 3,
         reason_item: "copper_ore".into(),
+        missing: vec![MissingRow {
+            key: "water".into(),
+            fluid: true,
+            have: 1,
+            need: 500,
+        }],
         progress: (40, 100),
         energy: 12_345,
         inputs: vec![("copper_ore".into(), 3)],
@@ -54,7 +60,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[3, 2, 3]);
+    assert_eq!(&bytes[..3], &[4, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
