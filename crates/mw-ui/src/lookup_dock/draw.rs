@@ -1,16 +1,22 @@
 //! 查询栏的绘制。
 
-use mw_items::lookup::{how_to_make, used_for};
 use mw_items::{Inventory, ItemStack};
 
-use super::{DockMode, LookupDock};
+use super::LookupDock;
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::{button, panel, slot};
 use crate::Data;
 
 impl LookupDock {
-    pub fn draw(&self, rect: Rect, data: &Data, inv: &Inventory, out: &mut DrawList) {
+    pub fn draw(
+        &self,
+        rect: Rect,
+        data: &Data,
+        inv: &Inventory,
+        marks: &[String],
+        out: &mut DrawList,
+    ) {
         let reg = data.items;
         panel(out, rect, &crate::i18n::tr("ui.recipe.title"));
         let search_box = Self::search_box(rect);
@@ -33,7 +39,7 @@ impl LookupDock {
             color,
             Align::Left,
         );
-        for (r, id) in self.cells(rect, reg) {
+        for (r, id) in self.cells(rect, reg, marks) {
             let hover = r.contains(self.pointer.0, self.pointer.1);
             slot(
                 out,
@@ -43,6 +49,9 @@ impl LookupDock {
                 hover,
                 self.selected == Some(id),
             );
+            if marks.contains(&reg.get(id).key) {
+                out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
+            }
         }
         for (i, key) in ["ui.recipe.tab.how", "ui.recipe.tab.used"]
             .iter()
@@ -72,11 +81,7 @@ impl LookupDock {
             TEXT,
             Align::Left,
         );
-        let list = match self.mode {
-            DockMode::HowToMake => how_to_make(data.recipes, item, inv),
-            DockMode::UsedFor => used_for(data.recipes, item, inv),
-        };
-        if list.is_empty() {
+        let Some((recipe, avail, page, total)) = self.current(data, inv) else {
             out.text(
                 rect.x + PAD,
                 y + 20.0,
@@ -86,9 +91,8 @@ impl LookupDock {
                 Align::Left,
             );
             return;
-        }
-        let page = self.page.min(list.len() - 1);
-        let total = list.len().to_string();
+        };
+        let total = total.to_string();
         let label = crate::i18n::tr_args(
             "ui.lookup.page",
             &[("page", &(page + 1).to_string()), ("total", &total)],
@@ -101,12 +105,11 @@ impl LookupDock {
             TEXT_DIM,
             Align::Right,
         );
-        let (recipe, avail) = &list[page];
         crate::recipe_card::draw(
             out,
             reg,
             recipe,
-            avail,
+            &avail,
             rect.x + PAD,
             Self::card_y(rect) - 8.0,
             rect.right() - PAD,
