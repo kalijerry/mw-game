@@ -64,10 +64,13 @@ fn open_the_showcase_world_in_regional_mode() -> Result<()> {
     copy(Path::new(&dir), &save)?;
     add_spawn_chunk(&save)?;
     let access = work.path().join("access.txt");
-    let digest: String = hash_ticket(&[7u8; 32])
+    let digest = hash_ticket(&[7u8; 32])
         .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+        .fold(String::new(), |mut acc, b| {
+            use std::fmt::Write;
+            let _ = write!(acc, "{b:02x}");
+            acc
+        });
     std::fs::write(
         &access,
         format!("revision 1\n{digest} 7 1 0 0 0\nregion 7 edit 44 4 3 44 4 3\n"),
