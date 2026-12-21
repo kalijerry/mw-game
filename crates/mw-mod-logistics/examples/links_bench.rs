@@ -1,5 +1,5 @@
 //! 一万条物品线的推进耗时：休眠索引对逐线轮询。
-//! cargo run --release --locked -p mw-logistics --example links_bench
+//! cargo run --release --locked -p mw-mod-logistics --example links_bench
 //! 参数：线数（默认 10000）、帧率（默认 60）、测量帧数（默认 300）、1 为快线（默认慢线）。
 
 use mw_logistics::belt::{Line, Segment};
