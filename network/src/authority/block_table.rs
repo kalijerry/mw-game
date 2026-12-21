@@ -39,6 +39,7 @@ pub(super) struct BlockTable {
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
+    fills: Vec<bool>,
 }
 
 impl BlockTable {
@@ -53,6 +54,7 @@ impl BlockTable {
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
+            fills: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -63,6 +65,9 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
+            table.fills.push(
+                i != AIR.0 as usize && known.is_none_or(|id| mw_world::fills_cell(reference, id)),
+            );
             let solid = i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id));
             table.solid.push(solid);
             table.boxes.push(match known {
@@ -113,6 +118,11 @@ impl BlockTable {
     /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
     pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
         self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// 是否整格挡住视线。
+    pub(super) fn fills_cell(&self, block: BlockId) -> bool {
+        self.fills.get(block.0 as usize).copied().unwrap_or(false)
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {

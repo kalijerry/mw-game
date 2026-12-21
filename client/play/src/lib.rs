@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
-//!
 //! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
@@ -25,6 +24,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_convert;
 mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
@@ -121,8 +121,10 @@ mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
 mod puzzle;
+mod trinket_effects;
 mod utility;
 pub use overlap::FrameTiming;
+pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
@@ -144,6 +146,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
@@ -218,14 +222,17 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
-    WindowState, FILTER_PREFIX, LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
+    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+/// 管线标签名称的最大长度，界面据此限制输入。
+#[cfg(feature = "factory")]
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 #[cfg(feature = "factory")]
-pub use mw_packs::{SiteAction, SitePage, SiteValue};
+pub use mw_packs::{SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -291,7 +298,3 @@ pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
-
-/// 管线标签名称的最大长度，界面据此限制输入。
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
