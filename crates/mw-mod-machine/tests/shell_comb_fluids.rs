@@ -33,8 +33,6 @@ fn place(device: &str) -> (Workshop, BlockPos) {
     (shop, spot)
 }
 
-/// 往机器里放 `put`，推进 `ms`，读 `read` 各物品在出料口的数量。
-
 fn item(shop: &Workshop, key: &str) -> u32 {
     shop.items().id(key).unwrap_or_else(|| panic!("缺 {key}")).0
 }
