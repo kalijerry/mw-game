@@ -68,6 +68,8 @@ pub struct FactoryState {
     pub storage: StorageSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
+    /// 机房控制器位置。
+    pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
     /// 天体解析炉。
@@ -76,6 +78,8 @@ pub struct FactoryState {
     pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
+    /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
+    pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pending: Option<residency::Pending>,
 }
 
@@ -94,6 +98,7 @@ impl FactoryState {
         industry.register_switch_use();
         industry.register_diode_use();
         industry.register_creative_use();
+        industry.inline.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -142,10 +147,12 @@ impl FactoryState {
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
+                compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
                 resolvers,
                 outage: OutageSite::new(registry),
                 sites: None,
+                camera_loads: Default::default(),
                 pending,
             },
             now,
