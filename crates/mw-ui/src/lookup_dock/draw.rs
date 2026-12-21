@@ -1,15 +1,60 @@
 //! 查询栏的绘制。
 
-use mw_items::{Inventory, ItemStack};
+use mw_items::{Inventory, ItemRegistry, ItemStack};
 
 use super::{DockMode, LookupDock};
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
-use crate::widgets::{button, panel, slot};
+use crate::widgets::{button, grid_width, panel, slot, tooltip_lines};
 use crate::Data;
 
 impl LookupDock {
+    /// 画整栏；指针停在物品格上时最后叠画物品名提示。
     pub fn draw(
+        &self,
+        rect: Rect,
+        data: &Data,
+        inv: &Inventory,
+        marks: &[String],
+        screen: (f32, f32),
+        out: &mut DrawList,
+    ) {
+        self.draw_body(rect, data, inv, marks, out);
+        self.draw_scrollbar(rect, data.items, marks, out);
+        let (x, y) = self.pointer;
+        if let Some((_, id)) = self
+            .cells(rect, data.items, marks)
+            .into_iter()
+            .find(|(r, _)| r.contains(x, y))
+        {
+            let lines = crate::tips::item_lines(data.items, id);
+            let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+            tooltip_lines(out, &lines, x, y, screen);
+        }
+    }
+
+    /// 物品格右侧的位置条，列表放得下时不画。
+    fn draw_scrollbar(&self, rect: Rect, reg: &ItemRegistry, marks: &[String], out: &mut DrawList) {
+        let cols = Self::cols(rect);
+        let rows = Self::rows(rect);
+        let total = self
+            .cache
+            .order(reg, &self.query, marks)
+            .len()
+            .div_ceil(cols);
+        if total <= rows {
+            return;
+        }
+        let h = rows as f32 * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP;
+        let x = rect.x + PAD + grid_width(cols) + 4.0;
+        let track = Rect::new(x, rect.y + 58.0, 4.0, h);
+        out.fill(track, SLOT);
+        let thumb = (h * rows as f32 / total as f32).max(8.0);
+        let at = (h - thumb) * self.scroll as f32 / (total - rows) as f32;
+        out.fill(Rect::new(x, track.y + at, 4.0, thumb), ACCENT_DIM);
+    }
+
+    fn draw_body(
         &self,
         rect: Rect,
         data: &Data,

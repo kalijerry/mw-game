@@ -58,7 +58,7 @@ pub fn draw(
     // 卡片窄时每行少排几格，给箭头和成品留位置。
     let per_row = (((right - x - SLOT_SIZE - 16.0) / step).floor() as usize).clamp(1, 4);
     let needs = r.ingredients();
-    let rows = needs.len().div_ceil(per_row).max(2);
+    let rows = needs.len().div_ceil(per_row).max(1);
     for (i, need) in needs.iter().enumerate() {
         let rect = Rect::new(
             x + (i % per_row) as f32 * step,

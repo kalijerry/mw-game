@@ -178,7 +178,8 @@ impl Ui {
                 recipes: &scoped,
             };
             let marks = &self.settings.bookmarks;
-            self.dock.draw(rect, &scoped_data, &player.inv, marks, out);
+            self.dock
+                .draw(rect, &scoped_data, &player.inv, marks, self.size, out);
             self.draw_fill(rect, &scoped_data, player, out);
         }
     }
