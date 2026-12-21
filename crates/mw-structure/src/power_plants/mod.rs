@@ -26,8 +26,8 @@ pub use fission::{
     FISSION_ROWS, MODERATOR_BLOCK, PLATING_BLOCK, SINK_BLOCK,
 };
 pub use fusion::{
-    fusion_blueprint_json, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID, PLASMA_ID,
-    PLASMA_PORT_BLOCK,
+    fusion_blueprint_json, fusion_magnet_blocks, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID,
+    FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
 };
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use plan::{tiers, WINDOW};
