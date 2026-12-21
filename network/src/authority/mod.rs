@@ -111,6 +111,7 @@ mod srv_cmd_admin;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod tool_use;
 mod vitals;
 mod vitals_io;
 mod waypoints;

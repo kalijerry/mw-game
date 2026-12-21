@@ -11,10 +11,14 @@ mod dynamic;
 mod frame;
 mod gpu_buf;
 pub mod layers;
+mod motion;
+#[cfg(test)]
+mod noise_tests;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+pub(crate) mod pipeline_set;
 mod pipelines;
 mod range_alloc;
 pub mod shadow;
@@ -22,8 +26,10 @@ mod shadow_cache;
 mod stats;
 pub mod textures;
 
+pub(crate) use pipelines::origin_layout;
 pub use stats::VoxelStats;
 
+use crate::pipeline::Output;
 use arena::{Arena, Slice};
 use batch::{BatchPlan, DrawIndexedIndirectArgs};
 use dynamic::DynamicRing;
@@ -91,9 +97,14 @@ impl IndirectBuffers {
 }
 
 pub struct VoxelRenderer {
-    opaque: RenderPipeline,
-    translucent: RenderPipeline,
-    sky: RenderPipeline,
+    layouts: pipeline_set::Layouts,
+    pipelines: pipeline_set::PipelineSet,
+    /// 时域超分用的另一套管线，输出格式不同。
+    wide: Option<pipeline_set::PipelineSet>,
+    /// 这一帧用哪一套。
+    use_wide: bool,
+    /// 正在用的着色器包，换输出格式时按它重编管线。
+    pack: ShaderPack,
     globals: Buffer,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
@@ -119,7 +130,6 @@ pub struct VoxelRenderer {
     last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
-    srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
@@ -135,8 +145,7 @@ impl VoxelRenderer {
     pub fn new(
         device: &Device,
         queue: &Queue,
-        format: TextureFormat,
-        samples: u32,
+        output: Output,
         mdi: bool,
         tiles: &TileSet,
         pack: &ShaderPack,
@@ -150,14 +159,14 @@ impl VoxelRenderer {
             );
         }
         let tiles = &layers.set;
-        let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
+        let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
                 if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
             {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, format, samples, tiles, &builtin)?,
+                    pipelines::build(device, queue, output, tiles, &builtin)?,
                     builtin,
                 )
             }
@@ -166,9 +175,10 @@ impl VoxelRenderer {
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         Ok(Self {
-            opaque: b.opaque,
-            translucent: b.translucent,
-            sky: b.sky,
+            layouts: b.layouts,
+            pipelines: b.pipelines,
+            wide: None,
+            use_wide: false,
             globals: b.globals,
             origins: GrowBuffer::from_existing(
                 b.origins,
@@ -203,10 +213,62 @@ impl VoxelRenderer {
             translucent_plan: BatchPlan::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
-            srgb: format.is_srgb(),
             fog: [90., 150.],
             sky_override: None,
-            pack_origin: used.origin,
+            pack_origin: used.origin.clone(),
+            pack: used,
         })
+    }
+
+    /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错时返回原因，继续用原来的。
+    /// 编译在当前线程进行，期间画面会停一下。
+    pub(crate) fn set_pack(
+        &mut self,
+        device: &Device,
+        output: Output,
+        pack: &ShaderPack,
+    ) -> Result<(), String> {
+        let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+        let built = self.layouts.build(device, pack, output);
+        let shadow = self.layouts.shadow_map(device, pack);
+        if let Some(e) = pollster::block_on(memory.pop()) {
+            return Err(e.to_string());
+        }
+        self.pipelines = built?;
+        self.shadow = shadow;
+        self.pack_origin = pack.origin.clone();
+        self.pack = pack.clone();
+        // 时域超分那套还是旧包的，等重新编译。
+        self.wide = None;
+        // 新的阴影图是空的，下一帧重画。
+        self.shadow_cache = shadow_cache::ShadowCache::default();
+        Ok(())
+    }
+
+    /// 正在用的着色器档位；请求高档但不可用时会是基础档。
+    pub fn tier(&self) -> pack::Tier {
+        self.pack.tier
+    }
+
+    /// 后台编译新管线要用的布局和着色器包。
+    pub(crate) fn recipe(&self) -> (pipeline_set::Layouts, ShaderPack) {
+        (self.layouts.clone(), self.pack.clone())
+    }
+
+    /// 装上时域超分用的管线。区块网格、贴图和阴影图都保留。
+    pub(crate) fn set_wide_pipelines(&mut self, set: pipeline_set::PipelineSet) {
+        self.wide = Some(set);
+    }
+
+    /// 选定这一帧用的管线，在 `prepare` 之前调用。
+    pub(crate) fn use_wide_pipelines(&mut self, on: bool) {
+        self.use_wide = on && self.wide.is_some();
+    }
+
+    fn active(&self) -> &pipeline_set::PipelineSet {
+        match &self.wide {
+            Some(wide) if self.use_wide => wide,
+            _ => &self.pipelines,
+        }
     }
 }

@@ -7,7 +7,7 @@ struct Globals {
     eye_time: vec4<f32>,    // xyz eye, w seconds
     sun: vec4<f32>,         // xyz direction to the sun, w daylight 0..1
     fog: vec4<f32>,
-    range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB
+    range: vec4<f32>,       // x fog start, y fog end, z 1 when target is sRGB, w mip bias
     zenith: vec4<f32>,
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
@@ -87,13 +87,30 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
 
-// 1 = lit by the sun, 0 = in shadow. Outside the map everything counts as lit.
-fn visibility(p: vec3<f32>, bias: f32) -> f32 {
-    if g.shadow.x < 0.5 { return 1.; }
+// Shadow map coordinates of a world point: xy = uv, z = depth to compare.
+// z < 0 means the point is off the map and counts as lit.
+fn shadow_coord(p: vec3<f32>, bias: f32) -> vec3<f32> {
+    if g.shadow.x < 0.5 { return vec3(-1.); }
     let l = g.light_vp * vec4(p, 1.);
     let uv = vec2(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5);
-    if any(uv < vec2(0.)) || any(uv > vec2(1.)) || l.z > 1. { return 1.; }
-    let d = l.z - bias;
+    if any(uv < vec2(0.)) || any(uv > vec2(1.)) || l.z > 1. { return vec3(-1.); }
+    return vec3(uv, max(l.z - bias, 0.));
+}
+
+// One comparison (the sampler filters 2x2 texels). For callers that already
+// average many points, such as the light shafts.
+fn sunlit(p: vec3<f32>, bias: f32) -> f32 {
+    let c = shadow_coord(p, bias);
+    if c.z < 0. { return 1.; }
+    return textureSampleCompareLevel(shadow_map, shadow_cmp, c.xy, c.z);
+}
+
+// 1 = lit by the sun, 0 = in shadow. 3x3 filtered, for surface shadow edges.
+fn visibility(p: vec3<f32>, bias: f32) -> f32 {
+    let c = shadow_coord(p, bias);
+    if c.z < 0. { return 1.; }
+    let uv = c.xy;
+    let d = c.z;
     let t = g.shadow.y;
     var v = 0.;
     for (var y = -1; y <= 1; y++) {
@@ -112,16 +129,24 @@ fn sky_colour(dir: vec3<f32>) -> vec3<f32> {
     return c + vec3(1., 0.8, 0.5) * (pow(s, 1200.) * 2.5 + pow(s, 8.) * 0.22 * g.sun.w + pow(s, 3.) * 0.05 * g.sun.w);
 }
 
-fn hash(p: vec2<f32>) -> f32 {
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+// Value in [0, 1) for a lattice point. Integer arithmetic only, so two cells
+// that share a corner get bit-identical values on every GPU. A sin-based float
+// hash does not: drivers may evaluate `dot(i + offset, k)` differently per call
+// site, and the difference shows up as hard seams through the clouds.
+fn hash(c: vec2<i32>) -> f32 {
+    let q = bitcast<vec2<u32>>(c);
+    var h = (q.x * 0x8da6b343u) ^ (q.y * 0xd8163841u);
+    h = (h ^ (h >> 16u)) * 0x7feb352du;
+    h = (h ^ (h >> 15u)) * 0x846ca68bu;
+    return f32((h ^ (h >> 16u)) >> 8u) / 16777216.;
 }
 
 fn vnoise(p: vec2<f32>) -> f32 {
-    let i = floor(p);
+    let i = vec2<i32>(floor(p));
     let f = fract(p);
     let u = f * f * (3. - 2. * f);
-    return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x),
-               mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+               mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
 
 fn fbm(p: vec2<f32>) -> f32 {
@@ -165,8 +190,8 @@ fn shafts(world: vec3<f32>, frag: vec2<f32>) -> f32 {
     let step = len / f32(steps);
     var acc = 0.;
     for (var k = 0; k < steps; k++) {
-        let s = (f32(k) + hash(frag + vec2(f32(k))) ) * step;
-        acc += visibility(eye + dir * s, 0.002);
+        let s = (f32(k) + hash(vec2<i32>(frag) + vec2(k))) * step;
+        acc += sunlit(eye + dir * s, 0.002);
     }
     let phase = 0.35 + 0.65 * pow(max(dot(dir, g.sun.xyz), 0.), 4.);
     return acc * step * 0.011 * phase * g.sun.w;
@@ -201,14 +226,14 @@ fn lit_colour(i: Out, tex: vec4<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
     let c = lit_colour(i, tex) + vec3(1., 0.9, 0.7) * shafts(i.world, i.clip.xy);
     return encode(c);
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     var c = lit_colour(i, tex);
     var alpha = tex.a;
     if (i.flags & 2u) != 0u {
