@@ -733,6 +733,14 @@ name = "mw-map"
 version = "0.2.0"
 
 [[package]]
+name = "mw-map-world"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-maptile"
 version = "0.2.0"
 dependencies = [
