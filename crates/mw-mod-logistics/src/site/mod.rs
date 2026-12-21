@@ -1,8 +1,10 @@
 //! 沙盒区块与工厂之间的机器端点、管网扫描、标签和箱罐存储。
+mod buffers;
 mod conduits;
 mod conduits_save;
 pub(crate) mod containers;
 mod containers_save;
+mod covers;
 mod fluid_pipes;
 mod pipes;
 pub(crate) mod tanks;
@@ -10,10 +12,18 @@ mod tanks_save;
 mod track;
 mod transit;
 
+pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
+pub use covers::{CoverCfg, CoverError, Covers, FACES, WHITELIST_MAX};
 pub use fluid_pipes::FluidPipes;
-pub use pipes::{CargoPlace, FilterError, NodeCargo, Pipes, MAX_EXITS, MAX_ITEMS};
+/// 调度网的模块与扩位件规则，设置调度节点时用。
+pub use mw_pathfind::logistics_routed_pipes::Module;
+pub use mw_pathfind::logistics_routed_pipes_later::{Plug, BASE_SLOTS, SLOT_KITS_MAX};
+pub use pipes::{
+    CargoPlace, FilterError, NodeCargo, Pipes, RouteError, RouteReport, MAX_EXITS, MAX_ITEMS,
+    MAX_ORDERS, ROUTE_INTERVAL_MS,
+};
 /// 传输节点最多装的提速件数。
 pub const MAX_KITS: u8 = mw_logistics::logistics_transfer_nodes::BOOST_MAX;
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
