@@ -278,6 +278,6 @@ impl Pipes {
 }
 
 mod filter;
-mod link;
 mod item_transit;
+mod link;
 pub use filter::FilterError;
