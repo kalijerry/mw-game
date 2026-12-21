@@ -1,0 +1,193 @@
+//! 机器窗口的只读内容：状态、进度、能耗、输入输出槽，发电机另有出力与油箱。
+//!
+//! 单机界面与联机查询（`MWF1`）共用同一份数据：宿主只把它画出来。物品用稳定物品键而不是
+//! 工厂内部编号，所以客户端的物品表与服务端不同也能显示。编码为规范小端，版本字节在前，
+//! 解码拒绝截断与多余字节。
+
+use crate::FactoryState;
+use mw_machine::{Block, MachineView, Status};
+use mw_power::{LinkKind, TermStatus, Wait};
+use mw_world::BlockPos;
+
+/// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowState {
+    /// 正在生产。
+    Running,
+    /// 有批次但电网没给够，原因见 [`MachineWindow::reason`]。
+    Paused,
+    /// 没有批次可做，原因见 [`MachineWindow::reason`]。
+    Idle,
+}
+
+/// 机器窗口内容。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MachineWindow {
+    /// 工厂域修订，窗口命令的 `expect_rev` 用它。
+    pub rev: u64,
+    /// 状态大类。
+    pub state: WindowState,
+    /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载；
+    /// 闲置时 1 无订单、2 档位太低、3 缺输入、4 输出满、5 槽位忙、6 缺流体、7 流体满；0 为无。
+    pub reason: u8,
+    /// 原因涉及的物品键（缺输入、输出满时），否则空。
+    pub reason_item: String,
+    /// 最靠前批次的进度与总时长（毫秒），没有批次为 `(0, 0)`。
+    pub progress: (u64, u64),
+    /// 已耗能量（毫单位）。
+    pub energy: u64,
+    /// 输入槽内容：物品键与件数。
+    pub inputs: Vec<(String, u32)>,
+    /// 输出槽内容：物品键与件数。
+    pub outputs: Vec<(String, u32)>,
+    /// 机器是发电机时的出力与油箱。
+    pub generator: Option<GeneratorWindow>,
+    /// 这台机器能做的全部配方，按配方表顺序；发电机为空。
+    pub recipes: Vec<RecipeRow>,
+    /// 玩家指定的配方编号，`None` 为按库存自动选。
+    pub choice: Option<u32>,
+    /// 汽轮机的进汽阀：有效值、叶轮默认值与上限（毫升/秒）；不是装着叶轮的汽轮机为 `None`。
+    pub valve: Option<(u64, u64, u64)>,
+}
+
+/// 窗口里列出的一条配方：编号、需要的与产出的物品（稳定物品键与件数）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecipeRow {
+    /// 配方编号，选配方命令用它。
+    pub id: u32,
+    /// 输入。
+    pub inputs: Vec<(String, u32)>,
+    /// 产出。
+    pub outputs: Vec<(String, u32)>,
+}
+
+/// 发电机一侧的窗口内容。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GeneratorWindow {
+    /// 当前出力与最大出力。
+    pub output: (u64, u64),
+    /// 免费电源（日光、风）没有油箱。
+    pub free: bool,
+    /// 油箱现量与容量（毫单位）。
+    pub fuel: (u64, u64),
+    /// 可接受的燃料：物品键与每件能量。
+    pub fuel_items: Vec<(String, u64)>,
+}
+
+/// `link` 是被占满的那条链路的种类（若知道）：7 为远程链路，8 为母线端站。
+fn wait_code(w: Wait, link: impl Fn(usize) -> Option<LinkKind>) -> u8 {
+    match w {
+        Wait::None => 0,
+        Wait::Status(TermStatus::Overvoltage) => 1,
+        Wait::Status(TermStatus::TierTooLow | TermStatus::TierConflict) => 2,
+        Wait::Status(TermStatus::NoSupply) | Wait::NoPath => 3,
+        Wait::Status(TermStatus::Ok) | Wait::SourceShort => 4,
+        Wait::PortLimit => 5,
+        Wait::Link(i) => match link(i) {
+            Some(LinkKind::Remote) => 7,
+            Some(LinkKind::Terminal { .. }) => 8,
+            _ => 6,
+        },
+    }
+}
+
+impl FactoryState {
+    /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
+    pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
+        let ind = &self.industry;
+        let name = |id: u32| {
+            let items = ind.items();
+            ((id as usize) < items.len()).then(|| items.get(mw_items::ItemId(id)).key.clone())
+        };
+        let stacks = |v: Vec<(u32, u32)>| -> Vec<(String, u32)> {
+            v.into_iter()
+                .filter_map(|(id, n)| Some((name(id)?, n)))
+                .collect()
+        };
+        let generator = ind.generator_status(pos).map(|g| GeneratorWindow {
+            output: (g.output, g.max_output),
+            free: g.free,
+            fuel: (g.fuel, g.fuel_cap),
+            fuel_items: g
+                .fuel_items
+                .iter()
+                .filter_map(|(id, e)| Some((name(*id)?, *e)))
+                .collect(),
+        });
+        let machine = ind.read_machine(pos, |m| {
+            let (state, reason, item) = match m.status() {
+                Status::Running => (WindowState::Running, 0, None),
+                Status::Paused(w) => (
+                    WindowState::Paused,
+                    wait_code(w, |i| ind.link_kind(i)),
+                    None,
+                ),
+                Status::Idle(b) => {
+                    let (code, item) = match b {
+                        Block::NoOrder => (1, None),
+                        Block::TierTooLow => (2, None),
+                        Block::MissingInput(i) => (3, Some(i)),
+                        Block::OutputFull(i) => (4, Some(i)),
+                        Block::SlotsBusy => (5, None),
+                        Block::MissingFluid(_) => (6, None),
+                        Block::FluidFull(_) => (7, None),
+                    };
+                    (WindowState::Idle, code, item)
+                }
+            };
+            let progress = m
+                .batches()
+                .first()
+                .map_or((0, 0), |b| (b.progress_ms, b.duration_ms));
+            (
+                state,
+                reason,
+                item.and_then(name).unwrap_or_default(),
+                progress,
+                m.energy_used(),
+                stacks(m.input.items()),
+                stacks(m.output.items()),
+            )
+        });
+        if machine.is_none() && generator.is_none() {
+            return None;
+        }
+        let recipes = ind
+            .shop
+            .recipes_at(pos)
+            .iter()
+            .map(|r| RecipeRow {
+                id: r.id,
+                inputs: stacks(r.inputs.iter().map(|&(i, n)| (i, n)).collect()),
+                outputs: stacks(r.outputs.iter().map(|&(i, n)| (i, n)).collect()),
+            })
+            .collect();
+        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
+        let (state, reason, reason_item, progress, energy, inputs, outputs) = machine.unwrap_or((
+            WindowState::Idle,
+            0,
+            String::new(),
+            (0, 0),
+            0,
+            vec![],
+            vec![],
+        ));
+        Some(MachineWindow {
+            rev,
+            state,
+            reason,
+            reason_item,
+            progress,
+            energy,
+            inputs,
+            outputs,
+            generator,
+            recipes,
+            choice,
+            valve: self.powerplants.valve_range(pos),
+        })
+    }
+}
+
+#[cfg(test)]
+mod wait_tests;

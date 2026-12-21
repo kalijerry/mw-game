@@ -93,7 +93,10 @@
 - `mw-economy` 计算工分兑换、奖励袋、奖杯和任务引导，物品与配方引用交给注册表调用方验证。
 - `mw-crashdump` 是崩溃时的本地内存转储（minidump），默认关闭，不联网、不上传，不依赖任何项目模块。宿主把它接到 `mw-telemetry` 的 panic 钩子上，桌面客户端、无头宿主和独立服务端各自启用；Linux 靠自身的辅助副本转储，宿主 `main` 最前面须调用一次 `run_helper_if_requested`，见[开发者工具](docs/guides/devtools.md)。
 - `mw-runtime` 是无图形游戏底座：负责确定性并行调度、分类注册表、双缓冲事件、幂等命令账本、存档域与版本迁移、带修订号的只读快照，以及按唤醒时刻跳过空步；只依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与共享工作线程池，不认识具体玩法与图形接口。
-- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。
+- `mw-packs` 是玩法包的宿主无关接线：`PackContent`（方块、物品配方、生物种类）与按装配计划汇总的 `PackRegistry`，`builtin()` 是内置包唯一登记处。属编排层，单机与服务端各自只做薄适配。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)。
+- `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。
+- `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
+- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
 - `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。
@@ -105,6 +108,7 @@
 - `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。另有宿主操作 `SpawnWith`（覆盖个体留存策略）、`SetPose`、`SetNextTurn` 与 `Resume`（维度停放后把时钟抬到当下，不推进），单机 `mw-play` 与实时权威服务端（`network/src/authority/wildlife`）都已切换为经这些操作独占写台账（#1198）。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
+- `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。
@@ -128,7 +132,7 @@
 - `mw-mod-endgame` 是终局设备接线模块，处理采集、解析、催化与塔层数，满功率只结算一次。
 - `mw-mod-automation` 是库存预警与路线查询接线模块，只执行本站通知，不以客户端身份下单或改变别处机器。
 - `mw-mod-chronicle` 是基地年表与只读外部通道接线模块，按基地号与投递号去重，外部身份只能做授权的只读查询。
-- `apps/mw-pack-host` 只依赖 `mw-runtime`。单机与独立服务端共用静态清单和当前选择的记录键。按包标识和版本恢复装配，不要求纯底座编译选装模拟。
+- `apps/mw-pack-host` 只依赖 `mw-runtime`。单机与独立服务端共用当前选择的记录键和世界配置分组。包清单不在此处：它们由 `mw-packs::builtin()` 从各 `mw-mod-*::MANIFEST` 生成，单机 `pack_manifests_for`、服务端握手清单和 `mw-headless` 按模块标识选清单都取自同一注册表。存档只记包标识与版本，沿用历史取值，所以旧档照读；清单里的 `domains` 是模块登记标识，不是写盘域名。按包标识和版本恢复装配，不要求纯底座编译选装模拟。
 - `apps/mw-headless` 是无窗口运行器，按种子或存档与命令日志推进世界并输出状态摘要与分段耗时。可选加载全套玩法、内容分片及并发对照基准。共网基准直接调用 `mw-machine` 的工厂推进与 `mw-power` 的流量分配。宿主按给定线程预算分发页任务，规则库不创建线程。
 - `mw-runtime::World` 调度持有独立存档域的系统。组合入口声明跨域命令校验和联合结算。发电与加工只在一次结算中借用同一个电网，非整步操作先在候选状态上补齐旧拓扑的时间。被拒绝的操作不改动库存与时钟。读取上游快照的站点在声明过的写者之后运行。
 - `mw-runtime::local::LocalWorld` 持有单机工场、时钟、阶段表和命令账本，每帧临时借入桌面地形和玩家。每帧先用 `preview_interval` 只读取得本帧的毫秒区间，生物、玩家计时器和玩法包共用该区间。交互钩子读帧初时刻，`step_ctx` 读帧末时刻。只有 `advance` 结转不足一毫秒的纳秒余量。原有设备域继续保存物品和在制，`runtime_local` 保存时钟余量和回执。旧档中已超前的生物保持已达时刻，等游戏时钟追上后再推进。图形、音效、窗口、输入设备和桌面资源只能由客户端引入。
