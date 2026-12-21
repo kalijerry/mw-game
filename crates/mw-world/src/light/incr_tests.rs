@@ -60,3 +60,20 @@ fn bulk_changes_fall_back_to_full_flood() {
     }
     assert_eq!(changed(&w, &reg), None);
 }
+
+#[test]
+fn many_changes_stay_incremental_only_when_packed_together() {
+    let (reg, mut w) = setup();
+    // 跨区块边界的一整块 12×12×12，算一次开挖或回填。
+    for i in 0..1728 {
+        let p = BlockPos::new(i % 12 - 6, i / 12 % 12 - 6, i / 144 - 6);
+        w.set_block_with(p, STONE, &reg);
+    }
+    assert_eq!(changed(&w, &reg).map(|c| c.len()), Some(1728));
+    // 同样多的格子铺成一大片顶盖。
+    let (reg, mut w) = setup();
+    for i in 0..1728 {
+        w.set_block_with(BlockPos::new(i % 48 - 16, 20, i / 48 - 16), STONE, &reg);
+    }
+    assert_eq!(changed(&w, &reg), None);
+}

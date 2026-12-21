@@ -15,8 +15,13 @@ use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos, Face, LocalPos};
 use crate::world::World;
 
-/// 变化格超过这个数就放弃增量：编辑成片时整区泛洪更划算。约等于两个区块全部改掉。
+/// 变化格超过这个数就放弃增量，整区泛洪更划算。约等于两个区块全部改掉。
 pub(super) const MAX_CHANGED: usize = 8192;
+/// 变化格不超过这个数时，不论散布多广都走增量。
+const FEW_CHANGED: usize = 1024;
+/// 更多的变化格要挤在每边不超过这么多格的范围里才走增量（如一次开挖）：
+/// 散布得广时光会重走大半个计算范围，比整区泛洪慢几倍。
+const COMPACT_SPAN: usize = 20;
 
 /// 找出 `base` 起 3×3×3 区块范围里自上次光照计算以来光学属性变了的格子（范围内下标）。
 /// 任一已加载区块缺少基线或已存光照、或变化太多时返回 `None`。
@@ -39,7 +44,19 @@ pub(super) fn changed_cells(
             return None;
         }
     }
-    Some(out)
+    (out.len() <= FEW_CHANGED || compact(&out)).then_some(out)
+}
+
+/// 这些格子的包围盒每边是否都不超过 [`COMPACT_SPAN`]。
+fn compact(cells: &[usize]) -> bool {
+    let (mut lo, mut hi) = ([N; 3], [0; 3]);
+    for c in cells.iter().map(|&i| coords(i)) {
+        for a in 0..3 {
+            lo[a] = lo[a].min(c[a]);
+            hi[a] = hi[a].max(c[a]);
+        }
+    }
+    (0..3).all(|a| hi[a] < lo[a] + COMPACT_SPAN)
 }
 
 fn diff_chunk(
