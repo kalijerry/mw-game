@@ -2,17 +2,32 @@
 //!
 //! 结果只依赖调用方给的时刻，不依赖更新频率：`advance` 逐个处理到期事件，
 //! 每个事件时刻先结算到期批次，再按任务编号发新批次。
+//! 到期时刻和等机器的任务由 `schedule` 登记，一次事件只处理受它影响的任务。
+//!
+//! 已结束的任务只留最近 [`ENDED_KEPT`] 个，连同各自的操作编号。更早的任务查不到，
+//! 重发它的操作编号会被当成新订单。进行中的任务不受限制。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::card::{CardBook, MachineId};
 use crate::job::{Job, JobId, Receipt, State};
 use crate::media::Medium;
 use crate::plan::{expand, Chooser, Claims, Expansion, Plan, Request};
 use crate::processor::{Processor, Shortage};
-use crate::vault::Vault;
+use crate::vault::Stock;
 
+mod external;
+#[cfg(test)]
+mod oracle;
 mod returns;
+mod save;
+mod schedule;
+#[cfg(test)]
+mod tests;
+use schedule::Schedule;
+
+/// 保留最近多少个已结束的任务。
+pub const ENDED_KEPT: usize = 4_096;
 
 /// 机器没按时回流时的等待原因，来自机器自己的状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +63,8 @@ struct Execution {
     claims: Claims,
     receipts: BTreeSet<Receipt>,
     return_limit: BTreeMap<(Medium, u32), u64>,
+    /// 正在等的机器，与 `schedule` 里的登记一致。
+    blocked: Vec<MachineId>,
 }
 
 #[derive(Default)]
@@ -56,11 +73,19 @@ pub struct Engine {
     jobs: BTreeMap<JobId, Job>,
     ops: BTreeMap<u64, (JobId, Vec<Request>, Processor)>,
     active: BTreeMap<JobId, Execution>,
+    /// 进行中的任务最多会退回和产出的总量，用来保证计数不溢出。
+    owed: BTreeMap<(Medium, u32), u128>,
+    /// 已结束的任务及其操作编号，按结束先后。
+    ended: VecDeque<JobId>,
+    job_ops: BTreeMap<JobId, u64>,
+    schedule: Schedule,
     stalls: BTreeMap<MachineId, Stall>,
     /// 放不进网络的回流产物，留在这里，不销毁。
     pub overflow: BTreeMap<(Medium, u32), u64>,
     next_job: JobId,
     now: u64,
+    /// 加工卡的产物只等外部回执，见 [`Engine::wait_for_machines`]。
+    external: bool,
 }
 
 impl Engine {
@@ -77,14 +102,17 @@ impl Engine {
 
     pub fn stall(&mut self, machine: MachineId, why: Stall) {
         self.stalls.insert(machine, why);
+        self.schedule.stall(machine);
     }
 
     pub fn unstall(&mut self, machine: MachineId) {
-        self.stalls.remove(&machine);
+        if self.stalls.remove(&machine).is_some() {
+            self.schedule.unstall(machine);
+        }
     }
 
     /// 预览：只读，不扣料、不占位。
-    pub fn preview(&self, vault: &Vault, requests: &[Request], chooser: &dyn Chooser) -> Plan {
+    pub fn preview(&self, vault: &dyn Stock, requests: &[Request], chooser: &dyn Chooser) -> Plan {
         expand(&self.book, &vault.available(), requests, chooser)
     }
 
@@ -92,7 +120,7 @@ impl Engine {
     pub fn submit(
         &mut self,
         op: u64,
-        vault: &mut Vault,
+        vault: &mut dyn Stock,
         requests: &[Request],
         chooser: &dyn Chooser,
         processor: Processor,
@@ -152,6 +180,10 @@ impl Engine {
                 debug_assert_eq!(taken, n);
                 claims.assign((m, k), n);
             }
+            for (&res, &n) in &return_limit {
+                *self.owed.entry(res).or_default() += u128::from(n);
+            }
+            self.schedule.touch(id);
             self.active.insert(
                 id,
                 Execution {
@@ -159,44 +191,70 @@ impl Engine {
                     claims,
                     receipts: BTreeSet::new(),
                     return_limit,
+                    blocked: Vec::new(),
                 },
             );
         }
         self.next_job = next;
+        let ended = job.state != State::Running;
         self.jobs.insert(id, job);
         self.ops.insert(op, (id, requests.to_vec(), processor));
+        self.job_ops.insert(id, op);
+        if ended {
+            self.retire(id);
+        }
         self.issue_all();
         Ok(id)
     }
 
+    /// 给受影响的任务发新批次，按任务编号升序。
     fn issue_all(&mut self) {
-        let mut busy: BTreeSet<MachineId> = self.stalls.keys().copied().collect();
-        for id in self.active.keys() {
-            busy.extend(self.jobs[id].flights.iter().filter_map(|f| f.machine));
+        while let Some(id) = self.schedule.next_ready() {
+            let Some(exec) = self.active.get_mut(&id) else {
+                continue;
+            };
+            let job = self.jobs.get_mut(&id).unwrap();
+            let waited = std::mem::take(&mut exec.blocked);
+            let first = job.next_batch;
+            job.issue_ready(
+                self.now,
+                &exec.book,
+                self.schedule.busy_mut(),
+                Some(&mut exec.claims),
+                &mut exec.blocked,
+            );
+            for f in job.flights.iter().filter(|f| f.batch >= first) {
+                self.schedule.launch(id, f);
+            }
+            self.schedule.settle_waits(id, &waited, &exec.blocked);
         }
-        for (id, exec) in &mut self.active {
-            let job = self.jobs.get_mut(id).unwrap();
-            job.issue_ready(self.now, &exec.book, &mut busy, Some(&mut exec.claims));
+    }
+
+    /// 任务结束后只在有限的一段历史里保留。
+    fn retire(&mut self, id: JobId) {
+        self.ended.push_back(id);
+        if self.ended.len() > ENDED_KEPT {
+            if let Some(old) = self.ended.pop_front() {
+                self.jobs.remove(&old);
+                if let Some(op) = self.job_ops.remove(&old) {
+                    self.ops.remove(&op);
+                }
+            }
         }
     }
 
     /// 恢复后最早只能在当前时刻回流，不能追回受阻期间的加工时间。
-    pub fn advance(&mut self, now: u64, vault: &mut Vault) {
+    pub fn advance(&mut self, now: u64, vault: &mut dyn Stock) {
         if now < self.now {
             return;
         }
         self.settle(vault);
         self.issue_all();
-        loop {
-            let due = self
-                .active
-                .keys()
-                .flat_map(|id| self.jobs[id].flights.iter())
-                .filter(|f| !f.machine.is_some_and(|m| self.stalls.contains_key(&m)))
-                .map(|f| f.due.max(self.now))
-                .filter(|&d| d <= now)
-                .min();
-            let Some(t) = due else { break };
+        while let Some(due) = self.schedule.next_due() {
+            let t = due.max(self.now);
+            if t > now {
+                break;
+            }
             self.now = t;
             self.settle(vault);
             self.issue_all();

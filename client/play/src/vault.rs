@@ -13,15 +13,19 @@ use mw_save::{decode_entries, StateStore};
 use mw_vault::media::Medium;
 use mw_vault::terminal::{Entry, Terminal};
 use mw_vault::Key;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
 
 /// 盘架状态在存档里的域名。
 const RACKS_DOMAIN: &str = "vault-racks";
+/// 线缆断面在存档里的域名。
+const CUTS_DOMAIN: &str = "vault-cuts";
 
 pub struct VaultNet {
     network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
     pub(crate) pending: Vec<crate::vault_disks::Pending>,
+    /// 下一次回收要核对的盘架位置。
+    pub(crate) suspects: crate::vault_suspects::Suspects,
     /// 盘架分页域最后一次写出或读入的记录。
     pages: PageLedger,
 }
@@ -39,7 +43,9 @@ impl std::ops::Deref for VaultNet {
 }
 
 impl std::ops::DerefMut for VaultNet {
+    // 外部可能借此直接改盘位，下一次回收把全部盘架核对一遍。
     fn deref_mut(&mut self) -> &mut Network {
+        self.suspects.mark_all();
         &mut self.network
     }
 }
@@ -60,8 +66,31 @@ impl VaultNet {
         Self {
             network: Network::new(blocks),
             pending: Vec::new(),
+            suspects: Default::default(),
             pages: PageLedger::default(),
         }
+    }
+
+    /// 世界事件入账。`devices` 更新布局；`all` 是未过滤的事件，记下哪些盘架可能已经不在了。
+    pub fn apply(&mut self, world: &World, devices: &[WorldEvent], all: &[WorldEvent]) {
+        self.network.apply(world, devices);
+        self.suspects.note(self.network.racks(), all);
+    }
+
+    /// 不触发重新标记地借出库网，供对照测试。
+    #[cfg(test)]
+    pub(crate) fn network_mut_for_test(&mut self) -> &mut Network {
+        &mut self.network
+    }
+
+    /// 取走要核对的盘架位置，不触发重新标记。
+    pub(crate) fn take_suspects(&mut self) -> Vec<BlockPos> {
+        self.suspects.take(self.network.racks())
+    }
+
+    /// 取走一个盘架上的全部盘，不触发重新标记。
+    pub(crate) fn take_rack(&mut self, pos: BlockPos) -> Vec<mw_vault_site::Disk> {
+        self.network.racks().take_all(pos)
     }
 
     /// 终端上看到的条目。单人游戏里操作者拥有全部权限，权限表接入后在这里传入。
@@ -84,6 +113,9 @@ impl VaultNet {
         if let Err(e) = self.save_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -94,6 +126,11 @@ impl VaultNet {
         let mut failed = Vec::new();
         if let Err(e) = self.load_racks(store, items) {
             failed.push(format!("{RACKS_DOMAIN}：{e}"));
+        }
+        self.suspects.mark_all();
+        let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
+        if let Err(e) = cuts.and_then(|b| b.map_or(Ok(()), |b| self.network.load_cuts(&b))) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);

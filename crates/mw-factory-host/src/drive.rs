@@ -27,6 +27,7 @@ impl FactoryState {
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
+            out.extend(sites.take_spilled());
         }
         let structures = &self.structures;
         self.thermal
@@ -49,6 +50,13 @@ impl FactoryState {
             });
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
+        self.resolvers
+            .apply(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
+        self.resolvers.relink(&self.industry.shop.factory);
+        self.compute.apply(world, events);
+        self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, events));
         out.extend(
@@ -70,6 +78,7 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        edits.extend(self.camera_block_edits(world));
         edits.extend(self.alarms.edits(world, &self.industry));
         edits
     }
@@ -82,16 +91,22 @@ impl FactoryState {
     fn step(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
+        self.resolvers.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
         }
+        self.sync_camera_loads();
+        let before = self.industry.now_ms();
         self.industry.shop.advance(dt_ms)?;
         self.plant.advance(dt_ms);
+        self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
+        self.apply_camera_power(before)?;
         self.thermal.step_racks(target);
         Ok(())
     }

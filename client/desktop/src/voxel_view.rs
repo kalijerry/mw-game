@@ -1,6 +1,6 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
-use mw_graphics::voxel::pack::ShaderPack;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::{crack::crack, outline, Cube};
@@ -13,14 +13,22 @@ pub fn enable(
     high: bool,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
-    let tier = if high {
-        mw_graphics::voxel::pack::Tier::High
-    } else {
-        mw_graphics::voxel::pack::Tier::Baseline
-    };
-    let pack = ShaderPack::load(None, tier);
+    let pack = ShaderPack::load(None, tier(high));
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     Ok(log)
+}
+
+fn tier(high: bool) -> Tier {
+    if high {
+        Tier::High
+    } else {
+        Tier::Baseline
+    }
+}
+
+/// 游戏中换光影档位。失败时画面仍是原来那档。
+pub fn set_shaders(gpu: &mut Renderer, high: bool) -> Result<(), String> {
+    gpu.set_shader_pack(&ShaderPack::load(None, tier(high)))
 }
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，
@@ -49,14 +57,41 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
         return cubes;
     };
     let cell = hit.cell.to_array();
-    let boxes = game.selection_boxes(cell);
-    outline::outline(cell, &boxes, &mut cubes);
+    let groups = game.outline_groups(cell);
+    for boxes in &groups {
+        outline::outline(cell, boxes, &mut cubes);
+    }
     if let mw_player::MiningEvent::Progress { fraction, .. } = out.mining {
         let start = cubes.len();
         crack(cell, fraction, &mut cubes);
-        outline::fit(&mut cubes[start..], cell, outline::bounds(&boxes));
+        outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
     cubes
+}
+
+/// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
+#[cfg(feature = "factory")]
+pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKind)]) -> Vec<Cube> {
+    use mw_play::stall_marks::StallKind as K;
+    stalls
+        .iter()
+        .map(|&(p, kind)| {
+            let color = match kind {
+                K::NoPower => 0xff4a3c,
+                K::Missing => 0xffd23c,
+                K::Blocked | K::PipeJam => 0xff8a1e,
+                K::TierTooLow => 0xb46cff,
+                K::Idle => 0x9aa4ad,
+                K::Switched => 0x4aa8ff,
+            };
+            Cube {
+                center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],
+                size: [0.18; 3],
+                color,
+                glow: 1.,
+            }
+        })
+        .collect()
 }
 
 /// 把环境快照转换为天空与日光参数交给体素渲染器。

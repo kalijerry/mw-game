@@ -10,10 +10,14 @@ pub mod compose;
 mod dynamic;
 mod frame;
 mod gpu_buf;
+pub mod layers;
+#[cfg(test)]
+mod noise_tests;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+mod pipeline_set;
 mod pipelines;
 mod range_alloc;
 pub mod shadow;
@@ -23,6 +27,7 @@ pub mod textures;
 
 pub use stats::VoxelStats;
 
+use crate::pipeline::Output;
 use arena::{Arena, Slice};
 use batch::{BatchPlan, DrawIndexedIndirectArgs};
 use dynamic::DynamicRing;
@@ -90,9 +95,8 @@ impl IndirectBuffers {
 }
 
 pub struct VoxelRenderer {
-    opaque: RenderPipeline,
-    translucent: RenderPipeline,
-    sky: RenderPipeline,
+    layouts: pipeline_set::Layouts,
+    pipelines: pipeline_set::PipelineSet,
     globals: Buffer,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
@@ -118,12 +122,14 @@ pub struct VoxelRenderer {
     last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
-    srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     pub pack_origin: String,
+    tier: pack::Tier,
+    /// 贴图槽位到纹理数组层的表，上传顶点时套用。
+    layers: layers::LayerTable,
 }
 
 impl VoxelRenderer {
@@ -132,27 +138,28 @@ impl VoxelRenderer {
     pub fn new(
         device: &Device,
         queue: &Queue,
-        format: TextureFormat,
-        samples: u32,
+        output: Output,
         mdi: bool,
         tiles: &TileSet,
         pack: &ShaderPack,
     ) -> Result<Self, String> {
         let limit = device.limits().max_texture_array_layers as usize;
-        if tiles.layers.len() > limit {
-            return Err(format!(
-                "贴图 {} 层超过显卡纹理数组的 {limit} 层上限，需要分页驻留",
-                tiles.layers.len()
-            ));
+        let layers = layers::dedupe(tiles, limit);
+        if layers.dropped > 0 {
+            eprintln!(
+                "贴图超过显卡纹理数组的 {limit} 层上限：{} 张不同的图画成缺失贴图",
+                layers.dropped
+            );
         }
-        let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
+        let tiles = &layers.set;
+        let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
                 if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
             {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, format, samples, tiles, &builtin)?,
+                    pipelines::build(device, queue, output, tiles, &builtin)?,
                     builtin,
                 )
             }
@@ -161,9 +168,8 @@ impl VoxelRenderer {
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         Ok(Self {
-            opaque: b.opaque,
-            translucent: b.translucent,
-            sky: b.sky,
+            layouts: b.layouts,
+            pipelines: b.pipelines,
             globals: b.globals,
             origins: GrowBuffer::from_existing(
                 b.origins,
@@ -184,6 +190,7 @@ impl VoxelRenderer {
             shadow_dirty: false,
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,
@@ -197,10 +204,38 @@ impl VoxelRenderer {
             translucent_plan: BatchPlan::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
-            srgb: format.is_srgb(),
             fog: [90., 150.],
             sky_override: None,
             pack_origin: used.origin,
+            tier: used.tier,
         })
+    }
+
+    /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错时返回原因，继续用原来的。
+    /// 编译在当前线程进行，期间画面会停一下。
+    pub(crate) fn set_pack(
+        &mut self,
+        device: &Device,
+        output: Output,
+        pack: &ShaderPack,
+    ) -> Result<(), String> {
+        let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+        let built = self.layouts.build(device, pack, output);
+        let shadow = self.layouts.shadow_map(device, pack);
+        if let Some(e) = pollster::block_on(memory.pop()) {
+            return Err(e.to_string());
+        }
+        self.pipelines = built?;
+        self.shadow = shadow;
+        self.pack_origin = pack.origin.clone();
+        self.tier = pack.tier;
+        // 新的阴影图是空的，下一帧重画。
+        self.shadow_cache = shadow_cache::ShadowCache::default();
+        Ok(())
+    }
+
+    /// 正在用的着色器档位；请求高档但不可用时会是基础档。
+    pub fn tier(&self) -> pack::Tier {
+        self.tier
     }
 }

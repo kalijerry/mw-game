@@ -9,6 +9,7 @@ use mw_ui::i18n::{tr, tr_args};
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
     pub pos: Vec3,
+    pub biome: &'a str, // 脚下生态的中文名
     /// 弧度，0 朝北，顺时针。
     pub yaw: f32,
     pub pitch: f32,
@@ -93,7 +94,8 @@ impl Overlay {
             if self.minimap {
                 y = self.draw_minimap(ctx, &p, info, &mut stage);
                 let right = Pos2::new(screen.right() - 12., y);
-                let at = format!("{:.0}  {:.0}  {:.0}", info.pos.x, info.pos.y, info.pos.z);
+                let (v, name) = (info.pos, info.biome);
+                let at = format!("{:.0}  {:.0}  {:.0}\n{name}", v.x, v.y, v.z);
                 let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
                 stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
                 y = r.bottom() + 6.;
@@ -119,6 +121,7 @@ impl Overlay {
             );
             stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
+            self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
             if let Some(hint) = info.prompt_hint.as_deref() {
                 let at = Pos2::new(screen.right() - 12., screen.bottom() - 12.);

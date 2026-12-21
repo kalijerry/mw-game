@@ -3,8 +3,10 @@
 pub mod audio;
 mod control;
 mod fields;
+mod shaders;
 
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use shaders::ShaderTier;
 
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +21,13 @@ fn default_true() -> bool {
 fn default_one() -> u32 {
     1
 }
+
+/// 视距和细节距离的上限（区块）。
+pub const MAX_VIEW_CHUNKS: u32 = 64;
+/// 视距超过它时，设置页提示内存和加载代价。
+pub const HEAVY_VIEW_CHUNKS: u32 = 32;
+/// 配置里线程数的上限，只挡住明显写错的值。
+pub const MAX_THREADS: u32 = 1024;
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -41,6 +50,8 @@ pub struct Settings {
     pub master_volume: f32,
     /// 是否开启垂直同步。
     pub vsync: bool,
+    /// 光影档位。
+    pub shaders: ShaderTier,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -62,6 +73,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 轮盘各格的动作 id，空串为空格。
+    #[serde(default = "crate::quick::default_wheel")]
+    pub wheel: Vec<String>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -89,6 +103,7 @@ impl Default for Settings {
             gui_scale: 0.0,
             master_volume: 0.8,
             vsync: true,
+            shaders: ShaderTier::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
@@ -98,6 +113,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
+            wheel: crate::quick::default_wheel(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
@@ -112,8 +128,8 @@ impl Settings {
     pub fn clamped(mut self) -> Self {
         self.locale = crate::i18n::Locale::parse(&self.locale)
             .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
-        self.render_distance = self.render_distance.clamp(2, 32);
-        self.detail_distance = self.detail_distance.clamp(2, 32);
+        self.render_distance = self.render_distance.clamp(2, MAX_VIEW_CHUNKS);
+        self.detail_distance = self.detail_distance.clamp(2, MAX_VIEW_CHUNKS);
         self.fov = self.fov.clamp(50.0, 110.0);
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         if self.gui_scale > 0.0 {
@@ -122,8 +138,8 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
-        self.sim_threads = self.sim_threads.clamp(1, 64);
-        self.chunk_threads = self.chunk_threads.clamp(1, 64);
+        self.sim_threads = self.sim_threads.clamp(1, MAX_THREADS);
+        self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         self.output_device = self
@@ -162,9 +178,9 @@ mod detail_tests {
             assert_eq!(s.detail_distance, d);
         }
         let s = Settings::from_json(r#"{"detail_distance": 99}"#).unwrap();
-        assert_eq!(s.detail_distance, 32);
+        assert_eq!(s.detail_distance, 64);
         assert_eq!(Settings::from_json("{}").unwrap().detail_distance, 10);
-        assert_eq!(s.value_text(Field::DetailDistance), "32 区块");
+        assert_eq!(s.value_text(Field::DetailDistance), "64 区块");
     }
 }
 

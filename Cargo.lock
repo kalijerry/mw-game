@@ -645,6 +645,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-research",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -734,6 +735,7 @@ dependencies = [
  "mw-telemetry",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "rayon",
  "serde_json",
 ]
@@ -774,6 +776,10 @@ dependencies = [
 
 [[package]]
 name = "mw-journal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-keymap"
 version = "0.2.0"
 
 [[package]]
@@ -1051,6 +1057,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -1393,6 +1401,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-logistics",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-mod-structure",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-rehearsal-web"
+version = "0.2.0"
+dependencies = [
+ "mw-rehearsal",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 
@@ -1517,6 +1551,7 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-items",
+ "mw-keymap",
  "mw-sandbox",
  "serde",
  "serde_json",
@@ -1529,6 +1564,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -1580,6 +1616,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-zone"
+version = "0.2.0"
 
 [[package]]
 name = "nix"

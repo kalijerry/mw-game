@@ -24,7 +24,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
-        vault.apply(f.streamer.world(), f.events);
+        vault.apply(f.streamer.world(), f.events, f.terrain_events);
+        vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()
     }));
@@ -159,6 +160,13 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         if let Err(e) = factory.advance_scheduled(t.to - t.from, f.industry_pool, phase) {
             eprintln!("工场推进失败：{e}");
         }
+        let crafted = factory.craft_sites(
+            f.streamer.world(),
+            &mut crate::factory_state::ChestsAdapter {
+                chests: &mut p.base.chests,
+                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            },
+        );
         // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
         let edits = factory.take_block_edits(f.streamer.world());
         let edited = !edits.is_empty();
@@ -168,10 +176,10 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
         if let Some(models) = p.models.as_mut() {
             let structures = &factory.structures;
-            let touched = models.sync(structures.checks_run(), || structures.formed_cells());
+            let touched = models.sync(structures.changes(), || structures.formed_cells());
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");
-        edited || t.to != t.from || !f.events.is_empty()
+        edited || crafted > 0 || t.to != t.from || !f.events.is_empty()
     }));
 }

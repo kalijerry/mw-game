@@ -4,9 +4,9 @@
 //! 交给本宿主。宿主内部是一个独立的运行时世界：方块放下时发 `place x y z <参数>`，
 //! 拆除时发 `dismantle x y z`，窗口操作发 `<操作> x y z <参数>`，每次工厂推进同步推进同样的游戏毫秒。
 //! 存档域名统一加 [`DOMAIN_PREFIX`] 前缀，不与别的运行时域冲突。
-//! 单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
+//! 读档与写档见 `site_store`。单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
 
-use mw_runtime::{ModuleSet, RawCmd, StateStore, StoreError, World as Sim, WorldConfig};
+use mw_runtime::{ModuleSet, RawCmd, World as Sim, WorldConfig};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, CHUNK_SIZE,
 };
@@ -25,44 +25,6 @@ pub struct SiteBinding {
     pub place_args: &'static str,
 }
 
-/// 加了前缀的存档视图，让运行时世界的内部域落在本宿主的命名空间里。
-struct Prefixed<'a>(&'a mut dyn StateStore);
-
-impl Prefixed<'_> {
-    /// 加前缀、去掉 `base:` 命名空间并把冒号换成下划线：域名落成文件名时不带 `base-` 之类的命名空间痕迹，
-    /// 也避免被按“维度域含 base-”核对的存档检查误判。
-    fn key(domain: &str) -> String {
-        format!(
-            "{DOMAIN_PREFIX}{}",
-            domain
-                .replace("base:", "")
-                .replace("base-", "")
-                .replace(':', "_")
-        )
-    }
-}
-
-impl StateStore for Prefixed<'_> {
-    fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, StoreError> {
-        self.0.read_state(&Self::key(domain))
-    }
-    fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), StoreError> {
-        self.0.write_state(&Self::key(domain), bytes)
-    }
-    fn immutable_generations(&self) -> bool {
-        self.0.immutable_generations()
-    }
-    fn remove_state(&mut self, domain: &str) -> Result<(), StoreError> {
-        self.0.remove_state(&Self::key(domain))
-    }
-    fn begin_group(&mut self) -> bool {
-        self.0.begin_group()
-    }
-    fn end_group(&mut self, opened: bool, commit: bool) -> Result<(), StoreError> {
-        self.0.end_group(opened, commit)
-    }
-}
-
 /// 一个站点被拆除或破坏时留下的回执，宿主据此发告警。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dismantled {
@@ -76,14 +38,22 @@ pub struct Dismantled {
 
 /// 站点宿主。
 pub struct SiteHost {
-    sim: Sim,
+    pub(crate) sim: Sim,
     bound: Vec<(BlockId, SiteBinding)>,
-    ops: u64,
+    pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
+    /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
+    pub(crate) blocked: Option<String>,
+    /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
+    pub(crate) families: Vec<Vec<BlockId>>,
     pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
+    pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
+    pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
+    pub(crate) spilled: Vec<mw_machine::Dropped>,
 }
 
 impl SiteHost {
@@ -96,23 +66,43 @@ impl SiteHost {
         let sim = modules
             .build(WorldConfig::default())
             .map_err(|e| format!("站点宿主装配失败：{e:?}"))?;
-        let bound = bindings
-            .iter()
-            .filter_map(|b| Some((registry.lookup(b.block)?, *b)))
-            .collect();
+        let mut bound = Vec::new();
+        let mut families = Vec::new();
+        for b in bindings {
+            let Some(id) = registry.lookup(b.block) else {
+                continue;
+            };
+            let family: Vec<BlockId> = registry.state(id).map_or_else(Vec::new, |s| {
+                (0..s.kind.variants())
+                    .filter_map(|i| registry.variant(id, i))
+                    .collect()
+            });
+            if family.is_empty() {
+                bound.push((id, *b));
+            } else {
+                bound.extend(family.iter().map(|&v| (v, *b)));
+                families.push(family);
+            }
+        }
         Ok(Self {
             sim,
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            blocked: None,
+            families,
             resolver: None,
             watches: Vec::new(),
+            crafts: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
+            stocks: Vec::new(),
+            trays: Default::default(),
+            spilled: Vec::new(),
         })
     }
 
-    fn binding(&self, block: BlockId) -> Option<SiteBinding> {
+    pub(crate) fn binding(&self, block: BlockId) -> Option<SiteBinding> {
         self.bound
             .iter()
             .find(|(id, _)| *id == block)
@@ -132,6 +122,7 @@ impl SiteHost {
         pos: BlockPos,
         args: &str,
     ) -> Result<Vec<u8>, String> {
+        self.usable()?;
         let revision = self
             .sim
             .revision(target)
@@ -159,6 +150,7 @@ impl SiteHost {
         player: u64,
         text: &str,
     ) -> Result<Vec<u8>, String> {
+        self.usable()?;
         let revision = self
             .sim
             .revision(target)
@@ -180,10 +172,16 @@ impl SiteHost {
     /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点；区块载入时补建
     /// 还没有站点的绑定方块（旧档或预置世界里已经放好的）。已有站点的格子建站会被拒绝，属正常。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {
+        if self.blocked.is_some() {
+            return;
+        }
         for event in events {
             match *event {
-                WorldEvent::BlockChanged { pos, old, new } if old != new => {
+                WorldEvent::BlockChanged { pos, old, new }
+                    if old != new && !self.same_family(old, new) =>
+                {
                     if let Some(b) = self.binding(old) {
+                        self.spill(pos);
                         match self.command(b.target, "dismantle", pos, "") {
                             Ok(receipt) => self.dismantled.push(Dismantled {
                                 target: b.target,
@@ -194,7 +192,8 @@ impl SiteHost {
                         }
                     }
                     if let Some(b) = self.binding(new) {
-                        if let Err(e) = self.command(b.target, "place", pos, b.place_args) {
+                        let args = self.place_args(new, &b);
+                        if let Err(e) = self.command(b.target, "place", pos, &args) {
                             eprintln!("建立站点失败：{e}");
                         }
                     }
@@ -204,11 +203,14 @@ impl SiteHost {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
                                 let p = c.origin().offset([x, y, z]);
-                                let Some(b) = world.block(p).and_then(|id| self.binding(id)) else {
+                                let Some((id, b)) =
+                                    world.block(p).and_then(|id| Some((id, self.binding(id)?)))
+                                else {
                                     continue;
                                 };
                                 // 已有站点时被拒绝，不报错。
-                                let _ = self.command(b.target, "place", p, b.place_args);
+                                let args = self.place_args(id, &b);
+                                let _ = self.command(b.target, "place", p, &args);
                             }
                         }
                     }
@@ -232,6 +234,9 @@ impl SiteHost {
 
     /// 按游戏毫秒推进全部站点。
     pub fn advance(&mut self, ms: u64) -> Result<(), String> {
+        if self.blocked.is_some() {
+            return Ok(());
+        }
         self.sim
             .advance(ms)
             .map(drop)
@@ -251,47 +256,5 @@ impl SiteHost {
     /// 读某个站点系统的快照类型，例如各站点的视图表。
     pub fn snapshot<S: Send + Sync + 'static>(&self) -> Option<&S> {
         self.sim.snapshot::<S>().map(|(_, s)| s)
-    }
-
-    /// 存档：全部域落在 [`DOMAIN_PREFIX`] 命名空间。
-    ///
-    /// 运行时世界的命令账本按（玩家，操作号）去重，所以操作号计数也要随档，读回后不得重号。
-    pub fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        store
-            .write_state(&format!("{DOMAIN_PREFIX}ops"), &self.ops.to_le_bytes())
-            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?;
-        self.sim
-            .save(&mut Prefixed(store))
-            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
-    }
-
-    /// 读档。
-    pub fn load(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
-        if let Some(bytes) = store
-            .read_state(&format!("{DOMAIN_PREFIX}ops"))
-            .map_err(|e| format!("{DOMAIN_PREFIX}ops：{e}"))?
-        {
-            let raw: [u8; 8] = bytes
-                .try_into()
-                .map_err(|_| format!("{DOMAIN_PREFIX}ops：长度错误"))?;
-            self.ops = u64::from_le_bytes(raw);
-        }
-        self.sim
-            .load(&mut Prefixed(store))
-            .map(drop)
-            .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
-    }
-}
-
-impl crate::FactoryState {
-    /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
-    pub fn install_sites(
-        &mut self,
-        modules: &ModuleSet,
-        bindings: &[SiteBinding],
-        registry: &Registry,
-    ) -> Result<(), String> {
-        self.sites = Some(SiteHost::new(modules, bindings, registry)?);
-        Ok(())
     }
 }

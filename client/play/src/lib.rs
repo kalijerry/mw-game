@@ -1,7 +1,6 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
 //!
-//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
-//! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
+//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
 mod actions;
@@ -25,6 +24,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_convert;
 mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
@@ -51,7 +51,7 @@ mod pipe_cargo;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
-mod sorter_api;
+pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
@@ -124,9 +124,11 @@ mod puzzle;
 mod trinket_effects;
 mod utility;
 pub use overlap::FrameTiming;
+pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub mod packs;
@@ -145,6 +147,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
@@ -171,11 +175,12 @@ mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
+mod vault_suspects;
+#[cfg(feature = "vault")]
 mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
-
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -201,8 +206,8 @@ pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use furnaces::{
-    fuel_burn_ms, Furnace, FurnaceStack, Furnaces, SharedFurnace, FURNACE_BLOCK, FURNACE_FUEL_SLOT,
-    FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
+    fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
+    FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
@@ -219,14 +224,16 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
-    WindowState, FILTER_PREFIX, LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
+    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+#[cfg(feature = "factory")]
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 #[cfg(feature = "factory")]
-pub use mw_packs::{SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK};
+pub use mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -235,34 +242,7 @@ pub use mw_runtime::{
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
-pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
-pub use pack_ctx::{InteractionOutcome, PackContext, PackEvent};
-pub use pack_factory::{PackCtorFn, PackFactory};
-#[cfg(feature = "combat")]
-pub use pack_manifest::COMBAT_MANIFEST;
-#[cfg(feature = "farm")]
-pub use pack_manifest::FARM_MANIFEST;
-#[cfg(feature = "husbandry")]
-pub use pack_manifest::HUSBANDRY_MANIFEST;
-pub use pack_manifest::{
-    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
-    read_saved_pack_config, resolve_pack_plan,
-};
-#[cfg(feature = "combat")]
-pub use packs::{
-    combat_pack, economy_pack, CombatPack, EconomyPack, BONE_ITEM, COMBAT_PACK_ID,
-    COMBAT_STATE_DOMAIN, ECONOMY_PACK_ID, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
-};
-#[cfg(feature = "farm")]
-pub use packs::{
-    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
-};
-#[cfg(feature = "husbandry")]
-pub use packs::{
-    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
-};
+pub use pack_exports::*;
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
@@ -292,7 +272,3 @@ pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
-
-/// 管线标签名称的最大长度，界面据此限制输入。
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
