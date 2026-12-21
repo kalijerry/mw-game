@@ -26,6 +26,7 @@ mod furnace;
 mod infusion;
 pub mod magic_automation_arms;
 pub mod magic_essence_network_storage;
+pub mod magic_essence_network_storage_later;
 pub mod magic_misc;
 
 pub use bridge::{check_no_arbitrage, Arbitrage, Burner, BURNER_MAX_PER_S, ENERGY_PER_HEAT};
