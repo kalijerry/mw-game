@@ -102,7 +102,11 @@ fn feed_waste(game: &mut VoxelGame) -> Result<(), String> {
     let at = off(BURNER, BURNER_PORTS[0].0);
     match ind.with_machine(at, |mach| mach.input.insert(id, 10)) {
         Some(n) if n > 0 => Ok(()),
-        _ => Err("焚烧炉入料口放不进塑料边角".into()),
+        got => Err(format!(
+            "焚烧炉入料口放不进塑料边角：插入结果 {got:?}，入料口是机器={}，方块={:?}",
+            ind.is_machine(at),
+            game.block(at)
+        )),
     }
 }
 
