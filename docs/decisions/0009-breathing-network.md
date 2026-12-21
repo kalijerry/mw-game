@@ -1,6 +1,6 @@
 # 决策 0009 · 会呼吸的网络与分区自治
 
-**状态**　待确认（2026-12-21 起草）。细节见[设计](../design/foundation/breathing-network.md)。
+**状态**　已确认（2026-12-21，维护者看过设计摘要后同意）。细节见[设计](../design/foundation/breathing-network.md)。
 
 ## 背景
 

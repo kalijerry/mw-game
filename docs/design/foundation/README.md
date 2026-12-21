@@ -27,4 +27,4 @@
 
 ## 网络与电力
 
-- [会呼吸的网络：分区、算力与借用](breathing-network.md)（[决策 0009](../../decisions/0009-breathing-network.md) 草案）
+- [会呼吸的网络：分区、算力与借用](breathing-network.md)（[决策 0009](../../decisions/0009-breathing-network.md)）
