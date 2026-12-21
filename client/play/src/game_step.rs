@@ -107,6 +107,8 @@ impl VoxelGame {
         let mut furnace = None;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
         let mut sorter: Option<BlockPos> = None;
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
+        let mut tank: Option<BlockPos> = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
@@ -144,6 +146,10 @@ impl VoxelGame {
                         sorter = sorter_id
                             .filter(|&id| self.dim.streamer.world().block(p) == Some(id))
                             .map(|_| p);
+                    }
+                    #[cfg(feature = "factory")]
+                    {
+                        tank = Some(p).filter(|&p| self.is_tank_at(p));
                     }
                     chest = Some(p).filter(|&p| {
                         self.dim
@@ -187,6 +193,7 @@ impl VoxelGame {
                         && chest.is_none()
                         && furnace.is_none()
                         && sorter.is_none()
+                        && tank.is_none()
                         && opened_vault.is_none()
                         && !bench
                     {
@@ -273,6 +280,8 @@ impl VoxelGame {
                 furnace,
                 #[cfg(feature = "factory")]
                 sorter,
+                #[cfg(feature = "factory")]
+                tank,
                 #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),
