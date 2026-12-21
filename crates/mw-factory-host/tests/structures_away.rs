@@ -60,7 +60,7 @@ fn a_smelter_keeps_its_order_and_still_needs_coolant_while_its_ports_are_away() 
         // 开工那一刻就扣冷却液，所以把在制的也算进去。
         let paid = |s: &Site| coolant(s) + 10 * (row(s).delivered as u32 + row(s).loaded as u32);
         let before = paid(&s);
-        assert!(row(&s).queued + row(&s).loaded as u64 >= 3 && before >= 100);
+        assert!(row(&s).queued + row(&s).loaded >= 3 && before >= 100);
         s.unload(EAST);
         s.unload(FAR_EAST);
         assert!(s.flush().is_empty());

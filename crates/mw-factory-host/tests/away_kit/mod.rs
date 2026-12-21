@@ -93,7 +93,7 @@ impl Site {
 
     /// 给各台设备补料：放不下的不放，两边做同样的事结果就相同。
     pub fn supply(&mut self) {
-        for (at, key, n) in [
+        for (pos, key, n) in [
             (SMELTER.offset([0, 0, -1]), "iron_ore", 9),
             (BURNER.offset([-1, 0, 1]), "plastic_scrap", 7),
             (TURBINE, "turbine_rotor_iron", 1),
@@ -101,14 +101,14 @@ impl Site {
             let id = self.state.industry.items().id(key).unwrap().0;
             self.state
                 .industry
-                .with_machine(at, |m| m.input.insert(id, n));
+                .with_machine(pos, |m| m.input.insert(id, n));
         }
-        for (at, key, ml) in [
+        for (pos, key, ml) in [
             (SMELTER.offset([0, 1, 0]), "coolant", 200),
             (TURBINE.offset([0, 0, 5]), "steam", 3_000),
         ] {
             let fluid = self.state.industry.shop.fluid_id(key).unwrap();
-            self.state.industry.with_machine(at, |m| {
+            self.state.industry.with_machine(pos, |m| {
                 let mut tank = m.tanks_in[0].write().unwrap();
                 let room = tank.space().min(ml);
                 let _ = tank.fill(fluid, room);
