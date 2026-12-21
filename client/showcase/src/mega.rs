@@ -30,7 +30,6 @@ const WARM_BATCHES: u32 = 5;
 /// 预热完成后补到的批数，足够跑很久。
 const BATCHES: u32 = 400;
 const PIPES: i32 = 2;
-/// 母线和主干的线缆。
 const BUS_CABLE: &str = "cable";
 
 /// 一个已搭好的模块，抽样核对用。
