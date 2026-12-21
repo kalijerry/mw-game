@@ -106,6 +106,7 @@ mod state;
 mod terrain;
 mod vitals;
 mod vitals_io;
+mod waypoints;
 mod wildlife;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;

@@ -120,6 +120,7 @@ fn run_inner(
         }
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
+        ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world

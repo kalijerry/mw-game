@@ -16,12 +16,16 @@ mod query;
 mod state;
 mod store;
 mod system;
+mod view;
 
 pub use manifest::MANIFEST;
 pub use query::Entry;
 pub use state::{Meta, WaypointsSnapshot};
 pub use system::WAYPOINTS_ID;
+pub use view::{PlayerView, Point};
 
+/// 单机与服务端把路标状态写进存档时用的域名（存档域名不许带冒号，所以不用 [`WAYPOINTS_ID`]）。
+pub const STATE_DOMAIN: &str = "waypoints_state";
 /// 名称的最大字数。
 pub const NAME_MAX: usize = 24;
 /// 每个玩家的路标条数上限（含死亡点，待平衡）。
