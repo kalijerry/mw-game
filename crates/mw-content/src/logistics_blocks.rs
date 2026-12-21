@@ -85,6 +85,8 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
         out.push(block(key.to_owned(), LogisticsLook::Chest));
     }
     out.push(block("drawer_hub".into(), LogisticsLook::Shell));
+    // 调度节点：贴在容器和管之间的整格方块，由调度网运转。
+    out.push(block("route_node".into(), LogisticsLook::Part));
     for b in later_blocks() {
         if out.iter().all(|o| o.key != b.key) {
             out.push(b);
