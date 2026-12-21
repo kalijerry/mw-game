@@ -40,12 +40,17 @@ pub struct PacketView {
     pub segment: usize,
     pub stack: Stack,
     pub permille: u32,
+    /// Service time of the segment it sits in, milliseconds.
+    pub service_ms: u32,
 }
 
 #[derive(Clone, Debug)]
 pub struct Line {
     /// Items the entry may pull. Empty means anything.
     pub whitelist: Vec<ItemId>,
+    /// Most of one item kind the far end may hold, counting what is already
+    /// in the line. `None` means no limit. A limiter pipe sets it.
+    pub limit: Option<u32>,
     segs: Vec<Segment>,
     slots: Vec<Option<Slot>>,
     now_ms: u64,
@@ -57,6 +62,7 @@ impl Line {
         let slots = vec![None; segs.len()];
         Self {
             whitelist: Vec::new(),
+            limit: None,
             segs,
             slots,
             now_ms: 0,
@@ -84,16 +90,25 @@ impl Line {
     /// Game time of the next change inside the line, or `None` when every
     /// packet is already waiting or the next event exceeds the game clock.
     pub fn next_event_ms(&self) -> Option<u64> {
-        let left = self
-            .slots
+        self.now_ms.checked_add(u64::from(self.next_service()?))
+    }
+
+    fn next_service(&self) -> Option<u32> {
+        self.slots
             .iter()
             .zip(&self.segs)
             .filter_map(|(s, g)| {
                 s.filter(|s| s.elapsed < g.service_ms)
                     .map(|s| g.service_ms - s.elapsed)
             })
-            .min()?;
-        self.now_ms.checked_add(u64::from(left))
+            .min()
+    }
+
+    // 即使最后一段起初为空，也可能在本次起点进货。
+    pub(crate) fn can_reach_exit(&self, dt: u64) -> bool {
+        let last = self.slots.len() - 1;
+        let elapsed = self.slots[last].map_or(0, |s| s.elapsed);
+        dt >= u64::from(self.segs[last].service_ms.saturating_sub(elapsed))
     }
 
     /// Takes every packet out of the line, entry side first. Nothing is lost:
@@ -115,7 +130,9 @@ impl Line {
             s.map(|s| PacketView {
                 segment: i,
                 stack: s.stack,
-                permille: s.elapsed * 1_000 / self.segs[i].service_ms,
+                permille: (u64::from(s.elapsed) * 1_000 / u64::from(self.segs[i].service_ms))
+                    as u32,
+                service_ms: self.segs[i].service_ms,
             })
         })
     }
@@ -123,39 +140,69 @@ impl Line {
     /// Advances game time by `dt` ms. `src` is offered the entry whenever it
     /// is free; `dst` receives from the last segment. Whatever `dst` refuses
     /// stays in the last segment.
-    pub fn advance(&mut self, mut dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+    pub fn advance(&mut self, dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+        self.advance_with(dt, |line, dst| line.pull(src, dst), dst);
+    }
+
+    pub(crate) fn advance_with(
+        &mut self,
+        mut dt: u64,
+        mut pull: impl FnMut(&mut Self, &mut dyn ItemStore),
+        dst: &mut dyn ItemStore,
+    ) {
         loop {
-            self.settle(src, dst);
-            let next = self
-                .slots
-                .iter()
-                .zip(&self.segs)
-                .filter_map(|(s, g)| {
-                    s.filter(|s| s.elapsed < g.service_ms)
-                        .map(|s| g.service_ms - s.elapsed)
-                })
-                .min();
-            match next {
-                Some(n) if u64::from(n) <= dt => self.step(n),
-                _ => {
-                    self.step(dt.min(u64::from(u32::MAX)) as u32);
-                    return;
-                }
+            self.settle(dst);
+            if self.entry_free() {
+                pull(self, dst);
             }
-            dt -= u64::from(next.unwrap());
+            if dt == 0 {
+                return;
+            }
+            let Some(next) = self.next_service() else {
+                // 空线或所有包裹都在等出口，事件时钟仍须走完整个区间。
+                self.now_ms += dt;
+                return;
+            };
+            if dt < u64::from(next) {
+                self.step(dt as u32);
+                return;
+            }
+            self.step(next);
+            dt -= u64::from(next);
         }
+    }
+
+    // Neither end is touched when the entry cannot pull and every packet
+    // stays in transit. A packet already waiting must retry even for dt = 0.
+    pub(crate) fn advance_in_flight(&mut self, dt: u64, pumped: bool) -> bool {
+        if (!pumped && self.entry_free()) || dt > u64::from(u32::MAX) {
+            return false;
+        }
+        let ms = dt as u32;
+        if self
+            .slots
+            .iter()
+            .zip(&self.segs)
+            .any(|(slot, seg)| slot.is_some_and(|s| seg.service_ms.saturating_sub(s.elapsed) <= ms))
+        {
+            return false;
+        }
+        if ms > 0 {
+            self.step(ms);
+        }
+        true
     }
 
     fn step(&mut self, ms: u32) {
         self.now_ms += u64::from(ms);
         for (s, g) in self.slots.iter_mut().zip(&self.segs) {
             if let Some(s) = s {
-                s.elapsed = (s.elapsed + ms).min(g.service_ms);
+                s.elapsed = s.elapsed.saturating_add(ms).min(g.service_ms);
             }
         }
     }
 
-    fn settle(&mut self, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+    fn settle(&mut self, dst: &mut dyn ItemStore) {
         let n = self.slots.len();
         for i in (0..n).rev() {
             let Some(mut s) = self.slots[i] else { continue };
@@ -180,73 +227,64 @@ impl Line {
                 self.slots[i] = (s.stack.count > 0).then_some(s);
             }
         }
-        if self.slots[0].is_none() {
-            let wl = &self.whitelist;
-            let pass = |i: ItemId| wl.is_empty() || wl.contains(&i);
-            if let Some(st) = src.take(self.segs[0].packet, &pass) {
-                self.slots[0] = Some(Slot {
-                    stack: st,
-                    elapsed: 0,
-                });
+    }
+
+    // 限量管要看目标还有多少空位，所以取货时需要出口一端的库。
+    pub(crate) fn pull(&mut self, src: &mut dyn ItemStore, dst: &dyn ItemStore) {
+        let wl = &self.whitelist;
+        let max = self.segs[0].packet;
+        let packet = match self.limit {
+            None if wl.is_empty() => src.take_any(max),
+            None => src.take(max, &|i| wl.contains(&i)),
+            Some(cap) => {
+                // Only items the far end still has room for are pulled, so an item
+                // that hit its cap never keeps the others from entering.
+                let room = |i: ItemId| {
+                    cap.saturating_sub(dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)))
+                };
+                let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
+                got.and_then(|st| {
+                    let keep = st.count.min(room(st.item));
+                    if keep < st.count {
+                        src.give(Stack {
+                            item: st.item,
+                            count: st.count - keep,
+                        });
+                    }
+                    (keep > 0).then_some(Stack { count: keep, ..st })
+                })
+            }
+        };
+        if let Some(st) = packet {
+            self.slots[0] = Some(Slot {
+                stack: st,
+                elapsed: 0,
+            });
+        }
+    }
+
+    /// Cargo in the line, summed per item kind, in order of first appearance.
+    pub fn cargo_by_item(&self) -> Vec<(ItemId, u32)> {
+        let mut out: Vec<(ItemId, u32)> = Vec::new();
+        for s in self.slots.iter().flatten() {
+            match out.iter_mut().find(|(i, _)| *i == s.stack.item) {
+                Some(e) => e.1 += s.stack.count,
+                None => out.push((s.stack.item, s.stack.count)),
             }
         }
+        out
     }
 
-    /// Snapshot in-transit slots and clock without cloning fixed segment speeds.
-    pub fn capture(&self) -> LineState {
-        LineState {
-            whitelist: self.whitelist.clone(),
-            slots: self
-                .slots
-                .iter()
-                .map(|o| {
-                    o.map(|s| SlotState {
-                        item: s.stack.item,
-                        count: s.stack.count,
-                        elapsed: s.elapsed,
-                    })
-                })
-                .collect(),
-            now_ms: self.now_ms,
-        }
-    }
-
-    /// Restore in-transit slots and clock when segment lengths match.
-    pub fn restore(&mut self, s: LineState) -> Result<(), &'static str> {
-        if s.slots.len() != self.segs.len() {
-            return Err("segment count mismatch");
-        }
-        self.whitelist = s.whitelist;
-        self.slots = s
-            .slots
-            .into_iter()
-            .map(|o| {
-                o.map(|st| Slot {
-                    stack: Stack {
-                        item: st.item,
-                        count: st.count,
-                    },
-                    elapsed: st.elapsed,
-                })
-            })
-            .collect();
-        self.now_ms = s.now_ms;
-        Ok(())
+    /// Cargo of `item` anywhere in the line.
+    pub fn cargo_of(&self, item: ItemId) -> u32 {
+        self.slots
+            .iter()
+            .flatten()
+            .filter(|s| s.stack.item == item)
+            .map(|s| s.stack.count)
+            .sum()
     }
 }
 
-/// Captured state of one active slot inside a [`Line`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SlotState {
-    pub item: ItemId,
-    pub count: u32,
-    pub elapsed: u32,
-}
-
-/// Captured in-transit state and clock of a [`Line`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LineState {
-    pub whitelist: Vec<ItemId>,
-    pub slots: Vec<Option<SlotState>>,
-    pub now_ms: u64,
-}
+mod state;
+pub use state::{LineState, SlotState};
