@@ -40,6 +40,7 @@ pub fn conduit_group(name: &str) -> u8 {
 }
 
 /// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
+#[cfg(feature = "factory")]
 pub fn link_machines(
     registry: &mut Registry,
     ranges: &[std::ops::Range<u32>],
