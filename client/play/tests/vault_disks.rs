@@ -13,6 +13,11 @@ fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
         ..FrameInput::default()
     };
     g.frame_with(&look, 0.016, s);
+    // 封存区可能跨到邻近区块，先让周围流入。
+    for _ in 0..100 {
+        g.frame_with(&FrameInput::default(), 0.016, s);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
     for _ in 0..400 {
         let out = g.frame_with(&FrameInput::default(), 0.016, s);
         let cell = out

@@ -48,6 +48,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
         356 + 795
             // 储块：铜、铁、煤。
             + 3
+            // 生态方块：七种地表、赤杉原木、四种树叶、三种花。
+            + 15
             + 245
             + 45
             + 107

@@ -72,6 +72,9 @@ pub fn candidates(p: &SpawnPreset) -> Vec<(i64, i64)> {
     v
 }
 
+/// 出生点周围没有树干、树叶的半径（格）。
+const CLEARING: i64 = 4;
+
 struct Cache<'a> {
     wg: &'a WorldGen,
     chunks: HashMap<ChunkPos, Chunk>,
@@ -93,7 +96,7 @@ impl Cache<'_> {
         let ground = [p.air, p.water, p.leaves, p.log].contains(&feet);
         let air = p.air;
         let flora = |b: mw_world::BlockId| p.decor.is_flora(b);
-        // 脚下是实地，头顶留出余量；周围一圈不能有树叶或树干挡住视线，矮草可以。
+        // 脚下是实地，头顶留出余量；周围一圈只许矮草，几步之内没有树，落地就有空地。
         !ground
             && (1..=4).all(|d| self.block(x, y + d, z) == air)
             && (-1..=1).all(|dz| {
@@ -104,6 +107,15 @@ impl Cache<'_> {
                     })
                 })
             })
+            && self.clear_of_trees(x, y, z)
+    }
+
+    fn clear_of_trees(&mut self, x: i64, y: i64, z: i64) -> bool {
+        let p = &self.wg.palette;
+        (-CLEARING..=CLEARING).all(|dz| {
+            (-CLEARING..=CLEARING)
+                .all(|dx| (1..=8).all(|d| !p.is_tree(self.block(x + dx, y + d, z + dz))))
+        })
     }
 }
 

@@ -138,6 +138,14 @@ impl Land {
         self.surfaces[i]
     }
 
+    /// 是不是这里登记的树干或树叶（不含橡树）。
+    pub fn is_tree(&self, id: BlockId) -> bool {
+        self.logs.contains(&id)
+            || self.leaves.contains(&id)
+            || self.extra_leaves.contains(&id)
+            || id == self.log_redwood
+    }
+
     /// 该树种的（原木，树叶）。橡树用调色板里最早的两个方块，由调用方给出。
     pub fn wood(&self, species: Species, oak: (BlockId, BlockId)) -> (BlockId, BlockId) {
         match species {
