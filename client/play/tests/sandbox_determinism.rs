@@ -46,15 +46,19 @@ fn default_features_preserve_deterministic_seed_behavior() {
         a.items().len(),
         356 + 790
             + 245
+            + 45
+            + 107
+            + 49
             + EXTRA
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
     );
+    // 另加合金炉的 5 条暂定合金配方：青铜、黄铜、琥珀金、镍铬、焊料（#1580，每种一条）。
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + packs
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + packs
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
