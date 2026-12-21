@@ -61,3 +61,6 @@ pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
