@@ -6,7 +6,7 @@ struct Globals {
     eye_time: vec4<f32>,    // xyz 相机，w 秒
     sun: vec4<f32>,         // xyz 指向太阳，w 天光强度 0..1
     fog: vec4<f32>,         // w 效果开关，见 effects.rs
-    range: vec4<f32>,       // x 雾起点，y 雾终点，z 为 1 时目标是 sRGB
+    range: vec4<f32>,       // x 雾起点，y 雾终点，z 为 1 时目标是 sRGB，w 贴图层级偏移
     zenith: vec4<f32>,      // w 晨昏强度 0..1
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,

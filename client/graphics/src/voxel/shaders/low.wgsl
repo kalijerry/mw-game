@@ -116,13 +116,13 @@ fn haze(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
 }
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
     return encode(haze(tone(shade(i, tex)), i.world - g.eye_time.xyz));
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
-    let tex = textureSample(tiles, tile_sampler, i.uv, i.tile);
+    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     let to = i.world - g.eye_time.xyz;
     var c = tone(shade(i, tex));
     var alpha = tex.a;
