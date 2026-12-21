@@ -2,7 +2,7 @@
 
 use mw_items::{Inventory, ItemStack};
 
-use super::LookupDock;
+use super::{DockMode, LookupDock};
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::widgets::{button, panel, slot};
@@ -53,15 +53,23 @@ impl LookupDock {
                 out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 5.0, 5.0), ACCENT);
             }
         }
-        for (i, key) in ["ui.recipe.tab.how", "ui.recipe.tab.used"]
-            .iter()
-            .enumerate()
+        for (i, key) in [
+            "ui.lookup.tab.how",
+            "ui.lookup.tab.used",
+            "ui.lookup.tab.fluid",
+        ]
+        .iter()
+        .enumerate()
         {
             let t = Self::tab(rect, i);
             let on = i == self.mode as usize || t.contains(self.pointer.0, self.pointer.1);
             button(out, t, &crate::i18n::tr(key), on, true);
         }
         let y = Self::tab(rect, 0).bottom() + 6.0;
+        if self.mode == DockMode::Fluids {
+            self.draw_fluids(rect, reg, y, out);
+            return;
+        }
         let Some(item) = self.selected else {
             out.text(
                 rect.x + PAD,
@@ -110,6 +118,7 @@ impl LookupDock {
             reg,
             recipe,
             &avail,
+            self.book.tier(&recipe.station),
             rect.x + PAD,
             Self::card_y(rect) - 8.0,
             rect.right() - PAD,
