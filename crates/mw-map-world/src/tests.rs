@@ -51,10 +51,7 @@ fn finds_top_solid_and_water_depth() {
     assert_eq!(top.color, color_of("grass"));
     let lake = WorldColumns(&w).column(5, 0, 64).unwrap();
     assert_eq!(lake.height, 60, "bed height, not surface");
-    assert_eq!(
-        lake.water, 4,
-        "three liquid blocks under the top one, plus one"
-    );
+    assert_eq!(lake.water, 3, "water blocks at y = 61, 62, 63");
 }
 
 #[test]
