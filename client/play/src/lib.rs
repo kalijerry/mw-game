@@ -25,6 +25,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
 #[cfg(feature = "factory")]
@@ -43,6 +44,7 @@ mod debug_probe;
 pub mod dimension;
 mod dimension_api;
 pub mod disposal;
+mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]
@@ -155,7 +157,11 @@ mod vault;
 #[cfg(feature = "vault")]
 mod vault_api;
 #[cfg(feature = "vault")]
+mod vault_craft;
+#[cfg(feature = "vault")]
 mod vault_disks;
+#[cfg(feature = "vault")]
+mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
@@ -269,7 +275,11 @@ pub use vault::{disk_for, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]
+pub use vault_craft::{CraftPreview, Pattern};
+#[cfg(feature = "vault")]
 pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+#[cfg(feature = "vault")]
+pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
 
