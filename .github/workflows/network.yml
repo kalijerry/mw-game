@@ -1,11 +1,12 @@
 name: 加密连接快检
-# PR 上只在服务端自身、协议与会话等直接依赖变动时跑；其余共享包的改动合到 main 后按全部路径依赖检查
+# 共享包更改依赖时也要在合并前验证服务端锁文件。其余共享包源码合到主线后按全部路径依赖检查
 # （crates、apps/mw-pack-host 及编译期嵌入的 web、语言文件）。
 on:
   pull_request:
     paths:
       - 'network/**'
       - 'apps/mw-pack-host/**'
+      - 'crates/**/Cargo.toml'
       - 'crates/mw-actions/**'
       - 'crates/mw-console-gateway/**'
       - 'crates/mw-factory-host/**'
