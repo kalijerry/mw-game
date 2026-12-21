@@ -56,7 +56,7 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
         (h ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
     });
-    (mixed >> 32).is_multiple_of(8).then_some(SEED)
+    ((mixed >> 32) & 7 == 0).then_some(SEED)
 }
 
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
