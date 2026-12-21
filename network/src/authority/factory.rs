@@ -105,6 +105,9 @@ impl FactoryHost {
         if let Err(e) = state.install_sites(&packs.modules, &bindings, registry) {
             eprintln!("mw-network: 站点宿主未装配：{e}");
         }
+        if let Some(sites) = state.sites.as_mut() {
+            sites.set_world_sites(packs.world_sites);
+        }
         let mut host = Self {
             state,
             mirror: World::new(),

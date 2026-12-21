@@ -62,6 +62,9 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        if let Some(sites) = &mut self.sites {
+            edits.extend(sites.run_world(world));
+        }
         edits
     }
 

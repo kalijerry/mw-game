@@ -258,5 +258,9 @@ fn install_pack_sites(
             place_args: s.place_args,
         })
         .collect();
-    state.install_sites(&packs.modules, &bindings, registry)
+    state.install_sites(&packs.modules, &bindings, registry)?;
+    if let Some(sites) = state.sites.as_mut() {
+        sites.set_world_sites(packs.world_sites);
+    }
+    Ok(())
 }

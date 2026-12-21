@@ -12,7 +12,8 @@
 //! 请求随站点存档（[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；
 //! 写请求可能已经执行但答复丢了，所以写请求必须带 `expect`，重复执行时原方块不符，自然答复失败，不会写两次。
 
-use crate::sites::parse;
+use crate::sites::{parse, SiteViews};
+use crate::BlockPos;
 
 /// 一条世界请求。位置都是相对站点所在格的偏移。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +47,23 @@ pub const MAX_PENDING: usize = 16;
 pub trait WorldRequests {
     /// 当前未答复的请求，按编号升序。
     fn world_requests(&self) -> Vec<WorldRequest>;
+}
+
+/// 从运行时世界里取出某个站点系统挂着的请求，按站点位置升序。
+pub type CollectRequests = fn(&crate::World) -> Vec<(BlockPos, Vec<WorldRequest>)>;
+
+/// [`CollectRequests`] 的通用实现：`V` 是该站点的视图类型。
+pub fn collect<V: WorldRequests + Send + Sync + 'static>(
+    world: &crate::World,
+) -> Vec<(BlockPos, Vec<WorldRequest>)> {
+    let Some((_, views)) = world.snapshot::<SiteViews<V>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .map(|(p, v)| (*p, v.world_requests()))
+        .filter(|(_, r)| !r.is_empty())
+        .collect()
 }
 
 /// 站点自己的请求箱：排请求、认领答复、随存档。

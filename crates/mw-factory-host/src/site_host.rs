@@ -6,6 +6,7 @@
 //! 存档域名统一加 [`DOMAIN_PREFIX`] 前缀，不与别的运行时域冲突。
 //! 单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
 
+use mw_runtime::sites::world_link::CollectRequests;
 use mw_runtime::{ModuleSet, RawCmd, StateStore, StoreError, World as Sim, WorldConfig};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, CHUNK_SIZE,
@@ -74,6 +75,9 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     ops: u64,
     dismantled: Vec<Dismantled>,
+    /// 方块名按编号排列，世界泵用。
+    pub(crate) blocks: Vec<String>,
+    pub(crate) world_sites: Vec<(&'static str, CollectRequests)>,
 }
 
 impl SiteHost {
@@ -95,6 +99,10 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            blocks: (0..registry.len() as u32)
+                .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
+                .collect(),
+            world_sites: Vec::new(),
         })
     }
 
@@ -195,6 +203,10 @@ impl SiteHost {
             .advance(ms)
             .map(drop)
             .map_err(|e| format!("站点推进失败：{e:?}"))
+    }
+
+    pub(crate) fn sim(&self) -> &Sim {
+        &self.sim
     }
 
     /// 站点世界的游戏时钟，毫秒。
