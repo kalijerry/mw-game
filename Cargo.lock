@@ -1021,6 +1021,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-plant"
+version = "0.2.0"
+dependencies = [
+ "mw-enclosure",
+ "mw-machine",
+ "mw-plant-hall",
+ "mw-plant-line",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-player"
 version = "0.2.0"
 dependencies = [
