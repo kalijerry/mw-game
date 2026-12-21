@@ -8,8 +8,55 @@ pub const COMBAT_STATE_DOMAIN: &str = "combat_state";
 pub const MOB_WANDERER_KIND: &str = "base:mob_wanderer";
 /// 远程骷髅类敌怪的种类名：沿用怪物表里“远程”变体的编号，保持表不变。
 pub const MOB_ARCHER_KIND: &str = "base:mob_wanderer_ranged";
-/// 所有敌怪种类：近战僵尸类在前，远程骷髅类在后。
-pub const MOB_KINDS: [&str; 2] = [MOB_WANDERER_KIND, MOB_ARCHER_KIND];
+/// 震荡者：近身自爆、只把附近的生物震开，不伤人、不破坏方块。
+pub const MOB_SHOCKER_KIND: &str = crate::later::SHOCKER_KIND;
+/// 瞬移幼体：中立，不攻击玩家；只把附近的震荡者推开，受袭后瞬移躲开，不造成伤害。
+pub const MOB_BLINKER_KIND: &str = crate::later::BLINKER_KIND;
+/// 所有敌怪种类：近战僵尸类、远程骷髅类、震荡者、瞬移幼体；只能在末尾追加，顺序决定生物编号。
+pub const MOB_KINDS: [&str; 4] = [
+    MOB_WANDERER_KIND,
+    MOB_ARCHER_KIND,
+    MOB_SHOCKER_KIND,
+    MOB_BLINKER_KIND,
+];
+/// 工作犬：可驯服、不攻击、不会死亡，只吠叫提示敌人方位；不在敌怪种类表里，由 [`ACTOR_KINDS`] 一并登记。
+pub const HOUND_KIND: &str = crate::later::HOUND_KIND;
+/// 战斗包登记的全部生物种类：敌怪在前（顺序即编号），工作犬追加在末尾。
+pub const ACTOR_KINDS: [&str; 5] = [
+    MOB_WANDERER_KIND,
+    MOB_ARCHER_KIND,
+    MOB_SHOCKER_KIND,
+    MOB_BLINKER_KIND,
+    HOUND_KIND,
+];
+/// 驯服工作犬喂的物品键名（物品表里的 `base:fat`）。
+pub const HOUND_TAME_ITEM: &str = "fat";
+/// 刷怪时出工作犬的百分比，在瞬移幼体之外的结果里再掷（待平衡）。
+pub const HOUND_SPAWN_PERCENT: u32 = 3;
+/// 同时存在的工作犬上限（待平衡）。
+pub const MAX_HOUNDS: usize = 4;
+/// 工作犬离主人超过这么多格才开始跟随（待平衡，设计没给跟随距离）。
+pub const HOUND_FOLLOW_CELLS: i64 = 3;
+/// 工作犬跟随时每走一格的间隔（毫秒，待平衡）。
+pub const HOUND_STEP_MS: u64 = 500;
+/// 同一只工作犬两次吠叫之间的最短间隔（毫秒，待平衡）。
+pub const HOUND_BARK_GAP_MS: u64 = 5_000;
+/// 震荡者掉落物键名。
+pub const SHOCK_POWDER_ITEM: &str = "shock_powder";
+/// 击倒震荡者掉落的震荡粉数量（待平衡）。
+pub const SHOCK_POWDER_COUNT: u32 = 1;
+/// 刷怪时出震荡者的百分比，在骷髅之外的结果里再掷（待平衡）。
+pub const SHOCKER_SPAWN_PERCENT: u32 = 12;
+/// 刷怪时出瞬移幼体的百分比，在震荡者之外的结果里再掷（待平衡）。
+pub const BLINKER_SPAWN_PERCENT: u32 = 8;
+/// 瞬移幼体受袭后水平瞬移的最大格数（待平衡）。
+pub const BLINK_MAX_CELLS: u32 = 4;
+/// 瞬移幼体把附近震荡者推开的格数（待平衡）。
+pub const BLINKER_PUSH_CELLS: i32 = 2;
+/// 震荡者自爆的作用半径（格，待平衡）。
+pub const SHOCK_RADIUS: u32 = 4;
+/// 自爆时每个生物在水平每轴最多被震开的格数（待平衡）。
+pub const SHOCK_MAX_SHIFT: u32 = 3;
 /// 木剑物品键名。
 pub const WOODEN_SWORD: &str = "wooden_sword";
 /// 铁剑物品键名。

@@ -24,6 +24,9 @@ pub struct BaseStages {
 /// 检查阶段产出的各域计划，`None` 表示本操作没有触及该域。
 #[derive(Clone, Debug, Default)]
 pub struct BasePlans {
+    pub(crate) disposal: Option<super::disposal::Plan>,
+    /// 单格归属或授权变更。内部 None 表示拆除。
+    pub access: Option<([i32; 3], Option<mw_mod_containers::Access>)>,
     /// 玩家域计划，按应用顺序。
     pub player: Option<PlayerPlans>,
     /// 地形域计划。

@@ -1,10 +1,13 @@
 //! 战斗宿主：持有 [`CombatSystem`]，负责装入存档、旧布局导入、攻击结算与失效清理。
 
-use super::data::{weapon_damage, BASE_MOB_HP, MOB_WANDERER_KIND};
+use super::data::{
+    weapon_damage, BASE_MOB_HP, MOB_BLINKER_KIND, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
+    SHOCK_POWDER_COUNT,
+};
 use super::save::{decode, encode, LegacyData, Stored};
 use crate::{CombatSnapshot, CombatSystem};
 use mw_runtime::{ActorPose, System};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 宿主台账里一只生物的概况，导入旧存档时用。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +35,8 @@ pub enum Strike {
     Killed {
         /// 骨头数量。
         loot: u32,
+        /// 震荡粉数量，只有震荡者掉。
+        powder: u32,
     },
 }
 
@@ -41,6 +46,12 @@ pub struct CombatHost {
     seed: u64,
     /// 已结算到的游戏时刻（毫秒），整秒推进；不入存档，开档时取开档时刻。
     pub(super) settled_ms: u64,
+    /// 受袭后待瞬移的瞬移幼体：编号到受袭时刻（毫秒）；下次推进追击时落点，不入存档。
+    pub(super) blink_due: BTreeMap<u64, u64>,
+    /// 世界进度阶段，决定工作犬是否出现；没有进度来源的宿主保持 0。不入存档。
+    pub(super) stage: u8,
+    /// 工作犬上次吠叫的时刻（毫秒），压住连续吠叫；不入存档。
+    pub(super) bark_at: BTreeMap<u64, u64>,
 }
 
 impl CombatHost {
@@ -50,6 +61,9 @@ impl CombatHost {
             sys: CombatSystem::new(seed).expect("built-in mob table parses"),
             seed,
             settled_ms: 0,
+            blink_due: BTreeMap::new(),
+            stage: 0,
+            bark_at: BTreeMap::new(),
         };
         host.send(0, "mode regen_on_hit 1");
         host
@@ -96,6 +110,9 @@ impl CombatHost {
             sys,
             seed: self.seed,
             settled_ms: self.settled_ms,
+            blink_due: self.blink_due.clone(),
+            stage: self.stage,
+            bark_at: self.bark_at.clone(),
         }
     }
 
@@ -158,12 +175,30 @@ impl CombatHost {
         for id in gone {
             self.send(now_ms, &format!("despawn {id}"));
         }
+        let gone_hounds: Vec<u64> = self
+            .view()
+            .later
+            .hounds
+            .keys()
+            .filter(|id| !live.contains(id))
+            .copied()
+            .collect();
+        for id in gone_hounds {
+            self.send(now_ms, &format!("hound_drop {id}"));
+            self.bark_at.remove(&id);
+        }
     }
 
     /// 玩家近战攻击一只敌怪：手持物决定伤害，无记录先登记，扣血后判是否击倒。
     pub fn strike(&mut self, now_ms: u64, id: u64, pose: &ActorPose, held: Option<&str>) -> Strike {
         self.adopt_default(now_ms, id, pose);
-        let Some(elite) = self.view().enemies.get(&id).map(|e| e.elite.is_some()) else {
+        let Some((elite, shocker, blinker)) = self.view().enemies.get(&id).map(|e| {
+            (
+                e.elite.is_some(),
+                e.kind == MOB_SHOCKER_KIND,
+                e.kind == MOB_BLINKER_KIND,
+            )
+        }) else {
             return Strike::Void;
         };
         if let Err(e) = self.sys.command(
@@ -174,10 +209,23 @@ impl CombatHost {
             return Strike::Void;
         }
         if self.view().enemies.contains_key(&id) {
+            // 瞬移幼体受袭后瞬移躲开，落点等下次推进时按地面选。
+            if blinker {
+                self.blink_due.insert(id, now_ms);
+            }
             Strike::Hit
         } else {
+            self.blink_due.remove(&id);
             Strike::Killed {
-                loot: if elite { 2 } else { 1 },
+                // 瞬移幼体没有掉落表（loot.rs 里只有区域敌对生物与中立动物）。
+                loot: if blinker {
+                    0
+                } else if elite {
+                    2
+                } else {
+                    1
+                },
+                powder: if shocker { SHOCK_POWDER_COUNT } else { 0 },
             }
         }
     }

@@ -75,6 +75,9 @@ pub(crate) struct ChestsAdapter<'a> {
 }
 
 impl ChestAccess for ChestsAdapter<'_> {
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        Some(self.chests.locks.ports())
+    }
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
         world.block(pos) != self.vacuum && self.chests.is_chest(world, pos)
     }

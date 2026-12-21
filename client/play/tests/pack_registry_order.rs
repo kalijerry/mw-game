@@ -53,6 +53,9 @@ fn item_order_matches_direct_calls() {
         }
     }
 
+    // 方块状态包的探头物品接在全部后期物品之后。
+    mw_packs::camera::append_item(&mut direct).unwrap();
+
     let plan = plan();
     let mut via = via_base(&plan);
     let known = via_base(&plan).build().unwrap().0;
@@ -60,6 +63,13 @@ fn item_order_matches_direct_calls() {
         .append_late_items(&plan, &mut via, &known)
         .unwrap();
 
+    // 同频箱在所有历史分片之后追加，不为其增加配方。
+    direct
+        .append(
+            r#"{"items":[{"key":"freq_chest","name":"同频箱","category":"device","color":3238053}]}"#,
+            r#"{"recipes":[]}"#,
+        )
+        .unwrap();
     let (a, ar) = direct.build().unwrap();
     let (b, br) = via.build().unwrap();
     assert_eq!(a.len(), b.len());
@@ -178,6 +188,21 @@ fn block_order_matches_direct_calls() {
         def.name = format!("base:{key}_open");
         direct.register(def).unwrap();
     }
+    // 实用方块：薄板与贴墙件不再遮挡邻格，门铃可右键使用。
+    for (key, usable, solid) in [
+        ("lift_pad", false, true),
+        ("bounce_pad", false, true),
+        ("desk_bell", true, false),
+    ] {
+        let id = direct.lookup(&format!("base:{key}")).unwrap();
+        direct
+            .update(id, |d| {
+                d.opaque = false;
+                d.solid = solid;
+                d.usable = usable;
+            })
+            .unwrap();
+    }
     // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
     use mw_mod_blocks::puzzles as pz;
     for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
@@ -206,6 +231,7 @@ fn block_order_matches_direct_calls() {
         def.name = name;
         direct.register(def).unwrap();
     }
+    mw_packs::camera::register_block(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());
@@ -214,6 +240,12 @@ fn block_order_matches_direct_calls() {
     reg.register_blocks_at(&plan, Structures, &mut via).unwrap();
     reg.register_blocks_at(&plan, Packs, &mut via).unwrap();
     reg.register_blocks_at(&plan, Tail, &mut via).unwrap();
+    let mut chest = direct
+        .texture_slots()
+        .solid("base:freq_chest", mw_world::TextureLayout::Faced)
+        .unwrap();
+    chest.usable = true;
+    direct.register(chest).unwrap();
     assert_eq!(names(&direct), names(&via));
 }
 

@@ -12,6 +12,8 @@ mod actors_api;
 mod actors_ops;
 mod actors_reg;
 mod actors_view;
+#[cfg(feature = "factory")]
+mod sites_api;
 use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
@@ -40,6 +42,7 @@ mod creative;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
+pub mod disposal;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]
@@ -72,10 +75,14 @@ mod environment;
 mod factory_state;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
+#[cfg(feature = "factory")]
+mod frequency;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+#[cfg(feature = "factory")]
+pub use frequency::{FrequencyWindow, POUCH};
 mod game;
 mod game_budget;
 mod game_edit;
@@ -107,6 +114,7 @@ mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
 mod puzzle;
+mod utility;
 pub use overlap::FrameTiming;
 mod pack;
 mod pack_ctx;
@@ -192,6 +200,9 @@ pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
+pub use mw_actions::base::locks as lock_ops;
+#[cfg(feature = "factory")]
+pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
@@ -199,6 +210,9 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
     WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+pub use mw_mod_containers::Access as LockWindow;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

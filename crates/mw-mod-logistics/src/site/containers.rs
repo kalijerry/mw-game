@@ -16,6 +16,10 @@ pub trait ChestAccess {
     /// 宿主可在首次加载吸物箱时建立库存句柄。它不作为管线端点。
     fn vacuum_chest(&mut self, _world: &World, _pos: BlockPos) {}
 
+    /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        None
+    }
     /// 这一格是不是可接管的箱子方块。
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
     /// 取得这一格箱子的身份编号和共享存储句柄。
@@ -33,6 +37,9 @@ pub trait ChestAccess {
 }
 
 impl ChestAccess for Containers {
+    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
+        Some(&self.tanks.ports)
+    }
     fn buffer_tier(&self, block: BlockId) -> Option<u8> {
         self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
     }

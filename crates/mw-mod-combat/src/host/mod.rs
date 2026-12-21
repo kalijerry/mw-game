@@ -3,25 +3,37 @@
 //! 两边只负责把结果写回各自的世界：生物位姿、掉落与玩家伤害。刷怪判定、骰序、追击与伤害公式只有这一份。
 
 mod ai;
+mod blinker;
+mod burst;
 mod data;
 mod driver;
 mod ground;
+mod hound;
 mod save;
 mod sites;
 mod spawn;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_blinker;
+#[cfg(test)]
+mod tests_burst;
+#[cfg(test)]
+mod tests_hound;
+#[cfg(test)]
 mod tests_kinds;
 #[cfg(test)]
 mod tests_sites;
 
 pub use ai::{AiOutput, MobHit, Target};
+pub use burst::Burst;
 pub use data::*;
 pub use driver::{ActorInfo, ActorLookup, CombatHost, Strike};
 pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
+pub use hound::{Feed, HoundBark, HoundOutput};
+pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass};
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, SpawnPlan};

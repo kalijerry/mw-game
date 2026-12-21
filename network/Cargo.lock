@@ -626,6 +626,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-camera",
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
@@ -737,6 +738,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-camera"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
@@ -749,6 +757,7 @@ name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
  "mw-runtime",
 ]
 
@@ -1022,6 +1031,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-mod-blocks",
+ "mw-mod-camera",
  "mw-mod-combat",
  "mw-mod-culture",
  "mw-mod-endgame",

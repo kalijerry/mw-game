@@ -17,6 +17,7 @@ impl FactoryState {
         containers: &mut Containers,
     ) -> Vec<Dropped> {
         self.vacuum.on_events(world, events, self.industry.now_ms());
+        self.remove_frequency_entries(events);
         self.conduits.on_events(world, events);
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));

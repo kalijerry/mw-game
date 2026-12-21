@@ -80,8 +80,7 @@ pub(super) fn server(positions: &[[i32; 3]], tick_ms: u32, threads: usize) -> Au
         &plan(),
         &mut MemoryStore::default(),
         &items,
-        &st.block_names,
-        &reg,
+        (&st.block_names, &reg),
         1,
         0,
     )
