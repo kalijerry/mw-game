@@ -106,9 +106,7 @@ impl VoxelGame {
         let mut chest = None;
         let mut furnace = None;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
-        let mut sorter: Option<BlockPos> = None;
-        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
-        let mut tank: Option<BlockPos> = None;
+        let (mut sorter, mut tank): (Option<BlockPos>, Option<BlockPos>) = (None, None);
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
