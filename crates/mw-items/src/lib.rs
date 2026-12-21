@@ -22,6 +22,7 @@ pub mod tools_look_at_info_later;
 pub mod tools_map_waypoints;
 pub mod tools_map_waypoints_later;
 pub mod tools_misc;
+pub mod tools_trophies_later;
 pub mod transfer;
 pub mod tree;
 
