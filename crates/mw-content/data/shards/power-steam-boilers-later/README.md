@@ -16,7 +16,7 @@
 | `fields.runs` / `fields.fuel` | 蒸馏器只在白天工作，不耗燃料 |
 | `fields.restores` | 除垢刷恢复的设备 |
 
-规则见 `mw_thermal::power_steam_boilers_later`，一代蒸汽机与锅炉沿用 `mw_thermal::power_steam_boilers`。`provisional` 条目：`hand_crank_t0`（输出待定）、`water_pump_t0`（速率待定）、`solar_still_t0`（速率待定），相应数值在模块里以参数传入。
+规则见 `mw_thermal::power_steam_boilers_later`，一代蒸汽机与锅炉沿用 `mw_thermal::power_steam_boilers`。`provisional` 条目：`water_pump_t0`（速率待定）、`solar_still_t0`（速率待定），相应数值在模块里以参数传入。
 
 ## 待设计
 
@@ -34,3 +34,5 @@
 - 取水机需要“贴着水面”的世界判定；手摇发电机需要玩家交互与冷启动路径（供能级 0 缆线与读数牌）。
 - 液体火箱需接锅炉的燃料输入口，并按液体燃料种类取热值。
 - 蒸馏器需要游戏时间与昼夜判定，输出纯水到流体口。
+
+`base:hand_crank_t0` 已由 `power-hand-crank` 分组登记（方块与接线），本分片不重复收录，避免同一标识出现在两个分片；手摇输出待定的数值仍以 `hand_crank_energy_mu` 的参数传入。

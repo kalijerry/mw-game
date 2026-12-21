@@ -2,19 +2,6 @@
  "group": "power-steam-boilers-later",
  "entries": [
   {
-   "id": "base:hand_crank_t0",
-   "kind": "block",
-   "tier": 0,
-   "provisional": true,
-   "fields": {
-    "class": "machine",
-    "operated_by": "player_nearby",
-    "powers_tier": 0,
-    "output_units_per_s": null,
-    "purpose": "冷启动"
-   }
-  },
-  {
    "id": "base:steam_tank_t0",
    "kind": "block",
    "tier": 0,

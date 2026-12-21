@@ -24,9 +24,10 @@ fn num(s: &Shard, id: &str, key: &str) -> u64 {
 fn shard_covers_plan_exactly() {
     let s = shard();
     let cov = coverage(&s, &shard_plan(GROUP).unwrap());
-    assert!(cov.missing.is_empty(), "{:?}", cov.missing);
+    // 手摇发电机 `hand_crank_t0` 已由 `power-hand-crank` 分组登记，计划里的 10 项在本分片只有 9 项。
+    assert_eq!(cov.missing, ["base:hand_crank_t0"]);
     assert!(cov.extra.is_empty(), "{:?}", cov.extra);
-    assert_eq!(s.entries.len(), 10);
+    assert_eq!(s.entries.len(), 10 - 1);
 }
 
 #[test]
@@ -52,14 +53,7 @@ fn shard_numbers_and_provisional_flags() {
         .map(|e| e.id.as_str())
         .collect();
     prov.sort();
-    assert_eq!(
-        prov,
-        [
-            "base:hand_crank_t0",
-            "base:solar_still_t0",
-            "base:water_pump_t0"
-        ]
-    );
+    assert_eq!(prov, ["base:solar_still_t0", "base:water_pump_t0"]);
 }
 
 #[test]
