@@ -151,14 +151,6 @@ impl Ui {
         )));
     }
 
-    pub fn open_inventory(&mut self, workbench: bool) {
-        self.dock.window.close();
-        self.screen = Screen::Inventory(Box::new(InventoryScreen::new(
-            self.size,
-            if workbench { 3 } else { 2 },
-        )));
-    }
-
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
         self.dock.window.close();
