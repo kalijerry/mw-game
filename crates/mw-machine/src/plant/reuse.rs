@@ -1,44 +1,67 @@
-//! The event driver can ask for the same allocation before and after an
-//! event. Only reuse the electrical decision, never the machine or client step.
-
+//! Reuse the electrical decision only. Every client and machine still sees the event.
 use super::Plant;
-use mw_power::{Allocation, GridSpec, LoadReq, Power};
+use mw_power::{Allocation, Allocator, Grid, LoadReq, PageExecutor, ScheduledFlow};
+use std::sync::{Arc, Weak};
 
+#[derive(Default)]
 pub(super) struct Decision {
-    spec: GridSpec,
-    sources: Vec<Power>,
-    stored: Vec<Power>,
+    layout: Weak<()>,
+    supply: Weak<()>,
     loads: Vec<LoadReq>,
-    result: Allocation,
+    result: Arc<Allocation>,
+    plan: ScheduledFlow,
 }
 
 impl Plant {
-    pub(super) fn dispatch(&mut self, loads: &[LoadReq]) -> Allocation {
+    pub(super) fn dispatch(&mut self, loads: &[LoadReq]) -> Arc<Allocation> {
+        self.cached(loads, |grid, allocator, _| {
+            allocator.allocate(&grid.allocation_input(loads))
+        })
+    }
+
+    // 调用方已核实所有申请页没有变化，且本轮没有额外负载。
+    pub(super) fn unchanged_dispatch(&self) -> bool {
+        self.previous.as_ref().is_some_and(|last| {
+            Arc::ptr_eq(&self.flows, &last.result)
+                && last.layout.ptr_eq(&self.grid.layout_token())
+                && last.supply.ptr_eq(&self.grid.supply_token())
+        })
+    }
+
+    pub(super) fn dispatch_scheduled(
+        &mut self,
+        loads: &[LoadReq],
+        pool: &impl PageExecutor,
+    ) -> Arc<Allocation> {
+        self.cached(loads, |grid, allocator, plan| {
+            plan.allocate(grid, allocator, loads, pool)
+        })
+    }
+
+    fn cached(
+        &mut self,
+        loads: &[LoadReq],
+        allocate: impl FnOnce(&Grid, &dyn Allocator, &mut ScheduledFlow) -> Allocation,
+    ) -> Arc<Allocation> {
         if !self.allocator.supports_flow_windows() || loads.is_empty() {
-            return self.grid.allocate(self.allocator.as_ref(), loads);
+            return Arc::new(self.grid.allocate(self.allocator.as_ref(), loads));
         }
-        // The allocator belongs to this plant for its entire lifetime. Grids
-        // can be exchanged or edited in place, so neither address nor length
-        // identifies a network. Topology follows from spec, room from spec
-        // and stored energy. Exact comparison includes port order and IDs.
-        let input = self.grid.allocation_input(loads);
-        if let Some(last) = &self.previous {
-            if last.loads == loads
-                && last.sources == input.source_avail
-                && last.stored == input.store_avail
-                && &last.spec == input.spec
-            {
-                return last.result.clone();
-            }
+        let layout = self.grid.layout_token();
+        let supply = self.grid.supply_token();
+        let last = self.previous.get_or_insert_with(Box::default);
+        if last.layout.ptr_eq(&layout) && last.supply.ptr_eq(&supply) && last.loads == loads {
+            return last.result.clone();
         }
-        let result = self.allocator.allocate(&input);
-        self.previous = Some(Box::new(Decision {
-            spec: input.spec.clone(),
-            sources: input.source_avail,
-            stored: input.store_avail,
-            loads: loads.to_vec(),
-            result: result.clone(),
-        }));
+        let result = Arc::new(allocate(
+            &self.grid,
+            self.allocator.as_ref(),
+            &mut last.plan,
+        ));
+        last.layout = layout;
+        last.supply = supply;
+        last.loads.clear();
+        last.loads.extend_from_slice(loads);
+        last.result = result.clone();
         result
     }
 }

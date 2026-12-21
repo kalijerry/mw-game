@@ -10,3 +10,4 @@ mw-power.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+mw-content.workspace = true

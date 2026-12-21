@@ -37,10 +37,14 @@ mod entities;
 mod faces;
 mod factory;
 mod fluid_codec;
+mod fuel_feed;
 mod furnace;
 mod furnace_handle;
 mod furnace_state;
 mod gate;
+mod glow;
+pub mod industry_chemistry;
+pub mod industry_circuits;
 pub mod industry_materials_1;
 pub mod industry_materials_2;
 pub mod industry_materials_3;
@@ -49,27 +53,35 @@ pub mod industry_materials_5;
 pub mod industry_materials_6;
 pub mod industry_materials_7;
 pub mod industry_materials_8;
+pub mod industry_misc;
 pub mod industry_ore;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+mod machine_eq;
 mod machine_fluids;
 pub mod orders;
 mod payload;
 mod persist;
+mod persist_remote;
 mod plant;
 mod power_blocks;
 mod power_view;
 mod recipe;
+mod remote;
 pub mod solar;
 mod state;
 mod view;
+pub mod wind;
 
-pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
+pub use cables::{
+    BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
+};
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
+pub use fuel_feed::FluidFuel;
 pub use furnace::{Furnace, FurnaceBlock, FurnaceRecipe, FurnaceSpec};
 pub use furnace_handle::FurnaceHandle;
 pub use furnace_state::{FurnaceRunState, FurnaceState};
@@ -78,8 +90,12 @@ pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
-pub use plant::{ParallelStats, Plant, ProductionOverview, ProductionRow};
-pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
+pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
+pub use plant::{
+    DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
+    ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
+};
+pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
 pub use power_view::{GeneratorView, StorageView, Trend};
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};

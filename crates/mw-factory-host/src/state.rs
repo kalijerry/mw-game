@@ -1,0 +1,185 @@
+//! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
+
+use crate::industry::Industry;
+use crate::residency;
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_mod_logistics::site::Conduits;
+use mw_mod_logistics::site::Tanks;
+use mw_mod_machine::{ThermalSite, Workshop};
+use mw_mod_powerplant::{Ids, PowerPlantSite};
+use mw_mod_storage::StorageSite;
+use mw_mod_structure::{StructureSite, MINI_KILN};
+use mw_save::{DirStore, StateStore};
+use mw_world::Registry;
+
+/// 工厂热力站点在存档里的域名。
+pub const THERMAL: &str = "workshop_thermal";
+/// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
+pub const SMELTER_IO: &str = "workshop_smelter_io";
+/// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
+pub const POWERPLANTS: &str = "workshop_powerplants";
+/// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
+pub const STORAGE: &str = "workshop_storage";
+
+/// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
+pub struct FactoryState {
+    /// 机器、电网与井口。
+    pub industry: Industry,
+    /// 管线标签。
+    pub conduits: Conduits,
+    /// 储罐。
+    pub tanks: Tanks,
+    /// 多方块结构。
+    pub structures: StructureSite,
+    /// 热力站点。
+    pub thermal: ThermalSite,
+    /// 大型多方块发电设备。
+    pub powerplants: PowerPlantSite,
+    /// 储能阵列。
+    pub storage: StorageSite,
+    pending: Option<residency::Pending>,
+}
+
+impl FactoryState {
+    /// 用宿组装配好的物品与配方表建立工厂、管线、储罐、结构与热力站点。
+    pub fn open(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        store: Option<&mut DirStore>,
+    ) -> Result<(Self, u64), String> {
+        let shop = Workshop::with_catalog(registry, items, recipes)?;
+        let mut industry = Industry::from_workshop(shop).with_wells(seed);
+        industry.register_remote_use();
+        let mut conduits = Conduits::new(registry);
+        let mut tanks = Tanks::new(registry);
+        let mut pending = None;
+        if let Some(store) = store {
+            let problems = industry.load_state(store);
+            pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
+            for problem in problems {
+                eprintln!("存档里的工业状态读不出：{problem}");
+            }
+            for problem in conduits.load_state(store) {
+                eprintln!("存档里的管线标签读不出：{problem}");
+            }
+            for problem in tanks.load_state(store) {
+                eprintln!("存档里的储罐读不出：{problem}");
+            }
+        }
+        let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
+        industry.shop.factory.plant.advance_to(now)?;
+        let mut thermal = ThermalSite::install(&mut industry.shop.factory, registry);
+        thermal.bind_items(industry.items());
+        // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
+        let smelter = mw_mod_structure::smelter_blueprint(registry);
+        let mut blueprints = vec![MINI_KILN];
+        blueprints.extend(smelter.as_deref());
+        // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
+        let plants = PowerPlantSite::blueprints(registry);
+        blueprints.extend(plants.iter().map(String::as_str));
+        let array = StorageSite::blueprint(registry);
+        blueprints.extend(array.as_deref());
+        let structures = StructureSite::new(registry, &blueprints)?;
+        let ids = Ids::resolve(
+            |k| industry.items().id(k).map(|i| i.0),
+            |k| industry.shop.fluid_id(k),
+        );
+        let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
+        Ok((
+            Self {
+                industry,
+                conduits,
+                tanks,
+                structures,
+                thermal,
+                powerplants,
+                storage: StorageSite::new(registry),
+                pending,
+            },
+            now,
+        ))
+    }
+
+    /// 读档后对齐时钟，把停放的库存、热力与冶炼物料装回。
+    pub fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
+        if let Err(e) = self.industry.shop.factory.plant.advance_to(now_ms) {
+            eprintln!("存档里的工厂时钟推进失败，已跳过：{e}");
+        }
+        if let Some(pending) = self.pending.take() {
+            pending.install(&mut self.industry.shop.factory);
+        }
+        if let Some(wells) = &self.industry.wells {
+            wells.settle_to(now_ms);
+        }
+        if let Err(e) = self.industry.load_transit(store) {
+            eprintln!("存档里的管线在途状态读不出，已跳过：{e}");
+        }
+        match store.read_state(THERMAL) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.thermal.load(&bytes, now_ms) {
+                    eprintln!("存档里的热力状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的热力状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(POWERPLANTS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.powerplants.load(&bytes) {
+                    eprintln!("存档里的发电设备状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(STORAGE) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.storage.load(&bytes) {
+                    eprintln!("存档里的储能阵列状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(SMELTER_IO) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.thermal.load_io(&bytes) {
+                    eprintln!("存档里的冶炼物料状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的冶炼物料状态读取失败，已跳过：{e}"),
+        }
+        Ok(())
+    }
+
+    /// 保存全部工厂域，返回失败的域与原因。
+    pub fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        let mut failed = self.industry.save_state(store);
+        if let Err(e) = residency::save(&self.industry.shop.factory, store) {
+            failed.push(e);
+        }
+        if let Err(e) = self.industry.save_transit(store) {
+            failed.push(e);
+        }
+        if let Err(e) = store.write_state(THERMAL, &self.thermal.save(self.industry.now_ms())) {
+            failed.push(format!("{THERMAL}：{e}"));
+        }
+        if let Err(e) = store.write_state(SMELTER_IO, &self.thermal.save_io()) {
+            failed.push(format!("{SMELTER_IO}：{e}"));
+        }
+        let plants = self.powerplants.save(&self.industry.shop.factory);
+        if let Err(e) = store.write_state(POWERPLANTS, &plants) {
+            failed.push(format!("{POWERPLANTS}：{e}"));
+        }
+        let array = self.storage.save(&self.industry.shop.factory);
+        if let Err(e) = store.write_state(STORAGE, &array) {
+            failed.push(format!("{STORAGE}：{e}"));
+        }
+        failed.extend(self.conduits.save_state(store));
+        failed.extend(self.tanks.save_state(store));
+        failed
+    }
+}

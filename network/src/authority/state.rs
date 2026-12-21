@@ -33,6 +33,8 @@ pub(super) struct AuthorityState {
     pub(super) farm: Option<super::farm::FarmServer>,
     pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) combat: Option<super::combat::CombatServer>,
+    /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
+    pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -156,7 +158,8 @@ pub(super) fn build_state(
     }
     let (item_reg, recipes) = super::pack_wire::catalog(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
-    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
+    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?
+        .with_sim(recipes.clone(), world.now_ms());
     // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
     let diets = super::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;
@@ -182,6 +185,12 @@ pub(super) fn build_state(
         (save.meta.seed, world.now_ms()),
         &wildlife,
         (&item_reg, &block_names),
+    )?;
+    let factory = super::factory::FactoryHost::for_plan(
+        &packs.plan,
+        &save.blocks,
+        (save.meta.seed, world.now_ms()),
+        &mut store,
     )?;
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
@@ -210,17 +219,7 @@ pub(super) fn build_state(
         .write()
         .map_err(|_| anyhow!("publications unavailable"))? = pubs;
     let handoff = super::handoff::HandoffLog::open(&cfg.save_dir)?;
-    let applied_upto = match store.read_state(super::handoff::JOURNAL_DOMAIN)? {
-        Some(bytes) => {
-            let (instance, upto) = super::handoff::parse_state(&bytes)?;
-            anyhow::ensure!(
-                instance == handoff.journal().instance(),
-                "authority-journal instance does not match the journal directory"
-            );
-            upto
-        }
-        None => 0,
-    };
+    let applied_upto = super::handoff::applied_upto(&mut store, &handoff)?;
     let regional = cfg.grants.regional();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
@@ -231,6 +230,7 @@ pub(super) fn build_state(
             farm: hosts.farm,
             husbandry: hosts.husbandry,
             combat,
+            factory,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),

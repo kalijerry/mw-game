@@ -19,6 +19,7 @@ from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
+from pack_icon_kit import kit_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
@@ -26,10 +27,13 @@ from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
+from pack_plant_parts import plant_part_tiles
 from pack_templates import templates
 from pack_vault import vault_tiles
 from pack_vault_icons import vault_icons
 from pack_terrain import terrain_tiles, water_frames
+from pack_plants import plant_tiles
+from pack_terrain_hd import terrain_tiles_hd
 
 
 # Item keys whose icon is a form template tinted with a material ramp.
@@ -52,30 +56,39 @@ def generate(out, size=16):
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
-    small_machines = {**machine_tiles(TILE), **heavy_machine_tiles(TILE)}  # 16 px copies feed the item icons
+    legacy.update(plant_tiles(size))  # plants are drawn natively at every size
+    if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
+        legacy.update(terrain_tiles_hd(size))
+    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size)}
     for name, img in legacy.items():
-        save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machine_tiles(size), **heavy_machine_tiles(size), **tube_tiles(size), **crate_tiles(size)}.items():
+        save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
+    for name, img in {**machines, **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
-    save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
-    icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
+    save(water_frames(size=size), out / "textures" / "block" / "water.png")
+    save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
+    icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
+                  **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
-    hand_drawn = set(drawn) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
+    native = kit_icons(size)  # drawn at the target size; they replace the 16-native versions
+    for name in native:
+        drawn.pop(name, None)
+    hand_drawn = set(drawn) | set(native) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
-    drawn.update(fallback_icons(registered_items(), hand_drawn))
-    for name, img in drawn.items():
-        save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
-    for name, img in gui_tiles().items():
-        save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))
+    drawn.update(fallback_icons(registered_items(), hand_drawn, size))
+    for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
+        save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
+    for name, img in native.items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in gui_tiles(size).items():
+        save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())
     for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
         save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
     # Block items without a hand-drawn icon: an isometric cube of the block's own tiles.
-    for name, img in block_icons(out, registered_items(), hand_drawn).items():
-        save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
+    for name, img in block_icons(out, registered_items(), hand_drawn, size).items():
+        save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():
         (out / "textures" / "item" / (name + ".png")).write_bytes(
             (out / "textures" / (source + ".png")).read_bytes())
