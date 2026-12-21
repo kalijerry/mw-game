@@ -57,6 +57,9 @@ WIRING = {
     "mw-mod-endgame": ("crates/mw-mod-endgame", {
         "mw-endgame", "mw-endgame-grid", "mw-power", "mw-runtime",
     }),
+    "mw-mod-endgame-site": ("crates/mw-mod-endgame-site", {
+        "mw-endgame-grid", "mw-machine", "mw-power", "mw-runtime", "mw-world",
+    }),
     "mw-mod-factory": ("crates/mw-mod-factory", {
         "mw-runtime",
     }),
@@ -150,7 +153,7 @@ WIRING = {
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
-        "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-power", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-power", "mw-runtime", "mw-save", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
@@ -173,6 +176,7 @@ WIRING = {
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-pack-host", "mw-packs",
         "mw-player-store", "mw-runtime", "mw-sandbox",
+        "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots",
