@@ -37,6 +37,9 @@ impl Diodes {
 
     /// Make the valves recorded in one loaded chunk match its blocks.
     pub(super) fn reconcile(&mut self, c: ChunkPos, chunk: &Chunk) -> bool {
+        if self.kinds.is_empty() {
+            return false;
+        }
         let stale: Vec<BlockPos> = self
             .at
             .range(chunk_span(c))

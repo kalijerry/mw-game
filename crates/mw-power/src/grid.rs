@@ -102,8 +102,9 @@ impl Grid {
     }
 
     /// Hold back the topology rebuild while many terminals or links change, so a
-    /// batch costs one rebuild instead of one per edit. [`Grid::topology`] and
-    /// allocations are stale until [`Grid::finish_topology`]. Calling it again
+    /// batch costs one rebuild instead of one per edit. Until
+    /// [`Grid::finish_topology`], [`Grid::topology`] is stale, the grid must not
+    /// be asked for an allocation, and slot edits are refused. Calling it again
     /// before that has no further effect.
     pub fn defer_topology(&mut self) {
         self.deferred.get_or_insert(false);
@@ -246,6 +247,7 @@ impl Grid {
     }
 
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
+        debug_assert!(self.deferred.is_none(), "topology batch still open");
         let spec = &self.spec;
         if !self.topo.directed
             && spec.links.len() >= spec.nodes.saturating_sub(2)

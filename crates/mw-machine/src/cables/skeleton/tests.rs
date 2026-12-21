@@ -118,7 +118,11 @@ fn random_edits_and_reloads_match_the_plain_definition() {
         let mut m = map();
         let mut world = World::new();
         let chunks: [ChunkPos; 8] = std::array::from_fn(|i| {
-            ChunkPos::new((i & 1) as i32 - 1, (i >> 1 & 1) as i32, (i >> 2) as i32 - 1)
+            ChunkPos::new(
+                (i & 1) as i32 - 1,
+                ((i >> 1) & 1) as i32,
+                (i >> 2) as i32 - 1,
+            )
         });
         for c in chunks {
             world.insert_chunk(c, Chunk::default());

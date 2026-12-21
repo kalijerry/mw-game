@@ -100,3 +100,17 @@ fn emptying_a_tank_revokes_the_settled_supply() {
     assert_eq!(g.take_fuel(1), 1_001);
     assert!(!g.same_supply(&token));
 }
+
+#[test]
+fn slot_edits_are_refused_while_a_batch_is_open() {
+    let mut g = Grid::new(GridSpec::default());
+    g.set_network(3, vec![cable(0), cable(1)]);
+    g.defer_topology();
+    assert!(!g.unplug_cable_block(1, [0, 1]));
+    g.finish_topology();
+    assert!(g.unplug_cable_block(1, [0, 1]));
+    g.defer_topology();
+    assert!(!g.restore_cable_block(1, [0, 1]));
+    g.finish_topology();
+    assert!(g.restore_cable_block(1, [0, 1]));
+}

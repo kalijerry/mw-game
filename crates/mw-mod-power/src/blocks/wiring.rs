@@ -51,8 +51,10 @@ impl Blocks {
                 .filter(|p| self.blocks.contains_key(p))
                 .copied()
                 .collect::<Vec<_>>();
+            grid.defer_topology();
             grid.set_network(net.nodes + occupied.len(), net.links.clone());
             self.factory.power.rewire(grid, &net);
+            grid.finish_topology();
             for (i, p) in occupied.into_iter().enumerate() {
                 net.attach.insert(p, net.nodes + i);
             }
