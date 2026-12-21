@@ -68,12 +68,56 @@ impl Pipes {
         })
     }
 
+    /// 在空节点上或已试装的节点上调整扩位件，失败时不改原节点。
+    pub fn route_with_kits(node: &WideNode, kits: u8) -> Result<WideNode, RouteError> {
+        rebuilt(BASE_SLOTS + usize::from(kits), node.plugs().to_vec())
+    }
+
+    /// 整盘载入：用已试装完的配置一次替换模块与扩位件，和清空操作一样移除旧下单。
+    pub fn route_replace(&mut self, cell: BlockPos, node: WideNode) -> Result<(), RouteError> {
+        self.with_route(cell, |c, _| {
+            *c = RouteCfg {
+                node,
+                orders: Vec::new(),
+            };
+            Ok(())
+        })
+    }
+
     /// 清空模块、扩位件和下单。
     pub fn route_clear(&mut self, cell: BlockPos) -> Result<(), RouteError> {
         self.with_route(cell, |c, _| {
             *c = RouteCfg::default();
             Ok(())
         })
+    }
+
+    /// 请求器能绑定的节点，包括内置请求台的请求桌。只查目标格的配置。
+    pub fn accepts_orders(&self, cell: BlockPos) -> bool {
+        use mw_pathfind::logistics_routed_pipes::Module;
+        self.is_route_desk(cell)
+            || (self.is_route(cell)
+                && self
+                    .routes
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .cfgs
+                    .get(&cell)
+                    .is_some_and(|c| c.node.plugs().contains(&Plug::Core(Module::Desk))))
+    }
+
+    /// 订单上限按物品种类计。已满时仍可追加现有物品的数量。
+    pub fn route_order_fits(&self, cell: BlockPos, item: u32, count: u32) -> bool {
+        count > 0
+            && item < self.item_count
+            && self.accepts_orders(cell)
+            && self
+                .routes
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .cfgs
+                .get(&cell)
+                .is_none_or(|c| c.orders.len() < MAX_ORDERS || c.orders.iter().any(|o| o.0 == item))
     }
 
     /// 向网络下单：要这个节点的容器收到 `count` 件 `item`。节点上要有请求台模块。
@@ -96,6 +140,14 @@ impl Pipes {
             }
             Ok(())
         })
+    }
+
+    /// 查询单个节点的待交付清单。窗口不必为此遍历运行节点或统计全网账本。
+    pub fn route_orders(&self, cell: BlockPos) -> Vec<(u32, u32)> {
+        let set = self.routes.read().unwrap_or_else(|e| e.into_inner());
+        set.cfgs
+            .get(&cell)
+            .map_or_else(Vec::new, |c| c.orders.clone())
     }
 
     /// 一个节点现在的连通和在途情况；不是调度节点或还没运行为 `None`。

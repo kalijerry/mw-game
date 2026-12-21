@@ -73,10 +73,14 @@ mod environment;
 mod factory_state;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
+#[cfg(feature = "factory")]
+mod frequency;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+#[cfg(feature = "factory")]
+pub use frequency::{FrequencyWindow, POUCH};
 mod game;
 mod game_budget;
 mod game_edit;
@@ -195,6 +199,8 @@ pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_actions::base::locks as lock_ops;
+#[cfg(feature = "factory")]
+pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
