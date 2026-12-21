@@ -75,18 +75,10 @@ jobs:
     name: 测试与回放
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 1G
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 安装编译缓存工具
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends sccache
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal
@@ -97,11 +89,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-            ~/.cache/sccache
-          key: cargo-${{ runner.os }}-test-v4-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-${{ runner.os }}-test-v4-${{ hashFiles('Cargo.lock') }}-
-            cargo-${{ runner.os }}-test-v4-
+            cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ runner.os }}-test-v3-
       - name: 工作区测试与两份订单回放
         run: |
           # 优先用工具链自带的链接器，减少数百个测试程序的链接时间。
@@ -110,7 +101,6 @@ jobs:
             export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
           fi
           bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
-          sccache --show-stats
       - name: 只保留外部依赖的构建缓存
         if: ${{ github.event_name == 'push' }}
         shell: bash
@@ -128,5 +118,4 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-            ~/.cache/sccache
-          key: cargo-${{ runner.os }}-test-v4-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}

@@ -41,43 +41,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
   CARGO_TERM_COLOR: always
 
 jobs:
   network:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_DIR: /home/runner/.cache/sccache
-      SCCACHE_CACHE_SIZE: 1G
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: 安装编译缓存工具
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends sccache
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.85.1
-      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cache/sccache
-          key: sccache-${{ runner.os }}-network-v1-${{ github.sha }}
-          restore-keys: sccache-${{ runner.os }}-network-v1-
-      - run: bash network/check.sh x86_64-unknown-linux-gnu
-      - run: sccache --show-stats
-      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        if: ${{ github.event_name == 'push' }}
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cache/sccache
-          key: sccache-${{ runner.os }}-network-v1-${{ github.sha }}
+      - name: 检查与测试
+        run: |
+          # 测试程序多，时间主要花在链接：用工具链自带的链接器。
+          export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+          if command -v ld.lld; then
+            export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+          fi
+          bash network/check.sh x86_64-unknown-linux-gnu
