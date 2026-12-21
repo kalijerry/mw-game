@@ -37,7 +37,7 @@ fn observer() -> Sampler<Desk> {
             to: cell(line.to),
             ms: line.ms,
         });
-        lanes.refresh(revision, lines);
+        lanes.refresh(ctx.now_ms(), revision, lines);
         let ([x, y, z], item) = (binding.to, binding.item);
         let stock = count(view, BlockPos::new(x, y, z), item).map(|p| p.0);
         desk.observe(stock, &mut lanes, |i| {

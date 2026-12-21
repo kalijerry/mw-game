@@ -251,6 +251,11 @@ impl<S: Site> System for Sites<S> {
     fn refresh_snapshot(&mut self, previous: &mut Self::Snapshot) {
         self.views.refresh(previous);
     }
+    fn upstream_replaced(&mut self) {
+        if let Some((make, sample)) = &mut self.sample {
+            *sample = make();
+        }
+    }
     fn save(&self) -> Vec<u8> {
         self.storage.save()
     }

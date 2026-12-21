@@ -167,7 +167,7 @@ fn shared_lanes_match_rebuilding_the_graph_for_every_desk() {
                 let before = w.desk.view();
                 let stock = (roll(8) > 0).then(|| roll(3) as u32);
                 let room = |i: usize| rooms[w.item as usize][i];
-                shared.refresh(revision, lanes.iter().copied());
+                shared.refresh(step * 1000, revision, lanes.iter().copied());
                 let changed = w.desk.observe(stock, &mut shared, room);
                 let want = match stock {
                     Some(_) => rebuilt(w.from, w.to, w.packet, &lanes, room),

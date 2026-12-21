@@ -12,6 +12,8 @@ mod more;
 #[cfg(test)]
 mod pool;
 #[cfg(test)]
+mod reload_tests;
+#[cfg(test)]
 mod tests;
 
 pub(super) use measure::bench;
