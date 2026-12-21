@@ -118,7 +118,7 @@ const ROWS: &[Row] = &[
     ),
 ];
 
-fn usable<'a>(exists: &'a impl Fn(&str) -> bool) -> impl Iterator<Item = &'static Row> + 'a {
+fn usable(exists: &impl Fn(&str) -> bool) -> impl Iterator<Item = &'static Row> + '_ {
     ROWS.iter().filter(move |r| {
         exists(r.input.0) && exists(r.main.0) && r.side.is_none_or(|s| exists(s.0))
     })
