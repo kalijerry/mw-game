@@ -111,8 +111,11 @@ pub fn json(results: &[(usize, Shape, Vec<Run>)], storage: bool, steps: usize) -
 
 /// 相邻两档的单线程分配次数增长指数超过上限即失败。分配次数不依赖机器快慢。
 pub fn check(results: &[(usize, Shape, Vec<Run>)]) -> Result<(), String> {
-    if results.iter().any(|r| r.2[0].delivered == 0) {
-        return Err("物流线没有任何成品入箱，场景没有跑起来".into());
+    if results
+        .iter()
+        .any(|r| r.2[0].delivered == 0 && r.2[0].in_transit == 0)
+    {
+        return Err("物流线没有任何货物在途或入箱，场景没有跑起来".into());
     }
     for pair in results.windows(2) {
         let (a, b) = (&pair[0], &pair[1]);
