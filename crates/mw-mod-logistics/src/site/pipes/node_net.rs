@@ -100,15 +100,12 @@ impl Pipes {
                     .collect();
                 ends.sort();
                 for e in ends {
-                    if !found.contains_key(&e) {
-                        found.insert(
-                            e,
-                            Reach {
-                                pos: e,
-                                allow: trail.allow.clone(),
-                                cap: trail.cap,
-                            },
-                        );
+                    if let std::collections::btree_map::Entry::Vacant(v) = found.entry(e) {
+                        v.insert(Reach {
+                            pos: e,
+                            allow: trail.allow.clone(),
+                            cap: trail.cap,
+                        });
                         order.push(e);
                     }
                 }
