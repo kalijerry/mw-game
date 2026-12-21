@@ -10,13 +10,11 @@ use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::LabelScreen;
 use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
-use crate::menu::Menu;
-use crate::pack_ui::UiScope;
-use crate::recipe_view::RecipeScreen;
-use crate::route_screen::RouteScreen;
 use crate::settings::Settings;
 use crate::vault_screen::VaultScreen;
 use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{menu::Menu, pack_ui::UiScope};
+use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
 /// 界面读取的只读数据。
@@ -85,6 +83,36 @@ impl Ui {
 
     /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
     /// 其他界面关闭，避免布局过期。
+    /// 按键设置页正在等新键。窗口层此时应把物理键名交给 `bind_key`。
+    pub fn listening_key(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.listening())
+    }
+
+    /// 把物理键名绑给按键页里正在等待的动作，并同步设置。
+    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
+        let Screen::Menu(m) = &mut self.screen else {
+            return vec![];
+        };
+        let actions = m.bind_key(key);
+        self.settings = m.settings.clone();
+        actions
+    }
+
+    /// 手柄改键页是否正在等待手柄按键。
+    pub fn listening_pad(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.listening_pad())
+    }
+
+    /// 把手柄按键绑给手柄改键页里正在等待的动作，并同步设置。
+    pub fn bind_pad(&mut self, button: crate::keybinds::gamepad::PadButton) -> Vec<UiAction> {
+        let Screen::Menu(m) = &mut self.screen else {
+            return vec![];
+        };
+        let actions = m.bind_pad(button);
+        self.settings = m.settings.clone();
+        actions
+    }
+
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         match &mut self.screen {
@@ -118,13 +146,6 @@ impl Ui {
             self.size,
             reg,
             &self.scope.creative_tabs,
-        )));
-    }
-
-    pub fn open_inventory(&mut self, workbench: bool) {
-        self.screen = Screen::Inventory(Box::new(InventoryScreen::new(
-            self.size,
-            if workbench { 3 } else { 2 },
         )));
     }
 
@@ -208,11 +229,8 @@ impl Ui {
             }
             _ => return vec![],
         }
-        if self.wants_pointer() {
-            vec![UiAction::Opened]
-        } else {
-            vec![]
-        }
+        let opened = self.wants_pointer().then_some(UiAction::Opened);
+        opened.into_iter().collect()
     }
 
     /// 快捷栏、准星和当前界面。

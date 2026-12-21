@@ -50,7 +50,6 @@ pub mod tips;
 pub mod title;
 pub mod ui;
 mod ui_audio;
-mod ui_bind;
 mod ui_dock;
 mod ui_open;
 mod ui_scope;

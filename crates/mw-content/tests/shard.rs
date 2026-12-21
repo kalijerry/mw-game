@@ -145,8 +145,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .into_iter()
                 .map(|b| b.id),
         )
-        // 同频箱由物流玩法包（mw-packs）登记，登记册里同样标为“已存在”。
-        .chain(["base:freq_chest".to_string()])
+        // 同频箱已由代码登记方块，资源包补了它的贴图条目。
+        .chain(std::iter::once("base:freq_chest".to_string()))
         // 终局与魔法分组里的物品与方块的放置物品暂无合成配方，规则模块接线时补。
         .chain(
             mw_content::shard_items::ENDGAME_GROUPS
@@ -164,6 +164,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "block")
                 .map(|e| e.id),
         )
+        // 同频箱先有了方块贴图条目，目录因此记为已存在，分片计划仍列出它。
+        .chain(std::iter::once("base:freq_chest".to_owned()))
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);
