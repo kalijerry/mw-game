@@ -31,23 +31,30 @@ jobs:
     name: 生成并验证展示世界
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_DIR: /home/runner/.cache/sccache
+      SCCACHE_CACHE_SIZE: 1G
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: 安装编译缓存工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends sccache
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            client/target
-          key: cargo-${{ runner.os }}-showcase-v1-${{ hashFiles('client/Cargo.lock') }}
-          restore-keys: |
-            cargo-${{ runner.os }}-showcase-v1-
+            ~/.cache/sccache
+          key: sccache-${{ runner.os }}-showcase-v2-${{ github.sha }}
+          restore-keys: sccache-${{ runner.os }}-showcase-v2-
       - name: 玩法包覆盖检查
         run: cd client && cargo run --release --locked -p mw-showcase -- --check-coverage
       - name: 生成并验证
@@ -55,3 +62,10 @@ jobs:
           cd client
           cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA" --mega 1500
           cat "$RUNNER_TEMP/showcase/ZONES.md"
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/sccache
+          key: sccache-${{ runner.os }}-showcase-v2-${{ github.sha }}
