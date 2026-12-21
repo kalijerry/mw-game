@@ -37,3 +37,7 @@ cargo run --locked -p mw-headless -- --modules all --steps 60 \
 ## 静态样例
 
 仅查看早期总览、基地页等样式时，在 `web/` 运行 `python3 -m http.server 8080`，打开 [静态预览](http://127.0.0.1:8080/?preview=1)。样例数据只在显式预览时读取。更多提案见 `docs/design/web/`。
+
+## 物品与配方百科
+
+`web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 只通过 `mw-content::default_items()` 导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。发版时把该目录一并打包。
