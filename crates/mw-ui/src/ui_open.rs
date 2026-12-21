@@ -3,12 +3,28 @@
 use crate::drive_screen::{DriveDisk, DriveScreen};
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
+use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
-use crate::ui::{Screen, Ui};
+use crate::ui::{Data, Screen, Ui};
 use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
+    pub fn open_recipes(&mut self, data: &Data) {
+        let mut screen = RecipeScreen::new(self.size, data.items);
+        screen.book = self.dock.book.clone();
+        self.screen = Screen::Recipes(Box::new(screen));
+    }
+
+    /// 打开普通背包；`workbench` 为真时合成格是 3×3。
+    pub fn open_inventory(&mut self, workbench: bool) {
+        self.dock.window.close();
+        self.screen = Screen::Inventory(Box::new(crate::inventory_screen::InventoryScreen::new(
+            self.size,
+            if workbench { 3 } else { 2 },
+        )));
+    }
+
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
     pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
         self.screen = Screen::Label(Box::new(LabelScreen::new(

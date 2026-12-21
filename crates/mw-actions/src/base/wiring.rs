@@ -2,10 +2,11 @@
 
 use crate::base::{apply, brk, inv, locks, output, pickup, throw, use_block};
 use crate::base::{BasePlans, BaseStages, BaseViews};
-use crate::reach::{check_aim, Sight};
+use crate::reach::{check_aim_shaped, terrain_sight, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
 use crate::{run, Action, HandoffKind, Outcome, Part, Request, Wiring};
 use mw_runtime::action::Reject;
+use mw_world::state::Aabb;
 use std::marker::PhantomData;
 
 /// 四个基础域的接线。无状态，只携带视图的生命周期。
@@ -23,12 +24,12 @@ impl<'a> Wiring for BaseWiring<'a> {
     type Plans = BasePlans;
 
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
-        let (target, mode) = match req.action {
+        let (target, mode, clicked) = match req.action {
             Action::Break { pos, .. } => {
                 if views.containers.access(pos).is_some_and(|a| a.locked()) {
                     return Err(Reject::Invalid("须由所有者先取下容器锁"));
                 }
-                (pos, Sight::Block)
+                (pos, Sight::Block, pos)
             }
             Action::Container { pos, .. } => {
                 if views
@@ -38,7 +39,7 @@ impl<'a> Wiring for BaseWiring<'a> {
                 {
                     return Err(Reject::Invalid("容器已上锁"));
                 }
-                (pos, Sight::Block)
+                (pos, Sight::Block, pos)
             }
             Action::UseBlock { pos, face, .. } => {
                 let target = use_block::offset(pos, face)?;
@@ -48,12 +49,23 @@ impl<'a> Wiring for BaseWiring<'a> {
                 } else {
                     Sight::Place
                 };
-                (target, mode)
+                (target, mode, pos)
             }
             _ => return Ok(()),
         };
         let eye = views.eye(req.player).ok_or(Reject::Missing)?;
-        check_aim(eye, target, mode, &|p| views.terrain.solid(p))
+        // 遮挡按实际形状；点中的方块和目标格自己总要能被射线碰到。
+        let terrain = views.terrain;
+        let aimed = [clicked, target];
+        let boxes = terrain_sight(terrain, &aimed);
+        check_aim_shaped(eye, target, mode, &boxes).or_else(|e| {
+            // 薄方块被点中的面缩在格内，整格核对看不到它：看得见这个方块就能贴着放。
+            if mode == Sight::Place && terrain.sight_boxes(clicked) != [Aabb::FULL] {
+                check_aim_shaped(eye, clicked, Sight::Block, &boxes)
+            } else {
+                Err(e)
+            }
+        })
     }
 
     fn check(

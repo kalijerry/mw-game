@@ -25,6 +25,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_convert;
 mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
@@ -121,11 +122,14 @@ mod overlap;
 #[cfg(feature = "factory")]
 mod plates;
 mod puzzle;
+mod trinket_effects;
 mod utility;
 pub use overlap::FrameTiming;
+pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub mod packs;
@@ -144,6 +148,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
@@ -220,14 +226,17 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
-    WindowState, FILTER_PREFIX, LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
+    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+/// 管线标签名称的最大长度，界面据此限制输入。
+#[cfg(feature = "factory")]
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
 #[cfg(feature = "factory")]
-pub use mw_packs::{SiteAction, SitePage, SiteValue};
+pub use mw_packs::{SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -236,34 +245,7 @@ pub use mw_runtime::{
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
-pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
-pub use pack_ctx::{InteractionOutcome, PackContext, PackEvent};
-pub use pack_factory::{PackCtorFn, PackFactory};
-#[cfg(feature = "combat")]
-pub use pack_manifest::COMBAT_MANIFEST;
-#[cfg(feature = "farm")]
-pub use pack_manifest::FARM_MANIFEST;
-#[cfg(feature = "husbandry")]
-pub use pack_manifest::HUSBANDRY_MANIFEST;
-pub use pack_manifest::{
-    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
-    read_saved_pack_config, resolve_pack_plan,
-};
-#[cfg(feature = "combat")]
-pub use packs::{
-    combat_pack, economy_pack, CombatPack, EconomyPack, BONE_ITEM, COMBAT_PACK_ID,
-    COMBAT_STATE_DOMAIN, ECONOMY_PACK_ID, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
-};
-#[cfg(feature = "farm")]
-pub use packs::{
-    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
-};
-#[cfg(feature = "husbandry")]
-pub use packs::{
-    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
-};
+pub use pack_exports::*;
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
@@ -293,7 +275,3 @@ pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
-
-/// 管线标签名称的最大长度，界面据此限制输入。
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

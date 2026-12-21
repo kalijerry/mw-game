@@ -1,12 +1,13 @@
 //! 背包界面：主背包、快捷栏和合成格。合成格为 2×2（随身）或 3×3（工作台）。
 
+use std::cell::Cell;
+
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 use mw_items::transfer::quick_move_within;
 use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
 use crate::draw::Rect;
-use crate::grid_buttons;
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::layout;
 use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
@@ -16,7 +17,8 @@ pub struct InventoryScreen {
     pub panel: SlotPanel,
     /// 手柄/键盘当前聚焦的格子下标（对应 `panel.slots`）。
     pub focus: Option<usize>,
-    rect: Rect,
+    /// 上一次排版的外框。画的时候也更新：打开后还没有任何输入时，查询栏要靠它让位。
+    rect: Cell<Rect>,
     size: (f32, f32),
     dim: usize,
     key: (usize, usize),
@@ -41,6 +43,7 @@ impl Containers for Ctx<'_> {
             Region::Back => Some((&mut self.player.back, &mut self.player.cursor)),
             Region::Off => Some((&mut self.player.off, &mut self.player.cursor)),
             Region::Pack => Some((&mut self.player.pack, &mut self.player.cursor)),
+            Region::Trinket => Some((&mut self.player.trinkets, &mut self.player.cursor)),
             _ => None,
         }
     }
@@ -55,8 +58,17 @@ impl Containers for Ctx<'_> {
             Region::Upgrade => self.player.upgrade_allows(self.reg, t.index, item),
             Region::Back => self.player.back_allows(self.reg, item),
             Region::Pack => self.player.pack_allows(self.reg, item),
+            Region::Trinket => self.player.trinket_allows(self.reg, t.index, item),
             _ => true,
         }
+    }
+
+    fn click_slot(&mut self, reg: &ItemRegistry, t: Target) -> bool {
+        if t.region != Region::Trinket {
+            return false;
+        }
+        self.player.click_trinket(reg, t.index);
+        true
     }
 
     fn changed(&mut self) {
@@ -66,7 +78,7 @@ impl Containers for Ctx<'_> {
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {
         match t.region {
             Region::Player => {
-                if self.player.equip(reg, t.index) {
+                if self.player.equip(reg, t.index) || self.player.wear_trinket(reg, t.index) {
                     return;
                 }
                 let to = if t.index < HOTBAR {
@@ -88,6 +100,7 @@ impl Containers for Ctx<'_> {
                     inv.set(t.index, rest);
                 }
             }
+            Region::Trinket => self.player.unequip_trinket(reg, t.index),
             Region::Grid => {
                 if let Some(s) = self.player.grid.get(t.index) {
                     let rest = self.player.inv.insert(reg, s);
@@ -128,7 +141,7 @@ impl Containers for Ctx<'_> {
 impl InventoryScreen {
     /// 窗口外框，查询栏据此避开它。
     pub(crate) fn panel_rect(&self) -> Rect {
-        self.rect
+        self.rect.get()
     }
 
     /// `dim` 为合成格边长，2 或 3。`size` 为界面逻辑尺寸。
@@ -138,7 +151,7 @@ impl InventoryScreen {
         Self {
             panel: SlotPanel::new(l.slots),
             focus: None,
-            rect: l.rect,
+            rect: Cell::new(l.rect),
             size,
             dim,
             key: (PLAYER_SLOTS, 0),
@@ -156,7 +169,7 @@ impl InventoryScreen {
         if key != self.key {
             let l = layout(self.size, self.dim, key.0, key.1);
             self.panel.slots = l.slots;
-            self.rect = l.rect;
+            self.rect.set(l.rect);
             self.key = key;
         }
     }
@@ -186,18 +199,6 @@ impl InventoryScreen {
         }
         if let Some(actions) = self.nav_event(ev, data, player) {
             return actions;
-        }
-        if let UiEvent::Press {
-            button: Button::Left,
-            ..
-        } = ev
-        {
-            let l = self.current_layout(data.items, player);
-            if let Some(actions) =
-                grid_buttons::press(&l, self.panel.pointer, self.dim, data.items, player)
-            {
-                return actions;
-            }
         }
         let mut ctx = Ctx {
             reg: data.items,
@@ -266,5 +267,6 @@ impl InventoryScreen {
 }
 
 mod draw;
+mod figure;
 pub(crate) mod fill;
 mod nav;

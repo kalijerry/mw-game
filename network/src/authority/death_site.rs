@@ -127,6 +127,13 @@ impl TerrainRead for OnlyCell {
         !self.hidden.contains(&pos) && self.inner.solid(pos)
     }
 
+    fn sight_boxes(&self, pos: BlockPos) -> Vec<mw_world::state::Aabb> {
+        if self.hidden.contains(&pos) {
+            return Vec::new();
+        }
+        self.inner.sight_boxes(pos)
+    }
+
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.inner.block_id(name)
     }
