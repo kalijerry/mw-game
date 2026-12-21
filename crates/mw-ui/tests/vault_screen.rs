@@ -1,4 +1,8 @@
-use mw_ui::{Button, DrawList, Key, UiAction, UiEvent, VaultRow, VaultScreen, VaultSort, VaultTab};
+use mw_items::ItemRegistry;
+use mw_ui::vault_screen::COLS;
+use mw_ui::{
+    Button, DrawList, Key, Rect, UiAction, UiEvent, VaultRow, VaultScreen, VaultSort, VaultTab,
+};
 
 fn rows() -> Vec<VaultRow> {
     let row = |key, fluid, name: &str, count| VaultRow {
@@ -19,50 +23,56 @@ fn screen() -> VaultScreen {
     VaultScreen::new((800.0, 600.0), rows())
 }
 
-fn click(s: &mut VaultScreen, x: f32, y: f32, button: Button, shift: bool) -> Vec<UiAction> {
-    s.event(&UiEvent::Move { x, y });
+fn click_at(s: &mut VaultScreen, r: Rect, button: Button, shift: bool) -> Vec<UiAction> {
+    s.event(&UiEvent::Move {
+        x: r.x + r.w / 2.0,
+        y: r.y + r.h / 2.0,
+    });
     s.event(&UiEvent::Press { button, shift })
 }
 
-const ROW0: (f32, f32) = (230.0, 210.0);
+fn take(fluid: bool, key: u32, amount: u64) -> Vec<UiAction> {
+    vec![UiAction::VaultTake { fluid, key, amount }]
+}
 
 #[test]
-fn clicking_a_row_takes_a_stack_and_never_more_than_exists() {
+fn clicking_a_cell_takes_a_stack_and_never_more_than_exists() {
     let mut s = screen();
-    let take = |fluid, key, amount| vec![UiAction::VaultTake { fluid, key, amount }];
+    let c = |s: &VaultScreen, i| s.cell_rect(i);
+    let r0 = c(&s, 0);
     assert_eq!(
-        click(&mut s, ROW0.0, ROW0.1, Button::Left, false),
+        click_at(&mut s, r0, Button::Left, false),
         take(false, 1, 64)
     );
     assert_eq!(
-        click(&mut s, ROW0.0, ROW0.1, Button::Right, false),
+        click_at(&mut s, r0, Button::Right, false),
         take(false, 1, 32)
     );
     assert_eq!(
-        click(&mut s, ROW0.0, ROW0.1, Button::Left, true),
+        click_at(&mut s, r0, Button::Left, true),
         take(false, 1, 500)
     );
-    let copper = (230.0, 230.0);
+    let r1 = c(&s, 1);
     assert_eq!(
-        click(&mut s, copper.0, copper.1, Button::Left, false),
+        click_at(&mut s, r1, Button::Left, false),
         take(false, 2, 30)
     );
-    let fluid = (230.0, 250.0);
+    let r2 = c(&s, 2);
     assert_eq!(
-        click(&mut s, fluid.0, fluid.1, Button::Left, false),
+        click_at(&mut s, r2, Button::Left, false),
         take(true, 7, 1_000)
     );
+    let r3 = c(&s, 3);
     assert!(
-        click(&mut s, 230.0, 290.0, Button::Left, false).is_empty(),
-        "an empty row does nothing"
+        click_at(&mut s, r3, Button::Left, false).is_empty(),
+        "an empty cell does nothing"
     );
 }
 
 #[test]
-fn typing_and_buttons_report_the_new_query() {
+fn typing_and_side_buttons_report_the_new_query() {
     let mut s = screen();
-    let a = s.event(&UiEvent::Char('铁'));
-    match &a[..] {
+    match &s.event(&UiEvent::Char('铁'))[..] {
         [UiAction::VaultQuery(q)] => assert_eq!(q.search, "铁"),
         other => panic!("{other:?}"),
     }
@@ -71,23 +81,31 @@ fn typing_and_buttons_report_the_new_query() {
         s.event(&UiEvent::Key(Key::Backspace)).is_empty(),
         "nothing left to delete"
     );
-    click(&mut s, 430.0, 180.0, Button::Left, false);
+    let (tab, sort, dir) = (s.side_rect(0), s.side_rect(1), s.side_rect(2));
+    click_at(&mut s, tab, Button::Left, false);
     assert_eq!(s.query.tab, VaultTab::Items);
-    click(&mut s, 520.0, 180.0, Button::Left, false);
+    click_at(&mut s, tab, Button::Left, false);
+    assert_eq!(s.query.tab, VaultTab::Fluids);
+    click_at(&mut s, tab, Button::Left, false);
+    assert_eq!(s.query.tab, VaultTab::Both);
+    click_at(&mut s, sort, Button::Left, false);
     assert_eq!(s.query.sort, VaultSort::Count);
-    click(&mut s, 520.0, 180.0, Button::Left, true);
+    assert!(!s.query.descending);
+    let a = click_at(&mut s, dir, Button::Left, false);
     assert!(s.query.descending);
+    assert!(matches!(a[..], [UiAction::VaultQuery(_)]));
 }
 
 #[test]
-fn put_button_escape_and_scrolling() {
+fn put_button_escape_and_scrolling_by_rows() {
     let mut s = screen();
+    let put = s.put_rect();
     assert_eq!(
-        click(&mut s, 230.0, 425.0, Button::Left, false),
+        click_at(&mut s, put, Button::Left, false),
         vec![UiAction::VaultPutHeld]
     );
     assert_eq!(s.event(&UiEvent::Key(Key::Escape)), vec![UiAction::Closed]);
-    let many: Vec<_> = (0..25)
+    let many: Vec<_> = (0..100u32)
         .map(|k| VaultRow {
             key: k,
             fluid: false,
@@ -97,39 +115,48 @@ fn put_button_escape_and_scrolling() {
         })
         .collect();
     s.set_rows(many);
-    s.event(&UiEvent::Scroll(3));
-    let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
-    assert_eq!(
-        a,
-        vec![UiAction::VaultTake {
-            fluid: false,
-            key: 3,
-            amount: 5
-        }]
-    );
+    let top = |s: &mut VaultScreen| match &{
+        let r = s.cell_rect(0);
+        click_at(s, r, Button::Left, false)
+    }[..]
+    {
+        [UiAction::VaultTake { key, .. }] => *key,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(top(&mut s), 0);
+    s.event(&UiEvent::Scroll(2));
+    assert_eq!(top(&mut s), 2 * COLS as u32);
     s.event(&UiEvent::Scroll(-1));
-    let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
-    assert_eq!(
-        a,
-        vec![UiAction::VaultTake {
-            fluid: false,
-            key: 2,
-            amount: 5
-        }]
-    );
+    assert_eq!(top(&mut s), COLS as u32);
+    // 100 条共 12 行，可见 5 行，最大偏移 7 行。
+    s.event(&UiEvent::Scroll(i32::MAX));
+    assert_eq!(top(&mut s), 7 * COLS as u32);
+    s.event(&UiEvent::Scroll(i32::MIN));
+    assert_eq!(top(&mut s), 0);
     s.event(&UiEvent::Scroll(100));
     s.set_rows(rows());
-    let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
-    assert!(
-        matches!(a[..], [UiAction::VaultTake { key: 1, .. }]),
-        "shrinking rows resets the window"
-    );
+    assert_eq!(top(&mut s), 1);
 }
 
 #[test]
-fn drawing_does_not_panic_and_emits_commands() {
-    let s = screen();
+fn drawing_emits_icons_counts_and_a_hover_tip() {
+    let mut s = screen();
+    let items = ItemRegistry::default();
     let mut out = DrawList::default();
-    s.draw(&mut out);
-    assert!(!out.cmds.is_empty());
+    s.draw(&items, &mut out);
+    assert!(
+        out.texts().any(|t| t == "500"),
+        "short stack counts are drawn"
+    );
+    assert!(out.texts().any(|t| t == "4B"), "fluids show in buckets");
+    s.event(&UiEvent::Move {
+        x: s.cell_rect(0).x + 5.0,
+        y: s.cell_rect(0).y + 5.0,
+    });
+    let mut hover = DrawList::default();
+    s.draw(&items, &mut hover);
+    assert!(
+        hover.texts().any(|t| t == "铁锭"),
+        "the hover tip names the item"
+    );
 }

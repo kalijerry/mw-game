@@ -37,6 +37,14 @@ pub enum UiAction {
     },
     /// 把手持的物品存入库网。
     VaultPutHeld,
+    /// 磁盘驱动器窗口：取出这个盘位里的盘。
+    DriveEject {
+        slot: usize,
+    },
+    /// 磁盘驱动器窗口：把手持的盘插进这个空盘位。
+    DriveInsert {
+        slot: usize,
+    },
     /// 玩家明确点下销毁或取回按钮。
     Dispose {
         recover: bool,
