@@ -8,6 +8,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod codec;
+mod research;
+mod research_codec;
 mod store;
 mod store_codec;
 mod tuning;
@@ -16,11 +18,14 @@ use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
+pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
 pub use store::{EssenceStore, StoreView, STORE_ID};
-pub use tuning::MAX_CELLS;
+pub use tuning::{MAX_CELLS, MAX_SAMPLES, RESEARCH_NEEDS};
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
+/// 研究台方块。
+pub const RESEARCH_BLOCK: &str = "base:research_desk";
 
 /// 仪式模块、系统与存档标识。
 pub const MAGIC_ID: &str = "base:magic";
@@ -261,7 +266,7 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID],
+    domains: &[MAGIC_ID, STORE_ID, RESEARCH_ID],
 };
 
 /// 谐质存储终端站点模块，供站点宿主装入。
@@ -275,5 +280,19 @@ impl Module for EssenceStoreModule {
         reg.kind("block");
         reg.ids("block", [STORE_BLOCK.to_owned()])?;
         b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+    }
+}
+
+/// 研究台站点模块，供站点宿主装入。
+pub struct ResearchDeskModule;
+impl Module for ResearchDeskModule {
+    fn id(&self) -> &'static str {
+        RESEARCH_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<ResearchDesk>::new(b.seed()))
     }
 }

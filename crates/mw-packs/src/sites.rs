@@ -90,6 +90,12 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::STORE_ID,
             place_args: "",
         });
+        modules.add(mw_mod_magic::ResearchDeskModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::RESEARCH_BLOCK,
+            target: mw_mod_magic::RESEARCH_ID,
+            place_args: "",
+        });
     }
     PackSites { modules, sites }
 }
