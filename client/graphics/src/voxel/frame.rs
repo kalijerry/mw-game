@@ -5,6 +5,7 @@ use glam::{Mat4, Vec3};
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
 use mw_scene::voxel::Frustum;
+use std::time::{Duration, Instant};
 use wgpu::*;
 
 impl VoxelRenderer {
@@ -46,6 +47,13 @@ impl VoxelRenderer {
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         let frustum = Frustum::from_view_proj(view_proj);
+        let mut times = [Duration::ZERO; 4];
+        let mut mark = Instant::now();
+        let mut lap = |i: usize| {
+            let now = Instant::now();
+            times[i] += now - mark;
+            mark = now;
+        };
         let centre =
             |k: &[i32; 3]| Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) * 16. + Vec3::splat(8.);
         let mut seen: Vec<([i32; 3], f32)> = self
@@ -58,7 +66,9 @@ impl VoxelRenderer {
             .map(|(k, _)| (*k, centre(k).distance_squared(eye)))
             .collect();
         let visible_chunks = seen.len();
+        lap(0);
         seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        lap(1);
         // A chunk's position in this list is its slot in the growable origins
         // buffer (`first_instance`), preserving the `pack.rs` shader contract.
         self.opaque_draw = seen.iter().map(|s| s.0).collect();
@@ -98,6 +108,7 @@ impl VoxelRenderer {
                 [o[0], o[1], o[2], 0.]
             })
             .collect();
+        lap(2);
         if self
             .origins
             .write_bytes(device, queue, bytemuck::cast_slice(&data))
@@ -105,10 +116,13 @@ impl VoxelRenderer {
             self.groups[2] =
                 gpu_buf::origin_bind_group(device, &self.origin_layout, self.origins.buffer());
         }
+        lap(3);
         batch::sort_opaque(&mut opaque_entries);
-        batch::build_batch_plan(&opaque_entries, &mut self.opaque_plan);
         batch::sort_translucent(&mut translucent_entries);
+        lap(1);
+        batch::build_batch_plan(&opaque_entries, &mut self.opaque_plan);
         batch::build_batch_plan(&translucent_entries, &mut self.translucent_plan);
+        lap(2);
         if let Some(args) = &mut self.indirect {
             args.opaque
                 .write_bytes(device, queue, bytemuck::cast_slice(&self.opaque_plan.cmds));
@@ -118,6 +132,8 @@ impl VoxelRenderer {
                 bytemuck::cast_slice(&self.translucent_plan.cmds),
             );
         }
+        lap(3);
+        self.prepare_times = times;
         let mdi = self.indirect.is_some();
         let draw_calls = self.opaque_plan.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())

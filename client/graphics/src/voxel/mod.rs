@@ -116,6 +116,8 @@ pub struct VoxelRenderer {
     translucent_plan: BatchPlan,
     indirect: Option<IndirectBuffers>,
     last_stats: VoxelStats,
+    /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
+    prepare_times: [std::time::Duration; 4],
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
     srgb: bool,
@@ -197,6 +199,7 @@ impl VoxelRenderer {
             translucent_plan: BatchPlan::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
+            prepare_times: Default::default(),
             srgb: format.is_srgb(),
             fog: [90., 150.],
             sky_override: None,

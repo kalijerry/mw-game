@@ -126,6 +126,11 @@ impl VoxelRenderer {
         self.last_stats.with_arena(pages, v, i)
     }
 
+    /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
+    pub fn prepare_times(&self) -> [std::time::Duration; 4] {
+        self.prepare_times
+    }
+
     /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
     pub fn all_drawn_or_culled(&self, targets: &[[i32; 3]], frustum: &Frustum) -> bool {
         all_drawn_or_culled_in(&self.opaque_draw_set, targets, frustum)

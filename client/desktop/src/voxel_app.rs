@@ -262,3 +262,4 @@ impl Play {
 }
 
 pub use shell::run;
+pub(crate) use status::hud_info;
