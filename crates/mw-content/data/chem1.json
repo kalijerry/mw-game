@@ -56,7 +56,10 @@
   "fuel_oil",
   "plant_oil",
   "ethanol",
-  "fresh_milk", "resolver_medium_gas", "resolver_medium_hot"
+  "fresh_milk",
+  "nutrient",
+  "resolver_medium_gas",
+  "resolver_medium_hot"
  ],
  "machines": [
   {
