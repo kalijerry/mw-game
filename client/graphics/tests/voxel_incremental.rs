@@ -123,6 +123,16 @@ fn incremental_updates_draw_the_same_picture_as_a_fresh_renderer() {
                 revision += 1;
                 fresh_meshes.push(mesh(key, revision));
             }
+            // 视野外的空区块只占槽位，用来把原点缓冲撑到扩容。
+            for i in 0..1500 {
+                let key = [i % 40, -60 - step, i / 40];
+                revision += 1;
+                fresh_meshes.push(ChunkMesh {
+                    key,
+                    revision,
+                    ..Default::default()
+                });
+            }
             upload(&mut live, &fresh_meshes);
             world.extend(fresh_meshes.into_iter().map(|m| (m.key, m)));
             let gone: Vec<_> = world.keys().copied().step_by(7).collect();

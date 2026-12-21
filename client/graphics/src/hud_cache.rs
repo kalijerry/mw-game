@@ -133,5 +133,4 @@ fn same(a: &Shape, b: &Shape) -> bool {
 }
 
 #[cfg(test)]
-#[path = "hud_cache_tests.rs"]
 mod tests;
