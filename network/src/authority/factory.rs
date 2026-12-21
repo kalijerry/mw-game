@@ -253,11 +253,11 @@ mod pipe_tests;
 #[cfg(test)]
 mod replay_chest_tests;
 #[cfg(test)]
-mod replay_node_tests;
-#[cfg(test)]
 mod replay_clock_tests;
 #[cfg(test)]
 mod replay_equivalence_tests;
+#[cfg(test)]
+mod replay_node_tests;
 #[cfg(test)]
 mod scan_tests;
 #[cfg(test)]

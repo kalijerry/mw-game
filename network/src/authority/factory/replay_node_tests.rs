@@ -69,7 +69,13 @@ fn server_chests() -> Containers {
 
 /// （源箱铜粉，目的箱铜粉，管里在途）。
 fn totals(host: &mut FactoryHost, chests: &Containers) -> (u32, u32, u32) {
-    let dust = host.state_mut().industry.items().id("copper_dust").unwrap().0;
+    let dust = host
+        .state_mut()
+        .industry
+        .items()
+        .id("copper_dust")
+        .unwrap()
+        .0;
     let at = |p: BlockPos| chests.get(arr(p)).unwrap().count_of(dust);
     (
         at(SRC),
