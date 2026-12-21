@@ -6,6 +6,8 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod cast;
+pub mod magic_body_augment_slots;
+pub mod magic_corruption_tier_gear;
 pub mod material;
 pub mod tool;
 pub mod tools_accessory_slots;

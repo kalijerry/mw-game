@@ -1,0 +1,141 @@
+//! 设备运转的共同接口：设备只依赖游戏时间与口，不读墙钟，不碰网络与图形。
+
+use crate::ports::Ports;
+use std::collections::BTreeMap;
+
+/// 设备用到的物品与流体编号，按稳定键解析；宿主里没有的键当作没有。
+#[derive(Clone, Default)]
+pub struct Ids {
+    items: BTreeMap<&'static str, u32>,
+    fluids: BTreeMap<&'static str, u32>,
+}
+
+/// 设备认识的物品键（不带 `base:` 前缀）。
+pub const ITEM_KEYS: &[&str] = &[
+    "straw",
+    "tar_residue",
+    "plastic_scrap",
+    "ash",
+    "turbine_rotor_iron",
+    "turbine_rotor_steel",
+    "turbine_rotor_titanium",
+    "turbine_rotor_refractory",
+];
+/// 设备认识的流体键（不带 `base:` 前缀）。
+pub const FLUID_KEYS: &[&str] = &[
+    "waste_solvent",
+    "steam",
+    "water",
+    "enriched_fuel_t1",
+    "enriched_fuel_t2",
+    "enriched_fuel_t3",
+    "enriched_fuel_t4",
+    "reactor_coolant",
+    "reactor_booster",
+    "inert_waste_liquid",
+    "hot_plasma",
+    "cooled_plasma",
+    "fusion_feed_a",
+    "fusion_feed_b",
+];
+
+impl Ids {
+    /// 用宿主的名称表解析全部键。
+    pub fn resolve(
+        item: impl Fn(&str) -> Option<u32>,
+        fluid: impl Fn(&str) -> Option<u32>,
+    ) -> Self {
+        Self {
+            items: ITEM_KEYS
+                .iter()
+                .filter_map(|k| Some((*k, item(k)?)))
+                .collect(),
+            fluids: FLUID_KEYS
+                .iter()
+                .filter_map(|k| Some((*k, fluid(k)?)))
+                .collect(),
+        }
+    }
+
+    /// 物品键对应的编号。
+    pub fn item(&self, key: &str) -> Option<u32> {
+        self.items.get(key).copied()
+    }
+
+    /// 流体键对应的编号。
+    pub fn fluid(&self, key: &str) -> Option<u32> {
+        self.fluids.get(key).copied()
+    }
+}
+
+/// 设备这一段时间的产出。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Supply {
+    /// 放进电网发电缓冲的能量（毫单位）；缓冲放不下的部分设备不应烧。
+    Fuel(u64),
+    /// 常开的输出，单位/秒，直到下次推进；多个发电口按额定功率分摊。
+    Free(u64),
+}
+
+/// 一次推进的输入。
+pub struct Run<'a> {
+    /// 距上次推进过去的游戏毫秒。
+    pub dt_ms: u64,
+    /// 发电缓冲还能放进多少能量（毫单位）。
+    pub room_mu: u64,
+    /// 全部发电口合计的输出上限（单位/秒）。
+    pub cap: u64,
+    /// 电网在上次求解授予这座设备的功率（单位/秒），只有向电网取电的设备（聚变环）用。
+    pub grid_units: u64,
+    /// 设备的口。
+    pub ports: &'a Ports,
+    /// 物品与流体编号。
+    pub ids: &'a Ids,
+}
+
+/// 一座成形设备的运转状态。
+pub trait Device: Send + Sync {
+    /// 推进 `run.dt_ms` 毫秒并返回产出。同一时刻再调一次（`dt_ms` 为 0）不得改变任何状态。
+    fn run(&mut self, run: Run<'_>) -> Supply;
+
+    /// 设备自己需要电网在何时重新求解（例如到时降功率、燃料棒耗尽），没有则 `None`。
+    fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
+    }
+
+    /// 设备现在想从电网取多少功率（单位/秒），`cap` 是全部能量口的额定合计；不取电的设备为 0。
+    fn demand(&self, _cap: u64) -> u64 {
+        0
+    }
+
+    /// 聚变环的充能进度：缓冲能量（毫单位）与是否已启动运转；别的设备为 `None`。界面与测试读。
+    fn charge(&self) -> Option<(u64, bool)> {
+        None
+    }
+
+    /// 堆芯井第 `index` 格（行优先）现在是什么；只有裂变堆芯用，`fresh` 表示这格刚被重放过。
+    fn set_cell(&mut self, _index: usize, _cell: mw_reactor::fission::Cell, _fresh: bool) {}
+
+    /// 堆芯井某格燃料棒的剩余寿命（半毫秒），只有裂变堆芯有；界面与测试读。
+    fn rod_life(&self, _row: usize, _col: usize) -> Option<u64> {
+        None
+    }
+
+    /// 设定进汽阀（毫升/秒），超出叶轮上限的按上限；只有汽轮机接受，返回是否接受。
+    fn set_valve(&mut self, _ml_s: u64) -> bool {
+        false
+    }
+
+    /// 进汽阀现在的有效值、叶轮默认值与上限（毫升/秒）；只有装着叶轮的汽轮机有。窗口读。
+    fn valve_range(&self) -> Option<(u64, u64, u64)> {
+        None
+    }
+
+    /// 进汽阀的手动设定（毫升/秒），没设过为 `None`（用叶轮默认）；只有汽轮机有。
+    fn valve(&self) -> Option<u64> {
+        None
+    }
+
+    /// 存档字节，格式随设备种类，由 [`crate::Kind::restore`] 读回。
+    fn save(&self) -> Vec<u8>;
+}
