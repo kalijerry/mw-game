@@ -75,7 +75,7 @@ PACKAGES = {
     "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
-    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-wiki": ("apps/mw-wiki", {"mw-content", "mw-items", "serde_json"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),

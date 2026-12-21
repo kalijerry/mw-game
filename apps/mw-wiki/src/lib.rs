@@ -3,7 +3,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use mw_items::{Category, ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
+use mw_items::{Catalog, Category, ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
+use mw_runtime::PackPlan;
 use serde_json::{json, Value};
 
 /// 导出文件的格式版本，页面据此拒绝读不懂的数据。
@@ -84,9 +85,29 @@ pub fn export(items: &ItemRegistry, recipes: &RecipeRegistry) -> Value {
     json!({ "format": FORMAT, "items": item_list, "recipes": recipe_list, "stations": stations })
 }
 
-/// 默认内容的完整百科数据。
+/// 全部内置玩法包的完整百科数据。装配顺序与服务端、单机一致：基础沙盒、各包物品，
+/// 再接各包的后置物品（工业分片等）。只用 `mw-packs` 与 `mw-sandbox` 的公开接口。
 pub fn default_export() -> Result<Value, String> {
-    let (items, recipes) = mw_content::default_items().map_err(|e| format!("{e:?}"))?;
+    let packs = mw_packs::builtin();
+    let plan = PackPlan {
+        ordered: packs.manifests(),
+    };
+    let fill = |catalog: &mut Catalog| -> Result<(), String> {
+        mw_sandbox::append_items(catalog).map_err(|e| format!("{e:?}"))?;
+        packs
+            .append_items(&plan, catalog)
+            .map_err(|e| format!("{e:?}"))?;
+        Ok(())
+    };
+    let mut catalog = Catalog::default();
+    fill(&mut catalog)?;
+    let mut probe = Catalog::default();
+    fill(&mut probe)?;
+    let known = probe.build().map_err(|e| format!("{e:?}"))?.0;
+    packs
+        .append_late_items(&plan, &mut catalog, &known)
+        .map_err(|e| format!("{e:?}"))?;
+    let (items, recipes) = catalog.build().map_err(|e| format!("{e:?}"))?;
     Ok(export(&items, &recipes))
 }
 

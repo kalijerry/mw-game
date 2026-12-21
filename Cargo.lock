@@ -1355,8 +1355,10 @@ dependencies = [
 name = "mw-wiki"
 version = "0.2.0"
 dependencies = [
- "mw-content",
  "mw-items",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
  "serde_json",
 ]
 

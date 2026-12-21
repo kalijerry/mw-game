@@ -40,4 +40,4 @@ cargo run --locked -p mw-headless -- --modules all --steps 60 \
 
 ## 物品与配方百科
 
-`web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 只通过 `mw-content::default_items()` 导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。发版时把该目录一并打包。
+`web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 按服务端同样的顺序装配全部内置玩法包的物品与配方后导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。滚动版与正式版发版时由工作流生成 `mw-wiki.zip`，作为独立附件上传。
