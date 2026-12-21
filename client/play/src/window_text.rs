@@ -26,6 +26,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         3 => missing_text(w, item),
         4 => output("play.factory.block.output_full", item(&w.reason_item)),
         5 => output("play.factory.block.fluid_full", fluid_text(&w.reason_item)),
+        6 => crate::i18n::tr("play.factory.block.switched_off"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

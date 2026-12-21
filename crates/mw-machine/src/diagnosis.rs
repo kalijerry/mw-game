@@ -45,6 +45,8 @@ pub enum Diagnosis {
     TierTooLow,
     /// 定不下要做哪条配方：没放料，也没指定。
     NoRecipe,
+    /// 被开关件停机，库存和进度保留。
+    Switched,
 }
 
 impl Machine {
@@ -54,6 +56,9 @@ impl Machine {
             Wait::None => Diagnosis::Running,
             wait => Diagnosis::NoPower(wait),
         };
+        if self.paused {
+            return Diagnosis::Switched;
+        }
         if !self.batches.is_empty() {
             return powered(self.last_wait);
         }
@@ -63,6 +68,7 @@ impl Machine {
             Err(Block::OutputFull(item)) => Diagnosis::OutputBlocked(item),
             Err(Block::FluidFull(fluid)) => Diagnosis::FluidBlocked(fluid),
             Err(Block::SlotsBusy) => Diagnosis::Running,
+            Err(Block::Switched) => Diagnosis::Switched,
             Err(Block::MissingInput(_) | Block::MissingFluid(_)) => match &self.order {
                 Some(order) => self.blocked_on(&order.recipe),
                 None => Diagnosis::NoRecipe,

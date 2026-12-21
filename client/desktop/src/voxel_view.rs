@@ -82,7 +82,7 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     cubes
 }
 
-/// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方。
+/// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
 #[cfg(feature = "factory")]
 pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::StallKind)]) -> Vec<Cube> {
     use mw_play::StallKind as K;
@@ -95,6 +95,7 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::StallKind)]) -> Vec<C
                 K::Blocked | K::PipeJam => 0xff8a1e,
                 K::TierTooLow => 0xb46cff,
                 K::Idle => 0x9aa4ad,
+                K::Switched => 0x4aa8ff,
             };
             Cube {
                 center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],

@@ -28,7 +28,7 @@ pub struct MachineWindow {
     /// 状态大类。
     pub state: WindowState,
     /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载；
-    /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满；0 为无。
+    /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
@@ -159,6 +159,7 @@ impl FactoryState {
             }
             Some(Diagnosis::OutputBlocked(i)) => (WindowState::Idle, 4, name(i), vec![]),
             Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
+            Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
         };
         let machine = ind.read_machine(pos, |m| {
             let progress = m
