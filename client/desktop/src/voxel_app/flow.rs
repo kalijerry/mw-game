@@ -54,6 +54,7 @@ impl Play {
                 self.grab(true);
                 self.save_settings_now();
             }
+            UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
@@ -77,6 +78,21 @@ impl Play {
             }
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyLists(_) => {}
+            #[cfg(feature = "factory")]
+            UiAction::ApplyRoute(c) => {
+                let note = self.vui.apply_route(&mut self.game, c);
+                self.push_notice(note);
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::ApplyRoute(_) => {}
+            #[cfg(feature = "factory")]
+            UiAction::Frequency { pos, spec } => {
+                if !self.vui.apply_frequency(&mut self.game, pos, spec) {
+                    self.push_notice(mw_ui::i18n::tr("ui.freq.failed"));
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::Frequency { .. } => {}
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

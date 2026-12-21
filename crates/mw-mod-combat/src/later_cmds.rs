@@ -199,57 +199,52 @@ impl CombatSystem {
                     .rearm();
                 Ok(0)
             }
+            ["hound_add", id] => {
+                let id: u64 = num(id)?;
+                if self.state.later.hounds.contains_key(&id) {
+                    return Err("工作犬已存在".into());
+                }
+                self.state.later.hounds.insert(id, mw_combat::Hound::new());
+                Ok(0)
+            }
+            // 喂食：返回 1 表示此刻已驯服；喂错物品清零，已驯服的不再变。
+            ["hound_feed", id, item] => {
+                let h = self.hound(num(id)?)?;
+                Ok(u32::from(h.feed(item)))
+            }
+            ["hound_hurt", id, at] => {
+                let now: u64 = num(at)?;
+                self.hound(num(id)?)?.knock_down(now);
+                Ok(0)
+            }
+            ["hound_drop", id] => {
+                self.state
+                    .later
+                    .hounds
+                    .remove(&num::<u64>(id)?)
+                    .ok_or("工作犬不存在")?;
+                Ok(0)
+            }
             ["take_loot"] => {
                 let n = self.state.later.loot.len();
                 self.state.later.loot.clear();
                 Ok(n as u32)
             }
-            _ => Err("战斗命令无效".into()),
+            _ => self.apply_sites(words),
         }
     }
-    /// 整秒结算：后期守卫塔按目标名单与射程选敌，捕兽夹对踩上的敌人结算伤害。
+    /// 运行期的整秒结算：交给 [`CombatSystem::settle`]，命中作为通知发出。
     pub(super) fn tick_later(&mut self, ctx: &mut Context<'_>) {
-        let now = ctx.now_ms();
-        let s = &mut self.state;
-        for origin in s.later.rigs.keys().copied().collect::<Vec<_>>() {
-            let seen = crate::later::creatures(&self.table, &s.enemies);
-            let shots = s
-                .later
-                .rigs
-                .get_mut(&origin)
-                .expect("键来自表")
-                .tick(1000, origin, &seen);
-            for shot in shots {
-                if !s.enemies.contains_key(&shot.target) {
-                    break;
-                }
-                let (damage, killed) = s.damage(&self.table, shot.target, shot.damage, false);
-                ctx.emit(TowerHit {
-                    at_ms: now,
-                    origin,
-                    target: shot.target,
-                    damage,
-                    killed,
-                });
-            }
+        for hit in self.settle(ctx.now_ms()) {
+            ctx.emit(hit);
         }
-        for at in s.later.snares.keys().copied().collect::<Vec<_>>() {
-            let seen = crate::later::creatures(&self.table, &s.enemies);
-            let Some(c) = seen.iter().find(|c| c.pos == at) else {
-                continue;
-            };
-            let trap = s.later.snares.get_mut(&at).expect("键来自表");
-            if let Some(hit) = trap.step_on(c.kind) {
-                let (damage, killed) = s.damage(&self.table, c.id, hit.damage, false);
-                ctx.emit(TowerHit {
-                    at_ms: now,
-                    origin: at,
-                    target: c.id,
-                    damage,
-                    killed,
-                });
-            }
-        }
+    }
+    fn hound(&mut self, id: u64) -> Result<&mut mw_combat::Hound, String> {
+        self.state
+            .later
+            .hounds
+            .get_mut(&id)
+            .ok_or("工作犬不存在".into())
     }
     fn rig(&mut self, pos: [i32; 3]) -> Result<&mut Tower, String> {
         self.state

@@ -73,6 +73,15 @@ impl ChestHost {
             None => Containers::new(items),
         };
         let mut containers = containers;
+        use mw_mod_containers::disposal::{Disposals, DISPOSAL_STATE};
+        if let Some(bytes) = store.read_state(DISPOSAL_STATE)? {
+            containers.disposals =
+                Disposals::decode(&bytes, containers.items()).map_err(anyhow::Error::msg)?;
+        }
+        if let Some(bytes) = store.read_state(mw_mod_containers::LOCKS_STATE)? {
+            containers.locks = mw_mod_containers::Locks::decode(&bytes)
+                .map_err(|e| anyhow!("容器锁存档损坏：{e}"))?;
+        }
         if let Some(bytes) = store.read_state(super::chests_furnace::FURNACES_STATE)? {
             containers
                 .decode_furnaces(&bytes)
@@ -132,7 +141,7 @@ impl ChestHost {
 
     /// 放置了带容器的方块（箱子）时，把创建空容器补进同一次提交的差量。
     ///
-    /// base 的使用方块操作表只改玩家与地形，容器创建由宿主在核对通过后补上。
+    /// 动作已核对放置和归属，空槽位由宿主一并补上。
     /// 该坐标已有容器（方块被其他途径移除后遗留）时沿用它，不覆盖里面的东西。
     pub(super) fn create_placed(
         &self,
@@ -141,7 +150,11 @@ impl ChestHost {
         stage: &mut ContainersStage,
     ) -> Result<()> {
         for &(pos, block) in placed {
-            if table.spec(block).is_none_or(|s| s.container.is_none()) {
+            let Some(spec) = table.spec(block) else {
+                continue;
+            };
+            let slots = mw_mod_containers::lock_slots(&spec.name);
+            if spec.container.is_none() && slots.unwrap_or(0) == 0 {
                 continue;
             }
             let snap = self.snap(&[pos]);
@@ -153,7 +166,11 @@ impl ChestHost {
             let intent = Intent::Create {
                 pos,
                 kind: if furnace { Kind::Furnace } else { Kind::Chest },
-                slots: if furnace { FURNACE_SLOTS } else { CHEST_SLOTS } as u32,
+                slots: if furnace {
+                    FURNACE_SLOTS
+                } else {
+                    slots.unwrap_or(CHEST_SLOTS)
+                } as u32,
             };
             let checked = ContainersDomain::check(&snap, &intent)
                 .map_err(|r| anyhow!("create rejected: {r:?}"))?;
@@ -201,6 +218,14 @@ impl ChestHost {
             .encode_furnaces()
             .map_err(|e| anyhow!("熔炉无法编码，保持脏状态：{e}"))?;
         store.write_state(super::chests_furnace::FURNACES_STATE, &furnaces)?;
+        let records = self
+            .containers
+            .disposals
+            .encode()
+            .map_err(anyhow::Error::msg)?;
+        store.write_state(mw_mod_containers::disposal::DISPOSAL_STATE, &records)?;
+        let locks = self.containers.locks.encode().map_err(|e| anyhow!(e))?;
+        store.write_state(mw_mod_containers::LOCKS_STATE, &locks)?;
         store.write_state(CHESTS_STATE, &bytes)?;
         store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
         Ok(Some(self.rev))
@@ -220,79 +245,4 @@ impl ChestHost {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_runtime::MemoryStore;
-
-    fn items() -> Arc<ItemRegistry> {
-        Arc::new(mw_sandbox::builtin().unwrap().0)
-    }
-
-    /// 在 `[1, 2, 3]` 创建一个空箱子的差量。
-    fn created(host: &ChestHost) -> ContainersStage {
-        let snap = host.snap(&[[1, 2, 3]]);
-        let intent = Intent::Create {
-            pos: [1, 2, 3],
-            kind: Kind::Chest,
-            slots: CHEST_SLOTS as u32,
-        };
-        let checked = ContainersDomain::check(&snap, &intent).unwrap();
-        let mut stage = ContainersStage::default();
-        ContainersDomain::apply(&snap, &mut stage, &checked.plan).unwrap();
-        stage
-    }
-
-    #[test]
-    fn a_missing_domain_is_empty_and_a_clean_host_writes_nothing() {
-        let mut store = MemoryStore::default();
-        let host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
-        assert_eq!(host.rev(), 0);
-        assert!(host.stage_save(&mut store).unwrap().is_none());
-        assert!(store.read_state(CHESTS_STATE).unwrap().is_none());
-    }
-
-    #[test]
-    fn commits_bump_the_revision_and_save_only_when_dirty_then_round_trip() {
-        let reg = items();
-        let mut store = MemoryStore::default();
-        let mut host = ChestHost::load(&mut store, reg.clone(), &WorldMeta::default()).unwrap();
-        let stage = created(&host);
-        let part = host.part(&stage).unwrap();
-        assert_eq!((part.pre, part.post), (0, 1));
-        host.commit(stage, 0);
-        assert_eq!((host.rev(), host.pos_rev([1, 2, 3])), (1, 1));
-        assert!(host.part(&ContainersStage::default()).is_none());
-        host.commit(ContainersStage::default(), 0);
-        assert_eq!(host.rev(), 1, "空差量不改修订");
-        let rev = host.stage_save(&mut store).unwrap();
-        assert_eq!(rev, Some(1));
-        host.mark_saved(1);
-        assert!(
-            host.stage_save(&mut store).unwrap().is_none(),
-            "清脏后不再写"
-        );
-        let back = ChestHost::load(&mut store, reg, &WorldMeta::default()).unwrap();
-        assert_eq!(back.rev(), 1);
-        assert_eq!(
-            back.snap(&[[1, 2, 3]])
-                .chest([1, 2, 3])
-                .unwrap()
-                .slots()
-                .len(),
-            CHEST_SLOTS
-        );
-    }
-
-    #[test]
-    fn corrupt_or_malformed_domains_are_refused_not_treated_as_empty() {
-        let mut store = MemoryStore::default();
-        store.write_state(CHESTS_STATE, b"\x03junk").unwrap();
-        let err = ChestHost::load(&mut store, items(), &WorldMeta::default())
-            .err()
-            .unwrap();
-        assert!(err.to_string().contains("chests"), "{err}");
-        let mut store = MemoryStore::default();
-        store.write_state(CHESTS_REV_STATE, &[1, 2, 3]).unwrap();
-        assert!(ChestHost::load(&mut store, items(), &WorldMeta::default()).is_err());
-    }
-}
+mod tests;

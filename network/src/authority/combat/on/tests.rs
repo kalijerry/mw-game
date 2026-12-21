@@ -71,6 +71,7 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
         flags: ground::flag_table(&names()).unwrap(),
         weather: WeatherRegistry::new(),
         passive: Default::default(),
+        sites: super::sites::SiteScan::new(&names()),
     };
     (combat, wildlife)
 }
@@ -78,6 +79,8 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
 /// 参考运行：只用共享宿主与一个手写的生物表，按单机包的顺序走每一刻。
 fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, Vec<RefHit>) {
     let mut host = CombatHost::new(seed);
+    // 新手保护期内敌怪不索敌；本测试考察追击，所以玩家一开始就出过手。
+    host.player_struck(0, ME.0);
     let mut mobs: Vec<(u64, ActorPose)> = Vec::new();
     let mut next = 0;
     let mut hits = Vec::new();
@@ -107,6 +110,9 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
         let out = host.step_ai(now, now - last, &mobs, &[me_t], &Dark);
         for (id, pose) in out.poses {
             mobs.iter_mut().find(|m| m.0 == id).unwrap().1 = pose;
+        }
+        for burst in &out.bursts {
+            mobs.retain(|m| m.0 != burst.mob);
         }
         hits.extend(out.hits);
         last = now;
@@ -161,6 +167,7 @@ fn flag_table_marks_solid_and_opaque_by_name() {
 #[test]
 fn server_run_matches_the_shared_host_reference_byte_for_byte() {
     let (mut combat, mut wildlife) = server(SEED);
+    combat.host.player_struck(0, ME.0);
     let snap = terrain();
     let me = [0.5, 1.0, 0.5];
     let ticks = 60;

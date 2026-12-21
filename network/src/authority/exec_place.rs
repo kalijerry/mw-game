@@ -59,7 +59,13 @@ fn check(
     if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {
         return Err(anyhow!("place not allowed"));
     }
+    if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
+        return Err(anyhow!("container occupied"));
+    }
     st.ensure_player(player, ticket, now)?;
+    if st.chests.containers.disposals.get(*pos).is_some() {
+        return Err(anyhow!("先拆除原弃置点"));
+    }
     let snap = st.players.snap(player, st.player_position(player));
     // 放置需要的物品：方块名对应的物品，物品表里没有（例如空气）则不可放。
     let item = mw_sandbox::mapping::item_for_block(st.players.registry(), block)
@@ -97,6 +103,9 @@ fn check(
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     // 放下的是箱子则同一次提交里创建空容器。
     let mut boxes_stage = ContainersStage::default();
+    if mw_mod_containers::lock_slots(block).is_some() {
+        boxes_stage.set_access(*pos, Some(mw_mod_containers::Access::placed(player.0)));
+    }
     if let Some(id) = st.block_table.id(block) {
         st.chests
             .create_placed(&st.block_table, &[(*pos, id)], &mut boxes_stage)?;

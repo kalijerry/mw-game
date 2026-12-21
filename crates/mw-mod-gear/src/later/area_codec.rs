@@ -1,6 +1,7 @@
 //! 区域建造器后期组的存档编码。
 
-use super::area_state::{tier_key, AreaLater, Clip, LEDGER_CAP, UPGRADES};
+use super::area_state::{tier_key, AreaLater, Clip, MAX_CELLS, UPGRADES};
+use crate::host::MachineSettings;
 use mw_gear::tools_area_builder_later::undo::{Change, UndoLog, UNDO_DEPTH};
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier};
 use mw_runtime::{Reader, Writer};
@@ -22,11 +23,6 @@ pub(crate) fn write(a: &AreaLater, w: &mut Writer) {
             w.str(super::area_state::upgrade_key(*u));
         }
     }
-    w.u32(a.world.len() as u32);
-    for (c, &(block, v)) in &a.world {
-        put_cell(w, *c);
-        w.u32(block).u32(v);
-    }
     w.u32(a.undo.records().len() as u32);
     for rec in a.undo.records() {
         w.u32(rec.len() as u32);
@@ -43,6 +39,21 @@ pub(crate) fn write(a: &AreaLater, w: &mut Writer) {
             w.u32(1).u32(k.dims[0]).u32(k.dims[1]).u32(k.dims[2]);
             for b in &k.blocks {
                 w.u32(*b);
+            }
+        }
+        None => {
+            w.u32(0);
+        }
+    }
+    match &a.config {
+        Some(m) => {
+            w.u32(1);
+            for f in m.faces {
+                w.u32(u32::from(f));
+            }
+            w.u32(u32::from(m.tier)).u32(m.filter.len() as u32);
+            for f in &m.filter {
+                w.str(f);
             }
         }
         None => {
@@ -84,14 +95,6 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
             return Err("建造器编号重复".into());
         }
     }
-    let n = r.u32()? as usize;
-    if n > LEDGER_CAP {
-        return Err("格子账本超过上限".into());
-    }
-    for _ in 0..n {
-        let c = get_cell(r)?;
-        a.world.insert(c, (r.u32()?, r.u32()?));
-    }
     let recs = r.u32()? as usize;
     if recs > UNDO_DEPTH {
         return Err("撤销记录超过深度".into());
@@ -108,7 +111,7 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
                 version_after: r.u32()?,
             });
         }
-        if rec.is_empty() || rec.len() > LEDGER_CAP {
+        if rec.is_empty() || rec.len() as u64 > MAX_CELLS {
             return Err("撤销记录非法".into());
         }
         records.push(rec);
@@ -117,11 +120,29 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
     if r.u32()? == 1 {
         let dims = [r.u32()?, r.u32()?, r.u32()?];
         let total = dims.iter().map(|&d| u64::from(d)).product::<u64>();
-        if total == 0 || total > LEDGER_CAP as u64 {
+        if total == 0 || total > MAX_CELLS {
             return Err("复制记录非法".into());
         }
         let blocks = (0..total).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
         a.clip = Some(Clip { dims, blocks });
+    }
+    if r.u32()? == 1 {
+        let byte = |r: &mut Reader<'_>| -> Result<u8, String> {
+            u8::try_from(r.u32()?).map_err(|_| "机器配置非法".to_string())
+        };
+        let mut faces = [0u8; 6];
+        for f in &mut faces {
+            *f = byte(r)?;
+        }
+        let tier = byte(r)?;
+        let filter = (0..r.u32()?)
+            .map(|_| r.str().map(String::from))
+            .collect::<Result<Vec<_>, _>>()?;
+        a.config = Some(MachineSettings {
+            faces,
+            tier,
+            filter,
+        });
     }
     for _ in 0..r.u32()? {
         a.stakes.push(get_cell(r)?);

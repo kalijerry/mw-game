@@ -1,12 +1,12 @@
 //! 同一时刻先完成到期收成，再变更地块、天气与仓库。
 //! 地块以“格”指定：旧版槽号（如 `3`）或坐标（如 `4,64,-2`）。
 use crate::{field::wild, FarmSystem, Pos};
-use mw_crops::{PlotEnv, PlotEvent, Soil, WILD_TRAITS};
+use mw_crops::{Greenhouse, PlotEnv, PlotEvent, Soil, WILD_TRAITS};
 use mw_genome::Climate;
 fn number<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值参数错误".into())
 }
-fn cell(s: &str) -> Result<Pos, String> {
+pub(super) fn cell(s: &str) -> Result<Pos, String> {
     if let Some((x, rest)) = s.split_once(',') {
         let (y, z) = rest.split_once(',').ok_or("坐标格式错误")?;
         return Ok(Pos::new(number(x)?, number(y)?, number(z)?));
@@ -20,6 +20,9 @@ impl FarmSystem {
             .ok_or("未知作物".into())
     }
     pub(super) fn apply(&mut self, args: &[&str]) -> Result<(), String> {
+        if let Some(done) = self.seed_command(args) {
+            return done;
+        }
         match args {
             ["plant", i, id, rest @ ..] if rest.len() <= 1 => {
                 self.plant(cell(i)?, self.crop(id)?, rest.first().map(|v| (*v).into()))?;
@@ -106,6 +109,18 @@ impl FarmSystem {
                     .water_micro
                     .checked_add(number(w)?)
                     .ok_or("水量过多")?;
+            }
+            ["controller", t] => {
+                // 换控制器档位（3 档 8 槽、4 档 32 槽）：只在温室没有任何作物时允许，换后气候平移与养分池清零。
+                let tier: u8 = number(t)?;
+                if !matches!(tier, 3 | 4) {
+                    return Err("控制器档位只有 3 与 4".into());
+                }
+                if !self.inspect()?.is_empty() {
+                    return Err("温室里还有作物，不能换控制器".into());
+                }
+                self.house = Greenhouse::new(tier);
+                self.slots.clear();
             }
             ["shift", t, h] => self.house.set_shift(number(t)?, number(h)?)?,
             ["wild", kind] => {

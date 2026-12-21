@@ -38,13 +38,44 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
+    /// 这一格是不是调度节点：右键开调度节点页而不是名单页。
+    pub fn is_route_node(&self, p: BlockPos) -> bool {
+        self.block(p)
+            .and_then(|id| self.registry().def(id))
+            .is_some_and(|d| matches!(d.name.as_str(), "base:route_node" | "base:route_desk_block"))
+    }
+
+    /// 请求桌自带请求台，联机客户端也可以从方块表识别。
+    pub fn is_route_desk(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:route_desk_block")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
+    pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
+        self.is_route_node(p)
+            || self.is_filter_pipe(p)
+            || self
+                .registry()
+                .lookup("base:pipe_sorter")
+                .is_some_and(|id| self.block(p) == Some(id))
+    }
+
+    /// 调度节点不含扩位件的模块位数。
+    pub fn route_slots(&self) -> usize {
+        mw_mod_logistics::site::BASE_SLOTS
+    }
+
     /// 一格管件现有的设置文本：第一行入口过滤，之后每个设过的出口一行。
     pub fn pipe_config(&mut self, p: BlockPos) -> Vec<String> {
         self.industry().map_or_else(Vec::new, |i| i.config_of(p))
     }
 
-    /// 给一格管件设置 `spec`。工厂包没启用时返回错误文本。
+    /// 给一格管件设置 `spec`。整盘程序须经 `configure_held` 从手持盘载入。
     pub fn configure_pipe(&mut self, p: BlockPos, spec: &str) -> Result<(), String> {
+        if mw_actions::factory::is_disk_program(spec) {
+            return Err("程序内容必须取自手持盘".into());
+        }
         self.industry()
             .ok_or_else(|| "工厂包未启用".to_owned())?
             .configure(p, spec)

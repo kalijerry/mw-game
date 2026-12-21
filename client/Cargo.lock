@@ -1574,6 +1574,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-desktop"
 version = "0.2.0"
 dependencies = [
@@ -1637,6 +1646,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-camera",
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
@@ -1771,6 +1781,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blocks"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-camera"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-claims"
 version = "0.2.0"
 dependencies = [
@@ -1792,6 +1818,16 @@ name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-culture",
+ "mw-genome",
  "mw-runtime",
 ]
 
@@ -1863,6 +1899,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-crops",
  "mw-genome",
  "mw-husbandry",
  "mw-runtime",
@@ -2070,7 +2107,10 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-mod-blocks",
+ "mw-mod-camera",
  "mw-mod-combat",
+ "mw-mod-culture",
  "mw-mod-endgame",
  "mw-mod-farm",
  "mw-mod-fluidfield",
@@ -2113,6 +2153,7 @@ dependencies = [
  "mw-machine",
  "mw-migrate",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",

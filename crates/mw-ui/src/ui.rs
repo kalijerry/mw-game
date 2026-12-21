@@ -14,6 +14,7 @@ use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::pack_ui::UiScope;
 use crate::recipe_view::RecipeScreen;
+use crate::route_screen::RouteScreen;
 use crate::settings::Settings;
 use crate::tank_screen::TankScreen;
 use crate::vault_screen::VaultScreen;
@@ -35,7 +36,10 @@ pub enum Screen {
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
     List(Box<ListScreen>),
+    Route(Box<RouteScreen>),
+    Frequency(Box<crate::frequency::FrequencyScreen>),
     Tank(Box<TankScreen>),
+    Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
@@ -185,7 +189,10 @@ impl Ui {
             }
             Screen::Label(s) => s.event(ev),
             Screen::List(s) => s.event(ev),
+            Screen::Route(s) => s.event(ev),
+            Screen::Frequency(s) => s.event(ev, data.items, player),
             Screen::Tank(s) => s.event(ev),
+            Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
@@ -274,7 +281,10 @@ impl Ui {
             }
             Screen::Label(s) => s.draw(out),
             Screen::List(s) => s.draw(data.items, out),
+            Screen::Route(s) => s.draw(data.items, out),
+            Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
+            Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }

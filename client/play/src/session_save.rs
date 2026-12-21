@@ -133,9 +133,14 @@ impl VoxelGame {
         {
             return;
         }
+        #[cfg(feature = "factory")]
+        if let Some(state) = simulation.edit(mw_mod_machine::MACHINE_ID) {
+            state.remove_frequency_entries(events);
+        }
         let mut drops = Vec::new();
         if let Some(state) = simulation.edit(CHESTS_ID) {
             drops.extend(state.base.chests.on_events(world, events));
+            crate::disposal::on_events(&mut state.base.disposals, self.registry.as_ref(), events);
         }
         if let Some(state) = simulation.edit(FURNACES_ID) {
             drops.extend(state.base.furnaces.on_events(world, events));

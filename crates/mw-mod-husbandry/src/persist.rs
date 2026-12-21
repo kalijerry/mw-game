@@ -38,9 +38,17 @@ impl HusbandrySystem {
             e.str(id).u32(*n);
         }
         self.pasture.encode(&mut e);
+        self.site.encode(&mut e);
+        self.apiary.encode(&mut e);
+        e.u32(self.apiary.offspring.len() as u32);
+        for (female, g) in &self.apiary.offspring {
+            e.u8((*female).into());
+            write_genome(&mut e, &self.rules.bees.schema, g);
+        }
+        self.frames.encode(&mut e);
         e.finish()
     }
-    pub(super) fn decode(&self, b: &[u8], v2: bool) -> Result<Self, String> {
+    pub(super) fn decode(&self, b: &[u8], v: u32) -> Result<Self, String> {
         let mut d = Dec::new(b);
         let mut s = self.clone();
         s.now = d.u64()?;
@@ -95,12 +103,36 @@ impl HusbandrySystem {
             }
             used += u64::from(n);
         }
-        s.pasture = if v2 {
+        s.pasture = if v >= 2 {
             crate::Pasture::decode(&mut d)?
         } else {
             crate::Pasture::new()
         };
+        s.site = if v >= 3 {
+            crate::Site::decode(&mut d)?
+        } else {
+            crate::Site::default()
+        };
+        if v >= 4 {
+            let rules = s.rules.bees.clone();
+            s.apiary.decode_tail(&mut d, &rules)?;
+            s.apiary.offspring.clear();
+            for _ in 0..d.u32()? {
+                let female = flag(&mut d)?;
+                let g = read_genome(
+                    &mut d,
+                    &rules.schema,
+                    &rules.fallbacks(),
+                    &mut RewriteLog::default(),
+                )?;
+                s.apiary.offspring.push((female, g));
+            }
+        }
+        if v >= 5 {
+            s.frames = crate::Frames::decode(&mut d)?;
+        }
         d.finish()?;
+        used += s.apiary.offspring.len() as u64;
         if used > u64::from(s.capacity) || s.progress >= s.rules.pod.cycle_ms {
             return Err("预留或周期进度错误".into());
         }

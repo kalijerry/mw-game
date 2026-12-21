@@ -53,6 +53,8 @@ impl VoxelGame {
             }
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
+        #[cfg(feature = "factory")]
+        let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         self.times.lap("input");
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
@@ -119,7 +121,9 @@ impl VoxelGame {
         if !used_actor {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                used_door = self.life_toggle_door(p);
+                used_door = self.life_toggle_door(p)
+                    || self.use_openable(p, survival.as_deref(), &mut bed_notes)
+                    || self.use_puzzle(p, survival.as_deref(), &mut bed_notes);
                 if !used_door
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.dim.streamer.world().block(p)
@@ -131,45 +135,21 @@ impl VoxelGame {
                 if !used_door && !used_bed {
                     #[cfg(feature = "factory")]
                     {
-                        opened = self
-                            .dim
-                            .simulation
-                            .state()
-                            .factory
-                            .as_ref()
-                            .filter(|f| f.industry.is_machine(p) || f.industry.is_generator(p))
-                            .map(|_| p);
+                        opened = self.factory_window_target(p);
                     }
                     #[cfg(feature = "factory")]
                     {
                         // 分拣管和筛管都开名单窗口（筛管只有入口过滤一行）。
-                        let here = self.dim.streamer.world().block(p);
-                        sorter = ["base:pipe_sorter", "base:pipe_filter"]
-                            .iter()
-                            .filter_map(|n| self.registry.lookup(n))
-                            .any(|id| here == Some(id))
-                            .then_some(p);
+                        sorter = self.opens_pipe_settings(p).then_some(p);
                     }
                     #[cfg(feature = "factory")]
                     {
                         tank = Some(p).filter(|&p| self.is_tank_at(p));
                     }
-                    chest = Some(p).filter(|&p| {
-                        self.dim
-                            .simulation
-                            .state()
-                            .base
-                            .chests
-                            .is_chest(self.dim.streamer.world(), p)
-                    });
-                    furnace = Some(p).filter(|&p| {
-                        self.dim
-                            .simulation
-                            .state()
-                            .base
-                            .furnaces
-                            .is_furnace(self.dim.streamer.world(), p)
-                    });
+                    let world = self.dim.streamer.world();
+                    let base = &self.dim.simulation.state().base;
+                    chest = (base.chests.is_chest(world, p) || self.is_disposal(p)).then_some(p);
+                    furnace = base.furnaces.is_furnace(world, p).then_some(p);
                     #[cfg(feature = "vault")]
                     {
                         opened_vault = self
@@ -211,6 +191,10 @@ impl VoxelGame {
                     used_door = self.dispatch_use_block(pos(hit.cell), hit.normal, &mut io);
                 }
             }
+        }
+        #[cfg(feature = "factory")]
+        if pouch {
+            opened = Some(crate::POUCH);
         }
         self.times.lap("edit");
         let update = self.dim.streamer.update(BlockPos::new(

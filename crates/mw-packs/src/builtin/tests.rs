@@ -19,6 +19,7 @@ const HISTORIC_MODULES: &[(&str, &str)] = &[
     ("base:claims", "claims"),
     ("base:survey", "survey"),
     ("base:worldext", "worldext"),
+    ("base:waypoints", "waypoints"),
     ("base:settle", "settle"),
     ("base:husbandry", "husbandry"),
     ("base:culture", "culture"),
@@ -64,7 +65,10 @@ fn actor_kinds_keep_the_persisted_registration_order() {
             "base:animal_dairy",
             "base:animal_fowl",
             "base:mob_wanderer",
-            "base:mob_wanderer_ranged"
+            "base:mob_wanderer_ranged",
+            "base:mob_shocker",
+            "base:mob_blinker",
+            "base:fauna_work_hound"
         ]
     );
     let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();
@@ -112,4 +116,66 @@ fn persisted_pack_records_keep_their_ids_and_versions() {
     let saved = SavedPacks::from_plan(&plan);
     let again = saved.merge_with_plan(&plan);
     assert_eq!(saved, again);
+}
+
+/// 关状态沿用占位编号，开状态紧跟旧占位。同频箱只能在全部旧状态之后追加。
+#[cfg(all(feature = "blocks", feature = "factory"))]
+#[test]
+fn open_variants_are_appended_after_every_placeholder() {
+    use mw_world::{BlockRegistry, Registry};
+    let reg = builtin();
+    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
+    let mut with = Registry::new();
+    reg.register_blocks_at(&plan, crate::BlockStage::Tail, &mut with)
+        .unwrap();
+    let end = with.lookup("base:freq_chest").unwrap().0 as usize;
+    assert_eq!(end + 1, with.len());
+    assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
+    let names = mw_mod_blocks::open_blocks();
+    // 谜题状态方块紧随其后，监控探头在最后，“开”状态在它们之前。
+    let len = with.len() - mw_mod_blocks::puzzles::state_blocks().len() - 1;
+    for (i, name) in names.iter().enumerate() {
+        let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
+        assert_eq!(
+            id.0 as usize,
+            len - 1 - names.len() + i,
+            "{name} 在同频箱之前的原有编号不能移动"
+        );
+    }
+    let closed = with.lookup("base:door_wood").unwrap();
+    assert!(with.is_usable(closed) && !with.is_opaque(closed) && with.is_solid(closed));
+    let curtain = with.lookup("base:curtain").unwrap();
+    assert!(!with.is_solid(curtain), "布帘不挡路");
+    let open = with.lookup("base:door_wood_open").unwrap();
+    assert!(with.is_solid(open) && !with.is_opaque(open));
+}
+
+/// 世界扩展包只在计划里有它时才登记后期方块，登记在方块表末尾，已有编号不变。
+#[cfg(feature = "worldext")]
+#[test]
+fn worldext_declares_its_late_blocks_at_the_tail() {
+    use super::super::registry::BlockStage;
+    use mw_runtime::{resolve_packs, ENGINE_VERSION};
+    use mw_world::{BlockDef, BlockRegistry, Registry};
+    let reg = builtin();
+    let mut blocks = Registry::new();
+    blocks.register(BlockDef::solid("base:first", 1)).unwrap();
+    let none = resolve_packs(ENGINE_VERSION, &[]).unwrap();
+    reg.register_blocks_at(&none, BlockStage::Tail, &mut blocks)
+        .unwrap();
+    assert_eq!(blocks.len(), 2); // 空气加 first：没有计划就没有新方块。
+    let only: Vec<_> = reg
+        .manifests()
+        .into_iter()
+        .filter(|m| m.id == "worldext")
+        .collect();
+    let plan = resolve_packs(ENGINE_VERSION, &only).unwrap();
+    reg.register_blocks_at(&plan, BlockStage::Tail, &mut blocks)
+        .unwrap();
+    // 世界后期四组共 36 个方块（见 mw-content 的 worldext_groups 测试），按表顺序接在 first 之后。
+    assert_eq!(blocks.len(), 2 + 36);
+    assert_eq!(blocks.lookup("base:first").map(|b| b.0), Some(1));
+    assert_eq!(blocks.lookup("base:hardpan").map(|b| b.0), Some(2));
+    assert!(blocks.lookup("base:mud").is_some());
+    assert!(blocks.lookup("base:outcrop_titanium").is_some());
 }

@@ -3,13 +3,19 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+mod disposal;
 mod frame;
+#[cfg(feature = "factory")]
+mod frequency;
 mod furnace;
 #[cfg(feature = "factory")]
 mod label;
+mod locks;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
+#[cfg(feature = "factory")]
+mod route;
 #[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
@@ -30,6 +36,7 @@ use title::title;
 pub use window_ops::translate_each;
 
 pub struct VoxelUi {
+    lock: locks::LockPanel,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -50,6 +57,9 @@ pub struct VoxelUi {
     /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
     #[cfg(feature = "factory")]
     sorter_at: Option<(BlockPos, usize)>,
+    /// 调度节点页对应的节点位置；应用时写回这一格。
+    #[cfg(feature = "factory")]
+    route_at: Option<BlockPos>,
     /// 单机窗口的预测快照与待提交动作。
     local: window_commit::Local,
     /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
@@ -81,6 +91,7 @@ impl VoxelUi {
             machine: None,
             #[cfg(feature = "factory")]
             remote_machine: None,
+            lock: Default::default(),
             chest: None,
             furnace: None,
             #[cfg(feature = "vault")]
@@ -89,6 +100,8 @@ impl VoxelUi {
             label_at: None,
             #[cfg(feature = "factory")]
             sorter_at: None,
+            #[cfg(feature = "factory")]
+            route_at: None,
             local: window_commit::Local::default(),
             startup_notices,
         })
@@ -127,6 +140,7 @@ impl VoxelUi {
         ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run(c);
+            self.lock.draw(c, game, self.local.online, true);
             extra(c);
         })
     }
@@ -140,6 +154,7 @@ impl VoxelUi {
                 self.machine = None;
                 self.forget_remote_machine();
             }
+            self.lock = Default::default();
             self.chest = None;
             self.furnace = None;
             #[cfg(feature = "vault")]

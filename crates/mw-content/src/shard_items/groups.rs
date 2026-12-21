@@ -157,6 +157,20 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("bio-cls-supply-later-1"),
     group!("bio-cls-supply-later-2"),
     group!("bio-cls-tool-later"),
+    group!("bio-breeding-genome"),
+    group!("bio-creature-yield"),
+    group!("bio-crop-crossing"),
+    group!("bio-culture-vat"),
+    group!("bio-garden-and-dishes-1"),
+    group!("bio-garden-and-dishes-2"),
+    group!("bio-garden-and-dishes-3"),
+    group!("bio-garden-and-dishes-4"),
+    group!("bio-gene-industry"),
+    group!("bio-genetics-lab"),
+    group!("bio-greenhouse-array"),
+    group!("bio-misc"),
+    group!("bio-themed-species"),
+    group!("bio-wild-flora"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。
@@ -201,4 +215,14 @@ pub const MAGIC_GROUPS: &[ShardGroup] = &[
     group!("magic-ritual-circles-1"),
     group!("magic-ritual-circles-2"),
     group!("magic-wand-industrial-assembly"),
+];
+
+/// 世界扩展包（`worldext`）接入的后期分组：只含会进世界生成的方块（地形、地貌带、勘测露头、深层遗迹），
+/// 按目录名升序。物品早已随 [`INDUSTRY_GROUPS`] 接入，这里只登记方块与同名放置物品。
+/// 新分组只能在表末尾追加，前面的方块编号不变。
+pub const WORLDEXT_GROUPS: &[ShardGroup] = &[
+    group!("world-biome-catalog-later"),
+    group!("world-deep-ruins-later"),
+    group!("world-survey-map-later"),
+    group!("world-terrain-generation-later"),
 ];

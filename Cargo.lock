@@ -441,6 +441,18 @@ name = "mw-console-series"
 version = "0.2.0"
 
 [[package]]
+name = "mw-console-server"
+version = "0.2.0"
+dependencies = [
+ "getrandom",
+ "mw-console",
+ "mw-console-auth",
+ "mw-map",
+ "mw-maptile",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -537,6 +549,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-camera",
  "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
@@ -618,6 +631,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-thermal",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-packs",
  "mw-power",
@@ -638,6 +652,14 @@ dependencies = [
  "mw-genome",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-individual"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-items",
 ]
 
 [[package]]
@@ -708,6 +730,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-map"
+version = "0.2.0"
+
+[[package]]
+name = "mw-map-world"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-maptile"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+]
+
+[[package]]
 name = "mw-mcp"
 version = "0.2.0"
 dependencies = [
@@ -737,6 +778,22 @@ dependencies = [
  "mw-pathfind",
  "mw-runtime",
  "mw-steward",
+]
+
+[[package]]
+name = "mw-mod-blocks"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-camera"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
 ]
 
 [[package]]
@@ -770,6 +827,7 @@ name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
  "mw-runtime",
 ]
 
@@ -883,6 +941,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-crops",
  "mw-genome",
  "mw-husbandry",
  "mw-runtime",
@@ -1056,6 +1115,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-waypoints"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-worldext"
 version = "0.2.0"
 dependencies = [
@@ -1093,6 +1160,8 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-mod-automation",
+ "mw-mod-blocks",
+ "mw-mod-camera",
  "mw-mod-chronicle",
  "mw-mod-claims",
  "mw-mod-combat",
@@ -1118,6 +1187,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-thermal",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-runtime",
  "mw-vault",
@@ -1216,6 +1286,17 @@ dependencies = [
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
+name = "mw-seed-preview"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+ "mw-map-world",
+ "mw-maptile",
  "mw-world",
  "mw-worldgen",
 ]

@@ -16,14 +16,51 @@ pub const FACTORY: &str = FACTORY_ID;
 const ORDER: [&str; 2] = [FACTORY, PLAYER];
 
 /// 回执首字节。
-const RECEIPT: u8 = 17;
+pub(super) const RECEIPT: u8 = 17;
+
+/// 手持下单无需取地形。绑定、普通下单与模块设置仍须检查近距触达及视线。
+/// 此处只分流，执行时另查权威背包内的请求器、绑定和玩家位置。
+pub fn is_remote_order(kind: Kind, spec: &str) -> bool {
+    kind == Kind::Configure && spec.starts_with("remote:order:")
+}
 
 /// 执行一次工厂窗口请求。任何一步拒绝都返回 `Err`，此时没有任何状态被改动。
 pub fn run_factory(
     views: &FactoryViews<'_>,
     req: &FactoryRequest,
 ) -> Result<Outcome<FactoryStages>, Reject> {
+    if is_remote_order(req.action.kind, &req.action.item) {
+        return super::held::remote(views, req);
+    }
+    if req.action.kind == Kind::Configure && req.action.item.starts_with("freq:") {
+        return super::frequency::run(views, req);
+    }
+    if req.action.kind == Kind::Configure
+        && req
+            .action
+            .item
+            .trim_start_matches("base:")
+            .starts_with(mw_mod_factory::frequency::RECORD)
+    {
+        return Err(Reject::Invalid("同频日志不能作为设置命令"));
+    }
     guard(views, req)?;
+    if req.action.kind == Kind::Configure && req.action.item == "remote:bind" {
+        return super::held::remote(views, req);
+    }
+    if req.action.kind == Kind::Configure && req.action.item.starts_with("disk:") {
+        return super::held::disk(views, req);
+    }
+    if req.action.kind == Kind::Configure && super::is_disk_program(&req.action.item) {
+        return Err(Reject::Invalid("程序内容必须取自手持盘"));
+    }
+    run_checked(views, req)
+}
+
+pub(super) fn run_checked(
+    views: &FactoryViews<'_>,
+    req: &FactoryRequest,
+) -> Result<Outcome<FactoryStages>, Reject> {
     let mut plans = FactoryPlans::default();
     let mut parts = Vec::with_capacity(ORDER.len());
     for domain in ORDER {
@@ -107,13 +144,23 @@ fn check_player(
 ) -> Result<Part, Reject> {
     let plan = plans.factory.as_ref().ok_or(Reject::Missing)?;
     let FactoryOp { kind, item, n, .. } = &plan.op;
-    let key = key_of(item);
     let op = match kind {
-        Kind::Take | Kind::Withdraw => Op::Give { key, count: *n },
-        Kind::Insert | Kind::Fuel => Op::Take { key, count: *n },
-        // 选配方、使用与设置管件和背包无关。
+        Kind::Take | Kind::Withdraw => Op::Give {
+            key: key_of(item),
+            count: *n,
+        },
+        Kind::Insert | Kind::Fuel => Op::Take {
+            key: key_of(item),
+            count: *n,
+        },
+        // 选配方、使用与设置不改背包，载入时仍要核对读到的手持物。
         Kind::Choose | Kind::Use | Kind::Configure => {
-            return player_part(&v.base, req.player, Vec::new(), &mut plans.base)
+            let mut part = player_part(&v.base, req.player, Vec::new(), &mut plans.base)?;
+            part.reads.push(mw_runtime::Pin {
+                scope: mw_mod_player::scope(req.player),
+                rev: v.base.player.rev(req.player),
+            });
+            return Ok(part);
         }
     };
     player_part(

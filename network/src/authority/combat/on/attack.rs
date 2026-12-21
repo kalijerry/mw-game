@@ -9,7 +9,7 @@ use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
-use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS};
+use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
@@ -81,21 +81,29 @@ pub(in crate::authority) fn run(
     let world_now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
+    draft.player_struck(world_now, player.0);
     let strike = draft.strike(world_now, actor_id, &mob, held.as_deref());
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
         Strike::Hit => None,
-        Strike::Killed { loot } => player_stage(
-            &snap,
-            player,
-            vec![Op::Give {
+        Strike::Killed { loot, powder } => {
+            let mut gives = vec![Op::Give {
                 key: ResKey::plain(BONE_ITEM.to_owned()),
                 count: loot,
-            }],
-        )
-        .ok(),
+            }];
+            if powder > 0 {
+                gives.push(Op::Give {
+                    key: ResKey::plain(SHOCK_POWDER_ITEM.to_owned()),
+                    count: powder,
+                });
+            }
+            // 震荡粉放不下或物品表没有它时，只给骨头。
+            player_stage(&snap, player, gives.clone())
+                .or_else(|_| player_stage(&snap, player, gives[..1].to_vec()))
+                .ok()
+        }
     };
     let placements = st
         .world

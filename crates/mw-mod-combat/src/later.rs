@@ -6,6 +6,15 @@ use mw_combat::tools_neutral_anger_later::SpawnProtection;
 use mw_combat::{AngerBoard, MobTable};
 use std::collections::BTreeMap;
 
+/// 震荡者的生物种类名：不在怪物表里，宿主刷出后按它登记。
+pub const SHOCKER_KIND: &str = "base:mob_shocker";
+
+/// 瞬移幼体的生物种类名：中立生物，不在怪物表里，宿主刷出后按它登记。
+pub const BLINKER_KIND: &str = "base:mob_blinker";
+
+/// 工作犬的生物种类名：中立的可驯服动物，不在怪物表里。
+pub const HOUND_KIND: &str = "base:fauna_work_hound";
+
 /// 一只敌对生物倒下后待宿主取走的掉落。数量由宿主按配置决定，这里只给物品与“少量”标记。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Loot {
@@ -36,6 +45,10 @@ pub struct Later {
     pub snares: BTreeMap<[i32; 3], SnareTrap>,
     /// 待取走的掉落。
     pub loot: Vec<Loot>,
+    /// 尖桩、路障、护墙、警报器与敌人的移动限制。
+    pub sites: crate::sites::Sites,
+    /// 工作犬：生物编号到驯服进度与倒下计时。
+    pub hounds: BTreeMap<u64, mw_combat::Hound>,
 }
 
 impl Later {
@@ -58,7 +71,7 @@ impl Later {
     }
     /// 有会在结算时动作的后期设施。
     pub fn armed(&self) -> bool {
-        !self.rigs.is_empty() || !self.snares.is_empty()
+        !self.rigs.is_empty() || !self.snares.is_empty() || self.sites.armed()
     }
     /// 倒下的敌人按掉落表出货；种类按变种回溯到所属生物。
     pub fn drop_loot(&mut self, table: &MobTable, entity: u64, kind: &str, pos: [i32; 3]) {

@@ -42,6 +42,8 @@ pub struct FactoryState {
     pub conduits: Conduits,
     /// 储罐。
     pub tanks: Tanks,
+    /// 同频箱入口与各玩家的私人库存。
+    pub(crate) frequencies: crate::frequency::Frequencies,
     /// 多方块结构。
     pub structures: StructureSite,
     /// 热力站点。
@@ -50,6 +52,8 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 储能阵列。
     pub storage: StorageSite,
+    /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
+    pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
 }
 
@@ -67,8 +71,10 @@ impl FactoryState {
         industry.register_remote_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
+        let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
         if let Some(store) = store {
+            frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
             pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
             for problem in problems {
@@ -98,10 +104,12 @@ impl FactoryState {
                 industry,
                 conduits,
                 tanks,
+                frequencies,
                 structures,
                 thermal,
                 powerplants,
                 storage: StorageSite::new(registry),
+                sites: None,
                 pending,
             },
             now,
@@ -149,6 +157,11 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
         }
+        if let Some(sites) = &mut self.sites {
+            if let Err(e) = sites.load(store) {
+                eprintln!("存档里的站点状态读不出，已跳过：{e}");
+            }
+        }
         match store.read_state(SMELTER_IO) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.thermal.load_io(&bytes) {
@@ -184,8 +197,16 @@ impl FactoryState {
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
+        if let Some(sites) = &self.sites {
+            if let Err(e) = sites.save(store) {
+                failed.push(e);
+            }
+        }
         failed.extend(self.conduits.save_state(store));
         failed.extend(self.tanks.save_state(store));
+        if let Err(e) = self.frequencies.save(store, self.industry.items()) {
+            failed.push(format!("同频库存：{e}"));
+        }
         failed
     }
 }

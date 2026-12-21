@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod camera;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -14,6 +15,7 @@ mod configure_route;
 mod crank;
 mod drive;
 mod drive_chests;
+pub mod frequency;
 mod fuel;
 mod industry;
 mod machine_window;
@@ -26,6 +28,7 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod save;
+mod site_host;
 mod state;
 mod tank_window;
 mod use_block;
@@ -42,6 +45,7 @@ pub use mw_mod_factory::{
     FILTER_PREFIX, LIST_PREFIX,
 };
 pub use pipe_window::PipeWindow;
+pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use state::structure_blueprints;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use tank_window::{TankCell, TankWindow};

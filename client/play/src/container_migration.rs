@@ -33,7 +33,7 @@ impl Migration for Step {
     }
 }
 
-fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
+pub(crate) fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
     let data = store
         .read_state_checked(key)
         .map_err(|e| format!("{key}：{e}"))?;
@@ -66,6 +66,9 @@ fn prepare(
     f: &mut Furnaces,
 ) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
+    if let Some(bytes) = read(store, dir, mw_mod_containers::LOCKS_STATE)? {
+        c.locks = mw_mod_containers::Locks::decode(&bytes)?;
+    }
     if let Some(mut b) = read(store, dir, "chests")? {
         if b.first() == Some(&1) {
             let v2 = chest::v1_to_v2(&b).map_err(|e| format!("chests v1：{e}"))?;

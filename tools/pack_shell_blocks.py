@@ -2,7 +2,8 @@
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
 `shard_items/groups.rs`, minus those with a `placement` field (outcrops), plus the `block` entries of the
-`logistics-*-later`, `tools-*-later` and `bio-cls-*-later` groups (`mw_content::logistics_blocks::later_blocks`), plus every `block` entry of the
+`logistics-*-later` and `tools-*-later` groups and every `bio-` group (`mw_content::logistics_blocks::later_blocks`, minus the
+`PACK_OWNED` keys `trough` and `pen_fence`, which the husbandry pack registers), plus every `block` entry of the
 `ENDGAME_GROUPS` and `MAGIC_GROUPS` tables (`mw_content::shard_extra`). Every shell reuses one of
 four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
@@ -10,15 +11,22 @@ import json
 import re
 from pathlib import Path
 
+from pack_door_blocks import door_blocks
+from pack_furniture_blocks import furniture_blocks
+from pack_puzzle_blocks import puzzle_blocks
+from pack_camera_blocks import camera_blocks
+from pack_utility_blocks import utility_blocks
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
+# Mirrors `mw_content::shard_items::PACK_OWNED`: the block keys among them (`trough`, `pen_fence`) are skipped here.
+PACK_OWNED = {"milk", "egg", "fodder", "trough", "pen_fence", "seed_wheat", "produce_wheat"}
 
 
 def look_of(group):
-    if group.startswith(("logistics-", "tools-", "bio-cls-")):  # later blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
+    if group.startswith(("logistics-", "tools-", "bio-")):  # later blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
         return "cooling_rack"
     if group.startswith("industry-structures"):
         return "cooling_rack"
@@ -53,15 +61,40 @@ def extra_blocks():
     return out
 
 
+# Worldext placeholders borrow an existing terrain look (name stays the block key; art lands later).
+WORLDEXT_LOOKS = {
+    "mud": "silt", "hardpan": "dirt", "stalagmite": "stone", "stalactite": "stone", "crag_rock": "stone",
+    "landmark_boulder": "stone", "landmark_spire": "stone", "landmark_arch": "stone",
+    "stone_banded": "sandstone", "cave_crystal": "reef_crystal_rock", "cave_moss": "moss_stone",
+    "glow_mushroom": "moss_stone",
+}
+
+
+def worldext_blocks():
+    """Placeholder looks of the `WORLDEXT_GROUPS` blocks: terrain pieces reuse a terrain texture, the rest a shell."""
+    source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
+    out = {}
+    for group in table(source, "WORLDEXT_GROUPS"):
+        shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
+        for e in shard["entries"]:
+            if e["kind"] != "block":
+                continue
+            key = e["id"].split(":", 1)[1]
+            tex = WORLDEXT_LOOKS.get(key)
+            out.setdefault(key, {"model": "faces", "faces": {"all": tex}} if tex else {"model": "faces", "faces": {
+                "front": "cooling_rack_front", "side": "cooling_rack_side", "up": "cooling_rack_top", "down": "cooling_rack_top"}})
+    return out
+
+
 def shell_blocks():
     """Keys (without the base: prefix) in registration order, mapped to their entry."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
     for group in groups:
-        later_logistics = group.startswith(("logistics-", "tools-", "bio-cls-")) and "-later" in group
+        later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
         later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
-        if not (group.startswith(("industry-", "power-")) or later_logistics):
+        if not (group.startswith(("industry-", "power-", "bio-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
         tex = look_of(group)
@@ -69,6 +102,8 @@ def shell_blocks():
             if e["kind"] != "block" or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
+            if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
+                continue
             part = plant_look(key)  # parts of the large plants get a role look of their own
             if key == "shell_window":
                 out.setdefault(key, window_entry())
@@ -77,8 +112,15 @@ def shell_blocks():
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key, entry in extra_blocks().items():
         out.setdefault(key, entry)
+    for key, entry in worldext_blocks().items():
+        out.setdefault(key, entry)
     out.setdefault("plate_casing", plate_entry())  # whole-plate looks, never placed
     out.setdefault("plate_brick", plate_brick_entry())
     for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
         out.setdefault(key, entry)
+    out.update(furniture_blocks())  # furniture, trophy stands, catwalks and lamps get real shapes too
+    out.update(door_blocks())  # openable blocks get real thin shapes; `_open` variants are appended at the end
+    out.update(puzzle_blocks())  # vault circuit wires, source and lamps get real shapes; turns and the lit lamp are appended
+    out.update(utility_blocks())  # lift and bounce pads are thin slabs
+    out.update(camera_blocks())  # the surveillance probe is a small housing with a lens
     return out
