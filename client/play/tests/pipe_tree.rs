@@ -101,7 +101,9 @@ impl Fx {
     }
 
     fn got(&mut self, at: BlockPos, item: u32) -> u32 {
-        self.ind.with_machine(at, |mach| mach.input.count(item)).unwrap()
+        self.ind
+            .with_machine(at, |mach| mach.input.count(item))
+            .unwrap()
     }
 }
 
