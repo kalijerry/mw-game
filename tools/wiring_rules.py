@@ -95,7 +95,7 @@ WIRING = {
         "mw-power-opt", "mw-runtime", "mw-world",
     }),
     "mw-mod-storage": ("crates/mw-mod-storage", {
-        "mw-gridstore", "mw-machine", "mw-power", "mw-structure", "mw-world",
+        "mw-gridstore", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
     }),
     "mw-mod-reactor": ("crates/mw-mod-reactor", {
         "mw-reactor", "mw-runtime",
