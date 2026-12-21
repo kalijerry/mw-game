@@ -12,6 +12,8 @@ mod frame;
 mod gpu_buf;
 pub mod layers;
 mod motion;
+#[cfg(test)]
+mod noise_tests;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
