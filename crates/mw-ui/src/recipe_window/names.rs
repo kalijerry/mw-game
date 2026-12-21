@@ -8,18 +8,28 @@ use crate::draw::Color;
 /// 页签或标题里代表一种加工方式的物品。
 pub(crate) fn station_item(reg: &ItemRegistry, station: &str) -> Option<mw_items::ItemId> {
     if station == CRAFTING {
-        reg.id("workbench")
-    } else {
-        reg.id(station)
+        return reg.id("workbench");
     }
+    // 少数配方站只写机种不写档位，取最低的那一档。
+    reg.id(station)
+        .or_else(|| (0..3).find_map(|t| reg.id(&format!("{station}_t{t}"))))
 }
 
 pub(crate) fn station_name(reg: &ItemRegistry, station: &str) -> String {
     if station == CRAFTING {
         return crate::i18n::tr("ui.lookup.crafting");
     }
-    reg.id(station).map_or_else(
-        || station.to_owned(),
+    station_item(reg, station).map_or_else(
+        || {
+            // 没有对应物品的配方站单独给名字。
+            let key = format!("ui.lookup.station.{station}");
+            let name = crate::i18n::tr(&key);
+            if name == key {
+                station.to_owned()
+            } else {
+                name
+            }
+        },
         |id| crate::i18n::item_def_name(reg.get(id)),
     )
 }

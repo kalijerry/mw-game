@@ -22,7 +22,8 @@ pub(crate) struct CardPlace {
 
 pub(crate) struct Layout {
     pub body: Rect,
-    pub tabs: Vec<Rect>,
+    /// 页签序号与位置；放不下时只排当前页签所在的那一组，其余用标题箭头翻到。
+    pub tabs: Vec<(usize, Rect)>,
     /// 返回上一步的按钮。
     pub back: Rect,
     pub close: Rect,
@@ -46,10 +47,14 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
     let x = (area.x + (area.w - w) / 2.0).floor();
     let y = (area.y + ((area.h - HEIGHT - TAB) / 2.0).max(0.0) + TAB).floor();
     let body = Rect::new(x, y, w, HEIGHT);
-    let n = page.categories.len().max(1);
-    let tab_w = ((w - 8.0 - 2.0 * (TAB + 2.0)) / n as f32).min(TAB + 2.0);
-    let tabs = (0..page.categories.len())
-        .map(|i| Rect::new(x + 4.0 + i as f32 * tab_w, y - TAB + 2.0, tab_w - 2.0, TAB))
+    let tab_w = TAB - 2.0;
+    let fit = (((w - 8.0 - 2.0 * (TAB + 2.0)) / tab_w) as usize).max(1);
+    let first = page.category / fit * fit;
+    let tabs = (first..page.categories.len().min(first + fit))
+        .map(|i| {
+            let left = x + 4.0 + (i - first) as f32 * tab_w;
+            (i, Rect::new(left, y - TAB + 2.0, tab_w - 2.0, TAB))
+        })
         .collect();
     let small = |x: f32, y: f32| Rect::new(x, y, 20.0, 18.0);
     let row = |y: f32| (small(x + 8.0, y), small(x + w - 28.0, y));

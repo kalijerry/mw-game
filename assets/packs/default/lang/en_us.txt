@@ -1057,6 +1057,7 @@ ui.site.act.nutrient_off = Nutrient off
 desk.vui.site_failed = Action failed: {err}
 ui.lookup.fill = Fill Grid
 ui.lookup.fill_bench = Needs Workbench
+ui.lookup.station.boiler_liquid = Liquid Boiler
 ui.lookup.station_tier = {station} (T{tier}+)
 ui.lookup.fluid_ml = {name} {ml} mL
 play.fluid.distilled_water = Distilled Water

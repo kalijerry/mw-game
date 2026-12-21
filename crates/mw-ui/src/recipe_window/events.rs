@@ -26,7 +26,7 @@ pub(crate) fn hit(l: &Layout, at: (f32, f32)) -> Option<Hit> {
     if on(l.close) {
         return Some(Hit::Close);
     }
-    if let Some(i) = l.tabs.iter().position(|r| on(*r)) {
+    if let Some(&(i, _)) = l.tabs.iter().find(|(_, r)| on(*r)) {
         return Some(Hit::Tab(i));
     }
     for (r, hit) in [

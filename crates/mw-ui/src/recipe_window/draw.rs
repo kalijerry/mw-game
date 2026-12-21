@@ -88,7 +88,8 @@ fn step_row(out: &mut DrawList, row: (Rect, Rect), label: &str, pointer: (f32, f
 }
 
 fn tabs(out: &mut DrawList, reg: &ItemRegistry, l: &Layout, page: &Page, pointer: (f32, f32)) {
-    for (i, (r, station)) in l.tabs.iter().zip(&page.categories).enumerate() {
+    for &(i, r) in &l.tabs {
+        let station = &page.categories[i];
         let on = i == page.category;
         // 选中的页签高一点，和窗口连在一起。
         let tab = Rect::new(r.x, r.y + if on { 0.0 } else { 3.0 }, r.w, r.h);
