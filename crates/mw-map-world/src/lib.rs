@@ -9,7 +9,7 @@
 
 mod store;
 
-pub use store::{ColumnStore, CHUNK};
+pub use store::{ColumnStore, DecodeError, CHUNK};
 
 use mw_map::{color_of, Column, MapSource};
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};

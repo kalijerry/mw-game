@@ -14,6 +14,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -24,6 +25,7 @@ const ACCOUNT: u64 = 1;
 /// 每次最多发布的区块列数，避免一帧里读太多方块。
 const PER_TICK: usize = 6;
 const TICK_EVERY: Duration = Duration::from_millis(100);
+const SAVE_EVERY: Duration = Duration::from_secs(30);
 const RESCAN_EVERY: Duration = Duration::from_secs(2);
 
 /// 游戏线程写、网关线程读的路标图层。
@@ -89,6 +91,10 @@ pub struct WebConsole {
     last_tick: Instant,
     last_scan: Option<Instant>,
     stop: Arc<AtomicBool>,
+    /// 已探索地表的存档位置，单机才有。
+    file: Option<PathBuf>,
+    dirty: bool,
+    last_save: Instant,
     /// 目前只有测试读：之后游戏内“重发配对码”命令要用。
     #[cfg_attr(not(test), allow(dead_code))]
     gateway: Arc<Gateway>,
@@ -100,14 +106,15 @@ impl Drop for WebConsole {
     /// 离开这一局时关掉网关，端口随之释放。
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        self.save();
     }
 }
 
 impl WebConsole {
     /// 读环境变量启用。没设置、端口无效或绑定失败时返回 `None`，游戏照常运行。
-    pub fn from_env() -> Option<Self> {
+    pub fn from_env(world: Option<PathBuf>) -> Option<Self> {
         let port: u16 = std::env::var("MW_WEB_CONSOLE_PORT").ok()?.parse().ok()?;
-        match Self::start(port) {
+        match Self::start(port, world) {
             Ok(w) => Some(w),
             Err(e) => {
                 eprintln!("网页控制台未启动：{e}");
@@ -116,10 +123,11 @@ impl WebConsole {
         }
     }
 
-    fn start(port: u16) -> Result<Self, String> {
+    fn start(port: u16, world: Option<PathBuf>) -> Result<Self, String> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|e| e.to_string())?;
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
-        let store = Arc::new(ColumnStore::new());
+        let file = world.map(|w| w.join("web_map.bin"));
+        let store = Arc::new(load(file.as_deref()));
         let layers = Arc::new(Mutex::new(Layers::default()));
         let provider = Arc::new(Provider {
             store: store.clone(),
@@ -155,6 +163,9 @@ impl WebConsole {
             last_tick: Instant::now(),
             last_scan: None,
             stop,
+            file,
+            dirty: false,
+            last_save: Instant::now(),
             gateway,
             addr,
         })
@@ -199,9 +210,40 @@ impl WebConsole {
             };
             if self.store.publish(&blocks, cx, cz, near_y) {
                 self.map.invalidate_chunk(DIM, cx, cz);
+                self.dirty = true;
             }
         }
+        if self.dirty && self.last_save.elapsed() >= SAVE_EVERY {
+            self.save();
+        }
     }
+}
+
+impl WebConsole {
+    /// 已探索地表写进存档目录的 `web_map.bin`：先写临时文件再换名。写失败只打日志，不影响游戏。
+    fn save(&mut self) {
+        self.last_save = Instant::now();
+        let Some(file) = &self.file else { return };
+        if !self.dirty {
+            return;
+        }
+        let tmp = file.with_extension("bin.tmp");
+        match std::fs::write(&tmp, self.store.encode()).and_then(|_| std::fs::rename(&tmp, file)) {
+            Ok(()) => self.dirty = false,
+            Err(e) => eprintln!("网页地图存档失败：{e}"),
+        }
+    }
+}
+
+/// 读已探索地表。没有文件是正常的；文件损坏时从空白开始，旧文件在下次存档时被换掉。
+fn load(file: Option<&std::path::Path>) -> ColumnStore {
+    let Some(bytes) = file.and_then(|f| std::fs::read(f).ok()) else {
+        return ColumnStore::new();
+    };
+    ColumnStore::decode(&bytes).unwrap_or_else(|_| {
+        eprintln!("网页地图存档无法读取，从空白开始");
+        ColumnStore::new()
+    })
 }
 
 #[cfg(test)]

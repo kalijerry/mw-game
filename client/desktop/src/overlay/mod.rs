@@ -99,7 +99,7 @@ impl Overlay {
             clock: DayClock::default(),
             waypoints: Waypoints::default(),
             waypoints_ready: false,
-            web: web_console::WebConsole::from_env(),
+            web: web_console::WebConsole::from_env(world.clone()),
             shown: true,
             debug: false,
             probe_panel: false,

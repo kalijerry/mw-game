@@ -32,7 +32,7 @@ fn real_world_columns_reach_the_browser_as_tiles() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::new(7, cfg).unwrap();
-    let mut web = WebConsole::start(0).unwrap();
+    let mut web = WebConsole::start(0, None).unwrap();
     let t0 = Instant::now();
     while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {
         game.frame(&FrameInput::default(), 1. / 60.);
@@ -77,4 +77,43 @@ fn real_world_columns_reach_the_browser_as_tiles() {
         TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_ok(),
         "leaving the game frees the port"
     );
+}
+
+#[test]
+fn explored_ground_survives_leaving_and_reopening_the_world() {
+    let dir = std::env::temp_dir().join(format!("mw-web-map-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut game = VoxelGame::new(7, cfg).unwrap();
+    let mut web = WebConsole::start(0, Some(dir.clone())).unwrap();
+    let t0 = Instant::now();
+    while web.store.is_empty() && t0.elapsed() < Duration::from_secs(20) {
+        game.frame(&FrameInput::default(), 1. / 60.);
+        web.last_tick = Instant::now() - TICK_EVERY;
+        web.tick(&game, &Waypoints::default());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let seen = web.store.explored();
+    assert!(!seen.is_empty());
+    drop(web);
+    let again = WebConsole::start(0, Some(dir.clone())).unwrap();
+    assert_eq!(
+        again.store.explored(),
+        seen,
+        "the map remembers what was explored"
+    );
+    drop(again);
+    std::fs::write(dir.join("web_map.bin"), b"garbage").unwrap();
+    let blank = WebConsole::start(0, Some(dir.clone())).unwrap();
+    assert!(
+        blank.store.is_empty(),
+        "a corrupt file starts blank instead of failing"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }
