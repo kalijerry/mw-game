@@ -74,6 +74,7 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     ops: u64,
     dismantled: Vec<Dismantled>,
+    pub(crate) resolver: Option<crate::SiteResolver>,
 }
 
 impl SiteHost {
@@ -95,6 +96,7 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            resolver: None,
         })
     }
 

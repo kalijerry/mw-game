@@ -45,6 +45,10 @@ impl SiteScreen {
         }
     }
 
+    pub(crate) fn keep_pointer(&mut self, old: &Self) {
+        self.pointer = old.pointer;
+    }
+
     /// 第 `i` 个按钮的矩形；序号等于按钮数时是“关闭”。
     pub fn button_rect(&self, i: usize) -> Rect {
         let top = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + PAD;

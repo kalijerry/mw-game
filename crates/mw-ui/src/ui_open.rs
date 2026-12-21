@@ -63,8 +63,17 @@ impl Ui {
 
     /// 打开站点页：几行状态与一列按钮，按钮回报 `SitePress(序号)`。
     pub fn open_site(&mut self, title: String, rows: Vec<String>, buttons: Vec<String>) {
-        let screen = crate::site_screen::SiteScreen::new(self.size, title, rows, buttons);
+        let mut screen = crate::site_screen::SiteScreen::new(self.size, title, rows, buttons);
+        // 刷新同一页时指针位置不能丢，否则不动鼠标就点不中。
+        if let Screen::Site(old) = &self.screen {
+            screen.keep_pointer(old);
+        }
         self.screen = Screen::Site(Box::new(screen));
+    }
+
+    /// 站点页是否开着。
+    pub fn site_open(&self) -> bool {
+        matches!(self.screen, Screen::Site(_))
     }
 
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。

@@ -3,7 +3,10 @@
 //! 只给稳定键和数值，文字由客户端本地化；按钮是一条站点命令（操作名与参数）。
 //! 新增一种站点时在 [`describe_site`] 里登记自己的描述函数。
 
+mod wire;
+
 use mw_runtime::World;
+use std::borrow::Cow;
 
 /// 一行的值：原样显示的文本，或需要本地化的键。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,43 +14,61 @@ pub enum SiteValue {
     /// 数字、清单等原样文本。
     Text(String),
     /// 状态词的稳定键，例如 `busy`。
-    Key(&'static str),
+    Key(Cow<'static, str>),
 }
 
 /// 一个按钮对应的站点命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SiteAction {
     /// 按钮的稳定键。
-    pub key: &'static str,
-    /// 站点模块目标名。
-    pub target: &'static str,
+    pub key: Cow<'static, str>,
+    /// 站点模块目标名。联机客户端解码出的按钮这三项为空，只回传 `key`。
+    pub target: Cow<'static, str>,
     /// 操作名。
-    pub op: &'static str,
+    pub op: Cow<'static, str>,
     /// 坐标之后的参数。
-    pub args: &'static str,
+    pub args: Cow<'static, str>,
 }
 
 /// 一页站点内容。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SitePage {
     /// 站点种类键，例如 `lab`。
-    pub kind: &'static str,
+    pub kind: Cow<'static, str>,
     /// 状态行：行键与值。
-    pub rows: Vec<(&'static str, SiteValue)>,
+    pub rows: Vec<(Cow<'static, str>, SiteValue)>,
     /// 按钮。
     pub actions: Vec<SiteAction>,
 }
 
-/// 按方块名描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
-pub fn describe_site(block: &str, sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+/// 有站点页的方块名。联机客户端据此决定右键时向服务端查询。
+pub fn has_site_page(block: &str) -> bool {
     match block {
         #[cfg(feature = "culture")]
-        crate::LAB_TERMINAL_BLOCK => lab(sim, pos),
+        crate::LAB_TERMINAL_BLOCK => true,
         _ => {
-            let _ = (sim, pos);
-            None
+            let _ = block;
+            false
         }
     }
+}
+
+/// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
+pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+    #[cfg(feature = "culture")]
+    if let Some(page) = lab(sim, pos) {
+        return Some(page);
+    }
+    let _ = (sim, pos);
+    None
+}
+
+/// `pos` 处页面上键为 `key` 的按钮；页面上没有的按钮不能按。
+pub fn site_action(sim: &World, pos: [i32; 3], key: &str) -> Option<SiteAction> {
+    describe_site(sim, pos)?
+        .actions
+        .into_iter()
+        .find(|a| a.key == key)
 }
 
 #[cfg(feature = "culture")]
@@ -55,11 +76,11 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
     use mw_mod_culture::{CultureSnapshot, CULTURE_ID};
     let (_, views) = sim.snapshot::<CultureSnapshot>()?;
     let view = views.get(&mw_runtime::BlockPos::new(x, y, z))?;
-    let act = |key, op, args| SiteAction {
-        key,
-        target: CULTURE_ID,
-        op,
-        args,
+    let act = |key: &'static str, op: &'static str, args: &'static str| SiteAction {
+        key: key.into(),
+        target: CULTURE_ID.into(),
+        op: op.into(),
+        args: args.into(),
     };
     let stock: Vec<String> = view
         .stock
@@ -78,17 +99,17 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
     };
     let (known, total) = view.bank;
     Some(SitePage {
-        kind: "lab",
+        kind: "lab".into(),
         rows: vec![
-            ("bank", SiteValue::Text(format!("{known} / {total}"))),
-            ("lab", SiteValue::Key(lab_state)),
-            ("vat", SiteValue::Key(vat_state)),
-            ("colony", SiteValue::Text(view.colony.to_string())),
-            ("genomes", SiteValue::Text(view.genomes.len().to_string())),
+            ("bank".into(), SiteValue::Text(format!("{known} / {total}"))),
+            ("lab".into(), SiteValue::Key(lab_state.into())),
+            ("vat".into(), SiteValue::Key(vat_state.into())),
+            ("colony".into(), SiteValue::Text(view.colony.to_string())),
+            ("genomes".into(), SiteValue::Text(view.genomes.len().to_string())),
             (
-                "stock",
+                "stock".into(),
                 if stock.is_empty() {
-                    SiteValue::Key("empty")
+                    SiteValue::Key("empty".into())
                 } else {
                     SiteValue::Text(stock.join("，"))
                 },

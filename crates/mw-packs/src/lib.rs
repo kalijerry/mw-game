@@ -42,7 +42,7 @@ pub use builtin::builtin;
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
-pub use site_page::{describe_site, SiteAction, SitePage, SiteValue};
+pub use site_page::{describe_site, has_site_page, site_action, SiteAction, SitePage, SiteValue};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};

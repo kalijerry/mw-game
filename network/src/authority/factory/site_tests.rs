@@ -48,3 +48,32 @@ fn without_a_terminal_commands_are_rejected() {
         .command(target, "stock", TERMINAL, "water 40")
         .is_err());
 }
+
+#[test]
+fn the_terminal_answers_with_its_page_and_takes_button_presses() {
+    use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
+    let (mut host, _) = host_with_terminal(true);
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let page = |host: &FactoryHost| {
+        let data = host.window_data(at).expect("站点页");
+        mw_packs::SitePage::decode(&data).expect("可解码")
+    };
+    assert_eq!(page(&host).kind, "lab");
+    let press = |item: &str| Intent {
+        expect_rev: None,
+        op: FactoryOp {
+            kind: Kind::Configure,
+            pos: at,
+            item: item.into(),
+            n: 1,
+        },
+    };
+    let before = page(&host);
+    assert!(check_in(&host.view(), &press("site:no_such_button")).is_err());
+    let checked = check_in(&host.view(), &press("site:power_on")).unwrap();
+    let mut stage = FactoryStage::default();
+    apply_in(&host.view(), &mut stage, &checked.plan).unwrap();
+    host.commit(&stage).unwrap();
+    assert_eq!(host.rev(), 1);
+    assert_eq!(page(&host).kind, before.kind);
+}
