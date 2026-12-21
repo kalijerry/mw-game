@@ -1758,6 +1758,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-genome"
 version = "0.2.0"
 dependencies = [
@@ -1800,6 +1808,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-payload",
  "serde",
  "serde_json",
