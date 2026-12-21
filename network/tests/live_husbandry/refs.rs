@@ -29,11 +29,16 @@ fn kinds() -> Vec<(&'static str, ActorSpec)> {
 
 /// 与服务端同样登记种类的生物域，生成 `cows` 头乳牛，返回（三个旧域字节，乳牛编号）。
 pub fn actors(cows: usize) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
+    actors_at(cows, [8_000, 1_000, 8_000])
+}
+
+/// 同 [`actors`]，指定出生位置。
+pub fn actors_at(cows: usize, pos_mm: [i32; 3]) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
     let mut state = ActorsState::new(SEED as u64, &kinds()).unwrap();
     for _ in 0..cows {
         let op = ActorOp::SpawnWith {
             kind: ANIMAL_DAIRY_KIND.into(),
-            pos_mm: [8_000, 1_000, 8_000],
+            pos_mm,
             residency: Residency::Persistent,
         };
         let checked = ActorsDomain::check(&state, &ActorIntent::new(op)).unwrap();

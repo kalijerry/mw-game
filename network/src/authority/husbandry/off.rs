@@ -62,3 +62,19 @@ impl AuthorityState {
         Ok(())
     }
 }
+
+pub(in crate::authority) mod hunt {
+    use crate::authority::command::{AuthorityCommand, CommandReceipt};
+    use crate::authority::state::AuthorityState;
+    use anyhow::Result;
+    use mw_session::{Digest, OpId, PlayerId};
+
+    pub(in crate::authority) fn run(
+        _: &mut AuthorityState,
+        _: &[u8; 32],
+        _: (PlayerId, OpId, u64, Digest),
+        _: &AuthorityCommand,
+    ) -> Option<Result<CommandReceipt>> {
+        None
+    }
+}
