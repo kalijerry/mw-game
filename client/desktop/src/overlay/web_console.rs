@@ -6,14 +6,15 @@
 
 mod orders;
 
+use super::map_source::Blocks;
 use mw_console_gateway::{
     serve_until, Gateway, MapProvider, MapService, ServeConfig, Services, ViewSource,
 };
 use mw_map::Column;
-use mw_map_world::{BlockSource, ColumnStore};
+use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use mw_world::ChunkPos;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
@@ -65,23 +66,19 @@ impl MapProvider for Provider {
 }
 
 /// 单机还没有基地总览数据，先给一份空视图，网页的地图页可用。
-struct EmptyOverview;
+struct EmptyOverview(Arc<orders::Orders>);
 impl ViewSource for EmptyOverview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        if account != ACCOUNT {
+            return Err("no_access".to_owned());
+        }
+        self.0.snapshot()
+    }
     fn version(&self) -> u64 {
         1
     }
     fn overview(&self, _account: u64) -> Option<Value> {
         Some(json!({"version": 1, "now_ms": 0, "territories": []}))
-    }
-}
-
-struct Blocks<'a>(&'a VoxelGame);
-impl BlockSource for Blocks<'_> {
-    fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.0.block(p)
-    }
-    fn registry(&self) -> &dyn BlockRegistry {
-        self.0.registry()
     }
 }
 
@@ -149,7 +146,7 @@ impl WebConsole {
         let gw = gateway.clone();
         let orders = Arc::new(orders::Orders::default());
         let services = Arc::new(Services {
-            view: Arc::new(EmptyOverview),
+            view: Arc::new(EmptyOverview(orders.clone())),
             map: Some(map.clone()),
             commands: Some(Arc::new(orders::OrderSink {
                 orders: orders.clone(),
@@ -266,3 +263,6 @@ mod tests;
 
 #[cfg(all(test, feature = "factory"))]
 mod tests_orders;
+
+#[cfg(all(test, feature = "factory"))]
+mod tests_snapshot;

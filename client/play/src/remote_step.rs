@@ -43,9 +43,19 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
+        if let Some(landing) = out.report.landed {
+            self.bounce_on_pad(&landing);
+        }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         let used = self.pick_remote_use(out.action);
+        // 门铃没有状态，只在本机提示。
+        let mut notes = Vec::new();
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         if !used {
@@ -72,8 +82,7 @@ impl VoxelGame {
                 placed = Some(pos);
             }
         }
-        let eye = out.camera.eye.floor().as_ivec3();
-        let update = self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z));
+        let update = self.stream_around(&out.camera);
         let events = self.dim.streamer.world_mut().drain_events();
         // 联机没有本地工厂：成形结构由收到的方块在本地认出，外壳同样合并成整板。
         #[cfg(feature = "factory")]
@@ -81,8 +90,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life
@@ -99,11 +107,13 @@ impl VoxelGame {
                 drops: vec![],
                 opened: ask.opened,
                 opened_vault: None,
-                notices: vec![],
+                notices: notes,
                 chest: ask.chest,
                 furnace: ask.furnace,
                 #[cfg(feature = "factory")]
                 sorter: None,
+                #[cfg(feature = "factory")]
+                cover: None,
                 #[cfg(feature = "factory")]
                 tank: ask.tank,
                 #[cfg(feature = "factory")]

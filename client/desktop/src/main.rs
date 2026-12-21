@@ -3,6 +3,7 @@ mod audit;
 mod bench;
 mod debug_marks;
 mod diag;
+mod extensions;
 mod gameui;
 mod overlay;
 mod probe;
@@ -16,7 +17,11 @@ mod voxel_app;
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
 mod voxel_drive;
+#[cfg(feature = "vault")]
+mod voxel_order;
 mod voxel_pack;
+#[cfg(feature = "vault")]
+mod voxel_pattern;
 mod voxel_shot;
 mod voxel_ui;
 #[cfg(feature = "vault")]

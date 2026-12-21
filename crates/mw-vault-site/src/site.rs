@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use mw_vault::channels::{Layout, Verdict};
+use mw_vault::channels::{Layout, NetUsage, Verdict};
 use mw_vault::DeviceId;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
@@ -22,6 +22,9 @@ pub struct Site {
     ids: BTreeMap<BlockPos, DeviceId>,
     next_id: DeviceId,
     revision: u64,
+    pub(crate) cuts: BTreeMap<BlockPos, u8>,
+    /// 还没写给世界的断面变化。
+    pub(crate) cut_changes: Vec<BlockPos>,
     /// 首次查询时计算，摆放变化时清空。
     topology: OnceLock<Topology>,
 }
@@ -73,6 +76,13 @@ impl Site {
         if self.placed.get(&pos).copied() == role {
             return;
         }
+        // 读档后第一次扫到方块时保留断面，换掉或拆掉才清除。
+        // 线缆换颜色不算换掉，断面保留。
+        let repaint = matches!(role, Some(Role::Line(..)))
+            && matches!(self.placed.get(&pos), Some(Role::Line(..)));
+        if self.placed.contains_key(&pos) && !repaint {
+            self.drop_cuts(pos);
+        }
         self.touch();
         match role {
             Some(role) => {
@@ -94,7 +104,7 @@ impl Site {
         }
     }
 
-    fn touch(&mut self) {
+    pub(crate) fn touch(&mut self) {
         self.revision += 1;
         self.topology.take();
     }
@@ -104,7 +114,7 @@ impl Site {
         self.revision
     }
 
-    fn topology(&self) -> &Topology {
+    pub(crate) fn topology(&self) -> &Topology {
         self.topology
             .get_or_init(|| Topology::compute(&self.placed, &self.ids, &self.layout()))
     }
@@ -143,11 +153,17 @@ impl Site {
     }
 
     pub fn layout(&self) -> Layout {
-        let mut out = Layout::default();
+        let mut out = Layout {
+            cuts: self.cuts.iter().map(|(&p, &m)| (cell(p), m)).collect(),
+            ..Layout::default()
+        };
         for (&pos, &role) in &self.placed {
             match role {
-                Role::Line(kind) => {
+                Role::Line(kind, color) => {
                     out.lines.insert(cell(pos), kind);
+                    if color != 0 {
+                        out.colors.insert(cell(pos), color);
+                    }
                 }
                 Role::Core => {
                     out.cores.insert(cell(pos));
@@ -180,6 +196,25 @@ impl Site {
     /// 全部在线终端的盘架名单，可能重复。
     pub fn nets(&self) -> impl Iterator<Item = &RackList> {
         self.topology().nets.values()
+    }
+
+    /// `pos` 所在网络的通道账。线缆和控制核看自己那张网，设备看它归属的那张。
+    pub fn usage_at(&self, pos: BlockPos) -> Option<NetUsage> {
+        let topology = self.topology();
+        let label = match self.placed.get(&pos)? {
+            Role::Device(_) => self
+                .layout()
+                .around(cell(pos))
+                .filter_map(|n| topology.labels.get(&n).copied())
+                .min()?,
+            Role::Line(..) | Role::Core => *topology.labels.get(&cell(pos))?,
+        };
+        topology.usage.get(label).cloned()
+    }
+
+    /// 编号对应的设备位置。
+    pub fn device_pos(&self, id: DeviceId) -> Option<BlockPos> {
+        self.ids.iter().find(|&(_, &i)| i == id).map(|(&p, _)| p)
     }
 
     pub fn online(&self, pos: BlockPos) -> bool {
