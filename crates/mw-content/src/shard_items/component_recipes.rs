@@ -29,14 +29,15 @@ pub fn line_station(tier: u8) -> String {
     format!("component_line_controller_t{tier}")
 }
 
-/// 第 `tier` 档组件手工装配一件的材料。
+/// 第 `tier` 档组件手工装配一件的材料。每条都要两种物料：单一物料的配方会抢走
+/// 接力线上只送一种料的装配机（默认取第一条开得了工的配方）。
 fn parts(tier: u8) -> [(&'static str, Vec<(&'static str, u64)>); 4] {
     let [plate, gear, rod] = METALS[usize::from(tier) - 1];
     [
-        ("casing", vec![(plate, 5)]),
+        ("casing", vec![(plate, 4), (rod, 2)]),
         ("control_board", vec![(plate, 1), ("wire", 4)]),
-        ("drive", vec![(gear, 5)]),
-        ("actuator", vec![(rod, 5)]),
+        ("drive", vec![(gear, 3), (rod, 2)]),
+        ("actuator", vec![(rod, 4), (gear, 1)]),
     ]
 }
 

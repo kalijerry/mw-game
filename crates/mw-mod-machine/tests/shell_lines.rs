@@ -1,5 +1,5 @@
 //! 组件线与培养控制器（含营养液）：按设计短文档 `single-block-controllers.md` 手算。
-//! 组件：手工一件 5 块板，组件线一批 4 件用 ceil(5×4×0.9)=18 块；培养：1 样本加 100 毫升营养液出 2 样本。
+//! 组件：手工一件机壳 4 板 2 杆，组件线一批 4 件用 ceil(4×3.6)=15 板、ceil(2×3.6)=8 杆；培养：1 样本加 100 毫升营养液出 2 样本。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -51,13 +51,14 @@ fn made(shop: &Workshop, key: &str) -> u32 {
 }
 
 #[test]
-fn a_component_line_makes_four_from_eighteen_plates() {
+fn a_component_line_makes_four_from_fifteen_plates_and_eight_rods() {
     let mut shop = place("base:component_line_controller_t3", 3);
-    // 三档控制器带一至三档：铁板做一档机壳。
-    put(&mut shop, "iron_plate", 17);
+    // 三档控制器带一至三档：手工一件机壳 4 板 2 杆，一批四件是 ceil(14.4) 板、ceil(7.2) 杆。
+    put(&mut shop, "iron_plate", 15);
+    put(&mut shop, "rod_iron", 7);
     shop.advance(30_000).unwrap();
-    assert_eq!(made(&shop, "casing_t1"), 0, "17 块不够一批");
-    put(&mut shop, "iron_plate", 1);
+    assert_eq!(made(&shop, "casing_t1"), 0, "7 根杆不够一批");
+    put(&mut shop, "rod_iron", 1);
     shop.advance(30_000).unwrap();
     assert_eq!(made(&shop, "casing_t1"), 4);
 }
