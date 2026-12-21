@@ -2740,6 +2740,99 @@
         "template": "tag_plate"
       }
     },
+    "base:pipe_extractor": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:pipe_filter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:pipe_limiter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
     "base:pipe_sealed_t0": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",

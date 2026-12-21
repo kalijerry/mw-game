@@ -11,7 +11,7 @@ use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
-use mw_logistics::conduit::Family;
+use mw_logistics::conduit::{Family, Special};
 use mw_logistics::links::{LinkSet, SharedLinks};
 use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::ItemStore;
@@ -69,6 +69,10 @@ pub struct Pipes {
     item_count: u32,
     /// 管格上设的入口白名单。
     filters: BTreeMap<BlockPos, Vec<u32>>,
+    /// 特殊管件的种类（过滤管、限量管、抽取管）。
+    specials: BTreeMap<BlockPos, Special>,
+    /// 限量管上设的每种物品上限。
+    limits: BTreeMap<BlockPos, u32>,
 }
 
 impl Pipes {
@@ -86,6 +90,8 @@ impl Pipes {
             parked: Parked::new(),
             item_count: item_count as u32,
             filters: BTreeMap::new(),
+            specials: BTreeMap::new(),
+            limits: BTreeMap::new(),
         }
     }
 
@@ -97,6 +103,7 @@ impl Pipes {
                 .get(id)
                 .is_some_and(|(f, _)| f == Family::ItemPipe)
         };
+        self.note_specials(world, conduits, events);
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
@@ -280,4 +287,5 @@ impl Pipes {
 mod filter;
 mod item_transit;
 mod link;
+mod special;
 pub use filter::FilterError;

@@ -657,7 +657,10 @@
       "tier": "单档",
       "role": "白名单最多 9 项，只放行名单内物品",
       "origin": "transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_filter"
+      ]
     },
     {
       "file": "content",
@@ -672,7 +675,10 @@
       "tier": "单档",
       "role": "其后容器每种物品最多保有设定数量",
       "origin": "transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_limiter"
+      ]
     },
     {
       "file": "content",
@@ -717,7 +723,10 @@
       "tier": "单档",
       "role": "接在容器上，每次动力脉冲抽一包最多 4 件",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_extractor"
+      ]
     },
     {
       "file": "content",

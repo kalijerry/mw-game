@@ -53,6 +53,10 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
             out.push(block(format!("{stem}_t{t}"), LogisticsLook::Pipe));
         }
     }
+    // 过滤管、限量管、抽取管：单个方块，没有档位，连线与 0 档物品管相同。
+    for key in ["pipe_filter", "pipe_limiter", "pipe_extractor"] {
+        out.push(block(key.to_owned(), LogisticsLook::Pipe));
+    }
     out
 }
 
