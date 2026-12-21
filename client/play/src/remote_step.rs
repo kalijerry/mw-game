@@ -43,9 +43,19 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
+        if let Some(landing) = out.report.landed {
+            self.bounce_on_pad(&landing);
+        }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         let used = self.pick_remote_use(out.action);
+        // 门铃没有状态，只在本机提示。
+        let mut notes = Vec::new();
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         if !used {
@@ -98,11 +108,13 @@ impl VoxelGame {
                 drops: vec![],
                 opened: ask.opened,
                 opened_vault: None,
-                notices: vec![],
+                notices: notes,
                 chest: ask.chest,
                 furnace: ask.furnace,
                 #[cfg(feature = "factory")]
                 sorter: None,
+                #[cfg(feature = "factory")]
+                cover: None,
                 #[cfg(feature = "factory")]
                 tank: ask.tank,
                 #[cfg(feature = "factory")]
