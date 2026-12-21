@@ -1,0 +1,6 @@
+{
+  "format": "mw-game/perf-baseline/v1",
+  "commit": "7d521f0698fa1343f3a5fabd2941e48765d01dc459e28940d0d5cd03d5f42833",
+  "set_on": "2026-12-21",
+  "reason": "建立固定基线。夜间运行在同一台机器上重新构建并交替测量这个提交，不保存耗时数字。"
+}
