@@ -2,7 +2,7 @@
 
 use crate::registry::{BlockStage, PackContent};
 use mw_content::shard_extra::{append_extra_items, register_extra_blocks};
-use mw_content::shard_items::ENDGAME_GROUPS;
+use mw_content::shard_items::{append_endgame_recipes, ENDGAME_GROUPS};
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_world::Registry;
 
@@ -22,6 +22,8 @@ impl PackContent for Endgame {
         catalog: &mut Catalog,
         known: &ItemRegistry,
     ) -> Result<(), DataError> {
-        append_extra_items(catalog, known, ENDGAME_GROUPS).map(drop)
+        append_extra_items(catalog, known, ENDGAME_GROUPS)?;
+        // 终局机器配方引用上面刚追加的物品。
+        append_endgame_recipes(catalog).map(drop)
     }
 }

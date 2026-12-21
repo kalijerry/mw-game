@@ -19,6 +19,7 @@ mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
 mod cooler;
+mod endgame_recipes;
 mod groups;
 mod ore_recipes;
 mod recycle_recipes;
@@ -33,6 +34,7 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
+pub use endgame_recipes::{append_endgame_recipes, COMPRESSOR_STATION, SYNTH_STATION};
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
