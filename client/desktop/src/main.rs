@@ -3,6 +3,7 @@ mod audit;
 mod bench;
 mod debug_marks;
 mod diag;
+mod extensions;
 mod frame_bench;
 mod gameui;
 mod overlay;

@@ -32,6 +32,7 @@ pub enum Screen {
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
     List(Box<ListScreen>),
+    Form(Box<crate::form_screen::FormScreen>),
     Route(Box<RouteScreen>),
     Frequency(Box<crate::frequency::FrequencyScreen>),
     Tank(Box<TankScreen>),
@@ -40,6 +41,8 @@ pub enum Screen {
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Menu(Box<Menu>),
+    /// 轮盘、交互菜单、动作搜索。
+    Quick(Box<crate::quick::QuickScreen>),
 }
 
 pub struct Ui {
@@ -79,21 +82,8 @@ impl Ui {
         }
     }
 
-    /// 按键设置页正在等新键。窗口层此时应把物理键名交给 `bind_key`。
-    pub fn listening_key(&self) -> bool {
-        matches!(&self.screen, Screen::Menu(m) if m.listening())
-    }
-
-    /// 把物理键名绑给按键页里正在等待的动作，并同步设置。
-    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
-        let Screen::Menu(m) = &mut self.screen else {
-            return vec![];
-        };
-        let actions = m.bind_key(key);
-        self.settings = m.settings.clone();
-        actions
-    }
-
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
+    /// 其他界面关闭，避免布局过期。
     /// 手柄改键页是否正在等待手柄按键。
     pub fn listening_pad(&self) -> bool {
         matches!(&self.screen, Screen::Menu(m) if m.listening_pad())
@@ -179,6 +169,7 @@ impl Ui {
             }
             Screen::Label(s) => s.event(ev),
             Screen::List(s) => s.event(ev),
+            Screen::Form(s) => s.event(ev),
             Screen::Route(s) => s.event(ev),
             Screen::Frequency(s) => s.event(ev, data.items, player),
             Screen::Tank(s) => s.event(ev),
@@ -187,7 +178,9 @@ impl Ui {
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
+            Screen::Quick(s) => s.event(ev),
         };
+        self.keep_wheel(&actions);
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
@@ -270,6 +263,7 @@ impl Ui {
             }
             Screen::Label(s) => s.draw(out),
             Screen::List(s) => s.draw(data.items, out),
+            Screen::Form(s) => s.draw(data.items, out),
             Screen::Route(s) => s.draw(data.items, out),
             Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
@@ -278,6 +272,7 @@ impl Ui {
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
+            Screen::Quick(s) => s.draw(out),
         }
     }
 }

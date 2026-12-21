@@ -10,6 +10,10 @@ use std::sync::Arc;
 /// 一段的图形个数。小了每段的固定开销占比高，大了一个数字变化就连累更多图形。
 const SEGMENT: usize = 32;
 
+/// 沿用的段不到三分之一时，比较和复制的开销超过省下的，接下来这么多帧整帧直接重做，
+/// 然后再试一次。界面静下来后最多晚这么多帧开始沿用。
+const REST: u32 = 14;
+
 /// 图形之外影响网格与上传内容的条件。
 #[derive(Clone, Copy, PartialEq)]
 struct Setup {
@@ -27,6 +31,8 @@ pub(crate) struct HudCache {
     shapes: Vec<ClippedShape>,
     /// 每段在 `paint` 里占几个网格。
     counts: Vec<usize>,
+    /// 还要直接重做几帧。
+    rest: u32,
     pub paint: Vec<ClippedPrimitive>,
 }
 
@@ -39,6 +45,11 @@ impl HudCache {
         pixels_per_point: f32,
         size: [u32; 2],
     ) -> bool {
+        if self.rest > 0 {
+            self.rest -= 1;
+            self.paint = ctx.tessellate(shapes, pixels_per_point);
+            return true;
+        }
         let setup = Setup {
             pixels_per_point,
             size,
@@ -64,6 +75,15 @@ impl HudCache {
             .collect();
         if segments == self.counts.len() && kept.iter().all(|k| *k) {
             return false;
+        }
+        let reused = kept.iter().filter(|k| **k).count();
+        if !self.counts.is_empty() && reused * 3 < segments {
+            self.rest = REST;
+            self.setup = None;
+            self.shapes.clear();
+            self.counts.clear();
+            self.paint = ctx.tessellate(shapes, pixels_per_point);
+            return true;
         }
         let mut old = std::mem::take(&mut self.paint).into_iter();
         let old_counts = std::mem::take(&mut self.counts);
@@ -113,151 +133,5 @@ fn same(a: &Shape, b: &Shape) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use egui::{pos2, vec2, Align2, Color32, FontId, LayerId, Rect};
-
-    struct Rig {
-        ctx: egui::Context,
-        cache: HudCache,
-    }
-
-    impl Rig {
-        /// 画一帧；返回网格是否重做，并核对沿用的网格与重新计算的完全相同。
-        fn frame(&mut self, ppp: f32, draw: impl Fn(&egui::Painter)) -> bool {
-            let mut raw = egui::RawInput {
-                screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(400., 300.))),
-                ..Default::default()
-            };
-            raw.viewports
-                .entry(raw.viewport_id)
-                .or_default()
-                .native_pixels_per_point = Some(ppp);
-            let out = self
-                .ctx
-                .run_ui(raw, |ui| draw(&ui.ctx().layer_painter(LayerId::debug())));
-            let want = self.ctx.tessellate(out.shapes.clone(), ppp);
-            let redone = self.cache.update(&self.ctx, out.shapes, ppp, [400, 300]);
-            assert_eq!(merged(&want), merged(&self.cache.paint));
-            redone
-        }
-    }
-
-    /// 分段会在段边界多切一刀。把裁剪框和贴图相同的相邻网格接起来，才好和一次算完的比。
-    fn merged(list: &[ClippedPrimitive]) -> Vec<(Rect, egui::Mesh)> {
-        let mut out: Vec<(Rect, egui::Mesh)> = Vec::new();
-        for p in list {
-            let egui::epaint::Primitive::Mesh(mesh) = &p.primitive else {
-                panic!("只画了网格");
-            };
-            match out.last_mut() {
-                Some((clip, last))
-                    if *clip == p.clip_rect && last.texture_id == mesh.texture_id =>
-                {
-                    last.append_ref(mesh)
-                }
-                _ => out.push((p.clip_rect, mesh.clone())),
-            }
-        }
-        out
-    }
-
-    fn panel(p: &egui::Painter, text: &str, w: f32) {
-        p.rect_filled(
-            Rect::from_min_size(pos2(5., 5.), vec2(w, 20.)),
-            3.,
-            Color32::RED,
-        );
-        p.circle_filled(pos2(50., 80.), 9., Color32::GREEN);
-        let font = FontId::proportional(14.);
-        p.text(pos2(10., 40.), Align2::LEFT_TOP, text, font, Color32::WHITE);
-    }
-
-    #[test]
-    fn identical_frames_reuse_the_mesh_and_any_difference_redoes_it() {
-        let mut r = Rig {
-            ctx: egui::Context::default(),
-            cache: HudCache::default(),
-        };
-        assert!(r.frame(1., |p| panel(p, "12:00", 60.)));
-        r.frame(1., |p| panel(p, "12:00", 60.));
-        assert!(!r.frame(1., |p| panel(p, "12:00", 60.)));
-        assert!(r.frame(1., |p| panel(p, "12:01", 60.)), "文字变了");
-        assert!(r.frame(1., |p| panel(p, "12:01", 61.)), "矩形变了");
-        assert!(r.frame(2., |p| panel(p, "12:01", 61.)), "像素密度变了");
-        assert!(r.frame(2., |_| {}), "图形没了");
-    }
-
-    #[test]
-    fn a_change_in_one_segment_keeps_the_meshes_of_the_others() {
-        let mut r = Rig {
-            ctx: egui::Context::default(),
-            cache: HudCache::default(),
-        };
-        let row = |p: &egui::Painter, n: usize, moved: usize| {
-            for i in 0..n {
-                let y = if i == moved { 9. } else { 5. };
-                let at = Rect::from_min_size(pos2(i as f32 * 3., y), vec2(2., 2.));
-                p.rect_filled(at, 0., Color32::RED);
-            }
-        };
-        let n = SEGMENT * 3;
-        let address = |r: &Rig, i: usize| match &r.cache.paint[i].primitive {
-            egui::epaint::Primitive::Mesh(m) => m.vertices.as_ptr(),
-            _ => panic!("只画了网格"),
-        };
-        r.frame(1., |p| row(p, n, n));
-        assert_eq!(r.cache.counts, [1, 1, 1]);
-        let before = [0, 1, 2].map(|i| address(&r, i));
-        assert!(r.frame(1., |p| row(p, n, SEGMENT + 1)));
-        assert_eq!(address(&r, 0), before[0], "前一段原样沿用");
-        assert_eq!(address(&r, 2), before[2], "后一段原样沿用");
-        // 变短、变长、缩到空再回来，每一步 `frame` 都核对与重新计算的相同。
-        for n in [n - 1, SEGMENT * 2, SEGMENT * 2 + 5, 1, n] {
-            assert!(r.frame(1., |p| row(p, n, n)));
-            assert!(!r.frame(1., |p| row(p, n, n)));
-        }
-        assert!(r.frame(1., |_| {}));
-        assert!(r.frame(1., |p| row(p, n, n)));
-    }
-
-    #[test]
-    fn an_image_redrawn_every_frame_still_reuses_the_mesh() {
-        let mut r = Rig {
-            ctx: egui::Context::default(),
-            cache: HudCache::default(),
-        };
-        let image = |p: &egui::Painter, x: f32| {
-            let uv = Rect::from_min_max(pos2(0., 0.), pos2(1., 1.));
-            let at = Rect::from_min_size(pos2(x, 5.), vec2(64., 64.));
-            p.image(egui::TextureId::User(7), at, uv, Color32::WHITE);
-        };
-        assert!(r.frame(1., |p| image(p, 5.)));
-        r.frame(1., |p| image(p, 5.));
-        assert!(!r.frame(1., |p| image(p, 5.)));
-        assert!(r.frame(1., |p| image(p, 6.)), "图片挪了");
-    }
-
-    #[test]
-    fn a_grown_font_atlas_redoes_unchanged_text() {
-        let mut r = Rig {
-            ctx: egui::Context::default(),
-            cache: HudCache::default(),
-        };
-        let size = |r: &Rig| r.ctx.fonts(|f| f.font_image_size());
-        for _ in 0..3 {
-            r.frame(1., |p| panel(p, "abc", 60.));
-        }
-        let before = size(&r);
-        // 只排版不画出来：图形不变，图集却长大。
-        let redone = r.frame(1., |p| {
-            panel(p, "abc", 60.);
-            for px in 40..140 {
-                let font = FontId::proportional(px as f32);
-                let _ = p.layout_no_wrap("ABCDEFGHWM".into(), font, Color32::WHITE);
-            }
-        });
-        assert_ne!(size(&r), before, "测试要让图集真的长大");
-        assert!(redone);
-    }
-}
+#[path = "hud_cache_tests.rs"]
+mod tests;

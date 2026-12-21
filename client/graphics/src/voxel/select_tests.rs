@@ -61,7 +61,7 @@ impl Rig {
     }
 
     fn update(&mut self, view_proj: Mat4, eye: Vec3) -> Change {
-        if let Some(r) = self.table.take_dirty() {
+        for r in self.table.take_dirty() {
             let len = self.origins.len().max(r.end);
             self.origins.resize(len, [f32::NAN; 4]);
             self.origins[r.clone()].copy_from_slice(&self.table.origins()[r]);
@@ -229,13 +229,28 @@ fn replacing_keeps_the_slot_and_removal_moves_only_the_last() {
     for x in 0..5 {
         rig.put([x, 0, 0], 1, 0);
     }
-    assert_eq!(rig.table.take_dirty(), Some(0..5));
+    assert_eq!(rig.table.take_dirty(), vec![0..5]);
     rig.put([2, 0, 0], 3, 1);
-    assert_eq!(rig.table.take_dirty(), None, "原位替换不动原点");
+    assert_eq!(rig.table.take_dirty(), vec![], "原位替换不动原点");
     rig.table.remove(&[1, 0, 0]);
     assert_eq!(rig.table.keys()[1], [4, 0, 0]);
-    assert_eq!(rig.table.take_dirty(), Some(1..2));
+    assert_eq!(rig.table.take_dirty(), vec![1..2]);
     rig.table.remove(&[3, 0, 0]);
-    assert_eq!(rig.table.take_dirty(), None, "删末尾不用补位");
+    assert_eq!(rig.table.take_dirty(), vec![], "删末尾不用补位");
     assert!(rig.table.remove(&[3, 0, 0]).is_none());
+}
+
+#[test]
+fn distant_changes_are_written_as_separate_ranges() {
+    let mut rig = Rig::new();
+    for x in 0..500 {
+        rig.put([x, 0, 0], 1, 0);
+    }
+    assert_eq!(rig.table.take_dirty(), vec![0..500]);
+    // 卸载改前面的槽位，加载写在末尾；挨得近的 100 和 103 并成一段。
+    for x in [5, 100, 103] {
+        rig.table.remove(&[x, 0, 0]);
+    }
+    rig.put([900, 0, 0], 1, 0);
+    assert_eq!(rig.table.take_dirty(), vec![5..6, 100..104, 497..498]);
 }

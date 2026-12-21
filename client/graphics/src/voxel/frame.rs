@@ -54,7 +54,7 @@ impl VoxelRenderer {
         };
         // A chunk's slot in the table is its index in the origins buffer
         // (`first_instance`), preserving the `pack.rs` shader contract.
-        if let Some(slots) = self.chunks.take_dirty() {
+        for slots in self.chunks.take_dirty() {
             let bytes = ORIGIN_BYTES as usize;
             if self.origins.write_range(
                 device,

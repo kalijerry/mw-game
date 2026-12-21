@@ -6,6 +6,9 @@ use super::arena::Slice;
 use std::collections::HashMap;
 use std::ops::Range;
 
+/// 相隔不到这么多槽位（每个 16 字节）的两段并成一次写入，比多调一次写缓冲便宜。
+const MERGE_GAP: usize = 64;
+
 /// 一个区块在大缓冲里的两段网格。
 #[derive(Default)]
 pub(super) struct GpuChunk {
@@ -22,7 +25,8 @@ pub(super) struct ChunkTable {
     chunks: Vec<GpuChunk>,
     version: u64,
     layout: u64,
-    dirty: Option<Range<usize>>,
+    /// 原点变过的槽位，可能重复。
+    dirty: Vec<u32>,
 }
 
 impl ChunkTable {
@@ -76,7 +80,7 @@ impl ChunkTable {
         self.keys.push(key);
         self.origins.push([o[0], o[1], o[2], 0.]);
         self.chunks.push(chunk);
-        self.touch(slot);
+        self.dirty.push(slot as u32);
     }
 
     /// 取出区块，由末尾的区块补上空位。
@@ -89,20 +93,26 @@ impl ChunkTable {
         let chunk = self.chunks.swap_remove(slot);
         if let Some(moved) = self.keys.get(slot) {
             self.index.insert(*moved, slot as u32);
-            self.touch(slot);
+            self.dirty.push(slot as u32);
         }
         Some(chunk)
     }
 
-    fn touch(&mut self, slot: usize) {
-        let r = self.dirty.get_or_insert(slot..slot + 1);
-        *r = r.start.min(slot)..r.end.max(slot + 1);
-    }
-
-    /// 取走自上次以来原点变过的槽位区间。
-    pub fn take_dirty(&mut self) -> Option<Range<usize>> {
-        let r = self.dirty.take()?;
-        let end = r.end.min(self.keys.len());
-        (r.start < end).then_some(r.start..end)
+    /// 取走自上次以来原点变过的槽位，合成从小到大、互不相接的几段。
+    ///
+    /// 流式加载时卸载改前面的槽位、加载写在末尾，合成一段会把中间没变的也重写一遍。
+    pub fn take_dirty(&mut self) -> Vec<Range<usize>> {
+        let mut out: Vec<Range<usize>> = Vec::new();
+        self.dirty.sort_unstable();
+        for slot in self.dirty.drain(..).map(|s| s as usize) {
+            if slot >= self.keys.len() {
+                break;
+            }
+            match out.last_mut() {
+                Some(last) if slot < last.end + MERGE_GAP => last.end = slot + 1,
+                _ => out.push(slot..slot + 1),
+            }
+        }
+        out
     }
 }

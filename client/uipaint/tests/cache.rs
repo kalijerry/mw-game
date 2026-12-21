@@ -3,7 +3,7 @@ use egui::{pos2, vec2, FontId, Id, LayerId, Order, RawInput, Rect, Shape, Vec2};
 use mw_items::{ItemStack, PlayerInv};
 use mw_sandbox::builtin;
 use mw_ui::{Data, DrawList, Settings, Ui};
-use mw_uipaint::{paint, FlatIcons, PaintCache};
+use mw_uipaint::{paint, FlatIcons, IconSource, PaintCache};
 use std::sync::Arc;
 
 fn layer() -> LayerId {
@@ -45,33 +45,69 @@ fn commands(bar: f32) -> DrawList {
     list
 }
 
+/// 缓存和直接画各用一个上下文。放在一个里，直接画的那帧会让 egui 清掉缓存用的探针文字，
+/// 缓存就永远不命中，测了等于没测。
 struct Rig {
-    ctx: egui::Context,
+    cached: egui::Context,
+    direct: egui::Context,
     cache: std::cell::RefCell<PaintCache>,
 }
 
 impl Rig {
     fn new() -> Self {
         Self {
-            ctx: egui::Context::default(),
+            cached: egui::Context::default(),
+            direct: egui::Context::default(),
             cache: Default::default(),
         }
     }
 
     /// 用缓存画一帧，核对与直接画的图形相同。
     fn check(&self, bar: f32, scale: f32, origin: Vec2, ppp: f32) -> Vec<ClippedShape> {
-        let cached = frame(&self.ctx, ppp, |p| {
+        let cached = frame(&self.cached, ppp, |p| {
             let mut list = commands(bar);
             let mut cache = self.cache.borrow_mut();
             cache.paint(p, &mut list, scale, origin, &FlatIcons);
         });
-        let direct = frame(&self.ctx, ppp, |p| {
+        let direct = frame(&self.direct, ppp, |p| {
+            // 缓存多排的那段探针文字也占图集，这边照排一份，字形坐标才可比。
+            let _ = p.layout_no_wrap("·".into(), FontId::proportional(10.), egui::Color32::WHITE);
             paint(p, &commands(bar), scale, origin, &FlatIcons)
         });
         assert!(!direct.is_empty());
-        assert_eq!(cached, direct);
+        assert!(cached == direct, "沿用的图形和直接画的不同");
         cached
     }
+
+    /// 画一帧，返回图标来源是否被重新调用，也就是有没有真的重画。
+    fn repainted(&self, bar: f32) -> bool {
+        let icons = Counting::default();
+        frame(&self.cached, 1., |p| {
+            let mut cache = self.cache.borrow_mut();
+            cache.paint(p, &mut commands(bar), 1., Vec2::ZERO, &icons);
+        });
+        icons.0.get() > 0
+    }
+}
+
+#[derive(Default)]
+struct Counting(std::cell::Cell<usize>);
+
+impl IconSource for Counting {
+    fn paint(&self, p: &egui::Painter, rect: Rect, item: mw_items::ItemId, color: egui::Color32) {
+        self.0.set(self.0.get() + 1);
+        FlatIcons.paint(p, rect, item, color);
+    }
+}
+
+#[test]
+fn unchanged_commands_are_not_painted_again() {
+    let r = Rig::new();
+    assert!(r.repainted(50.));
+    assert!(!r.repainted(50.), "命令没变就沿用");
+    assert!(!r.repainted(50.));
+    assert!(r.repainted(51.), "命令变了要重画");
+    assert!(!r.repainted(51.));
 }
 
 fn first_text(shapes: &[ClippedShape]) -> Arc<egui::Galley> {
@@ -107,20 +143,24 @@ fn a_rebuilt_font_atlas_lays_the_text_out_again() {
     r.check(50., 1., zero, 1.);
     r.check(50., 1., zero, 1.);
     let old = first_text(&r.check(50., 1., zero, 1.));
-    // 用大量大字号把图集撑满，下一帧开头 egui 就会整张重建。
-    let mut full = false;
-    for px in 60..400 {
-        frame(&r.ctx, 1., |p| {
+    // 照常画界面的同一帧里用大字号把图集撑满，下一帧开头 egui 就会整张重建。
+    let fill = |p: &egui::Painter| {
+        for px in 60..400 {
             let font = FontId::proportional(px as f32);
             let text = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm";
             let _ = p.layout_no_wrap(text.into(), font, egui::Color32::WHITE);
-        });
-        if r.ctx.fonts(|f| f.font_atlas_fill_ratio()) > 0.8 {
-            full = true;
-            break;
+            if p.ctx().fonts(|f| f.font_atlas_fill_ratio()) > 0.8 {
+                return;
+            }
         }
-    }
-    assert!(full, "测试要让图集真的填满");
+        panic!("测试要让图集真的填满");
+    };
+    frame(&r.cached, 1., |p| {
+        let mut cache = r.cache.borrow_mut();
+        cache.paint(p, &mut commands(50.), 1., zero, &FlatIcons);
+        fill(p);
+    });
+    frame(&r.direct, 1., fill);
     let new = first_text(&r.check(50., 1., zero, 1.));
     assert!(!Arc::ptr_eq(&old, &new), "旧排版的字形坐标已经作废");
 }
