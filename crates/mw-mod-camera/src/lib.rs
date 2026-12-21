@@ -13,9 +13,11 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod manifest;
 mod site;
 mod spec;
 
+pub use manifest::MANIFEST;
 pub use site::{Camera, CameraView, Lost, CAMERA_ID, NAME_MAX, RANGES};
 pub use spec::{encode_spec, parse_spec, Spec, SPEC_PREFIX};
 
