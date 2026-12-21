@@ -74,6 +74,12 @@ pub fn new_world_dir() -> Option<PathBuf> {
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。
 pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
+    let (mut settings, problem) = read_settings();
+    crate::extensions::build().install(settings.keys.keymap_mut());
+    (settings, problem)
+}
+
+fn read_settings() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);
     };

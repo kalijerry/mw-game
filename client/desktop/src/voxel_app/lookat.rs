@@ -1,9 +1,11 @@
 //! 准星信息面板：每帧算出要显示的行，F7 开关。
 
+use super::quick::Looked;
 use super::Play;
 use mw_items::ItemId;
 use mw_play::FrameOutput;
 use mw_ui::LookCard;
+use mw_world::{BlockPos, BlockRegistry};
 use std::time::Duration;
 
 impl Play {
@@ -23,9 +25,13 @@ impl Play {
     /// 记下准星指着什么（与信息面板开关无关），交互菜单按它列项。
     fn note_looked_at(&mut self, out: &FrameOutput) {
         let held = self.vui.ui.with_survival(|s| mw_play::held_mining_tool(s));
-        self.looked_at = out.target.and_then(|_| {
+        self.looked_at = out.target.and_then(|hit| {
             let info = self.game.look_info_held(out.target, false, held)?;
-            Some((info.lines.first()?.clone(), info.icon.map(ItemId)))
+            let pos = [hit.cell.x, hit.cell.y, hit.cell.z];
+            let block = self.game.block(BlockPos::new(pos[0], pos[1], pos[2]))?;
+            let name = self.game.registry().def(block)?.name.clone();
+            let title = info.lines.first()?.clone();
+            Some(Looked::new(title, info.icon.map(ItemId), name, pos))
         });
     }
 

@@ -71,7 +71,9 @@ struct Play {
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。
-    looked_at: quick::LookedAt,
+    looked_at: Option<quick::Looked>,
+    /// 扩展登记的动作与订阅。
+    extensions: mw_keymap::Extensions,
     /// 交互菜单打开时指着的物品。
     interact_item: Option<mw_items::ItemId>,
     /// 按着的修饰键与按下时的翻译结果，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。

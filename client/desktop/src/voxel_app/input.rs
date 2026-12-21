@@ -70,6 +70,9 @@ impl Play {
             }
             return;
         }
+        if !event.repeat && self.extension_key(&chord, down) {
+            return;
+        }
         let released = if down { None } else { self.input.release(raw) };
         let keys = &self.vui.ui.ui.settings.keys;
         let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, window))

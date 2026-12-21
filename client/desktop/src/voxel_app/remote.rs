@@ -105,6 +105,7 @@ impl Play {
             sprint_tap: false,
             input: Default::default(),
             looked_at: None,
+            extensions: crate::extensions::build(),
             interact_item: None,
             preedit: false,
             cursor: (0., 0.),

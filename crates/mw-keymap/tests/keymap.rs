@@ -1,6 +1,8 @@
 //! 场景分层、扩展建议键让位、冲突查询。
 
-use mw_keymap::{chord, split_chord, ActionDef, Keymap, RegisterError, Scene};
+use mw_keymap::{
+    chord, split_chord, ActionDef, Extensions, Keymap, RegisterError, Scene, Target, Trigger,
+};
 
 fn def(id: &str, scene: Scene, key: &str) -> ActionDef {
     ActionDef {
@@ -70,4 +72,37 @@ fn chords_round_trip() {
     assert_eq!(c, "Ctrl+Shift+KeyG");
     assert_eq!(split_chord(&c), (true, false, true, "KeyG"));
     assert_eq!(chord(true, false, false, "ShiftLeft"), "ShiftLeft");
+}
+
+#[test]
+fn extensions_install_actions_list_block_items_and_deliver_triggers() {
+    let mut ext = Extensions::default();
+    ext.register(def("demo:flip", Scene::Play, "KeyE")).unwrap();
+    ext.add_block_item("demo:panel", "demo:flip");
+    ext.add_block_item("demo:panel", "demo:missing");
+    let heard = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = heard.clone();
+    ext.subscribe("demo", move |t| sink.borrow_mut().push(t.clone()));
+
+    let mut keys = base();
+    ext.install(&mut keys);
+    ext.install(&mut keys);
+    assert_eq!(keys.binding("demo:flip"), "");
+    assert_eq!(keys.actions().count(), 3);
+    assert_eq!(ext.block_items("demo:panel").count(), 1);
+    assert_eq!(ext.block_items("demo:other").count(), 0);
+
+    let trigger = Trigger {
+        action: "demo:flip".into(),
+        target: Some(Target {
+            block: "demo:panel".into(),
+            pos: [1, 2, 3],
+        }),
+    };
+    assert!(ext.fire(&trigger));
+    assert_eq!(*heard.borrow(), vec![trigger]);
+    assert!(!ext.fire(&Trigger {
+        action: "other:x".into(),
+        target: None,
+    }));
 }

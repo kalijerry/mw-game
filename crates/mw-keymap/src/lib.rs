@@ -10,9 +10,11 @@
 #![forbid(unsafe_code)]
 
 mod chord;
+mod extensions;
 mod keymap;
 mod scene;
 
 pub use chord::{chord, split_chord};
+pub use extensions::{Extensions, Target, Trigger};
 pub use keymap::{ActionDef, Keymap, RegisterError};
 pub use scene::Scene;

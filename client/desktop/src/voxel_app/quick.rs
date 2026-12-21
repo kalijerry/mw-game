@@ -3,9 +3,10 @@
 
 use super::Play;
 use mw_items::ItemId;
+use mw_keymap::{Scene, Target, Trigger};
 use mw_ui::i18n::tr;
 use mw_ui::keybinds::Action;
-use mw_ui::{interact_entry, UiEvent};
+use mw_ui::{interact_entry, QuickEntry, UiEvent};
 use std::time::Duration;
 
 impl Play {
@@ -39,7 +40,12 @@ impl Play {
         if !self.may_pop() {
             return;
         }
-        let Some((title, item)) = self.looked_at.clone() else {
+        let Some(Looked {
+            title,
+            item,
+            target,
+        }) = self.looked_at.clone()
+        else {
             self.push_notice_for(tr("key.interact.none"), Duration::from_secs(2));
             return;
         };
@@ -53,6 +59,16 @@ impl Play {
             uses.id = USES.into();
             entries.push(uses);
         }
+        // 扩展给这个方块登记的项排在通用项后面。
+        entries.extend(
+            self.extensions
+                .block_items(&target.block)
+                .map(|a| QuickEntry {
+                    id: a.id.clone(),
+                    label: tr(&a.name),
+                    hint: String::new(),
+                }),
+        );
         self.interact_item = item;
         self.vui.ui.ui.open_interact(title, entries);
         self.popped();
@@ -68,7 +84,11 @@ impl Play {
                 return;
             }
         }
-        match Action::from_id(id) {
+        let Some(action) = Action::from_id(id) else {
+            self.fire_extension(id);
+            return;
+        };
+        match Some(action) {
             Some(Action::Inventory) => self.ui_key(mw_ui::Key::Inventory),
             Some(Action::Recipes) => self.ui_key(mw_ui::Key::Recipes),
             Some(Action::SwapHands) => self.ui_key(mw_ui::Key::SwapHands),
@@ -85,6 +105,41 @@ impl Play {
         }
     }
 
+    /// 按键绑在扩展动作上时触发它；返回是否已经用掉这个键。
+    pub(super) fn extension_key(&mut self, chord: &str, down: bool) -> bool {
+        if !self.may_pop() {
+            return false;
+        }
+        let keys = self.vui.ui.ui.settings.keys.keymap();
+        let plain = mw_keymap::split_chord(chord).3;
+        let scenes = [Scene::Play, Scene::Global];
+        let hit = keys
+            .lookup(chord, &scenes)
+            .or_else(|| keys.lookup(plain, &scenes));
+        // 自带动作优先，走原来的路。
+        let Some(id) = hit
+            .filter(|a| Action::from_id(&a.id).is_none())
+            .map(|a| a.id.clone())
+        else {
+            return false;
+        };
+        if down {
+            self.fire_extension(&id);
+        }
+        true
+    }
+
+    /// 把“动作被触发”交给订阅它的扩展。
+    fn fire_extension(&mut self, id: &str) {
+        let trigger = Trigger {
+            action: id.to_string(),
+            target: self.looked_at.as_ref().map(|l| l.target.clone()),
+        };
+        if !self.extensions.fire(&trigger) {
+            self.push_notice(tr("key.run.unavailable"));
+        }
+    }
+
     /// 界面类动作走界面事件。
     fn ui_key(&mut self, key: mw_ui::Key) {
         self.vui.ui.push_events([UiEvent::Key(key)]);
@@ -94,5 +149,20 @@ impl Play {
 /// 交互菜单里“查能做什么”的临时 id。
 const USES: &str = "mw:interact_uses";
 
-/// 指着的东西：名称和对应物品。
-pub(super) type LookedAt = Option<(String, Option<ItemId>)>;
+/// 准星指着的东西。
+#[derive(Clone)]
+pub(super) struct Looked {
+    title: String,
+    item: Option<ItemId>,
+    target: Target,
+}
+
+impl Looked {
+    pub(super) fn new(title: String, item: Option<ItemId>, block: String, pos: [i32; 3]) -> Self {
+        Self {
+            title,
+            item,
+            target: Target { block, pos },
+        }
+    }
+}
