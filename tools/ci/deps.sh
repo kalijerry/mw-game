@@ -8,8 +8,15 @@ case "${1:?workspace}" in
     client|network) cd "$1" ;;
     *) echo "未知工作区 $1" >&2; exit 2 ;;
 esac
-python3 - <<'PY'
+# 指定包后默认只清理调试配置。基准工作流需要显式传入发布配置。
+case "${2:-debug}" in
+    debug) set -- ;;
+    release) set -- --release ;;
+    *) echo "未知构建配置 $2" >&2; exit 2 ;;
+esac
+python3 - "$@" <<'PY'
 import subprocess
+import sys
 import tomllib
 
 with open("Cargo.lock", "rb") as lock:
@@ -17,6 +24,6 @@ with open("Cargo.lock", "rb") as lock:
 if not local:
     raise SystemExit("缺少本地包，拒绝清理")
 specs = [f"--package={p['name']}" for p in local]
-subprocess.run(["cargo", "clean", "--locked", "--offline", *specs], check=True)
+subprocess.run(["cargo", "clean", "--locked", "--offline", *sys.argv[1:], *specs], check=True)
 PY
 du -sh target

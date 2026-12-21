@@ -70,12 +70,16 @@ class QuickCheck(unittest.TestCase):
         self.execute("deps", "network")
         self.assertEqual(self.log.read_text().strip(),
                          f"{workspace} clean --locked --offline --package=local --package=path-dep")
+        self.execute("deps", "network", "release")
+        self.assertEqual(self.log.read_text().splitlines()[-1],
+                         f"{workspace} clean --locked --offline --release --package=local --package=path-dep")
         self.stub("cargo", "exit 7")
         self.execute("deps", "network", ok=False)
 
     def test_reject_unknown_workspace_and_empty_package_set(self):
         self.execute("rust", "unknown", ok=False)
         self.execute("deps", "..", ok=False)
+        self.execute("deps", "root", "unknown", ok=False)
         (self.root / "Cargo.lock").write_text("package = []\n")
         self.execute("deps", "root", ok=False)
         self.assertFalse(self.log.exists())
