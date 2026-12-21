@@ -1,5 +1,5 @@
 //! 先统一方块名称，再把遗迹、岛和区域矿床挂到无图形的生成阶段。
-use crate::late::{late_blocks, LATE};
+use crate::late::{late_blocks, LATE, OWNED_ELSEWHERE};
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
@@ -111,7 +111,9 @@ impl Generators {
             if blocks.lookup(&id).is_none() {
                 blocks.register(BlockDef::solid(&id, 0))?;
             }
-            extra.push(id);
+            if !OWNED_ELSEWHERE.contains(name) {
+                extra.push(id);
+            }
         }
         let mut regions = BTreeMap::new();
         for table in tables {
@@ -219,6 +221,11 @@ fn region(
                 id("ore_reef_slag")?,
                 id("ore_root_11")?,
             ],
+            outcrop: [
+                Some(id("outcrop_reef_crystal")?),
+                Some(id("outcrop_reef_slag")?),
+                None,
+            ],
         };
         return Ok(island_worldgen(
             seed,
@@ -246,8 +253,7 @@ fn region(
         g.stages = vec![Box::new(stage)];
         return Ok(g);
     }
-    g.deposits =
-        Box::new(RegionDeposits::from_table(t, &lookup, 96, 16, 65).map_err(|e| e.to_string())?);
+    g.deposits = Box::new(RegionDeposits::standard(t, &lookup).map_err(|e| e.to_string())?);
     g.stages
         .retain(|s| !matches!(s.name(), "scatter" | "rare-ores"));
     if t.scatter.is_some() {
@@ -274,6 +280,11 @@ fn region(
                 id("ruin_door_t3")?,
             ],
             hidden_door: id("ruin_hidden_door")?,
+            archives: [
+                id("ruin_archive")?,
+                id("ruin_archive_far")?,
+                id("ruin_archive_deep")?,
+            ],
         };
         g.stages.push(Box::new(RuinStage {
             cfg: Default::default(),

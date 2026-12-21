@@ -1,7 +1,9 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
+use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::provider::{Overview, ServerMap, DIM};
+use super::receipt::WebReceipt;
 use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services};
 use mw_map_world::{BlockSource, ColumnStore};
 use std::net::{SocketAddr, TcpListener};
@@ -47,6 +49,7 @@ pub struct Shared {
     addr: SocketAddr,
     stop: Arc<AtomicBool>,
     dir: PathBuf,
+    ops: Arc<WebOps>,
     state: Mutex<Saved>,
 }
 
@@ -76,10 +79,11 @@ impl Shared {
         let listener = TcpListener::bind(setup.bind).map_err(|e| e.to_string())?;
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
+        let ops = Arc::new(WebOps::default());
         let services = Arc::new(Services {
             view: Arc::new(Overview { version }),
             map: Some(service.clone()),
-            commands: None,
+            commands: Some(Arc::new(WebSink { ops: ops.clone() })),
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()
@@ -95,6 +99,7 @@ impl Shared {
             addr,
             stop,
             dir: setup.dir.clone(),
+            ops,
             state: Mutex::new(Saved {
                 columns_dirty: false,
                 fog_dirty: false,
@@ -108,6 +113,26 @@ impl Shared {
         &self.map
     }
 
+    /// 把日志里恢复出的回执交还网关，然后开始接指令。
+    pub(crate) fn resume(&self, done: &[(u64, WebReceipt)]) {
+        let now = wall_ms();
+        for (account, r) in done {
+            let who = (*account, r.device);
+            if !self
+                .gateway
+                .restore_command(who, r.op, r.hash, &r.result, now)
+            {
+                eprintln!("网页控制台无法保存指令回执");
+            }
+        }
+        self.ops.open();
+    }
+
+    /// 网页指令队列，权威线程每刻取走。
+    pub fn ops(&self) -> &Arc<WebOps> {
+        &self.ops
+    }
+
     /// 网关实际监听的地址。
     pub fn addr(&self) -> SocketAddr {
         self.addr
@@ -115,11 +140,8 @@ impl Shared {
 
     /// 给玩家（账户编号等于玩家编号）发一个配对码，5 分钟内有效，只能用一次。
     pub fn issue_code(&self, player: u64) -> Result<String, String> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64);
         self.gateway
-            .issue_code(player, now)
+            .issue_code(player, wall_ms())
             .map_err(|e| format!("{e:?}"))
     }
 
@@ -175,6 +197,12 @@ impl Drop for Shared {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
     }
+}
+
+fn wall_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
 }
 
 fn read<T, E>(file: &Path, parse: impl FnOnce(&[u8]) -> Result<T, E>) -> Option<T> {

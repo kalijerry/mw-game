@@ -40,6 +40,9 @@ mod worldext;
 pub use builtin::builtin;
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
+/// 被动农区机器要看周围方块，宿主用这些登记世界读取。
+#[cfg(feature = "farm")]
+pub use mw_mod_farm::{FarmDeviceView, DEVICE_PROBES, FARM_DEVICES_ID};
 /// 放置前置条件的规则来源：宿主从站点宿主里取它的快照交给动作层；没装魔法包时恒放行。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::TeamResearch as PlaceRules;
