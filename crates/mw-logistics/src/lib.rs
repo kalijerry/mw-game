@@ -53,6 +53,7 @@ pub mod logistics_drawers;
 pub mod logistics_drawers_later;
 pub mod logistics_early_pipes;
 pub mod logistics_machine_covers;
+pub mod logistics_machine_covers_later;
 pub mod logistics_misc_1;
 pub mod logistics_misc_2;
 pub mod logistics_misc_3;
