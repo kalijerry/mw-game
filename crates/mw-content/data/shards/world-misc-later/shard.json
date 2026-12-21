@@ -136,7 +136,7 @@
    "fields": {
     "radius": 8,
     "cancels_irradiation_level": 1,
-    "open_air": true,
+    "outdoor_range": true,
     "no_power": "stop_and_notify"
    }
   },
@@ -147,7 +147,7 @@
    "fields": {
     "radius": 16,
     "cancels_irradiation_level": 2,
-    "open_air": true,
+    "outdoor_range": true,
     "no_power": "stop_and_notify"
    }
   },
