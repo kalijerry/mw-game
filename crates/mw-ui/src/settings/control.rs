@@ -1,7 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
+use super::{Field, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -60,6 +60,7 @@ impl Settings {
         matches!(
             f,
             Field::Vsync
+                | Field::Upscale
                 | Field::ShowFps
                 | Field::LookPanel
                 | Field::AdvancedTips
@@ -80,6 +81,7 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Upscale => self.upscale.temporal = !self.upscale.temporal,
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
@@ -112,6 +114,9 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
         }
+        if let Some(t) = self.upscale.fraction(f) {
+            return t;
+        }
         match f {
             Field::RenderDistance => view_fraction(self.render_distance),
             Field::DetailDistance => view_fraction(self.detail_distance),
@@ -121,6 +126,7 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Shaders => self.shaders.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -151,7 +157,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 
@@ -162,6 +171,9 @@ impl Settings {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
             return;
         }
+        if self.upscale.set_fraction(f, t) {
+            return;
+        }
         match f {
             Field::RenderDistance => self.render_distance = view_at(t),
             Field::DetailDistance => self.detail_distance = view_at(t),
@@ -170,6 +182,7 @@ impl Settings {
             // 四档：自动、1×、2×、3×。
             Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::Shaders => self.shaders = ShaderTier::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -201,7 +214,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 
@@ -209,6 +225,9 @@ impl Settings {
     pub fn value_text(&self, f: Field) -> String {
         if let Some(ch) = audio_channel(f) {
             return format!("{}%", (self.audio.channel_volume(ch) * 100.0).round());
+        }
+        if let Some(text) = self.upscale.value_text(f) {
+            return text;
         }
         let on_off = |on: bool| {
             crate::i18n::tr(if on {
@@ -237,6 +256,7 @@ impl Settings {
                 n => format!("{n}"),
             },
             Field::Vsync => on_off(self.vsync),
+            Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::ShowFps => on_off(self.show_fps),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
@@ -266,7 +286,10 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::Sharpness => unreachable!("handled above"),
         }
     }
 }

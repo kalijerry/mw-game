@@ -1,7 +1,8 @@
 //! 每帧体素绘制准备与通道记录：选出可见区块、按页合批，只重写变过的缓冲。
 use super::select::Change;
 use super::{batch, gpu_buf, Globals, VoxelRenderer, VoxelStats, ORIGIN_BYTES};
-use glam::{Mat4, Vec3};
+use crate::view::View;
+use glam::Vec3;
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
 use std::time::{Duration, Instant};
@@ -9,11 +10,12 @@ use wgpu::*;
 
 impl VoxelRenderer {
     /// Writes per-frame uniforms and picks all chunks inside the view without truncation.
-    pub fn prepare(
+    /// 剔除用不抖动的矩阵，画面静止时选择结果才能沿用。
+    pub(crate) fn prepare(
         &mut self,
         device: &Device,
         queue: &Queue,
-        view_proj: Mat4,
+        view: &View,
         eye: Vec3,
         seconds: f32,
         sky: &SkyState,
@@ -28,12 +30,17 @@ impl VoxelRenderer {
                 });
         self.shadow_dirty = shadow_dirty;
         let globals = Globals {
-            view_proj: view_proj.to_cols_array(),
-            inv_view_proj: view_proj.inverse().to_cols_array(),
+            view_proj: view.raster.to_cols_array(),
+            inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
             fog: f(sky.fog, 0.),
-            range: [self.fog[0], self.fog[1], f32::from(self.srgb), 0.],
+            range: [
+                self.fog[0],
+                self.fog[1],
+                f32::from(self.active().srgb),
+                view.mip_bias,
+            ],
             zenith: f(sky.zenith, 0.),
             horizon: f(sky.horizon, 0.),
             light_vp: light_vp.to_cols_array(),
@@ -69,7 +76,7 @@ impl VoxelRenderer {
         lap(3);
         let change = self
             .selection
-            .update(&self.chunks, view_proj, eye, &mut lap);
+            .update(&self.chunks, view.steady, eye, &mut lap);
         let (opaque, translucent) = (&self.selection.opaque, &self.selection.translucent);
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
             args.opaque
@@ -97,7 +104,7 @@ impl VoxelRenderer {
     }
 
     pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
-        pass.set_pipeline(&self.sky);
+        pass.set_pipeline(&self.active().sky);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.draw(0..3, 0..1);
     }
@@ -107,9 +114,9 @@ impl VoxelRenderer {
     pub fn draw(&self, pass: &mut RenderPass<'_>) {
         for translucent in [false, true] {
             pass.set_pipeline(if translucent {
-                &self.translucent
+                &self.active().translucent
             } else {
-                &self.opaque
+                &self.active().opaque
             });
             pass.set_bind_group(0, &self.groups[0], &[]);
             pass.set_bind_group(1, &self.groups[1], &[]);

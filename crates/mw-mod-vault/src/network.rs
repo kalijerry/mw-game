@@ -83,13 +83,18 @@ impl Network {
         &mut self.racks
     }
 
+    /// 只读地看盘架里的盘。
+    pub fn stored(&self) -> &Racks {
+        &self.racks
+    }
+
     /// 一台设备当前的通道结果。
     pub fn verdict(&self, pos: BlockPos) -> Option<Verdict> {
         self.site.verdicts().get(&pos).cloned()
     }
 
     /// 终端所在网络的合并库存，改动直接落在盘架里的盘上。终端不在线返回 `None`。
-    pub(crate) fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
+    pub fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
         if self.synced != self.site.revision() {
             self.synced = self.site.revision();
             self.racks.retarget(self.site.nets());
