@@ -48,13 +48,16 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 245
             + 45
             + 107
+            + 46
             + 49
+            + 91
             + EXTRA
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
+            - usize::from(comb) // 战斗包先装入骨头，同名分片物品不再追加
     );
-    // 另加合金炉的 5 条暂定合金配方：青铜、黄铜、琥珀金、镍铬、焊料（#1580，每种一条）。
+    // 另加合金炉的 5 条暂定合金配方：青铜、黄铜、琥珀金、镍铬、焊料（#1580，每种一条），与战斗包无关：去掉战斗包重算（farm、husbandry 共 5 个包配方），总数 935 + 5 + 5 = 945，开战斗包只多 2 个包配方。
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
