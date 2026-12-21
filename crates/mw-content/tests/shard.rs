@@ -145,8 +145,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .into_iter()
                 .map(|b| b.id),
         )
-        // 同频箱由玩法包登记，默认资源包给了它贴图，目录因此记为已存在。
-        .chain(std::iter::once("base:freq_chest".to_owned()))
+        // 同频箱已由代码登记方块，资源包补了它的贴图条目。
+        .chain(std::iter::once("base:freq_chest".to_string()))
         // 终局与魔法分组里的物品与方块的放置物品暂无合成配方，规则模块接线时补。
         .chain(
             mw_content::shard_items::ENDGAME_GROUPS
