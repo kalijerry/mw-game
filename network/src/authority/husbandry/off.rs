@@ -23,6 +23,7 @@ pub(in crate::authority) fn open(
     _: &mw_items::ItemRegistry,
     _: &[String],
     _: &mut BlockTable,
+    _: i64,
     _: u64,
 ) -> Result<Option<HusbandryServer>> {
     Ok(None)

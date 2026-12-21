@@ -131,6 +131,7 @@ impl HusbandryHost {
                 self.dirty.insert(chunk);
             }
         }
+        self.sys.populate_herds(&self.dirty, host);
         self.sys.pasture_mut().bind(now, &*host);
         if time.to == time.from && self.dirty.is_empty() {
             return false;

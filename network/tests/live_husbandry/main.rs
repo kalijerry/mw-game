@@ -1,6 +1,7 @@
 //! 服务端畜牧：与单机同一份规则、同名同字节的 `husbandry_state` 域，交互走现有 Use 与 Break 命令。
 #![cfg(feature = "husbandry")]
 
+mod herd;
 mod refs;
 mod rig;
 use anyhow::Result;

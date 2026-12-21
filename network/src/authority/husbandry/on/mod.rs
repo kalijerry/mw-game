@@ -35,6 +35,7 @@ pub(in crate::authority) struct HusbandryServer {
     trough: u32,
     last_ms: u64,
     seen: BTreeSet<ChunkPos>,
+    land: world::Land,
 }
 
 /// 计划里有畜牧且物品表认识畜牧物品时装配，并把方块破坏规格补进规则表。
@@ -45,6 +46,7 @@ pub(in crate::authority) fn open(
     items: &ItemRegistry,
     block_names: &[String],
     table: &mut BlockTable,
+    seed: i64,
     now: u64,
 ) -> Result<Option<HusbandryServer>> {
     if !plan.contains(HUSBANDRY_PACK) {
@@ -75,6 +77,13 @@ pub(in crate::authority) fn open(
         trough,
         last_ms: now,
         seen: BTreeSet::new(),
+        land: world::Land {
+            seed: seed as u64,
+            grass: block_names
+                .iter()
+                .position(|n| n == "base:grass")
+                .map(|i| i as u32),
+        },
     }))
 }
 
