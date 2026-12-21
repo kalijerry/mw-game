@@ -14,7 +14,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 测量时不要在同一台机器上跑编译或别的基准。没有安静的机器时，在 Actions 页面手动运行“性能基准定时运行”，选自己的分支，“对照”填 `main`。
 
-基线默认换上当前版本的场景源码，两侧只差生产代码，所以新加的场景也能测旧版本。旧版本接口不同而编译失败时，加 `--base-scenes` 改用它自己的场景，仅限已经含有本方法的提交。
+基线默认换上当前版本的场景源码，两侧只差生产代码，所以新加的场景也能测旧版本。旧版本接口不同而编译失败时，加 `--base-scenes` 改用它自己的场景，仅限已经含有本方法的提交。某组场景在基线上构建不了时，报告开头写明跳过了哪些。
 
 | 退出码 | 含义 |
 | --- | --- |
@@ -82,12 +82,17 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `machines_trunk` | 机器台数 | 100 / 500 / 2k（`--full` 到 8k） | 同上 |
 | `logistics_links`、`logistics_command`、`save_world` | 物流链路数 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
+| `fluid_lines` | 流体管线数 | 1k / 10k（`--full` 到 50k） | 同上 |
+| `structures` | 多方块窑数 | 100 / 300 / 1k（`--full` 到 3k） | 同上 |
+| `mixed_factory`、`mixed_factory_no_storage` | 机器台数 | 1k / 10k | `apps/mw-headless/examples/mixed_curve.rs` |
 | `network_publish` | 生物数 | 1k / 10k / 40k | `network/examples/publish_curve.rs` |
+| `furnaces` | 熔炉座数 | 1k / 10k / 40k | 同上 |
 
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
-- 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另行补档。
+- `structures` 每刻拆或补一块砖，每 20 刻有一个区块重新载入。`furnaces` 测熔炼规则本身，不含单机与服务端各自的调度。
+- 尚未覆盖：抽取流体的井，以及多线程推进。
 
 ## 新增场景
 
@@ -108,7 +113,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 混合工厂
 
-混合工厂目前只测当前版本，尚未接入前后对比。
+前后对比用 `compare_bench.py --only mixed_factory,mixed_factory_no_storage`，单线程、只看整刻。本节的命令只测当前版本，给出分项耗时并核对各线程数状态一致。
 
 `apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
 

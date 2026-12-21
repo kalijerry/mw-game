@@ -54,7 +54,9 @@ def pick_cases(base, head, only):
     both = [c for c in head.cases if c in base.cases]
     missing = sorted(set(only or []) - set(both))
     if missing:
-        raise ValueError("没有这些场景：" + "、".join(missing))
+        raise ValueError("两侧没有都构建出这些场景：" + "、".join(missing))
+    if not both:
+        raise ValueError("基线上没有任何场景构建成功")
     return [c for c in both if not only or c in only]
 
 
@@ -67,11 +69,15 @@ def measure(args, cpus, reason, out):
         where = Path(tmp) / "tree"
         try:
             commit = bench_exec.checkout(ref, where, overlay=not args.base_scenes)
-            sides = [bench_exec.Side("base", where, only=only), bench_exec.Side("head", bench_exec.ROOT, only=only)]
+            sides = [
+                bench_exec.Side("base", where, only=only, optional=True),
+                bench_exec.Side("head", bench_exec.ROOT, only=only),
+            ]
             doc = {
                 "format": FORMAT, "base": commit, "head": bench_exec.git("rev-parse", "HEAD"),
                 "head_dirty": bool(bench_exec.git("status", "--porcelain", "--untracked-files=no")),
                 "full": args.full, "rounds": args.rounds, "system": bench_exec.machine(cpus, reason),
+                "skipped": sorted(sides[1].cases.keys() - sides[0].cases.keys()) if not only else [],
                 "rows": [], "base_cases": [], "cases": [],
             }
             for case in pick_cases(*sides, only):
@@ -103,6 +109,7 @@ def render(doc):
     return "\n\n".join([
         "# 性能对比", f"基线 `{doc['base'][:12]}`，当前 `{doc['head'][:12]}`{'（含未提交改动）' if doc['head_dirty'] else ''}，"
         f"每批每侧 {doc['rounds']} 轮，{pinned}，{system['cpu']}，{system['rustc']}。",
+        *(["没有对比：基线上构建不了 " + "、".join(doc["skipped"]) + "，构建错误见日志。"] if doc["skipped"] else []),
         "判定：" + bench_judge.headline(doc["rows"]),
         bench_judge.render_compare(doc["rows"]), "## 当前版本的分布", bench_judge.render_curve(doc["cases"]),
         "## 规模斜率", check_scale_slope.render(slopes),
