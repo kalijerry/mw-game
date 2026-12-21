@@ -11,6 +11,7 @@ mod mobs;
 mod save;
 mod shield;
 pub mod tools_mob_variants_later;
+pub mod tools_neutral_anger_later;
 mod turret;
 
 pub use anger::*;
