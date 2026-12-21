@@ -1,12 +1,14 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::industry::Industry;
+use crate::outage::OutageSite;
 use crate::residency;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::{EndgameSite, ResolverIds, ResolverSite, VaultSite};
+use mw_mod_endgame_site::{EndgameSite, ResolverSite, VaultSite};
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
+use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
 use mw_mod_storage::StorageSite;
 use mw_mod_structure::{kiln_blueprint_json, StructureSite};
@@ -34,17 +36,11 @@ pub const THERMAL: &str = "workshop_thermal";
 pub const SMELTER_IO: &str = "workshop_smelter_io";
 /// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
 pub const POWERPLANTS: &str = "workshop_powerplants";
+
+/// 巨型工厂厂房域。
+pub const PLANT_HALLS: &str = "workshop_plant_halls";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
-
-/// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
-pub const ENDGAME_SITE: &str = "workshop_endgame_site";
-
-/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
-pub const VAULT_TOWER: &str = "workshop_vault_tower";
-
-/// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
-pub const RESOLVER: &str = "workshop_resolver";
 
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
@@ -64,6 +60,8 @@ pub struct FactoryState {
     pub thermal: ThermalSite,
     /// 大型多方块发电设备。
     pub powerplants: PowerPlantSite,
+    /// 巨型工厂厂房。
+    pub(crate) plant: PlantFactory,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -74,6 +72,8 @@ pub struct FactoryState {
     pub vault_towers: VaultSite,
     /// 天体解析炉。
     pub resolvers: ResolverSite,
+    /// 断电记录仪。
+    pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
     pub sites: Option<crate::SiteHost>,
     pending: Option<residency::Pending>,
@@ -125,11 +125,9 @@ impl FactoryState {
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
-        let ids = ResolverIds::resolve(
-            |k| industry.items().id(k).map(|i| i.0),
-            |k| industry.shop.fluid_id(k),
-        );
-        let resolvers = ResolverSite::install(&mut industry.shop.factory, registry, ids);
+        let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
+        let catalog = crate::plant_catalog::catalog(registry, &industry);
+        let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         Ok((
             Self {
                 industry,
@@ -140,11 +138,13 @@ impl FactoryState {
                 structures,
                 thermal,
                 powerplants,
+                plant,
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 endgame,
                 vault_towers: VaultSite::new(registry),
                 resolvers,
+                outage: OutageSite::new(registry),
                 sites: None,
                 pending,
             },
@@ -184,6 +184,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的发电设备状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(PLANT_HALLS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.plant.site.load(&bytes) {
+                    eprintln!("存档里的厂房状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的厂房状态读取失败，已跳过：{e}"),
+        }
         match store.read_state(STORAGE) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.storage.load(&bytes) {
@@ -193,33 +202,8 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的储能阵列状态读取失败，已跳过：{e}"),
         }
-        match store.read_state(ENDGAME_SITE) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.endgame.load(&bytes) {
-                    eprintln!("存档里的终局设备状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的终局设备状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(VAULT_TOWER) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.vault_towers.load(&bytes) {
-                    eprintln!("存档里的储能塔状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的储能塔状态读取失败，已跳过：{e}"),
-        }
-        match store.read_state(RESOLVER) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = self.resolvers.load(&bytes) {
-                    eprintln!("存档里的解析炉状态读不出，已跳过：{e}");
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("存档里的解析炉状态读取失败，已跳过：{e}"),
-        }
+        self.load_endgame(store);
+        self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -259,21 +243,15 @@ impl FactoryState {
         if let Err(e) = store.write_state(POWERPLANTS, &plants) {
             failed.push(format!("{POWERPLANTS}：{e}"));
         }
+        if let Err(e) = store.write_state(PLANT_HALLS, &self.plant.site.save()) {
+            failed.push(format!("{PLANT_HALLS}：{e}"));
+        }
         let array = self.storage.save(&self.industry.shop.factory);
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
-        let endgame = self.endgame.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(ENDGAME_SITE, &endgame) {
-            failed.push(format!("{ENDGAME_SITE}：{e}"));
-        }
-        let towers = self.vault_towers.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
-            failed.push(format!("{VAULT_TOWER}：{e}"));
-        }
-        if let Err(e) = store.write_state(RESOLVER, &self.resolvers.save()) {
-            failed.push(format!("{RESOLVER}：{e}"));
-        }
+        self.save_endgame(store, &mut failed);
+        self.save_outage(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

@@ -29,6 +29,8 @@ impl FactoryState {
         self.conduits.on_events(world, device_events);
         let mut out = self.tanks.on_events(world, device_events);
         out.extend(self.industry.apply(world, machine_events));
+        self.outage
+            .apply(&self.industry.shop.factory, world, machine_events);
         self.structures.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
@@ -70,6 +72,7 @@ impl FactoryState {
         );
         self.resolvers.relink(&self.industry.shop.factory);
         self.drain_endgame();
+        out.extend(self.plant_events(world, device_events));
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,
@@ -82,6 +85,17 @@ impl FactoryState {
 
     /// 同 [`FactoryState::advance`]，在宿主预算内按阶段并行推进，`phase` 记录子阶段耗时。
     pub fn advance_scheduled(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        mut phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
+        self.sliced(dt_ms, |state, ms| {
+            state.step_scheduled(ms, pool, &mut phase)
+        })
+    }
+
+    fn step_scheduled(
         &mut self,
         dt_ms: u64,
         pool: Option<&SimPool>,
@@ -98,6 +112,7 @@ impl FactoryState {
             .shop
             .advance_scheduled(dt_ms, pool, phase)
             .map_err(str::to_string)?;
+        self.plant.advance(dt_ms);
         self.drain_endgame();
         self.thermal.step_racks(target);
         if let Some(sites) = &mut self.sites {

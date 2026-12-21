@@ -94,7 +94,7 @@ WIRING = {
         "mw-magic", "mw-rites", "mw-runtime",
     }),
     "mw-mod-plant": ("crates/mw-mod-plant", {
-        "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-runtime", "mw-world",
+        "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-world",
     }),
     "mw-mod-powerplant": ("crates/mw-mod-powerplant", {
         "mw-machine", "mw-power", "mw-runtime", "mw-reactor", "mw-structure", "mw-thermal", "mw-world",
@@ -156,8 +156,8 @@ WIRING = {
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
-        "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-power", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-power", "mw-runtime", "mw-save", "mw-world",
+        "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
