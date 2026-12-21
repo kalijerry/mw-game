@@ -962,6 +962,15 @@
       },
       "model": "faces"
     },
+    "base:clockwork_box": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:clump_crust": {
       "faces": {
         "all": "clump_crust"
@@ -2124,6 +2133,15 @@
     "base:gravel": {
       "faces": {
         "all": "gravel"
+      },
+      "model": "faces"
+    },
+    "base:hand_crank": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -4615,6 +4633,15 @@
       "light": {
         "color": "#ff9a4a",
         "level": 3
+      },
+      "model": "faces"
+    },
+    "base:small_driver": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },

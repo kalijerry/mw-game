@@ -112,12 +112,38 @@ impl Special {
     }
 }
 
+/// Parts that sit beside an extractor and drive it. They are not pipes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Part {
+    /// `base:hand_crank`: one pulse per right click.
+    HandCrank,
+    /// `base:clockwork_box`: wound by hand, one pulse per second until the turns run out.
+    ClockworkBox,
+    /// `base:small_driver`: one pulse per second on grid power.
+    SmallDriver,
+}
+
+impl Part {
+    /// Every drive part.
+    pub const ALL: [Part; 3] = [Part::HandCrank, Part::ClockworkBox, Part::SmallDriver];
+
+    /// The block name.
+    pub fn block(self) -> &'static str {
+        match self {
+            Part::HandCrank => "base:hand_crank",
+            Part::ClockworkBox => "base:clockwork_box",
+            Part::SmallDriver => "base:small_driver",
+        }
+    }
+}
+
 /// Which registered blocks are conduits, and what each one is.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConduitBlocks {
     by_id: BTreeMap<BlockId, (Family, u8)>,
     variants: BTreeMap<BlockId, Variant>,
     specials: BTreeMap<BlockId, Special>,
+    parts: BTreeMap<BlockId, Part>,
 }
 
 impl ConduitBlocks {
@@ -150,10 +176,17 @@ impl ConduitBlocks {
                 specials.insert(id, sp);
             }
         }
+        let mut parts = BTreeMap::new();
+        for p in Part::ALL {
+            if let Some(id) = reg.lookup(p.block()) {
+                parts.insert(id, p);
+            }
+        }
         Self {
             by_id,
             variants,
             specials,
+            parts,
         }
     }
 
@@ -165,6 +198,11 @@ impl ConduitBlocks {
     /// The special part a block is, if any.
     pub fn special(&self, id: BlockId) -> Option<Special> {
         self.specials.get(&id).copied()
+    }
+
+    /// The drive part a block is, if any. Parts are not conduits.
+    pub fn part(&self, id: BlockId) -> Option<Part> {
+        self.parts.get(&id).copied()
     }
 
     pub fn get(&self, id: BlockId) -> Option<(Family, u8)> {

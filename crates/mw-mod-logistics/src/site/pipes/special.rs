@@ -24,12 +24,23 @@ impl Pipes {
     ) {
         for event in events {
             match *event {
-                WorldEvent::BlockChanged { pos, new, .. } => {
+                WorldEvent::BlockChanged { pos, old, new } => {
+                    let part = conduits.blocks().part(new);
+                    if part.is_some() || conduits.blocks().part(old).is_some() {
+                        self.dirty = true;
+                    }
+                    match part {
+                        Some(p) => self.parts.insert(pos, p),
+                        None => self.parts.remove(&pos),
+                    };
                     let kind = conduits.blocks().special(new);
                     match kind {
                         Some(k) => self.specials.insert(pos, k),
                         None => self.specials.remove(&pos),
                     };
+                    if kind != Some(Special::Extractor) {
+                        self.drive_state.remove(&pos);
+                    }
                     if kind != Some(Special::Limiter) && self.limits.remove(&pos).is_some() {
                         self.dirty = true;
                     }
@@ -40,6 +51,11 @@ impl Pipes {
                     };
                     let origin = c.origin();
                     for (p, id) in chunk.iter() {
+                        if let Some(part) = conduits.blocks().part(id) {
+                            let at = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
+                            self.parts.insert(at, part);
+                            self.dirty = true;
+                        }
                         if let Some(k) = conduits.blocks().special(id) {
                             let at = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
                             self.specials.insert(at, k);

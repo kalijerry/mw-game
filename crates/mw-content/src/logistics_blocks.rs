@@ -15,6 +15,8 @@ pub enum LogisticsLook {
     Tank,
     /// 物品管：细连接件，不挡视线。
     Pipe,
+    /// 管件的驱动件（手摇柄、发条盒、小型动力机）：整格方块，右键使用。
+    Part,
 }
 
 /// 一个待登记的物流方块。
@@ -57,6 +59,10 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     for key in ["pipe_filter", "pipe_limiter", "pipe_extractor"] {
         out.push(block(key.to_owned(), LogisticsLook::Pipe));
     }
+    // 抽取管的驱动件：手摇柄、发条盒、小型动力机。
+    for key in ["hand_crank", "clockwork_box", "small_driver"] {
+        out.push(block(key.to_owned(), LogisticsLook::Part));
+    }
     out
 }
 
@@ -71,6 +77,7 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
         let mut def: BlockDef = match b.look {
             LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
             LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
+            LogisticsLook::Part => slots.solid(&b.id, TextureLayout::Cube)?,
             LogisticsLook::Pipe => {
                 let mut d = slots.solid(&b.id, TextureLayout::Cube)?;
                 // 与同档标准物品管一致：细连接件，选得中，不遮挡邻格。
