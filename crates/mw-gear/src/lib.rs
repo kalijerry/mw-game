@@ -21,6 +21,7 @@ pub mod tools_modular_tools_2;
 pub mod tools_modular_tools_3;
 pub mod tools_modular_tools_later;
 pub mod tools_powered_suit_later;
+pub mod tools_tool_material_traits_later;
 
 pub use cast::{Pool, UNITS_PER_PART_UNIT};
 pub use material::{Material, MaterialError, MaterialTable};
