@@ -51,10 +51,7 @@ pub(super) struct Tree {
 impl Tree {
     pub(super) fn build(grid: &Grid) -> Option<Self> {
         let spec = grid.spec();
-        if spec.sources.len() < 64
-            || spec.links.is_empty()
-            || spec.links.len() >= spec.nodes
-        {
+        if spec.sources.len() < 64 || spec.links.is_empty() || spec.links.len() >= spec.nodes {
             return None;
         }
         let graph = Graph::new(spec, grid.topology());
