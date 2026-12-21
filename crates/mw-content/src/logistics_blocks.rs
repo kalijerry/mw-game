@@ -19,6 +19,8 @@ pub enum LogisticsLook {
     Fork,
     /// 分拣管：与物品管同形，右键开分拣名单窗口。
     Sorter,
+    /// 管件的驱动件（手摇柄、发条盒、小型动力机）：整格方块，右键使用。
+    Part,
 }
 
 /// 一个待登记的物流方块。
@@ -57,6 +59,15 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
             out.push(block(format!("{stem}_t{t}"), LogisticsLook::Pipe));
         }
     }
+    // 过滤管、限量管、抽取管：单个方块，没有档位，连线与 0 档物品管相同。
+    for key in ["pipe_filter", "pipe_limiter", "pipe_extractor"] {
+        out.push(block(key.to_owned(), LogisticsLook::Pipe));
+    }
+    // 抽取管的驱动件：手摇柄、发条盒、小型动力机。
+    for key in ["hand_crank", "clockwork_box", "small_driver"] {
+        out.push(block(key.to_owned(), LogisticsLook::Part));
+    }
+    // 分叉管与分拣管放在最后，已有方块的编号不变。
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
     out
@@ -73,6 +84,7 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
         let mut def: BlockDef = match b.look {
             LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
             LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
+            LogisticsLook::Part => slots.solid(&b.id, TextureLayout::Cube)?,
             LogisticsLook::Pipe | LogisticsLook::Fork | LogisticsLook::Sorter => {
                 let mut d = slots.solid(&b.id, TextureLayout::Cube)?;
                 // 与同档标准物品管一致：细连接件，选得中，不遮挡邻格。
@@ -82,7 +94,10 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
         };
         def.usable = matches!(
             b.look,
-            LogisticsLook::Chest | LogisticsLook::Tank | LogisticsLook::Sorter
+            LogisticsLook::Chest
+                | LogisticsLook::Tank
+                | LogisticsLook::Part
+                | LogisticsLook::Sorter
         );
         ids.push(reg.register(def)?);
     }
