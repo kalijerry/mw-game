@@ -15,6 +15,7 @@ pub use device::GpuReport;
 use device::Screen;
 pub use draw_times::DrawTimes;
 use geometry::{cube_mesh, Batch, Camera};
+pub use gpu_timer::GpuParts;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
 use pipeline::{depth_attachment, Passes};
@@ -161,6 +162,10 @@ impl Renderer {
             v.draw_shadow(encoder);
             &*v
         });
+        let timer = s.timer.as_ref();
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHADOW_END);
+        }
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("coast"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -179,13 +184,11 @@ impl Renderer {
             depth_stencil_attachment: depth_attachment(&s.depth, StoreOp::Discard),
             ..Default::default()
         });
-        match active_voxels.as_ref() {
-            Some(v) => v.draw_sky(&mut pass),
-            None => {
-                pass.set_pipeline(&p.sky);
-                pass.set_bind_group(0, &p.global, &[]);
-                pass.draw(0..3, 0..1);
-            }
+        // 区块渲染器自己在不透明之后画天空。
+        if active_voxels.is_none() {
+            pass.set_pipeline(&p.sky);
+            pass.set_bind_group(0, &p.global, &[]);
+            pass.draw(0..3, 0..1);
         }
         pass.set_pipeline(&p.terrain);
         pass.set_bind_group(0, &p.global, &[]);
@@ -196,8 +199,18 @@ impl Renderer {
         if active_voxels.is_none() {
             self.landscape.draw(&mut pass);
         }
-        if let Some(v) = active_voxels {
-            v.draw(&mut pass);
+        let mark = |pass: &mut RenderPass<'_>, stamp| {
+            if let Some(t) = timer {
+                t.mark_pass(pass, stamp);
+            }
+        };
+        match active_voxels {
+            Some(v) => v.draw(&mut pass, mark),
+            None => {
+                for stamp in gpu_timer::OPAQUE_END..=gpu_timer::TRANSLUCENT_END {
+                    mark(&mut pass, stamp);
+                }
+            }
         }
     }
 

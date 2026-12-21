@@ -135,16 +135,24 @@ impl VoxelRenderer {
         self.select_shadow_casters(device, queue, eye);
     }
 
-    pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+    fn draw_sky(&self, pass: &mut RenderPass<'_>) {
         pass.set_pipeline(&self.pipelines.sky);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.draw(0..3, 0..1);
     }
 
     /// Records opaque chunks batched by page (front-to-back within each page),
-    /// then translucent chunks strictly back-to-front from their own arena pool.
-    pub fn draw(&self, pass: &mut RenderPass<'_>) {
+    /// then the sky, then translucent chunks strictly back-to-front from their
+    /// own arena pool. The sky comes after everything opaque so covered pixels
+    /// skip its cloud shader, and before translucency so water blends over it.
+    /// `mark` is told when each of those three parts has been recorded.
+    pub fn draw(&self, pass: &mut RenderPass<'_>, mark: impl Fn(&mut RenderPass<'_>, u32)) {
         for translucent in [false, true] {
+            if translucent {
+                mark(pass, crate::gpu_timer::OPAQUE_END);
+                self.draw_sky(pass);
+                mark(pass, crate::gpu_timer::SKY_END);
+            }
             pass.set_pipeline(if translucent {
                 &self.pipelines.translucent
             } else {
@@ -176,5 +184,6 @@ impl VoxelRenderer {
                 }
             }
         }
+        mark(pass, crate::gpu_timer::TRANSLUCENT_END);
     }
 }
