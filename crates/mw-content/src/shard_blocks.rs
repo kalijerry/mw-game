@@ -108,6 +108,10 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
         let mut def: BlockDef = looks[&s.look].clone();
         def.name = s.id;
         def.usable = true;
+        // 观察窗是透明的：不挡邻格的面，也不挡光之外的视线，能看见窗后部件的发光。
+        if s.key == "shell_window" {
+            def.opaque = false;
+        }
         ids.push(reg.register(def)?);
     }
     Ok(ids)
@@ -118,7 +122,7 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 11] = [
+pub const GLOW_PARTS: [&str; 20] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -130,6 +134,15 @@ pub const GLOW_PARTS: [&str; 11] = [
     "fusion_ring_segment_t5",
     "fusion_ring_segment_t6",
     "fusion_ring_segment_t7",
+    "kiln_ctrl",
+    "smelter_chamber",
+    "smelter_controller_t1",
+    "smelter_controller_t2",
+    "smelter_controller_t3",
+    "smelter_controller_t4",
+    "smelter_controller_t5",
+    "smelter_controller_t6",
+    "smelter_controller_t7",
 ];
 
 /// 给 [`GLOW_PARTS`] 里已登记的方块追加 `_ready`、`_lit` 两个发光变体，返回新登记的编号。
