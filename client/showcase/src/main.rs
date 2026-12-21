@@ -10,7 +10,8 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, report, vault, wells,
+    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, reactors, report, vault,
+    wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -114,6 +115,7 @@ fn run() -> Result<bool, String> {
     let mut oven = kiln::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
+    let mut atoms = reactors::build(&mut game)?;
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
     mega::top_up(&mut game, &mods);
@@ -162,6 +164,7 @@ fn run() -> Result<bool, String> {
     oven.lines.push(kiln::verify(&mut game)?);
     disks.lines.push(vault::verify(&mut game)?);
     burners.lines.extend(plants::verify(&mut game)?);
+    atoms.lines.extend(reactors::verify(&mut game)?);
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
     game.save()?;
