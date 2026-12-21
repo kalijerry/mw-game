@@ -22,7 +22,18 @@ pub const ITEM_KEYS: &[&str] = &[
     "turbine_rotor_refractory",
 ];
 /// 设备认识的流体键（不带 `base:` 前缀）。
-pub const FLUID_KEYS: &[&str] = &["waste_solvent", "steam", "water"];
+pub const FLUID_KEYS: &[&str] = &[
+    "waste_solvent",
+    "steam",
+    "water",
+    "enriched_fuel_t1",
+    "enriched_fuel_t2",
+    "enriched_fuel_t3",
+    "enriched_fuel_t4",
+    "reactor_coolant",
+    "reactor_booster",
+    "inert_waste_liquid",
+];
 
 impl Ids {
     /// 用宿主的名称表解析全部键。
@@ -83,6 +94,14 @@ pub trait Device: Send + Sync {
 
     /// 设备自己需要电网在何时重新求解（例如到时降功率、燃料棒耗尽），没有则 `None`。
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
+    }
+
+    /// 堆芯井第 `index` 格（行优先）现在是什么；只有裂变堆芯用，`fresh` 表示这格刚被重放过。
+    fn set_cell(&mut self, _index: usize, _cell: mw_reactor::fission::Cell, _fresh: bool) {}
+
+    /// 堆芯井某格燃料棒的剩余寿命（半毫秒），只有裂变堆芯有；界面与测试读。
+    fn rod_life(&self, _row: usize, _col: usize) -> Option<u64> {
         None
     }
 

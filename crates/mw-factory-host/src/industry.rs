@@ -44,7 +44,7 @@ impl Industry {
             wells: None,
             pipes,
             fluid_pipes,
-            uses: Vec::new(),
+            uses: vec![crate::crank::HANDLER],
             pending_remote: None,
             notice: None,
         }
