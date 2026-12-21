@@ -636,6 +636,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-content",
  "mw-gridstore",
  "mw-items",

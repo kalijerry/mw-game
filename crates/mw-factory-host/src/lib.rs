@@ -9,6 +9,7 @@
 mod alarms;
 mod camera;
 mod camera_power;
+mod camera_view;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -51,6 +52,7 @@ mod window;
 mod window_codec;
 mod world_pump;
 
+pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;

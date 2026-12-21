@@ -16,6 +16,7 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
+mw-camera = { path = "../crates/mw-camera" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }

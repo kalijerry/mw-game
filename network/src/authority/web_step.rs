@@ -19,6 +19,7 @@ pub(super) fn attach(st: &mut AuthorityState, shared: Option<Arc<Shared>>) {
     let reference = super::block_table::reference()
         .ok()
         .map(|r| r as &dyn mw_world::BlockRegistry);
+    shared.set_block_names(st.block_names.clone());
     st.srv_world.web = Some(Feed::new(shared, &st.block_names, reference));
 }
 
@@ -49,6 +50,10 @@ impl AuthorityState {
         };
         if let Some(feed) = self.srv_world.web.as_mut() {
             feed.tick(&snap.chunks, &players);
+            if let Some(factory) = &self.factory {
+                let feet: Vec<_> = players.iter().map(|&(_, p)| p).collect();
+                feed.publish_cameras(factory.state(), factory.clock_ms(), &snap.chunks, &feet);
+            }
         }
         self.run_web_jobs();
         Ok(())
