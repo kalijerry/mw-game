@@ -1,0 +1,54 @@
+//! 站点模块与方块标识：谐质存储终端、注谐台、研究台。
+
+use crate::{EssenceStore, InfusionTable, ResearchDesk, RESEARCH_ID, STORE_ID, TABLE_ID};
+use mw_runtime::{BuildError, Builder, Module};
+
+/// 一级与二级注谐台方块。
+pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
+
+/// 谐质存储终端方块。
+pub const STORE_BLOCK: &str = "base:essence_terminal";
+/// 研究台方块。
+pub const RESEARCH_BLOCK: &str = "base:research_desk";
+
+/// 谐质存储终端站点模块，供站点宿主装入。
+pub struct EssenceStoreModule;
+impl Module for EssenceStoreModule {
+    fn id(&self) -> &'static str {
+        STORE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [STORE_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+    }
+}
+
+/// 注谐台站点模块，供站点宿主装入。
+pub struct InfusionTableModule;
+impl Module for InfusionTableModule {
+    fn id(&self) -> &'static str {
+        TABLE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", TABLE_BLOCKS.map(str::to_owned))?;
+        b.system(mw_runtime::sites::Sites::<InfusionTable>::new(b.seed()))
+    }
+}
+
+/// 研究台站点模块，供站点宿主装入。
+pub struct ResearchDeskModule;
+impl Module for ResearchDeskModule {
+    fn id(&self) -> &'static str {
+        RESEARCH_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<ResearchDesk>::new(b.seed()))
+    }
+}
