@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - .github/workflows/save-perf.yml
+      - "**/save-perf.yml"
       - apps/mw-headless/examples/page_bench.rs
       - apps/mw-headless/examples/save_bench.rs
 permissions:
