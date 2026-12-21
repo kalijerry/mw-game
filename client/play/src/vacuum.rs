@@ -7,6 +7,8 @@ use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
 
 /// 手动存档可能早于下一次事件分派。只同步名单与拍期，不提前执行吸取。
 pub(crate) fn settle(simulation: &mut crate::host::Host, world: &World, events: &[WorldEvent]) {
+    // 同一批方块事件也要清掉同频入口的登记（工厂线专属，纯底座构建没有这条）。
+    crate::frequency::forget_entries(simulation, events);
     let now = simulation.now_ms();
     if let Some(factory) = simulation
         .edit(mw_mod_logistics::LOGISTICS_ID)
