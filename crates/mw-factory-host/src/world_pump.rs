@@ -116,7 +116,7 @@ impl SiteHost {
 
     /// 登记哪些站点要读写世界；[`SiteHost::run_world`] 按这个顺序泵它们。
     pub fn set_world_sites(&mut self, sites: Vec<(&'static str, CollectRequests)>) {
-        self.world_sites = sites;
+        self.world.sites = sites;
     }
 
     /// 执行 `target` 站点（视图类型 `V`）当前挂着的世界请求并答复一轮，返回处理的请求数。
@@ -135,20 +135,20 @@ impl SiteHost {
     pub fn run_world(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
         let mut access = Overlay {
             world,
-            names: std::mem::take(&mut self.blocks),
+            names: std::mem::take(&mut self.world.blocks),
             edits: Vec::new(),
             seen: BTreeMap::new(),
         };
         for _ in 0..MAX_ROUNDS {
             let mut done = 0;
-            for (target, requests) in self.world_sites.clone() {
+            for (target, requests) in self.world.sites.clone() {
                 done += self.pump(target, requests, &mut access);
             }
             if done == 0 {
                 break;
             }
         }
-        self.blocks = access.names;
+        self.world.blocks = access.names;
         access.edits
     }
 
@@ -200,11 +200,21 @@ impl SiteHost {
     }
 }
 
-/// 方块名按编号排列。
-pub(crate) fn block_names(registry: &Registry) -> Vec<String> {
-    (0..registry.len() as u32)
-        .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
-        .collect()
+/// 世界泵的状态：方块名按编号排列，加要读写世界的站点。
+pub(crate) struct WorldState {
+    blocks: Vec<String>,
+    sites: Vec<(&'static str, CollectRequests)>,
+}
+
+impl WorldState {
+    pub(crate) fn new(registry: &Registry) -> Self {
+        Self {
+            blocks: (0..registry.len() as u32)
+                .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
+                .collect(),
+            sites: Vec::new(),
+        }
+    }
 }
 
 /// 只读世界上的写缓冲。
