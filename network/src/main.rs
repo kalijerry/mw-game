@@ -1,5 +1,6 @@
 //! 加密探测与按玩家授权的只读场景服务。
 #![forbid(unsafe_code)]
+mod backup_cli;
 mod demo;
 mod diag;
 mod fetch;
@@ -18,8 +19,9 @@ use std::{env, io::Write, net::SocketAddr, path::Path};
 
 const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
-mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--stop-file PATH]
+mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--web-console ADDR [--web-console-expose]] [--backup-every MINUTES [--backup-keep N]] [--stop-file PATH]
 mw-network init-demo DIR
+mw-network player-db SAVE
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
@@ -40,6 +42,12 @@ async fn main() -> Result<()> {
             bail!("{USAGE}");
         };
         return demo::init_demo(Path::new(dir));
+    }
+    if args[0] == "player-db" {
+        let [_, dir] = &args[..] else {
+            bail!("{USAGE}");
+        };
+        return mw_network::authority::enable_player_db(Path::new(dir));
     }
     let [action, addr, mode, options @ ..] = &args[..] else {
         bail!("{USAGE}");

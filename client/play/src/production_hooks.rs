@@ -25,6 +25,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             return false;
         };
         vault.apply(f.streamer.world(), f.events);
+        vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()
     }));
@@ -175,7 +176,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
         if let Some(models) = p.models.as_mut() {
             let structures = &factory.structures;
-            let touched = models.sync(structures.checks_run(), || structures.formed_cells());
+            let touched = models.sync(structures.changes(), || structures.formed_cells());
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");
