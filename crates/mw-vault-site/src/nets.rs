@@ -138,8 +138,8 @@ impl Nets {
                 .into_iter()
                 .filter(|(list, _)| !self.by_list.contains_key(*list))
                 .max_by_key(|&(_, n)| n)
-                // 差得比留得多时，用到再重建更快。
-                .filter(|(list, n)| view.list.len() + list.len() - 2 * n <= *n);
+                // 差得多时原索引留着备用，用到新名单再另建。
+                .filter(|(list, n)| 4 * (view.list.len() + list.len() - 2 * n) <= *n);
             match best {
                 Some((list, _)) => {
                     self.idle.retain(|&x| x != id);
