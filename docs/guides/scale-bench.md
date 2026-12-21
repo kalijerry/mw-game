@@ -93,6 +93,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
 - `structures` 每刻拆或补一块砖，每 20 刻有一个区块重新载入。`furnaces` 测熔炼规则本身，不含单机与服务端各自的调度。
 - 尚未覆盖：抽取流体的井，以及多线程推进。
+- 多方块另有独立示例，未并入上面的报告：`cargo run --release --locked -p mw-mod-structure --example structure_index`，测 1k / 10k / 100k 台窑体的单次编辑、单个区块加载与读档，主信号是每次的结构检查次数。
 
 ## 新增场景
 
@@ -103,7 +104,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 库网单项基准
 
-`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
+`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|big|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`big` 同 `net` 但把所有分支接成一张网，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
 
 ## 工厂读档与改线
 
