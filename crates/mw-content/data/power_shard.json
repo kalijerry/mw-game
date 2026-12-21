@@ -50,7 +50,9 @@
   "molten_stainless",
   "nitrogen",
   "quartz_slurry",
-  "clay_slurry"
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution"
  ],
  "generators": [
   {

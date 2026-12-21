@@ -801,7 +801,9 @@
   "molten_stainless",
   "nitrogen",
   "quartz_slurry",
-  "clay_slurry"
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution"
  ],
  "fluid_recipes": [
   {
@@ -894,6 +896,54 @@
    "item_outputs": [
     [
      "powder_clay",
+     2
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "mix_sulfur_solution",
+   "station": "mixer_t2",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "sulfur_solution",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "powder_sulfur",
+     2
+    ]
+   ],
+   "time_ms": 3000,
+   "energy": 60
+  },
+  {
+   "key": "unmix_sulfur_solution",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "sulfur_solution",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_sulfur",
      2
     ]
    ],

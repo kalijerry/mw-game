@@ -199,3 +199,23 @@ fn a_centrifuge_splits_slurry_back_into_water_and_powder() {
         2
     );
 }
+
+#[test]
+fn a_mixer_dissolves_sulfur_and_a_centrifuge_gives_it_back() {
+    let (mut shop, spot) = place("base:mixer_t2");
+    fill(&shop, spot, "water", 1000);
+    let s = item(&shop, "powder_sulfur");
+    shop.with_machine(spot, |m| ItemIo::insert(m, s, 2))
+        .unwrap();
+    shop.advance(5_000).unwrap();
+    assert_eq!(
+        tank_out(&shop, spot, 0),
+        Some(("sulfur_solution".into(), 1000))
+    );
+    let (mut shop, spot) = place("base:centrifuge_t2");
+    fill(&shop, spot, "sulfur_solution", 1000);
+    shop.advance(6_000).unwrap();
+    assert_eq!(tank_out(&shop, spot, 0), Some(("water".into(), 1000)));
+    let s = item(&shop, "powder_sulfur");
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(s)).unwrap(), 2);
+}
