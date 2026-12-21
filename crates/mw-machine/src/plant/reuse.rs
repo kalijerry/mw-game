@@ -13,12 +13,6 @@ pub(super) struct Decision {
 }
 
 impl Plant {
-    pub(super) fn dispatch(&mut self, loads: &[LoadReq]) -> Arc<Allocation> {
-        self.cached(loads, |grid, allocator, _| {
-            allocator.allocate(&grid.allocation_input(loads))
-        })
-    }
-
     // 调用方已核实所有申请页没有变化，且本轮没有额外负载。
     pub(super) fn unchanged_dispatch(&self) -> bool {
         self.previous.as_ref().is_some_and(|last| {
