@@ -275,9 +275,10 @@ fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
                 }
             }
             r.feed_mixed(seed % 2 == 0);
+            assert!(r.new.controllers().eq(r.old.controllers()), "种子 {seed}");
             for c in r.new.controllers() {
                 let (new, old) = (r.new.state(c), r.old.state(c));
-                // 所在区块换成空的、又被宿主滤掉时，控制器已经没了，两边都要等下次重查才撤销。
+                // 所在区块以空的回来又被滤掉时，控制器已经没了，要等下次重查才撤销，此刻结果可以不同。
                 if r.world.block(c).is_some_and(|b| b != AIR) {
                     assert_eq!(new, old, "种子 {seed} {c:?}");
                     compared += 1;
