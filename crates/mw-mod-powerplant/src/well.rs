@@ -23,6 +23,7 @@ impl Well {
             (bp::MODERATOR_BLOCK, Cell::Moderator),
             (bp::SINK_BLOCK, Cell::Sink),
             (bp::PLATING_BLOCK, Cell::Plating),
+            (bp::COOLANT_CELL_BLOCK, Cell::Coolant),
         ] {
             if let Some(id) = blocks.lookup(name) {
                 map.insert(id, cell);
