@@ -45,10 +45,9 @@ impl SitePage {
                 ["r", key, "t", v] => page
                     .rows
                     .push((key.to_string().into(), SiteValue::Text(v.to_string()))),
-                ["r", key, "k", v] => page.rows.push((
-                    key.to_string().into(),
-                    SiteValue::Key(v.to_string().into()),
-                )),
+                ["r", key, "k", v] => page
+                    .rows
+                    .push((key.to_string().into(), SiteValue::Key(v.to_string().into()))),
                 ["a", key] => page.actions.push(SiteAction {
                     key: key.to_string().into(),
                     target: "".into(),

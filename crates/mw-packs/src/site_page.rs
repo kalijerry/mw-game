@@ -105,7 +105,10 @@ fn lab(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
             ("lab".into(), SiteValue::Key(lab_state.into())),
             ("vat".into(), SiteValue::Key(vat_state.into())),
             ("colony".into(), SiteValue::Text(view.colony.to_string())),
-            ("genomes".into(), SiteValue::Text(view.genomes.len().to_string())),
+            (
+                "genomes".into(),
+                SiteValue::Text(view.genomes.len().to_string()),
+            ),
             (
                 "stock".into(),
                 if stock.is_empty() {
