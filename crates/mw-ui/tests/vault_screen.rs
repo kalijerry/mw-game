@@ -160,3 +160,59 @@ fn drawing_emits_icons_counts_and_a_hover_tip() {
         "the hover tip names the item"
     );
 }
+
+fn press_at(s: &mut VaultScreen, r: Rect, button: Button, shift: bool) -> Vec<UiAction> {
+    click_at(s, r, button, shift)
+}
+
+#[test]
+fn crafting_grid_places_clears_and_crafts_only_when_ready() {
+    use mw_ui::VaultPreview;
+    let mut s = screen();
+    // 没选物品时点合成格什么也不做。
+    let c0 = s.craft_cell_rect(0);
+    assert!(press_at(&mut s, c0, Button::Left, false).is_empty());
+    // 中键选铁锭（第 0 格），左键放进合成格 0 和 4。
+    let n0 = s.cell_rect(0);
+    assert!(press_at(&mut s, n0, Button::Middle, false).is_empty());
+    assert_eq!(s.ghost(), Some(1));
+    let a = press_at(&mut s, c0, Button::Left, false);
+    assert_eq!(a, vec![UiAction::VaultPattern(s.pattern())]);
+    let c4 = s.craft_cell_rect(4);
+    press_at(&mut s, c4, Button::Left, false);
+    assert_eq!(s.pattern()[0], Some(1));
+    assert_eq!(s.pattern()[4], Some(1));
+    // 重复放同一物品不产生动作。
+    assert!(press_at(&mut s, c4, Button::Left, false).is_empty());
+    // 流体不能选。
+    let fluid = s.cell_rect(2);
+    press_at(&mut s, fluid, Button::Middle, false);
+    assert_eq!(s.ghost(), Some(1));
+    // 预览没给或材料不足时点成品无效；够了才制作。
+    let res = s.result_rect();
+    assert!(press_at(&mut s, res, Button::Left, false).is_empty());
+    s.set_preview(Some(VaultPreview {
+        item: 9,
+        count: 2,
+        ready: false,
+    }));
+    assert!(press_at(&mut s, res, Button::Left, false).is_empty());
+    s.set_preview(Some(VaultPreview {
+        item: 9,
+        count: 2,
+        ready: true,
+    }));
+    let pattern = s.pattern();
+    assert_eq!(
+        press_at(&mut s, res, Button::Left, true),
+        vec![UiAction::VaultCraft { pattern, all: true }]
+    );
+    // 右键清格会作废预览；清空按钮清全部。
+    let a = press_at(&mut s, c0, Button::Right, false);
+    assert!(matches!(a[..], [UiAction::VaultPattern(_)]));
+    assert_eq!(s.pattern()[0], None);
+    let clear = s.clear_rect();
+    press_at(&mut s, clear, Button::Left, false);
+    assert_eq!(s.pattern(), [None; 9]);
+    assert_eq!(s.ghost(), None);
+}

@@ -6,7 +6,7 @@ use crate::list_screen::{ListRow, ListScreen};
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Screen, Ui};
-use crate::vault_screen::{VaultRow, VaultScreen};
+use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
@@ -70,6 +70,13 @@ impl Ui {
     pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
         if let Screen::Vault(s) = &mut self.screen {
             s.set_rows(rows);
+        }
+    }
+
+    /// 换上合成区的成品预览。终端页没开着时什么也不做。
+    pub fn set_vault_preview(&mut self, preview: Option<VaultPreview>) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_preview(preview);
         }
     }
 

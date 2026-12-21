@@ -4,6 +4,7 @@
 //! 作为 [`UiAction`] 交出去；外壳重新查询后用 [`VaultScreen::set_rows`] 换上新条目。
 //! 点一格取出一组（右键半组、Shift 全部），滚轮按行翻页。
 
+mod craft;
 mod draw;
 
 use crate::action::UiAction;
@@ -19,6 +20,15 @@ pub struct VaultRow {
     pub name: String,
     pub count: u64,
     pub craftable: bool,
+}
+
+/// 合成区当前摆放能做出的东西，由外壳按配方和网络库存算出。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VaultPreview {
+    pub item: u32,
+    pub count: u32,
+    /// 网络里的材料够做一份。
+    pub ready: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,12 +71,17 @@ pub struct VaultScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    /// 合成区 3×3 的摆放，只记物品编号，不占真实物品。
+    pattern: [Option<u32>; 9],
+    /// 中键从网络格里选中的物品，点合成格时放下。
+    ghost: Option<u32>,
+    preview: Option<VaultPreview>,
 }
 
 impl VaultScreen {
     pub fn new(size: (f32, f32), rows: Vec<VaultRow>) -> Self {
         let w = 2.0 * PAD + COLS as f32 * PITCH - 2.0 + 6.0 + BAR_W;
-        let h = 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0 + 26.0 + PAD;
+        let h = 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0 + craft::AREA_H + 26.0 + PAD;
         let rect = Rect::new(
             ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
@@ -85,6 +100,9 @@ impl VaultScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            pattern: [None; 9],
+            ghost: None,
+            preview: None,
         }
     }
 
@@ -200,6 +218,9 @@ impl VaultScreen {
             self.first = 0;
             return self.changed();
         }
+        if let Some(a) = self.craft_click(shift, button) {
+            return a;
+        }
         let track = self.track();
         if track.contains(x, y) {
             let frac = ((y - track.y) / track.h).clamp(0.0, 1.0);
@@ -231,9 +252,11 @@ impl VaultScreen {
                     return self.changed();
                 }
             }
-            UiEvent::Press { button, shift } if button != Button::Middle => {
-                return self.click(shift, button)
-            }
+            UiEvent::Press {
+                button: Button::Middle,
+                ..
+            } => self.pick_ghost(),
+            UiEvent::Press { button, shift } => return self.click(shift, button),
             _ => {}
         }
         vec![]

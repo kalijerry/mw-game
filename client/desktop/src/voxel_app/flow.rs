@@ -97,6 +97,8 @@ impl Play {
             UiAction::VaultQuery(_)
             | UiAction::VaultTake { .. }
             | UiAction::VaultPutHeld
+            | UiAction::VaultPattern(_)
+            | UiAction::VaultCraft { .. }
             | UiAction::DriveEject { .. }
             | UiAction::DriveInsert { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

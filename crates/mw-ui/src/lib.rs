@@ -77,5 +77,5 @@ pub use title::{
     WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
-pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
+pub use vault_screen::{VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
 pub use widgets::{draw_focus_ring, nav_grid};

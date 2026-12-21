@@ -50,6 +50,7 @@ impl VaultScreen {
             self.total_rows(),
             VISIBLE_ROWS,
         );
+        self.draw_craft(items, out);
         let put = self.put_rect();
         button(
             out,
@@ -58,7 +59,7 @@ impl VaultScreen {
             hover(put),
             true,
         );
-        self.draw_tip(out);
+        self.draw_tip(items, out);
     }
 
     fn draw_search(&self, out: &mut DrawList) {
@@ -109,8 +110,11 @@ impl VaultScreen {
         }
     }
 
-    fn draw_tip(&self, out: &mut DrawList) {
+    fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
         let (x, y) = self.pointer;
+        if self.craft_tip(items, out) {
+            return;
+        }
         for i in 0..3 {
             if self.side_rect(i).contains(x, y) {
                 let key = ["ui.vault.tip.tab", "ui.vault.tip.sort", "ui.vault.tip.dir"][i];
@@ -131,6 +135,7 @@ impl VaultScreen {
         };
         let stored = crate::i18n::tr_args("ui.vault.tip.stored", &[("n", &amount)]);
         let hint = crate::i18n::tr("ui.vault.tip.take");
-        tooltip_lines(out, &[&row.name, &stored, &hint], x, y, self.size);
+        let pick = crate::i18n::tr("ui.vault.tip.pick");
+        tooltip_lines(out, &[&row.name, &stored, &hint, &pick], x, y, self.size);
     }
 }
