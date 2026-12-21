@@ -234,10 +234,12 @@ pub fn find_spawn_with_dispatch<T: Send>(
     dispatch: &impl WorkDispatch,
     extra: impl Fn(Spawn) -> Result<T, Reject> + Sync,
 ) -> Result<T, SpawnFailure> {
-    let list = candidates(preset);
+    // 落在宜居生态里的候选先查，其余按原顺序兜底；序号仍是原候选序号。
+    let mut list: Vec<(usize, (i64, i64))> = candidates(preset).into_iter().enumerate().collect();
+    list.sort_by_key(|(_, c)| !wg.climate.biome(wg.seed, c.0, c.1).habitable());
     let step = batch_size.max(1);
     let mut reasons = Vec::new();
-    for (round, batch) in list.chunks(step).enumerate() {
+    for batch in list.chunks(step) {
         struct Slot<U> {
             idx: usize,
             c: (i64, i64),
@@ -245,12 +247,7 @@ pub fn find_spawn_with_dispatch<T: Send>(
         }
         let mut slots: Vec<Slot<T>> = batch
             .iter()
-            .enumerate()
-            .map(|(i, &c)| Slot {
-                idx: round * step + i,
-                c,
-                out: None,
-            })
+            .map(|&(idx, c)| Slot { idx, c, out: None })
             .collect();
         dispatch.for_each(&mut slots, |slot| {
             slot.out = Some(check_candidate(wg, slot.idx, slot.c, preset).and_then(&extra));
