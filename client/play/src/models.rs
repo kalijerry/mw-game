@@ -166,7 +166,12 @@ mod tests {
         let models = pack_models();
         let (registry, _, _) =
             crate::registry_setup::build_with(&models, true, false, &[]).unwrap();
-        let groups = |n: &str| registry.def(registry.lookup(n).unwrap()).unwrap().link_groups;
+        let groups = |n: &str| {
+            registry
+                .def(registry.lookup(n).unwrap())
+                .unwrap()
+                .link_groups
+        };
         assert_eq!(groups("base:press"), 0b111);
         assert_eq!(groups("base:generator"), 0b111);
         assert_eq!(groups("base:cable"), 0);

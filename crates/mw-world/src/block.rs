@@ -1,6 +1,7 @@
 //! 方块编号与注册表。编号只在一个世界的存档内稳定，存档应保存名称表。
 
 use std::collections::HashMap;
+mod link;
 
 use crate::coords::Face;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
@@ -259,16 +260,6 @@ impl Registry {
             .get_mut(id.0 as usize)
             .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
         def.shape = shape;
-        Ok(())
-    }
-
-    /// 设置已登记方块接受哪些连接组的臂。机器壳在登记之后才知道自己连哪些管线。
-    pub fn set_link_groups(&mut self, id: BlockId, groups: u32) -> Result<(), String> {
-        let def = self
-            .defs
-            .get_mut(id.0 as usize)
-            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
-        def.link_groups = groups;
         Ok(())
     }
 
