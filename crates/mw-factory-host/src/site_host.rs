@@ -45,6 +45,8 @@ pub struct SiteHost {
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
+    pub(crate) raining: bool,
 }
 
 impl SiteHost {
@@ -68,6 +70,8 @@ impl SiteHost {
             dismantled: Vec::new(),
             blocked: None,
             watches: Vec::new(),
+            rain_watches: Vec::new(),
+            raining: false,
         })
     }
 
