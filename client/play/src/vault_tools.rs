@@ -6,7 +6,7 @@
 use crate::production::Frame;
 use crate::survival::{Mode, Survival};
 use mw_vault::channels::Verdict;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, AIR};
 
 /// 矿脉罗盘的搜索半径。
 const COMPASS_RADIUS: i32 = 24;
@@ -18,28 +18,37 @@ const CRYSTALS: [&str; 3] = [
     "base:vault_crystal_chiseled",
 ];
 
+/// 点中处相对方块中心偏得最多的方向。点在连接臂的侧面时也能认出是哪一臂。
+fn side_of(d: glam::Vec3) -> Face {
+    let a = d.abs();
+    if a.x >= a.y && a.x >= a.z {
+        if d.x >= 0.0 {
+            Face::PosX
+        } else {
+            Face::NegX
+        }
+    } else if a.y >= a.z {
+        if d.y >= 0.0 {
+            Face::PosY
+        } else {
+            Face::NegY
+        }
+    } else if d.z >= 0.0 {
+        Face::PosZ
+    } else {
+        Face::NegZ
+    }
+}
+
 fn verdict_text(v: &Verdict) -> String {
     match v {
-        Verdict::Online { path } => {
-            let count = path.len().to_string();
+        Verdict::Online { hops } => {
+            let count = hops.to_string();
             crate::i18n::tr_args("play.vault.probe.online", &[("count", &count)])
-        }
-        Verdict::LineFull { cell } => {
-            let (x, y, z) = (
-                cell[0].to_string(),
-                cell[1].to_string(),
-                cell[2].to_string(),
-            );
-            crate::i18n::tr_args(
-                "play.vault.probe.line_full",
-                &[("x", &x), ("y", &y), ("z", &z)],
-            )
         }
         Verdict::NoChannel => crate::i18n::tr("play.vault.probe.no_channel"),
         Verdict::NeedsController => crate::i18n::tr("play.vault.probe.needs_ctrl"),
         Verdict::Unreachable => crate::i18n::tr("play.vault.probe.unreachable"),
-        Verdict::Conflict => crate::i18n::tr("play.vault.probe.conflict"),
-        Verdict::TooManyCores => crate::i18n::tr("play.vault.probe.too_many_cores"),
     }
 }
 
@@ -47,14 +56,14 @@ impl Frame<'_> {
     /// 手持库网工具右键 `at`。不相干时返回 `None`。
     pub(crate) fn tool_round(
         &mut self,
-        vault: &crate::VaultNet,
+        vault: &mut crate::VaultNet,
         s: &mut Survival<'_>,
         at: BlockPos,
     ) -> Option<String> {
         let key = s.items.get(s.inv.held()?.item).key.clone();
         match key.as_str() {
             "vault_tool_probe" => Some(Self::probe(vault, at)),
-            "vault_tool_wrench" => self.wrench(s, at),
+            "vault_tool_wrench" => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
             "vault_tool_cutter" => self.cut(at),
             "vault_tool_compass" => Some(self.compass()),
             _ => None,
@@ -67,16 +76,57 @@ impl Frame<'_> {
     }
 
     fn probe(vault: &crate::VaultNet, at: BlockPos) -> String {
-        let Some(role) = vault.site().role_at(at) else {
+        if vault.site().role_at(at).is_none() {
             return crate::i18n::tr("play.vault.probe.not_vault");
-        };
-        match vault.verdict(at) {
-            Some(v) => verdict_text(&v),
-            None => {
-                let role_s = format!("{role:?}");
-                crate::i18n::tr_args("play.vault.probe.no_channel_role", &[("role", &role_s)])
-            }
         }
+        let mut lines: Vec<String> = vault.verdict(at).iter().map(verdict_text).collect();
+        if let Some(usage) = vault.site().usage_at(at) {
+            let (used, total) = (usage.used.to_string(), usage.total.to_string());
+            lines.push(crate::i18n::tr_args(
+                "play.vault.probe.usage",
+                &[("used", &used), ("total", &total)],
+            ));
+            lines.extend(Self::offline_list(vault, &usage.offline));
+        }
+        lines.join(" · ")
+    }
+
+    /// 没接上通道的设备位置，最多列出几台，其余只给数量。
+    fn offline_list(vault: &crate::VaultNet, offline: &[u32]) -> Option<String> {
+        const SHOWN: usize = 4;
+        if offline.is_empty() {
+            return None;
+        }
+        let places: Vec<String> = offline
+            .iter()
+            .take(SHOWN)
+            .filter_map(|&id| vault.site().device_pos(id))
+            .map(|p| format!("({}, {}, {})", p.x, p.y, p.z))
+            .collect();
+        let count = offline.len().to_string();
+        Some(crate::i18n::tr_args(
+            "play.vault.probe.offline",
+            &[("count", &count), ("places", &places.join(" "))],
+        ))
+    }
+
+    /// 扳手右键线缆：断开或接回点到的那一面。潜行时不处理，照常拆下。
+    fn toggle_face(&mut self, vault: &mut crate::VaultNet, at: BlockPos) -> Option<String> {
+        if self.player.body.crouching {
+            return None;
+        }
+        let hit = self.target?;
+        let point = self.eye + self.player.look.direction() * hit.distance;
+        let centre = glam::Vec3::new(at.x as f32, at.y as f32, at.z as f32) + 0.5;
+        let cut = vault.toggle_cut(at, side_of(point - centre))?;
+        vault.sync_cuts(self.streamer.world_mut());
+        self.streamer.mark_interactive(at);
+        let key = if cut {
+            "play.vault.wrench.cut"
+        } else {
+            "play.vault.wrench.joined"
+        };
+        Some(crate::i18n::tr(key))
     }
 
     /// 拆下库网方块收进背包。背包放不下就不拆。

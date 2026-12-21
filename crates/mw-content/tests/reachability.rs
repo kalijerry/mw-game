@@ -14,7 +14,8 @@ const WILD: &str = "\
     moss_stone biome_surface_highland biome_surface_riverbank biome_surface_wetland \
     biome_surface_gravel_flat biome_surface_snow_ridge biome_surface_dry_steppe \
     biome_surface_boreal topsoil_loam log_birch leaves_birch log_pine leaves_pine \
-    log_steam leaves_steam ruin_brick ruin_brick_cracked ruin_floor ruin_pillar \
+    log_steam leaves_steam biome_surface_lavender biome_surface_blossom biome_surface_redwood biome_surface_rain biome_surface_grove biome_surface_birch biome_surface_golden log_redwood leaves_redwood leaves_violet leaves_golden leaves_rain lavender bloom_red bloom_pink \
+    ruin_brick ruin_brick_cracked ruin_floor ruin_pillar \
     ruin_marker ruin_stair ruin_door_t1 ruin_door_t2 ruin_door_t3 regolith_t1 regolith_t2 \
     regolith_t3 slag_rock glassy_rock vacuum_dust clump_rock clump_crust reef_crystal_rock \
     reef_slag_rock reef_tundra_soil reef_bridge_plank realm_ground_1 realm_ground_2 \
@@ -53,6 +54,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_ore_resonite_charged",
         "vault_disk_creative",
         // 食物：来自农田与饲养，那些玩法接入前由创造背包提供。
+        // 算力单元：机房控制器按流体配方产出，宿主随即取走投给研究系统。
+        "compute_unit",
         "berry",
         "roast_meat",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。

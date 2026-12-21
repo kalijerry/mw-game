@@ -23,7 +23,7 @@ impl Play {
             // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
             self.keys.clear();
             self.sprint_tap = false;
-            self.ctrl = [false; 2];
+            self.input.clear();
             self.overlay.show_players = false;
         }
     }
@@ -55,6 +55,8 @@ impl Play {
                 self.save_settings_now();
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
+            UiAction::RunAction(id) => self.run_action(&id),
+            UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
@@ -160,6 +162,8 @@ impl Play {
         use crate::debug_marks as dm;
         let mut marks = super::view::marks(out, &self.game);
         marks.extend(cargo);
+        #[cfg(feature = "factory")]
+        marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.view != mw_player::ViewMode::First {
@@ -173,6 +177,23 @@ impl Play {
             marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         marks
+    }
+
+    /// 生存模式下推进开局目标。
+    pub(super) fn update_goal(&mut self) {
+        let ui = &self.vui.ui;
+        if ui.mode() == crate::survival::Mode::Creative {
+            return;
+        }
+        let (items, inv) = (ui.items(), &ui.player().inv);
+        let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
+        #[cfg(feature = "factory")]
+        let game = &mut self.game;
+        #[cfg(feature = "factory")]
+        let running = || game.line_running();
+        #[cfg(not(feature = "factory"))]
+        let running = || false;
+        self.overlay.update_goal(has, running);
     }
 
     /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。

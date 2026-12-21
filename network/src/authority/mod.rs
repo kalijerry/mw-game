@@ -89,6 +89,8 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+pub use players_io::enable_player_db;
+mod backup;
 mod policy;
 mod policy_log;
 mod pool;
@@ -111,6 +113,7 @@ mod vitals;
 mod vitals_io;
 mod waypoints;
 mod web_exec;
+mod web_snapshot;
 mod web_step;
 mod wildlife;
 

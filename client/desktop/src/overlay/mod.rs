@@ -18,6 +18,7 @@ mod exec;
 mod exec_diet;
 mod exec_dim;
 mod exec_env;
+mod goal;
 mod home;
 mod hud;
 mod keys;
@@ -51,6 +52,8 @@ pub struct Overlay {
     waypoints_ready: bool,
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,
+    /// 开局目标进度。
+    goal: mw_play::first_line::FirstLine,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -114,6 +117,7 @@ impl Overlay {
             f3_combo: false,
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
+            goal: goal::load(world.as_deref()),
             map: map_draw::MapState::default(),
             cache: persist::load_map(world.as_deref(), &main_slug),
             gfx: RefCell::default(),
@@ -156,6 +160,11 @@ impl Overlay {
             .with(self.map.open, Layer::Panel, "map")
             .with(panel_open, Layer::Panel, "ui")
             .with(modal, Layer::Modal, "net")
+    }
+
+    /// 让本帧的按键和文字不进物品界面（用按键弹出带搜索框的页面时）。
+    pub fn swallow_keys(&mut self) {
+        self.swallow = true;
     }
 
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
