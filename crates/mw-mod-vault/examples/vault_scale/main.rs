@@ -17,6 +17,8 @@ use mw_world::{BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
 const ITEM: Medium = Medium::Item;
 /// 单个控制器最多 4 块控制核、128 条通道，留 1 条给终端。
 const RACKS_PER_NET: usize = 127;
+/// 网络场景里每张盘的种类数，取 4 级盘的上限。
+const KINDS: usize = 96;
 
 struct Rng(u64);
 
@@ -145,7 +147,7 @@ fn nets(disks: usize) -> (Nets, Vec<BlockPos>) {
             s.put(at, "base:vault_rack");
             for slot in 0..8.min(left) {
                 let mut d = disk_for("vault_disk_4").unwrap();
-                for _ in 0..10 {
+                for _ in 0..KINDS {
                     d.insert(key % 100_000, 1_000);
                     key += 1;
                 }
@@ -168,7 +170,7 @@ fn net(disks: usize, rounds: usize) {
         .filter(|v| v.online())
         .count();
     println!("网络 {} 张，在线设备 {online} 台", terms.len());
-    let kinds = (disks as u64 * 10).min(100_000);
+    let kinds = (disks as u64 * KINDS as u64).min(100_000);
     let mut i = 0;
     let t = mixed(rounds, kinds, |put, key, n| {
         let term = terms[i % terms.len()];
@@ -193,6 +195,14 @@ fn net(disks: usize, rounds: usize) {
         .collect();
     report("net 列表", disks, t);
     // 每次改动布局后立即存取，量缓存失效的最坏路径。
+    toggle(
+        &mut s,
+        terms[0],
+        [0, 1, 0],
+        "base:vault_line_trunk",
+        "net 断开重连后存取",
+        (disks, rounds),
+    );
     toggle(
         &mut s,
         terms[0],

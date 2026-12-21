@@ -169,6 +169,7 @@ impl Vault {
     }
 
     /// 容器自己的内容变化时由容器通知网络，不做周期扫描。
+    /// 每次调用都重新登记整个容器，耗时与种类数成正比，多项变化应合并到一次凭据里。
     pub fn container_mut(&mut self, id: StoreId) -> Option<StoreMut<'_>> {
         self.slots.get(&id).filter(|s| s.ports.is_some())?;
         Some(StoreMut::new(self, id))

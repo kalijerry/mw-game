@@ -3,7 +3,7 @@
 //! 一个盘架可以同时挨着两张互不相连的网，所以同一张盘可能登记在几份索引里。
 //! 盘的任何变化都经过 [`Nets::track`] 或 [`NetStock`]，同步到所有相关索引。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use mw_vault::index::{refusal, Access, Index, Mark};
 use mw_vault::media::{Medium, Store};
@@ -13,6 +13,9 @@ use mw_world::BlockPos;
 
 use crate::racks::{Disk, Racks, SLOTS};
 use crate::topology::RackList;
+
+/// 断开的网络最多留几份索引。拆一格线缆再接回来时直接沿用，不必重建。
+const IDLE_KEPT: usize = 4;
 
 type Slots = BTreeMap<BlockPos, [Option<Disk>; SLOTS]>;
 
@@ -30,6 +33,8 @@ pub(crate) struct Nets {
     by_list: BTreeMap<RackList, u32>,
     by_rack: BTreeMap<BlockPos, Vec<u32>>,
     next: u32,
+    /// 名单已不存在、暂时留着的索引，按断开先后。
+    idle: VecDeque<u32>,
 }
 
 fn disks(slots: &Slots, rack: BlockPos) -> impl Iterator<Item = (StoreId, &Disk)> {
@@ -108,6 +113,7 @@ impl Nets {
             .filter(|(list, _)| !current.contains(list))
             .map(|(_, &id)| id)
             .collect();
+        self.idle.retain(|id| stale.contains(id));
         if stale.is_empty() {
             return;
         }
@@ -121,7 +127,7 @@ impl Nets {
             }
         }
         for id in stale {
-            let Some(view) = self.detach(id) else {
+            let Some(view) = self.views.get(&id) else {
                 continue;
             };
             let mut shared: BTreeMap<&RackList, usize> = BTreeMap::new();
@@ -131,14 +137,24 @@ impl Nets {
             let best = shared
                 .into_iter()
                 .filter(|(list, _)| !self.by_list.contains_key(*list))
-                .max_by_key(|&(_, n)| n);
-            // 差得比留得多时，用到再重建更快。
-            if let Some((list, n)) = best {
-                if view.list.len() + list.len() - 2 * n <= n {
-                    if let Some(view) = view.shift(slots, list) {
+                .max_by_key(|&(_, n)| n)
+                // 差得比留得多时，用到再重建更快。
+                .filter(|(list, n)| view.list.len() + list.len() - 2 * n <= *n);
+            match best {
+                Some((list, _)) => {
+                    self.idle.retain(|&x| x != id);
+                    let moved = self.detach(id).and_then(|v| v.shift(slots, list));
+                    if let Some(view) = moved {
                         self.attach(id, view);
                     }
                 }
+                None if !self.idle.contains(&id) => self.idle.push_back(id),
+                None => {}
+            }
+        }
+        while self.idle.len() > IDLE_KEPT {
+            if let Some(old) = self.idle.pop_front() {
+                self.detach(old);
             }
         }
     }
@@ -234,5 +250,31 @@ impl Stock for NetStock<'_> {
             got += self.change(id, key, |d| d.extract(key, n - got));
         }
         got
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_few_disconnected_networks_keep_their_index() {
+        let mut racks = Racks::new();
+        let list = |x: i32| -> RackList { [BlockPos::new(x, 0, 0)].into() };
+        for x in 0..20 {
+            let mut d = Store::disk(Medium::Item, 1).unwrap();
+            d.insert(1, 5);
+            racks.insert(BlockPos::new(x, 0, 0), 0, d).unwrap();
+            assert!(racks.net(&list(x)).is_some());
+            racks.retarget([list(x)].iter());
+        }
+        assert_eq!(racks.nets.views.len(), IDLE_KEPT + 1);
+        assert_eq!(racks.nets.by_rack.len(), IDLE_KEPT + 1);
+        // 断开期间盘有变化，接回后沿用的索引仍然正确。
+        racks.eject(BlockPos::new(17, 0, 0), 0);
+        let before = racks.nets.next;
+        racks.retarget([list(17)].iter());
+        assert_eq!(racks.net(&list(17)).unwrap().total(Medium::Item, 1), 0);
+        assert_eq!(racks.nets.next, before, "没有重建");
     }
 }
