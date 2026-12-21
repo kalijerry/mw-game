@@ -447,6 +447,8 @@ dependencies = [
  "getrandom",
  "mw-console",
  "mw-console-auth",
+ "mw-map",
+ "mw-maptile",
  "serde_json",
 ]
 
