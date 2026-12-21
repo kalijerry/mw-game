@@ -12,9 +12,11 @@ mod camera_power;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
+mod compute;
 mod configure;
 mod configure_route;
 mod cover_text;
+mod craft_pump;
 mod crank;
 mod creative_use;
 mod drive;
@@ -55,7 +57,9 @@ pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
+pub use machine_window::{
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+};
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };
