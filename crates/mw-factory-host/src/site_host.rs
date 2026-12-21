@@ -42,12 +42,9 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
-<<<<<<< HEAD
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
-=======
     pub(crate) resolver: Option<crate::SiteResolver>,
->>>>>>> origin/main
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
@@ -72,11 +69,8 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
-<<<<<<< HEAD
             blocked: None,
-=======
             resolver: None,
->>>>>>> origin/main
             watches: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
