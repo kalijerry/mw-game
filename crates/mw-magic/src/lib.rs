@@ -15,6 +15,7 @@
 
 pub mod magic_essence_research_1;
 pub mod magic_flower_mana_network;
+pub mod magic_infusion_interface;
 
 mod bridge;
 mod cauldron;
