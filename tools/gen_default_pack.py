@@ -70,7 +70,7 @@ def generate(out, size=16):
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
-    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
+    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size)}
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))

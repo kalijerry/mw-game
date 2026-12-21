@@ -30,7 +30,7 @@ ALLOWED = {
                   "pack_fluid_fields"},
     "pack_solar": {"pack_palette", "pack_canvas"},
     "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
-    "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
+    "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault", "pack_vault_shapes"}, "pack_vault_shapes": {"pack_palette", "pack_canvas"},
     "pack_icons_index": set(),
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
