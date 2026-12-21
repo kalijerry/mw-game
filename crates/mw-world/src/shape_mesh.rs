@@ -27,7 +27,7 @@ fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -
         && o.max[v] >= b.max[v]
 }
 
-/// 多盒方块自己所在格的光照。方块若挡光（机器一类不透明的多盒模型），
+/// 多盒方块自己所在格的光照。方块若挡光（不透明的多盒模型），
 /// 格内存的光是 0，直接取会让所有内部面和倾斜盒子全黑，所以改取自己和六个邻格里最亮的。
 fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
     let own = s.light(pos);
