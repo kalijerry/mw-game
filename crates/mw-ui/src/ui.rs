@@ -135,6 +135,7 @@ impl Ui {
 
     /// 直接关闭当前界面，回到只有快捷栏的状态。
     pub fn close(&mut self) {
+        self.dock.window.close();
         self.screen = Screen::Hud;
     }
 
@@ -144,6 +145,7 @@ impl Ui {
     }
 
     pub fn open_creative(&mut self, reg: &ItemRegistry) {
+        self.dock.window.close();
         self.screen = Screen::Creative(Box::new(CreativeScreen::with_tabs(
             self.size,
             reg,
@@ -152,6 +154,7 @@ impl Ui {
     }
 
     pub fn open_inventory(&mut self, workbench: bool) {
+        self.dock.window.close();
         self.screen = Screen::Inventory(Box::new(InventoryScreen::new(
             self.size,
             if workbench { 3 } else { 2 },
@@ -160,13 +163,8 @@ impl Ui {
 
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
+        self.dock.window.close();
         self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
-    }
-
-    pub fn open_recipes(&mut self, data: &Data) {
-        let mut screen = RecipeScreen::new(self.size, data.items);
-        screen.book = self.dock.book.clone();
-        self.screen = Screen::Recipes(Box::new(screen));
     }
 
     /// `machine` 仅在机器界面打开时使用。
