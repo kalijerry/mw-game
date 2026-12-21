@@ -25,6 +25,10 @@ python3 -B tools/run_scale_bench.py --full     # 追加修复前仍可跑的更�
 - 尚未覆盖：管道与流体、熔炉、井。它们需要世界内容注册，另开 Issue 补档。
 - 多方块另有独立示例，未并入上面的报告：`cargo run --release --locked -p mw-mod-structure --example structure_index`，测 1k / 10k / 100k 台窑体的单次编辑、单个区块加载与读档，主信号是每次的结构检查次数。
 
+## 库网单项基准
+
+`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
+
 ## 工厂读档与改线
 
 `cargo run --release --locked -p mw-headless --example factory_load -- --cables 1000,10000,100000 --repeat 5`
