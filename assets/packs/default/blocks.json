@@ -1577,6 +1577,18 @@
       },
       "model": "faces"
     },
+    "base:cave_crystal": {
+      "faces": {
+        "all": "reef_crystal_rock"
+      },
+      "model": "faces"
+    },
+    "base:cave_moss": {
+      "faces": {
+        "all": "moss_stone"
+      },
+      "model": "faces"
+    },
     "base:ceiling_lamp": {
       "faces": {
         "down": "cooling_rack_top",
@@ -2164,6 +2176,12 @@
         "front": "assembler_front",
         "side": "assembler_side",
         "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:crag_rock": {
+      "faces": {
+        "all": "stone"
       },
       "model": "faces"
     },
@@ -3620,6 +3638,105 @@
       },
       "model": "faces"
     },
+    "base:flora_cattail": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_dune": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_frost": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_heath": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_kelp": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_leaf_pile": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_marsh": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_meadow": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_steam": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_water_lily": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:flora_water_weed": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
@@ -4607,6 +4724,12 @@
       "sway": true,
       "texture": "glow_fern"
     },
+    "base:glow_mushroom": {
+      "faces": {
+        "all": "moss_stone"
+      },
+      "model": "faces"
+    },
     "base:grass": {
       "faces": {
         "down": "dirt",
@@ -4730,6 +4853,12 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:hardpan": {
+      "faces": {
+        "all": "dirt"
       },
       "model": "faces"
     },
@@ -5092,6 +5221,24 @@
         "front": "cooling_rack_front",
         "side": "cooling_rack_side",
         "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:landmark_arch": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:landmark_boulder": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:landmark_spire": {
+      "faces": {
+        "all": "stone"
       },
       "model": "faces"
     },
@@ -5775,6 +5922,12 @@
       },
       "model": "faces"
     },
+    "base:mud": {
+      "faces": {
+        "all": "silt"
+      },
+      "model": "faces"
+    },
     "base:mutagen_maker_t3": {
       "faces": {
         "down": "cooling_rack_top",
@@ -6013,6 +6166,51 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:outcrop_iridium": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:outcrop_reef_crystal": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:outcrop_reef_slag": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:outcrop_titanium": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:outcrop_tungsten": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -8434,6 +8632,24 @@
       },
       "model": "faces"
     },
+    "base:ruin_archive_deep": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:ruin_archive_far": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:ruin_brick": {
       "faces": {
         "all": "ruin_brick"
@@ -8482,6 +8698,15 @@
       },
       "model": "faces"
     },
+    "base:ruin_hidden_door": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:ruin_marker": {
       "faces": {
         "all": "ruin_marker"
@@ -8527,6 +8752,42 @@
       "model": "faces"
     },
     "base:sap_tap": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:sapling_birch": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:sapling_oak": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:sapling_pine": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:sapling_steam": {
       "faces": {
         "down": "cooling_rack_top",
         "front": "cooling_rack_front",
@@ -9369,6 +9630,18 @@
       "render": "cutout",
       "texture": "spring"
     },
+    "base:stalactite": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:stalagmite": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
     "base:star_forge_burn_console": {
       "faces": {
         "down": "cooling_rack_top",
@@ -9712,6 +9985,12 @@
       },
       "model": "faces"
     },
+    "base:stone_banded": {
+      "faces": {
+        "all": "sandstone"
+      },
+      "model": "faces"
+    },
     "base:storage_array_controller": {
       "faces": {
         "down": "battery_top",
@@ -9799,6 +10078,15 @@
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "model": "faces"
+    },
+    "base:survey_filter_panel": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
