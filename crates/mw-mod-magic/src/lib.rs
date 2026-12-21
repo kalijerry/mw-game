@@ -9,6 +9,8 @@
 #![forbid(unsafe_code)]
 mod brew;
 mod codec;
+mod gear;
+mod gear_codec;
 mod research;
 mod research_codec;
 mod rite_altar;
@@ -25,6 +27,7 @@ use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
 pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
@@ -276,5 +279,13 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID, BREW_ID, RESEARCH_ID],
+    domains: &[
+        MAGIC_ID,
+        STORE_ID,
+        TABLE_ID,
+        ALTAR_ID,
+        BREW_ID,
+        RESEARCH_ID,
+        GEAR_ID,
+    ],
 };
