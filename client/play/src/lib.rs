@@ -1,7 +1,6 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
 //!
-//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
-//! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
+//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
 mod actions;
@@ -182,7 +181,6 @@ mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
-
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -229,7 +227,6 @@ pub use mw_factory_host::{
     GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
     TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
-/// 管线标签名称的最大长度，界面据此限制输入。
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
