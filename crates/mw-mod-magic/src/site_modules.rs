@@ -36,6 +36,13 @@ pub const TANK_BLOCKS: [(&str, &str); 3] = [
     ("base:essence_tank_dense", "tank_dense"),
 ];
 
+/// 谐质管与谐质泵方块，放置参数依次为 `pipe`、`pump`。
+pub const PIPE_BLOCKS: [(&str, &str); 2] =
+    [("base:essence_pipe", "pipe"), ("base:essence_pump", "pump")];
+
+/// 自动谐工作台方块，放置参数 `bench`。
+pub const BENCH_BLOCK: &str = "base:essence_auto_workbench";
+
 /// 仪式祭台方块。
 pub const ALTAR_BLOCK: &str = "base:ritual_altar";
 
@@ -53,6 +60,8 @@ impl Module for EssenceStoreModule {
             std::iter::once(STORE_BLOCK)
                 .chain(PORT_BLOCKS.map(|(b, _)| b))
                 .chain(TANK_BLOCKS.map(|(b, _)| b))
+                .chain(PIPE_BLOCKS.map(|(b, _)| b))
+                .chain([BENCH_BLOCK])
                 .map(str::to_owned),
         )?;
         b.system(EssenceNet::default())
