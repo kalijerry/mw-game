@@ -11,6 +11,8 @@ pub enum Role {
     /// 线缆和它的颜色编号，0 表示没染色。
     Line(LineKind, u8),
     Core,
+    /// 处理核和它的路数。不导电，贴着控制核时增加同时能做的订单数。
+    Processor(u8),
     /// 占 1 条通道的设备。
     Device(DeviceKind),
 }
@@ -28,6 +30,10 @@ pub fn role_of(name: &str) -> Option<Role> {
     }
     Some(match name {
         "vault_hub_core" => Role::Core,
+        "vault_proc_core_t1" => Role::Processor(1),
+        "vault_proc_core_t2" => Role::Processor(2),
+        "vault_proc_core_t3" => Role::Processor(4),
+        "vault_proc_core_t4" => Role::Processor(8),
         "vault_rack" => Role::Device(DeviceKind::Rack),
         "vault_port_ext" | "vault_port_ext_fluid" => Role::Device(DeviceKind::ExtPort),
         "vault_port_feed" | "vault_assembler" => Role::Device(DeviceKind::Feed),
