@@ -99,6 +99,13 @@ impl GpuTimer {
         }
     }
 
+    /// 本帧没有区块渲染器时，把通道内的时间戳连着写完。
+    pub fn mark_empty_pass(&self, pass: &mut RenderPass<'_>) {
+        for stamp in OPAQUE_END..=TRANSLUCENT_END {
+            self.mark_pass(pass, stamp);
+        }
+    }
+
     /// 在渲染通道内写分段时间戳。
     pub fn mark_pass(&self, pass: &mut RenderPass<'_>, stamp: u32) {
         if self.parts {

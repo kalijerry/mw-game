@@ -199,16 +199,11 @@ impl Renderer {
         if active_voxels.is_none() {
             self.landscape.draw(&mut pass);
         }
-        let mark = |pass: &mut RenderPass<'_>, stamp| {
-            if let Some(t) = timer {
-                t.mark_pass(pass, stamp);
-            }
-        };
         match active_voxels {
-            Some(v) => v.draw(&mut pass, mark),
+            Some(v) => v.draw(&mut pass, timer),
             None => {
-                for stamp in gpu_timer::OPAQUE_END..=gpu_timer::TRANSLUCENT_END {
-                    mark(&mut pass, stamp);
+                if let Some(t) = timer {
+                    t.mark_empty_pass(&mut pass);
                 }
             }
         }

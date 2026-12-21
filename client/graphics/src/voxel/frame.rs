@@ -1,6 +1,7 @@
 //! 每帧体素绘制准备与通道记录：取消 `INITIAL_DRAWN_CAP` 截断、按页合批与独立半透明池排序。
 use super::batch::{self, DrawEntry};
 use super::{gpu_buf, Globals, VoxelRenderer, VoxelStats};
+use crate::gpu_timer::GpuTimer;
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
@@ -145,8 +146,13 @@ impl VoxelRenderer {
     /// then the sky, then translucent chunks strictly back-to-front from their
     /// own arena pool. The sky comes after everything opaque so covered pixels
     /// skip its cloud shader, and before translucency so water blends over it.
-    /// `mark` is told when each of those three parts has been recorded.
-    pub fn draw(&self, pass: &mut RenderPass<'_>, mark: impl Fn(&mut RenderPass<'_>, u32)) {
+    /// `timer` gets a stamp after each of those three parts.
+    pub(crate) fn draw(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        let mark = |pass: &mut RenderPass<'_>, stamp| {
+            if let Some(t) = timer {
+                t.mark_pass(pass, stamp);
+            }
+        };
         for translucent in [false, true] {
             if translucent {
                 mark(pass, crate::gpu_timer::OPAQUE_END);
