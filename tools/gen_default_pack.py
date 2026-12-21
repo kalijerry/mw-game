@@ -20,6 +20,8 @@ from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
 from pack_icon_kit import kit_icons
+from pack_fluid_fields import FLUID_COLORS
+from pack_icons_native import conduit_icons, native_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
@@ -69,7 +71,9 @@ def generate(out, size=16):
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
-    native = kit_icons(size)  # drawn at the target size; they replace the 16-native versions
+    native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
+    if size > TILE:  # a turned arm texture is only clean with room to rotate
+        native.update(conduit_icons(icon_tiles))
     for name in native:
         drawn.pop(name, None)
     hand_drawn = set(drawn) | set(native) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
