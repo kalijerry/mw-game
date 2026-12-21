@@ -3,12 +3,10 @@
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
-use crate::creative_screen::CreativeScreen;
-use crate::hud;
+use crate::{creative_screen::CreativeScreen, hud};
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
-use crate::label_screen::LabelScreen;
-use crate::list_screen::ListScreen;
+use crate::{label_screen::LabelScreen, list_screen::ListScreen};
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::pack_ui::UiScope;
