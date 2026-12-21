@@ -42,8 +42,12 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
+<<<<<<< HEAD
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
+=======
+    pub(crate) resolver: Option<crate::SiteResolver>,
+>>>>>>> origin/main
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
@@ -68,7 +72,11 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+<<<<<<< HEAD
             blocked: None,
+=======
+            resolver: None,
+>>>>>>> origin/main
             watches: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
@@ -207,6 +215,11 @@ impl SiteHost {
             .advance(ms)
             .map(drop)
             .map_err(|e| format!("站点推进失败：{e:?}"))
+    }
+
+    /// 站点运行时世界的只读访问，供页面描述函数读快照。
+    pub fn sim(&self) -> &Sim {
+        &self.sim
     }
 
     /// 站点世界的游戏时钟，毫秒。
