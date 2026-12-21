@@ -2,7 +2,8 @@
 use crate::StructureSnapshot;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
 use mw_structure::{Blueprint, Check, Formed, Structures};
-use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
+use std::collections::BTreeSet;
 
 /// 最小窑体所需的三种方块。
 pub const KILN_BLOCKS: [&str; 3] = ["base:kiln_ctrl", "base:kiln_brick", "base:kiln_port"];
@@ -71,6 +72,13 @@ pub fn smelter_blueprint_parts() -> (String, Vec<String>) {
     (smelter_blueprint_json(), smelter_block_names())
 }
 
+fn loaded(event: &WorldEvent) -> Option<ChunkPos> {
+    match *event {
+        WorldEvent::ChunkLoaded(c) => Some(c),
+        _ => None,
+    }
+}
+
 /// 从地形重建的结构索引。存档由保存地形的宿主负责。
 #[derive(Default)]
 pub struct StructureSite(Structures);
@@ -88,8 +96,7 @@ impl StructureSite {
 
     /// 接入本帧的编辑和区块流入流出，返回成形情况是否有变化。跨区块的端口比控制器后到时也要刷新旧结果。
     ///
-    /// 要给完整事件，纯地形区块也不能滤掉：结构的可空格可能正落在那里。
-    /// 这类区块里不会有控制器，看一眼调色板就不再逐格找；范围碰得到它的结构仍要各重查一次。
+    /// 事件要完整。宿主滤掉了纯地形区块的，用 [`Self::apply_filtered`]。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
         let before = self.0.changes();
         let mut loaded = Vec::new();
@@ -103,6 +110,23 @@ impl StructureSite {
         self.0.on_chunks_loaded(world, &loaded);
         self.0.on_events(world, events);
         self.0.changes() != before
+    }
+
+    /// 同 [`Self::apply`]，`events` 已滤掉纯地形区块的流入，`all` 是滤之前的完整事件。
+    ///
+    /// 结构的可空格可能正落在被滤掉的区块里，所以它们流入时，还没成形的结构要再看一次。
+    /// 已成形的不在这时重查：外壳有一块流出时若随便一块地形流入就判散架，设备会跟着撤掉、丢掉进度。
+    pub fn apply_filtered(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+        all: &[WorldEvent],
+    ) -> bool {
+        let changed = self.apply(world, events);
+        let given: BTreeSet<ChunkPos> = events.iter().filter_map(loaded).collect();
+        let mut terrain: Vec<ChunkPos> = all.iter().filter_map(loaded).collect();
+        terrain.retain(|c| !given.contains(c));
+        changed | !self.0.on_terrain_loaded(world, &terrain).is_empty()
     }
 
     /// 指定控制器上次增量检查的结果。

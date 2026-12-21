@@ -1,4 +1,4 @@
-//! 结构有一部分区块不在场：保持上次结果，等区块回来再核对；范围盒盖住每一格。
+//! 结构有一部分区块不在场时何时重查、何时保持；范围盒盖住每一格。
 
 use mw_structure::array_blueprint::{array_block_names, array_blueprint_json};
 use mw_structure::{Blueprint, Cell, Check, Facing, Slot, StructureEvent, Structures, Telescope};
@@ -36,39 +36,51 @@ fn formed(s: &Structures) -> bool {
 }
 
 #[test]
-fn a_chunk_away_changes_nothing_until_it_returns() {
-    for away in [EAST, HERE] {
-        // 原样回来：全程没有事件。
-        let (mut w, _, mut s) = built();
-        let chunk = w.remove_chunk(away).unwrap();
-        s.on_chunk_unloaded(away);
-        w.insert_chunk(FAR, Chunk::filled(AIR));
-        assert_eq!(s.on_chunk_loaded(&w, FAR), []);
-        assert!(formed(&s));
-        w.insert_chunk(away, chunk);
-        assert_eq!(s.on_chunk_loaded(&w, away), []);
+fn terrain_never_breaks_a_formed_structure_but_the_next_real_load_checks_it() {
+    let (mut w, _, mut s) = built();
+    let chunk = w.remove_chunk(EAST).unwrap();
+    s.on_chunk_unloaded(EAST);
+    w.insert_chunk(FAR, Chunk::filled(AIR));
+    let changes = s.changes();
+    assert_eq!(s.on_terrain_loaded(&w, &[FAR, HERE]), []);
+    assert!(formed(&s));
+    assert_eq!(s.changes(), changes);
 
-        // 在外面被清空后回来：立刻核对出来。
-        w.remove_chunk(away);
-        s.on_chunk_unloaded(away);
-        w.insert_chunk(away, Chunk::filled(AIR));
-        let out = s.on_chunk_loaded(&w, away);
-        assert_eq!(out.len(), 1);
-        assert!(!formed(&s));
-        assert_eq!(s.state(AT).is_none(), away == HERE, "控制器没了就不再跟踪");
-    }
+    // 有设备的区块流入时，缺着的外壳照旧算散架；区块原样回来就重新成形。
+    let out = s.on_chunk_loaded(&w, FAR);
+    assert!(matches!(&out[..], [StructureEvent::Broken { .. }]));
+    w.insert_chunk(EAST, chunk);
+    let out = s.on_terrain_loaded(&w, &[EAST]);
+    assert!(matches!(&out[..], [StructureEvent::Formed { .. }]));
 }
 
 #[test]
-fn breaking_a_loaded_cell_still_counts_while_another_chunk_is_away() {
+fn terrain_swapped_in_place_of_a_shell_is_noticed_at_the_next_real_load() {
     let (mut w, _, mut s) = built();
-    w.remove_chunk(EAST);
-    s.on_chunk_unloaded(EAST);
-    w.drain_events();
-    w.set_block(AT.offset([0, 1, 0]), AIR);
-    let events = w.drain_events();
-    let out = s.on_events(&w, &events);
+    w.insert_chunk(EAST, Chunk::filled(AIR));
+    assert_eq!(s.on_terrain_loaded(&w, &[EAST]), []);
+    w.insert_chunk(FAR, Chunk::filled(AIR));
+    let out = s.on_chunk_loaded(&w, FAR);
     assert!(matches!(&out[..], [StructureEvent::Broken { .. }]));
+}
+
+#[test]
+fn a_structure_keeps_its_result_while_the_controllers_chunk_is_away() {
+    let (mut w, _, mut s) = built();
+    let chunk = w.remove_chunk(HERE).unwrap();
+    s.on_chunk_unloaded(HERE);
+    w.insert_chunk(FAR, Chunk::filled(AIR));
+    assert_eq!(s.on_chunk_loaded(&w, FAR), []);
+    assert_eq!(s.on_chunk_loaded(&w, EAST), []);
+    assert!(formed(&s));
+    w.insert_chunk(HERE, chunk);
+    assert_eq!(s.on_chunk_loaded(&w, HERE), []);
+    // 在外面被清空后回来：控制器没了就不再跟踪。
+    w.insert_chunk(HERE, Chunk::filled(AIR));
+    assert_eq!(
+        s.on_chunk_loaded(&w, HERE),
+        [StructureEvent::Removed { controller: AT }]
+    );
 }
 
 /// 逐朝向、逐长度展开全部格，独立核对范围盒没有漏。

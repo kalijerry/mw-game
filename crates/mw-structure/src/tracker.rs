@@ -1,5 +1,5 @@
 use crate::blueprint::Blueprint;
-use crate::check::{check, partly_unloaded, Check, Formed, Report};
+use crate::check::{check, Check, Formed, Report};
 use crate::index::ReachIndex;
 use crate::scan::find_blocks;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent};
@@ -114,13 +114,6 @@ impl Structures {
         if t.last == now {
             return;
         }
-        // A formed structure with a chunk away stays formed while the rest of it holds.
-        // That chunk's return checks it again.
-        if let Check::Formed(was) = &t.last {
-            if partly_unloaded(&self.blueprints[t.blueprint], pos, was, world) {
-                return;
-            }
-        }
         let was = std::mem::replace(&mut t.last, now.clone());
         self.formed -= usize::from(matches!(was, Check::Formed(_)));
         self.formed += usize::from(matches!(now, Check::Formed(_)));
@@ -231,8 +224,7 @@ impl Structures {
     /// Chunks came in. Follows the controllers in them, then rechecks the
     /// structures that reach into them or into a chunk unloaded since the last
     /// call, once each. A structure whose controller is itself not loaded keeps
-    /// its last result until its chunk returns, and so does a formed structure
-    /// with other cells not loaded, as long as every loaded cell still matches.
+    /// its last result until its chunk returns.
     pub fn on_chunks_loaded(
         &mut self,
         world: &dyn BlockAccess,
@@ -262,6 +254,29 @@ impl Structures {
         }
         for c in dirty {
             self.recheck(world, c, &mut out);
+        }
+        out
+    }
+
+    /// Chunks of plain terrain came in, holding no controller, port or shell. They
+    /// can only fill in what an unformed structure was waiting for, so just those
+    /// are rechecked. Formed ones wait for the next [`Self::on_chunks_loaded`].
+    pub fn on_terrain_loaded(
+        &mut self,
+        world: &dyn BlockAccess,
+        chunks: &[ChunkPos],
+    ) -> Vec<StructureEvent> {
+        let mut waiting: BTreeSet<BlockPos> = BTreeSet::new();
+        for &chunk in chunks {
+            waiting.extend(self.index.touching(chunk));
+            self.on_chunk_unloaded(chunk);
+        }
+        let mut out = Vec::new();
+        for c in waiting {
+            let unformed = matches!(self.state(c), Some(Check::Broken(_)));
+            if unformed && world.block(c).is_some() {
+                self.recheck(world, c, &mut out);
+            }
         }
         out
     }
