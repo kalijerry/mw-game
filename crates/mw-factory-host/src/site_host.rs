@@ -81,6 +81,7 @@ pub struct SiteHost {
     ops: u64,
     dismantled: Vec<Dismantled>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
 }
 
 impl SiteHost {
@@ -103,6 +104,7 @@ impl SiteHost {
             ops: 0,
             dismantled: Vec::new(),
             watches: Vec::new(),
+            crafts: Vec::new(),
         })
     }
 

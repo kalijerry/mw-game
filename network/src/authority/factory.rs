@@ -106,6 +106,7 @@ impl FactoryHost {
             eprintln!("mw-network: 站点宿主未装配：{e}");
         }
         if let Some(sites) = &mut state.sites {
+            sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
             sites.watch_world::<mw_packs::FarmDeviceView>(
                 mw_packs::FARM_DEVICES_ID,
                 &mw_packs::DEVICE_PROBES,
@@ -199,6 +200,7 @@ impl FactoryHost {
         self.state
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
+        self.state.craft_sites(&self.mirror, &mut self.containers);
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
