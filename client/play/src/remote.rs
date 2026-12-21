@@ -4,7 +4,9 @@ mod attack;
 mod chest;
 mod dimension;
 mod edits;
+mod furnace;
 mod inv;
+mod open;
 mod place;
 mod respawn;
 mod spawn;
@@ -97,6 +99,8 @@ impl VoxelGame {
             player_slot: Default::default(),
             manual_autosave: false,
             profile,
+            #[cfg(feature = "factory")]
+            industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),
@@ -136,6 +140,8 @@ mod tests;
 
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod respawn_tests;
 #[cfg(test)]

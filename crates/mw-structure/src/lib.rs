@@ -12,11 +12,14 @@
 //!   change can touch, never by polling.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod array_blueprint;
 mod blueprint;
 mod check;
 mod data;
 pub mod industry_structures_1;
 pub mod industry_structures_2;
+pub mod power_plants;
+pub mod smelter_blueprint;
 mod tracker;
 
 pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};

@@ -1492,6 +1492,7 @@ dependencies = [
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-environment",
+ "mw-mod-factory",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
@@ -1618,6 +1619,27 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
+name = "mw-factory-host"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-logistics",
+ "mw-machine",
+ "mw-mod-factory",
+ "mw-mod-fluidfield",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-power",
+ "mw-mod-powerplant",
+ "mw-mod-storage",
+ "mw-mod-structure",
+ "mw-power",
+ "mw-runtime",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -1645,6 +1667,10 @@ dependencies = [
  "pollster",
  "wgpu",
 ]
+
+[[package]]
+name = "mw-gridstore"
+version = "0.2.0"
 
 [[package]]
 name = "mw-hudlayout"
@@ -1776,6 +1802,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-factory"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-farm"
 version = "0.2.0"
 dependencies = [
@@ -1862,6 +1895,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-powerplant"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-reactor",
+ "mw-runtime",
+ "mw-structure",
+ "mw-thermal",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-storage"
+version = "0.2.0"
+dependencies = [
+ "mw-gridstore",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-structure"
 version = "0.2.0"
 dependencies = [
@@ -1922,6 +1980,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-crashdump",
+ "mw-factory-host",
  "mw-items",
  "mw-journal",
  "mw-mod-actors",
@@ -1930,13 +1989,16 @@ dependencies = [
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-environment",
+ "mw-mod-factory",
  "mw-mod-farm",
  "mw-mod-husbandry",
+ "mw-mod-logistics",
  "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
  "mw-pack-host",
+ "mw-packs",
  "mw-player-store",
  "mw-runtime",
  "mw-sandbox",
@@ -1963,6 +2025,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-packs"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-combat",
+ "mw-mod-farm",
+ "mw-mod-fluidfield",
+ "mw-mod-husbandry",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-power",
+ "mw-mod-structure",
+ "mw-mod-vault",
+ "mw-runtime",
+ "mw-vault",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-payload"
 version = "0.2.0"
 
@@ -1977,6 +2060,7 @@ dependencies = [
  "mw-core",
  "mw-crops",
  "mw-diet",
+ "mw-factory-host",
  "mw-fluidfield",
  "mw-genome",
  "mw-items",
@@ -2002,6 +2086,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-vitals",
  "mw-pack-host",
+ "mw-packs",
  "mw-player",
  "mw-player-store",
  "mw-power",
@@ -2044,6 +2129,10 @@ version = "0.2.0"
 dependencies = [
  "mw-power",
 ]
+
+[[package]]
+name = "mw-reactor"
+version = "0.2.0"
 
 [[package]]
 name = "mw-runtime"
@@ -2126,6 +2215,10 @@ version = "0.2.0"
 dependencies = [
  "serde_json",
 ]
+
+[[package]]
+name = "mw-thermal"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ui"

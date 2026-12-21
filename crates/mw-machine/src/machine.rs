@@ -57,6 +57,8 @@ pub struct Machine {
     pub(crate) reserved_out: Vec<u32>,
     pub(crate) gate: Option<GateRef>,
     pub(crate) order: Option<Order>,
+    /// Recipe id the player pinned; `None` lets the host pick by stock.
+    pub(crate) choice: Option<u32>,
     pub(crate) batches: crate::batches::Batches,
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
@@ -85,6 +87,7 @@ impl Machine {
             reserved_out: Vec::new(),
             gate: None,
             order: None,
+            choice: None,
             batches: Default::default(),
             next_seq: 0,
             energy_used: 0,
@@ -238,63 +241,32 @@ impl Machine {
         (next, safe)
     }
 
-    /// Batches without power keep their progress, materials and reservations.
-    pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
-        let batches = self.batches.general();
-        for (batch, &on) in batches.iter_mut().zip(powered) {
+    pub(crate) fn progress(&mut self, dt_ms: u64, powered: &[bool]) {
+        for (batch, &on) in self.batches.general().iter_mut().zip(powered) {
             if on {
                 batch.progress_ms += dt_ms;
                 self.energy_used += batch.mode.power * dt_ms;
             }
         }
-        let output = &mut self.output;
-        let (tanks, reserved) = (&self.tanks_out, &mut self.reserved_out);
-        batches.retain(|b| {
-            let done = b.progress_ms >= b.mode.duration_ms;
-            if done {
-                for &(item, k) in &b.outputs {
-                    output.commit(item, k);
-                }
-                for (i, &(f, k)) in b.fluid_out.iter().enumerate() {
-                    reserved[i] -= k;
-                    let _ = tanks[i]
-                        .write()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .fill(f, k);
-                }
+    }
+
+    pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
+        self.progress(dt_ms, powered);
+        self.batches.general().retain(|batch| {
+            if batch.progress_ms < batch.mode.duration_ms {
+                return true;
             }
-            !done
+            for &(item, k) in &batch.outputs {
+                self.output.commit(item, k);
+            }
+            for (i, &(f, k)) in batch.fluid_out.iter().enumerate() {
+                self.reserved_out[i] -= k;
+                let _ = self.tanks_out[i]
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .fill(f, k);
+            }
+            false
         });
     }
 }
-
-fn tanks_eq(a: &[Shared<Tank>], b: &[Shared<Tank>]) -> bool {
-    a.len() == b.len()
-        && a.iter().zip(b).all(|(x, y)| {
-            std::sync::Arc::ptr_eq(x, y)
-                || *x.read().unwrap_or_else(|e| e.into_inner())
-                    == *y.read().unwrap_or_else(|e| e.into_inner())
-        })
-}
-
-impl PartialEq for Machine {
-    fn eq(&self, other: &Self) -> bool {
-        self.recipe_block == other.recipe_block
-            && self.tier == other.tier
-            && self.slots == other.slots
-            && self.port == other.port
-            && self.input == other.input
-            && self.output == other.output
-            && tanks_eq(&self.tanks_in, &other.tanks_in)
-            && tanks_eq(&self.tanks_out, &other.tanks_out)
-            && self.reserved_out == other.reserved_out
-            && self.gate == other.gate
-            && self.order == other.order
-            && self.batches == other.batches
-            && self.next_seq == other.next_seq
-            && self.energy_used == other.energy_used
-            && self.last_wait == other.last_wait
-    }
-}
-
-impl Eq for Machine {}

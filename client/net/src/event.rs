@@ -80,6 +80,8 @@ pub enum SessionEvent {
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
+    /// 玩家附近管里在途货的位置，每次都是完整的一份。
+    PipeCargo(Vec<mw_network::authority::CargoMark>),
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。
@@ -137,6 +139,22 @@ pub enum SessionEvent {
     /// 容器内容查询失败：被拒（未授权区块等）、超时或连接中断。可稍后重新查询。
     ChestQueryFailed {
         /// 查询的容器方块坐标。
+        pos: [i32; 3],
+        /// 错误说明。
+        error: String,
+    },
+    /// 机器窗口查询的结果。字节用 `mw_factory_host::MachineWindow::decode` 解码。
+    MachineContents {
+        /// 查询的机器方块坐标。
+        pos: [i32; 3],
+        /// 工厂域修订，`Factory` 命令的 `expect_rev` 用它。
+        revision: u64,
+        /// 窗口内容；该坐标没有机器时为空。
+        data: Option<Vec<u8>>,
+    },
+    /// 机器窗口查询失败：被拒、超时或连接中断。可稍后重新查询。
+    MachineQueryFailed {
+        /// 查询的机器方块坐标。
         pos: [i32; 3],
         /// 错误说明。
         error: String,

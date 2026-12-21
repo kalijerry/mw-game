@@ -5,7 +5,7 @@ use mw_logistics::net::Chain;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::Dropped;
 use mw_runtime::{Reader, Writer};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn scan_chunk(
@@ -14,18 +14,20 @@ pub(super) fn scan_chunk(
     cells: &mut BTreeSet<BlockPos>,
     is_pipe: &dyn Fn(BlockId) -> bool,
 ) {
-    let o = c.origin();
-    for x in 0..CHUNK_SIZE {
-        for y in 0..CHUNK_SIZE {
-            for z in 0..CHUNK_SIZE {
-                let pos = o.offset([x, y, z]);
-                if world.block(pos).is_some_and(is_pipe) {
-                    cells.insert(pos);
-                }
-            }
+    let Some(chunk) = world.chunk(c) else { return };
+    if !chunk.palette().iter().copied().any(is_pipe) {
+        return;
+    }
+    let origin = c.origin();
+    for (p, id) in chunk.iter() {
+        if is_pipe(id) {
+            cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
         }
     }
 }
+
+/// 路线里每格的档位字节：最高位表示宽管，低位是档位。旧存档没有这一位。
+pub(super) const WIDE_BIT: u8 = 0x80;
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Route {
@@ -44,6 +46,11 @@ impl Route {
                 .iter()
                 .copied()
                 .zip(c.tiers.iter().copied())
+                .enumerate()
+                .map(|(i, (p, t))| {
+                    let wide = c.wide.get(i).copied().unwrap_or(false);
+                    (p, if wide { t | WIDE_BIT } else { t })
+                })
                 .collect(),
         }
     }
@@ -97,9 +104,13 @@ impl Payload for LineState {
                     let limits = TierRules.item_segment(
                         Material {
                             class: Class::Metal,
-                            tier: tier.into(),
+                            tier: (tier & !WIDE_BIT).into(),
                         },
-                        Size::Standard,
+                        if tier & WIDE_BIT != 0 {
+                            Size::Wide
+                        } else {
+                            Size::Standard
+                        },
                     );
                     if count == 0 || count > limits.packet || elapsed > limits.service_ms {
                         return Err("管中包裹超限".into());

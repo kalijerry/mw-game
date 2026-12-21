@@ -39,7 +39,17 @@ mod creative;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
+#[cfg(feature = "factory")]
+mod pipe_cargo;
+#[cfg(feature = "factory")]
+mod sorter_api;
+#[cfg(feature = "factory")]
+mod tank_api;
+#[cfg(feature = "factory")]
+mod valve_api;
 pub use dimension_api::main_dimension_slug;
+#[cfg(feature = "factory")]
+pub use pipe_cargo::{item_color, PipeCargo};
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
@@ -72,14 +82,6 @@ mod host;
 mod hunger;
 pub mod i18n;
 #[cfg(feature = "factory")]
-mod industry;
-#[cfg(feature = "factory")]
-mod industry_fuel;
-#[cfg(feature = "factory")]
-mod industry_pipes;
-#[cfg(feature = "factory")]
-mod industry_save;
-#[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
 mod life_respawn;
@@ -88,10 +90,14 @@ mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
 mod look_info;
+#[cfg(feature = "factory")]
+mod look_power;
 mod loose;
 mod loose_api;
 mod models;
 mod output;
+mod overlap;
+pub use overlap::FrameTiming;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
@@ -113,6 +119,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
@@ -169,16 +177,18 @@ pub use furnaces::{
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
 #[cfg(feature = "factory")]
-pub use industry::Industry;
-#[cfg(feature = "factory")]
-pub use industry_fuel::GeneratorFuel;
-#[cfg(feature = "factory")]
 pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
+#[cfg(feature = "factory")]
+pub use mw_factory_host::{
+    filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
+    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
+    WindowState, FILTER_PREFIX, LIST_PREFIX,
+};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -218,7 +228,7 @@ pub use packs::{
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
-pub use pipes::Pipes;
+pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
 #[cfg(feature = "factory")]
@@ -226,6 +236,8 @@ pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
+#[cfg(feature = "factory")]
+pub use tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
