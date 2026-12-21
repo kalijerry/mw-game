@@ -7,6 +7,14 @@ use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Screen, Ui};
 use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
+use mw_items::{ItemRegistry, RecipeRegistry};
+
+/// 界面读取的只读数据。
+#[derive(Clone, Copy)]
+pub struct Data<'a> {
+    pub items: &'a ItemRegistry,
+    pub recipes: &'a RecipeRegistry,
+}
 
 impl Ui {
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。

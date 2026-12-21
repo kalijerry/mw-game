@@ -1,6 +1,6 @@
 //! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
 
-use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+use mw_items::{ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
@@ -19,12 +19,7 @@ use crate::vault_screen::VaultScreen;
 use crate::{draw::DrawList, drive_screen::DriveScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
-/// 界面读取的只读数据。
-#[derive(Clone, Copy)]
-pub struct Data<'a> {
-    pub items: &'a ItemRegistry,
-    pub recipes: &'a RecipeRegistry,
-}
+pub use crate::ui_open::Data;
 
 pub enum Screen {
     /// 只有快捷栏和准星，鼠标由游戏接管。
