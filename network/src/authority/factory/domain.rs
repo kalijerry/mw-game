@@ -96,6 +96,8 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let stage = FactoryStage::decode(stage).map_err(|e| anyhow!("factory stage: {e}"))?;
     let rev = st.in_dim(&dim, |st| {
+        // 重放发生在第一次推进之前：先按当前世界登记机器，差量才落得下。
+        st.sync_factory()?;
         let host = st
             .factory
             .as_mut()

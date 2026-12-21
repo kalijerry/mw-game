@@ -201,7 +201,12 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::FactoryQuery { ticket, pos, reply } => {
-            let _ = reply.send(super::factory_query::answer(st, &ticket, pos));
+            // 机器按玩家当前所在维度读。
+            let dim = issuer_dim(st, &ticket);
+            let res = st
+                .in_dim(&dim, |st| super::factory_query::answer(st, &ticket, pos))
+                .and_then(|r| r);
+            let _ = reply.send(res);
         }
         SimRequest::DeathQuery {
             ticket,
