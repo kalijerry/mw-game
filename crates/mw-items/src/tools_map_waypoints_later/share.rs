@@ -1,5 +1,7 @@
 //! 路标分享：把路标编成一段可复制的短码，对方可保存或临时作为光柱。
 
+use std::fmt::Write;
+
 use crate::tools_map_waypoints_later::waypoints::{Waypoint, WaypointManager, WpColor};
 
 /// 短码前缀，同时是格式版本。
@@ -47,7 +49,10 @@ pub fn encode(w: &Waypoint) -> String {
         w.color.index(),
         w.icon
     );
-    let hex: String = body.bytes().map(|b| format!("{b:02x}")).collect();
+    let mut hex = String::with_capacity(body.len() * 2);
+    for b in body.bytes() {
+        let _ = write!(hex, "{b:02x}");
+    }
     format!("{SHARE_PREFIX}{hex}{:04x}", checksum(body.as_bytes()))
 }
 
