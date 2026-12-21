@@ -1045,3 +1045,5 @@ ui.site.act.power_off = Power off
 ui.site.act.nutrient_on = Nutrient on
 ui.site.act.nutrient_off = Nutrient off
 desk.vui.site_failed = Action failed: {err}
+ui.lookup.fill = Fill Grid
+ui.lookup.fill_bench = Needs Workbench
