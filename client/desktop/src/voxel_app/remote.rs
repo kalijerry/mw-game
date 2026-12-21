@@ -104,6 +104,8 @@ impl Play {
             ime: false,
             sprint_tap: false,
             input: Default::default(),
+            looked_at: None,
+            interact_item: None,
             preedit: false,
             cursor: (0., 0.),
             left_down: false,

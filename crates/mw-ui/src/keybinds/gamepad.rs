@@ -140,6 +140,9 @@ fn action_id(action: Action) -> String {
         Action::Fullscreen => "fullscreen",
         Action::CameraView => "camera_view",
         Action::PlayerList => "player_list",
+        Action::Interact => "interact",
+        Action::Wheel => "wheel",
+        Action::Palette => "palette",
     };
     static_name.to_string()
 }

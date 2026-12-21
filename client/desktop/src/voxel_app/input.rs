@@ -160,6 +160,9 @@ impl Play {
         down: bool,
     ) {
         if !down {
+            if k == winit::keyboard::KeyCode::KeyV {
+                self.vui.ui.release_wheel();
+            }
             self.keys.remove(&k);
             self.overlay.key_up(k);
             return;
@@ -269,9 +272,13 @@ impl Play {
                 self.keys.insert(key);
             }
             Key::KeyQ => self.throw_key(),
+            Key::KeyR => self.open_interact(),
+            Key::KeyV => self.open_wheel(),
+            Key::KeyP => self.open_palette(),
             Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
-            Key::KeyC => self.toggle_mode_key(),
+            // 在搜索框里打字时 C 只是一个字母。
+            Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),
             k => {
                 self.keys.insert(k);
                 if !self.vui.ui.open() {

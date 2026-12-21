@@ -57,10 +57,16 @@ pub enum Action {
     CameraView,
     /// 按住显示联机玩家列表，默认 Tab。
     PlayerList,
+    /// 对准星指着的东西打开交互菜单，默认 R。
+    Interact,
+    /// 按住弹出轮盘，默认 V。
+    Wheel,
+    /// 动作搜索，默认 P。
+    Palette,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 35] = [
+pub const ACTIONS: [(Action, &str, &str); 38] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -96,6 +102,9 @@ pub const ACTIONS: [(Action, &str, &str); 35] = [
     (Action::Fullscreen, "key.action.fullscreen", "F11"),
     (Action::CameraView, "key.action.camera_view", "F5"),
     (Action::PlayerList, "key.action.player_list", "Tab"),
+    (Action::Interact, "key.action.interact", "KeyR"),
+    (Action::Wheel, "key.action.wheel", "KeyV"),
+    (Action::Palette, "key.action.palette", "KeyP"),
 ];
 
 /// 当前键位。

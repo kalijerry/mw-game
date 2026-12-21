@@ -42,6 +42,8 @@ pub enum Screen {
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Menu(Box<Menu>),
+    /// 轮盘、交互菜单、动作搜索。
+    Quick(Box<crate::quick::QuickScreen>),
 }
 
 pub struct Ui {
@@ -186,7 +188,9 @@ impl Ui {
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
+            Screen::Quick(s) => s.event(ev),
         };
+        self.keep_wheel(&actions);
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
@@ -280,6 +284,7 @@ impl Ui {
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
+            Screen::Quick(s) => s.draw(out),
         }
     }
 }

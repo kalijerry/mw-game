@@ -55,6 +55,8 @@ impl Play {
                 self.save_settings_now();
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
+            UiAction::RunAction(id) => self.run_action(&id),
+            UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();

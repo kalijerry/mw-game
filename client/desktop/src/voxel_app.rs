@@ -26,6 +26,7 @@ mod open;
 mod pacing;
 mod pick;
 mod players;
+mod quick;
 mod remote;
 mod remote_chat;
 mod remote_inv;
@@ -69,6 +70,10 @@ struct Play {
     free: bool,
     ime: bool,
     sprint_tap: bool,
+    /// 准星指着的东西，交互菜单用。
+    looked_at: quick::LookedAt,
+    /// 交互菜单打开时指着的物品。
+    interact_item: Option<mw_items::ItemId>,
     /// 按着的修饰键与按下时的翻译结果，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
     input: binds::InputState,
     /// 输入法正在组字：这时的回车、方向键属于输入法，不能提交命令。
