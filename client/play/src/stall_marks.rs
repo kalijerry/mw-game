@@ -26,6 +26,18 @@ pub enum StallKind {
 }
 
 impl VoxelGame {
+    /// 附近有机器在生产、管里也有货在走：产线已经自己动起来了。
+    /// 联机时本机没有机器状态，只看管里有没有货。
+    pub fn line_running(&mut self) -> bool {
+        if self.pipe_cargo().is_empty() {
+            return false;
+        }
+        let at = self.player().body.pos.floor().as_ivec3();
+        let center = BlockPos::new(at.x, at.y, at.z);
+        let factory = self.dim.simulation.state().factory.as_ref();
+        factory.is_none_or(|f| f.industry.shop.any_running_near(center, RADIUS))
+    }
+
     /// 玩家附近停工机器的位置和类别。
     pub fn stall_marks(&self) -> Vec<(BlockPos, StallKind)> {
         let enabled = self

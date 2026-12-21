@@ -169,6 +169,22 @@ impl Play {
         marks
     }
 
+    /// 生存模式下推进开局目标。
+    pub(super) fn update_goal(&mut self) {
+        let ui = &self.vui.ui;
+        if ui.mode() == crate::survival::Mode::Creative {
+            return;
+        }
+        let (items, inv) = (ui.items(), &ui.player().inv);
+        let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
+        let game = &mut self.game;
+        #[cfg(feature = "factory")]
+        let running = || game.line_running();
+        #[cfg(not(feature = "factory"))]
+        let running = || false;
+        self.overlay.update_goal(has, running);
+    }
+
     /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。
     #[cfg(feature = "factory")]
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
