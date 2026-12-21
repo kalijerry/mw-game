@@ -104,15 +104,15 @@ fn each_control_core_adds_32_channels_and_there_is_no_core_limit() {
     let first = out.nets[0].offline[0];
     assert_eq!(out.verdicts[&first], Verdict::NoChannel);
     // A second core anywhere on the same network adds 32 more.
-    l.cores.insert([4, 0, 0]);
+    l.cores.insert([40, 0, 0]);
+    assert_eq!(l.allocate_nets().nets.len(), 2, "not touching yet");
+    for x in 4..40 {
+        l.lines.insert([x, 0, 0], LineKind::Light);
+    }
     let out = l.allocate_nets();
-    assert_eq!(out.nets.len(), 2, "not touching yet");
-    l.lines.remove(&[3, 0, 0]);
-    l.cores.insert([3, 0, 0]);
-    let out = l.allocate_nets();
-    assert_eq!((out.nets[0].used, out.nets[0].total), (40, 96));
+    assert_eq!((out.nets[0].used, out.nets[0].total), (40, 64));
     assert!(out.nets[0].offline.is_empty());
-    for x in 5..12 {
+    for x in 41..49 {
         l.cores.insert([x, 0, 0]);
     }
     assert_eq!(l.allocate_nets().nets[0].total, 32 * 10);
