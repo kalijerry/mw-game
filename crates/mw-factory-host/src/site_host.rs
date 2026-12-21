@@ -46,6 +46,8 @@ pub struct SiteHost {
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
     families: Vec<Vec<BlockId>>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
+    pub(crate) raining: bool,
 }
 
 impl SiteHost {
@@ -83,6 +85,8 @@ impl SiteHost {
             dismantled: Vec::new(),
             families,
             watches: Vec::new(),
+            rain_watches: Vec::new(),
+            raining: false,
         })
     }
 
