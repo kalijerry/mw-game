@@ -8,6 +8,7 @@
 
 mod alarms;
 mod camera;
+mod camera_power;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -22,7 +23,9 @@ mod endgame_drain;
 pub mod frequency;
 mod fuel;
 mod industry;
+mod inline_host;
 mod machine_window;
+mod outage;
 mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
@@ -34,8 +37,11 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod save;
+mod site_family;
 mod site_host;
+mod site_prefix;
 mod site_press;
+mod slices;
 mod state;
 mod switch_use;
 mod tank_window;
@@ -49,7 +55,7 @@ pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
 pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
