@@ -177,6 +177,7 @@ impl Play {
         }
         let (items, inv) = (ui.items(), &ui.player().inv);
         let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
+        #[cfg(feature = "factory")]
         let game = &mut self.game;
         #[cfg(feature = "factory")]
         let running = || game.line_running();
