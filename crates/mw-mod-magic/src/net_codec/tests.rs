@@ -1,7 +1,7 @@
 //! 旧格式谐质网络存档仍能读入。
 use super::*;
 
-/// 按旧版字节手工拼出：一个没连任何东西的转换口。v1 没有谐罐段，v2 有空的谐罐段。
+/// 按旧版字节手工拼出：一个没连任何东西的转换口。v1 没有谐罐段，v2 起有空的谐罐段。
 fn old_save(version: u8) -> Vec<u8> {
     let none = Default::default();
     let mut port = vec![kind_code(PortKind::Converter), 0];
@@ -20,6 +20,11 @@ fn old_save(version: u8) -> Vec<u8> {
     if version > NO_TANKS {
         bytes.extend(0u32.to_le_bytes());
     }
+    // v3 起多管段表与泵表。
+    if version > NO_PIPES {
+        bytes.extend(0u32.to_le_bytes());
+        bytes.extend(0u32.to_le_bytes());
+    }
     bytes.extend(1u32.to_le_bytes());
     put_pos(&mut bytes, BlockPos::new(1, 2, 3));
     put_block(&mut bytes, &port);
@@ -27,8 +32,8 @@ fn old_save(version: u8) -> Vec<u8> {
 }
 
 #[test]
-fn saves_without_tanks_or_pipes_still_load() {
-    for version in [NO_TANKS, NO_PIPES] {
+fn saves_from_earlier_versions_still_load() {
+    for version in [NO_TANKS, NO_PIPES, NO_BENCHES] {
         let net = EssenceNet::decode(&old_save(version)).unwrap();
         assert_eq!((net.settled, net.ports.len()), (7, 1), "v{version}");
         let again = EssenceNet::decode(&net.encode()).unwrap();

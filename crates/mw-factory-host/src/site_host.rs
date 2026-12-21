@@ -44,6 +44,7 @@ pub struct SiteHost {
     dismantled: Vec<Dismantled>,
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
+    pub(crate) watches: Vec<crate::world_pump::Watch>,
 }
 
 impl SiteHost {
@@ -66,6 +67,7 @@ impl SiteHost {
             ops: 0,
             dismantled: Vec::new(),
             blocked: None,
+            watches: Vec::new(),
         })
     }
 
@@ -178,6 +180,7 @@ impl SiteHost {
                 _ => {}
             }
         }
+        self.pump_watched(world);
     }
 
     /// 取走自上次以来被拆除的站点回执，按发生顺序。

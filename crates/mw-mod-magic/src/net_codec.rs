@@ -1,6 +1,7 @@
 //! 存储网络系统的二进制存档：终端（沿用终端自己的编码）加端口。
 
 use crate::net::EssenceNet;
+use crate::net_bench_codec::{decode_bench, encode_bench};
 use crate::net_pipe::{Dir, Pipe, PumpUnit};
 use crate::net_port::{Port, PortKind};
 use crate::net_tank::{Tank, TankKind};
@@ -10,10 +11,12 @@ use mw_magic::magic_essence_network_storage::Kind;
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 3;
-/// 旧格式版本，读入后下次写成当前版本：v1 没有谐罐段、端口不带罐位置，v2 没有管段表和泵表。
+const VERSION: u8 = 4;
+/// 旧格式版本，读入后下次写成当前版本：v1 没有谐罐段、端口不带罐位置，v2 没有管段表和泵表，
+/// v3 没有工作台表。
 const NO_TANKS: u8 = 1;
 const NO_PIPES: u8 = 2;
+const NO_BENCHES: u8 = 3;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -154,7 +157,7 @@ fn get_pipe(r: &mut Reader<'_>) -> Result<Pipe, String> {
     Ok(pipe)
 }
 
-/// 整个系统：版本、结算时刻、终端表、谐罐表、管段表、泵表、端口表。
+/// 整个系统：版本、结算时刻、终端、谐罐、管段、泵、工作台、端口各一张表。
 impl EssenceNet {
     pub(crate) fn encode(&self) -> Vec<u8> {
         let mut out = vec![VERSION];
@@ -181,6 +184,11 @@ impl EssenceNet {
             put_pos(&mut out, *p);
             out.push(Dir::ALL.iter().position(|d| *d == u.dir).unwrap_or(0) as u8);
         }
+        out.extend((self.benches.len() as u32).to_le_bytes());
+        for (p, b) in &self.benches {
+            put_pos(&mut out, *p);
+            put_block(&mut out, &encode_bench(b));
+        }
         out.extend((self.ports.len() as u32).to_le_bytes());
         for (p, v) in &self.ports {
             put_pos(&mut out, *p);
@@ -192,7 +200,7 @@ impl EssenceNet {
     pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader(bytes);
         let version = r.u8()?;
-        if ![NO_TANKS, NO_PIPES, VERSION].contains(&version) {
+        if !(NO_TANKS..=VERSION).contains(&version) {
             return Err("存档版本不符".into());
         }
         let mut out = Self {
@@ -234,6 +242,18 @@ impl EssenceNet {
                 return Err("存档重复占用同一位置".into());
             }
             out.pumps.insert(p, PumpUnit { dir });
+        }
+        let benches = if version > NO_BENCHES { r.u32()? } else { 0 };
+        for _ in 0..benches {
+            let p = get_pos(&mut r)?;
+            let bench = decode_bench(&get_block(&mut r)?)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            if bench.link.is_some_and(|l| !out.terminals.contains_key(&l)) {
+                return Err("工作台连着不存在的终端".into());
+            }
+            out.benches.insert(p, bench);
         }
         for _ in 0..r.u32()? {
             let p = get_pos(&mut r)?;

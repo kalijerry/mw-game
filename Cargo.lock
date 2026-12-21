@@ -1163,6 +1163,7 @@ dependencies = [
  "mw-vault",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -1241,6 +1242,13 @@ version = "0.2.0"
 dependencies = [
  "mw-enclosure",
  "mw-world",
+]
+
+[[package]]
+name = "mw-plant-line"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
 ]
 
 [[package]]
