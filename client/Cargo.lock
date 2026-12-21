@@ -1816,6 +1816,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-individual"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-items",
+]
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -2047,6 +2055,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -2139,6 +2149,14 @@ dependencies = [
  "mw-structure",
  "mw-thermal",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-research"
+version = "0.2.0"
+dependencies = [
+ "mw-research",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -2293,6 +2311,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-magic",
  "mw-mod-power",
+ "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
@@ -2409,6 +2428,10 @@ dependencies = [
 
 [[package]]
 name = "mw-reactor"
+version = "0.2.0"
+
+[[package]]
+name = "mw-research"
 version = "0.2.0"
 
 [[package]]
@@ -2533,6 +2556,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
