@@ -13,6 +13,7 @@ mod chest_sync;
 mod chunks;
 mod configure;
 mod configure_route;
+mod cover_text;
 mod crank;
 mod creative_use;
 mod drive;

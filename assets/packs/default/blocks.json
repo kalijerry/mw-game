@@ -2742,6 +2742,12 @@
       },
       "model": "faces"
     },
+    "base:coal_block": {
+      "faces": {
+        "all": "coal_block"
+      },
+      "model": "faces"
+    },
     "base:cold_cabinet_t1": {
       "faces": {
         "down": "cooling_rack_top",
@@ -3014,6 +3020,12 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:copper_block": {
+      "faces": {
+        "all": "copper_block"
       },
       "model": "faces"
     },
@@ -8261,6 +8273,12 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:iron_block": {
+      "faces": {
+        "all": "iron_block"
       },
       "model": "faces"
     },

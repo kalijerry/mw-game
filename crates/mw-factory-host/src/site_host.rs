@@ -45,6 +45,7 @@ pub struct SiteHost {
     dismantled: Vec<Dismantled>,
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
     families: Vec<Vec<BlockId>>,
+    pub(crate) watches: Vec<crate::world_pump::Watch>,
 }
 
 impl SiteHost {
@@ -81,6 +82,7 @@ impl SiteHost {
             ops: 0,
             dismantled: Vec::new(),
             families,
+            watches: Vec::new(),
         })
     }
 
@@ -217,6 +219,7 @@ impl SiteHost {
                 _ => {}
             }
         }
+        self.pump_watched(world);
     }
 
     /// 取走自上次以来被拆除的站点回执，按发生顺序。
