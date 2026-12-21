@@ -10,17 +10,28 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod command;
+mod device_kind;
+mod devices;
 mod embed;
 mod field;
 pub mod host;
+mod manager;
 mod modules;
 mod persist;
 mod seedbank;
 mod site;
 mod system;
 
+pub use devices::{
+    FarmDevice, FarmDeviceSnapshot, FarmDeviceView, FarmDevicesModule, DEVICE_BLOCKS,
+    DEVICE_PROBES, FARM_DEVICES_ID,
+};
 pub use embed::CellView;
 pub use field::CropView;
+pub use manager::{
+    FarmManager, FarmManagerModule, FarmManagerSnapshot, FarmManagerView, Zone, FARM_MANAGER_ID,
+    FRAME_BLOCK, MANAGER_BLOCK,
+};
 pub use modules::GhModules;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
 use mw_genome::Climate;

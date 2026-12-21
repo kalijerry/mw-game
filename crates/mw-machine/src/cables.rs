@@ -11,6 +11,7 @@ mod bus_rules;
 mod diode;
 mod extra;
 mod local;
+mod meter;
 mod skeleton;
 mod switch;
 mod transformer;
@@ -40,6 +41,7 @@ pub struct CableMap {
     transformers: transformer::Transformers,
     switches: switch::Switches,
     diodes: diode::Diodes,
+    meters: meter::Meters,
     bus: bus::Bus,
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
@@ -188,6 +190,7 @@ impl CableMap {
                     changed |= self.switches.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
+                    self.meters.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     if let Some(chunk) = world.chunk(c) {
@@ -196,6 +199,7 @@ impl CableMap {
                         changed |= self.switches.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
+                        self.meters.reconcile(c, chunk);
                     }
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
