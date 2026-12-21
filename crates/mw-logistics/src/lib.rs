@@ -55,6 +55,7 @@ pub mod logistics_machine_covers;
 pub mod logistics_misc_1;
 pub mod logistics_misc_2;
 pub mod logistics_misc_3;
+pub mod logistics_misc_later;
 pub mod logistics_transfer_nodes;
 pub mod net;
 pub mod net_tree;
