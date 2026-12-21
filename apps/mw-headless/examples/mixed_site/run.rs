@@ -81,7 +81,12 @@ fn fnv(domains: &BTreeMap<String, Vec<u8>>) -> u64 {
 }
 
 /// 一步：喂事件，再按游戏时间推进，各分项累加到 `ns`。
-fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<(), String> {
+fn step(
+    site: &mut Site,
+    pool: Option<&SimPool>,
+    game: bool,
+    ns: &mut [u64; 7],
+) -> Result<(), String> {
     let start = Instant::now();
     let events = site.world.drain_events();
     let mut lost = site.chests.on_events(&site.world, &events);
@@ -94,6 +99,12 @@ fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<()
     }
     let mut last = Instant::now();
     ns[0] += (last - start).as_nanos() as u64;
+    if game {
+        // 游戏里的宿主走的逐事件路径，没有分项。
+        site.state.industry.shop.advance(STEP_MS)?;
+        ns[6] += start.elapsed().as_nanos() as u64;
+        return Ok(());
+    }
     site.state
         .industry
         .shop
@@ -122,19 +133,20 @@ pub fn run(
     warmup: usize,
     steps: usize,
     saves: usize,
+    (game, short): (bool, bool),
 ) -> Result<(Site, Run), String> {
-    let mut site = Site::build(n, storage)?;
+    let mut site = Site::build(n, storage, short)?;
     let items = site.state.industry.items().len() as u32;
     let pool = (threads > 1).then(|| SimPool::new(threads)).transpose()?;
     for _ in 0..warmup {
-        step(&mut site, pool.as_ref(), &mut [0; 7])?;
+        step(&mut site, pool.as_ref(), game, &mut [0; 7])?;
     }
     let mut samples: [Vec<u64>; 7] = Default::default();
     crate::scale_curve::alloc::start();
     let before = crate::scale_curve::alloc::read();
     for _ in 0..steps {
         let mut ns = [0; 7];
-        step(&mut site, pool.as_ref(), &mut ns)?;
+        step(&mut site, pool.as_ref(), game, &mut ns)?;
         for (all, one) in samples.iter_mut().zip(ns) {
             all.push(one);
         }

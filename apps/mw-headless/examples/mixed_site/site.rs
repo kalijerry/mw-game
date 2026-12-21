@@ -48,8 +48,8 @@ impl Module {
 }
 
 impl Site {
-    /// 布置 `n` 台机器。`storage` 为假时不放电池。
-    pub fn build(n: usize, storage: bool) -> Result<Self, String> {
+    /// 布置 `n` 台机器。`storage` 为假时不放电池；`short` 时只给一半发电机加燃料。
+    pub fn build(n: usize, storage: bool, short: bool) -> Result<Self, String> {
         let reg = registry()?;
         let (items, book) = mw_content::default_items().map_err(|e| format!("{e:?}"))?;
         let (state, _) = FactoryState::open(&reg, items, &book, 1, None)?;
@@ -189,7 +189,10 @@ impl Site {
         if !lost.is_empty() {
             return Err(format!("布置时掉落了 {} 项", lost.len()));
         }
-        for g in generators {
+        for (i, g) in generators.into_iter().enumerate() {
+            if short && i % 2 == 1 {
+                continue;
+            }
             for _ in 0..16 {
                 if state.industry.add_fuel(g, "coal", 64) == 0 {
                     break;

@@ -2,11 +2,26 @@
 use super::turns::{shortage, Starter};
 use super::{read_lock, write_lock, Plant};
 use crate::turn::Turn;
-use mw_power::{Allocation, LoadReq, Wait};
+use mw_power::{Allocation, LoadReq, PageExecutor, Wait};
 use std::sync::Arc;
 
 // One temporary row per live machine in stable map order. IDs can be
 // sparse after removal. No ID-indexed storage or per-batch tree lookup.
+struct OneThread;
+
+impl PageExecutor for OneThread {
+    fn for_each<T: Send, F: Fn(usize, &mut [T]) + Send + Sync>(
+        &self,
+        data: &mut [T],
+        size: usize,
+        visit: F,
+    ) {
+        for (i, page) in data.chunks_mut(size).enumerate() {
+            visit(i * size, page);
+        }
+    }
+}
+
 pub(super) struct Powered {
     pub(super) running: Vec<bool>,
     pub(super) starts: Option<u64>,
@@ -94,7 +109,7 @@ impl Plant {
                 keys.push(Request::Start(s.row));
             }
         }
-        let alloc = self.dispatch(&loads);
+        let alloc = self.dispatch_scheduled(&loads, &OneThread);
         for (result, key) in alloc.loads.iter().zip(keys) {
             let row = match key {
                 Request::Client => continue,
