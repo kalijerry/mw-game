@@ -7,7 +7,7 @@ use mw_logistics::client::Shared;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::ChestAccess;
-use mw_world::{BlockPos, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, World};
 
 pub(crate) use mw_factory_host::FactoryState;
 
@@ -106,14 +106,22 @@ fn hub_identity(pos: BlockPos) -> usize {
 }
 
 /// 让工厂物品管网络直接借用底座 [`Chests`] 的包装器。
-pub(crate) struct ChestsAdapter<'a>(pub &'a mut Chests);
+pub(crate) struct ChestsAdapter<'a> {
+    pub chests: &'a mut Chests,
+    pub vacuum: Option<BlockId>,
+}
 
 impl ChestAccess for ChestsAdapter<'_> {
     fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        Some(self.0.locks.ports())
+        Some(self.chests.locks.ports())
     }
     fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
-        self.0.is_chest(world, pos) || self.0.is_hub(world, pos)
+        world.block(pos) != self.vacuum
+            && (self.chests.is_chest(world, pos) || self.chests.is_hub(world, pos))
+    }
+
+    fn vacuum_chest(&mut self, world: &World, pos: BlockPos) {
+        self.chests.chest_at(world, pos);
     }
 
     fn chest_endpoint(
@@ -121,14 +129,18 @@ impl ChestAccess for ChestsAdapter<'_> {
         world: &World,
         pos: BlockPos,
     ) -> Option<(usize, Shared<dyn ItemStore>)> {
-        if self.0.is_hub(world, pos) {
-            self.0.hubs_seen.insert(pos);
+        // 吸物箱的货只通过拾取动作或玩家交互转移，不进入管网。
+        if self.vacuum.is_some() && world.block(pos) == self.vacuum {
+            return None;
+        }
+        if self.chests.is_hub(world, pos) {
+            self.chests.hubs_seen.insert(pos);
             let store: Shared<dyn ItemStore> = std::sync::Arc::new(std::sync::RwLock::new(
-                HubStore(self.0.hub_members(world, pos)),
+                HubStore(self.chests.hub_members(world, pos)),
             ));
             return Some((hub_identity(pos), store));
         }
-        let chest: SharedChest = self.0.chest_at(world, pos)?;
+        let chest: SharedChest = self.chests.chest_at(world, pos)?;
         let identity = std::sync::Arc::as_ptr(&chest) as *const () as usize;
         let bridged: Shared<dyn ItemStore> =
             std::sync::Arc::new(std::sync::RwLock::new(ChestBridge(chest)));
@@ -136,14 +148,48 @@ impl ChestAccess for ChestsAdapter<'_> {
     }
 
     fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
-        if self.0.hubs_seen.contains(&pos) {
+        if self.chests.hubs_seen.contains(&pos) {
             return Some(hub_identity(pos));
         }
-        self.0.identity_at(pos)
+        self.chests.identity_at(pos)
     }
 
     fn buffer_tier(&self, block: mw_world::BlockId) -> Option<u8> {
-        self.0.buffer_tier(block)
+        self.chests.buffer_tier(block)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, Registry};
+    use std::sync::Arc;
+
+    #[test]
+    fn vacuum_is_a_real_chest_but_not_a_pipe_endpoint() {
+        let mut registry = Registry::new();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut registry).unwrap();
+        let vacuum = registry.lookup(mw_factory_host::VACUUM_BLOCK).unwrap();
+        let display = registry.lookup("base:chest_display").unwrap();
+        let at = BlockPos::new(1, 2, 3);
+        let other = at.offset([1, 0, 0]);
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+        world.set_block(at, vacuum).unwrap();
+        world.set_block(other, display).unwrap();
+        let mut chests = Chests::new(&registry, Arc::new(crate::default_items().unwrap().0));
+        let mut adapter = ChestsAdapter {
+            chests: &mut chests,
+            vacuum: Some(vacuum),
+        };
+        adapter.vacuum_chest(&world, at);
+        assert!(adapter.chest_identity(at).is_some());
+        assert!(!adapter.is_chest_block(&world, at));
+        assert!(adapter.chest_endpoint(&world, at).is_none());
+        assert!(adapter.is_chest_block(&world, other));
+        let (identity, _) = adapter.chest_endpoint(&world, other).unwrap();
+        world.remove_chunk(other.chunk());
+        assert_eq!(adapter.chest_endpoint(&world, other).unwrap().0, identity);
     }
 }
 
@@ -179,7 +225,10 @@ mod hub_tests {
                 .give(ChestStack::new(mw_items::ItemId(3), n));
         }
         chests.chest_at(&world, empty).unwrap();
-        let mut a = ChestsAdapter(&mut chests);
+        let mut a = ChestsAdapter {
+            chests: &mut chests,
+            vacuum: None,
+        };
         assert!(a.is_chest_block(&world, hub));
         let (_, store) = a.chest_endpoint(&world, hub).unwrap();
         let put = store.write().unwrap().give(Stack {
@@ -202,7 +251,10 @@ mod hub_tests {
     }
 
     fn a_take(chests: &mut Chests, world: &World, hub: BlockPos) -> Option<Stack> {
-        let mut a = ChestsAdapter(chests);
+        let mut a = ChestsAdapter {
+            chests,
+            vacuum: None,
+        };
         let (_, store) = a.chest_endpoint(world, hub).unwrap();
         let out = store.write().unwrap().take(10, &|_| true);
         out

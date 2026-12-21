@@ -52,6 +52,8 @@ mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
+mod vacuum;
+#[cfg(feature = "factory")]
 mod valve_api;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
@@ -222,7 +224,7 @@ pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
-pub use pack_ctx::{InteractionOutcome, PackContext};
+pub use pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 pub use pack_factory::{PackCtorFn, PackFactory};
 #[cfg(feature = "combat")]
 pub use pack_manifest::COMBAT_MANIFEST;
@@ -236,8 +238,8 @@ pub use pack_manifest::{
 };
 #[cfg(feature = "combat")]
 pub use packs::{
-    combat_pack, CombatPack, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD,
-    MOB_WANDERER_KIND, WOODEN_SWORD,
+    combat_pack, economy_pack, CombatPack, EconomyPack, BONE_ITEM, COMBAT_PACK_ID,
+    COMBAT_STATE_DOMAIN, ECONOMY_PACK_ID, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
 };
 #[cfg(feature = "farm")]
 pub use packs::{

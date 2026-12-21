@@ -75,7 +75,7 @@ PACKAGES = {
     "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
-    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-console-server": ("apps/mw-console-server", {"mw-console", "mw-console-auth", "mw-map", "mw-maptile", "serde_json", "getrandom"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}), "mw-console-gateway": ("crates/mw-console-gateway", {"mw-console", "mw-console-auth", "mw-map", "mw-maptile", "serde_json", "getrandom"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
@@ -100,7 +100,7 @@ PACKAGES = {
     "mw-desktop": ("client/desktop", {
         "egui", "egui-winit", "glam", "mw-audio",
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
-        "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-net", "mw-play",
+        "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
         "mw-stream", "mw-telemetry", "mw-crashdump", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",

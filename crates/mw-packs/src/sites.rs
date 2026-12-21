@@ -31,12 +31,22 @@ pub const LAB_TERMINAL_BLOCK: &str = "base:gene_bank_t2";
 /// 按特性开关汇总站点型模块。
 pub fn pack_sites() -> PackSites {
     #[cfg_attr(
-        not(any(feature = "culture", feature = "husbandry", feature = "blocks")),
+        not(any(
+            feature = "culture",
+            feature = "husbandry",
+            feature = "blocks",
+            feature = "magic"
+        )),
         allow(unused_mut)
     )]
     let mut modules = ModuleSet::new();
     #[cfg_attr(
-        not(any(feature = "culture", feature = "husbandry", feature = "blocks")),
+        not(any(
+            feature = "culture",
+            feature = "husbandry",
+            feature = "blocks",
+            feature = "magic"
+        )),
         allow(unused_mut)
     )]
     let mut sites = Vec::new();
@@ -70,6 +80,41 @@ pub fn pack_sites() -> PackSites {
             block: mw_mod_husbandry::INDUSTRIAL_BLOCK,
             target: mw_mod_husbandry::APIARY_SITES_ID,
             place_args: "industrial",
+        });
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::EssenceStoreModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::STORE_BLOCK,
+            target: mw_mod_magic::STORE_ID,
+            place_args: "",
+        });
+        modules.add(mw_mod_magic::InfusionTableModule);
+        for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2"]) {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_magic::TABLE_ID,
+                place_args: tier,
+            });
+        }
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::RiteAltarModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::ALTAR_BLOCK,
+            target: mw_mod_magic::ALTAR_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::BrewCauldronModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::BREW_BLOCK,
+            target: mw_mod_magic::BREW_ID,
+            place_args: "",
         });
     }
     PackSites { modules, sites }

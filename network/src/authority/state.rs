@@ -6,18 +6,16 @@ pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
-use super::grants::AuthorityGrants;
-use super::packs::Resolved;
-use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
 use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use super::wildlife::Wildlife;
+use super::{grants::AuthorityGrants, packs::Resolved, pool::prepare_world};
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
-use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
+use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, SavedPacks, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
@@ -33,6 +31,7 @@ pub(super) struct AuthorityState {
     pub(super) farm: Option<super::farm::FarmServer>,
     pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) combat: Option<super::combat::CombatServer>,
+    pub(super) economy: Option<super::economy::EconomyServer>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,
@@ -123,15 +122,11 @@ pub(super) fn build_state(
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
-        if let Some(legacy) = (!has_runtime)
+        let legacy = (!has_runtime)
             .then(|| store.read_state("drops"))
             .transpose()?
-            .flatten()
-        {
-            set.add(mw_mod_drops::ImportedDrops(legacy));
-        } else {
-            set.add(DropsModule);
-        }
+            .flatten();
+        super::pack_wire::add_drops(&mut set, Some(&packs.plan), &blocks, legacy);
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -230,6 +225,7 @@ pub(super) fn build_state(
             farm: hosts.farm,
             husbandry: hosts.husbandry,
             combat,
+            economy: hosts.economy,
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),
