@@ -142,6 +142,21 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("tools-tool-material-traits-later"),
     group!("tools-trophies-later"),
     group!("tools-utility-blocks-later"),
+    // 生物类后期分组（phase:later）：追加在末尾，前面的编号不变。
+    group!("bio-cls-comb-later"),
+    group!("bio-cls-crop-later"),
+    group!("bio-cls-dish-later-1"),
+    group!("bio-cls-dish-later-2"),
+    group!("bio-cls-dish-later-3"),
+    group!("bio-cls-field-later"),
+    group!("bio-cls-ingredient-later"),
+    group!("bio-cls-machine-later"),
+    group!("bio-cls-module-later"),
+    group!("bio-cls-rule-later"),
+    group!("bio-cls-seed-later"),
+    group!("bio-cls-supply-later-1"),
+    group!("bio-cls-supply-later-2"),
+    group!("bio-cls-tool-later"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。
