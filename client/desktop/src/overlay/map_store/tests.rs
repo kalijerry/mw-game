@@ -71,3 +71,46 @@ fn failed_writes_are_reported_kept_and_retried() {
     assert_eq!(names(&dir), ["map.0.0.bin"]);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// 前一份写失败、后一份写成时，之后的存盘不能拿前一份去重试。
+#[cfg(unix)]
+#[test]
+fn a_late_failure_never_replaces_newer_content() {
+    let (dir, main) = (dir("late"), mw_play::main_dimension_slug());
+    let mut store = MapStore::new(Some(dir.clone()));
+    let mut cache = MapCache::default();
+    // 管道没人读时，打开它写入会一直等，写盘线程停在第一份上。
+    let pipe = dir.join("map.0.0.bin.tmp");
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+    assert!(made.unwrap().success());
+    cache.insert(0, 0, column(1));
+    assert!(store.save(&main, &mut cache, false).is_empty());
+    cache.insert(0, 0, column(2));
+    assert!(store.save(&main, &mut cache, false).is_empty());
+    // 读端读完再放行：管道不能刷盘，第一份失败；删掉管道后第二份写成。
+    let mut reader = std::fs::File::open(&pipe).unwrap();
+    std::fs::remove_file(&pipe).unwrap();
+    std::io::copy(&mut reader, &mut std::io::sink()).unwrap();
+    for _ in 0..2 {
+        assert!(store.save(&main, &mut cache, true).is_empty());
+        assert_eq!(store.load(&main).get(0, 0), Some(column(2)));
+    }
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// 自动存档没写成、随后的存盘补写成功时，不再报错（否则退出时会跳过备份）。
+#[test]
+fn a_successful_retry_reports_nothing() {
+    let (dir, main) = (dir("healed"), mw_play::main_dimension_slug());
+    let mut store = MapStore::new(Some(dir.clone()));
+    let mut cache = MapCache::default();
+    std::fs::remove_dir_all(&dir).unwrap();
+    cache.insert(0, 0, column(5));
+    assert!(store.save(&main, &mut cache, false).is_empty());
+    store.collect(true);
+    std::fs::create_dir_all(&dir).unwrap();
+    assert!(store.save(&main, &mut cache, true).is_empty());
+    assert_eq!(names(&dir), ["map.0.0.bin"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}

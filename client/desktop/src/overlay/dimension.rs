@@ -17,7 +17,7 @@ impl Overlay {
         if slug == self.dim {
             return;
         }
-        for e in self.save(false) {
+        for e in self.save(true) {
             self.say_fail(e);
         }
         self.cache = self.map_store.load(&slug);

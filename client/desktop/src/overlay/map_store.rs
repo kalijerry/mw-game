@@ -7,6 +7,7 @@ use super::persist::is_main;
 use mw_map::{MapCache, Region, RegionPos};
 use mw_ui::i18n::tr_args;
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -15,6 +16,8 @@ use std::thread::JoinHandle;
 struct Job {
     path: PathBuf,
     region: Arc<Region>,
+    /// 交给写盘线程的先后序号。
+    turn: u64,
 }
 
 /// 一次写盘的结果；失败时把任务交还，下次存盘再试。
@@ -32,6 +35,9 @@ pub(super) struct MapStore {
     /// 第一次有东西要写时才开线程。
     writer: Option<Writer>,
     in_flight: usize,
+    /// 每个文件最近一次交出去的序号。更早的一份写失败时不再重试，免得旧内容盖掉新内容。
+    latest: BTreeMap<PathBuf, u64>,
+    turn: u64,
     /// 写失败、等着重试的任务，按文件只留最新一份。
     retry: BTreeMap<PathBuf, Arc<Region>>,
 }
@@ -53,7 +59,9 @@ fn region_pos(name: &str, prefix: &str) -> Option<RegionPos> {
 
 fn write(job: &Job) -> std::io::Result<()> {
     let tmp = job.path.with_extension("bin.tmp");
-    std::fs::write(&tmp, job.region.to_bytes())?;
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(&job.region.to_bytes())?;
+    file.sync_all()?;
     std::fs::rename(&tmp, &job.path)
 }
 
@@ -79,14 +87,17 @@ impl MapStore {
             dir,
             writer: None,
             in_flight: 0,
+            latest: BTreeMap::new(),
+            turn: 0,
             retry: BTreeMap::new(),
         }
     }
 
-    /// 读回一个维度已探索的地图。先等在写的文件落盘，读不出的区域从空白开始。
+    /// 读回一个维度已探索的地图。先等在写的文件落盘（没写成的留着，
+    /// 由下一次存盘报告），读不出的区域从空白开始。
     pub fn load(&mut self, slug: &str) -> MapCache {
         let mut cache = MapCache::default();
-        self.wait();
+        self.collect(true);
         let Some(dir) = &self.dir else {
             return cache;
         };
@@ -114,31 +125,23 @@ impl MapStore {
         cache
     }
 
-    /// 把改过的区域交给写盘线程。`durable` 时等全部落盘，否则写盘失败由下一次调用报告。
+    /// 把改过的区域交给写盘线程。`durable` 时等全部落盘，只报告到最后仍没写成的；
+    /// 否则写盘失败由下一次调用报告。
     pub fn save(&mut self, slug: &str, cache: &mut MapCache, durable: bool) -> Vec<String> {
         let Some(dir) = self.dir.clone() else {
             return Vec::new();
         };
-        let mut errors = self.collect(false);
+        // 等落盘时先收齐在写的，失败的并入这一次重试，之前的错误就不必再报。
+        let mut errors = self.collect(durable);
+        if durable {
+            errors.clear();
+        }
         let prefix = prefix(slug);
         for ((x, z), region) in cache.take_changed() {
             self.retry
                 .insert(dir.join(format!("{prefix}.{x}.{z}.bin")), region);
         }
-        if !self.retry.is_empty() && self.writer.is_none() {
-            match spawn() {
-                Ok(w) => self.writer = Some(w),
-                Err(e) => errors.push(e.to_string()),
-            }
-        }
-        if let Some(w) = &self.writer {
-            for (path, region) in std::mem::take(&mut self.retry) {
-                match w.jobs.send(Job { path, region }) {
-                    Ok(()) => self.in_flight += 1,
-                    Err(lost) => drop(self.retry.insert(lost.0.path, lost.0.region)),
-                }
-            }
-        }
+        errors.extend(self.send());
         if durable {
             errors.extend(self.collect(true));
         }
@@ -148,12 +151,36 @@ impl MapStore {
         errors.collect()
     }
 
-    fn wait(&mut self) {
-        for e in self.collect(true) {
-            if let Some(dir) = &self.dir {
-                report(dir, &e);
+    /// 把等着写的都交给写盘线程；线程开不起来或已退出时留着，返回原因。
+    fn send(&mut self) -> Option<String> {
+        if self.retry.is_empty() {
+            return None;
+        }
+        if self.writer.is_none() {
+            match spawn() {
+                Ok(w) => self.writer = Some(w),
+                Err(e) => return Some(e.to_string()),
             }
         }
+        let writer = self.writer.as_ref()?;
+        while let Some((path, region)) = self.retry.pop_first() {
+            self.turn += 1;
+            let turn = self.turn;
+            let job = Job {
+                path: path.clone(),
+                region,
+                turn,
+            };
+            if let Err(lost) = writer.jobs.send(job) {
+                self.retry.insert(path, lost.0.region);
+                self.writer = None;
+                self.in_flight = 0;
+                return Some("map-writer".into());
+            }
+            self.latest.insert(path, turn);
+            self.in_flight += 1;
+        }
+        None
     }
 
     /// 收写盘结果，失败的留着重试。`all` 时等到没有在写的为止。
@@ -169,8 +196,10 @@ impl MapStore {
             let Some(done) = done else { break };
             self.in_flight -= 1;
             if let Err((job, e)) = done {
-                self.retry.insert(job.path, job.region);
-                errors.push(e);
+                if self.latest.get(&job.path) == Some(&job.turn) {
+                    self.retry.insert(job.path, job.region);
+                    errors.push(e);
+                }
             }
         }
         errors
