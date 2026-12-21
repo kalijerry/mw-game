@@ -162,6 +162,7 @@ pub type SharedChest = Arc<RwLock<Chest>>;
 pub struct Chests {
     pub(crate) guards: crate::container_edits::Guards,
     kinds: Vec<(BlockId, usize, Option<u32>)>,
+    buffers: Vec<(BlockId, u8)>,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
     chests: BTreeMap<BlockPos, SharedChest>,
 }
@@ -171,10 +172,22 @@ impl Chests {
     pub fn new(registry: &dyn BlockRegistry, items: Arc<mw_items::ItemRegistry>) -> Self {
         Self {
             kinds: crate::chests_kinds::resolve(registry),
+            buffers: (0..4u8)
+                .filter_map(|t| {
+                    registry
+                        .lookup(&format!("base:buffer_chest_t{t}"))
+                        .map(|b| (b, t))
+                })
+                .collect(),
             items,
             chests: BTreeMap::new(),
             guards: Default::default(),
         }
+    }
+
+    /// 这个方块是缓冲箱时返回它的档位（0 到 3）。
+    pub fn buffer_tier(&self, block: BlockId) -> Option<u8> {
+        self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
     }
 
     /// 箱子与背包共用的物品表。

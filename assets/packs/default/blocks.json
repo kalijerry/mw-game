@@ -7336,6 +7336,12 @@
       },
       "model": "faces"
     },
+    "base:plate_brick": {
+      "faces": {
+        "all": "plant_plate_brick"
+      },
+      "model": "faces"
+    },
     "base:plate_casing": {
       "faces": {
         "all": "plant_plate"
