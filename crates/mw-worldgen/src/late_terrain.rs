@@ -1,5 +1,5 @@
 //! 后期地形阶段：把 [`crate::world_terrain_generation_later`] 与 [`crate::world_biome_catalog_later`]
-//! 的规则接进生成管线——泥浆、硬土层、峭岩、条带岩、水生与林地植被、地标岩（[`crate::late_landmarks`]）；
+//! 的规则接进生成流程——泥浆、硬土层、峭岩、条带岩、水生与林地植被、地标岩（[`crate::late_landmarks`]）；
 //! 溶洞石柱与洞内光源在姊妹阶段 [`crate::late_caves`]（洞穴之后、洞穴植物之前）。
 //!
 //! 全程整数，每一格只由种子和坐标决定，跨区块的结构（石柱对、地标岩）由纯函数在各区块里各自算出，
