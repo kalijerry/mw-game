@@ -40,6 +40,17 @@ impl FactoryHost {
         self.rev
     }
 
+    /// 向世界级系统（团队研究之类）发命令，与单机走同一个站点宿主。
+    pub(in crate::authority) fn system_command(
+        &mut self,
+        target: &str,
+        player: u64,
+        text: &str,
+    ) -> Result<Vec<u8>, String> {
+        let sites = self.state.sites.as_mut().ok_or("站点宿主未装配")?;
+        sites.system_command(target, player, text)
+    }
+
     /// 某坐标机器的窗口内容，带当前工厂域修订；那里没有机器为 `None`。
     pub(in crate::authority) fn window(
         &self,
@@ -68,6 +79,10 @@ impl FactoryHost {
                 self.state
                     .tank_window_for(&self.mirror, at, self.rev, allowed)
                     .map(|w| w.encode())
+            })
+            .or_else(|| {
+                let sites = self.state.sites.as_ref()?;
+                mw_packs::describe_site(sites.sim(), pos).map(|p| p.encode())
             })
     }
 
@@ -191,4 +206,18 @@ pub(in crate::authority) fn redo(
         bail!("domain {name} redone to revision {rev}");
     }
     Ok(())
+}
+
+/// 站点宿主的按钮查找：按页面当前内容核对按钮键。
+pub(super) fn site_button(
+    sim: &mw_runtime::World,
+    pos: [i32; 3],
+    key: &str,
+) -> Option<mw_factory_host::SiteCommand> {
+    let a = mw_packs::site_action(sim, pos, key)?;
+    Some(mw_factory_host::SiteCommand {
+        target: a.target.into_owned(),
+        op: a.op.into_owned(),
+        args: a.args.into_owned(),
+    })
 }

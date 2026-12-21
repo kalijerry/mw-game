@@ -145,6 +145,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .into_iter()
                 .map(|b| b.id),
         )
+        // 同频箱由玩法包登记并已有默认外观，目录标为“已存在”，分片计划仍列出它。
+        .chain(std::iter::once("base:freq_chest".to_string()))
         // 终局与魔法分组里的物品与方块的放置物品暂无合成配方，规则模块接线时补。
         .chain(
             mw_content::shard_items::ENDGAME_GROUPS
