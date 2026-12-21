@@ -92,7 +92,7 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::StallKind)]) -> Vec<C
             let color = match kind {
                 K::NoPower => 0xff4a3c,
                 K::Missing => 0xffd23c,
-                K::Blocked => 0xff8a1e,
+                K::Blocked | K::PipeJam => 0xff8a1e,
                 K::TierTooLow => 0xb46cff,
                 K::Idle => 0x9aa4ad,
             };

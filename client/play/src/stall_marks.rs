@@ -17,6 +17,8 @@ pub enum StallKind {
     Missing,
     /// 产物放不下。
     Blocked,
+    /// 管线堵在这一格：下游收不下。
+    PipeJam,
     /// 机器等级不够。
     TierTooLow,
     /// 没放料也没指定配方。
@@ -37,6 +39,11 @@ impl VoxelGame {
         };
         let at = self.player().body.pos.floor().as_ivec3();
         let center = BlockPos::new(at.x, at.y, at.z);
+        let jams = factory.industry.pipes().jammed_cells();
+        let near = |p: &BlockPos| {
+            p.x.abs_diff(center.x).max(p.z.abs_diff(center.z)) <= RADIUS.unsigned_abs()
+                && p.y.abs_diff(center.y) <= RADIUS.unsigned_abs() / 2
+        };
         factory
             .industry
             .shop
@@ -53,6 +60,11 @@ impl VoxelGame {
                 };
                 Some((pos, kind))
             })
+            .chain(
+                jams.into_iter()
+                    .filter(near)
+                    .map(|p| (p, StallKind::PipeJam)),
+            )
             .collect()
     }
 }
