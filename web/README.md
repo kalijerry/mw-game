@@ -56,6 +56,10 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 
 试用：`cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --demo-map`，配对后点“地图”。`--demo-map` 是合成地形，只用于联调。网页瓦片目前只缓存在内存里，离线缓存、机器与线网图层留待后续。
 
+### 种子预览（浏览器内生成）
+
+`python3 -B tools/build_seed_preview.py` 把 `apps/mw-seed-preview` 编成 `web/seed-preview.wasm`（不入库），在 `web/` 下 `python3 -m http.server 8080`，打开 `seed.html`，输入种子即可看地形俯视图。不需要服务端。实测数据见 `docs/design/web/browser-play.md` 的“A0 实测”。
+
 ## 物品与配方百科
 
 `web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 按服务端同样的顺序装配全部内置玩法包的物品与配方后导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。滚动版与正式版发版时由工作流生成 `mw-wiki.zip`，作为独立附件上传。
