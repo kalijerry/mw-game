@@ -63,6 +63,12 @@ pub fn pack_sites() -> PackSites {
     }
     #[cfg(feature = "farm")]
     {
+        modules.add(mw_mod_farm::FarmManagerModule);
+        sites.push(PackSite {
+            block: mw_mod_farm::MANAGER_BLOCK,
+            target: mw_mod_farm::FARM_MANAGER_ID,
+            place_args: "",
+        });
         modules.add(mw_mod_farm::FarmDevicesModule);
         for (block, kind) in mw_mod_farm::DEVICE_BLOCKS {
             sites.push(PackSite {
@@ -106,7 +112,8 @@ pub fn pack_sites() -> PackSites {
         let net = mw_mod_magic::PORT_BLOCKS
             .into_iter()
             .chain(mw_mod_magic::TANK_BLOCKS)
-            .chain(mw_mod_magic::PIPE_BLOCKS);
+            .chain(mw_mod_magic::PIPE_BLOCKS)
+            .chain([(mw_mod_magic::BENCH_BLOCK, "bench")]);
         for (block, kind) in net {
             sites.push(PackSite {
                 block,

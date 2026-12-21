@@ -49,6 +49,8 @@ mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]
+mod site_api;
+#[cfg(feature = "factory")]
 mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
@@ -226,6 +228,8 @@ pub use mw_factory_host::{
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
+#[cfg(feature = "factory")]
+pub use mw_packs::{SiteAction, SitePage, SiteValue};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -271,6 +275,8 @@ pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOM
 #[cfg(feature = "factory")]
 pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
+#[cfg(feature = "factory")]
+pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]

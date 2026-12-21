@@ -105,7 +105,13 @@ fn falling_into_the_void_kills() {
     settle(&mut g);
     let at = g.player().body.pos;
     g.teleport(glam::Vec3::new(at.x, -40.0, at.z));
-    let mut dead = false;
+    // 落点区块载入前玩家停在原处，先等它载入，再数掉落用的帧。
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while g.teleporting() && Instant::now() < deadline {
+        g.frame(&FrameInput::default(), 0.05);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let mut dead = g.vitals_view().dead;
     for _ in 0..600 {
         dead |= g.frame(&FrameInput::default(), 0.05).vitals.dead;
         if dead {
