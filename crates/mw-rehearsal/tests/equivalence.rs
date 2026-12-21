@@ -4,7 +4,7 @@
 
 use mw_factory_host::{ChestSource, FactoryState, SourceSlot};
 use mw_mod_logistics::site::Containers;
-use mw_rehearsal::{capture, catalog, Capture, Change, Rehearsal, Snapshot};
+use mw_rehearsal::{block_table, capture, catalog, Capture, Change, Rehearsal, Snapshot};
 use mw_runtime::{PackManifest, PackPlan};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 use std::collections::BTreeMap;
@@ -74,7 +74,14 @@ impl Site {
             state,
             chests,
         };
-        let line = ["generator", "cable", "crusher", "pipe_t0", "pipe_t0", "chest"];
+        let line = [
+            "generator",
+            "cable",
+            "crusher",
+            "pipe_t0",
+            "pipe_t0",
+            "chest",
+        ];
         for (dx, name) in line.iter().enumerate() {
             let id = s.reg.lookup(&format!("base:{name}")).unwrap();
             s.world.set_block(at(dx as i32), id);
@@ -118,10 +125,12 @@ impl Site {
         let mut source = BTreeMap::new();
         source.insert([at(5).x, at(5).y, at(5).z], slots);
         let source = Live(&self.chests, source);
+        let chests = &self.chests;
         capture(Capture {
             state: &mut self.state,
             world: &self.world,
-            registry: &self.reg,
+            blocks: &block_table(&self.reg),
+            is_container: &|id| chests.is_container_block(id),
             plan: &plan(),
             seed: 1,
             chests: &source,

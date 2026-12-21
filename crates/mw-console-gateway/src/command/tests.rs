@@ -204,3 +204,10 @@ fn commands_the_host_calls_safe_never_ask_for_a_ticket() {
     let out = run(&c, &s, (9, 1), 3, &body(1, 1, "null", TARGET), 0);
     assert_eq!(out.0, "200 OK");
 }
+
+#[test]
+fn tickets_survive_a_browser_number() {
+    for _ in 0..64 {
+        assert!(random_ticket().unwrap() < 1 << 53);
+    }
+}

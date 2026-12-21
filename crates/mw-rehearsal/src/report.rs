@@ -33,6 +33,8 @@ pub struct Report {
     pub machines: Vec<MachineRow>,
     /// 箱子与机器槽里的物品合计（不含管道在途）。
     pub totals: BTreeMap<String, u64>,
+    /// 上面出现过的物品键与方块名（去掉 `base:`）对应的显示名。
+    pub names: BTreeMap<String, String>,
     /// 设有模块的调度节点与请求桌的现有设置。
     pub routes: Vec<([i32; 3], Vec<String>)>,
 }
@@ -89,7 +91,22 @@ impl Rehearsal {
         for pos in self.route_cells() {
             routes.push(([pos.x, pos.y, pos.z], self.state.industry.config_of(pos)));
         }
+        let mut names = BTreeMap::new();
+        let shown = totals
+            .keys()
+            .map(String::as_str)
+            .chain(machines.iter().flat_map(|m| {
+                [m.block.trim_start_matches("base:"), m.reason_item.as_str()]
+                    .into_iter()
+                    .chain(m.recipes.iter().map(|r| r.1.as_str()))
+            }));
+        for key in shown {
+            if let Some(id) = items.id(key) {
+                names.insert(key.to_owned(), items.get(id).name.clone());
+            }
+        }
         Report {
+            names,
             elapsed_ms: self.state.industry.now_ms().saturating_sub(self.start_ms),
             machines,
             totals,

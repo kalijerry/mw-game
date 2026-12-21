@@ -80,7 +80,7 @@ impl Snapshot {
         w.u32(self.blocks.len() as u32);
         for b in &self.blocks {
             w.str(&b.name)
-                .u8(u8::from(b.solid) | u8::from(b.opaque) << 1);
+                .u8(u8::from(b.solid) | (u8::from(b.opaque) << 1));
         }
         w.u32(self.chunks.len() as u32);
         for c in &self.chunks {

@@ -15,7 +15,7 @@ mod report;
 mod sim;
 mod snapshot;
 
-pub use capture::{capture, Capture};
+pub use capture::{block_table, capture, Capture};
 pub use change::Change;
 pub use report::{MachineRow, Report};
 pub use sim::{catalog, Rehearsal};

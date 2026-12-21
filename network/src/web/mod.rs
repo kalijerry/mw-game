@@ -9,10 +9,12 @@ mod commands;
 mod fog;
 mod provider;
 mod shared;
+mod snapshot;
 
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use shared::{Shared, WebSetup};
+pub use snapshot::{SnapshotJob, Snapshots};
 
 use blocks::{Loaded, NamedRegistry};
 use mw_session::PlayerId;

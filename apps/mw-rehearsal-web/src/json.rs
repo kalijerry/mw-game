@@ -74,6 +74,7 @@ pub(crate) fn report(r: &Report) -> String {
         "elapsed_ms": r.elapsed_ms,
         "machines": machines,
         "totals": r.totals,
+        "names": r.names,
         "routes": routes,
     })
     .to_string()

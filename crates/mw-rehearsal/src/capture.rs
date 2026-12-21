@@ -3,11 +3,8 @@
 use crate::snapshot::{BlockInfo, ChestSnap, ChunkRuns, Slot, Snapshot};
 use mw_factory_host::{ChestSource, FactoryState, SourceSlot};
 use mw_items::ItemId;
-use mw_mod_logistics::site::Containers;
 use mw_runtime::{PackPlan, StateStore, StoreError};
-use mw_world::{
-    BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, CHUNK_SIZE,
-};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, World, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 拍快照需要宿主提供的东西。
@@ -16,8 +13,10 @@ pub struct Capture<'a> {
     pub state: &'a mut FactoryState,
     /// 工厂读取的世界。
     pub world: &'a World,
-    /// 宿主的方块表。
-    pub registry: &'a Registry,
+    /// 宿主的方块表，用 [`block_table`] 取得。
+    pub blocks: &'a [BlockInfo],
+    /// 某个方块编号是不是箱子或储罐。
+    pub is_container: &'a dyn Fn(BlockId) -> bool,
     /// 装配计划，决定预演端的物品与配方表。
     pub plan: &'a PackPlan,
     /// 世界种子。
@@ -46,6 +45,19 @@ pub(crate) fn cells() -> impl Iterator<Item = LocalPos> {
     (0..n).flat_map(move |y| (0..n).flat_map(move |z| (0..n).map(move |x| LocalPos::new(x, y, z))))
 }
 
+/// 按编号顺序列出方块表。
+pub fn block_table(registry: &dyn BlockRegistry) -> Vec<BlockInfo> {
+    let mut blocks = Vec::new();
+    while let Some(def) = registry.def(BlockId(blocks.len() as u32)) {
+        blocks.push(BlockInfo {
+            name: def.name.clone(),
+            solid: def.solid,
+            opaque: def.opaque,
+        });
+    }
+    blocks
+}
+
 /// 拍一份快照。存档域保存失败时整份作废。
 pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
     let mut domains = Domains::default();
@@ -53,10 +65,7 @@ pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
     if !failed.is_empty() {
         return Err(format!("工厂状态保存失败：{}", failed.join("；")));
     }
-    let containers = Containers::new(c.registry, 64);
-    let factory = c
-        .state
-        .factory_chunks(c.world, &|id| containers.is_container_block(id));
+    let factory = c.state.factory_chunks(c.world, c.is_container);
     let mut wanted = BTreeSet::new();
     for p in &factory {
         // 带上六个邻块：多方块结构的外壳可能伸到不含工厂方块的区块里。
@@ -85,7 +94,7 @@ pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
                 Some((last, n)) if *last == id.0 => *n += 1,
                 _ => runs.push((id.0, 1)),
             }
-            if containers.is_container_block(id) {
+            if (c.is_container)(id) {
                 let at = BlockPos::new(
                     pos.x * CHUNK_SIZE + i32::from(local.x),
                     pos.y * CHUNK_SIZE + i32::from(local.y),
@@ -96,19 +105,11 @@ pub fn capture(c: Capture<'_>) -> Result<Snapshot, String> {
         }
         chunks.push(ChunkRuns { pos, runs });
     }
-    let mut blocks = Vec::new();
-    while let Some(def) = c.registry.def(BlockId(blocks.len() as u32)) {
-        blocks.push(BlockInfo {
-            name: def.name.clone(),
-            solid: def.solid,
-            opaque: def.opaque,
-        });
-    }
     Ok(Snapshot {
         seed: c.seed,
         clock_ms: c.state.industry.now_ms(),
         packs: c.plan.ordered.iter().map(|m| m.id.to_owned()).collect(),
-        blocks,
+        blocks: c.blocks.to_vec(),
         chunks,
         domains: domains.0.into_iter().collect(),
         chests,

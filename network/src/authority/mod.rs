@@ -109,6 +109,7 @@ mod vitals;
 mod vitals_io;
 mod waypoints;
 mod web_exec;
+mod web_snapshot;
 mod web_step;
 mod wildlife;
 

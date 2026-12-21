@@ -139,6 +139,8 @@ mod production;
 mod production_api;
 mod production_hooks;
 mod registry_setup;
+#[cfg(feature = "factory")]
+mod rehearsal;
 mod remote;
 mod remote_life;
 mod remote_step;

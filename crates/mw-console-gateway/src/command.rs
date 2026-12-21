@@ -48,7 +48,11 @@ struct State {
     ledger: Ledger,
     tickets: BTreeMap<u64, Tickets>,
     limits: BTreeMap<(u64, u32), Limiter>,
+    snapshots: BTreeMap<u64, u64>,
 }
+
+/// A snapshot copies the whole factory, so one per account per this long.
+const SNAPSHOT_EVERY_MS: u64 = 5_000;
 
 /// HTTP status line and JSON body.
 pub(crate) type Outcome = (&'static str, String);
@@ -62,7 +66,8 @@ fn fnv(text: &str) -> u64 {
 fn random_ticket() -> Option<u64> {
     let mut b = [0u8; 8];
     getrandom::fill(&mut b).ok()?;
-    Some(u64::from_le_bytes(b))
+    // Browsers read JSON numbers as doubles: keep the ticket exact (53 bits).
+    Some(u64::from_le_bytes(b) >> 11)
 }
 
 fn no(status: &'static str, reason: &str) -> Outcome {
@@ -74,6 +79,19 @@ impl Commands {
         Self {
             state: Mutex::new(State::default()),
         }
+    }
+
+    /// Whether `account` may ask for another factory snapshot now.
+    pub(crate) fn snapshot_allowed(&self, account: u64, now_ms: u64) -> bool {
+        let Ok(mut st) = self.state.lock() else {
+            return false;
+        };
+        let last = st.snapshots.get(&account);
+        if last.is_some_and(|&t| now_ms.saturating_sub(t) < SNAPSHOT_EVERY_MS) {
+            return false;
+        }
+        st.snapshots.insert(account, now_ms);
+        true
     }
 
     /// Runs one command for the paired `(account, device)`. `version` is the

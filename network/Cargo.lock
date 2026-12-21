@@ -1137,6 +1137,7 @@ dependencies = [
  "mw-pack-host",
  "mw-packs",
  "mw-player-store",
+ "mw-rehearsal",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
@@ -1229,6 +1230,22 @@ dependencies = [
 [[package]]
 name = "mw-reactor"
 version = "0.2.0"
+
+[[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-rites"

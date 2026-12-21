@@ -1,6 +1,7 @@
 //! 网关读世界的两个入口：地图提供者和总览视图。它们只读共享存储，不碰权威世界。
 
 use super::fog::FogStore;
+use super::snapshot::Snapshots;
 use mw_console_gateway::{MapProvider, ViewSource};
 use mw_map::Column;
 use mw_map_world::ColumnStore;
@@ -47,9 +48,15 @@ impl MapProvider for ServerMap {
 pub struct Overview {
     /// 与 [`ServerMap::version`] 共用的计数。
     pub version: Arc<AtomicU64>,
+    /// 离线预演快照的请求队列。
+    pub snapshots: Arc<Snapshots>,
 }
 
 impl ViewSource for Overview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        self.snapshots.request(account)
+    }
+
     fn version(&self) -> u64 {
         self.version.load(Ordering::Relaxed)
     }

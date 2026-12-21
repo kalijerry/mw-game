@@ -33,6 +33,8 @@ pub(super) struct FactoryHost {
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
     sync_chests: mw_factory_host::ChestSync,
+    /// 拍预演快照时带给浏览器的装配信息。
+    origin: rehearsal::Origin,
 }
 
 impl FactoryHost {
@@ -52,6 +54,7 @@ impl FactoryHost {
         let clock = clock::load(store)?.unwrap_or(now_ms);
         let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
         if let Some(h) = host.as_mut() {
+            h.origin.plan = plan.clone();
             h.rev = rev;
             h.resume = match saved_chunks {
                 Some(list) => list,
@@ -117,6 +120,7 @@ impl FactoryHost {
             lost_fluids: 0,
             resume: Vec::new(),
             sync_chests: Default::default(),
+            origin: rehearsal::Origin::new(registry, seed),
         };
         if let Some(store) = store {
             host.load_returns(store)?;
@@ -245,10 +249,11 @@ impl FactoryHost {
 }
 
 pub(super) mod card;
-mod chest_source;
+pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+mod rehearsal;
 mod replayed_returns;
 mod vacuum;
 pub(super) use domain::{current_rev, redo};
