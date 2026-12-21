@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 const BLOCK: &str = "base:outage_recorder";
 /// 窗口里最多列出的记录条数。
 pub(crate) const SHOWN: usize = 8;
+/// 每个记录仪最多留的条数（待平衡）：机器反复缺电时记录不会无限增长。
+const KEPT: usize = 256;
 
 #[derive(Default)]
 pub(crate) struct OutageSite {
@@ -22,6 +24,19 @@ pub(crate) struct OutageSite {
     at: BTreeMap<BlockPos, OutageRecorder>,
     /// 上次采样时停摆的机器；`None` 表示还没有基线，第一次采样只记基线不记事件。
     stalled: Option<BTreeSet<BlockPos>>,
+}
+
+/// 超过 [`KEPT`] 条时只留最新的那些。
+fn trim(recorder: &mut OutageRecorder, now_ms: u64) {
+    let mut list = recorder.view(now_ms);
+    if list.len() <= KEPT {
+        return;
+    }
+    list.truncate(KEPT);
+    *recorder = OutageRecorder::new();
+    for event in list.into_iter().rev() {
+        recorder.record(event);
+    }
 }
 
 /// 并查集找根。
@@ -144,6 +159,7 @@ impl OutageSite {
                     });
                 }
             }
+            trim(recorder, now_ms);
         }
     }
 
