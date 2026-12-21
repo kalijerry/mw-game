@@ -262,5 +262,13 @@ fn install_pack_sites(
     if let Some(sites) = state.sites.as_mut() {
         sites.set_world_sites(packs.world_sites);
     }
+    #[cfg(feature = "farm")]
+    if let Some(sites) = &mut state.sites {
+        sites.watch_world::<mw_packs::FarmDeviceView>(
+            mw_packs::FARM_DEVICES_ID,
+            &mw_packs::DEVICE_PROBES,
+            registry,
+        );
+    }
     Ok(())
 }

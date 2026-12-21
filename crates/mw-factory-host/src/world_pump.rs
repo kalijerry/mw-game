@@ -4,8 +4,11 @@
 
 use crate::SiteHost;
 use mw_runtime::sites::world_link::{collect, CollectRequests, WorldRequest, WorldRequests};
-use mw_world::{BlockAccess, BlockId, BlockPos, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
 use std::collections::BTreeMap;
+
+/// 一次世界泵最多跑几轮：读答复后站点可能立刻排写请求或下一条读请求。
+const MAX_ROUNDS: usize = 160;
 
 /// 宿主给泵的世界读写口。方块用名字表示，站点不认识编号。
 pub trait WorldAccess {
@@ -15,10 +18,62 @@ pub trait WorldAccess {
     fn set_block(&mut self, pos: BlockPos, name: &str) -> bool;
 }
 
-/// 一次世界泵最多跑几轮：读答复后站点可能立刻排写请求或下一条读请求。
-const MAX_ROUNDS: usize = 160;
+/// 一个登记了世界读取的站点模块：宿主每次喂世界事件后自动答复它的请求。
+pub(crate) struct Watch {
+    pump: fn(&mut SiteHost, &str, &mut dyn WorldAccess) -> usize,
+    target: &'static str,
+    names: Vec<(BlockId, &'static str)>,
+}
+
+/// 只读的世界口：只认得出登记时给的方块，别的写 `other`，没载入返回 `None`。
+struct ReadOnly<'a> {
+    world: &'a World,
+    names: &'a [(BlockId, &'static str)],
+}
+
+impl WorldAccess for ReadOnly<'_> {
+    fn block_name(&self, pos: BlockPos) -> Option<String> {
+        let id = self.world.block(pos)?;
+        let name = self.names.iter().find(|(b, _)| *b == id);
+        Some(name.map_or("other", |n| n.1).into())
+    }
+    fn set_block(&mut self, _: BlockPos, _: &str) -> bool {
+        false
+    }
+}
 
 impl SiteHost {
+    /// 登记只读世界请求：`target` 站点（视图类型 `V`）要认得出 `blocks` 里的方块。
+    /// 写请求一律答复失败；要改世界的模块由宿主用 [`Self::pump_world`] 接自己的授权路径。
+    pub fn watch_world<V: WorldRequests + Send + Sync + 'static>(
+        &mut self,
+        target: &'static str,
+        blocks: &[&'static str],
+        registry: &Registry,
+    ) {
+        let names = blocks
+            .iter()
+            .filter_map(|&n| Some((registry.lookup(n)?, n)))
+            .collect();
+        self.watches.push(Watch {
+            pump: Self::pump_world::<V>,
+            target,
+            names,
+        });
+    }
+
+    pub(crate) fn pump_watched(&mut self, world: &World) {
+        let watches = std::mem::take(&mut self.watches);
+        for w in &watches {
+            let mut access = ReadOnly {
+                world,
+                names: &w.names,
+            };
+            (w.pump)(self, w.target, &mut access);
+        }
+        self.watches = watches;
+    }
+
     /// 登记哪些站点要读写世界；[`SiteHost::run_world`] 按这个顺序泵它们。
     pub fn set_world_sites(&mut self, sites: Vec<(&'static str, CollectRequests)>) {
         self.world_sites = sites;

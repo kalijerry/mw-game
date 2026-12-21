@@ -84,6 +84,7 @@ pub struct SiteHost {
     /// 方块名按编号排列，世界泵用。
     pub(crate) blocks: Vec<String>,
     pub(crate) world_sites: Vec<(&'static str, CollectRequests)>,
+    pub(crate) watches: Vec<crate::world_pump::Watch>,
 }
 
 impl SiteHost {
@@ -109,6 +110,7 @@ impl SiteHost {
                 .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
                 .collect(),
             world_sites: Vec::new(),
+            watches: Vec::new(),
         })
     }
 
@@ -216,6 +218,7 @@ impl SiteHost {
                 _ => {}
             }
         }
+        self.pump_watched(world);
     }
 
     /// 取走自上次以来被拆除的站点回执，按发生顺序。

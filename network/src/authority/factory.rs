@@ -107,6 +107,11 @@ impl FactoryHost {
         }
         if let Some(sites) = state.sites.as_mut() {
             sites.set_world_sites(packs.world_sites);
+            sites.watch_world::<mw_packs::FarmDeviceView>(
+                mw_packs::FARM_DEVICES_ID,
+                &mw_packs::DEVICE_PROBES,
+                registry,
+            );
         }
         let mut host = Self {
             state,

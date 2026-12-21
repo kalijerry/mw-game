@@ -15,6 +15,8 @@ mod gear;
 mod gear_codec;
 mod manifest;
 mod net;
+mod net_bench;
+mod net_bench_codec;
 mod net_codec;
 mod net_pipe;
 mod net_port;
@@ -39,17 +41,19 @@ pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
 pub use manifest::MANIFEST;
 pub use net::EssenceNet;
+pub use net_bench::BenchStage;
 pub use net_pipe::Dir;
 pub use net_port::PortKind;
 pub use net_tank::TankKind;
-pub use net_view::{NetView, PortView, TankView};
+pub use net_view::{BenchView, NetView, PortView, TankView};
 pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
-    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, BREW_BLOCK, DISTILL_BLOCK, PIPE_BLOCKS,
-    PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
+    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK,
+    PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS,
+    TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};
