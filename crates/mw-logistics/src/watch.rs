@@ -27,7 +27,7 @@ impl Queue {
 
     /// Moves the rung numbers onto the end of `out`.
     pub(crate) fn drain_into(&self, out: &mut Vec<usize>) {
-        if self.any.swap(false, Ordering::AcqRel) {
+        if self.any.load(Ordering::Acquire) && self.any.swap(false, Ordering::AcqRel) {
             out.append(&mut self.lock());
         }
     }

@@ -116,12 +116,14 @@ impl FluidSchedule {
         if prev > last && todo.iter().any(skipped) {
             prev = last;
         }
-        // 空闲的线已在那次回调走过更早的边界，看不到之后的变化。
-        for &id in &todo {
-            let ms = prev.saturating_sub(self.seen[id]);
-            if id < self.started && ms >= self.until_tick(lines, id) && Self::idle(&lines[id]) {
-                visit(id, &mut lines[id], ms);
-                self.seen[id] = prev;
+        if prev > last {
+            // 空闲的线已在那次回调走过更早的边界，看不到之后的变化。
+            for &id in &todo {
+                let ms = prev.saturating_sub(self.seen[id]);
+                if id < self.started && ms >= self.until_tick(lines, id) && Self::idle(&lines[id]) {
+                    visit(id, &mut lines[id], ms);
+                    self.seen[id] = prev;
+                }
             }
         }
         todo.sort_unstable();
