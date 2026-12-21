@@ -1630,6 +1630,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-power",
  "mw-mod-structure",
+ "mw-runtime",
  "mw-save",
  "mw-world",
 ]
