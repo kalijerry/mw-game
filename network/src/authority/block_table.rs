@@ -6,7 +6,7 @@
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, BreakSpec};
-use mw_world::{BlockId, BlockRegistry, Registry, AIR};
+use mw_world::{Aabb, BlockId, BlockRegistry, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -38,6 +38,7 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    boxes: Vec<Vec<Aabb>>,
 }
 
 impl BlockTable {
@@ -51,6 +52,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            boxes: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -61,9 +63,13 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
-            table
-                .solid
-                .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            let solid = i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id));
+            table.solid.push(solid);
+            table.boxes.push(match known {
+                _ if !solid => Vec::new(),
+                Some(id) => reference.collision_boxes(id).to_vec(),
+                None => vec![Aabb::FULL],
+            });
         }
         Ok(table)
     }
@@ -74,6 +80,7 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
 
@@ -101,6 +108,11 @@ impl BlockTable {
 
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {
         self.specs.get(block.0 as usize)?.clone()
+    }
+
+    /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
+    pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {

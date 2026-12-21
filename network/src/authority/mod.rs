@@ -79,6 +79,7 @@ mod husbandry;
 mod inv_query;
 mod life_env;
 mod life_plan;
+mod life_sleep;
 mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
