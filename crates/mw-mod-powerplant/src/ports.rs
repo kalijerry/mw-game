@@ -155,6 +155,7 @@ impl Ports {
     }
 
     /// 某个角色的出口口还放得下几件物品。
+    #[allow(dead_code)] // 汽轮机等后续设备使用
     pub(crate) fn item_space(&self, role: Role, item: u32) -> u32 {
         let mut space = 0u32;
         self.each(role, |m| space = space.saturating_add(m.output.space(item)));
@@ -195,6 +196,7 @@ impl Ports {
     }
 
     /// 某个角色的出口口罐里还放得下几毫升 `fluid`（罐空或已装同种流体才算）。
+    #[allow(dead_code)] // 汽轮机等后续设备使用
     pub(crate) fn fluid_space(&self, role: Role, fluid: u32) -> u32 {
         let mut space = 0u32;
         self.each(role, |m| {
@@ -209,6 +211,7 @@ impl Ports {
     }
 
     /// 向某个角色的出口口罐里放 `ml` 毫升 `fluid`，返回实放数。
+    #[allow(dead_code)] // 汽轮机等后续设备使用
     pub(crate) fn fill_fluid(&self, role: Role, fluid: u32, ml: u32) -> u32 {
         let mut put = 0u32;
         self.each(role, |m| {

@@ -64,15 +64,14 @@ impl Kind {
 
     /// 一个口机器新接上时，给它开设备要收的物品容量。
     pub(crate) fn open_port(self, role: Role, pos: mw_world::BlockPos, ports: &Ports, ids: &Ids) {
-        match (self, role) {
-            (Self::Incinerator, Role::ItemIn) => ports.at(pos, |m| {
+        if let (Self::Incinerator, Role::ItemIn) = (self, role) {
+            ports.at(pos, |m| {
                 for key in ["straw", "tar_residue", "plastic_scrap"] {
                     if let Some(item) = ids.item(key) {
                         m.input.set_capacity(item, PORT_ITEM_CAP);
                     }
                 }
-            }),
-            _ => {}
+            });
         }
     }
 

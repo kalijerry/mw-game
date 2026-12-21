@@ -953,6 +953,7 @@ dependencies = [
  "mw-machine",
  "mw-power",
  "mw-reactor",
+ "mw-runtime",
  "mw-structure",
  "mw-thermal",
  "mw-world",
