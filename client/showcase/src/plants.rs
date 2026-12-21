@@ -161,6 +161,8 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         &[[0, 0, 0], [0, 0, 3]],
         &TURBINE_PORTS,
     )?;
+    // 结构成形与口开容量发生在第一次推进里，灌料前先走一小段。
+    advance_ms(game, 200);
     feed_waste(game)?;
     feed_steam(game)?;
     advance_ms(game, 10_000);
