@@ -101,7 +101,7 @@ impl VaultScreen {
         }
         // 流体按桶显示，不足一桶写毫升。
         let label = match (row.fluid, row.count) {
-            (_, 0) if row.craftable => crate::i18n::tr("ui.vault.craftable"),
+            (_, 0) if row.craftable => crate::i18n::tr("ui.vault.make"),
             (true, n) if n < BUCKET_ML => format!("{n}mL"),
             (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
             (false, n) => short_count(n),

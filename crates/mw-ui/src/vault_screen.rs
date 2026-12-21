@@ -63,7 +63,7 @@ const BAR_W: f32 = 12.0;
 const STACK: u64 = 64;
 const BUCKET_ML: u64 = 1_000;
 /// 左侧栏里打开订单进度的按钮。
-const JOBS_BUTTON: usize = 3;
+const JOBS_BUTTON: usize = 4;
 
 pub struct VaultScreen {
     pub query: VaultQuery,

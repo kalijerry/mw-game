@@ -1283,3 +1283,4 @@ ui.order.state.done = Done
 ui.order.action.cancel = Cancel
 ui.order.action.abandon = Drop
 ui.order.action.clear = Clear
+ui.vault.make = Craft

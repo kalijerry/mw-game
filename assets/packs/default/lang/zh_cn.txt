@@ -1283,3 +1283,4 @@ ui.order.state.done = 已完成
 ui.order.action.cancel = 撤单
 ui.order.action.abandon = 放弃
 ui.order.action.clear = 清除
+ui.vault.make = 制作
