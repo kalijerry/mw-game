@@ -32,14 +32,17 @@ fn observer() -> Sampler<Desk> {
         let Some((revision, view)) = ctx.read::<LogisticsSnapshot>(LOGISTICS_ID) else {
             return desk.observe(None, &mut lanes, |_| 0);
         };
+        let ([x, y, z], item) = (binding.to, binding.item);
+        let stock = count(view, BlockPos::new(x, y, z), item).map(|p| p.0);
+        if stock.is_none() {
+            return desk.observe(None, &mut lanes, |_| 0);
+        }
         let lines = view.lines.iter().map(|line| Lane {
             from: cell(line.from),
             to: cell(line.to),
             ms: line.ms,
         });
         lanes.refresh(ctx.now_ms(), revision, lines);
-        let ([x, y, z], item) = (binding.to, binding.item);
-        let stock = count(view, BlockPos::new(x, y, z), item).map(|p| p.0);
         desk.observe(stock, &mut lanes, |i| {
             let line = &view.lines[i];
             if line.whitelist.is_empty() || line.whitelist.contains(&item) {
