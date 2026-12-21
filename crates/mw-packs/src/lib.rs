@@ -42,7 +42,9 @@ pub use builtin::builtin;
 pub use logistics::register_frequency_chest;
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
-pub use mw_mod_farm::{FarmDeviceView, DEVICE_PROBES, FARM_DEVICES_ID};
+pub use mw_mod_farm::{
+    FarmDeviceView, FarmManagerView, DEVICE_PROBES, FARM_DEVICES_ID, FARM_MANAGER_ID, FRAME_BLOCK,
+};
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
