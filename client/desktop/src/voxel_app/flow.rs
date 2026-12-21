@@ -79,6 +79,14 @@ impl Play {
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyLists(_) => {}
             #[cfg(feature = "factory")]
+            UiAction::SitePress(i) => {
+                if let Some(note) = self.vui.press_site(&mut self.game, i) {
+                    self.push_notice(note);
+                }
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::SitePress(_) => {}
+            #[cfg(feature = "factory")]
             UiAction::ApplyRoute(c) => {
                 let note = self.vui.apply_route(&mut self.game, c);
                 self.push_notice(note);
@@ -150,7 +158,7 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out);
+        let mut marks = super::view::marks(out, &self.game);
         marks.extend(cargo);
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
