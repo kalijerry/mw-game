@@ -94,7 +94,7 @@ impl Scheduler {
                     out.push(class as u8);
                     put64(&mut out, seq);
                     put32(&mut out, item.left);
-                    out.push(u8::from(item.slot) | u8::from(held) << 1);
+                    out.push(u8::from(item.slot) | (u8::from(held) << 1));
                     put64(&mut out, item.since);
                 }
             }
