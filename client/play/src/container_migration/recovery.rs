@@ -40,7 +40,6 @@ fn old_layout_recovers_the_pair_after_every_write() {
             b = after;
         }
         // 逐版本推进：箱子域从 2 经 3 到现行版本，熔炉域一步到位。
-        let mut b = b;
         let top = if name == "chests" { chest::VERSION } else { 2 };
         for v in b[0]..top {
             let after = pair(v + 1)[i].clone();
