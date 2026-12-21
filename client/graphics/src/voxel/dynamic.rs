@@ -138,6 +138,8 @@ impl DynamicRing {
 
 #[cfg(test)]
 mod tests {
+    use super::super::layers::dedupe;
+    use super::super::textures::TileSet;
     use super::*;
     use mw_scene::voxel::vertex::ChunkVertex;
     use mw_scene::voxel::MeshPart;
@@ -188,6 +190,22 @@ mod tests {
         fourth.copy_from_slice(&vbytes[3 * VERTEX_BYTES..4 * VERTEX_BYTES]);
         let v3 = ChunkVertex::from_bytes(&fourth);
         assert_eq!(v3.pos, [1.0, 32.0, 0.0]);
+    }
+
+    #[test]
+    fn pack_dynamic_meshes_maps_slots_to_layers() {
+        // 槽位 1 和 2 图像相同，槽位 2 应当换成第 1 层。
+        let set = TileSet {
+            size: 1,
+            layers: vec![vec![0; 4], vec![5; 4], vec![5; 4]],
+        };
+        let table = dedupe(&set, 16).table;
+        let mut mesh = sample_mesh([0, 0, 0], 0.0);
+        mesh.opaque.vertices.iter_mut().for_each(|v| v.tile = 2);
+        let (vbytes, _) = pack_dynamic_meshes(&[mesh], &table);
+        let mut first = [0u8; VERTEX_BYTES];
+        first.copy_from_slice(&vbytes[0..VERTEX_BYTES]);
+        assert_eq!(ChunkVertex::from_bytes(&first).tile, 1);
     }
 
     #[test]
