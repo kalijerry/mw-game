@@ -46,6 +46,11 @@ impl VoxelGame {
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         let used = self.pick_remote_use(out.action);
+        // 门铃没有状态，只在本机提示。
+        let mut notes = Vec::new();
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         if !used {
@@ -98,7 +103,7 @@ impl VoxelGame {
                 drops: vec![],
                 opened: ask.opened,
                 opened_vault: None,
-                notices: vec![],
+                notices: notes,
                 chest: ask.chest,
                 furnace: ask.furnace,
                 #[cfg(feature = "factory")]
