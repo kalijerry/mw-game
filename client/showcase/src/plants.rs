@@ -144,7 +144,6 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     };
     revive(game);
     goto(game, BURNER)?;
-    goto(game, TURBINE)?;
     assemble(
         game,
         BURNER,
@@ -153,6 +152,12 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         &[[0, 0, 0], [0, 0, 1]],
         &BURNER_PORTS,
     )?;
+    // 结构成形与口开容量发生在第一次推进里，灌料前先走一小段。
+    advance_ms(game, 200);
+    if let Err(e) = feed_waste(game) {
+        report.lines.push(format!("FAIL {e}"));
+    }
+    goto(game, TURBINE)?;
     assemble(
         game,
         TURBINE,
@@ -161,10 +166,10 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         &[[0, 0, 0], [0, 0, 3]],
         &TURBINE_PORTS,
     )?;
-    // 结构成形与口开容量发生在第一次推进里，灌料前先走一小段。
     advance_ms(game, 200);
-    feed_waste(game)?;
-    feed_steam(game)?;
+    if let Err(e) = feed_steam(game) {
+        report.lines.push(format!("FAIL {e}"));
+    }
     advance_ms(game, 10_000);
     report
         .lines
