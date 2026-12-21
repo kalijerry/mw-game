@@ -91,6 +91,14 @@ impl FactoryHost {
         Some(host)
     }
 
+    /// 刚提交的使用方块留下的提示编码；没有提示为 0。联机回执借 `placements` 位带给客户端。
+    pub(super) fn take_use_notice(&mut self) -> u64 {
+        self.state
+            .industry
+            .take_notice()
+            .map_or(0, mw_mod_factory::use_notice_code)
+    }
+
     #[cfg(test)]
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
@@ -146,7 +154,6 @@ impl FactoryHost {
     }
 
     /// 工厂时钟（游戏毫秒）。
-    #[cfg(test)]
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms
     }
@@ -201,5 +208,9 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod replay_clock_tests;
+#[cfg(test)]
+mod replay_equivalence_tests;
 #[cfg(test)]
 mod tests;
