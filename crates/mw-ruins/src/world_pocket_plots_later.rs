@@ -129,11 +129,10 @@ pub struct Preset {
 
 /// 把预设写成文本，随蓝图一起导出：`<层码><厚度>…|<天空>|<天气>|<空域>`。
 pub fn export_preset(p: &Preset) -> String {
-    let bands: String = p
-        .bands
-        .iter()
-        .map(|(l, t)| format!("{}{t}", l.code()))
-        .collect();
+    let bands: String = p.bands.iter().fold(String::new(), |mut acc, (l, t)| {
+        acc.push_str(&format!("{}{t}", l.code()));
+        acc
+    });
     let sky = match p.sky {
         Sky::Day => 'd',
         Sky::Dusk => 'k',
