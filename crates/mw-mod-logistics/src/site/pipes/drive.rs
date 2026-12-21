@@ -2,7 +2,7 @@
 //!
 //! 抽取管必须是一条线的源端第一格，驱动件贴在它旁边。线没接好或没有驱动件时抽取管不动，
 //! 不会扣货。发条圈数和下次脉冲时间随线重建保留，随 `pipes_drives` 域存档。
-//! 小型动力机要电网端口，等电网接线后再接，现在只登记方块、不运转。
+//! 小型动力机的电网口与取电在 `motor.rs`。
 
 use super::*;
 use mw_logistics::conduit::Part;
@@ -12,17 +12,17 @@ use mw_power::PowerClient;
 
 const DRIVE_VERSION: u8 = 1;
 const HAND: u8 = 0;
-const CLOCKWORK: u8 = 1;
+pub(super) const CLOCKWORK: u8 = 1;
 
 /// 一台驱动的可存状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct DriveState {
-    kind: u8,
-    turns: u32,
-    next_ms: u64,
+    pub(super) kind: u8,
+    pub(super) turns: u32,
+    pub(super) next_ms: u64,
 }
 
-fn neighbours(p: BlockPos) -> [BlockPos; 6] {
+pub(super) fn neighbours(p: BlockPos) -> [BlockPos; 6] {
     [
         p.offset([1, 0, 0]),
         p.offset([-1, 0, 0]),
@@ -49,16 +49,16 @@ impl Pipes {
 
     /// 贴在抽取管旁的驱动件种类：先按手摇、发条、动力机的顺序取。
     fn drive_part(&self, head: BlockPos) -> Option<Part> {
-        neighbours(head)
-            .into_iter()
-            .filter_map(|n| self.parts.get(&n).copied())
-            .filter(|p| *p != Part::TransferNode)
-            .min()
+        self.drive_cell(head).map(|(_, p)| p)
     }
 
     /// 这条线的泵：源端第一格是抽取管才有。没有驱动件或动力机未接电时是不会脉冲的手动泵。
     pub(super) fn pump_for(&self, run: &Run, now_ms: u64) -> Option<Pump> {
-        let head = *run.chain.cells.first()?;
+        self.pump_at(*run.chain.cells.first()?, now_ms)
+    }
+
+    /// 以 `head` 为源端第一格的泵：该格是抽取管才有。直链和分叉管网共用。
+    pub(super) fn pump_at(&self, head: BlockPos, now_ms: u64) -> Option<Pump> {
         if self.specials.get(&head) != Some(&Special::Extractor) {
             return None;
         }
@@ -75,6 +75,7 @@ impl Pipes {
                 }
                 p
             }
+            Some(Part::SmallDriver) => Pump::started(Drive::Motor, now_ms),
             _ => Pump::started(Drive::Hand, now_ms),
         })
     }
@@ -129,7 +130,8 @@ impl Pipes {
             };
             link.pump = Some(pump);
         }
-        done
+        drop(links);
+        done | self.actuate_trees(part, kind, now_ms)
     }
 
     /// 保存所有驱动状态：线上正在跑的泵，加上暂存的。
@@ -144,6 +146,8 @@ impl Pipes {
                 rows.insert(head, s);
             }
         }
+        drop(links);
+        rows.extend(self.tree_drive_rows());
         let mut out = vec![DRIVE_VERSION];
         out.extend((rows.len() as u32).to_le_bytes());
         for (p, s) in rows {
@@ -212,12 +216,13 @@ impl Pipes {
             }
         }
         drop(links);
+        self.load_tree_drives();
         self.dirty = true;
         Ok(())
     }
 }
 
-fn state_of(pump: &Pump) -> Option<DriveState> {
+pub(super) fn state_of(pump: &Pump) -> Option<DriveState> {
     match pump.drive {
         Drive::Clockwork { turns } => Some(DriveState {
             kind: CLOCKWORK,

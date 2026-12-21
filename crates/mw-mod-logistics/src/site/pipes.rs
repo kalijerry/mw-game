@@ -65,6 +65,8 @@ pub struct Pipes {
     /// 带岔口的管网（分叉、分拣）。
     trees: trees::Trees,
     /// 传输节点的运行集，和它们的设置与进度。
+    /// 小型动力机的电网口。
+    motors: motor::Motors,
     nodes: Shared<node::NodeSet>,
     node_cfg: BTreeMap<BlockPos, node::NodeCfg>,
     /// 暂时没有运行集的节点（区块没载入、源箱缺失）管里的在途货。
@@ -78,6 +80,8 @@ impl Pipes {
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));
+        let tree_set: Shared<mw_logistics::tree_set::TreeSet> = Arc::default();
+        let motors = motor::Motors::attach(factory, &links, &tree_set);
         let nodes: Shared<node::NodeSet> = Arc::new(RwLock::new(node::NodeSet::default()));
         factory
             .plant
@@ -95,7 +99,8 @@ impl Pipes {
             limits: BTreeMap::new(),
             parts: BTreeMap::new(),
             drive_state: BTreeMap::new(),
-            trees: trees::Trees::new(factory),
+            motors,
+            trees: trees::Trees::new(factory, tree_set),
             nodes,
             node_cfg: BTreeMap::new(),
             node_flights: BTreeMap::new(),
@@ -237,7 +242,7 @@ impl Pipes {
             let link = match same {
                 Some((_, link)) => Some(link),
                 None => {
-                    let mut link = self.link_for(&run, factory.plant.now_ms());
+                    let mut link = self.link_for(&run, factory);
                     if let Some(link) = &mut link {
                         let mut state = self
                             .parked
@@ -263,6 +268,7 @@ impl Pipes {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .replace(items, Vec::new());
+        self.record_motor_slots(factory);
         self.apply_filters();
         back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
         back.extend(self.rebuild_nodes(world, conduits, factory, chests));
@@ -277,12 +283,14 @@ mod filter;
 mod item_transit;
 mod link;
 mod lists;
+mod motor;
 mod node;
 mod node_flight;
 mod node_net;
 mod node_run;
 mod node_save;
 mod special;
+mod tree_settings;
 mod trees;
 mod trees_codec;
 pub use cargo_view::CargoPlace;

@@ -259,6 +259,10 @@ mod replay_equivalence_tests;
 #[cfg(test)]
 mod replay_node_tests;
 #[cfg(test)]
+mod replay_tree_tests;
+#[cfg(test)]
 mod scan_tests;
+#[cfg(test)]
+mod tank_tests;
 #[cfg(test)]
 mod tests;
