@@ -1,10 +1,10 @@
 //! 网页监控的服务端一侧：探头清单、观看权限和画面采样。
 //!
 //! 权威线程每刻调用 [`Feed::publish_cameras`]；只有有人看着且到了节拍的探头才采样。
-//! 权限与地图迷雾一致：账户所在队伍到过探头所在区块，才能看这台探头（服务端还没有领地数据）。
+//! 权限：服务端还没有领地数据，也没记录探头由谁放置，所以只有管理员（服主）能看。
+//! 领地数据接进来后按领地档放开。
 
 use super::blocks::Loaded;
-use super::fog::FogStore;
 use super::Feed;
 use mw_camera::{Actor, ActorKind};
 use mw_console_gateway::{CameraInfo, CameraProvider};
@@ -12,7 +12,7 @@ use mw_factory_host::{camera_volume, FactoryState};
 use mw_map_world::BlockSource;
 use mw_world::{BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 #[derive(Default)]
 struct Listed {
@@ -22,16 +22,25 @@ struct Listed {
 
 /// 网关线程读的探头清单。
 pub(super) struct ServerCameras {
-    fog: Arc<FogStore>,
     listed: Mutex<Listed>,
+    viewers: Mutex<Viewers>,
+}
+
+/// 判断账户能不能看监控。没设置前谁都不能看。
+type Viewers = Box<dyn Fn(u64) -> bool + Send>;
+
+impl Default for ServerCameras {
+    fn default() -> Self {
+        Self {
+            listed: Mutex::default(),
+            viewers: Mutex::new(Box::new(|_| false)),
+        }
+    }
 }
 
 impl ServerCameras {
-    pub(super) fn new(fog: Arc<FogStore>) -> Self {
-        Self {
-            fog,
-            listed: Mutex::default(),
-        }
+    pub(super) fn set_viewers(&self, viewers: Viewers) {
+        *self.viewers.lock().unwrap_or_else(|e| e.into_inner()) = viewers;
     }
 
     fn listed(&self) -> MutexGuard<'_, Listed> {
@@ -45,13 +54,11 @@ impl ServerCameras {
 
 impl CameraProvider for ServerCameras {
     fn cameras(&self, account: u64) -> Vec<CameraInfo> {
-        let fog = self.fog.team(account);
-        self.listed()
-            .cameras
-            .iter()
-            .filter(|c| fog.is_explored(c.pos[0] >> 4, c.pos[2] >> 4))
-            .cloned()
-            .collect()
+        let allowed = (self.viewers.lock().unwrap_or_else(|e| e.into_inner()))(account);
+        if !allowed {
+            return Vec::new();
+        }
+        self.listed().cameras.clone()
     }
 
     fn block_names(&self) -> Vec<String> {
@@ -126,26 +133,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_teams_that_have_been_there_see_a_camera() {
-        let fog = Arc::new(FogStore::default());
-        fog.explore(3, 0, 0);
-        let provider = ServerCameras::new(fog);
-        provider.listed().cameras = [[1, 64, 1], [200, 64, 1]]
-            .map(|pos| CameraInfo {
-                id: id_of(BlockPos::new(pos[0], pos[1], pos[2])),
-                name: String::new(),
-                pos,
-                powered: true,
-            })
-            .to_vec();
-        let ids = |account| -> Vec<String> {
-            provider
-                .cameras(account)
-                .into_iter()
-                .map(|c| c.id)
-                .collect()
-        };
-        assert_eq!(ids(3), ["1_64_1"]);
-        assert!(ids(4).is_empty());
+    fn only_admins_see_cameras() {
+        let provider = ServerCameras::default();
+        provider.listed().cameras = vec![CameraInfo {
+            id: id_of(BlockPos::new(1, 64, 1)),
+            name: String::new(),
+            pos: [1, 64, 1],
+            powered: true,
+        }];
+        assert!(provider.cameras(3).is_empty());
+        provider.set_viewers(Box::new(|account| account == 3));
+        assert_eq!(provider.cameras(3).len(), 1);
+        assert!(provider.cameras(4).is_empty());
     }
 }

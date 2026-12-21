@@ -86,7 +86,7 @@ impl Shared {
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
         let ops = Arc::new(WebOps::default());
-        let cameras = Arc::new(ServerCameras::new(map.fog.clone()));
+        let cameras = Arc::new(ServerCameras::default());
         let hub = Arc::new(CameraHub::new(cameras.clone()));
         let services = Arc::new(Services {
             view: Arc::new(Overview { version }),
@@ -155,6 +155,11 @@ impl Shared {
     /// 画面里方块编号对应的名称（存档方块表）。
     pub(crate) fn set_block_names(&self, names: Vec<String>) {
         self.cameras.set_block_names(names);
+    }
+
+    /// 设置谁能看监控画面；设置前谁都看不到。
+    pub(crate) fn set_camera_viewers(&self, viewers: impl Fn(u64) -> bool + Send + 'static) {
+        self.cameras.set_viewers(Box::new(viewers));
     }
 
     /// 网页指令队列，权威线程每刻取走。

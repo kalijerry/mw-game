@@ -20,6 +20,9 @@ pub(super) fn attach(st: &mut AuthorityState, shared: Option<Arc<Shared>>) {
         .ok()
         .map(|r| r as &dyn mw_world::BlockRegistry);
     shared.set_block_names(st.block_names.clone());
+    // 克隆的授权表共享同一份运行期策略，增撤管理员立即生效。
+    let grants = st.grants.clone();
+    shared.set_camera_viewers(move |account| grants.is_admin(PlayerId(account)));
     st.srv_world.web = Some(Feed::new(shared, &st.block_names, reference));
 }
 
