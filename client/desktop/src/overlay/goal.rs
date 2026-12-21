@@ -3,7 +3,7 @@
 use super::hud::{label, HudInfo};
 use super::Overlay;
 use egui::{Align2, Color32, Painter, Pos2};
-use mw_play::{FirstLine, FIRST_LINE_STEPS};
+use mw_play::first_line::{FirstLine, FIRST_LINE_STEPS};
 use mw_ui::i18n::{tr, tr_args};
 use std::path::Path;
 

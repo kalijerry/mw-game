@@ -84,8 +84,8 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
 
 /// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
 #[cfg(feature = "factory")]
-pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::StallKind)]) -> Vec<Cube> {
-    use mw_play::StallKind as K;
+pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKind)]) -> Vec<Cube> {
+    use mw_play::stall_marks::StallKind as K;
     stalls
         .iter()
         .map(|&(p, kind)| {

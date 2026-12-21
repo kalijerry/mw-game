@@ -123,7 +123,7 @@ mod plates;
 mod puzzle;
 mod utility;
 pub use overlap::FrameTiming;
-mod first_line;
+pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
@@ -146,7 +146,7 @@ mod remote;
 mod remote_life;
 mod remote_step;
 #[cfg(feature = "factory")]
-mod stall_marks;
+pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
@@ -295,9 +295,6 @@ pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
 
-pub use first_line::{FirstLine, FIRST_LINE_STEPS};
 /// 管线标签名称的最大长度，界面据此限制输入。
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
-#[cfg(feature = "factory")]
-pub use stall_marks::StallKind;

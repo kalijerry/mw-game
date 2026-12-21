@@ -51,6 +51,7 @@ pub mod title;
 pub mod ui;
 mod ui_audio;
 mod ui_dock;
+mod ui_draw;
 mod ui_open;
 mod ui_scope;
 pub mod vault_screen;

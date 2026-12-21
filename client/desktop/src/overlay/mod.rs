@@ -53,7 +53,7 @@ pub struct Overlay {
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,
     /// 开局目标进度。
-    goal: mw_play::FirstLine,
+    goal: mw_play::first_line::FirstLine,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
