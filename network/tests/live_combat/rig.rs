@@ -201,10 +201,7 @@ impl Rig {
             .append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
             .unwrap();
         let (items, _) = catalog.build().unwrap();
-        use mw_player_store::{LocalPlayers, PlayerStore};
-        let local = LocalPlayers::open(&mut store, &items).map_err(|e| anyhow::anyhow!("{e}"))?;
-        let state = local
-            .load(PlayerId(7))
+        let state = mw_network::authority::load_saved_player(&mut store, &items, PlayerId(7))
             .map_err(|e| anyhow::anyhow!("{e}"))?;
         let count = move |key: &str| {
             let id = items.id(key).unwrap();
