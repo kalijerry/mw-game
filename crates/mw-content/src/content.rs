@@ -38,6 +38,7 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
+    pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
@@ -112,6 +113,7 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
+            bus: vec![],
             liquids: vec![],
             fluid_generators: vec![],
             storages: vec![],
@@ -167,6 +169,7 @@ impl Content {
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
+        out.add_bus(&d.bus, &block)?;
         for s in &d.storages {
             let charge = match s.charge.as_str() {
                 "free_only" => ChargeMode::FreeOnly,
