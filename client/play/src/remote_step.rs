@@ -43,7 +43,8 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
-        // 移动由本机走、服务端按速度预算核对，弹跳垫在这里起作用。
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
         if let Some(landing) = out.report.landed {
             self.bounce_on_pad(&landing);
         }
@@ -89,8 +90,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life

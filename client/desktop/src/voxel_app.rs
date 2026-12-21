@@ -15,6 +15,7 @@ use winit::{
 };
 
 mod binds;
+mod debug_hud;
 mod flow;
 mod flow_pad;
 mod gamepad;
@@ -32,6 +33,7 @@ mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
@@ -52,6 +54,7 @@ struct Play {
     next_frame: Instant,
     display: snapshot::Display,
     present: String,
+    shaders: shaders::Shaders,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -212,6 +215,7 @@ impl Play {
             self.handle_net_action(action);
         }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
+        self.watch_quality();
         if !priming {
             timed("pace", || self.limit_rate());
         }
