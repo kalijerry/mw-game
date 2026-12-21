@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use mw_vault::channels::{line_color, DeviceKind, LineKind};
+use mw_vault::compute::Supply;
 use mw_world::{BlockId, BlockRegistry};
 
 /// 一个库网方块在网络里的身份。
@@ -15,6 +16,17 @@ pub enum Role {
     Processor(u8),
     /// 占 1 条通道的设备。
     Device(DeviceKind),
+}
+
+impl Role {
+    /// 这个方块给所在分区添的算力。新的算力设备只改这里。
+    pub fn supply(self) -> Option<Supply> {
+        match self {
+            Role::Core => Some(Supply::CORE),
+            Role::Processor(lanes) => Some(Supply::lanes(u32::from(lanes))),
+            Role::Line(..) | Role::Device(_) => None,
+        }
+    }
 }
 
 /// 方块名（不含 `base:`）对应的角色。不是网络方块返回 `None`。

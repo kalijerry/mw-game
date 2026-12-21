@@ -95,7 +95,7 @@ impl Compute {
                 self.next += 1;
                 ZoneId(self.next)
             });
-            self.sched.set_zone(id, capacity(f.cores, f.lanes));
+            self.sched.set_zone(id, capacity(f.supply));
             zones.insert(f.key, id);
         }
         let live: BTreeSet<ZoneId> = zones.values().copied().collect();

@@ -13,11 +13,45 @@ pub const BASE_SLOTS: u32 = 2;
 /// 一张合成订单开工前要花的份数。
 pub const CRAFT_COST: u32 = 12;
 
-/// 一个分区的容量。`cores` 是控制核块数，`lanes` 是贴着控制核的处理核路数之和。
-pub fn capacity(cores: u32, lanes: u32) -> Capacity {
+/// 算力来源给分区添的东西。控制核、处理核以及以后的机房设备都只经过这个类型，
+/// 排队代码不认识具体方块。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Supply {
+    /// 每刻算力份数。
+    pub units: u32,
+    /// 能同时做的订单数。
+    pub slots: u32,
+}
+
+impl Supply {
+    /// 一块控制核。
+    pub const CORE: Supply = Supply {
+        units: CORE_UNITS,
+        slots: 0,
+    };
+
+    /// `lanes` 路的处理设备。
+    pub fn lanes(lanes: u32) -> Supply {
+        Supply {
+            units: 0,
+            slots: lanes,
+        }
+    }
+
+    /// 两份来源合在一起。
+    pub fn plus(self, other: Supply) -> Supply {
+        Supply {
+            units: self.units.saturating_add(other.units),
+            slots: self.slots.saturating_add(other.slots),
+        }
+    }
+}
+
+/// 一个分区的容量：保底值加上全部来源。
+pub fn capacity(supply: Supply) -> Capacity {
     Capacity {
-        units: BASE_UNITS.saturating_add(cores.saturating_mul(CORE_UNITS)),
+        units: BASE_UNITS.saturating_add(supply.units),
         per_request: PER_REQUEST,
-        slots: BASE_SLOTS.saturating_add(lanes),
+        slots: BASE_SLOTS.saturating_add(supply.slots),
     }
 }
