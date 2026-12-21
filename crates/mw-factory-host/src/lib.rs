@@ -21,6 +21,7 @@ mod endgame_drain;
 pub mod frequency;
 mod fuel;
 mod industry;
+mod inline_host;
 mod machine_window;
 mod pipe_cycle;
 mod pipe_window;
