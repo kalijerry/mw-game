@@ -7,7 +7,8 @@
 
 use crate::configure_route::Route;
 use crate::industry::Industry;
-use mw_mod_factory::{parse_filter, parse_limit, parse_list, parse_node};
+use mw_mod_factory::{parse_cover, parse_filter, parse_limit, parse_list, parse_node};
+use mw_mod_logistics::site::{CoverCfg, Covers};
 use mw_world::BlockPos;
 
 /// 解析后的设置。
@@ -22,6 +23,8 @@ enum Parsed {
     Node(u8),
     /// 调度节点的模块、扩位件、下单。
     Route(Route),
+    /// 机器面件：面序号与要贴的件（`None` 为取下）。
+    Cover(u8, Option<CoverCfg>),
 }
 
 impl Industry {
@@ -53,6 +56,17 @@ impl Industry {
         if let Some(kits) = parse_node(spec) {
             return Ok(Parsed::Node(kits));
         }
+        if let Some(c) = parse_cover(spec) {
+            let cfg = match c.set {
+                None => None,
+                Some((pull, tier, keys)) => Some(CoverCfg {
+                    tier,
+                    pull,
+                    keys: self.resolve(&keys)?,
+                }),
+            };
+            return Ok(Parsed::Cover(c.face, cfg));
+        }
         Err(format!("不认识的设置 {spec}"))
     }
 
@@ -71,6 +85,10 @@ impl Industry {
                 self.pipes.is_node(cell) && kits <= mw_mod_logistics::site::MAX_KITS
             }
             Ok(Parsed::Route(op)) => self.route_fits(cell, &op),
+            Ok(Parsed::Cover(face, cfg)) => match cfg {
+                Some(cfg) => Covers::check(face, &cfg).is_ok(),
+                None => face < mw_mod_logistics::site::FACES,
+            },
             Err(_) => false,
         }
     }
@@ -83,6 +101,16 @@ impl Industry {
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
             Parsed::Route(op) => return self.configure_route(cell, op),
+            Parsed::Cover(face, Some(cfg)) => {
+                return self
+                    .covers
+                    .set(cell, face, cfg)
+                    .map_err(|e| format!("{cell:?} 设置被拒绝：{e:?}"));
+            }
+            Parsed::Cover(face, None) => {
+                self.covers.remove(cell, face);
+                return Ok(());
+            }
         }
         .map_err(|e| format!("{cell:?} 设置被拒绝：{e:?}"))
     }
@@ -111,6 +139,11 @@ impl Industry {
         }
         if self.pipes.is_node(cell) {
             out.push(mw_mod_factory::node_item(self.pipes.node_kits(cell)));
+        }
+        for (face, c) in self.covers.at(cell) {
+            let keys = keys(&c.keys);
+            let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+            out.push(mw_mod_factory::cover_item(face, c.pull, c.tier, &keys));
         }
         for (_, exit, ids) in self.pipes.lists().filter(|r| r.0 == cell) {
             out.push(format!(
