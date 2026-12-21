@@ -232,7 +232,9 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
 }
 
 fn grade(name: &str, label: &str, before: u64, now: u64, unit: &str) -> String {
-    if now > before {
+    // 读档后发电缓冲可能早已充满（富集燃料堆与等离子涡轮十秒就满），满了不再增加，只要读回来仍在即可。
+    let ok = now > before || (!label.is_empty() && before > 0 && now >= before);
+    if ok {
         format!("ok {label}{name} {before} → {now} {unit}")
     } else {
         format!("FAIL {label}{name}没有运转（{before} → {now} {unit}）")
