@@ -45,8 +45,6 @@ pub fn existing_ids() -> BTreeSet<String> {
         .as_object()
         .unwrap()
         .keys()
-        // 同频箱是分片方块，blocks.json 里只给它补贴图，不算旧表已有。
-        .filter(|id| *id != "base:freq_chest")
         .cloned()
         .chain(items.ids().map(|id| format!("base:{}", items.get(id).key)))
         // 分片里与旧表重复的键登记为别名，仍算已存在。

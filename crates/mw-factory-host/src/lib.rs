@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod alarms;
+mod blueprints;
 mod camera;
 mod cargo_mark;
 mod chest_sync;
@@ -26,6 +27,8 @@ mod machine_window;
 mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
+mod plant_catalog;
+mod plant_host;
 mod power_view;
 mod pump_drive;
 mod recipe_api;
@@ -44,6 +47,7 @@ mod window;
 mod window_codec;
 mod world_pump;
 
+pub use blueprints::structure_blueprints;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
@@ -53,10 +57,10 @@ pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
 };
+pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
-pub use state::structure_blueprints;
 pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
