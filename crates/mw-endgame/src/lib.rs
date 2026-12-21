@@ -14,6 +14,7 @@ pub mod endgame_cls_dense_core;
 pub mod endgame_cls_preset_later;
 pub mod endgame_cls_quest_later;
 pub mod endgame_cls_reward;
+pub mod endgame_cls_reward_later;
 pub mod resolver;
 pub mod star_core;
 pub mod star_forge;
