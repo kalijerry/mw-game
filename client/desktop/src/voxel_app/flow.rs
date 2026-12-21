@@ -158,7 +158,7 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out);
+        let mut marks = super::view::marks(out, &self.game);
         marks.extend(cargo);
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
