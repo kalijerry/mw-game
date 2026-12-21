@@ -79,6 +79,8 @@ mod life_run;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
+#[cfg(feature = "factory")]
+pub mod window_text;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
@@ -170,7 +172,7 @@ pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{GeneratorFuel, Industry};
+pub use mw_factory_host::{GeneratorFuel, GeneratorWindow, Industry, MachineWindow, WindowState};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -210,7 +212,7 @@ pub use packs::{
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
-pub use pipes::Pipes;
+pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
 #[cfg(feature = "factory")]
