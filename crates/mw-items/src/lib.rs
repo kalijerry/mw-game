@@ -22,6 +22,8 @@ pub mod tools_look_at_info_later;
 pub mod tools_map_waypoints;
 pub mod tools_map_waypoints_later;
 pub mod tools_misc;
+pub mod tools_misc_later_1;
+pub mod tools_misc_later_2;
 pub mod tools_puzzle_vaults_later;
 pub mod tools_trophies_later;
 pub mod tools_utility_blocks_later;
