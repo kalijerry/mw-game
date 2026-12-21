@@ -27,6 +27,8 @@ pub struct Factory {
     pub machines: BlockEntities,
     pub power: PowerBlocks,
     pub plant: Plant,
+    /// Look variants (see `mw_world::glow`) to the block they look like.
+    pub(crate) glow: std::collections::BTreeMap<BlockId, BlockId>,
 }
 
 impl Factory {
@@ -36,6 +38,7 @@ impl Factory {
             machines: BlockEntities::default(),
             power: PowerBlocks::default(),
             plant,
+            glow: Default::default(),
         }
     }
 
@@ -45,6 +48,10 @@ impl Factory {
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         let drops = self.update_wiring(world, events);
         self.power.refresh_sky(world, events);
+        if self.power.has_site_sources() {
+            self.power
+                .refresh_site(self.plant.grid_mut(), world, events);
+        }
         drops
     }
 
@@ -52,7 +59,11 @@ impl Factory {
         // A terrain unload leaves every production node resident. Only actual
         // wiring edits or a difference found on reload need a new topology.
         let relevant = |id| {
-            self.cables.is_cable(id) || self.machines.is_machine(id) || self.power.is_terminal(id)
+            self.cables.is_cable(id)
+                || self.cables.is_transformer(id)
+                || self.cables.is_bus(id)
+                || self.machines.is_machine(id)
+                || self.power.is_terminal(id)
         };
         let edited = events.iter().any(|e| {
             matches!(*e, WorldEvent::BlockChanged { old, new, .. }
@@ -78,6 +89,7 @@ impl Factory {
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
         self.connect_cables(&terminals);
+        self.refresh_fuel_feeds();
         drops
     }
 
@@ -95,7 +107,7 @@ impl Factory {
     /// A shared end for a link, backed by the machine with this plant id. `outputs`
     /// lists the items worth pulling from it, best first. `None` for an unknown id.
     pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
-        let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
+        let face = MachineFace::new(self.plant.face_handle(id)?, outputs);
         Some(Arc::new(RwLock::new(face)))
     }
 
@@ -162,10 +174,10 @@ impl Factory {
         })
     }
 
-    fn tick_segments(
+    pub(crate) fn tick_segments(
         &mut self,
         target_ms: u64,
-        advance: impl Fn(&mut Plant, u64) -> Result<(), &'static str>,
+        mut advance: impl FnMut(&mut Plant, u64) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
         if !self.power.has_sun() {
             return advance(&mut self.plant, target_ms);
@@ -256,7 +268,9 @@ impl Factory {
     pub fn resident_cells(&self) -> impl Iterator<Item = (BlockPos, ResidentKind)> + '_ {
         let machines =
             by_attachment(self.machines.attachments()).map(|p| (p, ResidentKind::Machine));
+        // A fluid generator is also a machine; the machine entry already names it.
         let power = by_attachment(self.power.attachments(self.plant.grid()))
+            .filter(|p| self.machines.machine_at(*p).is_none())
             .map(|p| (p, ResidentKind::Power));
         machines
             .chain(power)

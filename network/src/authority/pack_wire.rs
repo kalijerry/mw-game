@@ -2,7 +2,7 @@
 //! 每个包一行，调用方（`state`）不关心有哪些包、哪些特性开着。
 
 use super::block_table::BlockTable;
-use super::{combat, farm, husbandry};
+use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
@@ -18,28 +18,52 @@ pub(super) fn catalog(
     if let Some(items) = given {
         return Ok((items, Arc::default()));
     }
-    let mut catalog = Catalog::default();
-    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
-    farm::append_items(plan, &mut catalog)?;
-    husbandry::append_items(plan, &mut catalog)?;
-    combat::append_items(plan, &mut catalog)?;
-    let (items, recipes) = catalog
-        .build()
-        .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))?;
+    let (items, recipes) = build(plan)?;
     Ok((Arc::new(items), Arc::new(recipes)))
+}
+
+fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
+    mw_sandbox::append_items(catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
+    mw_packs::builtin()
+        .append_items(plan, catalog)
+        .map_err(|e| anyhow::anyhow!("pack items {e:?}"))?;
+    Ok(())
+}
+
+/// 按计划建一份物品与配方表：基础沙盒、各包物品，再接各包的后置物品（工业分片），旧编号不变。
+/// 单机同样的追加顺序（见 `mw-play` 的 `registry_setup`），所以两边物品编号一致。
+pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
+    let mut catalog = Catalog::default();
+    fill(plan, &mut catalog)?;
+    let mut probe = Catalog::default();
+    fill(plan, &mut probe)?;
+    let known = probe
+        .build()
+        .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))?
+        .0;
+    mw_packs::builtin()
+        .append_late_items(plan, &mut catalog, &known)
+        .map_err(|e| anyhow::anyhow!("pack late items {e:?}"))?;
+    catalog
+        .build()
+        .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
 }
 
 /// 计划里各包需要的方块补进存档方块表末尾，已有的保留原编号。
 pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
-    farm::prepare_blocks(plan, blocks)?;
-    husbandry::prepare_blocks(plan, blocks)
+    mw_packs::builtin()
+        .ensure_blocks(plan, blocks)
+        .map_err(|e| anyhow::anyhow!("pack blocks: {e}"))?;
+    Ok(())
 }
 
 /// 选装玩法包需要在生物域登记的种类。
 pub(super) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
-    let mut kinds = husbandry::actor_kinds(plan);
-    kinds.extend(combat::kinds(plan));
-    kinds
+    mw_packs::builtin()
+        .actor_kinds(plan)
+        .into_iter()
+        .map(|k| (k.kind, k.spec))
+        .collect()
 }
 
 /// 各包的服务端宿主。

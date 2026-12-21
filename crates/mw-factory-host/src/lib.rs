@@ -1,0 +1,47 @@
+//! 工厂线宿主胶水：把工业（机器、电网）、管线、储罐、多方块结构与热力站点收归同一份运行态。
+//!
+//! 单机（`mw-play`）与独立服务端（`mw-network`）共用本包，规则只写一次；宿主只负责喂世界事件、
+//! 按游戏时间推进、存取存档域。本包是编排层（与 `mw-actions`、`mw-packs` 同层）：可依赖接线模块
+//! 与规则库，反向不可；不含窗口、网络或图形，也不依赖宿主的箱子实现，箱子经 `ChestAccess` 接入。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod cargo_mark;
+mod chest_sync;
+mod chunks;
+mod configure;
+mod crank;
+mod drive;
+mod drive_chests;
+mod fuel;
+mod industry;
+mod machine_window;
+mod pipe_cycle;
+mod pipe_window;
+mod pipes_run;
+mod power_view;
+mod pump_drive;
+mod recipe_api;
+mod remote_use;
+mod residency;
+mod save;
+mod state;
+mod tank_window;
+mod use_block;
+mod window;
+mod window_codec;
+
+pub use cargo_mark::{item_color, CargoMark};
+pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
+pub use fuel::GeneratorFuel;
+pub use industry::Industry;
+pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use mw_mod_factory::{
+    filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
+    FILTER_PREFIX, LIST_PREFIX,
+};
+pub use pipe_window::PipeWindow;
+pub use state::{FactoryState, SMELTER_IO, THERMAL};
+pub use tank_window::{TankCell, TankWindow};
+pub use use_block::UseHandler;
+pub use window::FactoryView;
