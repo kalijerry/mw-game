@@ -54,8 +54,8 @@ fn chunks_without_a_baseline_force_a_full_flood() {
 #[test]
 fn bulk_changes_fall_back_to_full_flood() {
     let (reg, mut w) = setup();
-    for i in 0..2000 {
-        let p = BlockPos::new(i % 16, (i / 16) % 16, i / 256);
+    for i in 0..=super::incremental::MAX_CHANGED as i32 {
+        let p = BlockPos::new(i % 32 - 16, i / 32 % 32 - 16, i / 1024);
         w.set_block_with(p, STONE, &reg);
     }
     assert_eq!(changed(&w, &reg), None);

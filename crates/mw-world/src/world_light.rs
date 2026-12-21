@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use crate::chunk::Chunk;
-use crate::coords::{ChunkPos, CHUNK_VOLUME};
+use crate::coords::ChunkPos;
+use crate::light_rows::LightRows;
 use crate::world::{LightData, World};
 
 impl World {
@@ -53,18 +54,23 @@ impl World {
         }
     }
 
-    /// 读取区块光照数组。
-    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    /// 读取区块光照。
+    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.light.get(&pos).map(|d| &**d)
     }
 
     /// 写入一个区块的光照。区块未加载时忽略。
     pub fn set_light_chunk(&mut self, pos: ChunkPos, data: LightData) {
+        self.store_light(pos, Arc::new(LightRows::new(&data)));
+    }
+
+    /// 写入已按行去重的光照，内容有变时更新修订号。区块未加载时忽略。
+    pub(crate) fn store_light(&mut self, pos: ChunkPos, data: Arc<LightRows>) {
         if self.chunks.contains_key(&pos) {
-            if self.light.get(&pos).is_none_or(|old| **old != *data) {
+            if self.light.get(&pos) != Some(&data) {
                 self.bump_light_revision(pos);
             }
-            self.light.insert(pos, Arc::new(*data));
+            self.light.insert(pos, data);
         }
     }
 
