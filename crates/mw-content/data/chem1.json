@@ -27,7 +27,8 @@
   "fusion_feed_a",
   "fusion_feed_b",
   "cooled_plasma",
-  "waste_solvent"
+  "waste_solvent",
+  "nitrogen"
  ],
  "machines": [
   {
