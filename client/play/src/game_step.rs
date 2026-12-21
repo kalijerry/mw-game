@@ -112,6 +112,8 @@ impl VoxelGame {
         let mut sorter: Option<BlockPos> = None;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
         let mut tank: Option<BlockPos> = None;
+        #[cfg(feature = "factory")]
+        let mut cover = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
@@ -135,6 +137,13 @@ impl VoxelGame {
                 #[cfg(feature = "factory")]
                 if !used_block {
                     used_block = self.use_vacuum_card(p, survival.as_deref(), &mut use_notes);
+                }
+                #[cfg(feature = "factory")]
+                if !used_block {
+                    // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
+                    let normal = out.target.map_or(IVec3::Y, |h| h.normal);
+                    cover = self.cover_target(p, normal, survival.as_deref());
+                    used_block = cover.is_some();
                 }
                 if !used_block {
                     #[cfg(feature = "factory")]
@@ -280,6 +289,8 @@ impl VoxelGame {
                 furnace,
                 #[cfg(feature = "factory")]
                 sorter,
+                #[cfg(feature = "factory")]
+                cover,
                 #[cfg(feature = "factory")]
                 tank,
                 #[cfg(feature = "factory")]

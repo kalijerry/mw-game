@@ -55,6 +55,7 @@ impl VoxelGame {
     pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
         self.is_route_node(p)
             || self.is_filter_pipe(p)
+            || self.inline_device(p).is_some()
             || self
                 .registry()
                 .lookup("base:pipe_sorter")

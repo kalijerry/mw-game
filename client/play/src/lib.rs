@@ -40,6 +40,8 @@ mod container_migration;
 mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
+#[cfg(feature = "factory")]
+mod cover_api;
 mod creative;
 mod debug_probe;
 pub mod dimension;
@@ -52,6 +54,12 @@ mod pipe_cargo;
 mod site_api;
 #[cfg(feature = "factory")]
 mod sorter_api;
+#[cfg(feature = "factory")]
+pub use cover_api::CoverTarget;
+#[cfg(feature = "factory")]
+pub use mw_factory_host::{
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
+};
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]

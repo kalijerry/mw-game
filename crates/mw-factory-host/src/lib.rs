@@ -57,6 +57,9 @@ pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
 pub use mw_mod_factory::{
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
+};
+pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
 };
