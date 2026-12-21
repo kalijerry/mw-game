@@ -52,6 +52,10 @@ pub const MAX_POWER_TIER: u8 = 5;
 
 /// 设备的供电档位：取设备名里的 `_t<数字>`，没有按一档，不超过 [`MAX_POWER_TIER`]。
 pub fn power_tier(station: &str) -> u8 {
+    // 洁净车间四至六档控制器的电口固定是三档（见 `shell_machines.json`），按三档供电。
+    if station.starts_with("cleanroom_controller") {
+        return 3;
+    }
     station
         .split('_')
         .find_map(|p| p.strip_prefix('t').and_then(|n| n.parse::<u8>().ok()))
