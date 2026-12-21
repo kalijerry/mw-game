@@ -68,10 +68,13 @@ pub mod orders;
 mod payload;
 mod persist;
 mod persist_line;
+mod persist_paged;
+mod persist_power;
 mod persist_remote;
 mod plant;
 mod power_blocks;
 mod power_view;
+mod probe;
 mod recipe;
 mod remote;
 pub mod solar;
@@ -94,8 +97,10 @@ pub use gate::{Gate, SourceGate};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
-pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
+pub use persist::{MachinesSave, MACHINES_DOMAIN};
 pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
+pub use persist_paged::BlockPages;
+pub use persist_power::{PowerSave, POWER_DOMAIN};
 pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
 pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
@@ -103,6 +108,7 @@ pub use plant::{
 };
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
 pub use power_view::{GeneratorView, StorageView, Trend};
+pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};

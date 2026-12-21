@@ -2,9 +2,12 @@
 
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
+use super::marks::Mark;
 use super::provider::{Overview, ServerMap, DIM};
+use super::receipt::WebReceipt;
 use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services};
 use mw_map_world::{BlockSource, ColumnStore};
+use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpListener};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -71,6 +74,7 @@ impl Shared {
         let map = Arc::new(ServerMap {
             columns: Arc::new(columns),
             fog: Arc::new(fog),
+            marks: Arc::default(),
             version: version.clone(),
         });
         let service = Arc::new(MapService::new(map.clone(), TILES_PER_SECOND));
@@ -112,6 +116,26 @@ impl Shared {
         &self.map
     }
 
+    /// 把日志里恢复出的回执交还网关，然后开始接指令。
+    pub(crate) fn resume(&self, done: &[(u64, WebReceipt)]) {
+        let now = wall_ms();
+        for (account, r) in done {
+            let who = (*account, r.device);
+            if !self
+                .gateway
+                .restore_command(who, r.op, r.hash, &r.result, now)
+            {
+                eprintln!("网页控制台无法保存指令回执");
+            }
+        }
+        self.ops.open();
+    }
+
+    /// 换上一份新的路标副本。
+    pub(super) fn set_marks(&self, marks: BTreeMap<u64, Vec<Mark>>) {
+        self.map.marks.set(marks);
+    }
+
     /// 网页指令队列，权威线程每刻取走。
     pub fn ops(&self) -> &Arc<WebOps> {
         &self.ops
@@ -124,11 +148,8 @@ impl Shared {
 
     /// 给玩家（账户编号等于玩家编号）发一个配对码，5 分钟内有效，只能用一次。
     pub fn issue_code(&self, player: u64) -> Result<String, String> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64);
         self.gateway
-            .issue_code(player, now)
+            .issue_code(player, wall_ms())
             .map_err(|e| format!("{e:?}"))
     }
 
@@ -184,6 +205,12 @@ impl Drop for Shared {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
     }
+}
+
+fn wall_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
 }
 
 fn read<T, E>(file: &Path, parse: impl FnOnce(&[u8]) -> Result<T, E>) -> Option<T> {

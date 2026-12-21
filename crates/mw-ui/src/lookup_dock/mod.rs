@@ -2,15 +2,21 @@
 //! 一边看物品列表和搜索，一边看“怎么做 / 能用来做什么”，不必切到整页配方查询。
 //! 状态（搜索词、选中物品、页签）跨窗口保留。只依赖 `mw-items` 的查询接口。
 
+pub(crate) mod cache;
 mod draw;
 mod events;
+mod fluids;
 
-use mw_items::lookup::search;
-use mw_items::{ItemId, ItemRegistry};
+use std::rc::Rc;
+
+use cache::Cache;
+use mw_items::lookup::Availability;
+use mw_items::{Inventory, ItemId, ItemRegistry, Recipe, StationBook};
 
 use crate::draw::Rect;
 use crate::theme::*;
 use crate::widgets::{grid_rects, grid_width};
+use crate::Data;
 
 /// 物品格每行最多个数。
 const MAX_COLS: usize = 5;
@@ -28,6 +34,8 @@ const BOTTOM: f32 = 206.0;
 pub enum DockMode {
     HowToMake,
     UsedFor,
+    /// 流体配方：选中物品时只看用到它的，否则按搜索词过滤。
+    Fluids,
 }
 
 /// 查询栏的状态。
@@ -40,7 +48,9 @@ pub struct LookupDock {
     pub(crate) page: usize,
     pub(crate) scroll: usize,
     pub(crate) pointer: (f32, f32),
-    results: Option<Vec<ItemId>>,
+    pub(crate) cache: Cache,
+    /// 机器等级与流体配方，宿主装入前为空。
+    pub(crate) book: Rc<StationBook>,
 }
 
 impl Default for LookupDock {
@@ -53,7 +63,8 @@ impl Default for LookupDock {
             page: 0,
             scroll: 0,
             pointer: (0.0, 0.0),
-            results: None,
+            cache: Cache::default(),
+            book: Rc::default(),
         }
     }
 }
@@ -82,26 +93,37 @@ pub fn place(size: (f32, f32), panel: Rect) -> Option<Placement> {
 
 impl LookupDock {
     /// 当前搜索词命中的物品，按类别排序。
-    pub fn results(&mut self, reg: &ItemRegistry) -> &[ItemId] {
-        self.results.get_or_insert_with(|| search(reg, &self.query))
+    pub fn results(&mut self, reg: &ItemRegistry) -> Rc<[ItemId]> {
+        self.cache.order(reg, &self.query, &[])
     }
 
-    pub(crate) fn cached<'a>(&'a self, reg: &ItemRegistry) -> std::borrow::Cow<'a, [ItemId]> {
-        match &self.results {
-            Some(r) => r.as_slice().into(),
-            None => search(reg, &self.query).into(),
-        }
-    }
-
-    pub(crate) fn requery(&mut self, reg: &ItemRegistry, edit: impl FnOnce(&mut String)) {
+    pub(crate) fn requery(&mut self, edit: impl FnOnce(&mut String)) {
         edit(&mut self.query);
-        self.results = Some(search(reg, &self.query));
         self.scroll = 0;
     }
 
     /// 直接看某个物品，例如以后在窗口里对物品按查询键。
     pub fn show(&mut self, item: ItemId, mode: DockMode) {
         (self.selected, self.mode, self.page) = (Some(item), mode, 0);
+    }
+
+    /// 此刻卡片上显示的配方，连同它的缺料情况、页号与总页数。
+    pub(crate) fn current<'a>(
+        &self,
+        data: &Data<'a>,
+        inv: &Inventory,
+    ) -> Option<(&'a Recipe, Availability, usize, usize)> {
+        let item = self.selected?;
+        let (id, avail, page, total) =
+            self.cache
+                .card(data.recipes, inv, item, self.mode, self.page)?;
+        Some((data.recipes.get(&id)?, avail, page, total))
+    }
+
+    /// “摆进合成格”按钮的位置。
+    pub(crate) fn fill_button(rect: Rect) -> Rect {
+        let w = grid_width(Self::cols(rect));
+        Rect::new(rect.x + PAD, rect.bottom() - PAD - 22.0, w, 22.0)
     }
 
     /// 对某个物品按查询键：第一次看怎么做，同一物品再按一次看能用来做什么。
@@ -137,15 +159,10 @@ impl LookupDock {
             Self::cols(rect),
             Self::rows(rect),
         );
-        let mut list = self.cached(reg).into_owned();
-        if self.query.is_empty() {
-            let front: Vec<ItemId> = marks.iter().filter_map(|k| reg.id(k)).collect();
-            list.retain(|id| !front.contains(id));
-            list.splice(0..0, front);
-        }
+        let list = self.cache.order(reg, &self.query, marks);
         rects
             .into_iter()
-            .zip(list.into_iter().skip(self.scroll * Self::cols(rect)))
+            .zip(list.iter().skip(self.scroll * Self::cols(rect)).copied())
             .collect()
     }
 
@@ -158,10 +175,10 @@ impl LookupDock {
         )
     }
 
-    /// 页签（0 怎么做，1 能用来做什么）。
+    /// 页签（0 做法，1 用途，2 流体）。
     pub(crate) fn tab(rect: Rect, i: usize) -> Rect {
         let y = rect.y + 58.0 + Self::rows(rect) as f32 * (SLOT_SIZE + SLOT_GAP) + 4.0;
-        let w = (grid_width(Self::cols(rect)) - 4.0) / 2.0;
+        let w = (grid_width(Self::cols(rect)) - 8.0) / 3.0;
         Rect::new(rect.x + PAD + i as f32 * (w + 4.0), y, w, 22.0)
     }
 

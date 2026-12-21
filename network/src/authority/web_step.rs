@@ -1,21 +1,36 @@
 //! 网页控制台在权威线程的接线：每刻发布地图列、`/webpair` 配对码。
 
+use super::handoff::{split_output, Ledger};
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use crate::web::{Feed, Shared};
+use crate::web::{Feed, Shared, WebReceipt};
 use anyhow::{anyhow, Result};
+use mw_journal::Record;
 use mw_session::PlayerId;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
 /// 把网页控制台接到刚建好的权威状态上。没开网页控制台时什么都不做。
 pub(super) fn attach(st: &mut AuthorityState, shared: Option<Arc<Shared>>) {
+    let done = std::mem::take(&mut st.srv_world.web_done);
     let Some(shared) = shared else { return };
+    shared.resume(&done);
     let reference = super::block_table::reference()
         .ok()
         .map(|r| r as &dyn mw_world::BlockRegistry);
     st.srv_world.web = Some(Feed::new(shared, &st.block_names, reference));
+}
+
+/// 重放时留下日志记录里的网页回执。
+pub(super) fn collect(st: &mut AuthorityState, rec: &Record) -> Result<()> {
+    let (ledger, _, bytes) = split_output(&rec.output)?;
+    if ledger == Ledger::Web {
+        let receipt = WebReceipt::decode(bytes)
+            .ok_or_else(|| anyhow!("journal seq {}: bad web receipt", rec.seq))?;
+        st.srv_world.web_done.push((rec.player, receipt));
+    }
+    Ok(())
 }
 
 impl AuthorityState {
@@ -24,6 +39,9 @@ impl AuthorityState {
     pub(super) fn step_web(&mut self) -> Result<()> {
         if self.srv_world.web.is_none() || !self.cur_dim.is_main() {
             return Ok(());
+        }
+        if let (Some(feed), Some(w)) = (self.srv_world.web.as_mut(), self.waypoints.as_ref()) {
+            feed.marks(w.revision(), || w.web_marks());
         }
         let players = self.online_positions();
         let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
