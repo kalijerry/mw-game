@@ -4,6 +4,7 @@
 use crate::cables::Network;
 use crate::recipe::ItemId;
 use crate::solar::{FreeModel, PanelSky};
+use free::spec as creative_spec;
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,9 +24,8 @@ pub struct GeneratorKind {
     pub width: u8,
     pub max_output: Power,
     pub priority: u8,
-    /// `None` is a free source such as sun or wind, whose output is set from outside.
     pub fuel: Option<FuelSpec>,
-    /// How a free source (no fuel) gets its output. `None` leaves it to the caller.
+    /// Without fuel the source is free (sun, wind, ...); this says how it gets its output.
     pub free: Option<FreeModel>,
 }
 
@@ -56,6 +56,8 @@ pub struct PowerBlocks {
     /// Open sky above each sun-driven source.
     pub(crate) sky: PanelSky,
     next_seq: u32,
+    /// Creative sources whose tier was changed by hand (see `creative.rs`).
+    pub(crate) creative: BTreeMap<BlockPos, u8>,
     /// Saved fuel or charge (milliunits) waiting for its block to appear.
     parked: BTreeMap<BlockPos, Energy>,
     /// Fluid generators: what each block burns from its machine tank.
@@ -69,6 +71,7 @@ pub struct PowerBlocks {
     site: site_terminal::Terminals,
 }
 
+mod free;
 mod fuel;
 mod site;
 mod site_terminal;
@@ -213,11 +216,12 @@ impl PowerBlocks {
                 } else {
                     SourceKind::Free
                 };
+                let (tier, max_output) = creative_spec(&self.creative, pos, g);
                 let src = Source {
-                    port: port(g.tier, g.width),
+                    port: port(tier, g.width),
                     kind,
                     priority: g.priority,
-                    max_output: g.max_output,
+                    max_output,
                 };
                 let i = grid.add_source(src);
                 if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
@@ -226,6 +230,7 @@ impl PowerBlocks {
                 if g.free.is_some_and(FreeModel::uses_sky) {
                     self.sky.add(pos);
                 }
+                g.free.inspect(|f| f.seed(grid, i, max_output));
                 self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {
@@ -256,30 +261,6 @@ impl PowerBlocks {
         if self.has_sun() {
             self.sky.refresh(world, events);
         }
-    }
-
-    /// Set every sun-driven source's output for game time `ms`.
-    pub fn apply_free(&self, grid: &mut Grid, ms: u64) {
-        for (pos, t) in &self.at {
-            let Terminal::Source(i, b) = *t else { continue };
-            let Some(g) = self.generators.get(&b) else {
-                continue;
-            };
-            if let Some(free) = g.free.filter(|f| f.uses_sky()) {
-                let open = self.sky.open(*pos);
-                let out = if open {
-                    g.max_output * free.sky_permille(ms) / 1000
-                } else {
-                    0
-                };
-                grid.set_free_output(i, out);
-            }
-        }
-    }
-
-    /// Whether any sun-driven source exists, so the factory knows to step by seconds.
-    pub fn has_sun(&self) -> bool {
-        !self.sky.is_empty()
     }
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.

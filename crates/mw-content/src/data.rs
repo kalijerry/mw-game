@@ -21,6 +21,9 @@ pub struct Tier1 {
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
     pub transformers: Vec<TransformerDef>,
+    /// One-way valve blocks.
+    #[serde(default)]
+    pub diodes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
     #[serde(default)]
@@ -35,6 +38,9 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+    /// A line switch: a cable that can be opened and closed by hand.
+    #[serde(default)]
+    pub switch: bool,
 }
 
 /// A generator that burns fluid from its own input tank, fed by pipes.
@@ -49,6 +55,22 @@ pub struct FluidGeneratorDef {
     pub tank_ml: u32,
     /// Fluid key to milliunits of energy per millilitre.
     pub fuels: BTreeMap<String, u64>,
+    /// Second input tank: drawn alongside the fuel (fuel cells).
+    #[serde(default)]
+    pub oxidizer: Option<ReagentDef>,
+    /// First output tank: filled as the fuel burns (fuel cells make water).
+    #[serde(default)]
+    pub product: Option<ReagentDef>,
+    /// Size of the output tank in millilitres; needed with `product`.
+    #[serde(default)]
+    pub out_ml: u32,
+}
+
+/// A fluid taken or made per millilitre of fuel, in thousandths of a millilitre.
+#[derive(Deserialize)]
+pub struct ReagentDef {
+    pub fluid: String,
+    pub permille: u64,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.
@@ -125,6 +147,9 @@ pub struct MachineDef {
     pub tanks_in: Vec<u32>,
     #[serde(default)]
     pub tanks_out: Vec<u32>,
+    /// 冷启动要多烧的毫秒数（小锅炉升温），没写就没有升温。
+    #[serde(default)]
+    pub warmup_ms: u64,
 }
 
 /// A recipe on fluids. Millilitres in and out; the machine's station key picks the

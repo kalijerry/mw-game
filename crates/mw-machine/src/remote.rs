@@ -65,6 +65,22 @@ impl Factory {
         cut
     }
 
+    /// Flip the line switch at `pos` and rebuild the network at once; returns whether it is
+    /// open now, `None` when no switch stands there.
+    pub fn toggle_switch(&mut self, pos: BlockPos) -> Option<bool> {
+        let open = self.cables.toggle_switch(pos)?;
+        self.rewire_all();
+        Some(open)
+    }
+
+    /// Flip the one-way valve at `pos` and rebuild the network at once; returns whether it is
+    /// flipped now, `None` when no valve stands there.
+    pub fn flip_diode(&mut self, pos: BlockPos) -> Option<bool> {
+        let flipped = self.cables.flip_diode(pos)?;
+        self.rewire_all();
+        Some(flipped)
+    }
+
     pub(crate) fn rewire_all(&mut self) {
         let mut all = self.machines.positions();
         all.extend(self.power.positions());

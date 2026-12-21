@@ -43,12 +43,15 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
+    switches: Vec<BlockId>,
+    diodes: Vec<BlockId>,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
+    pub(crate) warmups: Vec<(BlockId, u64)>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
     pub(crate) skipped: Vec<String>,
@@ -119,12 +122,15 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
+            switches: vec![],
+            diodes: vec![],
             bus: vec![],
             liquids: vec![],
             manual: vec![],
             fluid_generators: vec![],
             storages: vec![],
             machines: vec![],
+            warmups: vec![],
             recipes: BTreeMap::new(),
             fluids: d.fluids.clone(),
             skipped: vec![],
@@ -142,6 +148,12 @@ impl Content {
                 capacity: c.capacity,
             };
             out.cables.push((block(&c.block)?, kind));
+            if c.switch {
+                out.switches.push(block(&c.block)?);
+            }
+        }
+        for name in &d.diodes {
+            out.diodes.push(block(name)?);
         }
         for g in &d.generators {
             let fuel = match &g.fuel {
@@ -208,6 +220,9 @@ impl Content {
                 tanks_out: m.tanks_out.clone(),
             };
             out.machines.push((id, kind));
+            if m.warmup_ms > 0 {
+                out.warmups.push((id, m.warmup_ms));
+            }
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
@@ -256,9 +271,18 @@ impl Content {
         self.cables
             .iter()
             .for_each(|&(b, k)| factory.cables.register(b, k));
+        self.switches
+            .iter()
+            .for_each(|&b| factory.cables.register_switch(b));
+        self.diodes
+            .iter()
+            .for_each(|&b| factory.cables.register_diode(b));
         self.machines
             .iter()
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
+        for &(b, ms) in &self.warmups {
+            factory.machines.set_warmup(b, ms);
+        }
         self.install_site_blocks(factory);
         for (b, k) in &self.generators {
             factory.power.register_generator(*b, k.clone());

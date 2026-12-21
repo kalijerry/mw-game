@@ -16,6 +16,7 @@ impl FactoryState {
         events: &[WorldEvent],
         containers: &mut Containers,
     ) -> Vec<Dropped> {
+        self.vacuum.on_events(world, events, self.industry.now_ms());
         self.remove_frequency_entries(events);
         self.conduits.on_events(world, events);
         let mut out = self.tanks.on_events(world, events);
@@ -39,6 +40,9 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)
             });
+        self.endgame
+            .apply(&mut self.industry.shop.factory, world, events);
+        self.drain_endgame();
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -70,6 +74,7 @@ impl FactoryState {
             wells.settle_to(target);
         }
         self.industry.shop.advance(dt_ms)?;
+        self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
         }

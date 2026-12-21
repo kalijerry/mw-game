@@ -48,6 +48,8 @@ impl AuthorityState {
             farm: None,
             husbandry: None,
             combat: None,
+            economy: None,
+            waypoints: None,
             factory: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),

@@ -1,5 +1,5 @@
 //! Standalone gateway: `mw-console-server --account 1 --views web/mock/views.json`.
-use mw_console_server::{
+use mw_console_gateway::{
     serve_with, DemoMap, FileSource, Gateway, MapService, ServeConfig, Services,
 };
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
@@ -62,6 +62,7 @@ fn run() -> Result<(), String> {
     let services = Arc::new(Services {
         view: Arc::new(FileSource::new(views)),
         map,
+        commands: None,
     });
     serve_with(listener, gateway, services, ServeConfig::default()).map_err(|e| e.to_string())
 }

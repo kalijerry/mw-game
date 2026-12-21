@@ -40,8 +40,12 @@ fn run(ind: &mut Industry, frames: u32, dt: f32) {
 fn boiler_turns_coal_and_water_into_steam() {
     let g = game();
     let mut ind = boiler_rig(&g, "coal", 2000);
-    run(&mut ind, 700, 0.1);
-    assert_eq!(steam(&ind), 1200, "一块煤六十秒产 1200 毫升蒸汽");
+    run(&mut ind, 1700, 0.1);
+    assert_eq!(
+        steam(&ind),
+        1200,
+        "冷态先升温一百秒，再烧六十秒，产 1200 毫升蒸汽"
+    );
     let left = ind
         .read_machine(at(0), |m| m.tanks_in[0].read().unwrap().amount())
         .unwrap();
@@ -60,9 +64,13 @@ fn boiler_without_water_makes_no_steam() {
 fn boiler_output_follows_game_time_not_frame_count() {
     let g = game();
     let (mut a, mut b) = (boiler_rig(&g, "log", 1000), boiler_rig(&g, "log", 1000));
-    run(&mut a, 400, 0.05);
-    run(&mut b, 1, 20.0);
-    assert_eq!(steam(&a), 360);
+    run(&mut a, 2400, 0.05);
+    run(&mut b, 1, 120.0);
+    assert_eq!(
+        steam(&a),
+        360,
+        "冷态一百秒加烧木十八秒，一百二十秒内刚好出完"
+    );
     assert_eq!(steam(&a), steam(&b));
 }
 
@@ -114,4 +122,128 @@ fn roofed_wind_hub_gives_nothing() {
         ind.tick(300.0);
         assert_eq!(hub_output(&ind), 0, "头顶有顶盖，风进不来");
     }
+}
+
+/// 按键名找游戏里的流体编号（编号随流体表增长，不写死）。
+fn fluid_id(ind: &Industry, key: &str) -> u32 {
+    (0..400).find(|&i| ind.fluid_key(i) == Some(key)).unwrap()
+}
+
+fn tank_amount(ind: &Industry, out: bool) -> u32 {
+    ind.read_machine(at(0), |m| {
+        let t = if out { &m.tanks_out[0] } else { &m.tanks_in[0] };
+        t.read().unwrap().amount()
+    })
+    .unwrap()
+}
+
+fn rig(block: &str, fill: &[(usize, u32, u32)]) -> Industry {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(&g, &[(0, block)]);
+    ind.apply(&world, &events);
+    ind.with_machine(at(0), |m| {
+        for &(tank, fluid, ml) in fill {
+            m.tanks_in[tank].write().unwrap().fill(fluid, ml).unwrap();
+        }
+    })
+    .unwrap();
+    ind
+}
+
+#[test]
+fn steam_tank_passes_steam_through_a_buffer() {
+    let mut ind = rig("base:steam_tank_t0", &[(0, STEAM, 1000)]);
+    run(&mut ind, 200, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        1000,
+        "十秒内一千毫升蒸汽全部进了输出罐"
+    );
+    assert_eq!(tank_amount(&ind, false), 0);
+}
+
+#[test]
+fn liquid_boiler_burns_fuel_oil_for_steam() {
+    let oil_id = fluid_id(&rig("base:steam_tank_t0", &[]), "fuel_oil");
+    let mut ind = rig(
+        "base:boiler_firebox_liquid_t2",
+        &[(0, WATER, 2400), (1, oil_id, 80)],
+    );
+    run(&mut ind, 450, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        2400,
+        "两批各 1200 毫升蒸汽，每批二十秒"
+    );
+    let oil = ind
+        .read_machine(at(0), |m| m.tanks_in[1].read().unwrap().amount())
+        .unwrap();
+    assert_eq!(oil, 0, "每批耗燃油 40 毫升");
+}
+
+#[test]
+fn relief_valve_vents_steam_without_output() {
+    let mut ind = rig("base:steam_relief_valve_t0", &[(0, STEAM, 3000)]);
+    run(&mut ind, 100, 0.1);
+    assert_eq!(tank_amount(&ind, false), 0, "十秒放空三千毫升");
+}
+
+#[test]
+fn solar_still_makes_distilled_water_slowly() {
+    let mut ind = rig("base:solar_still_t0", &[]);
+    let distilled = fluid_id(&ind, "distilled_water");
+    run(&mut ind, 300, 0.1);
+    assert_eq!(
+        tank_amount(&ind, true),
+        300,
+        "每十秒一百毫升，三十秒三百毫升"
+    );
+    let kind = ind
+        .read_machine(at(0), |m| {
+            m.tanks_out[0].read().unwrap().contents().map(|c| c.0)
+        })
+        .unwrap();
+    assert_eq!(kind, Some(distilled));
+}
+
+#[test]
+fn small_boiler_warms_up_once_and_results_ignore_frame_rate() {
+    let g = game();
+    let (mut a, mut b) = (boiler_rig(&g, "log", 1000), boiler_rig(&g, "log", 1000));
+    // 冷态：升温一百秒加烧木十八秒，一百一十八秒之前一滴汽也没有。
+    run(&mut a, 1170, 0.1);
+    run(&mut b, 1, 117.0);
+    assert_eq!((steam(&a), steam(&b)), (0, 0), "升温未完不出汽");
+    run(&mut a, 20, 0.1);
+    run(&mut b, 1, 2.0);
+    assert_eq!((steam(&a), steam(&b)), (360, 360), "不同帧率同一时刻出汽");
+    // 热态：再放一根木头，只需烧十八秒。
+    for ind in [&mut a, &mut b] {
+        let log = ind.items().id("log").unwrap().0;
+        ind.with_machine(at(0), |m| m.input.insert(log, 1)).unwrap();
+    }
+    run(&mut a, 190, 0.1);
+    run(&mut b, 1, 19.0);
+    assert_eq!((steam(&a), steam(&b)), (720, 720), "热态不再升温");
+}
+
+#[test]
+fn small_boiler_warm_state_survives_a_save_round_trip() {
+    use power_support::Mem;
+    let g = game();
+    let mut ind = boiler_rig(&g, "log", 1000);
+    run(&mut ind, 1200, 0.1);
+    assert_eq!(steam(&ind), 360);
+    let mut store = Mem::default();
+    assert!(ind.save_state(&mut store).is_empty());
+    let mut back = Industry::new(g.registry()).unwrap();
+    assert!(back.load_state(&mut store).is_empty());
+    let (world, events) = row(&g, &[(0, "base:boiler_small_t0")]);
+    back.apply(&world, &events);
+    let log = back.items().id("log").unwrap().0;
+    back.with_machine(at(0), |m| m.input.insert(log, 1))
+        .unwrap();
+    run(&mut back, 190, 0.1);
+    assert_eq!(steam(&back), 720, "读档后仍是热态，只烧十八秒");
 }

@@ -1,7 +1,7 @@
 //! 玩法包扩展入口：允许宿主在纯沙盒之上装配空包或自定义包，并在运行期卸载。
 
 use crate::look_extra::LookLine;
-use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_runtime::local::Interval;
@@ -72,6 +72,9 @@ pub trait GameplayPack: Send + 'static {
     ) -> bool {
         false
     }
+
+    /// 收到其他包经 [`PackContext::emit`] 发出的通知；默认忽略。
+    fn on_event(&mut self, _event: &PackEvent, _ctx: &mut PackContext<'_>) {}
 
     /// 玩家右键使用方块时的回退钩子。
     fn on_use_block(
@@ -148,6 +151,9 @@ pub struct PackConfig {
     pub enable_husbandry: bool,
     /// 是否启用战斗玩法包（编译期须开启 `combat` 特性）。
     pub enable_combat: bool,
+    /// 是否在清单里带上路标包。路标没有单机玩法包实例（桌面叠加界面直接持有路标域），
+    /// 这个开关只让包清单与服务端一致，联机握手要求清单逐项相同。
+    pub enable_waypoints: bool,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
@@ -162,6 +168,7 @@ impl Default for PackConfig {
             enable_farm: cfg!(feature = "farm"),
             enable_husbandry: cfg!(feature = "husbandry"),
             enable_combat: cfg!(feature = "combat"),
+            enable_waypoints: true,
             packs: Vec::new(),
         }
     }
@@ -195,7 +202,11 @@ impl PackConfig {
             ids.push("husbandry");
         }
         if self.enable_combat {
-            ids.push("combat");
+            // 战斗开关带经济包：精英奖励袋由它开出。
+            ids.extend(["combat", "economy"]);
+        }
+        if self.enable_waypoints {
+            ids.push("waypoints");
         }
         ids
     }
@@ -214,6 +225,7 @@ impl PackConfig {
             enable_farm,
             enable_husbandry,
             enable_combat,
+            enable_waypoints: false,
             packs: Vec::new(),
         }
     }
@@ -226,6 +238,7 @@ impl PackConfig {
             enable_farm: false,
             enable_husbandry: false,
             enable_combat: false,
+            enable_waypoints: false,
             packs: Vec::new(),
         }
     }
@@ -238,6 +251,7 @@ impl PackConfig {
             enable_farm: false,
             enable_husbandry: false,
             enable_combat: false,
+            enable_waypoints: false,
             packs,
         }
     }
