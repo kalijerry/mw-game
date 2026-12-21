@@ -22,7 +22,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
-    "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
+    "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}), "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),
     "mw-power": ("crates/mw-power", set()),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
@@ -106,7 +106,7 @@ PACKAGES = {
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
-TEST_ONLY = {"mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+TEST_ONLY = {"mw-mod-husbandry": {"mw-crops"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
