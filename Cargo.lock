@@ -700,6 +700,10 @@ name = "mw-journal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-keymap"
+version = "0.2.0"
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -1427,6 +1431,7 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-items",
+ "mw-keymap",
  "mw-sandbox",
  "serde",
  "serde_json",

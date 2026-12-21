@@ -107,6 +107,7 @@ impl GameUi {
             Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
+            Screen::Menu(_) => self.ui.keys_typing(),
             _ => self.ui.dock_typing(),
         }
     }

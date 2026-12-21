@@ -137,6 +137,9 @@ fn action_id(action: Action) -> String {
         Action::Use => "use",
         Action::Screenshot => "screenshot",
         Action::PickBlock => "pick_block",
+        Action::Fullscreen => "fullscreen",
+        Action::CameraView => "camera_view",
+        Action::PlayerList => "player_list",
     };
     static_name.to_string()
 }

@@ -126,6 +126,16 @@ mod shot_tests {
     }
 }
 
+/// 按键方案文件的位置。
+pub fn keymap_path() -> Option<PathBuf> {
+    Some(directory().ok()?.join("keymap.json"))
+}
+
+/// 写按键方案；失败返回 `false`。
+pub fn write_keymap(path: &Path, text: &str) -> bool {
+    path.parent().is_some_and(|d| fs::create_dir_all(d).is_ok()) && fs::write(path, text).is_ok()
+}
+
 pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
     let dir = directory()?;
     let write = || -> io::Result<()> {

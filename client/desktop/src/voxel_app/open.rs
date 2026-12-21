@@ -98,7 +98,7 @@ impl Play {
             free: false,
             ime: false,
             sprint_tap: false,
-            ctrl: [false; 2],
+            input: Default::default(),
             preedit: false,
             cursor: (0., 0.),
             left_down: false,
