@@ -33,7 +33,7 @@ def summarize(case):
     out = {"name": case["name"], "unit": case["unit"], "tiers": len(tiers)}
     for label, key in (
         ("allocs", lambda t: t.get("allocs_per_step", 0)),
-        ("time", lambda t: t["step"]["median_ns"]),
+        ("time", lambda t: t["step"].get("mean_ns", t["step"]["median_ns"])),
     ):
         segs = segments(tiers, key)
         low = segs[0] if segs else None

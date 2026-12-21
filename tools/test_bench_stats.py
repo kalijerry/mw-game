@@ -7,6 +7,7 @@ from pathlib import Path
 import bench_exec
 import bench_judge
 import bench_stats as stats
+import compare_bench
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,7 +24,7 @@ def series(samples, digest="a", allocs=10.0, n=1):
     out = bench_exec.Series()
     out.meta = {"name": "x", "unit": "u"}
     out.tiers[n] = {"rounds": samples, "setups": [1], "digest": digest, "warmup": 1, "ticks": len(samples[0]),
-                    "allocs_per_step": allocs}
+                    "allocs": allocs, "bytes": allocs * 100}
     return out
 
 
@@ -65,30 +66,71 @@ class JudgeTests(unittest.TestCase):
     def test_lucky_fast_rounds_are_not_a_regression(self):
         # 同一版本有快慢两种状态，基线碰巧抽中两次快的。
         base = rounds(2, 0.7) + rounds(3, seed=3)
-        self.assertEqual(self.verdicts(base, rounds(5, seed=4))["mean"], "unsure")
+        self.assertEqual(self.verdicts(base, rounds(5, seed=4))["mean"], "maybe-slower")
 
     def test_tiny_absolute_change_is_ignored(self):
         self.assertEqual(self.verdicts([[100] * 50] * 5, [[900] * 50] * 5)["p99"], "same")
 
+    def test_scattered_interruptions_do_not_hide_p99(self):
+        # 每刻 2% 概率被打断，均匀变慢两成仍要在 P99 上抓出。
+        def noisy(scale, seed):
+            rng = random.Random(seed)
+            return [[int(1e5 * scale + (1e6 if rng.random() < 0.02 else 0)) for _ in range(400)] for _ in range(5)]
+        found = [self.verdicts(noisy(1, s), noisy(1.2, s + 50))["p99"] for s in range(20)]
+        self.assertGreaterEqual(found.count("slower"), 19)
+
+    def test_setup_time_is_judged(self):
+        row = stats.judge_setup([90e6, 80e6, 85e6, 99e6], [200e6, 210e6, 190e6, 205e6])
+        self.assertEqual(row["verdict"], "slower")
+        self.assertEqual(stats.judge_setup([1e6] * 4, [3e6] * 4)["verdict"], "same")
+
     def test_allocs_are_judged_without_statistics(self):
-        self.assertEqual(stats.judge_allocs(1000, 1005)["verdict"], "same")
-        self.assertEqual(stats.judge_allocs(1000, 1020)["verdict"], "slower")
-        self.assertEqual(stats.judge_allocs(0, 1)["verdict"], "slower")
-        self.assertEqual(stats.judge_allocs(1000, 10)["verdict"], "faster")
+        self.assertEqual(stats.judge_exact("allocs", 1000, 1005)["verdict"], "same")
+        self.assertEqual(stats.judge_exact("allocs", 1000, 1020)["verdict"], "slower")
+        self.assertEqual(stats.judge_exact("allocs", 0, 1)["verdict"], "slower")
+        self.assertEqual(stats.judge_exact("allocs", 1000, 10)["verdict"], "faster")
 
 
 class CompareTests(unittest.TestCase):
+    def merged(self, *pairs):
+        """按 measure_pair 的合并规则处理几批（基线倍率, 当前倍率）。"""
+        pool, batches = [], []
+        for index, (old, new) in enumerate(pairs):
+            batch = [series(rounds(5, old, seed=10 + index)), series(rounds(5, new, seed=20 + index))]
+            batches.append(bench_judge.compare_case(*batch))
+            if index:
+                [kept.extend(more) for kept, more in zip(pool, batch)]
+            else:
+                pool = [series(list(side.tiers[1]["rounds"])) for side in batch]
+        rows = bench_judge.compare_case(*pool)
+        bench_judge.merge(rows, batches)
+        return rows, batches
+
     def test_regression_must_repeat(self):
-        first = bench_judge.compare_case(series(rounds(5)), series(rounds(5, 1.3, seed=2)))
-        self.assertTrue(bench_judge.needs_confirm(first))
-        self.assertEqual(len(bench_judge.regressions(first)), 3)
-        bench_judge.confirm(first, bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2))))
-        self.assertEqual(bench_judge.regressions(first), [])
+        rows, batches = self.merged((1, 1.3), (1, 1.3))
+        self.assertEqual(len(bench_judge.regressions(rows)), 3)
+        self.assertFalse(bench_judge.undecided(batches))
+        rows, batches = self.merged((1, 1.3), (1, 1))
+        self.assertEqual(bench_judge.regressions(rows), [])
+        self.assertTrue(bench_judge.undecided(batches))
+
+    def test_unconfirmed_slowdown_is_reported(self):
+        rows, _ = self.merged((1, 1.3), (1, 1), (1, 1))
+        self.assertIn("变慢但不确定", bench_judge.headline(rows))
 
     def test_alloc_regression_needs_no_repeat(self):
         rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))
-        self.assertFalse(bench_judge.needs_confirm(rows))
-        self.assertEqual(bench_judge.regressions(rows), ["x n=1 分配次数 ×2.00"])
+        self.assertFalse(bench_judge.undecided([rows]))
+        self.assertEqual(bench_judge.regressions(rows), ["x n=1 分配次数 ×2.00", "x n=1 分配字节 ×2.00"])
+
+    def test_random_stalls_leave_a_hint(self):
+        stalls = rounds(5, seed=2)
+        for index, one in enumerate(stalls):
+            for tick in range(index, len(one), 25):
+                one[tick] += 3_000_000
+        row = bench_judge.compare_case(series(rounds(5)), series(stalls))[0]
+        self.assertEqual(row["metrics"]["p99"]["verdict"], "same")
+        self.assertIn("位置随机的卡顿", row["note"])
 
     def test_missing_tier_and_changed_state_are_noted(self):
         rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5), digest="b"))
@@ -112,6 +154,15 @@ class CompareTests(unittest.TestCase):
 
 
 class RepoTests(unittest.TestCase):
+    def test_cpu_lists_compare_as_sets(self):
+        self.assertEqual(bench_exec.cpu_set("2,0-1"), bench_exec.cpu_set("0-2"))
+
+    def test_naming_a_missing_case_is_an_error(self):
+        side = type("Side", (), {"cases": {"a": 1, "b": 2}})()
+        self.assertEqual(compare_bench.pick_cases(side, side, ["b"]), ["b"])
+        with self.assertRaises(ValueError):
+            compare_bench.pick_cases(side, side, ["c"])
+
     def test_tick_copies_are_identical(self):
         texts = {(ROOT / s / "scale_curve" / "tick.rs").read_text(encoding="utf-8") for *_, s in bench_exec.SUITES}
         self.assertEqual(len(texts), 1)

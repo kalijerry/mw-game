@@ -121,7 +121,7 @@ impl Chain {
 pub struct Cabinets(World);
 
 impl Cabinets {
-    /// 布置 `n` 个储能柜并设置充放电。
+    /// 布置 `n` 个空储能柜并持续充电，采样窗口内充不满。
     pub fn build(n: usize) -> Self {
         let mut w = world(GridStoreModule);
         let mut op = 0;
@@ -136,7 +136,7 @@ impl Cabinets {
                 &mut w,
                 &mut op,
                 GRIDSTORE_ID,
-                format!("cabinet_mode {id} 10 5"),
+                format!("cabinet_mode {id} 10 0"),
             );
         }
         Self(w)

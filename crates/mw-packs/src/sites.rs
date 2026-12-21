@@ -34,6 +34,7 @@ pub fn pack_sites() -> PackSites {
         not(any(
             feature = "culture",
             feature = "husbandry",
+            feature = "farm",
             feature = "blocks",
             feature = "magic"
         )),
@@ -44,6 +45,7 @@ pub fn pack_sites() -> PackSites {
         not(any(
             feature = "culture",
             feature = "husbandry",
+            feature = "farm",
             feature = "blocks",
             feature = "magic"
         )),
@@ -58,6 +60,23 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_culture::CULTURE_ID,
             place_args: "",
         });
+    }
+    #[cfg(feature = "farm")]
+    {
+        modules.add(mw_mod_farm::FarmManagerModule);
+        sites.push(PackSite {
+            block: mw_mod_farm::MANAGER_BLOCK,
+            target: mw_mod_farm::FARM_MANAGER_ID,
+            place_args: "",
+        });
+        modules.add(mw_mod_farm::FarmDevicesModule);
+        for (block, kind) in mw_mod_farm::DEVICE_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_farm::FARM_DEVICES_ID,
+                place_args: kind,
+            });
+        }
     }
     #[cfg(feature = "blocks")]
     {
@@ -90,7 +109,12 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::STORE_ID,
             place_args: "",
         });
-        for (block, kind) in mw_mod_magic::PORT_BLOCKS {
+        let net = mw_mod_magic::PORT_BLOCKS
+            .into_iter()
+            .chain(mw_mod_magic::TANK_BLOCKS)
+            .chain(mw_mod_magic::PIPE_BLOCKS)
+            .chain([(mw_mod_magic::BENCH_BLOCK, "bench")]);
+        for (block, kind) in net {
             sites.push(PackSite {
                 block,
                 target: mw_mod_magic::STORE_ID,

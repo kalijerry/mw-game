@@ -7,16 +7,23 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod base_spectra;
 mod brew;
 mod codec;
 mod distill;
 mod gates;
 mod gear;
 mod gear_codec;
+mod intent;
 mod manifest;
 mod net;
+mod net_bench;
+mod net_bench_codec;
 mod net_codec;
+mod net_pipe;
 mod net_port;
+mod net_tank;
+mod net_view;
 mod pot;
 mod research;
 mod research_codec;
@@ -33,16 +40,21 @@ pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
+pub use intent::{base_material_items, translate_intent};
 pub use manifest::MANIFEST;
-pub use net::{EssenceNet, NetView, PortView};
+pub use net::EssenceNet;
+pub use net_bench::BenchStage;
+pub use net_pipe::Dir;
 pub use net_port::PortKind;
+pub use net_tank::TankKind;
+pub use net_view::{BenchView, NetView, PortView, TankView};
 pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
-    RiteAltarModule, ALTAR_BLOCK, BREW_BLOCK, DISTILL_BLOCK, PORT_BLOCKS, RESEARCH_BLOCK,
-    STORE_BLOCK, TABLE_BLOCKS,
+    RiteAltarModule, ALTAR_BLOCK, BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK, PIPE_BLOCKS, PORT_BLOCKS,
+    RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};

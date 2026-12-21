@@ -2,14 +2,20 @@
 //!
 //! 权威线程每刻调用 [`Feed::tick`]：限量把已加载区块的地表列写进共享存储，并把在线玩家
 //! 周围的区块记进所属队伍的迷雾。网关线程只读这份存储，不碰世界，也不会让世界生成区块。
-//! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌）、`columns.bin`、`fog.bin`。
+//! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌与指令回执）、`columns.bin`、`fog.bin`。
 
 mod blocks;
+mod commands;
 mod fog;
+mod marks;
 mod provider;
+mod receipt;
 mod shared;
 
+pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
+pub use marks::{Mark, MarkStore};
+pub use receipt::WebReceipt;
 pub use shared::{Shared, WebSetup};
 
 use blocks::{Loaded, NamedRegistry};
@@ -28,6 +34,7 @@ const SEE_RADIUS: i32 = 4;
 
 /// 权威线程一侧：持有共享数据和发布进度。
 pub struct Feed {
+    marks_rev: Option<u64>,
     shared: Arc<Shared>,
     registry: NamedRegistry,
     todo: Vec<(i32, i32, i32)>,
@@ -43,6 +50,7 @@ impl Feed {
         reference: Option<&dyn mw_world::BlockRegistry>,
     ) -> Self {
         Self {
+            marks_rev: None,
             shared,
             registry: NamedRegistry::new(names, reference),
             todo: Vec::new(),
@@ -56,6 +64,14 @@ impl Feed {
     /// 共享数据，给发配对码和存盘用。
     pub fn shared(&self) -> &Arc<Shared> {
         &self.shared
+    }
+
+    /// 路标版本 `rev` 变了才调 `read`，发布一份新的副本。
+    pub fn marks(&mut self, rev: u64, read: impl FnOnce() -> BTreeMap<u64, Vec<Mark>>) {
+        if self.marks_rev != Some(rev) {
+            self.marks_rev = Some(rev);
+            self.shared.set_marks(read());
+        }
     }
 
     /// 每刻调用，自己限速：约每 100 毫秒发布几列，每 2 秒重新列一遍已加载区块。

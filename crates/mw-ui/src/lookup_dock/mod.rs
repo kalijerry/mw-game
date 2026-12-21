@@ -2,21 +2,29 @@
 //! 一边看物品列表和搜索，一边看“怎么做 / 能用来做什么”，不必切到整页配方查询。
 //! 状态（搜索词、选中物品、页签）跨窗口保留。只依赖 `mw-items` 的查询接口。
 
+pub(crate) mod cache;
 mod draw;
 mod events;
+mod fluids;
 
-use mw_items::lookup::search;
-use mw_items::{ItemId, ItemRegistry};
+use std::rc::Rc;
+
+use cache::Cache;
+use mw_items::lookup::Availability;
+use mw_items::{Inventory, ItemId, ItemRegistry, Recipe, StationBook};
 
 use crate::draw::Rect;
 use crate::theme::*;
 use crate::widgets::{grid_rects, grid_width};
+use crate::Data;
 
-/// 物品格每行个数。
-pub(crate) const COLS: usize = 5;
-/// 查询栏宽度：物品格宽度加两侧边距，同时放得下一张配方卡片。
+/// 物品格每行最多个数。
+const MAX_COLS: usize = 5;
+/// 查询栏的常规宽度：五列物品格加两侧边距，同时放得下一张配方卡片。
 pub const DOCK_WIDTH: f32 = 232.0;
-/// 查询栏与屏幕边缘的间距。
+/// 窄到这个宽度（四列）还放不下就不显示。
+pub const DOCK_MIN: f32 = 173.0;
+/// 查询栏与屏幕边缘、窗口之间的间距。
 const EDGE: f32 = 4.0;
 /// 物品格以下留给页签、名称与配方卡片的高度。
 const BOTTOM: f32 = 206.0;
@@ -26,6 +34,8 @@ const BOTTOM: f32 = 206.0;
 pub enum DockMode {
     HowToMake,
     UsedFor,
+    /// 流体配方：选中物品时只看用到它的，否则按搜索词过滤。
+    Fluids,
 }
 
 /// 查询栏的状态。
@@ -38,7 +48,9 @@ pub struct LookupDock {
     pub(crate) page: usize,
     pub(crate) scroll: usize,
     pub(crate) pointer: (f32, f32),
-    results: Option<Vec<ItemId>>,
+    pub(crate) cache: Cache,
+    /// 机器等级与流体配方，宿主装入前为空。
+    pub(crate) book: Rc<StationBook>,
 }
 
 impl Default for LookupDock {
@@ -51,41 +63,42 @@ impl Default for LookupDock {
             page: 0,
             scroll: 0,
             pointer: (0.0, 0.0),
-            results: None,
+            cache: Cache::default(),
+            book: Rc::default(),
         }
     }
 }
 
-/// 窗口放得下查询栏时返回它的位置：`panel` 是当前窗口的外框，它右侧的空余
-/// 要容得下查询栏；放不下就返回 `None`，此时仍可用 `U` 打开整页配方查询。
-pub fn dock_rect(size: (f32, f32), panel: Rect) -> Option<Rect> {
-    let free = size.0 - panel.right() - EDGE;
-    (free >= DOCK_WIDTH && size.1 >= 200.0 + BOTTOM / 2.0).then(|| {
-        Rect::new(
-            size.0 - DOCK_WIDTH - EDGE,
-            EDGE,
-            DOCK_WIDTH,
-            size.1 - 2.0 * EDGE,
-        )
+/// 查询栏的摆法：`rect` 是它的位置，`shift` 是当前窗口为它让位要横移的距离（不大于 0）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    pub rect: Rect,
+    pub shift: f32,
+}
+
+/// `panel` 是当前窗口居中时的外框。右侧够宽就不动窗口；不够就把窗口左移；
+/// 左移到底仍不够再缩窄查询栏；缩到 [`DOCK_MIN`] 还放不下返回 `None`。
+pub fn place(size: (f32, f32), panel: Rect) -> Option<Placement> {
+    let width = (size.0 - panel.w - 3.0 * EDGE).min(DOCK_WIDTH).floor();
+    if width < DOCK_MIN || size.1 < 200.0 + BOTTOM / 2.0 {
+        return None;
+    }
+    let x = size.0 - width - EDGE;
+    let shift = (x - EDGE - panel.right()).min(0.0).floor();
+    Some(Placement {
+        rect: Rect::new(x, EDGE, width, size.1 - 2.0 * EDGE),
+        shift,
     })
 }
 
 impl LookupDock {
     /// 当前搜索词命中的物品，按类别排序。
-    pub fn results(&mut self, reg: &ItemRegistry) -> &[ItemId] {
-        self.results.get_or_insert_with(|| search(reg, &self.query))
+    pub fn results(&mut self, reg: &ItemRegistry) -> Rc<[ItemId]> {
+        self.cache.order(reg, &self.query, &[])
     }
 
-    pub(crate) fn cached<'a>(&'a self, reg: &ItemRegistry) -> std::borrow::Cow<'a, [ItemId]> {
-        match &self.results {
-            Some(r) => r.as_slice().into(),
-            None => search(reg, &self.query).into(),
-        }
-    }
-
-    pub(crate) fn requery(&mut self, reg: &ItemRegistry, edit: impl FnOnce(&mut String)) {
+    pub(crate) fn requery(&mut self, edit: impl FnOnce(&mut String)) {
         edit(&mut self.query);
-        self.results = Some(search(reg, &self.query));
         self.scroll = 0;
     }
 
@@ -94,27 +107,79 @@ impl LookupDock {
         (self.selected, self.mode, self.page) = (Some(item), mode, 0);
     }
 
+    /// 此刻卡片上显示的配方，连同它的缺料情况、页号与总页数。
+    pub(crate) fn current<'a>(
+        &self,
+        data: &Data<'a>,
+        inv: &Inventory,
+    ) -> Option<(&'a Recipe, Availability, usize, usize)> {
+        let item = self.selected?;
+        let (id, avail, page, total) =
+            self.cache
+                .card(data.recipes, inv, item, self.mode, self.page)?;
+        Some((data.recipes.get(&id)?, avail, page, total))
+    }
+
+    /// “摆进合成格”按钮的位置。
+    pub(crate) fn fill_button(rect: Rect) -> Rect {
+        let w = grid_width(Self::cols(rect));
+        Rect::new(rect.x + PAD, rect.bottom() - PAD - 22.0, w, 22.0)
+    }
+
+    /// 对某个物品按查询键：第一次看怎么做，同一物品再按一次看能用来做什么。
+    pub(crate) fn look_up(&mut self, item: ItemId) {
+        let again = self.selected == Some(item) && self.mode == DockMode::HowToMake;
+        let mode = if again {
+            DockMode::UsedFor
+        } else {
+            DockMode::HowToMake
+        };
+        self.show(item, mode);
+    }
+
+    pub(crate) fn cols(rect: Rect) -> usize {
+        let fit = (rect.w - 2.0 * PAD + SLOT_GAP) / (SLOT_SIZE + SLOT_GAP);
+        (fit.floor() as usize).clamp(1, MAX_COLS)
+    }
+
     pub(crate) fn rows(rect: Rect) -> usize {
         (((rect.h - 58.0 - BOTTOM) / (SLOT_SIZE + SLOT_GAP)).floor() as usize).max(2)
     }
 
-    pub(crate) fn cells(&self, rect: Rect, reg: &ItemRegistry) -> Vec<(Rect, ItemId)> {
-        let rects = grid_rects(rect.x + PAD, rect.y + 58.0, COLS, Self::rows(rect));
-        let list = self.cached(reg);
+    /// 物品格里此刻显示的物品。没在搜索时，收藏的物品按收藏顺序排在最前。
+    pub(crate) fn cells(
+        &self,
+        rect: Rect,
+        reg: &ItemRegistry,
+        marks: &[String],
+    ) -> Vec<(Rect, ItemId)> {
+        let rects = grid_rects(
+            rect.x + PAD,
+            rect.y + 58.0,
+            Self::cols(rect),
+            Self::rows(rect),
+        );
+        let list = self.cache.order(reg, &self.query, marks);
         rects
             .into_iter()
-            .zip(list.iter().skip(self.scroll * COLS).copied())
+            .zip(list.iter().skip(self.scroll * Self::cols(rect)).copied())
             .collect()
     }
 
     pub(crate) fn search_box(rect: Rect) -> Rect {
-        Rect::new(rect.x + PAD, rect.y + 28.0, grid_width(COLS), 24.0)
+        Rect::new(
+            rect.x + PAD,
+            rect.y + 28.0,
+            grid_width(Self::cols(rect)),
+            24.0,
+        )
     }
 
-    /// 页签（0 怎么做，1 能用来做什么）。
+    /// 页签（0 做法，1 用途，2 流体）。
     pub(crate) fn tab(rect: Rect, i: usize) -> Rect {
         let y = rect.y + 58.0 + Self::rows(rect) as f32 * (SLOT_SIZE + SLOT_GAP) + 4.0;
-        Rect::new(rect.x + PAD + i as f32 * 98.0, y, 94.0, 22.0)
+        let w = (grid_width(Self::cols(rect)) - 8.0) / 3.0;
+        Rect::new(rect.x + PAD + i as f32 * (w + 4.0), y, w, 22.0)
     }
 
     pub(crate) fn card_y(rect: Rect) -> f32 {

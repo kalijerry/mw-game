@@ -110,7 +110,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
-    let old = 354 + 2;
+    // 另加沙盒目录里的 3 种储块。
+    let old = 354 + 2 + 3;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -185,6 +186,8 @@ fn report_counts_match_independent_tallies() {
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
+    // 组件：机壳、控制板、驱动件、执行件各七档，装配机与组件线各一条；菌种样本手工 1 条。
+    assert_eq!((r.component_recipes, r.culture_recipes), (4 * 7 * 2, 1));
     // 回收机拆解配方：21 种材料各板、齿轮、杆三种；回收机 3 至 5 档 3 台走工作台升级（上一档是二档回收机）。
     assert_eq!(r.recycle_recipes, 21 * 3);
     // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。

@@ -1,8 +1,8 @@
 """一条命令跑完三个工作区的规模基准并生成报告。只测当前版本；前后对比用 compare_bench.py。
 
 产物写入 --out-dir：scale-curve.json（合并的曲线）、mem-slope.jsonl（内存斜率）、
-scale-slope.json 与 report.md。默认档位不超时、不爆内存；--full 追加更高档。
-内存短测的正常门禁上涨或检测器自检未报警时，本脚本以非零状态退出。
+mixed-factory*.json（混合工厂分项耗时）、scale-slope.json 与 report.md。默认档位不超时、不爆内存；--full 追加更高档。
+内存短测的正常门禁上涨或检测器自检未报警、混合工厂不同线程数状态不一致或分配超限时，本脚本以非零状态退出。
 """
 
 import argparse
@@ -32,6 +32,7 @@ def main(argv=None):
     parser.add_argument("--pin", default="auto", help="auto、off 或核列表")
     parser.add_argument("--skip-mem", action="store_true", help="不跑内存斜率短测")
     parser.add_argument("--skip-curve", action="store_true", help="不跑规模曲线")
+    parser.add_argument("--skip-mixed", action="store_true", help="不跑混合工厂")
     args = parser.parse_args(argv)
     out = (ROOT / args.out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -49,6 +50,11 @@ def main(argv=None):
         (out / "scale-slope.json").write_text(json.dumps({"format": "mw-game/scale-slope/v1", "cases": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
         text = ["# 规模曲线", bench_judge.render_curve(merged["cases"]), "## 分段斜率", check_scale_slope.render(rows)]
         (out / "report.md").write_text("\n\n".join(text) + "\n", encoding="utf-8")
+
+    if not args.skip_mixed:
+        sizes = "1000,10000,100000" if args.full else "1000,10000"
+        for storage, name in (([], "mixed-factory.json"), (["--no-storage"], "mixed-factory-no-storage.json")):
+            failed |= cargo(ROOT, ["-p", "mw-headless", "--example", "mixed_factory", "--", "--sizes", sizes, *storage, "--check", "--out", str(out / name)]) != 0
 
     if not args.skip_mem:
         lines = []

@@ -1,9 +1,10 @@
-"""把两侧多轮样本变成判定与报告。退化要两批独立启动都判出同一方向才算数。"""
+"""把两侧多轮样本变成判定与报告。耗时退化要两批独立启动都判出同一方向才算数。"""
 
 import bench_stats as stats
 from bench_exec import collect
 
-MARK = {"slower": "**退化**", "faster": "变快", "unsure": "不确定", "same": "持平"}
+MARK = {"slower": "**退化**", "faster": "变快", "maybe-slower": "变慢？", "maybe-faster": "变快？", "same": "持平"}
+RAW_TAIL_HINT = 1.5
 
 
 def curve_case(series):
@@ -11,6 +12,7 @@ def curve_case(series):
     tiers = []
     for n, kept in sorted(series.tiers.items()):
         extra = {k: v for k, v in kept.items() if k not in ("rounds", "setups")}
+        extra["allocs_per_step"] = kept.get("allocs", 0)
         tiers.append({"n": n, "setup_ns": min(kept["setups"]), "step": stats.summarize(kept["rounds"]), **extra})
     return {**series.meta, "tiers": tiers}
 
@@ -30,63 +32,102 @@ def compare_case(base, head):
             continue
         if old["digest"] != new["digest"]:
             row["note"] = "末状态摘要不同：规则或存档格式变了，耗时含工作量变化"
-        row["metrics"] = stats.judge_time(old["rounds"], new["rounds"])
-        if "allocs_per_step" in old and "allocs_per_step" in new:
-            row["metrics"]["allocs"] = stats.judge_allocs(old["allocs_per_step"], new["allocs_per_step"])
+        found = row["metrics"] = stats.judge_time(old["rounds"], new["rounds"])
+        found["setup"] = stats.judge_setup(old["setups"], new["setups"])
+        for name in stats.EXACT:
+            if name in old and name in new:
+                found[name] = stats.judge_exact(name, old[name], new[name])
+        tail = row["raw_p99_ratio"] = stats.raw_tail_ratio(old["rounds"], new["rounds"])
+        if tail > RAW_TAIL_HINT and found["p99"]["verdict"] == "same":
+            row["note"] += f" 原始 P99 ×{tail:.2f}：可能有位置随机的卡顿，也可能是机器干扰"
     return rows
 
 
-def confirm(rows, again):
-    """第二批的方向与第一批不一致时，把该指标降为不确定。分配次数是确定量，不必复现。"""
-    second = {r["n"]: r["metrics"] for r in again}
-    for row in rows:
-        for name, m in row["metrics"].items():
-            if name == "allocs" or m["verdict"] not in ("slower", "faster"):
-                continue
-            repeat = second.get(row["n"], {}).get(name)
-            m["repeat_ratio"] = repeat and repeat["ratio"]
-            if not repeat or repeat["verdict"] != m["verdict"]:
-                m["verdict"] = "unsure"
+def timed(rows):
+    """全部耗时指标，逐个给出 (规模, 指标名, 结果)。"""
+    return [(r["n"], name, m) for r in rows for name, m in r["metrics"].items() if name not in stats.EXACT]
 
 
-def needs_confirm(rows):
-    return any(
-        m["verdict"] in ("slower", "faster") for r in rows for name, m in r["metrics"].items() if name != "allocs"
-    )
+def merge(pooled, batches):
+    """数值取全部轮次合并的结果，结论取各批的多数：同方向显著至少两批才算数。"""
+    votes = [{(n, name): m["verdict"] for n, name, m in timed(rows)} for rows in batches]
+    for n, name, m in timed(pooled):
+        seen = [v.get((n, name)) for v in votes]
+        settled = [w for w in ("slower", "faster") if seen.count(w) >= 2]
+        changed = m["verdict"] != "same"
+        if settled:
+            m["verdict"] = settled[0]
+        elif changed or any(w in ("slower", "faster") for w in seen):
+            m["verdict"] = "maybe-slower" if m["head"] > m["base"] else "maybe-faster"
+        m["batches"] = seen
 
 
 def measure_pair(sides, case, rounds, flags, cpus):
-    """测一个场景并判定，返回 (两侧 Series, 判定行)。有显著变化时自动另起一批复现。"""
-    base, head = collect(sides, case, rounds, flags, cpus)
-    rows = compare_case(base, head)
-    if needs_confirm(rows):
-        print(f"  {case}: 有显著变化，另起一批独立复现", flush=True)
-        confirm(rows, compare_case(*collect(sides, case, rounds, [*flags, "--time-only"], cpus)))
-    return (base, head), rows
+    """测一个场景并判定，返回 (两侧 Series, 判定行)。
+
+    首批没有任何耗时变化过线就结束；否则独立再测一批，仍有一票之差的再测第三批。
+    """
+    pair = collect(sides, case, rounds, flags, cpus)
+    batches = [compare_case(*pair)]
+    while len(batches) < 3 and undecided(batches):
+        print(f"  {case}: 耗时变化过线，另起第 {len(batches) + 1} 批独立复现", flush=True)
+        extra = collect(sides, case, rounds, [*flags, "--time-only"], cpus)
+        batches.append(compare_case(*extra))
+        for kept, more in zip(pair, extra, strict=True):
+            kept.extend(more)
+    rows = compare_case(*pair)
+    merge(rows, batches)
+    return pair, rows
+
+
+def undecided(batches):
+    """还需不需要再测一批。"""
+    if len(batches) == 1:
+        return any(m["verdict"] != "same" for _, _, m in timed(batches[0]))
+    seen = {}
+    for rows in batches:
+        for n, name, m in timed(rows):
+            seen.setdefault((n, name), []).append(m["verdict"])
+    return any(v.count(w) == 1 for v in seen.values() for w in ("slower", "faster"))
+
+
+def listed(rows, verdict):
+    """给定结论的条目，写成一行一条的短语。"""
+    out = []
+    for r in rows:
+        for name, m in r["metrics"].items():
+            if m["verdict"] == verdict:
+                change = f"×{m['ratio']:.2f}" if m["ratio"] else "从零增加"
+                out.append(f"{r['name']} n={r['n']} {stats.NAMES[name]} {change}")
+    return out
 
 
 def regressions(rows):
-    return [
-        f"{r['name']} n={r['n']} {stats.NAMES[k]} ×{m['ratio']:.2f}" if m["ratio"] else f"{r['name']} n={r['n']} {stats.NAMES[k]} 从零增加"
-        for r in rows for k, m in r["metrics"].items() if m["verdict"] == "slower"
-    ]
+    return listed(rows, "slower")
+
+
+def headline(rows):
+    """一句话结论。拿不准的变慢必须写出来，不能算作没有退化。"""
+    bad, maybe = regressions(rows), listed(rows, "maybe-slower")
+    text = "**退化** " + "；".join(bad) if bad else "没有确认的退化"
+    return text + (f"。另有 {len(maybe)} 项变慢但不确定：" + "；".join(maybe) if maybe else "") + "。"
 
 
 def _cell(name, m):
     if m is None:
         return "-"
-    scale, unit = (1, "") if name == "allocs" else (1e6, "ms")
+    scale, unit, digits = {"allocs": (1, "", 1), "bytes": (1024, "K", 1)}.get(name, (1e6, "ms", 3))
     ratio = f"×{m['ratio']:.3f}" if m["ratio"] is not None else "×-"
-    text = f"{m['base'] / scale:.3f}→{m['head'] / scale:.3f}{unit} {ratio}"
+    text = f"{m['base'] / scale:.{digits}f}→{m['head'] / scale:.{digits}f}{unit} {ratio}"
     return text if m["verdict"] == "same" else f"{text} {MARK[m['verdict']]}"
 
 
 def render_compare(rows):
-    names = ("allocs", "mean", "p50", "p99")
-    lines = ["| 子系统 | 规模 | " + " | ".join(stats.NAMES[n] for n in names) + " | 备注 |", "| --- " * 7 + "|"]
+    names = ("allocs", "bytes", "mean", "p50", "p99", "setup")
+    lines = ["| 子系统 | 规模 | " + " | ".join(stats.NAMES[n] for n in names) + " | 备注 |", "| --- " * 9 + "|"]
     for r in rows:
         cells = [_cell(n, r["metrics"].get(n)) for n in names]
-        lines.append("| " + " | ".join([r["name"], str(r["n"]), *cells, r["note"]]) + " |")
+        lines.append("| " + " | ".join([r["name"], str(r["n"]), *cells, r["note"].strip()]) + " |")
     return "\n".join(lines)
 
 
@@ -98,6 +139,6 @@ def render_curve(cases):
             s, spread = t["step"], t["step"]["spread"]["p99"]
             cells = [c["name"], str(t["n"]), ms(s["median_ns"]), ms(s["p99_ns"])]
             cells += ["-" if spread is None else f"±{spread:.1%}", ms(s["raw_p99_ns"]), ms(s["raw_p999_ns"])]
-            cells += [ms(s["max_ns"]), ms(s["jitter_ns"]), f"{t.get('allocs_per_step', 0):.1f}"]
+            cells += [ms(s["max_ns"]), ms(s["jitter_ns"]), f"{t.get('allocs', 0):.1f}"]
             lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)

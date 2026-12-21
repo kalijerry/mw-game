@@ -12,15 +12,14 @@ from itertools import combinations
 from statistics import median
 
 METRICS = ("mean", "p50", "p99")
-NAMES = {"mean": "均值", "p50": "P50", "p99": "P99", "allocs": "分配次数"}
+NAMES = {"mean": "均值", "p50": "P50", "p99": "P99", "setup": "建场景", "allocs": "分配次数", "bytes": "分配字节"}
+EXACT = ("allocs", "bytes")
 # 相对变化低于下限不判，依据是同一提交重复运行的实测误差，见 docs/guides/scale-bench.md。
-FLOOR = {"mean": 0.05, "p50": 0.05, "p99": 0.10}
+FLOOR = {"mean": 0.05, "p50": 0.05, "p99": 0.10, "setup": 0.20}
 # 绝对变化低于此值（纳秒）不判：几十纳秒的空转刻，相对变化没有意义。
-MIN_DELTA_NS = 2_000
-# 单轮置换检验的显著性上限。报退化还要另起一批进程独立复现一次，见 bench_judge.py。
-ALPHA = 0.05
-ALLOC_FLOOR = 0.01
-MIN_ALLOC_DELTA = 1.0
+MIN_DELTA_NS = {"mean": 2_000, "p50": 2_000, "p99": 2_000, "setup": 5_000_000}
+EXACT_FLOOR = 0.01
+MIN_EXACT_DELTA = {"allocs": 1.0, "bytes": 64.0}
 
 
 def percentile(values, per_mille):
@@ -69,48 +68,50 @@ def summarize(rounds):
     }
 
 
-def permutation_p(base, head, metric):
-    """把两侧各轮打乱重分，返回“增幅与实测同样大”的分法所占比例。
+def guard(slow, fast, metric):
+    """慢侧去噪后，与快侧“最差的两轮”相比仍慢多少倍。
 
-    机器状态会让整轮偏快或偏慢（内存布局、邻居负载）。若只是某一侧碰巧抽中快轮，
-    许多分法能得到同样大的比值，p 会很大；真实退化时实测分法几乎是最极端的。
+    机器状态会让整轮偏快或偏慢（内存布局、邻居负载）。只拿快侧最好的几轮作比，会把
+    碰巧抽中的快轮当成真实差距。这里让慢侧用全部轮次去噪（最有利于洗清自己），快侧
+    任取两轮去噪并取其中最大的指标，仍然拉得开才算显著。两轮足以去掉零散的打断。
     """
-    pool = base + head
-    ids = range(len(pool))
+    worst = max(metrics(denoise(pair))[metric] for pair in combinations(fast, 2))
+    return metrics(denoise(slow))[metric] / max(worst, 1)
 
-    def ratio(chosen):
-        rest = [pool[i] for i in ids if i not in chosen]
-        low = metrics(denoise([pool[i] for i in chosen]))[metric]
-        return metrics(denoise(rest))[metric] / max(low, 1)
 
-    seen = ratio(frozenset(range(len(base))))
-    splits = [ratio(frozenset(c)) for c in combinations(ids, len(base))]
-    # 达到实测增幅九成就算同样大，否则微小噪声会把一串并列的分法排出先后，低估 p。
-    return sum(r - 1 >= 0.9 * (seen - 1) for r in splits) / len(splits)
+def judge_metric(name, metric, base, head):
+    """比较两侧各轮的一个指标。verdict 为 same、slower、faster，或变化过线但不显著的
+    maybe-slower、maybe-faster。"""
+    old, new = metrics(denoise(base))[metric], metrics(denoise(head))[metric]
+    row = {"base": old, "head": new, "ratio": new / max(old, 1), "guard": None, "verdict": "same"}
+    high, low = max(old, new), max(min(old, new), 1)
+    if high / low - 1 > FLOOR[name] and high - low > MIN_DELTA_NS[name]:
+        slower = new > old
+        row["guard"] = guard(head, base, metric) if slower else guard(base, head, metric)
+        word = "slower" if slower else "faster"
+        row["verdict"] = word if row["guard"] - 1 > FLOOR[name] else "maybe-" + word
+    return row
 
 
 def judge_time(base, head):
-    """逐指标比较两侧各轮，返回 {指标: {base, head, ratio, p, verdict}}。
-
-    verdict 为 same、slower、faster 或 unsure（变化超过下限但不显著）。
-    """
-    before, after = metrics(denoise(base)), metrics(denoise(head))
-    out = {}
-    for m in METRICS:
-        old, new = before[m], after[m]
-        row = {"base": old, "head": new, "ratio": new / max(old, 1), "p": None, "verdict": "same"}
-        high, low = max(old, new), max(min(old, new), 1)
-        if high / low - 1 > FLOOR[m] and high - low > MIN_DELTA_NS:
-            slower = new > old
-            row["p"] = permutation_p(base, head, m) if slower else permutation_p(head, base, m)
-            row["verdict"] = ("slower" if slower else "faster") if row["p"] <= ALPHA else "unsure"
-        out[m] = row
-    return out
+    """逐刻样本的三个指标。"""
+    return {m: judge_metric(m, m, base, head) for m in METRICS}
 
 
-def judge_allocs(old, new):
-    """分配次数是确定量，不做显著性检验，只看相对与绝对变化。"""
+def judge_setup(base, head):
+    """建场景耗时：每轮只有一个值，当作只有一刻的样本处理。"""
+    return judge_metric("setup", "mean", [[v] for v in base], [[v] for v in head])
+
+
+def judge_exact(name, old, new):
+    """分配次数与字节是确定量，不做显著性判断，只看相对与绝对变化。"""
     verdict = "same"
-    if abs(new - old) >= MIN_ALLOC_DELTA and abs(new - old) > ALLOC_FLOOR * old:
+    if abs(new - old) >= MIN_EXACT_DELTA[name] and abs(new - old) > EXACT_FLOOR * old:
         verdict = "slower" if new > old else "faster"
-    return {"base": old, "head": new, "ratio": new / old if old else None, "p": None, "verdict": verdict}
+    return {"base": old, "head": new, "ratio": new / old if old else None, "guard": None, "verdict": verdict}
+
+
+def raw_tail_ratio(base, head):
+    """两侧“单轮原始 P99”的中位数之比。逐刻取最小会抹掉位置随机的卡顿，靠它提示。"""
+    old, new = (median(percentile(r, 990) for r in side) for side in (base, head))
+    return new / max(old, 1) if abs(new - old) > MIN_DELTA_NS["p99"] else 1.0

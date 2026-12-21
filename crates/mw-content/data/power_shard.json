@@ -56,7 +56,8 @@
   "fuel_oil",
   "plant_oil",
   "ethanol",
-  "fresh_milk"
+  "fresh_milk",
+  "nutrient"
  ],
  "generators": [
   {
@@ -304,6 +305,12 @@
    "tier": 7,
    "capacity": 81000,
    "switch": true
+  },
+  {
+   "block": "base:grid_meter",
+   "tier": 7,
+   "capacity": 81000,
+   "meter": true
   }
  ],
  "fluid_generators": [

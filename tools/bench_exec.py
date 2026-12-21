@@ -37,22 +37,36 @@ def pick_cpus(want):
     return (str(max(os.sched_getaffinity(0))) if want == "auto" else want), ""
 
 
-class Side:
-    """一个待测版本：源码树加构建好的示例。"""
+def cpu_set(text):
+    """把 0-2,5 这样的核列表展开成集合。"""
+    out = set()
+    for part in text.split(","):
+        first, _, last = part.partition("-")
+        out |= set(range(int(first), int(last or first) + 1))
+    return out
 
-    def __init__(self, label, tree, suites=SUITES):
-        self.label, self.tree, self.bins, self.cases = label, Path(tree), {}, {}
+
+class Side:
+    """一个待测版本：源码树加构建好的示例。给了 only 时，凑齐这些场景就不再构建其余工作区。"""
+
+    def __init__(self, label, tree, suites=SUITES, only=None):
+        self.label, self.tree, self.cases = label, Path(tree), {}
         for workspace, package, example, _ in suites:
-            cwd = self.tree / workspace
-            run(["cargo", "build", "--release", "--locked", "-p", package, "--example", example], cwd=cwd)
-            target = Path(os.environ.get("CARGO_TARGET_DIR", cwd / "target"))
+            if only and set(only) <= self.cases.keys():
+                break
+            # 每侧各用自己的构建目录。共用时，cargo 按修改时间判断新旧，会把另一侧的产物
+            # 当成最新的直接复用，于是拿同一个二进制自己比自己。
+            target = (self.tree / workspace / "target").resolve()
+            cmd = ["cargo", "build", "--release", "--locked", "-p", package, "--example", example]
+            run([*cmd, "--target-dir", str(target)], cwd=self.tree / workspace)
             built = target / "release" / "examples" / (example + (".exe" if os.name == "nt" else ""))
-            # 两侧共用 CARGO_TARGET_DIR 时后构建的会覆盖先构建的，各存一份副本。
-            keep = Path(tempfile.mkdtemp(prefix=f"mw-bench-{label}-")) / built.name
-            shutil.copy2(built, keep)
-            listed = subprocess.run([keep, "--list"], check=True, capture_output=True, text=True, encoding="utf-8")
+            listed = subprocess.run([built, "--list"], check=True, capture_output=True, text=True, encoding="utf-8")
             for line in listed.stdout.splitlines():
-                self.cases[line.split()[0]] = keep
+                self.cases[line.split()[0]] = built
+
+    def same_binary(self, other, case):
+        """两侧二进制逐字节相同：没有可比的差别，或构建有误。"""
+        return self.cases[case].read_bytes() == other.cases[case].read_bytes()
 
     def launch(self, case, flags, cpus):
         """启动一次，返回该场景的报告对象。"""
@@ -63,7 +77,7 @@ class Side:
             doc = json.loads(out.read_text(encoding="utf-8"))
         if doc["format"] != FORMAT:
             raise ValueError(f"不是 {FORMAT} 报告")
-        if cpus and doc["cpus"] != cpus:
+        if cpus and cpu_set(doc["cpus"]) != cpu_set(cpus):
             raise RuntimeError(f"绑核未生效：要求 {cpus}，实际 {doc['cpus']}")
         return doc
 
@@ -85,13 +99,21 @@ class Series:
                     raise RuntimeError(f"{case['name']} n={tier['n']} 各轮的 {key} 不同，场景不确定")
             kept["rounds"].append(tier["samples_ns"])
             kept["setups"].append(tier["setup_ns"])
-            for key in ("allocs_per_step", "bytes_per_step", "live_bytes"):
+            for key, name in (("allocs_per_step", "allocs"), ("bytes_per_step", "bytes"), ("live_bytes", "live_bytes")):
                 if key in tier:
-                    kept[key] = tier[key]
+                    kept[name] = tier[key]
+
+    def extend(self, other):
+        """并入同一场景另一批的样本。"""
+        for n, more in other.tiers.items():
+            if more["digest"] != self.tiers[n]["digest"]:
+                raise RuntimeError(f"{self.meta['name']} n={n} 两批末状态摘要不同，场景不确定")
+            self.tiers[n]["rounds"] += more["rounds"]
+            self.tiers[n]["setups"] += more["setups"]
 
 
 def collect(sides, case, rounds, flags, cpus):
-    """交替启动各侧（ABBA 次序抵消缓慢漂移），返回与 sides 同序的 Series。"""
+    """交替启动各侧（ABBA 次序，避免某一侧总在前面），返回与 sides 同序的 Series。"""
     series = [Series() for _ in sides]
     for index in range(rounds):
         order = list(zip(sides, series, strict=True))
@@ -110,10 +132,13 @@ def checkout(ref, where, overlay=True, suites=SUITES):
     try:
         commit = git("rev-parse", "--verify", f"{ref}^{{commit}}")
     except subprocess.CalledProcessError:
-        run(["git", "fetch", "--depth=1", "origin", ref], cwd=ROOT)
+        # 只有浅克隆才浅抓取；对完整克隆用 --depth 会把它变成浅克隆。
+        shallow = ["--depth=1"] if git("rev-parse", "--is-shallow-repository") == "true" else []
+        run(["git", "fetch", *shallow, "origin", ref], cwd=ROOT)
         commit = git("rev-parse", "FETCH_HEAD")
     run(["git", "worktree", "add", "--detach", "--force", str(where), commit], cwd=ROOT)
     for *_, example, source in suites if overlay else []:
+        (where / source).mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / source / f"{example}.rs", where / source / f"{example}.rs")
         shutil.rmtree(where / source / "scale_curve", ignore_errors=True)
         shutil.copytree(ROOT / source / "scale_curve", where / source / "scale_curve")
