@@ -5,6 +5,8 @@
 
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "farm")]
+mod greenhouse;
 #[cfg(feature = "research")]
 mod research;
 mod wire;
