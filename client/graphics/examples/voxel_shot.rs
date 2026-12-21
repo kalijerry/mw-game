@@ -1,5 +1,5 @@
 //! Renders a small generated landscape through the chunk renderer into a PNG.
-//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|high] [shader_dir] [--compat]
+//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|low|high] [shader_dir] [--compat]
 use glam::Vec3;
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
@@ -207,6 +207,7 @@ fn main() -> Result<(), String> {
     let out = args.next().unwrap_or("voxel.png".into());
     let time: f32 = args.next().and_then(|t| t.parse().ok()).unwrap_or(0.42);
     let tier = match args.next().as_deref() {
+        Some("low") => Tier::Low,
         Some("high") => Tier::High,
         _ => Tier::Baseline,
     };
