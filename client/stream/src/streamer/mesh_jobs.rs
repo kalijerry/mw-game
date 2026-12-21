@@ -115,7 +115,10 @@ impl ChunkStreamer {
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
                 if self.live.remove(&pos) {
-                    out.removed.push([pos.x, pos.y, pos.z]);
+                    let key = [pos.x, pos.y, pos.z];
+                    // 这一帧刚收到的旧网格不能再上屏。
+                    out.meshes.retain(|m| m.key != key);
+                    out.removed.push(key);
                 }
                 continue;
             }

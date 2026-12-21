@@ -112,11 +112,13 @@ impl ChunkStreamer {
                 self.waiting_light.remove(&pos);
                 continue;
             }
-            if self.lighting.len() >= max_lighting {
-                break;
-            }
             // 收集 5×5×5 区块的快照较重，一帧最多花这么久，剩下的下一帧再交。
-            if budget == 0 || (handled > 0 && time.spent()) {
+            let full = self.lighting.len() >= max_lighting || budget == 0;
+            if full || (handled > 0 && time.spent()) {
+                if i < edited {
+                    // 还没轮到加载中的，下一帧仍从原处接着看。
+                    self.light_resume = resume;
+                }
                 break;
             }
             if misses >= MAX_MISSES {
@@ -127,9 +129,10 @@ impl ChunkStreamer {
                 misses += 1;
                 continue;
             }
-            handled += 1;
+            // 只有真正写好或交出去的才算进度；等上方光照的不算，否则时间用完会一直停在它们身上。
             match self.world.settle_plain_light(pos, &*self.registry) {
                 PlainLight::Settled => {
+                    handled += 1;
                     self.waiting_light.remove(&pos);
                     continue;
                 }
@@ -143,6 +146,7 @@ impl ChunkStreamer {
                 }
                 PlainLight::No => {}
             }
+            handled += 1;
             budget -= 1;
             self.waiting_light.remove(&pos);
             self.serial += 1;

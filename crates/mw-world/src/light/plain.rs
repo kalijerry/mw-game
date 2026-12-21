@@ -71,6 +71,11 @@ impl World {
         if !chunk.uniform().is_some_and(clear) {
             return PlainLight::No;
         }
+        // 留着旧的方块光：光源刚撤走，四周可能也有残光，要整区重算才能一起清掉。
+        let lamplit = |l: &Arc<[u8; CHUNK_VOLUME]>| l.iter().any(|&v| v & 15 != 0);
+        if self.light.get(&pos).is_some_and(lamplit) {
+            return PlainLight::No;
+        }
         let above = pos.neighbor(Face::PosY);
         if self.is_loaded(above) {
             if !self.light_settled(above) {

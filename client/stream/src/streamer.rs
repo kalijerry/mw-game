@@ -179,11 +179,6 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
-        self.collect(&mut out);
-        self.timings.collect += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
-        let t = Instant::now();
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
@@ -196,6 +191,14 @@ impl ChunkStreamer {
                 self.load_cursor = 0;
             }
         }
+        self.timings.plan += t.elapsed();
+        // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
+        let t = Instant::now();
+        self.collect(&mut out);
+        self.timings.collect += t.elapsed();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
+        let t = Instant::now();
         self.request_generation_cursor();
         let s = self.stats();
         self.metrics.record_peaks(s);
