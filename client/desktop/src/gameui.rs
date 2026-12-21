@@ -74,6 +74,11 @@ impl GameUi {
         ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
         #[cfg(feature = "factory")]
         ui.allow_all_stations();
+        #[cfg(feature = "factory")]
+        match mw_play::station_book() {
+            Ok(book) => ui.set_station_book(book),
+            Err(e) => eprintln!("配方查询缺少机器资料：{e}"),
+        }
         Self {
             host: PlayerHost::new(items.clone(), survival::creative_kit(&items)),
             items,
@@ -216,7 +221,8 @@ impl GameUi {
             .draw_screen(&data, self.host.inv(), shown, &mut list);
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
-            mw_ui::hud::draw(&data, self.host.inv(), size, &mut list);
+            let survival = self.host.mode() != Mode::Creative;
+            mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut list);
         }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         paint(
