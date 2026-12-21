@@ -9,6 +9,7 @@ use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
+use crate::list_screen::{ListRow, ListScreen};
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::pack_ui::UiScope;
@@ -32,6 +33,7 @@ pub enum Screen {
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
+    List(Box<ListScreen>),
     Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
@@ -158,6 +160,19 @@ impl Ui {
         )));
     }
 
+    /// 打开物品名单页：`rows` 是各行现有名单，`candidates` 是可加的物品，`cap` 是一行的上限。
+    pub fn open_list(
+        &mut self,
+        title: String,
+        rows: Vec<ListRow>,
+        candidates: Vec<mw_items::ItemId>,
+        cap: usize,
+    ) {
+        self.screen = Screen::List(Box::new(ListScreen::new(
+            self.size, title, rows, candidates, cap,
+        )));
+    }
+
     /// 打开库网终端页。`rows` 是按默认条件查出的条目。
     pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
         self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
@@ -199,6 +214,7 @@ impl Ui {
                 s.event(ev, &scoped_data)
             }
             Screen::Label(s) => s.event(ev),
+            Screen::List(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
@@ -286,6 +302,7 @@ impl Ui {
                 s.draw(&scoped_data, &player.inv, out)
             }
             Screen::Label(s) => s.draw(out),
+            Screen::List(s) => s.draw(data.items, out),
             Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }

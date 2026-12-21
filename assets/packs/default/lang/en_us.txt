@@ -45,6 +45,9 @@ ui.label.icon = Icon
 ui.label.color = Color
 ui.label.apply = Apply
 ui.label.cancel = Cancel
+ui.list.candidates = Click an item to add it to the selected row; click a listed item to remove it
+ui.list.title.sorter = Sorter pipe
+ui.list.row.exit = Exit {n}
 
 ui.recipe.title = Recipes
 ui.recipe.search_hint = Search by name

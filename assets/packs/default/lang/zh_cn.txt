@@ -45,6 +45,9 @@ ui.label.icon = 图标
 ui.label.color = 颜色
 ui.label.apply = 应用
 ui.label.cancel = 取消
+ui.list.candidates = 点物品加进选中的一行，点名单里的物品取消
+ui.list.title.sorter = 分拣管
+ui.list.row.exit = 出口 {n}
 
 ui.recipe.title = 配方查询
 ui.recipe.search_hint = 输入名称搜索
