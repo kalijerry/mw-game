@@ -58,6 +58,8 @@ impl MachineWindow {
         for v in [now, default, max] {
             out.extend(v.to_le_bytes());
         }
+        out.push(u8::from(self.meter.is_some()));
+        out.extend(self.meter.unwrap_or(0).to_le_bytes());
         out
     }
 
@@ -127,6 +129,13 @@ impl MachineWindow {
             1 => Some(valve),
             _ => return Err("阀门标记不对".into()),
         };
+        let has_meter = r.u8()?;
+        let power = r.u64()?;
+        let meter = match has_meter {
+            0 => None,
+            1 => Some(power),
+            _ => return Err("计量表标记不对".into()),
+        };
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -144,6 +153,7 @@ impl MachineWindow {
             recipes,
             choice,
             valve,
+            meter,
         })
     }
 }

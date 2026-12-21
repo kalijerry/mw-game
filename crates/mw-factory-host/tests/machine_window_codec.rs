@@ -38,6 +38,7 @@ fn sample() -> MachineWindow {
         ],
         choice: Some(9),
         valve: Some((200_000, 200_000, 300_000)),
+        meter: None,
     }
 }
 
@@ -86,13 +87,14 @@ fn the_recipe_choice_flag_is_zero_or_one() {
         recipes: vec![],
         choice: None,
         valve: None,
+        meter: None,
         ..sample()
     };
     let mut bytes = plain.encode();
-    // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）；
-    // 没有配方也没有阀门时尾部正好 32 字节。
-    let flag = bytes.len() - 32;
-    assert_eq!(&bytes[flag..], &[0; 32]);
+    // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
+    // 计量表标记（1）、读数（8）；没有配方、阀门和计量表时尾部正好 41 字节。
+    let flag = bytes.len() - 41;
+    assert_eq!(&bytes[flag..], &[0; 41]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -101,10 +103,24 @@ fn the_recipe_choice_flag_is_zero_or_one() {
 fn the_valve_flag_is_zero_or_one() {
     let mut bytes = MachineWindow {
         valve: None,
+        meter: None,
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 25;
+    let flag = bytes.len() - 34;
+    assert_eq!(bytes[flag], 0);
+    bytes[flag] = 2;
+    assert!(MachineWindow::decode(&bytes).is_err());
+}
+
+#[test]
+fn the_meter_flag_is_zero_or_one() {
+    let mut bytes = MachineWindow {
+        meter: None,
+        ..sample()
+    }
+    .encode();
+    let flag = bytes.len() - 9;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
