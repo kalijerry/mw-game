@@ -49,7 +49,6 @@ mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]
-#[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
 mod sorter_api;
