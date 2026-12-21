@@ -8,3 +8,8 @@ pub const LINK_RANGE: i32 = 64;
 
 /// 转换口、导入口、导出口、供给口各自的罐侧缓冲总容量（谐，暂定，待平衡）。
 pub const PORT_BUFFER: u32 = 1_000;
+
+/// 一级注谐台自带的谐罐容量（暂定，待平衡）：取普通谐罐容量。
+pub const TABLE_TANK_T1: u32 = mw_magic::magic_infusion_interface::TANK_CAP_NORMAL;
+/// 二级注谐台自带的谐罐容量（暂定，待平衡）：取加固谐罐容量，对应“口加管道”的更大缓冲。
+pub const TABLE_TANK_T2: u32 = mw_magic::magic_infusion_interface::TANK_CAP_REINFORCED;

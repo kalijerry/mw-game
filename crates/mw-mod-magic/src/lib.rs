@@ -8,21 +8,29 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod codec;
+mod modules;
 mod net;
 mod net_codec;
 mod net_port;
 mod store;
 mod store_codec;
+mod table;
+mod table_codec;
 mod tuning;
 use mw_magic::{cauldron, Essence, Infusion, Spectrum, CAULDRON_MS, ESSENCE_COUNT};
 use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
+pub use modules::{EssenceStoreModule, InfusionTableModule};
 pub use net::{EssenceNet, NetView, PortView};
 pub use net_port::PortKind;
 pub use store::{EssenceStore, StoreView, STORE_ID};
-pub use tuning::{LINK_RANGE, MAX_CELLS, PORT_BUFFER};
+pub use table::{InfusionTable, TableView, TABLE_ID};
+pub use tuning::{LINK_RANGE, MAX_CELLS, PORT_BUFFER, TABLE_TANK_T1, TABLE_TANK_T2};
+
+/// 一级与二级注谐台方块。
+pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
@@ -273,24 +281,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID],
+    domains: &[MAGIC_ID, STORE_ID, TABLE_ID],
 };
-
-/// 谐质存储终端站点模块，供站点宿主装入。
-pub struct EssenceStoreModule;
-impl Module for EssenceStoreModule {
-    fn id(&self) -> &'static str {
-        STORE_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids(
-            "block",
-            std::iter::once(STORE_BLOCK)
-                .chain(PORT_BLOCKS.map(|(b, _)| b))
-                .map(str::to_owned),
-        )?;
-        b.system(EssenceNet::default())
-    }
-}
