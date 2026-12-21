@@ -947,6 +947,69 @@
    "width": 1,
    "input_cap": 0,
    "output_cap": 64
+  },
+  {
+   "block": "base:component_line_controller_t3",
+   "station": "component_line_controller_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:component_line_controller_t4",
+   "station": "component_line_controller_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t5",
+   "station": "component_line_controller_t5",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t6",
+   "station": "component_line_controller_t6",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4",
+    "component_line_controller_t5"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t7",
+   "station": "component_line_controller_t7",
+   "tier": 7,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4",
+    "component_line_controller_t5",
+    "component_line_controller_t6"
+   ]
   }
  ],
  "fluids": [
