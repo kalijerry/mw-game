@@ -2,3 +2,9 @@
 
 /// 一座存储终端最多装的元件数（暂定，待平衡）。
 pub const MAX_CELLS: usize = 8;
+
+/// 端口与终端连线的最远距离（格，暂定，待平衡）。
+pub const LINK_RANGE: i32 = 64;
+
+/// 转换口、导入口、导出口、供给口各自的罐侧缓冲总容量（谐，暂定，待平衡）。
+pub const PORT_BUFFER: u32 = 1_000;

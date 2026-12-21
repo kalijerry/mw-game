@@ -8,6 +8,9 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod codec;
+mod net;
+mod net_codec;
+mod net_port;
 mod store;
 mod store_codec;
 mod tuning;
@@ -16,11 +19,20 @@ use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
+pub use net::{EssenceNet, NetView, PortView};
+pub use net_port::PortKind;
 pub use store::{EssenceStore, StoreView, STORE_ID};
-pub use tuning::MAX_CELLS;
+pub use tuning::{LINK_RANGE, MAX_CELLS, PORT_BUFFER};
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
+/// 转换口、供给口、导入口、导出口方块，放置参数依次为 `converter`、`supply`、`import`、`export`。
+pub const PORT_BLOCKS: [(&str, &str); 4] = [
+    ("base:essence_converter", "converter"),
+    ("base:essence_supply_port", "supply"),
+    ("base:essence_import_port", "import"),
+    ("base:essence_export_port", "export"),
+];
 
 /// 仪式模块、系统与存档标识。
 pub const MAGIC_ID: &str = "base:magic";
@@ -273,7 +285,12 @@ impl Module for EssenceStoreModule {
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         let reg = b.registry();
         reg.kind("block");
-        reg.ids("block", [STORE_BLOCK.to_owned()])?;
-        b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+        reg.ids(
+            "block",
+            std::iter::once(STORE_BLOCK)
+                .chain(PORT_BLOCKS.map(|(b, _)| b))
+                .map(str::to_owned),
+        )?;
+        b.system(EssenceNet::default())
     }
 }
