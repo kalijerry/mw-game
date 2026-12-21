@@ -20,7 +20,14 @@
   "enriched_fuel_t2",
   "enriched_fuel_t3",
   "enriched_fuel_t4",
-  "hot_plasma"
+  "hot_plasma",
+  "reactor_coolant",
+  "reactor_booster",
+  "inert_waste_liquid",
+  "fusion_feed_a",
+  "fusion_feed_b",
+  "cooled_plasma",
+  "waste_solvent"
  ],
  "generators": [
   {
@@ -124,6 +131,113 @@
    "high_tier": 7
   }
  ],
+ "cables": [
+  {
+   "block": "base:energy_port_t1_w1",
+   "tier": 1,
+   "capacity": 30
+  },
+  {
+   "block": "base:energy_port_t1_w2",
+   "tier": 1,
+   "capacity": 60
+  },
+  {
+   "block": "base:energy_port_t1_w4",
+   "tier": 1,
+   "capacity": 120
+  },
+  {
+   "block": "base:energy_port_t2_w1",
+   "tier": 2,
+   "capacity": 90
+  },
+  {
+   "block": "base:energy_port_t2_w2",
+   "tier": 2,
+   "capacity": 180
+  },
+  {
+   "block": "base:energy_port_t2_w4",
+   "tier": 2,
+   "capacity": 360
+  },
+  {
+   "block": "base:energy_port_t3_w1",
+   "tier": 3,
+   "capacity": 270
+  },
+  {
+   "block": "base:energy_port_t3_w2",
+   "tier": 3,
+   "capacity": 540
+  },
+  {
+   "block": "base:energy_port_t3_w4",
+   "tier": 3,
+   "capacity": 1080
+  },
+  {
+   "block": "base:energy_port_t4_w1",
+   "tier": 4,
+   "capacity": 810
+  },
+  {
+   "block": "base:energy_port_t4_w2",
+   "tier": 4,
+   "capacity": 1620
+  },
+  {
+   "block": "base:energy_port_t4_w4",
+   "tier": 4,
+   "capacity": 3240
+  },
+  {
+   "block": "base:energy_port_t5_w1",
+   "tier": 5,
+   "capacity": 2430
+  },
+  {
+   "block": "base:energy_port_t5_w2",
+   "tier": 5,
+   "capacity": 4860
+  },
+  {
+   "block": "base:energy_port_t5_w4",
+   "tier": 5,
+   "capacity": 9720
+  },
+  {
+   "block": "base:energy_port_t6_w1",
+   "tier": 6,
+   "capacity": 7290
+  },
+  {
+   "block": "base:energy_port_t6_w2",
+   "tier": 6,
+   "capacity": 14580
+  },
+  {
+   "block": "base:energy_port_t6_w4",
+   "tier": 6,
+   "capacity": 29160
+  },
+  {
+   "block": "base:energy_port_t7_w1",
+   "tier": 7,
+   "capacity": 21870
+  },
+  {
+   "block": "base:energy_port_t7_w2",
+   "tier": 7,
+   "capacity": 43740
+  },
+  {
+   "block": "base:energy_port_t7_w4",
+   "tier": 7,
+   "capacity": 87480
+  }
+ ],
  "fluid_generators": [
   {
    "block": "base:gas_generator_t1",
@@ -193,6 +307,77 @@
   "base:water_flow5",
   "base:water_flow6",
   "base:water_flow7"
+ ],
+ "bus": [
+  {
+   "block": "base:busbar_t4",
+   "kind": "line",
+   "capacity": 3000
+  },
+  {
+   "block": "base:busbar_t6",
+   "kind": "line",
+   "capacity": 30000
+  },
+  {
+   "block": "base:busbar_t7",
+   "kind": "line",
+   "capacity": 300000
+  },
+  {
+   "block": "base:busbar_relay_t4",
+   "kind": "relay",
+   "capacity": 3000
+  },
+  {
+   "block": "base:busbar_relay_t6",
+   "kind": "relay",
+   "capacity": 30000
+  },
+  {
+   "block": "base:busbar_relay_t7",
+   "kind": "relay",
+   "capacity": 300000
+  },
+  {
+   "block": "base:busbar_terminal_t1",
+   "kind": "terminal",
+   "tier": 1
+  },
+  {
+   "block": "base:busbar_terminal_t2",
+   "kind": "terminal",
+   "tier": 2
+  },
+  {
+   "block": "base:busbar_terminal_t3",
+   "kind": "terminal",
+   "tier": 3
+  },
+  {
+   "block": "base:busbar_terminal_t4",
+   "kind": "terminal",
+   "tier": 4
+  },
+  {
+   "block": "base:busbar_terminal_t5",
+   "kind": "terminal",
+   "tier": 5
+  },
+  {
+   "block": "base:busbar_terminal_t6",
+   "kind": "terminal",
+   "tier": 6
+  },
+  {
+   "block": "base:busbar_terminal_t7",
+   "kind": "terminal",
+   "tier": 7
+  },
+  {
+   "block": "base:remote_station",
+   "kind": "remote"
+  }
  ],
  "machines": [
   {

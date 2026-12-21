@@ -13,7 +13,7 @@ mod title;
 mod window_commit;
 mod window_ops;
 #[cfg(feature = "factory")]
-pub use machine::{MachineCmd, KIND_CHOOSE, KIND_TAKE};
+pub use machine::MachineCmd;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::UiAction;
