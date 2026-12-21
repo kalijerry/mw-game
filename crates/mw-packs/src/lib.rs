@@ -31,6 +31,8 @@ mod registry;
 mod structure;
 #[cfg(feature = "vault")]
 mod vault;
+#[cfg(feature = "worldext")]
+mod worldext;
 
 pub use builtin::builtin;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};

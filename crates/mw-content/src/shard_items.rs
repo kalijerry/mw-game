@@ -1,29 +1,31 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //!
-//! 只接入 `kind = "item"` 条目；`material` 是材料性质说明，不是可持有物，方块与机器本体
-//! 需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。
-//! 机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
+//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use mw_items::{Catalog, DataError, ItemRegistry};
-use serde_json::{json, Value};
+use std::collections::BTreeSet;
 
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
+use mw_items::{Catalog, DataError, ItemRegistry};
+use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
+mod comb_recipes;
 mod cooler;
 mod extra_items;
+mod farm_recipes;
 mod groups;
 mod mix_recipes;
 mod ore_recipes;
+mod pack_owned;
 mod recycle_recipes;
+mod report;
 mod shell_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
@@ -31,14 +33,18 @@ pub use balance::{
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
     PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
+pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
 pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
-pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
+pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
+pub use report::ShardReport;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
@@ -47,43 +53,6 @@ pub const DEFAULT_STACK: u32 = 64;
 pub const DEFAULT_COLOR: u32 = 0x8C_8C_8C;
 /// 无机器的配方使用的工位名；有机器的配方因缺能耗暂不接入。
 pub const HAND_STATION: &str = "hand";
-
-/// 一次分片装配的结果统计。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ShardReport {
-    /// 追加的物品数。
-    pub items_added: usize,
-    /// 追加的分片配方数（不含机器壳放置物品的配方，见 `shell_recipes`）。
-    pub recipes_added: usize,
-    /// 因 `kind = "material"` 而未转成物品的条目数。
-    pub materials_skipped: usize,
-    /// 机器壳方块对应追加的放置物品数。
-    pub shell_items_added: usize,
-    /// 冶炼线（洗选、分离、直接熔炼）的暂定机器配方数，见 `ore_recipes`。
-    pub ore_recipes: usize,
-    /// 合金炉的暂定合金配方数，见 `alloy_recipes`。
-    pub alloy_recipes: usize,
-    /// 回收机的暂定拆解配方数，见 `recycle_recipes`。
-    pub recycle_recipes: usize,
-    /// 混合机与离心机的暂定配方数，见 `mix_recipes`。
-    pub mix_recipes: usize,
-    /// 混合粉物品数，见 `mix_item_rows`。
-    pub mix_items_added: usize,
-    /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
-    pub shell_recipes: ShellRecipeCount,
-    /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
-    pub cleanroom_recipes: usize,
-    /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
-    pub logistics_items_added: usize,
-    /// 与旧物品表重复、改登记为别名而未追加的物品数。
-    pub aliased: usize,
-    /// 冷却器配套的热锭物品数，见 `cooler`。
-    pub hot_items_added: usize,
-    /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
-    pub blocks_skipped: usize,
-    /// 被跳过的配方，按原因归类计数。
-    pub recipes_skipped: BTreeMap<&'static str, usize>,
-}
 
 /// 把 `base:foo` 形式的分片标识转成物品表键 `foo`。
 pub fn item_key(id: &str) -> &str {
@@ -191,7 +160,7 @@ pub fn append_shard_items(
     let new_keys: BTreeSet<&str> = rows.iter().map(|(k, _)| k.as_str()).collect();
     let is_known = |key: &str| {
         let key = canonical_key(key);
-        known.id(key).is_some() || new_keys.contains(key)
+        !is_pack_owned(key) && (known.id(key).is_some() || new_keys.contains(key))
     };
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
@@ -199,8 +168,7 @@ pub fn append_shard_items(
 
     let items: Vec<Value> = rows
         .iter()
-        // 玩法包（如战斗包的骨头）先装入时已有同名物品，分片不再重复追加。
-        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none())
+        .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
             let name = zh_name(key)
@@ -290,6 +258,12 @@ pub fn append_shard_items(
     let mixed = mix_recipes(&all_known);
     report.mix_recipes = mixed.len();
     recipes.extend(mixed);
+    let combs = comb_recipes(&all_known);
+    report.comb_recipes = combs.len();
+    recipes.extend(combs);
+    let farmed = farm_recipes(&all_known);
+    report.farm_recipes = farmed.len();
+    recipes.extend(farmed);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

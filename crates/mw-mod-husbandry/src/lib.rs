@@ -6,11 +6,17 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod apiary;
 pub mod host;
 mod io;
 mod pasture;
 mod pasture_save;
 mod persist;
+mod site;
+mod snapshot;
+pub use apiary::{Apiary, ApiaryReadout};
+pub use site::Site;
+pub use snapshot::HusbandrySnapshot;
 mod system;
 pub use host::{PastureHost, PenPos, Stray};
 use mw_husbandry::{AnimalDef, Archive, BeeRules, Drop, Hive, Pen, Pod, PodDef, Trough};
@@ -20,7 +26,7 @@ pub use pasture::{
     PASTURE_SPECIES, PEN_CELLS,
 };
 use std::{collections::BTreeMap, sync::Arc};
-pub use system::{HusbandrySnapshot, HusbandrySystem, Produced};
+pub use system::{HusbandrySystem, Produced};
 
 /// 系统、模块与存档域标识。
 pub const HUSBANDRY_ID: &str = "base:husbandry";
@@ -105,6 +111,8 @@ impl HusbandryModule {
             pod_stalled: false,
             hive_stalled: false,
             pasture: Pasture::new(),
+            site: Site::default(),
+            apiary: Apiary::new(seed),
         })
     }
 }

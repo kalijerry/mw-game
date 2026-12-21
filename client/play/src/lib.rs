@@ -23,6 +23,7 @@ mod bucket_use;
 mod camera_view;
 mod chests;
 mod chests_api;
+mod chests_kinds;
 mod chests_save;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -62,7 +63,6 @@ pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
 mod doors;
-mod openable;
 mod drop_look;
 mod dropped;
 mod environment;
@@ -99,6 +99,7 @@ mod look_power;
 mod loose;
 mod loose_api;
 mod models;
+mod openable;
 mod output;
 mod overlap;
 #[cfg(feature = "factory")]

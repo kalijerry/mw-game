@@ -15,7 +15,8 @@ def box(lo, hi, tex):
 
 
 def entry(boxes, tex, render="cutout"):
-    return {"model": "faces", "render": render, "faces": {"all": tex}, "parts": {"boxes": boxes}}
+    # The shells are factory placeholders and the `blocks` pack ships with the factory group.
+    return {"feature": "factory", "model": "faces", "render": render, "faces": {"all": tex}, "parts": {"boxes": boxes}}
 
 
 def door(tex, open_):

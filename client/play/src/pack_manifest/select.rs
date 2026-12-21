@@ -69,8 +69,8 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
         }
         match entry.id.as_str() {
             #[cfg(feature = "factory")]
-            "blocks" | "endgame" | "fluidfield" | "logistics" | "machine" | "magic"
-            | "power" | "structure" => {
+            "blocks" | "endgame" | "fluidfield" | "logistics" | "machine" | "magic" | "power"
+            | "structure" => {
                 cfg.enable_factory = true;
                 factory_parts += 1;
             }
