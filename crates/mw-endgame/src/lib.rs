@@ -7,6 +7,7 @@
 
 pub mod archive;
 pub mod catalyst;
+pub mod endgame_cls_preset_later;
 pub mod resolver;
 pub mod star_core;
 pub mod star_forge;
