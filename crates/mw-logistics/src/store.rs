@@ -1,7 +1,10 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
+use crate::drawer_convert::RATIO;
 use crate::watch::Watchers;
 use crate::{Blocked, FluidId, ItemId, Stack};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// Something that can give and take items. `give` returns how many items
 /// were accepted; the caller keeps the rest.
@@ -33,10 +36,13 @@ pub trait ItemStore: Send + Sync {
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chest {
-    slots: Vec<Option<Stack>>,
-    stack_limit: u32,
+    pub(crate) slots: Vec<Option<Stack>>,
+    pub(crate) stack_limit: u32,
     /// Drawer cabinets: one kind occupies one slot.
     unique: bool,
+    /// Large item to small item, set only for conversion drawers: they hold
+    /// the small kind and trade whole large items at [`RATIO`].
+    pub(crate) conversion: Option<Arc<BTreeMap<ItemId, ItemId>>>,
 }
 
 impl Chest {
@@ -45,6 +51,7 @@ impl Chest {
             slots: vec![None; slots],
             stack_limit,
             unique: false,
+            conversion: None,
         }
     }
 
@@ -129,6 +136,9 @@ impl ItemStore for Chest {
 
     /// Tops up matching stacks first, then fills empty slots in index order.
     fn give(&mut self, stack: Stack) -> u32 {
+        if let Some(taken) = self.give_large(stack) {
+            return taken;
+        }
         let mut left = stack.count;
         for s in self.slots.iter_mut().flatten() {
             if s.item == stack.item && left > 0 {
@@ -156,6 +166,18 @@ impl ItemStore for Chest {
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        if let Some(large) = self.large_view(filter) {
+            let count = large.count.min(max);
+            let held = self.slots[0].as_mut()?;
+            held.count -= count * RATIO;
+            if held.count == 0 {
+                self.slots[0] = None;
+            }
+            return (count > 0).then_some(Stack {
+                item: large.item,
+                count,
+            });
+        }
         let slot = self
             .slots
             .iter_mut()
@@ -174,6 +196,9 @@ impl ItemStore for Chest {
     }
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        if let Some(large) = self.large_view(filter) {
+            return Some(large);
+        }
         self.slots
             .iter()
             .flatten()
