@@ -9,6 +9,7 @@ publish.workspace = true
 default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [
     "dep:mw-content",
+    "dep:mw-factory-host",
     "dep:mw-fluidfield",
     "dep:mw-logistics",
     "dep:mw-machine",
@@ -18,15 +19,17 @@ factory = [
     "dep:mw-mod-power",
     "dep:mw-mod-structure",
     "dep:mw-power",
+    "mw-packs/factory",
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
-vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
-farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm"]
-husbandry = ["dep:mw-mod-husbandry"]
-combat = ["dep:mw-combat", "dep:mw-mod-combat"]
+vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "mw-packs/vault"]
+farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
+husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+combat = ["dep:mw-combat", "dep:mw-mod-combat", "mw-packs/combat"]
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
+mw-packs = { path = "../../crates/mw-packs" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }
@@ -54,6 +57,7 @@ mw-scene.workspace = true
 glam.workspace = true
 
 mw-content = { path = "../../crates/mw-content", optional = true }
+mw-factory-host = { path = "../../crates/mw-factory-host", optional = true }
 mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
 mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }

@@ -8,9 +8,18 @@ pub trait ItemStore: Send + Sync {
     fn give(&mut self, stack: Stack) -> u32;
     /// Removes up to `max` items from the first slot passing `filter`.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
+    /// Equivalent to `take(max, &|_| true)`. Stores may skip empty ranges.
+    fn take_any(&mut self, max: u32) -> Option<Stack> {
+        self.take(max, &|_| true)
+    }
     /// Peek at what `take` would return, without changing anything.
     /// Look at what `take` would return. Stores that cannot tell say `None`.
     fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        None
+    }
+    /// How many of `item` the store holds right now. Stores that cannot tell
+    /// say `None`; a limiter then counts only the cargo already in the pipe.
+    fn held(&self, _item: ItemId) -> Option<u32> {
         None
     }
 }
@@ -84,6 +93,10 @@ impl Chest {
 }
 
 impl ItemStore for Chest {
+    fn held(&self, item: ItemId) -> Option<u32> {
+        Some(self.count_of(item))
+    }
+
     /// Tops up matching stacks first, then fills empty slots in index order.
     fn give(&mut self, stack: Stack) -> u32 {
         let mut left = stack.count;
