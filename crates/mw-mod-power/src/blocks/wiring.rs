@@ -61,10 +61,10 @@ impl Blocks {
                 nodes: Arc::new(net.attach),
             });
         }
-        let before = self.levels();
+        let before = self.energies();
         apply(&self.wiring.as_ref().unwrap().nodes, &mut self.factory);
         debug_assert_eq!(self.factory.plant.now_ms(), now);
-        before != self.levels()
+        before != self.energies()
     }
 }
 

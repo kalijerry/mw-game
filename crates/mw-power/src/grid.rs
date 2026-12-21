@@ -16,6 +16,8 @@ pub struct Grid {
     layout: Arc<()>,
     supply: Arc<()>,
     detached: Option<slot::Detached>,
+    /// Between `defer_topology` and `finish_topology`: whether an edit came in.
+    deferred: Option<bool>,
     pub(crate) cycle: Option<Cycle>,
     fuel: Vec<Energy>,
     free: Vec<Power>,
@@ -35,6 +37,7 @@ impl Grid {
             layout: Arc::new(()),
             supply: Arc::new(()),
             detached: None,
+            deferred: None,
         }
     }
 
@@ -92,7 +95,26 @@ impl Grid {
         self.cycle = None;
         self.detached = None;
         self.layout = Arc::new(());
-        self.topo = build_topology(&self.spec);
+        match &mut self.deferred {
+            Some(edited) => *edited = true,
+            None => self.topo = build_topology(&self.spec),
+        }
+    }
+
+    /// Hold back the topology rebuild while many terminals or links change, so a
+    /// batch costs one rebuild instead of one per edit. [`Grid::topology`] and
+    /// allocations are stale until [`Grid::finish_topology`]. Calling it again
+    /// before that has no further effect.
+    pub fn defer_topology(&mut self) {
+        self.deferred.get_or_insert(false);
+    }
+
+    /// End a batch. Rebuilds the topology if anything changed since
+    /// [`Grid::defer_topology`], otherwise leaves the layout as it was.
+    pub fn finish_topology(&mut self) {
+        if self.deferred.take() == Some(true) {
+            self.rebuild_after_edit();
+        }
     }
 
     /// Move many terminals at once with one topology rebuild. Pairs are
@@ -164,7 +186,12 @@ impl Grid {
     /// Empty a source's fuel buffer and return what it held, for a host that withdraws
     /// its supply (a multiblock that lost its structure) without retiring the terminal.
     pub fn take_fuel(&mut self, source: usize) -> Energy {
-        std::mem::take(&mut self.fuel[source])
+        let before = self.source_available(source);
+        let held = std::mem::take(&mut self.fuel[source]);
+        if before != self.source_available(source) {
+            Arc::make_mut(&mut self.supply);
+        }
+        held
     }
 
     /// What a free source can deliver now, whether or not anything draws it.
