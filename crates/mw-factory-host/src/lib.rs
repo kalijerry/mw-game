@@ -23,9 +23,12 @@ pub mod frequency;
 mod fuel;
 mod industry;
 mod machine_window;
+mod outage;
 mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
+mod plant_catalog;
+mod plant_host;
 mod power_view;
 mod pump_drive;
 mod recipe_api;
@@ -34,6 +37,7 @@ mod residency;
 mod save;
 mod site_host;
 mod site_press;
+mod slices;
 mod state;
 mod switch_use;
 mod tank_window;
@@ -47,11 +51,12 @@ pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
-pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+pub use machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
 pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
     FILTER_PREFIX, LIST_PREFIX,
 };
+pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};

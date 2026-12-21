@@ -94,6 +94,12 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 3. 确认场景在“预热 + 采样”刻内一直有活干，不会缺料停工。
 4. 需要别的工作区或多线程时，单独写一个示例，用 `scale_curve/tick.rs` 输出 `mw-game/scale-samples/v1`，再在 `tools/bench_exec.py` 的 `SUITES` 登记。必须支持的参数见该文件开头。
 
+## 工厂读档与改线
+
+`cargo run --release --locked -p mw-headless --example factory_load -- --cables 1000,10000,100000 --repeat 5`
+
+真实方块场景（每 200 格电缆配 20 块光伏板、5 台机器、1 个电池），走生产的事件入口，分别测一次登记全部设备、区块原样装回、区块带改动装回、各类单格与多格改线、日出／正午／夜间各推进一秒。每项给出中位数、最大值和分配次数。`digest` 是电网、流量、电量和机器状态的摘要，同规模、同 `--repeat` 下优化前后应完全相同。
+
 ## 混合工厂
 
 混合工厂目前只测当前版本，尚未接入前后对比。
