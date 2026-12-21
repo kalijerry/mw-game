@@ -7,7 +7,7 @@ use crate::outage::OutageSite;
 use crate::residency;
 use crate::source::Source;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::{EndgameSite, VaultSite};
+use mw_mod_endgame_site::{EndgameSite, ResolverSite, VaultSite};
 use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
@@ -49,6 +49,8 @@ pub struct FactoryState {
     pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 天体解析炉。
+    pub resolvers: ResolverSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
@@ -135,6 +137,7 @@ impl FactoryState {
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
+        let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
         Ok((
             Self {
                 industry,
@@ -152,6 +155,7 @@ impl FactoryState {
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                resolvers,
                 outage: OutageSite::new(registry),
                 sites: None,
                 camera_loads: Default::default(),
