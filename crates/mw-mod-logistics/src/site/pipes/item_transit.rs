@@ -32,6 +32,15 @@ impl Pipes {
     pub fn in_transit(&self) -> u32 {
         self.parked.values().map(Payload::count).sum::<u32>()
             + self
+                .trees
+                .set
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .items
+                .iter()
+                .map(|l| l.in_transit())
+                .sum::<u32>()
+            + self
                 .links
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
@@ -39,6 +48,7 @@ impl Pipes {
                 .iter()
                 .map(|l| l.line.in_transit())
                 .sum::<u32>()
+            + self.node_in_transit()
     }
 
     /// 在跑的线数。
