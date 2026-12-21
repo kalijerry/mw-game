@@ -117,7 +117,7 @@ fn a_region_disk_seals_the_cube_above_the_port_and_puts_it_back_elsewhere() {
     for (x, y, z) in itertools(-2..2, 1..5, -2..2) {
         g.set_block(cell(x, y, z), mw_world::AIR);
     }
-    let marks = [cell(-2, 1, -2), cell(1, 4, 1), cell(0, 2, 0)];
+    let marks = [cell(-2, 1, -2), cell(1, 4, 1), cell(0, 3, 0)];
     for p in marks {
         g.set_block(p, stone);
     }
@@ -134,11 +134,11 @@ fn a_region_disk_seals_the_cube_above_the_port_and_puts_it_back_elsewhere() {
     assert!(items.entry(held, mw_play::REGION_ENTRY).is_some());
 
     // 换个地方放回：先放一块挡着，整体拒绝，一块都不放。
-    g.set_block(cell(0, 2, 0), stone);
+    g.set_block(cell(0, 3, 0), stone);
     let note = use_once(&mut g, &mut s);
     assert!(note[0].starts_with("放回失败"), "{note:?}");
     assert_eq!(g.block(cell(-2, 1, -2)), Some(mw_world::AIR));
-    g.set_block(cell(0, 2, 0), mw_world::AIR);
+    g.set_block(cell(0, 3, 0), mw_world::AIR);
     assert_eq!(use_once(&mut g, &mut s), ["已放回 3 个方块"]);
     assert!(marks.iter().all(|&p| g.block(p) == Some(stone)));
     let held = s.inv.held().unwrap();

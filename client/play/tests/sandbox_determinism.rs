@@ -46,6 +46,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.items().len(),
         356 + 795
+            + 1 // 机房产出的算力单元
             // 储块：铜、铁、煤。
             + 3
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花。
