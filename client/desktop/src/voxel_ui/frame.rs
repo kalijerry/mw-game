@@ -10,7 +10,7 @@ impl VoxelUi {
         let dt = if self.ui.paused() { 0. } else { dt };
         self.submit_staged(game);
         let out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
-        self.finish_frame(game, out)
+        self.finish_frame(game, out, input)
     }
 
     pub(crate) fn overlap<R>(
@@ -25,14 +25,29 @@ impl VoxelUi {
         let (out, result, timing) = self
             .ui
             .with_survival(|s| game.frame_with_overlapped(input, dt, s, display));
-        (self.finish_frame(game, out), result, timing)
+        (self.finish_frame(game, out, input), result, timing)
     }
 
-    fn finish_frame(&mut self, game: &mut VoxelGame, mut out: FrameOutput) -> FrameOutput {
+    fn finish_frame(
+        &mut self,
+        game: &mut VoxelGame,
+        mut out: FrameOutput,
+        _input: &FrameInput,
+    ) -> FrameOutput {
+        #[cfg(feature = "factory")]
+        if _input.use_pressed
+            && out.target.is_none()
+            && !out.vitals.dead
+            && !self.ui.ui.wants_pointer()
+        {
+            self.open_orderer(game, &mut out.notices);
+        }
         #[cfg(feature = "factory")]
         if let Some(pos) = out.opened.take() {
             if self.local.online {
                 self.local.machine_request = Some(pos);
+            } else if pos == mw_play::POUCH || game.is_frequency_chest(pos) {
+                self.local_frequency(game, pos, true);
             } else {
                 self.open_machine(game, pos);
             }

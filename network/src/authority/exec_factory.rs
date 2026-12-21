@@ -76,6 +76,9 @@ fn plan(
     else {
         bail!("not a factory command");
     };
+    if !st.chests.containers.locks.allows(*pos, player.0) {
+        bail!("容器已上锁");
+    }
     let kind = Kind::from_code(*kind).ok_or_else(|| anyhow!("unknown factory kind"))?;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
@@ -83,16 +86,20 @@ fn plan(
         .factory
         .as_ref()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let terrain = LocalTerrain::gather(
-        st.world
-            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-            .ok_or_else(|| anyhow!("terrain unavailable"))?
-            .1,
-        &st.block_table,
-        &st.chunk_revs,
-        pos.map(|c| c - REACH_PAD),
-        pos.map(|c| c + REACH_PAD),
-    );
+    let terrain = if mw_actions::factory::without_terrain(kind, *pos, item) {
+        LocalTerrain::empty(&st.block_table)
+    } else {
+        LocalTerrain::gather(
+            st.world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .ok_or_else(|| anyhow!("terrain unavailable"))?
+                .1,
+            &st.block_table,
+            &st.chunk_revs,
+            pos.map(|c| c.saturating_sub(REACH_PAD)),
+            pos.map(|c| c.saturating_add(REACH_PAD)),
+        )
+    };
     let boxes = st.chests.snap(&[]);
     let drops = super::exec_throw::SpawnView::new(st);
     let view = host.view();
@@ -148,7 +155,7 @@ fn commit(
         .ok_or_else(|| anyhow!("no factory line"))?;
     let mut receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
-        revision: host.rev() + 1,
+        revision: host.rev() + u64::from(!factory_stage.ops().is_empty()),
         placements: 0,
     };
     let mut parts = Vec::new();

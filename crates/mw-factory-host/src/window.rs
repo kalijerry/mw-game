@@ -32,6 +32,14 @@ impl<'a> FactoryView<'a> {
 }
 
 impl FactoryRead for FactoryView<'_> {
+    fn frequency_chest(&self, id: u32) -> bool {
+        self.state.frequencies.is_chest(mw_world::BlockId(id))
+    }
+
+    fn frequency(&self, v: mw_mod_factory::frequency::Visit<'_>) -> Option<u8> {
+        self.state.frequencies.check(v, self.state.industry.items())
+    }
+
     fn rev(&self) -> u64 {
         self.rev
     }
@@ -47,9 +55,20 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.usable(at(pos))
     }
 
+    fn route_desk(&self, pos: [i32; 3]) -> bool {
+        self.state.industry.pipes().accepts_orders(at(pos))
+    }
+
+    fn disk_program(&self, pos: [i32; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
+        self.state.industry.disk_program(at(pos), source)
+    }
+
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
         if parse_valve(spec).is_some() {
             return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
+        }
+        if mw_mod_camera::parse_spec(spec).is_some() {
+            return self.state.camera_configurable(at(pos), spec);
         }
         self.state.industry.configurable(at(pos), spec)
     }
@@ -94,10 +113,22 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Configure {
+                if op.item.starts_with(mw_mod_factory::frequency::RECORD) {
+                    let visit =
+                        mw_mod_factory::frequency::Visit::logged(op).ok_or("同频日志无效")?;
+                    self.frequencies.apply(visit, self.industry.items())?;
+                    done.push(1);
+                    continue;
+                }
                 if let Some(ml_s) = parse_valve(&op.item) {
                     if !self.powerplants.set_valve(at(op.pos), ml_s) {
                         return Err(format!("{:?} 处不是汽轮机", op.pos));
                     }
+                    done.push(1);
+                    continue;
+                }
+                if mw_mod_camera::parse_spec(&op.item).is_some() {
+                    self.camera_configure(at(op.pos), &op.item)?;
                     done.push(1);
                     continue;
                 }

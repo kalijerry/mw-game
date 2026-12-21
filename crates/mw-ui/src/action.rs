@@ -22,6 +22,11 @@ pub enum UiAction {
     ApplyLists(ListChoice),
     /// 玩家在调度节点页点了应用：完整的新设置行，第一条是清空。
     ApplyRoute(RouteChoice),
+    /// 同频窗口向宿主提交设置或存取，等待权威快照后刷新。
+    Frequency {
+        pos: [i32; 3],
+        spec: String,
+    },
     /// 库网终端的查询条件变了，游戏重新查询并换上新条目。
     VaultQuery(VaultQuery),
     /// 从库网取出，流体 `amount` 是毫升。取出的东西放进背包由游戏处理。
@@ -32,6 +37,10 @@ pub enum UiAction {
     },
     /// 把手持的物品存入库网。
     VaultPutHeld,
+    /// 玩家明确点下销毁或取回按钮。
+    Dispose {
+        recover: bool,
+    },
     SaveGame,
     QuitToTitle,
     ExitGame,

@@ -108,6 +108,8 @@ python3 -B -m unittest discover -s tools
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
 | `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
 | `mw-mod-blocks` | `mw-items`、`mw-runtime`、`mw-world` |
+| `mw-mod-waypoints` | `mw-items`、`mw-runtime` |
+| `mw-mod-camera` | `mw-runtime` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
@@ -124,7 +126,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-research` | `mw-runtime`、`mw-research` |
 | `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
-| `mw-mod-containers` | `mw-runtime`、`mw-items` |
+| `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置与容器锁规则） |
 | `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |
@@ -143,13 +145,13 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-reactor` | `mw-reactor`、`mw-runtime` |
 | `mw-mod-survey` | `mw-runtime`、`mw-survey` |
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
-| `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
+| `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-waypoints`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-pack-host` | `mw-runtime`，位于 `apps/`，供单机和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-actions`、`mw-crashdump`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-world`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
-| `mw-map` | 无，位于客户端工作区 |
+| `mw-map` | 无，位于 `crates/`，客户端与服务端共用 |
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
@@ -173,6 +175,7 @@ python3 -B -m unittest discover -s tools
 | PR 修改网络工作区 | 在 `ubuntu-24.04` 上检查加密连接 |
 | PR 修改共享工具链 | 两项快检都执行 |
 | 推送 `v*` 版本标签，或手动启动 | 全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
+| 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版与 PR 快检不做。手动启动勾选 `pgo`，或 PR 修改发版文件，会演练一遍训练与优化构建 |
 
 PR 和主干推送只跑上面的快检，纯文档改动跳过编译。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 

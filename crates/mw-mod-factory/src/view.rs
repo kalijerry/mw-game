@@ -4,6 +4,16 @@ use crate::Kind;
 
 /// 工厂域的只读视图。
 pub trait FactoryRead {
+    /// 是否当前物品表配套的同频箱方块。
+    fn frequency_chest(&self, _id: u32) -> bool {
+        false
+    }
+
+    /// 预检同频窗口操作，成功返回操作后的电荷（实体箱为 0）。
+    fn frequency(&self, _visit: crate::frequency::Visit<'_>) -> Option<u8> {
+        None
+    }
+
     /// 整个工厂域的修订。
     fn rev(&self) -> u64;
 
@@ -21,6 +31,17 @@ pub trait FactoryRead {
     /// 该坐标上的方块是否登记了“使用”行为（[`Kind::Use`]）。默认都没有。
     fn usable(&self, _pos: [i32; 3]) -> bool {
         false
+    }
+
+    /// 目标是否是请求桌，或已安装请求台模块的节点。绑定时只看这一格。
+    fn route_desk(&self, _pos: [i32; 3]) -> bool {
+        false
+    }
+
+    /// 在调度节点上写盘。没有源程序时取节点的当前配置，有源程序时校验并复制。
+    /// 不是节点、模块不合规或物品未登记时返回 `None`。
+    fn disk_program(&self, _pos: [i32; 3], _source: Option<&[u8]>) -> Option<Vec<u8>> {
+        None
     }
 
     /// 该坐标上的管件能否接受设置 `spec`（[`Kind::Configure`] 的物品名）。默认都不能。

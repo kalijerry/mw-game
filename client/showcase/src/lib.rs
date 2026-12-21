@@ -22,14 +22,18 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod apiary;
 pub mod coverage;
 pub mod ctx;
+pub mod disposal;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;
+pub mod frequency;
 pub mod garden;
 pub mod kiln;
 pub mod lines;
+pub mod locks;
 pub mod looks;
 pub mod mega;
 pub mod mega_grid;

@@ -16,12 +16,13 @@ impl FactoryState {
         events: &[WorldEvent],
         containers: &mut Containers,
     ) -> Vec<Dropped> {
+        self.remove_frequency_entries(events);
         self.conduits.on_events(world, events);
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));
         self.structures.apply(world, events);
         if let Some(sites) = &mut self.sites {
-            sites.apply(events);
+            sites.apply(world, events);
         }
         let structures = &self.structures;
         self.thermal

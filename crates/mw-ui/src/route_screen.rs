@@ -11,6 +11,10 @@ use crate::theme::*;
 use crate::widgets::{button, grid_rects, grid_width, panel, slot};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
+mod draw;
+mod hand;
+mod order;
+
 const COLS: usize = 9;
 const ROW_H: f32 = 18.0;
 const ADDS: [&str; 7] = [
@@ -18,7 +22,7 @@ const ADDS: [&str; 7] = [
 ];
 const STEPS: [i64; 4] = [-10, -1, 1, 10];
 
-/// 玩家点了“应用”之后的完整设置行，第一条是 `route:clear`。
+/// “应用”提交从清空开始的完整设置，手持物品按钮只提交一条命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteChoice {
     pub lines: Vec<String>,
@@ -26,6 +30,8 @@ pub struct RouteChoice {
 
 pub struct RouteScreen {
     title: String,
+    hand: Option<hand::Hand>,
+    order: Option<order::Order>,
     mods: Vec<String>,
     kits: u8,
     slots: usize,
@@ -72,6 +78,8 @@ impl RouteScreen {
         );
         Self {
             title,
+            hand: None,
+            order: None,
             mods,
             kits,
             slots,
@@ -181,6 +189,9 @@ impl RouteScreen {
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        if self.order.is_some() {
+            return self.order_event(ev);
+        }
         match *ev {
             UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
             UiEvent::Key(Key::Enter) => return self.apply(),
@@ -196,6 +207,9 @@ impl RouteScreen {
 
     fn click(&mut self) -> Vec<UiAction> {
         let (x, y) = self.pointer;
+        if let Some(cmd) = self.hand_click(x, y) {
+            return cmd;
+        }
         if let Some(i) = (0..self.mods.len()).find(|&i| self.del_btn(i).contains(x, y)) {
             self.mods.remove(i);
         } else if let Some(i) = self.step_btns().iter().position(|r| r.contains(x, y)) {
@@ -219,67 +233,6 @@ impl RouteScreen {
             return vec![UiAction::Closed];
         }
         vec![]
-    }
-
-    pub fn draw(&self, reg: &ItemRegistry, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &self.title);
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        for i in 0..self.capacity() {
-            let r = self.mod_row(i);
-            out.fill(r, SLOT);
-            out.frame(r, PANEL_EDGE, 1.0);
-            if let Some(m) = self.mods.get(i) {
-                out.text(r.x + 6.0, r.y + 3.0, m, TEXT_SIZE, TEXT, Align::Left);
-                button(out, self.del_btn(i), "x", hover(self.del_btn(i)), true);
-            }
-        }
-        let y = self.param_y();
-        out.text(
-            self.rect.x + PAD,
-            y + 4.0,
-            crate::i18n::tr_args("ui.route.amount", &[("n", &self.amount.to_string())]),
-            TEXT_SIZE,
-            TEXT,
-            Align::Left,
-        );
-        for (r, step) in self.step_btns().into_iter().zip(STEPS) {
-            button(out, r, &format!("{step:+}"), hover(r), true);
-        }
-        for (i, r) in self.cand_cells().into_iter().enumerate() {
-            let stack = Some(ItemStack::new(self.candidates[i].0, 1));
-            slot(out, reg, r, stack, hover(r), self.pick == Some(i));
-        }
-        for (r, kind) in self.add_btns().into_iter().zip(ADDS) {
-            let label = crate::i18n::tr(&format!("ui.route.add.{kind}"));
-            button(out, r, &label, hover(r), self.mods.len() < self.capacity());
-        }
-        let (minus, plus) = self.kit_btns();
-        out.text(
-            self.rect.x + PAD,
-            minus.y + 4.0,
-            crate::i18n::tr_args("ui.route.kits", &[("n", &self.kits.to_string())]),
-            TEXT_SIZE,
-            TEXT,
-            Align::Left,
-        );
-        button(out, minus, "-", hover(minus), true);
-        button(out, plus, "+", hover(plus), true);
-        let (apply, cancel) = self.bottom_btns();
-        button(
-            out,
-            apply,
-            &crate::i18n::tr("ui.label.apply"),
-            hover(apply),
-            true,
-        );
-        button(
-            out,
-            cancel,
-            &crate::i18n::tr("ui.label.cancel"),
-            hover(cancel),
-            true,
-        );
     }
 }
 

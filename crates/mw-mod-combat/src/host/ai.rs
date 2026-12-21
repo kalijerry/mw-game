@@ -3,7 +3,7 @@
 use super::data::{
     ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
     MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
-    MOB_CHASE_SPEED_MM_S,
+    MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
 };
 use super::driver::CombatHost;
 use super::ground::{line_clear, standable_feet, Ground};
@@ -46,6 +46,8 @@ pub struct AiOutput {
     pub hits: Vec<MobHit>,
     /// 被敌怪打垮的路障或护墙所在方块，宿主把它们从世界里拿掉。
     pub broken: Vec<[i32; 3]>,
+    /// 自爆的震荡者；被震开生物的新位姿已并入 `poses`，宿主还要把这些震荡者从世界里拿掉。
+    pub bursts: Vec<super::Burst>,
 }
 
 impl CombatHost {
@@ -68,6 +70,13 @@ impl CombatHost {
             .collect();
         let sites = self.view().later.sites.clone();
         for &(id, pose) in mobs {
+            // 先前某只震荡者自爆把它震开了：从新位置起算。
+            let pose = out
+                .poses
+                .iter()
+                .rev()
+                .find(|(i, _)| *i == id)
+                .map_or(pose, |&(_, p)| p);
             self.adopt_default(now_ms, id, &pose);
             let cell = pose.pos_mm.map(|v| v.div_euclid(1_000));
             if self.view().enemies.get(&id).is_some_and(|m| m.pos != cell) {
@@ -77,8 +86,15 @@ impl CombatHost {
             let Some(mob) = self.view().enemies.get(&id) else {
                 continue;
             };
+            // 瞬移幼体是中立的：不追玩家、不伤人，只推开震荡者、受袭后瞬移。
+            if mob.kind == MOB_BLINKER_KIND {
+                let live = live_poses(mobs, &out);
+                self.blinker_turn(now_ms, id, &pose, &live, g, &mut out);
+                continue;
+            }
             let (elite, last_attack_ms) = (mob.elite.clone(), mob.last_attack_ms);
             let archer = mob.kind == MOB_ARCHER_KIND;
+            let mob_is_shocker = mob.kind == MOB_SHOCKER_KIND;
             let (reach_mm, cooldown_ms) = if archer {
                 (ARCHER_RANGE_MM, ARCHER_COOLDOWN_MS)
             } else {
@@ -93,6 +109,14 @@ impl CombatHost {
                 continue;
             };
             if dist_sq > MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM {
+                continue;
+            }
+            // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
+            if mob_is_shocker && dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM {
+                let live = live_poses(mobs, &out);
+                let burst = self.shock_burst(now_ms, id, &pose, &live, g);
+                out.poses.extend(burst.moved.iter().copied());
+                out.bursts.push(burst);
                 continue;
             }
             out.frozen.push(id);
@@ -194,6 +218,17 @@ impl CombatHost {
         }
         out
     }
+}
+
+/// 此刻在世（未自爆）的敌怪，位姿取本轮已算出的最新值。
+fn live_poses(mobs: &[(u64, ActorPose)], out: &AiOutput) -> Vec<(u64, ActorPose)> {
+    mobs.iter()
+        .filter(|(o, _)| !out.bursts.iter().any(|b| b.mob == *o))
+        .map(|&(o, p)| {
+            let latest = out.poses.iter().rev().find(|(i, _)| *i == o);
+            (o, latest.map_or(p, |&(_, q)| q))
+        })
+        .collect()
 }
 
 fn t_x(pose: &ActorPose, dx: i64) -> i64 {

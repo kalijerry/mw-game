@@ -5,7 +5,9 @@
 pub mod action;
 mod creative_ops;
 pub mod creative_screen;
+mod disposal_screen;
 pub mod draw;
+pub mod frequency;
 mod grid_buttons;
 pub mod hud;
 pub mod i18n;
