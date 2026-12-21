@@ -38,6 +38,23 @@ pub const STORAGE: &str = "workshop_storage";
 /// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
 pub const ENDGAME_SITE: &str = "workshop_endgame_site";
 
+/// 开厂时读档的来源。
+enum Source<'a> {
+    Empty,
+    Dir(&'a mut DirStore),
+    Plain(&'a mut dyn StateStore),
+}
+
+impl Source<'_> {
+    fn state(&mut self) -> Option<&mut dyn StateStore> {
+        match self {
+            Self::Empty => None,
+            Self::Dir(dir) => Some(&mut **dir),
+            Self::Plain(store) => Some(&mut **store),
+        }
+    }
+}
+
 /// 完整工厂状态：单机与独立服务端共用，宿主只负责喂世界事件、推进时间与存取域。
 pub struct FactoryState {
     /// 机器、电网与井口。
@@ -74,6 +91,31 @@ impl FactoryState {
         seed: i64,
         store: Option<&mut DirStore>,
     ) -> Result<(Self, u64), String> {
+        match store {
+            Some(store) => Self::open_from(registry, items, recipes, seed, Source::Dir(store)),
+            None => Self::open_from(registry, items, recipes, seed, Source::Empty),
+        }
+    }
+
+    /// 从任意状态存储开厂（网页预演用内存存储装快照）。不恢复常驻区块索引，
+    /// 宿主自己把工厂方块作为世界事件喂回来，之后同样要调用 [`Self::align`]。
+    pub fn open_restored(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        store: &mut dyn StateStore,
+    ) -> Result<(Self, u64), String> {
+        Self::open_from(registry, items, recipes, seed, Source::Plain(store))
+    }
+
+    fn open_from(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        mut source: Source<'_>,
+    ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_remote_use();
@@ -84,10 +126,10 @@ impl FactoryState {
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
         let mut pending = None;
-        if let Some(store) = store {
+        if let Some(store) = source.state() {
             frequencies.load(store, industry.items())?;
             let problems = industry.load_state(store);
-            pending = residency::Pending::read(store, &industry.shop.factory, problems.is_empty())?;
+            let ok = problems.is_empty();
             for problem in problems {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
@@ -96,6 +138,9 @@ impl FactoryState {
             }
             for problem in tanks.load_state(store) {
                 eprintln!("存档里的储罐读不出：{problem}");
+            }
+            if let Source::Dir(dir) = &source {
+                pending = residency::Pending::read(dir, &industry.shop.factory, ok)?;
             }
         }
         let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
