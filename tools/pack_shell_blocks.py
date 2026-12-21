@@ -35,6 +35,10 @@ def table(source, name):
     return re.findall(r'group!\("([a-z0-9-]+)"\)', body)
 
 
+# `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
+DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
+
+
 def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
@@ -43,9 +47,34 @@ def extra_blocks():
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
             for e in shard["entries"]:
-                if e["kind"] == "block":
+                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    return out
+
+
+# Worldext placeholders borrow an existing terrain look (name stays the block key; art lands later).
+WORLDEXT_LOOKS = {
+    "mud": "silt", "hardpan": "dirt", "stalagmite": "stone", "stalactite": "stone", "crag_rock": "stone",
+    "landmark_boulder": "stone", "landmark_spire": "stone", "landmark_arch": "stone",
+    "stone_banded": "sandstone", "cave_crystal": "reef_crystal_rock", "cave_moss": "moss_stone",
+    "glow_mushroom": "moss_stone",
+}
+
+
+def worldext_blocks():
+    """Placeholder looks of the `WORLDEXT_GROUPS` blocks: terrain pieces reuse a terrain texture, the rest a shell."""
+    source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
+    out = {}
+    for group in table(source, "WORLDEXT_GROUPS"):
+        shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
+        for e in shard["entries"]:
+            if e["kind"] != "block":
+                continue
+            key = e["id"].split(":", 1)[1]
+            tex = WORLDEXT_LOOKS.get(key)
+            out.setdefault(key, {"model": "faces", "faces": {"all": tex}} if tex else {"model": "faces", "faces": {
+                "front": "cooling_rack_front", "side": "cooling_rack_side", "up": "cooling_rack_top", "down": "cooling_rack_top"}})
     return out
 
 
@@ -56,6 +85,7 @@ def shell_blocks():
     out = {}
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-", "bio-cls-")) and "-later" in group
+        later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
         if not (group.startswith(("industry-", "power-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
@@ -71,6 +101,8 @@ def shell_blocks():
             out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key, entry in extra_blocks().items():
+        out.setdefault(key, entry)
+    for key, entry in worldext_blocks().items():
         out.setdefault(key, entry)
     out.setdefault("plate_casing", plate_entry())  # whole-plate looks, never placed
     out.setdefault("plate_brick", plate_brick_entry())

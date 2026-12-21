@@ -113,8 +113,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
     assert_eq!(aliased.len(), 10);
     let (reg, recipes) = mw_content::default_items().unwrap();
-    // 终局与魔法分组追加在表尾：item 条目 98 + 51，block 条目的放置物品 149 + 41（推导见 legacy_catalog）。
-    const EXTRA: usize = (98 + 51) + (149 + 41);
+    // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
+    const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
@@ -122,9 +122,9 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (47 + 44 + 49 + 91 + 54) + 2 + 3 + EXTRA
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (51 + 44 + 49 + 91 + 54) + 2 + 3 + EXTRA
     );
-    // 再接物流方块的 47 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管、调度节点。
+    // 再接物流方块的 51 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管，以及三种抽屉柜与联柜器。
     let mut keys = BTreeSet::new();
     for (i, id) in items.iter().enumerate() {
         let key = item_key(id);
@@ -164,7 +164,7 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     assert_eq!(r.items_added, wired_entries("item").len() - 10);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    assert_eq!(r.logistics_items_added, 47 + 44 + 49 + 91 + 54);
+    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
@@ -196,7 +196,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
     // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
     // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
-    assert_eq!(r.cleanroom_recipes, 8);
+    // 制芯片改走化工表（耗蒸馏水），这里只剩 4 条切片。
+    assert_eq!(r.cleanroom_recipes, 4);
     assert_eq!(r.recipes_skipped.get("工位无暂定平衡").copied(), Some(4));
     // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
     // 后期分组只有一条配方挂在 item 条目上：industry-ore-later 的 grinding_ball（钢板 1 换 4 个，

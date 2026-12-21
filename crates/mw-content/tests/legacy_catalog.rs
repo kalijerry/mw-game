@@ -29,10 +29,10 @@ fn recipe_signature(
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
-    // 终局与魔法分组（本轮接入）新增物品 339，接在表尾，推导见 shard_extra 测试：
-    // item 条目 98（终局 33+21+8+13+11+12）加 51（魔法 6+2+7+1+6+9+20），
-    // block 条目的放置物品 190（终局 32+45+41+31=149，魔法 4+2+7+6+13+9=41）。
-    const EXTRA: usize = (98 + 51) + (149 + 41);
+    // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：
+    // item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
+    // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
+    const EXTRA: usize = (98 + 180) + (149 + 126);
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
@@ -44,7 +44,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 2
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 - 10)
             + (225 + 6 + 145)
-            + (47 + 44 + 49 + 91 + 54)
+            + (51 + 44 + 49 + 91 + 54)
             + 2
             + 1
             // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
@@ -150,7 +150,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
     );
     // 混合机与离心机的暂定配方 6 条：三种粉料混合各一条混合、一条拆回。
     // 回收机的暂定拆解配方 63 条：21 种材料（含铁、铜）各有板、齿轮、杆三种成品件。

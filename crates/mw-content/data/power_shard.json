@@ -48,7 +48,12 @@
   "molten_solder",
   "molten_steel",
   "molten_stainless",
-  "nitrogen"
+  "nitrogen",
+  "quartz_slurry",
+  "clay_slurry",
+  "distilled_water",
+  "sulfur_solution",
+  "fuel_oil"
  ],
  "generators": [
   {
@@ -280,7 +285,8 @@
    "priority": 3,
    "tank_ml": 4000,
    "fuels": {
-    "light_gas": 1800
+    "light_gas": 1800,
+    "fuel_oil": 3600
    }
   },
   {
@@ -291,7 +297,8 @@
    "priority": 3,
    "tank_ml": 16000,
    "fuels": {
-    "light_gas": 1800
+    "light_gas": 1800,
+    "fuel_oil": 3600
    }
   },
   {
