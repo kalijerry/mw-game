@@ -96,7 +96,10 @@ impl Site for ApiarySite {
             .and_then(|t| NonZeroU64::new(t.saturating_sub(self.at).max(1)))
     }
     fn view(&self) -> HusbandrySnapshot {
-        self.sys.snapshot()
+        HusbandrySnapshot {
+            industrial: self.industrial,
+            ..self.sys.snapshot()
+        }
     }
     fn encode(&self) -> Vec<u8> {
         let mut out = vec![u8::from(self.industrial), u8::from(self.seeded)];

@@ -266,6 +266,8 @@ impl System for HusbandrySystem {
             medium: self.medium,
             energy: self.energy,
             progress: self.progress,
+            industrial: false,
+            frames: self.frames.ids(self.now),
             life: self.house.life_left(),
             offspring: self.offspring.clone(),
             outputs: self.outputs.clone(),
