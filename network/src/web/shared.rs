@@ -79,6 +79,7 @@ impl Shared {
         let services = Arc::new(Services {
             view: Arc::new(Overview { version }),
             map: Some(service.clone()),
+            commands: None,
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()
