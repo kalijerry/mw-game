@@ -43,6 +43,10 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
+        // 移动由本机走、服务端按速度预算核对，弹跳垫在这里起作用。
+        if let Some(landing) = out.report.landed {
+            self.bounce_on_pad(&landing);
+        }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         let used = self.pick_remote_use(out.action);
