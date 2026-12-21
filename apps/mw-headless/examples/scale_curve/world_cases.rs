@@ -1,4 +1,4 @@
-//! 物流链路、电网储能与存档：全部走世界命令，与真实宿主同一路径。
+//! 物流链路、电网储能与存档：全部走世界命令，与无界面宿主同一路径。
 use super::tick::{SEED, TICK_MS};
 use mw_mod_gridstore::{GridStoreModule, GRIDSTORE_ID};
 use mw_mod_logistics::{LogisticsModule, LOGISTICS_ID};
@@ -138,38 +138,6 @@ impl Cabinets {
                 GRIDSTORE_ID,
                 format!("cabinet_mode {id} 10 0"),
             );
-        }
-        Self(w)
-    }
-
-    /// 推进一刻。
-    pub fn step(&mut self) {
-        self.0.advance(TICK_MS).unwrap();
-    }
-
-    /// 世界摘要。
-    pub fn digest(&self) -> u64 {
-        self.0.digest()
-    }
-}
-
-/// `n` 条互不相连的流体管线，各有一个满的源罐和一个大的空罐。
-pub struct Fluids(World);
-
-impl Fluids {
-    /// 布置 `n` 条管线，源罐在采样窗口内流不完。
-    pub fn build(n: usize) -> Self {
-        let mut w = world(LogisticsModule);
-        let mut op = 0;
-        for x in 0..n {
-            for text in [
-                format!("tank_add {x} 0 0 2000000000"),
-                format!("tank_add {x} 0 1 2000000000"),
-                format!("tank_fill {x} 0 0 1 2000000000"),
-                format!("link_fluid {x} 0 0 {x} 0 1 4 1"),
-            ] {
-                submit(&mut w, &mut op, LOGISTICS_ID, text);
-            }
         }
         Self(w)
     }

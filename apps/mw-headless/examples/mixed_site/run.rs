@@ -182,6 +182,7 @@ pub fn run(
             .map(|i| u64::from(chest.count_of(i)))
             .sum::<u64>();
     }
+    let digest = digest(&mut site)?;
     let run = Run {
         threads,
         phases: samples.iter().map(|v| dist(v)).collect::<Result<_, _>>()?,
@@ -190,7 +191,7 @@ pub fn run(
         live_bytes: after.live - before.live,
         save: dist(&save)?,
         save_bytes: store.0.values().map(|v| v.len() as u64).sum(),
-        digest: fnv(&store.0),
+        digest,
         worked,
         in_transit: site.state.industry.pipes().in_transit(),
         delivered,

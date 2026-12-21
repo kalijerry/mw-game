@@ -1,4 +1,5 @@
-//! 熔炉：`n` 座装满矿石与煤的熔炉逐刻推进，走单机与服务端共用的熔炼规则。
+//! 熔炉：`n` 座装满矿石与煤的熔炉逐刻推进，测单机与服务端共用的熔炼规则本身。
+//! 服务端平时不逐刻推进，而是在有人查看时一次补算一大段，那条调度不在此处测量。
 use super::tick::TICK_MS;
 use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
 use mw_mod_containers::{step_furnace, Burn, FURNACE_SLOTS};
@@ -40,8 +41,8 @@ impl Furnaces {
             let count = slots.iter().flatten().fold(0, |a, s| a * 100 + s.count);
             hash.rotate_left(5).wrapping_mul(31)
                 ^ burn.progress_ms
-                ^ burn.fuel_left_ms << 16
-                ^ u64::from(count) << 32
+                ^ (burn.fuel_left_ms << 16)
+                ^ (u64::from(count) << 32)
         })
     }
 }

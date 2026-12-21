@@ -20,6 +20,7 @@ SUITES = [
     (".", "mw-headless", "scale_curve", "apps/mw-headless/examples"),
     ("network", "mw-network", "publish_curve", "network/examples"),
     (".", "mw-headless", "mixed_curve", "apps/mw-headless/examples"),
+    (".", "mw-headless", "site_curve", "apps/mw-headless/examples"),
 ]
 # 各示例共用的场景源码子目录。对照版本默认换成当前版本的示例与这些目录。
 SCENES = ("scale_curve", "mixed_site")

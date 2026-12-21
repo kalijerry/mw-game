@@ -1,5 +1,5 @@
-//! 服务端规模曲线。`network_publish`：每刻把 N 个生物的位姿增量编码入帧并供客户端追赶；
-//! `furnaces`：N 座熔炉逐刻推进。
+//! 联机与熔炼规则的规模曲线。`network_publish`：每刻把 N 个生物的位姿增量编码入帧并供客户端追赶；
+//! `furnaces`：N 座熔炉逐刻推进熔炼规则，不含服务端的补算调度。
 //! cargo run --release --locked --example publish_curve -- [--ticks 400] [--out 文件.json]
 //! 输出的 `cases` 条目与根工作区 `scale_curve` 同形，统计由 `tools/` 下的脚本完成。
 #![deny(missing_docs, unsafe_code)]

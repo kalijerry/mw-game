@@ -7,14 +7,13 @@ mod scale_curve {
     pub(super) mod joint;
     pub(super) mod machines;
     pub(super) mod probe;
-    pub(super) mod structure_case;
     pub(super) mod tick;
     pub(super) mod world_cases;
 }
 
 use scale_curve::probe::{Degrade, Probe};
 use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
-use scale_curve::{machines::*, structure_case::Kilns, world_cases::*};
+use scale_curve::{machines::*, world_cases::*};
 
 #[global_allocator]
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
@@ -85,24 +84,6 @@ const CASES: &[Case] = &[
         cap_note: "存档对象为物流世界，规模与 logistics_links 相同。",
         ticks: 120,
         run: |n, plan| tier(n, plan, Chain::build, Chain::save, Chain::digest),
-    },
-    Case {
-        name: "fluid_lines",
-        unit: "fluid_links",
-        tiers: &[1_000, 10_000],
-        full: &[50_000],
-        cap_note: "",
-        ticks: 400,
-        run: |n, plan| tier(n, plan, Fluids::build, Fluids::step, Fluids::digest),
-    },
-    Case {
-        name: "structures",
-        unit: "kilns",
-        tiers: &[100, 300, 1_000],
-        full: &[3_000],
-        cap_note: "区块载入时重查全部窑，建场景和载入刻随窑数平方增长（Issue 1079）；1 万座时单次载入约 4 秒，修复前不可跑。",
-        ticks: 400,
-        run: |n, plan| tier(n, plan, Kilns::build, Kilns::step, Kilns::digest),
     },
 ];
 

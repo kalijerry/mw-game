@@ -1,12 +1,15 @@
-//! 多方块结构：成片的窑，每刻拆或补一块砖，并定期有区块重新载入。
+//! 多方块结构：成片的窑，分别测每刻改一块砖和每刻重新载入一个区块。
 use mw_mod_structure::{kiln_blueprint_json, kiln_bricks, StructureSite, KILN_BLOCKS};
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// 相邻窑的间距，互不接触。
 const PITCH: i32 = 8;
 const Y: i32 = 8;
-/// 每多少刻有一个区块重新载入。
-const LOAD_EVERY: usize = 20;
+/// 与规模互质的步长，让相邻两次操作离得远。
+const STRIDE: usize = 7_919;
+/// 每刻编辑的次数。单次只有几微秒，太短了判不出变化。
+const EDITS: usize = 32;
 
 /// `n` 座成形的窑。
 pub struct Kilns {
@@ -54,27 +57,38 @@ impl Kilns {
         }
     }
 
-    /// 单数刻拆一块砖，双数刻补回，轮流落在各座窑上。
-    pub fn step(&mut self) {
-        let turn = self.ticks / 2;
-        // 与规模互质的步长，让相邻两次编辑离得远。
-        let at = self.controllers[turn * 7_919 % self.controllers.len()];
+    /// 改 `EDITS` 座窑，每座改一块砖并立即重查。单数刻拆，双数刻把同一批补回。
+    pub fn edit(&mut self) {
         let broken = self.ticks % 2 == 0;
         let block = if broken { AIR } else { self.brick };
-        self.world
-            .set_block(BlockPos::new(at.x + 1, at.y, at.z), block);
-        let mut events = self.world.drain_events();
-        if self.ticks % LOAD_EVERY == 0 {
-            events.push(WorldEvent::ChunkLoaded(at.chunk()));
+        for i in 0..EDITS {
+            let turn = self.ticks / 2 * EDITS + i;
+            let at = self.controllers[turn * STRIDE % self.controllers.len()];
+            self.world
+                .set_block(BlockPos::new(at.x + 1, at.y, at.z), block);
+            let events = self.world.drain_events();
+            self.site.apply(&self.world, &events);
+            assert_eq!(self.site.formed(at), !broken);
         }
-        self.site.apply(&self.world, &events);
-        assert_eq!(self.site.formed(at), !broken);
         self.ticks += 1;
     }
 
-    /// 已推进刻数与当前成形的窑数。
+    /// 每刻有一个区块重新载入，内容不变。
+    pub fn load(&mut self) {
+        let at = self.controllers[self.ticks * STRIDE % self.controllers.len()];
+        self.site
+            .apply(&self.world, &[WorldEvent::ChunkLoaded(at.chunk())]);
+        assert!(self.site.formed(at));
+        self.ticks += 1;
+    }
+
+    /// 已推进刻数与每座窑的成形结果（朝向、段数、格子、端口）。
     pub fn digest(&self) -> u64 {
-        let formed = self.controllers.iter().filter(|&&p| self.site.formed(p));
-        (self.ticks as u64) << 32 | formed.count() as u64
+        let mut hash = DefaultHasher::new();
+        self.ticks.hash(&mut hash);
+        for &at in &self.controllers {
+            format!("{:?}", self.site.formed_info(at)).hash(&mut hash);
+        }
+        hash.finish()
     }
 }
