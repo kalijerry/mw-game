@@ -27,10 +27,9 @@ fn expected_v2() -> Vec<u8> {
     for t in [20_000u64, 32_000, 1_000, 4_000] {
         out.extend(t.to_le_bytes());
     }
-    for text in [&b"smelt_iron"[..]] {
-        out.extend((text.len() as u16).to_le_bytes());
-        out.extend(text);
-    }
+    let recipe = b"smelt_iron";
+    out.extend((recipe.len() as u16).to_le_bytes());
+    out.extend(recipe);
     let key = b"iron_ore";
     out.extend((key.len() as u16).to_le_bytes());
     out.extend(key);
