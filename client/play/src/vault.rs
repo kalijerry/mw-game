@@ -24,6 +24,8 @@ const RACKS_DOMAIN: &str = "vault-racks";
 /// 工艺卡状态在存档里的域名。
 const CARDS_DOMAIN: &str = "vault-cards";
 const ORDERS_DOMAIN: &str = "vault-orders";
+/// 线缆断面在存档里的域名。
+const CUTS_DOMAIN: &str = "vault-cuts";
 
 pub struct VaultNet {
     network: Network,
@@ -106,6 +108,9 @@ impl VaultNet {
         }) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
+        }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
         }
@@ -122,6 +127,10 @@ impl VaultNet {
         }
         if let Err(e) = self.load_orders(store, items) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
+        }
+        let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
+        if let Err(e) = cuts.and_then(|b| b.map_or(Ok(()), |b| self.network.load_cuts(&b))) {
+            failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
