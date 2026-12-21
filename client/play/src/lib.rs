@@ -42,6 +42,8 @@ mod dimension_api;
 #[cfg(feature = "factory")]
 mod sorter_api;
 #[cfg(feature = "factory")]
+mod tank_api;
+#[cfg(feature = "factory")]
 mod valve_api;
 pub use dimension_api::main_dimension_slug;
 mod dimension_clock;
@@ -180,8 +182,8 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, WindowState, FILTER_PREFIX,
-    LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
+    WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
@@ -230,6 +232,8 @@ pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
+#[cfg(feature = "factory")]
+pub use tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
