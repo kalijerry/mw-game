@@ -88,6 +88,8 @@ pub enum ServerCommand {
     Kill,
     /// 个人路标命令，参数原样交给路标域（子命令在解析时核对）。只改发令玩家自己的路标。
     Waypoint(String),
+    /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
+    WebPair,
 }
 
 impl ServerCommand {
@@ -114,6 +116,10 @@ impl ServerCommand {
             "whitelist" => parse_whitelist(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
             "waypoint" => parse_waypoint(&parts[1..]),
+            "webpair" => {
+                ensure!(parts.len() == 1, "usage: /webpair");
+                Ok(Self::WebPair)
+            }
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -128,6 +134,7 @@ impl ServerCommand {
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,
+            Self::WebPair => CommandPerm::Web,
             Self::Kick { .. } | Self::Ban { .. } | Self::Unban { .. } | Self::Whitelist(_) => {
                 CommandPerm::Admin
             }

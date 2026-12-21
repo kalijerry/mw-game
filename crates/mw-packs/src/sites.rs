@@ -90,6 +90,13 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::STORE_ID,
             place_args: "",
         });
+        for (block, kind) in mw_mod_magic::PORT_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_magic::STORE_ID,
+                place_args: kind,
+            });
+        }
         modules.add(mw_mod_magic::InfusionTableModule);
         for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2"]) {
             sites.push(PackSite {
@@ -98,6 +105,12 @@ pub fn pack_sites() -> PackSites {
                 place_args: tier,
             });
         }
+        modules.add(mw_mod_magic::ResearchDeskModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::RESEARCH_BLOCK,
+            target: mw_mod_magic::RESEARCH_ID,
+            place_args: "",
+        });
     }
     #[cfg(feature = "magic")]
     {
@@ -105,6 +118,15 @@ pub fn pack_sites() -> PackSites {
         sites.push(PackSite {
             block: mw_mod_magic::ALTAR_BLOCK,
             target: mw_mod_magic::ALTAR_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::BrewCauldronModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::BREW_BLOCK,
+            target: mw_mod_magic::BREW_ID,
             place_args: "",
         });
     }

@@ -121,6 +121,7 @@ fn run_inner(
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),
         ServerCommand::Waypoint(line) => super::waypoints::run(st, player, line),
+        ServerCommand::WebPair => super::web_step::run_webpair(st, player),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
@@ -200,7 +201,7 @@ fn run_setblock(
     let part = st.world_part(TERRAIN_ID, (0, world_op), &payload);
     let logged = st.log_parts(
         Ledger::Server,
-        who,
+        (who.0, who.1, st.world.now_ms(), who.3),
         mw_journal::Handoff::None,
         vec![part],
         &planned.encode()?,
@@ -230,6 +231,7 @@ fn run_setblock(
     );
     if world_receipt.revision > expected_revision {
         st.mark_chunk_dirty(chunk);
+        st.track_vacuum_block(pos, block == mw_factory_host::VACUUM_BLOCK);
     }
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,

@@ -44,6 +44,7 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod drop_replay;
 mod economy;
 mod exec;
 mod exec_act;
@@ -107,6 +108,7 @@ mod terrain;
 mod vitals;
 mod vitals_io;
 mod waypoints;
+mod web_step;
 mod wildlife;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;

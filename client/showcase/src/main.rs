@@ -11,7 +11,7 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
     apiary, coverage, ctx, disposal, factory, fauna, fluid_cells, garden, kiln, lines, mega,
-    plants, reactors, report, routing, smelting, sorting, vault, wells,
+    plants, reactors, report, routing, smelting, sorting, vacuum, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -132,11 +132,13 @@ fn run() -> Result<bool, String> {
     let sink = disposal::sink(&mut game)?;
     let mut locked = mw_showcase::locks::build(&mut game)?;
     let mut frequency = mw_showcase::frequency::build(&mut game)?;
+    let mut collector = vacuum::build(&mut game)?;
     let mut oven = kiln::build(&mut game)?;
     let mut foundry = smelting::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
+    let mut particles = mw_showcase::endgame::build(&mut game)?;
     lap("zones");
     let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
     big.lines.push(mega::census_line(&mut game, &mods));
@@ -195,12 +197,17 @@ fn run() -> Result<bool, String> {
     bees.lines.extend(apiary::verify(&mut game, "读档后："));
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
-    // 调度分区最后核对：它要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
+    // 这两个分区都要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
     locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
     frequency
         .lines
         .push(mw_showcase::frequency::verify(&mut game)?);
+    collector.lines.push(vacuum::verify(&mut game)?);
+    // 终局分区也要推进游戏时间（一份微粒 300 秒），排在最后。
+    particles
+        .lines
+        .extend(mw_showcase::endgame::verify(&mut game)?);
     lap("verify");
     big.lines
         .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
@@ -210,7 +217,7 @@ fn run() -> Result<bool, String> {
     drop(game);
     let zones = [
         zone, fluids, bees, yard, ranch, range, field, belt, sorter, router, bin, sink, locked,
-        frequency, oven, foundry, disks, burners, atoms, big,
+        frequency, collector, oven, foundry, disks, burners, atoms, particles, big,
     ];
     let pending: Vec<String> = cov
         .pending
@@ -234,4 +241,26 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+#[test]
+fn vacuum_zone_keeps_its_filter_and_contents_after_reopen() -> Result<(), String> {
+    let world = std::env::temp_dir().join(format!("mw-vacuum-zone-{}", std::process::id()));
+    std::fs::create_dir(&world).map_err(|e| e.to_string())?;
+    let run = || {
+        let mut game = open(&world, 1)?;
+        ctx::hover(&mut game);
+        let mut report = vacuum::build(&mut game)?;
+        game.save()?;
+        drop(game);
+        let mut game = open(&world, 1)?;
+        ctx::hover(&mut game);
+        report.lines.push(vacuum::verify(&mut game)?);
+        Ok::<_, String>(report)
+    };
+    let report = run();
+    std::fs::remove_dir_all(&world).map_err(|e| e.to_string())?;
+    let report = report?;
+    assert!(!report.failed(), "{:?}", report.lines);
+    Ok(())
 }

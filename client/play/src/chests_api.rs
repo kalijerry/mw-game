@@ -28,6 +28,10 @@ impl VoxelGame {
 
     /// 取得指定位置箱子的共享句柄；方块不是箱子或箱子模块停用时返回 `None`。
     pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
+        if let Some(life) = &self.remote_life {
+            let (at, block, shared) = life.chest.as_ref()?;
+            return (*at == pos && self.block(pos) == Some(*block)).then(|| shared.clone());
+        }
         if !self.allowed(pos) {
             return None;
         }
@@ -37,5 +41,14 @@ impl VoxelGame {
             .base
             .chests
             .chest_at(self.dim.streamer.world(), pos)
+    }
+
+    /// 给指定位置的抽屉柜装一个加深件，成功返回真（由调用方扣手持物品）。
+    pub fn install_depth_kit(&mut self, pos: BlockPos) -> bool {
+        let Some(shared) = self.chest_at(pos) else {
+            return false;
+        };
+        self.chests()
+            .install_depth_kit(self.dim.streamer.world(), pos, &shared)
     }
 }

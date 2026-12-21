@@ -13,9 +13,11 @@
 //! - [`lines`]：物流分区，设备之间用物品管相连。
 //! - [`routing`]：调度分区，仓库节点供货、请求节点按目标数补货。
 //! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
+//! - [`vacuum`]：吸物箱分区，地面石框标出六格吸取范围，名单只收煤。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
 //! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
+//! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -26,6 +28,7 @@ pub mod apiary;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
+pub mod endgame;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;
@@ -43,6 +46,7 @@ pub mod report;
 pub mod routing;
 pub mod smelting;
 pub mod sorting;
+pub mod vacuum;
 pub mod vault;
 pub mod wells;
 
