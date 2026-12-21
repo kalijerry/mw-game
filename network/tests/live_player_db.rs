@@ -1,4 +1,5 @@
 //! 绑定玩家数据库的独服：玩家分片进库，停服备份恢复后取回备份时刻的那份。
+#![cfg(feature = "player-db")]
 
 use anyhow::Result;
 use mw_network::{
