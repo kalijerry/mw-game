@@ -177,7 +177,7 @@ impl VoxelGame {
                     // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
                     #[cfg(feature = "factory")]
                     if opened.is_none() {
-                        used_block = self.industry().is_some_and(|i| i.use_block(p));
+                        used_block = self.use_factory_block(p);
                         if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
                             use_notes.push(crate::i18n::tr(key));
                         }
@@ -208,11 +208,7 @@ impl VoxelGame {
             opened = Some(crate::POUCH);
         }
         self.times.lap("edit");
-        let update = self.dim.streamer.update(BlockPos::new(
-            out.camera.eye.x.floor() as i32,
-            out.camera.eye.y.floor() as i32,
-            out.camera.eye.z.floor() as i32,
-        ));
+        let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);

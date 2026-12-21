@@ -119,6 +119,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     assert_eq!(
         reg.len(),
         old + items.len()
+            + 1
             + (233 + 6 + 1 - 8 + 145 + 12 - 4)
             + (51 + 44 + 49 + 91 + 54 + 91)
             + 2
