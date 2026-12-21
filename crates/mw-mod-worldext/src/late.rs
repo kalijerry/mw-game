@@ -45,6 +45,9 @@ pub(crate) const LATE: &[&str] = &[
     "outcrop_silver",
 ];
 
+/// 由其他模块登记的方块：照常进 `Generators` 的方块表，但不再进运行时的登记名单，免得重复登记。
+pub(crate) const OWNED_ELSEWHERE: &[&str] = &["outcrop_generic"];
+
 /// 按名称查出后期地形阶段的方块编号。
 pub(crate) fn late_blocks(blocks: &Registry) -> Result<LateBlocks, String> {
     let id = |name: &str| {
