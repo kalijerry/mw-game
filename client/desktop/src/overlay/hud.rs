@@ -9,8 +9,7 @@ use mw_ui::i18n::{tr, tr_args};
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
     pub pos: Vec3,
-    /// 脚下生态的中文名。
-    pub biome: &'a str,
+    pub biome: &'a str, // 脚下生态的中文名
     /// 弧度，0 朝北，顺时针。
     pub yaw: f32,
     pub pitch: f32,
