@@ -6,8 +6,10 @@ use mw_world::{BlockAccess, BlockPos, World};
 /// 一个抽屉柜最多装几个加深件。
 pub(crate) const MAX_DEPTH_KITS: u32 = 3;
 /// 联柜器的连接范围（格）。
+#[cfg(feature = "factory")]
 pub(crate) const HUB_RANGE: i32 = 12;
 /// 一个联柜器最多连接的抽屉柜数。
+#[cfg(feature = "factory")]
 pub(crate) const HUB_MAX_CABINETS: usize = 32;
 
 impl Chests {
@@ -18,6 +20,7 @@ impl Chests {
 
     /// 联柜器连接的抽屉柜：三轴最大距离不超过 [`HUB_RANGE`] 格，最多 [`HUB_MAX_CABINETS`] 个，按坐标顺序。
     /// 只算已经建立过存储的抽屉柜（空柜也会在第一次被用到时建立）。
+    #[cfg(feature = "factory")]
     pub(crate) fn hub_members(&self, world: &World, hub: BlockPos) -> Vec<SharedChest> {
         let near = |p: &BlockPos| {
             (p.x - hub.x)

@@ -163,6 +163,7 @@ pub struct Chests {
     buffers: Vec<(BlockId, u8)>,
     pub(crate) hub: Option<BlockId>,
     /// 管线接过的联柜器位置，用来稳定地给出端点身份。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) hubs_seen: std::collections::BTreeSet<BlockPos>,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
     pub(crate) chests: BTreeMap<BlockPos, SharedChest>,
