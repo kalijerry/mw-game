@@ -53,7 +53,6 @@ mod ui_audio;
 mod ui_dock;
 mod ui_open;
 mod ui_scope;
-mod ui_screen;
 pub mod vault_screen;
 pub mod widgets;
 

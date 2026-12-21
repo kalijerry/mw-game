@@ -4,22 +4,44 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
-use crate::draw::DrawList;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
+use crate::label_screen::LabelScreen;
+use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
-use crate::menu::Menu;
-use crate::pack_ui::UiScope;
-use crate::recipe_view::RecipeScreen;
 use crate::settings::Settings;
-pub use crate::ui_screen::Screen;
+use crate::vault_screen::VaultScreen;
+use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{menu::Menu, pack_ui::UiScope};
+use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
+use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
 /// 界面读取的只读数据。
 #[derive(Clone, Copy)]
 pub struct Data<'a> {
     pub items: &'a ItemRegistry,
     pub recipes: &'a RecipeRegistry,
+}
+
+pub enum Screen {
+    /// 只有快捷栏和准星，鼠标由游戏接管。
+    Hud,
+    Inventory(Box<InventoryScreen>),
+    /// 创造模式的物品栏：分类标签页，“背包”标签里是普通背包。
+    Creative(Box<CreativeScreen>),
+    Machine(Box<MachineScreen>),
+    Recipes(Box<RecipeScreen>),
+    Label(Box<LabelScreen>),
+    List(Box<ListScreen>),
+    Route(Box<RouteScreen>),
+    Frequency(Box<crate::frequency::FrequencyScreen>),
+    Tank(Box<TankScreen>),
+    Site(Box<SiteScreen>),
+    Disposal(Box<crate::disposal_screen::Screen>),
+    Vault(Box<VaultScreen>),
+    Drive(Box<DriveScreen>),
+    Menu(Box<Menu>),
 }
 
 pub struct Ui {
