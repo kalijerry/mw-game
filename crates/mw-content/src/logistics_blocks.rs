@@ -80,6 +80,9 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 分叉管与分拣管放在最后，已有方块的编号不变。
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
+    // 调度节点：贴在容器和管之间的整格方块，由调度网运转。
+    out.push(block("route_node".into(), LogisticsLook::Part));
+    out.push(block("route_desk_block".into(), LogisticsLook::Part));
     for b in later_blocks() {
         if out.iter().all(|o| o.key != b.key) {
             out.push(b);
@@ -114,7 +117,8 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
 /// 后期分组里已经接上运转的方块外观；其余仍是占位整格。
 fn later_look(key: &str) -> LogisticsLook {
     match key {
-        "chest_display" | "chest_blast" => LogisticsLook::Chest,
+        "chest_display" | "chest_blast" | "buffer_chest_t0" | "buffer_chest_t1"
+        | "buffer_chest_t2" | "buffer_chest_t3" => LogisticsLook::Chest,
         "tank_blast" => LogisticsLook::Tank,
         // 单向管：与物品管同形，方向由流向箭头给出。
         "pipe_check" => LogisticsLook::Pipe,
