@@ -1,7 +1,4 @@
 //! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
-
-use mw_items::{ItemRegistry, PlayerInv};
-
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
 use crate::hud;
@@ -16,8 +13,14 @@ use crate::{draw::DrawList, drive_screen::DriveScreen};
 use crate::{menu::Menu, pack_ui::UiScope};
 use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
+use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
-pub use crate::ui_open::Data;
+/// 界面读取的只读数据。
+#[derive(Clone, Copy)]
+pub struct Data<'a> {
+    pub items: &'a ItemRegistry,
+    pub recipes: &'a RecipeRegistry,
+}
 
 pub enum Screen {
     /// 只有快捷栏和准星，鼠标由游戏接管。
@@ -128,6 +131,7 @@ impl Ui {
 
     /// 直接关闭当前界面，回到只有快捷栏的状态。
     pub fn close(&mut self) {
+        self.dock.window.close();
         self.screen = Screen::Hud;
     }
 
@@ -137,6 +141,7 @@ impl Ui {
     }
 
     pub fn open_creative(&mut self, reg: &ItemRegistry) {
+        self.dock.window.close();
         self.screen = Screen::Creative(Box::new(CreativeScreen::with_tabs(
             self.size,
             reg,
@@ -146,13 +151,8 @@ impl Ui {
 
     /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
     pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
+        self.dock.window.close();
         self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
-    }
-
-    pub fn open_recipes(&mut self, data: &Data) {
-        let mut screen = RecipeScreen::new(self.size, data.items);
-        screen.book = self.dock.book.clone();
-        self.screen = Screen::Recipes(Box::new(screen));
     }
 
     /// `machine` 仅在机器界面打开时使用。
