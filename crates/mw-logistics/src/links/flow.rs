@@ -2,13 +2,20 @@
 //! 直到两端储罐或端口授权变了才醒来。
 //!
 //! 每次回调仍按登记顺序处理。醒来的线先在两端不变的前提下补齐休眠期间的时钟和
-//! 流量余量，再接着走。约定调用方不跳过 [`FluidSchedule::next_event_ms`] 报告的时刻，
-//! 多出来的回调不影响结果。
+//! 流量余量，再接着走。
+//!
+//! 结果与逐线轮询一致，前提是调用方改动两端以后重新询问 [`FluidSchedule::next_event_ms`]，
+//! 并在它报告的每个时刻回调。逐线轮询时，堵住的线也报告每个边界，空闲的线（管内和来源
+//! 都空）借这些回调走时钟，它从哪个边界起看见新来的液体由此决定。所以这里按相位
+//! 统计堵住的线，推算轮询会有的最近一次回调。
+
+mod phases;
 
 use crate::client::FluidLink;
 use crate::fluid::{FluidLine, FluidLineState, TICK_MS};
 use crate::logistics_x_later::Epoch;
 use crate::watch::{Bell, Queue};
+use phases::Phases;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 use std::ops::Bound::{Excluded, Unbounded};
@@ -27,6 +34,10 @@ pub struct FluidSchedule {
     queue: Arc<Queue>,
     /// 已从队列取出、等下一次回调处理的线。
     woken: Vec<usize>,
+    /// 休眠时还有液体可动的线（堵住的线）的边界相位，空闲或醒着为空。
+    stuck: Vec<Option<u8>>,
+    /// 各相位上堵住的线数。
+    phases: Phases,
     now: u64,
     /// 前多少条线经历过至少一次回调。其后的新线还没有补时钟的依据。
     started: usize,
@@ -54,18 +65,17 @@ impl FluidSchedule {
     pub fn extend<L: AsRef<FluidLink>>(&mut self, lines: &[L], seen: impl Fn(&FluidLink) -> u64) {
         for (id, line) in lines.iter().enumerate().skip(self.len()) {
             let link = line.as_ref();
-            let bell = Bell::new(id, &self.queue);
-            for tank in [&link.src, &link.dst] {
-                tank.write()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .watch(bell.clone());
-            }
+            let ends = [&link.src, &link.dst].map(|tank| {
+                let tank = tank.read().unwrap_or_else(|e| e.into_inner());
+                tank.watchers().share()
+            });
             for epoch in link.line.permit_epochs() {
                 if !self.epochs.iter().any(|(e, _)| e.same(epoch)) {
                     self.epochs.push((epoch.clone(), epoch.now()));
                 }
             }
-            self.bells.push(bell);
+            self.bells.push(Bell::new(id, &self.queue, ends));
+            self.stuck.push(None);
             self.seen.push(seen(link));
             self.due.entry(0).or_default().push(id);
         }
@@ -88,15 +98,31 @@ impl FluidSchedule {
         // 醒来的线截至上次回调都没有变化，先补到那一刻。
         for &id in &todo {
             self.catch_up(lines, id, last);
-            // 无事可做的线不报事件，更早的边界要在本刻的变化之前走完。
-            let before = self.last_tick_before(lines, id, now);
-            if before > self.seen[id] && Self::idle(&lines[id]) {
-                visit(id, &mut lines[id], before - self.seen[id]);
-                self.seen[id] = before;
+            if Self::idle(&lines[id]) {
+                self.unstick(id);
             }
+        }
+        let mut prev = self.phases.latest(last, now);
+        for &id in &todo {
+            self.unstick(id);
         }
         while self.due.first_key_value().is_some_and(|(&t, _)| t <= now) {
             todo.append(&mut self.due.pop_first().expect("刚看过").1);
+        }
+        // 能流动的线有更早的边界，说明调用方跳过了事件，中间没有别的回调。
+        let skipped = |id: &usize| {
+            self.seen[*id] + self.until_tick(lines, *id) < now && !Self::idle(&lines[*id])
+        };
+        if prev > last && todo.iter().any(skipped) {
+            prev = last;
+        }
+        // 空闲的线已在那次回调走过更早的边界，看不到之后的变化。
+        for &id in &todo {
+            let ms = prev.saturating_sub(self.seen[id]);
+            if id < self.started && ms >= self.until_tick(lines, id) && Self::idle(&lines[id]) {
+                visit(id, &mut lines[id], ms);
+                self.seen[id] = prev;
+            }
         }
         todo.sort_unstable();
         let mut todo = todo.into_iter().peekable();
@@ -110,22 +136,25 @@ impl FluidSchedule {
             };
             let dt = now.saturating_sub(self.seen[id]);
             if dt < self.until_tick(lines, id) {
-                self.wait(lines, id);
+                if Self::idle(&lines[id]) {
+                    self.sleep(lines, id);
+                } else {
+                    self.wait(lines, id);
+                }
                 continue;
             }
             let settled = visit(id, &mut lines[id], dt);
             self.seen[id] = self.seen[id].max(now);
             if settled || Self::idle(&lines[id]) {
-                self.bells[id].sleep();
+                self.sleep(lines, id);
             } else {
                 self.wait(lines, id);
             }
             self.queue.drain_into(&mut rung);
             for other in rung.drain(..) {
                 if other > id {
-                    // 变化发生在 now，更早的边界上它还睡着。
-                    let before = self.last_tick_before(lines, other, now);
-                    self.catch_up(lines, other, last.max(before));
+                    self.catch_up(lines, other, prev);
+                    self.unstick(other);
                     late.push(Reverse(other));
                 } else {
                     self.woken.push(other);
@@ -147,7 +176,8 @@ impl FluidSchedule {
             let t = (self.seen[id] + lag).checked_add(TICK_MS - pending)?;
             (t > now).then_some(t)
         };
-        let later = self.due.range((Excluded(now), Unbounded)).next();
+        let later = self.due.range((Excluded(now), Unbounded));
+        let later = later.map(|(_, ids)| ids.iter().filter_map(|&id| event(id)).min());
         let stale = self.due.range(..=now).flat_map(|(_, ids)| ids);
         let near = stale.chain(&self.woken).filter_map(|&id| event(id)).min();
         let rung = self
@@ -160,7 +190,7 @@ impl FluidSchedule {
             .any(|(e, seen)| e.now() != *seen)
             .then(|| (0..self.len()).filter_map(event).min())
             .flatten();
-        let soonest = [near, rung, opened, later.map(|(&t, _)| t)];
+        let soonest = [near, rung, opened, later.flatten().next()];
         soonest.into_iter().flatten().min()
     }
 
@@ -194,21 +224,34 @@ impl FluidSchedule {
     fn catch_up<L: AsMut<FluidLink>>(&mut self, lines: &mut [L], id: usize, to: u64) {
         let ms = to.saturating_sub(self.seen[id]);
         if ms > 0 {
-            lines[id].as_mut().line.rest(ms);
+            let line = &mut lines[id].as_mut().line;
+            // 空闲的线每走一步都会清掉上一次的堵塞原因。
+            if self.stuck[id].is_none() && line.is_empty() && line.pending_ms() + ms >= TICK_MS {
+                line.blocked = None;
+            }
+            line.rest(ms);
             self.seen[id] = to;
         }
     }
 
-    // 严格早于 `now` 的最近一个边界。
-    fn last_tick_before<L: AsRef<FluidLink>>(&self, lines: &[L], id: usize, now: u64) -> u64 {
-        let pending = lines[id].as_ref().line.pending_ms();
-        let paid = now.saturating_sub(self.seen[id]) + pending;
-        let ticks = paid.div_ceil(TICK_MS).saturating_sub(1);
-        self.seen[id] + (ticks * TICK_MS).saturating_sub(pending)
-    }
-
     fn until_tick<L: AsRef<FluidLink>>(&self, lines: &[L], id: usize) -> u64 {
         TICK_MS.saturating_sub(lines[id].as_ref().line.pending_ms())
+    }
+
+    fn sleep<L: AsRef<FluidLink>>(&mut self, lines: &[L], id: usize) {
+        if !Self::idle(&lines[id]) {
+            let at = self.seen[id] + self.until_tick(lines, id);
+            let phase = (at % TICK_MS) as u8;
+            self.phases.add(phase);
+            self.stuck[id] = Some(phase);
+        }
+        self.bells[id].sleep();
+    }
+
+    fn unstick(&mut self, id: usize) {
+        if let Some(phase) = self.stuck[id].take() {
+            self.phases.remove(phase);
+        }
     }
 
     fn wait<L: AsRef<FluidLink>>(&mut self, lines: &[L], id: usize) {

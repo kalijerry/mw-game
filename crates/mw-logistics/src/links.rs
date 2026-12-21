@@ -87,11 +87,8 @@ impl LinkSet {
     // 流体线不申请供电，推进和供电后的一步是同一件事。
     fn deliver_fluids(&mut self, now_ms: u64) {
         if self.polling {
-            // 先走完严格更早的边界，本刻的变化不能倒流回去。
-            for at in [now_ms.saturating_sub(1), now_ms] {
-                for line in &mut self.fluids {
-                    line.deliver(at);
-                }
+            for line in &mut self.fluids {
+                line.deliver(now_ms);
             }
             return;
         }

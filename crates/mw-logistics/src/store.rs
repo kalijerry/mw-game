@@ -1,8 +1,7 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
-use crate::watch::{Bell, Watchers};
+use crate::watch::Watchers;
 use crate::{Blocked, FluidId, ItemId, Stack};
-use std::sync::Arc;
 
 /// Something that can give and take items. `give` returns how many items
 /// were accepted; the caller keeps the rest.
@@ -194,8 +193,9 @@ impl Tank {
         }
     }
 
-    pub(crate) fn watch(&mut self, bell: Arc<Bell>) {
-        self.watchers.add(bell);
+    /// The list a line puts itself on to sleep until this tank changes.
+    pub(crate) fn watchers(&self) -> &Watchers {
+        &self.watchers
     }
 
     pub fn contents(&self) -> Option<(FluidId, u32)> {
