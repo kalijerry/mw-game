@@ -67,8 +67,8 @@ def generate(out, size=16):
     drawn.update(fallback_icons(registered_items(), hand_drawn))
     for name, img in drawn.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
-    for name, img in gui_tiles().items():
-        save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))
+    for name, img in gui_tiles(size).items():
+        save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())
