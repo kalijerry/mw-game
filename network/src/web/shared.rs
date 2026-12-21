@@ -87,6 +87,7 @@ impl Shared {
             view: Arc::new(Overview { version }),
             map: Some(service.clone()),
             commands: Some(Arc::new(WebSink { ops: ops.clone() })),
+            cameras: None,
         });
         let (gw, flag) = (gateway.clone(), stop.clone());
         std::thread::Builder::new()

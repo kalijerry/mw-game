@@ -1,6 +1,7 @@
 // 网关页：配对登录，然后经 WebSocket 订阅只读总览。令牌只放在 localStorage，不进地址栏。
 import { overview, base } from "./views.js";
 import { mountMap } from "./map.js";
+import { mountCamera } from "./camera.js";
 
 const KEY = "mw-console-token";
 const app = document.getElementById("app");
@@ -15,12 +16,19 @@ let unmount = null;
 function render(pushed = false) {
   if (!data) return;
   const parts = location.hash.replace(/^#\/?/, "").split("/");
-  if (pushed && parts[0] === "map") return; // 总览推送不重置地图
+  if (pushed && (parts[0] === "map" || parts[0] === "camera")) return; // 总览推送不重置地图和监控
   if (unmount) { unmount(); unmount = null; }
   if (parts[0] === "map") {
     where.textContent = "地图";
     app.textContent = "加载地图…";
     mountMap(app, localStorage.getItem(KEY)).then(u => { unmount = u; }, () => { app.textContent = "这个网关没有开放地图。"; });
+    return;
+  }
+  if (parts[0] === "camera") {
+    where.textContent = "监控";
+    app.textContent = "加载监控…";
+    const id = parts[1] === undefined ? undefined : decodeURIComponent(parts[1]);
+    mountCamera(app, localStorage.getItem(KEY), id).then(u => { unmount = u; }, () => { app.textContent = "这个网关没有开放监控。"; });
     return;
   }
   if (parts[0] === "base") {

@@ -1,11 +1,25 @@
 //! 一次采样到的画面内容。坐标是世界坐标；视野外和看不到的项由本包丢掉。
 
+/// 机器状态码，网页按它上色。
+pub mod status {
+    /// 没有订单，空闲。
+    pub const IDLE: u8 = 0;
+    /// 正在生产。
+    pub const RUNNING: u8 = 1;
+    /// 缺料。
+    pub const MISSING: u8 = 2;
+    /// 缺电。
+    pub const NO_POWER: u8 = 3;
+    /// 其他原因停着（产物堵住、缺流体等）。
+    pub const BLOCKED: u8 = 4;
+}
+
 /// 一台机器。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Machine {
     /// 所在格。
     pub pos: [i32; 3],
-    /// 状态码，由调用方定义（运转、缺料、缺电等）。
+    /// 状态码，见 [`status`]。
     pub status: u8,
     /// 当前批次进度，千分比。
     pub progress: u16,

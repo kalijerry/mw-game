@@ -517,6 +517,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",

@@ -16,5 +16,6 @@ mod volume;
 
 pub use frame::{Blocks, DecodeError, Frame, MAX_FRAME_BYTES};
 pub use publish::{Publisher, FRAME_INTERVAL_MS};
+pub use scene::status;
 pub use scene::{Actor, ActorKind, Cargo, Machine, Scene};
 pub use volume::{Facing, Volume};
