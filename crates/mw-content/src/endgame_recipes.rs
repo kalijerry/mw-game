@@ -49,7 +49,7 @@ const BASALT_STATION: &str = "crusher";
 pub fn basalt_item_rows() -> Vec<Value> {
     vec![
         json!({"key": "basalt_dust", "name": "玄武岩粉", "category": "material",
-                "max_stack": 64, "color": 0x5A5A_64}),
+                "max_stack": 64, "color": 5_921_380}),
     ]
 }
 
