@@ -85,6 +85,23 @@ pub fn export(items: &ItemRegistry, recipes: &RecipeRegistry) -> Value {
     json!({ "format": FORMAT, "items": item_list, "recipes": recipe_list, "stations": stations })
 }
 
+/// 百科收录的玩法包标识，与服务端装配的物品来源一致。
+const PACKS: [&str; 13] = [
+    "machine",
+    "logistics",
+    "structure",
+    "power",
+    "fluidfield",
+    "vault",
+    "farm",
+    "husbandry",
+    "combat",
+    "endgame",
+    "magic",
+    "blocks",
+    "culture",
+];
+
 /// 全部内置玩法包的完整百科数据。装配顺序与服务端、单机一致：基础沙盒、各包物品，
 /// 再接各包的后置物品（工业分片等）。只用 `mw-packs` 与 `mw-sandbox` 的公开接口。
 pub fn default_export() -> Result<Value, String> {
