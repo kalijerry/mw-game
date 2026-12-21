@@ -42,6 +42,9 @@ pub use builtin::builtin;
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::register_frequency_chest;
+/// 被动农区机器要看周围方块，宿主用这些登记世界读取。
+#[cfg(feature = "farm")]
+pub use mw_mod_farm::{FarmDeviceView, DEVICE_PROBES, FARM_DEVICES_ID};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
