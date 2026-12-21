@@ -22,6 +22,7 @@ impl FactoryState {
         let mut out = self.tanks.on_events(world, events);
         out.extend(self.industry.apply(world, events));
         self.structures.apply(world, events);
+        self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
         }
@@ -47,6 +48,7 @@ impl FactoryState {
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
         self.drain_endgame();
+        out.extend(self.plant_events(world, events));
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -66,6 +68,7 @@ impl FactoryState {
             self.thermal
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
+        edits.extend(self.alarms.edits(world, &self.industry));
         edits
     }
 
@@ -78,6 +81,7 @@ impl FactoryState {
             wells.settle_to(target);
         }
         self.industry.shop.advance(dt_ms)?;
+        self.plant.advance(dt_ms);
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
