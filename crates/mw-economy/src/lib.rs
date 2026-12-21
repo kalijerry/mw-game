@@ -10,6 +10,7 @@ pub mod quest;
 pub mod rng;
 mod save;
 pub mod tools_quest_guidance;
+pub mod tools_quest_guidance_later;
 pub mod trophy;
 
 pub use bag::*;
