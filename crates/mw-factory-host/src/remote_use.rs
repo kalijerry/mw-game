@@ -6,26 +6,43 @@
 use crate::{Industry, UseHandler};
 use mw_world::BlockPos;
 
+/// 提示语在语言文件里的键。
+const KEY_SELECTED: &str = "play.factory.remote.selected";
+const KEY_CANCELLED: &str = "play.factory.remote.cancelled";
+const KEY_PAIRED: &str = "play.factory.remote.paired";
+const KEY_UNPAIRED: &str = "play.factory.remote.unpaired";
+const KEY_FAILED: &str = "play.factory.remote.failed";
+
 fn usable(ind: &Industry, pos: BlockPos) -> bool {
     ind.shop.factory.cables.is_remote_station(pos)
 }
 
 fn act(ind: &mut Industry, pos: BlockPos) -> bool {
-    let cables = &mut ind.shop.factory;
-    if cables.cables.remote_partner(pos).is_some() {
+    let (ok, key) = toggle(ind, pos);
+    ind.notice = Some(key);
+    ok
+}
+
+fn toggle(ind: &mut Industry, pos: BlockPos) -> (bool, &'static str) {
+    let factory = &mut ind.shop.factory;
+    if factory.cables.remote_partner(pos).is_some() {
         ind.pending_remote = None;
-        return cables.unpair_remote(pos);
+        return (factory.unpair_remote(pos), KEY_UNPAIRED);
     }
     match ind.pending_remote.take() {
         // 再点同一座：取消选择。
-        Some(first) if first == pos => true,
-        Some(first) if cables.cables.is_remote_station(first) => {
-            cables.pair_remote(first, pos).is_ok()
+        Some(first) if first == pos => (true, KEY_CANCELLED),
+        Some(first) if factory.cables.is_remote_station(first) => {
+            if factory.pair_remote(first, pos).is_ok() {
+                (true, KEY_PAIRED)
+            } else {
+                (false, KEY_FAILED)
+            }
         }
         // 第一端已被拆掉：这一座当作新的第一端。
         _ => {
             ind.pending_remote = Some(pos);
-            true
+            (true, KEY_SELECTED)
         }
     }
 }

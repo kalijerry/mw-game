@@ -39,14 +39,18 @@ fn two_clicks_pair_two_stations_and_a_click_on_a_pair_cuts_it() {
     assert!(!ind.usable(BlockPos::new(5, 5, 5)));
     // 点 a 选中，再点 a 取消，什么都没配。
     assert!(ind.use_block(a));
+    assert_eq!(ind.take_notice(), Some("play.factory.remote.selected"));
     assert!(ind.use_block(a));
+    assert_eq!(ind.take_notice(), Some("play.factory.remote.cancelled"));
     assert!(ind.shop.factory.cables.remote_pairs().is_empty());
     // a、b 配对。
     assert!(ind.use_block(a));
     assert!(ind.use_block(b));
+    assert_eq!(ind.take_notice(), Some("play.factory.remote.paired"));
     assert_eq!(ind.shop.factory.cables.remote_pairs(), vec![(a, b)]);
     // 点已配对的 b：拆开；c 之后与 a 配对。
     assert!(ind.use_block(b));
+    assert_eq!(ind.take_notice(), Some("play.factory.remote.unpaired"));
     assert!(ind.shop.factory.cables.remote_pairs().is_empty());
     assert!(ind.use_block(c));
     assert!(ind.use_block(a));

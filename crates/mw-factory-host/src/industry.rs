@@ -23,6 +23,8 @@ pub struct Industry {
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
     pub(crate) pending_remote: Option<mw_world::BlockPos>,
+    /// 最近一次使用方块的提示语键；单机客户端取走后显示，联机服务端不用。
+    pub(crate) notice: Option<&'static str>,
 }
 
 impl Industry {
@@ -44,7 +46,13 @@ impl Industry {
             fluid_pipes,
             uses: Vec::new(),
             pending_remote: None,
+            notice: None,
         }
+    }
+
+    /// 取走最近一次使用方块留下的提示语键（语言文件里的键）。
+    pub fn take_notice(&mut self) -> Option<&'static str> {
+        self.notice.take()
     }
 
     pub(crate) fn handlers(&self) -> &[crate::UseHandler] {
