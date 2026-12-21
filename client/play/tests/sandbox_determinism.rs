@@ -64,7 +64,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + 63 + 6 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种），6 为混合机与离心机配方（三种混合各一条混合、一条拆回）
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + 5 + 63 + 6 + 5 + 13 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种），6 为混合机与离心机配方（三种混合各一条混合、一条拆回），5 为合金炉新增的 5 条合金配方（alloy_recipes 由 5 条增至 10 条，见 mw-content 的 shard_items 测试），13 为终局两台配方机器的暂定配方（12 条致密核压缩、1 条星核燃料合成，#1634）
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
