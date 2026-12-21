@@ -1,17 +1,10 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
-<<<<<<< HEAD
 use super::chunk_table::GpuChunk;
-use super::shadow_cache::ShadowCache;
-use super::stats::VoxelStats;
-use super::VoxelRenderer;
-use mw_scene::voxel::vertex::pack as pack_vertices;
-=======
 use super::layers::LayerTable;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
-use super::{GpuChunk, VoxelRenderer};
->>>>>>> origin/main
+use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
 use wgpu::*;
