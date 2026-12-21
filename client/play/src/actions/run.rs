@@ -178,7 +178,7 @@ fn exec(
     std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
     let outcome = {
         #[cfg(feature = "factory")]
-        let gate = crate::place_rules::rules(p.factory.as_ref());
+        let gate = super::place_rules::rules(p.factory.as_ref());
         #[cfg(not(feature = "factory"))]
         let gate = mw_runtime::action::OpenGate;
         let views = BaseViews {
