@@ -11,6 +11,7 @@ from pack_fluids import fluid_blocks
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
+from pack_steam import steam_blocks
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -152,6 +153,7 @@ def blocks():
         b[f"kiln_ctrl_{state}"] = {**b["kiln_ctrl"], "light": {**b["kiln_ctrl"]["light"], "level": level}}
     for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
         b.setdefault(key, entry)
+    b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
