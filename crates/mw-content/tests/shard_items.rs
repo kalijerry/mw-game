@@ -107,8 +107,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         .partition(|id| is_pack_owned(item_key(id)));
     assert_eq!(owned.len(), 5);
     let (reg, recipes) = mw_content::default_items().unwrap();
-    // 终局与魔法分组追加在表尾：item 条目 98 + 51，block 条目的放置物品 149 + 41（推导见 legacy_catalog）。
-    const EXTRA: usize = (98 + 51) + (149 + 41);
+    // 终局与魔法分组追加在表尾：item 条目 98 + 180，block 条目的放置物品 149 + 126（推导见 legacy_catalog）。
+    const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
@@ -117,9 +117,9 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 生物类首期 14 个分组的 91 个占位方块（93 减去归属玩法包的 trough、pen_fence）也各有放置物品。
     assert_eq!(
         reg.len(),
-        old + items.len() + (233 + 6 + 1 - 8 + 145) + (46 + 44 + 49 + 91 + 54 + 91) + 2 + EXTRA
+        old + items.len() + (233 + 6 + 1 - 8 + 145) + (51 + 44 + 49 + 91 + 54 + 91) + 2 + 3 + EXTRA
     );
-    // 再接物流方块的 46 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管。
+    // 再接物流方块的 51 个放置物品：三档箱、两档罐、八档大容量罐、三种物品管各八档，加筛管、限量管、抽取管与驱动件与传输节点，再加分叉管与分拣管，以及三种抽屉柜与联柜器。
     let mut keys = BTreeSet::new();
     for (i, id) in items.iter().enumerate() {
         let key = item_key(id);
@@ -160,8 +160,8 @@ fn report_counts_match_independent_tallies() {
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
-    // 物流方块放置物品：46 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
-    assert_eq!(r.logistics_items_added, 46 + 44 + 49 + 91 + 54 + 91);
+    // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
+    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
@@ -173,15 +173,20 @@ fn report_counts_match_independent_tallies() {
     // 冷却器 3 至 4 档 2 台（上一档是已有的二档冷却器）也走工作台升级，工作台共 40；
     // 装配机 = 231 - 40 = 191（主线 193 减去这 2 台）。
     // 合金炉 2 至 5 档 4 台（上一档是一档合金炉）也走工作台升级。
-    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2 + 4 + 3);
+    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2 + 4 + 3 + 4);
     // 手摇发电机是零档，没有上一档，走装配机，再加 1。
     // 后期分组的 145 个新壳全部走装配机。
     // 其中合金炉 2 至 5 档 4 台改走工作台升级，所以后期壳里走装配机的是 145 - 4。
-    assert_eq!(r.shell_recipes.assembler, 195 - 8 - 2 + 6 + 1 + 145 - 4 - 3);
-    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料。
-    assert_eq!(r.alloy_recipes, 5);
+    assert_eq!(
+        r.shell_recipes.assembler,
+        195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
+    );
+    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
+    assert_eq!(r.alloy_recipes, 10);
     // 回收机拆解配方：21 种材料各板、齿轮、杆三种；回收机 3 至 5 档 3 台走工作台升级（上一档是二档回收机）。
     assert_eq!(r.recycle_recipes, 21 * 3);
+    // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。
+    assert_eq!((r.mix_items_added, r.mix_recipes), (3, 3 * 2));
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

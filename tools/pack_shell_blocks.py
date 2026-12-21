@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
-from pack_plant_plate import plate_entry
+from pack_plant_plate import plate_brick_entry, plate_entry
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
@@ -38,6 +38,10 @@ def table(source, name):
     return re.findall(r'group!\("([a-z0-9-]+)"\)', body)
 
 
+# `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
+DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
+
+
 def extra_blocks():
     """Placeholder cubes of the endgame and magic tables (registration order: endgame, then magic)."""
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
@@ -46,7 +50,7 @@ def extra_blocks():
         for group in table(source, name):
             shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
             for e in shard["entries"]:
-                if e["kind"] == "block":
+                if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     return out
@@ -59,6 +63,7 @@ def shell_blocks():
     out = {}
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
+        later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
         if not (group.startswith(("industry-", "power-", "bio-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
@@ -77,7 +82,8 @@ def shell_blocks():
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
     for key, entry in extra_blocks().items():
         out.setdefault(key, entry)
-    out.setdefault("plate_casing", plate_entry())  # whole-plate look, never placed
+    out.setdefault("plate_casing", plate_entry())  # whole-plate looks, never placed
+    out.setdefault("plate_brick", plate_brick_entry())
     for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
         out.setdefault(key, entry)
     return out

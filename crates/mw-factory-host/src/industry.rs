@@ -2,6 +2,7 @@
 use mw_items::ItemRegistry;
 use mw_machine::{Dropped, Machine};
 use mw_mod_fluidfield::WellSite;
+use mw_mod_logistics::site::Buffers;
 use mw_mod_logistics::site::FluidPipes;
 use mw_mod_logistics::site::Pipes;
 use mw_mod_machine::Workshop;
@@ -19,6 +20,10 @@ pub struct Industry {
     pub pipes: Pipes,
     /// 流体管线。
     pub fluid_pipes: FluidPipes,
+    /// 缓冲箱按拍排货。
+    pub buffers: Buffers,
+    /// 贴在机器或箱子面上的推送件。
+    pub covers: mw_mod_logistics::site::Covers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -38,12 +43,16 @@ impl Industry {
         let count = shop.items().len();
         let pipes = Pipes::new(&mut shop.factory, count);
         let fluid_pipes = FluidPipes::new(&mut shop.factory);
+        let buffers = Buffers::new(&mut shop.factory);
+        let covers = mw_mod_logistics::site::Covers::new(&mut shop.factory, count);
         Self {
             shop,
             carry: 0.,
             wells: None,
             pipes,
             fluid_pipes,
+            buffers,
+            covers,
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,

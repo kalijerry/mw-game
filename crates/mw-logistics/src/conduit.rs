@@ -96,11 +96,19 @@ pub enum Special {
     Limiter,
     /// `base:pipe_extractor`: pulls from the container it touches, driven by a power part.
     Extractor,
+    /// `base:pipe_check`: one-way pipe. It only carries cargo along the flow arrow set on its
+    /// own cell; without an arrow the run through it stays closed.
+    Check,
 }
 
 impl Special {
     /// Every special part.
-    pub const ALL: [Special; 3] = [Special::Filter, Special::Limiter, Special::Extractor];
+    pub const ALL: [Special; 4] = [
+        Special::Filter,
+        Special::Limiter,
+        Special::Extractor,
+        Special::Check,
+    ];
 
     /// The block name.
     pub fn block(self) -> &'static str {
@@ -108,6 +116,7 @@ impl Special {
             Special::Filter => "base:pipe_filter",
             Special::Limiter => "base:pipe_limiter",
             Special::Extractor => "base:pipe_extractor",
+            Special::Check => "base:pipe_check",
         }
     }
 }
@@ -146,16 +155,27 @@ pub enum Part {
     SmallDriver,
     /// `base:transfer_node`: sits on a chest and hands out packets to the pipe network around it.
     TransferNode,
+    /// `base:route_node`: sits on a container and takes part in a routed network.
+    RouteNode,
+    /// `base:route_desk_block`: a route node that is always a desk and lists what the network can supply.
+    RouteDesk,
 }
 
 impl Part {
     /// Every drive part.
-    pub const ALL: [Part; 4] = [
+    pub const ALL: [Part; 6] = [
         Part::HandCrank,
         Part::ClockworkBox,
         Part::SmallDriver,
         Part::TransferNode,
+        Part::RouteNode,
+        Part::RouteDesk,
     ];
+
+    /// Whether the part is a node of a routed network.
+    pub fn is_route(self) -> bool {
+        matches!(self, Part::RouteNode | Part::RouteDesk)
+    }
 
     /// The block name.
     pub fn block(self) -> &'static str {
@@ -164,6 +184,8 @@ impl Part {
             Part::ClockworkBox => "base:clockwork_box",
             Part::SmallDriver => "base:small_driver",
             Part::TransferNode => "base:transfer_node",
+            Part::RouteNode => "base:route_node",
+            Part::RouteDesk => "base:route_desk_block",
         }
     }
 }

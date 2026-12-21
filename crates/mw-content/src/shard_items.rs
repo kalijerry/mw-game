@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_items::{Catalog, DataError, ItemRegistry};
 use serde_json::{json, Value};
-
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
 use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
@@ -19,7 +18,9 @@ mod alloy_recipes;
 mod balance;
 pub mod cleanroom_recipes;
 mod cooler;
+mod extra_items;
 mod groups;
+mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
@@ -35,8 +36,9 @@ pub use cooler::{
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
+pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
-pub use pack_owned::{is_pack_owned, PACK_OWNED};
+pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
@@ -64,6 +66,10 @@ pub struct ShardReport {
     pub alloy_recipes: usize,
     /// 回收机的暂定拆解配方数，见 `recycle_recipes`。
     pub recycle_recipes: usize,
+    /// 混合机与离心机的暂定配方数，见 `mix_recipes`。
+    pub mix_recipes: usize,
+    /// 混合粉物品数，见 `mix_item_rows`。
+    pub mix_items_added: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -194,7 +200,6 @@ pub fn append_shard_items(
 
     let items: Vec<Value> = rows
         .iter()
-        // 玩法包（如战斗包的骨头）先装入时已有同名物品，分片不再重复追加。
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
@@ -233,15 +238,8 @@ pub fn append_shard_items(
         report.logistics_items_added += 1;
     }
 
-    // 热锭物品（冷却器的输入），同样不重复追加。
-    for row in hot_item_rows() {
-        let key = row["key"].as_str().unwrap_or_default().to_owned();
-        if is_known(&key) || !shell_keys.insert(key) {
-            continue;
-        }
-        items.push(row);
-        report.hot_items_added += 1;
-    }
+    // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
+    extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
     let mut seen = BTreeSet::new();
     let mut recipes = Vec::new();
@@ -289,6 +287,9 @@ pub fn append_shard_items(
     let recycled = recycle_recipes(&all_known);
     report.recycle_recipes = recycled.len();
     recipes.extend(recycled);
+    let mixed = mix_recipes(&all_known);
+    report.mix_recipes = mixed.len();
+    recipes.extend(mixed);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
