@@ -2,13 +2,8 @@
 
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
-use crate::action::UiAction;
-use crate::creative_screen::CreativeScreen;
-use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
-use crate::label_screen::LabelScreen;
-use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::pack_ui::UiScope;
@@ -16,7 +11,9 @@ use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::settings::Settings;
 use crate::vault_screen::VaultScreen;
+use crate::{action::UiAction, creative_screen::CreativeScreen, hud};
 use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{label_screen::LabelScreen, list_screen::ListScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
 /// 界面读取的只读数据。
