@@ -25,6 +25,7 @@ pub mod industry_structures_2;
 pub mod industry_structures_later;
 mod memory;
 pub mod power_plants;
+pub mod resolver_blueprint;
 mod scan;
 pub mod smelter_blueprint;
 mod tracker;

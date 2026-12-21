@@ -32,6 +32,7 @@ pub enum Screen {
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
     List(Box<ListScreen>),
+    Form(Box<crate::form_screen::FormScreen>),
     Route(Box<RouteScreen>),
     Frequency(Box<crate::frequency::FrequencyScreen>),
     Tank(Box<TankScreen>),
@@ -39,6 +40,9 @@ pub enum Screen {
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
+    Pattern(Box<crate::pattern_screen::PatternScreen>),
+    Providers(Box<crate::provider_screen::ProviderScreen>),
+    Order(Box<crate::order_screen::OrderScreen>),
     Menu(Box<Menu>),
     /// 轮盘、交互菜单、动作搜索。
     Quick(Box<crate::quick::QuickScreen>),
@@ -168,6 +172,7 @@ impl Ui {
             }
             Screen::Label(s) => s.event(ev),
             Screen::List(s) => s.event(ev),
+            Screen::Form(s) => s.event(ev),
             Screen::Route(s) => s.event(ev),
             Screen::Frequency(s) => s.event(ev, data.items, player),
             Screen::Tank(s) => s.event(ev),
@@ -175,6 +180,9 @@ impl Ui {
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
+            Screen::Pattern(s) => s.event(ev, data.items),
+            Screen::Providers(s) => s.event(ev),
+            Screen::Order(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
             Screen::Quick(s) => s.event(ev),
         };
@@ -261,6 +269,7 @@ impl Ui {
             }
             Screen::Label(s) => s.draw(out),
             Screen::List(s) => s.draw(data.items, out),
+            Screen::Form(s) => s.draw(data.items, out),
             Screen::Route(s) => s.draw(data.items, out),
             Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
@@ -268,6 +277,9 @@ impl Ui {
             Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
+            Screen::Pattern(s) => s.draw(data.items, out),
+            Screen::Providers(s) => s.draw(data.items, out),
+            Screen::Order(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
             Screen::Quick(s) => s.draw(out),
         }

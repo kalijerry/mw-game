@@ -27,6 +27,7 @@ impl FactoryState {
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
+            out.extend(sites.take_spilled());
         }
         out.extend(self.apply_structures(world, events));
         self.endgame
@@ -58,6 +59,8 @@ impl FactoryState {
         self.powerplants.relink(factory);
         self.storage.apply(factory, seen, events, formed);
         self.vault_towers.apply(factory, seen, events, formed);
+        self.resolvers.apply(factory, seen, events, formed);
+        self.resolvers.relink(factory);
         self.thermal.take_dropped()
     }
 
@@ -86,6 +89,7 @@ impl FactoryState {
     fn step(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
+        self.resolvers.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
@@ -98,6 +102,7 @@ impl FactoryState {
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
         self.apply_camera_power(before)?;
         self.thermal.step_racks(target);

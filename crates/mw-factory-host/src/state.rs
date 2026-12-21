@@ -1,15 +1,13 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
 use crate::blueprints::structure_blueprints;
-use crate::domains::{
-    load_domain, ENDGAME_SITE, PLANT_HALLS, POWERPLANTS, SMELTER_IO, STORAGE, THERMAL, VAULT_TOWER,
-};
+use crate::domains::{load_domain, PLANT_HALLS, POWERPLANTS, SMELTER_IO, STORAGE, THERMAL};
 use crate::industry::Industry;
 use crate::outage::OutageSite;
 use crate::source::Source;
 use crate::{residency, structure_shapes};
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::{EndgameSite, VaultSite};
+use mw_mod_endgame_site::{EndgameSite, ResolverSite, VaultSite};
 use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
@@ -49,6 +47,8 @@ pub struct FactoryState {
     pub(crate) compute: crate::compute::ComputeRooms,
     /// 分层储能塔。
     pub vault_towers: VaultSite,
+    /// 天体解析炉。
+    pub resolvers: ResolverSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 站点型玩法模块（实验室、蜂场等）的宿主，装配后才有。
@@ -140,6 +140,7 @@ impl FactoryState {
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
+        let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
         Ok((
             Self {
                 industry,
@@ -156,6 +157,7 @@ impl FactoryState {
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
+                resolvers,
                 outage: OutageSite::new(registry),
                 sites: None,
                 camera_loads: Default::default(),
@@ -192,12 +194,7 @@ impl FactoryState {
         load_domain(store, STORAGE, "储能阵列状态", |b| {
             self.storage.load(b)
         });
-        load_domain(store, ENDGAME_SITE, "终局设备状态", |b| {
-            self.endgame.load(b)
-        });
-        load_domain(store, VAULT_TOWER, "储能塔状态", |b| {
-            self.vault_towers.load(b)
-        });
+        self.load_endgame(store);
         self.load_outage(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
@@ -243,14 +240,7 @@ impl FactoryState {
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
-        let endgame = self.endgame.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(ENDGAME_SITE, &endgame) {
-            failed.push(format!("{ENDGAME_SITE}：{e}"));
-        }
-        let towers = self.vault_towers.save(&self.industry.shop.factory);
-        if let Err(e) = store.write_state(VAULT_TOWER, &towers) {
-            failed.push(format!("{VAULT_TOWER}：{e}"));
-        }
+        self.save_endgame(store, &mut failed);
         self.save_outage(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {

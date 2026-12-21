@@ -20,6 +20,9 @@ pub const ENDGAME_SITE: &str = "workshop_endgame_site";
 /// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
 pub const VAULT_TOWER: &str = "workshop_vault_tower";
 
+/// 天体解析炉的状态域；旧存档没有它，按没有炉读入。
+pub const RESOLVER: &str = "workshop_resolver";
+
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(
     store: &mut dyn StateStore,

@@ -2,7 +2,7 @@
 //!
 //! 只有成形结构用到的格子才记，区块一回来就作废，以真实世界为准。
 
-use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, CHUNK_VOLUME};
+use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, LightRows};
 use std::collections::HashMap;
 
 /// 不在场的区块里记得的方块。只按键查询，从不遍历，散列顺序不影响结果。
@@ -58,7 +58,7 @@ impl BlockAccess for Remembered<'_> {
         self.world.chunk_ref(pos)
     }
 
-    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.world.light_ref(pos)
     }
 

@@ -1,5 +1,6 @@
 use mw_items::ItemStack;
 
+use crate::form_screen::FormChoice;
 use crate::label_screen::TagChoice;
 use crate::list_screen::ListChoice;
 use crate::route_screen::RouteChoice;
@@ -20,6 +21,8 @@ pub enum UiAction {
     ApplyTag(TagChoice),
     /// 玩家在名单页点了应用：各行名单按打开时的顺序。
     ApplyLists(ListChoice),
+    /// 玩家在设置表单点了应用或取下。
+    ApplyForm(FormChoice),
     /// 玩家在调度节点页点了应用：完整的新设置行，第一条是清空。
     ApplyRoute(RouteChoice),
     /// 同频窗口向宿主提交设置或存取，等待权威快照后刷新。
@@ -45,6 +48,40 @@ pub enum UiAction {
     VaultCraft {
         pattern: [Option<u32>; 9],
         all: bool,
+    },
+    /// 编码终端的摆放变了：外壳据此算出合成成品。
+    PatternEdit(Box<crate::pattern_screen::PatternCells>),
+    /// 把摆好的内容写成一张工艺卡。
+    PatternWrite(Box<crate::pattern_screen::PatternCells>),
+    /// 供料终端：取下第 `group` 组第 `slot` 格的卡。
+    PatternTake {
+        group: usize,
+        slot: usize,
+    },
+    /// 供料终端：把手持的卡放进这个空格。
+    PatternPut {
+        group: usize,
+        slot: usize,
+    },
+    /// 库网终端：给这种物品下单。
+    OrderOpen {
+        item: u32,
+    },
+    /// 库网终端：打开订单进度。
+    OrderJobs,
+    /// 下单窗口：算一份计划。
+    OrderPlan {
+        item: u32,
+        qty: u64,
+    },
+    /// 下单窗口：确认开工。
+    OrderStart {
+        item: u32,
+        qty: u64,
+    },
+    /// 订单列表：撤单、放弃或清除。
+    OrderCancel {
+        id: u64,
     },
     /// 磁盘驱动器窗口：取出这个盘位里的盘。
     DriveEject {

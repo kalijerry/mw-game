@@ -13,7 +13,7 @@ impl Ui {
         self.placement().map(|p| p.rect)
     }
 
-    /// 打开的是容器类窗口：用浅灰外观。
+    /// 打开的是容器类窗口或配方页：用浅灰外观。
     fn in_container(&self) -> bool {
         matches!(
             self.screen,
@@ -22,9 +22,13 @@ impl Ui {
                 | Screen::Machine(_)
                 | Screen::Vault(_)
                 | Screen::Drive(_)
+                | Screen::Pattern(_)
+                | Screen::Providers(_)
+                | Screen::Order(_)
                 | Screen::Tank(_)
                 | Screen::Disposal(_)
                 | Screen::Site(_)
+                | Screen::Recipes(_)
         )
     }
 
@@ -35,6 +39,8 @@ impl Ui {
             Screen::Machine(s) => s.panel_rect(),
             Screen::Vault(s) => s.panel_rect(),
             Screen::Drive(s) => s.panel_rect(),
+            Screen::Pattern(s) => s.panel_rect(),
+            Screen::Providers(s) => s.panel_rect(),
             _ => return None,
         };
         self.scope
