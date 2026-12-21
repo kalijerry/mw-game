@@ -222,12 +222,12 @@ pub fn stock(ind: &mut mw_play::Industry, cell: &Cell, at: BlockPos) {
 }
 
 /// 往流体发电机的输入罐灌满一种燃料流体（罐容量以内）。
-fn pour_fuel(ind: &mut mw_play::Industry, gen_at: BlockPos, fluid: &str) {
+fn pour_fuel(ind: &mut mw_play::Industry, source_at: BlockPos, fluid: &str) {
     let Some(id) = ind.shop.fluid_id(fluid) else {
         return;
     };
-    ind.with_machine(gen_at, |m| {
-        if let Some(tank) = m.tanks_in.first() {
+    ind.with_machine(source_at, |mach| {
+        if let Some(tank) = mach.tanks_in.first() {
             let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
             let room = tank.space();
             let _ = tank.fill(id, room);
