@@ -44,6 +44,8 @@ impl Industry {
 
     /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
     pub fn from_workshop(mut shop: Workshop) -> Self {
+        // 游戏里缺电时按档位让路、同档轮流开工。
+        shop.factory.plant.set_fair_turns(true);
         let count = shop.items().len();
         let pipes = Pipes::new(&mut shop.factory, count);
         let fluid_pipes = FluidPipes::new(&mut shop.factory);

@@ -1,0 +1,67 @@
+//! 缺电时的先后与轮流开工。没有机器在等、也没人改过档位时，申请顺序与按行
+//! 排列完全相同，也不额外排序。
+use super::{Plant, Powered, Request};
+use crate::turn::PowerClass;
+use mw_power::{LoadReq, Wait};
+
+pub(super) struct Starter {
+    pub row: usize,
+    pub count: u64,
+    /// 单批的申请，编号在排好队后再填。
+    pub load: LoadReq,
+}
+
+impl Plant {
+    /// 开启分档与轮流开工。宿主建厂时设定，不进存档。
+    /// 开启后分页与常驻等加速路径让位给逐事件推进。
+    pub fn set_fair_turns(&mut self, on: bool) {
+        self.fair_turns = on;
+    }
+
+    /// 在制批次按档位重排，同档保持原序。
+    pub(super) fn rank_running(
+        &self,
+        loads: &mut [LoadReq],
+        keys: &mut [Request],
+        powered: &[Powered],
+    ) {
+        if !self.fair_turns || powered.iter().all(|p| p.turn.class == PowerClass::Normal) {
+            return;
+        }
+        let mut pairs: Vec<_> = loads.iter().copied().zip(keys.iter().copied()).collect();
+        pairs.sort_by_key(|(_, key)| key.row().map(|row| powered[row].turn.class));
+        for (i, (load, key)) in pairs.into_iter().enumerate() {
+            loads[i] = LoadReq { id: i, ..load };
+            keys[i] = key;
+        }
+    }
+
+    /// 待开工的机器按（档位，开始等待的时刻，行）排队。
+    pub(super) fn rank_starters(&self, starters: &mut [Starter], powered: &[Powered]) {
+        let plain = |s: &Starter| powered[s.row].turn == Default::default();
+        if !self.fair_turns || starters.iter().all(plain) {
+            return;
+        }
+        let now = self.now;
+        starters.sort_by_key(|s| {
+            let turn = powered[s.row].turn;
+            (turn.class, turn.waiting_since.unwrap_or(now), s.row)
+        });
+    }
+
+    /// 本轮结束后这台机器该记下的等待时刻。开上了一部分就排回队尾。
+    pub(super) fn next_turn(&self, state: &Powered) -> Option<u64> {
+        if !state.short {
+            return None;
+        }
+        match state.starts {
+            Some(0) => state.turn.waiting_since.or(Some(self.now)),
+            _ => Some(self.now),
+        }
+    }
+}
+
+/// 供电侧的不足才排队；端口太小之类等不来。
+pub(super) fn shortage(wait: Wait) -> bool {
+    matches!(wait, Wait::SourceShort | Wait::Link(_))
+}

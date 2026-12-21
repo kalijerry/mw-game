@@ -1,0 +1,137 @@
+//! 一次配电：收集在制、外接与待开工的申请，分完电再开工。
+use super::turns::{shortage, Starter};
+use super::{read_lock, write_lock, Plant};
+use crate::turn::Turn;
+use mw_power::{Allocation, LoadReq, Wait};
+use std::sync::Arc;
+
+// One temporary row per live machine in stable map order. IDs can be
+// sparse after removal. No ID-indexed storage or per-batch tree lookup.
+pub(super) struct Powered {
+    pub(super) running: Vec<bool>,
+    pub(super) starts: Option<u64>,
+    pub(super) wait: Wait,
+    pub(super) turn: Turn,
+    /// 有开工申请因供电不足被拒。
+    pub(super) short: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Request {
+    Running(usize, usize),
+    Start(usize),
+    Client,
+}
+
+impl Request {
+    pub(super) fn row(self) -> Option<usize> {
+        match self {
+            Request::Running(row, _) | Request::Start(row) => Some(row),
+            Request::Client => None,
+        }
+    }
+}
+
+impl Plant {
+    /// Allocate power, then start the new batches that received it.
+    pub(super) fn solve(&mut self) -> Result<(Arc<Allocation>, Vec<Powered>), &'static str> {
+        for client in &mut self.clients {
+            client.refuel(&mut self.grid, self.now);
+        }
+        let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
+        let mut keys = Vec::with_capacity(self.machines.len());
+        let mut powered = Vec::with_capacity(self.machines.len());
+        for (row, cell) in self.machines.values().enumerate() {
+            let machine = read_lock(cell);
+            powered.push(Powered {
+                running: vec![false; machine.batches.len()],
+                starts: None,
+                wait: Wait::None,
+                turn: machine.turn,
+                short: false,
+            });
+            for (index, batch) in machine.batches.iter().enumerate() {
+                loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
+                keys.push(Request::Running(row, index));
+            }
+        }
+        self.rank_running(&mut loads, &mut keys, &powered);
+        let mut client_spans = Vec::new();
+        for client in &self.clients {
+            let start = loads.len();
+            for mut req in client.requests(self.now) {
+                req.id = loads.len();
+                loads.push(req);
+                keys.push(Request::Client);
+            }
+            client_spans.push(start..loads.len());
+        }
+        let mut sequence_limits = Vec::new();
+        let mut starters = Vec::new();
+        for (row, cell) in self.machines.values().enumerate() {
+            let machine = read_lock(cell);
+            if let (Ok(count), Some((mode, min_tier))) = (machine.startable(), machine.candidate())
+            {
+                powered[row].starts = Some(0);
+                let left = u64::MAX - machine.next_seq;
+                if count > left {
+                    sequence_limits.push((row, left));
+                }
+                starters.push(Starter {
+                    row,
+                    count,
+                    load: machine.load(0, mode, min_tier),
+                });
+            }
+        }
+        self.rank_starters(&mut starters, &powered);
+        for s in starters {
+            for _ in 0..s.count {
+                loads.push(LoadReq {
+                    id: loads.len(),
+                    ..s.load
+                });
+                keys.push(Request::Start(s.row));
+            }
+        }
+        let alloc = self.dispatch(&loads);
+        for (result, key) in alloc.loads.iter().zip(keys) {
+            let row = match key {
+                Request::Client => continue,
+                Request::Running(row, _) | Request::Start(row) => row,
+            };
+            let state = &mut powered[row];
+            let ok = result.granted == loads[result.id].demand;
+            if let Request::Running(_, index) = key {
+                state.running[index] = ok;
+            } else {
+                *state.starts.as_mut().expect("start request") += u64::from(ok);
+                state.short |= !ok && shortage(result.wait);
+            }
+            if !ok && state.wait == Wait::None {
+                state.wait = result.wait;
+            }
+        }
+        for (row, left) in sequence_limits {
+            if powered[row].starts.is_some_and(|n| n > left) {
+                return Err("machine sequence exhausted");
+            }
+        }
+        for (client, span) in self.clients.iter_mut().zip(client_spans) {
+            let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
+            client.step(self.now, &granted);
+        }
+        for (cell, state) in self.machines.values().zip(&mut powered) {
+            let mut machine = write_lock(cell);
+            if let Some(n) = state.starts {
+                machine.start(n);
+                state.running.extend(std::iter::repeat_n(true, n as usize));
+            }
+            machine.last_wait = state.wait;
+            if self.fair_turns {
+                machine.turn.waiting_since = self.next_turn(state);
+            }
+        }
+        Ok((alloc, powered))
+    }
+}
