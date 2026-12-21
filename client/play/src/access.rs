@@ -47,6 +47,16 @@ impl VoxelGame {
         )
     }
 
+    /// 整个工厂状态（站点型设备的入口）。工厂包未启用或已停用时返回 `None`。
+    #[cfg(feature = "factory")]
+    pub(crate) fn factory_state(&mut self) -> Option<&mut mw_factory_host::FactoryState> {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)?
+            .factory
+            .as_mut()
+    }
+
     /// 世界里的库网。库网包未启用或已停用时返回 `None`。
     #[cfg(feature = "vault")]
     pub fn vault(&mut self) -> Option<&mut crate::vault::VaultNet> {

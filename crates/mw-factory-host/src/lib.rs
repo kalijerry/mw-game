@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod camera;
+mod camera_power;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
@@ -31,6 +32,7 @@ mod remote_use;
 mod residency;
 mod save;
 mod site_host;
+mod site_prefix;
 mod state;
 mod switch_use;
 mod tank_window;
