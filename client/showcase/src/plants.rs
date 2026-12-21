@@ -204,11 +204,18 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         buffered(game, BURNER, &BURNER_PORTS),
         buffered(game, TURBINE, &TURBINE_PORTS),
     ];
-    feed_waste(game)?;
-    feed_steam(game)?;
+    // 读档后的结构与口容量也在第一次推进里恢复。
+    advance_ms(game, 200);
+    let mut lines = Vec::new();
+    for fed in [feed_waste(game), feed_steam(game)] {
+        if let Err(e) = fed {
+            lines.push(format!("FAIL 读档后{e}"));
+        }
+    }
     advance_ms(game, 10_000);
-    Ok(vec![
+    lines.extend([
         check(game, "读档后焚烧炉", BURNER, &BURNER_PORTS, before[0]),
         check(game, "读档后汽轮机", TURBINE, &TURBINE_PORTS, before[1]),
-    ])
+    ]);
+    Ok(lines)
 }
