@@ -10,7 +10,6 @@ pub mod draw;
 pub mod drive_screen;
 pub mod form_screen;
 pub mod frequency;
-mod grid_buttons;
 pub mod hud;
 pub mod i18n;
 pub mod input;
