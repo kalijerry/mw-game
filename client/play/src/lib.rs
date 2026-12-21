@@ -12,6 +12,8 @@ mod actors_api;
 mod actors_ops;
 mod actors_reg;
 mod actors_view;
+#[cfg(all(feature = "factory", feature = "husbandry"))]
+mod bees_api;
 #[cfg(feature = "factory")]
 mod sites_api;
 use mw_runtime::actors_save;
