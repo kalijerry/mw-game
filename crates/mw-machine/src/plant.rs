@@ -1,11 +1,20 @@
 //! 逐事件对照与可选的分页推进共用同一份设备和电网状态。
 mod admission;
 mod collect;
+mod delta;
 mod dense;
+pub use delta::{ProductionCursor, ProductionDelta, ProductionMirror};
+mod freight;
+pub use freight::RegionalFreight;
+pub use resident::DistrictStats;
 mod events;
 mod exchange;
+mod live;
+pub(crate) use live::Notice;
+pub use live::OrderSelector;
 mod networks;
 mod parallel;
+mod resident;
 mod reuse;
 mod rewire;
 mod snapshot;
@@ -47,8 +56,11 @@ pub struct Plant {
     allocator: Box<dyn Allocator>,
     now: u64,
     /// What the grid is doing right now, for windows that show flows.
-    flows: Allocation,
+    flows: Arc<Allocation>,
     parallel: Parallel,
+    live: live::Schedule,
+    resident: Option<resident::Resident>,
+    watches: live::Watches,
     previous: Option<Box<reuse::Decision>>,
 }
 
@@ -69,8 +81,11 @@ impl Plant {
             clients: Vec::new(),
             allocator,
             now: 0,
-            flows: Allocation::default(),
+            flows: Arc::default(),
             parallel: Parallel::default(),
+            live: Default::default(),
+            resident: None,
+            watches: Default::default(),
             previous: None,
         }
     }
@@ -81,9 +96,11 @@ impl Plant {
     }
 
     pub fn add_machine(&mut self, machine: Machine) -> usize {
+        self.close_resident();
         let id = self.next_id;
         self.next_id += 1;
         let cell = self.parallel.add(machine, self.machines.len(), id);
+        self.watches.add(id);
         self.machines.insert(id, cell);
         id
     }
@@ -91,6 +108,7 @@ impl Plant {
     /// Add an outside consumer, such as a pump. Clients are served after running
     /// batches and before new ones, in the order they were added.
     pub fn add_client(&mut self, client: Box<dyn PowerClient>) -> usize {
+        self.close_resident();
         self.parallel.invalidate();
         self.clients.push(client);
         self.clients.len() - 1
@@ -99,7 +117,9 @@ impl Plant {
     /// Take a machine out, for example when its block is broken.
     /// Faces made for it stop working at once: they give and take nothing.
     pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
+        self.close_resident();
         let arc = self.machines.remove(&id)?;
+        self.watches.remove(id);
         self.parallel.removed();
         Some(match Arc::try_unwrap(arc) {
             Ok(cell) => cell.into_inner().unwrap_or_else(|e| e.into_inner()),
@@ -110,6 +130,7 @@ impl Plant {
     pub fn machine(&self, index: usize) -> RwLockReadGuard<'_, Machine> {
         if self.parallel.cells.len() == self.next_id {
             let cell = &self.parallel.cells[index];
+            self.publish_resident(index);
             self.parallel.publish(index);
             return read_lock(cell);
         }
@@ -117,8 +138,10 @@ impl Plant {
     }
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
+        self.close_resident();
         self.parallel.invalidate();
         self.parallel.edit_site(index);
+        self.watches.notice(index).changed();
         write_lock(&self.machines[&index])
     }
 
@@ -126,10 +149,17 @@ impl Plant {
     /// is removed, then reports nothing. The plant must not be stepped while the
     /// caller holds a lock on the machine.
     pub fn machine_handle(&self, index: usize) -> Option<Weak<RwLock<Machine>>> {
+        let (cell, _) = self.face_handle(index)?;
+        self.watches.expose(index);
+        Some(cell)
+    }
+
+    pub(crate) fn face_handle(&self, index: usize) -> Option<(Weak<RwLock<Machine>>, Notice)> {
         let cell = self.machines.get(&index)?;
+        self.publish_resident(index);
         self.parallel.publish(index);
         self.parallel.expose();
-        Some(Arc::downgrade(cell))
+        Some((Arc::downgrade(cell), self.watches.notice(index)))
     }
 
     pub fn grid(&self) -> &Grid {
@@ -142,6 +172,7 @@ impl Plant {
         if self.parallel.cached_node(index) == Some(node) {
             return;
         }
+        self.close_resident();
         let cell = if self.parallel.cells.len() == self.next_id {
             self.parallel.nodes.resize(self.next_id, None);
             self.parallel.nodes[index] = Some(node);
@@ -156,6 +187,7 @@ impl Plant {
         self.parallel.bound = None;
         self.parallel.sites = None;
         m.set_node(node);
+        self.watches.notice(index).changed();
         drop(m);
         if let Some(batch) = &mut self.parallel.admission {
             batch.loads[index].port.node = node;
@@ -179,7 +211,10 @@ impl Plant {
     }
 
     /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> Result<(Allocation, Vec<Powered>), &'static str> {
+    fn solve(&mut self) -> Result<(Arc<Allocation>, Vec<Powered>), &'static str> {
+        for client in &mut self.clients {
+            client.refuel(&mut self.grid, self.now);
+        }
         let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
         let mut keys = Vec::with_capacity(self.machines.len());
         let mut powered = Vec::with_capacity(self.machines.len());

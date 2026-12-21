@@ -8,9 +8,13 @@
 //! - [`ctx`]：游戏驱动（传送、等区块、推进游戏时间）。
 //! - [`factory`]：工厂区，每种设备一个“发电机 - 线缆 - 设备”单元，灌料后验证真的在产出。
 //! - [`garden`]：花园区，像玩家一样开垦、播种，作物随游戏时间成熟。
+//! - [`mega`]：万台规模的运转工厂，配方派生的模块成片铺开，预热后补料，随存档保存。
 //! - [`wells`]：流体田分区，水田上的抽水站持续出水。
 //! - [`lines`]：物流分区，设备之间用物品管相连。
+//! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
+//! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
+//! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -24,7 +28,13 @@ pub mod fauna;
 pub mod garden;
 pub mod kiln;
 pub mod lines;
+pub mod looks;
+pub mod mega;
+pub mod mega_grid;
+pub mod plants;
+pub mod reactors;
 pub mod report;
+pub mod sorting;
 pub mod vault;
 pub mod wells;
 

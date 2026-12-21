@@ -1,6 +1,6 @@
 //! 容器状态与提交。提交不可失败，修订按坐标递增。
 
-use crate::{Chest, ContainersStage, Write};
+use crate::{Burn, Chest, ContainersStage, Write};
 use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct Containers {
     items: Arc<ItemRegistry>,
-    chests: BTreeMap<[i32; 3], Chest>,
+    pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
 }
 
@@ -59,6 +59,17 @@ impl Containers {
         self.chests.insert(pos, chest)
     }
 
+    /// 宿主（工厂线）整体替换一个容器的槽位：沿用原有的燃烧状态，没有该容器就新建；该坐标修订加一。
+    /// 不经暂存差量，所以不改容器域修订，也不进交接日志：工厂的搬运由崩溃重放重新算出。
+    pub fn set_slots(&mut self, pos: [i32; 3], slots: Vec<Option<ItemStack>>) {
+        let burn = self.chests.get(&pos).and_then(|c| c.burn.clone());
+        let mut chest = Chest::from_slots(slots, self.items.clone());
+        chest.burn = burn;
+        self.chests.insert(pos, chest);
+        let rev = self.revs.entry(pos).or_insert(0);
+        *rev = rev.saturating_add(1);
+    }
+
     pub(crate) fn restore(&mut self, pos: [i32; 3], chest: Chest) {
         self.chests.insert(pos, chest);
     }
@@ -85,6 +96,16 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
         match write {
             Write::Remove => {
                 state.chests.remove(&pos);
+            }
+            Write::Furnace(slots) => {
+                let empty = Chest::furnace(Vec::new(), Burn::default(), state.items.clone());
+                let mut chest = Chest::new(slots.len(), state.items.clone());
+                chest.burn = empty.burn;
+                for (i, s) in slots.iter().enumerate() {
+                    let Some((key, count)) = s else { continue };
+                    chest.slots[i] = state.stack_of(key, *count);
+                }
+                state.chests.insert(pos, chest);
             }
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);

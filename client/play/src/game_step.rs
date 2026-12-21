@@ -105,6 +105,10 @@ impl VoxelGame {
         let mut opened = None;
         let mut chest = None;
         let mut furnace = None;
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
+        let mut sorter: Option<BlockPos> = None;
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
+        let mut tank: Option<BlockPos> = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
@@ -136,6 +140,20 @@ impl VoxelGame {
                             .filter(|f| f.industry.is_machine(p) || f.industry.is_generator(p))
                             .map(|_| p);
                     }
+                    #[cfg(feature = "factory")]
+                    {
+                        // 分拣管和筛管都开名单窗口（筛管只有入口过滤一行）。
+                        let here = self.dim.streamer.world().block(p);
+                        sorter = ["base:pipe_sorter", "base:pipe_filter"]
+                            .iter()
+                            .filter_map(|n| self.registry.lookup(n))
+                            .any(|id| here == Some(id))
+                            .then_some(p);
+                    }
+                    #[cfg(feature = "factory")]
+                    {
+                        tank = Some(p).filter(|&p| self.is_tank_at(p));
+                    }
                     chest = Some(p).filter(|&p| {
                         self.dim
                             .simulation
@@ -165,9 +183,20 @@ impl VoxelGame {
                     }
                     bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");
-                    if opened.is_none()
+                    // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
+                    #[cfg(feature = "factory")]
+                    if opened.is_none() {
+                        used_door = self.industry().is_some_and(|i| i.use_block(p));
+                        if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
+                            bed_notes.push(crate::i18n::tr(key));
+                        }
+                    }
+                    if !used_door
+                        && opened.is_none()
                         && chest.is_none()
                         && furnace.is_none()
+                        && sorter.is_none()
+                        && tank.is_none()
                         && opened_vault.is_none()
                         && !bench
                     {
@@ -214,6 +243,8 @@ impl VoxelGame {
             pressed: input.use_pressed,
             drops: pack_drops,
             notices: &mut notices,
+            #[cfg(feature = "factory")]
+            industry_pool: self.industry_pool.as_ref(),
             times: &mut self.times,
             requests,
             results: Vec::new(),
@@ -236,11 +267,7 @@ impl VoxelGame {
             FrameOutput {
                 camera: out.camera,
                 meshes: update.meshes,
-                removed: {
-                    let mut r = self.take_stale_meshes();
-                    r.extend(update.removed);
-                    r
-                },
+                removed: self.take_stale_meshes(update.removed),
                 target: out.target,
                 mining: out.mining,
                 holding: name,
@@ -250,6 +277,10 @@ impl VoxelGame {
                 notices,
                 chest,
                 furnace,
+                #[cfg(feature = "factory")]
+                sorter,
+                #[cfg(feature = "factory")]
+                tank,
                 #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),

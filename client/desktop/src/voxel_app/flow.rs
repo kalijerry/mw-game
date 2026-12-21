@@ -70,6 +70,13 @@ impl Play {
             }
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyTag(_) => {}
+            #[cfg(feature = "factory")]
+            UiAction::ApplyLists(c) => {
+                let note = self.vui.apply_lists(&mut self.game, c);
+                self.push_notice(note);
+            }
+            #[cfg(not(feature = "factory"))]
+            UiAction::ApplyLists(_) => {}
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
@@ -115,9 +122,14 @@ impl Play {
     }
 
     /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
-    pub(super) fn frame_marks(&self, out: &mw_play::FrameOutput) -> Vec<mw_scene::scene::Cube> {
+    pub(super) fn frame_marks(
+        &self,
+        out: &mw_play::FrameOutput,
+        cargo: Vec<mw_scene::scene::Cube>,
+    ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
         let mut marks = super::view::marks(out);
+        marks.extend(cargo);
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.view != mw_player::ViewMode::First {
@@ -131,6 +143,30 @@ impl Play {
             marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         marks
+    }
+
+    /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。
+    #[cfg(feature = "factory")]
+    pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
+        let marks: Vec<_> = self
+            .game
+            .pipe_cargo()
+            .into_iter()
+            .map(|c| mw_scene::scene::CargoMark {
+                cell: c.cell,
+                from: c.from,
+                to: c.to,
+                permille: c.permille,
+                count: c.count,
+                color: c.color,
+            })
+            .collect();
+        mw_scene::scene::cargo_cubes(&marks)
+    }
+
+    #[cfg(not(feature = "factory"))]
+    pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
+        Vec::new()
     }
 
     /// 把帧率和 F3 面板的世界信息行交给 HUD。
