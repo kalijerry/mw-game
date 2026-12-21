@@ -44,6 +44,7 @@ mod site_host;
 mod site_prefix;
 mod site_press;
 mod site_stock;
+mod site_store;
 mod slices;
 mod state;
 mod switch_use;
