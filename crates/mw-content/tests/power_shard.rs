@@ -53,7 +53,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:waterwheel_t0",
             "base:waterwheel_t1",
             "base:wind_hub",
-            "base:hand_crank_t0"
+            "base:hand_crank_t0",
+            "base:creative_source"
         ]
     );
 }
@@ -78,8 +79,11 @@ fn fluid_ids_match_the_chemistry_content() {
             "base:gas_generator_t1",
             "base:gas_generator_t2",
             "base:steam_engine_t0",
+            "base:steam_engine_t1",
+            "base:steam_engine_t2",
             "base:enriched_reactor_controller_t4",
-            "base:plasma_turbine_controller_t5"
+            "base:plasma_turbine_controller_t5",
+            "base:fuel_cell_controller_t3"
         ]
     );
 }
