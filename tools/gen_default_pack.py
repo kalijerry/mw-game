@@ -33,6 +33,7 @@ from pack_plant_parts import plant_part_tiles
 from pack_templates import templates
 from pack_vault import vault_tiles
 from pack_vault_icons import vault_icons
+from pack_vault_native import vault_tiles_native
 from pack_terrain import terrain_tiles, water_frames
 from pack_plants import plant_tiles
 from pack_terrain_hd import terrain_tiles_hd
@@ -58,6 +59,7 @@ def generate(out, size=16):
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
+    legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     if size > TILE:  # terrain above 16 px is sampled finer, not enlarged
         legacy.update(terrain_tiles_hd(size))
