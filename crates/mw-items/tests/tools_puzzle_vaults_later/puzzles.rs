@@ -118,7 +118,7 @@ fn circuit_wire_openings_rotate_clockwise() {
     assert_eq!(Corner.openings(3), circuit::W | circuit::N);
     assert_eq!(Tee.openings(1), circuit::N | circuit::E | circuit::S);
     assert_eq!(Cross.openings(1), 15);
-    assert_eq!(Tee.wire_id(), Some("base:vault_wire_tee"));
+    assert_eq!(Tee.wire_id().as_deref(), Some("base:vault_wire_tee"));
     assert_eq!(Lamp.wire_id(), None);
 }
 

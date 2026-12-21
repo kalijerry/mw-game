@@ -20,11 +20,11 @@ pub const BOUNCE_RISE: u32 = 6;
 /// 保险箱的自动化开关，三档。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Automation {
-    /// 只进：管道与机器只能放入。
+    /// 只进：管道与设备只能放入。
     InOnly,
-    /// 只出：管道与机器只能取出。
+    /// 只出：管道与设备只能取出。
     OutOnly,
-    /// 禁自动化：管道与机器既不能放入也不能取出。
+    /// 禁自动化：管道与设备既不能放入也不能取出。
     Off,
 }
 

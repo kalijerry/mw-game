@@ -33,14 +33,15 @@ pub enum Piece {
 
 impl Piece {
     /// 导线块的方块 id；非导线返回 `None`。
-    pub fn wire_id(self) -> Option<&'static str> {
-        match self {
-            Piece::Straight => Some("base:vault_wire_straight"),
-            Piece::Corner => Some("base:vault_wire_corner"),
-            Piece::Tee => Some("base:vault_wire_tee"),
-            Piece::Cross => Some("base:vault_wire_cross"),
-            _ => None,
-        }
+    pub fn wire_id(self) -> Option<String> {
+        let shape = match self {
+            Piece::Straight => "straight",
+            Piece::Corner => "corner",
+            Piece::Tee => "tee",
+            Piece::Cross => "cross",
+            _ => return None,
+        };
+        Some(format!("{}_wire_{shape}", super::ID_PREFIX))
     }
 
     /// 旋转 `rot` 次（每次顺时针 90 度）后各出线方向的位集合。

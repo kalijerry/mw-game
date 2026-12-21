@@ -1,4 +1,4 @@
-//! 准星信息：挖掘需求、机器状态、成长进度、所有者与锁。
+//! 准星信息：挖掘需求、设备状态、成长进度、所有者与锁。
 
 /// 挖掘需求的判定结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,7 +32,7 @@ pub fn harvest_check(need_class: &str, need_tier: u8, held: Option<(&str, u8)>) 
     }
 }
 
-/// 机器面的用途。
+/// 设备面的用途。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FaceIo {
     /// 输入面。
@@ -41,7 +41,7 @@ pub enum FaceIo {
     Output,
 }
 
-/// 机器当前状态，由调用方从机器读出。
+/// 设备当前状态，由调用方从设备读出。
 #[derive(Clone, Debug, Default)]
 pub struct MachineState {
     /// 当前进度（刻）。
@@ -58,7 +58,7 @@ pub struct MachineState {
     pub inputs: Vec<(String, u32, u32)>,
 }
 
-/// 准星上的机器状态行。
+/// 准星上的设备状态行。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MachineLine {
     /// 进度，千分数；没在加工为 0。
@@ -73,7 +73,7 @@ pub struct MachineLine {
     pub output_faces: Vec<usize>,
 }
 
-/// 生成机器状态行；缺原料时列出缺什么、缺多少。
+/// 生成设备状态行；缺原料时列出缺什么、缺多少。
 pub fn machine_line(s: &MachineState) -> MachineLine {
     let per = |a: u32, b: u32| {
         if b == 0 {

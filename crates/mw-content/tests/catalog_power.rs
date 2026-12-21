@@ -167,6 +167,8 @@ fn sample_6_current_inventory() {
             ["industry-", "power-", "logistics-", "world-"]
                 .iter()
                 .any(|p| s.group.starts_with(p))
+                // 工具类只接入后期分组。
+                || (s.group.starts_with("tools-") && s.group.contains("-later"))
         })
         .flat_map(|s| s.entries)
         .filter(|e| e.kind == "item")

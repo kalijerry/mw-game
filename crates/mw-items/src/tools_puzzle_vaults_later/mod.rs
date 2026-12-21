@@ -23,25 +23,26 @@ pub enum Surface {
 
 impl Surface {
     /// 方块 id；`cracked` 为真时是裂纹版本。
-    pub fn block_id(self, cracked: bool) -> &'static str {
-        match (self, cracked) {
-            (Surface::Wall, false) => "base:vault_wall",
-            (Surface::Ceiling, false) => "base:vault_ceiling",
-            (Surface::Floor, false) => "base:vault_floor",
-            (Surface::Wall, true) => "base:vault_wall_cracked",
-            (Surface::Ceiling, true) => "base:vault_ceiling_cracked",
-            (Surface::Floor, true) => "base:vault_floor_cracked",
-        }
+    pub fn block_id(self, cracked: bool) -> String {
+        let part = match self {
+            Surface::Wall => "wall",
+            Surface::Ceiling => "ceiling",
+            Surface::Floor => "floor",
+        };
+        let tail = if cracked { "_cracked" } else { "" };
+        format!("{ID_PREFIX}_{part}{tail}")
     }
 }
+
+/// 宝库方块标识的公共前缀。
+const ID_PREFIX: &str = "base:vault";
 
 /// 敌对生物能否在该方块上生成：三种专用表面（墙、顶、地）都不能。
 /// 说明列没写裂纹版本是否同样禁止，这里只对非裂纹版本给出“不能”，裂纹版本按未规定处理（返回 `true`）。
 pub fn hostile_spawn_allowed(block_id: &str) -> bool {
-    !matches!(
-        block_id,
-        "base:vault_wall" | "base:vault_ceiling" | "base:vault_floor"
-    )
+    ![Surface::Wall, Surface::Ceiling, Surface::Floor]
+        .iter()
+        .any(|s| s.block_id(false) == block_id)
 }
 
 /// 裂纹表面的状态：用镐凿开后不可复原。
