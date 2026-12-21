@@ -193,7 +193,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
     // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
     // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
-    assert_eq!(r.cleanroom_recipes, 8);
+    // 制芯片改走化工表（耗蒸馏水），这里只剩 4 条切片。
+    assert_eq!(r.cleanroom_recipes, 4);
     // 工位无暂定平衡：原 4 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
     assert_eq!(
         r.recipes_skipped.get("工位无暂定平衡").copied(),
