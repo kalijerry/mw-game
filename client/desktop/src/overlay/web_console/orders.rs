@@ -7,7 +7,9 @@
 use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, Role, Scope};
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
-use serde_json::{json, Value};
+#[cfg(feature = "factory")]
+use serde_json::json;
+use serde_json::Value;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -19,6 +21,7 @@ const WAIT: Duration = Duration::from_millis(2000);
 /// 排队上限，满了直接拒绝，避免网页灌满队列。
 const MAX_QUEUE: usize = 32;
 
+#[cfg_attr(not(feature = "factory"), allow(dead_code))]
 struct Job {
     desk: BlockPos,
     item: String,
@@ -45,16 +48,27 @@ impl Orders {
             if job.abandoned.load(Ordering::SeqCst) {
                 continue;
             }
-            let result = if game.is_route_desk(job.desk) {
-                let spec = format!("route:order:{}:{}", job.item, job.qty);
-                game.configure_pipe(job.desk, &spec)
-                    .map(|()| json!({"desk": [job.desk.x, job.desk.y, job.desk.z], "item": job.item, "qty": job.qty}))
-            } else {
-                Err("not_a_desk".to_owned())
-            };
+            let result = execute(game, &job);
             let _ = job.reply.send(result);
         }
     }
+}
+
+/// 请求桌订单依赖工厂包；没带工厂包的构建一律拒绝。
+#[cfg(feature = "factory")]
+fn execute(game: &mut VoxelGame, job: &Job) -> Result<Value, String> {
+    if !game.is_route_desk(job.desk) {
+        return Err("not_a_desk".to_owned());
+    }
+    let spec = format!("route:order:{}:{}", job.item, job.qty);
+    game.configure_pipe(job.desk, &spec).map(|()| {
+        json!({"desk": [job.desk.x, job.desk.y, job.desk.z], "item": job.item, "qty": job.qty})
+    })
+}
+
+#[cfg(not(feature = "factory"))]
+fn execute(_: &mut VoxelGame, _: &Job) -> Result<Value, String> {
+    Err("not_supported".to_owned())
 }
 
 /// 单机的指令入口：只有本机玩家一个账户，队伍 1 的基地 1。
