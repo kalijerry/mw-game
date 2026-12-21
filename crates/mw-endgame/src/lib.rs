@@ -17,6 +17,7 @@ pub mod endgame_cls_reward;
 pub mod endgame_cls_reward_later;
 pub mod endgame_cls_structure_1;
 pub mod endgame_cls_structure_2;
+pub mod endgame_cls_structure_later;
 pub mod resolver;
 pub mod star_core;
 pub mod star_forge;
