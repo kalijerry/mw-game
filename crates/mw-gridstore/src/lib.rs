@@ -12,6 +12,7 @@ pub mod meter;
 pub mod power_energy_storage;
 pub mod power_grid_transmission;
 pub mod power_long_range_transmission;
+pub mod power_monitoring_later;
 pub mod power_pumped_storage;
 pub mod pumped;
 pub mod remote;
