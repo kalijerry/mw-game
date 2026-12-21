@@ -82,6 +82,25 @@ impl Facing {
 }
 
 impl Blueprint {
+    /// Largest distance from the controller on any axis, for the reach of changes.
+    pub fn reach(&self) -> i32 {
+        let max_n = self.telescope.as_ref().map_or(0, |t| t.max as i32);
+        let mut r = 0;
+        let mut see = |c: &Cell, shift: [i32; 3], n: i32| {
+            for (a, &at) in c.at.iter().enumerate() {
+                r = r.max((at + shift[a] * n).abs());
+            }
+        };
+        self.cells.iter().for_each(|c| see(c, [0; 3], 0));
+        if let Some(t) = &self.telescope {
+            for n in 0..=max_n {
+                t.cells.iter().for_each(|c| see(c, t.step, n));
+                t.tail.iter().for_each(|c| see(c, t.step, n));
+            }
+        }
+        r
+    }
+
     /// Offsets of the box holding every cell this structure can need when facing
     /// `facing`, at any telescoping length, controller included.
     pub fn bounds(&self, facing: Facing) -> Bounds {

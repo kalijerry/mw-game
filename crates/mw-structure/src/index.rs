@@ -16,6 +16,9 @@ type Entry = (BlockPos, usize);
 pub(crate) struct ReachIndex {
     /// 每份蓝图四个朝向的范围盒，按蓝图编号排。
     shapes: Vec<[Bounds; 4]>,
+    /// 每份蓝图的检查半径，与其中最大的一个。
+    reaches: Vec<i32>,
+    widest: i32,
     buckets: HashMap<ChunkPos, Vec<Entry>>,
 }
 
@@ -37,6 +40,8 @@ impl ReachIndex {
     /// 登记下一份蓝图的范围，编号与跟踪器里的蓝图编号相同。
     pub(crate) fn add_shape(&mut self, bp: &Blueprint) {
         self.shapes.push(Facing::ALL.map(|f| bp.bounds(f)));
+        self.reaches.push(bp.reach());
+        self.widest = self.widest.max(bp.reach());
     }
 
     /// `(c, blueprint)` 碰到的全部区块，不重复。
@@ -79,6 +84,36 @@ impl ReachIndex {
         let bucket = self.buckets.get(&pos.chunk()).into_iter().flatten();
         bucket
             .filter(move |&&(c, bp)| self.shapes[bp].iter().any(|b| inside(b, c, pos)))
+            .map(|&(c, _)| c)
+    }
+
+    /// 有格子落在 `away` 这些区块里、且检查半径盖得住 `pos` 的控制器，可能重复。
+    ///
+    /// 平时一次编辑只惊动盒子盖住它的结构。结构缺了区块时，上次结果已经和世界对不上，
+    /// 附近任何编辑都要让它重查，下游设备才会按散架停放存量，而不是照残缺的结构重算。
+    pub(crate) fn missing_near<'a>(
+        &'a self,
+        away: &'a BTreeSet<ChunkPos>,
+        pos: BlockPos,
+    ) -> impl Iterator<Item = BlockPos> + 'a {
+        let near = pos.chunk();
+        // 控制器离编辑、缺的区块离控制器都不超过最大半径。
+        let far = (self.widest / CHUNK_SIZE + 1) * 2;
+        let from = ChunkPos::new(near.x - far, i32::MIN, i32::MIN);
+        let to = ChunkPos::new(near.x + far, i32::MAX, i32::MAX);
+        away.range(from..=to)
+            .filter(move |c| near.y.abs_diff(c.y).max(near.z.abs_diff(c.z)) <= far as u32)
+            .filter_map(|c| self.buckets.get(c))
+            .flatten()
+            .filter(move |&&(c, bp)| {
+                let r = self.reaches[bp] as u32;
+                let d = [
+                    c.x.abs_diff(pos.x),
+                    c.y.abs_diff(pos.y),
+                    c.z.abs_diff(pos.z),
+                ];
+                d.iter().all(|&d| d <= r)
+            })
             .map(|&(c, _)| c)
     }
 

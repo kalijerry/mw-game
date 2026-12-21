@@ -202,6 +202,7 @@ impl Structures {
                 fresh.remove(&pos);
             }
             dirty.extend(self.index.reaching(pos));
+            dirty.extend(self.index.missing_near(&self.unloaded, pos));
             if self.adopt(world, pos, &mut out) {
                 fresh.insert(pos);
             }
@@ -213,12 +214,8 @@ impl Structures {
     }
 
     /// One chunk came in: the same as [`Self::on_chunks_loaded`] with just it.
-    pub fn on_chunk_loaded(
-        &mut self,
-        world: &dyn BlockAccess,
-        chunk: ChunkPos,
-    ) -> Vec<StructureEvent> {
-        self.on_chunks_loaded(world, &[chunk])
+    pub fn on_chunk_loaded(&mut self, world: &dyn BlockAccess, c: ChunkPos) -> Vec<StructureEvent> {
+        self.on_chunks_loaded(world, &[c])
     }
 
     /// Chunks came in. Follows the controllers in them, then rechecks the
@@ -281,8 +278,8 @@ impl Structures {
         out
     }
 
-    /// A chunk went away. Results stay as they are until chunks load again or a
-    /// block in the structure's own box changes.
+    /// A chunk went away. Results stay until chunks load again or a block changes
+    /// within [`Blueprint::reach`] of the controller.
     pub fn on_chunk_unloaded(&mut self, chunk: ChunkPos) {
         if self.index.touches(chunk) {
             self.unloaded.insert(chunk);
