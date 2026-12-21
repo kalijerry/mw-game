@@ -66,6 +66,6 @@ fn a_bench_consumes_server_chest_items_and_stores_the_product_once() {
             .unwrap();
     }
     let chest = server.get([CHEST.x, CHEST.y, CHEST.z]).unwrap();
-    assert_eq!(chest.count_of(ids[0].0.into()), 3);
-    assert_eq!(chest.count_of(ids[1].0.into()), 1);
+    assert_eq!(chest.count_of(ids[0].0), 3);
+    assert_eq!(chest.count_of(ids[1].0), 1);
 }
