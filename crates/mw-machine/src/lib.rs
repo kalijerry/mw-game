@@ -71,6 +71,7 @@ mod remote;
 pub mod solar;
 mod state;
 mod view;
+pub mod wind;
 
 pub use cables::{
     BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
