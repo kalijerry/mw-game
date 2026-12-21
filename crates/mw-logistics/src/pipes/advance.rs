@@ -36,6 +36,7 @@ impl Pipes {
 
     fn settle(&mut self) {
         let mut requests: BTreeMap<Cell, Vec<Cell>> = BTreeMap::new();
+        self.drop_slower_paths();
         let mut ways = self.shared_ways();
         for at in self.cargo.keys().copied().collect::<Vec<_>>() {
             let t = &self.cargo[&at];

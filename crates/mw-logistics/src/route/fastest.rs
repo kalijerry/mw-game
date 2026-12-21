@@ -19,6 +19,15 @@ impl Router for FastestPath<'_> {
     }
 }
 
+#[cfg(test)]
+thread_local!(static EXPANDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
+/// Cells expanded by all searches of this thread, to test the work done.
+#[cfg(test)]
+pub(crate) fn expanded() -> usize {
+    EXPANDED.with(std::cell::Cell::get)
+}
+
 #[derive(Clone, Copy)]
 struct Label {
     time: u64,
@@ -101,6 +110,8 @@ impl FastestPath<'_> {
             if goal.and_then(|g| routes.time(g)).is_some_and(|t| time >= t) {
                 break;
             }
+            #[cfg(test)]
+            EXPANDED.with(|n| n.set(n.get() + 1));
             neighbors.clear();
             topo.neighbors(at, &mut neighbors);
             neighbors.sort_unstable();

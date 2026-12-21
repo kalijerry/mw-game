@@ -48,6 +48,9 @@ impl Pipes {
         let planned = shared.unwrap_or_else(|| self.plan(at, &mut packet, required));
         match planned {
             Ok(route) => {
+                if let Some(to) = packet.destination {
+                    ways.found(to, required);
+                }
                 let t = self.cargo.get_mut(&at).unwrap();
                 t.packet.blocked = None;
                 t.route = route;

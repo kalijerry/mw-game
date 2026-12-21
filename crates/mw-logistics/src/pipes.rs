@@ -16,7 +16,7 @@ use crate::belt::Segment;
 use crate::route::{RoundRobin, Topology};
 use crate::store::{Chest, ItemStore};
 use crate::{Blocked, Cell, ItemId, Stack};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Packet {
@@ -66,7 +66,9 @@ pub struct Pipes {
     docks: BTreeMap<Cell, Dock>,
     cargo: BTreeMap<Cell, Transit>,
     /// Incoming counts per destination and item, always equal to the packets.
-    reserved: BTreeMap<Cell, BTreeMap<ItemId, u32>>,
+    reserved: BTreeMap<Cell, BTreeMap<ItemId, u64>>,
+    /// Installed since the last step. Packets have not looked at them yet.
+    fresh: BTreeSet<Cell>,
     split: BTreeMap<Cell, RoundRobin>,
     merge: BTreeMap<Cell, RoundRobin>,
 }
@@ -120,7 +122,10 @@ impl Pipes {
                 },
             );
         }
-        self.drop_slower_paths(at);
+        // Packets sent later see the segment anyway.
+        if !self.cargo.is_empty() {
+            self.fresh.insert(at);
+        }
         Ok(())
     }
 
@@ -129,6 +134,7 @@ impl Pipes {
         self.split.remove(&at);
         self.merge.remove(&at);
         self.release(at);
+        self.fresh.remove(&at);
         self.drop_paths_through(at);
         self.book(at, None);
         let packet = self.cargo.remove(&at).map(|t| Packet {

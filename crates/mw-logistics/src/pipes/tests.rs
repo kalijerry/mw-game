@@ -78,15 +78,21 @@ fn kept_paths_and_counted_room_match_full_recomputation() {
                 };
                 if op < 4 && all {
                     p.cargo.values_mut().for_each(|t| t.route.clear());
-                } else if op < 4 {
+                } else if op < 4 && step % 2 == 0 {
+                    p.drop_slower_paths();
                     kept += moving(p);
                     cleared += before - moving(p).min(before);
                 }
-                p.advance(ms);
+                // Now and then several edits meet the same step.
+                if step % 8 < 5 {
+                    p.advance(ms);
+                }
                 answers.push(answer);
             }
             assert_eq!(answers[0], answers[1], "{seed} {step} {op}");
-            assert_eq!(pipes, reference, "{seed} {step} {op}");
+            if step % 8 < 5 {
+                assert_eq!(pipes, reference, "{seed} {step} {op}");
+            }
             for (&at, dock) in &pipes.docks {
                 let count = 1 + dock.chest.stack_limit() * 5;
                 let stack = Stack { item, count };
@@ -97,7 +103,67 @@ fn kept_paths_and_counted_room_match_full_recomputation() {
         }
     }
     assert!(
-        kept > 1_000 && cleared > 80 && full > 500,
+        kept > 500 && cleared > 80 && full > 500,
         "{kept} {cleared} {full}"
     );
+}
+
+/// A row of cells with full chests at one end.
+fn row(length: i32, packets: i32) -> Pipes {
+    let mut pipes = Pipes::default();
+    let segment = |packet| Segment {
+        service_ms: 100,
+        packet,
+    };
+    for x in 0..length {
+        pipes.install([x, 0, 0], segment(4));
+    }
+    let _ = pipes.attach([length - 1, 0, 0], Chest::new(50, 64), Some(0));
+    for y in 1..=packets {
+        pipes.install([0, y, 0], segment(4));
+        let mut chest = Chest::new(1, 64);
+        chest.give(Stack { item: 1, count: 4 });
+        let _ = pipes.attach([0, y, 0], chest, None);
+        assert_eq!(pipes.send([0, y, 0], 1, 4), Ok(4));
+    }
+    pipes
+}
+
+#[test]
+fn packets_behind_a_cut_look_at_their_own_side_only() {
+    let mut pipes = row(2_000, 6);
+    pipes.advance(0);
+    pipes.remove([20, 0, 0]);
+    pipes.advance(1);
+    let before = crate::route::expanded();
+    pipes.advance(1);
+    assert!(crate::route::expanded() - before <= 6 * 26);
+}
+
+#[test]
+fn many_new_cells_cost_no_more_than_searching_again() {
+    let mut pipes = row(500, 6);
+    pipes.advance(1);
+    let before = crate::route::expanded();
+    for x in 0..400 {
+        let segment = pipes.segments[&[x, 0, 0]];
+        pipes.install([x, -1, 0], segment);
+    }
+    pipes.advance(1);
+    assert!(crate::route::expanded() - before <= 2 * 910);
+}
+
+#[test]
+fn huge_stacks_do_not_overflow_the_counts() {
+    let mut chest = Chest::new(4, 3_000_000_000);
+    let half = Stack {
+        item: 1,
+        count: 2_000_000_000,
+    };
+    chest.give(half);
+    chest.give(half);
+    let mut pipes = Pipes::default();
+    let _ = pipes.attach([0; 3], chest, Some(0));
+    assert_eq!(pipes.give([0; 3], half), half.count);
+    assert_eq!(pipes.give([0; 3], half), half.count);
 }

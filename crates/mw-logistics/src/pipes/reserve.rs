@@ -18,7 +18,7 @@ impl Pipes {
         if let Some(c) = old {
             let items = self.reserved.get_mut(&c).expect("booked before");
             let left = items.get_mut(&item).expect("booked before");
-            *left -= count;
+            *left -= u64::from(count);
             if *left == 0 {
                 items.remove(&item);
             }
@@ -27,7 +27,7 @@ impl Pipes {
             }
         }
         if let Some(c) = to {
-            *self.reserved.entry(c).or_default().entry(item).or_default() += count;
+            *self.reserved.entry(c).or_default().entry(item).or_default() += u64::from(count);
         }
     }
 
@@ -36,29 +36,31 @@ impl Pipes {
     pub(super) fn room(&self, at: Cell, stack: Stack) -> u32 {
         let none = BTreeMap::new();
         let coming = self.reserved.get(&at).unwrap_or(&none);
-        self.chest(at)
-            .map_or(0, |c| room_after(c, coming, stack.item).min(stack.count))
+        self.chest(at).map_or(0, |c| {
+            room_after(c, coming, stack.item).min(stack.count.into()) as u32
+        })
     }
 }
 
 // Started slots of an item, and what still fits into them.
-fn started(chest: &Chest, item: ItemId) -> (bool, u32) {
+fn started(chest: &Chest, item: ItemId) -> (bool, u64) {
     let slots = chest.slots().iter().flatten().filter(|s| s.item == item);
     slots.fold((false, 0), |(_, n), s| {
-        (true, n + chest.stack_limit().saturating_sub(s.count))
+        let space = chest.stack_limit().saturating_sub(s.count);
+        (true, n + u64::from(space))
     })
 }
 
-fn room_after(chest: &Chest, coming: &BTreeMap<ItemId, u32>, item: ItemId) -> u32 {
-    let limit = chest.stack_limit();
+fn room_after(chest: &Chest, coming: &BTreeMap<ItemId, u64>, item: ItemId) -> u64 {
+    let limit = u64::from(chest.stack_limit());
     if limit == 0 {
         return 0;
     }
-    let mut empty = chest.slots().iter().filter(|s| s.is_none()).count() as u32;
+    let mut empty = chest.slots().iter().filter(|s| s.is_none()).count() as u64;
     for (&other, &count) in coming.iter().filter(|(&i, _)| i != item) {
         let (any, space) = started(chest, other);
         let slots = match chest.is_unique_kind() {
-            true => u32::from(!any),
+            true => u64::from(!any),
             false => count.saturating_sub(space).div_ceil(limit),
         };
         empty = empty.saturating_sub(slots);
