@@ -22,7 +22,9 @@ fn game() -> VoxelGame {
 }
 
 /// (输入物品键与数量, 工时, 能耗, 产物键与数量)
-fn recipe_of(g: &VoxelGame, id: &str) -> (Vec<(String, u32)>, u32, u32, (String, u32)) {
+type Row = (Vec<(String, u32)>, u32, u32, (String, u32));
+
+fn recipe_of(g: &VoxelGame, id: &str) -> Row {
     let r = g
         .recipes()
         .get(id)
