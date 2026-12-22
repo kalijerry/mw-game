@@ -190,3 +190,49 @@ fn random_forests_with_shared_batteries_match_the_full_solver() {
         }
     }
 }
+
+// Issue 2048: a trunk deeper than 1024 keeps the plan, on a small thread stack,
+// and still matches the full solver with a saturated cable in the middle.
+#[test]
+fn deep_trunks_keep_the_tree_plan() {
+    const TEETH: usize = 20_000;
+    let test = || {
+        let (mut links, mut loads) = (Vec::new(), Vec::new());
+        for i in 0..TEETH {
+            if i > 0 {
+                let capacity = if i == TEETH / 2 { 12 } else { 1 << 30 };
+                links.push(cable(i, i - 1, 0, capacity));
+            }
+            links.push(cable(TEETH + i, i, 0, 9));
+        }
+        // Few loads keep the reference solver quick; they sit at both ends.
+        for i in (0..40).chain(TEETH - 40..TEETH) {
+            loads.push(load(i, TEETH + i, 0, 4, 4));
+        }
+        let sources: Vec<_> = (0..80)
+            .map(|k| free((k % 2) * (TEETH - 1), 0, 4, k as u32, 1, 3))
+            .collect();
+        let mut grid = Grid::new(GridSpec {
+            nodes: 2 * TEETH,
+            links,
+            sources,
+            stores: vec![],
+        });
+        for i in 0..80 {
+            grid.set_free_output(i, 3);
+        }
+        let counting = Counting::default();
+        let actual = ScheduledFlow::default().allocate(&grid, &counting, &loads, &Serial);
+        assert_eq!(
+            actual,
+            FlowAllocator.allocate(&grid.allocation_input(&loads))
+        );
+        assert_eq!(counting.0.load(Ordering::Relaxed), 0);
+    };
+    std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(test)
+        .unwrap()
+        .join()
+        .unwrap();
+}

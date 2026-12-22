@@ -81,19 +81,13 @@ impl Tree {
                 b.capacity = spec.links[v.edge].capacity.into();
             }
         }
-        // Bound the work of propagation even for a long chain of loads
-        // consuming same-node generators one at a time. Compact component
-        // IDs keep the per-solve supply lists proportional to tree count.
-        let mut depth = vec![0u16; branches.len()];
+        // 不按树深设上限：建树和沿父链的查找都是循环，深干线不占调用栈；
+        // 通用求解在长链上每笔申请要走的路不比这里短，退回去只会更慢。
+        // 紧凑的连通块编号让每次求解的供给链按树的数量分配。
         let mut groups = 0;
-        for (i, b) in branches.iter_mut().enumerate() {
+        for b in &mut branches {
             if b.parent == NONE {
                 groups += 1;
-            } else {
-                depth[i] = depth[b.parent] + 1;
-                if depth[i] > 1024 {
-                    return None;
-                }
             }
             b.root = groups - 1;
         }
