@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod aboard;
 mod alarms;
 mod blueprints;
 mod camera;
@@ -45,6 +46,7 @@ mod pipe_window;
 mod pipes_run;
 mod plan_sheet;
 mod plant_host;
+mod plant_reason;
 mod plants;
 mod power_view;
 mod priority_use;
@@ -69,6 +71,7 @@ mod site_supply;
 mod slices;
 mod source;
 mod state;
+mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
@@ -99,7 +102,7 @@ pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,
 };
-pub use mw_machine::{press_line, GridHealth, PowerClass};
+pub use mw_machine::{press_line, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,

@@ -14,7 +14,7 @@ impl TitleScene {
                 profile: mw_play::WorldProfile::stable(),
                 packs: None,
                 is_new: false,
-                expedition: false,
+                preset: None,
             }),
             Err(reason) => {
                 let msg = mw_ui::i18n::tr_args(
@@ -32,6 +32,13 @@ impl TitleScene {
         if let TitleAction::OpenTrial { id } = action {
             self.notice = Some(mw_ui::i18n::tr("desk.trial.building"));
             self.trial = Some(id);
+            return;
+        }
+        if action == TitleAction::OpenSaveFolder {
+            if let Err(e) = storage::open_save_folder() {
+                self.title.set_status(None);
+                self.notice = Some(e);
+            }
             return;
         }
         const KEEP_BACKUPS: usize = 5;

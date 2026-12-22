@@ -10,6 +10,7 @@ mod crash_banner;
 #[cfg(test)]
 mod crash_banner_tests;
 mod create;
+mod create_draw;
 mod credits;
 mod manage;
 mod manage_draw;
@@ -17,7 +18,7 @@ mod nav;
 mod pad;
 mod trials;
 
-pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
+pub use action::{PackSelection, TitleAction, WorldProfileKind};
 pub use crash_banner::CrashBanner;
 pub use manage::{WorldEntry, WorldHealthBadge};
 

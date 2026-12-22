@@ -53,7 +53,7 @@ pub const TRIALS: &[Trial] = &[
         creative: false,
         flying: false,
         top_tier: false,
-        items: &[("torch", 8), ("charge", 32)],
+        items: &[("torch", 8), ("tnt", 32)],
         look: (0., 0.),
         scene: Scene::Flat(scenes::blast),
     },
@@ -92,6 +92,34 @@ pub const TRIALS: &[Trial] = &[
         items: &[("dirt", 64), ("cobble", 64)],
         look: (0., -0.35),
         scene: Scene::Flat(scenes::console),
+    },
+    Trial {
+        id: "sky_towers",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("lift_pad", 16), ("torch", 64), ("concrete", 64)],
+        look: (0., 0.55),
+        scene: Scene::Flat(scenes::sky_towers),
+    },
+    Trial {
+        id: "voyage",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("iron_pick", 1),
+            ("coke", 128),
+            ("voyage_drill", 2),
+            ("voyage_mast", 4),
+            ("voyage_strut", 8),
+            ("voyage_cargo_console", 1),
+            ("voyage_pad", 9),
+            ("voyage_rail", 12),
+            ("voyage_pod", 1),
+        ],
+        look: (0., -0.1),
+        scene: Scene::Flat(scenes::voyage),
     },
     Trial {
         id: "forge",
@@ -159,6 +187,11 @@ pub const TRIALS: &[Trial] = &[
 ];
 
 impl Trial {
+    /// 场景要求的竖直加载半径（区块）；缺省的范围够用时没有。
+    pub fn vertical_view(&self) -> Option<i32> {
+        (self.id == "sky_towers").then_some(mw_showcase::sky_towers::VIEW_CHUNKS)
+    }
+
     /// 光影景观场景的固定机位、时刻、天气和视距；其他场景没有。
     pub fn view(&self) -> Option<View> {
         match self.scene {
