@@ -12,6 +12,11 @@ impl Renderer {
         self.screen.timer.as_ref()?.last_ms
     }
 
+    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
+    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
+        self.screen.timer.as_ref()?.last_parts
+    }
+
     /// 当前显卡、驱动与后端的详细参数。
     pub fn gpu_report(&self) -> &GpuReport {
         &self.screen.gpu
@@ -35,6 +40,11 @@ impl Renderer {
     /// 实际绘制尺寸，和超分没能启用的原因（没开或正常时为 `None`）。
     pub fn render_size(&self) -> ([u32; 2], Option<&str>) {
         (self.stage.targets.render, self.stage.problem())
+    }
+
+    /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
+    pub fn upscaling(&self) -> bool {
+        self.stage.targets.temporal.is_some()
     }
 
     /// 当前呈现模式名；离屏渲染没有。
