@@ -1,8 +1,7 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
-use super::{Instant, Play};
-use mw_ui::UiAction;
-use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::CursorGrabMode};
+use super::Play;
+use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
@@ -43,124 +42,6 @@ impl Play {
         }
     }
 
-    /// 界面打开时释放鼠标，关闭后重新捕获；设置落盘；退出前存档。
-    pub(super) fn ui_action(&mut self, events: &ActiveEventLoop, action: UiAction) {
-        #[cfg(feature = "vault")]
-        self.vui.vault_action(&mut self.game, &action);
-        match action {
-            UiAction::Opened => self.grab(false),
-            UiAction::Closed => {
-                self.last = Instant::now();
-                self.grab(true);
-                self.save_settings_now();
-            }
-            UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
-            UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
-            UiAction::RunAction(id) => self.run_action(&id),
-            UiAction::WheelChanged(_) => self.save_settings_now(),
-            UiAction::SaveGame => self.save(),
-            UiAction::QuitToTitle => {
-                self.save_on_exit();
-                self.leave = true;
-            }
-            UiAction::ExitGame => {
-                self.save_on_exit();
-                events.exit();
-            }
-            #[cfg(feature = "factory")]
-            UiAction::ApplyTag(c) => {
-                let note = self.vui.apply_tag(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyTag(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::ApplyLists(c) => {
-                let note = self.vui.apply_lists(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyLists(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::ApplyForm(c) => {
-                let note = self.vui.apply_form(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyForm(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::SitePress(i) => {
-                if let Some(note) = self.vui.press_site(&mut self.game, i) {
-                    self.push_notice(note);
-                }
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::SitePress(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::ApplyRoute(c) => {
-                let note = self.vui.apply_route(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyRoute(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::Frequency { pos, spec } => {
-                if !self.vui.apply_frequency(&mut self.game, pos, spec) {
-                    self.push_notice(mw_ui::i18n::tr("ui.freq.failed"));
-                }
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::Frequency { .. } => {}
-            // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
-            UiAction::VaultQuery(_)
-            | UiAction::VaultTake { .. }
-            | UiAction::VaultPutHeld
-            | UiAction::VaultPattern(_)
-            | UiAction::VaultCraft { .. }
-            | UiAction::PatternEdit(_)
-            | UiAction::PatternWrite(_)
-            | UiAction::PatternTake { .. }
-            | UiAction::PatternPut { .. }
-            | UiAction::OrderOpen { .. }
-            | UiAction::OrderJobs
-            | UiAction::OrderPlan { .. }
-            | UiAction::OrderKeep { .. }
-            | UiAction::OrderStart { .. }
-            | UiAction::OrderCancel { .. }
-            | UiAction::DriveEject { .. }
-            | UiAction::DriveInsert { .. }
-            | UiAction::CabinetClick { .. } => {}
-            UiAction::SettingsChanged(_) => self.apply_settings(),
-            #[cfg(feature = "lab")]
-            UiAction::ToggleLab(row, on) => {
-                crate::lab::toggle(row, on, &mut self.gpu, &self.game);
-                self.vui.ui.ui.set_lab(crate::lab::rows());
-            }
-            #[cfg(not(feature = "lab"))]
-            UiAction::ToggleLab(..) => {}
-            #[cfg(feature = "lab")]
-            UiAction::LabBench => {
-                let size = self.window.inner_size();
-                match crate::lab::bench::launch([size.width, size.height]) {
-                    Ok(()) => {
-                        self.save_on_exit();
-                        events.exit();
-                    }
-                    Err(e) => self.push_notice(e),
-                }
-            }
-            #[cfg(not(feature = "lab"))]
-            UiAction::LabBench => {}
-            // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
-            // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。
-            UiAction::Drop(stack) => {
-                if self.net.is_none() && !self.vui.swallow_drop(stack) {
-                    self.game.throw_stack(stack)
-                }
-            }
-        }
-    }
-
     /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝；联机模式下禁改本地模式。
     pub(super) fn toggle_mode_key(&mut self) {
         if self.net.is_some() {
@@ -185,14 +66,17 @@ impl Play {
         self.push_notice(text);
     }
 
-    /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
-    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
-        if let Some(view) = self.command.camera() {
-            return view;
+    /// 渲染用的相机位置、朝向和上方：F5 的第三人称视角在这里换算，射线与交互不受影响。
+    /// 在大环上时，上方跟着脚下的地面走。
+    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
+        if let Some((eye, forward)) = self.command.camera() {
+            return [eye, forward, glam::Vec3::Y];
         }
-        let forward = self.game.player().look.direction();
-        self.game
-            .render_view(self.overlay.view, out.camera.eye, forward)
+        let level = (self.game.player().look.direction(), glam::Vec3::Y);
+        let (forward, up) = self.game.space_view().unwrap_or(level);
+        let mode = self.overlay.view;
+        let (eye, forward) = self.game.render_view(mode, out.camera.eye, forward);
+        [eye, forward, up]
     }
 
     /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
