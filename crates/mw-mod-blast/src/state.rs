@@ -144,7 +144,10 @@ impl BlastState {
 
     /// 下一步有没有正事要做：有波在传，或有引信到期。只烧着引信时几乎不花时间。
     pub fn is_busy(&self) -> bool {
-        let due = self.due.first().is_some_and(|&(at, _)| at <= self.steps + 1);
+        let due = self
+            .due
+            .first()
+            .is_some_and(|&(at, _)| at <= self.steps + 1);
         due || self.wave.as_ref().is_some_and(|w| !w.settled())
     }
 
