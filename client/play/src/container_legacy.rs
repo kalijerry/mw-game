@@ -143,7 +143,7 @@ mod tests {
             const FOODS: [&str; 3] = ["bread", "raw_meat", "cooked_egg"];
             // 底座的斧、铲、木船和篝火同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
-                iron_axe iron_shovel boat campfire";
+                iron_axe iron_shovel boat campfire shears";
             // 库网五至七级组件与盘、巨库方块（共 15 项）是冻结之后新增的。
             let is_high_tier_vault = |k: &str| {
                 k.starts_with("vault_bulk_")
@@ -193,7 +193,7 @@ mod tests {
                 all.len() - keys.len(),
                 STORAGE.len()
                     + 17
-                    + 8
+                    + 9
                     + 1
                     + FISHING.len()
                     + 13
@@ -235,8 +235,8 @@ mod tests {
                     // 三档批量钻机。
                     + 3
                     + EXTRA
-                    // 晶圆厂房：厂房方块 12 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
-                    + 12
+                    // 晶圆厂房：厂房方块 22 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
+                    + 22
                     - 4
                     - 1
                     // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
@@ -279,7 +279,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 262);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 263);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),
