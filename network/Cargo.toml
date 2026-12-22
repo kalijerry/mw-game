@@ -38,6 +38,7 @@ mw-voyage = { path = "../crates/mw-voyage" }
 anyhow = "1"
 miniz_oxide = "0.8"
 mw-accounts = { path = "../crates/mw-accounts" }
+mw-portmap = { path = "../crates/mw-portmap" }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 # 拥塞控制接口要用到它的往返时延类型，quinn 没有转出。版本随 quinn。
 quinn-proto = { version = "0.11.19", default-features = false }
