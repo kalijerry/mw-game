@@ -42,12 +42,14 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 5] = [
+pub const ALL: [&Sample; 7] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
     &crate::works_hall::SAMPLE,
     &crate::refinery_hall::SAMPLE,
+    &crate::chip_shop::SAMPLE,
+    &crate::pack_shop::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {

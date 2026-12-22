@@ -5,7 +5,9 @@
 //! 展示世界的样板厂房照同一份图纸搭，所以每张图纸都有一座真在运转的实物。
 
 mod chip;
+mod chip_shop;
 mod pack;
+mod pack_shop;
 mod refinery;
 mod steel;
 mod works;
@@ -23,12 +25,14 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 5] = [
+pub const HALL_PRINTS: [&HallPrint; 7] = [
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
     &works::WORKS,
     &refinery::REFINERY,
+    &chip_shop::CHIP_SHOP,
+    &pack_shop::PACK_SHOP,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
