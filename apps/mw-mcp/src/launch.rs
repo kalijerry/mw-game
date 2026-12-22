@@ -4,7 +4,9 @@
 //! `mw-mcp` 退出时清理自己拉起的子进程。当前目标保存在进程内状态中，不修改环境变量。
 
 use crate::agent::{fetch_host_tools, AgentTool};
-use crate::process::{build_command, find_binary, wait_for_endpoint, wait_or_kill};
+use crate::process::{
+    build_command, find_binary, wait_for_agent_ready, wait_for_endpoint, wait_or_kill,
+};
 use mw_telemetry::client;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -106,7 +108,16 @@ impl Manager {
         let mut child = build_command(&bin, kind, &dir, args)
             .spawn()
             .map_err(|e| format!("启动 {} 失败：{e}", bin.display()))?;
-        let ep = match wait_for_endpoint(&dir, &mut child, Duration::from_secs(LAUNCH_WAIT_SECS)) {
+        let ep = match wait_for_endpoint(&dir, &mut child, Duration::from_secs(LAUNCH_WAIT_SECS))
+            .and_then(|ep| {
+                wait_for_agent_ready(
+                    &dir,
+                    kind,
+                    &mut child,
+                    Duration::from_secs(LAUNCH_WAIT_SECS),
+                )
+                .map(|()| ep)
+            }) {
             Ok(ep) => ep,
             Err(e) => {
                 let _ = child.kill();

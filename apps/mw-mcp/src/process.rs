@@ -1,7 +1,7 @@
 //! 目标可执行文件查找与子进程启动/停止辅助函数。
 
 use mw_telemetry::client;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -115,6 +115,46 @@ pub(crate) fn wait_for_endpoint(
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// 等待宿主主循环就绪（能应答 `agent.state`）；桌面端另跑几帧以完成首帧呈现。
+pub(crate) fn wait_for_agent_ready(
+    dir: &Path,
+    kind: &str,
+    child: &mut Child,
+    timeout: Duration,
+) -> Result<(), String> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Ok(Some(status)) = child.try_wait() {
+            return Err(format!("子进程提前退出（状态 {status}），主循环未就绪"));
+        }
+        let rem = deadline.saturating_duration_since(Instant::now());
+        if rem.is_zero() {
+            return Err(format!(
+                "等待 {} 秒仍未收到 {kind} 主循环的 agent.state 应答",
+                timeout.as_secs()
+            ));
+        }
+        let probe_timeout = rem.min(Duration::from_secs(5));
+        if let Ok(reply) = client::ask_at(dir, json!({"cmd": "agent.state"}), probe_timeout) {
+            if reply["ok"] != json!(false) {
+                break;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    if kind == "desktop" {
+        let rem = deadline
+            .saturating_duration_since(Instant::now())
+            .max(Duration::from_secs(1));
+        let _ = client::ask_at(
+            dir,
+            json!({"cmd": "agent.frames", "n": 3}),
+            rem.min(Duration::from_secs(10)),
+        );
+    }
+    Ok(())
 }
 
 /// 在宽限期内等待子进程自行退出；超时则强制结束并回收。返回是否执行了强制结束。
