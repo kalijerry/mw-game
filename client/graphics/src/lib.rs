@@ -31,6 +31,7 @@ use pipeline::Passes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
+pub use upscale::{xess_installed, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
@@ -50,6 +51,8 @@ pub struct Renderer {
     hud: egui_wgpu::Renderer,
     hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
+    /// 装上后主通道分两遍画不透明区块。
+    culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -58,12 +61,15 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// 打开窗口。厂商超分算法要在创建设备时准备，所以 `method` 在这里就要给；
+    /// 准备不成时照常打开，原因见 [`Renderer::upscale_refused`]。
     pub fn window(
         target: impl Into<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: UpscaleMethod,
     ) -> Result<Self, String> {
-        Self::new(Screen::open(Some(target.into()), size, compat)?)
+        Self::new(Screen::open(Some(target.into()), size, compat, method)?)
     }
 
     /// Screenshots finished or failed since the last call; never waits. Call once a frame.
@@ -72,7 +78,7 @@ impl Renderer {
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
-        Self::new(Screen::open(None, size, compat)?)
+        Self::new(Screen::open(None, size, compat, UpscaleMethod::General)?)
     }
 
     fn new(screen: Screen) -> Result<Self, String> {
@@ -96,6 +102,7 @@ impl Renderer {
             hud,
             hud_cache: Default::default(),
             voxel: None,
+            culler: None,
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,
@@ -130,6 +137,24 @@ impl Renderer {
             v.set_pack(&s.device, s.output(), pack)?;
             self.stage.restart();
         }
+        Ok(())
+    }
+
+    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
+    pub fn set_chunk_culler(
+        &mut self,
+        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        if !s.mdi {
+            return Err("这块显卡不支持间接多绘".into());
+        }
+        let validation = s.device.push_error_scope(ErrorFilter::Validation);
+        let culler = make(&s.device);
+        if let Some(e) = pollster::block_on(validation.pop()) {
+            return Err(e.to_string());
+        }
+        self.culler = Some(culler);
         Ok(())
     }
 

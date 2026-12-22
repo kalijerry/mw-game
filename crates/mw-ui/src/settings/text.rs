@@ -53,6 +53,7 @@ impl Settings {
             Field::Vsync => on_off(self.vsync),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::ShowFps => on_off(self.show_fps),
+            Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
             Field::DevProbe => on_off(self.dev_probe),
@@ -84,6 +85,7 @@ impl Settings {
             | Field::AudioUi
             | Field::RenderScale
             | Field::Upscale
+            | Field::UpscaleMethod
             | Field::Sharpness
             | Field::UiStyle
             | Field::UiBrightness => unreachable!("handled above"),

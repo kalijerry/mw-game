@@ -1,6 +1,8 @@
 //! 资源包的三维模型接进方块表和贴图槽位。
 
-use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
+use mw_scene::voxel::{
+    models::Models, resource::Render, slots::TextureSlots, world_mesh::block_slots,
+};
 use mw_world::{BlockRegistry, Registry, Shape};
 
 /// 同名方块始终应用模型。只忽略资源包明确标注、对应玩法包未启用的缺失项。
@@ -11,15 +13,37 @@ pub fn apply(
     registered_vault: bool,
 ) -> Result<Vec<String>, String> {
     let mut unknown = Vec::new();
+    // 没启用玩法包时查不到的花草直接略过。
+    for (name, bounds) in &models.crosses {
+        if let Some(id) = registry.lookup(name) {
+            registry.set_shape(id, Shape::Cross(*bounds))?;
+        }
+    }
     for (name, shape) in &models.shapes {
         if let Some(id) = registry.lookup(name) {
             registry.set_shape(id, Shape::Parts(shape.clone()))?;
+            // 有厚度的模型挡不满一整格，后面的面和光都要保留，否则脚下会露黑洞。
+            registry.update(id, |def| def.opaque = false)?;
             continue;
         }
         match models.feature(name) {
             Some("factory") if !registered_factory => {}
             Some("vault") if !registered_vault => {}
             _ => unknown.push(name.clone()),
+        }
+    }
+    for (name, finish) in &models.finishes {
+        if let Some(id) = registry.lookup(name) {
+            registry.update(id, |def| def.finish = *finish)?;
+        }
+    }
+    // 贴图带透明的方块不能剔掉邻面，否则透过叶缝和玻璃会看到黑洞。
+    for (name, render) in &models.see_through {
+        if let Some(id) = registry.lookup(name) {
+            registry.update(id, |def| {
+                def.opaque = false;
+                def.translucent |= *render == Render::Translucent;
+            })?;
         }
     }
     Ok(unknown)
@@ -129,6 +153,28 @@ mod tests {
             missing(true, true),
             ["test:a", "test:b", "test:c", "test:d"]
         );
+    }
+
+    #[test]
+    fn see_through_tiles_keep_the_faces_behind_them() {
+        let mut models = pack_models();
+        models
+            .add_finishes(
+                r#"{"blocks":{"base:stone":{"faces":{"all":"stone"}},
+                    "base:planks":{"render":"cutout","faces":{"all":"a"}},
+                    "base:dirt":{"render":"translucent","faces":{"all":"b"}}}}"#,
+            )
+            .unwrap();
+        let (mut registry, _, _) =
+            crate::registry_setup::build_with(&Default::default(), false, false, &[]).unwrap();
+        apply(&mut registry, &models, false, false).unwrap();
+        let look = |name| {
+            let def = registry.def(registry.lookup(name).unwrap()).unwrap();
+            (def.opaque, def.translucent)
+        };
+        assert_eq!(look("base:stone"), (true, false));
+        assert_eq!(look("base:planks"), (false, false));
+        assert_eq!(look("base:dirt"), (false, true));
     }
 
     #[test]
