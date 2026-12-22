@@ -87,7 +87,10 @@ fn ride_dig_build_save_and_leave() {
     assert!((eye(&game) - c).truncate().length() < 75.0);
     let (_, up) = game.space_view().unwrap();
     let inward = ((c - eye(&game)) * Vec3::new(1.0, 1.0, 0.0)).normalize();
-    assert!(up.dot(inward) > 0.99, "站在内甲板时画面上方朝环心：{up} vs {inward}");
+    assert!(
+        up.dot(inward) > 0.99,
+        "站在内甲板时画面上方朝环心：{up} vs {inward}"
+    );
 
     // 站着不动：格子坐标不变，主世界里跟着环转，其余部分看到的眼睛也在那。
     let before = eye(&game);

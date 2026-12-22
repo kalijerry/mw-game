@@ -1,7 +1,7 @@
 //! 单机旋转居住舱试验场景：静止、正转、反转、平滑变速与失重区返回入口。
 //!
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
-use super::{AHEAD, RISE, RingPlan, SKIN};
+use super::{RingPlan, AHEAD, RISE, SKIN};
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_motion::Time;

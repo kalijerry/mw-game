@@ -152,7 +152,10 @@ impl VoxelGame {
                     });
                     (Some(key), out)
                 }
-                Some(n) => (None, self.player.update(&n.view(&*self.registry), input, dt)),
+                Some(n) => (
+                    None,
+                    self.player.update(&n.view(&*self.registry), input, dt),
+                ),
                 None => (None, self.player.update(&world, input, dt)),
             }
         };
