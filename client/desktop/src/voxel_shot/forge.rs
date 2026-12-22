@@ -164,14 +164,14 @@ impl Stage {
         ];
         let up = Vec3::Y;
         self.look(
-            Vec3::new(96.0, -78.0, 104.0),
+            Vec3::new(62.0, -84.0, 138.0),
             Vec3::new(0., -10., 0.),
             up,
             &people,
         )?;
         self.look(
-            Vec3::new(-24.0, -108.0, 46.0),
-            Vec3::new(1., -66., 8.),
+            Vec3::new(34.0, -52.0, 44.0),
+            Vec3::new(-4., deck + 2.0, 6.),
             up,
             &people,
         )?;
@@ -181,12 +181,12 @@ impl Stage {
             up,
             &people,
         )?;
-        // 站在环的侧面和顶上，头朝炉心：看见炉心在头顶，环从两边翻上去。
-        for angle in [-0.35f32, 1.2] {
+        // 站在环的两侧，头朝炉心：看见炉心在头顶，环从两边翻上去。
+        for angle in [-0.35f32, -0.95] {
             let inward = -Vec3::new(angle.cos(), angle.sin(), 0.0);
-            let eye = inward * (deck + 1.7) + Vec3::Z * 3.0;
+            let eye = inward * (deck + 1.7) + Vec3::Z * 9.0;
             let along = inward.cross(Vec3::Z);
-            let to = eye + along * 0.8 + inward * 0.75 - Vec3::Z * 0.03;
+            let to = eye + along * 0.35 + inward - Vec3::Z * 0.1;
             self.look(eye, to, inward, &people)?;
         }
         Ok(())
