@@ -16,6 +16,8 @@ pub(super) struct LocalTerrain {
     revs: BTreeMap<[i32; 3], u64>,
     /// 在大环上，用环上的挖掘规则。
     ring: bool,
+    /// 这次放置改接到哪一格、放哪个方块。
+    pub(super) joined: Option<(BlockPos, BlockId)>,
 }
 
 impl LocalTerrain {
@@ -26,6 +28,7 @@ impl LocalTerrain {
             chunks: BTreeMap::new(),
             revs: BTreeMap::new(),
             ring: false,
+            joined: None,
         }
     }
 
@@ -131,6 +134,10 @@ impl TerrainRead for LocalTerrain {
 
     fn stacked(&self, pos: BlockPos, face: u8, block: BlockId) -> Option<BlockId> {
         self.table.stacked(self.block(pos)?, face, block)
+    }
+
+    fn joined(&self, _: BlockPos, _: BlockId) -> Option<(BlockPos, BlockId)> {
+        self.joined
     }
 
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
