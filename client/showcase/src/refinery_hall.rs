@@ -13,7 +13,7 @@ const LIGHT: Cell = [23, 1, 7];
 const FUEL: Cell = [23, 1, 9];
 const BITUMEN: Cell = [23, 1, 11];
 
-/// 炼化厂房，在炼钢厂房东边。
+/// 炼化厂房，在炼钢厂房东边、封装厂房南边。
 pub const SAMPLE: Sample = Sample {
     id: "refinery-hall",
     name: "炼化厂房",
