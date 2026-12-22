@@ -1,6 +1,6 @@
 //! 缺电时的先后与轮流开工。没有机器在等、也没人改过档位时，申请顺序与按行
 //! 排列完全相同，也不额外排序。
-use super::{read_lock, Plant, Powered, Request};
+use super::{read_lock, Plant, Request};
 use crate::turn::{PowerClass, Turn};
 use mw_power::{LoadReq, Wait};
 use std::cmp::Reverse;
@@ -63,11 +63,11 @@ pub(super) fn rank_starters(starters: &mut [Starter], turns: &[Turn]) {
 }
 
 /// 本轮结束后这台机器记下的已等时长。开上了一部分就排回队尾。
-pub(super) fn next_turn(state: &Powered, turn: Turn) -> Option<u64> {
-    if !state.short {
+pub(super) fn next_turn(short: bool, started: Option<u64>, turn: Turn) -> Option<u64> {
+    if !short {
         return None;
     }
-    match state.starts {
+    match started {
         Some(0) => turn.waited_ms.or(Some(0)),
         _ => Some(0),
     }

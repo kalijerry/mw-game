@@ -25,8 +25,6 @@ pub(super) struct Powered {
     pub(super) running: Vec<bool>,
     pub(super) starts: Option<u64>,
     pub(super) wait: Wait,
-    /// 有开工申请因供电不足被拒。
-    pub(super) short: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -63,7 +61,6 @@ impl Plant {
                 running: vec![false; machine.batches.len()],
                 starts: None,
                 wait: Wait::None,
-                short: false,
             });
             for (index, batch) in machine.batches.iter().enumerate() {
                 loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
@@ -114,6 +111,8 @@ impl Plant {
             }
         }
         let alloc = self.dispatch_scheduled(&loads, &OneThread);
+        // 有开工申请因供电不足被拒的行。不开轮流时不分配。
+        let mut short = vec![false; if self.fair_turns { powered.len() } else { 0 }];
         for (result, key) in alloc.loads.iter().zip(keys) {
             let row = match key {
                 Request::Client => continue,
@@ -125,7 +124,9 @@ impl Plant {
                 state.running[index] = ok;
             } else {
                 *state.starts.as_mut().expect("start request") += u64::from(ok);
-                state.short |= !ok && shortage(result.wait);
+                if self.fair_turns && !ok && shortage(result.wait) {
+                    short[row] = true;
+                }
             }
             if !ok && state.wait == Wait::None {
                 state.wait = result.wait;
@@ -140,7 +141,7 @@ impl Plant {
             let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
             client.step(self.now, &granted);
         }
-        for (cell, state) in self.machines.values().zip(&mut powered) {
+        for (row, (cell, state)) in self.machines.values().zip(&mut powered).enumerate() {
             let mut machine = write_lock(cell);
             if let Some(n) = state.starts {
                 machine.start(n);
@@ -148,7 +149,7 @@ impl Plant {
             }
             machine.last_wait = state.wait;
             if self.fair_turns {
-                machine.turn.waited_ms = next_turn(state, machine.turn);
+                machine.turn.waited_ms = next_turn(short[row], state.starts, machine.turn);
             }
         }
         Ok((alloc, powered))
