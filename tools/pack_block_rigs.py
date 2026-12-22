@@ -34,6 +34,8 @@ BLOCK_RIGS = {
     "battery_filler_t5": "battery_filler",
     "battery_formation_t5": "battery_formation",
     "battery_packer_t5": "battery_packer",
+    **{f"voyage_{part}": f"voyage_{part}" for part in (
+        "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
 STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")
