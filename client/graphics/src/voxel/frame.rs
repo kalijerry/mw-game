@@ -156,7 +156,7 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         mark(pass, crate::gpu_timer::OPAQUE_END);
-        self.draw_sky(pass);
+        self.sky_probe.around(pass, |pass| self.draw_sky(pass));
         mark(pass, crate::gpu_timer::SKY_END);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
