@@ -725,6 +725,7 @@ version = "0.2.0"
 dependencies = [
  "mw-camera",
  "mw-content",
+ "mw-controller",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
@@ -745,6 +746,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-program",
  "mw-runtime",
  "mw-save",
  "mw-world",
