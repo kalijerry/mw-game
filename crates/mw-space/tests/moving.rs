@@ -73,7 +73,8 @@ fn outer_velocity_matches_the_actual_displacement() {
                 at,
                 velocity: [4.3, -2.0, 1.1],
             };
-            let pace = space.grid.pace(at, m.velocity);
+            let own = m.velocity;
+            let pace = space.grid.pace(at, own);
             let moved = later.point_out([0, 1, 2].map(|i| at[i] + pace[i] * dt));
             let out = space.leave(m);
             let real = [0, 1, 2].map(|i| (moved[i] - out.at[i]) / dt);

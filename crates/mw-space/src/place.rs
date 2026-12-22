@@ -57,8 +57,12 @@ impl Placed {
     /// 从空间回到外层，带上空间当地的表面速度，跳下转动的环时不会忽然停住。
     #[must_use]
     pub fn leave(&self, m: Mover) -> Mover {
-        let at = self.point_out(m.at);
-        let own = self.turn_at(m.at).apply(m.velocity);
+        let Mover {
+            at: inside,
+            velocity,
+        } = m;
+        let at = self.point_out(inside);
+        let own = self.turn_at(inside).apply(velocity);
         Mover {
             at,
             velocity: add(self.pose.surface_velocity(at), own),
