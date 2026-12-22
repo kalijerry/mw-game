@@ -100,7 +100,7 @@ impl FactoryHost {
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))
             .or_else(|| {
                 self.state
-                    .tank_window_for(&self.mirror, at, self.rev, allowed)
+                    .tank_window_for(&self.mirror, at, self.rev, &allowed)
                     .map(|w| w.encode())
             })
             .or_else(|| {
@@ -108,6 +108,10 @@ impl FactoryHost {
                 let short = self.state.plant_short(&view);
                 let prints = self.state.plant_prints(at);
                 Some(mw_packs::plant_page(&view, short, &prints).encode())
+            })
+            .or_else(|| {
+                let view = self.state.station_view(&self.mirror, at, &allowed)?;
+                Some(mw_packs::station_page(&view).encode())
             })
             .or_else(|| {
                 let view = self.state.endgame_view(at)?;

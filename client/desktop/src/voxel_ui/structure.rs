@@ -119,4 +119,23 @@ impl VoxelUi {
         }
         self.ui.notify(mw_ui::UiAction::Opened);
     }
+
+    /// 按下“一键搭建”：返回要告诉玩家的话。
+    pub(super) fn press_build(&mut self, game: &mut VoxelGame, pos: BlockPos) -> Option<String> {
+        // 联机由服务端核对权限和材料，结果从公告里来。
+        if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
+            return None;
+        }
+        let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+        let count = if creative {
+            game.megabuild_start(pos)
+        } else {
+            let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
+                return Some(tr("desk.vui.structure.no_depot"));
+            };
+            game.megabuild_haul(pos, depot)
+        };
+        let count = count.to_string();
+        Some(tr_args("desk.vui.structure.building", &[("n", &count)]))
+    }
 }
