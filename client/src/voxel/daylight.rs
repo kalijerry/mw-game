@@ -138,7 +138,9 @@ fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f
         .map(|b| b.light * air.through(GROUND, b.dir.y) * b.dir.y.max(0.))
         .sum();
     let whole = direct + level(&upper);
-    let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2) * Vec3::new(0.95, 1., 1.07) * (0.30 - 0.17 * storm);
+    let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2)
+        * Vec3::new(0.95, 1., 1.07)
+        * (0.30 - 0.17 * storm);
     let below = SOIL * (main.light * main.dir.y + level(&upper).lerp(grey, overcast));
     // 各阶的归一系数，已乘上白面按余弦收光的折减（1、2/3、1/4）。
     const Y: [f32; 9] = [

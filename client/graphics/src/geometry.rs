@@ -205,7 +205,18 @@ impl Batch {
 
 #[cfg(test)]
 mod tests {
-    use super::fovy;
+    use super::{fovy, Lit};
+    use mw_scene::voxel::{daylight::Daylight, sky::DayCycle};
+
+    #[test]
+    fn moving_cubes_are_dark_at_night() {
+        let lit = |time| {
+            let lit = Lit::by_day(&Daylight::of(&DayCycle::new(time).state()));
+            lit.direct[1] + lit.above[1]
+        };
+        assert!(lit(0.5) > 0.8, "{}", lit(0.5));
+        assert!(lit(0.) < 0.03 && lit(0.) > 0.005, "{}", lit(0.));
+    }
 
     #[test]
     fn settings_fov_sets_the_vertical_angle() {
