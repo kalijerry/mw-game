@@ -77,14 +77,13 @@ pub enum SessionEvent {
         chunk: Chunk,
         /// 与地形同一发布版本的完整可见掉落集合。
         drops: Vec<SceneDrop>,
+        /// 本区块下发的能量光束中心格。
+        beams: Vec<[i32; 3]>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
-    /// 玩家附近管里在途货的位置，每次都是完整的一份。
-    PipeCargo(
-        Vec<mw_network::authority::CargoMark>,
-        Vec<mw_network::authority::FaceMark>,
-    ),
+    /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
+    PipeCargo(mw_network::authority::WorkshopMarks),
     /// 一座会动的大环的全部方块，先于第一次提到它的 [`Self::Decks`] 到达。
     DeckBlocks {
         /// 环的编号，当前维度内唯一。
