@@ -52,6 +52,11 @@ inspector)
     native client mw-inspector client/target -p mw-inspector
     echo "INSPECTOR=$binary" >> "$MW_OUTPUT"
     ;;
+agent)
+    # 无头代理宿主，只随滚动版。
+    native client mw-agent client/target -p mw-agent
+    echo "AGENT=$binary" >> "$MW_OUTPUT"
+    ;;
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
     if [[ "$RUNNER_OS" == macOS ]]; then rustup target add x86_64-apple-darwin; fi
