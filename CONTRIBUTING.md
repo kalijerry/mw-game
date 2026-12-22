@@ -71,6 +71,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
 | `mw-signal` | 无 |
+| `mw-casting` | `mw-save` |
 | `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-program` | `mw-filter` |
 | `mw-controller` | `mw-filter`、`mw-logistics`、`mw-program`、`mw-world` |
