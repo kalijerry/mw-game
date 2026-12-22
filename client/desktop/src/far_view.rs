@@ -192,8 +192,14 @@ fn fog_range(radius_chunks: i32) -> [f32; 2] {
     [radius_chunks as f32 * 16. * 0.8, REACH * 0.95]
 }
 
-/// 离屏截图和测速用：等到要的那张远景算好。
-pub fn wait(game: &VoxelGame) {
+/// 离屏截图和测速用：按档位装好，并等远景算出来。
+pub fn ready(gpu: &mut Renderer, game: &VoxelGame) {
+    sync(gpu, game);
+    wait(game);
+}
+
+/// 等到要的那张远景算好。
+fn wait(game: &VoxelGame) {
     STATE.with_borrow_mut(|state| {
         if let Some(state) = state.as_mut().filter(|s| s.waiting) {
             if let Ok(field) = state.ready.recv() {
