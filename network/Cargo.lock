@@ -654,6 +654,8 @@ name = "mw-circuit"
 version = "0.2.0"
 dependencies = [
  "mw-sandbox",
+ "mw-save",
+ "mw-signal",
  "mw-world",
 ]
 
@@ -1473,6 +1475,10 @@ dependencies = [
 
 [[package]]
 name = "mw-session"
+version = "0.2.0"
+
+[[package]]
+name = "mw-signal"
 version = "0.2.0"
 
 [[package]]

@@ -154,7 +154,6 @@ fn submit(
             st.sessions.abort(player, op);
             st.sessions.disconnected(player, now);
         })?;
-    st.note_circuit(&payload);
     let res = st.world.submit(RawCmd {
         target: TERRAIN_ID.into(),
         player: player.0,

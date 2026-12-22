@@ -55,6 +55,7 @@ fn refresh_snapshot_matches_full_snapshot_byte_for_byte() {
         chunks: sample_chunks(),
         placements: 0,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let mut incremental = sys.snapshot();
     assert_eq!(incremental, sys.snapshot());
@@ -81,6 +82,7 @@ fn placement_overflow_does_not_mutate_chunk() {
         chunks: sample_chunks(),
         placements: u64::MAX,
         snapshot_dirty: BTreeSet::new(),
+        fresh: Vec::new(),
     };
     let err = sys.place(1, 2, 3, "base:stone").unwrap_err();
     assert!(err.contains("溢出"), "{err}");

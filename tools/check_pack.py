@@ -15,6 +15,7 @@ TINTS = {"grass", "foliage", "water"}
 RENDER = {"opaque", "cutout", "translucent"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+BLOCK_KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+){0,2}$")  # base:name:east names a facing
 
 
 def load(path, errors):
@@ -40,7 +41,7 @@ def face_textures(face):
 
 
 def check_block(pack, key, spec, tile, errors, templates=None):
-    if not KEY.fullmatch(key):
+    if not BLOCK_KEY.fullmatch(key):
         errors.append(f"block key '{key}' must be lowercase with optional namespace")
     model = spec.get("model")
     if model not in MODELS:

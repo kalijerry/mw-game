@@ -80,10 +80,12 @@ impl Bindings {
             }
         }
         // 通电或按下的电路方块拆了掉本体物品。
-        for (on, off) in mw_circuit::names::STATES {
-            let item = blocks.lookup(off).and_then(|n| b.to_item.get(&n).copied());
-            if let (Some(on), Some(item)) = (blocks.lookup(on), item) {
-                b.to_item.insert(on, item);
+        for piece in mw_circuit::Piece::all() {
+            let name = piece.name();
+            let item = mw_sandbox::mapping::item_for_block(items, &name);
+            let item = item.and_then(|key| items.id(&key));
+            if let (Some(block), Some(item)) = (blocks.lookup(&name), item) {
+                b.to_item.entry(block).or_insert(item);
             }
         }
         for (block, item, place) in mw_sandbox::mapping::RENAMED {

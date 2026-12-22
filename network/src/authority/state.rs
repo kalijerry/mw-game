@@ -173,6 +173,7 @@ pub(super) fn build_state(
         cfg.wildlife,
         &super::pack_wire::actor_kinds(&packs.plan),
     )?;
+    let circuit = super::circuit::CircuitHost::open(&mut store, &block_names)?;
     let combat = super::combat::open(
         &packs.plan,
         &mut store,
@@ -253,7 +254,7 @@ pub(super) fn build_state(
             dim_spawns: BTreeMap::new(),
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
-            circuit: Default::default(),
+            circuit,
             publish_dirty: BTreeSet::new(),
             published_drops,
             active_players: BTreeMap::new(),

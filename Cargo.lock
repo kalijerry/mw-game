@@ -760,6 +760,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-save",
+ "mw-signal",
  "mw-survey",
  "mw-telemetry",
  "mw-world",

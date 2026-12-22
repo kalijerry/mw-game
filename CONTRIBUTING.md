@@ -66,6 +66,8 @@ python3 -B -m unittest discover -s tools
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
+| `mw-signal` | 无 |
+| `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json`、`mw-zone` |

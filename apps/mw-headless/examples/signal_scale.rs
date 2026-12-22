@@ -1,4 +1,4 @@
-//! 大规模电路测速：`cargo run --release -p mw-signal --example scale`。只算电路，不含世界写入与画面。
+//! 大规模电路测速：`cargo run --release -p mw-headless --example signal_scale`。只算电路，不含世界写入与画面。
 
 use mw_signal::{Cell, Circuit, Dir, Op, Part};
 use std::time::Instant;

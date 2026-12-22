@@ -126,7 +126,7 @@ impl VoxelGame {
         if !used_block {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                used_block = self.use_state_block(p, time.to, survival.as_deref(), &mut use_notes);
+                used_block = self.use_state_block(p, survival.as_deref(), &mut use_notes);
                 if !used_block
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.dim.streamer.world().block(p)

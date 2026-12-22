@@ -66,6 +66,7 @@ fn racks_survive_a_server_reopen() {
     chunk.set(line.local(), reg.lookup("base:vault_line_light").unwrap());
     chunk.set(term.local(), reg.lookup("base:vault_term").unwrap());
     let snap = crate::authority::terrain::TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: [(ChunkPos::new(0, 0, 0), chunk)].into(),
     };
