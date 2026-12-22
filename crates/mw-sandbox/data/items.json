@@ -1370,6 +1370,13 @@
    "category": "tool",
    "max_stack": 1,
    "color": 7763574
+  },
+  {
+   "key": "village_invite",
+   "name": "村民邀请函",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15255690
   }
   ]
 }
