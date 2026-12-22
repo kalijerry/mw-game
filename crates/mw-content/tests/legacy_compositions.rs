@@ -41,7 +41,7 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     // 信号电路物品与配方各 13，篝火各 1、砂床物品 5 配方 1，建筑方块物品 35、配方 37，剪刀各 1。
     // 炸药物品与配方各 1，写在最前。
     assert_eq!(items.len(), 1 + 120 + 13 + 1 + 35 + 5 + 1 + 1);
-    assert_eq!(recipes.all().len(), 1 + 44 + 13 + 1 + 37 + 1 + 1);
+    assert_eq!(recipes.all().len(), 1 + 44 + 13 + 1 + 37 + 1 + 1 + 1); // 末项村民邀请函
 }
 
 #[test]

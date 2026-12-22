@@ -1439,6 +1439,23 @@
     "item": "casting_bed",
     "count": 1
    }
+  },
+  {
+   "id": "village_invite",
+   "station": "workbench",
+   "shape": [
+    "FMF",
+    "PPP"
+   ],
+   "key": {
+    "F": "fiber",
+    "M": "roast_meat",
+    "P": "plank"
+   },
+   "output": {
+    "item": "village_invite",
+    "count": 1
+   }
   }
   ]
 }

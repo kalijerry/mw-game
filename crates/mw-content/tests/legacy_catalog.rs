@@ -138,7 +138,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
                     || r.id == "charge"
-                    || matches!(r.id.as_str(), "hopper" | "boat" | "campfire" | "casting_bed" | "shears")
+                    || matches!(r.id.as_str(), "hopper" | "boat" | "campfire" | "casting_bed" | "shears" | "village_invite")
                     || is_later_base(&r.id)
                     || is_signal(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
@@ -183,8 +183,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2，篝火与砂床 2；37 是底座建筑方块。
-        1 + 1 + 1 + 1 + 2 + 2 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2，篝火与砂床 2，村民邀请函 1；37 是底座建筑方块。
+        1 + 1 + 1 + 1 + 2 + 2 + 1 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 3 * 2 + 1 // 二至四档机壳改走流体配方
             + 1 // 换算抽屉的暂定合成配方
@@ -232,7 +232,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             !matches!(
                 r.id.as_str(),
                 "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood" | "hopper"
-                    | "cooked_fish" | "campfire" | "casting_bed" | "charge"
+                    | "cooked_fish" | "campfire" | "casting_bed" | "charge" | "village_invite"
             )
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")

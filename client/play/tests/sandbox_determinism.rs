@@ -103,6 +103,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         264 + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 3 // 木船、鱼竿与烤鱼。
+            + 1 // 村民邀请函。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11
