@@ -2760,6 +2760,7 @@ dependencies = [
  "mw-mod-magic",
  "mw-mod-plant",
  "mw-mod-power",
+ "mw-mod-powerplant",
  "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
