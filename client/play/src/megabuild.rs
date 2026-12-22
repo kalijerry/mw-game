@@ -1,11 +1,13 @@
-//! 创造模式的多方块一键搭建：按搭建清单把缺的格子分帧铺上。
+//! 多方块一键搭建：创造模式按清单分帧铺上，生存模式由飞行机成批运料（见 `haul`）。
 //!
 //! 队列在 `mw-construct`，这里只接本地世界。清单里能右键使用和不可破坏的方块不覆盖；
-//! 没载入的格子留着，走近后继续。任务不存盘：重开后再点一次，已放好的格子直接算完成。
+//! 没载入的格子留着，走近后继续。没放完的队列随维度存档，见 `works`。
 
 use crate::game::VoxelGame;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
+
+mod haul;
 
 /// 一帧最多处理的格数。
 const PER_FRAME: usize = 400;
@@ -14,6 +16,27 @@ const PER_FRAME: usize = 400;
 pub(crate) struct Mega {
     queue: Queue,
     job: JobId,
+    /// 生存模式供料的工程仓；`None` 是创造模式直接铺。
+    depot: Option<[i32; 3]>,
+}
+
+impl Mega {
+    pub(crate) fn encode(&self, registry: &dyn BlockRegistry) -> Vec<u8> {
+        let mut out = vec![u8::from(self.depot.is_some())];
+        let depot = self.depot.unwrap_or_default();
+        out.extend(depot.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(mw_construct::encode(&self.queue, registry));
+        out
+    }
+
+    pub(crate) fn decode(data: &[u8], registry: &dyn BlockRegistry) -> Option<Self> {
+        let (head, data) = data.split_at_checked(13)?;
+        let axis = |i: usize| Some(i32::from_le_bytes(head[i..i + 4].try_into().ok()?));
+        let depot = (head[0] != 0).then_some([axis(1)?, axis(5)?, axis(9)?]);
+        let queue = mw_construct::decode(data, registry).ok()?;
+        let job = queue.jobs().next()?;
+        Some(Self { queue, job, depot })
+    }
 }
 
 /// 一键搭建要提示玩家的事。
@@ -57,8 +80,18 @@ impl Supply for Unlimited {
 }
 
 impl VoxelGame {
-    /// 把 `controller` 处未成形结构缺的格子排进队列，返回格数。同时只搭一座，新的顶掉旧的。
+    /// 创造模式：把 `controller` 处缺的格子排进队列直接铺，返回格数。
+    /// 同时只搭一座，新的顶掉旧的。
     pub fn megabuild_start(&mut self, controller: BlockPos) -> usize {
+        self.megabuild_queue(controller, None)
+    }
+
+    /// 生存模式：派 `depot` 处的飞行机搭建，材料从工程仓和附近箱子扣。返回格数。
+    pub fn megabuild_haul(&mut self, controller: BlockPos, depot: [i32; 3]) -> usize {
+        self.megabuild_queue(controller, Some(depot))
+    }
+
+    fn megabuild_queue(&mut self, controller: BlockPos, depot: Option<[i32; 3]>) -> usize {
         let Some(cells) = self.structure_plan(controller) else {
             return 0;
         };
@@ -69,14 +102,15 @@ impl VoxelGame {
                 .filter_map(|c| Some((c.pos, *c.expected.first()?))),
         );
         let count = plan.cells().len();
+        self.megabuild_abort();
         let mut queue = Queue::default();
-        self.build.mega = queue.push(plan).map(|job| Mega { queue, job });
+        self.dim.works.mega = queue.push(plan).map(|job| Mega { queue, job, depot });
         count
     }
 
     /// 还没放的格数。
     pub fn megabuild_remaining(&self) -> usize {
-        self.build.mega.as_ref().map_or(0, |m| {
+        self.dim.works.mega.as_ref().map_or(0, |m| {
             m.queue
                 .status(m.job)
                 .map_or(0, |s| s.total.saturating_sub(s.done))
@@ -85,13 +119,18 @@ impl VoxelGame {
 
     /// 每帧铺一批。
     pub fn megabuild_tick(&mut self) -> Option<MegaNotice> {
-        let mut mega = self.build.mega.take()?;
-        mega.queue
-            .advance(mega.job, &mut Local(self), &mut Unlimited, PER_FRAME);
+        let mut mega = self.dim.works.mega.take()?;
+        if mega.depot.is_none() {
+            mega.queue
+                .advance(mega.job, &mut Local(self), &mut Unlimited, PER_FRAME);
+        }
         if mega.queue.status(mega.job).is_none() {
+            if mega.depot.is_some() {
+                self.dim.works.crew.set_standby(false);
+            }
             return Some(MegaNotice::Finished);
         }
-        self.build.mega = Some(mega);
+        self.dim.works.mega = Some(mega);
         None
     }
 }

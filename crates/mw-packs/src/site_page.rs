@@ -10,6 +10,10 @@ mod farm;
 #[cfg(feature = "farm")]
 mod greenhouse;
 #[cfg(feature = "magic")]
+mod magic;
+#[cfg(feature = "magic")]
+mod magic_net;
+#[cfg(feature = "magic")]
 mod research;
 mod wire;
 
@@ -89,6 +93,10 @@ pub fn has_site_page(block: &str) -> bool {
         b if expedition::is_block(b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::RESEARCH_BLOCK => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK => true,
+        #[cfg(feature = "magic")]
+        name if magic_net::is_block(name) => true,
         _ => {
             let _ = block;
             false
@@ -108,6 +116,14 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "blocks")]
     if let Some(page) = expedition::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = magic::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = magic_net::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

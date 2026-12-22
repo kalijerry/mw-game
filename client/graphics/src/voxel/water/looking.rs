@@ -157,15 +157,17 @@ impl Looking {
             })),
             ..Default::default()
         });
-        v.bind(&mut pass, solid);
+        v.bind_solid(&mut pass, solid);
         pass.set_bind_group(0, &self.group, &[]);
         let args = self.indirect.as_ref().map(|b| b.buffer());
         batch::record_plan(&mut pass, &v.arena, &self.selection.opaque, args);
+        // 会动的格子和部件只画主画面里看得见的那些。
+        v.record_spaces(&mut pass);
         if v.dynamic.has_draw() {
             pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
             v.dynamic.draw(&mut pass);
         }
-        v.bind(&mut pass, parts);
+        v.bind_solid(&mut pass, parts);
         pass.set_bind_group(0, &self.group, &[]);
         v.draw_posed(&mut pass);
         drop(pass);

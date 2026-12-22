@@ -81,7 +81,7 @@ impl Camera {
         Self {
             view: view.to_cols_array(),
             inverse: view.inverse().to_cols_array(),
-            // 最高档的物体不用老场景的阴影图。
+            // 倒影里不看老场景的阴影图：区块的影子在另外的图里。
             light: Mat4::IDENTITY.to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             lit,

@@ -255,6 +255,21 @@
    }
   },
   {
+   "id": "shears",
+   "station": "workbench",
+   "shape": [
+    " I",
+    "I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "shears",
+    "count": 1
+   }
+  },
+  {
    "id": "furnace",
    "station": "workbench",
    "shape": [
@@ -1389,6 +1404,22 @@
    "output": {
     "item": "lantern",
     "count": 2
+   }
+  },
+  {
+   "id": "casting_bed",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "sand",
+    "P": "plank"
+   },
+   "output": {
+    "item": "casting_bed",
+    "count": 1
    }
   }
   ]

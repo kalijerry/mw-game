@@ -36,6 +36,7 @@ impl VoxelUi {
         dt: f32,
     ) -> FrameOutput {
         self.refill_held(input, dt);
+        self.open_requested_casting(game);
         #[cfg(feature = "factory")]
         if input.use_pressed
             && out.target.is_none()
@@ -55,7 +56,7 @@ impl VoxelUi {
             }
         }
         #[cfg(feature = "vault")]
-        self.open_requested_terminal(game, out.opened_vault.take());
+        self.open_requested_terminal(game, out.opened_vault.take(), &mut out.notices);
         self.open_chest_or_bench(game, &mut out);
         if let Some(pos) = out.furnace.take() {
             if self.local.online {

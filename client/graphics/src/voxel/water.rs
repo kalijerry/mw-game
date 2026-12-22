@@ -3,7 +3,7 @@
 //!
 //! 玻璃画两遍：水之前画全部，折射里才看得到水下的玻璃；水之后只补画挡在水前面的。
 use super::batch;
-use super::layers::LayerTable;
+use super::effects::Effects;
 use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
 use crate::gpu_timer::GpuTimer;
@@ -12,12 +12,12 @@ use crate::targets;
 use crate::view::View;
 use glam::Vec3;
 use liquids::Liquids;
-use mw_scene::voxel::MeshPart;
 use pipelines::WaterPipelines;
 use planar::Planar;
 use waves::Waves;
 use wgpu::*;
 
+mod groups;
 mod images;
 mod levels;
 mod liquids;
@@ -68,14 +68,6 @@ pub(super) struct Wet {
     pub levels: levels::Levels,
 }
 
-impl Wet {
-    /// 上传区块时记下它的液体。
-    pub fn learn(&mut self, key: [i32; 3], part: &MeshPart, layers: &LayerTable) {
-        self.liquids.learn(part, layers);
-        self.levels.learn(key, part);
-    }
-}
-
 /// 水面通道的长期资源。
 pub(super) struct Water {
     waves: Waves,
@@ -90,6 +82,11 @@ pub(super) struct Water {
     groups: [BindGroup; 2],
 }
 
+/// 静止世界的原点缓冲和摆放。
+fn here(v: &VoxelRenderer) -> [&Buffer; 2] {
+    [v.origins.buffer(), &v.spaces.rest]
+}
+
 impl VoxelRenderer {
     /// 备好贴图并合成这一帧的波形。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn prepare_water(
@@ -100,7 +97,7 @@ impl VoxelRenderer {
         view: &View,
         eye: Vec3,
     ) {
-        if self.selection.translucent.cmds.is_empty() {
+        if !self.any_translucent() {
             return;
         }
         let seconds = self.globals_now.eye_time[3];
@@ -118,7 +115,9 @@ impl VoxelRenderer {
                         let behind = Behind::new(device, color, depth);
                         (behind, Planar::new(self, device), SkyProbe::new(device))
                     });
-                let groups = self.water_groups(device, &waves, &behind, &planar, depth);
+                let groups =
+                    self.water_groups(device, (&waves, &behind, &planar), depth, here(self));
+                self.spaces.all.values_mut().for_each(|s| s.water = None);
                 Water {
                     waves,
                     behind,
@@ -133,68 +132,43 @@ impl VoxelRenderer {
         water
             .waves
             .update(&self.queue, encoder, seconds, self.water.liquids.0);
-        let hidden = water.probe.begin_frame(device);
-        if water
-            .planar
-            .prepare(self, device, color, (view, eye), hidden)
-        {
-            water.groups =
-                self.water_groups(device, &water.waves, &water.behind, &water.planar, depth);
+        // 关掉水面效果时着色器不用倒影，也就不画。
+        let hidden = water.probe.begin_frame(device) || !self.effects.has(Effects::WATER);
+        let planar = &mut water.planar;
+        if planar.prepare(self, device, color, (view, eye), hidden) {
+            let maps = (&water.waves, &water.behind, &water.planar);
+            water.groups = self.water_groups(device, maps, depth, here(self));
+            self.spaces.all.values_mut().for_each(|s| s.water = None);
         }
+        self.fill_space_groups(device, &water, depth);
         self.water.live = Some(water);
-    }
-
-    fn water_groups(
-        &self,
-        device: &Device,
-        waves: &Waves,
-        behind: &Behind,
-        planar: &Planar,
-        depth: &Texture,
-    ) -> [BindGroup; 2] {
-        let [color, below, after] =
-            [&behind.color, &behind.depth, depth].map(|t| t.create_view(&Default::default()));
-        [&below, &after].map(|last| {
-            let resources = [
-                self.origins.buffer().as_entire_binding(),
-                BindingResource::TextureView(&color),
-                BindingResource::TextureView(&below),
-                BindingResource::TextureView(&waves.view),
-                BindingResource::Sampler(&waves.sampler),
-                waves.table.as_entire_binding(),
-                BindingResource::TextureView(last),
-            ];
-            let entries: Vec<_> = (0..)
-                .zip(resources.into_iter().chain(planar.resources()))
-                .map(|(binding, resource)| BindGroupEntry { binding, resource })
-                .collect();
-            device.create_bind_group(&BindGroupDescriptor {
-                label: Some("water"),
-                layout: &self.layouts.water,
-                entries: &entries,
-            })
-        })
     }
 
     fn draw_translucent(
         &self,
         pass: &mut RenderPass<'_>,
         pipeline: &RenderPipeline,
-        group: &BindGroup,
+        water: &Water,
+        which: usize,
     ) {
         self.bind(pass, pipeline);
-        pass.set_bind_group(2, group, &[]);
+        pass.set_bind_group(2, &water.groups[which], &[]);
         batch::record_plan(
             pass,
             &self.translucent_arena,
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.record_wet_spaces(pass, which);
+    }
+
+    fn any_translucent(&self) -> bool {
+        !self.selection.translucent.cmds.is_empty() || self.spaces.any_clear()
     }
 
     /// 这一帧画水要的东西；没有半透明方块时为 `None`。
     fn wet(&self) -> Option<(&Water, &WaterPipelines)> {
-        let any = !self.selection.translucent.cmds.is_empty();
+        let any = self.any_translucent();
         let ready = self.water.live.as_ref().zip(self.active().water.as_ref());
         ready.filter(|_| any)
     }
@@ -212,7 +186,7 @@ impl VoxelRenderer {
             if let Some(t) = timer {
                 t.open(pass);
             }
-            self.draw_translucent(pass, &p.first, &water.groups[0]);
+            self.draw_translucent(pass, &p.first, water, 0);
             if let Some(t) = timer {
                 t.mark_pass(pass, "glass");
             }
@@ -274,7 +248,7 @@ impl VoxelRenderer {
             water.behind.copy(encoder, color, depth);
             begin(encoder, true, &|pass| {
                 water.probe.around(pass, |pass| {
-                    self.draw_translucent(pass, &p.surface, &water.groups[0]);
+                    self.draw_translucent(pass, &p.surface, water, 0);
                 });
             });
             water.probe.resolve(encoder);
@@ -284,7 +258,7 @@ impl VoxelRenderer {
         }
         begin(encoder, false, &|pass| {
             if let Some((water, p)) = wet {
-                self.draw_translucent(pass, &p.last, &water.groups[1]);
+                self.draw_translucent(pass, &p.last, water, 1);
             }
             self.draw_rain(pass);
         });

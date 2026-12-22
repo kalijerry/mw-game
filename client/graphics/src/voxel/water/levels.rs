@@ -10,6 +10,9 @@ use std::collections::HashMap;
 const STEPS: f32 = 64.;
 /// 换到别的高度要多出这么多倍才算数，免得两片水差不多时来回跳。
 const KEEP: f32 = 1.5;
+/// 视点比水面高不到 `BESIDE`、离区块里那片水的中心不到 `NEAR`，算站在水边。
+const BESIDE: f32 = 6.;
+const NEAR: f32 = 16.;
 /// 相差不到这么多的不另画一张：流水一级级低下去，每级都很小。
 const APART: f32 = 0.6;
 /// 第二个高度至少要占到第一个的这么多，才值得多画一遍。
@@ -133,6 +136,8 @@ impl Levels {
     ) -> [Option<f32>; 2] {
         let was = |h: f32| last.iter().position(|l| l.is_some_and(|l| id(l) == id(h)));
         let mut votes: Vec<(f32, f32)> = Vec::new();
+        // 眼前的水：离得最近的高度和距离。
+        let mut close = (f32::MAX, None);
         let sheets = seen.filter_map(|key| self.sheets.get(&key)).flatten();
         for s in sheets.filter(|s| s.height < eye.y) {
             let at = s.spread / s.area;
@@ -140,6 +145,9 @@ impl Levels {
             // 在画面里占多大：越远越小，越斜越扁。
             // 见不到天的多半是被地面盖住的地下水，让着露天的。
             let open = 0.02 + s.sky / s.area;
+            if eye.y - s.height < BESIDE && to.length() < close.0.min(NEAR) {
+                close = (to.length(), Some(s.height));
+            }
             let vote = open * s.area * -to.y / (to.length_squared() + 16.).powf(1.5);
             match votes.iter_mut().find(|(h, _)| id(*h) == id(s.height)) {
                 Some((_, sum)) => *sum += vote,
@@ -161,6 +169,8 @@ impl Levels {
             .find(|(h, _)| (h - first).abs() > APART)
             .filter(|(_, sum)| *sum > most * SECOND)
             .map(|(h, _)| *h);
+        // 看不出远处的大片水有没有被墙挡住，所以眼前的水总有一个位置。
+        let second = close.1.filter(|h| (h - first).abs() > APART).or(second);
         let mut out = [Some(first), second];
         if was(first) == Some(1) || second.is_some_and(|h| was(h) == Some(0)) {
             out.swap(0, 1);
@@ -237,6 +247,18 @@ mod tests {
         cave.vertices.iter_mut().for_each(|v| v.sky_light = 0);
         levels.learn([1, 1, 0], &cave);
         assert_eq!(ids(levels.choose(keys(), above, [None; 2]))[0], low);
+        // 屋里的小水池就在脚边，墙外的大海挤不掉它。
+        let mut indoor = Levels::default();
+        let sea: Vec<_> = (0..16)
+            .flat_map(|x| (2..18).map(move |z| [x, 0, z]))
+            .collect();
+        sea.iter().for_each(|&k| indoor.learn(k, &pond(4., 16.)));
+        let mut pool = pond(4., 6.);
+        pool.vertices.iter_mut().for_each(|v| v.sky_light = 0);
+        indoor.learn([0, 1, 0], &pool);
+        let all = sea.iter().copied().chain([[0, 1, 0]]);
+        let got = ids(indoor.choose(all, Vec3::new(3., 22., -3.), [None; 2]));
+        assert!(got.contains(&high) && got.contains(&low), "{got:?}");
         // 低不到半格的流水不另算一层。
         levels.learn([1, 1, 0], &MeshPart::default());
         levels.learn([1, 0, 0], &pond(3.9, 16.));

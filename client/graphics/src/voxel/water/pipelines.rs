@@ -1,7 +1,6 @@
 //! 水面通道的绑定布局和管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
-use crate::voxel::parts::INSTANCES;
-use crate::voxel::{deferred, pipeline_set};
+use crate::voxel::{deferred, parts::INSTANCES, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
@@ -21,7 +20,7 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
     let entry = |binding, ty| BindGroupLayoutEntry {
         binding,
         visibility: match binding {
-            0 => ShaderStages::VERTEX,
+            0 | PLACE_BINDING => ShaderStages::VERTEX,
             5 => ShaderStages::VERTEX_FRAGMENT,
             _ => ShaderStages::FRAGMENT,
         },
@@ -50,22 +49,23 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(4, BindingType::Sampler(SamplerBindingType::Filtering)),
             entry(5, buffer(BufferBindingType::Uniform)),
             entry(6, texture(TextureSampleType::Depth, flat)),
-            entry(7, buffer(BufferBindingType::Uniform)),
+            entry(PLACE_BINDING, buffer(BufferBindingType::Uniform)),
+            entry(8, buffer(BufferBindingType::Uniform)),
             // 片元阶段最多能绑 16 张贴图，两张倒影叠成一张，省出两个位置。
-            entry(8, texture(float, TextureViewDimension::D2Array)),
+            entry(9, texture(float, TextureViewDimension::D2Array)),
             entry(
-                9,
+                10,
                 texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
             ),
         ],
     })
 }
 
-/// `world` 是普通区块的布局，画倒影用；其余三条用 `layout`，它的第 2 组换成水面那组。
+/// `solid` 是写几何贴图的布局，画倒影用；其余三条用 `layout`，它的第 2 组换成水面那组。
 pub(in crate::voxel) fn pipelines(
     device: &Device,
     module: &ShaderModule,
-    [world, layout]: [&PipelineLayout; 2],
+    [solid, layout]: [&PipelineLayout; 2],
     output: Output,
 ) -> WaterPipelines {
     let make = |vs, fs, solid: bool| {
@@ -113,7 +113,7 @@ pub(in crate::voxel) fn pipelines(
             ("part_solid_vs", &[pipeline_set::VERTICES, INSTANCES]),
         ]
         .map(|(vs, buffers)| {
-            deferred::solid_pipeline(device, module, world, (vs, "planar_fs"), buffers)
+            deferred::solid_pipeline(device, module, solid, (vs, "planar_fs"), buffers)
         }),
     }
 }

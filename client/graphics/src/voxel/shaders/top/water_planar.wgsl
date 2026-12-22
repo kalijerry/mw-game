@@ -8,9 +8,9 @@ struct Planar {
     views: array<PlanarView, 2>,
     lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
 }
-@group(2) @binding(7) var<uniform> planar: Planar;
-@group(2) @binding(8) var planar_color: texture_2d_array<f32>;
-@group(2) @binding(9) var planar_depth: texture_depth_2d_array;
+@group(2) @binding(8) var<uniform> planar: Planar;
+@group(2) @binding(9) var planar_color: texture_2d_array<f32>;
+@group(2) @binding(10) var planar_depth: texture_depth_2d_array;
 
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;

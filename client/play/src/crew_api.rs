@@ -1,13 +1,15 @@
 //! 指挥台的工程单位在单机里的落地：找工程仓、下命令、让飞行机改世界。
 //!
 //! 任务与飞行在 `mw-crew`；这里只决定一格能不能动、料从哪扣、挖出的东西放哪。
-//! 材料和产出都走工程仓这个箱子，存档沿用箱子的；任务本身不存盘。
+//! 材料和产出都走工程仓这个箱子，存档沿用箱子的；任务按维度存盘，见 `works`。
 
 use crate::chests::Chest;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
 use mw_command::Area;
+#[cfg(feature = "factory")]
+use mw_crew::Haul;
 use mw_crew::{plan, Job, Outcome, Site, Stall, Task, DEPOT_BLOCK};
 use mw_items::{ItemId, ItemStack};
 use mw_world::{BlockPos, BlockRegistry, AIR, UNBREAKABLE};
@@ -64,9 +66,9 @@ impl VoxelGame {
         let count = tasks.len();
         if count > 0 {
             if tasks.iter().any(|t| t.fill) {
-                self.build.material = material;
+                self.dim.works.material = material.and_then(|i| self.bindings.block_of(i));
             }
-            self.build.crew.order(depot, tasks);
+            self.dim.works.crew.order(depot, tasks);
         }
         count
     }
@@ -78,30 +80,34 @@ impl VoxelGame {
 
     /// 撤销全部工程任务。
     pub fn crew_cancel(&mut self) {
-        self.build.crew.cancel();
+        #[cfg(feature = "factory")]
+        self.megabuild_abort_hauled();
+        self.dim.works.crew.cancel();
     }
 
     /// 还没做完的格数。
     pub fn crew_remaining(&self) -> usize {
-        self.build.crew.remaining()
+        self.dim.works.crew.remaining()
     }
 
     /// 飞行机位置与是否正在施工。
     pub fn crew_drones(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
-        self.build.crew.drones()
+        self.dim.works.crew.drones()
     }
 
     /// 推进工程单位 `ms` 毫秒游戏时间。
     pub fn crew_tick(&mut self, ms: u32, survival: &mut Survival<'_>) -> Option<CrewNotice> {
-        let depot = self.build.crew.home()?;
+        #[cfg(feature = "factory")]
+        self.deploy_haulers();
+        let depot = self.dim.works.crew.home()?;
         let at = BlockPos::new(depot[0], depot[1], depot[2]);
         // 工程仓没载入时原地等；被拆了就收工。
         let now = self.block(at)?;
         if Some(now) != self.registry.lookup(DEPOT_BLOCK) {
-            self.build.crew.cancel();
+            self.dim.works.crew.cancel();
             return None;
         }
-        let mut crew = std::mem::take(&mut self.build.crew);
+        let mut crew = std::mem::take(&mut self.dim.works.crew);
         let done = crew.advance(
             ms,
             &mut Local {
@@ -111,7 +117,7 @@ impl VoxelGame {
             },
         );
         let stall = crew.take_new_stall();
-        self.build.crew = crew;
+        self.dim.works.crew = crew;
         stall
             .map(CrewNotice::Stalled)
             .or(done.then_some(CrewNotice::Finished))
@@ -164,13 +170,13 @@ impl Local<'_, '_> {
             return Outcome::Skip;
         }
         let none = Outcome::Stall(Stall::NoMaterial);
-        let Some(item) = self.game.build.material else {
-            return none;
-        };
-        let Some(id) = self.game.bindings.block_of(item) else {
+        let Some(id) = self.game.dim.works.material else {
             return none;
         };
         if self.survival.mode == Mode::Survival {
+            let Some(item) = self.game.bindings.item_of(id) else {
+                return none;
+            };
             let Some(chest) = self.game.chest_at(self.depot) else {
                 return none;
             };
@@ -213,10 +219,20 @@ impl Site for Local<'_, '_> {
             self.dig(at)
         }
     }
+
+    #[cfg(feature = "factory")]
+    fn haul(&mut self, carried: &[u64]) -> Result<Option<Haul>, Stall> {
+        self.game.haul_next(self.depot, carried)
+    }
+
+    #[cfg(feature = "factory")]
+    fn deliver(&mut self, id: u64) {
+        self.game.haul_deliver(self.depot, id);
+    }
 }
 
 /// 往箱子里放一件；放不下返回 `false`。
-fn put(chest: &mut Chest, item: ItemId) -> bool {
+pub(crate) fn put(chest: &mut Chest, item: ItemId) -> bool {
     if chest.space_for(item.0) == 0 {
         return false;
     }
@@ -235,7 +251,7 @@ fn put(chest: &mut Chest, item: ItemId) -> bool {
 }
 
 /// 从箱子里取一件没有附加数据的物品。
-fn take(chest: &mut Chest, item: ItemId) -> bool {
+pub(crate) fn take(chest: &mut Chest, item: ItemId) -> bool {
     let found = chest.slots().iter().enumerate().rev().find_map(|(i, s)| {
         let s = (*s)?;
         (s.item == item && s.data.is_none()).then_some((i, s))
