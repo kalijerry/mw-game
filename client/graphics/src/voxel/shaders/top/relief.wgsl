@@ -42,8 +42,11 @@ fn drawn_level(tile: u32) -> i32 {
 fn hollow(cell: vec2<i32>, tile: u32, side: i32, level: i32) -> f32 {
     let p = ((cell % side) + side) % side;
     let h = textureLoad(surfaces, p, tile, level).a;
-    return select((1. - h) * RELIEF_DEPTH, 0., h == 0.);
+    return sunken(h);
 }
+
+// 材质图的高度换成凹下去多少格，没有材质图时是 0。
+fn sunken(h: f32) -> f32 { return select((1. - h) * RELIEF_DEPTH, 0., h == 0.); }
 
 // 这张贴图有没有材质图。没有时整张的高度都是 0，看一个像素就够。
 fn mapped(tile: u32) -> bool { return textureLoad(surfaces, vec2(0), tile, 0).a > 0.; }

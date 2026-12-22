@@ -226,7 +226,10 @@ impl VoxelRenderer {
             effects: effects::Effects::ALL,
         };
         let pack = made.pack.clone();
-        made.load_surfaces(device, &pack)?;
+        if let Err(e) = made.load_surfaces(device, &pack) {
+            eprintln!("显存装不下材质图，改用内置基础档：{e}");
+            made.set_pack(device, output, &ShaderPack::builtin())?;
+        }
         Ok(made)
     }
 }

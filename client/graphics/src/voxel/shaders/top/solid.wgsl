@@ -130,7 +130,7 @@ const ROOT_SHADE = 0.55;
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
-    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), deep, soaks_up(fine.z));
+    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), sunken(skin.a), soaks_up(fine.z));
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {
         // 积水把凹凸填平，只剩水面自己的波纹。
@@ -164,7 +164,7 @@ const ROOT_SHADE = 0.55;
 }
 
 // 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
-// 水先积在缝里（`deep` 是凹下去多少格），再漫上来。
+// 水先积在缝里（`deep` 是贴图上凹下去多少格，远处凹凸画平了也不变），再漫上来。
 fn dampness(p: Spot, sky: f32, top: f32, deep: f32, soaks: bool) -> f32 {
     let wet = g.far.w * smoothstep(0.93, 0.99, sky);
     if wet <= 0. { return 0.; }
@@ -215,7 +215,7 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
 }
 
 fn wet_rough(rough: f32, wet: f32) -> f32 {
-    return mix(rough, min(rough, 0.3), clamp(wet * 2., 0., 1.) * 0.85);
+    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
 }
 
 struct Lamp { block: f32, shine: f32 }

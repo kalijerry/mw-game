@@ -1,4 +1,5 @@
 //! 运行中换着色器包、输出格式和时域超分管线，以及这一帧用哪一套。
+use super::surface_array::guarded;
 use super::{pack, pipeline_set, VoxelRenderer};
 use crate::pipeline::Output;
 use pack::ShaderPack;
@@ -13,12 +14,10 @@ impl VoxelRenderer {
         output: Output,
         pack: &ShaderPack,
     ) -> Result<(), String> {
-        let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
-        let built = self.layouts.build(device, pack, output);
-        let shadow = self.layouts.shadow_map(device, &self.queue, pack);
-        if let Some(e) = pollster::block_on(memory.pop()) {
-            return Err(e.to_string());
-        }
+        let (built, shadow) = guarded(device, || {
+            let built = self.layouts.build(device, pack, output);
+            (built, self.layouts.shadow_map(device, &self.queue, pack))
+        })?;
         let built = built?;
         self.load_surfaces(device, pack)?;
         self.pipelines = built;

@@ -119,8 +119,10 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
     o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, damp * porous);
+    // 只是潮了还不反光，表面裹上一层水才变光滑。
+    let film = smoothstep(0.6, 1., damp);
     // 叶子上的水聚成珠子，不会铺成一层，整片叶子不像镜面。
-    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), damp * 0.85);
+    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), film * 0.85);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;
