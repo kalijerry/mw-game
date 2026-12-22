@@ -117,17 +117,20 @@ pub(super) fn build_publications(
             .get(&pos)
             .with_context(|| format!("missing chunk {pos:?}"))?
             .clone();
-        let mut scene = Scene {
+        let scene = Scene {
             pos,
             revision,
             chunk,
             entities: by_chunk.get(&pos).cloned().unwrap_or_default(),
             tones: chunk_water_tones(seed, pos),
         };
-        let items = super::drop_names::scoped(None, &mut scene, items)?;
         out.insert(
             pos,
-            Arc::new(Publication::new_with_items(scene, blocks.clone(), items)?),
+            Arc::new(Publication::new_with_items(
+                scene,
+                blocks.clone(),
+                items.clone(),
+            )?),
         );
     }
     Ok((out, by_chunk))

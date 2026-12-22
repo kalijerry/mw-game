@@ -1,6 +1,5 @@
 //! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
-//! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。丢出去的东西停在桥面上，见 `litter`。
-mod litter;
+//! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
 mod rig;
 mod trunk;
 
@@ -93,16 +92,6 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     let host = Host::open(home.path());
     let mut pair = host.join();
 
-    pair[0].session.send_server_command("/give stick 1");
-    run(&mut pair, "木棍到手", 10, still, |p| {
-        p[0].bag.held().is_some()
-    });
-    // 环就在桥的北边，朝北丢会落到环上，所以转身朝南。
-    pair[0].game.player_mut().look.yaw = std::f32::consts::PI;
-    let (_, at) = litter::throw(&mut pair);
-    let floor = pair[0].game.player().body.pos.y;
-    assert!((at[1] - floor).abs() < 3.0, "丢在桥上的掉到了 {at:?}");
-
     // 一直朝北走，踏上环为止。
     let north = |c: &mut Client| {
         c.game.player_mut().look.yaw = 0.0;
@@ -123,32 +112,27 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     let before = pair[0].corrections;
     let start = Instant::now();
     let mut worst = 0.0f32;
-    let (mut seen, mut frames) = (0, 0);
+    let mut seen = 0;
     run(&mut pair, "站着", 30, still, |pair| {
         assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
         let on = pair[0].game.deck_pose().unwrap();
         let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
         let shown = pair[1].peers.avatars(&pair[1].game, eye);
-        if start.elapsed() > Duration::from_secs(3) {
-            frames += 1;
-            if let Some(him) = shown.iter().find(|a| a.id == 1) {
+        if let Some(him) = shown.iter().find(|a| a.id == 1) {
+            if start.elapsed() > Duration::from_secs(3) {
                 seen += 1;
                 worst = worst.max(him.feet.distance(there));
             }
         }
         start.elapsed() > Duration::from_secs(10)
     });
-    // 按比例算，慢机器帧数少也一样。
-    assert!(
-        frames > 0 && seen * 10 >= frames * 9,
-        "另一人没看到他：{frames} 帧里 {seen} 帧"
-    );
+    assert!(seen > 100, "另一人没看到他：{seen}");
     assert!(worst < 0.4, "两边看到的位置差 {worst} 格");
     assert_eq!(pair[0].corrections, before, "站着不动不该被拉回");
     let rode = pair[0].game.player().body.pos.distance(first);
     assert!(rode > 8.0, "十秒只被带走 {rode} 格");
-    eprintln!("被带走 {rode} 格，两边差 {worst} 格，{frames} 帧里看到 {seen} 帧");
+    eprintln!("被带走 {rode} 格，两边差 {worst} 格，看到 {seen} 帧");
 
     let (space, at) = dig_and_fill(&mut pair);
     // 不存盘就关服：改动靠日志留下来。

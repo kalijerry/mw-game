@@ -132,18 +132,9 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
                     true,
                 )
                 .unwrap();
-                // 增量的一侧还留着从前用过的物品名，重建的一侧换成同一张表再比。
-                let mut scene = check[&pos].scene_for_test().clone();
-                let items = crate::authority::drop_names::scoped(
-                    Some(&guard[&pos]),
-                    &mut scene,
-                    check[&pos].items(),
-                )
-                .unwrap();
-                let check = Publication::new_with_items(scene, st.blocks.clone(), items).unwrap();
                 assert_eq!(
                     guard[&pos].reply_for_test([0; 32]),
-                    check.reply_for_test([0; 32]),
+                    check[&pos].reply_for_test([0; 32]),
                     "mismatch at {pos:?}"
                 );
             }

@@ -62,18 +62,12 @@ pub(in crate::authority) fn build_state(
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
-    let ground = Arc::<crate::authority::decks::DropGround>::default();
     if drops_enabled {
         let legacy = (!has_runtime)
             .then(|| store.read_state("drops"))
             .transpose()?
             .flatten();
-        crate::authority::pack_wire::add_drops(
-            &mut set,
-            Some(&packs.plan),
-            &blocks,
-            (legacy, ground.clone()),
-        );
+        crate::authority::pack_wire::add_drops(&mut set, Some(&packs.plan), &blocks, legacy);
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -123,7 +117,7 @@ pub(in crate::authority) fn build_state(
         &crate::authority::pack_wire::actor_kinds(&packs.plan),
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
-    let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?.with_ground(ground);
+    let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
     let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
@@ -139,9 +133,6 @@ pub(in crate::authority) fn build_state(
         (save.meta.seed, world.now_ms()),
         &mut store,
     )?;
-    if save.item_names.is_empty() {
-        save.item_names = crate::authority::drop_names::of_catalog(&item_reg);
-    }
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
     let terrain_snap = world

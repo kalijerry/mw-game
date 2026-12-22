@@ -4,7 +4,6 @@
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
-mod drops;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
@@ -33,7 +32,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub(super) use cargo::carries;
-pub(super) use drops::DropGround;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
 pub(super) use ring_edit::{editable, near, Patch};
 pub(super) use yard::Land;
@@ -71,8 +69,6 @@ pub(super) struct Decks {
     /// 还没捎给玩家的话：命令为什么没成。
     told: BTreeMap<PlayerId, String>,
     strays: strays::Strays,
-    /// 掉落物脚下的地。
-    ground: Arc<DropGround>,
 }
 
 /// 某一刻的一个附着空间。

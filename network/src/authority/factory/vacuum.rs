@@ -62,14 +62,12 @@ impl AuthorityState {
             {
                 break;
             }
-            self.ground_drops(at.saturating_sub(self.world.now_ms()))?;
             self.world
                 .advance(at.saturating_sub(self.world.now_ms()))
                 .map_err(|e| anyhow!("authority step {e:?}"))?;
             DropsSystem::sample_now(&mut self.world).map_err(|e| anyhow!("drops sample {e:?}"))?;
             self.step_factory_slice()?;
         }
-        self.ground_drops(end - self.world.now_ms())?;
         self.world
             .advance(end - self.world.now_ms())
             .map_err(|e| anyhow!("authority step {e:?}"))?;

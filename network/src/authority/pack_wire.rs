@@ -136,21 +136,23 @@ pub(super) fn open(
     ))
 }
 
-/// 掉落域，`field` 是它脚下的地。工厂物流包的世界以固定步推进掉落，允许在两个服务端世界刻之间取样。
+/// 工厂物流包的世界以固定步推进掉落，允许在两个服务端世界刻之间取样。
 pub(super) fn add_drops(
     set: &mut mw_runtime::ModuleSet,
     plan: Option<&PackPlan>,
     names: &mw_world::NameTable,
-    (legacy, field): (Option<Vec<u8>>, Arc<super::decks::DropGround>),
+    legacy: Option<Vec<u8>>,
 ) {
-    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
+    if plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
         && names
             .names()
             .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
-    set.add(mw_mod_drops::GroundedDrops {
-        field,
-        legacy,
-        fixed,
-    });
+            .any(|n| n == mw_factory_host::VACUUM_BLOCK)
+    {
+        set.add(mw_mod_drops::FixedDrops(legacy));
+    } else if let Some(bytes) = legacy {
+        set.add(mw_mod_drops::ImportedDrops(bytes));
+    } else {
+        set.add(mw_mod_drops::DropsModule);
+    }
 }

@@ -134,15 +134,14 @@ where
             None => st.published_drops.get(&pos).cloned().unwrap_or_default(),
         };
         entities.extend(beams.get(&pos).cloned().unwrap_or_default());
-        let mut scene = Scene {
+        let scene = Scene {
             pos,
             revision: rev,
             chunk: chunk.clone(),
             entities,
             tones: base.as_ref().and_then(|b| b.tones()),
         };
-        let items = crate::authority::drop_names::scoped(base.as_deref(), &mut scene, &st.items)?;
-        let encoded = encode_one(base.as_deref(), scene, &st.blocks, &items)?;
+        let encoded = encode_one(base.as_deref(), scene, &st.blocks, &st.items)?;
         staged.push((pos, Arc::new(encoded)));
     }
 

@@ -4,7 +4,7 @@ use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
-use mw_play::{PackConfig, RemoteCmd, RemoteDrop, Survival, WorldProfile};
+use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};
 use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_space_store::SpaceKey;
@@ -142,20 +142,8 @@ impl Client {
             match event {
                 SessionEvent::StateChanged(state) => self.peers.connection(&state),
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated {
-                    pos,
-                    revision,
-                    chunk,
-                    drops,
-                    ..
-                } => {
-                    let drops = drops.into_iter().map(|d| RemoteDrop {
-                        id: d.id,
-                        item: d.item,
-                        pos_mm: d.pos_mm,
-                        count: d.count,
-                    });
-                    self.game.apply_remote_scene(pos, revision, chunk, drops)
+                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
+                    self.game.apply_remote_chunk(pos, chunk)
                 }
                 SessionEvent::DeckBlocks { space, change } => {
                     let done = match &change {
