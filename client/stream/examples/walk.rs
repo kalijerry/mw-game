@@ -59,12 +59,16 @@ fn main() {
     // 可操作：玩家脚下 3 × 3 列都已有地面网格；视距就绪：流水线空闲。
     let pace = arg(4, 0.);
     let mut updates = 0u32;
+    let (mut load_costs, mut most) = (Vec::new(), 0);
     let t = Instant::now();
     let mut playable = None;
     let mut shown = std::collections::HashSet::new();
     let c = start.chunk();
     loop {
+        let begin = Instant::now();
         let u = s.update(start);
+        load_costs.push(ms(begin.elapsed()));
+        most = most.max(u.meshes.len());
         u.meshes.iter().for_each(|m| {
             shown.insert(m.key);
         });
@@ -116,6 +120,14 @@ fn main() {
         ms(t.insert),
         ms(t.light),
         ms(t.meshes)
+    );
+
+    println!(
+        "初次加载 update 耗时 P50 {:.2} / P95 {:.2} / P99 {:.2} / 最大 {:.2} ms，一帧最多收到 {most} 份网格",
+        pct(&mut load_costs, 0.5),
+        pct(&mut load_costs, 0.95),
+        pct(&mut load_costs, 0.99),
+        pct(&mut load_costs, 1.0)
     );
 
     // 沿 +x 方向疾行 20 秒，60 帧每秒。

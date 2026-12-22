@@ -1,8 +1,12 @@
 //! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
+use super::budget::Budget;
+use super::depth::Kind;
 use super::*;
 use std::sync::atomic::Ordering;
 
+/// 一帧里把新区块放入世界的时间预算。
+const INSERT_BUDGET: Duration = Duration::from_micros(500);
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
 pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
 
@@ -86,9 +90,9 @@ impl ChunkStreamer {
     pub(super) fn request_generation_cursor(&mut self) {
         self.refresh_load_offsets();
         let center = self.center;
-        while self.generating.len() < self.cfg.max_generating
-            && self.load_cursor < self.load_offsets.len()
-        {
+        let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
+        let limit = self.depth.limit(Kind::Generate, threads, base);
+        while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
             let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
@@ -113,7 +117,11 @@ impl ChunkStreamer {
     }
 
     pub(super) fn insert_arrived(&mut self) {
-        for _ in 0..self.cfg.max_inserts {
+        let time = Budget::new(INSERT_BUDGET);
+        for n in 0..self.cfg.max_inserts {
+            if n > 0 && time.spent() {
+                break;
+            }
             let Some((pos, chunk)) = self.arrived.pop_front() else {
                 break;
             };
