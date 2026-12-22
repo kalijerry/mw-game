@@ -32,6 +32,7 @@ impl GenTest {
     }
 
     /// 试玩场景进场时直接开着插帧，并按屏幕选一档锁定：送出的帧不超过屏幕能显示的。
+    #[cfg(any(test, feature = "trials"))]
     pub fn demo(&mut self, screen: Option<u32>) {
         self.forced = Some(true);
         self.lock = if screen.is_some_and(|hz| hz < 110) {

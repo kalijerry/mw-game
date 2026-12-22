@@ -13,6 +13,7 @@ pub struct Sweep {
 }
 
 impl Sweep {
+    #[cfg(any(test, feature = "trials"))]
     pub fn new(origin: f32) -> Self {
         Self {
             origin,
