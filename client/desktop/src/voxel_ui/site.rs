@@ -49,6 +49,12 @@ fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
         .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
 }
 
+/// 盘面格子按钮的字样；不是格子按钮返回 `None`。
+fn cell_face(key: &str) -> Option<String> {
+    let (_, face) = key.strip_prefix("cell:")?.split_once(':')?;
+    Some(face.to_owned())
+}
+
 /// 开着的站点页。
 #[derive(Clone)]
 pub(super) struct OpenSite {
@@ -157,6 +163,7 @@ impl VoxelUi {
             .actions
             .iter()
             .map(|a| match transfer(&a.key) {
+                _ if cell_face(&a.key).is_some() => cell_face(&a.key).unwrap_or_default(),
                 Some((label, item, n)) => {
                     let name = items
                         .id(item)
@@ -178,6 +185,8 @@ impl VoxelUi {
         });
         let title = tr(&format!("ui.site.title.{}", page.kind));
         self.ui.ui.open_site(title, rows, buttons);
+        let cells = page.actions.iter().filter(|a| cell_face(&a.key).is_some());
+        self.ui.ui.set_site_grid(cells.count());
         let tones = page.rows.iter().map(|(_, value)| tone(value)).collect();
         self.ui.ui.mark_site_rows(tones);
     }
