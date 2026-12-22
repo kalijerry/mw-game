@@ -18,8 +18,10 @@ pub(super) const HOPPER: u64 = u64::MAX - 4;
 pub(super) const FARM: u64 = u64::MAX - 5;
 /// 死亡散落。
 pub(super) const DEATH: u64 = u64::MAX - 6;
+/// 信号电路给开关件的读数，只进交接日志。
+pub(super) const CIRCUIT: u64 = u64::MAX - 7;
 /// 爆炸留下的掉落。
-pub(super) const BLAST: u64 = u64::MAX - 7;
+pub(super) const BLAST: u64 = u64::MAX - 8;
 
 #[cfg(test)]
 mod tests {
@@ -33,6 +35,7 @@ mod tests {
             super::HOPPER,
             super::FARM,
             super::DEATH,
+            super::CIRCUIT,
             super::BLAST,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
