@@ -127,8 +127,14 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
+    // 晶圆切割机和光刻机从信息时代起，外壳用钛。
+    let plate = if key.starts_with("wafer_") {
+        "plate_titanium"
+    } else {
+        "iron_plate"
+    };
     let inputs = [
-        ("iron_plate", c.plates),
+        (plate, c.plates),
         ("gear", c.gears),
         ("circuit", c.circuits),
         (format!("cable_t{tier}").as_str(), 1),
