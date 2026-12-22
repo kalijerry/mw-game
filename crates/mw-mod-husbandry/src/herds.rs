@@ -85,7 +85,7 @@ impl Herds {
     pub(crate) fn encode(&self, e: &mut Enc) {
         e.u32(self.placed.len() as u32);
         for &(x, z) in &self.placed {
-            e.u64(u64::from(x as u32) << 32 | u64::from(z as u32));
+            e.u64((u64::from(x as u32) << 32) | u64::from(z as u32));
         }
     }
 

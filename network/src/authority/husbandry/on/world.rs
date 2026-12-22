@@ -22,7 +22,7 @@ fn cell(terrain: &TerrainSnapshot, grass: Option<u32>, pos: PenPos) -> Option<Ce
     let block = terrain.chunks.get(&at.chunk())?.get(at.local());
     Some(match block {
         AIR => Cell::Open,
-        b if Some(b.0.into()) == grass => Cell::Grass,
+        b if Some(b.0) == grass => Cell::Grass,
         _ => Cell::Other,
     })
 }
