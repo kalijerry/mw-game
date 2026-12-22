@@ -2,6 +2,7 @@
 
 mod codec;
 mod domain;
+mod notice;
 mod parity;
 mod schedule;
 
