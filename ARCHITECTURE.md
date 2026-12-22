@@ -67,6 +67,7 @@
 - `mw-player-db` 是玩家分片的本地数据库后端（每世界一个 `players.db`，SQLite WAL）。只实现 `mw_save::generation::SaveIo`，经 `mw_player_store::BlobPlayers` 使用；编码与索引不另写一份。世界用 `player-backend` 域声明绑定，文件后端见到它就拒开。运行内核、规则库和客户端不依赖它。独服默认仍是文件分片，停服执行 `mw-network player-db 世界目录` 后该世界改用数据库。客户端连接库关掉 `mw-network` 的 `player-db` 特性，不带数据库驱动。
 - `mw-journal` 是联机权威的交接重做日志：按序追加、`crc32` 校验、分段（8 MiB）、只容忍末尾截断记录，载荷对它不透明（域名、修订、暂存字节、回执字节）。只依赖 `std`，不读世界也不认识玩法；首版只写不删，回收接口 `prunable/prune` 仅供测试。设计见[领域契约与 `mw-actions`](docs/design/foundation/actions-contract.md#4-1140命令校验玩家分片与交接日志)。
 - `mw-accounts` 是内部测试用的账号密码认证，账号只存在开服机器上。宿主只经 `Accounts` 接口使用它，换统一认证平台时另写实现，联机协议与权限不改。密码只存加盐慢哈希，客户端只保存登录凭证。
+- `mw-relay` 是联机中继的数据报格式和状态机：开服机器没有公网 IP 时主动连出到中继，玩家连中继的房间端口。中继原样转发，不解密。本包不开套接字、不开线程、不读时钟，只依赖 `aws-lc-rs`（随机数与 HMAC）。套接字和线程在 `apps/mw-relayd`。用法见 [mw-relay](crates/mw-relay/README.md)。
 - `mw-session` 用显式输入推进联机会话状态机。线格式由 `mw-wire` 处理，传输由 `network/` 负责，生产结算由 `mw-machine::orders` 负责，三者都不直接接入本包。
 - `mw-world` 保存体素世界：方块注册、区块存储、加载规划、变更事件、天光与方块光传播、流体模拟、方块状态与形状、逐面、合并面与远景粗网格（`LodMesher`，接缝用 `CoarseView`）的顶点数据、方块光色调（`TintField`）与多盒子模型方块（`Shape::Parts`，线缆、管道、机器）。不依赖任何其他模块与图形库，供生成、客户端、服务端共用。区块数据按行去重常驻：光照一律存成 `LightRows`，方块在放入世界和取走改动时收拢（`Chunk::condense`），写入时自动展开，读法与逐格结果不变，也不影响存档格式；`World::memory` 给出字节读数。流式加载用 `World::settle_plain_light` 当场写好填满的和开阔天空的区块光照，其余才整区泛洪；`estimate_sky` 给还没算完的区块估直射天光，只供网格先上屏，不写回世界。
 - `mw-chronicle` 用整数坐标和方块编号记录基地变化，提供历史查询，不依赖世界实现。
@@ -183,6 +184,7 @@
 - `mw-mod-automation` 是库存预警与路线查询接线模块，只执行本站通知，不以客户端身份下单或改变别处机器。 与真实物流绑定的调度台共用一张 `Lanes` 运输图，线路增减才重建，余量变化不影响一包能否放进时沿用上次路线；图由宿主经 `Sites::observing` 的读取函数持有，不进存档。
 - `mw-mod-chronicle` 是基地年表与只读外部通道接线模块，按基地号与投递号去重，外部身份只能做授权的只读查询。
 - `apps/mw-pack-host` 只依赖 `mw-runtime`。单机与独立服务端共用当前选择的记录键和世界配置分组。包清单不在此处：它们由 `mw-packs::builtin()` 从各 `mw-mod-*::MANIFEST` 生成，单机 `pack_manifests_for`、服务端握手清单和 `mw-headless` 按模块标识选清单都取自同一注册表。存档只记包标识与版本，沿用历史取值，所以旧档照读；清单里的 `domains` 是模块登记标识，不是写盘域名。按包标识和版本恢复装配，不要求纯底座编译选装模拟。
+- `apps/mw-relayd` 是中继程序：`serve` 在有公网 IP 的机器上转发，`join` 在开服机器上把游戏服务端挂上去。只依赖 `mw-relay`。
 - `apps/mw-headless` 是无窗口运行器，按种子或存档与命令日志推进世界并输出状态摘要与分段耗时。可选加载全套玩法、内容分片及并发对照基准。共网基准直接调用 `mw-machine` 的工厂推进与 `mw-power` 的流量分配。宿主按给定线程预算分发页任务，规则库不创建线程。
 - `mw-runtime::World` 调度持有独立存档域的系统。组合入口声明跨域命令校验和联合结算。发电与加工只在一次结算中借用同一个电网，非整步操作先在候选状态上补齐旧拓扑的时间。被拒绝的操作不改动库存与时钟。读取上游快照的站点在声明过的写者之后运行。
 - `mw-runtime::local::LocalWorld` 持有单机工场、时钟、阶段表和命令账本，每帧临时借入桌面地形和玩家。每帧先用 `preview_interval` 只读取得本帧的毫秒区间，生物、玩家计时器和玩法包共用该区间。交互钩子读帧初时刻，`step_ctx` 读帧末时刻。只有 `advance` 结转不足一毫秒的纳秒余量。原有设备域继续保存物品和在制，`runtime_local` 保存时钟余量和回执。旧档中已超前的生物保持已达时刻，等游戏时钟追上后再推进。图形、音效、窗口、输入设备和桌面资源只能由客户端引入。
@@ -225,7 +227,7 @@
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。
 - `mw-play` 是体素世界里的一局游戏：出生点、流式加载、玩家和方块编辑串成每帧一次的调用，输入是 `FrameInput`，输出是相机、网格增删和准星目标；世界里的机器由 `Industry` 管：放下方块就有机器，拆掉就还出物品（`FrameOutput.drops`），右键机器得到 `opened`，工厂随帧时间运转；不含窗口、输入设备和 GPU。`VoxelGame::open(存档目录, …)` 有存档就接着玩，没有就新建：卸载的改动区块即时写入 `mw-save`，每 30 秒和退出时落盘，玩家位置一并保存；每帧取走世界事件，避免队列累积。机器和电力方块的状态（`Industry::save_state`/`load_state`）随同一次落盘写进 `state.machines.mws`、`state.power-blocks.mws`。桌面客户端只有一个入口 `mw-game`：先进标题主菜单（`mw-ui` 的 `Title`，窗口部分在 `voxel_app/title`），选新建世界或继续游戏后开这一局，游戏里可返回标题（`--snapshot 路径` 离屏截图）。窗口循环和画面辅助在 `voxel_app`、`voxel_view`；每个世界一个存档目录，在用户数据目录的 `worlds/` 下。建局时登记晶体网络的方块，把共振晶矿和充能共振晶矿作为稀有矿团交给生成器。
 - `mw-autoplay` 是自动玩家：不开窗口，只用 `mw-play` 的每帧输入和背包动作，从空手起按配方表自己排目标往后做，记下用时、点击和卡住的原因。只读世界，不发物品、不传送，别的包不依赖它。见[自动代玩](docs/guides/autoplay.md)。
-- `mw-showcase` 生成展示测试世界：在 `mw-worldgen` 的超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上，按游戏当前配方表为每种设备搭“发电机 - 线缆 - 设备”单元，灌料后推进游戏时间，再存档重读，确认设备仍在产出。玩法包与分区的对照在 `coverage.rs`：新包既没有分区也没登记 `pending.txt` 就失败。`--vista` 另外生成八处光影验收景观（`mw_worldgen::Vista`，每处一个预设），用法见[光影验收景观](docs/guides/lighting-vistas.md)。
+- `mw-showcase` 在超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上搭正在运转的样板厂房、核电站厂区和大型造型，供功能试玩（`mw-trials`）现搭存档。`--vista` 把八处光影验收景观（`mw_worldgen::Vista`，每处一个预设）和样板厂区生成成存档，用法见[光影验收景观](docs/guides/lighting-vistas.md)。
 - `mw-uipaint` 把 `mw-ui` 的绘制命令画成 egui 图形，并把 egui 输入事件翻译成界面事件。图标经 `IconSource` 接口提供，默认是不依赖贴图的平面图标，换材质包图标只需换实现。
 - `mw-graphics` 独占默认 `wgpu` 后端的绘制设备、显存、阴影、呈现和截图。地形只上传一次，工场实例与静态阴影在修订号变化时更新。每帧更新相机、运动部件和界面。
 - `mw-metal` 是遵循[决策 0003 D4](docs/decisions/0003-native-client.md)的并行原生 macOS Metal 渲染后端，与 `mw-graphics`、`wgpu` 互不引用，共享 `mw-scene` 帧描述与区块修订号，独占原生 `MTLDevice`、`CAMetalLayer`、`MTLBinaryArchive` 管线缓存以及单 `MTLCommandBuffer` 的场景、体素、MetalFX（时域/空间超分与 macOS 26+ 帧插值）和 `egui` 绘制管线。桌面端默认仍使用 `wgpu`，通过 `--backend=metal` 或 `MW_BACKEND=metal` 显式选用，去掉参数重启即可回退。
