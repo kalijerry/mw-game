@@ -22,6 +22,9 @@ const PLAIN: [&str; 5] = [
     "base:vehicle_gyro",
 ];
 
+/// 全部载具部件在方块表里占多少个编号，有正面的每种四个朝向。
+pub const IDS: usize = FACED.len() * 4 + PLAIN.len();
+
 /// 载具部件方块，追加到方块表末尾。已有同名方块时跳过。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     let see_through = |def: &mut BlockDef| {
