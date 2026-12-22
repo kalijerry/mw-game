@@ -1067,6 +1067,10 @@
       "texture": "item/gravel"
     },
     {
+      "key": "base:hopper",
+      "texture": "item/hopper"
+    },
+    {
       "key": "base:ice",
       "texture": "item/ice"
     },
