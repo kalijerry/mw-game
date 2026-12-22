@@ -2661,6 +2661,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
+ "mw-core",
  "mw-crashdump",
  "mw-crew",
  "mw-factory-host",
@@ -3140,6 +3141,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-play",
+ "mw-player",
  "mw-scene",
  "mw-showcase",
  "mw-stream",

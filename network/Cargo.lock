@@ -1587,6 +1587,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
+ "mw-core",
  "mw-crashdump",
  "mw-crew",
  "mw-factory-host",
