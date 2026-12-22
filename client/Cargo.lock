@@ -1920,6 +1920,7 @@ name = "mw-lab-radiance"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
+ "glam",
  "mw-graphics",
  "wgpu",
 ]
