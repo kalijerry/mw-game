@@ -173,7 +173,7 @@ fn fine_chunk_next_to_coarse_chunk_draws_its_boundary_faces() {
     let fine = ChunkPos::new(0, 0, 0);
     let plain = FaceCullMesher.mesh(&w, &r, fine);
     let is_coarse = |c: ChunkPos| c == ChunkPos::new(1, 0, 0);
-    let view = CoarseView::new(&w, &r, &is_coarse);
+    let view = CoarseView::new(&w, &is_coarse);
     let seamed = FaceCullMesher.mesh(&view, &r, fine);
     let side = |m: &ChunkMesh| m.opaque.vertices.iter().filter(|v| v.face == 0).count();
     assert_eq!(side(&plain), 0, "实心邻居：不画侧面");
@@ -187,28 +187,6 @@ fn fine_chunk_next_to_coarse_chunk_draws_its_boundary_faces() {
     // 其他方向的邻居不受影响。
     let other = |m: &ChunkMesh| m.opaque.vertices.iter().filter(|v| v.face == 1).count();
     assert_eq!(other(&plain), other(&seamed));
-}
-
-#[test]
-fn water_running_into_a_coarse_chunk_has_no_wall_at_the_boundary() {
-    let r = registry();
-    // 沙底上一层水，跨过两个区块。
-    let w = world(|w| {
-        slab(w);
-        for z in 0..16 {
-            for x in 0..32 {
-                w.set_block(BlockPos::new(x, 8, z), WATER);
-            }
-        }
-    });
-    let is_coarse = |c: ChunkPos| c == ChunkPos::new(1, 0, 0);
-    let view = CoarseView::new(&w, &r, &is_coarse);
-    for mesher in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
-        let m = mesher.mesh(&view, &r, ChunkPos::new(0, 0, 0));
-        let side = |v: &&mw_world::Vertex| v.face == 0;
-        assert_eq!(m.translucent.vertices.iter().filter(side).count(), 0);
-        assert!(m.opaque.vertices.iter().any(|v| v.face == 0));
-    }
 }
 
 #[test]

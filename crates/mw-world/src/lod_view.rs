@@ -4,45 +4,39 @@
 //! 给细区块建网格时，用 [`CoarseView`] 把相邻的粗区块当作空气，细区块就会把朝向粗区块的
 //! 边界侧面都画出来，盖住缝隙；多画的面被粗网格挡在后面，代价很小。
 //!
-//! 液体例外：粗网格的水面与细网格同高，没有缝；水又是透的，多画的侧面会立在水里像一堵墙。
-//! 所以粗区块里的液体照实读出来。
+//! 液体例外：水是透的，多画的侧面会立在水里像一堵墙。液体网格用 [`BlockAccess::real_block`]
+//! 看清邻居到底是什么。
 
-use crate::block::{BlockId, BlockRegistry, AIR};
+use crate::block::{BlockId, AIR};
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos};
 use crate::light_rows::LightRows;
 use crate::world::{BlockAccess, Light};
 
-/// 把指定区块当作空气（液体除外）的只读世界视图，光照照常转发。
+/// 把指定区块当作空气的只读世界视图，光照照常转发。
 pub struct CoarseView<'a> {
     world: &'a dyn BlockAccess,
-    registry: &'a dyn BlockRegistry,
     is_coarse: &'a dyn Fn(ChunkPos) -> bool,
 }
 
 impl<'a> CoarseView<'a> {
-    /// `is_coarse(cp)` 为真的区块在方块查询里只剩液体，其余读作空气。
-    pub fn new(
-        world: &'a dyn BlockAccess,
-        registry: &'a dyn BlockRegistry,
-        is_coarse: &'a dyn Fn(ChunkPos) -> bool,
-    ) -> Self {
-        CoarseView {
-            world,
-            registry,
-            is_coarse,
-        }
+    /// `is_coarse(cp)` 为真的区块在方块查询里读作空气。
+    pub fn new(world: &'a dyn BlockAccess, is_coarse: &'a dyn Fn(ChunkPos) -> bool) -> Self {
+        CoarseView { world, is_coarse }
     }
 }
 
 impl BlockAccess for CoarseView<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         if (self.is_coarse)(pos.chunk()) {
-            let liquid = |id: &BlockId| self.registry.is_liquid(*id);
-            Some(self.world.block(pos).filter(liquid).unwrap_or(AIR))
+            Some(AIR)
         } else {
             self.world.block(pos)
         }
+    }
+
+    fn real_block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.world.real_block(pos)
     }
 
     fn light(&self, pos: BlockPos) -> Light {
@@ -62,6 +56,6 @@ impl BlockAccess for CoarseView<'_> {
     }
 
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
-        self.world.is_uniform_air(pos)
+        (self.is_coarse)(pos) || self.world.is_uniform_air(pos)
     }
 }

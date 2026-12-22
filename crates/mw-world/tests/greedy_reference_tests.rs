@@ -157,7 +157,7 @@ fn random_worlds_mesh_exactly_like_the_cell_by_cell_reference() {
         }
         let coarse = |c: ChunkPos| c.x == 1 || c.z == -1;
         check(
-            &CoarseView::new(&w, &r, &coarse),
+            &CoarseView::new(&w, &coarse),
             &r,
             DETAILS[1],
             &format!("第 {round} 轮，接粗区块"),

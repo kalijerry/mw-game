@@ -60,15 +60,27 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(fine_next_to);
     }
 
-    /// `pos` 该用的合并步长。
+    /// `pos` 该用的合并步长，区块每次换步长都先记进 `mesh_step`。
     fn step_at(&self, pos: ChunkPos) -> i32 {
         let current = self.mesh_step.get(&pos).copied().unwrap_or(1);
         step_for(&self.cfg.lod, self.detail_center(pos), pos, current)
     }
 
-    /// 邻接的区块里用粗网格的那些；还没建网格的按它将用的算。
-    fn coarse_around(&self, pos: ChunkPos) -> HashSet<ChunkPos> {
-        neighbours(pos).filter(|n| self.step_at(*n) > 1).collect()
+    /// 邻接的区块里用粗网格的那些。还没建网格的按它将用的算，并且记下来：
+    /// 玩家在它建好之前走开，步长变了，[`Self::retier`] 才知道这里也要跟着重建。
+    /// 空区块没有网格，不算。
+    fn coarse_around(&mut self, pos: ChunkPos) -> HashSet<ChunkPos> {
+        let solid = |p: &ChunkPos| self.world.chunk(*p).is_some_and(|c| !c.is_empty());
+        let steps: Vec<_> = neighbours(pos)
+            .filter(solid)
+            .map(|p| (p, self.step_at(p)))
+            .collect();
+        self.mesh_step.extend(steps.iter().copied());
+        steps
+            .into_iter()
+            .filter(|(_, step)| *step > 1)
+            .map(|(p, _)| p)
+            .collect()
     }
 
     /// 让这些区块在下一次 `update` 里重建网格，方块没变但画法变了时用（如整体模型登记或撤销）。
@@ -218,12 +230,7 @@ impl ChunkStreamer {
                 let mut m = if coarse.is_empty() {
                     mesher.mesh_detail(&snap, &*registry, pos, detail)
                 } else {
-                    mesher.mesh_detail(
-                        &CoarseView::new(&snap, &*registry, &is_coarse),
-                        &*registry,
-                        pos,
-                        detail,
-                    )
+                    mesher.mesh_detail(&CoarseView::new(&snap, &is_coarse), &*registry, pos, detail)
                 };
                 decorator.decorate(pos, &mut m);
                 track(&ns, 2, t);
