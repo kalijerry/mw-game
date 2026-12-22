@@ -53,6 +53,11 @@ impl VoxelUi {
                         }
                         notices.push(notice);
                     }
+                    // 导出口没有窗口：空手右键换液体，随后问一次换成了什么。
+                    None if game.online_export_port(pos) => {
+                        let item = game.online_port_item(held);
+                        self.online_terminal.use_port(pos, item);
+                    }
                     None => self.online_terminal.ask(pos),
                 }
             } else {
