@@ -109,9 +109,9 @@ pub(crate) fn blast(game: &mut VoxelGame) -> Result<(), String> {
     fill(game, -4..=-3, 3..=4, -12..=-12, "glass")?;
     fill(game, 3..=4, 3..=4, -12..=-12, "glass")?;
     fill(game, -6..=6, 7..=7, -22..=-12, "planks")?;
-    fill(game, -2..=2, 1..=2, -19..=-17, "charge")?;
+    fill(game, -2..=2, 1..=2, -19..=-17, "tnt")?;
     // 屋外单独一块，点它看连锁之前的单个爆炸。
-    fill(game, 8..=8, 1..=1, -8..=-8, "charge")?;
+    fill(game, 8..=8, 1..=1, -8..=-8, "tnt")?;
     stand(game, 0, 0)
 }
 
