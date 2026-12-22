@@ -57,6 +57,52 @@ impl Grid {
             }
         }
     }
+
+    /// 把绕过整圈的坐标收回一圈以内。直格子原样返回。
+    #[must_use]
+    pub fn unwind(&self, p: [f64; 3]) -> [f64; 3] {
+        match self {
+            Self::Straight => p,
+            Self::Ring(ring) => [
+                p[0].rem_euclid(f64::from(ring.along())),
+                p[1],
+                p[2].rem_euclid(f64::from(ring.around())),
+            ],
+        }
+    }
+
+    /// `p` 的等价坐标里离 `to` 最近的一个。直格子原样返回，环面会加减整圈。
+    #[must_use]
+    pub fn near(&self, p: [f64; 3], to: [f64; 3]) -> [f64; 3] {
+        match self {
+            Self::Straight => p,
+            Self::Ring(ring) => {
+                let d = ring.delta(flat(to), flat(p));
+                [to[0] + d.u, p[1], to[2] + d.s]
+            }
+        }
+    }
+
+    /// 从格子里的 `from` 出发，沿空间内的直线走 `distance` 格以后，落在格子里的哪里。
+    ///
+    /// `dir` 按 `from` 处格子三个轴的方向给出。环面的结果接着 `from` 往外数，不归一，
+    /// 跨过接缝时坐标不跳。
+    #[must_use]
+    pub fn sight(&self, from: [f64; 3], dir: [f64; 3], distance: f64) -> [f64; 3] {
+        let start = self.bend(from);
+        let axes = self.axes(from);
+        let to = [0, 1, 2].map(|i| {
+            let along: f64 = (0..3).map(|a| axes[a][i] * dir[a]).sum();
+            start[i] + along * distance
+        });
+        match self {
+            Self::Straight => to,
+            Self::Ring(ring) => {
+                let d = ring.delta(flat(from), ring.to_flat(to));
+                [from[0] + d.u, from[1] + d.h, from[2] + d.s]
+            }
+        }
+    }
 }
 
 fn flat([u, h, s]: [f64; 3]) -> Flat {
