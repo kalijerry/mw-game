@@ -2,7 +2,7 @@
 
 use crate::base::{apply, brk, inv, locks, output, pickup, throw, use_block};
 use crate::base::{BasePlans, BaseStages, BaseViews};
-use crate::reach::{check_aim_shaped, terrain_sight, Sight};
+use crate::reach::{check_aim_within, terrain_sight, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
 use crate::{run, Action, HandoffKind, Outcome, Part, Request, Wiring};
 use mw_runtime::action::Reject;
@@ -26,7 +26,8 @@ impl<'a> Wiring for BaseWiring<'a> {
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
         let (target, mode, clicked) = match req.action {
             Action::Break { pos, .. } => {
-                if views.containers.access(pos).is_some_and(|a| a.locked()) {
+                let home = mw_mod_terrain::home(views.terrain, pos);
+                if views.containers.access(home).is_some_and(|a| a.locked()) {
                     return Err(Reject::Invalid("须由所有者先取下容器锁"));
                 }
                 (pos, Sight::Block, pos)
@@ -58,10 +59,11 @@ impl<'a> Wiring for BaseWiring<'a> {
         let terrain = views.terrain;
         let aimed = [clicked, target];
         let boxes = terrain_sight(terrain, &aimed);
-        check_aim_shaped(eye, target, mode, &boxes).or_else(|e| {
+        let reach = views.reach(req.player);
+        check_aim_within(reach, eye, target, mode, &boxes).or_else(|e| {
             // 薄方块被点中的面缩在格内，整格核对看不到它：看得见这个方块就能贴着放。
             if mode == Sight::Place && terrain.sight_boxes(clicked) != [Aabb::FULL] {
-                check_aim_shaped(eye, clicked, Sight::Block, &boxes)
+                check_aim_within(reach, eye, clicked, Sight::Block, &boxes)
             } else {
                 Err(e)
             }
@@ -100,10 +102,7 @@ impl<'a> Wiring for BaseWiring<'a> {
                     hand,
                     look,
                 },
-            ) => {
-                let target = use_block::offset(*pos, *face)?;
-                use_block::check_terrain(v, who, target, (*hand, *face, *look), plans)
-            }
+            ) => use_block::check_terrain(v, who, *pos, (*hand, *face, *look), plans),
             (PLAYER, Action::Palette { item, button }) => {
                 inv::check_palette(v, who, *item, *button, plans)
             }

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-wiki"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-rehearsal-web", "apps/mw-wiki"]
 resolver = "2"
 
 [workspace.package]
@@ -10,8 +10,11 @@ publish = false
 
 [workspace.dependencies]
 mw-enclosure = { path = "crates/mw-enclosure" }
+mw-rack = { path = "crates/mw-rack" }
+mw-rack-site = { path = "crates/mw-rack-site" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-physics = { path = "crates/mw-mod-physics" }
+mw-mod-blast = { path = "crates/mw-mod-blast" }
 mw-mod-environment = { path = "crates/mw-mod-environment" }
 mw-mod-worldext = { path = "crates/mw-mod-worldext" }
 mw-mod-survey = { path = "crates/mw-mod-survey" }
@@ -22,6 +25,11 @@ mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-waypoints = { path = "crates/mw-mod-waypoints" }
 mw-mod-camera = { path = "crates/mw-mod-camera" }
+mw-command = { path = "crates/mw-command" }
+mw-construct = { path = "crates/mw-construct" }
+mw-crew = { path = "crates/mw-crew" }
+mw-expedition = { path = "crates/mw-expedition" }
+mw-mod-expedition = { path = "crates/mw-mod-expedition" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
 mw-packs = { path = "crates/mw-packs" }
 mw-mod-endgame = { path = "crates/mw-mod-endgame" }
@@ -34,6 +42,10 @@ mw-worldgen = { path = "crates/mw-worldgen" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-actions = { path = "crates/mw-actions" }
 mw-factory-host = { path = "crates/mw-factory-host" }
+mw-filter = { path = "crates/mw-filter" }
+mw-script = { path = "crates/mw-script" }
+mw-program = { path = "crates/mw-program" }
+mw-controller = { path = "crates/mw-controller" }
 mw-mod-factory = { path = "crates/mw-mod-factory" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }
@@ -89,6 +101,9 @@ mw-steward = { path = "crates/mw-steward" }
 mw-wire = { path = "crates/mw-wire" }
 mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
+mw-casting = { path = "crates/mw-casting" }
+mw-circuit = { path = "crates/mw-circuit" }
+mw-signal = { path = "crates/mw-signal" }
 mw-sandbox = { path = "crates/mw-sandbox" }
 mw-payload = { path = "crates/mw-payload" }
 mw-drops = { path = "crates/mw-drops" }
@@ -96,8 +111,10 @@ mw-session = { path = "crates/mw-session" }
 mw-board = { path = "crates/mw-board" }
 mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
+mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
+mw-hamlet = { path = "crates/mw-hamlet" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
@@ -107,6 +124,17 @@ mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
+mw-vault-host = { path = "crates/mw-vault-host" }
+mw-zone = { path = "crates/mw-zone" }
+mw-forge-ring = { path = "crates/mw-forge-ring" }
+mw-ring = { path = "crates/mw-ring" }
+mw-space = { path = "crates/mw-space" }
+mw-space-store = { path = "crates/mw-space-store" }
+mw-space-walk = { path = "crates/mw-space-walk" }
+mw-motion = { path = "crates/mw-motion" }
+mw-vehicle = { path = "crates/mw-vehicle" }
+mw-fleet = { path = "crates/mw-fleet" }
+mw-vehicle-plan = { path = "crates/mw-vehicle-plan" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }
@@ -116,7 +144,11 @@ mw-economy = { path = "crates/mw-economy" }
 serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 glam = { version = "0.29", features = ["serde"] }
+rapier3d = { version = "0.36.1", features = ["enhanced-determinism"] }
 mw-player = { path = "crates/mw-player" }
+mw-village = { path = "crates/mw-village" }
+mw-voyage = { path = "crates/mw-voyage" }
+mw-transport = { path = "crates/mw-transport" }
 mw-vitals = { path = "crates/mw-vitals" }
 serde_json = "1"
 sha2 = "0.10"

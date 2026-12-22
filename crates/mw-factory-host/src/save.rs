@@ -11,6 +11,8 @@ const ITEMS: &str = "pipes_items";
 const FLUIDS: &str = "pipes_fluids";
 const FILTERS: &str = "pipes_filters";
 const LISTS: &str = "pipes_lists";
+const RULES: &str = "pipes_rules";
+const CONTROLLERS: &str = "controllers";
 const LIMITS: &str = "pipes_limits";
 const DRIVES: &str = "pipes_drives";
 const TREES: &str = "pipes_trees";
@@ -43,6 +45,12 @@ impl Industry {
             .write_state(LISTS, &lists)
             .map_err(|e| e.to_string())?;
         store
+            .write_state(CONTROLLERS, &self.controllers.save())
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(RULES, &self.pipes.save_rules())
+            .map_err(|e| e.to_string())?;
+        store
             .write_state(LIMITS, &self.pipes.save_limits())
             .map_err(|e| e.to_string())?;
         store
@@ -72,6 +80,7 @@ impl Industry {
         store
             .write_state(INLINE, &inline)
             .map_err(|e| e.to_string())?;
+        self.save_conveyor(store)?;
         store
             .write_state(FLIGHTS, &flights)
             .map_err(|e| e.to_string())?;
@@ -137,6 +146,24 @@ impl Industry {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的分拣名单读取失败，已跳过：{e}"),
         }
+        match store.read_state(CONTROLLERS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.load_controllers(&bytes) {
+                    eprintln!("存档里的工厂控制器读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的工厂控制器读取失败，已跳过：{e}"),
+        }
+        match store.read_state(RULES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.load_rules(&bytes) {
+                    eprintln!("存档里的管线规则读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的管线规则读取失败，已跳过：{e}"),
+        }
         match store.read_state(LIMITS) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self.pipes.load_limits(&bytes) {
@@ -196,6 +223,7 @@ impl Industry {
                 {
                     eprintln!("存档里的机器面件读不出，已跳过：{e}");
                 }
+                self.load_cover_rules();
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的机器面件读取失败，已跳过：{e}"),
@@ -208,10 +236,12 @@ impl Industry {
                 {
                     eprintln!("存档里的直插方块读不出，已跳过：{e}");
                 }
+                self.load_inline_rules();
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的直插方块读取失败，已跳过：{e}"),
         }
+        self.load_conveyor(store);
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self

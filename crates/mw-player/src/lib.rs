@@ -5,9 +5,11 @@
 //! 都在 [`PlayerConfig`] 里。
 
 pub mod body;
+mod climb;
 pub mod clock;
 pub mod collide;
 pub mod config;
+pub mod cruise;
 pub mod flight;
 pub mod hotbar;
 pub mod input;
@@ -27,14 +29,15 @@ pub use body::{Body, Landing, StepReport};
 pub use clock::FixedClock;
 pub use collide::Aabb;
 pub use config::PlayerConfig;
+pub use cruise::{Cruise, CruiseConfig, Drive};
 pub use hotbar::Hotbar;
 pub use input::{FrameInput, MoveInput};
 pub use interact::{right_click, RepeatTimer, UseAction};
 pub use look::Look;
 pub use mining::{crack_stage, Mining, MiningEvent};
-pub use player::{Camera, FrameOutput, Player};
+pub use player::{Camera, Carried, FrameOutput, Player};
 pub use ray::{raycast, Hit};
 pub use taps::{DoubleTap, Sprint};
 pub use view::{render_view, ViewMode, THIRD_PERSON_DISTANCE};
-pub use voxel::{Medium, VoxelView};
+pub use voxel::{Bend, Medium, VoxelView};
 pub use world_view::WorldView;

@@ -75,7 +75,6 @@
 | base:chem_controller_t2 | 化工族控制器 | t2–t6 | 换模覆盖反应与两档裂解，管催化床 | chemistry |
 | base:tower_controller_t2 | 分馏塔控制器 | t2–t5 | 按塔层数收集前 k 种馏分，余量成塔底残油 | chemistry |
 | base:assembly_line_controller_t3 | 装配线控制器 | t3–t7 | 分段流水，缺料只卡一段 | assembly-line |
-| base:cleanroom_controller_t3 | 洁净车间控制器 | t3–t6 | 管洁净度升降与开工良率锁定 | circuits |
 | base:server_room_controller_t2 | 机房控制器 | t2–t5 | 产出算力，冷却不足只停产不损坏 | research |
 | base:culture_controller_t2 | 培养罐控制器 | t2–t4 | 管接种、菌群翻倍、断供减半与批产量 | culture-and-radiation |
 | base:compartment_tank_controller_t1 | 分格储罐控制器 | t1–t4 | 每格一种流体，预留时绑定格子 | storage-arrays |
@@ -130,7 +129,7 @@
 | base:order_terminal_t1 | 订单终端 | t1 | 下单、预览首批与整单交期、峰值功率和能耗，显示卡点原因 | 0004 |
 | base:research_bench_t3 | 研究台 | t3 | 放样品扫描，消耗算力，完成后按存档永久解锁配方 | research |
 | base:blueprint_blank | 空白蓝图 | — | 记录一种结构的外壳格、端口与伸缩段 | structures |
-| base:blueprint_<结构> | 结构蓝图 | —（×12） | 每种结构一张，对应第 2.1 节的 12 种控制器，可在世界中投影预览 | structures |
+| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可在世界中投影预览 | structures |
 | base:signal_switch | 信号开关 | — | 手动或定时在信号线上发出开、关信号，用来暂停产线或开关加速器 | 查漏 |
 | base:sensor_stock | 库存传感器 | — | 读箱子、仓库或储罐的库存，高于或低于设定值时在信号线上发信号 | 查漏 |
 | base:status_lamp | 状态灯 | — | 随信号线颜色显示运行、缺料、满仓、停机，远看就能巡视产线 | 查漏 |
@@ -159,5 +158,49 @@
 | base:bucket | 桶 | t0 | 手持流体容器，只用于首件和应急，量产走管道 | chemistry |
 
 分格储罐的储罐格见第 2.3 节，源棒与放射源仓见第 2.3 节和第 11 节。
+
+## 7 厂房设备
+
+围合厂房（成形与洁净度见 [电路篇](circuits.md) 第 2 节）专用的部件。厂内设备条件不满足时不开工。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_wafer | 晶圆厂终端 | — | 围合厂房的终端，成形后按洁净度开工 | circuits |
+| base:plant_filter_t1 | 厂房过滤单元 | t1–t3 | 嵌在外壳里提供风量，等级决定洁净度上限 95、99、100 | circuits |
+| base:wafer_saw_t5 | 晶圆切割机 | t5–t7 | 厂房内设备，硅棒切成对应代的晶片 | circuits |
+| base:wafer_stepper_t5 | 光刻机 | t5–t7 | 厂房内设备，晶片与蒸馏水制芯片，良率随洁净度 | circuits |
+| base:plant_wall | 厂房墙板 | — | 厂房外壳墙板，各类大型厂房通用 | circuits |
+| base:plant_roof | 厂房屋面板 | — | 厂房外壳屋面，各类大型厂房通用 | circuits |
+| base:plant_window_band | 厂房带形窗 | — | 透光的厂房外壳，各类大型厂房通用 | circuits |
+| base:plant_column | 厂房钢柱 | — | 厂房外壳钢柱，各类大型厂房通用 | circuits |
+| base:plant_truss | 厂房钢桁架 | — | 厂房外壳桁架，各类大型厂房通用 | circuits |
+| base:plant_siding | 波形钢墙板 | — | 重工厂房外壳 | circuits |
+| base:plant_glass | 厂房玻璃幕墙 | — | 通透的厂房外壳 | circuits |
+| base:plant_housing | 设备白壳 | — | 厂房设备的外罩 | circuits |
+| base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
+| base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
+| base:plant_terminal_steel | 炼钢厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:plant_terminal_reactor | 反应堆厂房终端 | — | 围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满 | circuits |
+| base:plant_exhaust | 厂房排风扇 | — | 嵌在外壳里排走热气和烟尘 | circuits |
+| base:steel_coke_oven_t3 | 焦炉 | t3 | 厂房内设备，煤炼成焦炭，同时出煤气 | circuits |
+| base:steel_blast_furnace_t3 | 高炉 | t3 | 厂房内设备，铁矿和焦炭炼成铁水，出炉渣和煤气 | circuits |
+| base:steel_converter_t3 | 转炉 | t3 | 厂房内设备，铁水吹氧炼成钢水 | circuits |
+| base:steel_strand_caster_t3 | 连铸机 | t3 | 厂房内设备，钢水连续浇成钢锭 | circuits |
+| base:steel_rolling_mill_t3 | 热轧机 | t3 | 厂房内设备，钢锭轧成钢板 | circuits |
+| base:crystal_puller_t5 | 单晶炉 | t5 | 厂房内设备，沙和氢气拉成硅晶锭 | circuits |
+| base:wafer_cleaner_t5 | 晶圆清洗台 | t5 | 厂房内设备，用蒸馏水洗净原片 | circuits |
+| base:wafer_implanter_t5 | 掺杂机 | t5 | 厂房内设备，往净片里打入杂质 | circuits |
+| base:film_coater_t5 | 镀膜机 | t5 | 厂房内设备，通氧给掺杂片长一层膜 | circuits |
+| base:wafer_etcher_t5 | 刻蚀机 | t5 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:wafer_etcher_t6 | 刻蚀机 | t6 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:wafer_etcher_t7 | 刻蚀机 | t7 | 厂房内设备，刻出电路并切成裸片 | circuits |
+| base:plant_terminal_pack | 封装厂终端 | — | 围合厂房的终端，洁净度达标就开工 | circuits |
+| base:frame_stamper_t5 | 冲框机 | t5 | 厂房内设备，铜板冲成引线框 | circuits |
+| base:die_bonder_t5 | 贴片机 | t5 | 厂房内设备，把裸片焊到引线框上 | circuits |
+| base:wire_bonder_t5 | 键合机 | t5 | 厂房内设备，用铜线连上裸片和引脚 | circuits |
+| base:mold_press_t5 | 塑封压机 | t5 | 厂房内设备，用石脑油和沙压出外壳 | circuits |
+| base:trim_tester_t5 | 切筋测试机 | t5 | 厂房内设备，切开引线框并逐枚测试 | circuits |
+| base:flip_bonder_t6 | 倒装机 | t6 | 厂房内设备，裸片翻面直接焊上，省去打线 | circuits |
+| base:stack_bonder_t7 | 叠层机 | t7 | 厂房内设备，两枚裸片叠成一枚成品 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

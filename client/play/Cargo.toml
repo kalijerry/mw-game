@@ -5,11 +5,16 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[[example]]
+name = "idle_scan"
+required-features = ["vault"]
+
 [features]
 default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [
     "dep:mw-content",
     "dep:mw-factory-host",
+    "dep:mw-rehearsal",
     "dep:mw-fluidfield",
     "dep:mw-logistics",
     "dep:mw-machine",
@@ -27,16 +32,23 @@ factory = [
     "mw-packs/research",
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
-vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "mw-packs/vault"]
+vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "dep:mw-vault-host", "mw-packs/vault"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
 husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+# 时间线录制，含运行内核每个系统的耗时。
+trace = ["mw-trace/record", "mw-runtime/telemetry"]
 combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
-mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
+mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area"] }
+mw-casting = { path = "../../crates/mw-casting" }
+mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
+mw-command = { path = "../../crates/mw-command" }
+mw-construct = { path = "../../crates/mw-construct" }
+mw-crew = { path = "../../crates/mw-crew" }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
@@ -44,19 +56,36 @@ mw-mod-player = { path = "../../crates/mw-mod-player" }
 mw-mod-terrain = { path = "../../crates/mw-mod-terrain" }
 mw-mod-vitals = { path = "../../crates/mw-mod-vitals" }
 mw-mod-physics = { path = "../../crates/mw-mod-physics" }
+mw-mod-blast = { path = "../../crates/mw-mod-blast" }
 mw-mod-environment = { path = "../../crates/mw-mod-environment" }
 mw-mod-actors = { path = "../../crates/mw-mod-actors" }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
+mw-gear = { path = "../../crates/mw-gear" }
 mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
+mw-ruins = { path = "../../crates/mw-ruins" }
+mw-hamlet = { path = "../../crates/mw-hamlet" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
+mw-motion = { path = "../../crates/mw-motion" }
+mw-forge-ring = { path = "../../crates/mw-forge-ring" }
+mw-ring = { path = "../../crates/mw-ring" }
+mw-space = { path = "../../crates/mw-space" }
+mw-fleet = { path = "../../crates/mw-fleet" }
+mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
+mw-space-mesh = { path = "../space-mesh" }
+mw-space-store = { path = "../../crates/mw-space-store" }
+mw-space-walk = { path = "../../crates/mw-space-walk" }
+mw-transport = { path = "../../crates/mw-transport" }
+mw-village = { path = "../../crates/mw-village" }
+mw-voyage = { path = "../../crates/mw-voyage" }
 mw-player-store = { path = "../../crates/mw-player-store" }
 mw-stream = { path = "../stream" }
+mw-trace = { path = "../../crates/mw-trace" }
 mw-vitals = { path = "../../crates/mw-vitals" }
 mw-diet = { path = "../../crates/mw-diet" }
 mw-scene.workspace = true
@@ -64,6 +93,7 @@ glam.workspace = true
 
 mw-content = { path = "../../crates/mw-content", optional = true }
 mw-factory-host = { path = "../../crates/mw-factory-host", optional = true }
+mw-rehearsal = { path = "../../crates/mw-rehearsal", optional = true }
 mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
 mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }
@@ -77,6 +107,7 @@ mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
 mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }
 mw-vault = { path = "../../crates/mw-vault", optional = true }
 mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }
+mw-vault-host = { path = "../../crates/mw-vault-host", optional = true }
 mw-crops = { path = "../../crates/mw-crops", optional = true }
 mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
 mw-genome = { path = "../../crates/mw-genome", optional = true }

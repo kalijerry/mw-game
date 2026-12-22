@@ -8,6 +8,7 @@ use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
 use crate::{Death, VoxelGame};
 use mw_player::{FrameInput, UseAction};
+use mw_sandbox::opening::rest_spots;
 use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -18,7 +19,7 @@ impl VoxelGame {
         }
     }
 
-    /// 右键点在门或床上：门切换，床睡下。返回这次右键是否已有去处。
+    /// 右键点在门、床或状态方块上：门切换，床睡下，其余交服务端裁决。返回这次右键是否已有去处。
     pub(crate) fn pick_remote_use(&mut self, action: Option<UseAction>) -> bool {
         let Some(UseAction::Use(c)) = action else {
             return false;
@@ -32,9 +33,33 @@ impl VoxelGame {
             RemoteCmd::Door {
                 lower: [lower.x, lower.y, lower.z],
             }
+        } else if self.registry.lookup(mw_ruins::CHEST_BLOCK) == Some(id) {
+            // 第一次右键撬开封存的遗迹宝箱，之后它就是普通箱子。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
+            }
         } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
+            }
+        } else if self.environment_view().is_night
+            && self
+                .registry
+                .def(id)
+                .is_some_and(|d| rest_spots().any(|name| name == d.name))
+        {
+            // 夜里右键篝火：没有床也能靠着它睡到天亮。
+            RemoteCmd::Sleep {
+                bed: [at.x, at.y, at.z],
+            }
+        } else if self.registry.def(id).is_some_and(|d| {
+            mw_mod_blocks::interactive(&d.name)
+                || mw_circuit::Piece::parse(&d.name)
+                    .and_then(mw_circuit::activate)
+                    .is_some()
+        }) {
+            RemoteCmd::Interact {
+                pos: [at.x, at.y, at.z],
             }
         } else {
             return false;
@@ -86,14 +111,22 @@ impl VoxelGame {
         }
     }
 
+    /// 服务端下发的体征与饮食：首行 `生命 氧气毫秒`，其余是饮食记录。
+    pub fn apply_remote_status(&mut self, text: &str) {
+        let (vitals, diet) = text.split_once('\n').unwrap_or((text, ""));
+        let now = self.dim.simulation.now_ms();
+        self.life.dom.restore_vitals(vitals, now);
+        self.life.dom.restore_diet(diet);
+    }
+
     /// 服务端通知本玩家死亡：给界面一份与单机相同的死亡记录。
     ///
-    /// 位置取本机当前位置（以服务端上报为准），死因服务端不报，按“其他”。
-    pub fn remote_death(&mut self, relic: Option<[i32; 3]>) -> Death {
+    /// 位置取本机当前位置（以服务端上报为准）。
+    pub fn remote_death(&mut self, relic: Option<[i32; 3]>, cause: DamageSource) -> Death {
         self.mark_remote_dead();
         Death {
             at: self.player.body.pos,
-            source: DamageSource::Other,
+            source: cause,
             relic: relic.map(|p| BlockPos::new(p[0], p[1], p[2])),
         }
     }

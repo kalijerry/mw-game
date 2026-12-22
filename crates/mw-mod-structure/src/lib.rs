@@ -10,6 +10,16 @@
 mod shard_adapter;
 mod site;
 mod system;
+/// 按朝向列出蓝图的每一格，照着搭用。
+pub use mw_structure::industry_structures_2::preview;
+pub use mw_structure::star_forge_blueprint::{
+    star_forge_blueprint, star_forge_parts, Dock, STAR_FORGE_CORE, STAR_FORGE_DOCKS, STAR_FORGE_ID,
+};
+/// 识别结构用的蓝图。
+pub use mw_structure::star_forge_rotors::{Rotor, STAR_FORGE_ROTORS};
+pub use mw_structure::Blueprint;
+pub use mw_structure::Slot;
+pub use mw_structure::{Facing, PlanCell, Shape};
 pub use site::{
     kiln_blueprint_json, kiln_bricks, smelter_blueprint, smelter_blueprint_parts, StructureSite,
     KILN_BLOCKS, MINI_KILN,
@@ -17,7 +27,6 @@ pub use site::{
 
 use mw_content::Shard;
 use mw_runtime::{BuildError, Builder, Module};
-use mw_structure::Blueprint;
 use mw_world::{BlockDef, Registry as WorldRegistry};
 use std::collections::BTreeSet;
 use std::sync::Arc;

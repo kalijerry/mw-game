@@ -3,9 +3,15 @@
 //! 站点代码两边相同。
 
 use crate::SiteHost;
-use mw_runtime::sites::world_link::{RainAware, WorldRequest, WorldRequests};
+use mw_runtime::sites::world_link::{
+    collect, CollectRequests, RainAware, WorldRequest, WorldRequests,
+};
 use mw_runtime::sites::SiteViews;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
+use std::collections::BTreeMap;
+
+/// 一次世界泵最多跑几轮：读答复后站点可能立刻排写请求或下一条读请求。
+const MAX_ROUNDS: usize = 160;
 
 /// 宿主给泵的世界读写口。方块用名字表示，站点不认识编号。
 pub trait WorldAccess {
@@ -21,6 +27,12 @@ pub(crate) struct Watch {
     target: &'static str,
     names: Vec<(BlockId, &'static str)>,
 }
+
+/// 一个会改世界的站点模块：请求由宿主带着可写的世界口来取。
+pub(crate) type Writer = (
+    fn(&mut SiteHost, &str, &mut dyn WorldAccess) -> usize,
+    &'static str,
+);
 
 /// 一个关心天气的站点模块。
 pub(crate) type RainWatch = (fn(&mut SiteHost, &str, bool), &'static str);
@@ -82,6 +94,21 @@ impl SiteHost {
         });
     }
 
+    /// 登记会改世界的站点模块（视图类型 `V`）。它的请求不在喂事件时处理，
+    /// 要等宿主调用 [`Self::pump_writers`] 给出可写的世界口。没有可写口的宿主里请求一直挂着。
+    pub fn watch_writes<V: WorldRequests + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.writers.push((Self::pump_world::<V>, target));
+    }
+
+    /// 执行所有会改世界的站点当前挂着的请求，返回处理的请求数。宿主在推进之后调用。
+    pub fn pump_writers(&mut self, world: &mut dyn WorldAccess) -> usize {
+        let writers = self.writers.clone();
+        writers
+            .into_iter()
+            .map(|(pump, target)| pump(self, target, world))
+            .sum()
+    }
+
     /// 登记关心天气的站点模块：之后 [`Self::set_raining`] 的状态在喂世界事件时告诉它。
     pub fn watch_rain<V: RainAware + Send + Sync + 'static>(&mut self, target: &'static str) {
         self.rain_watches.push((tell_rain::<V>, target));
@@ -108,25 +135,55 @@ impl SiteHost {
         self.watches = watches;
     }
 
-    /// 执行 `target` 站点（视图类型 `V`）当前挂着的世界请求并答复，返回处理的请求数。
-    ///
-    /// 顺序固定：站点位置升序、编号升序，所以同样的世界与请求在单机与服务端结果相同。
-    /// 答复命令失败（例如站点已被拆）时不再重试，请求随站点消失。
+    /// 登记哪些站点要读写世界；[`SiteHost::run_world`] 按这个顺序泵它们。
+    pub fn set_world_sites(&mut self, sites: Vec<(&'static str, CollectRequests)>) {
+        self.world.sites = sites;
+    }
+
+    /// 执行 `target` 站点（视图类型 `V`）当前挂着的世界请求并答复一轮，返回处理的请求数。
     pub fn pump_world<V: WorldRequests + Send + Sync + 'static>(
         &mut self,
         target: &str,
         world: &mut dyn WorldAccess,
     ) -> usize {
-        let jobs: Vec<(BlockPos, Vec<WorldRequest>)> = match self.snapshot::<SiteViews<V>>() {
-            Some(views) => views
-                .iter()
-                .map(|(p, v)| (BlockPos::new(p.x, p.y, p.z), v.world_requests()))
-                .filter(|(_, r)| !r.is_empty())
-                .collect(),
-            None => return 0,
+        self.pump(target, collect::<V>, world)
+    }
+
+    /// 泵全部登记的站点，直到没有请求（或到轮数上限），返回要写进世界的方块改动，按执行顺序。
+    ///
+    /// 只读世界：改动先记在覆盖层里（后续读得到），由调用方按各自的落地方式写入
+    /// （单机直接写，服务端先写交接日志）。
+    pub fn run_world(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
+        let mut access = Overlay {
+            world,
+            names: std::mem::take(&mut self.world.blocks),
+            edits: Vec::new(),
+            seen: BTreeMap::new(),
         };
+        for _ in 0..MAX_ROUNDS {
+            let mut done = 0;
+            for (target, requests) in self.world.sites.clone() {
+                done += self.pump(target, requests, &mut access);
+            }
+            if done == 0 {
+                break;
+            }
+        }
+        self.world.blocks = access.names;
+        access.edits
+    }
+
+    /// 顺序固定：站点位置升序、编号升序，所以同样的世界与请求在单机与服务端结果相同。
+    /// 答复命令失败（例如站点已被拆）时不再重试，请求随站点消失。
+    fn pump(
+        &mut self,
+        target: &str,
+        requests: CollectRequests,
+        world: &mut dyn WorldAccess,
+    ) -> usize {
         let mut done = 0;
-        for (pos, requests) in jobs {
+        for (pos, requests) in requests(self.sim()) {
+            let pos = BlockPos::new(pos.x, pos.y, pos.z);
             for request in requests {
                 let (op, args) = match request {
                     WorldRequest::Read { id, offsets } => {
@@ -161,5 +218,54 @@ impl SiteHost {
             }
         }
         done
+    }
+}
+
+/// 世界泵的状态：方块名按编号排列，加要读写世界的站点。
+pub(crate) struct WorldState {
+    blocks: Vec<String>,
+    sites: Vec<(&'static str, CollectRequests)>,
+}
+
+impl WorldState {
+    pub(crate) fn new(registry: &Registry) -> Self {
+        Self {
+            blocks: (0..registry.len() as u32)
+                .filter_map(|i| Some(registry.def(BlockId(i))?.name.clone()))
+                .collect(),
+            sites: Vec::new(),
+        }
+    }
+}
+
+/// 只读世界上的写缓冲。
+struct Overlay<'a> {
+    world: &'a World,
+    names: Vec<String>,
+    edits: Vec<(BlockPos, BlockId)>,
+    seen: BTreeMap<BlockPos, BlockId>,
+}
+
+impl WorldAccess for Overlay<'_> {
+    fn block_name(&self, pos: BlockPos) -> Option<String> {
+        let id = self
+            .seen
+            .get(&pos)
+            .copied()
+            .or_else(|| self.world.block(pos))?;
+        self.names.get(id.0 as usize).cloned()
+    }
+
+    fn set_block(&mut self, pos: BlockPos, name: &str) -> bool {
+        if self.world.block(pos).is_none() {
+            return false;
+        }
+        let Some(id) = self.names.iter().position(|n| n == name) else {
+            return false;
+        };
+        let id = BlockId(id as u32);
+        self.seen.insert(pos, id);
+        self.edits.push((pos, id));
+        true
     }
 }

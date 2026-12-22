@@ -14,6 +14,7 @@ use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, ContainerOp, Outcome, Request};
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+use mw_mod_player::PlayerRead;
 use mw_runtime::action::{Pin, Scope, ScopeKey};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
@@ -87,6 +88,9 @@ fn check_and_commit(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
+    if cmd.in_craft() {
+        return super::exec_pocket::run_pocket(st, ticket, who, cmd);
+    }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
@@ -198,34 +202,22 @@ fn check_and_commit(
             if far {
                 bail!("out of reach");
             }
-            let lo = std::array::from_fn(|k| {
-                cells
-                    .iter()
-                    .map(|c| c[k])
-                    .min()
-                    .unwrap_or(0)
-                    .min(feet[k].floor() as i32)
-                    - 2
-            });
-            let hi = std::array::from_fn(|k| {
-                cells
-                    .iter()
-                    .map(|c| c[k])
-                    .max()
-                    .unwrap_or(0)
-                    .max(feet[k].floor() as i32 + 3)
-                    + 2
-            });
-            LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
+            let feet = feet.map(|v| v.floor() as i32);
+            let held = snap.core(player.0).and_then(|p| p.active().held());
+            let held = held.map(|h| snap.registry().get(h.item).key.as_str());
+            super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), held)
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
+    let rules = st.place_rules();
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
         drops: &drops,
+        gate: &rules.as_ref(),
     };
+    let action = super::tool_use::resolve(&views, player, action);
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock { pos, hand: 0, .. } = action {
         let expect_rev = match *cmd {
@@ -236,6 +228,9 @@ fn check_and_commit(
         };
         if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
             return st.apply_card(who, pos, key);
+        }
+        if let Some(done) = super::fishing::hook(st, &views, player, pos, expect_rev)? {
+            return done.finish(st, who, cmd);
         }
         let now_ms = st.world.now_ms();
         if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
@@ -255,9 +250,22 @@ fn check_and_commit(
         action,
         expect,
     };
-    let mut outcome = run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let mut outcome = match run_base(&views, &req) {
+        Ok(outcome) => outcome,
+        Err(r) => {
+            if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
+                (action, &r)
+            {
+                if why.starts_with("需要先完成研究") {
+                    st.notice_blocked(why);
+                }
+            }
+            return Err(anyhow!("rejected: {r:?}"));
+        }
+    };
     if matches!(action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
+        st.gate_charges(player, &placed)?;
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }

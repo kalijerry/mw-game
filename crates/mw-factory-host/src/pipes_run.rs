@@ -7,6 +7,7 @@ use mw_mod_logistics::site::Containers;
 use mw_mod_logistics::site::FilterError;
 use mw_mod_logistics::site::FluidPipes;
 use mw_mod_logistics::site::Pipes;
+use mw_mod_logistics::site::ENTRY_SLOT;
 use mw_mod_logistics::site::{ChestAccess, Tanks};
 use mw_world::{BlockPos, World, WorldEvent};
 
@@ -32,15 +33,18 @@ impl Industry {
         self.covers
             .rebuild_tanks(world, &self.shop.factory, containers.tanks());
         self.run_inline(world, containers, events);
+        let belts = self.run_conveyor(world, containers, events);
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
+        back.extend(belts);
         self.buffers
             .refresh(world, events, &self.shop.factory, containers);
         back.extend(
             self.fluid_pipes
                 .rebuild(world, conduits, &self.shop.factory, containers),
         );
+        back.extend(self.run_controllers(world, containers, events));
         back
     }
 
@@ -64,9 +68,11 @@ impl Industry {
         self.covers.rebuild(world, &self.shop.factory, chests);
         self.covers.rebuild_tanks(world, &self.shop.factory, tanks);
         self.run_inline(world, chests, events);
+        let belts = self.run_conveyor(world, chests, events);
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);
+        back.extend(belts);
         self.buffers
             .refresh(world, events, &self.shop.factory, chests);
         back.extend(self.fluid_pipes.rebuild_with_tanks(
@@ -75,6 +81,7 @@ impl Industry {
             &self.shop.factory,
             tanks,
         ));
+        back.extend(self.run_controllers(world, chests, events));
         back
     }
 
@@ -98,7 +105,10 @@ impl Industry {
 
     /// 管里所有在途货现在的位置，画面读。
     pub fn pipe_cargo(&self) -> Vec<mw_mod_logistics::site::CargoPlace> {
-        self.pipes.cargo_places(self.shop.factory.plant.now_ms())
+        let now = self.shop.factory.plant.now_ms();
+        let mut cargo = self.pipes.cargo_places(now);
+        cargo.extend(self.conveyor.cargo_places(now));
+        cargo
     }
 
     /// 管线状态，测试和界面读。
@@ -130,8 +140,12 @@ impl Industry {
         self.pipes.limit_at(cell)
     }
 
-    /// 一格物品管上的入口白名单，物品用登记键。
+    /// 一格物品管上手动设的入口白名单，物品用登记键。按规则卡片设的返回空，规则原文见
+    /// [`Industry::config_of`]。
     pub fn pipe_filter(&self, cell: BlockPos) -> Vec<String> {
+        if self.pipes.rule_at(cell, ENTRY_SLOT).is_some() {
+            return Vec::new();
+        }
         let items = self.items();
         self.pipes
             .filter_at(cell)

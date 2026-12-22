@@ -1,0 +1,197 @@
+//! 各座工厂的对照表：每座工厂一个文件，只写数据；这里负责按名字装配。
+//!
+//! 加一座工厂：新建一个文件写出它的 [`Plant`]，再在 [`PLANTS`] 里加一行。
+//! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
+//! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
+
+mod nuclear;
+mod pack;
+mod shared;
+mod silicon;
+mod steel;
+
+use mw_machine::{FluidIo, Mode, Recipe};
+use mw_mod_plant::{Catalog, DeviceSpec, Part};
+use mw_plant_hall::{HallType, Need};
+use mw_world::{BlockId, BlockRegistry};
+
+use crate::Industry;
+
+pub(crate) use nuclear::REACTOR_HALL;
+
+/// 全部工厂。下标就是厂房类型编号。
+const PLANTS: [&Plant; 4] = [
+    &silicon::PLANT,
+    &steel::PLANT,
+    &nuclear::PLANT,
+    &pack::PLANT,
+];
+
+/// 一座工厂。
+struct Plant {
+    /// 厂房类型名。
+    name: &'static str,
+    /// 终端方块。
+    terminal: &'static str,
+    /// 开工最低洁净度，0 表示不要求。
+    clean: u8,
+    /// 其他厂房条件。
+    needs: &'static [Need],
+    /// 工序。同一座工厂里前道的产物会自动留给后道。
+    /// 留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
+    steps: &'static [Step],
+}
+
+/// 料与数量。
+type Goods = &'static [(&'static str, u32)];
+
+/// 一道工序：一种设备方块做一种东西。
+struct Step {
+    /// 设备方块。
+    block: &'static str,
+    /// 配方编号，同一种方块内不重复即可。
+    recipe: u32,
+    /// 设备档位。
+    tier: u8,
+    /// 投料，按件。
+    inputs: Goods,
+    /// 投入的流体，按毫升。
+    fluids_in: Goods,
+    /// 产物，按件。
+    outputs: Goods,
+    /// 产出的流体，按毫升。
+    fluids_out: Goods,
+    /// 工时，毫秒。
+    ms: u64,
+    /// 每秒用电。
+    power: u64,
+    /// 首个产物的件数是否按洁净度定。
+    graded: bool,
+}
+
+/// 按名字查编号；有一个查不到就整行作废。
+fn ids<K>(list: &[(&'static str, u32)], find: impl Fn(&str) -> Option<K>) -> Option<Vec<(K, u32)>> {
+    list.iter().map(|&(key, n)| Some((find(key)?, n))).collect()
+}
+
+impl Step {
+    /// 什么都没填的一行，各厂在它上面改。
+    const EMPTY: Step = Step {
+        block: "",
+        recipe: 1,
+        tier: 1,
+        inputs: &[],
+        fluids_in: &[],
+        outputs: &[],
+        fluids_out: &[],
+        ms: 0,
+        power: 0,
+        graded: false,
+    };
+
+    fn recipe(&self, industry: &Industry) -> Option<Recipe> {
+        let item = |key: &str| industry.items().id(key).map(|i| i.0);
+        let fluid = |key: &str| industry.shop.fluid_id(key);
+        Some(Recipe {
+            id: self.recipe,
+            min_tier: self.tier,
+            inputs: ids(self.inputs, item)?,
+            outputs: ids(self.outputs, item)?,
+            fluids: FluidIo {
+                inputs: ids(self.fluids_in, fluid)?,
+                outputs: ids(self.fluids_out, fluid)?,
+                ..FluidIo::default()
+            },
+            modes: vec![Mode {
+                duration_ms: self.ms,
+                power: self.power,
+            }],
+        })
+    }
+}
+
+/// 按方块名与当前物品表装配对照表。
+pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
+    let mut out = Catalog::default();
+    let block = |name: &str| blocks.lookup(&format!("base:{name}"));
+    shared::parts(|name, part| {
+        if let Some(id) = block(name) {
+            out.parts.insert(id, part);
+        }
+    });
+    for (hall, plant) in PLANTS.into_iter().enumerate() {
+        out.halls.push(HallType {
+            name: plant.name.into(),
+            min_cleanliness: plant.clean,
+            needs: plant.needs.to_vec(),
+            produces: !plant.steps.is_empty(),
+        });
+        if let Some(id) = block(plant.terminal) {
+            out.parts.insert(id, Part::Terminal(hall));
+        }
+        for step in plant.steps {
+            let (Some(id), Some(recipe)) = (block(step.block), step.recipe(industry)) else {
+                continue;
+            };
+            // 占多格的整机四个朝向各有编号，都算同一种设备。
+            let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
+            for turn in 0..u32::from(turns) {
+                let part = Part::Device(out.devices.len());
+                out.parts.insert(BlockId(id.0 + turn), part);
+            }
+            out.devices.push(DeviceSpec {
+                hall,
+                model: step.block.into(),
+                recipe,
+                graded: step.graded,
+            });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::{catalog, PLANTS};
+
+    /// 一个方块只能是一座工厂里的一道工序，否则后写的会悄悄盖掉先写的。
+    #[test]
+    fn every_block_has_one_role() {
+        let mut seen = BTreeSet::new();
+        for plant in PLANTS {
+            assert!(seen.insert(plant.terminal), "{}", plant.terminal);
+            for step in plant.steps {
+                assert!(seen.insert(step.block), "{}", step.block);
+                assert!(step.ms > 0, "{}", step.block);
+                let made = step.outputs.len() + step.fluids_out.len();
+                assert!(made > 0, "{}", step.block);
+                assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
+            }
+        }
+    }
+
+    /// 名字写错的工序会被跳过；每一道都装上才说明方块、物品和流体名全对。
+    #[test]
+    fn every_step_resolves() {
+        let mut reg = mw_world::Registry::new();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
+        for name in mw_mod_structure::KILN_BLOCKS {
+            reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        let (items, recipes) = mw_content::default_items().unwrap();
+        let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+        let ready = catalog(&reg, &state.industry).devices;
+        let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();
+        let steps = PLANTS.iter().flat_map(|p| p.steps);
+        let lost: Vec<_> = steps
+            .map(|s| s.block)
+            .filter(|b| !ready.contains(*b))
+            .collect();
+        assert!(lost.is_empty(), "{lost:?}");
+    }
+}

@@ -1,5 +1,7 @@
 //! 工厂域的服务端一侧：修订、日志部分、提交、存档域与崩溃重放。
 
+mod controller;
+
 use super::*;
 use crate::authority::pack_wire;
 use crate::authority::state::AuthorityState;
@@ -7,6 +9,8 @@ use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
 use mw_runtime::action::{Reject, Stage};
 use mw_runtime::{ModuleSet, PackPlan, WorldConfig};
 use mw_save::ChunkStore;
+use mw_save::DirStore;
+use mw_world::Registry;
 use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 
@@ -32,6 +36,7 @@ pub(super) fn registry() -> Registry {
     ] {
         packs.register_blocks_at(&plan, stage, &mut reg).unwrap();
     }
+    mw_circuit::register_blocks(&mut reg).unwrap();
     reg
 }
 
@@ -42,6 +47,7 @@ pub(super) fn host_with_crusher(reg: &Registry, store: Option<&mut DirStore>) ->
     let mut chunk = Chunk::filled(AIR);
     chunk.set(POS.local(), reg.lookup("base:crusher").unwrap());
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -155,6 +161,7 @@ fn the_revision_is_saved_with_the_domains_and_survives_reopen() {
     assert!(host.take_resume().is_empty());
     host.step(
         &TerrainSnapshot {
+            log: Default::default(),
             placements: 0,
             chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), {
                 let mut c = Chunk::filled(AIR);

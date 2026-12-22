@@ -8,14 +8,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vault_recipes_blocks
 import vault_recipes_data as rd
 from pack_palette import RAMPS
-from vault_blocks_data import DEVICES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
-from vault_items_data import ITEMS
+from vault_blocks_data import HIGH_DEVICES, DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
+from vault_items_data import HIGH_ITEMS, ITEMS
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# 目录里的物品底色是稳定数据，迁移夹具逐项核对；贴图调色改了，它不跟着变。
+SWATCHES = {"slate": (0x78, 0x7E, 0x99, 255)}
+
+
 def color(ramp):
-    r, g, b, _ = RAMPS[ramp][3]
+    r, g, b, _ = SWATCHES.get(ramp) or RAMPS[ramp][3]
     return r << 16 | g << 8 | b
 
 
@@ -33,6 +37,12 @@ def items():
     for key, name, cat, accent in block_rows:
         out.append({"key": "vault_" + key, "name": name, "category": cat, "max_stack": 64,
                     "color": color(accent)})
+    for key, name, cat, _, accent, stack in HIGH_ITEMS:
+        out.append({"key": "vault_" + key, "name": name, "category": cat, "max_stack": stack,
+                    "color": color(accent)})
+    for key, name, _, accent, usable in HIGH_DEVICES:
+        out.append({"key": "vault_" + key, "name": name, "category": "device" if usable else "block",
+                    "max_stack": 64, "color": color(accent)})
     return out
 
 
@@ -53,6 +63,9 @@ def block_rows():
     for key, _, _, level in PLAIN:
         rows.append((key, "Cube", True, True, False, level, 1000))
     rows += [(k, "Cube", True, False, False, 0, 600) for k, _, _ in GLASS]
+    for key, _, look, _, usable in HIGH_DEVICES:
+        rows.append((key, look.capitalize(), True, True, usable, 0, 1500))
+    rows += [(k, "Cube", True, False, False, 0, 800) for k, _ in DYED_LINES]
     return rows
 
 

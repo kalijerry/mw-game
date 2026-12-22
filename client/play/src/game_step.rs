@@ -1,13 +1,16 @@
 //! 单帧推进：输入门控、饥饿/生命、挖掘放置、区块流与调度钩子。
 
+mod windows;
+
 use crate::game::{FrameOutput, VoxelGame};
 use crate::game_interact::StepFrameEnv;
 use crate::production::Frame;
 use crate::survival::{Hand, Survival};
 use glam::IVec3;
-use mw_player::{FrameInput, UseAction, WorldView};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_player::FrameInput;
+use mw_world::BlockPos;
 use std::time::Duration;
+use windows::Click;
 
 fn pos(c: IVec3) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
@@ -34,8 +37,9 @@ impl VoxelGame {
         let player_ms = u32::try_from(dt_ms).unwrap_or(u32::MAX);
         self.settle_landing();
         self.settle_teleport();
-        let mut input = self.gate_input(*input);
+        let mut input = self.ride(self.gate_input(*input), dt);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
+        input = self.drive(input, time.to, survival.as_deref_mut(), &mut notices);
         let mut pack_drops = Vec::new();
         let mut pending_damage = Vec::new();
         let mut hand = Hand::Main;
@@ -61,10 +65,9 @@ impl VoxelGame {
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
-        let out = {
-            let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-            self.player.update(&view, &input, dt)
-        };
+        let own = survival.as_deref_mut();
+        let mut out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
+        self.aim_at_home(&mut out);
         self.times.lap("player");
         let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms);
         self.times.lap("life");
@@ -84,16 +87,25 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used = (input.use_pressed, used_actor);
         self.handle_mining_event(
-            out.mining,
+            self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,
             actor_attacked,
             survival.as_deref_mut(),
             &mut fx,
             &mut requests,
         );
+        let area =
+            !used_actor && self.use_area_builder(&input, survival.as_deref_mut(), fx.notices);
+        let used_actor = used_actor || area;
         let mut placed = None;
+        #[cfg(feature = "factory")]
         if !used_actor {
+            let (own, held) = (survival.as_deref_mut(), (held, hand));
+            placed = self.join_line(&mut out.action, out.target, held, own, fx.notices);
+        }
+        if !used_actor && placed.is_none() {
             placed = self.place_block(
                 out.action,
                 out.target,
@@ -104,122 +116,37 @@ impl VoxelGame {
                 &mut requests,
             );
         }
-        #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
-        let mut opened = None;
-        let mut chest = None;
-        let mut furnace = None;
-        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
-        let mut sorter: Option<BlockPos> = None;
-        #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
-        let mut tank: Option<BlockPos> = None;
-        #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
-        let mut opened_vault = None;
-        let mut bench = false;
-        let mut used_block = used_actor;
-        // 交互提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
-        let mut use_notes: Vec<String> = Vec::new();
-        if !used_actor {
-            if let Some(UseAction::Use(cell)) = out.action {
-                let p = pos(cell);
-                used_block = self.life_toggle_door(p)
-                    || self.use_openable(p, survival.as_deref(), &mut use_notes)
-                    || self.use_puzzle(p, survival.as_deref(), &mut use_notes);
-                if !used_block
-                    && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
-                    && self.dim.streamer.world().block(p)
-                        == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
-                {
-                    used_block = true;
-                    use_notes.extend(self.life_sleep(p));
-                }
+        let windows = self.use_target(
+            &input,
+            &out,
+            survival.as_deref_mut(),
+            &mut fx,
+            Click {
+                used_actor,
+                empty_hand: held.is_none(),
                 #[cfg(feature = "factory")]
-                if !used_block {
-                    used_block = self.use_vacuum_card(p, survival.as_deref(), &mut use_notes);
-                }
-                if !used_block {
-                    #[cfg(feature = "factory")]
-                    {
-                        opened = self.factory_window_target(p);
-                    }
-                    #[cfg(feature = "factory")]
-                    {
-                        // 分拣管和筛管都开名单窗口（筛管只有入口过滤一行）。
-                        sorter = self.opens_pipe_settings(p).then_some(p);
-                    }
-                    #[cfg(feature = "factory")]
-                    {
-                        tank = Some(p)
-                            .filter(|&p| self.is_tank_at(p) || self.site_page_at(p).is_some());
-                    }
-                    let base = &self.dim.simulation.state().base;
-                    let world = self.dim.streamer.world();
-                    chest = (base.chests.is_chest(world, p) || self.is_disposal(p)).then_some(p);
-                    furnace = base.furnaces.is_furnace(world, p).then_some(p);
-                    #[cfg(feature = "vault")]
-                    {
-                        // 盘架：空手或手持非盘物品开驱动器窗口，手持盘照旧是插入。
-                        let holds_disk = survival.as_deref().is_some_and(|s| {
-                            s.inv.held().is_some_and(|h| {
-                                crate::vault::disk_for(&s.items.get(h.item).key).is_some()
-                            })
-                        });
-                        opened_vault = self
-                            .dim
-                            .simulation
-                            .state()
-                            .vault
-                            .as_ref()
-                            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
-                            .map(|_| p);
-                    }
-                    bench = self.dim.streamer.world().block(p)
-                        == self.registry().lookup("base:workbench");
-                    // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
-                    #[cfg(feature = "factory")]
-                    if opened.is_none() {
-                        used_block = self.use_factory_block(p);
-                        if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
-                            use_notes.push(crate::i18n::tr(key));
-                        }
-                    }
-                    if !used_block
-                        && opened.is_none()
-                        && chest.is_none()
-                        && furnace.is_none()
-                        && sorter.is_none()
-                        && tank.is_none()
-                        && opened_vault.is_none()
-                        && !bench
-                    {
-                        let normal = out.target.map_or(IVec3::Y, |h| h.normal);
-                        let mut io = fx.io(survival.as_deref_mut());
-                        used_block = self.dispatch_use_block(p, normal, &mut io);
-                    }
-                }
-            } else if input.use_pressed && out.action.is_none() && held.is_none() {
-                if let Some(hit) = out.target {
-                    let mut io = fx.io(survival.as_deref_mut());
-                    used_block = self.dispatch_use_block(pos(hit.cell), hit.normal, &mut io);
-                }
-            }
-        }
-        #[cfg(feature = "factory")]
-        if pouch {
-            opened = Some(crate::POUCH);
-        }
+                pouch,
+            },
+        );
         self.times.lap("edit");
         let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
+        self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.step_circuit(&events, time.to);
+        crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
+        self.note_rigs(&events);
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);
         }
-        let device_events = self.device_events(&events);
+        let device_events =
+            crate::save_settle::device_events(self.dim.streamer.world(), self.terrain_end, &events);
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
+        let decks = self.dim.spaces.decks(out.camera.eye);
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,
@@ -231,6 +158,7 @@ impl VoxelGame {
             terrain_events: &events,
             dt,
             eye: out.camera.eye,
+            decks,
             action: out.action,
             target: out.target,
             pressed: input.use_pressed,
@@ -248,48 +176,52 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        #[cfg(feature = "factory")]
+        self.pump_site_writes();
+        #[cfg(feature = "factory")]
+        self.sync_forge_rings();
+        self.feed.publish(events);
         self.advance_parked();
         placed = self
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);
-        for (source, amount) in pending_damage {
-            self.apply_damage(source, amount);
-        }
+        self.settle_damage(pending_damage);
         self.advance_environment();
         let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");
-        notices.extend(use_notes);
+        notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
-        (
-            FrameOutput {
-                camera: out.camera,
-                meshes: update.meshes,
-                removed: self.take_stale_meshes(update.removed),
-                target: out.target,
-                mining: out.mining,
-                holding: name,
-                drops,
-                opened,
-                opened_vault,
-                notices,
-                chest,
-                furnace,
-                #[cfg(feature = "factory")]
-                sorter,
-                #[cfg(feature = "factory")]
-                tank,
-                #[cfg(feature = "factory")]
-                label: None,
-                vitals: self.vitals_view(),
-                died,
-                autosave_due,
-                save_notices,
-                placed,
-                bench,
-                environment: self.environment_view(),
-                actors: self.dim.actors.instances(1.0),
-            },
-            used_block,
-        )
+        let mut frame = FrameOutput {
+            camera: out.camera,
+            meshes: update.meshes,
+            removed: self.take_stale_meshes(update.removed),
+            target: out.target,
+            mining: out.mining,
+            holding: name,
+            drops,
+            opened: windows.opened,
+            opened_vault: windows.opened_vault,
+            notices,
+            chest: windows.chest,
+            furnace: windows.furnace,
+            #[cfg(feature = "factory")]
+            sorter: windows.sorter,
+            #[cfg(feature = "factory")]
+            cover: windows.cover,
+            #[cfg(feature = "factory")]
+            tank: windows.tank,
+            #[cfg(feature = "factory")]
+            label: None,
+            vitals: self.vitals_view(),
+            died,
+            autosave_due,
+            save_notices,
+            placed,
+            bench: windows.bench,
+            environment: self.environment_view(),
+            actors: self.dim.actors.instances(1.0),
+        };
+        self.show_opened(&mut frame);
+        (frame, windows.used)
     }
 }

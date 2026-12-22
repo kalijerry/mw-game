@@ -3,7 +3,7 @@ use crate::{
     game::{FrameOutput, VoxelGame},
     survival::{Hand, Survival},
 };
-use mw_player::{FrameInput, MiningEvent, UseAction, WorldView};
+use mw_player::{FrameInput, MiningEvent, UseAction};
 use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
@@ -15,8 +15,10 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         self.times.begin();
         // 死着时输入全部作废，只保留视角转动，与单机一致。
-        let mut input = self.gate_input(*input);
-        let mut main_hand = true;
+        let mut input = self.ride(self.gate_input(*input), dt);
+        let mut notes = std::mem::take(&mut self.life.pending_notices);
+        input = self.remote_drive(input, dt, survival.as_deref_mut(), &mut notes);
+        let mut hand = Hand::Main;
         let held = match survival.as_deref_mut() {
             Some(s) => {
                 if let Some(slot) = input.slot_key.take() {
@@ -24,8 +26,8 @@ impl VoxelGame {
                 }
                 self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
                 s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, hand)| {
-                    main_hand = hand == Hand::Main;
+                s.placing(&self.bindings).map(|(b, h)| {
+                    hand = h;
                     b
                 })
             }
@@ -36,23 +38,83 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
-        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let mut out = self.player.update(&view, &input, dt);
+        let now_ms = self.remote_space_ms();
+        let own = survival.as_deref_mut();
+        let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
+        self.aim_at_home(&mut out);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
                 out.mining = MiningEvent::Idle;
             }
         }
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
+        if let Some(landing) = out.report.landed {
+            self.bounce_on_pad(&landing);
+        }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
-        let used = self.pick_remote_use(out.action);
+        // 框选与蓝图：排活儿，够得着的当场做。
+        self.run_build(&out, survival.as_deref_mut(), &mut notes);
+        #[cfg(feature = "factory")]
+        self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
+        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
+        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
+        if self.pick_remote_feed(&input, &out, holding) {
+            out.action = None;
+        }
+        let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
+        if boat {
+            out.action = None;
+        }
+        if self.pick_remote_light(out.action, out.target, held) {
+            out.action = None;
+        }
+        let villager = self.pick_remote_villager(&input, &out, survival.as_deref());
+        if villager {
+            out.action = None;
+        }
+        let used = boat || villager || self.pick_remote_use(out.action);
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
+        // 门铃没有状态：本机先响，再告诉服务端让附近的人听到。
+        let rang = match out.action {
+            Some(UseAction::Use(c)) if !used => {
+                let rang = self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes);
+                if rang {
+                    self.push_remote_use(crate::remote::RemoteCmd::Interact { pos: c.to_array() });
+                }
+                rang
+            }
+            _ => false,
+        };
+        let used = used || rang;
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        let used =
+            used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
+        #[cfg(feature = "farm")]
+        let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }
+        // 空手点没搭完的多方块控制器：和单机一样开清单。
+        #[cfg(feature = "factory")]
+        if let Some(hit) = out
+            .target
+            .filter(|_| input.use_pressed && out.action.is_none() && held.is_none())
+        {
+            let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            if self.controller_here(at) {
+                ask.opened = Some(at);
+            }
+        }
+        #[cfg(feature = "factory")]
+        self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask);
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);
@@ -66,8 +128,12 @@ impl VoxelGame {
             // 有玩家的主手放置带上朝向，由服务端选状态族变体；其余按名字放。
             let click = out
                 .target
-                .filter(|_| survival.is_some() && main_hand)
+                .filter(|_| survival.is_some() && hand == Hand::Main)
                 .and_then(|hit| self.remote_click(pos, hit, &out.camera, held, block));
+            // 半砖叠整格时服务端改的是被点的那一格，预测也改那一格。
+            let (pos, block) = click
+                .and_then(|_| self.stack_slab(out.target, block))
+                .unwrap_or((pos, block));
             if self.predict_remote_place(pos, block, click) {
                 placed = Some(pos);
             }
@@ -80,43 +146,44 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.note_rigs(&events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life
             .as_mut()
             .map_or(1.0, |state| state.interpolate(dt));
-        (
-            FrameOutput {
-                camera: out.camera,
-                meshes: update.meshes,
-                removed: update.removed,
-                target: out.target,
-                mining: out.mining,
-                holding: name,
-                drops: vec![],
-                opened: ask.opened,
-                opened_vault: None,
-                notices: vec![],
-                chest: ask.chest,
-                furnace: ask.furnace,
-                #[cfg(feature = "factory")]
-                sorter: None,
-                #[cfg(feature = "factory")]
-                tank: ask.tank,
-                #[cfg(feature = "factory")]
-                label: None,
-                vitals: self.vitals_view(),
-                died: None,
-                autosave_due: false,
-                save_notices: vec![],
-                placed,
-                bench: ask.bench,
-                environment: self.environment_view(),
-                actors: self.actor_instances(alpha),
-            },
-            true,
-        )
+        let mut shown = FrameOutput {
+            camera: out.camera,
+            meshes: update.meshes,
+            removed: update.removed,
+            target: out.target,
+            mining: out.mining,
+            holding: name,
+            drops: vec![],
+            opened: ask.opened,
+            opened_vault: ask.vault,
+            notices: notes,
+            chest: ask.chest,
+            furnace: ask.furnace,
+            #[cfg(feature = "factory")]
+            sorter: None,
+            #[cfg(feature = "factory")]
+            cover: None,
+            #[cfg(feature = "factory")]
+            tank: ask.tank,
+            #[cfg(feature = "factory")]
+            label: None,
+            vitals: self.vitals_view(),
+            died: None,
+            autosave_due: false,
+            save_notices: vec![],
+            placed,
+            bench: ask.bench,
+            environment: self.environment_view(),
+            actors: self.actor_instances(alpha),
+        };
+        self.show_opened(&mut shown);
+        (shown, true)
     }
 }

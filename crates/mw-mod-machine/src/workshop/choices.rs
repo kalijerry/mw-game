@@ -4,21 +4,6 @@ use super::{Content, Machine, Recipe, AUTO_BATCHES};
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 默认配方的编号：输出物品命中 `mw_content::DefaultRecipes` 的配方，编号即配方表序号。
-pub(super) fn default_ids(
-    items: &mw_items::ItemRegistry,
-    recipes: &mw_items::RecipeRegistry,
-) -> Result<BTreeSet<u32>, String> {
-    let marks = mw_content::DefaultRecipes::builtin()?;
-    Ok(recipes
-        .all()
-        .iter()
-        .enumerate()
-        .filter(|(_, r)| marks.is_default_output(&items.get(r.output.item).key))
-        .map(|(i, _)| i as u32)
-        .collect())
-}
-
 #[derive(Default)]
 pub(super) struct Choices(BTreeMap<BlockId, Station>);
 
@@ -36,7 +21,12 @@ struct Station {
 
 impl Choices {
     /// `defaults` 是默认配方的编号：同一种首料有默认配方时，自动只做默认那条。
-    pub fn new(tables: [&mut Content; 5], defaults: &BTreeSet<u32>) -> Self {
+    /// `manual` 里的配方从不自动做。
+    pub fn new(
+        tables: [&mut Content; 5],
+        defaults: &BTreeSet<u32>,
+        manual: &BTreeSet<u32>,
+    ) -> Self {
         let mut choices = Self::default();
         for table in tables {
             for (block, recipes) in table.take_recipes() {
@@ -45,6 +35,9 @@ impl Choices {
                     let rank = station.recipes.len();
                     if defaults.contains(&recipe.id) {
                         station.defaults.insert(rank);
+                    }
+                    if manual.contains(&recipe.id) {
+                        station.shadowed.insert(rank);
                     }
                     station.push(recipe);
                 }
@@ -160,7 +153,7 @@ impl Station {
 }
 
 fn fit(m: &Machine, recipe: &Recipe) -> u64 {
-    let mut n = AUTO_BATCHES;
+    let mut n = AUTO_BATCHES.saturating_mul(u64::from(m.bulk()));
     for &(item, k) in &recipe.inputs {
         n = n.min(u64::from(m.input.count(item) / k.max(1)));
         if n == 0 {
@@ -179,6 +172,11 @@ fn fit(m: &Machine, recipe: &Recipe) -> u64 {
             return 0;
         }
         n = n.min(u64::from(ml / k.max(1)));
+    }
+    // 订单取整批数：零头订单会让成批机器隔一批只开半批。不足一批时照实下。
+    let bulk = u64::from(m.bulk());
+    if n > bulk {
+        n -= n % bulk;
     }
     n
 }

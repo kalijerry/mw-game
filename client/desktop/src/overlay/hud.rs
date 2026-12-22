@@ -9,14 +9,15 @@ use mw_ui::i18n::{tr, tr_args};
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
     pub pos: Vec3,
-    /// 弧度，0 朝北，顺时针。
-    pub yaw: f32,
+    pub biome: &'a str, // 脚下生态的中文名
+    pub yaw: f32,       // 弧度，0 朝北，顺时针
     pub pitch: f32,
     pub creative: bool,
     pub flying: bool,
     pub sprinting: bool,
     pub speed: f32,
     pub speed_scale: f32,
+    pub cruise: Option<(f32, f32)>, // 自适应飞行：目标速度、档位
     pub loaded: usize,
     pub meshes: usize,
     pub notice: Option<&'a str>,
@@ -93,7 +94,8 @@ impl Overlay {
             if self.minimap {
                 y = self.draw_minimap(ctx, &p, info, &mut stage);
                 let right = Pos2::new(screen.right() - 12., y);
-                let at = format!("{:.0}  {:.0}  {:.0}", info.pos.x, info.pos.y, info.pos.z);
+                let (v, name) = (info.pos, info.biome);
+                let at = format!("{:.0}  {:.0}  {:.0}\n{name}", v.x, v.y, v.z);
                 let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
                 stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
                 y = r.bottom() + 6.;
@@ -145,9 +147,7 @@ impl Overlay {
                 let at = Pos2::new(12., 12.);
                 label(&p, at, Align2::LEFT_TOP, &text, 15., Color32::WHITE);
             }
-            if self.probe_panel {
-                self.draw_probe(&p, screen);
-            }
+            self.draw_tools(&p, screen);
             if let Some(n) = info.notice {
                 let at = Pos2::new(screen.center().x, screen.bottom() - 100.);
                 let color = Color32::from_rgb(255, 232, 160);

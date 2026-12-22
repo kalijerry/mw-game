@@ -43,7 +43,7 @@
   },
   {
    "key": "circuit",
-   "name": "控制板",
+   "name": "继电器",
    "category": "material",
    "max_stack": 64,
    "color": 4168554
@@ -507,6 +507,45 @@
    "category": "block",
    "max_stack": 64,
    "color": 12877630
+  },
+  {
+   "key": "linkage",
+   "name": "联动件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11897930
+  },
+  {
+   "key": "drive_shaft",
+   "name": "传动轴",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10132122,
+   "icon": "cable"
+  },
+  {
+   "key": "gearbox",
+   "name": "齿轮箱",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8026746,
+   "icon": "cable"
+  },
+  {
+   "key": "conveyor",
+   "name": "传送带",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5921370,
+   "icon": "cable"
+  },
+  {
+   "key": "robot_arm",
+   "name": "机械臂",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11897930,
+   "icon": "cable"
   }
  ]
 }

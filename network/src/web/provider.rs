@@ -2,7 +2,8 @@
 
 use super::fog::FogStore;
 use super::marks::MarkStore;
-use mw_console_gateway::{MapProvider, ViewSource};
+use super::snapshot::Snapshots;
+use mw_console_gateway::{CameraBoard, MapProvider, ViewSource};
 use mw_map::Column;
 use mw_map_world::ColumnStore;
 use mw_maptile::FogMap;
@@ -21,6 +22,8 @@ pub struct ServerMap {
     pub fog: Arc<FogStore>,
     /// 各账户的路标。
     pub marks: Arc<MarkStore>,
+    /// 监控探头清单，地图的探头图层用。
+    pub cameras: Arc<CameraBoard>,
     /// 数据变化计数，总览视图据此推送。
     pub version: Arc<AtomicU64>,
 }
@@ -50,7 +53,8 @@ impl MapProvider for ServerMap {
                     .collect(),
             )),
             // 游戏里还没有圈地入口（`mw-claims` 未接进服务端），领地图层是空的。
-            "waypoints" | "claims" => Some(json!([])),
+            "cameras" if dim == DIM => Some(Value::Array(self.cameras.markers(account))),
+            "waypoints" | "claims" | "cameras" => Some(json!([])),
             _ => None,
         }
     }
@@ -60,9 +64,15 @@ impl MapProvider for ServerMap {
 pub struct Overview {
     /// 与 [`ServerMap::version`] 共用的计数。
     pub version: Arc<AtomicU64>,
+    /// 离线预演快照的请求队列。
+    pub snapshots: Arc<Snapshots>,
 }
 
 impl ViewSource for Overview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        self.snapshots.request(account)
+    }
+
     fn version(&self) -> u64 {
         self.version.load(Ordering::Relaxed)
     }

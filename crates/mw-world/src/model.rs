@@ -13,10 +13,10 @@
 use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::{emit_quad, FaceInfo, Sampler};
+use crate::finish::MeshDetail;
 use crate::mesh::{ChunkMesh, ChunkMesher, MeshData};
-use crate::model_ghost::GhostRegistry;
+use crate::model_ghost::{GhostRegistry, Hollow};
 use crate::world::BlockAccess;
-use crate::world::Light;
 use crate::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
@@ -40,18 +40,19 @@ pub(crate) struct ModelSet {
 }
 
 impl ModelSet {
-    fn hides(&self, pos: BlockPos) -> bool {
+    /// 区块里有没有登记的格子。
+    pub(crate) fn touches(&self, chunk: ChunkPos) -> bool {
+        self.by_chunk.contains_key(&chunk)
+    }
+
+    pub(crate) fn hides(&self, pos: BlockPos) -> bool {
         self.by_chunk
             .get(&pos.chunk())
             .is_some_and(|s| s.contains(&pos))
     }
 
     fn near(&self, chunk: ChunkPos) -> bool {
-        self.by_chunk.contains_key(&chunk)
-            || chunk
-                .neighbors26()
-                .iter()
-                .any(|c| self.by_chunk.contains_key(c))
+        self.touches(chunk) || chunk.neighbors26().iter().any(|&c| self.touches(c))
     }
 
     pub(crate) fn drop_owner(&mut self, owner: u64) -> BTreeSet<ChunkPos> {
@@ -94,7 +95,7 @@ impl ModelLayer {
         self
     }
 
-    fn skinnable(&self, r: &dyn BlockRegistry, id: BlockId) -> bool {
+    pub(crate) fn skinnable(&self, r: &dyn BlockRegistry, id: BlockId) -> bool {
         skinnable(r, id) && self.plates.as_ref().is_none_or(|p| p.contains_key(&id))
     }
 
@@ -138,34 +139,6 @@ impl ModelMesher {
     }
 }
 
-/// 登记格读作这个编号：不出面，但像不透明方块一样遮住邻格的面，也就不会在板后面多画一层。
-pub(crate) const GHOST: BlockId = BlockId(u32::MAX);
-
-/// 把登记的整格方块读作 [`GHOST`]，逐格网格就不会为它们出面。
-struct Hollow<'a> {
-    inner: &'a dyn BlockAccess,
-    registry: &'a dyn BlockRegistry,
-    set: &'a ModelSet,
-    layer: &'a ModelLayer,
-}
-
-impl BlockAccess for Hollow<'_> {
-    fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let b = self.inner.block(pos)?;
-        Some(
-            if self.set.hides(pos) && self.layer.skinnable(self.registry, b) {
-                GHOST
-            } else {
-                b
-            },
-        )
-    }
-
-    fn light(&self, pos: BlockPos) -> Light {
-        self.inner.light(pos)
-    }
-}
-
 fn skinnable(r: &dyn BlockRegistry, id: BlockId) -> bool {
     r.is_visible(id)
         && r.is_opaque(id)
@@ -175,24 +148,26 @@ fn skinnable(r: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl ChunkMesher for ModelMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
         let set = self.layer.set.read().unwrap_or_else(|e| e.into_inner());
         if !set.near(chunk) {
-            return self.inner.mesh(world, registry, chunk);
+            return self.inner.mesh_detail(world, registry, chunk, detail);
         }
+        let (inner, layer, set) = (world, &self.layer, &*set);
         let hollow = Hollow {
-            inner: world,
+            inner,
             registry,
-            set: &set,
-            layer: &self.layer,
+            set,
+            layer,
         };
         let ghost = GhostRegistry(registry);
-        let mut out = self.inner.mesh(&hollow, &ghost, chunk);
+        let mut out = self.inner.mesh_detail(&hollow, &ghost, chunk, detail);
         if let Some(cells) = set.by_chunk.get(&chunk) {
             skin(world, registry, chunk, cells, &self.layer, &mut out.opaque);
         }

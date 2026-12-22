@@ -13,9 +13,21 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::RenderDistance),
             Cell::Field(Field::DetailDistance),
             Cell::Field(Field::Fov),
+            Cell::Field(Field::Shaders),
+            Cell::Field(Field::BlockPack),
+            Cell::Field(Field::BushyLeaves),
+            Cell::Field(Field::GroundCover),
+            Cell::Field(Field::Glow),
+            Cell::Field(Field::DepthBlur),
+            Cell::Field(Field::RenderScale),
+            Cell::Field(Field::Upscale),
+            Cell::Field(Field::UpscaleMethod),
+            Cell::Field(Field::Sharpness),
+            Cell::Field(Field::FrameGen),
             Cell::Field(Field::Vsync),
             Cell::Field(Field::FpsCap),
             Cell::Field(Field::ShowFps),
+            Cell::PerfTest,
         ],
     ),
     (
@@ -55,6 +67,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::LookPanel),
             Cell::Field(Field::AdvancedTips),
             Cell::Field(Field::Language),
+            Cell::Field(Field::UiStyle),
+            Cell::Field(Field::UiBrightness),
         ],
     ),
     (
@@ -77,6 +91,8 @@ pub enum Cell {
     Keys,
     /// 打开手柄按键设置。
     PadBinds,
+    /// 打开性能测试页。
+    PerfTest,
 }
 
 pub(super) const CELL_H: f32 = 34.0;

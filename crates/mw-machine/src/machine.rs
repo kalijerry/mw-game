@@ -1,3 +1,4 @@
+use crate::bulk::scaled;
 use crate::gate::GateRef;
 use crate::inventory::Inventory;
 use crate::recipe::{FluidId, ItemId, Mode, Recipe};
@@ -61,16 +62,21 @@ pub struct Machine {
     pub(crate) order: Option<Order>,
     /// Recipe id the player pinned; `None` lets the host pick by stock.
     pub(crate) choice: Option<u32>,
+    /// 每面两位，见 [`crate::FaceMode`]。
+    pub(crate) faces: u16,
     pub(crate) batches: crate::batches::Batches,
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
+    pub(crate) turn: crate::turn::Turn,
     /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定。
     pub(crate) warmup_ms: u64,
     /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
     pub(crate) warm_ms: u64,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
+    pub(crate) bulk: u32,
 }
 
 impl Machine {
@@ -96,13 +102,16 @@ impl Machine {
             gate: None,
             order: None,
             choice: None,
+            faces: 0,
             batches: Default::default(),
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
+            turn: Default::default(),
             warmup_ms: 0,
             warm_ms: 0,
             paused: false,
+            bulk: 1,
         }
     }
 
@@ -196,10 +205,13 @@ impl Machine {
             self.batches.general().reserve_exact(1);
         }
         for _ in 0..n {
-            for &(item, k) in &order.recipe.inputs {
+            let runs = self.bulk_runs(&order);
+            let inputs = scaled(&order.recipe.inputs, runs);
+            let outputs = scaled(&order.recipe.outputs, runs);
+            for &(item, k) in &inputs {
                 self.input.extract(item, k);
             }
-            for &(item, k) in &order.recipe.outputs {
+            for &(item, k) in &outputs {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
@@ -213,27 +225,15 @@ impl Machine {
                 min_tier: order.recipe.min_tier,
                 mode,
                 progress_ms: 0,
-                inputs: order.recipe.inputs.clone(),
-                outputs: order.recipe.outputs.clone(),
+                inputs,
+                outputs,
                 fluid_in: order.recipe.fluids.inputs.clone(),
                 fluid_out,
             });
             self.next_seq += 1;
-            order.remaining -= 1;
+            order.remaining -= u64::from(runs);
         }
         self.order = Some(order);
-    }
-
-    /// Everything the machine holds, for when it is broken: stock, output and the
-    /// inputs of unfinished batches. No item is lost.
-    pub fn dismantle(self) -> Vec<(ItemId, u32)> {
-        let mut all: std::collections::BTreeMap<ItemId, u32> = Default::default();
-        let held = self.input.items().into_iter().chain(self.output.items());
-        let unfinished = self.batches.iter().flat_map(|b| b.inputs.iter().copied());
-        for (item, n) in held.chain(unfinished) {
-            *all.entry(item).or_default() += n;
-        }
-        all.into_iter().filter(|&(_, n)| n > 0).collect()
     }
 
     pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {

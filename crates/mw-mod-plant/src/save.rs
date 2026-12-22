@@ -2,12 +2,15 @@
 
 use mw_enclosure::{digest, Formed, Interior, Run};
 use mw_plant_hall::Air;
+use mw_plant_line::Res;
 use mw_world::{BlockAccess, BlockPos};
 
+use crate::crew::Crew;
 use crate::hall::Hall;
+use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 3;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -15,6 +18,8 @@ pub(crate) struct Saved {
     air: u64,
     formed: Option<(Vec<Run>, Vec<BlockPos>, u64)>,
     line: Vec<u8>,
+    haul: Haul,
+    crew: Crew,
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -68,7 +73,41 @@ impl Reader<'_> {
         let (line, rest) = self.0.split_at_checked(len)?;
         self.0 = rest;
         let line = line.to_vec();
-        Some(Saved { air, formed, line })
+        Some(Saved {
+            air,
+            formed,
+            line,
+            haul: self.haul()?,
+            crew: Crew::from_byte(self.take::<1>()?[0])?,
+        })
+    }
+
+    fn haul(&mut self) -> Option<Haul> {
+        let mut out = Haul {
+            clock: self.u64()?,
+            sent: self.u64()?,
+            ..Haul::default()
+        };
+        for _ in 0..self.u32()? {
+            // 只有固体货上车。
+            let (item, n) = (self.u32()?, self.u64()?);
+            let (from, to) = (self.pos()?, self.pos()?);
+            let (total_ms, left_ms) = (self.u64()?, self.u64()?);
+            let [outbound] = self.take()?;
+            if n == 0 || left_ms > total_ms || outbound > 1 {
+                return None;
+            }
+            out.trips.push(Trip {
+                res: Res::Item(item),
+                n,
+                from,
+                to,
+                total_ms,
+                left_ms,
+                outbound: outbound == 1,
+            });
+        }
+        Some(out)
     }
 }
 
@@ -100,17 +139,39 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
     }
     out.extend((saved.line.len() as u32).to_le_bytes());
     out.extend(&saved.line);
+    let haul = &saved.haul;
+    let carts = haul.trips.iter().filter_map(|t| match t.res {
+        Res::Item(item) => Some((item, t)),
+        Res::Fluid(_) => None,
+    });
+    let carts: Vec<_> = carts.collect();
+    out.extend(haul.clock.to_le_bytes());
+    out.extend(haul.sent.to_le_bytes());
+    out.extend((carts.len() as u32).to_le_bytes());
+    for (item, t) in carts {
+        out.extend(item.to_le_bytes());
+        out.extend(t.n.to_le_bytes());
+        put_pos(out, t.from);
+        put_pos(out, t.to);
+        out.extend(t.total_ms.to_le_bytes());
+        out.extend(t.left_ms.to_le_bytes());
+        out.push(u8::from(t.outbound));
+    }
+    out.push(saved.crew.to_byte());
 }
 
 impl Hall {
-    fn saved(&self) -> Saved {
+    /// `checking` 时改动还没检完，内部不可信，不存；读回后等区块到齐重检。
+    fn saved(&self, checking: bool) -> Saved {
         Saved {
             air: self.air.units(),
-            formed: self.formed.as_ref().map(|f| {
+            formed: self.formed.as_ref().filter(|_| !checking).map(|f| {
                 let runs = f.interior.runs().collect();
                 (runs, f.doors.clone(), f.digest)
             }),
             line: self.saved_line.clone().unwrap_or_else(|| self.line.save()),
+            haul: self.haul.clone(),
+            crew: self.crew,
         }
     }
 }
@@ -119,7 +180,8 @@ impl PlantSite {
     /// 全部厂房的存档字节，含还没等到终端出现的。
     pub fn save(&self) -> Vec<u8> {
         let mut all = self.pending.clone();
-        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved())));
+        let checking = |h: &Hall| self.rooms.get(h.room).is_some_and(|r| r.checking());
+        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved(checking(h)))));
         let mut out = vec![VERSION];
         out.extend((all.len() as u32).to_le_bytes());
         for (pos, saved) in &all {
@@ -146,7 +208,7 @@ impl PlantSite {
         Ok(())
     }
 
-    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检。
+    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检，没载入的部分按存档算。
     pub(crate) fn adopt<W: BlockAccess + ?Sized>(
         &mut self,
         world: &W,
@@ -157,22 +219,22 @@ impl PlantSite {
             return Hall::new(kind, self.rooms.add(pos));
         };
         let catalog = &self.catalog;
-        let formed = saved.formed.and_then(|(runs, doors, sum)| {
-            let interior = Interior::from_runs(runs);
-            let now = digest(world, &interior, |b| catalog.shell(b))?;
-            (now == sum).then_some(Formed {
-                interior,
-                doors,
-                digest: sum,
-            })
+        let last = saved.formed.map(|(runs, doors, digest)| Formed {
+            interior: Interior::from_runs(runs),
+            doors,
+            digest,
         });
-        let room = match &formed {
-            Some(f) => self.rooms.restore(pos, f.clone()),
-            None => self.rooms.add(pos),
+        let whole = |f: &Formed| digest(world, &f.interior, |b| catalog.shell(b)) == Some(f.digest);
+        let (room, formed) = match last {
+            Some(f) if whole(&f) => (self.rooms.restore(pos, f.clone()), Some(f)),
+            Some(f) => (self.rooms.recall(pos, f), None),
+            None => (self.rooms.add(pos), None),
         };
         let mut hall = Hall::new(kind, room);
         hall.air = Air::from_units(saved.air);
         hall.saved_line = Some(saved.line);
+        hall.haul = saved.haul;
+        hall.crew = saved.crew;
         hall.formed = formed;
         hall.stale = hall.formed.is_some();
         hall

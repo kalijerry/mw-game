@@ -4,12 +4,12 @@ use crate::client::{Outlet, Plant, Plants};
 use crate::device::Ids;
 use crate::kind::{port_rating, Kind};
 use crate::ports::{PortBlocks, Ports, Role};
-use crate::well::Well;
+use crate::well::{Magnets, Well};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, MAX_TIER};
 use mw_structure::Formed;
 use mw_world::glow::Glow;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 发电口在电网里的优先序号，与燃料发电机一致。
@@ -29,6 +29,7 @@ pub struct PowerPlantSite {
     port_blocks: PortBlocks,
     tracked: BTreeSet<BlockPos>,
     well: Well,
+    magnets: Magnets,
     changed: BTreeSet<BlockPos>,
     /// 部件方块（本名、待机、运转三个编号）到它的三种外观。
     pub(crate) glows: BTreeMap<BlockId, Glow>,
@@ -51,6 +52,7 @@ impl PowerPlantSite {
             port_blocks: PortBlocks::new(blocks),
             tracked: BTreeSet::new(),
             well: Well::new(blocks),
+            magnets: Magnets::new(blocks),
             changed: BTreeSet::new(),
             glows: Kind::glow_parts()
                 .iter()
@@ -86,7 +88,7 @@ impl PowerPlantSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
@@ -124,7 +126,7 @@ impl PowerPlantSite {
     fn refresh(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
         let now = factory.plant.now_ms();
@@ -194,6 +196,11 @@ impl PowerPlantSite {
                             lit_until: 0,
                         },
                     );
+                }
+            }
+            if kind == Kind::Fusion {
+                if let Some(plant) = rows.get_mut(&pos) {
+                    self.magnets.sync(plant.device.as_mut(), world, pos, facing);
                 }
             }
             if kind == Kind::Fission {

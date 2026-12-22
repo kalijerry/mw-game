@@ -14,6 +14,7 @@ impl TitleScene {
                 profile: mw_play::WorldProfile::stable(),
                 packs: None,
                 is_new: false,
+                expedition: false,
             }),
             Err(reason) => {
                 let msg = mw_ui::i18n::tr_args(
@@ -28,6 +29,11 @@ impl TitleScene {
     }
 
     pub(super) fn manage_world(&mut self, action: TitleAction) {
+        if let TitleAction::OpenTrial { id } = action {
+            self.notice = Some(mw_ui::i18n::tr("desk.trial.building"));
+            self.trial = Some(id);
+            return;
+        }
         const KEEP_BACKUPS: usize = 5;
         let res: Result<(String, Option<String>), String> = match action {
             TitleAction::RenameWorld { slug, new_name } => {

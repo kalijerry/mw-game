@@ -31,10 +31,14 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod batches;
+mod bodies;
+mod bulk;
 mod cables;
 mod cooling;
 mod diagnosis;
+mod dismantle;
 mod entities;
+mod face_mode;
 mod faces;
 mod factory;
 mod fluid_codec;
@@ -46,7 +50,6 @@ mod gate;
 mod glow;
 pub mod industry_chemistry;
 pub mod industry_chemistry_later;
-pub mod industry_circuits;
 pub mod industry_cls_machine_later;
 pub mod industry_materials_1;
 pub mod industry_materials_2;
@@ -63,6 +66,7 @@ pub mod industry_ore_later;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
 pub mod orders;
@@ -75,20 +79,24 @@ mod persist_remote;
 mod plant;
 mod power_blocks;
 mod power_view;
+pub mod press_line;
 mod probe;
 mod recipe;
 mod remote;
 pub mod solar;
 mod state;
+mod turn;
 mod view;
 pub mod wind;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, CableKind, CableMap, GridHealth, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP,
+    TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};
 pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use face_mode::{face_toward, FaceMode, FACE_STEPS};
 pub use faces::MachineFace;
 pub use factory::{Factory, ResidentKind};
 pub use fuel_feed::FluidFuel;
@@ -109,11 +117,12 @@ pub use plant::{
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
 };
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
-pub use power_view::{GeneratorView, StorageView, Trend};
+pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
+pub use turn::{PowerClass, Turn};
 pub use view::{BatchView, ItemIo, MachineView, Status};
 
 /// 在基础沙盒之后追加工厂的设备、材料、输送部件和配方。全部内容装入后由宿主统一解析引用。

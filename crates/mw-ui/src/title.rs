@@ -15,6 +15,7 @@ mod manage;
 mod manage_draw;
 mod nav;
 mod pad;
+mod trials;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
 pub use crash_banner::CrashBanner;
@@ -31,6 +32,7 @@ use crash_banner::CrashBannerView;
 use create::CreatePage;
 use credits::CreditsPage;
 use manage::WorldManager;
+use trials::TrialsPage;
 
 const ITEMS: [&str; 6] = [
     "ui.title.new_world",
@@ -42,6 +44,8 @@ const ITEMS: [&str; 6] = [
 ];
 /// 角落里的致谢按钮排在主菜单各项之后，键盘和手柄焦点按这个序号走到它。
 const CREDITS: usize = ITEMS.len();
+/// 左下角的功能试玩按钮，宿主给了场景才有。
+const TRIALS: usize = CREDITS + 1;
 const WIDTH: f32 = 260.0;
 const ROW: f32 = 34.0;
 const GAP: f32 = 10.0;
@@ -52,10 +56,12 @@ pub struct Title {
     create: CreatePage,
     connect: ConnectPage,
     credits: CreditsPage,
+    trials: TrialsPage,
     crash: CrashBannerView,
     in_create: bool,
     in_connect: bool,
     in_credits: bool,
+    in_trials: bool,
     in_settings: bool,
     in_manage: bool,
     has_save: bool,
@@ -74,10 +80,12 @@ impl Title {
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
             credits: CreditsPage::new(size),
+            trials: TrialsPage::new(size),
             crash: CrashBannerView::new(size),
             in_create: false,
             in_connect: false,
             in_credits: false,
+            in_trials: false,
             in_settings: false,
             in_manage: false,
             has_save,
@@ -131,7 +139,10 @@ impl Title {
 
     /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或删除确认输入）。
     pub fn is_text_editing(&self) -> bool {
-        self.in_create || self.in_connect || (self.in_manage && self.manage.is_typing())
+        self.in_create
+            || self.in_connect
+            || (self.in_manage && self.manage.is_typing())
+            || (self.in_settings && self.menu.typing())
     }
 
     pub fn set_size(&mut self, size: (f32, f32)) {
@@ -141,6 +152,7 @@ impl Title {
         self.create.set_size(size);
         self.connect.set_size(size);
         self.credits.set_size(size);
+        self.trials.set_size(size);
         self.crash.set_size(size);
     }
 
@@ -151,16 +163,24 @@ impl Title {
     pub fn event(&mut self, ev: &UiEvent) -> Vec<TitleAction> {
         if self.in_settings {
             let mut out = Vec::new();
-            let changed = (self.menu.event(ev).iter())
-                .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
+            let actions = self.menu.event(ev);
+            if actions.contains(&crate::UiAction::OpenPerfTest) {
+                return vec![TitleAction::PerfTest];
+            }
+            let changed =
+                (actions.iter()).any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
             if changed {
-                out.push(TitleAction::SettingsChanged(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsChanged(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             // 设置页的“返回”和 Esc 会把页面切回暂停菜单主页：此时回到标题。
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
-                out.push(TitleAction::SettingsDone(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsDone(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             return out;
         }
@@ -181,6 +201,11 @@ impl Title {
         if self.in_credits {
             self.in_credits = !self.credits.event(ev);
             return vec![];
+        }
+        if self.in_trials {
+            let (actions, close) = self.trials.event(ev);
+            self.in_trials = !close;
+            return actions;
         }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
@@ -218,6 +243,7 @@ impl Title {
     }
 
     pub fn draw(&self, out: &mut DrawList) {
+        out.look = self.settings().look();
         if self.in_create {
             self.create.draw(out);
             return;
@@ -234,6 +260,10 @@ impl Title {
             self.credits.draw(out);
             return;
         }
+        if self.in_trials {
+            self.trials.draw(out);
+            return;
+        }
         if self.in_manage {
             self.manage.draw(out);
             return;
@@ -246,8 +276,9 @@ impl Title {
         self.crash.draw_banner(out);
         let mid = self.size.0 / 2.0;
         let top = (self.size.1 * 0.32).floor();
-        out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
-        out.text(
+        // 标题压在深色遮罩上，不随外观换色。
+        out.plain_text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
+        out.plain_text(
             mid,
             top - 34.0,
             crate::i18n::tr("ui.title.subtitle"),
@@ -263,6 +294,6 @@ impl Title {
                 draw_focus_ring(out, r);
             }
         }
-        self.draw_credits_button(out);
+        self.draw_corner_buttons(out);
     }
 }

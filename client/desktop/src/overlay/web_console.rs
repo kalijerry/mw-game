@@ -4,16 +4,19 @@
 //! 游戏线程每帧最多把少量区块列的地表写进共享的 [`ColumnStore`]，网关线程只读这份存储，
 //! 不碰世界，也不会让世界生成新区块。配对码在启动时打印到标准错误，5 分钟内有效。
 
+#[cfg(feature = "factory")]
+mod cameras;
 mod orders;
+mod provider;
 
-use mw_console_gateway::{
-    serve_until, Gateway, MapProvider, MapService, ServeConfig, Services, ViewSource,
-};
-use mw_map::Column;
-use mw_map_world::{BlockSource, ColumnStore};
+use provider::{Layers, Provider};
+
+use super::map_source::Blocks;
+use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services, ViewSource};
+use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use mw_world::ChunkPos;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, TcpListener};
@@ -31,57 +34,20 @@ const TICK_EVERY: Duration = Duration::from_millis(100);
 const SAVE_EVERY: Duration = Duration::from_secs(30);
 const RESCAN_EVERY: Duration = Duration::from_secs(2);
 
-/// 游戏线程写、网关线程读的路标图层。
-#[derive(Default)]
-struct Layers {
-    waypoints: Vec<(String, i32, i32)>,
-}
-
-struct Provider {
-    store: Arc<ColumnStore>,
-    layers: Arc<Mutex<Layers>>,
-}
-
-impl MapProvider for Provider {
-    fn dimensions(&self) -> Vec<String> {
-        vec![DIM.to_owned()]
-    }
-    fn column(&self, _dim: &str, x: i32, z: i32) -> Option<Column> {
-        self.store.column(x, z)
-    }
-    fn layer(&self, _account: u64, _dim: &str, kind: &str) -> Option<Value> {
-        let l = self.layers.lock().ok()?;
-        match kind {
-            "waypoints" => Some(Value::Array(
-                l.waypoints
-                    .iter()
-                    .map(|(name, x, z)| json!({"x": x, "z": z, "name": name}))
-                    .collect(),
-            )),
-            "claims" => Some(json!([])),
-            _ => None,
-        }
-    }
-}
-
 /// 单机还没有基地总览数据，先给一份空视图，网页的地图页可用。
-struct EmptyOverview;
+struct EmptyOverview(Arc<orders::Orders>);
 impl ViewSource for EmptyOverview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        if account != ACCOUNT {
+            return Err("no_access".to_owned());
+        }
+        self.0.snapshot()
+    }
     fn version(&self) -> u64 {
         1
     }
     fn overview(&self, _account: u64) -> Option<Value> {
         Some(json!({"version": 1, "now_ms": 0, "territories": []}))
-    }
-}
-
-struct Blocks<'a>(&'a VoxelGame);
-impl BlockSource for Blocks<'_> {
-    fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.0.block(p)
-    }
-    fn registry(&self) -> &dyn BlockRegistry {
-        self.0.registry()
     }
 }
 
@@ -95,6 +61,10 @@ pub struct WebConsole {
     last_scan: Option<Instant>,
     stop: Arc<AtomicBool>,
     orders: Arc<orders::Orders>,
+    #[cfg(feature = "factory")]
+    cameras: cameras::Cameras,
+    #[cfg(feature = "factory")]
+    named: bool,
     /// 已探索地表的存档位置，单机才有。
     file: Option<PathBuf>,
     dirty: bool,
@@ -133,9 +103,13 @@ impl WebConsole {
         let file = world.map(|w| w.join("web_map.bin"));
         let store = Arc::new(load(file.as_deref()));
         let layers = Arc::new(Mutex::new(Layers::default()));
+        #[cfg(feature = "factory")]
+        let cameras = cameras::Cameras::new(ACCOUNT);
         let provider = Arc::new(Provider {
             store: store.clone(),
             layers: layers.clone(),
+            #[cfg(feature = "factory")]
+            cameras: cameras.board.clone(),
         });
         let map = Arc::new(MapService::new(provider, 8));
         let gateway = Arc::new(Gateway::open(None)?);
@@ -149,12 +123,16 @@ impl WebConsole {
         let gw = gateway.clone();
         let orders = Arc::new(orders::Orders::default());
         let services = Arc::new(Services {
-            view: Arc::new(EmptyOverview),
+            view: Arc::new(EmptyOverview(orders.clone())),
             map: Some(map.clone()),
             commands: Some(Arc::new(orders::OrderSink {
                 orders: orders.clone(),
                 account: ACCOUNT,
             })),
+            #[cfg(feature = "factory")]
+            cameras: Some(cameras.hub.clone()),
+            #[cfg(not(feature = "factory"))]
+            cameras: None,
         });
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
@@ -173,6 +151,10 @@ impl WebConsole {
             last_scan: None,
             stop,
             orders,
+            #[cfg(feature = "factory")]
+            cameras,
+            #[cfg(feature = "factory")]
+            named: false,
             file,
             dirty: false,
             last_save: Instant::now(),
@@ -201,6 +183,13 @@ impl WebConsole {
             return;
         }
         self.last_tick = Instant::now();
+        #[cfg(feature = "factory")]
+        {
+            if !std::mem::replace(&mut self.named, true) {
+                self.cameras.name_blocks(game);
+            }
+            self.cameras.publish(game);
+        }
         if self.last_scan.is_none_or(|t| t.elapsed() >= RESCAN_EVERY) && self.todo.is_empty() {
             self.last_scan = Some(Instant::now());
             let cols: BTreeSet<(i32, i32)> = game
@@ -266,3 +255,9 @@ mod tests;
 
 #[cfg(all(test, feature = "factory"))]
 mod tests_orders;
+
+#[cfg(all(test, feature = "factory"))]
+mod tests_snapshot;
+
+#[cfg(all(test, feature = "factory"))]
+mod tests_cameras;

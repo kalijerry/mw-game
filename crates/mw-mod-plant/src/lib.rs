@@ -9,15 +9,26 @@
 #![forbid(unsafe_code)]
 
 mod catalog;
+mod crew;
 mod factory;
 mod hall;
+mod haul;
+mod running;
 mod save;
+mod shelter;
 mod site;
+mod stall;
+mod survey;
+mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
+pub use crew::Crew;
 pub use factory::PlantFactory;
-pub use hall::{HallIo, HallView, PortKind};
+pub use haul::Trip;
+pub use mw_plant_hall::{Capability, Missing};
+pub use mw_plant_line::Res;
 pub use site::{PlantSite, CELLS_PER_TICK};
+pub use view::{HallIo, HallView, PortKind, Stall};
 
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

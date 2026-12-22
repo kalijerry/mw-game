@@ -18,7 +18,7 @@ use std::path::Path;
 #[allow(dead_code)]
 mod support;
 use support::death::{crash, Up};
-use support::life::{block_on_disk, grants, make_save, start_with, BED, DOOR, FAR_DOOR};
+use support::life::{block_on_disk, grants, make_save, start_with, BED, DOOR, FAR_DOOR, FIRE};
 use support::stored_player;
 
 async fn up(dir: &Path, id: &Identity) -> Result<Up> {
@@ -189,6 +189,26 @@ async fn sleeping_at_night_binds_the_bed_and_skips_to_sunrise_but_not_by_day() -
 }
 
 #[tokio::test]
+async fn a_campfire_passes_the_night_without_binding_a_respawn_point() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let u = up(&dir, &id).await?;
+    let c = &u.client;
+    say(c, 1, "/time set 12").await?;
+    sleep(c, 2, FIRE, Mode::Tcp).await?;
+    assert_eq!(say(c, 3, "/time query").await?, "time is 12.00h");
+    say(c, 4, "/time set 23").await?;
+    sleep(c, 5, FIRE, Mode::Tcp).await?;
+    assert_eq!(say(c, 6, "/time query").await?, "time is 6.00h");
+    u.auth.save_at_boundary(&dir)?;
+    assert_eq!(stored_player(&dir, &blocks, 7)?.respawn, None);
+    u.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
 async fn refused_sleeps_and_other_online_players_never_skip_the_night() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
@@ -212,6 +232,13 @@ async fn refused_sleeps_and_other_online_players_never_skip_the_night() -> Resul
     u.auth.save_at_boundary(&dir)?;
     let spot = stored_player(&dir, &blocks, 7)?.respawn.expect("已绑定");
     assert_eq!(spot.bed, Some(BED));
+    // 7 号还躺着：8 号也躺下，两人都睡了，跳到日出。
+    sleep(&other, 1, BED, Mode::Tcp).await?;
+    assert_eq!(say(c, 7, "/time query").await?, "time is 6.00h");
+    // 天亮后记录作废：当晚重新睡，只有 8 号躺下不跳夜。
+    say(c, 8, "/time set 23").await?;
+    sleep(&other, 2, BED, Mode::Tcp).await?;
+    assert_eq!(say(c, 9, "/time query").await?, "time is 23.00h");
     u.handle.abort();
     Ok(())
 }

@@ -38,6 +38,17 @@ fn wooden_door_opens_by_hand_and_closes_again() {
 }
 
 #[test]
+fn cleanroom_door_opens_by_hand() {
+    let (reg, mut world) = fixture();
+    let (at, closed) = put(&mut world, &reg, "base:cleanroom_door");
+    let ctx = UseCtx::default();
+    assert_eq!(toggle(&mut world, &reg, at, ctx), Outcome::Opened);
+    assert_eq!(world.block(at), reg.lookup("base:cleanroom_door_open"));
+    assert_eq!(toggle(&mut world, &reg, at, ctx), Outcome::Closed);
+    assert_eq!(world.block(at), Some(closed));
+}
+
+#[test]
 fn steel_door_needs_key_or_signal() {
     let (reg, mut world) = fixture();
     let (at, closed) = put(&mut world, &reg, "base:door_steel");
@@ -81,4 +92,22 @@ fn plain_blocks_are_not_openable() {
         toggle(&mut world, &reg, at, UseCtx::default()),
         Outcome::NotOpenable
     );
+}
+
+#[test]
+fn only_open_panels_and_thin_parts_let_a_body_through() {
+    use mw_mod_blocks::{interactive, passable};
+    for name in [
+        "base:door_wood_open",
+        "base:curtain",
+        "base:desk_bell",
+        "base:lift_pad",
+    ] {
+        assert!(passable(name), "{name}");
+    }
+    for name in ["base:door_wood", "base:stone", "base:vault_wall_cracked"] {
+        assert!(!passable(name), "{name}");
+    }
+    assert!(interactive("base:vault_wire_tee_r3") && interactive("base:vault_floor_cracked"));
+    assert!(!interactive("base:vault_lamp") && !interactive("base:stone"));
 }

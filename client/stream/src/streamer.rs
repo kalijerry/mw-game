@@ -3,7 +3,7 @@
 
 pub use crate::config::StreamConfig;
 use crate::pool::Pool;
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::{lamps::Lamp, ChunkMesh, MeshPart};
 use mw_world::{
     BlockPos, BlockRegistry, Chunk, ChunkLoader, ChunkMesher, ChunkPos, ChunkSource, RegionLight,
     World,
@@ -15,9 +15,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats};
-
-/// 一帧里收工作线程结果的时间预算。
-const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
 
 enum Msg {
     Generated(ChunkPos, Option<Chunk>),
@@ -31,11 +28,12 @@ enum Msg {
         serial: u64,
         opaque: MeshPart,
         translucent: MeshPart,
+        lamps: Vec<Lamp>,
     },
 }
 
 type Registry = Arc<dyn BlockRegistry + Send + Sync>;
-/// 逻辑贴图编号到渲染器驻留槽位的映射，在工作线程里换算。
+/// 逻辑贴图编号到渲染器驻留槽位的映射。
 pub type SlotMap = Arc<dyn Fn(u32) -> u16 + Send + Sync>;
 
 pub struct ChunkStreamer {
@@ -58,6 +56,8 @@ pub struct ChunkStreamer {
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
     mesh_step: HashMap<ChunkPos, i32>,
+    /// 只影响画面的附加画法（蓬松树叶、装饰草）的范围与各区块现状。
+    finishes: finishes::Finishes,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
@@ -66,6 +66,8 @@ pub struct ChunkStreamer {
     serial: u64,
     center: ChunkPos,
     facing: [f32; 2],
+    /// 快速移动时加载优先点相对中心的偏移（区块），见 [`Self::set_motion`]。
+    lead: [i32; 3],
     /// 上次检查网格步长时的中心区块。
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
@@ -74,8 +76,11 @@ pub struct ChunkStreamer {
     lod_enabled: bool,
     load_offsets: Vec<[i32; 3]>,
     offsets_radii: (i32, i32),
+    offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
+    depth: depth::Depth,
+    watch: watch::Watch,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
@@ -113,6 +118,7 @@ impl ChunkStreamer {
             light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
+            finishes: finishes::Finishes::default(),
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
@@ -121,13 +127,17 @@ impl ChunkStreamer {
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
             facing: [0.; 2],
+            lead: [0; 3],
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
             lod_enabled,
             load_offsets,
             offsets_radii,
+            offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
+            depth: depth::Depth::default(),
+            watch: watch::Watch::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
@@ -140,28 +150,14 @@ impl ChunkStreamer {
         self
     }
 
-    /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
-    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
-    /// 创建时没有开粗网格的流式加载保持关闭。
-    pub fn set_view(&mut self, radius_h: i32, detail: i32) {
-        let radius_h = radius_h.max(2);
-        self.cfg.radius_h = radius_h;
-        self.cfg.lod = if self.lod_enabled {
-            crate::lod::rings_for(radius_h, detail)
-        } else {
-            Vec::new()
-        };
-        self.loader.radius_h = radius_h;
-        self.refresh_load_offsets();
-        self.load_cursor = 0;
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
-        // 视距变了要马上重新规划，不等节流的间隔。
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
-    }
-
     /// 当前水平加载半径（区块）。
     pub fn view_radius(&self) -> i32 {
         self.cfg.radius_h
+    }
+
+    /// 水平与垂直加载半径（区块）。
+    pub fn view_radii(&self) -> (i32, i32) {
+        (self.cfg.radius_h, self.cfg.radius_v)
     }
 
     pub fn world(&self) -> &World {
@@ -179,13 +175,14 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
+        self.depth.tick(t, &self.worker_ns);
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
             self.load_cursor = 0;
         }
         if self.plan_gate.due(moved) {
-            let unload = self.loader.plan_unload(&self.world, self.center_block());
+            let unload = self.planned_unload();
             self.unload(&unload, &mut out);
             if self.load_cursor >= self.load_offsets.len() {
                 self.load_cursor = 0;
@@ -196,12 +193,10 @@ impl ChunkStreamer {
         let t = Instant::now();
         self.collect(&mut out);
         self.timings.collect += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         let t = Instant::now();
         self.request_generation_cursor();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         self.timings.plan += t.elapsed();
         let t = Instant::now();
         self.insert_arrived();
@@ -213,13 +208,12 @@ impl ChunkStreamer {
         self.retier();
         self.request_meshes(&mut out);
         self.timings.meshes += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
+        self.metrics.record_peaks(self.stats());
         out
     }
 
     fn collect(&mut self, out: &mut StreamUpdate) {
-        let budget = budget::Budget::new(COLLECT_BUDGET);
+        let budget = budget::Budget::new(budget::COLLECT);
         let mut handled = 0;
         loop {
             // 一帧最多花这么久处理工作线程的结果，剩下的留在通道里下一帧再收。
@@ -245,6 +239,7 @@ impl ChunkStreamer {
                     serial,
                     opaque,
                     translucent,
+                    lamps,
                 } => {
                     self.meshing -= 1;
                     if self.latest.get(&pos) != Some(&serial) || !self.world.is_loaded(pos) {
@@ -263,38 +258,25 @@ impl ChunkStreamer {
                             revision: serial,
                             opaque,
                             translucent,
+                            lamps,
                         });
                     }
                 }
             }
         }
     }
-
-    fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
-        for &pos in list {
-            let modified = self.world.is_modified(pos);
-            if let Some(chunk) = self.world.remove_chunk(pos) {
-                if modified {
-                    out.evicted.push((pos, chunk));
-                }
-            }
-            self.latest.remove(&pos);
-            self.mesh_step.remove(&pos);
-            self.wanting_mesh.remove(&pos);
-            self.interactive_dirty.remove(&pos);
-            self.waiting_light.remove(&pos);
-            self.metrics.on_unloaded(pos);
-            if self.live.remove(&pos) {
-                out.removed.push([pos.x, pos.y, pos.z]);
-            }
-        }
-    }
 }
 
 mod budget;
+mod depth;
+mod finishes;
 mod jobs;
+#[cfg(test)]
+mod jobs_tests;
 mod light_jobs;
 mod mesh_jobs;
 mod mesh_queue;
 mod metrics;
+mod motion;
 mod report;
+mod watch;

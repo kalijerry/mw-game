@@ -1,34 +1,16 @@
-//! 体素局的出帧节奏：垂直同步和帧率上限。
+//! 体素局里跟出帧有关的设置：帧率上限、垂直同步、视距和线程。
 
 use super::Play;
 use crate::{overlay::HudInfo, voxel_view as view};
 use mw_stream::{rings_for, StreamConfig};
-use std::time::{Duration, Instant};
+
+/// 大环最远画到多远，格。再远也看不出来了。
+const RING_FAR: f32 = 800.;
 
 impl Play {
-    /// 按设置里的帧率上限补足这一帧的时间；不限时直接返回。
+    /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
     pub(super) fn limit_rate(&mut self) {
-        let cap = self.vui.ui.ui.settings.fps_cap;
-        if cap == 0 {
-            self.next_frame = Instant::now();
-            return;
-        }
-        let step = Duration::from_secs_f64(1. / f64::from(cap));
-        self.next_frame += step;
-        let now = Instant::now();
-        if self.next_frame < now {
-            // 落后太多就不追赶，免得解除卡顿后猛冲。
-            self.next_frame = now;
-            return;
-        }
-        // 睡到快到点，最后一小段忙等，避免系统计时粗糙造成抖动。
-        let spin = Duration::from_micros(1500);
-        if let Some(sleep) = (self.next_frame - now).checked_sub(spin) {
-            std::thread::sleep(sleep);
-        }
-        while Instant::now() < self.next_frame {
-            std::hint::spin_loop();
-        }
+        self.pacer.wait(self.vui.ui.ui.settings.fps_cap);
     }
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。
@@ -40,17 +22,23 @@ impl Play {
         self.apply_settings();
     }
 
-    /// 把设置里的垂直同步、视距和音频选项应用到显示与音效后端。
+    /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
+        self.apply_shaders();
+        self.apply_quality();
         let s = &self.vui.ui.ui.settings;
         let (vsync, radius, detail) = (
             s.vsync,
             s.render_distance.max(2) as i32,
             s.detail_distance as i32,
         );
+        let bushy = bushy_radius(s);
+        let cover = cover_range(s.shown_cover());
         let wanted_device = s.output_device.clone();
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
+        self.game.set_bushy_leaves(bushy);
+        self.game.set_ground_cover(cover);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);
@@ -67,12 +55,34 @@ impl Play {
 
     /// 本帧的垂直视野（度）：设置里的视野乘上疾跑的放大系数。
     pub(super) fn fov(&self, sprint_scale: f32) -> f32 {
+        if self.command.active() {
+            return mw_command::FOV_DEGREES;
+        }
         self.vui.ui.ui.settings.fov * sprint_scale
+    }
+
+    /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。
+    pub(super) fn egui_input(&mut self) -> egui::RawInput {
+        let mut raw = self.gui.take_egui_input(&self.window);
+        if self.overlay.take_swallow() | self.command.take_swallow() {
+            raw.events.retain(|e| {
+                !matches!(
+                    e,
+                    egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
+                )
+            });
+        }
+        raw
     }
 
     /// 远裁剪面：比加载半径多留一截，视距拉远时远景不被裁掉。
     pub(super) fn far(&self) -> f32 {
-        (self.game.view_distance() as f32 * 16. * 1.5).max(220.)
+        let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
+        // 大环比地形看得远，太远的也已经融进天色。
+        let eye = self.game.player().body.pos;
+        let ring = self.game.ring_reach(eye).map_or(0., |r| r.min(RING_FAR));
+        let far = far.max(ring);
+        self.command.far().map_or(far, |f| f.max(far))
     }
 
     /// 设置里开了“显示帧率”就把它交给 HUD。
@@ -80,6 +90,33 @@ impl Play {
         hud.show_fps = self.vui.ui.ui.settings.show_fps;
         hud.fps = self.display.fps();
     }
+}
+
+/// 蓬松树叶的范围（区块）。再远叶簇只剩几个像素，换回方块树叶省显卡。
+pub(crate) const BUSHY_CHUNKS: i32 = 4;
+
+fn bushy_radius(settings: &mw_ui::Settings) -> i32 {
+    if settings.bushy_leaves {
+        BUSHY_CHUNKS
+    } else {
+        0
+    }
+}
+
+/// 各档装饰草的三圈范围（区块）。稀疏档不画到最密一档。
+fn cover_range(level: mw_ui::settings::GroundCover) -> mw_stream::CoverRings {
+    use mw_ui::settings::GroundCover::*;
+    match level {
+        Off => [0; 3],
+        Sparse => [5, 3, 0],
+        Standard => mw_stream::cover_rings(9),
+        Lush => mw_stream::cover_rings(14),
+    }
+}
+
+/// 截图与测速工具用的装饰草范围：环境变量 `MW_COVER` 写档位名，缺省为标准。
+pub(crate) fn cover_from_env() -> mw_stream::CoverRings {
+    cover_range(std::env::var("MW_COVER").unwrap_or_default().into())
 }
 
 /// 解析设置中的请求值。实际模拟线程数在读到存档配置后由宿主确定。

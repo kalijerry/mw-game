@@ -77,11 +77,31 @@ pub enum SessionEvent {
         chunk: Chunk,
         /// 与地形同一发布版本的完整可见掉落集合。
         drops: Vec<SceneDrop>,
+        /// 本区块下发的能量光束中心格。
+        beams: Vec<[i32; 3]>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
-    /// 玩家附近管里在途货的位置，每次都是完整的一份。
-    PipeCargo(Vec<mw_network::authority::CargoMark>),
+    /// 本人眼里的村庄（村民记录与工分）的编码，视野里有村民时随生物一起取。
+    Village(Vec<u8>),
+    /// 周围的载具，每秒约二十次。
+    Vehicles(mw_network::authority::VehicleFrame),
+    /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。
+    PipeCargo(mw_network::authority::WorkshopMarks),
+    /// 一座会动的大环的全部方块，先于第一次提到它的 [`Self::Decks`] 到达。
+    DeckBlocks {
+        /// 环的编号，当前维度内唯一。
+        space: u32,
+        /// `mw_space_store::Space::pack` 的结果。
+        blocks: Vec<u8>,
+    },
+    /// 附近的大环和成形的熔星炉，每次都是完整的一份。
+    Decks {
+        /// 清单，带服务端当时的游戏时间。
+        list: mw_network::authority::DeckList,
+        /// 清单到达的时刻。
+        received: std::time::Instant,
+    },
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。
@@ -89,8 +109,8 @@ pub enum SessionEvent {
     },
     /// 本轮的完整可见集合和必要时的本地位置纠正。
     Presence {
-        /// 服务端接受的脚底中心，未发生纠正时为空。
-        correction: Option<[f32; 3]>,
+        /// 服务端接受的位姿，未发生纠正时为空。
+        correction: Option<PlayerPose>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。
@@ -126,6 +146,13 @@ pub enum SessionEvent {
         relic: Option<[i32; 3]>,
         /// 移入遗物箱或散落的物品总数。
         moved: u32,
+        /// 致死来源。
+        cause: mw_network::authority::DeathCause,
+    },
+    /// 本玩家的体征与饮食，变化时发。首行 `生命 氧气毫秒`，其余是饮食记录。
+    Vitals {
+        /// 文本。
+        text: String,
     },
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {
@@ -155,6 +182,20 @@ pub enum SessionEvent {
     /// 机器窗口查询失败：被拒、超时或连接中断。可稍后重新查询。
     MachineQueryFailed {
         /// 查询的机器方块坐标。
+        pos: [i32; 3],
+        /// 错误说明。
+        error: String,
+    },
+    /// 库网终端查询的结果；那里不是能用的终端时内容为空。
+    VaultContents {
+        /// 查询的终端坐标。
+        pos: [i32; 3],
+        /// 终端内容。
+        view: Option<mw_network::authority::TerminalView>,
+    },
+    /// 库网终端查询失败。
+    VaultQueryFailed {
+        /// 查询的终端坐标。
         pos: [i32; 3],
         /// 错误说明。
         error: String,

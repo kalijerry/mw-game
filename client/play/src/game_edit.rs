@@ -191,13 +191,16 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         requests: &mut Vec<Req>,
     ) -> Option<BlockPos> {
+        if matches!(action, Some(UseAction::Place(_))) && self.light_charge(target, held) {
+            return None;
+        }
         let (Some(UseAction::Place(cell)), Some(block)) =
             (action, self.block_to_place(action, target, camera, held))
         else {
             return None;
         };
         let at = pos(cell);
-        let is_door = crate::doors::DoorIds::lookup(self.registry.as_ref())
+        let door = crate::doors::DoorIds::lookup(self.registry.as_ref())
             .is_some_and(|d| block == d.lower_closed);
         let body = self.player.body.aabb(&self.player.cfg);
         let overlap = |p: BlockPos| body.overlaps_cell(IVec3::new(p.x, p.y, p.z));
@@ -231,8 +234,9 @@ impl VoxelGame {
                 _ => None,
             };
             if let Some(click) = click {
+                let cell = self.placed_cell(target, block, at, overlap)?;
                 let world = self.dim.streamer.world();
-                if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
+                if door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
                 }
                 requests.push(Req {
@@ -242,12 +246,27 @@ impl VoxelGame {
                         hand: u8::from(hand == Hand::Off),
                         look: ctx.to_code(),
                     },
-                    tag: Tag::Place { at, door: is_door },
+                    tag: Tag::Place {
+                        at: cell,
+                        block,
+                        door,
+                    },
                 });
                 return None;
             }
         }
-        let ok = if is_door {
+        // 上面没走动作的直接写路径，同样要过放置前置条件。
+        #[cfg(feature = "factory")]
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode != Mode::Creative)
+        {
+            if let Some(why) = self.place_blocked(block) {
+                self.life.pending_notices.push(why.to_owned());
+                return None;
+            }
+        }
+        let ok = if door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
         } else {
             self.set_block(at, block).is_some()
@@ -256,7 +275,7 @@ impl VoxelGame {
             return None;
         }
         self.dim.streamer.mark_interactive(at);
-        if is_door {
+        if door {
             self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
         }
         if self
@@ -266,7 +285,7 @@ impl VoxelGame {
             .is_some()
         {
             if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                state.base.chests.locks.set(
+                state.base.locks.set(
                     [at.x, at.y, at.z],
                     Some(mw_mod_containers::Access::placed(crate::actions::LOCAL_PLAYER).into()),
                 );

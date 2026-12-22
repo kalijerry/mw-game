@@ -1,6 +1,6 @@
 mod common;
 use common::{settle, streamer_lod, Shown};
-use mw_stream::{rings_for, LodRing};
+use mw_stream::{rings_for, ChunkStreamer, LodRing};
 use mw_world::BlockPos;
 
 #[test]
@@ -50,4 +50,49 @@ fn changing_the_view_radius_at_run_time_loads_and_unloads_chunks() {
         "{} not below {small}",
         s.stats().loaded
     );
+}
+
+/// 画着叶簇的区块。
+fn bushy_chunks(shown: &Shown) -> Vec<[i32; 3]> {
+    let card = |v: &mw_scene::voxel::ChunkVertex| mw_scene::voxel::vertex::flags::is_card(v.flags);
+    let mut keys: Vec<_> = shown
+        .meshes
+        .iter()
+        .filter(|(_, m)| m.opaque.vertices.iter().any(card))
+        .map(|(k, _)| *k)
+        .collect();
+    keys.sort_unstable();
+    keys
+}
+
+#[test]
+fn bushy_leaves_follow_the_player_and_switch_off_at_run_time() {
+    follows_the_player(common::streamer_with_bushy_leaves(3, 4));
+}
+
+#[test]
+fn petals_follow_the_player_where_no_leaves_grow() {
+    let petals = mw_world::Petals {
+        texture: 1,
+        cell: 0,
+        height: 10,
+    };
+    let flowers = move |f: &mut mw_world::BlockFinish| f.petals = Some(petals);
+    follows_the_player(common::streamer_with_near_details(3, 4, flowers));
+}
+
+fn follows_the_player(mut s: ChunkStreamer) {
+    let mut shown = Shown::default();
+    let at = |x| BlockPos::new(x, 8, 8);
+    settle(&mut s, at(8), &mut shown);
+    assert!(bushy_chunks(&shown).is_empty(), "默认不画");
+    s.set_bushy(1);
+    settle(&mut s, at(8), &mut shown);
+    assert_eq!(bushy_chunks(&shown), [[0, 0, 0]]);
+    // 走开两格区块：新位置补上，旧位置撤掉。
+    settle(&mut s, at(40), &mut shown);
+    assert_eq!(bushy_chunks(&shown), [[2, 0, 0]]);
+    s.set_bushy(0);
+    settle(&mut s, at(40), &mut shown);
+    assert!(bushy_chunks(&shown).is_empty());
 }

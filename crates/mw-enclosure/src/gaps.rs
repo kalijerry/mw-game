@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::interior::{Interior, Run};
-use crate::shell::{Shell, DIRS};
+use crate::shell::{Shell, NEAR};
 
 /// 单次检测最多报告的缺口格数。
 pub const MAX_GAPS: usize = 64;
@@ -43,7 +43,7 @@ where
         false
     };
     let open = world.block(out).map(classify) == Some(Shell::Open);
-    if open && DIRS.iter().take(4).all(|&d| roofed(d)) {
+    if open && NEAR.iter().take(4).all(|&d| roofed(d)) {
         return Run {
             x: out.x,
             z: out.z,
@@ -66,11 +66,13 @@ pub(crate) fn record(gaps: &mut BTreeSet<BlockPos>, at: Run) {
 
 /// `pos` 在内部或与内部相邻。
 pub(crate) fn touches(interior: &Interior, pos: BlockPos) -> bool {
-    interior.contains(pos) || DIRS.iter().any(|&d| interior.contains(pos.offset(d)))
+    interior.contains(pos) || NEAR.iter().any(|&d| interior.contains(pos.offset(d)))
 }
 
-/// `pos` 是某个缺口或与缺口相邻。
+/// `pos` 在某个缺口的同一列或水平相邻的列里。
+///
+/// 顶或底破了的那一列，缺口记在相邻的内部游程上，破的那格可能在任意高度，所以不比高度。
 pub(crate) fn near<'a>(gaps: impl IntoIterator<Item = &'a BlockPos>, pos: BlockPos) -> bool {
     gaps.into_iter()
-        .any(|&g| g == pos || DIRS.iter().any(|&d| g.offset(d) == pos))
+        .any(|g| g.x.abs_diff(pos.x) + g.z.abs_diff(pos.z) <= 1)
 }

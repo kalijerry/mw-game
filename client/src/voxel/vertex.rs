@@ -11,6 +11,40 @@ pub const NORMALS: [[i32; 3]; 6] = [
     [0, 0, -1],
 ];
 
+/// 斜着的面用的法线编号从这里起：[`TURNED_STEPS`] 个方位 × [`TURNED_RINGS`] 圈仰角。
+/// 着色器 `surface.wgsl` 的 `normal_of` 按同一排布还原。
+pub const TURNED_FIRST: u8 = 8;
+pub const TURNED_STEPS: u8 = 30;
+pub const TURNED_RINGS: u8 = 8;
+
+/// 任意方向的法线编号：贴着坐标轴的用 [`NORMALS`] 的编号，其余取最近的一格方向。
+pub fn turned_normal(n: glam::Vec3) -> u8 {
+    let n = n.normalize_or_zero();
+    for (i, axis) in NORMALS.iter().enumerate() {
+        if n.dot(glam::IVec3::from(*axis).as_vec3()) > 0.9995 {
+            return i as u8;
+        }
+    }
+    let turn = n.z.atan2(n.x).rem_euclid(std::f32::consts::TAU) / std::f32::consts::TAU;
+    let step = (turn * f32::from(TURNED_STEPS)).round() as u8 % TURNED_STEPS;
+    let ring = ((n.y.asin() / std::f32::consts::PI + 0.5) * f32::from(TURNED_RINGS)) as u8;
+    TURNED_FIRST + ring.min(TURNED_RINGS - 1) * TURNED_STEPS + step
+}
+
+/// [`turned_normal`] 编号代表的方向。编号须在斜面那一段内。
+pub fn turned_direction(code: u8) -> glam::Vec3 {
+    let k = code - TURNED_FIRST;
+    let turn = f32::from(k % TURNED_STEPS) / f32::from(TURNED_STEPS) * std::f32::consts::TAU;
+    let ring = (f32::from(k / TURNED_STEPS) + 0.5) / f32::from(TURNED_RINGS);
+    let rise = (ring - 0.5) * std::f32::consts::PI;
+    let (sin, cos) = turn.sin_cos();
+    glam::vec3(cos * rise.cos(), rise.sin(), sin * rise.cos())
+}
+
+/// 弯在大环上的面用的六个法线编号从这里起，先后同 [`NORMALS`]：沿环、离开地面、绕截面，
+/// 各有正反。方向随位置变，由着色器按顶点在环上的位置算。
+pub const RING_FIRST: u8 = 248;
+
 pub mod flags {
     /// Vertex sways with wind (foliage).
     pub const SWAY: u8 = 1;
@@ -21,6 +55,15 @@ pub mod flags {
     /// `u`/`v` are 1/32 block steps inside the cell (sub-block model boxes),
     /// not whole blocks; shaders divide by [`FINE_UV_STEPS`].
     pub const FINE_UV: u8 = 8;
+    /// A leaf card that does not lie on a block face; it sways. Flags have six
+    /// bits, so 16 doubles as a water tone bit: water never sways, and only
+    /// both bits together mean a card. Test with [`is_card`].
+    pub const CARD: u8 = 16 | SWAY;
+
+    /// Whether `flags` mark a leaf card.
+    pub fn is_card(flags: u8) -> bool {
+        flags & CARD == CARD
+    }
 }
 
 /// Steps per block of `u`/`v` when [`flags::FINE_UV`] is set.

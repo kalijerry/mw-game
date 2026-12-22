@@ -3,12 +3,39 @@
 //! 单机内容来自 `VoxelGame::site_page_at`，联机来自服务端的窗口查询；这里只做本地化与摆页。
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
-use super::machine::KIND_CONFIGURE;
-use super::{MachineCmd, VoxelUi};
+use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
+use super::{site_research, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
+use mw_ui::machine::Tone;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+
+/// 状态词决定行首色块；数字和清单不标。
+fn tone(value: &SiteValue) -> Tone {
+    let SiteValue::Key(key) = value else {
+        return Tone::Quiet;
+    };
+    match key.as_ref() {
+        "stalled" | "placed_bad" | "plant_open" | "plant_conditions" | "plant_door"
+        | "plant_power" | "plant_empty" | "plant_output" => Tone::Blocked,
+        "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
+        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" => Tone::Waiting,
+        _ => Tone::Quiet,
+    }
+}
+
+fn gaps(page: &SitePage) -> Vec<BlockPos> {
+    let rows = page.rows.iter();
+    rows.filter_map(|(k, v)| mw_play::gap_cell(k, v)).collect()
+}
+
+/// 搬东西的按钮：文案键、物品名、件数。
+fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
+    mw_play::parse_take(key)
+        .map(|(item, n)| ("ui.site.act.take", item, n))
+        .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
+}
 
 /// 开着的站点页。
 #[derive(Clone)]
@@ -17,6 +44,36 @@ pub(super) struct OpenSite {
     actions: Vec<mw_play::SiteAction>,
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
+    /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
+    gaps: Vec<BlockPos>,
+    /// 单机重读页面的倒计时（秒）。
+    refresh: f32,
+}
+
+/// 单机页面每隔这么多秒重读一次，与联机的查询间隔一致。
+const REFRESH: f32 = 1.;
+
+/// 搭建清单上一键搭建按钮的键。
+const ONE_CLICK: &str = "megabuild";
+
+impl OpenSite {
+    /// 搭建清单：只带一个搭建按钮。
+    pub(super) fn one_click(pos: BlockPos) -> Self {
+        let action = mw_play::SiteAction {
+            key: ONE_CLICK.into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
+        };
+        Self {
+            pos,
+            actions: vec![action],
+            remote: false,
+            gaps: Vec::new(),
+            // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
+            refresh: f32::INFINITY,
+        }
+    }
 }
 
 impl VoxelUi {
@@ -30,18 +87,47 @@ impl VoxelUi {
 
     /// 联机：服务端回来的站点页。窗口之外的刷新不开页。
     pub(super) fn adopt_site(&mut self, pos: BlockPos, page: &SitePage, open: bool) {
-        if open || self.open_site_pos() == Some(pos) {
+        if open || (self.ui.ui.site_open() && self.open_site_pos() == Some(pos)) {
             self.show_site(pos, page, true);
+        } else if let Some(site) = self.site_at.as_mut().filter(|s| s.pos == pos) {
+            // 窗口已关，只更新还在高亮的缺口。
+            site.gaps = gaps(page);
         }
         if open {
             self.ui.notify(UiAction::Opened);
         }
     }
 
-    /// 正开着的联机站点页位置，供定时刷新。
+    /// 正开着、或缺口还在高亮的联机站点页位置，供定时刷新。
     pub(super) fn open_site_pos(&self) -> Option<BlockPos> {
         let site = self.site_at.as_ref().filter(|s| s.remote)?;
-        self.ui.ui.site_open().then_some(site.pos)
+        (self.ui.ui.site_open() || !site.gaps.is_empty()).then_some(site.pos)
+    }
+
+    /// 要在世界里高亮的厂房缺口。
+    pub(crate) fn site_gaps(&self) -> &[BlockPos] {
+        self.site_at.as_ref().map_or(&[], |s| &s.gaps)
+    }
+
+    /// 单机：开着页面，或还有缺口在高亮时，定时重读。终端拆掉后不再高亮。
+    pub(super) fn tick_site(&mut self, game: &VoxelGame, dt: f32) {
+        let open = self.ui.ui.site_open();
+        let Some(site) = self.site_at.as_mut().filter(|s| !s.remote) else {
+            return;
+        };
+        if !open && site.gaps.is_empty() {
+            return;
+        }
+        site.refresh -= dt;
+        if site.refresh > 0. {
+            return;
+        }
+        site.refresh = REFRESH;
+        let pos = site.pos;
+        match game.site_page_at(pos) {
+            Some(page) if open => self.show_site(pos, &page, false),
+            page => site.gaps = page.as_ref().map(gaps).unwrap_or_default(),
+        }
     }
 
     fn show_site(&mut self, pos: BlockPos, page: &SitePage, remote: bool) {
@@ -49,25 +135,36 @@ impl VoxelUi {
             .rows
             .iter()
             .map(|(key, value)| {
-                let value = match value {
-                    SiteValue::Text(t) => t.clone(),
-                    SiteValue::Key(k) => tr(&format!("ui.site.value.{k}")),
-                };
-                tr_args(&format!("ui.site.row.{key}"), &[("v", &value)])
+                let named = mw_play::goods_name(self.ui.items(), value).map(SiteValue::Text);
+                site_research::row(key, named.as_ref().unwrap_or(value))
             })
             .collect();
+        let items = self.ui.items();
         let buttons = page
             .actions
             .iter()
-            .map(|a| tr(&format!("ui.site.act.{}", a.key)))
+            .map(|a| match transfer(&a.key) {
+                Some((label, item, n)) => {
+                    let name = items
+                        .id(item)
+                        .map(|i| mw_ui::i18n::item_def_name(items.get(i)));
+                    let name = name.unwrap_or_else(|| item.to_owned());
+                    tr_args(label, &[("item", &name), ("n", &n.to_string())])
+                }
+                None => site_research::button(&a.key),
+            })
             .collect();
         self.site_at = Some(OpenSite {
             pos,
             actions: page.actions.clone(),
             remote,
+            gaps: gaps(page),
+            refresh: REFRESH,
         });
         let title = tr(&format!("ui.site.title.{}", page.kind));
         self.ui.ui.open_site(title, rows, buttons);
+        let tones = page.rows.iter().map(|(_, value)| tone(value)).collect();
+        self.ui.ui.mark_site_rows(tones);
     }
 
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。
@@ -76,8 +173,78 @@ impl VoxelUi {
             pos,
             actions,
             remote,
+            ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
+        if action.key == ONE_CLICK {
+            // 联机由服务端核对权限和材料，结果从公告里来。
+            if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
+                return None;
+            }
+            let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+            let count = if creative {
+                game.megabuild_start(pos)
+            } else {
+                let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
+                    return Some(tr("desk.vui.structure.no_depot"));
+                };
+                game.megabuild_haul(pos, depot)
+            };
+            let count = count.to_string();
+            return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+        }
+        if action.key.starts_with("specimen_") {
+            if remote {
+                return Some(tr("desk.vui.site_specimen_offline"));
+            }
+            let failed = self
+                .ui
+                .with_survival(|s| match action.key.as_ref() {
+                    "specimen_queen" => game.lab_put_bee(pos, true, s.inv),
+                    "specimen_drone" => game.lab_put_bee(pos, false, s.inv),
+                    _ => game.lab_take_bee(pos, s.inv),
+                })
+                .err()
+                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
+            if let Some(page) = game.site_page_at(pos) {
+                self.show_site(pos, &page, false);
+            }
+            return failed;
+        }
+        if action.key == "register" || action.key.starts_with("unlock:") {
+            let failed = self.press_research(game, &action.key);
+            // 联机页面每秒重新查询；单机这里直接重读。
+            if !remote {
+                if let Some(page) = game.site_page_at(pos) {
+                    self.show_site(pos, &page, false);
+                }
+            }
+            return failed;
+        }
+        if let Some((_, item, n)) = transfer(&action.key) {
+            let put = mw_play::parse_put(&action.key).is_some();
+            if remote {
+                self.local.machine_cmds.push(MachineCmd {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: if put { KIND_INSERT } else { KIND_TAKE },
+                    item: item.to_owned(),
+                    count: n,
+                });
+                return None;
+            }
+            let failed = self
+                .ui
+                .with_survival(|s| match put {
+                    true => game.put_input(s, pos, item, n),
+                    false => game.take_output(s, pos, item, n),
+                })
+                .err()
+                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
+            if let Some(page) = game.site_page_at(pos) {
+                self.show_site(pos, &page, false);
+            }
+            return failed;
+        }
         if remote {
             // 页面等服务端落定后重新查询再刷新。
             self.local.machine_cmds.push(MachineCmd {

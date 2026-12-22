@@ -32,7 +32,10 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::INV_REQUEST
         || tag == crate::authority::CHEST_REQUEST
         || tag == crate::authority::FACTORY_REQUEST
+        || tag == crate::authority::VAULT_REQUEST
         || tag == crate::authority::CARGO_REQUEST
+        || tag == crate::authority::DECKS_REQUEST
+        || tag == crate::authority::VEHICLE_REQUEST
         || tag == crate::authority::DEATH_REQUEST
         || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
@@ -183,12 +186,39 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
+        if &message == crate::authority::VAULT_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_vault(reader)
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::authority::CARGO_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_cargo(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::DECKS_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_decks(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::VEHICLE_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_vehicles(reader)
                 .await
                 .map(Reply::Owned);
         }
@@ -253,48 +283,16 @@ pub(crate) async fn shutdown(stop: &mut tokio::sync::watch::Receiver<bool>) {
     let _ = stop.wait_for(|stopped| *stopped).await;
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_ticketed_requests_expose_a_ticket() {
-        let mut scene = crate::sync::REQUEST.to_vec();
-        scene.extend([5; 32]);
-        assert_eq!(ticket_of(&scene), Some([5; 32]));
-        assert_eq!(ticket_of(REQUEST), None);
-        assert_eq!(ticket_of(&crate::sync::ACTOR_REQUEST[..]), None);
-        let mut actors = crate::sync::ACTOR_REQUEST.to_vec();
-        actors.extend([6; 32]);
-        assert_eq!(ticket_of(&actors), Some([6; 32]), "生物同步请求带票据");
-        assert_eq!(ticket_of(&scene[..20]), None);
-        let tags = [
-            crate::authority::INTEREST_REQUEST,
-            crate::authority::SPAWN_REQUEST,
-            crate::authority::QUERY_REQUEST,
-            crate::authority::PRESENCE_REQUEST,
-            crate::authority::WILDLIFE_REQUEST,
-            crate::sync::PARTITION_REQUEST,
-            crate::authority::CMD_REQUEST,
-            crate::authority::ROSTER_REQUEST,
-            crate::authority::INV_REQUEST,
-            crate::authority::CHEST_REQUEST,
-            crate::authority::FACTORY_REQUEST,
-            crate::authority::CARGO_REQUEST,
-            crate::authority::DEATH_REQUEST,
-            crate::authority::REQUIREMENTS_REQUEST,
-            crate::authority::CHAT_SEND_REQUEST,
-            crate::authority::CHAT_POLL_REQUEST,
-            crate::authority::SERVER_CMD_REQUEST,
-        ];
-        for (i, a) in tags.iter().enumerate() {
-            assert!(!tags[i + 1..].contains(a), "请求标记重复：{a:?}");
-        }
-        for tag in tags {
-            let mut request = tag.to_vec();
-            request.extend([7; 32]);
-            assert_eq!(ticket_of(&request), Some([7; 32]), "{tag:?}");
-            assert_eq!(ticket_of(&request[..35]), None);
-        }
-    }
+/// 等到连接不再收取新请求：关机信号之后再过 `linger`。
+///
+/// 信号一到就停止读取会丢掉已经发出、但还在路上或尚未被读到的请求。
+pub(crate) async fn intake_closed(
+    stop: &mut tokio::sync::watch::Receiver<bool>,
+    linger: std::time::Duration,
+) {
+    shutdown(stop).await;
+    tokio::time::sleep(linger).await;
 }
+
+#[cfg(test)]
+mod tests;

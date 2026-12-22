@@ -1,6 +1,6 @@
 # power-fission-core-later 分片
 
-裂变堆芯后期内容 11 项：衰变热电池与衰变芯块、新燃料棒、燃料棒接口与夹钳、乏燃料储运桶，以及热均衡块、冷却剂缓存块、堆壳加固板、堆芯蒸汽口与信号口。
+裂变堆芯后期内容 15 项：衰变热电池与衰变芯块、新燃料棒、燃料棒接口与夹钳、乏燃料储运桶，以及热均衡块、冷却剂缓存块、堆壳加固板、堆芯蒸汽口与信号口，池式大堆芯的控制器与燃料格架，乏燃料水池控制器与冷却燃料棒。
 
 ## 字段表
 
@@ -18,7 +18,7 @@
 | `fields.inputs` / `fields.outputs` / `fields.connects` | 信号口收发的信号与可接的开关 |
 | `fields.logistics_access` / `fields.holds` | 接口与储运桶可被物流存取的内容 |
 
-规则见 `mw_reactor::power_fission_core_later`。`provisional` 条目：`decay_generator_t1`（系数待定）、`fission_steam_port_t3`（换算比待定）。
+规则见 `mw_reactor::power_fission_core_later`。`provisional` 条目：`decay_generator_t1`（系数待定）、`fission_steam_port_t3`（1 热换 2 毫升蒸汽，暂定）。
 
 ## 待设计
 
@@ -26,7 +26,7 @@
 - 蒸汽口：热到蒸汽的换算比未给出；蒸汽如何交给汽轮机或蒸汽机属流体接线。
 - 乏燃料储运桶容量、放射防护范围未给出，`RodStore` 以 `capacity` 参数表示。
 - 信号口输出的信号编码（温度与状态用哪种信号线制式）属逻辑与控制篇。
-- 全部条目的配方：Issue 未给出，没有 `fields.recipes`。
+- 配方：分片里没有 `fields.recipes`。燃料循环的三条暂定配方在 `src/shard_items/fuel_recipes.rs`，水池说明见 `docs/design/power/pool-core.md`。
 - `base:fission_rod_spent`、`base:decay_pellet_spent` 由其他分组登记。
 
 ## 接线时需要的东西

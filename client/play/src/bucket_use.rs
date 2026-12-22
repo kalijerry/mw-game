@@ -3,6 +3,10 @@
 //! 只做水和熔岩这两种世界里的流体（有源方块的）；气体桶和油桶装的是机器里的流体，不放进世界。
 //! 放下的源方块交给流体模拟继续流动，舀走源之后流动的部分按模拟规则退去。
 
+pub(crate) mod campfire;
+mod casting;
+pub(crate) mod fishing;
+
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
@@ -53,6 +57,10 @@ pub(crate) fn first_fluid(
         if last != Some(p) {
             last = Some(p);
             let id = game.block(p)?;
+            // 水草挡住桶：舀水会把它一起舀没。
+            if reg.submerged_in(id).is_some() {
+                return None;
+            }
             if let Some(info) = reg.fluid(id) {
                 return Some((p, info.is_source()));
             }
@@ -104,6 +112,11 @@ pub(crate) fn bucket_use(
     survival: &mut Survival<'_>,
     out: &mut FrameOutput,
 ) {
+    // 钓鱼和桶一样是对着水用的手持物品，并且不按键也要推进咬钩计时。
+    fishing::fishing(game, input, survival, out);
+    campfire::campfire(game, input, survival, out);
+    casting::casting(game, input, out);
+    crate::village::village_use(game, input, survival, out);
     if out.opened.is_some()
         || out.chest.is_some()
         || out.opened_vault.is_some()

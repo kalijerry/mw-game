@@ -1,6 +1,7 @@
 //! Cable blocks to grid nodes. Each cable block is one node; touching cables are
 //! linked; a machine touches the cable on its first connected face.
 
+use crate::bodies::Bodies;
 use mw_power::{Link, Power};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent};
 use std::collections::BTreeMap;
@@ -9,7 +10,9 @@ mod bus;
 mod bus_api;
 mod bus_rules;
 mod diode;
+mod drive;
 mod extra;
+mod health;
 mod local;
 mod meter;
 mod skeleton;
@@ -29,10 +32,13 @@ pub struct Network {
     pub nodes: usize,
     pub links: Vec<Link>,
     pub attach: BTreeMap<BlockPos, usize>,
+    /// Sources with no cable that drive a touching machine directly.
+    pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
 pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
+pub use health::GridHealth;
 
 #[derive(Default)]
 pub struct CableMap {
@@ -40,6 +46,7 @@ pub struct CableMap {
     wires: Wires,
     transformers: transformer::Transformers,
     switches: switch::Switches,
+    drives: drive::Drives,
     diodes: diode::Diodes,
     meters: meter::Meters,
     bus: bus::Bus,
@@ -188,6 +195,7 @@ impl CableMap {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                     changed |= self.transformers.set(pos, new);
                     changed |= self.switches.set(pos, new);
+                    changed |= self.drives.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
                     self.meters.set(pos, new);
@@ -197,6 +205,7 @@ impl CableMap {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
                         changed |= self.transformers.reconcile(c, chunk);
                         changed |= self.switches.reconcile(c, chunk);
+                        changed |= self.drives.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                         self.meters.reconcile(c, chunk);
@@ -213,13 +222,18 @@ impl CableMap {
     }
 
     /// Nodes follow cable position order, so every run builds the same network.
-    /// Terminals with no cable on any face get a node of their own.
+    /// Terminals with no cable on any face get a node of their own, unless a direct
+    /// drive shares it with a touching machine.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
-        self.build_network(terminals).net
+        self.build_network(terminals, &Bodies::default()).net
     }
 
-    fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, skeleton::CableIndex) {
-        let built = self.build_network(terminals);
+    fn indexed_network(
+        &self,
+        terminals: &[BlockPos],
+        bodies: &Bodies,
+    ) -> (Network, skeleton::CableIndex) {
+        let built = self.build_network(terminals, bodies);
         self.upkeep.set(built.stations.into_values().collect());
         (built.net, built.index)
     }

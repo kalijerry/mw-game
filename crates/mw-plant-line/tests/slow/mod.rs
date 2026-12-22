@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
-use mw_machine::Recipe;
+use mw_machine::{FluidId, Recipe};
 use mw_plant_line::{Conditions, GroupId, Ledger, Line, Res, Stock, TICK_MS};
 
 type Key = [i32; 3];
@@ -55,24 +55,45 @@ fn change(stock: &mut Stock, res: Res, delta: i64) {
     }
 }
 
-/// 一件一件地过出入口。
-fn pipe(from: &mut Stock, to: &mut Stock, credit: &mut u64, rate: u64) {
-    if from.is_empty() {
+/// 流体一毫升只占百分之一件。
+fn piece(res: Res) -> (u64, u64) {
+    match res {
+        Res::Item(_) => (1000, 1),
+        Res::Fluid(_) => (10, 100),
+    }
+}
+
+/// 一件（一毫升）一件地过出入口。
+fn pipe(from: &mut Stock, to: &mut Stock, held: &BTreeSet<Res>, credit: &mut u64, rate: u64) {
+    let stuck = |from: &Stock| from.keys().all(|r| held.contains(r));
+    if stuck(from) {
         *credit = 0;
         return;
     }
     *credit += rate * TICK_MS;
-    while *credit >= 1000 {
-        let Some(&res) = from.keys().next() else {
+    while let Some(&res) = from.keys().find(|r| !held.contains(r)) {
+        let cost = piece(res).0;
+        if *credit < cost {
             break;
-        };
+        }
         change(from, res, -1);
         change(to, res, 1);
-        *credit -= 1000;
+        *credit -= cost;
     }
-    if from.is_empty() {
+    if stuck(from) {
         *credit = 0;
     }
+}
+
+fn goods(items: &[(u32, u32)], fluids: &[(FluidId, u32)]) -> Vec<(Res, u64)> {
+    let mut out = Vec::new();
+    for &(i, n) in items {
+        out.push((Res::Item(i), u64::from(n)));
+    }
+    for &(f, n) in fluids {
+        out.push((Res::Fluid(f), u64::from(n)));
+    }
+    out
 }
 
 impl Slow {
@@ -107,9 +128,13 @@ impl Slow {
         self.running.iter().filter(|b| &b.group == id).count()
     }
 
+    fn wanted(&self, res: Res) -> bool {
+        let mut ids = self.devices.values();
+        ids.any(|id| self.inputs(id).iter().any(|&(r, _)| r == res))
+    }
+
     fn inputs(&self, id: &GroupId) -> Vec<(Res, u64)> {
-        let inputs = self.recipes[id].inputs.iter();
-        inputs.map(|&(i, n)| (Res::Item(i), u64::from(n))).collect()
+        goods(&self.recipes[id].inputs, &self.recipes[id].fluids.inputs)
     }
 
     pub fn remove_device(&mut self, at: Key) -> bool {
@@ -133,6 +158,14 @@ impl Slow {
                 change(&mut self.ledger.reserved, res, -(k as i64));
             }
         }
+        // 最后一台用这种料的设备拆了，库存里的退出去。
+        for (res, _) in self.inputs(&id) {
+            let left = get(&self.ledger.stock, res);
+            if !self.wanted(res) && left > 0 {
+                change(&mut self.ledger.stock, res, -(left as i64));
+                change(&mut self.ledger.ready, res, left as i64);
+            }
+        }
         true
     }
 
@@ -141,9 +174,9 @@ impl Slow {
         let l = &self.ledger;
         let fits = self.busy(id) < self.count(id)
             && inputs.iter().all(|&(r, k)| get(&l.stock, r) >= k)
-            && outputs
-                .iter()
-                .all(|&(r, k)| get(&l.ready, r) + get(&l.reserved, r) + k <= self.buffer);
+            && outputs.iter().all(|&(r, k)| {
+                get(&l.ready, r) + get(&l.reserved, r) + k <= self.buffer * piece(r).1
+            });
         if !fits {
             return false;
         }
@@ -170,8 +203,13 @@ impl Slow {
             };
             let mut outputs = outputs.clone();
             if outputs.is_empty() {
-                let (item, n) = self.recipes[id].outputs[0];
-                outputs = vec![(Res::Item(item), u64::from(n))];
+                let recipe = &self.recipes[id];
+                outputs = goods(&recipe.outputs, &recipe.fluids.outputs);
+            }
+            let full =
+                |r: Res| self.wanted(r) && get(&self.ledger.stock, r) >= self.buffer * piece(r).1;
+            if outputs.iter().any(|&(r, _)| full(r)) {
+                continue;
             }
             order.insert((*first.0, id.clone(), outputs));
         }
@@ -191,6 +229,7 @@ impl Slow {
         pipe(
             &mut l.inbound,
             &mut l.stock,
+            &BTreeSet::new(),
             &mut self.credit.0,
             self.rates.0,
         );
@@ -213,7 +252,10 @@ impl Slow {
             }
             for &(res, k) in &batch.outputs {
                 change(&mut self.ledger.reserved, res, -(k as i64));
-                change(&mut self.ledger.ready, res, k as i64);
+                let inside = self.wanted(res);
+                let l = &mut self.ledger;
+                let to = if inside { &mut l.stock } else { &mut l.ready };
+                change(to, res, k as i64);
             }
         }
         self.running = kept;
@@ -221,6 +263,7 @@ impl Slow {
         pipe(
             &mut l.ready,
             &mut l.delivered,
+            &conditions.held,
             &mut self.credit.1,
             self.rates.1,
         );

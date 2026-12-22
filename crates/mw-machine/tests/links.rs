@@ -261,7 +261,8 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     let mut source = range.write().unwrap();
     let mut sink = Chest::new(1, 64);
     line.advance(0, &mut *source, &mut sink);
-    assert_eq!(factory.plant.machine(id).capture().output.len(), 64);
+    // 取货探过的空格子不进存档。
+    assert!(factory.plant.machine(id).capture().output.is_empty());
     for item in [15, 41, 63] {
         factory.plant.machine_mut(id).output.insert(item, 1);
     }
@@ -273,4 +274,27 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     line.advance(0, &mut *source, &mut sink);
     assert_eq!(line.drain(), [Stack { item: 15, count: 1 }]);
     assert!(source.take_any(10).is_none());
+}
+
+#[test]
+fn a_closed_face_blocks_the_line_until_it_is_opened_again() {
+    let mut r = rig(0);
+    let id = r.id;
+    let face = r.f.sided_face(id, 1_024, Some(2)).unwrap();
+    let ore = Stack {
+        item: ORE,
+        count: 4,
+    };
+    let set = |f: &mut Factory, mode| f.plant.machine_mut(id).set_face_mode(2, mode);
+    set(&mut r.f, FaceMode::Out);
+    assert_eq!(face.write().unwrap().give(ore), 0, "只出的面不收货");
+    set(&mut r.f, FaceMode::In);
+    assert_eq!(face.write().unwrap().give(ore), 4);
+    r.f.plant.machine_mut(id).output.insert(PLATE, 3);
+    assert!(
+        face.write().unwrap().take(8, &|_| true).is_none(),
+        "只进的面取不走"
+    );
+    set(&mut r.f, FaceMode::Both);
+    assert_eq!(face.write().unwrap().take(8, &|_| true).unwrap().count, 3);
 }

@@ -9,11 +9,19 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
+pub mod body;
+mod bulk_edit;
+mod bushy;
 pub mod chunk;
+mod chunk_map;
 pub mod coords;
+mod cover;
+mod cross_mesh;
+mod cull;
 pub mod environment;
 pub mod face;
 mod face_buf;
+pub mod finish;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
@@ -22,9 +30,15 @@ pub mod glow;
 pub mod gravity;
 pub mod greedy;
 pub mod light;
+mod light_rows;
+mod links;
 pub mod loader;
 pub mod lod;
+mod lod_light;
+mod lod_trunk;
 pub mod lod_view;
+mod look;
+mod memory;
 pub mod mesh;
 pub mod model;
 mod model_frame;
@@ -33,24 +47,33 @@ mod model_sync;
 pub mod mount;
 pub mod names;
 pub mod parts;
+mod petals;
 mod placement_code;
 mod registry_edit;
+mod rows;
 pub mod selection;
+mod shade;
 pub mod shape_mesh;
 pub mod special;
+mod stair_boxes;
 pub mod state;
 pub mod support;
 mod textures;
 pub mod tilt;
 pub mod tint;
 pub mod tool;
+pub mod walk;
+mod water_tones;
 pub mod world;
 mod world_light;
 mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
+pub use body::Body;
 pub use chunk::Chunk;
+pub use chunk_map::PosMap;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
 pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
 pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
@@ -59,23 +82,29 @@ pub use greedy::GreedyMesher;
 pub use light::{
     apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
 };
+pub use light_rows::LightRows;
+pub use links::ChunkCuts;
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;
+pub use memory::WorldMemory;
 pub use mesh::{
-    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
-    FLAG_WAVING,
+    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE,
+    FLAG_LIQUID_SURFACE, FLAG_WAVING, WATER_TONE_SHIFT,
 };
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
-pub use selection::{selection_boxes, sight_boxes};
-pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};
+pub use selection::{outline_groups, selection_boxes, sight_boxes};
+pub use state::{
+    merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
+};
 pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};
 pub use tilt::Tilt;
 pub use tint::TintField;
 pub use tool::*;
+pub use water_tones::{set_water_tone, water_tone_at, WaterTones};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
 pub use world_share::SharedChunk;

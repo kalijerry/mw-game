@@ -9,7 +9,7 @@ use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, Energy};
 use mw_structure::vault_blueprint::{vault_blueprint, VAULT_MAX_LAYERS};
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 储能塔在电网里的优先序号，与储能柜、储能阵列一致。
@@ -79,6 +79,11 @@ impl VaultSite {
         vault_blueprint(blocks)
     }
 
+    /// 是不是储能塔的部件方块。宿主据此让塔占到的区块常驻。
+    pub fn is_part(&self, b: mw_world::BlockId) -> bool {
+        self.parts.is_part(b)
+    }
+
     /// 当前入网的塔数。
     pub fn count(&self) -> usize {
         self.rows.len()
@@ -109,7 +114,7 @@ impl VaultSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
@@ -143,7 +148,7 @@ impl VaultSite {
     }
 
     /// 从核心往上数层：从第 1 层起连续的层号；不连续时只算连续的那一段。
-    fn layers_at(&self, world: &World, core: BlockPos) -> Option<u8> {
+    fn layers_at(&self, world: &dyn BlockAccess, core: BlockPos) -> Option<u8> {
         let placed: Vec<u8> = (1..=VAULT_MAX_LAYERS)
             .map_while(|n| {
                 let b = world.block(core.offset([0, i32::from(n), 0]))?;
@@ -154,7 +159,13 @@ impl VaultSite {
     }
 
     /// 一座成形塔的描述：第一个能量口（按位置排序）的端子规格与读数，塔本身有效但要停止时返回读数。
-    fn describe(&self, world: &World, core: BlockPos, info: &Formed, held: Energy) -> Described {
+    fn describe(
+        &self,
+        world: &dyn BlockAccess,
+        core: BlockPos,
+        info: &Formed,
+        held: Energy,
+    ) -> Described {
         let layers = self.layers_at(world, core)?;
         let capacity = capacity_units(layers);
         let present: Vec<[i32; 3]> = STABILIZER_OFFSETS
@@ -207,7 +218,7 @@ impl VaultSite {
     fn refresh(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
         // 先读出现有储能里的存量，换规格或撤掉时按核心位置带走。

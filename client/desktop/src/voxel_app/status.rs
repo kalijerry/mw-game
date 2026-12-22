@@ -14,6 +14,7 @@ pub fn hud_info<'a>(
     let stats = game.stats();
     HudInfo {
         pos: body.pos,
+        biome: game.biome_label_at(body.pos.floor().as_ivec3()),
         yaw: player.look.yaw,
         pitch: player.look.pitch,
         creative: ui.mode() == Mode::Creative,
@@ -21,6 +22,7 @@ pub fn hud_info<'a>(
         sprinting: body.sprinting,
         speed: glam::Vec2::new(body.vel.x, body.vel.z).length(),
         speed_scale: game.speed_scale(),
+        cruise: game.cruise_view(),
         loaded: stats.loaded,
         meshes: stats.live_meshes,
         notice,

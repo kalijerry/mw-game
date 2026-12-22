@@ -7,7 +7,7 @@ use mw_mod_containers::{ContainersRead, CONTAINERS_ID};
 use mw_mod_drops::{DropsRead, DROPS_ID};
 use mw_mod_player::{PlayerRead, PLAYER_ID};
 use mw_mod_terrain::{TerrainRead, TERRAIN_ID};
-use mw_runtime::action::{Place, ResKey, Scope, ScopeKey};
+use mw_runtime::action::{Place, PlaceGate, ResKey, Scope, ScopeKey};
 
 /// 四个域的只读视图。权威位姿与手持取自玩家域，不收客户端数据。
 ///
@@ -23,6 +23,8 @@ pub struct BaseViews<'a> {
     pub containers: &'a (dyn ContainersRead + 'static),
     /// 掉落域视图。
     pub drops: &'a (dyn DropsRead + 'static),
+    /// 放置前置条件（研究之类），由玩法包填入；没有就给 [`mw_runtime::action::OpenGate`]。
+    pub gate: &'a dyn PlaceGate,
 }
 
 impl BaseViews<'_> {
@@ -31,6 +33,14 @@ impl BaseViews<'_> {
         let pos = self.player.core(player)?.pose.pos;
         let eye = mw_player::PlayerConfig::default().eye_height;
         Some([pos[0] as f32, pos[1] as f32 + eye, pos[2] as f32])
+    }
+
+    /// 这名玩家的方块交互距离：默认值加身上饰品的加成。
+    pub fn reach(&self, player: u64) -> f32 {
+        let bonus = self.player.core(player).map_or(0, |c| {
+            c.active().loadout(self.player.registry()).reach_bonus()
+        });
+        crate::reach::block_reach() + bonus as f32
     }
 
     /// 权威脚底位置。
@@ -90,8 +100,8 @@ impl Lookup for BaseViews<'_> {
             Place::Inventory(p) => self.inventory_stock(p, key),
             Place::Container(pos) => {
                 let chest = self.containers.chest(pos)?;
-                let sum: u64 = chest
-                    .keyed()
+                // 换算抽屉按两格视图计：小件总量与能换出的大件。
+                let sum: u64 = mw_mod_containers::shown(chest, self.containers.pairs())
                     .into_iter()
                     .flatten()
                     .filter(|(k, _)| k == key)

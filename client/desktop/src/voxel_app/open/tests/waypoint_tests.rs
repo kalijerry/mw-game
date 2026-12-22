@@ -20,20 +20,19 @@ fn waypoints_survive_a_reopen_per_dimension_and_clean_state_writes_nothing() {
         assert!(overlay.flush_waypoints(&mut game).is_none());
         game.save().unwrap();
     }
-    let mut game = open(&dir, None);
-    let mut overlay = Overlay::new(Some(dir.clone()));
-    {}
-    overlay.load_home(&mut game);
-    assert_eq!(overlay.waypoints.dim(), main);
-    assert_eq!(overlay.waypoints.find("矿洞").unwrap().pos, [1, 2, 3]);
-    assert!(overlay.waypoints.find("堡垒").is_none());
-    overlay.waypoints.enter("base-nether");
-    assert_eq!(overlay.waypoints.find("堡垒").unwrap().pos, [4, 5, 6]);
-    assert_eq!(overlay.waypoints.home, Some([7, 8, 9]));
-    let gen = game.with_save_store(|s| s.generation()).unwrap();
-    assert!(overlay.flush_waypoints(&mut game).is_none());
-    assert_eq!(game.with_save_store(|s| s.generation()).unwrap(), gen);
-    // Windows 不允许删掉还开着的存档文件：先关游戏，清理临时目录失败不算测试失败。
-    drop(game);
-    let _ = std::fs::remove_dir_all(dir);
+    {
+        let mut game = open(&dir, None);
+        let mut overlay = Overlay::new(Some(dir.clone()));
+        overlay.load_home(&mut game);
+        assert_eq!(overlay.waypoints.dim(), main);
+        assert_eq!(overlay.waypoints.find("矿洞").unwrap().pos, [1, 2, 3]);
+        assert!(overlay.waypoints.find("堡垒").is_none());
+        overlay.waypoints.enter("base-nether");
+        assert_eq!(overlay.waypoints.find("堡垒").unwrap().pos, [4, 5, 6]);
+        assert_eq!(overlay.waypoints.home, Some([7, 8, 9]));
+        let gen = game.with_save_store(|s| s.generation()).unwrap();
+        assert!(overlay.flush_waypoints(&mut game).is_none());
+        assert_eq!(game.with_save_store(|s| s.generation()).unwrap(), gen);
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }

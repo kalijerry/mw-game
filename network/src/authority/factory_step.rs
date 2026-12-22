@@ -5,9 +5,9 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 
 /// 工厂外观写入地形的世界写者编号。
-pub(super) const FACTORY_WRITER: u64 = u64::MAX - 1;
+pub(super) const FACTORY_WRITER: u64 = crate::authority::writers::FACTORY;
 /// 世界账本按写者与操作号去重。退货按掉落域修订编号，不能与按地形修订编号的外观共用写者。
-pub(super) const RETURN_WRITER: u64 = u64::MAX - 3;
+pub(super) const RETURN_WRITER: u64 = crate::authority::writers::RETURNS;
 
 impl AuthorityState {
     /// 当前维度的工厂线推进；没有装配工厂时什么也不做。
@@ -16,6 +16,7 @@ impl AuthorityState {
             return Ok(());
         }
         self.step_factory_slice()?;
+        self.sync_forge_decks();
         self.land_factory_drop()?;
         self.land_factory_looks();
         Ok(())
@@ -23,6 +24,7 @@ impl AuthorityState {
 
     /// 跨拍时也先推进物流和箱子修订，与重放顺序一致。退货和外观仍只在世界刻末提交。
     pub(super) fn step_factory_slice(&mut self) -> Result<()> {
+        self.catch_up_port_furnaces(self.world.now_ms());
         let snap = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -34,6 +36,9 @@ impl AuthorityState {
         match self.factory.as_mut() {
             Some(f) => {
                 f.set_raining(raining);
+                for pos in f.furnaces_to_catch_up() {
+                    self.chests.catch_up(pos, now);
+                }
                 if f.step_chests(snap, &self.chunk_revs, now, &mut self.chests.containers)? {
                     self.chests.mark_external();
                 }
@@ -53,7 +58,16 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 库网口挨着的熔炉补算到 `ms`，口搬走和送进的东西才按现在的燃烧状态算。
+    fn catch_up_port_furnaces(&mut self, ms: u64) {
+        let near = self.factory.as_mut().map(|f| f.vault_port_neighbors());
+        for pos in near.into_iter().flatten() {
+            self.chests.catch_up(pos, ms);
+        }
+    }
+
     fn advance_factory_quiet(&mut self, ms: u64) -> Result<()> {
+        self.catch_up_port_furnaces(ms);
         let Some(f) = self.factory.as_mut().filter(|f| ms > f.clock_ms()) else {
             return Ok(());
         };
@@ -62,6 +76,9 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
+        for pos in f.furnaces_to_catch_up() {
+            self.chests.catch_up(pos, ms);
+        }
         let changed = f.step_chests(snap, &self.chunk_revs, ms, &mut self.chests.containers)?;
         f.replay_pulses();
         if changed {

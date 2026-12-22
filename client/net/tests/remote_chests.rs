@@ -16,8 +16,7 @@ use std::{
 
 const CHEST: [i32; 3] = [4, 1, 0];
 
-/// 只含一个箱子的 v4 域：版本 4、记录数 1、坐标、格数 2、每格容量覆盖值 0（没有）；
-/// 格 0 为 8 个 `cobble`，格 1 为空。
+/// 只含一个箱子的 v4 域：版本 4、记录数 1、坐标、格数 2、格容量覆盖 0（没有）；格 0 为 8 个 `cobble`，格 1 为空。
 fn expected_v4() -> Vec<u8> {
     let mut out = vec![4];
     out.extend(1u32.to_le_bytes());

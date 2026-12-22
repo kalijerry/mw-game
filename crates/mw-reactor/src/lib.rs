@@ -2,10 +2,12 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod basin;
 mod codec;
 pub mod enriched;
 pub mod fission;
 pub mod fusion;
+pub mod pool;
 pub mod power_enriched_fuel_reactor;
 pub mod power_fission_core;
 pub mod power_fission_core_later;

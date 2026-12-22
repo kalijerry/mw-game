@@ -65,6 +65,14 @@ fn frozen_until_real_floor_and_headroom_are_installed() {
     assert!(game.player.body.on_ground);
     game.suspend_remote();
     assert!(!game.remote_ready());
+    // 冻结期间换来的区块也要让界面知道。
+    let (before, _) = game.frame_events();
+    let replaced = ChunkPos::new(0, 0, 0);
+    game.apply_remote_chunk(replaced, Chunk::default());
+    let _ = game.frame(&FrameInput::default(), 0.05);
+    let (frame, events) = game.frame_events();
+    assert_eq!(frame, before + 1);
+    assert!(events.contains(&mw_world::WorldEvent::ChunkLoaded(replaced)));
     game.apply_remote_spawn([2.5, 16., 3.5]);
     assert!(!game.remote_ready(), "重连不能沿用旧碰撞");
 }
@@ -121,7 +129,9 @@ fn dimension_change_drops_streamed_chunks_predictions_and_follows_the_new_dimens
     assert_eq!(game.active_dimension_slug(), crate::main_dimension_slug());
 
     let deep = mw_worldgen::dimension::DimensionId::parse("expedition:deep").unwrap();
+    game.build.select(at, at);
     game.enter_remote_dimension(&deep);
+    assert!(game.take_selection().is_none(), "旧维度里框的角不带过来");
     assert_eq!(game.active_dimension(), &deep);
     assert_eq!(game.active_dimension_slug(), "expedition-deep");
     // 区块在下一帧的流式更新里连同网格撤销，旧维度的预测不再留在待发队列里。

@@ -10,9 +10,15 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
+# 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
+trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
-factory = ["mw-play/factory", "dep:mw-machine-ui"]
+# 标题菜单的功能试玩场景。场景用到全部玩法包。
+trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]
+# 实验版：单独的存档根和实验开关。默认不编译。
+lab = ["dep:mw-lab", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
+factory = ["mw-play/factory", "dep:mw-machine-ui", "dep:mw-program"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
 husbandry = ["mw-play/husbandry"]
@@ -22,6 +28,8 @@ claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 [dependencies]
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }
+mw-command = { path = "../../crates/mw-command" }
+mw-crew = { path = "../../crates/mw-crew" }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
@@ -32,14 +40,21 @@ mw-console-gateway = { path = "../../crates/mw-console-gateway" }
 mw-net = { path = "../net" }
 mw-player = { path = "../../crates/mw-player" }
 mw-stream = { path = "../stream" }
+mw-trials = { path = "../trials", optional = true }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
+mw-horizon = { path = "../horizon" }
 mw-uipaint = { path = "../uipaint" }
+mw-keymap = { path = "../../crates/mw-keymap" }
+mw-lab = { path = "../../crates/mw-lab", optional = true }
+mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
+mw-lab-radiance = { path = "../lab/radiance", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
+mw-program = { path = "../../crates/mw-program", optional = true }
 egui.workspace = true
 egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] }
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
@@ -50,3 +65,9 @@ mw-mod-waypoints = { path = "../../crates/mw-mod-waypoints" }
 mw-save = { path = "../../crates/mw-save" }
 gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }
+
+[dev-dependencies]
+mw-network = { path = "../../network", default-features = false, features = ["farm"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+mw-rehearsal = { path = "../../crates/mw-rehearsal" }

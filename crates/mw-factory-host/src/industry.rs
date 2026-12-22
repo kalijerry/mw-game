@@ -26,6 +26,10 @@ pub struct Industry {
     pub covers: mw_mod_logistics::site::Covers,
     /// 直插过滤、调节、分配、配方过滤方块。
     pub inline: mw_mod_logistics::site::Inline,
+    /// 传送带与机械臂。
+    pub conveyor: mw_mod_logistics::site::Conveyor,
+    /// 工厂控制器。
+    pub(crate) controllers: crate::controllers::Controllers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
     uses: Vec<crate::UseHandler>,
     /// 配对远程站时已选中的第一端；不存档，命令按日志顺序重放时结果一致。
@@ -39,6 +43,8 @@ impl Industry {
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
         let mut industry = Self::from_workshop(Workshop::new(blocks)?);
         industry.inline.bind_blocks(blocks);
+        industry.conveyor.bind_blocks(blocks);
+        industry.controllers.bind_blocks(blocks);
         Ok(industry)
     }
 
@@ -50,6 +56,7 @@ impl Industry {
         let buffers = Buffers::new(&mut shop.factory);
         let covers = mw_mod_logistics::site::Covers::new(&mut shop.factory, count);
         let inline = mw_mod_logistics::site::Inline::new(&mut shop.factory, count);
+        let conveyor = mw_mod_logistics::site::Conveyor::new(&mut shop.factory, count);
         Self {
             shop,
             carry: 0.,
@@ -59,6 +66,8 @@ impl Industry {
             buffers,
             covers,
             inline,
+            conveyor,
+            controllers: Default::default(),
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,
@@ -121,6 +130,11 @@ impl Industry {
         site::apply(factory, world, &events)
     }
 
+    /// 下一次 `pos` 处换机器方块时保留库存和设置，供原地换档。
+    pub fn keep_on_swap(&mut self, pos: BlockPos) {
+        self.shop.factory.machines.keep_on_swap(pos);
+    }
+
     /// 按秒推进工业时钟。
     pub fn tick(&mut self, dt: f32) {
         if !dt.is_finite() || dt < 0.0 {
@@ -144,9 +158,26 @@ impl Industry {
         if let Some(w) = &self.wells {
             w.settle_to(self.now_ms().saturating_add(ms));
         }
-        if let Err(err) = self.shop.advance(ms) {
+        if let Err(err) = self.advance_shop(ms) {
             eprintln!("工业时钟推进失败：{err}");
         }
+    }
+
+    /// 游戏里推进机器：缺电时按档位让路、同档轮流开工。
+    pub fn advance_shop(&mut self, ms: u64) -> Result<(), &'static str> {
+        self.advance_shop_scheduled(ms, None, |_| {})
+    }
+
+    /// 同 [`Self::advance_shop`]，可用宿主给的线程池，`phase` 记录子阶段耗时。
+    pub fn advance_shop_scheduled(
+        &mut self,
+        ms: u64,
+        pool: Option<&mw_runtime::SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), &'static str> {
+        self.shop.factory.plant.set_fair_turns(true);
+        self.power_conveyor();
+        self.shop.advance_scheduled(ms, pool, phase)
     }
 
     /// 电网第 `index` 条链路的种类，机器窗口用它区分线缆、端站与远程链路的过载。

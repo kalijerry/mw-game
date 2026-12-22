@@ -53,6 +53,61 @@ pub enum SessionCmd {
         /// 主背包格号。
         slot: u16,
     },
+    /// 用手持物喂工作犬。
+    FeedHound {
+        /// 工作犬编号。
+        actor_id: u64,
+    },
+    /// 村民的请来、买卖和送走。见 [`AuthorityCommand::Village`]。
+    Village {
+        /// 操作号。
+        op: u8,
+        /// 村民编号。
+        id: u64,
+        /// 落脚点（毫米）。
+        pos_mm: [i32; 3],
+        /// 货单条目名。
+        offer: String,
+    },
+    /// 船的放置与上、下、收。见 [`AuthorityCommand::Boat`]。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 实体编号。
+        id: u64,
+        /// 放置点（毫米）。
+        pos_mm: [i32; 3],
+    },
+    /// 载具的出发、上、下、停和放下整车。见 [`AuthorityCommand::Vehicle`]。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号，放下整车时是朝向。
+        id: u32,
+        /// 出发时核心的坐标，或放下整车的位置。
+        pos: [i32; 3],
+    },
+    /// 站在载具上挖一格或放一格。见 [`AuthorityCommand::Deck`]。
+    Deck(mw_network::authority::DeckEdit),
+    /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
+    Crew {
+        /// 指挥台方块的世界坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_network::authority::CrewOrder,
+    },
+    /// 右键状态方块（开合、转导线、凿裂纹面）。
+    Interact {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
+    },
+    /// 给一片信号芯片装内容。见 [`AuthorityCommand::Chip`]。
+    Chip {
+        /// 芯片的世界坐标。
+        pos: [i32; 3],
+        /// 内容从哪来。
+        from: mw_network::authority::ChipSource,
+    },
     /// 切换木门，`lower` 是下半格。映射见 `cmd_life`。
     Door {
         /// 下半格的世界坐标。
@@ -94,6 +149,13 @@ pub enum SessionCmd {
         item: u32,
         /// 按键，见 [`AuthorityCommand::Palette`]。
         button: u8,
+    },
+    /// 库网终端上的操作。
+    Vault {
+        /// 终端方块的世界坐标。
+        pos: [i32; 3],
+        /// 具体操作。
+        op: mw_network::authority::VaultOp,
     },
     /// 工厂窗口操作：放入机器、给发电机加燃料、从机器取走成品。映射见 `cmd_factory`。
     Factory {
@@ -156,6 +218,24 @@ impl SessionCmd {
                 expect_rev,
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
+            Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
+            Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },
+            Self::Deck(edit) => AuthorityCommand::Deck(edit),
+            Self::Crew { post, order } => AuthorityCommand::Crew { post, order },
+            Self::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            } => AuthorityCommand::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            },
+            Self::Interact { pos } => AuthorityCommand::Interact { pos },
+            Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
+            Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {
                 kind,
                 slot,
@@ -169,6 +249,7 @@ impl SessionCmd {
                 button,
                 expect_rev,
             },
+            Self::Vault { pos, op } => AuthorityCommand::Vault { pos, op },
             Self::Factory {
                 pos,
                 kind,

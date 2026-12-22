@@ -208,12 +208,14 @@ impl Worker {
             Ok((_transport, how, view)) => {
                 if how != Transfer::Unchanged {
                     let scene = view.scene();
+                    self.source.set_water_tones(pos, scene.tones);
                     self.source.insert_cached(pos, &scene.chunk);
                     self.emit(SessionEvent::ChunkUpdated {
                         pos,
                         revision: scene.revision,
                         chunk: scene.chunk.clone(),
                         drops: view.drops().collect(),
+                        beams: view.beam_cores().collect(),
                     });
                 }
                 self.views.insert(pos, view);
@@ -223,6 +225,9 @@ impl Worker {
                     || self.stop_on_protocol_error(RequestError::of(&err))
                 {
                     return;
+                }
+                if RequestError::of(&err).is_none() {
+                    self.reject_chunk(pos, &err);
                 }
                 self.invalidate_scene(pos);
                 self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
@@ -262,6 +267,7 @@ impl Worker {
             self.last_sync_at = Instant::now();
             self.sync_wildlife().await;
             self.sync_pipe_cargo().await;
+            self.sync_decks().await;
             // 限制单次串行请求数，轮转游标使远处区块也能得到刷新。
             let count = self.loaded.len().min(16);
             let list: Vec<_> = self

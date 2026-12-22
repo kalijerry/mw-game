@@ -1,7 +1,9 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
+use super::{
+    BlockPack, Field, GroundCover, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -11,14 +13,7 @@ fn flip_hold(mode: &mut HoldMode) {
     };
 }
 
-fn mode_text(mode: HoldMode) -> String {
-    crate::i18n::tr(match mode {
-        HoldMode::Hold => "settings.val.hold",
-        HoldMode::Toggle => "settings.val.toggle",
-    })
-}
-
-fn audio_channel(f: Field) -> Option<SoundChannel> {
+pub(super) fn audio_channel(f: Field) -> Option<SoundChannel> {
     match f {
         Field::AudioMusic => Some(SoundChannel::Music),
         Field::AudioAmbient => Some(SoundChannel::Ambient),
@@ -60,7 +55,13 @@ impl Settings {
         matches!(
             f,
             Field::Vsync
+                | Field::Glow
+                | Field::DepthBlur
+                | Field::Upscale
+                | Field::UpscaleMethod
+                | Field::FrameGen
                 | Field::ShowFps
+                | Field::BushyLeaves
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevProbe
@@ -80,7 +81,13 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Glow => self.glow = !self.glow,
+            Field::DepthBlur => self.depth_blur = !self.depth_blur,
+            Field::Upscale => self.upscale.toggle(),
+            Field::UpscaleMethod => self.upscale.toggle_method(),
+            Field::FrameGen => self.upscale.toggle_generate(),
             Field::ShowFps => self.show_fps = !self.show_fps,
+            Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
@@ -112,6 +119,13 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
         }
+        if let Some(t) = self
+            .upscale
+            .fraction(f)
+            .or_else(|| self.appearance.fraction(f))
+        {
+            return t;
+        }
         match f {
             Field::RenderDistance => view_fraction(self.render_distance),
             Field::DetailDistance => view_fraction(self.detail_distance),
@@ -121,6 +135,11 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Glow => self.glow as u8 as f32,
+            Field::DepthBlur => self.depth_blur as u8 as f32,
+            Field::Shaders => self.shaders.fraction(),
+            Field::GroundCover => self.ground_cover.fraction(),
+            Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -129,6 +148,7 @@ impl Settings {
                 i as f32 / (FPS_CAPS.len() - 1) as f32
             }
             Field::ShowFps => self.show_fps as u8 as f32,
+            Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
@@ -151,7 +171,14 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::UpscaleMethod
+            | Field::FrameGen
+            | Field::Sharpness
+            | Field::UiStyle
+            | Field::UiBrightness => unreachable!("handled above"),
         }
     }
 
@@ -162,6 +189,9 @@ impl Settings {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
             return;
         }
+        if self.upscale.set_fraction(f, t) || self.appearance.set_fraction(f, t) {
+            return;
+        }
         match f {
             Field::RenderDistance => self.render_distance = view_at(t),
             Field::DetailDistance => self.detail_distance = view_at(t),
@@ -170,6 +200,12 @@ impl Settings {
             // 四档：自动、1×、2×、3×。
             Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::Shaders => {
+                self.shaders = ShaderTier::at(t);
+                self.upscale.needs_smoothing = self.shaders.needs_smoothing();
+            }
+            Field::GroundCover => self.ground_cover = GroundCover::at(t),
+            Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -183,7 +219,10 @@ impl Settings {
             Field::SimThreads => self.sim_threads = threads_at(t),
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
+            | Field::Glow
+            | Field::DepthBlur
             | Field::ShowFps
+            | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
@@ -201,72 +240,14 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
-        }
-    }
-
-    /// 面向玩家展示的当前值文本。
-    pub fn value_text(&self, f: Field) -> String {
-        if let Some(ch) = audio_channel(f) {
-            return format!("{}%", (self.audio.channel_volume(ch) * 100.0).round());
-        }
-        let on_off = |on: bool| {
-            crate::i18n::tr(if on {
-                "settings.val.on"
-            } else {
-                "settings.val.off"
-            })
-        };
-        match f {
-            Field::RenderDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.render_distance.to_string())],
-            ),
-            Field::DetailDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.detail_distance.to_string())],
-            ),
-            Field::Fov => format!("{}°", self.fov),
-            Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),
-            Field::GuiScale => format!("{}×", self.gui_scale),
-            Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
-            Field::MuteUnfocused => on_off(self.audio.mute_unfocused),
-            Field::FpsCap => match self.fps_cap {
-                0 => crate::i18n::tr("settings.val.unlimited"),
-                n => format!("{n}"),
-            },
-            Field::Vsync => on_off(self.vsync),
-            Field::ShowFps => on_off(self.show_fps),
-            Field::LookPanel => on_off(self.look_panel),
-            Field::AdvancedTips => on_off(self.advanced_tips),
-            Field::DevProbe => on_off(self.dev_probe),
-            Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
-                "settings.val.auto"
-            } else {
-                "settings.val.manual"
-            }),
-            Field::SimThreads => format!("{}", self.sim_threads),
-            Field::ChunkThreads => format!("{}", self.chunk_threads),
-            Field::Language => match self.locale.as_str() {
-                "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
-                "en_us" => crate::i18n::tr("settings.lang.en_us"),
-                other => other.to_owned(),
-            },
-            Field::SneakMode => mode_text(self.accessibility.sneak_mode),
-            Field::SprintMode => mode_text(self.accessibility.sprint_mode),
-            Field::InvertMouseY => on_off(self.accessibility.invert_mouse_y),
-            Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
-            Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
-            Field::ToggleUse => on_off(self.accessibility.toggle_use),
-            Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
-            Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
-            Field::AudioMusic
-            | Field::AudioAmbient
-            | Field::AudioBlocks
-            | Field::AudioMovement
-            | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::UpscaleMethod
+            | Field::FrameGen
+            | Field::Sharpness
+            | Field::UiStyle
+            | Field::UiBrightness => unreachable!("handled above"),
         }
     }
 }

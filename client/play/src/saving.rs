@@ -94,6 +94,9 @@ pub(super) fn open(
         profile.packs = mw_pack_host::profile_packs(pack_plan);
         let catalog = generator_catalog(palette, overrides);
         let gen = catalog.create(&pin, meta.seed)?;
+        #[cfg(feature = "factory")]
+        let gen = crate::expedition::dress(gen, &pin.preset, registry)?;
+        let gen = crate::hamlets::dress(gen, &pin.preset, registry);
         let source = Arc::new(SavedSource::new(gen, store));
         let saving = Some(Saving {
             source: source.clone(),
@@ -123,6 +126,12 @@ pub(super) fn open(
     profile.packs = mw_pack_host::profile_packs(pack_plan);
     let workers = WorldWorkers::new(&profile, requested)?;
     let world = crate::game_budget::generate_preset(seed, palette, &workers, preset)?;
+    #[cfg(feature = "factory")]
+    let world = {
+        let mut world = world;
+        world.gen = crate::expedition::dress(world.gen, preset, registry)?;
+        world
+    };
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
     let pin = GeneratorPin::new(GeneratorPin::default().version, preset)?;
@@ -149,7 +158,8 @@ pub(super) fn open(
                 .write(&mut meta);
                 let store =
                     DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
-                let source = Arc::new(SavedSource::new(world.gen, store));
+                let gen = crate::hamlets::dress(world.gen, preset, registry);
+                let source = Arc::new(SavedSource::new(gen, store));
                 Ok((
                     source.clone() as Arc<dyn ChunkSource + Send + Sync>,
                     Saving {
@@ -174,7 +184,10 @@ pub(super) fn open(
                 }
             }
         }
-        None => (Arc::new(world.gen), None),
+        None => (
+            Arc::new(crate::hamlets::dress(world.gen, preset, registry)),
+            None,
+        ),
     };
     Ok(Opened {
         seed,

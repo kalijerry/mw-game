@@ -12,12 +12,12 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
+machine = ["dep:mw-mod-endgame-site", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
 automation = ["dep:mw-mod-automation"]
-blocks = ["dep:mw-mod-blocks", "dep:mw-mod-camera"]
+blocks = ["dep:mw-mod-blocks", "dep:mw-mod-camera", "dep:mw-command", "dep:mw-crew", "dep:mw-expedition", "dep:mw-mod-expedition"]
 chronicle = ["dep:mw-mod-chronicle"]
 claims = ["dep:mw-mod-claims"]
 culture = ["dep:mw-mod-culture"]
@@ -26,19 +26,21 @@ drops = ["dep:mw-mod-drops"]
 economy = ["dep:mw-mod-economy"]
 endgame = ["dep:mw-mod-endgame", "dep:mw-content"]
 gates = ["dep:mw-mod-gates"]
+area = ["dep:mw-mod-gear"]
 gear = ["dep:mw-mod-gear"]
 gridstore = ["dep:mw-mod-gridstore"]
-magic = ["dep:mw-mod-magic", "dep:mw-content"]
+magic = ["dep:mw-mod-magic", "dep:mw-magic", "dep:mw-content"]
 reactor = ["dep:mw-mod-reactor"]
-research = ["dep:mw-mod-research"]
+research = ["dep:mw-mod-research", "dep:mw-content"]
 settle = ["dep:mw-mod-settle"]
 survey = ["dep:mw-mod-survey"]
 waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
-factory = ["fluidfield", "logistics", "machine", "power", "structure"]
+plant = ["dep:mw-mod-plant"]
+factory = ["fluidfield", "logistics", "machine", "plant", "power", "structure"]
 extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
-all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks"]
+all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "area"]
 
 [dependencies]
 mw-items.workspace = true
@@ -48,9 +50,11 @@ mw-vault = { workspace = true, optional = true }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
+mw-mod-endgame-site = { path = "../mw-mod-endgame-site", optional = true }
 mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
+mw-mod-plant = { path = "../mw-mod-plant", optional = true }
 mw-mod-power = { workspace = true, optional = true }
 mw-mod-structure = { workspace = true, optional = true }
 mw-mod-vault = { workspace = true, optional = true }
@@ -59,6 +63,10 @@ mw-mod-combat = { workspace = true, optional = true }
 mw-mod-automation = { workspace = true, optional = true }
 mw-mod-blocks = { workspace = true, optional = true }
 mw-mod-camera = { workspace = true, optional = true }
+mw-command = { workspace = true, optional = true }
+mw-crew = { workspace = true, optional = true }
+mw-expedition = { workspace = true, optional = true }
+mw-mod-expedition = { workspace = true, optional = true }
 mw-mod-chronicle = { workspace = true, optional = true }
 mw-mod-claims = { workspace = true, optional = true }
 mw-mod-culture = { workspace = true, optional = true }
@@ -69,6 +77,7 @@ mw-mod-endgame = { workspace = true, optional = true }
 mw-mod-gates = { workspace = true, optional = true }
 mw-mod-gear = { workspace = true, optional = true }
 mw-mod-gridstore = { workspace = true, optional = true }
+mw-magic = { workspace = true, optional = true }
 mw-mod-magic = { workspace = true, optional = true }
 mw-mod-reactor = { workspace = true, optional = true }
 mw-mod-research = { workspace = true, optional = true }
@@ -77,3 +86,6 @@ mw-mod-survey = { workspace = true, optional = true }
 mw-mod-waypoints = { workspace = true, optional = true }
 mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }
+
+[dev-dependencies]
+mw-vehicle-plan.workspace = true

@@ -9,6 +9,7 @@
 //! | module | role | needs from outside |
 //! | --- | --- | --- |
 //! | [`store`] | chests, tanks, the [`store::ItemStore`] trait | nothing |
+//! | [`changes`] | which chests changed since a host last asked | nothing |
 //! | [`belt`] | item line with per-segment service time | an `ItemStore` at each end |
 //! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
 //! | [`pump`] | hand, clockwork and motor extraction | [`pump::Power`] for motors |
@@ -17,6 +18,7 @@
 //! | [`route`] | route finding and channel sharing traits | [`route::Topology`] |
 //! | [`tier`] | speed and heat limits from material tier | nothing, rules swap via `PipeRules` |
 //! | [`conduit`] | block names, tier and family of each conduit block | a world block registry |
+//! | [`conveyor`] | conveyor belt and mechanical arm movement | [`conveyor::Ports`] for what they touch |
 //! | [`view`] | read-only cargo placement for drawing | nothing |
 //!
 //! # Where other modules plug in
@@ -40,8 +42,11 @@
 
 pub mod arrow;
 pub mod belt;
+pub mod changes;
 pub mod client;
 pub mod conduit;
+pub mod conveyor;
+pub mod drawer_convert;
 pub mod fluid;
 pub mod grid;
 pub mod junction;
@@ -72,6 +77,7 @@ pub mod tag;
 pub mod tag_codec;
 pub mod tag_look;
 pub mod tag_machine;
+mod tank;
 pub mod tier;
 pub mod tree_link;
 pub mod tree_set;

@@ -9,10 +9,9 @@
 use super::terrain::TerrainSnapshot;
 use anyhow::{anyhow, Result};
 use mw_factory_host::FactoryState;
-use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_logistics::site::Containers;
-use mw_save::{DirStore, StateStore};
-use mw_world::{BlockPos, ChunkPos, Registry, World};
+use mw_save::StateStore;
+use mw_world::{BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, VecDeque};
 
 pub(super) struct FactoryHost {
@@ -33,96 +32,16 @@ pub(super) struct FactoryHost {
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
     sync_chests: mw_factory_host::ChestSync,
+    /// 服务端箱子的变化读到哪了。
+    chests_seen: mw_mod_containers::Seen,
+    /// 拍预演快照时带给浏览器的装配信息。
+    origin: rehearsal::Origin,
+    vault: Option<vault::ServerVault>,
+    /// 控制器接着的熔炉。
+    furnaces: furnaces::Furnaces,
 }
 
 impl FactoryHost {
-    /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，编号与玩家背包用的一致。
-    pub(super) fn for_plan(
-        plan: &mw_runtime::PackPlan,
-        registry: &Registry,
-        (seed, now_ms): (i64, u64),
-        store: &mut DirStore,
-    ) -> Result<Option<Self>> {
-        if !plan.contains("machine") {
-            return Ok(None);
-        }
-        let (items, recipes) = super::pack_wire::build(plan)?;
-        let rev = domain::load_rev(store)?;
-        let saved_chunks = chunks::load(store)?;
-        let clock = clock::load(store)?.unwrap_or(now_ms);
-        let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
-        if let Some(h) = host.as_mut() {
-            h.rev = rev;
-            h.resume = match saved_chunks {
-                Some(list) => list,
-                None => h.scan_saved(store),
-            };
-        }
-        Ok(host)
-    }
-
-    /// 开服时装配；方块表缺少机器方块（旧存档、纯底座）时返回 `None`，服务端照常运行。
-    #[cfg(test)]
-    pub(super) fn open(
-        registry: &Registry,
-        items: ItemRegistry,
-        recipes: &RecipeRegistry,
-        seed: i64,
-        store: Option<&mut DirStore>,
-        now_ms: u64,
-    ) -> Option<Self> {
-        Self::open_checked(registry, items, recipes, seed, store, now_ms).unwrap()
-    }
-
-    fn open_checked(
-        registry: &Registry,
-        items: ItemRegistry,
-        recipes: &RecipeRegistry,
-        seed: i64,
-        store: Option<&mut DirStore>,
-        now_ms: u64,
-    ) -> Result<Option<Self>> {
-        let mut store = store;
-        let (state, industrial_ms) =
-            match FactoryState::open(registry, items, recipes, seed, store.as_deref_mut()) {
-                Ok(v) => v,
-                Err(e) => {
-                    eprintln!("mw-network: 工厂线未装配：{e}");
-                    return Ok(None);
-                }
-            };
-        let mut state = state;
-        sites::install(&mut state, registry);
-        let mut host = Self {
-            state,
-            mirror: World::new(),
-            seen: BTreeMap::new(),
-            containers: Containers::new(registry, 64),
-            last_ms: now_ms,
-            rev: 0,
-            pending: VecDeque::new(),
-            return_skip: 0,
-            lost_fluids: 0,
-            resume: Vec::new(),
-            sync_chests: Default::default(),
-        };
-        if let Some(store) = store {
-            host.load_returns(store)?;
-            host.state
-                .align(now_ms.max(industrial_ms), store)
-                .map_err(|e| anyhow!("工厂状态对齐失败：{e}"))?;
-        }
-        Ok(Some(host))
-    }
-
-    /// 刚提交的使用方块留下的提示编码；没有提示为 0。联机回执借 `placements` 位带给客户端。
-    pub(super) fn take_use_notice(&mut self) -> u64 {
-        self.state
-            .industry
-            .take_notice()
-            .map_or(0, mw_mod_factory::use_notice_code)
-    }
-
     #[cfg(test)]
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
@@ -133,6 +52,7 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
+        self.vault_events(&events);
         // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
         let dropped =
             self.state
@@ -155,6 +75,33 @@ impl FactoryHost {
         self.state.take_block_edits(&self.mirror)
     }
 
+    /// 下一步控制器可能动到的熔炉，调用方先把它们补算到当前时刻。
+    pub(super) fn furnaces_to_catch_up(&mut self) -> Vec<[i32; 3]> {
+        self.furnaces.begin()
+    }
+
+    /// 熔星炉控制器（位置、朝向、是否成形），和结构的变化次数；后者没变时前者也没变。
+    pub(super) fn star_forges(
+        &self,
+    ) -> (
+        u64,
+        impl Iterator<Item = (BlockPos, mw_forge_ring::Facing, bool)> + '_,
+    ) {
+        let structures = &self.state.structures;
+        let list = structures.tracked_of(mw_forge_ring::STAR_FORGE_ID);
+        (structures.changes(), list)
+    }
+
+    /// 镜像里有没有这一格，没有就是所在区块还没载入。
+    pub(super) fn knows(&self, at: BlockPos) -> bool {
+        mw_world::BlockAccess::block(&self.mirror, at).is_some()
+    }
+
+    /// 工厂状态，只读。
+    pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
+        &self.state
+    }
+
     /// 工厂时钟（游戏毫秒）。
     pub(super) fn clock_ms(&self) -> u64 {
         self.last_ms
@@ -171,6 +118,8 @@ impl FactoryHost {
     ) -> Result<bool> {
         self.bind_locks(&server.locks);
         self.sync_chests
+            .note_source(server.changed_since(&mut self.chests_seen));
+        self.sync_chests
             .clear_removed(&self.containers, &chest_source::ServerChests(server));
         self.sync_world(snap, revs);
         self.sync_chests
@@ -181,6 +130,11 @@ impl FactoryHost {
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
         self.state.craft_sites(&self.mirror, &mut self.containers);
+        self.furnaces.refresh(server);
+        self.state
+            .tick_controllers(&self.mirror, &mut self.containers);
+        let cooked = self.furnaces.write_back(server);
+        self.tick_vault(dt);
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
@@ -191,7 +145,9 @@ impl FactoryHost {
                 self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
             }
         }
-        Ok(back.touched)
+        // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
+        let moved = self.tick_vault_ports(dt, server);
+        Ok(back.touched || cooked || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
@@ -220,7 +176,8 @@ impl FactoryHost {
 
     /// 写出全部工厂域，返回失败的域与原因。
     pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        let failed = self.state.save_domains(store);
+        let mut failed = self.state.save_domains(store);
+        failed.extend(self.save_vault(store));
         domain::save_rev(self.rev, store)?;
         clock::save(self.last_ms, store)?;
         self.save_chunks(store)?;
@@ -234,22 +191,32 @@ impl FactoryHost {
 }
 
 pub(super) mod card;
-mod chest_source;
+pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+mod furnaces;
+pub(super) mod link;
+mod open;
+mod rehearsal;
 mod replayed_returns;
+mod rules;
 mod sites;
 mod vacuum;
+pub(super) mod vault;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;
 #[cfg(test)]
 mod clock_tests;
 #[cfg(test)]
+mod cutter_tests;
+#[cfg(test)]
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod link_tests;
 #[cfg(test)]
 mod locked_tank_tests;
 #[cfg(test)]
@@ -257,9 +224,13 @@ mod look_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]
+mod plant_page_tests;
+#[cfg(test)]
 mod replay_chest_tests;
 #[cfg(test)]
 mod replay_clock_tests;
+#[cfg(test)]
+mod replay_conveyor_tests;
 #[cfg(test)]
 mod replay_equivalence_tests;
 #[cfg(test)]
@@ -276,6 +247,5 @@ mod tank_tests;
 mod tests;
 #[cfg(test)]
 mod vacuum_tests;
-
 #[cfg(test)]
 mod vacuum_use_tests;
