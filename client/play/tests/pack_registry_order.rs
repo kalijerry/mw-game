@@ -53,10 +53,19 @@ fn item_order_matches_direct_calls() {
         }
     }
 
+    // 魔法生存配方紧跟魔法分片物品。
+    direct
+        .append(
+            r#"{"items":[]}"#,
+            include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
+        )
+        .unwrap();
+
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
     mw_packs::command_post::append_item(&mut direct).unwrap();
     mw_packs::rack::append_items(&mut direct).unwrap();
+    mw_packs::vehicle::append_items(&mut direct).unwrap();
 
     let plan = plan();
     let mut via = via_base(&plan);
@@ -251,6 +260,7 @@ fn block_order_matches_direct_calls() {
     mw_packs::command_post::register_block(&mut direct).unwrap();
     mw_packs::expedition::register_blocks(&mut direct).unwrap();
     mw_packs::rack::register_block(&mut direct).unwrap();
+    mw_packs::vehicle::register_blocks(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

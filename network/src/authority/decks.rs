@@ -42,7 +42,8 @@ impl Decks {
             eprintln!("mw-network: attached spaces skip unknown blocks {missing:?}");
         }
         let mut rings = BTreeMap::new();
-        for (key, space) in spaces.iter() {
+        // 首尾相接的才是大环；载具也存在这里，服务端还不认识，原样留在存档里。
+        for (key, space) in spaces.iter().filter(|(_, s)| s.wrap().is_some()) {
             let (ring, _) = decode_ring(space.note())
                 .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
             rings.insert(key, ring);
@@ -126,11 +127,17 @@ mod tests {
         let key = made.add_ring(ring, &[(at, BlockId(1))]);
         let space = made.spaces.get_mut(SpaceKey(key)).unwrap();
         space.set_note(encode_ring(&ring, None));
+        let cart = made.spaces.create(None);
+        made.spaces
+            .get_mut(cart)
+            .unwrap()
+            .set_note(b"cart".to_vec());
         let mut ledger = SaveLedger::default();
         made.spaces.save(&mut store, &mut ledger, &blocks).unwrap();
 
         let read = Decks::open(&mut store, &blocks).unwrap();
         let deck = read.at(key, 9_000).unwrap();
+        assert!(read.at(cart.0, 9_000).is_none(), "载具不挡开服，也还上不去");
         assert_eq!(deck.placed, made.at(key, 9_000).unwrap().placed);
         let is =
             |x, want| matches!(deck.cell(BlockPos::new(x, 2, 0)), DeckCell::Block(b) if b == want);

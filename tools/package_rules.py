@@ -18,12 +18,12 @@ APPS = {
         "mw-console-gateway", "mw-crashdump", "mw-crew", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-keymap", "mw-lab", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
-        "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-player", "mw-program", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit",
     }),
     "mw-graphics": ("client/graphics", {
         "ash", "bytemuck", "egui", "egui-wgpu", "glam", "libloading", "mw-scene", "objc2", "objc2-foundation",
-        "objc2-metal", "png", "pollster", "wgpu", "wgpu-ffx",
+        "objc2-metal", "mw-trace", "png", "pollster", "wgpu", "wgpu-ffx",
     }),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
