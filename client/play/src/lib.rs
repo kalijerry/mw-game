@@ -109,6 +109,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod look_aim;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
