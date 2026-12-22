@@ -68,13 +68,16 @@ fn lamp_seen(k: i32, v: vec3<f32>) -> f32 {
     return open / 16.;
 }
 
-// 灯光落在一个面上有多亮，不含遮蔽。`block` 是方块光。
-fn lamps_on(world: vec3<f32>, n: vec3<f32>, block: f32) -> vec3<f32> {
-    let spread = lamp_light(block);
-    if !on(FX_LAMP) || block <= 0. { return spread; }
-    var direct = vec3(0.);
-    // 方块光里有多少来自这几盏灯：来自它们的改由下面逐盏算，只留一点四处弹开的光。
+struct FromLamps {
+    light: vec3<f32>, // 直接照到、已按材质反射的亮度，不含遮蔽
+    rest: f32,        // 方块光还留几成：来自这几盏灯的已经逐盏算过，只留一点四处弹开的
+}
+
+// `face` 是几何面的法线，`block` 是方块光。
+fn near_lamps(s: Skin, v: vec3<f32>, world: vec3<f32>, face: vec3<f32>, block: f32) -> FromLamps {
+    var light = vec3(0.);
     var known = 0.;
+    if !on(FX_LAMP) || block <= 0. { return FromLamps(light, 1.); }
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
         if lamp.color.w <= 0. { continue; }
@@ -84,15 +87,15 @@ fn lamps_on(world: vec3<f32>, n: vec3<f32>, block: f32) -> vec3<f32> {
         let steps = abs(to.x) + abs(to.y) + abs(to.z);
         let level = (lamp.at.w - steps) / 15.;
         known = max(known, lamp.color.w * smoothstep(-0.13, -0.05, level - block));
-        // 方块光传不到的地方灯也照不到，挡住阴影图漏光。
-        let facing = dot(n, to) / max(d, 1e-3);
-        if facing <= 0. { continue; }
+        // 叶片透光，背面来的灯也要算。
+        if dot(face, to) <= 0. && s.thin <= 0. { continue; }
         let edge = 1. - smoothstep(0.75, 1., d / (lamp.at.w + 1.));
-        let bright = facing * edge * lamp.color.w / (1. + 0.6 * d * d);
+        let bright = edge * lamp.color.w / (1. + LAMP_FALL * d * d);
         if bright < 1e-4 { continue; }
-        direct += lamp.color.rgb * bright * lamp_seen(k, n * 0.04 - to);
+        let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
+        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
     }
-    return spread * mix(1., 0.12, known) + direct;
+    return FromLamps(light, mix(1., 0.12, known));
 }
 
 // 画阴影图。发光的面和灯自己那一格里的东西不挡自己的光。
