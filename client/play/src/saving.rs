@@ -237,7 +237,6 @@ impl Saving {
         if list.is_empty() {
             return Ok(());
         }
-
         self.source.with_store(|s| {
             list.iter().for_each(|(p, c)| s.put(*p, c));
             if self.retry_snapshot {
