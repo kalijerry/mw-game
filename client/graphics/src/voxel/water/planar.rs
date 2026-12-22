@@ -79,7 +79,7 @@ fn turned(view: &View, eye: Vec3, height: f32) -> Lens {
         fovy: half.y.atan() * 2.,
         aspect: half.x / half.y,
         far: view.rays.planes[1],
-        // 只给运动通道用，倒影不算运动；草叶的摆动另按全局时间。
+        // 只有运动信息用到时间，倒影不算运动信息。
         seconds: 0.,
     }
 }
