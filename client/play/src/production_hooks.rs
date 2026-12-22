@@ -86,13 +86,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             registry: f.registry,
             at_ms: 0,
         };
-        let moved = vault.tick_ports(&mut local, &items, t.to - t.from);
+        let tanks = p.factory.as_mut().map(|state| (state, world));
+        let moved = vault.tick_ports(&mut local, &items, t.to - t.from, tanks);
         f.times.lap("ports");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
             return moved;
         };
-        let notice = f.disk_round(vault, &mut s, f.action, f.target, f.pressed);
+        let tanks = p.factory.as_mut();
+        let notice = f.disk_round(vault, tanks, &mut s, f.action, f.target, f.pressed);
         let changed = moved || notice.is_some();
         f.notices.extend(notice);
         f.survival = Some(s);
@@ -101,6 +103,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     }));
     hooks.push(Hook(DROPS_ID, PostSim, |p, f, _t| {
         if let Some(s) = f.survival.as_ref() {
+            p.settled.creative = s.mode == Mode::Creative;
             let drops = std::mem::take(&mut f.drops);
             f.drops = if s.mode == Mode::Creative {
                 crate::creative::discard_items(drops)
@@ -108,6 +111,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
                 p.base.loose.drop_from_machines(s.items, drops)
             };
         }
+        f.drops.extend(p.settled.take_spilled());
         let active = p.base.loose.all().iter().next().is_some();
         #[cfg(feature = "factory")]
         if f.vacuum_enabled && crate::actions::vacuum::advance(p, f, _t) {
@@ -137,21 +141,10 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
     // 世界事件一次交给工厂：管线标签、储罐、机器入账、结构成形、热力与管线重建，
     // 顺序由 `FactoryState::on_events_with_chests` 保证；箱子钩子已在前面提交。
     hooks.push(Hook(mw_mod_machine::MACHINE_ID, Commands, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        let back = factory.on_events_with_chests(
-            f.streamer.world(),
-            f.events,
-            f.terrain_events,
-            &mut crate::factory_state::ChestsAdapter {
-                chests: &mut p.base.chests,
-                ports: p.base.locks.ports().clone(),
-                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
-            },
-        );
+        let (device, all) = p.settled.unseen(f.events, f.terrain_events);
+        let back = p.factory_events(f.streamer.world(), f.registry, device, all);
         let changed = !back.is_empty();
-        f.drops.extend(crate::factory_state::into_base_drops(back));
+        f.drops.extend(back);
         f.times.lap("events");
         changed || !f.events.is_empty() || !f.terrain_events.is_empty()
     }));
