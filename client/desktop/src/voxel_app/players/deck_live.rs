@@ -203,10 +203,9 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     run(pair, "挖下的到手", 10, still, |pair| {
         pair[0].bag.held().is_some()
     });
-    // 上一次挖的预测还没结清时，这一下会被忽略，所以每秒点一次，放完手里就空了。
-    let frames = std::cell::Cell::new(0);
+    let click = std::cell::Cell::new(true);
     let put = |_: &mut Client| {
-        let now = frames.replace(frames.get() + 1) % 60 == 0;
+        let now = click.replace(false);
         FrameInput {
             use_pressed: now,
             use_held: now,
