@@ -253,22 +253,19 @@ fn hull_floats_on_a_lake_with_air_below() {
 }
 
 #[test]
-fn broken_off_tail_returns_to_the_world() {
+fn broken_off_arm_returns_to_the_world() {
     let mut y = Yard::new();
     let core = y.car(CAR);
-    // 车尾用一格玻璃连着一大块木板，拖着走容易断。
+    // 右边用一格玻璃挑着一块木板，路边的石柱正好撞在玻璃上。
     let (glass, planks) = (y.id("base:glass"), y.id("base:planks"));
-    y.set(core.offset([0, 0, -3]), glass);
-    for x in -2..3 {
-        for h in 0..3 {
-            y.set(core.offset([x, h, -4]), planks);
-        }
+    y.set(core.offset([3, 0, 0]), glass);
+    for z in -1..2 {
+        y.set(core.offset([4, 0, z]), planks);
+        y.set(core.offset([5, 0, z]), planks);
     }
     let stone = y.id("base:stone");
     for h in 1..7 {
-        for x in -6..7 {
-            y.set(BlockPos::new(CAR.x + x, FLOOR + h, CAR.z - 45), stone);
-        }
+        y.set(BlockPos::new(CAR.x + 3, FLOOR + h, CAR.z - 30), stone);
     }
     let count = y.count();
     let key = y.launch(core, Heading::North).unwrap();
