@@ -267,7 +267,8 @@
         "side": "tech_pearl_machine_merge_copper_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "alloy_hearth"
     },
     "base:alloyer_t2": {
       "emission": 0.35,
@@ -277,7 +278,8 @@
         "side": "tech_pearl_machine_merge_copper_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "alloy_hearth_iron"
     },
     "base:alloyer_t3": {
       "emission": 0.35,
@@ -287,7 +289,8 @@
         "side": "tech_pearl_machine_merge_copper_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "alloy_foundry"
     },
     "base:alloyer_t4": {
       "emission": 0.35,
@@ -297,7 +300,8 @@
         "side": "tech_pearl_machine_merge_copper_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "arc_furnace"
     },
     "base:alloyer_t5": {
       "emission": 0.35,
@@ -616,7 +620,8 @@
           "top": "assembler_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "assembly_bench"
     },
     "base:assembler_t2": {
       "emission": 0.35,
@@ -626,7 +631,8 @@
         "side": "tech_pearl_machine_gear_glow_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembly_bench_iron"
     },
     "base:assembler_t3": {
       "emission": 0.35,
@@ -636,7 +642,8 @@
         "side": "tech_pearl_machine_gear_glow_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembly_turret"
     },
     "base:assembler_t4": {
       "emission": 0.35,
@@ -45266,73 +45273,85 @@
         "color": "#7eeaf0",
         "level": 10
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_beacon"
     },
     "base:voyage_cargo_console": {
       "faces": {
         "all": "voyage_cargo_console"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_cargo_console"
     },
     "base:voyage_console": {
       "faces": {
         "all": "voyage_console"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_console"
     },
     "base:voyage_drill": {
       "faces": {
         "all": "voyage_drill"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_drill"
     },
     "base:voyage_hull": {
       "faces": {
         "all": "voyage_hull"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_hull"
     },
     "base:voyage_mast": {
       "faces": {
         "all": "voyage_mast"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_mast"
     },
     "base:voyage_nose": {
       "faces": {
         "all": "voyage_nose"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_nose"
     },
     "base:voyage_pad": {
       "faces": {
         "all": "voyage_pad"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_pad"
     },
     "base:voyage_pod": {
       "faces": {
         "all": "voyage_pod"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_pod"
     },
     "base:voyage_rail": {
       "faces": {
         "all": "voyage_rail"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_rail"
     },
     "base:voyage_strut": {
       "faces": {
         "all": "voyage_strut"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_strut"
     },
     "base:voyage_tank": {
       "faces": {
         "all": "voyage_tank"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "voyage_tank"
     },
     "base:wafer_cleaner_t5": {
       "emission": 0.35,
@@ -46019,7 +46038,8 @@
         "side": "tech_pearl_machine_fan_frost",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "windmill"
     },
     "base:wind_tower_segment": {
       "faces": {

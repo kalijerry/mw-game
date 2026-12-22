@@ -28,6 +28,7 @@ mod stage;
 mod targets;
 mod upscale;
 mod view;
+pub mod viewmodel;
 pub mod voxel;
 
 pub use device::GpuReport;
@@ -73,14 +74,14 @@ pub struct Renderer {
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
     /// 相机周围的体素网格，有人要读时才建，见 [`grid::GridWriter`]。
     grid: Option<grid::VoxelGrid>,
-    /// 建过多少次网格。
-    grids: u64,
     tracing: grid::Tracing,
     /// 装上后两张真实帧之间多送一张生成的画面。
     generation: Option<framegen::Generation>,
     generation_problem: Option<String>,
     shots: capture::Shots,
     peek: peek::Peeking,
+    /// 第一人称的手。
+    hand: viewmodel::ViewModel,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
@@ -134,12 +135,12 @@ impl Renderer {
             culler: None,
             effects: Vec::new(),
             grid: None,
-            grids: 0,
             tracing: grid::Tracing::default(),
             generation: None,
             generation_problem: None,
             shots: Default::default(),
             peek: Default::default(),
+            hand: Default::default(),
             scratch: None,
             time_of_day: 0.45,
             revision: None,
@@ -220,6 +221,7 @@ impl Renderer {
             }
             let earlier = self.scene(&mut encoder, frame, clean.as_ref().unwrap_or(&target));
             let made = self.generate(&mut encoder, &target);
+            self.draw_hand(&mut encoder, [Some(&target), made.as_ref()]);
             let scene = t1.elapsed();
             mw_trace::past("draw.scene", t1, t1 + scene);
             let t2 = Instant::now();
