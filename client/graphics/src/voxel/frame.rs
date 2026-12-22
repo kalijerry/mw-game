@@ -127,7 +127,7 @@ impl VoxelRenderer {
         self.select_shadow_casters(device, queue, eye);
     }
 
-    fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+    pub(super) fn draw_sky(&self, pass: &mut RenderPass<'_>) {
         self.bind(pass, &self.active().sky);
         pass.draw(0..3, 0..1);
     }
