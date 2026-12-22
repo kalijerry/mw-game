@@ -151,6 +151,7 @@ impl VoxelGame {
             let changed = old.iter().zip(chunk.iter()).filter(|(a, b)| a.1 != b.1);
             changed.take(BULK_CELLS).count() == BULK_CELLS
         });
+        self.note_remote_booms(pos, &chunk);
         self.dim.streamer.world_mut().insert_chunk(pos, chunk);
         if bulk {
             self.dim.streamer.swap_together();
