@@ -4,6 +4,7 @@
 //! 方块变化怎样进交接日志在 `journal`，出发和停车的命令在 `exec_fleet`。
 mod cargo;
 mod journal;
+mod strays;
 #[cfg(test)]
 mod tests;
 mod yard;
@@ -42,6 +43,7 @@ pub(super) struct Decks {
     stamp: u64,
     /// 还没捎给玩家的话：命令为什么没成。
     told: BTreeMap<PlayerId, String>,
+    strays: strays::Strays,
 }
 
 /// 某一刻的一个附着空间。
