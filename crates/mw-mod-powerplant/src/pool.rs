@@ -23,7 +23,12 @@ pub struct PoolCore {
     carry: u64,
     /// 烧完了、出料口还没放得下的燃料棒。它们占着格架，不退出去就装不进新的。
     spent_rods: u64,
+    /// 离“不在换料”还有多久（毫秒）。只给画面看，不进存档。
+    refuel_ms: u64,
 }
+
+/// 最近一次有燃料棒进出后，多久之内算在换料（毫秒）。
+const REFUEL_HOLD_MS: u64 = 5_000;
 
 impl Default for PoolCore {
     fn default() -> Self {
@@ -42,6 +47,7 @@ impl PoolCore {
             beat: Beat::default(),
             carry: 0,
             spent_rods: 0,
+            refuel_ms: 0,
         }
     }
 
@@ -54,6 +60,7 @@ impl PoolCore {
             beat: Beat::from_wait(word(0))?,
             carry: word(1),
             spent_rods: word(2),
+            refuel_ms: 0,
             pool,
         };
         (core.carry < ML_SHARES && core.free_slots().is_some()).then_some(core)
@@ -73,7 +80,9 @@ impl PoolCore {
     fn return_spent(&mut self, r: &Run<'_>) {
         if let (Some(item), 1..) = (r.ids.item("fission_rod_spent"), self.spent_rods) {
             let n = u32::try_from(self.spent_rods).unwrap_or(u32::MAX);
-            self.spent_rods -= u64::from(r.ports.put_items(Role::ItemOut, item, n));
+            let out = u64::from(r.ports.put_items(Role::ItemOut, item, n));
+            self.spent_rods -= out;
+            self.note_moved(out);
         }
     }
 
@@ -87,9 +96,17 @@ impl PoolCore {
         r.ports
             .take_items(Role::ItemIn, item, (n * RODS_PER_ASSEMBLY) as u32);
         self.pool.load(n);
+        self.note_moved(n);
+    }
+
+    fn note_moved(&mut self, n: u64) {
+        if n > 0 {
+            self.refuel_ms = REFUEL_HOLD_MS;
+        }
     }
 
     fn step(&mut self, r: &Run<'_>) {
+        self.refuel_ms = self.refuel_ms.saturating_sub(BEAT_MS);
         self.return_spent(r);
         self.load_fresh(r);
         let fluids = r.ids.fluid("steam").zip(r.ids.fluid("water"));
@@ -139,6 +156,10 @@ impl Device for PoolCore {
 
     fn steam_ml_s(&self) -> u64 {
         self.pool.heat_per_s() * STEAM_ML_PER_HEAT
+    }
+
+    fn refuelling(&self) -> bool {
+        self.refuel_ms > 0
     }
 
     fn set_shelter(&mut self, qualified: bool) {

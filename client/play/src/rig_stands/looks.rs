@@ -60,6 +60,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         std::mem::swap(&mut self.dim.rigs.told, &mut rigs.told);
         self.dim.rigs = rigs;
+        out.extend(self.spectacle_stands(now_ms));
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {
             out.retain(|s| s.placed.at[1] <= top as f32);
