@@ -27,7 +27,7 @@ fn a_full_line_costs_forty_presses_and_every_piece_fits_the_assembler() {
         assert_eq!(makers.len(), 1, "{key} 应恰有一条配方");
         assert_eq!(makers[0].station, "assembler", "{key}");
         for s in makers[0].ingredients() {
-            let n = u32::from(s.count);
+            let n = s.count;
             assert!((1..=ASSEMBLER_CAP).contains(&n), "{key} 一种料要 {n} 件");
             let sum = match items.get(s.item).key.as_str() {
                 "plate_titanium" => &mut plates,
