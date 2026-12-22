@@ -1,11 +1,5 @@
-#!/usr/bin/env python3
-"""画钓鱼三件物品的图标（自绘，16×16）。用法：python3 -B tools/pack_fishing.py"""
-from pathlib import Path
-
+"""画钓鱼三件物品的图标（自绘，16×16）。由 pack_items 调用。"""
 from PIL import Image
-
-OUT = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/item"
-
 
 def rod():
     im = Image.new("RGBA", (16, 16))
@@ -34,7 +28,6 @@ def fish(body, belly, edge):
     return im
 
 
-if __name__ == "__main__":
-    rod().save(OUT / "fishing_rod.png")
-    fish((106, 140, 160), (188, 206, 214), (62, 86, 104)).save(OUT / "raw_fish.png")
-    fish((190, 120, 52), (226, 168, 92), (118, 68, 30)).save(OUT / "cooked_fish.png")
+def fishing_icons():
+    return {"fishing_rod": rod(), "raw_fish": fish((106, 140, 160), (188, 206, 214), (62, 86, 104)),
+            "cooked_fish": fish((190, 120, 52), (226, 168, 92), (118, 68, 30))}

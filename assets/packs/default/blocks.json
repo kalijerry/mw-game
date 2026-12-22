@@ -17957,6 +17957,67 @@
       },
       "model": "faces"
     },
+    "base:ruin_door_t1": {
+      "faces": {
+        "all": "ruin_door_t1"
+      },
+      "light": {
+        "color": "#7eeaf0",
+        "level": 1
+      },
+      "model": "faces"
+    },
+    "base:ruin_door_t2": {
+      "faces": {
+        "all": "ruin_door_t2"
+      },
+      "light": {
+        "color": "#f5b53c",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:ruin_door_t3": {
+      "faces": {
+        "all": "ruin_door_t3"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ruin_floor": {
+      "faces": {
+        "all": "ruin_floor"
+      },
+      "model": "faces"
+    },
+    "base:ruin_hidden_door": {
+      "emission": 0.35,
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:ruin_marker": {
+      "faces": {
+        "all": "ruin_marker"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:ruin_pillar": {
+      "faces": {
+        "down": "ruin_pillar_top",
+        "side": "ruin_pillar_side",
+        "up": "ruin_pillar_top"
+      },
+      "model": "faces"
+    },
     "base:ruin_sealed_chest": {
       "faces": {
         "down": "chest_top",
@@ -18032,67 +18093,6 @@
           }
         ]
       }
-    },
-    "base:ruin_door_t1": {
-      "faces": {
-        "all": "ruin_door_t1"
-      },
-      "light": {
-        "color": "#7eeaf0",
-        "level": 1
-      },
-      "model": "faces"
-    },
-    "base:ruin_door_t2": {
-      "faces": {
-        "all": "ruin_door_t2"
-      },
-      "light": {
-        "color": "#f5b53c",
-        "level": 2
-      },
-      "model": "faces"
-    },
-    "base:ruin_door_t3": {
-      "faces": {
-        "all": "ruin_door_t3"
-      },
-      "light": {
-        "color": "#a68cf4",
-        "level": 3
-      },
-      "model": "faces"
-    },
-    "base:ruin_floor": {
-      "faces": {
-        "all": "ruin_floor"
-      },
-      "model": "faces"
-    },
-    "base:ruin_hidden_door": {
-      "emission": 0.35,
-      "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
-      },
-      "model": "faces"
-    },
-    "base:ruin_marker": {
-      "faces": {
-        "all": "ruin_marker"
-      },
-      "model": "faces",
-      "render": "cutout"
-    },
-    "base:ruin_pillar": {
-      "faces": {
-        "down": "ruin_pillar_top",
-        "side": "ruin_pillar_side",
-        "up": "ruin_pillar_top"
-      },
-      "model": "faces"
     },
     "base:ruin_stair": {
       "faces": {

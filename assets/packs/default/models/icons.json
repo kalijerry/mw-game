@@ -6139,6 +6139,10 @@
       "texture": "item/ruin_pillar"
     },
     {
+      "key": "base:ruin_sealed_chest",
+      "texture": "item/ruin_sealed_chest"
+    },
+    {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
     },
