@@ -13,10 +13,14 @@ MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "
             "authors": ["mw-game contributors"], "license": "Project asset, produced by tools/gen_rigs.py"}
 
 
-def rigs():
-    # 按文件名找，新加一组机器造型只要加一个 pack_rigs_*.py。
+def topics():
+    """Every `pack_rigs_<topic>.py` by topic. 按文件名找，新加一组机器造型只要加一个文件。"""
     names = sorted(path.stem for path in Path(__file__).resolve().parent.glob("pack_rigs_*.py"))
-    packs = [importlib.import_module(name) for name in names]
+    return {name.removeprefix("pack_rigs_"): importlib.import_module(name) for name in names}
+
+
+def rigs():
+    packs = topics().values()
     makers = {name: make for pack in packs for name, make in pack.RIGS.items()}
     if len(makers) != sum(len(pack.RIGS) for pack in packs):
         raise ValueError("two rigs share a name")
