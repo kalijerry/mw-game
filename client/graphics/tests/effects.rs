@@ -65,11 +65,8 @@ fn open_as(pack: &ShaderPack, compat: bool) -> Option<Renderer> {
 /// 占位贴图，每种都透一半光，关掉透光才看得出差别。
 fn tiles() -> TileSet {
     let mut set = TileSet::placeholder(4);
-    let leaf = Surface {
-        translucency: 128,
-        ..Surface::default()
-    };
-    set.surfaces = vec![leaf; 4];
+    set.surfaces = vec![Surface::default(); 4];
+    set.surfaces.iter_mut().for_each(|s| s.translucency = 128);
     set
 }
 
