@@ -6,8 +6,9 @@ struct PlanarView {
 }
 struct Planar {
     views: array<PlanarView, 2>,
-    lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
+    lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几，z 有几成像海
     sunk: vec4<f32>, // 镜头头顶的水：高度（不在水里时非常低）、天光、方块光、水色编号
+    overhead: vec4<f32>, // 有几成像海：x 是头顶那片水，y 是没有列出来的水
 }
 @group(2) @binding(8) var<uniform> planar: Planar;
 @group(2) @binding(9) var planar_color: texture_2d_array<f32>;
@@ -27,9 +28,12 @@ const OPEN_SKY = 2000.;
     return seen;
 }
 
+// 最小的水塘波纹有多大，与 levels.rs 相同。
+const STILL = 0.3;
+
 // 这处水面的波纹有多大：1 是大海，水塘小得多。
 fn liveliness(height: f32) -> f32 {
-    var size = 0.3;
+    var size = STILL;
     var near = 0.3;
     for (var k = 0; k < 4; k++) {
         let off = abs(height - planar.lively[k].x);
@@ -39,6 +43,26 @@ fn liveliness(height: f32) -> f32 {
         }
     }
     return size;
+}
+// 高度 `height` 处的水有几成像海：看正好在这里或上方最近的水面。河湖是 0。
+fn sea_at(height: f32) -> f32 {
+    var sea = planar.overhead.y;
+    var near = 1e6;
+    for (var k = 0; k < 4; k++) {
+        let up = planar.lively[k].x - height;
+        if up > -0.15 && up < near {
+            near = up;
+            sea = planar.lively[k].z;
+        }
+    }
+    return sea;
+}
+// 四张波形图各剩几成。大浪要很长的风程，细波很快就长足；
+// 不大不小的多是河，水流搅得比同样风吹的海面还碎。
+fn chop(size: f32) -> vec4<f32> {
+    let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
+    let stirred = vec4(0.3, 0.9, 0.9, 0.9) * 4. * t * (1. - t);
+    return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred);
 }
 
 // 这处水面该看哪一张倒影，都不合适时为 -1。
@@ -68,13 +92,15 @@ fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> f32 {
 struct Mirrored {
     color: vec4<f32>, // 已乘不透明度；a 为 0 的地方没有东西
     inside: f32,      // 0 表示落在这张画面外，不知道有没有
+    reach: f32,       // 离水面多远
 }
 
 // 沿 `dir` 看到的倒影。
 fn planar_seen(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> Mirrored {
-    let at = planar_uv(k, start + dir * planar_reach(k, start, dir, guess));
-    if at.z <= 0. { return Mirrored(vec4(0.), 0.); }
+    let reach = planar_reach(k, start, dir, guess);
+    let at = planar_uv(k, start + dir * reach);
+    if at.z <= 0. { return Mirrored(vec4(0.), 0., 0.); }
     let edge = min(at.xy, 1. - at.xy);
     let inside = smoothstep(0., 0.02, edge.x) * smoothstep(0., 0.02, edge.y);
-    return Mirrored(textureSampleLevel(planar_color, panorama_sampler, at.xy, k, 0.) * inside, inside);
+    return Mirrored(textureSampleLevel(planar_color, panorama_sampler, at.xy, k, 0.) * inside, inside, reach);
 }

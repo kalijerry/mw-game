@@ -6,7 +6,9 @@
 //! 不要求像素对齐，视野因此可以放宽，给被波纹掀到画面外的反射方向留余地。
 //! 一张倒影只对一个水面高度成立，画面里有高低两片水时画两张。
 use super::images::Images;
+use super::levels::id;
 use super::looking::{uniform, Looking, PlanarCamera};
+use super::seas::Seas;
 use super::turned::{turned, ROOM};
 use crate::gpu_timer::GpuTimer;
 use crate::view::{Rays, View};
@@ -49,10 +51,12 @@ impl Seen {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Block {
     views: [Seen; 2],
-    /// 几个高度的水面各有多大的波纹：x 高度，y 比例。
+    /// 几个高度的水面：x 高度，y 波纹有多大，z 有几成像海。
     lively: [[f32; 4]; LEVELS],
     /// 镜头头顶的水：水面高度（不在水里时是 `ABSENT`）、天光、方块光、水色编号。
     sunk: [f32; 4],
+    /// 头顶那片水和没有列出来的水各有几成像海，其余空着。
+    overhead: [f32; 4],
 }
 
 pub(super) struct Planar {
@@ -63,6 +67,7 @@ pub(super) struct Planar {
     /// 各高度这一帧的波纹大小，和算它的时刻。
     lively: [[f32; 4]; LEVELS],
     then: f32,
+    seas: Seas,
 }
 
 /// 倒影画面的尺寸。
@@ -80,6 +85,7 @@ impl Planar {
             heights: [None; 2],
             lively: [[ABSENT, 0., 0., 0.]; LEVELS],
             then: 0.,
+            seas: Seas::default(),
         }
     }
 
@@ -108,16 +114,20 @@ impl Planar {
             let slots = v.selection.slots().filter(clear);
             slots.map(|slot| keys[slot as usize])
         };
-        self.settle(v, seen());
+        let overhead = self.settle(v, seen());
         self.heights = match v.water.sunk {
             _ if hidden => [None; 2],
             // 在水里只看得见头顶这一个水面。
             Some([surface, ..]) => [Some(surface), None],
             None => v.water.levels.choose(seen(), eye, self.heights),
         };
+        // 会动的格子里的水、角落里的小水洼都没列出来，算河湖；还没加载好时先当清水。
+        let known = v.water.levels.seaward(ABSENT).is_some();
+        let unlisted = if known { 0. } else { 1. };
         let mut block = Block {
             lively: self.lively,
             sunk: v.water.sunk.unwrap_or([ABSENT, 0., 0., 0.]),
+            overhead: [overhead, unlisted, 0., 0.],
             ..Block::zeroed()
         };
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
@@ -144,17 +154,32 @@ impl Planar {
         each.filter_map(|(k, (image, height))| height.map(|_| (k, image)))
     }
 
-    /// 让各高度的波纹大小慢慢跟上按面积算出的值。
-    fn settle(&mut self, v: &VoxelRenderer, seen: impl Iterator<Item = [i32; 3]>) {
+    /// 让各高度的波纹大小和水色慢慢跟上按面积算出的值。返回头顶那片水有几成像海。
+    fn settle(&mut self, v: &VoxelRenderer, seen: impl Iterator<Item = [i32; 3]>) -> f32 {
         let now = v.globals_now.eye_time[3];
-        let step = 1. - (-(now - self.then).max(0.) * EASE).exp();
+        let passed = (now - self.then).max(0.);
+        let step = 1. - (-passed * EASE).exp();
         self.then = now;
+        let levels = &v.water.levels;
+        let mut sea = |height, passed| {
+            let now = levels.seaward(height);
+            self.seas.settle(id(height), now, passed)
+        };
         let before = self.lively;
-        self.lively = v.water.levels.lively(seen).map(|(height, want)| {
+        self.lively = levels.lively(seen).map(|(height, want)| {
             let old = before.iter().find(|l| (l[0] - height).abs() < 0.01);
             let size = old.map_or(want, |l| l[1] + (want - l[1]) * step);
-            [height, size, 0., 0.]
+            let sea = if height > ABSENT {
+                sea(height, passed)
+            } else {
+                1.
+            };
+            [height, size, sea, 0.]
         });
+        // 低头时头顶的水面不在上面那几个里，单独给。
+        let over = v.water.sunk.map(|[surface, ..]| surface);
+        let listed = |h: f32| self.lively.iter().any(|l| id(l[0]) == id(h));
+        over.map_or(1., |h| sea(h, if listed(h) { 0. } else { passed }))
     }
 }
 
