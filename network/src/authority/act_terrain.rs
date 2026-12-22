@@ -4,7 +4,7 @@ use super::block_table::BlockTable;
 use super::terrain::TerrainSnapshot;
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
 use mw_world::state::Aabb;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
+use mw_world::{BlockId, Body, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -85,8 +85,20 @@ impl TerrainRead for LocalTerrain {
             .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())
     }
 
+    fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.table.submerged_in(block)
+    }
+
+    fn body(&self, block: BlockId) -> Option<Body> {
+        self.table.body(block)
+    }
+
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.table.id(name)
+    }
+
+    fn stacked(&self, pos: BlockPos, face: u8, block: BlockId) -> Option<BlockId> {
+        self.table.stacked(self.block(pos)?, face, block)
     }
 
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {

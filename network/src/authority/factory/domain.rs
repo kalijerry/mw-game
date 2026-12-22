@@ -35,6 +35,14 @@ pub(super) fn save_rev(rev: u64, store: &mut dyn StateStore) -> Result<()> {
 }
 
 impl FactoryHost {
+    /// 刚提交的使用方块留下的提示编码；没有提示为 0。联机回执借 `placements` 位带给客户端。
+    pub(in crate::authority) fn take_use_notice(&mut self) -> u64 {
+        self.state
+            .industry
+            .take_notice()
+            .map_or(0, mw_mod_factory::use_notice_code)
+    }
+
     /// 工厂域修订。
     pub(in crate::authority) fn rev(&self) -> u64 {
         self.rev
@@ -66,6 +74,16 @@ impl FactoryHost {
         self.window_for(pos, |_| true)
     }
 
+    /// 这一格装着面件时，把面件设置附在窗口内容前面。
+    pub(in crate::authority) fn with_covers(
+        &self,
+        pos: [i32; 3],
+        data: Option<Vec<u8>>,
+    ) -> Option<Vec<u8>> {
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        self.state.with_covers(at, self.rev, data)
+    }
+
     pub(in crate::authority) fn window_for(
         &self,
         pos: [i32; 3],
@@ -81,9 +99,34 @@ impl FactoryHost {
                     .map(|w| w.encode())
             })
             .or_else(|| {
-                let sites = self.state.sites.as_ref()?;
-                mw_packs::describe_site(sites.sim(), pos).map(|p| p.encode())
+                let view = self.state.plant_view(at)?;
+                let short = self.state.plant_short(&view);
+                Some(mw_packs::plant_page(&view, short).encode())
             })
+            .or_else(|| {
+                let sites = self.state.sites.as_ref()?;
+                let mut page = mw_packs::describe_site(sites.sim(), pos)?;
+                page.add_stock(&self.state.site_tray(at));
+                Some(page.encode())
+            })
+            .or_else(|| {
+                let plan = self.state.structures.plan(at)?;
+                Some(mw_factory_host::PlanSheet::new(&plan).encode())
+            })
+    }
+
+    /// `at` 处控制器按图还缺的格子与该放的方块；不是没搭完的控制器返回 `None`。
+    pub(in crate::authority) fn structure_gaps(
+        &self,
+        at: [i32; 3],
+    ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
+        let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
+        let cells = self.state.structures.plan(at)?;
+        let gaps = cells.iter().filter(|c| !c.ok);
+        Some(
+            gaps.filter_map(|c| Some((c.pos, *c.expected.first()?)))
+                .collect(),
+        )
     }
 
     pub(in crate::authority) fn is_frequency_chest(
@@ -130,8 +173,25 @@ impl FactoryHost {
     }
 
     /// 管里所有在途货的画面位置。
+    pub(in crate::authority) fn cart_marks(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::CartMark> {
+        self.state.cart_marks(center, radius)
+    }
+
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
+    }
+
+    /// 中心附近改过进出面的机器。
+    pub(in crate::authority) fn face_marks(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::FaceMark> {
+        self.state.industry.face_marks(center, radius)
     }
 
     /// 一格管件现有的设置文本行，和窗口回显同一套。

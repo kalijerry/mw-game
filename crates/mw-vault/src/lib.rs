@@ -5,8 +5,12 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod access;
+pub mod bulk;
 pub mod card;
 pub mod channels;
+pub mod codec;
+pub mod compute;
+pub mod dispatch;
 pub mod engine;
 pub mod federation;
 pub mod feed;

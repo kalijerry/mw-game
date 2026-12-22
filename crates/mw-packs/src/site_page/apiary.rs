@@ -1,6 +1,7 @@
 //! 蜂箱站点页：木蜂箱（蜂框）与工业蜂场（模块、供电）。
 //!
-//! 页面按钮只发站点命令，碰不到背包，所以不给取蜂和放蜂的按钮。
+//! 蜂巢等产物进出货盘，页面的通用取出按钮拿走；工业蜂场从电网取电。
+//! 站点命令带不了个体数据，所以不给取蜂和放蜂的按钮。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_husbandry::{ApiarySnapshot, HusbandrySnapshot, APIARY_SITES_ID};
@@ -62,8 +63,6 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
             text(format!("{} / {}", v.apiary.power, v.apiary.need_w)),
         ));
         actions.push(act("hive_breed".into(), "apiary", "breed"));
-        actions.push(act("hive_power_on".into(), "apiary", "power 64"));
-        actions.push(act("hive_power_off".into(), "apiary", "power 0"));
         for m in MODULES {
             let id = format!("base:apiary_module_{m}");
             let (verb, op) = if v.apiary.modules.contains(&id) {

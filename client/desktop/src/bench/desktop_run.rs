@@ -58,7 +58,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         &mut rc.shell.gpu,
         &game.tile_blocks(),
         &game.tile_names(),
-        rc.high,
+        rc.tier,
     )?;
     view::fit_fog(&mut rc.shell.gpu, rc.cfg.radius_h);
     let egui_ctx = rc.shell.gui.egui_ctx().clone();
@@ -82,7 +82,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                 non_empty_keys.insert(m.key);
             }
         }
-        view::upload(&mut rc.shell.gpu, &mut out);
+        view::upload(&mut rc.shell.gpu, &mut game, &mut out);
         view::set_environment(&mut rc.shell.gpu, &out.environment);
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
         let full = egui_ctx.run_ui(raw, |_| {});
@@ -90,6 +90,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let frame = Frame {
             eye: out.camera.eye,
             forward,
+            up: Vec3::Y,
             seconds: t0.elapsed().as_secs_f32(),
             landscape: &[],
             structures: &[],

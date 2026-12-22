@@ -45,6 +45,13 @@ impl PhysicsState {
         self.fall_steps = self.fall_steps.max(now_ms / FALL_STEP_MS);
     }
 
+    /// 放弃欠下的步数，从当下接着走，队列原样保留。
+    /// 用于载入存档：欠时只该抹平几帧卡顿，带进新的一局会让流体和下落长时间加速。
+    pub fn drop_backlog(&mut self) {
+        self.fluid_steps = self.fluid_steps.max(self.now_ms / FLUID_STEP_MS);
+        self.fall_steps = self.fall_steps.max(self.now_ms / FALL_STEP_MS);
+    }
+
     /// 已收到的最晚游戏毫秒。
     pub fn now_ms(&self) -> u64 {
         self.now_ms
@@ -95,11 +102,11 @@ impl PhysicsState {
         self.observe(&Cells::new(view), &[bp(pos)]);
     }
 
-    pub(crate) fn observe(&mut self, cells: &Cells, changed: &[BlockPos]) {
-        for &p in changed {
-            self.fluid.notify(cells, p, self.fluid_steps);
-            self.fall.notice(p);
-        }
+    /// 宿主一次改了许多格：排队结果与逐格调用 [`Self::notify_changed`] 相同，
+    /// 前提是这些格子都已写进 `view`。成片挖掘和爆炸走这里。
+    pub fn notify_changed_many(&mut self, view: &dyn PhysicsRead, positions: &[Pos]) {
+        let changed: Vec<BlockPos> = positions.iter().map(|&p| bp(p)).collect();
+        self.observe(&Cells::new(view), &changed);
     }
 
     /// 区块载入：把会变化的流体格排入待更新，静止的水体不排入。

@@ -16,12 +16,20 @@ mod builtin;
 pub mod camera;
 #[cfg(feature = "combat")]
 mod combat;
+#[cfg(feature = "blocks")]
+pub mod command_post;
 #[cfg(feature = "endgame")]
 mod endgame;
+/// 废城探险固定地图：生成阶段与站点类型，供宿主接线。
+#[cfg(feature = "blocks")]
+pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
+mod gate;
 #[cfg(feature = "husbandry")]
 mod husbandry;
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot as ApiaryView, APIARY_SITES_ID};
 mod intent;
 #[cfg(feature = "logistics")]
 mod logistics;
@@ -29,6 +37,8 @@ mod logistics;
 mod machine;
 #[cfg(feature = "magic")]
 mod magic;
+#[cfg(feature = "blocks")]
+pub mod rack;
 mod registry;
 mod site_page;
 mod sites;
@@ -36,23 +46,45 @@ mod sites;
 mod structure;
 #[cfg(feature = "vault")]
 mod vault;
+#[cfg(feature = "blocks")]
+pub mod vehicle;
 #[cfg(feature = "worldext")]
 mod worldext;
 
 pub use builtin::builtin;
+pub use gate::{LabView, PlaceRules, TeamView};
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
-pub use logistics::register_frequency_chest;
+pub use logistics::{register_drawer_blocks, register_frequency_chest};
+#[cfg(feature = "machine")]
+pub use machine::register_machine_bodies;
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{
-    FarmDeviceView, FarmManagerView, DEVICE_PROBES, FARM_DEVICES_ID, FARM_MANAGER_ID, FRAME_BLOCK,
+    FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
+    FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
+};
+/// 魔法站点的出货视图，宿主用它们登记出货盘。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{
+    AltarView, BrewView, DistillView, FurnaceView, TableView, ALTAR_ID, BREW_ID, DISTILL_ID,
+    FURNACE_ID, TABLE_ID,
 };
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
+/// 谐盾护符在伤害结算前吸收。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{NourishCharm, ShieldCharm};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
-pub use site_page::{describe_site, has_site_page, site_action, SiteAction, SitePage, SiteValue};
+pub use site_page::{
+    describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
+    SiteValue,
+};
+#[cfg(feature = "plant")]
+pub use site_page::{gap_cell, plant_page};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
+#[cfg(feature = "research")]
+pub use sites::RESEARCH_BOARD_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};

@@ -18,20 +18,27 @@ mod exec;
 mod exec_diet;
 mod exec_dim;
 mod exec_env;
+mod exec_ring;
+mod exec_vehicle;
 mod goal;
 mod home;
 mod hud;
 mod keys;
+mod map_docks;
 mod map_draw;
 mod map_full;
 mod map_source;
+mod map_store;
 mod net_draw;
+mod peek;
 mod persist;
+mod pin;
 mod points_io;
 mod probe_panel;
 mod say;
 mod stage;
 mod status_draw;
+mod time_hold;
 mod vitals_draw;
 mod vitals_icons;
 mod web_console;
@@ -58,6 +65,14 @@ pub struct Overlay {
     pub shown: bool,
     /// F3 调试信息。
     pub debug: bool,
+    /// F3+P 导出当前位置的显卡报告。
+    pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+H 停住时间、F3+N 走一步。
+    pub time_hold: time_hold::TimeHold,
+    /// F3+I 钉住一个方块看状态。
+    pub pin: pin::Pin,
+    /// F3+V、F3+C、F3+O 看中间画面。
+    pub peek: peek::Peeker,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -76,7 +91,11 @@ pub struct Overlay {
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
     pub map: map_draw::MapState,
+    /// 全屏地图上显示的停靠点，地图打开时由窗口循环填。
+    pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
+    map_feed: map_source::MapFeed,
+    map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
     gfx: RefCell<map_draw::Gfx>,
@@ -99,7 +118,12 @@ pub struct Overlay {
 impl Overlay {
     pub fn new(world: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
+        let mut map_store = map_store::MapStore::new(world.clone());
         let mut out = Self {
+            gpu_export: Default::default(),
+            time_hold: Default::default(),
+            pin: Default::default(),
+            peek: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
@@ -119,7 +143,10 @@ impl Overlay {
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
             map: map_draw::MapState::default(),
-            cache: persist::load_map(world.as_deref(), &main_slug),
+            docks: Vec::new(),
+            cache: map_store.load(&main_slug),
+            map_feed: Default::default(),
+            map_store,
             gfx: RefCell::default(),
             dim: main_slug,
             world,
@@ -162,18 +189,20 @@ impl Overlay {
             .with(modal, Layer::Modal, "net")
     }
 
+    /// 让本帧的按键和文字不进物品界面（用按键弹出带搜索框的页面时）。
+    pub fn swallow_keys(&mut self) {
+        self.swallow = true;
+    }
+
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
     pub fn take_swallow(&mut self) -> bool {
         std::mem::take(&mut self.swallow) || self.captures()
     }
 
-    /// 存地图缓存。路标在路标域里，由 [`Overlay::flush_waypoints`] 随存档批次写出。
-    pub fn save(&self) -> Vec<String> {
-        let mut errs = Vec::new();
-        if let Some(e) = persist::save_map(self.world.as_deref(), &self.dim, &self.cache) {
-            errs.push(e);
-        }
-        errs
+    /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
+    /// [`Overlay::flush_waypoints`] 随存档批次写出。
+    pub fn save(&mut self, durable: bool) -> Vec<String> {
+        self.map_store.save(&self.dim, &mut self.cache, durable)
     }
 
     /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
@@ -224,14 +253,10 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        if self.minimap || self.map.open {
-            let p = game.player().body.pos;
-            let src = map_source::WorldColumns(game);
-            let at = (p.x.floor() as i32, p.z.floor() as i32);
-            let changed = self.cache.scan(&src, at, p.y.floor() as i32, 80, 1600);
-            if changed > 0 {
-                self.gfx.borrow_mut().mark_dirty();
-            }
+        let visible = self.minimap || self.map.open;
+        if visible {
+            let changed = self.map_feed.step(game, &mut self.cache);
+            self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
         }
     }
 }
@@ -241,9 +266,13 @@ mod tests;
 #[cfg(test)]
 mod tests_cmds;
 #[cfg(test)]
+mod tests_docks;
+#[cfg(test)]
 mod tests_g3;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
 #[cfg(test)]

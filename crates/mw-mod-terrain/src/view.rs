@@ -2,7 +2,7 @@
 
 use crate::BreakSpec;
 use mw_world::state::Aabb;
-use mw_world::{BlockId, CHUNK_SIZE};
+use mw_world::{BlockId, Body, AIR, CHUNK_SIZE};
 
 /// 方块世界坐标。
 pub type BlockPos = [i32; 3];
@@ -35,6 +35,18 @@ pub trait TerrainRead {
     fn replaceable(&self, _pos: BlockPos) -> bool {
         false
     }
+    /// 含水方块所在的流体方块：放置要求原格是它，移除后原格变回它。默认都不含水。
+    fn submerged_in(&self, _block: BlockId) -> Option<BlockId> {
+        None
+    }
+    /// 方块在占好几格的整机里的角色，见 [`mw_world::body`]。默认都是单格方块。
+    fn body(&self, _block: BlockId) -> Option<Body> {
+        None
+    }
+    /// 整机能不能占用这一格：空气，或会被直接替换的草丛之类。看的是真实方块，与瞄准无关。
+    fn vacant(&self, pos: BlockPos) -> bool {
+        self.block(pos) == Some(AIR) || self.replaceable(pos)
+    }
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;
     /// 手持方块 `block` 按命中面编号和放置环境编码（`mw_world::Placement::to_code`）选出的
@@ -42,10 +54,22 @@ pub trait TerrainRead {
     fn placed_variant(&self, block: BlockId, _face: u8, _look: u8) -> Option<BlockId> {
         Some(block)
     }
+    /// 半砖叠成整格：`pos` 处是半砖、`face` 是它朝空着那半边的面、`block` 是同种半砖时，
+    /// 返回叠成后的方块。
+    fn stacked(&self, _pos: BlockPos, _face: u8, _block: BlockId) -> Option<BlockId> {
+        None
+    }
 }
 
 /// 宿主的区块存储。只在 [`crate::commit`] 里被调用。
 pub trait TerrainWrite {
     /// 把一格改成给定方块。区块已由 `check` 保证加载，宿主不得失败。
     fn set(&mut self, pos: BlockPos, block: BlockId);
+
+    /// 改写同一区块里的许多格，结果须与逐格 [`Self::set`] 相同。
+    /// 成片改动走这里，宿主可以换成更快的整块写法。
+    fn set_many(&mut self, chunk: [i32; 3], sets: &[(BlockPos, BlockId)]) {
+        let _ = chunk;
+        sets.iter().for_each(|&(pos, block)| self.set(pos, block));
+    }
 }

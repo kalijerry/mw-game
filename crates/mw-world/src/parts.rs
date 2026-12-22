@@ -17,6 +17,8 @@ pub struct PartBox {
     pub textures: [u32; 6],
     /// 倾斜（挂墙的火把）；大多数盒子是 [`Tilt::NONE`]。
     pub tilt: Tilt,
+    /// 会发光的部分（灯芯）。只要有一个盒子标了，自发光就只算标了的盒子，其余照常受光。
+    pub glow: bool,
 }
 
 /// 一个方块里最多的主体盒子数。
@@ -72,12 +74,20 @@ impl PartsShape {
         Ok(PartsShape { boxes, arms, core })
     }
 
+    /// 四个方向的臂都算进碰撞范围，不管连没连上：碰撞按编号取，不知道邻居。
+    /// 栅栏用它，免得玩家从两根立柱之间的横杆里穿过去。
+    pub fn with_solid_arms(mut self) -> PartsShape {
+        let arms = self.arms.iter().flat_map(|a| a.boxes.iter().flatten());
+        self.core.extend(arms.map(|b| b.tilt.bounds(&b.aabb)));
+        self
+    }
+
     /// 主体盒子。
     pub fn boxes(&self) -> &[PartBox] {
         &self.boxes
     }
 
-    /// 主体盒子的范围，供碰撞与选中取用。
+    /// 参与碰撞的范围：主体盒子，栅栏另加四面的臂。
     pub fn core_aabbs(&self) -> &[Aabb] {
         &self.core
     }
@@ -184,6 +194,7 @@ pub fn rotate_arm(authored: &[PartBox], to: Face) -> Vec<PartBox> {
                 aabb: Aabb::new(lo, hi),
                 textures: t,
                 tilt: Tilt::NONE,
+                glow: b.glow,
             }
         })
         .collect()
@@ -206,7 +217,12 @@ pub fn connection_mask(world: &dyn BlockAccess, registry: &dyn BlockRegistry, po
         return 0;
     };
     let mut mask = 0;
+    let cut = world.cut_faces(pos);
     for (i, f) in Face::ALL.iter().enumerate() {
+        // 任一侧断开就不连。`i ^ 1` 是对面的下标。
+        if cut & (1 << i) != 0 || world.cut_faces(pos.neighbor(*f)) & (1 << (i ^ 1)) != 0 {
+            continue;
+        }
         let Some(nb) = world.block(pos.neighbor(*f)) else {
             continue;
         };

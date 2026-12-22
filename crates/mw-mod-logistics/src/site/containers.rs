@@ -4,37 +4,15 @@
 //! 箱子在第一次被用到时才建（右键或管线接口），不用扫描区块。
 
 use super::tanks::Tanks;
+use mw_logistics::changes::ChangeList;
 use mw_logistics::client::Shared;
-use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::store::Chest;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-/// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
-pub trait ChestAccess {
-    /// 宿主可在首次加载吸物箱时建立库存句柄。它不作为管线端点。
-    fn vacuum_chest(&mut self, _world: &World, _pos: BlockPos) {}
-
-    /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
-    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        None
-    }
-    /// 这一格是不是可接管的箱子方块。
-    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
-    /// 取得这一格箱子的身份编号和共享存储句柄。
-    fn chest_endpoint(
-        &mut self,
-        world: &World,
-        pos: BlockPos,
-    ) -> Option<(usize, Shared<dyn ItemStore>)>;
-    /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
-    fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
-    /// 这个方块是缓冲箱时返回它的档位（0 到 3），否则 `None`。
-    fn buffer_tier(&self, _block: BlockId) -> Option<u8> {
-        None
-    }
-}
+pub use super::chest_access::{ChestAccess, DeviceOpen};
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
@@ -103,11 +81,16 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
         .collect()
 }
 
+/// 已建过存储的抽屉柜，按坐标升序。
+pub(super) type Roster = Arc<RwLock<BTreeMap<BlockPos, Shared<Chest>>>>;
+
 /// 当前加载和停放的箱体与储罐。
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
     pub(super) vacuum: Option<BlockId>,
+    /// 宿主提供的控制器专用设备：方块编号和按坐标开句柄的函数。
+    pub(super) device: Option<(BlockId, super::chest_access::DeviceOpen)>,
     /// 联柜器方块。
     pub(super) hub: Option<BlockId>,
     pub(super) relay: Option<BlockId>,
@@ -120,6 +103,10 @@ pub struct Containers {
     /// 缓冲箱方块和它的档位。
     pub(super) buffers: Vec<(BlockId, u8)>,
     pub(super) chests: BTreeMap<BlockPos, Shared<Chest>>,
+    /// 抽屉柜名册，联柜器端点实时读它。
+    pub(super) roster: Roster,
+    /// 内容变过或新建的箱子。
+    changed: ChangeList,
     /// 储罐，和箱子同一个入口。
     pub(crate) tanks: Tanks,
 }
@@ -131,6 +118,7 @@ impl Containers {
             vacuum: registry.lookup("base:chest_vacuum"),
             hub: registry.lookup("base:drawer_hub"),
             relay: registry.lookup("base:drawer_hub_relay"),
+            device: None,
             hubs_seen: Default::default(),
             kinds: CHEST_KINDS
                 .iter()
@@ -143,6 +131,8 @@ impl Containers {
             limit: stack_limit.max(1),
             buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
+            roster: Roster::default(),
+            changed: ChangeList::default(),
             tanks: Tanks::new(registry),
         }
     }
@@ -176,11 +166,7 @@ impl Containers {
         }
         let (slots, limit) = self.slots_of(world, pos)?;
         let drawer = self.is_drawer_at(world, pos);
-        let chest = Arc::new(RwLock::new(
-            Chest::new(slots, limit).with_unique_kind(drawer),
-        ));
-        self.chests.insert(pos, chest.clone());
-        Some(chest)
+        Some(self.install(pos, Chest::new(slots, limit).with_unique_kind(drawer)))
     }
 
     /// 方块变化：箱子被拆掉或换成别的方块时，里面的东西全部掉出，一件不丢。
@@ -196,6 +182,9 @@ impl Containers {
             let Some(chest) = self.chests.remove(&pos) else {
                 continue;
             };
+            let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+            roster.remove(&pos);
+            drop(roster);
             let items: Vec<(u32, u32)> = chest
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
@@ -230,6 +219,35 @@ impl Containers {
         self.chests.iter().map(|(p, c)| (*p, c.clone())).collect()
     }
 
+    /// 已建过存储的箱子有多少。
+    pub fn cached_count(&self) -> usize {
+        self.chests.len()
+    }
+
+    /// 某处已建过存储的箱子。
+    pub fn cached_chest(&self, pos: BlockPos) -> Option<&Shared<Chest>> {
+        self.chests.get(&pos)
+    }
+
+    /// 取走上次以来新建的和内容变过的箱子位置，次序不定。只供一个读取方使用。
+    pub fn take_changed(&self) -> Vec<BlockPos> {
+        let at = self.changed.drain().into_iter();
+        at.map(|[x, y, z]| BlockPos::new(x, y, z)).collect()
+    }
+
+    fn install(&mut self, pos: BlockPos, mut chest: Chest) -> Shared<Chest> {
+        self.changed.track(&mut chest, [pos.x, pos.y, pos.z]);
+        let chest = Arc::new(RwLock::new(chest));
+        self.chests.insert(pos, chest.clone());
+        let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+        if chest.read().is_ok_and(|c| c.is_unique_kind()) {
+            roster.insert(pos, chest.clone());
+        } else {
+            roster.remove(&pos);
+        }
+        chest
+    }
+
     /// 每格最多放多少。
     pub fn stack_limit(&self) -> u32 {
         self.limit
@@ -240,7 +258,7 @@ impl Containers {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, chest: Chest) {
-        self.chests.insert(pos, Arc::new(RwLock::new(chest)));
+        self.install(pos, chest);
     }
 
     pub(crate) fn limit(&self) -> u32 {

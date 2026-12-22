@@ -57,7 +57,9 @@
   "plant_oil",
   "ethanol",
   "fresh_milk",
-  "nutrient"
+  "nutrient",
+  "resolver_medium_gas",
+  "resolver_medium_hot"
  ],
  "machines": [
   {
@@ -214,6 +216,19 @@
    ]
   },
   {
+   "block": "base:fission_steam_port_t3",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
    "block": "base:turbine_steam_inlet_t3",
    "station": "plant_port",
    "tier": 3,
@@ -337,8 +352,8 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     16000
    ],
@@ -353,8 +368,8 @@
    "tier": 4,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
-   "output_cap": 0,
+   "input_cap": 64,
+   "output_cap": 64,
    "tanks_in": [
     32000
    ],
@@ -421,7 +436,7 @@
    "tier": 2,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -447,7 +462,7 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -473,7 +488,7 @@
    "tier": 4,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -499,7 +514,7 @@
    "tier": 5,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -557,6 +572,7 @@
    "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
+    4000,
     4000
    ],
    "tanks_out": [
@@ -572,6 +588,7 @@
    "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
+    4000,
     4000
    ],
    "tanks_out": [
@@ -587,6 +604,7 @@
    "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
+    4000,
     4000
    ],
    "tanks_out": [
@@ -602,63 +620,12 @@
    "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
+    4000,
     4000
    ],
    "tanks_out": [
     4000
    ]
-  },
-  {
-   "block": "base:cleanroom_controller_t3",
-   "station": "cleanroom_controller_t3",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64,
-   "tanks_in": [
-    2000
-   ],
-   "tanks_out": []
-  },
-  {
-   "block": "base:cleanroom_controller_t4",
-   "station": "cleanroom_controller_t4",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64,
-   "tanks_in": [
-    2000
-   ],
-   "tanks_out": []
-  },
-  {
-   "block": "base:cleanroom_controller_t5",
-   "station": "cleanroom_controller_t5",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64,
-   "tanks_in": [
-    2000
-   ],
-   "tanks_out": []
-  },
-  {
-   "block": "base:cleanroom_controller_t6",
-   "station": "cleanroom_controller_t6",
-   "tier": 3,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64,
-   "tanks_in": [
-    2000
-   ],
-   "tanks_out": []
   },
   {
    "block": "base:culture_controller_t2",
@@ -755,6 +722,28 @@
    "tanks_in": [
     4000
    ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:pool_core_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:grand_turbine_controller_t6",
+   "station": "plant_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
    "tanks_out": []
   }
  ],
@@ -926,6 +915,64 @@
    ],
    "time_ms": 8000,
    "energy": 2560
+  },
+  {
+   "key": "reduce_clay_aluminum",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "clay",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_aluminum",
+     100
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
+   "key": "reduce_sand_titanium",
+   "station": "electrolyzer_t4",
+   "items": [
+    [
+     "sand",
+     8
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_titanium",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
+  },
+  {
+   "key": "grow_silicon",
+   "station": "electrolyzer_t4",
+   "items": [
+    [
+     "sand",
+     4
+    ]
+   ],
+   "inputs": [],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "boule_silicon",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
   },
   {
    "key": "split_water_t2",
@@ -2550,6 +2597,138 @@
     [
      "gear_brass",
      1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "plate_casing_t4",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "casing_t3",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_aluminum",
+     800
+    ]
+   ],
+   "outputs": [
+    [
+     "oxygen",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "casing_t4",
+     1
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
+   "key": "shield_casing_t5",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "casing_t4",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_titanium",
+     1000
+    ],
+    [
+     "nitrogen",
+     2000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t5",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 960
+  },
+  {
+   "key": "cast_casing_t2",
+   "station": "caster_t2",
+   "items": [
+    [
+     "casing_t1",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_iron",
+     600
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t2",
+     1
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "cast_casing_t3",
+   "station": "caster_t2",
+   "items": [
+    [
+     "casing_t2",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_brass",
+     700
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t3",
+     1
+    ],
+    [
+     "powder_brass",
+     1
+    ]
+   ],
+   "time_ms": 5000,
+   "energy": 200
+  },
+  {
+   "key": "melt_brass_scrap",
+   "station": "melter_t2",
+   "items": [
+    [
+     "powder_brass",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_brass",
+     100
     ]
    ],
    "time_ms": 2000,
@@ -4907,106 +5086,6 @@
    ],
    "time_ms": 6000,
    "energy": 120
-  },
-  {
-   "key": "cleanroom_chip_g2",
-   "station": "cleanroom_controller_t3",
-   "inputs": [
-    [
-     "distilled_water",
-     100
-    ]
-   ],
-   "outputs": [],
-   "items": [
-    [
-     "wafer_g2",
-     1
-    ]
-   ],
-   "item_outputs": [
-    [
-     "chip_g2",
-     7
-    ]
-   ],
-   "time_ms": 8000,
-   "energy": 480
-  },
-  {
-   "key": "cleanroom_chip_g3",
-   "station": "cleanroom_controller_t4",
-   "inputs": [
-    [
-     "distilled_water",
-     100
-    ]
-   ],
-   "outputs": [],
-   "items": [
-    [
-     "wafer_g3",
-     1
-    ]
-   ],
-   "item_outputs": [
-    [
-     "chip_g3",
-     7
-    ]
-   ],
-   "time_ms": 8000,
-   "energy": 640
-  },
-  {
-   "key": "cleanroom_chip_g4",
-   "station": "cleanroom_controller_t5",
-   "inputs": [
-    [
-     "distilled_water",
-     100
-    ]
-   ],
-   "outputs": [],
-   "items": [
-    [
-     "wafer_g4",
-     1
-    ]
-   ],
-   "item_outputs": [
-    [
-     "chip_g4",
-     7
-    ]
-   ],
-   "time_ms": 8000,
-   "energy": 800
-  },
-  {
-   "key": "cleanroom_chip_g5",
-   "station": "cleanroom_controller_t6",
-   "inputs": [
-    [
-     "distilled_water",
-     100
-    ]
-   ],
-   "outputs": [],
-   "items": [
-    [
-     "wafer_g5",
-     1
-    ]
-   ],
-   "item_outputs": [
-    [
-     "chip_g5",
-     7
-    ]
-   ],
-   "time_ms": 8000,
-   "energy": 960
   },
   {
    "key": "brew_nutrient",

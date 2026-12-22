@@ -2,6 +2,7 @@
   "catalog": "industry",
   "batch": 3,
   "sources": [
+    "docs/design/industry-core/content.md",
     "docs/design/industry-core/content-supplement.md"
   ],
   "entries": [
@@ -162,6 +163,414 @@
       "existing": [
         "base:blueprint_scanner",
         "base:projection_marker"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_terminal_wafer",
+      "ids": [
+        "base:plant_terminal_wafer"
+      ],
+      "name": "晶圆厂终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "围合厂房的终端，成形后按洁净度开工",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_wafer"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_filter_t1",
+      "ids": [
+        "base:plant_filter_t1",
+        "base:plant_filter_t2",
+        "base:plant_filter_t3"
+      ],
+      "name": "厂房过滤单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t1–t3",
+      "role": "嵌在外壳里提供风量，等级决定洁净度上限 95、99、100",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_filter_t1",
+        "base:plant_filter_t2",
+        "base:plant_filter_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:wafer_saw_t5",
+      "ids": [
+        "base:wafer_saw_t5",
+        "base:wafer_saw_t6",
+        "base:wafer_saw_t7"
+      ],
+      "name": "晶圆切割机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5–t7",
+      "role": "厂房内设备，硅棒切成对应代的晶片",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:wafer_saw_t5",
+        "base:wafer_saw_t6",
+        "base:wafer_saw_t7"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:wafer_stepper_t5",
+      "ids": [
+        "base:wafer_stepper_t5",
+        "base:wafer_stepper_t6",
+        "base:wafer_stepper_t7"
+      ],
+      "name": "光刻机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5–t7",
+      "role": "厂房内设备，晶片与蒸馏水制芯片，良率随洁净度",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:wafer_stepper_t5",
+        "base:wafer_stepper_t6",
+        "base:wafer_stepper_t7"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_wall",
+      "ids": [
+        "base:plant_wall"
+      ],
+      "name": "厂房墙板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房外壳墙板，各类大型厂房通用",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_wall"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_roof",
+      "ids": [
+        "base:plant_roof"
+      ],
+      "name": "厂房屋面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房外壳屋面，各类大型厂房通用",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_roof"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_window_band",
+      "ids": [
+        "base:plant_window_band"
+      ],
+      "name": "厂房带形窗",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "透光的厂房外壳，各类大型厂房通用",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_window_band"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_column",
+      "ids": [
+        "base:plant_column"
+      ],
+      "name": "厂房钢柱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房外壳钢柱，各类大型厂房通用",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_column"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_truss",
+      "ids": [
+        "base:plant_truss"
+      ],
+      "name": "厂房钢桁架",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房外壳桁架，各类大型厂房通用",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_truss"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_siding",
+      "ids": [
+        "base:plant_siding"
+      ],
+      "name": "波形钢墙板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "重工厂房外壳",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_siding"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_glass",
+      "ids": [
+        "base:plant_glass"
+      ],
+      "name": "厂房玻璃幕墙",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "通透的厂房外壳",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_glass"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_housing",
+      "ids": [
+        "base:plant_housing"
+      ],
+      "name": "设备白壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房设备的外罩",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_housing"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hot_steel",
+      "ids": [
+        "base:hot_steel"
+      ],
+      "name": "红热钢坯",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "刚出连铸机的钢坯，会发光",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:hot_steel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:cooling_steel",
+      "ids": [
+        "base:cooling_steel"
+      ],
+      "name": "降温钢坯",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "轧制后慢慢变暗的钢坯",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:cooling_steel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_terminal_steel",
+      "ids": [
+        "base:plant_terminal_steel"
+      ],
+      "name": "炼钢厂房终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "围合厂房的终端，排风够了就开工",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_steel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_terminal_reactor",
+      "ids": [
+        "base:plant_terminal_reactor"
+      ],
+      "name": "反应堆厂房终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_reactor"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_exhaust",
+      "ids": [
+        "base:plant_exhaust"
+      ],
+      "name": "厂房排风扇",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "嵌在外壳里排走热气和烟尘",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_exhaust"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:steel_coke_oven_t3",
+      "ids": [
+        "base:steel_coke_oven_t3"
+      ],
+      "name": "焦炉",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3",
+      "role": "厂房内设备，煤炼成焦炭，同时出煤气",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:steel_coke_oven_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:steel_blast_furnace_t3",
+      "ids": [
+        "base:steel_blast_furnace_t3"
+      ],
+      "name": "高炉",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3",
+      "role": "厂房内设备，铁矿和焦炭炼成铁水，出炉渣和煤气",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:steel_blast_furnace_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:steel_converter_t3",
+      "ids": [
+        "base:steel_converter_t3"
+      ],
+      "name": "转炉",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3",
+      "role": "厂房内设备，铁水吹氧炼成钢水",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:steel_converter_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:steel_strand_caster_t3",
+      "ids": [
+        "base:steel_strand_caster_t3"
+      ],
+      "name": "连铸机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3",
+      "role": "厂房内设备，钢水连续浇成钢锭",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:steel_strand_caster_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:steel_rolling_mill_t3",
+      "ids": [
+        "base:steel_rolling_mill_t3"
+      ],
+      "name": "热轧机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3",
+      "role": "厂房内设备，钢锭轧成钢板",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:steel_rolling_mill_t3"
       ]
     }
   ]

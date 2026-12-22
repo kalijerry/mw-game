@@ -95,6 +95,9 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
             out.push(b);
         }
     }
+    // 工厂控制器与控制线缆排在最后。线缆与管子同形，但不运货。
+    out.push(block("controller".into(), LogisticsLook::Part));
+    out.push(block("control_cable".into(), LogisticsLook::Pipe));
     out
 }
 
@@ -144,10 +147,18 @@ fn later_look(key: &str) -> LogisticsLook {
 
 /// 把物流方块追加到方块表末尾，返回新登记的编号。表里已有的同名方块跳过。
 pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
+    register_where(reg, |_| true)
+}
+
+/// 只登记键名满足 `wanted` 的物流方块，定义与 [`register_logistics_blocks`] 相同。
+pub fn register_where(
+    reg: &mut Registry,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<Vec<BlockId>, String> {
     let mut slots = reg.texture_slots();
     let mut ids = Vec::new();
     for b in logistics_blocks() {
-        if reg.lookup(&b.id).is_some() {
+        if !wanted(&b.key) || reg.lookup(&b.id).is_some() {
             continue;
         }
         let mut def: BlockDef = match b.look {
@@ -174,7 +185,13 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
                 | LogisticsLook::Sorter
         ) || matches!(
             b.key.as_str(),
-            "pipe_filter" | "pipe_limiter" | "disposal_bin" | "disposal_sink"
+            "pipe_filter"
+                | "pipe_limiter"
+                | "disposal_bin"
+                | "disposal_sink"
+                | "inline_filter"
+                | "inline_regulator"
+                | "inline_splitter"
         );
         ids.push(if b.look == LogisticsLook::Inline {
             reg.register_stateful(def, StateKind::Facing6)?

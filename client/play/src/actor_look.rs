@@ -7,7 +7,7 @@ use crate::game::VoxelGame;
 use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::BlockPos;
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
@@ -38,7 +38,7 @@ impl VoxelGame {
                     (a.pos[1] + a.height * 0.5).floor() as i32,
                     a.pos[2].floor() as i32,
                 );
-                let light = world.light(at);
+                let light = world.light_or_sky(at, self.registry());
                 ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
@@ -60,6 +60,26 @@ impl VoxelGame {
                 .map(|id| self.slots.slot(id))
         };
         match kind {
+            crate::village::VILLAGER_KIND => {
+                let side = slot("villager_head")?;
+                let hat = [slot("villager_hat_front")?, slot("villager_hat_top")?];
+                let torso_side = slot("villager_torso_side")?;
+                Some(ActorSkin {
+                    head: [side, side, side, side, slot("villager_face")?, side],
+                    cap: Some([hat[0], hat[0], hat[1]]),
+                    torso: [
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        torso_side,
+                        slot("villager_torso_front")?,
+                        torso_side,
+                    ],
+                    arm: slot("villager_arm")?,
+                    leg: slot("villager_leg")?,
+                    arm_pitch: [0.0, 0.0],
+                })
+            }
             "base:mob_wanderer" => {
                 let (side, back) = (slot("walker_head_side")?, slot("walker_head_back")?);
                 let torso_side = slot("walker_torso_side")?;

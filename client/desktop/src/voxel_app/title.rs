@@ -5,7 +5,10 @@ mod manage;
 mod packs;
 mod pad;
 
-use super::shell::{seed_from_input, Launch, Shell};
+use super::{
+    pacer::Pacer,
+    shell::{seed_from_input, Launch, Shell},
+};
 use crate::storage;
 use glam::Vec3;
 use mw_scene::scene::Frame;
@@ -27,6 +30,7 @@ pub struct TitleScene {
     pad: super::gamepad::GamepadInput,
     pad_last: Instant,
     notice: Option<String>,
+    input: super::binds::InputState,
 }
 
 impl TitleScene {
@@ -66,8 +70,13 @@ impl TitleScene {
             pad: super::gamepad::GamepadInput::new(),
             pad_last: Instant::now(),
             notice,
+            input: Default::default(),
             shell,
         })
+    }
+
+    pub(super) fn pacer(&mut self) -> (&mut Pacer, &winit::window::Window) {
+        (&mut self.shell.pacer, &self.shell.window)
     }
 
     pub fn into_shell(self) -> Shell {
@@ -97,7 +106,7 @@ impl TitleScene {
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<Option<Launch>, String> {
         let size = self.shell.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if self.shell.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(None);
         }
         let ctx = self.shell.gui.egui_ctx().clone();
@@ -142,11 +151,15 @@ impl TitleScene {
                             packs,
                         } => match seed_from_input(&seed_text) {
                             Some(seed) => {
+                                let expedition = profile == mw_ui::WorldProfileKind::Expedition;
                                 let profile = match profile {
                                     mw_ui::WorldProfileKind::Stable => {
                                         mw_play::WorldProfile::stable()
                                     }
                                     mw_ui::WorldProfileKind::Test => mw_play::WorldProfile::test(),
+                                    mw_ui::WorldProfileKind::Expedition => {
+                                        mw_play::WorldProfile::stable()
+                                    }
                                 };
                                 launch = Some(Launch::Local {
                                     dir: storage::new_world_dir(),
@@ -154,6 +167,7 @@ impl TitleScene {
                                     profile,
                                     packs: Some(packs),
                                     is_new: true,
+                                    expedition,
                                 });
                             }
                             None => {
@@ -183,6 +197,10 @@ impl TitleScene {
                             Ok(cfg) => launch = Some(Launch::Remote(cfg)),
                             Err(err) => self.notice = Some(err),
                         },
+                        TitleAction::PerfTest => {
+                            self.save_title_settings();
+                            launch = Some(Launch::Perf);
+                        }
                         TitleAction::SettingsDone(s) => {
                             if let Err(e) = storage::save_settings(&s) {
                                 self.notice = Some(e);
@@ -205,6 +223,7 @@ impl TitleScene {
                     }
                 }
             }
+            self.serve_keymap_request();
             self.title.draw(&mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
             paint(
@@ -231,6 +250,7 @@ impl TitleScene {
         let frame = Frame {
             eye: Vec3::new(0., 12., 0.),
             forward: Vec3::new(turn.sin(), 0.08, turn.cos()),
+            up: Vec3::Y,
             seconds,
             landscape: &[],
             structures: &[],
@@ -240,6 +260,8 @@ impl TitleScene {
             far: 0.,
         };
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
+        // 标题界面前台照旧不限帧，只在失焦时降下来。
+        self.shell.pacer.wait(0);
         self.shell.window.request_redraw();
         Ok(None)
     }

@@ -23,6 +23,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    pub(super) published_beams: super::beams::Beams,
     pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
     pub(super) last_terrain_rev: u64,
     pub(super) last_drops_rev: u64,
@@ -32,6 +33,10 @@ pub(in crate::authority) struct DimSlot {
     pub(super) chests: crate::authority::chests::ChestHost,
     /// 该维度的生物、环境与物理。
     pub(super) wildlife: crate::authority::wildlife::Wildlife,
+    /// 该维度的信号电路。
+    pub(super) circuit: crate::authority::circuit::CircuitHost,
+    /// 该维度的附着空间。
+    pub(super) decks: crate::authority::decks::Decks,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -42,6 +47,10 @@ impl DimSlot {
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
         wildlife: crate::authority::wildlife::Wildlife,
+        (circuit, decks): (
+            crate::authority::circuit::CircuitHost,
+            crate::authority::decks::Decks,
+        ),
         factory: Option<crate::authority::factory::FactoryHost>,
     ) -> Self {
         Self {
@@ -52,11 +61,14 @@ impl DimSlot {
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops: BTreeMap::new(),
+            published_beams: BTreeMap::new(),
             chunk_revs: BTreeMap::new(),
             encoded_chunks: 0,
             publications,
             chests,
             wildlife,
+            circuit,
+            decks,
             factory,
         }
     }
@@ -70,6 +82,7 @@ impl AuthorityState {
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
         swap(&mut self.publish_dirty, &mut slot.publish_dirty);
         swap(&mut self.published_drops, &mut slot.published_drops);
+        swap(&mut self.published_beams, &mut slot.published_beams);
         swap(&mut self.chunk_revs, &mut slot.chunk_revs);
         swap(&mut self.last_terrain_rev, &mut slot.last_terrain_rev);
         swap(&mut self.last_drops_rev, &mut slot.last_drops_rev);
@@ -77,6 +90,8 @@ impl AuthorityState {
         swap(&mut self.publications, &mut slot.publications);
         swap(&mut self.chests, &mut slot.chests);
         swap(&mut self.wildlife, &mut slot.wildlife);
+        swap(&mut self.circuit, &mut slot.circuit);
+        swap(&mut self.decks, &mut slot.decks);
         swap(&mut self.factory, &mut slot.factory);
     }
 

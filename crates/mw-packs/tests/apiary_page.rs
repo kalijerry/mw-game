@@ -54,3 +54,29 @@ fn both_hives_show_their_page_and_every_toggle_runs() {
     }
     assert!(describe_site(&w, [9, 9, 9]).is_none());
 }
+
+#[test]
+fn an_industrial_hive_asks_for_power_and_ships_its_combs() {
+    use mw_runtime::sites::power_link::Powered;
+    use mw_runtime::sites::world_link::Stocked;
+    let mut w = world();
+    run(&mut w, 1, "place 4 2 3 industrial");
+    let view = |w: &World| {
+        let (_, v) = w.snapshot::<mw_mod_husbandry::ApiarySnapshot>().unwrap();
+        v.get(&mw_runtime::BlockPos::new(4, 2, 3)).unwrap().clone()
+    };
+    assert_eq!(view(&w).demand_per_s(), 0, "没有蜂王不要电");
+    run(&mut w, 2, "apiary 4 2 3 queen field field");
+    assert!(view(&w).demand_per_s() > 0 && !view(&w).powered());
+    run(&mut w, 3, "power 4 2 3 1");
+    assert!(view(&w).powered());
+    w.advance(100_000).unwrap();
+    // 原野蜂每周期 20 秒出 0.4 件蜂巢：100 秒 5 周期，整 2 件；花粉团每周期 0.2 个，整 1 个。
+    let got = view(&w).stock();
+    assert_eq!(
+        got,
+        [("comb_field".into(), 2), ("pollen_cluster".into(), 1)]
+    );
+    run(&mut w, 4, "unload 4 2 3 comb_field 2");
+    assert_eq!(view(&w).stock(), [("pollen_cluster".into(), 1)]);
+}

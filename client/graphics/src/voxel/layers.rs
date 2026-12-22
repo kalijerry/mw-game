@@ -1,11 +1,24 @@
-//! 贴图槽位到纹理数组层的映射：图像相同的槽位共用一层。
+//! 贴图槽位到纹理数组层的映射：图像和材质都相同的槽位共用一层。
 //!
-//! 网格里带的是槽位号，上传顶点时按表换成层号。层数超过显卡上限时，多出来的图像
+//! 网格里带的是槽位号，上传顶点时按表换成层号。一个纹理数组装不下时接着放第二页，层号从
+//! [`PAGE`] 起算，着色器按层号选页。两页都满时，多出来的图像
 //! 画成缺失贴图（第 0 层），让玩家仍能进世界。
 
+use super::surface::Surface;
 use super::textures::TileSet;
-use mw_scene::voxel::vertex::ChunkVertex;
+use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::HashMap;
+
+/// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
+pub const PAGE: usize = 2048;
+/// 每种贴图有几页。
+pub const PAGES: usize = 2;
+
+/// 按页切开；`per_page` 是显卡一个纹理数组能装的层数。
+pub(super) fn pages<T>(layers: &[T], per_page: usize) -> [&[T]; PAGES] {
+    let (first, second) = layers.split_at(per_page.min(layers.len()));
+    [first, second]
+}
 
 /// 一套贴图去重后的结果。
 pub struct Layers {
@@ -27,32 +40,45 @@ impl LayerTable {
         self.0.get(usize::from(slot)).copied().unwrap_or(0)
     }
 
+    /// 第 `per_page` 层起挪到第二页的层号上。
+    pub fn paged(mut self, per_page: usize) -> Self {
+        for layer in &mut self.0 {
+            if usize::from(*layer) >= per_page {
+                *layer = (usize::from(*layer) - per_page + PAGE) as u16;
+            }
+        }
+        self
+    }
+
     /// 按上传字节布局打包顶点，贴图字段换成层号。
-    pub fn pack(&self, vertices: &[ChunkVertex]) -> Vec<u8> {
-        vertices
-            .iter()
-            .flat_map(|v| {
-                let mut v = *v;
-                v.tile = self.layer(v.tile);
-                v.to_bytes()
-            })
-            .collect()
+    pub fn pack<'a>(&self, vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>) -> Vec<u8> {
+        let mut out = Vec::with_capacity(vertices.len() * VERTEX_BYTES);
+        for v in vertices {
+            let mut v = *v;
+            v.tile = self.layer(v.tile);
+            out.extend_from_slice(&v.to_bytes());
+        }
+        out
     }
 }
 
-/// 按像素内容合并相同的层，保持首次出现的顺序，最多保留 `limit` 层。
+/// 合并颜色和材质都相同的层，保持首次出现的顺序，最多保留 `limit` 层。
 pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
-    let mut seen: HashMap<&[u8], Option<u16>> = HashMap::new();
-    let mut layers = Vec::new();
+    let mut seen: HashMap<(&[u8], &Surface), Option<u16>> = HashMap::new();
+    let (mut layers, mut surfaces) = (Vec::new(), Vec::new());
     let mut dropped = 0;
     let limit = limit.min(usize::from(u16::MAX));
+    let plain = Surface::default();
     let table = set
         .layers
         .iter()
-        .map(|pixels| {
-            let layer = *seen.entry(pixels).or_insert_with(|| {
+        .enumerate()
+        .map(|(slot, pixels)| {
+            let surface = set.surfaces.get(slot).unwrap_or(&plain);
+            let layer = *seen.entry((pixels, surface)).or_insert_with(|| {
                 if layers.len() < limit {
                     layers.push(pixels.clone());
+                    surfaces.push(surface.clone());
                     Some((layers.len() - 1) as u16)
                 } else {
                     dropped += 1;
@@ -66,6 +92,7 @@ pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
         set: TileSet {
             size: set.size,
             layers,
+            surfaces,
         },
         table: LayerTable(table),
         dropped,
@@ -80,6 +107,7 @@ mod tests {
         TileSet {
             size: 1,
             layers: values.iter().map(|&v| vec![v; 4]).collect(),
+            surfaces: vec![],
         }
     }
 
@@ -99,5 +127,19 @@ mod tests {
         let layers: Vec<u16> = (0..6).map(|s| got.table.layer(s)).collect();
         assert_eq!(layers, [0, 1, 2, 0, 1, 0]);
         assert_eq!(got.dropped, 1);
+    }
+
+    #[test]
+    fn the_same_colours_with_another_surface_get_their_own_layer() {
+        let mut two = set(&[5, 5, 5]);
+        let shiny = Surface {
+            map: vec![255; 4],
+            ..Surface::default()
+        };
+        two.surfaces = vec![Surface::default(), shiny.clone()];
+        let got = dedupe(&two, 2048);
+        let layers: Vec<u16> = (0..3).map(|s| got.table.layer(s)).collect();
+        assert_eq!(layers, [0, 1, 0]);
+        assert_eq!(got.set.surfaces, [Surface::default(), shiny]);
     }
 }

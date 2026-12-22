@@ -5,7 +5,6 @@ use mw_genome::{Gene, Genome};
 use mw_husbandry::{Hive, HiveEvent, Pen, PenEvent, Pod, Queen, Trough};
 use mw_runtime::{Context, System, Wake};
 use std::{collections::BTreeMap, sync::Arc};
-
 /// 仅通知已入库的产物。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Produced(pub String, pub u32);
@@ -34,8 +33,17 @@ pub struct HusbandrySystem {
     pub(super) site: crate::Site,
     pub(super) apiary: crate::Apiary,
     pub(super) frames: crate::Frames,
+    pub(super) herds: crate::Herds,
 }
 impl HusbandrySystem {
+    /// 在刚装载的区块里补放野生牲畜群。
+    pub(crate) fn populate_herds(
+        &mut self,
+        chunks: &std::collections::BTreeSet<mw_world::ChunkPos>,
+        host: &mut dyn crate::PastureHost,
+    ) {
+        self.herds.populate(chunks, host);
+    }
     pub(super) fn wake(&self) -> Wake {
         let hive = (self.house.life_left() != 0 && !self.hive_stalled)
             .then(|| {
@@ -266,8 +274,8 @@ impl System for HusbandrySystem {
             medium: self.medium,
             energy: self.energy,
             progress: self.progress,
-            industrial: false,
             frames: self.frames.ids(self.now),
+            industrial: false, // 站点宿主按箱型改写
             life: self.house.life_left(),
             offspring: self.offspring.clone(),
             outputs: self.outputs.clone(),
@@ -278,14 +286,14 @@ impl System for HusbandrySystem {
         }
     }
     fn version(&self) -> u32 {
-        5
+        6
     }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
         match v {
-            1..=5 => self.decode(b, v),
+            1..=6 => self.decode(b, v),
             _ => Err("未知养殖版本".into()),
         }
     }

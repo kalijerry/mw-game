@@ -77,6 +77,8 @@ pub(crate) struct Travel {
     pub search: Option<Search>,
     /// 换走的实例在渲染器上的网格键，下一帧并入 `FrameOutput::removed`。
     pub stale: Vec<[i32; 3]>,
+    /// 换走的实例在渲染器上的附着空间，下一帧撤下。
+    pub stale_spaces: Vec<mw_scene::voxel::SpaceId>,
 }
 
 /// 解析命令里的维度名。没写命名空间时按 `base:` 补上；大小写不敏感。
@@ -169,7 +171,13 @@ impl VoxelGame {
         let at = self.player.body.pos.to_array();
         // 落点搜索中玩家停在探测点上，那不是真实位置，不记。
         let searching = self.dims.travel.search.is_some();
+        self.settle_flames();
+        let craft = self.dim.casting.clone();
+        let coins = self.dim.village.coins;
         self.switch_dimension(id)?;
+        // 手艺记在人身上，跟着去新维度。
+        self.dim.casting.learn_from(&craft);
+        self.dim.village.coins = coins;
         if !searching {
             self.dims.travel.last.insert(from, at);
         }

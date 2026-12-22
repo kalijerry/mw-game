@@ -68,7 +68,7 @@ impl AuthorityState {
                 (LifeAction::Door { lower }, vec![lower, up])
             }
             AuthorityCommand::Sleep { bed } => {
-                let all_asleep = self.online_players().iter().all(|p| *p == player.0);
+                let all_asleep = self.all_asleep_with(player);
                 (LifeAction::Sleep { bed, all_asleep }, vec![bed])
             }
             _ => bail!("not a life command"),
@@ -154,6 +154,7 @@ impl AuthorityState {
                 terrain: &terrain,
                 containers: &boxes,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             },
             vitals: &vitals,
             diet: &diet,

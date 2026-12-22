@@ -5,7 +5,12 @@ edition.workspace = true
 rust-version = "1.92"
 publish.workspace = true
 
+[features]
+# 时间线录制；不带它时打点编译为空。
+trace = ["mw-trace/record"]
+
 [dependencies]
+mw-trace = { path = "../../crates/mw-trace" }
 mw-scene.workspace = true
 wgpu = "29.0.4"
 egui-wgpu = "0.34.3"
@@ -14,3 +19,13 @@ bytemuck = {version="1", features=["derive"]}
 glam.workspace = true
 pollster = "0.4"
 png = "0.17"
+wgpu-ffx = "0.1.0"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+ash = "0.38"
+libloading = "0.8"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSBundle", "NSString"] }
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLTexture", "MTLPixelFormat", "MTLCommandBuffer"] }

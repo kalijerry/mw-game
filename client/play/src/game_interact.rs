@@ -59,6 +59,21 @@ impl VoxelGame {
             return (false, false);
         }
         let mut s = survival;
+        if mw_transport::item_of(&hit.kind_name).is_some() {
+            // 载具先于玩法包处理：右键上去，左键收起。
+            if input.use_pressed {
+                return (false, self.board(hit.id));
+            }
+            let fresh = self.attack_cooldown_ms == 0;
+            if fresh {
+                self.take_vehicle(hit.id, s);
+                self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
+            }
+            return (fresh, false);
+        }
+        if hit.kind_name == crate::village::VILLAGER_KIND {
+            return (false, self.meet_villager(hit.id, input, s));
+        }
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
             let mut io = fx.io(s.as_deref_mut());

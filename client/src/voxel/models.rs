@@ -4,7 +4,9 @@
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
-use mw_world::{rotate_arm, Aabb, Arms, Face, PartBox, PartsShape, Tilt};
+use crate::voxel::resource::Render;
+use crate::voxel::rig::book::RigBook;
+use mw_world::{rotate_arm, Aabb, Arms, BlockFinish, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -17,13 +19,21 @@ pub struct Models {
     /// Shape of each block that has `parts`, by block name.
     pub shapes: Vec<(String, Arc<PartsShape>)>,
     features: HashMap<String, String>,
+    /// 十字面片方块与其点选范围，见 [`Models::add_crosses`]。
+    pub crosses: Vec<(String, Aabb)>,
     names: Vec<String>,
     index: HashMap<String, u32>,
     icons: HashMap<String, u32>,
+    /// Extra drawing of plain blocks (slopes, leaf clumps), by block name.
+    pub finishes: Vec<(String, BlockFinish)>,
+    /// Blocks whose tiles have holes or tinted glass, so neighbors stay visible.
+    pub see_through: Vec<(String, Render)>,
+    /// 机器的立体造型，见 [`Models::add_rigs`]。
+    pub rigs: RigBook,
 }
 
 impl Models {
-    fn intern(&mut self, name: &str) -> u32 {
+    pub(super) fn intern(&mut self, name: &str) -> u32 {
         if let Some(&id) = self.index.get(name) {
             return id;
         }
@@ -43,6 +53,7 @@ impl Models {
                 pivot: t.pivot,
                 shift: t.shift,
             }),
+            glow: b.glow,
         }
     }
 
@@ -61,9 +72,21 @@ impl Models {
         let authored: Vec<PartBox> = spec.arm.iter().map(|b| self.part_box(b)).collect();
         let arms = Arms {
             group,
-            boxes: std::array::from_fn(|i| rotate_arm(&authored, Face::ALL[i])),
+            boxes: std::array::from_fn(|i| {
+                let level = !matches!(Face::ALL[i], Face::PosY | Face::NegY);
+                if level || !spec.fence {
+                    rotate_arm(&authored, Face::ALL[i])
+                } else {
+                    Vec::new()
+                }
+            }),
         };
-        PartsShape::new(body, Some(arms))
+        let shape = PartsShape::new(body, Some(arms))?;
+        Ok(if spec.fence {
+            shape.with_solid_arms()
+        } else {
+            shape
+        })
     }
 
     /// Builds the shapes of every block in a pack's `blocks.json` text that has
@@ -140,6 +163,11 @@ impl Models {
     /// Logical texture id of an item's icon, by item key such as `base:stone`.
     pub fn icon_id(&self, key: &str) -> Option<u32> {
         self.icons.get(key).copied()
+    }
+
+    /// Every item icon as (item key, logical texture id).
+    pub fn icons(&self) -> impl Iterator<Item = (&str, u32)> {
+        self.icons.iter().map(|(k, id)| (k.as_str(), *id))
     }
 
     /// Every interned texture as (logical id, pack texture name).

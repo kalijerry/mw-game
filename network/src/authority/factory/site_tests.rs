@@ -21,6 +21,7 @@ fn host_with_terminal(placed: bool) -> (FactoryHost, mw_world::BlockId) {
         chunk.set(TERMINAL.local(), block);
     }
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -96,6 +97,7 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
             chunk.set(TERMINAL.offset([1, 0, 0]).local(), log);
         }
         let snap = TerrainSnapshot {
+            log: Default::default(),
             placements: 0,
             chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
         };
@@ -112,6 +114,7 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
 }
 
 mod bench;
+mod parity;
 /// 集雨桶：宿主报下雨后进水（30 秒 1 个 1/4 份），不下雨不进。
 #[test]
 fn a_rain_catcher_hears_the_weather_from_the_host() {
@@ -125,6 +128,7 @@ fn a_rain_catcher_hears_the_weather_from_the_host() {
     let mut chunk = Chunk::filled(AIR);
     chunk.set(TERMINAL.local(), block);
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -137,6 +141,74 @@ fn a_rain_catcher_hears_the_weather_from_the_host() {
         .command(mw_packs::FARM_DEVICES_ID, "take", TERMINAL, "")
         .unwrap();
     assert_eq!(got, b"2");
+}
+
+/// 放下一个站点方块并跑第一步的宿主。
+fn host_with_block(name: &'static str) -> (FactoryHost, TerrainSnapshot) {
+    let mut reg = registry();
+    let block = reg
+        .lookup(name)
+        .unwrap_or_else(|| reg.register(BlockDef::solid(name, 0)).unwrap());
+    // 种子物品来自农耕包，这里要装全部玩法包。
+    let all = mw_runtime::PackPlan {
+        ordered: mw_packs::builtin().manifests(),
+    };
+    let (items, recipes) = pack_wire::build(&all).unwrap();
+    let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(TERMINAL.local(), block);
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
+        .unwrap();
+    (host, snap)
+}
+
+/// 联机的取出与放入走同一套工厂操作：出货盘里的东西取走后盘就空了，种子能放进温室。
+#[test]
+fn a_station_tray_can_be_taken_from_and_seeds_put_in() {
+    use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let run = |host: &mut FactoryHost, kind, item: &str| {
+        let intent = Intent {
+            expect_rev: None,
+            op: FactoryOp {
+                kind,
+                pos: at,
+                item: item.into(),
+                n: 1,
+            },
+        };
+        let checked = check_in(&host.view(), &intent).unwrap();
+        let mut stage = FactoryStage::default();
+        apply_in(&host.view(), &mut stage, &checked.plan).unwrap();
+        host.commit(&stage).unwrap();
+    };
+    let keys = |host: &FactoryHost| {
+        let page = mw_packs::SitePage::decode(&host.window_data(at).expect("站点页"));
+        let actions = page.expect("可解码").actions;
+        actions.into_iter().map(|a| a.key).collect::<Vec<_>>()
+    };
+    let (mut host, snap) = host_with_block("base:nursery_t2");
+    let sites = host.state_mut().sites.as_mut().expect("站点宿主已装配");
+    for (op, args) in [("water", "1"), ("load", "base:sapling base:sapling_maple")] {
+        sites
+            .command(mw_packs::FARM_DEVICES_ID, op, TERMINAL, args)
+            .unwrap();
+    }
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 180_000)
+        .unwrap();
+    assert!(keys(&host).iter().any(|k| k == "take:sapling:1"));
+    run(&mut host, Kind::Take, "sapling");
+    assert!(!keys(&host).iter().any(|k| k.starts_with("take:")));
+
+    let (mut host, _) = host_with_block("base:greenhouse_t3");
+    assert!(!keys(&host).iter().any(|k| k == "unbank"));
+    run(&mut host, Kind::Insert, "seed_wheat");
+    assert!(keys(&host).iter().any(|k| k == "unbank"));
 }
 
 #[test]
@@ -152,6 +224,7 @@ fn an_apiary_keeps_its_bees_and_combs_across_a_server_restart() {
     chunk.set(TERMINAL.local(), block);
     let snap = TerrainSnapshot {
         placements: 0,
+        log: Default::default(),
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
     let revs = BTreeMap::from([([0, 0, 0], 1)]);
@@ -162,7 +235,10 @@ fn an_apiary_keeps_its_bees_and_combs_across_a_server_restart() {
             .snapshot::<mw_mod_husbandry::ApiarySnapshot>()
             .expect("蜂场快照");
         let v = all.get(&at).expect("蜂箱");
-        (v.outputs.clone(), v.offspring.len(), v.free)
+        let (outputs, offspring, free) = (v.outputs.clone(), v.offspring.len(), v.free);
+        // 蜂巢每次推进后搬进出货盘，盘里与蜂箱里都要过得了重启。
+        let tray = host.state_mut().site_tray(TERMINAL);
+        (tray, outputs, offspring, free)
     };
 
     let dir = tempfile::tempdir().unwrap();
@@ -183,7 +259,7 @@ fn an_apiary_keeps_its_bees_and_combs_across_a_server_restart() {
         .unwrap();
     host.step(&snap, &revs, 340_000).unwrap();
     let before = view(&mut host);
-    assert!(!before.0.is_empty() && before.1 > 0, "{before:?}");
+    assert!(!before.0.is_empty() && before.2 > 0, "{before:?}");
     store.begin_batch();
     host.save(&mut store).unwrap();
     store.flush().unwrap();

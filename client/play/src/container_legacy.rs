@@ -112,6 +112,18 @@ impl<'a> Legacy<'a> {
 mod tests {
     use super::*;
 
+    #[cfg(feature = "factory")]
+    fn base_items() -> std::collections::BTreeSet<String> {
+        let (items, _) = mw_sandbox::builtin().unwrap();
+        items.ids().map(|id| items.get(id).key.clone()).collect()
+    }
+
+    #[cfg(feature = "factory")]
+    fn placeholders_owned_by(base: &std::collections::BTreeSet<String>) -> usize {
+        let blocks = mw_content::logistics_blocks::logistics_blocks();
+        blocks.iter().filter(|b| base.contains(&b.key)).count()
+    }
+
     #[cfg(all(
         feature = "factory",
         feature = "vault",
@@ -137,15 +149,39 @@ mod tests {
             crate::packs::append_builtin_packs(&mut packs, &ids);
             let (items, _) =
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
-            // 储块加在沙盒目录末尾（正式版前不保编号兼容），比对旧顺序时先剔除。
-            const STORAGE: [&str; 3] = ["copper_block", "iron_block", "coal_block"];
+            // 冻结之后加的底座物品，直接从主题文件里认，加物品不用改这里。
+            let base = base_items();
+            let ever = table(31, true);
+            let new_base = |k: &str| base.contains(k) && !ever.contains(&k);
+            // 玩法包后加的食物、堆肥和树苗同样在旧表之外。
+            const FARMING: &str = "bread raw_meat cooked_egg compost sapling_oak sapling_birch \
+                sapling_pine sapling_steam";
+            // 库网五至七级组件与盘、巨库方块（共 15 项）是冻结之后新增的。
+            let is_high_tier_vault = |k: &str| {
+                k.starts_with("vault_bulk_")
+                    || (k.starts_with("vault_disk_") || k.starts_with("vault_part_"))
+                        && ["_5", "_6", "_7"].iter().any(|t| k.ends_with(t))
+            };
+            let added = |k: &str| {
+                k == "linkage"
+                    || new_base(k)
+                    || matches!(k, "drive_shaft" | "gearbox")
+                    || is_high_tier_vault(k)
+                    || FARMING.split_whitespace().any(|t| t == k)
+            };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
-            let keys: Vec<_> = all
-                .iter()
-                .copied()
-                .filter(|k| !STORAGE.contains(k))
-                .collect();
-            assert_eq!(all.len() - keys.len(), STORAGE.len(), "组合 {mask}");
+            let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
+            // 农耕包另有面包、堆肥和四种树苗。
+            let foods = 6 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
+            assert_eq!(
+                all.len() - keys.len(),
+                base.iter().filter(|k| new_base(k)).count()
+                    + usize::from(mask & 1 != 0) // 工厂包的联动件
+                    + 15 * usize::from(mask & 2 != 0)
+                    + foods
+                    + 2 * (mask & 1),
+                "组合 {mask}"
+            );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
             // 47 个物流方块放置物品和 2 个热锭物品；机器壳里最后一个是手摇发电机。
             // 后期（-later）分组再追加：56 个分片物品、145 个机器壳放置物品、44 个物流占位方块放置物品（推导见 mw-content 的 legacy_catalog 测试）；世界类后期分组再加 45 个分片物品。
@@ -153,24 +189,33 @@ mod tests {
             // 生物类后期分组再追加 223 个分片物品（各组 item 条目合计），其占位方块的放置物品计入下面的 54。
             // 生物类首期 14 个分组再追加 189 个分片物品（194 减去归属玩法包的 5 个），其 91 个占位方块的放置物品计入物流项（推导见 mw-content 的 legacy_catalog 测试）。
             // 终局与魔法分组再追加：item 条目 98 + 180，block 条目的放置物品 149 + 126（魔法 block 129 减去玩法模块声明的 3 个）（推导见 mw-content 的 legacy_catalog 测试）。
-            const EXTRA: usize = (98 + 180) + (149 + 126);
+            const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是控制器与控制线缆
             let frozen = table(mask, true);
             let extra = if mask & 1 != 0 {
                 (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
                     + (225 + 6 + 1 + 145)
-                    + (51 + 44 + 49 + 91 + 54 + 91)
+                    // 与底座物品同名的占位方块由底座登记，算在上面的底座物品里。
+                    + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by(&base))
                     + 2
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
                     + 3
-                    // 监控探头的放置物品（方块状态包，工厂开关带它）。
-                    + 1
+                    // 放置物品（方块状态包）：指挥台与工程仓、载具部件、监控探头（工厂开关带它）。
+                    + (2 + 10 + 1)
+                    // 通用机柜与 22 种插槽部件（同在方块状态包）。
+                    + 23
                     // 空电池一至三级（充电垫配方的输入）。
                     + 3
                     // 机房产出的算力单元。
                     + 1
                     // 玄武岩粉（终局配方登记的新物品）。
                     + 1
+                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器；终局提量中间件三个。
+                    + 3 + 4 + 3 + 3
                     + EXTRA
+                    // 晶圆厂房：厂房方块 28 个，去掉旧洁净舱控制器 4 个、洁净室蓝图 1 个、五代晶片与芯片 2 个。
+                    + 28
+                    - 6
+                    - 1
                     // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
                     + 1
                     - usize::from(mask & 16 != 0)
@@ -209,7 +254,10 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 180);
+        assert_eq!(
+            old.resolve(175, &items).unwrap(),
+            items.id("cable_t0").unwrap()
+        );
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

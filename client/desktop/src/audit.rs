@@ -4,7 +4,7 @@
 //! 所以“放不下、打不开、窗口空白”这类问题会表现为报告里的失败行。
 //! 有任何失败行时以非零状态退出，供发版前的工作流拦截。
 //!
-//! 环境变量：`MW_AUDIT_SEED` 种子（默认 7）。
+//! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段。
 
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec3;
@@ -16,6 +16,7 @@ use mw_stream::StreamConfig;
 use std::path::{Path, PathBuf};
 
 mod blocks;
+mod casting;
 mod place;
 mod scenes;
 
@@ -74,7 +75,7 @@ impl Audit {
     /// 推进一帧（含界面逻辑与网格上传）。
     pub fn frame(&mut self, input: &FrameInput) -> mw_play::FrameOutput {
         let mut out = self.vui.frame(&mut self.game, input, 1. / 60.);
-        view::upload(&mut self.gpu, &mut out);
+        view::upload(&mut self.gpu, &mut self.game, &mut out);
         view::set_environment(&mut self.gpu, &out.environment);
         out
     }
@@ -146,6 +147,7 @@ impl Audit {
         let frame = Frame {
             eye: out.camera.eye,
             forward: self.game.player().look.direction(),
+            up: Vec3::Y,
             seconds: 0.,
             landscape: &[],
             structures: &[],
@@ -169,7 +171,11 @@ impl Audit {
     }
 }
 
-fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
+fn open_audit(
+    dir: &Path,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<Audit, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     let cfg = StreamConfig {
@@ -193,7 +199,7 @@ fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
         PackConfig::default(),
         "flat",
     )?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
+    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, 6);
@@ -212,8 +218,8 @@ fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
     })
 }
 
-pub fn run(dir: &Path, compat: bool, high: bool) -> Result<(), String> {
-    let mut a = open_audit(dir, compat, high)?;
+pub fn run(dir: &Path, compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
+    let mut a = open_audit(dir, compat, tier)?;
     a.settle();
     scenes::all(&mut a)?;
     let mut text = String::from("# 自查报告\n\n");

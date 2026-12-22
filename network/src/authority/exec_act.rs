@@ -205,7 +205,7 @@ fn check_and_commit(
                     .min()
                     .unwrap_or(0)
                     .min(feet[k].floor() as i32)
-                    - 2
+                    - 2 * mw_world::body::REACH
             });
             let hi = std::array::from_fn(|k| {
                 cells
@@ -214,18 +214,21 @@ fn check_and_commit(
                     .max()
                     .unwrap_or(0)
                     .max(feet[k].floor() as i32 + 3)
-                    + 2
+                    + 2 * mw_world::body::REACH
             });
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
+    let rules = st.place_rules();
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
         drops: &drops,
+        gate: &rules.as_ref(),
     };
+    let action = super::tool_use::resolve(&views, player, action);
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock { pos, hand: 0, .. } = action {
         let expect_rev = match *cmd {
@@ -236,6 +239,9 @@ fn check_and_commit(
         };
         if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
             return st.apply_card(who, pos, key);
+        }
+        if let Some(done) = super::fishing::hook(st, &views, player, pos, expect_rev)? {
+            return done.finish(st, who, cmd);
         }
         let now_ms = st.world.now_ms();
         if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
@@ -255,9 +261,22 @@ fn check_and_commit(
         action,
         expect,
     };
-    let mut outcome = run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let mut outcome = match run_base(&views, &req) {
+        Ok(outcome) => outcome,
+        Err(r) => {
+            if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
+                (action, &r)
+            {
+                if why.starts_with("需要先完成研究") {
+                    st.notice_blocked(why);
+                }
+            }
+            return Err(anyhow!("rejected: {r:?}"));
+        }
+    };
     if matches!(action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
+        st.gate_charges(player, &placed)?;
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
