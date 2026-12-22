@@ -202,3 +202,72 @@ fn rain_falls_only_under_open_sky() {
         assert!(dry == rain(0., false, Effects::ALL), "雨停后还有雨丝");
     }
 }
+
+/// 近处阴影图照不到的地方：高档仍有影子，低档算作全亮，不会整片误判成背光。
+#[test]
+fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
+    let far = |x: i32| {
+        let mut opaque = MeshPart::default();
+        slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
+        slab(&mut opaque, 7., [4., 4., 12., 12.], 0, 0);
+        ChunkMesh {
+            key: [x, 0, 0],
+            revision: 1,
+            opaque,
+            translucent: MeshPart::default(),
+        }
+    };
+    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
+        let Some(mut r) = open(&pack) else { return };
+        // 太阳低的时候，一侧的地面沿光线方向超出近处阴影图的深度范围。
+        for x in [-6, 6] {
+            let (v, device) = r.voxels().expect("区块");
+            v.clear();
+            v.upload(device, &[far(x)]);
+            let look = Vec3::new(x as f32, -0.4, 0.8);
+            let with = shot(&mut r, Effects::ALL, 0.3, look);
+            let without = shot(&mut r, Effects::ALL.without(Effects::SHADOW), 0.3, look);
+            assert_eq!(
+                with != without,
+                pack.tier == Tier::High,
+                "{:?} {x}",
+                pack.tier
+            );
+        }
+    }
+}
+
+/// 盖住整个画面时云图改画粗的，露出天空后换回来。
+#[test]
+fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
+    let Some(mut r) = open(&ShaderPack::builtin_high()) else {
+        return;
+    };
+    let mut floor = MeshPart::default();
+    slab(&mut floor, 2., [-200., -200., 200., 200.], 0, 0);
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(
+        device,
+        &[ChunkMesh {
+            key: [0; 3],
+            revision: 2,
+            opaque: floor,
+            translucent: MeshPart::default(),
+        }],
+    );
+    let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();
+    let fine = Some([80, 54]);
+    for _ in 0..3 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+    }
+    let mut hidden = sheet(&mut r);
+    for _ in 0..12 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+        hidden = sheet(&mut r);
+    }
+    assert_eq!(hidden, Some([20, 14]), "朝下看地面没有天空");
+    for _ in 0..6 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, 1., 0.));
+    }
+    assert_eq!(sheet(&mut r), fine);
+}
