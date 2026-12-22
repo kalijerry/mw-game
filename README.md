@@ -46,7 +46,7 @@ mw-game 把世界、方块、物品、玩家、界面、存档、联机和模组
   </tr>
   <tr>
     <td width="50%"><img src="assets/readme/garden-ring.jpg" alt="站在大环内侧仰望弯曲向上延伸的石砖路，两侧是发光路灯、树木与蓝天白云"><br><sub>轨道大环内侧视角</sub></td>
-    <td width="50%"><img src="assets/readme/airship.jpg" alt="红色气囊与双螺旋桨的方块飞艇在草地与林木上空飞行，地面投下清晰阴影"><br><sub>可拼装方块飞艇</sub></td>
+    <td width="50%"><img src="assets/readme/lamp-room.jpg" alt="暮色下的木屋门口，墙上火把照亮木地板、天花板与木栅栏，木凳投下清晰阴影，门外是星空与晚霞"><br><sub>火把光影与室内间接光照</sub></td>
   </tr>
 </table>
 
