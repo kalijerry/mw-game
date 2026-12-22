@@ -68,12 +68,14 @@ pub(super) struct Planar {
 /// 翻到高度 `height` 的水面底下的相机。
 fn turned(view: &View, eye: Vec3, height: f32) -> Lens {
     let row = |i| view.steady.row(i).truncate();
-    let forward = row(3).normalize();
+    let (forward, up) = (row(3).normalize(), row(1).normalize());
     // 投影矩阵前两行的长度是半视野正切的倒数。
     let half = Vec2::new(1. / row(0).length(), 1. / row(1).length()) * ROOM;
     Lens {
         eye: Vec3::new(eye.x, 2. * height - eye.y, eye.z),
         forward: Vec3::new(forward.x, -forward.y, forward.z),
+        // 镜头歪着时倒影跟着歪，盖住的范围才一样；反过来取，画面不上下颠倒。
+        up: Vec3::new(-up.x, up.y, -up.z),
         fovy: half.y.atan() * 2.,
         aspect: half.x / half.y,
         far: view.rays.planes[1],
@@ -221,10 +223,11 @@ impl VoxelRenderer {
 mod tests {
     use super::*;
 
-    fn looking(eye: Vec3, forward: Vec3) -> View {
+    fn looking(eye: Vec3, forward: Vec3, up: Vec3) -> View {
         let lens = Lens {
             eye,
             forward,
+            up,
             fovy: 1.2,
             aspect: 1.6,
             far: 4000.,
@@ -242,9 +245,17 @@ mod tests {
     fn every_flat_reflection_is_inside_the_turned_view() {
         let eye = Vec3::new(120., 70., -340.);
         let height = 62.9;
-        for pitch in [-0.9f32, -0.35, -0.1, 0.2] {
+        for (pitch, roll) in [
+            (-0.9f32, 0f32),
+            (-0.35, 0.),
+            (-0.1, 0.),
+            (0.2, 0.),
+            (-0.35, 0.8),
+        ] {
             let forward = Vec3::new(0.6 * pitch.cos(), pitch.sin(), -0.8 * pitch.cos());
-            let view = looking(eye, forward);
+            // 站在大环上时镜头会歪。
+            let up = glam::Quat::from_axis_angle(forward, roll) * Vec3::Y;
+            let view = looking(eye, forward, up);
             let turned = turned(&view, eye, height).view_proj();
             let r = &view.rays;
             for (x, y) in [(0., 0.), (1., 0.), (0., 1.), (1., 1.), (0.5, 0.5)] {
@@ -268,7 +279,7 @@ mod tests {
         use mw_scene::voxel::Frustum;
         let eye = Vec3::new(8., 70., 8.);
         let lens = turned(
-            &looking(eye, Vec3::new(0., -0.2, -1.).normalize()),
+            &looking(eye, Vec3::new(0., -0.2, -1.).normalize(), Vec3::Y),
             eye,
             62.9,
         );

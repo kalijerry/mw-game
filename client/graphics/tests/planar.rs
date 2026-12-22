@@ -33,6 +33,7 @@ fn shot(r: &mut Renderer, structures: &[Cube], moving: &[Cube], revision: u64) -
     let frame = Frame {
         eye: Vec3::new(8., 4., -4.),
         forward: Vec3::new(0., -0.8, 0.6),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures,

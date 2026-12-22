@@ -17,7 +17,6 @@ use glam::Vec2;
 use wgpu::*;
 
 mod finish;
-mod fixed;
 mod main_pass;
 
 impl Renderer {
