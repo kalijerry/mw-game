@@ -8,7 +8,7 @@ fn mask(cells: &[bool]) -> u32 {
         .iter()
         .enumerate()
         .filter(|(_, &b)| b)
-        .fold(0, |m, (i, _)| m | 1 << i)
+        .fold(0, |m, (i, _)| m | (1 << i))
 }
 
 impl Puzzle {
