@@ -1,5 +1,7 @@
 //! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具、玩家，和机器的立体造型。
 
+mod held_outline;
+
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
@@ -18,6 +20,8 @@ pub struct People {
     pub seen: Vec<Person>,
     /// 第一人称时的自己：只投影子、进倒影。
     pub unseen: Option<Person>,
+    /// 本机手里东西的键，取手持模型用。
+    pub holding: Option<String>,
 }
 
 /// 外观。`MW_FIGURE=smith|ranger|suit` 换着看。
@@ -35,6 +39,8 @@ fn style() -> Style {
 pub struct Cast {
     walkers: Walkers,
     revision: u64,
+    /// 手持物品的轮廓，和第一人称的手出自同一套模型。
+    outline: held_outline::Outline,
 }
 
 impl Cast {
@@ -55,6 +61,12 @@ impl Cast {
             .zip(self.walkers.update(dt, &all))
             .map(|(&person, pose)| game.figure_draw(person, pose, style))
             .collect();
+        let outline = self.outline.of(people.holding.as_deref());
+        for draw in &mut draws {
+            if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
+                draw.held_outline.clone_from(outline);
+            }
+        }
         let unseen = draws.split_off(people.seen.len());
         let meshes = actor_mesh::merge_dynamic(others, figure_meshes(&draws, self.revision));
         if let Some((voxels, device)) = gpu.voxels() {

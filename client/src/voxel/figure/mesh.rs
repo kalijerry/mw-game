@@ -4,11 +4,13 @@ use super::gait::Pose;
 use super::style::{Bone, Style, TILE_NAMES, UNIT};
 use super::Person;
 use crate::voxel::drops::{DropShape, FACES};
+use crate::voxel::held::{self, Quad};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
-use crate::voxel::vertex::{flags, turned_normal, ChunkVertex};
+use crate::voxel::vertex::{flags, turned_normal, ChunkVertex, FINE_UV_STEPS};
 use crate::voxel::CHUNK;
 use glam::{Affine3A, Quat, Vec3};
 use std::collections::BTreeMap;
+use std::f32::consts::PI;
 
 /// 一个要画的人。
 #[derive(Clone, Debug)]
@@ -21,6 +23,8 @@ pub struct FigureDraw {
     /// 所在位置的方块光与天光，0..=255。
     pub block_light: u8,
     pub sky_light: u8,
+    /// 手持物品按图标挤出的轮廓（[`held::slab`]），手坐标系；拿方块时不用。
+    pub held_outline: Vec<Quad>,
 }
 
 /// 一只方块的六面贴图，顺序同 [`FACES`]：+X、-X、+Y、-Y、+Z（背后）、-Z（正面）。
@@ -85,24 +89,39 @@ fn skeleton(pose: &Pose) -> [Affine3A; Bone::COUNT] {
     bones
 }
 
-fn push_held(out: &mut MeshPart, hand: Affine3A, held: DropShape, light: [u8; 2]) {
-    let grip = Vec3::new(11.8, 29., -2.) * UNIT;
-    let (centre, half, tiles) = match held {
-        DropShape::Cube { tiles } => (grip + Vec3::new(0., -0.06, -0.06), Vec3::splat(0.11), tiles),
-        // 平面物品竖在手里，略向前倾。
-        DropShape::Sprite { tile } => (
-            grip + Vec3::new(0., 0.08, -0.1),
-            Vec3::new(0.012, 0.19, 0.19),
-            [tile; 6],
-        ),
+/// 手里的东西。模型与第一人称的手共用 [`held`]：原点在握点，+Y 向上，+Z 朝前。
+fn push_held(out: &mut MeshPart, forearm: Affine3A, d: &FigureDraw, light: [u8; 2]) {
+    let Some(shape) = d.person.held else { return };
+    let (tiles, quads) = match shape {
+        DropShape::Cube { tiles } => (tiles, held::cube()),
+        DropShape::Sprite { tile } => ([tile; 6], d.held_outline.clone()),
     };
-    let tilt = match held {
-        DropShape::Cube { .. } => Quat::IDENTITY,
-        DropShape::Sprite { .. } => Quat::from_rotation_x(-0.5),
-    };
-    let at = hand * Affine3A::from_rotation_translation(tilt, centre);
-    let skin = Skin { tiles, glow: false };
-    push_box(out, at, half, &skin, light);
+    // 手坐标系朝 +Z，人朝 -Z，转半圈接在右前臂末端。
+    let grip = Affine3A::from_rotation_translation(
+        Quat::from_rotation_y(PI),
+        Vec3::new(11.8, 29.5, -2.) * UNIT,
+    );
+    let at = forearm * grip;
+    for q in &quads {
+        let normal = turned_normal(at.transform_vector3(Vec3::from(q.normal)));
+        let base = out.vertices.len() as u32;
+        for (pos, uv) in q.pos.iter().zip(q.uv) {
+            let [u, v] = uv.map(|t| (t * FINE_UV_STEPS).round() as u8);
+            out.vertices.push(ChunkVertex {
+                pos: at.transform_point3(Vec3::from(*pos)).to_array(),
+                normal,
+                u,
+                v,
+                tile: tiles[usize::from(q.image).min(5)],
+                block_light: light[0],
+                sky_light: light[1],
+                ao: 0,
+                flags: flags::FINE_UV,
+            });
+        }
+        out.indices
+            .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
 }
 
 fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
@@ -127,9 +146,7 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
         };
         push_box(out, at, (hi - lo) / 2., &skin, light);
     }
-    if let Some(held) = p.held {
-        push_held(out, root * bones[Bone::ForeL as usize + 1], held, light);
-    }
+    push_held(out, root * bones[Bone::ForeL as usize + 1], d, light);
 }
 
 /// 所有人的网格，按所在区块分组；`revision` 每次要比上次大。
@@ -164,6 +181,7 @@ mod tests {
             tiles: std::array::from_fn(|i| i as u16 + 1),
             block_light: 0,
             sky_light: 255,
+            held_outline: Vec::new(),
         }
     }
 

@@ -102,6 +102,7 @@ impl Play {
         let mut people = crate::moving::People {
             seen: others,
             unseen: None,
+            holding: self.game.holding().map(str::to_owned),
         };
         let outside = self.command.active() || self.overlay.view != mw_player::ViewMode::First;
         match (out.vitals.dead, outside) {

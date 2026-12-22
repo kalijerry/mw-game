@@ -72,8 +72,8 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
     let front = (me.look.direction() * Vec3::new(1., 0., 1.)).normalize_or_zero();
     let right = front.cross(Vec3::Y);
     let to_me = me.look.yaw + PI;
-    let torch = game.icon_slot("base:torch");
-    let held = Some(DropShape::Sprite { tile: torch });
+    let tool = game.icon_slot("base:tool_pickaxe");
+    let held = Some(DropShape::Sprite { tile: tool });
     // 横向位置、朝向、走的速度、要改的状态。
     type Set = fn(&mut Person);
     let cast: [(f32, f32, f32, Set); 7] = [
@@ -108,6 +108,7 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
         let people = crate::moving::People {
             seen,
             unseen: Some(game.own_person(false)),
+            holding: Some("base:tool_pickaxe".into()),
         };
         walking.show(gpu, game, &people, STEP, Vec::new());
     }

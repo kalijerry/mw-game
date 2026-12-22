@@ -24,6 +24,11 @@ impl VoxelGame {
         }
     }
 
+    /// 本机手里东西的键（如 `base:wooden_pickaxe`），宿主按它取模型。
+    pub fn holding(&self) -> Option<&str> {
+        self.in_hand.as_deref()
+    }
+
     fn held_shape(&self) -> Option<DropShape> {
         let key = self.in_hand.as_deref()?;
         let blocks = self
@@ -58,6 +63,7 @@ impl VoxelGame {
             tiles,
             block_light: light.block * 17,
             sky_light: light.sky * 17,
+            held_outline: Vec::new(),
         }
     }
 }
