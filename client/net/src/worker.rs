@@ -92,6 +92,7 @@ struct Worker {
     last_death_at: Instant,
     death_seen: death::DeathSeen,
     decks: decks::Decks,
+    rejected: Option<String>,
 }
 
 impl Worker {
@@ -150,6 +151,7 @@ impl Worker {
             last_death_at: past,
             death_seen: Default::default(),
             decks: Default::default(),
+            rejected: None,
         }
     }
 
