@@ -31,6 +31,7 @@ use geometry::{cube_mesh, Batch};
 pub use gpu_timer::GpuParts;
 use mw_scene::scene::Frame;
 use pipeline::Passes;
+pub use pipeline::DEPTH;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -132,10 +133,10 @@ impl Renderer {
         pack: &voxel::pack::ShaderPack,
     ) -> Result<String, String> {
         let s = &self.screen;
-        let linear = self.glow && pack.linear();
+        let linear = self.glow && pack.caps().linear;
         let output = self.stage.base_output(linear);
         let mut v = voxel::VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
-        let kept = linear && v.linear();
+        let kept = linear && v.caps().linear;
         if kept != linear {
             // 高档不可用，退回了基础档：它只会直接输出显示颜色。
             v.set_output(&s.device, self.stage.base_output(kept))?;
@@ -152,7 +153,7 @@ impl Renderer {
     pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
         let s = &self.screen;
         if let Some(v) = &mut self.voxel {
-            let linear = self.glow && pack.linear();
+            let linear = self.glow && pack.caps().linear;
             v.set_pack(&s.device, self.stage.base_output(linear), pack)?;
             let passes = &self.pipelines.layouts;
             self.stage.set_linear(&s.device, &s.queue, linear, passes);
@@ -168,7 +169,7 @@ impl Renderer {
             return Ok(());
         }
         let s = &self.screen;
-        if let Some(v) = self.voxel.as_mut().filter(|v| v.linear()) {
+        if let Some(v) = self.voxel.as_mut().filter(|v| v.caps().linear) {
             v.set_output(&s.device, self.stage.base_output(on))?;
             let passes = &self.pipelines.layouts;
             self.stage.set_linear(&s.device, &s.queue, on, passes);
