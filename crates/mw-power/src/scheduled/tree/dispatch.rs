@@ -99,7 +99,7 @@ impl Tree {
             paths,
             trial: Vec::new(),
             pools,
-            shortfall: Shortfall::new(self.index.len(), self.groups),
+            shortfall: Shortfall::default(),
         };
         let mut out = Allocation {
             source_out: vec![0; input.spec.sources.len()],

@@ -26,8 +26,9 @@ impl Narrow {
     }
 }
 
+#[derive(Default)]
 pub(super) struct Shortfall {
-    /// 每个节点的缓存和它所属的那一轮。
+    /// 每个节点的缓存和它所属的那一轮。第一次用到时才分配：多数电网不缺电。
     nodes: Vec<(u64, Narrow)>,
     /// 每个连通块当前这一轮对应的供给和它的可放量；轮次 0 表示已作废。
     /// 可放量要单独记：多端口储能的限额可能被别的连通块用掉。
@@ -37,19 +38,11 @@ pub(super) struct Shortfall {
 }
 
 impl Shortfall {
-    pub(super) fn new(nodes: usize, groups: usize) -> Self {
-        let blank = Narrow { room: 0, cut: None };
-        Self {
-            nodes: vec![(0, blank); nodes],
-            groups: vec![(0, NONE, 0); groups],
-            round: 0,
-            walk: Vec::new(),
-        }
-    }
-
     /// 有电送出后缆上余量变了，这个连通块的缓存全部作废。
     pub(super) fn forget(&mut self, group: usize) {
-        self.groups[group] = (0, NONE, 0);
+        if let Some(slot) = self.groups.get_mut(group) {
+            *slot = (0, NONE, 0);
+        }
     }
 
     /// 从 `load` 到唯一供给（排名 `rank`，在节点 `source`，还能放出 `have`）
@@ -63,6 +56,12 @@ impl Shortfall {
         have: Power,
     ) -> Option<usize> {
         let group = paths.branches[load].root;
+        if self.nodes.is_empty() {
+            let blank = Narrow { room: 0, cut: None };
+            self.nodes = vec![(0, blank); paths.branches.len()];
+            self.groups =
+                vec![(0, NONE, 0); paths.branches.iter().map(|b| b.root + 1).max().unwrap_or(0)];
+        }
         let (round, cached, amount) = self.groups[group];
         if round == 0 || cached != rank || amount != have {
             self.start(paths, group, rank, source, have);
