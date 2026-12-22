@@ -69,7 +69,8 @@ fn a_machine_whose_fan_turns_another_one_says_so() {
     let lump = items.id("iron_ore").unwrap().0;
     for at in sides {
         let ind = g.industry().unwrap();
-        ind.with_machine(at, |m| m.input.insert(lump, 32)).unwrap();
+        ind.with_machine(at, |unit| unit.input.insert(lump, 32))
+            .unwrap();
     }
     frames(&mut g, 40);
     let told = sides.map(|at| g.machine_status(at, &items).unwrap());
