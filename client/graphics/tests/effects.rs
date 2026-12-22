@@ -1,10 +1,8 @@
 //! 低档和高档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
-use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
-use mw_graphics::voxel::surface::Surface;
-use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::rain::RainCover;

@@ -46,9 +46,9 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>, jitter: f32) -> vec4<f32> {
             // 从很厚的东西背后经过不算碰到。
             if behind > (high - low) * 1.5 + 0.3 { low = high; continue; }
             for (var j = 0; j < 5; j++) {
-                let mid = (low + high) * 0.5;
-                let m = on_screen(from_here + dir * mid);
-                if m.z > depth_at(m.xy) { high = mid; } else { low = mid; }
+                let half = (low + high) * 0.5;
+                let q = on_screen(from_here + dir * half);
+                if q.z > depth_at(q.xy) { high = half; } else { low = half; }
             }
             let hit = on_screen(from_here + dir * high).xy;
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
