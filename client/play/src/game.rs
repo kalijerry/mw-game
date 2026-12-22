@@ -2,13 +2,15 @@
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
+use crate::bucket_use::bucket_use;
 use crate::dimension::{DimensionInstance, DimensionTable};
 use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::pack::PackConfig;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
-use mw_player::{FrameInput, Player, PlayerConfig};
+use mw_player::FrameInput;
+use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::{models::Models, slots::TextureSlots};
 use mw_stream::StreamConfig;
 use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
@@ -48,14 +50,12 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
-    /// 实用方块的本机临时状态。
-    pub(crate) utility: crate::utility::UtilityState,
+    pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
-    /// 扳手复制的配方选择（`None` 是自动）与各面进出设置。
     #[cfg(feature = "factory")]
-    pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
+    pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
@@ -292,7 +292,7 @@ impl VoxelGame {
         }
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
-            crate::bucket_use::bucket_use(self, input, survival, &mut out);
+            bucket_use(self, input, survival, &mut out);
             crate::vehicles::boat_use(self, input, survival, &mut out);
         }
         out
