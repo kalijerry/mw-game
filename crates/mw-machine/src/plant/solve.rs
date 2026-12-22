@@ -1,7 +1,6 @@
 //! 一次配电：收集在制、外接与待开工的申请，分完电再开工。
-use super::turns::{shortage, Starter};
+use super::turns::{rank_running, rank_starters, shortage, Starter};
 use super::{read_lock, write_lock, Plant};
-use crate::turn::Turn;
 use mw_power::{Allocation, LoadReq, PageExecutor, Wait};
 use std::sync::Arc;
 
@@ -26,7 +25,6 @@ pub(super) struct Powered {
     pub(super) running: Vec<bool>,
     pub(super) starts: Option<u64>,
     pub(super) wait: Wait,
-    pub(super) turn: Turn,
     /// 有开工申请因供电不足被拒。
     pub(super) short: bool,
 }
@@ -56,13 +54,15 @@ impl Plant {
         let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
         let mut keys = Vec::with_capacity(self.machines.len());
         let mut powered = Vec::with_capacity(self.machines.len());
+        // 只有开了轮流且有机器在排队或改过档位时才另外取队伍信息。
+        let mut ranked = false;
         for (row, cell) in self.machines.values().enumerate() {
             let machine = read_lock(cell);
+            ranked |= self.fair_turns && machine.turn != Default::default();
             powered.push(Powered {
                 running: vec![false; machine.batches.len()],
                 starts: None,
                 wait: Wait::None,
-                turn: machine.turn,
                 short: false,
             });
             for (index, batch) in machine.batches.iter().enumerate() {
@@ -70,7 +70,10 @@ impl Plant {
                 keys.push(Request::Running(row, index));
             }
         }
-        self.rank_running(&mut loads, &mut keys, &powered);
+        let turns = ranked.then(|| self.turns());
+        if let Some(turns) = &turns {
+            rank_running(&mut loads, &mut keys, turns);
+        }
         let mut client_spans = Vec::new();
         for client in &self.clients {
             let start = loads.len();
@@ -92,21 +95,22 @@ impl Plant {
                 if count > left {
                     sequence_limits.push((row, left));
                 }
-                starters.push(Starter {
+                let starter = Starter {
                     row,
                     count,
                     load: machine.load(0, mode, min_tier),
-                });
+                };
+                // 不用排队时直接进申请表，不经过中间表。
+                match turns {
+                    Some(_) => starters.push(starter),
+                    None => starter.push(&mut loads, &mut keys),
+                }
             }
         }
-        self.rank_starters(&mut starters, &powered);
-        for s in starters {
-            for _ in 0..s.count {
-                loads.push(LoadReq {
-                    id: loads.len(),
-                    ..s.load
-                });
-                keys.push(Request::Start(s.row));
+        if let Some(turns) = &turns {
+            rank_starters(&mut starters, turns);
+            for starter in starters {
+                starter.push(&mut loads, &mut keys);
             }
         }
         let alloc = self.dispatch_scheduled(&loads, &OneThread);
@@ -144,7 +148,7 @@ impl Plant {
             }
             machine.last_wait = state.wait;
             if self.fair_turns {
-                machine.turn.waited_ms = self.next_turn(state);
+                machine.turn.waited_ms = next_turn(state, machine.turn);
             }
         }
         Ok((alloc, powered))

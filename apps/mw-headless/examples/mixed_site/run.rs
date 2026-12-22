@@ -95,7 +95,7 @@ pub fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Resul
     let mut last = Instant::now();
     ns[0] += (last - start).as_nanos() as u64;
     if site.game {
-        site.state.industry.advance_shop(STEP_MS)?;
+        site.state.advance(STEP_MS)?;
         ns[6] += start.elapsed().as_nanos() as u64;
         return Ok(());
     }

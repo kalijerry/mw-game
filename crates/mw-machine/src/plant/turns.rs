@@ -1,7 +1,7 @@
 //! 缺电时的先后与轮流开工。没有机器在等、也没人改过档位时，申请顺序与按行
 //! 排列完全相同，也不额外排序。
-use super::{Plant, Powered, Request};
-use crate::turn::PowerClass;
+use super::{read_lock, Plant, Powered, Request};
+use crate::turn::{PowerClass, Turn};
 use mw_power::{LoadReq, Wait};
 use std::cmp::Reverse;
 
@@ -19,45 +19,57 @@ impl Plant {
         self.fair_turns = on;
     }
 
-    /// 在制批次按档位重排，同档保持原序。
-    pub(super) fn rank_running(
-        &self,
-        loads: &mut [LoadReq],
-        keys: &mut [Request],
-        powered: &[Powered],
-    ) {
-        if !self.fair_turns || powered.iter().all(|p| p.turn.class == PowerClass::Normal) {
-            return;
-        }
-        let mut pairs: Vec<_> = loads.iter().copied().zip(keys.iter().copied()).collect();
-        pairs.sort_by_key(|(_, key)| key.row().map(|row| powered[row].turn.class));
-        for (i, (load, key)) in pairs.into_iter().enumerate() {
-            loads[i] = LoadReq { id: i, ..load };
-            keys[i] = key;
+    /// 按行取各机器的队伍信息。
+    pub(super) fn turns(&self) -> Vec<Turn> {
+        self.machines
+            .values()
+            .map(|cell| read_lock(cell).turn)
+            .collect()
+    }
+}
+
+impl Starter {
+    /// 把这台机器要开的每一批依次记进申请表。
+    pub(super) fn push(&self, loads: &mut Vec<LoadReq>, keys: &mut Vec<Request>) {
+        for _ in 0..self.count {
+            loads.push(LoadReq {
+                id: loads.len(),
+                ..self.load
+            });
+            keys.push(Request::Start(self.row));
         }
     }
+}
 
-    /// 待开工的机器按（档位，已等时长从长到短，行）排队。
-    pub(super) fn rank_starters(&self, starters: &mut [Starter], powered: &[Powered]) {
-        let plain = |s: &Starter| powered[s.row].turn == Default::default();
-        if !self.fair_turns || starters.iter().all(plain) {
-            return;
-        }
-        starters.sort_by_key(|s| {
-            let turn = powered[s.row].turn;
-            (turn.class, Reverse(turn.waited_ms.unwrap_or(0)), s.row)
-        });
+/// 在制批次按档位重排，同档保持原序。
+pub(super) fn rank_running(loads: &mut [LoadReq], keys: &mut [Request], turns: &[Turn]) {
+    if turns.iter().all(|t| t.class == PowerClass::Normal) {
+        return;
     }
+    let mut pairs: Vec<_> = loads.iter().copied().zip(keys.iter().copied()).collect();
+    pairs.sort_by_key(|(_, key)| key.row().map(|row| turns[row].class));
+    for (i, (load, key)) in pairs.into_iter().enumerate() {
+        loads[i] = LoadReq { id: i, ..load };
+        keys[i] = key;
+    }
+}
 
-    /// 本轮结束后这台机器记下的已等时长。开上了一部分就排回队尾。
-    pub(super) fn next_turn(&self, state: &Powered) -> Option<u64> {
-        if !state.short {
-            return None;
-        }
-        match state.starts {
-            Some(0) => state.turn.waited_ms.or(Some(0)),
-            _ => Some(0),
-        }
+/// 待开工的机器按（档位，已等时长从长到短，行）排队。
+pub(super) fn rank_starters(starters: &mut [Starter], turns: &[Turn]) {
+    starters.sort_by_key(|s| {
+        let turn = turns[s.row];
+        (turn.class, Reverse(turn.waited_ms.unwrap_or(0)), s.row)
+    });
+}
+
+/// 本轮结束后这台机器记下的已等时长。开上了一部分就排回队尾。
+pub(super) fn next_turn(state: &Powered, turn: Turn) -> Option<u64> {
+    if !state.short {
+        return None;
+    }
+    match state.starts {
+        Some(0) => turn.waited_ms.or(Some(0)),
+        _ => Some(0),
     }
 }
 
