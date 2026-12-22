@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 mod catalog;
+mod edit;
 mod fleet;
 mod gather;
 mod ground;

@@ -284,3 +284,35 @@ fn broken_off_arm_returns_to_the_world() {
     assert_eq!(left + lost + y.count(), count);
     assert_eq!(y.fleet.keys().count(), 1, "残骸应该已经放回世界");
 }
+
+#[test]
+fn digging_aboard_changes_the_weight_and_can_cut_the_car() {
+    let mut y = Yard::new();
+    let core = y.car(CAR);
+    // 车后面拖一根三格长的木梁。
+    let planks = y.id("base:planks");
+    for z in 3..6 {
+        y.set(core.offset([0, 0, z]), planks);
+    }
+    let key = y.launch(core, Heading::North).unwrap();
+    y.run(1.0);
+    let mass = |y: &Yard| y.fleet.status(key).unwrap().mass;
+    let before = mass(&y);
+    let at = BlockPos::new(0, 1, 0);
+    y.spaces.get_mut(key).unwrap().set(at, planks);
+    y.fleet
+        .edited(&mut y.spaces, &y.catalog, key, at)
+        .expect("能放");
+    assert!(mass(&y) > before);
+    assert_eq!(y.fleet.bounds(key).unwrap().1[1], 1);
+    // 挖断木梁，后面两格成为没有核心的另一辆。
+    let at = BlockPos::new(0, 0, 3);
+    y.spaces.get_mut(key).unwrap().set(at, AIR);
+    let out = y
+        .fleet
+        .edited(&mut y.spaces, &y.catalog, key, at)
+        .expect("能挖");
+    let (_, rest) = out.split[0];
+    assert_eq!(y.spaces.get(rest).unwrap().cells().len(), 2);
+    assert!(y.fleet.core(rest).is_none() && y.fleet.core(key).is_some());
+}

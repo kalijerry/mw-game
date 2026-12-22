@@ -103,7 +103,7 @@ impl Fleet {
     }
 
     /// 把一步里的事落到方块上。
-    fn apply(
+    pub(crate) fn apply(
         &mut self,
         spaces: &mut Spaces,
         catalog: &Catalog,
