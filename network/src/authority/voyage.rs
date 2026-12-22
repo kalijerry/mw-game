@@ -2,7 +2,7 @@
 //!
 //! 搭法、燃料与维度名在 `mw_voyage`。这里只做服务端的核对与提交：扣燃料、第一次抵达时
 //! 放返航信标、切维度。远外域只在区域授权模式下开（固定区块模式没有外域地形可生成）。
-//! 货运发射台联机还没接。
+//! 外域里的货运控制台转给 `voyage_freight`。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
@@ -16,6 +16,7 @@ use mw_mod_player::{Op, PlayerRead};
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_voyage::capsule::{self, Ship, BEACON};
+use mw_voyage::structures::CARGO_CONSOLE;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
@@ -61,7 +62,7 @@ pub(super) fn use_block(
         return Ok(None);
     };
     let ship = Ship::of_console(&name);
-    if ship.is_none() && name != BEACON {
+    if ship.is_none() && name != BEACON && name != CARGO_CONSOLE {
         return Ok(None);
     }
     let (player, _, now, _) = who;
@@ -76,6 +77,15 @@ pub(super) fn use_block(
     let reach = f64::from(mw_actions::reach::block_reach()) + 1.0;
     if (0..3).any(|k| (f64::from(pos[k]) + 0.5 - f64::from(feet[k])).abs() > reach) {
         bail!("out of reach");
+    }
+    if name == CARGO_CONSOLE {
+        let receipt = CommandReceipt {
+            chunk,
+            revision: 0,
+            placements: 0,
+        };
+        super::voyage_freight::open_port(st, who, pos, &receipt.encode())?;
+        return Ok(Some(receipt));
     }
     let target = match ship {
         Some(ship) if st.cur_dim.is_main() => launch(st, ticket, who, ship, pos)?,
@@ -157,6 +167,14 @@ fn launch(
         st.in_dim(&target, |st| place_beacon(st, ticket, who))??;
     }
 
+    // 记下本土的起航台：货运从它旁边的箱子里扣燃料、往里面卸货。
+    let mut next = st.voyage.stations.clone();
+    let home = next.entry(st.cur_dim.as_str().to_owned()).or_default();
+    home.site = Some(console);
+    let home = st.voyage.part(&next);
+    let game = (player, op, st.world.now_ms(), who.3);
+    let mut parts = vec![home];
+    let mut spent = None;
     if let Some((coke, coal)) = bill {
         let ops = [("coke", coke), ("coal", coal)]
             .into_iter()
@@ -170,9 +188,12 @@ fn launch(
             })
             .collect();
         let stage = st.players.plan_all(player, ops)?;
-        let parts = st.player_part(player, &stage).into_iter().collect();
-        let game = (player, op, st.world.now_ms(), who.3);
-        st.log_parts(Ledger::Command, game, Handoff::None, parts, &[])?;
+        parts.extend(st.player_part(player, &stage));
+        spent = Some(stage);
+    }
+    st.log_parts(Ledger::Command, game, Handoff::None, parts, &[])?;
+    st.voyage.apply(next);
+    if let Some(stage) = spent {
         st.players.commit_player(player, stage, now);
     }
     Ok(target)
@@ -232,13 +253,13 @@ fn place_beacon(
 }
 
 /// 告诉玩家原因，命令按未执行处理。
-fn refuse<T>(st: &mut AuthorityState, player: PlayerId, text: String) -> Result<T> {
+pub(super) fn refuse<T>(st: &mut AuthorityState, player: PlayerId, text: String) -> Result<T> {
     st.chat.tell(player, text.clone())?;
     Err(anyhow!(text))
 }
 
 /// 当前维度里已驻留区块中某格的方块名；区块没载入时返回 `None`。
-fn name_at(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
+pub(super) fn name_at(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
     let cell = BlockPos::new(pos[0], pos[1], pos[2]);
     let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
     let id = terrain.chunks.get(&cell.chunk())?.get(cell.local());
