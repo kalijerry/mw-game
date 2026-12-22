@@ -84,6 +84,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
 | `mw-keymap` | 无 |
+| `mw-lab` | 无 |
 | `mw-ui` | `mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
@@ -117,6 +118,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-blocks` | `mw-items`、`mw-runtime`、`mw-world` |
 | `mw-mod-waypoints` | `mw-items`、`mw-runtime` |
 | `mw-mod-camera` | `mw-runtime` |
+| `mw-camera` | 无（只用 `std`） |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |

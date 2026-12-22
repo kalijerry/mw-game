@@ -4,7 +4,7 @@ use crate::parts::{Part, Parts};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{rated_power, ChargeMode, Energy};
 use mw_structure::Formed;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 储能在电网里的优先序号，与储能柜一致。
@@ -58,7 +58,7 @@ impl StorageSite {
     pub fn apply(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
@@ -94,7 +94,7 @@ impl StorageSite {
     /// 一座成形阵列的电网描述：每个能量口一个端子，首项是记存量的主口，其余共用它的存量。
     /// 主口取功率上限最大的口（并列取位置靠前者），整座阵列的充放上限就是它的上限。
     /// 没有真口或没有够档的单元时不入网。
-    fn describe(&self, world: &World, info: &Formed) -> Option<Vec<(BlockPos, SiteSpec)>> {
+    fn describe(&self, world: &dyn BlockAccess, info: &Formed) -> Option<Vec<(BlockPos, SiteSpec)>> {
         let parts: Vec<(BlockPos, Part)> = info
             .cells
             .iter()
@@ -157,7 +157,7 @@ impl StorageSite {
     fn refresh(
         &mut self,
         factory: &mut Factory,
-        world: &World,
+        world: &dyn BlockAccess,
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
         // 先读出现有储能里的存量，换规格或撤掉时按控制器位置带走。
