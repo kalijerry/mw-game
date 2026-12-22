@@ -3,6 +3,7 @@
 use crate::device::{Device, Ids, Run, Supply};
 use crate::kind::{port_rating, Kind};
 use crate::ports::Ports;
+use crate::station::Meter;
 use mw_power::{Grid, LoadReq, Port, Power, PowerClient};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -45,10 +46,21 @@ pub(crate) struct Plant {
     pub cells: Vec<BlockPos>,
     /// 到这个游戏毫秒之前算在运转：最近一次有产出（或聚变环已启动）后再留一小段，免得外观来回闪。
     pub lit_until: u64,
+    /// 到这个游戏毫秒之前算在出电：设备按拍出电，两拍之间不算停。
+    pub generating_until: u64,
+    /// 最近一次推进时在运转，不发电的设备也算。
+    pub active: bool,
+    /// 发电缓冲满了。
+    pub full: bool,
+    /// 出力计量，控制台读。
+    pub meter: Meter,
 }
 
 /// 产出停下后外观还亮多久（毫秒）。
 pub(crate) const LIT_HOLD_MS: u64 = 3000;
+
+/// 最近一次出电后多久还算在出电（毫秒），比一拍长得多。
+const GENERATING_HOLD_MS: u64 = 1_000;
 
 /// 全部成形设备，宿主与电网客户端共用。
 #[derive(Clone, Default)]
@@ -103,6 +115,19 @@ impl PowerClient for Plants {
                 Supply::Free(units) => units > 0,
                 Supply::None { running } => running,
             };
+            if matches!(supply, Supply::Fuel(1..) | Supply::Free(1..)) {
+                plant.generating_until = now_ms.saturating_add(GENERATING_HOLD_MS);
+            }
+            plant.meter.add(
+                dt_ms,
+                match supply {
+                    Supply::Fuel(mu) if !load => mu,
+                    Supply::Free(units) => units.saturating_mul(dt_ms),
+                    _ => 0,
+                },
+            );
+            plant.active = producing;
+            plant.full = !load && room == 0 && !plant.outlets.is_empty();
             if producing {
                 plant.lit_until = now_ms.saturating_add(LIT_HOLD_MS);
             }

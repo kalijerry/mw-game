@@ -32,7 +32,10 @@ mod pool;
 mod ports;
 mod queries;
 mod save;
+mod screens;
 mod site;
+mod station;
+mod status;
 mod turbine;
 mod well;
 
@@ -47,7 +50,10 @@ pub use kind::{port_rating, Kind, ALL as KINDS};
 pub use plasma::PlasmaTurbine;
 pub use pool::{PoolCore, FULL_STEAM_ML_S};
 pub use ports::{PortBlocks, Ports, Role};
+pub use screens::SCREEN_BLOCK;
 pub use site::PowerPlantSite;
+pub use station::{StationKind, StationReactor, StationView, CONSOLE_BLOCK, STATION_RADIUS};
+pub use status::{PlantStatus, Stall};
 pub use turbine::SteamTurbine;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
