@@ -32,3 +32,6 @@ pub use crate::packs::{
 pub use crate::tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use crate::tanks::{Cell, Tanks, COLUMN_MAX};
+
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
