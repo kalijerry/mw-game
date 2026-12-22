@@ -37,11 +37,12 @@ impl VoxelRenderer {
         ];
         let mut light = [Mat4::IDENTITY; 2];
         for (i, (on, radius, size)) in maps.into_iter().enumerate() {
+            let busy = i > 0 && self.casters[0].dirty;
             let layer = &mut self.casters[i];
             (layer.dirty, light[i]) =
                 layer
                     .cache
-                    .update(on, eye, Vec3::from(sky.sun_dir), |e, s| {
+                    .update(on, busy, eye, Vec3::from(sky.sun_dir), |e, s| {
                         shadow_matrix(e, s, radius, size)
                     });
         }
@@ -70,6 +71,7 @@ impl VoxelRenderer {
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, 0.],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
         let mut lap = |i: usize| {
@@ -130,13 +132,15 @@ impl VoxelRenderer {
     /// then the sky, then translucent chunks strictly back-to-front from their
     /// own arena pool. The sky comes after everything opaque so covered pixels
     /// skip its cloud shader, and before translucency so water blends over it.
-    /// `timer` gets a stamp after each of those three parts.
-    pub(crate) fn draw(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
-        self.draw_opaque(
-            pass,
-            self.indirect.as_ref().map(|args| args.opaque.buffer()),
-        );
-        self.draw_rest(pass, timer);
+    /// `timer` gets a mark after each of those three parts.
+    pub(crate) fn draw(
+        &self,
+        pass: &mut RenderPass<'_>,
+        timer: Option<&GpuTimer>,
+        far: impl FnOnce(&mut RenderPass<'_>),
+    ) {
+        self.draw_opaque(pass, self.opaque_args());
+        self.draw_rest(pass, timer, far);
     }
 
     fn bind(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
@@ -149,27 +153,51 @@ impl VoxelRenderer {
         }
     }
 
+    /// 不剔除时的间接参数。
+    pub(crate) fn opaque_args(&self) -> Option<&Buffer> {
+        self.indirect.as_ref().map(|args| args.opaque.buffer())
+    }
+
     /// 不透明区块。`indirect` 是间接参数，排布须与本帧的批计划一致。
     pub(crate) fn draw_opaque(&self, pass: &mut RenderPass<'_>, indirect: Option<&Buffer>) {
         self.bind(pass, &self.active().opaque);
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 不透明区块之后的部分：动态网格、天空、半透明区块。
-    pub(crate) fn draw_rest(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
-        let mark = |pass: &mut RenderPass<'_>, stamp| {
-            if let Some(t) = timer {
-                t.mark_pass(pass, stamp);
-            }
-        };
+    /// 掉落物、生物等动态模型，管线与不透明区块相同。
+    pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if self.dynamic.has_draw() {
             self.bind(pass, &self.active().opaque);
             pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
             self.dynamic.draw(pass);
         }
-        mark(pass, crate::gpu_timer::OPAQUE_END);
-        self.draw_sky(pass);
-        mark(pass, crate::gpu_timer::SKY_END);
+    }
+
+    /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。
+    pub(crate) fn draw_rest(
+        &self,
+        pass: &mut RenderPass<'_>,
+        timer: Option<&GpuTimer>,
+        far: impl FnOnce(&mut RenderPass<'_>),
+    ) {
+        self.draw_models(pass);
+        if let Some(t) = timer {
+            t.mark_pass(pass, "opaque");
+        }
+        far(pass);
+        self.draw_air(pass, timer);
+    }
+
+    /// 天空、半透明区块和雨。
+    pub(crate) fn draw_air(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        if let Some(t) = timer {
+            t.open(pass);
+        }
+        self.sky_probe.around(pass, |pass| self.draw_sky(pass));
+        if let Some(t) = timer {
+            t.mark_pass(pass, "sky");
+            t.open(pass);
+        }
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,
@@ -178,7 +206,9 @@ impl VoxelRenderer {
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
         self.draw_rain(pass);
-        mark(pass, crate::gpu_timer::TRANSLUCENT_END);
+        if let Some(t) = timer {
+            t.mark_pass(pass, "translucent");
+        }
     }
 
     /// 本帧的剔除输入；没有间接多绘或没有不透明区块时为 `None`。

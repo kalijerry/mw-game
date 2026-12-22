@@ -591,6 +591,21 @@
    }
   },
   {
+   "id": "boat",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "boat",
+    "count": 1
+   }
+  },
+  {
    "id": "bucket",
    "station": "workbench",
    "shape": [
@@ -602,6 +617,23 @@
    },
    "output": {
     "item": "bucket",
+    "count": 1
+   }
+  },
+  {
+   "id": "hopper",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "ICI",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "chest"
+   },
+   "output": {
+    "item": "hopper",
     "count": 1
    }
   }

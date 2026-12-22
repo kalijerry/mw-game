@@ -1,6 +1,7 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
 use super::chunk_table::GpuChunk;
+use super::facing::{self, FaceGroups};
 use super::layers::LayerTable;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
@@ -35,6 +36,21 @@ fn upload_part(
         .then(|| arena.alloc(device, queue, &layers.pack(&part.vertices), &part.indices))
 }
 
+/// 不透明部分先按面朝向排好再上传。
+fn upload_opaque(
+    arena: &mut Arena,
+    device: &Device,
+    queue: &Queue,
+    part: &MeshPart,
+    layers: &LayerTable,
+) -> Option<(Slice, FaceGroups)> {
+    (part.is_valid() && !part.is_empty()).then(|| {
+        let (indices, faces) = facing::arrange(part);
+        let slice = arena.alloc(device, queue, &layers.pack(&part.vertices), &indices);
+        (slice, faces)
+    })
+}
+
 impl VoxelRenderer {
     /// 近处、远处两张阴影图各自判断要不要重画。
     fn shadow_changed(&mut self, change: ChunkChange) {
@@ -54,15 +70,18 @@ impl VoxelRenderer {
                 continue;
             }
             self.free_slices(m.key);
+            let (opaque, faces) = upload_opaque(
+                &mut self.arena,
+                device,
+                &self.queue,
+                &m.opaque,
+                &self.layers,
+            )
+            .unzip();
             let chunk = GpuChunk {
                 revision: m.revision,
-                opaque: upload_part(
-                    &mut self.arena,
-                    device,
-                    &self.queue,
-                    &m.opaque,
-                    &self.layers,
-                ),
+                opaque,
+                faces: faces.unwrap_or_default(),
                 translucent: upload_part(
                     &mut self.translucent_arena,
                     device,
@@ -124,6 +143,11 @@ impl VoxelRenderer {
             v + tv,
             i + ti,
         )
+    }
+
+    /// 不透明和半透明区块网格页各自的占用。
+    pub fn page_use(&self) -> [crate::PageUse; 2] {
+        [self.arena.usage(), self.translucent_arena.usage()]
     }
 
     pub fn chunk_count(&self) -> usize {
@@ -241,27 +265,27 @@ mod tests {
         let sun = Vec3::new(0.2, 0.95, 0.1).normalize();
         let vp = |e: Vec3, _s: Vec3| Mat4::from_translation(e);
 
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 1);
 
         // 范围外上传不置脏。
         apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([20, 4, 20]));
-        assert!(!cache.update(true, eye, sun, vp).0);
+        assert!(!cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 1);
 
         // 范围内上传触发置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([1, 4, 0]));
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 2);
 
         // 范围内移除触发置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Removed([1, 4, 0]));
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 3);
 
         // clear() 全量置脏重绘。
         apply_shadow_invalidation(&mut cache, ChunkChange::Cleared);
-        assert!(cache.update(true, eye, sun, vp).0);
+        assert!(cache.update(true, false, eye, sun, vp).0);
         assert_eq!(cache.redraws(), 4);
     }
 }

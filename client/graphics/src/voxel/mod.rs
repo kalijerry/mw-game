@@ -5,13 +5,18 @@ mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
 mod clouds;
 pub mod compose;
 pub mod cull;
+mod deferred;
 mod dynamic;
 pub mod effects;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
 mod gpu_buf;
 pub mod layers;
@@ -29,7 +34,10 @@ mod select;
 mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+#[cfg(test)]
+mod shadow_cache_tests;
 mod shadow_layer;
+mod sky_probe;
 mod stats;
 pub mod textures;
 
@@ -102,6 +110,10 @@ pub struct VoxelRenderer {
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
+    /// 镜头参数，第 0 组的第二项。
+    lens: Buffer,
+    /// 最高档的几何贴图，按需建。
+    geometry: Option<deferred::Geometry>,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -128,6 +140,8 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
+    /// 天空有没有露出来，决定云图画多细。
+    sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
@@ -177,6 +191,8 @@ impl VoxelRenderer {
             wide: None,
             use_wide: false,
             globals: b.globals,
+            lens: b.lens,
+            geometry: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -192,8 +208,8 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
-            arena: Arena::default(),
-            translucent_arena: Arena::default(),
+            arena: Arena::new(["opaque vertex page", "opaque index page"]),
+            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
             queue: queue.clone(),
             selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
@@ -202,6 +218,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             sky_override: None,
             rain: rain::Rain::default(),
+            sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
@@ -228,6 +245,7 @@ impl VoxelRenderer {
         self.pack = pack.clone();
         // 时域超分那套还是旧包的，等重新编译。
         self.wide = None;
+        self.geometry = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())
@@ -238,9 +256,9 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
-    /// 正在用的包能否输出线性亮度。
-    pub(crate) fn linear(&self) -> bool {
-        self.pack.linear()
+    /// 正在用的包能用哪些功能。
+    pub(crate) fn caps(&self) -> pack::Caps {
+        self.pack.caps()
     }
 
     /// 换掉输出格式，着色器包不变。

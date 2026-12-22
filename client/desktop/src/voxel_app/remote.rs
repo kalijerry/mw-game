@@ -66,7 +66,7 @@ impl Play {
             Err(e) => return Err((shell, e)),
         };
         view::fit_fog(&mut shell.gpu, radius_h);
-        let Shell { window, gui, gpu } = shell;
+        let (window, gui, gpu, pacer) = shell.into_parts();
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -79,7 +79,7 @@ impl Play {
             notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: now,
-            next_frame: now,
+            pacer,
             display: Default::default(),
             present: String::new(),
             shaders,
@@ -203,6 +203,9 @@ impl Play {
                 SessionEvent::MachineQueryFailed { pos, error } => {
                     self.on_machine_failed(pos, &error)
                 }
+                #[cfg(feature = "vault")]
+                ev @ (SessionEvent::VaultContents { .. }
+                | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
                 SessionEvent::ChestQueryFailed { pos, error } => {
                     self.vui.close_lock_target(pos);
                     self.remote_inv

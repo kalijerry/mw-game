@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
-//!
 //! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
@@ -23,10 +22,13 @@ mod expedition;
 mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
+/// 光影验收景观与它们的固定机位。
+pub use mw_worldgen::vista::{View as VistaView, Vista};
 mod base_state;
 pub mod bench;
 mod blocks;
 mod bucket_use;
+pub mod build_tool;
 mod camera_view;
 mod chests;
 mod chests_api;
@@ -59,13 +61,16 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;
+mod tile_use;
 mod tool_use;
 #[cfg(feature = "factory")]
 mod vacuum;
 #[cfg(feature = "factory")]
 mod valve_api;
+pub mod vehicles;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
 pub use mw_mod_structure::kiln_bricks;
@@ -108,6 +113,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod hopper;
 mod horn;
 mod host;
 mod hunger;
@@ -189,6 +195,8 @@ mod vault_disks;
 #[cfg(feature = "vault")]
 mod vault_drive;
 #[cfg(feature = "vault")]
+mod vault_online;
+#[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
 mod vault_tools;
@@ -240,9 +248,9 @@ pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
-    filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
-    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
+    GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
+    TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

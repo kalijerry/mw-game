@@ -19,6 +19,8 @@ pub enum UiAction {
     SettingsChanged(Settings),
     /// 实验页点了第几项，以及点完是开是关。
     ToggleLab(usize, bool),
+    /// 实验页点了“跑性能测试”。
+    LabBench,
     /// 玩家在标签页点了应用。游戏把它写进标签表并给手持打标机对准的线路打标。
     ApplyTag(TagChoice),
     /// 玩家在名单页点了应用：各行名单按打开时的顺序。
@@ -77,6 +79,11 @@ pub enum UiAction {
         qty: u64,
     },
     /// 下单窗口：确认开工。
+    /// 让网络里这种物品保持不少于 `qty` 个。
+    OrderKeep {
+        item: u32,
+        qty: u64,
+    },
     OrderStart {
         item: u32,
         qty: u64,

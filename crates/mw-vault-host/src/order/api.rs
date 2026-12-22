@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fresh::Without;
 use super::{book, machines, processor, Order, JOB, MAX_ORDERS};
 use crate::VaultNet;
 use mw_factory_host::FactoryState;
@@ -64,8 +65,12 @@ impl VaultNet {
         }];
         let book = self.cards_of(term, items, factory);
         let engine = Engine::new(book);
-        let stock = self.stock(term)?;
-        let plan = engine.preview(&stock, &request, &FirstMaker);
+        let mut stock = self.stock(term)?;
+        let visible = Without {
+            inner: &mut stock,
+            hidden: Some((Medium::Item, item)),
+        };
+        let plan = engine.preview(&visible, &request, &FirstMaker);
         let mut rows: BTreeMap<Key, PlanRow> = BTreeMap::new();
         let mut row = |k: Key| {
             let blank = PlanRow {
@@ -105,6 +110,8 @@ impl VaultNet {
     }
 
     /// 确认下单：重新核对后扣料开工。缺料、订单太多或终端断网时返回 `false`。
+    ///
+    /// 要做的成品不从库存里凑，全部现做：下单 `qty` 个就是在库存之外再多 `qty` 个。
     pub fn start_order(
         &mut self,
         term: BlockPos,
@@ -127,8 +134,12 @@ impl VaultNet {
         let Some(mut stock) = self.stock(term) else {
             return false;
         };
+        let mut visible = Without {
+            inner: &mut stock,
+            hidden: Some((Medium::Item, item)),
+        };
         if engine
-            .submit(1, &mut stock, &request, &FirstMaker, processor())
+            .submit(1, &mut visible, &request, &FirstMaker, processor())
             .is_err()
         {
             return false;
@@ -167,7 +178,7 @@ impl VaultNet {
         }
         let ends =
             machines::Machines::new(factory, world, &self.providers, items, Default::default());
-        let out = orders
+        let mut out: Vec<OrderView> = orders
             .list
             .iter()
             .rev()
@@ -203,11 +214,16 @@ impl VaultNet {
             })
             .collect();
         self.orders = orders;
+        out.splice(0..0, self.keep_views(term));
         out
     }
 
     /// 撤单。进行中的订单停止开新批次；已经撤过的放弃等待机器里的料；结束的从列表里清掉。
+    /// `id` 是常备规则号时停掉规则；是规则挂着的自动订单时连规则一起停。
     pub fn cancel_order(&mut self, term: BlockPos, id: u64) {
+        if self.stop_keep(id) {
+            return;
+        }
         let mut orders = std::mem::take(&mut self.orders);
         if let Some(i) = orders.list.iter().position(|o| o.id == id) {
             let o = &mut orders.list[i];
