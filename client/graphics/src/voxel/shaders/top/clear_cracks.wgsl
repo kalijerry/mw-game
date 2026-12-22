@@ -63,6 +63,28 @@ fn crack_shown(a: vec2<i32>, b: vec2<i32>, p: vec3<f32>, deep: f32) -> f32 {
     return smoothstep(0.42, 0.75, luck) * (1. - smoothstep(0.1, 1., deep / long)) * (0.15 + 0.85 * streak);
 }
 
+// 冰里的花纹按贴图的像素格来画：落在同一格里的像素都从格子中心往里看，看到的是同一样东西。
+struct Texel {
+    own: vec3<f32>,  // 格子中心，在冰自己的空间里
+    wide: f32,       // 一格多宽
+}
+
+// `n` 是面朝哪边，`fine` 是一格方块上画几个像素。像素比屏幕还细时成倍放粗，远处才不会闪。
+fn texel_of(p: vec3<f32>, n: vec3<f32>, fine: f32, width: f32) -> Texel {
+    let coarser = exp2(ceil(max(log2(width * fine * 1.4), 0.)));
+    let per = max(fine / coarser, 1.);
+    let snapped = (floor(p * per + 1e-3) + 0.5) / per;
+    return Texel(mix(snapped, p, abs(n)), 1. / per);
+}
+
+// 冰面上薄薄的霜：一片一片，分几档深浅，边上带零散的像素。
+fn frost_at(t: Texel, n: vec3<f32>) -> f32 {
+    let q = select(select(t.own.xy, t.own.zy, abs(n.x) > 0.5), t.own.xz, abs(n.y) > 0.5);
+    let patches = 0.65 * smooth_noise(q * 0.9 + 31.) + 0.35 * smooth_noise(q * 3.1);
+    let loose = cell_hash(vec2<i32>(floor(q / t.wide))) - 0.5;
+    return floor(clamp((patches - 0.42) * 2.6 + loose * 0.35, 0., 0.99) * 4.) / 3.;
+}
+
 struct Inner {
     white: f32, // 裂纹和气泡朝眼睛散出来的份额，已扣掉路上的损失
     left: f32,  // 后面的光还剩几成
@@ -79,7 +101,8 @@ fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, 
             let strength = select(0.05, 0.17, layer == 0) * seen;
             var last = block_at(crack_plan(start, size));
             // 冰面上露出来的裂口是一条亮线。
-            let line = (1. - smoothstep(0., 0.012 / size + width / size, last.gap)) * min(1., 0.02 / max(width, 1e-4));
+            // 正好一格像素宽，不做渐变，和方块贴图一样是一格格画出来的。
+            let line = step(last.gap * size, width * 1.1) * min(1., 0.034 / max(width, 1e-4));
             let open = line * crack_shown(last.id, last.next, start, 0.) * strength * 4.;
             o.white += o.left * open;
             o.left *= 1. - open;
@@ -128,16 +151,16 @@ fn bubbles(start: vec3<f32>, dir: vec3<f32>, reach: f32, fade: f32, width: f32) 
         if luck < 0.5 { continue; }
         // 大多很小，偶尔有个大的。
         let big = 2. * luck - 1.;
-        let size = 0.006 + 0.034 * big * big * big;
+        let size = 0.012 + 0.06 * big * big * big;
         let centre = (cell + 0.15 + 0.7 * vec3(mix(cell_hash(c), cell_hash(id + vec2(9, 2)), 0.4), cell_hash(id + vec2(3, 5)), mix(cell_hash(c + vec2(41, 7)), cell_hash(id + vec2(1, 8)), 0.4))) * BUBBLE_CELL;
         let to = centre - start;
         let along = dot(to, dir);
         let miss = length(to - dir * along);
-        // 气泡边上全反射，中间透亮。
+        // 气泡边上全反射，中间透亮。小的就是一个像素。
         let edge = max(width, 0.002);
-        let disc = 1. - smoothstep(size - edge, size + edge, miss);
-        let rim = 0.35 + 0.65 * smoothstep(0.4, 0.95, miss / size);
+        let disc = step(miss, max(size, edge * 0.55));
+        let rim = select(1., 0.3, size > edge * 1.2 && miss < size - edge * 0.8);
         sum += disc * rim * step(0., along) * step(along, reach) * exp(-fade * along) * min(1., size / edge);
     }
-    return min(sum * 0.7, 0.8);
+    return min(sum * 0.6, 0.7);
 }

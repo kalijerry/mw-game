@@ -77,7 +77,9 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let ahead = ahead_of(i.clip.z);
     let stretch = far / ahead;
     let c = max(-dot(dir, i.normal), 0.03);
-    let n = turn * ice_waves(i.own, own_normal, far, c);
+    let texel = texel_of(i.own, own_normal, f32(textureDimensions(details).x >> u32(drawn_level(i.tile))), width / c);
+    let n = turn * ice_waves(texel.own, own_normal, far, c);
+    let texel_dir = refract(normalize(i.near + turn * (texel.own - i.own)), i.normal, INTO_ICE) * turn;
 
     // 厚度：到最近的冰背面，或者冻在冰里、贴在冰后面的东西。后面那块冰没有记下背面，按一格算。
     let floor_at = ahead_of(textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0));
@@ -111,11 +113,11 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let deep = (1. - share) / (1. + share);
     var glow = deep * (1. - exp(-(lost + soak) * deep_path)) * inside;
 
-    let inner = inner_of(i.own, bent * turn, path, mean_lost, width / c, far);
+    let inner = inner_of(texel.own, texel_dir, path, mean_lost, texel.wide, far);
     glow = glow * mix(1., inner.left, 0.5) + inner.white * inside * mix(vec3(1.), exp(-soak), 0.6);
 
     // 贴图里不透明的地方是表面的霜，盖在上面。
-    let rime = smoothstep(0.7, 0.98, shown.a) * 0.3;
+    let rime = max(smoothstep(0.7, 0.98, shown.a) * 0.3, 0.13 * frost_at(texel, own_normal) * (1. - smoothstep(30., 70., far)));
     let skin = albedo(shown.rgb) * (around + sun * facing);
 
     // 反光：先在画面里找，找不到看天空；洞里没有天，按四周的光算。
@@ -166,7 +168,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let echoed = left * back * turned;
     left *= 1. - back;
     let beyond = max(floor_at - leave_at, 0.) * stretch;
-    let blur = min(cloud * path, 1.5) * 0.12 * min(path + beyond, 6.) / max(ahead, 0.5);
+    let blur = min(cloud * path, 1.5) * 0.06 * min(path + beyond, 6.) / max(ahead, 0.5);
     let moved = through_ice(i, i.near + bent * path, min(beyond, 400.), dir, blur, smoothstep(0.05, 0.4, c));
     let old = textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb;
     var add = echoed + left * max(moved - old, vec3(0.));
