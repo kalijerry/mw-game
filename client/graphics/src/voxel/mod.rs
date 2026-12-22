@@ -29,6 +29,7 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+pub(crate) mod parts;
 pub(crate) mod pipeline_set;
 mod pipelines;
 mod quads;
@@ -127,6 +128,7 @@ pub struct VoxelRenderer {
     casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
+    parts: parts::Parts,
     groups: [BindGroup; 3],
     chunks: ChunkTable,
     arena: Arena,
@@ -212,6 +214,7 @@ impl VoxelRenderer {
             casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            parts: parts::Parts::new(device),
             layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,
