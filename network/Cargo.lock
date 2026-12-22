@@ -1123,6 +1123,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gates"
+version = "0.2.0"
+
+[[package]]
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
@@ -1639,6 +1643,7 @@ dependencies = [
  "mw-vault-host",
  "mw-vehicle-plan",
  "mw-village",
+ "mw-voyage",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -1994,6 +1999,17 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-voyage"
+version = "0.2.0"
+dependencies = [
+ "mw-gates",
+ "mw-items",
+ "mw-oredist",
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-wear"
