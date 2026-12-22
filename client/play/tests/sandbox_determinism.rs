@@ -120,6 +120,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 14
             + 8
             + 1
+            // 熔星炉部件的生存配方。
+            + 31
             + 4 // 充电垫配方（一档 1、三档 3）
             + 1 // 赤杉原木锯木板
             + 1 // 炸药
