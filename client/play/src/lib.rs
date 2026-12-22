@@ -11,6 +11,7 @@ mod actors_ops;
 mod actors_reg;
 mod actors_view;
 mod admin;
+mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
@@ -90,6 +91,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod hamlets;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
@@ -140,6 +142,8 @@ mod plates;
 mod player_host;
 mod player_record;
 mod pockets;
+#[cfg(feature = "factory")]
+mod press_line_use;
 mod production;
 mod production_api;
 mod production_hooks;

@@ -1873,6 +1873,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
+ "mw-trials",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -1975,6 +1976,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -2025,6 +2027,14 @@ dependencies = [
 [[package]]
 name = "mw-gridstore"
 version = "0.2.0"
+
+[[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-hudlayout"
@@ -2355,6 +2365,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-gear"
+version = "0.2.0"
+dependencies = [
+ "mw-gear",
+ "mw-runtime",
+ "mw-wear",
+]
+
+[[package]]
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -2560,6 +2579,7 @@ dependencies = [
  "mw-crew",
  "mw-factory-host",
  "mw-fleet",
+ "mw-hamlet",
  "mw-items",
  "mw-journal",
  "mw-map",
@@ -2600,12 +2620,15 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-vehicle-plan",
+ "mw-village",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",
@@ -2647,9 +2670,11 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gear",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -2709,6 +2734,7 @@ dependencies = [
  "mw-fluidfield",
  "mw-gear",
  "mw-genome",
+ "mw-hamlet",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -2757,6 +2783,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
  "mw-world",
@@ -3008,6 +3035,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-trials"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-play",
+ "mw-scene",
+ "mw-showcase",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
@@ -3077,6 +3117,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
+
+[[package]]
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
@@ -3087,6 +3131,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-wire"
