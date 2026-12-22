@@ -210,6 +210,7 @@ pub fn run(
                     "yard" => yard::build(&mut game),
                     "blocks" => yard::gallery(&mut game),
                     "ice" => yard::ice(&mut game),
+                    "ice_lake" => yard::ice_lake(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),
                     "plate_line" => machines::plate_line(&mut game),

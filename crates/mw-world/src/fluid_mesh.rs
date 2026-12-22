@@ -10,6 +10,8 @@ use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFAC
 
 /// 补的那一小条从多高起：比露天液面画出来的样子略低。
 const STEP_BOTTOM: f32 = 0.7;
+/// 那一小条往外斜出多少格，像水贴着冰爬上来；竖直的水面映不出像样的倒影。
+const STEP_LEAN: f32 = 0.35;
 
 /// `Face::ALL` 里朝上的那一面。
 const UP: u8 = 2;
@@ -45,7 +47,7 @@ fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) 
     for d in [[0, 0], [sx, 0], [0, sz], [sx, sz]] {
         let p = pos.offset([d[0], 0, d[1]]);
         if let Some(f) = same(s, p, home, info.kind) {
-            if same(s, p.offset([0, 1, 0]), home, info.kind).is_some() || covered(s, p, home) {
+            if same(s, p.offset([0, 1, 0]), home, info.kind).is_some() {
                 return 1.0;
             }
             sum += level_height(f.level);
@@ -65,9 +67,32 @@ pub(crate) fn mesh_cell(
     let Some(kind) = s.registry.fluid_kind(info.kind) else {
         return;
     };
-    let heights =
-        [[0, 0], [1, 0], [0, 1], [1, 1]].map(|[cx, cz]| corner_height(s, pos, info, cx, cz));
+    let home = pos.chunk();
+    let under_ice = covered(s, pos, home);
+    // 压着的液面顶到冰底，旁边露天的不受它影响，仍是平的。
+    let heights = [[0, 0], [1, 0], [0, 1], [1, 1]].map(|[cx, cz]| match under_ice {
+        true => 1.0,
+        false => corner_height(s, pos, info, cx, cz),
+    });
     let h = |cx: i32, cz: i32| heights[(cx + 2 * cz) as usize];
+    // 压着的液面比旁边露天的高一截，侧面露出来的那一小条要补上。
+    let step = |face: Face| {
+        let front = pos.neighbor(face);
+        under_ice
+            && face.axes().0[1] == 0
+            && same(s, front, home, info.kind).is_some()
+            && !covered(s, front, home)
+            && same(s, front.offset([0, 1, 0]), home, info.kind).is_none()
+    };
+    // 角上两边都有这一小条时，下沿往两边一起斜，不然转角处漏一个三角。
+    let lean = |c: [i32; 3], axis: usize| -> f32 {
+        let outward = |f: &&Face| {
+            let n = f.axes().0;
+            n[axis] != 0 && (n[axis] > 0) == (c[axis] == 1)
+        };
+        let to = Face::ALL.iter().find(|f| outward(f) && step(**f));
+        to.map_or(0.0, |f| f.axes().0[axis] as f32 * STEP_LEAN)
+    };
     let mesh: &mut MeshData = if kind.translucent {
         &mut out.translucent
     } else {
@@ -78,18 +103,11 @@ pub(crate) fn mesh_cell(
         flags |= FLAG_EMISSIVE;
     }
     let tint = s.tint.at(pos);
-    let home = pos.chunk();
-    let under_ice = covered(s, pos, home);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
         let n = seen(s, front, home);
         let inner = same(s, front, home, info.kind).is_some();
-        // 压着的液面比旁边露天的高一截，侧面露出来的那一小条要补上。
-        let step = inner
-            && under_ice
-            && face.axes().0[1] == 0
-            && !covered(s, front, home)
-            && same(s, front.offset([0, 1, 0]), home, info.kind).is_none();
+        let step = step(face);
         if s.registry.is_opaque(n) || (inner && !step) {
             continue;
         }
@@ -116,11 +134,18 @@ pub(crate) fn mesh_cell(
             } else {
                 flags
             };
+            let out = |axis| {
+                if step && c[1] == 0 {
+                    lean(c, axis)
+                } else {
+                    0.0
+                }
+            };
             mesh.vertices.push(Vertex {
                 pos: [
-                    (local[0] + c[0]) as f32,
+                    (local[0] + c[0]) as f32 + out(0),
                     local[1] as f32 + top,
-                    (local[2] + c[2]) as f32,
+                    (local[2] + c[2]) as f32 + out(2),
                 ],
                 uv: [
                     du as f32,

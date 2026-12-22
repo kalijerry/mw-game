@@ -1,7 +1,7 @@
 //! 冰和玻璃的绑定布局和管线。画的先后见 `../clear.rs`。
 use super::MARKS;
 use crate::pipeline::{Output, DEPTH};
-use crate::voxel::{deferred, pipeline_set::VERTICES, spaces::PLACE_BINDING};
+use crate::voxel::{deferred, pack::ShaderPack, pipeline_set::VERTICES, spaces::PLACE_BINDING};
 use wgpu::*;
 
 pub(super) use crate::voxel::water::pipelines::LIGHT;
@@ -24,7 +24,15 @@ pub(crate) struct ClearPipelines {
 
 /// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上只按亮度留。
 pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
-    if device.features().contains(Features::DUAL_SOURCE_BLENDING) {
+    prepare(
+        device.features().contains(Features::DUAL_SOURCE_BLENDING),
+        source,
+    )
+}
+
+/// `dual` 是显卡支不支持双源混合。
+fn prepare(dual: bool, source: &str) -> String {
+    if dual {
         return format!("enable dual_source_blending;\n{source}");
     }
     let lines = source.lines().filter(|l| !l.ends_with(DUAL));
@@ -32,6 +40,13 @@ pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
         .flat_map(|l| [l, "\n"])
         .collect::<String>()
         .replace("@blend_src(0) ", "")
+}
+
+impl ShaderPack {
+    /// 真正交给显卡的写法。`dual` 是显卡支不支持双源混合，不支持时换成简单些的混合。
+    pub fn compiled(&self, dual: bool) -> String {
+        prepare(dual, &self.source)
+    }
 }
 
 /// 第 2 组。片元阶段最多绑 16 张贴图，别的组已经占了 13 张。

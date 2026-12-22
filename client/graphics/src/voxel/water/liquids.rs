@@ -30,6 +30,21 @@ impl Liquids {
         })
     }
 
+    /// 预先记下液体用的贴图。整片封冻的水没有露天的液面，靠网格里的标志认不出来。
+    pub fn know(&mut self, tiles: &[u16], layers: &LayerTable) {
+        for &tile in tiles {
+            self.add(u32::from(layers.layer(tile)));
+        }
+    }
+
+    fn add(&mut self, layer: u32) {
+        if !self.0.contains(&layer) {
+            if let Some(free) = self.0.iter_mut().find(|l| **l == u32::MAX) {
+                *free = layer;
+            }
+        }
+    }
+
     /// 记下这块网格里液面用的贴图。超过四种的不记，它们的侧面照玻璃画。
     pub fn learn(&mut self, part: &MeshPart, layers: &LayerTable) {
         let tops = part
@@ -37,12 +52,7 @@ impl Liquids {
             .iter()
             .filter(|v| v.flags & flags::LIQUID != 0 && v.flags & flags::EMISSIVE == 0);
         for v in tops {
-            let layer = u32::from(layers.layer(v.tile));
-            if !self.0.contains(&layer) {
-                if let Some(free) = self.0.iter_mut().find(|l| **l == u32::MAX) {
-                    *free = layer;
-                }
-            }
+            self.add(u32::from(layers.layer(v.tile)));
         }
     }
 }

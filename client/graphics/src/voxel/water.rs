@@ -8,8 +8,6 @@ use super::effects::Effects;
 use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
 use crate::gpu_timer::GpuTimer;
-use crate::pipeline::Output;
-use crate::targets;
 use crate::view::View;
 use glam::Vec3;
 pub(super) use liquids::Liquids;
@@ -39,18 +37,26 @@ pub(super) struct Behind {
 }
 
 impl Behind {
-    pub fn new(device: &Device, color: &Texture, depth: &Texture) -> Self {
-        let like = |label, of: &Texture| {
-            let output = Output {
+    /// `levels` 是颜色那张一共几级，只有第 0 级由 [`Self::copy`] 填。
+    pub fn new(device: &Device, color: &Texture, depth: &Texture, levels: u32) -> Self {
+        let like = |label, of: &Texture, levels| {
+            let largest = of.size().max_mips(TextureDimension::D2);
+            device.create_texture(&TextureDescriptor {
+                label: Some(label),
+                size: of.size(),
+                mip_level_count: largest.min(levels),
+                sample_count: 1,
+                dimension: TextureDimension::D2,
                 format: of.format(),
-                samples: 1,
-            };
-            let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
-            targets::texture(device, label, [of.width(), of.height()], output, usage)
+                usage: TextureUsages::TEXTURE_BINDING
+                    | TextureUsages::COPY_DST
+                    | TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
         };
         Self {
-            color: like("behind water", color),
-            depth: like("depth behind water", depth),
+            color: like("behind water", color, levels),
+            depth: like("depth behind water", depth, 1),
         }
     }
 
@@ -123,7 +129,7 @@ impl VoxelRenderer {
                 };
                 let (behind, planar, probe) =
                     sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {
-                        let behind = Behind::new(device, color, depth);
+                        let behind = Behind::new(device, color, depth, 1);
                         (behind, Planar::new(self, device), SkyProbe::new(device))
                     });
                 let groups =

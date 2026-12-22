@@ -85,6 +85,11 @@ impl VoxelRenderer {
         }
     }
 
+    /// 告诉渲染器哪些贴图是透明液体的，要在上传网格之前说。
+    pub fn know_liquids(&mut self, tiles: &[u16]) {
+        self.water.liquids.know(tiles, &self.layers);
+    }
+
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {

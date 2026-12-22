@@ -187,10 +187,37 @@ fn water_under_a_clear_block_reaches_it_and_leaves_no_gap_beside_open_water() {
         assert_eq!(tops.len(), 6);
         let open = water().filter(|v| v.flags & FLAG_LIQUID_SURFACE != 0);
         assert_eq!(open.count(), 4);
-        // 两格之间只补露出来的一小条。
+        // 两格之间只补露出来的一小条，下沿往露天那边斜，沉在水面以下。
         let step: Vec<_> = water()
-            .filter(|v| v.pos[0] == 4. && v.pos[1] > 3. && v.pos[1] < 3.8)
+            .filter(|v| v.pos[0] > 4. && v.pos[0] < 5. && v.pos[1] > 3. && v.pos[1] < 3.8)
             .collect();
         assert_eq!(step.len(), 2);
+    }
+}
+
+#[test]
+fn the_rim_of_water_around_a_block_has_no_hole_at_its_corners() {
+    let (mut r, src, _) = reg();
+    let ice = BlockDef {
+        translucent: true,
+        opaque: false,
+        ..BlockDef::solid("base:ice", 2)
+    };
+    let ice = r.register(ice).unwrap();
+    let mut w = world();
+    for x in 2..=4 {
+        for z in 2..=4 {
+            w.set_block(BlockPos::new(x, 3, z), src);
+        }
+    }
+    w.set_block(BlockPos::new(3, 4, 3), ice);
+    for m in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
+        let out = mesh(m, &w, &r).translucent;
+        let rim = |v: &&Vertex| v.texture == 10 && v.pos[1] > 3. && v.pos[1] < 3.8;
+        let mut at: Vec<_> = out.vertices.iter().filter(rim).map(|v| v.pos).collect();
+        assert_eq!(at.len(), 8, "四边各两个下沿角");
+        at.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        at.dedup();
+        assert_eq!(at.len(), 4, "相邻两边在转角处共用一个点");
     }
 }

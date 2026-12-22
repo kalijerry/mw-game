@@ -32,3 +32,15 @@ const ICE: &[Fill] = &[
 pub(in crate::voxel_shot) fn ice(game: &mut VoxelGame) {
     fill(game, ICE, [0, 0, 0]);
 }
+
+/// 一大片冰湖，跨过近处和远处两种网格，看区块交界处有没有多出来的线。
+const LAKE: &[Fill] = &[
+    ("base:air", [-88, 0, -88], [88, 24, 88]),
+    ("base:sand", [-88, -8, -88], [88, -6, 88]),
+    ("base:water", [-88, -5, -88], [88, -2, 88]),
+    ("base:ice", [-88, -1, -88], [88, -1, 88]),
+];
+
+pub(in crate::voxel_shot) fn ice_lake(game: &mut VoxelGame) {
+    fill(game, LAKE, [0, 0, 0]);
+}

@@ -132,10 +132,14 @@ impl LodMesher {
         if air > solid {
             return AIR;
         }
-        counts
+        let most = counts
             .into_iter()
             .max_by_key(|&(id, n)| (n, std::cmp::Reverse(id.0)))
-            .map_or(AIR, |(id, _)| id)
+            .map_or(AIR, |(id, _)| id);
+        if registry.is_liquid(most) {
+            return crate::lod_lid::over_liquid(s, world, registry, cell).unwrap_or(most);
+        }
+        most
     }
 }
 
@@ -233,8 +237,10 @@ impl LodMesher {
         if registry.is_opaque(nid) || (translucent && nid == id) {
             return None;
         }
-        let drop = if face == Face::PosY && registry.is_liquid(id) {
-            self.liquid_drop(world, cell, id)
+        // 水和盖在水上的冰都要与细网格同高。
+        let lid = || crate::lod_lid::over_liquid(self.step, world, registry, cell) == Some(id);
+        let drop = if face == Face::PosY && (registry.is_liquid(id) || (translucent && lid())) {
+            crate::lod_lid::top_drop(self.step, world, cell, id)
         } else {
             0
         };
@@ -242,23 +248,11 @@ impl LodMesher {
         info.texture = face_texture(registry, id, face, || {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
-        Some((info, translucent, drop))
-    }
-
-    /// 粗格里最高的同种液体格距格顶有几格：粗格顶面比真实液面高出的方块数。
-    fn liquid_drop(&self, world: &dyn BlockAccess, cell: [i32; 3], id: BlockId) -> u8 {
-        let s = self.step;
-        for dy in (0..s).rev() {
-            for dz in 0..s {
-                for dx in 0..s {
-                    let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
-                    if world.block(p) == Some(id) {
-                        return (s - 1 - dy) as u8;
-                    }
-                }
-            }
+        // 压在冰下的液面不起伏，与细网格一致。
+        if registry.is_translucent(nid) && !registry.is_liquid(nid) {
+            info.flags &= !FLAG_LIQUID_SURFACE;
         }
-        0
+        Some((info, translucent, drop))
     }
 }
 

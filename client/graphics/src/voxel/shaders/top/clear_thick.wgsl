@@ -13,12 +13,24 @@ fn pane(i: Thick, shown: vec4<f32>, n: vec3<f32>) -> Slab {
     return Slab(c * shown.a, vec3(1. - shown.a));
 }
 
+// 这个像素上的距离。两个面相接的地方偶尔漏一个像素，拿紧邻的补上。
+fn marks_at(p: vec2<i32>) -> vec2<f32> {
+    var m = textureLoad(marks, p, 0).xy;
+    if m.x < 50000. { return m; }
+    let last = vec2<i32>(textureDimensions(marks)) - 1;
+    for (var k = 0; k < 4; k++) {
+        let side = vec2(select(0, k * 2 - 1, k < 2), select(0, k * 2 - 5, k >= 2));
+        m.x = min(m.x, textureLoad(marks, clamp(p + side, vec2(0), last), 0).x);
+    }
+    return m;
+}
+
 fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen {
     let shown = tile_color(i.uv, i.tile);
     let x = dpdx(i.near);
     let y = dpdy(i.near);
     let width = sqrt(max(length(cross(x, y)), 1e-10));
-    let mark = textureLoad(marks, vec2<i32>(i.clip.xy), 0);
+    let mark = marks_at(vec2<i32>(i.clip.xy));
     let ahead = ahead_of(i.clip.z);
     let slack = 0.01 + 0.002 * ahead;
     if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }

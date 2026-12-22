@@ -124,9 +124,11 @@ fn bubbles(start: vec3<f32>, dir: vec3<f32>, reach: f32, fade: f32, width: f32) 
         if cell_hash(c + vec2(19, 401)) < 0.88 { continue; }
         let id = c * 7 + vec2(i32(cell.y) * 13, i32(cell.y) * 29);
         let luck = cell_hash(id);
-        if luck < 0.3 { continue; }
-        let size = 0.010 + 0.026 * luck * luck;
-        let centre = (cell + 0.25 + 0.5 * vec3(cell_hash(c), cell_hash(id + vec2(3, 5)), cell_hash(c + vec2(41, 7)))) * BUBBLE_CELL;
+        if luck < 0.5 { continue; }
+        // 大多很小，偶尔有个大的。
+        let big = 2. * luck - 1.;
+        let size = 0.006 + 0.034 * big * big * big;
+        let centre = (cell + 0.15 + 0.7 * vec3(mix(cell_hash(c), cell_hash(id + vec2(9, 2)), 0.4), cell_hash(id + vec2(3, 5)), mix(cell_hash(c + vec2(41, 7)), cell_hash(id + vec2(1, 8)), 0.4))) * BUBBLE_CELL;
         let to = centre - start;
         let along = dot(to, dir);
         let miss = length(to - dir * along);

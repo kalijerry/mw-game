@@ -15,6 +15,7 @@ use wgpu::*;
 
 pub(super) mod media;
 pub(super) mod pipelines;
+mod soften;
 
 /// 每个像素上最近的冰背面有多远（红）、最近的水面有多远（绿），沿视线方向量。
 pub(super) const MARKS: TextureFormat = TextureFormat::Rg16Float;
@@ -31,6 +32,8 @@ pub(super) enum Side {
 /// 冰和玻璃的长期资源。
 pub(super) struct Clear {
     behind: Behind,
+    soften: soften::Soften,
+    steps: soften::Steps,
     marks: TextureView,
     table: Buffer,
     sampler: Sampler,
@@ -87,7 +90,9 @@ impl VoxelRenderer {
         depth: &Texture,
         origins: Buffer,
     ) -> Clear {
-        let behind = Behind::new(device, color, depth);
+        let behind = Behind::new(device, color, depth, soften::LEVELS);
+        let soften = soften::Soften::new(device, color.format());
+        let steps = soften.steps(device, &behind.color);
         let output = Output {
             format: MARKS,
             samples: 1,
@@ -106,12 +111,15 @@ impl VoxelRenderer {
             label: Some("behind glass"),
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Linear,
             ..Default::default()
         });
         let maps = (&behind, &marks, &table, &sampler);
         let groups = self.clear_groups(device, maps, [&origins, &self.spaces.rest]);
         Clear {
             behind,
+            soften,
+            steps,
             marks,
             table,
             sampler,
@@ -187,6 +195,7 @@ impl VoxelRenderer {
             return;
         };
         clear.behind.copy(encoder, color, depth);
+        clear.soften.run(encoder, &clear.steps);
         let [color, depth] = [color, depth].map(|t| t.create_view(&Default::default()));
         if matches!(side, Side::BehindWater) {
             let far = Color {

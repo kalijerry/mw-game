@@ -16,6 +16,7 @@ struct Thick {
     @location(3) light: vec3<f32>, // 天光、方块光、遮蔽
     @location(4) @interpolate(flat) flags: u32,
     @location(5) near: vec3<f32>,  // 相对相机，走到几十万格外也准
+    @location(6) own: vec3<f32>,   // 所在空间里的位置；冰在转动的结构上时，裂纹跟着它走
 }
 
 fn is_water(flags: u32, tile: u32) -> bool {
@@ -25,7 +26,8 @@ fn is_water(flags: u32, tile: u32) -> bool {
 fn thick_of(i: In, inst: u32) -> Thick {
     let world = placed(i, inst);
     let s = surface_of(i, world, face_normal(i, inst));
-    return Thick(s.clip, s.uv, s.tile, s.normal, s.light, s.flags, world - g.eye_time.xyz);
+    return Thick(s.clip, s.uv, s.tile, s.normal, s.light, s.flags, world - g.eye_time.xyz,
+        i.pos + origins[inst].xyz);
 }
 
 @vertex fn thick_vs(i: In, @builtin(instance_index) inst: u32) -> Thick {
@@ -48,7 +50,8 @@ fn thick_of(i: In, inst: u32) -> Thick {
 
 // 介质编号，0 是没有厚度的薄片。
 fn medium_of(tile: u32) -> u32 {
-    return u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) >> 4u;
+    let packed = u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5);
+    return select(0u, packed >> 4u, (packed & 8u) != 0u);
 }
 
 @fragment fn marks_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {

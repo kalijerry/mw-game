@@ -12,15 +12,12 @@ use mw_scene::voxel::{ChunkMesh, MeshPart};
 const ICE: u16 = 2;
 const WATER: u16 = 1;
 
-fn tiles() -> TileSet {
+fn tiles(tint: [u8; 3]) -> TileSet {
     let mut set = TileSet::placeholder(4);
     let ice = &mut set.layers[usize::from(ICE)];
     ice.chunks_exact_mut(4).for_each(|p| p[3] = 120);
     set.surfaces = vec![Surface::default(); set.layers.len()];
-    set.surfaces[usize::from(ICE)].inside = Some(Inside {
-        tint: [0xcf, 0xea, 0xf6],
-        cloudy: 50,
-    });
+    set.surfaces[usize::from(ICE)].inside = Some(Inside { tint, cloudy: 50 });
     set
 }
 
@@ -104,8 +101,12 @@ fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh, moving: &[Cube]) -> ([f
 }
 
 fn renderer() -> Option<Renderer> {
+    renderer_with([0xcf, 0xea, 0xf6])
+}
+
+fn renderer_with(tint: [u8; 3]) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], false).ok()?;
-    r.enable_voxels(&tiles(), &ShaderPack::builtin_top())
+    r.enable_voxels(&tiles(tint), &ShaderPack::builtin_top())
         .expect("着色器包");
     r.time_of_day = 0.42;
     let (v, _) = r.voxels().expect("区块");
@@ -161,4 +162,26 @@ fn ice_over_and_under_water_is_drawn_and_leaves_no_trace_when_gone() {
         open == shot(&mut r, "again", &ground(5, &[water()]), &[]).1,
         "冰没了以后水面没有还原"
     );
+}
+
+/// 红色的冰盖在水上，画面必须发红：漏画了冰，光靠雾和深度的变化骗不过去。
+#[test]
+fn ice_in_front_of_water_shows_its_own_colour_even_on_a_sealed_sea() {
+    let Some(mut r) = renderer_with([0xff, 0x40, 0x40]) else {
+        return;
+    };
+    let red = |c: [f32; 3]| c[0] / c[2].max(1.);
+    let open = sheet(3., WATER, flags::LIQUID | flags::FINE_UV);
+    let (bare, _) = shot(&mut r, "sea", &ground(1, std::slice::from_ref(&open)), &[]);
+    let (over, _) = shot(&mut r, "red", &ground(2, &[open, sheet(5., ICE, 0)]), &[]);
+    assert!(red(over) > red(bare) * 1.5, "{bare:?} {over:?}");
+
+    // 整片封冻：水面贴着冰底，没有露天水面的标志，只能靠预先说明的贴图认出是水。
+    let Some(mut r) = renderer_with([0xff, 0x40, 0x40]) else {
+        return;
+    };
+    r.voxels().expect("区块").0.know_liquids(&[WATER]);
+    let sealed = ground(1, &[sheet(3., WATER, 0), sheet(5., ICE, 0)]);
+    let (sealed, _) = shot(&mut r, "sealed", &sealed, &[]);
+    assert!(red(sealed) > red(bare) * 1.5, "{bare:?} {sealed:?}");
 }
