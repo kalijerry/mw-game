@@ -1,6 +1,5 @@
 use crate::blueprint::{Blueprint, Cell, Facing, PortKind, Slot};
 use mw_world::{BlockAccess, BlockId, BlockPos, AIR};
-use std::collections::BTreeSet;
 
 /// A cell that does not match: where, what was needed, what is there. `found` is
 /// `None` where the chunk is not loaded.
@@ -136,9 +135,10 @@ impl<'a> Attempt<'a> {
 
     /// The structure this attempt describes, once nothing mismatches.
     fn formed(self) -> Formed {
-        let mut all: BTreeSet<BlockPos> = BTreeSet::new();
+        // 先收进数组再排序去重：几十万格时比逐个插进有序集合快得多。
+        let mut all: Vec<BlockPos> = Vec::new();
         let mut ports = Vec::new();
-        all.insert(self.origin);
+        all.push(self.origin);
         for (offset, slot) in cells_for(self.bp, self.segments) {
             let pos = at(self.origin, self.facing, offset);
             let found = self.world.block(pos);
@@ -152,7 +152,7 @@ impl<'a> Attempt<'a> {
                     continue;
                 }
             }
-            all.insert(pos);
+            all.push(pos);
             if let Slot::Port { kind, .. } = slot {
                 // An empty optional port is not a port yet.
                 if found != Some(AIR) {
@@ -161,10 +161,12 @@ impl<'a> Attempt<'a> {
             }
         }
         ports.sort();
+        all.sort_unstable();
+        all.dedup();
         Formed {
             facing: self.facing,
             segments: self.segments,
-            cells: all.into_iter().collect(),
+            cells: all,
             ports,
         }
     }
