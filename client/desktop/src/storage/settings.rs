@@ -2,7 +2,7 @@
 //! 把这份设置记在内存里，本次游戏内重新读设置仍用它。
 #![forbid(unsafe_code)]
 
-use super::{directory, fallback, reason};
+use super::{directory, fallback, first_run, reason};
 use mw_ui::i18n::tr_args;
 use std::{
     fs, io,
@@ -37,7 +37,7 @@ pub(super) fn read_settings() -> (mw_ui::Settings, Option<String>) {
         None => newest(&[Some(dir), fallback()]),
     };
     match text.map(|t| mw_ui::Settings::from_json(&t)) {
-        None => (Default::default(), None),
+        None => (first_run::settings(cfg!(target_os = "android")), None),
         Some(Ok(settings)) => (settings, None),
         Some(Err(e)) => (
             Default::default(),

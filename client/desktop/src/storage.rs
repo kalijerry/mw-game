@@ -1,3 +1,4 @@
+mod first_run;
 mod locale;
 mod player;
 mod roots;
