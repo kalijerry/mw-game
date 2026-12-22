@@ -112,22 +112,28 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     let before = pair[0].corrections;
     let start = Instant::now();
     let mut worst = 0.0f32;
-    let mut seen = 0;
+    let (mut frames, mut seen) = (0, 0);
     run(&mut pair, "站着", 30, still, |pair| {
         assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
         let on = pair[0].game.deck_pose().unwrap();
         let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
         let shown = pair[1].peers.avatars(&pair[1].game, eye);
+        let settled = start.elapsed() > Duration::from_secs(3);
+        frames += u32::from(settled);
         if let Some(him) = shown.iter().find(|a| a.id == 1) {
-            if start.elapsed() > Duration::from_secs(3) {
+            if settled {
                 seen += 1;
                 worst = worst.max(him.feet.distance(there));
             }
         }
         start.elapsed() > Duration::from_secs(10)
     });
-    assert!(seen > 100, "另一人没看到他：{seen}");
+    // 帧数随机器快慢而变，看的是占比：几乎每一帧都要看得到对方。
+    assert!(
+        frames > 20 && seen * 10 >= frames * 9,
+        "另一人没看到他：{seen}/{frames}"
+    );
     assert!(worst < 0.4, "两边看到的位置差 {worst} 格");
     assert_eq!(pair[0].corrections, before, "站着不动不该被拉回");
     let rode = pair[0].game.player().body.pos.distance(first);
