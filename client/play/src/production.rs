@@ -16,6 +16,9 @@ pub(crate) struct PlayState {
     pub actions: crate::actions::ActionHost,
     #[cfg(feature = "factory")]
     pub factory: Option<crate::factory_state::FactoryState>,
+    /// 工厂按固定节拍推进，这里记着它落后世界多久。
+    #[cfg(feature = "factory")]
+    pub beat: crate::production_hooks::beat::Beat,
     #[cfg(feature = "vault")]
     pub vault: Option<crate::vault::VaultNet>,
     pub packs: Vec<Box<dyn GameplayPack>>,
@@ -78,7 +81,8 @@ impl LocalState for PlayState {
     fn command(&mut self, cmd: &RawCmd, now: u64) -> Result<Vec<u8>, String> {
         #[cfg(feature = "factory")]
         {
-            self.apply_command(cmd, now)
+            let _ = now;
+            self.apply_command(cmd)
         }
         #[cfg(not(feature = "factory"))]
         {

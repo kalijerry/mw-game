@@ -78,6 +78,8 @@ impl PlayState {
                 actions: Default::default(),
                 #[cfg(feature = "factory")]
                 factory,
+                #[cfg(feature = "factory")]
+                beat: Default::default(),
                 #[cfg(feature = "vault")]
                 vault,
                 packs: config.packs,
