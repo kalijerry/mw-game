@@ -2,6 +2,8 @@
 // 调浓度和颜色只改下面几个常量。
 // 场景深度是多重采样时，`scene_depth` 那一行换成多重采样类型（见 shafts.rs）。
 const STEPS = 14;
+// 场景深度的采样数，多重采样时由 shafts.rs 换成实际值。
+const SAMPLES = 1;
 const STRENGTH = 0.011;
 // 白天淡金，晨昏偏橙。
 const DAY = vec3<f32>(1.0, 0.9, 0.7);
@@ -35,9 +37,10 @@ struct Globals {
     return vec4(p, 0., 1.);
 }
 
-// 绘制分辨率像素 `p` 上看到的世界位置；w 是到视点的距离。
-fn seen(p: vec2<i32>) -> vec4<f32> {
-    let depth = textureLoad(scene_depth, p, 0);
+// 绘制分辨率像素 `p` 的第 `sample` 个采样看到的世界位置；w 是到视点的距离。
+fn seen(p: vec2<i32>, sample: i32) -> vec4<f32> {
+    // 单采样时第三个参数是层级，只会传 0。
+    let depth = textureLoad(scene_depth, p, sample);
     let size = vec2<f32>(textureDimensions(scene_depth));
     let uv = (vec2<f32>(p) + 0.5) / size;
     let far = g.inv_view_proj * vec4(uv.x * 2. - 1., 1. - uv.y * 2., depth, 1.);
@@ -56,7 +59,7 @@ fn sunlit(p: vec3<f32>) -> f32 {
 @fragment fn march(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(at.xy);
     let last = vec2<i32>(textureDimensions(scene_depth)) - 1;
-    let hit = seen(min(cell * 2, last));
+    let hit = seen(min(cell * 2, last), 0);
     let d = hit.w;
     if d >= NOWHERE { return vec4(0., d, 0., 0.); }
     let eye = g.eye_time.xyz;
@@ -75,8 +78,17 @@ fn sunlit(p: vec3<f32>) -> f32 {
 
 @fragment fn add(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(at.xy);
-    let d = seen(p).w;
-    if d >= NOWHERE { discard; }
+    // 轮廓上的像素只有一部分采样是物体：按这个比例叠加，不然会描出一道边。
+    var d = NOWHERE;
+    var covered = 0.;
+    for (var s = 0; s < SAMPLES; s++) {
+        let at_sample = seen(p, s).w;
+        if at_sample < NOWHERE {
+            d = min(d, at_sample);
+            covered += 1.;
+        }
+    }
+    if covered == 0. { discard; }
     let centre = vec2<f32>(p) * 0.5;
     let near = vec2<i32>(floor(centre));
     let last = vec2<i32>(textureDimensions(halved)) - 1;
@@ -96,7 +108,7 @@ fn sunlit(p: vec3<f32>) -> f32 {
     // 雾和薄霭里的光柱跟着地表一起淡掉（与 surface.wgsl 的 `haze` 同一条曲线），
     // 雾尽头之外没有，远处地形不会被剪出白边。
     let faded = max(smoothstep(g.range.x, g.range.y, d), 0.22 * smoothstep(0.15, 1., d / g.range.y));
-    let c = mix(DAY, DUSK, g.zenith.w) * (sum / weight) * (1. - faded);
+    let c = mix(DAY, DUSK, g.zenith.w) * (sum / weight) * (1. - faded) * (covered / f32(SAMPLES));
     let v = clamp(c, vec3(0.), vec3(1.));
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 0.);
 }

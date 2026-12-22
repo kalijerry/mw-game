@@ -9,6 +9,7 @@ const HALF: TextureFormat = TextureFormat::Rg16Float;
 const SOURCE: &str = include_str!("shafts.wgsl");
 const DEPTH_DECL: &str = "var scene_depth: texture_depth_2d;";
 const DEPTH_DECL_MS: &str = "var scene_depth: texture_depth_multisampled_2d;";
+const SAMPLES_DECL: &str = "const SAMPLES = 1;";
 
 /// 光柱要的区块渲染器资源。
 #[derive(Clone, Copy)]
@@ -138,15 +139,21 @@ impl Shafts {
     }
 }
 
-fn build(device: &Device, format: TextureFormat, samples: u32) -> Pipelines {
-    let source = if samples > 1 {
-        SOURCE.replace(DEPTH_DECL, DEPTH_DECL_MS)
+/// 按深度采样数改写着色器源码。
+fn source(samples: u32) -> String {
+    if samples > 1 {
+        SOURCE
+            .replace(DEPTH_DECL, DEPTH_DECL_MS)
+            .replace(SAMPLES_DECL, &format!("const SAMPLES = {samples};"))
     } else {
         SOURCE.into()
-    };
+    }
+}
+
+fn build(device: &Device, format: TextureFormat, samples: u32) -> Pipelines {
     let module = device.create_shader_module(ShaderModuleDescriptor {
         label: Some("shafts"),
-        source: ShaderSource::Wgsl(source.into()),
+        source: ShaderSource::Wgsl(source(samples).into()),
     });
     let entry = |binding, ty| BindGroupLayoutEntry {
         binding,
@@ -248,7 +255,9 @@ mod tests {
     #[test]
     fn the_multisampled_variant_replaces_exactly_the_scene_depth() {
         assert_eq!(SOURCE.matches(DEPTH_DECL).count(), 1);
-        let ms = SOURCE.replace(DEPTH_DECL, DEPTH_DECL_MS);
+        assert_eq!(SOURCE.matches(SAMPLES_DECL).count(), 1);
+        let ms = source(4);
+        assert!(ms.contains(DEPTH_DECL_MS) && ms.contains("const SAMPLES = 4;"));
         assert!(ms.contains("var shadow_map: texture_depth_2d;"));
     }
 }
