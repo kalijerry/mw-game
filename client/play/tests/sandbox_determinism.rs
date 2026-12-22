@@ -54,6 +54,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
+            // 农耕包的四种树苗。
+            + 4 * usize::from(farm)
             // 漏斗。
             + 1
             // 底座建筑方块 35 个，其中 17 个原先由分片登记（见 mw-content 的 shard_items 测试）。
