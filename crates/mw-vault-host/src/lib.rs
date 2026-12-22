@@ -26,7 +26,7 @@ pub use mw_mod_vault::disk_for;
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
 pub use net::VaultNet;
-pub use op::{VaultOp, MAX_ORDER_QTY};
+pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
