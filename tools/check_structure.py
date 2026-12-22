@@ -71,7 +71,7 @@ PACKAGES = {
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
-    "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-telemetry": ("crates/mw-telemetry", {"serde_json", "mw-trace"}), "mw-trace": ("crates/mw-trace", set()),
     "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
