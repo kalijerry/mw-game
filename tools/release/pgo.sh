@@ -71,7 +71,12 @@ if [[ "$kind" == client ]]; then
     # 探针再读同一份存档，按帧推进万级以内的设备，覆盖工业求解、管网与供电。
     step "展示世界工厂"
     show="$(mktemp -d)"
-    "$bin/mw-showcase$exe" --out "$show/show" --mega 3000 --run-ms 30000 > /dev/null
+    # 这里只为收档案：插桩后跑得慢，个别单元可能验不过，世界照样写盘。验收由展示世界检查负责，
+    # 不让它拦住候选版打包；世界没写出来时，下一步探针会失败。
+    if ! "$bin/mw-showcase$exe" --out "$show/show" --mega 3000 --run-ms 30000 > "$show/gen.log" 2>&1; then
+        echo "展示世界生成有未通过项，继续用已写出的世界训练：" >&2
+        { grep -E '^FAIL|panicked|错误' "$show/gen.log" || tail -n 30 "$show/gen.log"; } | head -n 40 >&2
+    fi
     step "展示世界帧推进"
     "$bin/examples/mega_probe$exe" --world "$show/show/world" --threads 2 --fps 60 \
         --warmup 60 --frames 300 --radius-h 6 --radius-v 3 > /dev/null
