@@ -2,6 +2,8 @@
 mod lift;
 mod logout;
 mod motion;
+#[cfg(test)]
+mod stand;
 mod transport;
 
 use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
@@ -52,29 +54,6 @@ impl Players {
     /// 持有位姿租约的玩家。
     pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.0.keys().copied()
-    }
-}
-
-#[cfg(test)]
-impl AuthorityState {
-    /// 不经租约往返，直接让持 `[编号; 32]` 票据的玩家在线并站到 `feet`。
-    pub(in crate::authority) fn stand_for_test(&mut self, id: PlayerId, feet: [f32; 3]) {
-        let ms = self.started.elapsed().as_millis() as u64;
-        let pose = PlayerPose {
-            feet,
-            ..Default::default()
-        };
-        let entry = Entry {
-            digest: hash_ticket(&[id.0 as u8; 32]),
-            generation: 1,
-            lease: 1,
-            last_ms: ms,
-            last_input: PlayerMove::default(),
-            pose,
-            published: true,
-            budget: Budget::new(ms),
-        };
-        self.presence.0.insert(id, entry);
     }
 }
 
@@ -257,6 +236,7 @@ impl AuthorityState {
                 p.published = true;
                 self.active_players.insert(id, now);
                 self.grants.track_position(id, proposed.feet);
+                self.drag_boat(id, proposed.feet);
             }
         }
         Ok(Presence {
@@ -270,6 +250,15 @@ impl AuthorityState {
 
 #[cfg(test)]
 mod tests;
+
+impl AuthorityState {
+    /// 乘船的人走了，船跟着走。
+    fn drag_boat(&mut self, id: PlayerId, feet: [f32; 3]) {
+        let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
+        let wet = super::exec_boat::afloat(self, under);
+        self.wildlife.follow_rider(id.0, feet, |_| wet);
+    }
+}
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
