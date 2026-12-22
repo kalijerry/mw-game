@@ -26,7 +26,12 @@ pub(crate) struct Encoded {
 }
 
 impl DimensionInstance {
-    pub(crate) fn encode_containers(&self) -> Result<Encoded, String> {
+    pub(crate) fn encode_containers(&mut self) -> Result<Encoded, String> {
+        // 管线会往箱子里送货，必须在箱子编码之前补齐，否则货会丢失或存两份。
+        #[cfg(feature = "factory")]
+        if let Some(state) = self.simulation.edit(mw_mod_machine::MACHINE_ID) {
+            state.settle_factory();
+        }
         let base = &self.simulation.state().base;
         crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
         Ok(Encoded {
