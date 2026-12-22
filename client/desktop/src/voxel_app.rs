@@ -11,7 +11,7 @@ use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Windo
 
 mod auto_scale;
 mod background;
-mod binds;
+pub(crate) mod binds;
 mod command;
 mod debug_hud;
 mod events;
@@ -49,13 +49,13 @@ mod touch;
 mod trial;
 mod ui_actions;
 
-struct Play {
-    window: Arc<Window>,
+pub(crate) struct Play {
+    pub(crate) window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
     world: Option<PathBuf>,
-    game: VoxelGame,
-    vui: VoxelUi,
+    pub(crate) game: VoxelGame,
+    pub(crate) vui: VoxelUi,
     notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
@@ -67,7 +67,7 @@ struct Play {
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
-    locked: bool,
+    pub(crate) locked: bool,
     mouse: Vec2,
     scroll: i32,
     slot: Option<usize>,
@@ -78,7 +78,7 @@ struct Play {
     using: bool,
     use_pressed: bool,
     holding: String,
-    overlay: Overlay,
+    pub(crate) overlay: Overlay,
     free: bool, // 叠加界面（聊天、地图）正占着鼠标
     ime: bool,
     sprint_tap: bool,
@@ -102,12 +102,12 @@ struct Play {
     touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
-    net: Option<mw_net::NetSession>,
+    pub(crate) net: Option<mw_net::NetSession>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
     ready: Option<snapshot::Snapshot>,
-    immediate: bool,
+    pub(crate) immediate: bool,
     /// 指挥台俯视视角。
     command: command::Command,
 }

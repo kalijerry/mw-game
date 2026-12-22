@@ -100,6 +100,8 @@ pub(super) struct App {
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
+    /// 代理控制的跨帧任务执行器。
+    pub(super) agent: crate::agent::queue::TaskRunner,
 }
 
 impl App {
@@ -180,10 +182,14 @@ impl ApplicationHandler for App {
         if self.asleep && matches!(event, WindowEvent::RedrawRequested) {
             return;
         }
+        if matches!(event, WindowEvent::RedrawRequested) {
+            self.pump_agent(events);
+        }
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
+                    self.agent.cancel("游戏局已切换回菜单，任务已取消");
                     crate::diag::set_world_meta("none", false, Vec::new());
                     if play.perf {
                         self.start(events, play.into_shell(), Launch::Perf);
@@ -218,6 +224,30 @@ impl ApplicationHandler for App {
     }
 }
 
+impl App {
+    pub(super) fn pump_agent(&mut self, events: &ActiveEventLoop) {
+        if !crate::agent::active() {
+            return;
+        }
+        match &mut self.scene {
+            Some(Scene::Play(play)) => play.pump_agent(events, &mut self.agent),
+            Some(Scene::Title(title)) => crate::agent::dispatch::pump_non_play(
+                "title",
+                title.window(),
+                events,
+                &mut self.agent,
+            ),
+            Some(Scene::Perf(perf)) => crate::agent::dispatch::pump_non_play(
+                "perf",
+                perf.window(),
+                events,
+                &mut self.agent,
+            ),
+            None => {}
+        }
+    }
+}
+
 pub fn run(
     windows: EventLoop<()>,
     compat: bool,
@@ -229,6 +259,7 @@ pub fn run(
         compat,
         tier,
         asleep: false,
+        agent: Default::default(),
     };
     windows.run_app(&mut app).map_err(|e| e.to_string())?;
     if let Some(path) = crate::probe::finish() {
