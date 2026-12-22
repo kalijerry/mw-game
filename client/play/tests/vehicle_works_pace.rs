@@ -7,7 +7,7 @@ use cargo_yard::{idle, Yard, FLOOR};
 use glam::Vec3;
 use mw_world::BlockPos;
 
-/// 量耗时用：30 辆车，每辆 15 台粉碎机、两排电线和 10 台电源。`--release -- --ignored --nocapture`。
+/// 量耗时用：30 辆车，每辆 15 台粉碎机、两排电线和 10 台发电机。`--release -- --ignored --nocapture`。
 #[test]
 #[ignore = "只在量耗时的时候跑"]
 fn thirty_workshops_on_wheels() {
@@ -36,7 +36,7 @@ fn thirty_workshops_on_wheels() {
             for z in -2i32..=2 {
                 y.set(core.offset([x, 0, z]), "base:planks");
                 let kind = if x.abs() == 1 {
-                    y.set(core.offset([x, 2, z]), "base:creative_source");
+                    y.set(core.offset([x, 2, z]), "base:generator");
                     "base:cable_t1"
                 } else {
                     "base:crusher"
@@ -56,7 +56,7 @@ fn thirty_workshops_on_wheels() {
         for (x, z) in (-2i32..=2).flat_map(|x| (-2..=2).map(move |z| (x, z))) {
             if x.abs() == 1 {
                 let power = core.offset([x, 2, z]);
-                assert_eq!(shop.shop.factory.set_creative_tier(power, 1), Some(1));
+                assert!(shop.add_fuel(power, "coal", 60) > 0);
             } else {
                 let put = shop.with_machine(core.offset([x, 1, z]), |m| m.input.insert(coal.0, 60));
                 assert_eq!(put, Some(60));
