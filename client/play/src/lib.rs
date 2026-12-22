@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
-
 mod access;
 mod actions;
 mod actor_host;
@@ -86,6 +85,7 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;
@@ -106,6 +106,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::{CellState, PlanCell, PlanSheet};
+pub mod casting;
 mod circuit;
 mod game;
 mod game_budget;
@@ -144,6 +145,7 @@ mod plates;
 mod puzzle;
 mod trinket_effects;
 mod utility;
+mod works;
 pub use overlap::FrameTiming;
 pub mod first_line;
 mod pack;
@@ -239,15 +241,11 @@ pub use furnaces::{
 };
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
-#[cfg(feature = "factory")]
-pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_actions::base::locks as lock_ops;
-#[cfg(feature = "factory")]
-pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
@@ -255,13 +253,9 @@ pub use mw_factory_host::{
     GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
     TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
-#[cfg(feature = "factory")]
-pub use mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -273,15 +267,9 @@ pub use mw_worldgen::seed_from_text;
 pub use pack_exports::*;
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
-#[cfg(feature = "factory")]
-pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
-#[cfg(feature = "factory")]
-pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
-#[cfg(feature = "factory")]
-pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "vault")]
@@ -298,3 +286,13 @@ pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
+#[cfg(feature = "factory")]
+pub use {
+    labeler_use::{LabelRequest, LABELER_ITEM},
+    mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
+    mw_logistics::tag_look::{TagLook, NAME_MAX},
+    mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK},
+    pipes::{FilterError, Pipes},
+    production_api::ProductionSnapshot,
+    registry_setup::station_book,
+};

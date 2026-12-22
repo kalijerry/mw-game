@@ -21,6 +21,7 @@ pub(super) struct Built {
     /// 静止世界的摆放。
     pub rest: Buffer,
     pub groups: [BindGroup; 3],
+    pub tiles: TileArray,
     pub shadow: Option<Shadow>,
 }
 
@@ -158,6 +159,7 @@ pub(super) fn build(
         dynamic_origin_group,
         rest,
         groups,
+        tiles: array,
         shadow,
     })
 }

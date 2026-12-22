@@ -1,5 +1,4 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
-
 use crate::{overlay::Overlay, probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
@@ -150,7 +149,7 @@ impl Play {
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();
-        let notice = self.notices.current(now).map(str::to_owned);
+        let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
         let perf = (

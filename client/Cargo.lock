@@ -1673,6 +1673,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
@@ -2621,6 +2628,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-actions",
+ "mw-casting",
  "mw-circuit",
  "mw-combat",
  "mw-command",
