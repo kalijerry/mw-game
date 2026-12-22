@@ -29,6 +29,7 @@ mod pack_owned;
 mod recycle_recipes;
 mod report;
 mod shell_recipes;
+mod solar_recipes;
 mod source_recipes;
 mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -52,6 +53,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
+pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
 pub use tool_recipes::tool_recipes;
 
@@ -254,6 +256,7 @@ pub fn append_shard_items(
     report.ore_recipes = ore.len();
     recipes.extend(ore);
     recipes.extend(source_recipes(&all_known));
+    recipes.extend(solar_recipes(&all_known));
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);

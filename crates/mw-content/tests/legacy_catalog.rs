@@ -28,7 +28,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
-    assert_eq!((original.len(), old_recipes.all().len()), (354, 260));
+    assert_eq!((original.len(), old_recipes.all().len()), (354, 258));
     assert_eq!(
         items.len(),
         original.len()
@@ -182,8 +182,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2，篝火与砂床 2；37 是底座建筑方块。
-        1 + 1 + 1 + 1 + 2 + 2 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2，篝火与砂床 2，光伏切片与面板 2（夹具里去掉了旧的两条）；37 是底座建筑方块。
+        1 + 1 + 1 + 1 + 2 + 2 + 2 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 2 * 2 + 1 // 二、三档机壳改走浇铸（流体配方）
             + 1 // 换算抽屉的暂定合成配方

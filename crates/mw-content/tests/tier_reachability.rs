@@ -107,3 +107,26 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
 }
+
+#[test]
+fn solar_panels_wait_for_silicon_and_aluminum() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let inputs = |out: &str| -> Vec<BTreeSet<String>> {
+        let id = items.id(out).unwrap();
+        recipes
+            .makers(id)
+            .iter()
+            .map(|r| {
+                r.ingredients()
+                    .iter()
+                    .map(|s| items.get(s.item).key.clone())
+                    .collect()
+            })
+            .collect()
+    };
+    let slice = inputs("solar_crystal_slice");
+    assert!(!slice.is_empty() && slice.iter().all(|i| i.contains("boule_silicon")));
+    let panel = inputs("solar_panel_t1");
+    assert!(!panel.is_empty() && panel.iter().all(|i| i.contains("plate_aluminum")));
+    assert!(reachable().contains("solar_panel_t1"));
+}
