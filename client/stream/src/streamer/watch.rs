@@ -6,7 +6,7 @@ use super::{ChunkStreamer, StreamUpdate};
 use mw_world::{BlockPos, ChunkLoader, ChunkPos};
 
 /// 观察点周围加载的最大水平半径（区块）。
-const RADIUS: i32 = 7;
+const RADIUS: i32 = 9;
 
 #[derive(Default)]
 pub(super) struct Watch {

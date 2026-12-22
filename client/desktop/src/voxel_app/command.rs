@@ -17,7 +17,7 @@ use winit::{
     keyboard::KeyCode as Key,
 };
 
-/// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距时按视距收窄。
+/// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距的地方由区块流另外加载。
 const RANGE: f32 = 512.;
 /// 平移速度：每秒移动镜头距离的这个倍数。
 const PAN_PER_DISTANCE: f32 = 0.9;
@@ -152,6 +152,7 @@ impl Play {
             return;
         }
         self.game.set_cutaway(None);
+        self.game.watch_at(None);
         super::view::fit_fog(&mut self.gpu, self.game.view_distance());
         if !self.vui.ui.open() && !self.overlay.captures() {
             self.grab(true);
@@ -205,6 +206,7 @@ impl Play {
         if let Some(y) = ground(v.rig.focus()) {
             v.rig.follow_ground(y as f32 + 1., dt * 6.);
         }
+        self.game.watch_at(Some(v.rig.focus()));
         let reach = v.rig.distance() * 4. + 128.;
         v.hover = self
             .game
