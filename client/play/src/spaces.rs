@@ -8,7 +8,6 @@
 mod draw;
 mod edit;
 mod fleet;
-mod note;
 mod walk;
 
 pub use draw::{SpaceDraws, SpaceFrame};
@@ -22,13 +21,10 @@ use mw_ring::RingShape;
 use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces, Wrap};
-use mw_space_walk::{Nearby, Rider};
+use mw_space_walk::{decode_ring, encode_ring, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-/// 大环绕自己的轴转，轴在空间里朝 z。
-const AXIS: [f64; 3] = [0.0, 0.0, 1.0];
 
 /// 跳离载具甲板这么高以内还算在车上，格。跳起来时不会被甩在后面。
 const DECK: f64 = 3.0;
@@ -44,13 +40,6 @@ pub struct RingPlan {
     pub lap_seconds: f64,
     /// 表皮三层的方块，从最上面一层起。
     pub skin: [BlockId; 3],
-}
-
-/// 一座大环怎么摆、怎么转。
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Ring {
-    seat: Seat,
-    drive: Drive,
 }
 
 /// 玩家在空间里时的两份坐标。
@@ -76,6 +65,10 @@ pub(crate) struct SpaceHost {
     painter: draw::Painter,
     rider: Rider,
     stash: Option<Stash>,
+    /// 这一帧右键打开的载具窗口。
+    opened: Option<fleet::Opened>,
+    /// 可能有方块已经没了、东西还没还给玩家的口袋。
+    strays: bool,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
 }
@@ -91,6 +84,7 @@ impl SpaceHost {
             registry: Some(registry.clone()),
             yard: Some(fleet::Yard::open(registry)?),
             painter: draw::Painter::new(slots),
+            strays: true,
             ..Self::default()
         };
         let Some(saving) = saving else {
@@ -110,7 +104,7 @@ impl SpaceHost {
         }
         let vehicles: Vec<SpaceKey> = yard.fleet.keys().collect();
         for (key, space) in spaces.iter().filter(|(k, _)| !vehicles.contains(k)) {
-            let (ring, inside) = note::decode(space.note())
+            let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
             if let Some(inner) = inside {
@@ -134,7 +128,7 @@ impl SpaceHost {
         for (&key, ring) in &self.rings {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
-                space.set_note(note::encode(ring, inside.map(|s| s.inner).as_ref()));
+                space.set_note(encode_ring(ring, inside.map(|s| s.inner).as_ref()));
             }
         }
         self.spaces
@@ -144,7 +138,9 @@ impl SpaceHost {
     }
 
     fn attach(&mut self, key: SpaceKey, ring: Ring) -> Result<(), String> {
-        let id = self.rig.add(None, ring.seat, Act::Spin(AXIS), ring.drive);
+        let id = self
+            .rig
+            .add(None, ring.seat, Act::Spin(Ring::AXIS), ring.drive);
         self.ids.insert(key, id.map_err(|e| e.to_string())?);
         self.rings.insert(key, ring);
         Ok(())
@@ -195,10 +191,7 @@ impl SpaceHost {
                     grid: Grid::Ring(RingShape::standard()),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: Hold::Field {
-                    enter: mw_ring::FIELD_ENTER,
-                    leave: mw_ring::FIELD_LEAVE,
-                },
+                hold: Ring::HOLD,
                 priority: 0,
             })
         });

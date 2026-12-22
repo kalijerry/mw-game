@@ -646,7 +646,8 @@
         "side": "tech_pearl_machine_gear_glow_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembler"
     },
     "base:assembler_t5": {
       "emission": 0.35,
@@ -7407,7 +7408,8 @@
           "top": "crusher_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "crusher"
     },
     "base:crusher_t2": {
       "emission": 0.35,
@@ -15527,7 +15529,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "lathe_1"
     },
     "base:lathe_t4": {
       "emission": 0.35,
@@ -19457,7 +19460,8 @@
           "top": "press_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "plate_bronze"
     },
     "base:press_t2": {
       "emission": 0.35,
@@ -19467,7 +19471,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_iron"
     },
     "base:press_t3": {
       "emission": 0.35,
@@ -19477,7 +19482,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_steam"
     },
     "base:press_t4": {
       "emission": 0.35,
@@ -19487,7 +19493,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_electric"
     },
     "base:press_t5": {
       "emission": 0.35,
@@ -19688,6 +19695,182 @@
       },
       "feature": "factory",
       "model": "faces"
+    },
+    "base:rail": {
+      "faces": {
+        "all": "bar_iron"
+      },
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              13,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              1,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_iron"
+            },
+            "from": [
+              8,
+              1,
+              5
+            ],
+            "to": [
+              16,
+              2,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_iron"
+            },
+            "from": [
+              8,
+              1,
+              10
+            ],
+            "to": [
+              16,
+              2,
+              11
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              1,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_iron"
+            },
+            "from": [
+              5,
+              1,
+              5
+            ],
+            "to": [
+              11,
+              2,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:rail_booster": {
+      "faces": {
+        "all": "carpet_orange"
+      },
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              13,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              1,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "carpet_orange"
+            },
+            "from": [
+              8,
+              1,
+              5
+            ],
+            "to": [
+              16,
+              2,
+              6
+            ]
+          },
+          {
+            "faces": {
+              "all": "carpet_orange"
+            },
+            "from": [
+              8,
+              1,
+              10
+            ],
+            "to": [
+              16,
+              2,
+              11
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              3,
+              0,
+              3
+            ],
+            "to": [
+              13,
+              1,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "carpet_orange"
+            },
+            "from": [
+              5,
+              1,
+              5
+            ],
+            "to": [
+              11,
+              2,
+              11
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:rain_catcher": {
       "emission": 0.35,
@@ -34834,7 +35017,8 @@
           "top": "smelting_furnace_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "kiln"
     },
     "base:snare_trap": {
       "emission": 0.35,
@@ -35803,7 +35987,8 @@
         "side": "tech_hull_port_turbine_frost_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "steam_generator"
     },
     "base:steam_relief_valve_t0": {
       "faces": {
@@ -40686,26 +40871,6 @@
       },
       "model": "faces"
     },
-    "base:wafer_saw_t3": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_saw_steel_t3",
-        "side": "tech_pearl_machine_saw_steel_t3",
-        "up": "tech_pearl_top_t3"
-      },
-      "model": "faces"
-    },
-    "base:wafer_saw_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top_t4",
-        "front": "tech_pearl_machine_saw_steel_t4",
-        "side": "tech_pearl_machine_saw_steel_t4",
-        "up": "tech_pearl_top_t4"
-      },
-      "model": "faces"
-    },
     "base:wafer_saw_t5": {
       "emission": 0.35,
       "faces": {
@@ -40726,23 +40891,13 @@
       },
       "model": "faces"
     },
-    "base:wafer_stepper_t3": {
+    "base:wafer_saw_t7": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top_t3",
-        "front": "tech_hull_machine_wafer_glow_t3",
-        "side": "tech_hull_machine_wafer_glow_t3",
-        "up": "tech_hull_top_t3"
-      },
-      "model": "faces"
-    },
-    "base:wafer_stepper_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_machine_wafer_glow_t4",
-        "side": "tech_hull_machine_wafer_glow_t4",
-        "up": "tech_hull_top_t4"
+        "down": "tech_pearl_top_t7",
+        "front": "tech_pearl_machine_saw_steel_t7",
+        "side": "tech_pearl_machine_saw_steel_t7",
+        "up": "tech_pearl_top_t7"
       },
       "model": "faces"
     },
@@ -40763,6 +40918,16 @@
         "front": "tech_hull_machine_wafer_glow_t6",
         "side": "tech_hull_machine_wafer_glow_t6",
         "up": "tech_hull_top_t6"
+      },
+      "model": "faces"
+    },
+    "base:wafer_stepper_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_machine_wafer_glow_t7",
+        "side": "tech_hull_machine_wafer_glow_t7",
+        "up": "tech_hull_top_t7"
       },
       "model": "faces"
     },
