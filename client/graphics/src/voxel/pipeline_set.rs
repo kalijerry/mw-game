@@ -154,9 +154,10 @@ impl Layouts {
         let sky = if caps.cloud_sheet { world } else { &self.sky };
         // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
         let (clear, heavens, clouds) = if caps.deferred {
-            (["clear_vs", "clear_fs"], "heavens_fs", "lit_clouds_fs")
+            let clouds = ("lit_clouds_fs", &self.lighting);
+            (["clear_vs", "clear_fs"], "heavens_fs", clouds)
         } else {
-            (["vs", "translucent"], "sky_fs", "clouds_fs")
+            (["vs", "translucent"], "sky_fs", ("clouds_fs", world))
         };
         let sheets = &[SHEET, PACE][..1 + usize::from(caps.deferred)];
         let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
@@ -232,7 +233,7 @@ impl Layouts {
             sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
             clouds: caps
                 .cloud_sheet
-                .then(|| cloud_pipeline(device, &module, world, clouds, sheets)),
+                .then(|| cloud_pipeline(device, &module, clouds.1, clouds.0, sheets)),
             shade: caps
                 .deferred
                 .then(|| cloud_pipeline(device, &module, world, "shade_fs", &[SHADE])),
