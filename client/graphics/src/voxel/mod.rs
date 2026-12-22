@@ -19,6 +19,7 @@ mod facing;
 #[cfg(test)]
 mod facing_tests;
 mod frame;
+mod geometry_group;
 mod gpu_buf;
 mod heavens;
 pub mod layers;
@@ -251,8 +252,7 @@ impl VoxelRenderer {
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
         self.pack = pack.clone();
-        // 时域超分那套还是旧包的，等重新编译。
-        self.wide = None;
+        self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
         self.water.live = None;
         // 新的阴影图是空的，下一帧重画。

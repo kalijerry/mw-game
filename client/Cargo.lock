@@ -1581,6 +1581,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [
@@ -1595,6 +1605,13 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -1682,6 +1699,7 @@ dependencies = [
  "mw-audio",
  "mw-audio-out",
  "mw-chat",
+ "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-graphics",
@@ -1920,6 +1938,7 @@ name = "mw-lab-radiance"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
+ "glam",
  "mw-graphics",
  "wgpu",
 ]
@@ -2336,6 +2355,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -2395,6 +2415,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",
@@ -2451,7 +2472,9 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-actions",
+ "mw-circuit",
  "mw-combat",
+ "mw-command",
  "mw-content",
  "mw-core",
  "mw-crops",
@@ -2490,6 +2513,7 @@ dependencies = [
  "mw-player-store",
  "mw-power",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
@@ -2578,6 +2602,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
@@ -2633,6 +2665,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-signal"
+version = "0.2.0"
 
 [[package]]
 name = "mw-stream"
