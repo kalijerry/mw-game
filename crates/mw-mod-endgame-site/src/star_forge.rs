@@ -81,11 +81,22 @@ impl StarForgeSite {
 
     /// 点着的成形熔炉的炉心格位置，给画面特效用。
     pub fn lit_cores(&self) -> Vec<BlockPos> {
+        self.lit().into_iter().map(|(_, core)| core).collect()
+    }
+
+    /// 同 [`Self::lit_cores`]，另带控制器位置（联机按控制器所在区块下发）。
+    pub fn lit(&self) -> Vec<(BlockPos, BlockPos)> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.iter()
             .filter(|(_, row)| row.lit())
-            .map(|(&pos, row)| offset(pos, row.facing, STAR_FORGE_CORE))
+            .map(|(&pos, row)| (pos, offset(pos, row.facing, STAR_FORGE_CORE)))
             .collect()
+    }
+
+    /// 成形熔炉的控制器位置和朝向，按位置排序。成形后会转的部分按它摆。
+    pub fn formed(&self) -> Vec<(BlockPos, Facing)> {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.iter().map(|(&pos, row)| (pos, row.facing)).collect()
     }
 
     /// 在结构复检完成后更新熔炉。`controllers` 是结构跟踪器认得的全部控制器（含别的结构的），

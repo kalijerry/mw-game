@@ -29,6 +29,7 @@ mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
 mod chests_stack;
+mod chip;
 mod circuit;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -96,6 +97,7 @@ mod host;
 mod hub_store;
 mod hunger;
 pub mod i18n;
+mod keep_loaded;
 #[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
