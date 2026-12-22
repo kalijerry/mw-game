@@ -18,7 +18,8 @@
         "side": "tech_pearl_machine_wind_frost_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coil_still"
     },
     "base:air_separator_t3": {
       "emission": 0.35,
@@ -28,7 +29,8 @@
         "side": "tech_pearl_machine_wind_frost_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cold_column"
     },
     "base:air_separator_t4": {
       "emission": 0.35,
@@ -38,7 +40,8 @@
         "side": "tech_pearl_machine_wind_frost_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cold_box"
     },
     "base:alarm_horn": {
       "emission": 0.35,
@@ -965,7 +968,8 @@
         "side": "tech_pearl_machine_battery_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jar_bank"
     },
     "base:battery_t3": {
       "emission": 0.35,
@@ -975,7 +979,8 @@
         "side": "tech_pearl_machine_battery_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "accumulator_rack"
     },
     "base:battery_winder_t5": {
       "emission": 0.35,
@@ -5855,7 +5860,8 @@
         "side": "tech_pearl_machine_caster_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mould_box"
     },
     "base:caster_t3": {
       "emission": 0.35,
@@ -5865,7 +5871,8 @@
         "side": "tech_pearl_machine_caster_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "casting_wheel"
     },
     "base:caster_t4": {
       "emission": 0.35,
@@ -5875,7 +5882,8 @@
         "side": "tech_pearl_machine_caster_amber_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "die_caster"
     },
     "base:caster_t5": {
       "emission": 0.35,
@@ -5885,7 +5893,8 @@
         "side": "tech_pearl_machine_caster_amber_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "moulding_line"
     },
     "base:casting_bed": {
       "faces": {
@@ -9124,7 +9133,8 @@
           "top": "cooler_t2_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "fan_cooler"
     },
     "base:cooler_t3": {
       "emission": 0.35,
@@ -9134,7 +9144,8 @@
         "side": "cooler_t2_side",
         "up": "cooler_t2_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "blower"
     },
     "base:cooler_t4": {
       "emission": 0.35,
@@ -9144,7 +9155,8 @@
         "side": "cooler_t2_side",
         "up": "cooler_t2_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "frost_tunnel"
     },
     "base:cooling_rack": {
       "faces": {
@@ -12322,7 +12334,8 @@
           "top": "electrolyzer_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "jar_cell"
     },
     "base:electrolyzer_t2": {
       "emission": 0.35,
@@ -12332,7 +12345,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_cell"
     },
     "base:electrolyzer_t3": {
       "emission": 0.35,
@@ -12342,7 +12356,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cell_row"
     },
     "base:electrolyzer_t4": {
       "emission": 0.35,
@@ -12352,7 +12367,8 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cell_stack"
     },
     "base:endgame_overview_screen": {
       "emission": 0.35,
@@ -14134,6 +14150,16 @@
       "render": "cutout",
       "texture": "flower_yellow"
     },
+    "base:fluid_gauge": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_gauge_amber",
+        "side": "tech_hull_machine_gauge_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
@@ -15200,7 +15226,8 @@
         "side": "tech_pearl_machine_flame_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "box_furnace"
     },
     "base:furnace_t3": {
       "emission": 0.35,
@@ -15210,7 +15237,8 @@
         "side": "tech_pearl_machine_flame_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "walking_furnace"
     },
     "base:fusion_fuel_port_t5": {
       "emission": 0.35,
@@ -15480,7 +15508,8 @@
         "side": "tech_pearl_machine_bolt_amber_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_twin"
     },
     "base:gas_generator_t2": {
       "emission": 0.35,
@@ -15490,7 +15519,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_triple"
     },
     "base:gas_vent": {
       "model": "cross",
@@ -15615,7 +15645,8 @@
         "side": "tech_pearl_machine_bolt_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "fuel_generator"
     },
     "base:geothermal_vent": {
       "emission": 0.35,
@@ -15986,7 +16017,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "hand_dynamo"
     },
     "base:hardpan": {
       "faces": {
@@ -19148,7 +19180,8 @@
         "side": "tech_pearl_machine_pot_amber_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tilt_pot"
     },
     "base:melter_t3": {
       "emission": 0.35,
@@ -19158,7 +19191,8 @@
         "side": "tech_pearl_machine_pot_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cupola"
     },
     "base:melter_t4": {
       "emission": 0.35,
@@ -19168,7 +19202,8 @@
         "side": "tech_pearl_machine_pot_amber_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "induction_melter"
     },
     "base:melter_t5": {
       "emission": 0.35,
@@ -19178,7 +19213,8 @@
         "side": "tech_pearl_machine_pot_amber_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "melt_shop"
     },
     "base:merge_table": {
       "emission": 0.35,
@@ -41727,7 +41763,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "beam_engine"
     },
     "base:steam_engine_t1": {
       "faces": {
@@ -41745,7 +41782,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "mill_engine"
     },
     "base:steam_engine_t2": {
       "emission": 0.35,
@@ -43390,7 +43428,8 @@
         "side": "tech_hull_machine_transformer_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coil_transformer"
     },
     "base:transformer_t2": {
       "emission": 0.35,
@@ -43400,7 +43439,8 @@
         "side": "tech_hull_machine_transformer_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tank_transformer"
     },
     "base:transformer_t3": {
       "emission": 0.35,
@@ -43410,7 +43450,8 @@
         "side": "tech_hull_machine_transformer_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "riveted_transformer"
     },
     "base:transformer_t4": {
       "emission": 0.35,
@@ -43420,7 +43461,8 @@
         "side": "tech_hull_machine_transformer_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "oil_transformer"
     },
     "base:transformer_t5": {
       "emission": 0.35,
@@ -43430,7 +43472,8 @@
         "side": "tech_hull_machine_transformer_amber_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "switchyard_bay"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -43440,7 +43483,8 @@
         "side": "tech_hull_machine_transformer_amber_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gas_station"
     },
     "base:transformer_t7": {
       "emission": 0.35,
@@ -43450,7 +43494,8 @@
         "side": "tech_hull_machine_transformer_amber_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ring_transformer"
     },
     "base:trellis": {
       "faces": {
@@ -47376,7 +47421,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "wooden_wheel"
     },
     "base:waterwheel_t1": {
       "faces": {
@@ -47394,7 +47440,8 @@
           "top": "steam_engine_top"
         },
         "template": "steam_engine"
-      }
+      },
+      "rig": "iron_wheel"
     },
     "base:weather_sensor": {
       "emission": 0.35,
@@ -47403,6 +47450,12 @@
         "front": "tech_pearl_machine_rain_frost",
         "side": "tech_pearl_machine_rain_frost",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:wet_sponge": {
+      "faces": {
+        "all": "wet_sponge"
       },
       "model": "faces"
     },
