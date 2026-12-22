@@ -50,14 +50,12 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
-    /// 实用方块的本机临时状态。
-    pub(crate) utility: crate::utility::UtilityState,
+    pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
-    /// 扳手复制的配方选择（`None` 是自动）与各面进出设置。
     #[cfg(feature = "factory")]
-    pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
+    pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
@@ -256,9 +254,9 @@ impl VoxelGame {
             .set_block_with(p, id, &*self.registry)?;
         // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
         let pos = [p.x, p.y, p.z];
-        if old != id && self.chests().locks.get(pos).is_some() {
+        if old != id && self.locks().get(pos).is_some() {
             if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
-                state.base.chests.locks.set(pos, None);
+                state.base.locks.set(pos, None);
             }
         }
         Some(old)
