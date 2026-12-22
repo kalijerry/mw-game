@@ -94,15 +94,16 @@ impl Circuits {
         self.site.advance_unseen(now_ms);
     }
 
-    /// 推进到 `now_ms`，把外观写回世界。
+    /// 推进到 `now_ms`，把外观写回世界，返回刚收到信号的受控方块。
     pub(crate) fn advance(
         &mut self,
         streamer: &mut ChunkStreamer,
         registry: &Registry,
         feet: &[Cell],
         now_ms: u64,
-    ) {
-        for (at, piece) in self.site.advance(now_ms, feet).writes {
+    ) -> Vec<Cell> {
+        let out = self.site.advance(now_ms, feet);
+        for (at, piece) in out.writes {
             let pos = BlockPos::new(at[0], at[1], at[2]);
             let Some(id) = self.pieces.id(piece) else {
                 continue;
@@ -115,6 +116,8 @@ impl Circuits {
                 self.site.recheck([at]);
             }
         }
+        let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
+        lit.map(|c| c.cell).collect()
     }
 }
 
@@ -154,7 +157,12 @@ impl VoxelGame {
         let feet = self.player.body.pos.to_array().map(|v| v.floor() as i32);
         let dim = &mut self.dim;
         dim.circuit.note(dim.streamer.world(), events);
-        dim.circuit
+        let lit = dim
+            .circuit
             .advance(&mut dim.streamer, &self.registry, &[feet], now_ms);
+        // 炸药从没信号变成有信号的那一刻点着。
+        if !lit.is_empty() {
+            self.ignite_charges(&lit, mw_mod_blast::CHAIN_FUSE_MS);
+        }
     }
 }

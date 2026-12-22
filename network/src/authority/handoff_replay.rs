@@ -230,13 +230,15 @@ fn redo_world(
     writer_op: u64,
     payload: &[u8],
 ) -> Result<u64> {
-    let cells = if domain == super::terrain::TERRAIN_ID {
-        terrain_cells(payload)
-    } else {
-        Vec::new()
-    };
-    for (pos, _) in &cells {
-        st.ensure_resident(pos.chunk())?;
+    let (mut cells, mut bulk) = (Vec::new(), Vec::new());
+    if domain == super::terrain::TERRAIN_ID {
+        bulk = super::terrain::bulk::chunks(payload).map_err(|e| anyhow!("bulk payload: {e}"))?;
+        if bulk.is_empty() {
+            cells = terrain_cells(payload);
+        }
+    }
+    for pos in cells.iter().map(|(p, _)| p.chunk()).chain(bulk.clone()) {
+        st.ensure_resident(pos)?;
     }
     let returned =
         if domain == mw_mod_drops::DROPS_ID && writer == super::factory_step::RETURN_WRITER {
@@ -257,6 +259,9 @@ fn redo_world(
         .map_err(|e| anyhow!("redo submit: {e:?}"))?;
     if let Some(index) = returned {
         st.finish_return(index);
+    }
+    for pos in bulk {
+        st.mark_chunk_dirty(pos);
     }
     for (pos, placed) in cells {
         st.mark_chunk_dirty(pos.chunk());

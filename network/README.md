@@ -164,6 +164,7 @@ region 1 deny -6 -2 -30 -5 6 30
 - 同一 `(player, generation, op_id)` 且载荷一致时仅回放原回执，副作用只生效一次；相同 `OpId` 携带不同载荷会被拒绝。
 - 退出时在安全边界将脏区块写回区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本；重启后重发同一 `OpId` 仍回放保留的原结果，已退役的返回状态码 5。
 - 管理员命令 `/ban`、`/unban`、`/whitelist` 的变更先追加到授权文件旁的 `<授权文件>.policy-log` 并落盘，重启时在授权文件之后按序重放，同一玩家以日志为准。`/kick` 只断开会话并在 30 秒内拒绝重连，不写日志。
+- 炸药默认只有管理员能摆放和点燃。授权文件里写一行 `explosives off`、`explosives admins` 或 `explosives everyone`，或由管理员在游戏里用 `/explosives off|admins|everyone` 切换，后者同样写入策略日志。改成 `off` 时正在烧的引信一并熄灭。爆炸只破坏点火人有权改动的区块；经信号电路点燃的，要求全体管理员（`everyone` 时是全体登记玩家）都有权改动。联机爆炸会伤人，但不会把人推开。
 
 ### 多维协议
 

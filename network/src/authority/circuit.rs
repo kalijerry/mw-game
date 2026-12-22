@@ -114,13 +114,27 @@ impl AuthorityState {
         };
         let host = &mut self.circuit;
         host.observe(terrain);
-        let writes = host.site.advance(now, &feet).writes;
+        let out = host.site.advance(now, &feet);
+        // 炸药从没信号变成有信号的那一刻点着。
+        let lit: Vec<Cell> = out
+            .signals
+            .iter()
+            .filter(|c| c.old == 0 && c.new > 0)
+            .map(|c| c.cell)
+            .collect();
+        let writes = out.writes;
+        if !lit.is_empty() {
+            self.ignite_by_signal(&lit, mw_mod_blast::CHAIN_FUSE_MS)?;
+        }
         if writes.is_empty() {
             return Ok(());
         }
         let edits = writes
             .iter()
-            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), host.pieces.id(p)?)))
+            .filter_map(|&(c, p)| {
+                let id = self.circuit.pieces.id(p)?;
+                Some((BlockPos::new(c[0], c[1], c[2]), id))
+            })
             .collect();
         if !self.land_block_edits(edits) {
             self.circuit.site.recheck(writes.into_iter().map(|w| w.0));

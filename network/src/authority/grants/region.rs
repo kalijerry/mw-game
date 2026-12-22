@@ -61,6 +61,14 @@ impl Regions {
     }
 
     pub(super) fn permits(&self, player: PlayerId, p: ChunkPos, edit: bool, exact: bool) -> bool {
+        self.ruled(player, p, edit, exact)
+            && (exact
+                || !self.rules.contains_key(&player)
+                || self.offset(player, p, false).is_some())
+    }
+
+    /// 只看规则，不看玩家此刻的视距。
+    fn ruled(&self, player: PlayerId, p: ChunkPos, edit: bool, exact: bool) -> bool {
         let Some(rules) = self.rules.get(&player) else {
             return exact;
         };
@@ -76,10 +84,7 @@ impl Regions {
                 allow |= !edit || r.edit;
             }
         }
-        if !allow || exact {
-            return allow;
-        }
-        self.offset(player, p, false).is_some()
+        allow
     }
 
     pub(super) fn add(&mut self, fields: &[&str]) -> Result<()> {
@@ -164,6 +169,12 @@ impl AuthorityGrants {
             && self
                 .regions
                 .permits(player, p, true, self.visible.contains(&(player, p)))
+    }
+    /// 玩家按授权规则有没有这个区块的编辑权，不看此刻在哪、在不在线：
+    /// 点完炸药走开以后，炸到哪里仍按点火人的权限算。
+    pub(in crate::authority) fn owns(&self, player: PlayerId, p: ChunkPos) -> bool {
+        let exact = self.visible.contains(&(player, p));
+        self.policy.check_allowed(player).is_ok() && self.regions.ruled(player, p, true, exact)
     }
     pub(in crate::authority) fn regional(&self) -> bool {
         !self.regions.rules.is_empty()

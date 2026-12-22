@@ -139,6 +139,11 @@ impl AuthorityGrants {
         Ok((version, grants))
     }
 
+    /// 授权表里登记过的全部玩家，不论是否在线，可能重复。
+    pub(super) fn known_players(&self) -> impl Iterator<Item = PlayerId> + '_ {
+        self.tickets.values().map(|&(player, _)| player)
+    }
+
     /// 展示用姓名：未登记时显示玩家号。只用于显示，不参与授权或去重。
     pub(super) fn shown_name(&self, player: PlayerId) -> String {
         self.display_name(player)
