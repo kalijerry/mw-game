@@ -14,6 +14,7 @@ use winit::{
     window::Window,
 };
 
+mod background;
 mod binds;
 mod command;
 mod debug_hud;
@@ -25,6 +26,7 @@ mod keymap_file;
 mod life;
 mod lookat;
 mod open;
+mod pacer;
 mod pacing;
 mod pick;
 mod players;
@@ -34,6 +36,7 @@ mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
@@ -51,8 +54,7 @@ struct Play {
     notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
-    /// 帧率上限用：下一帧最早开始的时刻。
-    next_frame: Instant,
+    pacer: pacer::Pacer,
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
@@ -109,17 +111,18 @@ impl Play {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
+            pacer: self.pacer,
         }
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        // 看不见时由后台节拍推进，重绘链在这里断开。
         let size = self.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }
         let now = Instant::now();
-        let dt = (now - self.last).as_secs_f32().min(0.1);
-        self.last = now;
+        let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
@@ -148,9 +151,6 @@ impl Play {
         self.update_goal();
         let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
-        if self.command.active() {
-            self.vui.ui.ui.set_look(None);
-        }
         let cargo = self.cargo_marks();
         let perf = (
             self.present.as_str(),
@@ -163,8 +163,7 @@ impl Play {
         view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
-        let swallow = self.command.take_swallow();
-        if self.overlay.take_swallow() || swallow {
+        if self.overlay.take_swallow() | self.command.take_swallow() {
             raw.events.retain(|e| {
                 !matches!(
                     e,
