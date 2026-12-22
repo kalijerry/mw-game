@@ -106,10 +106,10 @@ fn solid_layers(i: Solid) -> Layers {
         steep = smoothstep(0.006, 0.022, hit.rise);
         sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
-    let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    let tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
-    let skin = textureSampleGrad(surfaces, tile_sampler, uv, i.tile, ux, uy);
-    let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
+    let skin = surface_grad(uv, i.tile, ux, uy);
+    let fine = detail_grad(uv, i.tile, ux, uy);
 
     var n = i.normal;
     var flat_n = n;
@@ -251,7 +251,8 @@ fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, to: v
     let nv = max(abs(dot(n, to)), 0.05);
     let open = 0.5 / max(mix(2. * nl * nv, nl + nv, a), 1e-3);
     let shine = min(a * a / (q * q) * open * nl, LAMP_SHINE) * sure;
-    return Lamp(clamp(1. - moved / 15., 0., 1.), shine);
+    // 挪得再远也不归零：近处的灯靠它判断这里照不照得到，归零会把灯光整个略过，凹缝就成了黑块。
+    return Lamp(clamp(1. - moved / 15., block * 0.6, 1.), shine);
 }
 
 fn unit_or_zero(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }
@@ -282,5 +283,5 @@ struct Plant {
 }
 
 @fragment fn plant_shadow_fs(i: Plant) {
-    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+    if tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }

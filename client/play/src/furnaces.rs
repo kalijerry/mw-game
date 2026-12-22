@@ -13,7 +13,7 @@ pub use cell::{FurnaceCell, FurnaceWrite, SharedFurnace};
 
 /// 熔炉方块名。
 pub const FURNACE_BLOCK: &str = "base:furnace";
-/// 输入槽数量（支持单输入配方及如 `smelt_solar_slice` 的双输入配方）。
+/// 输入槽数量（支持单输入和双输入配方）。
 pub const FURNACE_INPUTS: usize = 2;
 /// 燃料槽下标（扁平槽位 0..2 输入，2 燃料，3 输出）。
 pub const FURNACE_FUEL_SLOT: usize = 2;
@@ -113,13 +113,15 @@ impl Furnace {
 pub struct Furnaces {
     pub(crate) guards: crate::container_edits::Guards,
     block: Option<BlockId>,
-    entries: BTreeMap<BlockPos, SharedFurnace>,
+    pub(crate) entries: BTreeMap<BlockPos, SharedFurnace>,
     /// 上一步之后被写过、等着重新推进的熔炉。
     wakes: WakeList,
     /// 还在变化或燃烧的熔炉，每步推进；其余的睡着，直到有人写入。
     active: Vec<SharedFurnace>,
     /// 上一步看到的堆叠倍数。它变了，被输出槽卡住的熔炉可能又放得下。
     stack_factor: u32,
+    #[cfg(feature = "factory")]
+    pub(crate) device_rules: crate::furnace_device::DeviceRules,
 }
 
 impl Furnaces {
@@ -131,6 +133,8 @@ impl Furnaces {
             wakes: WakeList::default(),
             active: Vec::new(),
             stack_factor: 0,
+            #[cfg(feature = "factory")]
+            device_rules: None,
             guards: Default::default(),
         }
     }
