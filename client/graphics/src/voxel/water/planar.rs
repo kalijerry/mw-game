@@ -79,7 +79,7 @@ fn turned(view: &View, eye: Vec3, height: f32) -> Lens {
         fovy: half.y.atan() * 2.,
         aspect: half.x / half.y,
         far: view.rays.planes[1],
-        // 倒影只取矩阵，不看时间。
+        // 只有运动信息用到时间，倒影不算运动信息。
         seconds: 0.,
     }
 }
