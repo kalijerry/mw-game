@@ -1873,6 +1873,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
+ "mw-trials",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -1975,6 +1976,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -2622,6 +2624,7 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-wire",
  "mw-world",
@@ -2783,6 +2786,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
  "mw-world",
@@ -3034,6 +3038,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-trials"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-play",
+ "mw-scene",
+ "mw-showcase",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
@@ -3101,6 +3118,10 @@ dependencies = [
  "mw-motion",
  "rapier3d",
 ]
+
+[[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
 
 [[package]]
 name = "mw-village"
