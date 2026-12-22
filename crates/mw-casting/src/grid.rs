@@ -18,7 +18,7 @@ pub struct Cut {
 impl Cut {
     /// 这一格挖开了没有；界外算没挖。
     pub fn get(&self, (x, y): Cell) -> bool {
-        x < W && y < H && self.rows[usize::from(y)] >> x & 1 == 1
+        x < W && y < H && (self.rows[usize::from(y)] >> x) & 1 == 1
     }
 
     /// 设一格，返回是否有变化；界外不动。

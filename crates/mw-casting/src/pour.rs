@@ -82,7 +82,7 @@ pub fn pour(layout: &Layout, cut: &Cut, tin: u32) -> Pour {
             (x.wrapping_sub(1), y),
         ];
         for cell in around {
-            if cell.0 >= W || cell.1 >= H || seen[usize::from(cell.1)] >> cell.0 & 1 == 1 {
+            if cell.0 >= W || cell.1 >= H || (seen[usize::from(cell.1)] >> cell.0) & 1 == 1 {
                 continue;
             }
             if !cut.get(cell) && layout.mold_at(cell).is_none() {

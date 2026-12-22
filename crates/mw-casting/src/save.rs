@@ -139,7 +139,7 @@ fn take(r: &mut Reader<'_>) -> Result<Bed, String> {
         if row >> W != 0 {
             return Err("砂床的槽超出边界".into());
         }
-        for x in (0..W).filter(|x| row >> x & 1 == 1) {
+        for x in (0..W).filter(|x| (row >> x) & 1 == 1) {
             if !bed.dig((x, y), true) {
                 return Err("砂床的槽压住了铸模或浇口".into());
             }
