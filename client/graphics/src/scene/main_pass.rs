@@ -1,7 +1,8 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
+use super::fixed::Fixed;
 use crate::effect::{FrameInputs, SceneInputs};
-use crate::geometry::{Batch, Lit};
-use crate::pipeline::{depth_attachment, Output, PassSet, Passes};
+use crate::geometry::Lit;
+use crate::pipeline::{depth_attachment, Output};
 use crate::targets::Targets;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
@@ -117,7 +118,9 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
-            v.draw_planar(encoder, timer);
+            fixed.aim(&s.queue, v, frame.seconds);
+            let cubes = |pass: &mut RenderPass<'_>, k: usize| fixed.mirrored(pass, k);
+            v.draw_planar(encoder, timer, fixed.any().then_some(&cubes));
         }
         let effects = &self.effects;
         let far = |pass: &mut RenderPass<'_>| {
@@ -267,32 +270,4 @@ fn begin_scene<'e>(
         occlusion_query_set: queries,
         ..Default::default()
     })
-}
-
-/// 区块之前画的部分用到的东西。
-struct Fixed<'a> {
-    passes: &'a Passes,
-    scene: &'a PassSet,
-    mesh: &'a Buffer,
-    structures: &'a Batch,
-    moving: &'a Batch,
-}
-
-impl Fixed<'_> {
-    /// 没有区块时的天空、固定结构和移动物体。
-    fn draw(&self, pass: &mut RenderPass<'_>, sky: bool) {
-        let (p, passes) = (self.passes, self.scene);
-        // 区块渲染器自己在不透明之后画天空。
-        if sky {
-            pass.set_pipeline(&passes.sky);
-            pass.set_bind_group(0, &p.global, &[]);
-            pass.draw(0..3, 0..1);
-        }
-        pass.set_pipeline(&passes.terrain);
-        pass.set_bind_group(0, &p.global, &[]);
-        pass.set_bind_group(1, &p.sampling, &[]);
-        pass.set_vertex_buffer(0, self.mesh.slice(..));
-        self.structures.draw(pass);
-        self.moving.draw(pass);
-    }
 }

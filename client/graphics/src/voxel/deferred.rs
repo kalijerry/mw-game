@@ -32,12 +32,13 @@ pub(super) struct Geometry {
     pub group: BindGroup,
 }
 
-/// 写几何贴图的管线，画区块和动态模型。`entry` 是片元入口。
+/// 写几何贴图的管线，画区块和动态模型。`vs`、`fs` 是顶点和片元入口。
 pub(super) fn solid_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
-    entry: &str,
+    (vs, fs): (&str, &str),
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     let targets = LAYERS.map(|format| Some(format.into()));
     device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -45,8 +46,8 @@ pub(super) fn solid_pipeline(
         layout: Some(layout),
         vertex: VertexState {
             module,
-            entry_point: Some("solid_vs"),
-            buffers: &[super::pipeline_set::VERTICES],
+            entry_point: Some(vs),
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {
@@ -57,7 +58,7 @@ pub(super) fn solid_pipeline(
         multisample: Default::default(),
         fragment: Some(FragmentState {
             module,
-            entry_point: Some(entry),
+            entry_point: Some(fs),
             targets: &targets,
             compilation_options: Default::default(),
         }),
@@ -107,25 +108,21 @@ fn depth_state(write: bool, compare: CompareFunction) -> DepthStencilState {
 }
 
 impl Geometry {
-    pub fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: &Texture) -> Self {
+    pub fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: TextureView) -> Self {
         let layers = LAYERS.map(|format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING;
             targets::texture(device, "geometry layer", size, output, usage)
                 .create_view(&Default::default())
         });
-        let views: Vec<_> = layers
-            .iter()
-            .cloned()
-            .chain([depth.create_view(&Default::default())])
-            .collect();
+        let views: Vec<_> = layers.iter().cloned().chain([depth.clone()]).collect();
         let nothing = geometry_group::no_indirect(device);
         let group = geometry_group::group(device, &layouts.geometry, &views, &nothing);
         Self {
             size,
             layers,
             air: layouts.air.half(device, size),
-            depth: depth.clone(),
+            depth: depth.texture().clone(),
             views,
             group,
         }
@@ -137,7 +134,12 @@ impl VoxelRenderer {
     pub(crate) fn fit_geometry(&mut self, device: &Device, size: [u32; 2], depth: &Texture) {
         let fits = |g: &Geometry| g.size == size && g.depth == *depth;
         if !self.geometry.as_ref().is_some_and(fits) {
-            let made = Geometry::new(device, &self.layouts, size, depth);
+            let made = Geometry::new(
+                device,
+                &self.layouts,
+                size,
+                depth.create_view(&Default::default()),
+            );
             self.geometry = Some(made);
         }
     }

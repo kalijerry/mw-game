@@ -72,11 +72,8 @@ impl VoxelRenderer {
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
-            if self
-                .chunks
-                .get(&m.key)
-                .is_some_and(|c| c.revision == m.revision)
-            {
+            let current = self.chunks.get(&m.key).map(|c| c.revision);
+            if current == Some(m.revision) {
                 continue;
             }
             self.free_slices(m.key);
@@ -108,12 +105,13 @@ impl VoxelRenderer {
 
     /// 归还这个区块占用的网格区间；表项留给调用方替换或删除。
     fn free_slices(&mut self, key: [i32; 3]) {
-        if let Some(c) = self.chunks.get(&key) {
-            if let Some(s) = &c.opaque {
-                self.arena.free(s);
-            }
-            if let Some(s) = &c.translucent {
-                self.translucent_arena.free(s);
+        let Some(c) = self.chunks.get(&key) else {
+            return;
+        };
+        let solid = (&mut self.arena, &c.opaque);
+        for (arena, slice) in [solid, (&mut self.translucent_arena, &c.translucent)] {
+            if let Some(s) = slice {
+                arena.free(s);
             }
         }
     }
@@ -139,11 +137,12 @@ impl VoxelRenderer {
             self.remove(k);
         }
         self.dynamic.clear();
+        self.parts.clear();
         self.shadow_changed(ChunkChange::Cleared);
     }
 
     pub fn has_chunks(&self) -> bool {
-        !self.chunks.is_empty() || self.dynamic.has_draw()
+        !self.chunks.is_empty() || self.dynamic.has_draw() || self.parts.draws() > 0
     }
 
     /// Arena pages and vertices in use, for diagnostics.

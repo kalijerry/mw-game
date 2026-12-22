@@ -1,5 +1,6 @@
 //! 水面通道的绑定布局和管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
+use crate::voxel::parts::INSTANCES;
 use crate::voxel::{deferred, pipeline_set};
 use wgpu::*;
 
@@ -11,8 +12,8 @@ pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
     pub first: RenderPipeline,
     pub last: RenderPipeline,
-    /// 平面倒影里的不透明方块，写几何贴图。
-    pub planar: RenderPipeline,
+    /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
+    pub planar: [RenderPipeline; 2],
 }
 
 /// 第 2 组：区块原点，加上水要读的贴图。
@@ -50,10 +51,12 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(5, buffer(BufferBindingType::Uniform)),
             entry(6, texture(TextureSampleType::Depth, flat)),
             entry(7, buffer(BufferBindingType::Uniform)),
-            entry(8, texture(float, flat)),
-            entry(9, texture(TextureSampleType::Depth, flat)),
-            entry(10, texture(float, flat)),
-            entry(11, texture(TextureSampleType::Depth, flat)),
+            // 片元阶段最多能绑 16 张贴图，两张倒影叠成一张，省出两个位置。
+            entry(8, texture(float, TextureViewDimension::D2Array)),
+            entry(
+                9,
+                texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
+            ),
         ],
     })
 }
@@ -105,6 +108,12 @@ pub(in crate::voxel) fn pipelines(
         surface: make("water_vs", "water_fs", true),
         first: make("clear_vs", "clear_first", false),
         last: make("clear_vs", "clear_last", false),
-        planar: deferred::solid_pipeline(device, module, world, "planar_fs"),
+        planar: [
+            ("solid_vs", &[pipeline_set::VERTICES][..]),
+            ("part_solid_vs", &[pipeline_set::VERTICES, INSTANCES]),
+        ]
+        .map(|(vs, buffers)| {
+            deferred::solid_pipeline(device, module, world, (vs, "planar_fs"), buffers)
+        }),
     }
 }

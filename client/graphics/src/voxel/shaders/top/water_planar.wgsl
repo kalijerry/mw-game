@@ -9,10 +9,8 @@ struct Planar {
     lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
 }
 @group(2) @binding(7) var<uniform> planar: Planar;
-@group(2) @binding(8) var planar_color_0: texture_2d<f32>;
-@group(2) @binding(9) var planar_depth_0: texture_depth_2d;
-@group(2) @binding(10) var planar_color_1: texture_2d<f32>;
-@group(2) @binding(11) var planar_depth_1: texture_depth_2d;
+@group(2) @binding(8) var planar_color: texture_2d_array<f32>;
+@group(2) @binding(9) var planar_depth: texture_depth_2d_array;
 
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;
@@ -54,15 +52,10 @@ fn planar_uv(k: i32, p: vec3<f32>) -> vec3<f32> {
     return vec3(vec2(c.x, -c.y) / max(c.w, 1e-3) * 0.5 + 0.5, c.w);
 }
 
-fn planar_depth_at(k: i32, uv: vec2<f32>) -> f32 {
-    if k == 0 { return textureLoad(planar_depth_0, vec2<i32>(uv * vec2<f32>(textureDimensions(planar_depth_0))), 0); }
-    return textureLoad(planar_depth_1, vec2<i32>(uv * vec2<f32>(textureDimensions(planar_depth_1))), 0);
-}
-
 // 沿 `dir` 离开 `start` 的光线大约走多远碰上东西。`guess` 是先猜的距离。
 fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> f32 {
     let uv = clamp(planar_uv(k, start + dir * guess).xy, vec2(0.), vec2(0.9999));
-    let depth = planar_depth_at(k, uv);
+    let depth = textureLoad(planar_depth, vec2<i32>(uv * vec2<f32>(textureDimensions(planar_depth))), k, 0);
     if depth >= 1. { return OPEN_SKY; }
     let r = planar.views[k].rays;
     let ahead = r.planes.x * r.planes.y / (r.planes.y - depth * (r.planes.y - r.planes.x));
@@ -81,8 +74,5 @@ fn planar_seen(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> Mirrored
     if at.z <= 0. { return Mirrored(vec4(0.), 0.); }
     let edge = min(at.xy, 1. - at.xy);
     let inside = smoothstep(0., 0.02, edge.x) * smoothstep(0., 0.02, edge.y);
-    var c: vec4<f32>;
-    if k == 0 { c = textureSampleLevel(planar_color_0, panorama_sampler, at.xy, 0.); }
-    else { c = textureSampleLevel(planar_color_1, panorama_sampler, at.xy, 0.); }
-    return Mirrored(c * inside, inside);
+    return Mirrored(textureSampleLevel(planar_color, panorama_sampler, at.xy, k, 0.) * inside, inside);
 }

@@ -4,7 +4,8 @@
 //! 相机是翻过去的一台普通相机，不是镜像矩阵，所以面的正反不变；水面按世界方向去查它的画面，
 //! 不要求像素对齐，视野因此可以放宽，给被波纹掀到画面外的反射方向留余地。
 //! 一张倒影只对一个水面高度成立，画面里有高低两片水时画两张。
-use super::looking::{uniform, Looking};
+use super::images::Images;
+use super::looking::{uniform, Looking, PlanarCamera};
 use crate::gpu_timer::GpuTimer;
 use crate::view::{Lens, Rays, View};
 use crate::voxel::VoxelRenderer;
@@ -56,7 +57,7 @@ struct Block {
 
 pub(super) struct Planar {
     block: Buffer,
-    images: [Looking; 2],
+    images: Images,
     /// 两张倒影这一帧各照着哪个高度画。
     heights: [Option<f32>; 2],
     /// 各高度这一帧的波纹大小，和算它的时刻。
@@ -95,12 +96,11 @@ fn size_for(scene: &Texture) -> [u32; 2] {
 }
 
 impl Planar {
-    pub fn new(v: &VoxelRenderer, device: &Device, scene: &Texture) -> Self {
-        // 多数时候只有一个高度的水，第二张用到时再按实际大小建。
-        let sizes = [size_for(scene), [1; 2]];
+    /// 先占一个像素，真要画倒影时再按画面大小建。
+    pub fn new(v: &VoxelRenderer, device: &Device) -> Self {
         Self {
             block: uniform(device, "planar views", std::mem::size_of::<Block>()),
-            images: sizes.map(|size| Looking::new(v, device, scene.format(), size)),
+            images: Images::new(v, device, TextureFormat::Rgba16Float, [1; 2], 1),
             heights: [None; 2],
             lively: [[ABSENT, 0., 0., 0.]; LEVELS],
             then: 0.,
@@ -108,49 +108,62 @@ impl Planar {
     }
 
     /// 水面要读的几项，按绑定编号的先后。
-    pub fn resources(&self) -> [BindingResource<'_>; 5] {
-        let [a, b] = &self.images;
+    pub fn resources(&self) -> [BindingResource<'_>; 3] {
         [
             self.block.as_entire_binding(),
-            BindingResource::TextureView(&a.color),
-            BindingResource::TextureView(&a.depth),
-            BindingResource::TextureView(&b.color),
-            BindingResource::TextureView(&b.depth),
+            BindingResource::TextureView(&self.images.color),
+            BindingResource::TextureView(&self.images.depth),
         ]
     }
 
-    /// 选定水面高度并备好各张倒影。返回贴图有没有换过，换过就要重建绑定组。
+    /// 选定水面高度并备好各张倒影；`hidden` 表示水面被挡住，不用画。
+    /// 返回贴图有没有换过，换过就要重建绑定组。
     pub fn prepare(
         &mut self,
         v: &VoxelRenderer,
         device: &Device,
         scene: &Texture,
-        view: &View,
-        eye: Vec3,
+        (view, eye): (&View, Vec3),
+        hidden: bool,
     ) -> bool {
         let keys = v.chunks.keys();
-        let seen = || v.selection.slots().map(|slot| keys[slot as usize]);
-        self.heights = v.water.levels.choose(seen(), eye, self.heights);
+        let clear = |slot: &u32| v.chunks.chunk(*slot).translucent.is_some();
+        let seen = || {
+            let slots = v.selection.slots().filter(clear);
+            slots.map(|slot| keys[slot as usize])
+        };
         self.settle(v, seen());
+        self.heights = if hidden {
+            [None; 2]
+        } else {
+            v.water.levels.choose(seen(), eye, self.heights)
+        };
         let mut block = Block {
             lively: self.lively,
             ..Block::zeroed()
         };
+        block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
+        let count = self.heights.iter().rposition(|h| h.is_some());
+        let count = count.map_or(0, |last| last as u32 + 1);
         let size = size_for(scene);
-        let mut fresh = false;
-        let each = self.images.iter_mut().zip(self.heights);
+        let fresh = count > 0 && !self.images.fits(scene.format(), size, count);
+        if fresh {
+            self.images = Images::new(v, device, scene.format(), size, count);
+        }
+        let each = self.images.each.iter_mut().zip(self.heights);
         for ((image, height), out) in each.zip(&mut block.views) {
-            out.eye[3] = ABSENT;
-            let Some(height) = height else { continue };
-            if image.size() != size {
-                *image = Looking::new(v, device, scene.format(), size);
-                fresh = true;
+            if let Some(height) = height {
+                *out = image.aim(v, device, &turned(view, eye, height), height);
             }
-            *out = image.aim(v, device, &turned(view, eye, height), height);
         }
         v.queue
             .write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         fresh
+    }
+
+    fn used(&self) -> impl Iterator<Item = (usize, &Looking)> {
+        let each = self.images.each.iter().zip(self.heights).enumerate();
+        each.filter_map(|(k, (image, height))| height.map(|_| (k, image)))
     }
 
     /// 让各高度的波纹大小慢慢跟上按面积算出的值。
@@ -167,19 +180,36 @@ impl Planar {
     }
 }
 
+/// 往第几张倒影上补画物体。
+type DrawCubes<'a> = dyn Fn(&mut RenderPass<'_>, usize) + 'a;
+
 impl VoxelRenderer {
+    /// 这一帧要画的各张倒影：编号、视图投影矩阵、倒过来的视点和水面高度。
+    pub(crate) fn planar_views(&self) -> impl Iterator<Item = (usize, PlanarCamera)> + '_ {
+        let planar = self.wet().map(|(water, _)| &water.planar);
+        let used = planar.into_iter().flat_map(|p| p.used());
+        used.map(|(k, image)| (k, image.camera()))
+    }
+
     /// 画平面倒影。须在阴影图和云影图之后、画水之前。
-    pub(crate) fn draw_planar(&self, encoder: &mut CommandEncoder, timer: Option<&GpuTimer>) {
+    /// `cubes` 往第几张倒影上补画不归这里管的物体，没有就不给。
+    pub(crate) fn draw_planar(
+        &self,
+        encoder: &mut CommandEncoder,
+        timer: Option<&GpuTimer>,
+        cubes: Option<&DrawCubes<'_>>,
+    ) {
         let Some((water, pipelines)) = self.wet() else {
             return;
         };
         let (Some(light), Some(shadow)) = (&self.active().light, &self.shadow) else {
             return;
         };
-        let planar = &water.planar;
-        let used = planar.images.iter().zip(planar.heights);
-        for (image, _) in used.filter(|(_, height)| height.is_some()) {
-            image.paint(self, encoder, [&pipelines.planar, light], &shadow.group);
+        let [solid, parts] = &pipelines.planar;
+        for (k, image) in water.planar.used() {
+            let more = cubes.map(|draw| move |pass: &mut RenderPass<'_>| draw(pass, k));
+            let more = more.as_ref().map(|f| f as &dyn Fn(&mut RenderPass<'_>));
+            image.paint(self, encoder, [solid, parts, light], &shadow.group, more);
         }
         if let Some(t) = timer {
             t.mark(encoder, "planar");

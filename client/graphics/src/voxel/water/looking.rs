@@ -1,14 +1,21 @@
 //! 一张平面倒影的资源和画法：翻过去的相机先写几何贴图，再打光。选高度和摆相机在 `planar.rs`。
 use super::planar::{above, Seen, LAP};
-use crate::pipeline::{Output, DEPTH};
-use crate::targets;
 use crate::view::{Lens, Rays};
 use crate::voxel::deferred::Geometry;
 use crate::voxel::gpu_buf::GrowBuffer;
 use crate::voxel::select::{Change, Selection};
 use crate::voxel::{batch, indirect_buffer, Globals, VoxelRenderer};
-use glam::Vec2;
+use glam::{Mat4, Vec2, Vec3};
 use wgpu::*;
+
+/// 画一张倒影用的相机。
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PlanarCamera {
+    pub view_proj: Mat4,
+    pub eye: Vec3,
+    /// 低于它的部分在水下，不画。
+    pub cut: f32,
+}
 
 /// 照着一个高度画的倒影。
 pub(super) struct Looking {
@@ -18,8 +25,9 @@ pub(super) struct Looking {
     selection: Selection,
     indirect: Option<GrowBuffer>,
     geometry: Geometry,
-    pub color: TextureView,
-    pub depth: TextureView,
+    camera: PlanarCamera,
+    color: TextureView,
+    depth: TextureView,
 }
 
 /// 着色器只读、每帧重写的小缓冲。
@@ -45,12 +53,9 @@ fn target(view: &TextureView) -> Option<RenderPassColorAttachment<'_>> {
 }
 
 impl Looking {
-    pub fn new(v: &VoxelRenderer, device: &Device, format: TextureFormat, size: [u32; 2]) -> Self {
-        let made = |label, format| {
-            let output = Output { format, samples: 1 };
-            targets::texture(device, label, size, output, TextureUsages::TEXTURE_BINDING)
-        };
-        let depth = made("planar depth", DEPTH);
+    /// 画到 `color`、`depth` 上，两者都是单层的视图。
+    pub fn new(v: &VoxelRenderer, device: &Device, color: TextureView, depth: TextureView) -> Self {
+        let size = [color.texture().width(), color.texture().height()];
         let globals = uniform(device, "planar globals", std::mem::size_of::<Globals>());
         let lens = uniform(device, "planar lens", std::mem::size_of::<Rays>());
         let mut entries = vec![
@@ -76,13 +81,18 @@ impl Looking {
             selection: Selection::default(),
             indirect: (v.indirect.is_some())
                 .then(|| indirect_buffer(device, "planar indirect", 1024)),
-            geometry: Geometry::new(device, &v.layouts, size, &depth),
-            color: made("planar", format).create_view(&Default::default()),
-            depth: depth.create_view(&Default::default()),
+            geometry: Geometry::new(device, &v.layouts, size, depth.clone()),
+            camera: PlanarCamera::default(),
+            color,
+            depth,
         }
     }
 
-    pub fn size(&self) -> [u32; 2] {
+    pub fn camera(&self) -> PlanarCamera {
+        self.camera
+    }
+
+    fn size(&self) -> [u32; 2] {
         let texture = self.color.texture();
         [texture.width(), texture.height()]
     }
@@ -98,14 +108,21 @@ impl Looking {
             ..v.globals_now
         };
         // 切掉水下部分要用的三个数放在镜头参数空着的位置。
+        // 云影图照着真的视点画，第四个数是翻回去要抬高多少。
         let mut cut = rays;
         let size = self.size();
         cut.corner[3] = height - LAP;
+        cut.planes[2] = 2. * (height - lens.eye.y);
         cut.right[3] = 1. / size[0] as f32;
         cut.down[3] = 1. / size[1] as f32;
         let write = |buffer, bytes| v.queue.write_buffer(buffer, 0, bytes);
         write(&self.globals, bytemuck::bytes_of(&globals));
         write(&self.lens, bytemuck::bytes_of(&cut));
+        self.camera = PlanarCamera {
+            view_proj,
+            eye: lens.eye,
+            cut: height - LAP,
+        };
         let area = above(view_proj, height);
         let change = self.selection.update(&v.chunks, area, lens.eye, |_| {});
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
@@ -115,13 +132,14 @@ impl Looking {
         Seen::new(view_proj, rays, lens.eye, height)
     }
 
-    /// `solid` 写几何，`light` 打光。
+    /// `solid` 和 `parts` 写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。
     pub fn paint(
         &self,
         v: &VoxelRenderer,
         encoder: &mut CommandEncoder,
-        [solid, light]: [&RenderPipeline; 2],
+        [solid, parts, light]: [&RenderPipeline; 3],
         shadow: &BindGroup,
+        cubes: Option<&dyn Fn(&mut RenderPass<'_>)>,
     ) {
         let depth = |ops| {
             Some(RenderPassDepthStencilAttachment {
@@ -147,6 +165,9 @@ impl Looking {
             pass.set_bind_group(2, &v.dynamic_origin_group, &[]);
             v.dynamic.draw(&mut pass);
         }
+        v.bind(&mut pass, parts);
+        pass.set_bind_group(0, &self.group, &[]);
+        v.draw_posed(&mut pass);
         drop(pass);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("planar light"),
@@ -159,5 +180,25 @@ impl Looking {
         pass.set_bind_group(1, &self.geometry.group, &[]);
         pass.set_bind_group(3, shadow, &[]);
         pass.draw(0..3, 0..1);
+        drop(pass);
+        let Some(cubes) = cubes else { return };
+        let kept = Operations {
+            load: LoadOp::Load,
+            store: StoreOp::Store,
+        };
+        cubes(&mut encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("planar cubes"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
+                view: &self.color,
+                resolve_target: None,
+                ops: kept,
+            })],
+            depth_stencil_attachment: depth(Some(Operations {
+                load: LoadOp::Load,
+                store: StoreOp::Store,
+            })),
+            ..Default::default()
+        }));
     }
 }

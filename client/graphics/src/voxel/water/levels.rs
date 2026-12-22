@@ -10,8 +10,8 @@ use std::collections::HashMap;
 const STEPS: f32 = 64.;
 /// 换到别的高度要多出这么多倍才算数，免得两片水差不多时来回跳。
 const KEEP: f32 = 1.5;
-/// 相差不到这么多的高度共用一张倒影，与着色器里 `on_planar` 的余量一致。
-const SAME: f32 = 0.15;
+/// 相差不到这么多的不另画一张：流水一级级低下去，每级都很小。
+const APART: f32 = 0.6;
 /// 第二个高度至少要占到第一个的这么多，才值得多画一遍。
 const SECOND: f32 = 0.03;
 /// 最小的水塘波纹有多大，着色器里没列出高度的水也用它。
@@ -30,6 +30,8 @@ struct Sheet {
     area: f32,
     /// 各块水面中心按面积加权的和，世界坐标的横竖两项。
     spread: Vec2,
+    /// 天光按面积加权的和，全亮为 1。
+    sky: f32,
 }
 
 /// 各区块里的水面，一个高度一项。
@@ -64,6 +66,7 @@ impl Levels {
             let [a, b, c, d] = v.map(|v| Vec3::from(v.pos));
             let area = (c - a).cross(d - b).length() * 0.5;
             let height = (key[1] * 16) as f32 + drawn(v[0]);
+            let sky = v.iter().map(|v| f32::from(v.sky_light)).sum::<f32>() / 1020. * area;
             let middle = Vec2::new((a.x + c.x) * 0.5, (a.z + c.z) * 0.5);
             let corner = Vec2::new(key[0] as f32, key[2] as f32) * 16.;
             let spread = (corner + middle) * area;
@@ -71,11 +74,13 @@ impl Levels {
                 Some(s) => {
                     s.area += area;
                     s.spread += spread;
+                    s.sky += sky;
                 }
                 None => found.push(Sheet {
                     height,
                     area,
                     spread,
+                    sky,
                 }),
             }
         }
@@ -133,7 +138,9 @@ impl Levels {
             let at = s.spread / s.area;
             let to = Vec3::new(at.x, s.height, at.y) - eye;
             // 在画面里占多大：越远越小，越斜越扁。
-            let vote = s.area * -to.y / (to.length_squared() + 16.).powf(1.5);
+            // 见不到天的多半是被地面盖住的地下水，让着露天的。
+            let open = 0.02 + s.sky / s.area;
+            let vote = open * s.area * -to.y / (to.length_squared() + 16.).powf(1.5);
             match votes.iter_mut().find(|(h, _)| id(*h) == id(s.height)) {
                 Some((_, sum)) => *sum += vote,
                 None => votes.push((s.height, vote)),
@@ -151,7 +158,7 @@ impl Levels {
         // 流动的水一格低一点，和它挨着的高度算作同一片。
         let second = votes[1..]
             .iter()
-            .find(|(h, _)| (h - first).abs() > SAME)
+            .find(|(h, _)| (h - first).abs() > APART)
             .filter(|(_, sum)| *sum > most * SECOND)
             .map(|(h, _)| *h);
         let mut out = [Some(first), second];
@@ -225,6 +232,11 @@ mod tests {
         let above = Vec3::new(24., 26., 8.);
         assert_eq!(ids(levels.choose(keys(), above, got)), [low, high]);
         assert_eq!(ids(levels.choose(keys(), above, [None; 2])), [high, low]);
+        // 盖在地下的水再近也让着露天的。
+        let mut cave = pond(4., 16.);
+        cave.vertices.iter_mut().for_each(|v| v.sky_light = 0);
+        levels.learn([1, 1, 0], &cave);
+        assert_eq!(ids(levels.choose(keys(), above, [None; 2]))[0], low);
         // 低不到半格的流水不另算一层。
         levels.learn([1, 1, 0], &MeshPart::default());
         levels.learn([1, 0, 0], &pond(3.9, 16.));

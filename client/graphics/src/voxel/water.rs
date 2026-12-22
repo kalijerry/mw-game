@@ -4,20 +4,23 @@
 //! 玻璃画两遍：水之前画全部，折射里才看得到水下的玻璃；水之后只补画挡在水前面的。
 use super::batch;
 use super::layers::LayerTable;
+use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::Output;
 use crate::targets;
 use crate::view::View;
 use glam::Vec3;
-use mw_scene::voxel::vertex::flags;
+use liquids::Liquids;
 use mw_scene::voxel::MeshPart;
 use pipelines::WaterPipelines;
 use planar::Planar;
 use waves::Waves;
 use wgpu::*;
 
+mod images;
 mod levels;
+mod liquids;
 mod looking;
 pub(super) mod pipelines;
 mod planar;
@@ -56,34 +59,6 @@ impl Behind {
     }
 }
 
-/// 见过的液体各用哪一层贴图。水的侧面没有标志，靠贴图认出来。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Liquids([u32; 4]);
-
-impl Default for Liquids {
-    fn default() -> Self {
-        Self([u32::MAX; 4])
-    }
-}
-
-impl Liquids {
-    /// 记下这块网格里液面用的贴图。超过四种的不记，它们的侧面照玻璃画。
-    pub fn learn(&mut self, part: &MeshPart, layers: &LayerTable) {
-        let tops = part
-            .vertices
-            .iter()
-            .filter(|v| v.flags & flags::LIQUID != 0 && v.flags & flags::EMISSIVE == 0);
-        for v in tops {
-            let layer = u32::from(layers.layer(v.tile));
-            if !self.0.contains(&layer) {
-                if let Some(free) = self.0.iter_mut().find(|l| **l == u32::MAX) {
-                    *free = layer;
-                }
-            }
-        }
-    }
-}
-
 /// 水面留在渲染器里的状态。
 #[derive(Default)]
 pub(super) struct Wet {
@@ -106,6 +81,8 @@ pub(super) struct Water {
     waves: Waves,
     behind: Behind,
     planar: Planar,
+    /// 前几帧水面有没有露出来，一直没有就不画倒影。
+    probe: SkyProbe,
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
@@ -133,18 +110,20 @@ impl VoxelRenderer {
             Some(w) if w.behind.fits(color) && w.origins == *origins && w.depth == *depth => w,
             old => {
                 let (waves, sized) = match old {
-                    Some(w) => (w.waves, Some((w.behind, w.planar))),
+                    Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
                     None => (Waves::new(device, &self.queue), None),
                 };
-                let (behind, planar) = sized.filter(|(b, _)| b.fits(color)).unwrap_or_else(|| {
-                    let behind = Behind::new(device, color, depth);
-                    (behind, Planar::new(self, device, color))
-                });
+                let (behind, planar, probe) =
+                    sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {
+                        let behind = Behind::new(device, color, depth);
+                        (behind, Planar::new(self, device), SkyProbe::new(device))
+                    });
                 let groups = self.water_groups(device, &waves, &behind, &planar, depth);
                 Water {
                     waves,
                     behind,
                     planar,
+                    probe,
                     origins: origins.clone(),
                     depth: depth.clone(),
                     groups,
@@ -154,7 +133,11 @@ impl VoxelRenderer {
         water
             .waves
             .update(&self.queue, encoder, seconds, self.water.liquids.0);
-        if water.planar.prepare(self, device, color, view, eye) {
+        let hidden = water.probe.begin_frame(device);
+        if water
+            .planar
+            .prepare(self, device, color, (view, eye), hidden)
+        {
             water.groups =
                 self.water_groups(device, &water.waves, &water.behind, &water.planar, depth);
         }
@@ -245,6 +228,8 @@ impl VoxelRenderer {
     ) {
         let [color_view, depth_view] = [color, depth].map(|t| t.create_view(&Default::default()));
         let light = self.geometry.as_ref().map(|g| &g.layers[pipelines::LIGHT]);
+        let wet = self.wet();
+        let queries = wet.and_then(|(water, _)| water.probe.set());
         let begin =
             |encoder: &mut CommandEncoder, write: bool, draw: &dyn Fn(&mut RenderPass<'_>)| {
                 let views = [Some(&color_view), light.filter(|_| write)];
@@ -274,6 +259,7 @@ impl VoxelRenderer {
                         }),
                         stencil_ops: None,
                     }),
+                    occlusion_query_set: queries.filter(|_| write),
                     ..Default::default()
                 });
                 if let Some(t) = timer {
@@ -284,12 +270,14 @@ impl VoxelRenderer {
                     t.close(&mut pass);
                 }
             };
-        let wet = self.wet();
         if let Some((water, p)) = wet {
             water.behind.copy(encoder, color, depth);
             begin(encoder, true, &|pass| {
-                self.draw_translucent(pass, &p.surface, &water.groups[0]);
+                water.probe.around(pass, |pass| {
+                    self.draw_translucent(pass, &p.surface, &water.groups[0]);
+                });
             });
+            water.probe.resolve(encoder);
             if let Some(t) = timer {
                 t.mark(encoder, "water");
             }
