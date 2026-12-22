@@ -54,6 +54,7 @@ mod site_api;
 pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
+mod tool_use;
 #[cfg(feature = "factory")]
 mod vacuum;
 #[cfg(feature = "factory")]
@@ -181,6 +182,7 @@ mod vault_tools;
 mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
+mod world_feed;
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -261,7 +263,7 @@ pub use tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
-pub use vault::{disk_for, VaultNet};
+pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]

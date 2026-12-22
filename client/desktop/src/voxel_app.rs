@@ -15,6 +15,7 @@ use winit::{
 };
 
 mod binds;
+mod debug_hud;
 mod flow;
 mod flow_pad;
 mod gamepad;
@@ -197,7 +198,7 @@ impl Play {
             })?;
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
         let priming = deferred && !displayed;
         if self
             .display
@@ -214,6 +215,7 @@ impl Play {
             self.handle_net_action(action);
         }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
+        self.watch_quality();
         if !priming {
             timed("pace", || self.limit_rate());
         }
@@ -274,3 +276,4 @@ impl Play {
 }
 
 pub use shell::run;
+pub(crate) use status::hud_info;

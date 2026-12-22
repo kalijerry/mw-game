@@ -81,12 +81,7 @@ fn fnv(domains: &BTreeMap<String, Vec<u8>>) -> u64 {
 }
 
 /// 一步：喂事件，再按游戏时间推进，各分项累加到 `ns`。
-fn step(
-    site: &mut Site,
-    pool: Option<&SimPool>,
-    game: bool,
-    ns: &mut [u64; 7],
-) -> Result<(), String> {
+pub fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<(), String> {
     let start = Instant::now();
     let events = site.world.drain_events();
     let mut lost = site.chests.on_events(&site.world, &events);
@@ -99,8 +94,7 @@ fn step(
     }
     let mut last = Instant::now();
     ns[0] += (last - start).as_nanos() as u64;
-    if game {
-        // 游戏里的宿主走的逐事件路径，没有分项。
+    if site.game {
         site.state.industry.shop.advance(STEP_MS)?;
         ns[6] += start.elapsed().as_nanos() as u64;
         return Ok(());
@@ -125,6 +119,17 @@ fn step(
     Ok(())
 }
 
+/// 全部存档域的摘要。
+pub fn digest(site: &mut Site) -> Result<u64, String> {
+    let mut store = Mem::default();
+    let failed = site.state.save_domains(&mut store);
+    if failed.is_empty() {
+        Ok(fnv(&store.0))
+    } else {
+        Err(format!("存档失败 {failed:?}"))
+    }
+}
+
 /// 跑 `warmup` 步预热和 `steps` 步测量，再存档 `saves` 次。
 pub fn run(
     n: usize,
@@ -135,18 +140,19 @@ pub fn run(
     saves: usize,
     (game, short): (bool, bool),
 ) -> Result<(Site, Run), String> {
-    let mut site = Site::build(n, storage, short)?;
+    let mut site = Site::build_powered(n, storage, short)?;
+    site.game = game;
     let items = site.state.industry.items().len() as u32;
     let pool = (threads > 1).then(|| SimPool::new(threads)).transpose()?;
     for _ in 0..warmup {
-        step(&mut site, pool.as_ref(), game, &mut [0; 7])?;
+        step(&mut site, pool.as_ref(), &mut [0; 7])?;
     }
     let mut samples: [Vec<u64>; 7] = Default::default();
     crate::scale_curve::alloc::start();
     let before = crate::scale_curve::alloc::read();
     for _ in 0..steps {
         let mut ns = [0; 7];
-        step(&mut site, pool.as_ref(), game, &mut ns)?;
+        step(&mut site, pool.as_ref(), &mut ns)?;
         for (all, one) in samples.iter_mut().zip(ns) {
             all.push(one);
         }
@@ -183,6 +189,7 @@ pub fn run(
             .map(|i| u64::from(chest.count_of(i)))
             .sum::<u64>();
     }
+    let digest = digest(&mut site)?;
     let run = Run {
         threads,
         phases: samples.iter().map(|v| dist(v)).collect::<Result<_, _>>()?,
@@ -191,7 +198,7 @@ pub fn run(
         live_bytes: after.live - before.live,
         save: dist(&save)?,
         save_bytes: store.0.values().map(|v| v.len() as u64).sum(),
-        digest: fnv(&store.0),
+        digest,
         worked,
         in_transit: site.state.industry.pipes().in_transit(),
         delivered,
