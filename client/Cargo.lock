@@ -1689,6 +1689,7 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
+ "mw-lab-occlusion",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1804,10 +1805,12 @@ dependencies = [
 name = "mw-graphics"
 version = "0.2.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "egui",
  "egui-wgpu",
  "glam",
+ "libloading",
  "mw-scene",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
@@ -1864,6 +1867,15 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
+
+[[package]]
+name = "mw-lab-occlusion"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-logistics"
