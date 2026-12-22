@@ -85,6 +85,7 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;
@@ -105,6 +106,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::{CellState, PlanCell, PlanSheet};
+pub mod casting;
 mod circuit;
 mod game;
 mod game_budget;
@@ -143,6 +145,7 @@ mod plates;
 mod puzzle;
 mod trinket_effects;
 mod utility;
+mod works;
 pub use overlap::FrameTiming;
 pub mod first_line;
 mod pack;
