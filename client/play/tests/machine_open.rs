@@ -102,4 +102,46 @@ mod aim {
             assert_eq!(s.inv.held().map(|x| x.count), Some(3), "没有多放一台");
         }
     }
+
+    /// 手持原料右键直接放进机器，空手潜行右键收成品，都不开窗口。
+    #[test]
+    fn right_click_feeds_a_machine_and_sneak_click_collects_without_a_window() {
+        let (items, _) = default_items().unwrap();
+        let mut g = VoxelGame::new(7, cfg()).unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let at = aim_down(&mut g, &mut s);
+        g.set_block(at, g.registry().lookup("base:press").unwrap());
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        let ind = g.industry().unwrap();
+        let recipe = ind.shop.recipes_at(at).remove(0);
+        let (need, made) = (recipe.inputs[0].0, recipe.outputs[0].0);
+        let need = mw_items::ItemId(need);
+        s.inv.inv.set(0, Some(ItemStack::new(need, 5)));
+
+        let mut use_it = FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        };
+        let out = g.frame_with(&use_it, 0.016, &mut s);
+        assert_eq!(out.opened, None, "放料时不开窗口");
+        assert_eq!(s.inv.held(), None);
+
+        let ind = g.industry().unwrap();
+        ind.with_machine(at, |m| m.output.insert(made, 3));
+        use_it.movement.sneak = true;
+        let out = g.frame_with(&use_it, 0.016, &mut s);
+        assert_eq!(out.opened, None);
+        let got: u32 = (0..s.inv.inv.len())
+            .filter_map(|i| s.inv.inv.get(i))
+            .filter(|x| x.item.0 == made)
+            .map(|x| x.count)
+            .sum();
+        assert_eq!(got, 3);
+    }
 }
