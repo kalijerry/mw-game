@@ -175,9 +175,13 @@ fn empty_pack_plan_overworld_jumps_lands_and_slides_on_ice() {
         "drop must rest on solid platform top={platform_top}, got pos={:?}",
         drop.pos
     );
-    let speed = (drop.vel[0] * drop.vel[0] + drop.vel[1] * drop.vel[1] + drop.vel[2] * drop.vel[2])
-        .sqrt();
-    assert!(speed < 0.05, "drop must stop on platform, got vel={:?}", drop.vel);
+    let speed =
+        (drop.vel[0] * drop.vel[0] + drop.vel[1] * drop.vel[1] + drop.vel[2] * drop.vel[2]).sqrt();
+    assert!(
+        speed < 0.05,
+        "drop must stop on platform, got vel={:?}",
+        drop.vel
+    );
 
     let stone_slide = {
         g.player_mut().body.vel = glam::Vec3::new(4.0, 0.0, 0.0);
@@ -215,8 +219,22 @@ fn play_host_builds_same_physics_registry_and_swaps_tile_slides_by_data() {
     let actual = physics_registry(&empty).unwrap();
     assert_eq!(actual, expected);
 
-    let p1 = build_physics_with(&empty, &[Box::new(TwoTilePack { mu_a: 0.4, mu_b: 0.2 })]).unwrap();
-    let p2 = build_physics_with(&empty, &[Box::new(TwoTilePack { mu_a: 0.2, mu_b: 0.4 })]).unwrap();
+    let p1 = build_physics_with(
+        &empty,
+        &[Box::new(TwoTilePack {
+            mu_a: 0.4,
+            mu_b: 0.2,
+        })],
+    )
+    .unwrap();
+    let p2 = build_physics_with(
+        &empty,
+        &[Box::new(TwoTilePack {
+            mu_a: 0.2,
+            mu_b: 0.4,
+        })],
+    )
+    .unwrap();
     assert!((slide_on(&p1, "test:floor_a") - 2.0).abs() <= 0.05);
     assert!((slide_on(&p1, "test:floor_b") - 4.0).abs() <= 0.05);
     assert!((slide_on(&p2, "test:floor_a") - 4.0).abs() <= 0.05);

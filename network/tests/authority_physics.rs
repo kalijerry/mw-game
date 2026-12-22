@@ -13,7 +13,9 @@ fn server_physics_registry_matches_shared_packs_on_empty_plan() {
         server.block_material("base:ice").map(MaterialId::as_str),
         Some("base:ice")
     );
-    assert!(server.material(&MaterialId("base:farmland".into())).is_none());
+    assert!(server
+        .material(&MaterialId("base:farmland".into()))
+        .is_none());
 }
 
 #[cfg(feature = "farm")]

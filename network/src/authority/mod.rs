@@ -210,12 +210,12 @@ pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
-pub use pack_wire::physics_registry as pack_physics_registry;
 pub use mw_vault_host::{
     Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY,
 };
+pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};

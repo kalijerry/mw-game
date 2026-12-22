@@ -158,7 +158,9 @@ pub(crate) fn build_with(
 }
 
 /// 按装配计划生成单机与独服共用的冻结物理注册表（底座默认材质 + 计划内包声明）。
-pub fn physics_registry(plan: &mw_runtime::PackPlan) -> Result<mw_physics::PhysicsRegistry, String> {
+pub fn physics_registry(
+    plan: &mw_runtime::PackPlan,
+) -> Result<mw_physics::PhysicsRegistry, String> {
     mw_packs::builtin()
         .build_physics_registry(plan)
         .map_err(|e| e.to_string())

@@ -260,9 +260,14 @@ fn apply_impulse(
         ));
         return;
     };
-    for i in 0..3 {
-        entry.impulse_local[i] += impulse[i];
-        entry.delta_vel_local[i] += impulse[i] / mass;
+    for ((imp, dv), &add) in entry
+        .impulse_local
+        .iter_mut()
+        .zip(&mut entry.delta_vel_local)
+        .zip(&impulse)
+    {
+        *imp += add;
+        *dv += add / mass;
     }
     entry.applied_ops.push((caller_pack.to_owned(), op_seq));
 }
