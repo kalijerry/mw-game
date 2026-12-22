@@ -44,6 +44,7 @@ impl VoxelRenderer {
     /// 去掉整个格子。
     pub fn remove_space(&mut self, id: SpaceId) {
         if let Some(space) = self.spaces.all.remove(&id) {
+            self.spaces.shadows.forget();
             for slot in 0..space.table.len() as u32 {
                 let chunk = space.table.chunk(slot);
                 release([&mut self.arena, &mut self.translucent_arena], chunk);

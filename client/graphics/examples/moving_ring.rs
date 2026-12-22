@@ -1,8 +1,8 @@
 //! 会转的大环：量主线程多花多少时间，并出几张图。
 //! 用法：`cargo run --release -p mw-graphics --example moving_ring -- [输出目录] [base|low|high|top]`
 //!
-//! 环的中线半径 76、厚 12、宽 33，与熔星炉的重力环同样大小；另有三十个小格子当载具。
-//! 只量处理器这边（选区块、写缓冲、录命令）。显卡耗时要在真机上看。
+//! 环的中线半径 76、厚 12、宽 33，与熔星炉的重力环同样大小；另有三十和一百个小格子当载具。
+//! 只量处理器这边（摆放、选区块、写缓冲、录命令、提交）。显卡耗时要在真机上看。
 use glam::{DQuat, DVec3, Vec3};
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
@@ -151,7 +151,8 @@ fn draw(r: &mut Renderer, file: Option<&Path>) -> f32 {
     let ctx = egui::Context::default();
     let ui = ctx.run_ui(Default::default(), |_| {});
     r.draw(&frame, &ctx, ui, file).expect("绘制");
-    r.draw_times().scene
+    let times = r.draw_times();
+    times.scene + times.submit
 }
 
 fn middle(mut v: Vec<f32>) -> [f32; 2] {
@@ -192,11 +193,13 @@ fn main() -> Result<(), String> {
     let run = |name: &str, r: &mut Renderer, cars: Option<u32>, still: bool| {
         let mut step = 0;
         let costs = (0..rounds).map(|_| {
+            let start = std::time::Instant::now();
             if let Some(cars) = cars {
                 step += u32::from(!still);
                 arrange(r, cars, step);
             }
-            let ms = draw(r, None);
+            let placed = start.elapsed().as_secs_f32() * 1000.;
+            let ms = placed + draw(r, None);
             r.wait_idle().expect("等显卡");
             ms
         });
@@ -212,6 +215,12 @@ fn main() -> Result<(), String> {
     (1..=30).for_each(|i| v.upload_space(device, SpaceId(i), &body));
     run("环和三十辆载具，停着", &mut r, Some(30), true);
     run("环和三十辆载具，都在动", &mut r, Some(30), false);
+    let (v, device) = r.voxels().expect("区块");
+    (31..=100).for_each(|i| v.upload_space(device, SpaceId(i), &body));
+    run("环和一百辆载具，停着", &mut r, Some(100), true);
+    run("环和一百辆载具，都在动", &mut r, Some(100), false);
+    let (v, _) = r.voxels().expect("区块");
+    (31..=100).for_each(|i| v.remove_space(SpaceId(i)));
     for (i, step) in [0, 300, 600].into_iter().enumerate() {
         arrange(&mut r, 30, step);
         for _ in 0..5 {

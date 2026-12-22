@@ -87,8 +87,11 @@ struct Cube {
 }
 
 // 会动的格子里的方块。先后两次的摆放都在缓冲里，接不上的那一帧由渲染器跳过。
-@vertex fn carried(@location(0) pos: vec3<f32>, @builtin(instance_index) inst: u32) -> Moving {
-    let p = vec4(pos + origins[inst].xyz, 1.);
+@vertex fn carried(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
+                   @builtin(instance_index) inst: u32) -> Moving {
+    var p = vec4(pos + origins[inst].xyz, 1.);
+    // 岩浆这类不透明的液面同样低一些。
+    if ((a.w >> 2u) & 2u) != 0u { p.y -= 0.1; }
     return moving((space.now * p).xyz, (space.was * p).xyz, false);
 }
 

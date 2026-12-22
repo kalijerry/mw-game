@@ -650,11 +650,28 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -1246,6 +1263,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1306,6 +1324,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",
@@ -1467,6 +1486,10 @@ name = "mw-session"
 version = "0.2.0"
 
 [[package]]
+name = "mw-signal"
+version = "0.2.0"
+
+[[package]]
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
@@ -1509,6 +1532,7 @@ dependencies = [
  "mw-factory-host",
  "mw-items",
  "mw-machine",
+ "mw-mod-containers",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",

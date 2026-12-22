@@ -19,6 +19,7 @@ mod facing;
 #[cfg(test)]
 mod facing_tests;
 mod frame;
+mod geometry_group;
 mod gpu_buf;
 mod heavens;
 pub mod layers;
@@ -29,6 +30,7 @@ pub mod pack_load;
 mod pack_load_tests;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod quads;
 mod rain;
 mod range_alloc;
 mod select;
@@ -43,6 +45,7 @@ mod sky_probe;
 mod spaces;
 mod stats;
 pub mod textures;
+mod wide;
 
 pub(crate) use pipelines::origin_layout;
 pub use spaces::ShadowPace;
@@ -176,6 +179,7 @@ impl VoxelRenderer {
             );
         }
         let tiles = &layers.set;
+        let indices = quads::index_buffer(device);
         let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
@@ -217,8 +221,8 @@ impl VoxelRenderer {
             shadow_on: false,
             chunks: ChunkTable::default(),
             spaces: spaces::Spaces::new(b.rest),
-            arena: Arena::new(["opaque vertex page", "opaque index page"]),
-            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
+            arena: Arena::new("opaque vertex page", indices.clone()),
+            translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
             selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
@@ -274,27 +278,5 @@ impl VoxelRenderer {
     pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
         let pack = self.pack.clone();
         self.set_pack(device, output, &pack)
-    }
-
-    /// 后台编译新管线要用的布局和着色器包。
-    pub(crate) fn recipe(&self) -> (pipeline_set::Layouts, ShaderPack) {
-        (self.layouts.clone(), self.pack.clone())
-    }
-
-    /// 装上时域超分用的管线。区块网格、贴图和阴影图都保留。
-    pub(crate) fn set_wide_pipelines(&mut self, set: pipeline_set::PipelineSet) {
-        self.wide = Some(set);
-    }
-
-    /// 选定这一帧用的管线，在 `prepare` 之前调用。
-    pub(crate) fn use_wide_pipelines(&mut self, on: bool) {
-        self.use_wide = on && self.wide.is_some();
-    }
-
-    fn active(&self) -> &pipeline_set::PipelineSet {
-        match &self.wide {
-            Some(wide) if self.use_wide => wide,
-            _ => &self.pipelines,
-        }
     }
 }

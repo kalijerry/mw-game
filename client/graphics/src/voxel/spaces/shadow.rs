@@ -10,6 +10,9 @@ use crate::voxel::VoxelRenderer;
 use mw_scene::voxel::{Placement, SpaceId};
 use wgpu::*;
 
+/// 有没画进去的小挪动时，最多欠这么多帧。
+const SETTLE: u32 = 30;
+
 /// 会动的影子多久重画一次。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShadowPace {
@@ -23,7 +26,7 @@ impl Default for ShadowPace {
     /// 暂定值，等真机的耗时出来再定。
     fn default() -> Self {
         Self {
-            every: [1, 4],
+            every: [1, 1],
             texels: 0.5,
         }
     }
@@ -67,6 +70,13 @@ impl Layer {
     }
 }
 
+impl MovingShadows {
+    /// 格子被去掉：同一个编号以后可能是另一批方块，不能再拿来比较。
+    pub fn forget(&mut self) {
+        self.layers.iter_mut().for_each(|l| l.drawn = None);
+    }
+}
+
 impl Spaces {
     /// 决定这一帧哪张阴影图要重画会动的部分，并选好投射体。
     /// `layers` 依次是静止那张的缓存、这一帧是否重画、最多画多少个区块。
@@ -95,8 +105,11 @@ impl Spaces {
                 .collect();
             let slack = self.shadows.pace.texels * f64::from(2. * radius) / f64::from(sizes[i]);
             let layer = &self.shadows.layers[i];
-            let rested = layer.age + 1 >= self.shadows.pace.every[i];
-            let due = redrawn || rested && layer.stale(&now, self, slack);
+            // 新换上的图是空的，会把一切都算成在影子里，不能等。
+            let rested = layer.drawn.is_none() || layer.age + 1 >= self.shadows.pace.every[i];
+            // 挪得太少而没画的，过一阵也补上，停下以后影子不会一直差一点。
+            let settled = layer.age >= SETTLE && layer.drawn.as_ref() != Some(&now);
+            let due = redrawn || settled || rested && layer.stale(&now, self, slack);
             let layer = &mut self.shadows.layers[i];
             layer.age = layer.age.saturating_add(1);
             layer.due = due;
@@ -131,6 +144,12 @@ impl VoxelRenderer {
     /// 有会动的格子时换上混合的阴影图，没有了就换回来。
     pub(in crate::voxel) fn fit_mixed_shadows(&mut self, device: &Device) {
         let on = !self.spaces.all.is_empty();
+        // 夜里不会走到选投射体那一步；不清掉的话会一直照白天最后一次的计划画。
+        self.spaces
+            .shadows
+            .layers
+            .iter_mut()
+            .for_each(|l| l.due = false);
         if let Some(shadow) = &mut self.shadow {
             if shadow.mix(device, on) {
                 self.layouts.bind_shadow(device, shadow);
@@ -145,7 +164,7 @@ impl VoxelRenderer {
         encoder: &mut CommandEncoder,
         shadow: &Shadow,
         i: usize,
-        pipeline: &RenderPipeline,
+        pipelines: [Option<&RenderPipeline>; 2],
     ) {
         let layer = &self.spaces.shadows.layers[i];
         let Some(mixed) = shadow.mixed.as_ref().filter(|_| layer.due) else {
@@ -174,11 +193,11 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
-        for (id, ..) in drawn {
-            if let Some(space) = self.spaces.all.get(id) {
+        for pipeline in pipelines.into_iter().flatten() {
+            pass.set_pipeline(pipeline);
+            for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
                 pass.set_bind_group(2, &space.group, &[]);
                 space.casters[i].record(&mut pass, &self.arena);
             }

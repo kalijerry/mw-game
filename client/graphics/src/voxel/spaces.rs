@@ -70,6 +70,8 @@ pub(super) struct Space {
     pub casters: [Casters; 2],
     origins: GrowBuffer,
     place_buffer: Buffer,
+    /// 缓冲里现在写着的摆放。
+    written: Option<[Placement; 2]>,
     pub group: BindGroup,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
@@ -92,6 +94,7 @@ impl Space {
             group: gpu_buf::origin_bind_group(device, layout, origins.buffer(), &place_buffer),
             origins,
             place_buffer,
+            written: None,
             indirect: mdi
                 .then(|| ["space opaque indirect", "space translucent indirect"].map(args)),
         }
@@ -118,11 +121,11 @@ impl Space {
     ) {
         let Some(place) = self.place else { return };
         let was = self.was.unwrap_or(place);
-        queue.write_buffer(
-            &self.place_buffer,
-            0,
-            bytemuck::bytes_of(&Place::new(&place, &was)),
-        );
+        if self.written != Some([place, was]) {
+            let bytes = Place::new(&place, &was);
+            queue.write_buffer(&self.place_buffer, 0, bytemuck::bytes_of(&bytes));
+            self.written = Some([place, was]);
+        }
         if self.bounds.0 != self.table.layout() {
             self.bounds = (self.table.layout(), Bounds::of_chunks(self.table.keys()));
         }

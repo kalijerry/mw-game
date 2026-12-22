@@ -9,6 +9,7 @@ use mw_scene::voxel::Placement;
 use std::f64::consts::FRAC_PI_2;
 
 mod scene;
+mod upkeep;
 use scene::{cargo, load, open, place, settled, shoot, ID, TIERS};
 
 /// 不同的像素数，和最大的通道差。
