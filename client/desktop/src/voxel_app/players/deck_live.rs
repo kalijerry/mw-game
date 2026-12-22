@@ -1,13 +1,14 @@
 //! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
 //! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
 mod rig;
+mod trunk;
 
 use super::*;
-use mw_net::{Mode, PlayerId};
+use mw_net::Mode;
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockId, AIR};
+use mw_world::{BlockId, ChunkPos, AIR};
 use rig::{area, build, Client, DT};
 use std::path::Path;
 
@@ -48,13 +49,16 @@ struct Host {
 
 impl Host {
     fn open(home: &Path) -> Self {
-        let mut grants = AuthorityGrants::new();
+        let mut access = String::from("revision 1\nallow 1 give\n");
         for me in [1, 2] {
-            for pos in area() {
-                let ticket = hash_ticket(&[me; 32]);
-                grants.grant(ticket, PlayerId(me.into()), 1, pos).unwrap();
+            let ticket = hash_ticket(&[me; 32]).map(|b| format!("{b:02x}")).concat();
+            for ChunkPos { x, y, z } in area() {
+                access.push_str(&format!("{ticket} {me} 1 {x} {y} {z}\n"));
             }
         }
+        let list = home.join("access");
+        std::fs::write(&list, access).unwrap();
+        let grants = AuthorityGrants::from_access_file(&list).unwrap().1;
         let cfg = AuthorityConfig::from_saved(home.join("save"), grants);
         let auth = AuthorityService::open(cfg).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
@@ -211,6 +215,7 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(old)));
     assert!(pair[0].bag.held().is_none(), "没扣东西");
+    trunk::store_and_dig(pair, space, at);
     // 再挖开，留着缺口等重开。
     run(
         pair,
