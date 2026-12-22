@@ -14,6 +14,7 @@ use winit::{
     window::Window,
 };
 
+mod background;
 mod binds;
 mod debug_hud;
 mod flow;
@@ -24,6 +25,7 @@ mod keymap_file;
 mod life;
 mod lookat;
 mod open;
+mod pacer;
 mod pacing;
 mod pick;
 mod players;
@@ -33,6 +35,7 @@ mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
@@ -50,8 +53,7 @@ struct Play {
     notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
-    /// 帧率上限用：下一帧最早开始的时刻。
-    next_frame: Instant,
+    pacer: pacer::Pacer,
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
@@ -106,12 +108,14 @@ impl Play {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
+            pacer: self.pacer,
         }
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        // 看不见时由后台节拍推进，重绘链在这里断开。
         let size = self.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }
         let now = Instant::now();
