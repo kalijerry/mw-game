@@ -36,11 +36,9 @@ impl VoxelGame {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
             }
-        } else if self
-            .registry
-            .def(id)
-            .is_some_and(|d| mw_mod_blocks::interactive(&d.name))
-        {
+        } else if self.registry.def(id).is_some_and(|d| {
+            mw_mod_blocks::interactive(&d.name) || mw_circuit::activate(&d.name).is_some()
+        }) {
             RemoteCmd::Interact {
                 pos: [at.x, at.y, at.z],
             }

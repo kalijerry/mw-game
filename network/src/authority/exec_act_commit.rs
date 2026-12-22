@@ -99,6 +99,9 @@ pub(super) fn commit(
     let mut receipt = expected;
     if let Some((target, payload)) = world_write {
         let expected_revision = st.world.revision(target).unwrap_or(0);
+        if target == TERRAIN_ID {
+            st.note_circuit(&payload);
+        }
         match st.world.submit(RawCmd {
             target: target.into(),
             player: player.0,

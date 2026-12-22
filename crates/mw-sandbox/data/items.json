@@ -886,6 +886,41 @@
     "speed_pct": 550,
     "max_durability": 280
    }
+  },
+  {
+   "key": "signal_wire",
+   "name": "信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12607056
+  },
+  {
+   "key": "lever",
+   "name": "拉杆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "button",
+   "name": "按钮",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "pressure_plate_wood",
+   "name": "木压力板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11108432
+  },
+  {
+   "key": "signal_lamp",
+   "name": "信号灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15261352
   }
  ]
 }
