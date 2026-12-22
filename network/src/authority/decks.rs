@@ -3,6 +3,7 @@
 //! 大环在开服期间没人能改：在上面挖放还没有接。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
+mod cargo;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
@@ -26,6 +27,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
 pub(super) use yard::Land;
 
@@ -226,20 +228,6 @@ impl Decks {
     pub(super) fn all(&self, now_ms: u64) -> impl Iterator<Item = (u32, Deck<'_>)> {
         let keys = self.spaces.iter().map(|(key, _)| key);
         keys.filter_map(move |key| Some((key.0, self.at(key.0, now_ms)?)))
-    }
-
-    #[cfg(test)]
-    pub(super) fn add_ring(&mut self, ring: Ring, blocks: &[(BlockPos, BlockId)]) -> u32 {
-        use mw_ring::RingShape;
-        let shape = RingShape::standard();
-        let wrap = mw_space_store::Wrap::new(shape.along(), shape.around());
-        let key = self.spaces.create(wrap);
-        let space = self.spaces.get_mut(key).unwrap();
-        for &(at, block) in blocks {
-            space.set(at, block);
-        }
-        self.rings.insert(key, ring);
-        key.0
     }
 }
 
