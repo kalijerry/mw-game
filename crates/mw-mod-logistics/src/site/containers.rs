@@ -29,6 +29,10 @@ pub trait ChestAccess {
         world: &World,
         pos: BlockPos,
     ) -> Option<(usize, Shared<dyn ItemStore>)>;
+    /// 这一格的端点是否由别处的容器合成（联柜器）。合成端点在周围变化后要重新取。
+    fn is_collective(&self, _world: &World, _pos: BlockPos) -> bool {
+        false
+    }
     /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
     fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
     /// 这个方块是缓冲箱时返回它的档位（0 到 3），否则 `None`。
