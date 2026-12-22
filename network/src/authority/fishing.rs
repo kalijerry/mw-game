@@ -140,8 +140,10 @@ fn plan_use(
     let checked = PlayerDomain::check(views.player, &intent).map_err(|r| anyhow!("{r:?}"))?;
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(views.player, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
-    let mut stages = BaseStages::default();
-    stages.player = stage;
+    let stages = BaseStages {
+        player: stage,
+        ..BaseStages::default()
+    };
     st.chat.tell(player, "钓到一条生鱼！".into())?;
     Ok(Some(Used::Commit(Box::new(Planned {
         outcome: Outcome {
