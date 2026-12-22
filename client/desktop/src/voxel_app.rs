@@ -191,8 +191,10 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
+        let mut people = self.people(&out, input.use_pressed);
         let (others, avatars) = self.peers.visible(&self.game, eye);
-        self.moving.people = self.people(&out, input.use_pressed, others);
+        people.seen.extend(others);
+        self.moving.people = people;
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         if !self.command.active() {

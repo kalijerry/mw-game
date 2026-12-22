@@ -2,7 +2,7 @@
 use glam::{IVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
-use mw_play::VoxelGame;
+use mw_play::{Footing, VoxelGame};
 use mw_player::{Medium, VoxelView};
 use mw_scene::voxel::figure::Person;
 use mw_world::{BlockPos, BlockRegistry};
@@ -24,6 +24,11 @@ struct Track {
     previous: PlayerPose,
     current: PlayerPose,
     received: Instant,
+    /// 在脚下地面上走多快，格每秒。
+    pace: f32,
+    footing: Footing,
+    /// 上次画是什么时候。
+    drawn: Instant,
 }
 
 impl Peers {
@@ -90,15 +95,19 @@ impl Peers {
                 previous: p.pose,
                 current: p.pose,
                 received,
+                pace: 0.,
+                footing: Footing::default(),
+                drawn: received,
             };
             if let Some(prev) = old.get(&p.id) {
+                (t.footing, t.drawn) = (prev.footing, prev.drawn);
                 let step = Step::between(game, &prev.current, &p.pose);
                 let delta = step.to - step.from;
-                if delta.length() < 3.
-                    && received.saturating_duration_since(prev.received)
-                        < Duration::from_millis(400)
-                {
+                let apart = received.saturating_duration_since(prev.received);
+                if delta.length() < 3. && apart < Duration::from_millis(400) {
                     t.previous = prev.current;
+                    // 步子按格子坐标里走了多远算，环或车带着人走不迈腿。
+                    t.pace = (delta.x.hypot(delta.z) / apart.as_secs_f32().max(0.04)).min(8.);
                 }
             }
             self.visible.insert(p.id, t);
@@ -106,16 +115,25 @@ impl Peers {
     }
 
     /// 看得见的其他玩家：身体怎么画，和头顶姓名挂在哪。
-    pub(super) fn visible(&self, game: &VoxelGame, eye: Vec3) -> (Vec<Person>, Vec<Avatar<'_>>) {
+    pub(super) fn visible(
+        &mut self,
+        game: &VoxelGame,
+        eye: Vec3,
+    ) -> (Vec<Person>, Vec<Avatar<'_>>) {
         self.visible
-            .iter()
+            .iter_mut()
             .filter_map(|(&id, t)| {
                 if t.received.elapsed() >= LEASE {
                     return None;
                 }
                 let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
                 let step = Step::between(game, &t.previous, &t.current);
-                let (feet, turn) = step.at(game, alpha);
+                let (feet, ground) = step.at(game, alpha);
+                let yaw = step.yaw[1] - step.yaw[0];
+                let yaw = step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha;
+                let now = Instant::now();
+                let dt = now.duration_since(std::mem::replace(&mut t.drawn, now));
+                let (turn, yaw) = t.footing.follow(ground, yaw, dt.as_secs_f32());
                 let head = feet + turn * Vec3::Y * 1.6;
                 let delta = head - eye;
                 let distance = delta.length();
@@ -129,12 +147,11 @@ impl Peers {
                 }
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
-                let yaw = step.yaw[1] - step.yaw[0];
-                let yaw = step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha;
                 // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
                 let wet = step.deck.is_none() && in_water(game, feet + Vec3::Y * 0.6);
                 let person = Person {
                     turn,
+                    pace: Some(t.pace),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
                     ..Person::standing(id, feet, yaw)
@@ -177,10 +194,10 @@ impl Step {
             to,
             ..world
         };
-        // 环上的人随脚下的地面歪；车上的人始终站直，朝向仍用主世界的。
+        // 环上和车上的人都随脚下的地面歪，朝向用格子里的。
         match game.deck_tilt(on.space, on.feet) {
             Some(_) => Self {
-                to: game.deck_near(from, to),
+                to: game.deck_near(on.space, from, to),
                 yaw: [was.yaw, on.yaw],
                 pitch: [was.pitch, on.pitch],
                 ..step

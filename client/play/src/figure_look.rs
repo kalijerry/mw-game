@@ -10,17 +10,20 @@ impl VoxelGame {
     pub fn own_person(&self, acting: bool) -> Person {
         let player = self.player();
         let body = &player.body;
-        let (yaw, pitch) = (player.look.yaw, player.look.pitch);
+        // 站姿含上下环时的平滑转身。
+        let stance = self.stance();
         Person {
+            turn: stance.turn,
+            pace: Some(stance.pace),
             grounded: Some(body.on_ground),
             swimming: body.in_liquid && !body.on_ground,
             flying: body.flying,
             crouching: body.crouching,
             seated: self.riding().is_some(),
-            pitch,
+            pitch: stance.pitch,
             acting,
             held: self.held_shape(),
-            ..Person::standing(0, body.pos, yaw)
+            ..Person::standing(0, stance.feet, stance.yaw)
         }
     }
 

@@ -43,7 +43,7 @@ impl Hands {
 
 impl VoxelGame {
     /// 眼睛在哪、看着哪边，主世界坐标。
-    pub(super) fn gaze(&self) -> (Vec3, Vec3) {
+    pub(crate) fn gaze(&self) -> (Vec3, Vec3) {
         match self.dim.spaces.view {
             Some((eye, turn)) if self.dim.spaces.rider.current().is_some() => {
                 let way = turn.apply([0.0, 0.0, -1.0]);
@@ -66,7 +66,7 @@ impl VoxelGame {
             return false;
         };
         let hands = std::mem::take(&mut yard.outside.hands);
-        if yard.fleet.is_empty() || yard.driving.is_some() || self.riding().is_some() {
+        if yard.fleet.is_empty() || self.riding().is_some() {
             return false;
         }
         let (eye, way) = self.gaze();

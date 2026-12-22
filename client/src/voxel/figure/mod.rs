@@ -22,6 +22,8 @@ pub struct Person {
     pub id: u64,
     /// 脚底中心，世界坐标。
     pub feet: Vec3,
+    /// 在脚下地面上走多快，格每秒；`None` 时按脚挪了多远算。环和车带着人走时不能按挪动算。
+    pub pace: Option<f32>,
     /// 脚下的地面怎么歪：站在会转的结构上时头朝哪，平地是不转。
     pub turn: Quat,
     /// 水平角，弧度；0 面向 -Z。
@@ -50,6 +52,7 @@ impl Person {
             turn: Quat::IDENTITY,
             yaw,
             pitch: 0.,
+            pace: None,
             grounded: None,
             swimming: false,
             flying: false,

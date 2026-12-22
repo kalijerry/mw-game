@@ -82,30 +82,22 @@ impl Play {
         [eye, forward, up]
     }
 
+    /// 画面里看得见自己：第三人称或指挥台。
+    pub(super) fn shows_self(&self) -> bool {
+        self.command.active() || self.overlay.view != mw_player::ViewMode::First
+    }
+
     /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
-    pub(super) fn people(
-        &self,
-        out: &mw_play::FrameOutput,
-        used: bool,
-        others: Vec<mw_scene::voxel::figure::Person>,
-    ) -> crate::moving::People {
-        let mut me = self
+    pub(super) fn people(&self, out: &mw_play::FrameOutput, used: bool) -> crate::moving::People {
+        let me = self
             .game
             .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
-        let (_, up) = self
-            .game
-            .space_view()
-            .unwrap_or((glam::Vec3::NEG_Z, glam::Vec3::Y));
-        if let Some(deck) = self.game.deck_pose().filter(|_| up.y < 0.999) {
-            (me.turn, me.yaw) = (glam::Quat::from_rotation_arc(glam::Vec3::Y, up), deck.yaw);
-        }
         let mut people = crate::moving::People {
-            seen: others,
+            seen: Vec::new(),
             unseen: None,
             holding: self.game.holding().map(str::to_owned),
         };
-        let outside = self.command.active() || self.overlay.view != mw_player::ViewMode::First;
-        match (out.vitals.dead, outside) {
+        match (out.vitals.dead, self.shows_self()) {
             (true, _) => {}
             (false, true) => people.seen.push(me),
             (false, false) => people.unseen = Some(me),
