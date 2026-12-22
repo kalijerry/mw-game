@@ -2287,6 +2287,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-metal"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-scene",
+ "mw-trace",
+ "naga",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "png",
+ "raw-window-handle",
+ "raw-window-metal",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
