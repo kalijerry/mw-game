@@ -54,3 +54,29 @@ fn walking_toward_far_ground_swaps_it_for_fine_meshes_and_back() {
         assert!(m.opaque.is_valid() && m.translucent.is_valid());
     }
 }
+
+/// 走过去和直接在那里加载，画出来的必须一样：粗细交界处不能留下按旧邻居画的侧面。
+#[test]
+fn seams_after_walking_match_a_fresh_load() {
+    let at = |chunk: i32| BlockPos::new(8 + 16 * chunk, 70, 8);
+    let (mut walked, mut fresh) = (Shown::default(), Shown::default());
+    let rings = vec![LodRing { from: 4, step: 4 }];
+    let mut a = streamer_lod(7, 3, 7, 2, rings.clone());
+    for chunk in 0..=4 {
+        settle(&mut a, at(chunk), &mut walked);
+    }
+    let mut b = streamer_lod(7, 3, 7, 2, rings.clone());
+    settle(&mut b, at(4), &mut fresh);
+    // 靠近环的区块有一圈滞后，只比连邻居都在滞后之外的。
+    let inner = |k: &&[i32; 3]| (k[0] - 4).pow(2) + k[2].pow(2) <= 1;
+    let mut seen = 0;
+    for key in fresh.meshes.keys().filter(inner) {
+        let sizes = |s: &Shown| {
+            let m = &s.meshes[key];
+            [&m.opaque, &m.translucent].map(|p| p.vertices.len())
+        };
+        assert_eq!(sizes(&walked), sizes(&fresh), "区块 {key:?}");
+        seen += 1;
+    }
+    assert!(seen > 0);
+}

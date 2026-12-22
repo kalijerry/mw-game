@@ -110,9 +110,9 @@ fn coarse_view_fast_path_matches_slow_view_without_seam_or_tint_leak() {
     let cp = ChunkPos::new(0, 0, 0);
     // 把 (+1, 0, 0) 设为粗区块：其中含有一盏 BLUE_LAMP，接缝面必须露出来且不应漏蓝光色调。
     let is_coarse = |c: ChunkPos| c == ChunkPos::new(1, 0, 0);
-    let fast_coarse = CoarseView::new(&w, &is_coarse);
+    let fast_coarse = CoarseView::new(&w, &reg, &is_coarse);
     let slow_view = SlowView(&w);
-    let slow_coarse = CoarseView::new(&slow_view, &is_coarse);
+    let slow_coarse = CoarseView::new(&slow_view, &reg, &is_coarse);
 
     assert_eq!(
         FaceCullMesher.mesh(&fast_coarse, &reg, cp),

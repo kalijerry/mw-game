@@ -40,27 +40,35 @@ impl ChunkStreamer {
         if self.cfg.lod.is_empty() {
             return;
         }
-        let stale: Vec<ChunkPos> = self
+        let stale: Vec<(ChunkPos, i32)> = self
             .mesh_step
             .iter()
-            .filter(|(p, s)| step_for(&self.cfg.lod, self.detail_center(**p), **p, **s) != **s)
-            .map(|(p, _)| *p)
+            .map(|(p, s)| (*p, self.step_at(*p), *s))
+            .filter(|(_, new, old)| new != old)
+            .map(|(p, new, _)| (p, new))
             .collect();
+        // 先把新步长都记下：近处的先重建，那时它要看得到远一点的邻居将变成什么样，
+        // 按旧的算就会留下一面朝着邻居的多余侧面，或者漏掉该有的。
+        self.mesh_step.extend(stale.iter().copied());
         // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
         let fine_next_to: Vec<ChunkPos> = stale
             .iter()
-            .flat_map(|p| neighbours(*p))
+            .flat_map(|(p, _)| neighbours(*p))
             .filter(|n| self.mesh_step.get(n).copied() == Some(1))
             .collect();
-        self.wanting_mesh.extend(stale);
+        self.wanting_mesh.extend(stale.into_iter().map(|(p, _)| p));
         self.wanting_mesh.extend(fine_next_to);
     }
 
-    /// 邻接的区块里，当前以粗网格显示的那些。
+    /// `pos` 该用的合并步长。
+    fn step_at(&self, pos: ChunkPos) -> i32 {
+        let current = self.mesh_step.get(&pos).copied().unwrap_or(1);
+        step_for(&self.cfg.lod, self.detail_center(pos), pos, current)
+    }
+
+    /// 邻接的区块里用粗网格的那些；还没建网格的按它将用的算。
     fn coarse_around(&self, pos: ChunkPos) -> HashSet<ChunkPos> {
-        neighbours(pos)
-            .filter(|n| self.mesh_step.get(n).is_some_and(|s| *s > 1))
-            .collect()
+        neighbours(pos).filter(|n| self.step_at(*n) > 1).collect()
     }
 
     /// 让这些区块在下一次 `update` 里重建网格，方块没变但画法变了时用（如整体模型登记或撤销）。
@@ -174,12 +182,7 @@ impl ChunkStreamer {
             self.meshing += 1;
             let mut shared = self.world.share_around(pos, 1);
             let above = self.unlit_cover(pos, &shared);
-            let step = step_for(
-                &self.cfg.lod,
-                self.detail_center(pos),
-                pos,
-                self.mesh_step.get(&pos).copied().unwrap_or(1),
-            );
+            let step = self.step_at(pos);
             self.mesh_step.insert(pos, step);
             let detail = self.finishes.settle(self.center, pos, step);
             let (mesher, registry, slots, tx, ns) = (
@@ -215,7 +218,12 @@ impl ChunkStreamer {
                 let mut m = if coarse.is_empty() {
                     mesher.mesh_detail(&snap, &*registry, pos, detail)
                 } else {
-                    mesher.mesh_detail(&CoarseView::new(&snap, &is_coarse), &*registry, pos, detail)
+                    mesher.mesh_detail(
+                        &CoarseView::new(&snap, &*registry, &is_coarse),
+                        &*registry,
+                        pos,
+                        detail,
+                    )
                 };
                 decorator.decorate(pos, &mut m);
                 track(&ns, 2, t);
