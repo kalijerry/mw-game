@@ -108,8 +108,10 @@ fn slit(p: vec3<f32>) -> f32 {
     level = mix(level, day.main_light.rgb * 0.30, 0.65 * warm);
     let c = dot(dir, g.sun.xyz);
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
-    let lit = mix(0.42, 1.9, under_clouds() * smoothstep(0.3, 1., c));
-    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), lit * overcast_tint(), day.cloud.w);
+    let lit = mix(0.6, 1.9, under_clouds() * smoothstep(0.3, 1., c));
+    // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
+    let veil = mix(overcast_tint(), vec3(1.06, 1., 0.92), 0.6 * (1. - ray.open));
+    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), lit * veil, day.cloud.w);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
     let grey = day.cloud.w;

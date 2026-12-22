@@ -45,11 +45,16 @@ fn cloud_gap(p: vec3<f32>) -> f32 {
     return mix(mix(mix(0.6, 0.25, grey), t, inside), 1., above);
 }
 
-// 主光照到地面和物体上还剩多少，0..1。
+// 雨天云洞正下方的地面比云薄的地方再亮几倍。
+const HOLE_GAIN = 2.2;
+
+// 主光照到地面和物体上还剩多少；雨天云洞正下方大于 1。
 fn cloud_shade(p: vec3<f32>) -> f32 {
     let grey = day.cloud.w;
     let gap = cloud_gap(p);
     if grey <= 0. { return gap; }
     // 阴天漏下来的光斑边界收紧，亮处更亮；太阳贴近地平线时，光从云层底下斜着照进来，云挡不住。
-    return mix(gap, max(smoothstep(0.08, 0.55, gap), 0.62 * under_clouds()), grey);
+    // 云洞正下方再亮一截：周围都沉在云影里，草坡被一束光扫亮才显得出来。
+    let spot = smoothstep(0.08, 0.55, gap) + HOLE_GAIN * smoothstep(0.5, 0.95, gap) * (1. - under_clouds());
+    return mix(gap, max(spot, 0.62 * under_clouds()), grey);
 }

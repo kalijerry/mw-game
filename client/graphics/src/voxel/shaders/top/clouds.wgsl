@@ -27,6 +27,9 @@ fn cloud_glow(depth: f32, c: f32) -> f32 {
     return sum * 0.36;
 }
 
+// 积云少的日子，云又低又长，像一条条带子；多的日子才一堆堆翻上去。
+fn flatness() -> f32 { return (1. - smoothstep(0.30, 0.62, day.weather.y)) * (1. - day.cloud.w); }
+
 // 低云在平面上一点有多厚，0 没有。晴天是散开的团块；阴天连成片但留着薄处和缝，
 // 日光从那里漏下来；雷雨时缝也合上。
 fn mass_cover(p: vec2<f32>) -> f32 {
@@ -48,8 +51,8 @@ fn mass_cover(p: vec2<f32>) -> f32 {
 fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let h = (p.y - CLOUD_LOW) / (MASS_TOP - CLOUD_LOW);
     // 中间一大片一样高，只在边上矮下去，云顶才是一堆圆包而不是尖的。
-    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover));
-    let shape = sqrt(cover) * smoothstep(0., 0.06, h) * (1. - smoothstep(top * 0.35, top, h));
+    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.42, flatness());
+    let shape = sqrt(cover) * smoothstep(0., 0.04, h) * (1. - smoothstep(top * 0.35, top, h));
     if shape <= 0.02 { return 0.; }
     let q = p + vec3(cloud_drift(), 0.).xzy;
     let body = textureSampleLevel(cloud_noise, cloud_repeat, q / vec3(310., 210., 310.), 0.).r;
@@ -57,8 +60,8 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     if solid <= 0. { return 0.; }
     let puff = textureSampleLevel(cloud_noise, cloud_repeat, q / 118., 0.).g;
     let curl = mix(textureSampleLevel(cloud_noise, cloud_repeat, q / 43., 0.).g, 0.5, smoothstep(12., 30., stride));
-    let bite = (1. - puff) * 0.34 + (1. - curl) * 0.16;
-    return clamp((solid - bite * mix(0.55, 1., clamp(h * 2., 0., 1.))) * 6., 0., 1.);
+    let bite = (1. - puff) * 0.34 + (1. - curl) * mix(0.26, 0.16, day.cloud.w);
+    return clamp((solid - bite * mix(0.55, 1., clamp(h * 2., 0., 1.))) * mix(11., 6., day.cloud.w), 0., 1.);
 }
 
 fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
@@ -102,7 +105,9 @@ fn cloud_sun() -> vec3<f32> {
     // 太阳低时云边烧成金色：色调曲线会冲淡很亮的颜色，再补浓一次。
     let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0.6, 1., day.blush.g) * (1. - day.cloud.w);
     let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
-    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.));
+    // 天边已经发红时也往金色带一点，不然云是粉的。
+    let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
+    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.08, 0.72), vec3(1., 1.13, 0.55), low), warm);
     return through_grey(gold) * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
@@ -125,7 +130,7 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     // 鳞片云：成片的小团，朝着日光的一侧亮。
     let mid = (950. - at.y) / dir.y;
     let q = at.xz + dir.xz * mid + cloud_drift() * 1.7;
-    let field = smoothstep(0.50, 0.68, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 7600., 0.4), 0.).r + veils);
+    let field = smoothstep(0.55, 0.70, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 7600., 0.4), 0.).r + veils);
     if field > 0. {
         let here = scale_at(q, mid) * field;
         let toward = scale_at(q + g.sun.xz * 26., mid) * field;
