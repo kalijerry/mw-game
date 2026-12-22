@@ -731,6 +731,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
+]
+
+[[package]]
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
@@ -1294,6 +1302,7 @@ dependencies = [
  "mw-player-db",
  "mw-player-store",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
@@ -1326,6 +1335,7 @@ version = "0.2.0"
 dependencies = [
  "mw-command",
  "mw-content",
+ "mw-crew",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -1454,6 +1464,14 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
