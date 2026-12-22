@@ -8,10 +8,8 @@ use mw_motion::{Act, Drive, Pose, Quat, Seat};
 use mw_ring::RingShape;
 use mw_space::{Grid, Placed};
 use mw_space_store::{SpaceKey, Wrap};
+use mw_space_walk::Ring;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
-
-/// 大环绕自己的轴转，轴在空间里朝 z。
-const AXIS: [f64; 3] = [0.0, 0.0, 1.0];
 
 /// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
 const AHEAD: f64 = 130.0;
@@ -37,16 +35,11 @@ pub struct RingPlan {
     pub skin: [BlockId; 3],
 }
 
-/// 一座大环怎么摆、怎么转。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Ring {
-    pub seat: Seat,
-    pub drive: Drive,
-}
-
 impl SpaceHost {
     pub(super) fn attach(&mut self, key: SpaceKey, ring: Ring) -> Result<(), String> {
-        let id = self.rig.add(None, ring.seat, Act::Spin(AXIS), ring.drive);
+        let id = self
+            .rig
+            .add(None, ring.seat, Act::Spin(Ring::AXIS), ring.drive);
         self.ids.insert(key, id.map_err(|e| e.to_string())?);
         self.rings.insert(key, ring);
         Ok(())

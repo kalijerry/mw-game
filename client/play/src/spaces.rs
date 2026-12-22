@@ -10,7 +10,6 @@ mod draw;
 mod edit;
 mod fleet;
 mod look;
-mod note;
 mod ring;
 mod walk;
 
@@ -27,9 +26,9 @@ use mw_ring::RingShape;
 use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
-use mw_space_walk::{Nearby, Rider};
+use mw_space_walk::{decode_ring, encode_ring, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, Registry};
-use ring::{placed_at_rest, Ring};
+use ring::placed_at_rest;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -98,7 +97,7 @@ impl SpaceHost {
         }
         let vehicles: Vec<SpaceKey> = yard.fleet.keys().collect();
         for (key, space) in spaces.iter().filter(|(k, _)| !vehicles.contains(k)) {
-            let (ring, inside) = note::decode(space.note())
+            let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
             if let Some(inner) = inside {
@@ -122,7 +121,7 @@ impl SpaceHost {
         for (&key, ring) in &self.rings {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
-                space.set_note(note::encode(ring, inside.map(|s| s.inner).as_ref()));
+                space.set_note(encode_ring(ring, inside.map(|s| s.inner).as_ref()));
             }
         }
         self.spaces
@@ -142,10 +141,7 @@ impl SpaceHost {
                     grid: Grid::Ring(RingShape::standard()),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: Hold::Field {
-                    enter: mw_ring::FIELD_ENTER,
-                    leave: mw_ring::FIELD_LEAVE,
-                },
+                hold: Ring::HOLD,
                 priority: 0,
             })
         });
