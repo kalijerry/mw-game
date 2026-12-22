@@ -3,13 +3,18 @@ use super::compose::{missing, Image};
 use super::pack_load::PackStack;
 use super::surface::Surface;
 use super::textures::TileSet;
+use mw_scene::voxel::finishes::{COVER_PREFIX, HIGH_PREFIX, SHEET_PREFIXES};
 use mw_scene::voxel::glow::Glow;
-use mw_scene::voxel::models::BUSHY_PREFIX;
 use mw_scene::voxel::resource::FaceLook;
 use std::collections::HashMap;
 
-/// Leaf clumps cover this many blocks along each side.
-const CLUMP_BLOCKS: u32 = 2;
+/// Leaf clumps, ground cover and tall plants cover this many blocks along each side.
+const SHEET_BLOCKS: u32 = 2;
+/// Light through a blade of grass, the same as other plants.
+const GRASS: Glow = Glow {
+    translucency: 0.5,
+    emission: 0.,
+};
 
 impl PackStack {
     /// One layer per texture slot used by `blocks` (name and six face slots).
@@ -59,13 +64,16 @@ impl PackStack {
             if layers[*slot as usize].is_some() {
                 continue;
             }
-            let clump = name
-                .strip_prefix(BUSHY_PREFIX)
-                .and_then(|b| Some((b, self.block(b)?)))
-                .and_then(|(name, b)| Some((name, b.bushy.as_ref()?, b.glow)));
-            if let Some((block, look, glow)) = clump {
+            let sheet = SHEET_PREFIXES.into_iter().find_map(|p| {
+                let block = name.strip_prefix(p)?;
+                let b = self.block(block)?;
+                // Grass on the ground is a plant, whatever the ground below it lets through.
+                let grass = p == COVER_PREFIX || p == HIGH_PREFIX;
+                Some((block, b.sheet(p)?, if grass { GRASS } else { b.glow }))
+            });
+            if let Some((block, look, glow)) = sheet {
                 let image = self.look_layer(block, look, size, climate, &mut log);
-                let surface = self.surface_of(look, size, CLUMP_BLOCKS, glow);
+                let surface = self.surface_of(look, size, SHEET_BLOCKS, glow);
                 layers[*slot as usize] = Some((image, surface));
                 continue;
             }

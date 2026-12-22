@@ -160,14 +160,14 @@ impl PackStack {
     }
 
     /// Layer size: the largest tile size in the stack, smaller packs are scaled
-    /// up to it. Leaf clumps cover 2x2 blocks, so with them a small-tile stack
+    /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
     /// doubles its layers and every texel keeps the same size in the world.
     pub fn tile_size(&self) -> u32 {
         let base = self.base_size();
         let clumps = self
             .packs
             .iter()
-            .any(|p| p.blocks.values().any(|b| b.bushy.is_some()));
+            .any(|p| p.blocks.values().any(BlockLook::has_sheet));
         if clumps && base <= MAX_DOUBLED {
             base * 2
         } else {
