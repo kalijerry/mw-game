@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 
 mod blocks;
 mod casting;
+#[cfg(feature = "factory")]
 mod hall;
 mod place;
 mod scenes;

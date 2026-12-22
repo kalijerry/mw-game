@@ -10,6 +10,7 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("casting") {
         return super::casting::scene(a);
     }
+    #[cfg(feature = "factory")]
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("hall") {
         return super::hall::scene(a);
     }
