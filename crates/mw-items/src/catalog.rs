@@ -67,6 +67,12 @@ impl Catalog {
         self.recipes.len() != before
     }
 
+    /// 物品 `key` 是否已经声明过。
+    #[must_use]
+    pub fn has_item(&self, key: &str) -> bool {
+        self.items.iter().any(|d| d.key == key)
+    }
+
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
     ///
     /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。
