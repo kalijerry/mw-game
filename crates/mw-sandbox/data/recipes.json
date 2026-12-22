@@ -1391,6 +1391,22 @@
     "count": 2
    }
   },
+  {
+   "id": "casting_bed",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "sand",
+    "P": "plank"
+   },
+   "output": {
+    "item": "casting_bed",
+    "count": 1
+   }
+  },
   {"id": "hatch_wood", "station": "workbench", "shape": ["PPP", "PPP"], "key": {"P": "plank"}, "output": {"item": "hatch_wood", "count": 2}},
   {"id": "curtain", "station": "workbench", "shape": ["SSS", "C C", "C C"], "key": {"S": "stick", "C": "cloth_white"}, "output": {"item": "curtain", "count": 2}},
   {"id": "table", "station": "workbench", "shape": ["PPP", "S S", "S S"], "key": {"P": "plank", "S": "stick"}, "output": {"item": "table", "count": 1}},
