@@ -132,7 +132,7 @@ fn refresh(
                 .flat_map(|&c| layout.within(origin, facing, c));
             let from_cells = cells
                 .iter()
-                .filter_map(|&p| layout.index(origin, facing, p));
+                .flat_map(|&p| layout.indices(origin, facing, p));
             from_chunks.chain(from_cells).collect()
         };
         for i in dirty {
@@ -148,6 +148,10 @@ fn refresh(
         }
     }
     let here = world.block(origin);
+    // 控制器不在格子表里；换了外观变体也要记下。
+    if let (Some(_), Some(b), Some(old)) = (was, here, seen.first_mut()) {
+        *old = b;
+    }
     let no_controller = !here.is_some_and(|b| bp.controllers.contains(&b));
     let count = |n: usize| grid.wrong[n] + usize::from(no_controller);
     if let Some(n) = (0..4).find(|&n| count(n) == 0) {

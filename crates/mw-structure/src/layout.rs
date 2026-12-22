@@ -21,12 +21,14 @@ fn unrotate(facing: Facing, v: [i32; 3]) -> [i32; 3] {
 pub(crate) struct Layout {
     pub(crate) offsets: Vec<[i32; 3]>,
     by_offset: HashMap<[i32; 3], u32>,
+    /// 同一偏移列了不止一次时，后面几次的下标。
+    again: HashMap<[i32; 3], Vec<u32>>,
     /// 按 16 格见方分桶的下标。
     buckets: HashMap<[i32; 3], Vec<u32>>,
 }
 
 impl Layout {
-    /// 够大、不伸缩、且没有两格重叠的蓝图才建表。
+    /// 够大、不伸缩的蓝图才建表。控制器那格或同一格列两次都照样能建。
     pub(crate) fn of(bp: &Blueprint, large: Option<usize>) -> Option<Layout> {
         if bp.telescope.is_some() || bp.cells.len() < large.unwrap_or(LARGE) {
             return None;
@@ -34,11 +36,12 @@ impl Layout {
         let mut layout = Layout {
             offsets: bp.cells.iter().map(|c| c.at).collect(),
             by_offset: HashMap::with_capacity(bp.cells.len()),
+            again: HashMap::new(),
             buckets: HashMap::new(),
         };
         for (i, &o) in layout.offsets.iter().enumerate() {
-            if o == [0; 3] || layout.by_offset.insert(o, i as u32).is_some() {
-                return None;
+            if *layout.by_offset.entry(o).or_insert(i as u32) != i as u32 {
+                layout.again.entry(o).or_default().push(i as u32);
             }
             let key = o.map(|v| v.div_euclid(CHUNK_SIZE));
             layout.buckets.entry(key).or_default().push(i as u32);
@@ -46,12 +49,18 @@ impl Layout {
         Some(layout)
     }
 
-    /// 世界坐标 `pos` 是朝 `facing` 时的第几格。
-    pub(crate) fn index(&self, origin: BlockPos, facing: Facing, pos: BlockPos) -> Option<usize> {
+    /// 世界坐标 `pos` 是朝 `facing` 时的哪几格。
+    pub(crate) fn indices(
+        &self,
+        origin: BlockPos,
+        facing: Facing,
+        pos: BlockPos,
+    ) -> impl Iterator<Item = usize> + '_ {
         let d = [pos.x - origin.x, pos.y - origin.y, pos.z - origin.z];
-        self.by_offset
-            .get(&unrotate(facing, d))
-            .map(|&i| i as usize)
+        let o = unrotate(facing, d);
+        let first = self.by_offset.get(&o);
+        let more = self.again.get(&o).into_iter().flatten();
+        first.into_iter().chain(more).map(|&i| i as usize)
     }
 
     /// 落在 `chunk` 里的格子下标。

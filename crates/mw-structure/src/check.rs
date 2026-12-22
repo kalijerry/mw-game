@@ -11,8 +11,8 @@ pub struct Issue {
 }
 
 /// A report lists at most this many mismatches, so a huge half-built structure
-/// stays cheap to follow. Blueprints smaller than this are never cut short, and
-/// [`Structures::plan`](crate::Structures::plan) is complete for large ones.
+/// stays cheap to follow. Smaller and telescoping blueprints are never cut short,
+/// and [`Structures::plan`](crate::Structures::plan) is complete for all of them.
 pub const MAX_ISSUES: usize = 4096;
 
 /// The mismatches of the closest attempt: the first [`MAX_ISSUES`] in blueprint
@@ -113,10 +113,15 @@ impl<'a> Attempt<'a> {
     }
 
     fn report(self) -> Report {
+        // 伸缩蓝图只能整座重查，清单靠这份报告，不能截。
+        let cap = match self.bp.telescope {
+            Some(_) => usize::MAX,
+            None => MAX_ISSUES,
+        };
         let mut all = self.mismatches();
         let mut issues: Vec<Issue> = all
             .by_ref()
-            .take(MAX_ISSUES)
+            .take(cap)
             .map(|(pos, expected, found)| Issue {
                 pos,
                 expected: expected.to_vec(),

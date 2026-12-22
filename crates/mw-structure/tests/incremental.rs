@@ -20,9 +20,9 @@ impl Rng {
     }
 }
 
-fn ids() -> [BlockId; 4] {
+fn ids() -> [BlockId; 5] {
     let mut reg = Registry::new();
-    ["ctl", "shell", "port", "trim"].map(|n| {
+    ["ctl", "shell", "port", "trim", "lit"].map(|n| {
         reg.register(BlockDef::solid(&format!("base:{n}"), 1))
             .unwrap()
     })
@@ -30,8 +30,19 @@ fn ids() -> [BlockId; 4] {
 
 /// 84×6×10 的实心板去掉控制器那格，约五千格，超过报告上限；每 97 格一个可空外壳，每 131 格一个可空口。
 fn blueprint() -> Blueprint {
-    let [ctl, shell, port, trim] = ids();
-    let mut cells = Vec::new();
+    let [ctl, shell, port, trim, lit] = ids();
+    let shell_at = |at, allowed: &[BlockId]| Cell {
+        at,
+        slot: Slot::Shell {
+            allowed: allowed.to_vec(),
+            optional: false,
+        },
+    };
+    // 控制器那格也列在蓝图里，另有一格列了两次。
+    let mut cells = vec![
+        shell_at([0; 3], &[ctl, lit]),
+        shell_at([1, 0, 0], &[shell, trim]),
+    ];
     for x in -3..81 {
         for y in 0..6 {
             for z in 0..10 {
@@ -59,7 +70,7 @@ fn blueprint() -> Blueprint {
     }
     Blueprint {
         id: "slab".into(),
-        controllers: vec![ctl],
+        controllers: vec![ctl, lit],
         cells,
         telescope: None,
     }
@@ -162,7 +173,7 @@ fn chunks(bp: &Blueprint, facing: Facing) -> Vec<ChunkPos> {
 #[test]
 fn building_breaking_and_streaming_match_the_full_check() {
     let bp = blueprint();
-    let [ctl, shell, port, trim] = ids();
+    let [ctl, shell, port, trim, lit] = ids();
     let (mut formed, mut capped) = (0, 0);
     for (seed, facing) in Facing::ALL.into_iter().enumerate() {
         let mut rng = Rng(seed as u64 + 1);
@@ -174,14 +185,14 @@ fn building_breaking_and_streaming_match_the_full_check() {
         t.world.set_block(AT, ctl);
         t.deliver(&bp, "空场");
         // 分批搭起来。
-        let right = |slot: &Slot| match slot {
+        let right = |c: &Cell| match &c.slot {
+            _ if c.at == [0; 3] => ctl,
             Slot::Port { .. } => port,
             Slot::Shell { .. } => shell,
         };
         for (n, part) in bp.cells.chunks(311).enumerate() {
             for c in part {
-                t.world
-                    .set_block(AT.offset(facing.rotate(c.at)), right(&c.slot));
+                t.world.set_block(AT.offset(facing.rotate(c.at)), right(c));
             }
             t.deliver(&bp, &format!("搭第 {n} 批"));
         }
@@ -197,12 +208,12 @@ fn building_breaking_and_streaming_match_the_full_check() {
                     3 => {
                         t.world.set_block(p, [AIR, ctl, port, trim][rng.below(4)]);
                     }
-                    4 if rng.below(10) == 0 => {
-                        let to = if rng.below(2) == 0 { AIR } else { ctl };
+                    4 if rng.below(3) == 0 => {
+                        let to = [AIR, ctl, lit, lit][rng.below(4)];
                         t.world.set_block(AT, to);
                     }
                     _ => {
-                        t.world.set_block(p, right(&c.slot));
+                        t.world.set_block(p, right(c));
                     }
                 }
             }
@@ -210,8 +221,7 @@ fn building_breaking_and_streaming_match_the_full_check() {
                 all.iter().for_each(|&c| t.load(c));
                 t.world.set_block(AT, ctl);
                 for c in &bp.cells {
-                    t.world
-                        .set_block(AT.offset(facing.rotate(c.at)), right(&c.slot));
+                    t.world.set_block(AT.offset(facing.rotate(c.at)), right(c));
                 }
             }
             t.deliver(&bp, &format!("朝向 {facing:?} 第 {step} 步"));
