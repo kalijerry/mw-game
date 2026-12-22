@@ -1,6 +1,6 @@
 //! 闲逛：时间按每只生物错开分段，每段要么朝某个方向走一会儿，要么站着。
 
-use crate::steer::{standable_feet, steer, Cells, Stride};
+use crate::steer::{steer, Cells, Stride};
 use crate::Heading;
 
 /// 一段行为的时长。
@@ -10,8 +10,6 @@ const WALK_PERCENT: u64 = 55;
 /// 走路时长的下限与浮动范围。
 const WALK_MIN_MS: u64 = 1_200;
 const WALK_SPREAD_MS: u64 = 2_400;
-/// 脚下被挖空后一步最多落几格。
-const FALL_CELLS: i32 = 8;
 
 /// 一只闲逛中的生物。
 #[derive(Clone, Copy, Debug)]
@@ -45,7 +43,7 @@ impl Wanderer {
 }
 
 /// 走到游戏时刻 `now_ms` 这一步（长 `dt_ms`）后的脚位和朝向。
-/// 一步最多转 22.5 度的两倍；脚下没了会落下去。
+/// 一步最多转 22.5 度的两倍。下落不归这里管，见 [`crate::fall`]。
 pub fn wander(
     w: Wanderer,
     now_ms: u64,
@@ -54,14 +52,7 @@ pub fn wander(
     yaw_mdeg: i32,
     cells: &Cells<'_>,
 ) -> ([i32; 3], i32) {
-    let (x, z) = (feet_mm[0].div_euclid(1_000), feet_mm[2].div_euclid(1_000));
-    let y = feet_mm[1].div_euclid(1_000);
-    let mut feet = feet_mm;
-    if cells([x, y - 1, z]).is_some_and(|c| !c.solid && !c.liquid) {
-        if let Some(floor) = standable_feet(cells, x, z, y, FALL_CELLS) {
-            feet[1] = floor[1] * 1_000;
-        }
-    }
+    let feet = feet_mm;
     let Some(want) = w.intent(now_ms) else {
         return (feet, yaw_mdeg);
     };
@@ -122,17 +113,5 @@ mod tests {
     fn same_inputs_same_path_and_others_differ() {
         assert_eq!(run(W, 600), run(W, 600));
         assert_ne!(run(W, 600), run(Wanderer { id: 4, ..W }, 600));
-    }
-
-    #[test]
-    fn it_falls_when_the_floor_is_gone() {
-        let pit = |p: [i32; 3]| {
-            Some(Cell {
-                solid: p[1] < 2,
-                liquid: false,
-            })
-        };
-        let (feet, _) = wander(W, 50, 50, [500, 5_000, 500], 0, &pit);
-        assert_eq!(feet[1], 2_000);
     }
 }

@@ -9,6 +9,7 @@ use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
+mod auto_scale;
 mod background;
 mod binds;
 mod command;
@@ -21,6 +22,7 @@ mod gamepad;
 mod input;
 mod keymap_file;
 mod life;
+mod lifecycle;
 mod lookat;
 mod open;
 mod pacer;
@@ -33,6 +35,7 @@ mod remote;
 mod remote_chat;
 mod remote_inv;
 mod remote_life;
+mod resume;
 mod save;
 mod seed;
 mod shaders;
@@ -41,6 +44,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod touch;
 mod trial;
 mod ui_actions;
 
@@ -93,6 +97,7 @@ struct Play {
     /// 离开后去性能测试页而不是标题。
     perf: bool,
     pad: gamepad::GamepadInput,
+    touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
     net: Option<mw_net::NetSession>,
@@ -191,6 +196,7 @@ impl Play {
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
+        let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
         let cut = self.game.cutaway();
         let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
@@ -198,6 +204,7 @@ impl Play {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
                 Self::command_panel(command, cut, keeps, c);
+                touch.inspect(|t| t.draw(c));
             })
         });
         self.forward_remote_inventory(dt);
