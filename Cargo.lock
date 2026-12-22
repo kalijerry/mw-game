@@ -1025,6 +1025,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blast"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blocks"
 version = "0.2.0"
 dependencies = [
@@ -1842,6 +1850,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
