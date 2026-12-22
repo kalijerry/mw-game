@@ -35,6 +35,8 @@ const DEW_SHINE = 2.2;
 const DEW_GLEAM = 1.5;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
 const LAMP_IN_GLOOM = 3.;
+// 晨霭里背阴处的光乘上它，亮度不变。
+const SHADE_BLUE = vec3(0.80, 1.01, 1.50);
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -97,8 +99,11 @@ fn gleaming(v: vec3<f32>) -> f32 {
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
     let sky = sky_on(skin.n);
     let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
-    let room = surrounding(skin.n, vec4(0., lit.yzw), ao)
+    let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao)
         + (sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt) * ao;
+    // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
+    let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
+    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。

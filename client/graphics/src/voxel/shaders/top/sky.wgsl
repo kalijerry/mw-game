@@ -37,6 +37,9 @@ fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
     return sky_toward(vec3(dir.x, max(dir.y, -0.7 * dir.y * aloft(g.eye_time.y)), dir.z));
 }
 
+// 天边烧红到几成，阴天没有。
+fn burning() -> f32 { return (1. - smoothstep(0.5, 0.95, day.blush.g)) * (1. - day.cloud.w); }
+
 // 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
 fn sheet_light() -> vec3<f32> {
     let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * day.sun_light.w;
