@@ -46,7 +46,6 @@ pub struct VoxelGame {
     pub(crate) industry_pool: Option<mw_runtime::SimPool>,
     pub(crate) workers: mw_runtime::WorldWorkers,
     /// 存档钉选的生成器版本与预设。
-    /// 抛出去还没收回的鱼竿，不存档。
     pub(crate) cast: Option<crate::fishing::Cast>,
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
