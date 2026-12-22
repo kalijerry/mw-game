@@ -53,6 +53,13 @@ impl Beds {
         self.book.get(&layout)
     }
 
+    /// 把另一本手艺簿里会的也记下来；已经会的不变。
+    pub fn learn_from(&mut self, other: &Self) {
+        for (layout, bed) in &other.book {
+            self.book.entry(*layout).or_insert_with(|| bed.clone());
+        }
+    }
+
     /// 照手艺簿把 `at` 处的砂床摆好，返回是否会这一套。
     pub fn recall(&mut self, at: [i32; 3], layout: usize) -> bool {
         let Some(bed) = self.book.get(&layout).cloned() else {
