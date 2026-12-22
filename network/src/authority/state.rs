@@ -47,6 +47,7 @@ pub(super) struct AuthorityState {
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
     pub(super) area: super::area::AreaLog,
+    pub(super) sculpt: super::sculpt::SculptHost,
     pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     pub(super) items: Arc<NameTable>,
@@ -60,7 +61,8 @@ pub(super) struct AuthorityState {
     pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
     parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
     /// 额外维度定义里的出生点。
-    dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
+    pub(super) voyage: super::voyage_ledger::VoyageHost,
+    pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) circuit: super::circuit::CircuitHost,
@@ -89,5 +91,7 @@ mod refresh;
 pub(super) use build::build_state;
 pub(super) use mount::Mount;
 
+#[cfg(test)]
+mod mount_tests;
 #[cfg(test)]
 mod test_state;

@@ -77,8 +77,8 @@ pub enum SessionEvent {
         chunk: Chunk,
         /// 与地形同一发布版本的完整可见掉落集合。
         drops: Vec<SceneDrop>,
-        /// 本区块下发的能量光束中心格。
-        beams: Vec<[i32; 3]>,
+        /// 本区块下发的大型设备景象。
+        spectacles: Vec<mw_world::spectacle::Spectacle>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
@@ -118,6 +118,8 @@ pub enum SessionEvent {
         /// 收包时刻，用于拒绝已过期的队列内容。
         received: std::time::Instant,
     },
+    /// 看得见的其他玩家手里拿着什么：完整名单，变化时才有。
+    Held(mw_network::authority::HeldList),
     /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
     /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
     DimensionChanged {

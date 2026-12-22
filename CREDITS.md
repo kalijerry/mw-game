@@ -10,7 +10,7 @@ mw-game 是独立项目，与这些项目及其作者没有隶属、授权或合
 
 ## 独立声明
 
-mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图与默认音效均由本项目的脚本程序合成；第三方开源库和字体按各自的许可证使用。
+mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图与默认音效由本项目的脚本程序合成（爆炸声例外，取自公有领域 CC0 录音）；第三方开源库和字体按各自的许可证使用。
 
 ## 整合包
 
@@ -154,3 +154,14 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 - 中文字体是 Noto Sans SC 的子集，按 SIL 开放字体许可证 1.1 分发，说明与许可证全文见仓库的 `assets/fonts/`。
 - 画面的时域超分使用 AMD FidelityFX Super Resolution 3 的算法与着色器，经 [wgpu-ffx](https://github.com/cwfitzgerald/wgpu-ffx) 库接入，按 MIT 许可证使用（wgpu-ffx 开发者；Advanced Micro Devices, Inc.）。
 - 程序用到的 Rust 开源库按各自的许可证发布，名单与许可证全文见游戏里本页的「开源许可证」，仓库里是 `THIRD_PARTY_LICENSES.txt`。
+
+### 音效录音
+
+爆炸声用下面的录音剪成，其余默认音效是程序合成的。这些录音都以 CC0 放弃权利，本来不要求署名；我们剪短、调音高、混合后使用。括号里是 `tools/build_blast_sounds.py` 用的代号。授权以各来源随附的说明为准。
+
+- [Freesound #703247](https://freesound.org/people/xkeril/sounds/703247/)（xkeril）：碎石塌落（`rubble`）
+- [Freesound #840628](https://freesound.org/people/loganzsound/sounds/840628/)（loganzsound）：近雷（`thunder_a`）
+- [Freesound #534023](https://freesound.org/people/Fission9/sounds/534023/)（Fission9）：中距离雷（`thunder_b`）
+- [Freesound #473864](https://freesound.org/people/Kragnour/sounds/473864/)（Kragnour）：远雷（`thunder_c`）
+- [Freesound #149966](https://freesound.org/people/NenadSimic/sounds/149966/)（NenadSimic）：远处的低沉轰鸣，用于爆炸（`boom`）
+- [Impact Sounds](https://kenney.nl/assets/impact-sounds)（Kenney）：闷响（`soft_*`）

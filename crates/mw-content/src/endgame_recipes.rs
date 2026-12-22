@@ -30,7 +30,7 @@ fn absorbed_item(material: &str) -> Option<String> {
             Some(format!("ingot_{material}"))
         }
         "quartz" | "sulfur" | "coal" | "resin" => Some(format!("powder_{material}")),
-        "red_crystal" => Some("item_red_crystal".to_owned()),
+        "red_crystal" => Some("red_crystal".to_owned()),
         "basalt_dust" => Some("basalt_dust".to_owned()),
         _ => None,
     }
@@ -153,7 +153,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             }));
         }
     }
-    // 同一工位里工时短的排前面：展示世界与窗口默认先看到跑得快的配方。
+    // 同一工位里工时短的排前面：窗口默认先看到跑得快的配方。
     out.sort_by_key(|r: &Value| r["time_ms"].as_u64().unwrap_or(0));
     // 玄武岩粉的来源：压碎机粉碎冷却玄武岩（暂定 1 块出 2 份、4 秒）。
     if let Some(b) = station_balance(BASALT_STATION) {

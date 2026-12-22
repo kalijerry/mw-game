@@ -21,6 +21,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let tag = request.get(..4)?;
     let carries = tag == crate::sync::REQUEST
         || tag == crate::sync::ACTOR_REQUEST
+        || tag == crate::sync::batch::BATCH_REQUEST
         || tag == crate::authority::INTEREST_REQUEST
         || tag == crate::authority::SPAWN_REQUEST
         || tag == crate::authority::QUERY_REQUEST
@@ -51,12 +52,14 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
 pub(crate) enum Reply {
     Owned(Vec<u8>),
     Scene(crate::sync::SceneReply),
+    /// 大块下载：QUIC 上排在其他回复之后发，不挡操作的回执。
+    Bulk(Vec<u8>),
 }
 
 impl Reply {
     pub(crate) fn as_slice(&self) -> &[u8] {
         match self {
-            Self::Owned(bytes) => bytes,
+            Self::Owned(bytes) | Self::Bulk(bytes) => bytes,
             Self::Scene(reply) => &reply.bytes,
         }
     }
@@ -113,6 +116,15 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
+        if &message == crate::sync::batch::BATCH_REQUEST {
+            let (Some(authority), Some(sync)) = (&self.authority, &self.sync) else {
+                anyhow::bail!("terrain disabled");
+            };
+            return authority
+                .respond_batch(reader, sync.clone())
+                .await
+                .map(Reply::Bulk);
+        }
         if &message == crate::authority::INTEREST_REQUEST {
             return self
                 .authority
@@ -168,6 +180,7 @@ impl Handlers {
         };
         let reply = match tag {
             a::ACCOUNT_REQUEST => live()?.respond_account(reader).await?,
+            a::BUILD_REQUEST => a::BUILD.as_bytes().to_vec(),
             a::CMD_REQUEST => live()?.respond(reader).await?,
             a::ROSTER_REQUEST => live()?.respond_roster(reader).await?,
             a::INV_REQUEST => live()?.respond_inv(reader).await?,

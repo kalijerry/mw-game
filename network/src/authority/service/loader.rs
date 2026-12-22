@@ -99,10 +99,11 @@ impl Loader {
                         preset,
                         |n| hamlet_ids.get(n).copied(),
                     )),
-                    // 展示世界等单机存档钉选的超平坦预设，服务端同样能续生成。
+                    // 功能试玩等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
+                    mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
                     _ => mw_worldgen::Vista::from_preset(preset)
                         .map(|v| v.generator(seed, palette.clone()))
                         .ok_or_else(|| format!("unsupported preset {preset}")),

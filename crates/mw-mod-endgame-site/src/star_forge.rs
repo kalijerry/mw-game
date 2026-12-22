@@ -79,18 +79,20 @@ impl StarForgeSite {
         rows.get(&controller).map(Row::reading)
     }
 
-    /// 点着的成形熔炉的炉心格位置，给画面特效用。
-    pub fn lit_cores(&self) -> Vec<BlockPos> {
-        self.lit().into_iter().map(|(_, core)| core).collect()
-    }
-
-    /// 同 [`Self::lit_cores`]，另带控制器位置（联机按控制器所在区块下发）。
+    /// 点着的成形熔炉的控制器和炉心格位置，给画面特效用，联机按控制器所在区块下发。
     pub fn lit(&self) -> Vec<(BlockPos, BlockPos)> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.iter()
             .filter(|(_, row)| row.lit())
             .map(|(&pos, row)| (pos, offset(pos, row.facing, STAR_FORGE_CORE)))
             .collect()
+    }
+
+    /// 控制器所在的区块没载入、眼下不知道成不成形的熔炉，上次见到时是不是点着的。远远看它时用。
+    pub fn was_lit(&self, controller: BlockPos) -> bool {
+        let mut row = Row::new(0);
+        let kept = self.pending.get(&controller);
+        kept.is_some_and(|bytes| row.restore(bytes).is_ok() && row.lit())
     }
 
     /// 成形熔炉的控制器位置和朝向，按位置排序。成形后会转的部分按它摆。

@@ -5,7 +5,7 @@ mod login;
 mod poll;
 mod vehicles;
 
-pub(super) use login::{enter, last_login};
+pub(super) use login::{enter, last_login, server_modes};
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
@@ -81,6 +81,7 @@ impl Play {
             display: Default::default(),
             present: String::new(),
             shaders,
+            generation: Default::default(),
             weather: Default::default(),
             moving: Default::default(),
             hand: Default::default(),

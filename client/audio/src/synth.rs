@@ -6,6 +6,8 @@
 pub use crate::synth_dsp::RATE;
 use crate::synth_dsp::{add_bubble, add_grains, add_modal, add_tone, finish, len_of, Biquad, Rng};
 use crate::synth_surface::surface_sound;
+use crate::synth_turbine::turbine;
+pub use crate::synth_turbine::TURBINE_STEP_S;
 use std::f32::consts::TAU;
 
 /// 一段单声道音频，浮点采样，-1..=1。
@@ -32,6 +34,7 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
     let (head, tail) = key.split_once('.').unwrap_or((key, ""));
     let samples = match head {
         "horn" => horn(),
+        "turbine" => turbine(seed_of("turbine")),
         "bell" => bell(),
         "rain" => rain(&mut rng),
         "thunder" => thunder(&mut rng),

@@ -24,6 +24,50 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
+    /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。
+    pub fn step_space_drops(&mut self, key: SpaceKey, env: &mw_mod_drops::DropEnv, dt: f32) {
+        struct SpaceField<'a> {
+            space: &'a mw_space_store::Space,
+            reg: &'a dyn BlockRegistry,
+        }
+        impl mw_mod_drops::Field for SpaceField<'_> {
+            fn solid(&self, c: [i32; 3]) -> bool {
+                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
+                self.reg.is_solid(b) && !self.reg.is_liquid(b)
+            }
+            fn wet(&self, c: [i32; 3]) -> bool {
+                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
+                self.reg.is_liquid(b)
+            }
+            fn flow(&self, _c: [i32; 3]) -> [f32; 2] {
+                [0.0; 2]
+            }
+            fn material_id(&self, c: [i32; 3]) -> mw_mod_drops::MaterialId {
+                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
+                crate::loose::block_material(self.reg, Some(b)).0
+            }
+            fn material(&self, c: [i32; 3]) -> mw_mod_drops::MaterialDef {
+                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
+                crate::loose::block_material(self.reg, Some(b)).1
+            }
+        }
+        let Some(space) = self.dim.spaces.spaces.get(key) else {
+            return;
+        };
+        let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
+        let reg = self.registry.as_ref();
+        let field = SpaceField { space, reg };
+        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+            let items = &state.base.items;
+            let limit = |item: u32| crate::dropped::max_stack_or(items, item);
+            state
+                .base
+                .loose
+                .drops_mut()
+                .step_in(&loc, dt, env, &field, &limit);
+        }
+    }
+
     pub(super) fn edit_space(
         &mut self,
         key: SpaceKey,
@@ -62,6 +106,11 @@ impl VoxelGame {
         if space.get(at) == AIR {
             return;
         }
+        let vehicle = self.dim.spaces.yard.as_ref();
+        let at = match vehicle.is_some_and(|y| y.fleet.pose(key).is_some()) {
+            true => self.strip_body(key, at),
+            false => at,
+        };
         if !self.can_unpack(key, at, survival.as_deref()) {
             notices.push(crate::i18n::tr("play.vehicle.bag_full"));
             return;
@@ -97,16 +146,14 @@ impl VoxelGame {
             .as_deref_mut()
             .filter(|s| gives && s.mode == Mode::Survival)
         {
-            // 掉落物还不会跟着环走，先直接进背包，放不下的落在主世界里玩家的位置。
+            // 优先直接进背包；放不下的留在当前附着空间/舱内（局部坐标），不退回主世界。
             let item = self.bindings.drop_of(old);
             let rest = s.give_all(item.map(|i| mw_items::ItemStack::new(i, 1)));
             if !rest.is_empty() {
-                let feet = self.dim.spaces.rider.outer_feet(&self.player);
-                let [x, y, z] = feet.map(|v| v.floor() as i32);
+                let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
                 if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                    let below = BlockPos::new(x, y, z);
                     let loose = &mut state.base.loose;
-                    loose.drop_broken(s.items, s.mode, &self.bindings, old, below);
+                    loose.drop_broken_in(loc, s.items, s.mode, &self.bindings, old, at);
                 }
             }
         }
@@ -122,7 +169,11 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) {
         if !self.dim.spaces.accepts(&*self.registry, key, block) {
-            notices.push(crate::i18n::tr("play.space.not_yet"));
+            let ring = self.dim.spaces.rings.contains_key(&key);
+            notices.push(crate::i18n::tr(match ring {
+                true => "play.space.not_yet",
+                false => "play.vehicle.no_fit",
+            }));
             return;
         }
         #[cfg(feature = "factory")]
@@ -151,7 +202,7 @@ impl VoxelGame {
     }
 
     /// 载具上改过一格后重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
-    fn reweigh(
+    pub(super) fn reweigh(
         &mut self,
         key: SpaceKey,
         at: BlockPos,
@@ -162,6 +213,7 @@ impl VoxelGame {
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
             return true;
         };
+        yard.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
                 self.settle_outcome(out, survival);

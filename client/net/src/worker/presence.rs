@@ -13,6 +13,13 @@ pub(super) struct Updates {
     sequence: u64,
 }
 
+impl Updates {
+    /// 服务端已经给了在场租约。
+    pub(super) fn joined(&self) -> bool {
+        self.lease != 0
+    }
+}
+
 #[cfg(test)]
 impl Updates {
     pub(super) fn lease(&self) -> u64 {
@@ -84,12 +91,22 @@ impl Worker {
         };
         match self.client.update_presence(self.cfg.mode, movement).await {
             Ok((_, reply)) => {
+                if let Some(held) = reply.held {
+                    self.emit(SessionEvent::Held(held));
+                }
+                self.update_server_chunk_center(reply.pose.feet);
                 self.emit(SessionEvent::Presence {
                     correction: rejected(&pose, &reply.pose).then_some(reply.pose),
                     players: reply.players,
                     received: Instant::now(),
                 });
             }
+            // 服务端忙或这一次超时：下一次上报接着用同一租约。
+            Err(e)
+                if matches!(
+                    mw_network::RequestError::of(&e),
+                    Some(mw_network::RequestError::Busy | mw_network::RequestError::Timeout)
+                ) => {}
             Err(e) => {
                 // 玩家已换维度：位姿没有生效，回复也已丢弃。取回新作用域后按新落点重新上报。
                 if self

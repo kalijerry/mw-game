@@ -31,9 +31,9 @@ impl Play {
                     revision,
                     chunk,
                     drops,
-                    beams,
+                    spectacles,
                 } => {
-                    self.game.set_remote_beams(pos, beams);
+                    self.game.set_remote_spectacles(pos, spectacles);
                     self.install_scene(pos, revision, chunk, drops)
                 }
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
@@ -51,6 +51,7 @@ impl Play {
                     self.peers
                         .apply(&mut self.game, correction, players, received);
                 }
+                SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
                 #[cfg(feature = "factory")]
                 SessionEvent::Motions(told) => self.game.tell_motions(&told),

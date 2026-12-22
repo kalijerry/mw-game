@@ -58,12 +58,13 @@ class BuildSoundsTests(unittest.TestCase):
 
     def test_committed_pack_matches_format_and_peak_bounds(self):
         table = parse_table(PACK / "sounds.txt")
-        self.assertEqual(len(table), 42)
+        self.assertEqual(len(table), 42 + len(build_sounds.RECORDED))
         wavs = sorted((PACK / "sounds").glob("*.wav"))
-        self.assertEqual(len(wavs), 128)
+        self.assertEqual(len(wavs), 128 + 6)
         listed = [f for files in table.values() for f in files]
         self.assertEqual(sorted(listed), [p.name for p in wavs])
-        for name in listed:
+        recorded = {f for files in build_sounds.RECORDED.values() for f in files}
+        for name in [n for n in listed if n not in recorded]:
             x = load_wav(PACK / "sounds" / name)
             peak = float(np.abs(x).max())
             self.assertGreater(peak, 0.05, name)

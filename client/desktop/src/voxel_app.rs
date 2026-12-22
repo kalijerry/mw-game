@@ -24,6 +24,7 @@ mod input;
 mod keymap_file;
 mod life;
 mod lifecycle;
+mod loading;
 mod lookat;
 mod open;
 mod pacer;
@@ -36,13 +37,13 @@ mod remote;
 mod remote_chat;
 mod remote_inv;
 mod remote_life;
-mod resume;
 mod save;
 mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
+mod speed_dial;
 mod status;
 mod title;
 mod touch;
@@ -63,6 +64,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    generation: framegen::Control,
     weather: view::WeatherView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
@@ -115,6 +117,10 @@ struct Play {
 impl Play {
     fn into_shell(mut self) -> Shell {
         self.gpu.set_peek(None);
+        // 插帧测试不带出这个世界。
+        self.overlay.gen_test.stop();
+        self.apply_quality();
+        crate::global_light::forget_flip();
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -131,9 +137,11 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
+        self.sweep(&input, dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);
@@ -143,7 +151,8 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        crate::far_view::sync(&mut self.gpu, &self.game);
+        crate::top_effects::sync(&mut self.gpu, &self.game);
+        self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
@@ -174,7 +183,7 @@ impl Play {
         self.finish_hud(&mut hud, &out);
         let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
         view::set_submerged(&mut self.gpu, &self.game, eye);
-        view::set_energy(&mut self.gpu, &self.game);
+        view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
@@ -191,12 +200,17 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
+        let mut people = self.people(&out, input.use_pressed);
+        let (others, avatars) = self.peers.visible(&self.game, eye);
+        people.seen.extend(others);
+        self.moving.people = people;
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
-        let avatars = self.peers.avatars(&self.game, eye);
-        self.gpu.set_players(&avatars);
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));
+            view::set_crack(&mut self.gpu, &out, &self.game);
+        } else {
+            view::clear_crack(&mut self.gpu);
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);

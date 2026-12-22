@@ -7,10 +7,11 @@ use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-use mw_worldgen::vista::VISTA_SEA;
-use mw_worldgen::Vista;
+use mw_worldgen::{vista::VISTA_SEA, Vista};
 use std::ops::RangeInclusive;
 use std::path::Path;
+
+mod house;
 
 type Span = RangeInclusive<i64>;
 
@@ -28,10 +29,13 @@ struct Site<'a> {
 impl Site<'_> {
     fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
         let (x, z) = self.vista.to_world(u, v);
-        let at = BlockPos::new(x as i32, y as i32, z as i32);
+        self.put_world(BlockPos::new(x as i32, y as i32, z as i32), name)
+    }
+
+    fn put_world(&mut self, at: BlockPos, name: &str) -> Result<(), String> {
         let far = |a: i32, b: i32, most: i32| (a - b).abs() > most;
-        let here = self.here;
-        if far(at.x, here.x, NEAR) || far(at.y, here.y, NEAR_UP) || far(at.z, here.z, NEAR) {
+        let h = self.here;
+        if far(at.x, h.x, NEAR) || far(at.y, h.y, NEAR_UP) || far(at.z, h.z, NEAR) {
             ctx::goto(self.game, at)?;
             self.here = at;
         }
@@ -54,83 +58,39 @@ impl Site<'_> {
         Ok(())
     }
 
-    /// 一间坡顶小屋，屋脊沿 `v`；`us`、`vs` 是墙的外沿，`floor` 是地板所在格，`high` 是墙高。
-    /// 墙脚一圈石头，四角立柱，墙面用 `wall` 砌，开窗。
-    fn house(
-        &mut self,
-        us: Span,
-        vs: Span,
-        (floor, high): (i64, i64),
-        wall: &str,
-    ) -> Result<(), String> {
-        let (u0, u1, v0, v1) = (*us.start(), *us.end(), *vs.start(), *vs.end());
-        let top = floor + high;
-        self.fill(us.clone(), floor - 3..=floor, vs.clone(), "cobble")?;
-        for v in vs {
-            for u in us.clone() {
-                let (side, end) = (u == u0 || u == u1, v == v0 || v == v1);
-                for y in floor + 1..=top {
-                    let middle = y == floor + 2 || y == floor + 3;
-                    let window = middle
-                        && ((side && (v - v0) % 4 == 2 && v < v1 - 1)
-                            || (end && (u - u0) % 4 == 2 && u < u1 - 1));
-                    let name = match (side, end) {
-                        (true, true) => "log",
-                        (false, false) => "air",
-                        _ if y == floor + 1 => "cobble",
-                        _ if window => "glass",
-                        _ => wall,
-                    };
-                    self.put(u, y, v, name)?;
-                }
-            }
-        }
-        // 每升一格收进一格，屋檐四面各挑出一格。
-        for step in 0..=(u1 - u0) / 2 + 1 {
-            let (a, b, y) = (u0 - 1 + step, u1 + 1 - step, top + step);
-            for v in v0 - 1..=v1 + 1 {
-                self.put(a, y, v, "planks")?;
-                self.put(b, y, v, "planks")?;
-                let gable = v == v0 || v == v1;
-                if gable && step > 0 {
-                    for u in a + 1..b {
-                        self.put(u, y, v, wall)?;
-                    }
-                }
-            }
-        }
-        // 屋里点一盏灯，傍晚能看见窗里的暖光。
-        self.put((u0 + u1) / 2, floor + 1, (v0 + v1) / 2, "vault_lamp_lit")
-    }
-
     fn lamp_room(&mut self) -> Result<(), String> {
         let floor = self.vista.ground(0, 0);
         self.fill(-7..=6, floor..=floor, -6..=10, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 7..=10, "air")?;
-        self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "log")?;
+        // 墙用浅色木板，暗处也看得出木纹；顶棚用深色原木，不抢门外的光。
+        self.fill(-7..=6, floor + 1..=floor + 4, -6..=6, "planks")?;
         self.fill(-6..=5, floor + 1..=floor + 4, -5..=4, "air")?;
-        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "planks")?;
+        self.fill(-7..=6, floor + 5..=floor + 5, -6..=6, "log")?;
         // 门洞两格厚，右上角缺一块，不是规整的方框。
         self.fill(-2..=1, floor + 1..=floor + 4, 5..=6, "air")?;
         self.put(1, floor + 4, 5, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 10..=10, "fence_wood")?;
         self.put(-1, floor + 1, 3, "stool")?;
-        // 灯挂在屋檐外的柱子上，只斜着扫到门洞，屋顶和屋里都暗。
-        self.fill(-3..=-3, floor + 1..=floor + 4, 7..=7, "log")?;
-        self.put(-2, floor + 3, 7, "torch_south")
+        // 灯挂在屋外一格的柱子上，又放得低，只斜着扫到门洞和地板，屋顶和屋里都暗。
+        self.fill(-3..=-3, floor + 1..=floor + 4, 8..=8, "log")?;
+        self.put(-2, floor + 2, 8, "torch_south")
     }
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 7, "cobble")?;
-        self.put(-1, shore, 7, "lantern")?;
+        // 看得见的两面台沿长满苔藓。不用草方块：上面会长高草，挡住灯。
+        self.fill(-20..=4, shore - 2..=shore - 1, 10..=10, "moss_stone")?;
+        self.fill(4..=4, shore - 2..=shore - 1, 11..=17, "moss_stone")?;
+        // 灯和花退到台沿后面两格：前面那层薄水正好映得出它们，紧挨台沿就只剩石头。
+        self.put(-1, shore - 1, 13, "moss_stone")?;
+        self.put(-1, shore, 13, "deco_lamp")?;
         for (u, v, name) in [
-            (-6, 8, "flower_red"),
-            (-5, 9, "flower_red"),
-            (-3, 7, "flower_red"),
-            (-2, 7, "bloom_white"),
-            (1, 9, "flower_red"),
-            (0, 10, "flower_red"),
+            (-6, 13, "flower_red"),
+            (-4, 12, "flower_red"),
+            (-3, 13, "flower_red"),
+            (-2, 12, "bloom_white"),
+            (1, 13, "flower_red"),
+            (2, 12, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
@@ -148,11 +108,12 @@ impl Site<'_> {
             (-3, "flower_red"),
             (-2, "flower_yellow"),
             (-1, "flower_orange"),
+            (0, "flower_red"),
         ] {
             // 花槽：四周木板围着一格土。
-            self.fill(u..=u, ground + 1..=ground + 1, 4..=4, "grass")?;
-            self.put(u, ground + 1, 3, "fence_wood")?;
-            self.put(u, ground + 2, 4, name)?;
+            self.fill(u..=u, ground + 1..=ground + 1, 6..=6, "grass")?;
+            self.put(u, ground + 1, 5, "fence_wood")?;
+            self.put(u, ground + 2, 6, name)?;
         }
         Ok(())
     }
@@ -169,15 +130,17 @@ impl Site<'_> {
             (0, 6),
         ] {
             let y = self.vista.ground(u, v);
-            self.put(u, y + 1, v, "bloom_violet")?;
+            self.put(u, y + 1, v, "flower_violet")?;
         }
         Ok(())
     }
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
         for (u, v) in [(0, 5), (6, 5)] {
-            let y = self.vista.ground(u, v);
-            self.put(u, y + 1, v, "bed")?;
+            let y = self.vista.ground(u, v) + 1;
+            self.put(u, y, v, "bed")?;
+            let (x, z) = self.vista.to_world(u, v);
+            self.put_world(BlockPos::new(x as i32, y as i32, z as i32 + 1), "bed_head")?;
         }
         Ok(())
     }
@@ -202,7 +165,6 @@ impl Site<'_> {
             Vista::RainValley => self.rain_valley(),
             Vista::DawnMeadow => self.dawn_meadow(),
             Vista::MistyRiver => self.misty_river(),
-            // 这两处只有地形和植被。
             Vista::RedHeadland | Vista::MoonCove => Ok(()),
         }
     }

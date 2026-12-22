@@ -4,10 +4,12 @@ use crate::climb;
 use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
+use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
-use crate::movement::{grips, move_horizontal, stride};
+use crate::movement::{move_horizontal, stride};
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
+use mw_physics::ContactResult;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Landing {
@@ -54,6 +56,8 @@ pub struct Body {
     pub can_fly: bool,
     /// 本帧飞行的速度指令，由 [`crate::Cruise`] 给出。
     pub drive: Drive,
+    /// 最近一次地面接触与摩擦求解结果（非地面时为 `None`）。
+    pub contact: Option<ContactResult>,
     pub(crate) apex_y: f32,
     coyote: f32,
     buffer: f32,
@@ -92,6 +96,7 @@ impl Body {
             flying: false,
             can_fly: false,
             drive: Drive::default(),
+            contact: None,
             apex_y: pos.y,
             coyote: 0.0,
             buffer: 0.0,
@@ -157,43 +162,37 @@ impl Body {
         } * amount
             * c.speed_scale
             * c.gear_scale;
-        let h = Vec2::new(self.vel.x, self.vel.z);
-        let target = wish * speed;
-        let h = if self.in_liquid {
-            toward(
-                h,
-                target,
-                if moving {
-                    c.water_accel
-                } else {
-                    c.water_friction
-                } * dt,
-            )
-        } else if self.on_ground && grips(down) {
-            toward(
-                h,
-                target,
-                if moving {
-                    c.ground_accel
-                } else {
-                    c.ground_friction
-                } * dt,
-            )
+        let ladder = climb::on_ladder(v, self.pos);
+        let footing = if self.in_liquid {
+            let at = (self.pos + Vec3::Y * 0.4).floor().as_ivec3();
+            Footing::Water(v.current(at) * c.current_push)
+        } else if self.on_ground {
+            let under = (self.pos - Vec3::Y * 0.05).floor().as_ivec3();
+            Footing::Ground {
+                material: v.material(under),
+                speed_scale: c.surface(v.surface(under)).speed,
+                normal: Vec3::Y,
+                down,
+                gravity: c.gravity,
+            }
+        } else if ladder {
+            Footing::Ladder
         } else {
-            let cap = h.length().max(speed);
-            let mut n = h + wish * (c.air_accel * dt);
-            if n.length() > cap {
-                n = n.normalize() * cap;
-            }
-            if moving {
-                n
-            } else {
-                toward(n, Vec2::ZERO, c.air_drag * dt)
-            }
+            Footing::Air
         };
-        // 站得住的坡上由摩擦抵消斜向的重力，其余情况顺着真正的下方滑。
-        let held = self.in_liquid || (self.on_ground && grips(down));
-        let pull = if held { 0.0 } else { c.gravity * dt };
+        let walk = Walk {
+            vel: Vec2::new(self.vel.x, self.vel.z),
+            wish,
+            speed,
+        };
+        let (h, contact) = horizontal(c, walk, footing, dt);
+        self.contact = contact;
+        // 地面分支已在库仑接触求解中计入重力切向分量，其余自由状态继续受水平重力分量驱动。
+        let pull = if self.in_liquid || self.on_ground {
+            0.0
+        } else {
+            c.gravity * dt
+        };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
 
@@ -219,8 +218,11 @@ impl Body {
                 0.0
             };
             self.vel.y = toward_f(self.vel.y, up, c.water_vertical_accel * dt);
-        } else if climb::on_ladder(v, self.pos) {
-            self.vel.y = climb::speed(c, i, self.pushing);
+        } else if ladder {
+            // 一把抓住：掉得再快也先收到下滑速度，然后再缓缓改变。
+            let grabbed = self.vel.y.max(-c.climb_speed);
+            let want = climb::speed(c, i, self.pushing);
+            self.vel.y = toward_f(grabbed, want, c.climb_accel * dt);
         } else {
             let can = (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {

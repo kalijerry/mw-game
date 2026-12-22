@@ -12,8 +12,10 @@ use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
 mod backend;
+mod blast;
 mod horn;
 mod surroundings;
+mod turbine;
 mod weather;
 
 use backend::AudioBackend;
@@ -38,6 +40,8 @@ pub struct Sfx {
     dig_surface: Surface,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
+    turbine: turbine::TurbineSound,
+    blast: blast::BlastSound,
     /// 已经响过的敲钟次数。
     rung: u32,
 }
@@ -79,21 +83,9 @@ impl Sfx {
             (AudioBackend::Device(Box::new(speaker)), notice)
         };
         Self {
-            mixer: Mixer::new(table),
             backend,
             pending_notice,
-            stepper: Stepper::default(),
-            last_pos: None,
-            was_ground: true,
-            was_liquid: false,
-            fall_speed: 0.0,
-            health: None,
-            eating: 0.0,
-            dig_timer: 0.0,
-            dig_surface: Surface::Stone,
-            weather: weather::WeatherSound::default(),
-            horn: horn::HornSound::default(),
-            rung: 0,
+            ..Self::new(table, Box::new(Silent))
         }
     }
 
@@ -167,6 +159,8 @@ impl Sfx {
             dig_surface: Surface::Stone,
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
+            turbine: turbine::TurbineSound::default(),
+            blast: blast::BlastSound::default(),
             rung: 0,
         }
     }
@@ -200,6 +194,14 @@ impl Sfx {
         }
         let near = || game.sounding_horn_near(eye, horn::RADIUS);
         if let Some(cue) = self.horn.update(dt, eye, near) {
+            self.emit(cue);
+        }
+        let (seen, booms) = game.booms_after(self.blast.seen);
+        for cue in self.blast.update(dt, eye, seen, &booms) {
+            self.emit(cue);
+        }
+        let near = || game.turbine_near(eye, turbine::RADIUS);
+        if let Some(cue) = self.turbine.update(dt, eye, near) {
             self.emit(cue);
         }
         let (rung, bell) = game.bell_rung();

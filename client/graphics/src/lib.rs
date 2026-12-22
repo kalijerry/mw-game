@@ -16,12 +16,16 @@ mod hud_sync;
 pub mod lights;
 mod memory;
 mod motion;
+pub mod origin;
 pub mod peek;
 mod pipeline;
 pub mod players;
 mod post;
 mod room;
 mod scene;
+#[cfg(test)]
+mod shader_catalog_tests;
+pub mod shader_check;
 mod shading;
 mod shafts;
 mod stage;
@@ -41,6 +45,7 @@ use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
 pub use room::top_bytes;
+pub use shading::DepthBlur;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -67,7 +72,7 @@ pub struct Renderer {
     /// 高档写线性亮度并走后处理。
     glow: bool,
     /// 最高档的景深。
-    depth_blur: bool,
+    depth_blur: DepthBlur,
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
@@ -80,6 +85,8 @@ pub struct Renderer {
     generation_problem: Option<String>,
     shots: capture::Shots,
     peek: peek::Peeking,
+    /// 显卡坐标的原点，见 [`origin`]。
+    origin: origin::Origin,
     /// 第一人称的手。
     hand: viewmodel::ViewModel,
     /// 离屏且不存图时画进这里，只有基准会用到。
@@ -131,7 +138,7 @@ impl Renderer {
             hud_cache: Default::default(),
             voxel: None,
             glow: false,
-            depth_blur: false,
+            depth_blur: DepthBlur::Off,
             culler: None,
             effects: Vec::new(),
             grid: None,
@@ -140,6 +147,7 @@ impl Renderer {
             generation_problem: None,
             shots: Default::default(),
             peek: Default::default(),
+            origin: Default::default(),
             hand: Default::default(),
             scratch: None,
             time_of_day: 0.45,
@@ -193,6 +201,7 @@ impl Renderer {
         out: egui::FullOutput,
         file: Option<&Path>,
     ) -> Result<(), String> {
+        self.follow(frame.eye);
         self.set_egui_textures(&out.textures_delta.set);
         let t0 = Instant::now();
         // 装了生成器时窗口画面在呈现线程手里，这里画进一份待送出的贴图。
@@ -219,8 +228,10 @@ impl Renderer {
             if let Some(t) = &s.timer {
                 t.begin(&mut encoder);
             }
-            let earlier = self.scene(&mut encoder, frame, clean.as_ref().unwrap_or(&target));
-            let made = self.generate(&mut encoder, &target);
+            let cubes = origin::Cubes::new(self.origin, frame);
+            let local = cubes.frame(self.origin, frame);
+            let mut earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
+            let made = self.generate(&mut encoder, &mut earlier, &local, &target);
             self.draw_hand(&mut encoder, [Some(&target), made.as_ref()]);
             let scene = t1.elapsed();
             mw_trace::past("draw.scene", t1, t1 + scene);

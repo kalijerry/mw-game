@@ -8,6 +8,15 @@ plant_filter | hull port filter violet
 plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
+plant_terminal_battery | hull machine chip teal
+battery_mixer | hull port drop violet
+battery_coater | hull control press amber
+battery_calender | hull control press teal
+battery_slitter | hull machine saw teal
+battery_winder | hull control orbit copper
+battery_filler | hull port drop amber
+battery_formation | hull control chip amber
+battery_packer | hull control crane amber
 plant_terminal_reactor | hull machine atom glow
 steel_coke_oven | hull control flame amber
 steel_blast_furnace | hull control ore amber
@@ -21,6 +30,9 @@ refinery_cracker | hull control flame copper
 refinery_reformer | hull control press violet
 refinery_polymerizer | hull control caster steel
 refinery_flare | hull control flame glow
+refinery_rubber_reactor | hull control press copper
+refinery_extractor | hull control ore violet
+refinery_paint_mixer | hull control flame amber
 crystal_puller | hull machine crystal teal
 wafer_cleaner | hull port drop water
 wafer_implanter | hull control beam crystal

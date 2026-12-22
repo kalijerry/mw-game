@@ -4,7 +4,7 @@
 use crate::{live_cli, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::authority::accounts_api::{FileAccounts, Policy};
-use mw_network::authority::AuthorityGrants;
+use mw_network::authority::{AuthorityGrants, DEFAULT_VIEW, MAX_VIEW};
 use mw_network::Mode;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -26,6 +26,7 @@ pub(super) struct Open {
     accounts: PathBuf,
     invite: Option<String>,
     admins: Vec<String>,
+    view: [u8; 2],
 }
 
 impl Open {
@@ -42,7 +43,7 @@ impl Open {
         let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
         // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
         let mut spawn = BTreeSet::new();
-        for dy in [0, 2] {
+        for dy in [-1, 0, 2] {
             let c = floor.offset([0, dy, 0]).chunk();
             for dx in -1..=1 {
                 for dz in -1..=1 {
@@ -51,6 +52,7 @@ impl Open {
             }
         }
         let mut grants = AuthorityGrants::new();
+        grants.set_view_radius(self.view);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -83,6 +85,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         accounts: dir.join("accounts"),
         invite: None,
         admins: Vec::new(),
+        view: DEFAULT_VIEW,
     };
     let mut pass = Vec::new();
     for pair in options.chunks(2) {
@@ -93,7 +96,15 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
             "--listen" => listen.clone_from(value),
             "--invite" => open.invite = Some(value.clone()),
             "--admin" => open.admins.push(value.clone()),
-            "--stop-file" => pass.extend([flag.clone(), value.clone()]),
+            "--view" => {
+                open.view[0] = value.parse().context("invalid view distance")?;
+                ensure!(
+                    (2..=MAX_VIEW[0]).contains(&open.view[0]),
+                    "--view must be between 2 and {}",
+                    MAX_VIEW[0]
+                );
+            }
+            "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),
             _ => bail!("{USAGE}"),
         }
     }
@@ -103,7 +114,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
     pass.extend(["--world".to_owned(), world.clone()]);
     println!("账号文件 {}", open.accounts.display());
     if open.invite.is_none() {
-        println!("没有设邀请码：能连到这个地址的人都可以注册。用 --invite 限制。");
+        println!("没有设邀请码：能连到这个地址的人都可以注册。");
     }
     live_cli::serve_live(addr, Mode::Auto, &pass, Some(Access::Accounts(open))).await
 }

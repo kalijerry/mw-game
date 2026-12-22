@@ -17,7 +17,7 @@ def by_size(coarse, fine):
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(15, 60, lift=3, vary=16, fiber=5)
-NO_MAP = re.compile(r"water|lava|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
+NO_MAP = re.compile(r"water|lava|break_stage_\d+|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
     (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
     (r"rig_(brick|stone)", BRICK),
@@ -77,9 +77,9 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"voyage_(pad|console|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
-    (r"charge_(side|top)", grain(40, 120)),
+    (r"tnt_(side|top)", grain(40, 120)),
     # light
-    (r"charge_lit_(side|top)", glowing(120, 0.35)),
+    (r"tnt_lit_(side|top)", glowing(120, 0.35)),
     (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
     (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
@@ -94,7 +94,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
-    (r"wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
+    (r"crop_wheat_s\d|wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
      r"|sea_grass|shroom_.*|shrub|snow_tuft|specialty_.*|tall_grass|thorn_shrub|cactus_flower|gas_vent|spring|[a-z_]+_sward", flat(64)),
     # tubes
     (r"(cable|pipe|fluid_pipe)_t\d_(rail|cube|core|arm)|tube_ring_t\d|vault_line_(light|trunk)(_[a-z]+)?_(rail|arm|core|cube)", tube(180)),
@@ -105,6 +105,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"solar_panel_t1_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
     (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
+    (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
     (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)", shell(170, screens=False)),

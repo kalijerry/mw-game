@@ -9,6 +9,7 @@ use crate::survival::{Hand, Survival};
 use glam::IVec3;
 use mw_player::FrameInput;
 use mw_world::BlockPos;
+use mw_world::BlockRegistry as _;
 use std::time::Duration;
 use windows::Click;
 
@@ -60,6 +61,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
+        input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
         self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());
@@ -87,6 +89,7 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used_actor = used_actor || self.step_sculpt_tool(&input, &mut out, fx.notices);
         let used = (input.use_pressed, used_actor);
         self.handle_mining_event(
             self.tool_mining(out.mining, used, out.target, survival.as_deref()),
@@ -135,6 +138,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
+        self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         self.note_rigs(&events);
@@ -192,6 +196,7 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
+        self.in_hand = self.holding_key(survival.as_deref(), held);
         let mut frame = FrameOutput {
             camera: out.camera,
             meshes: update.meshes,

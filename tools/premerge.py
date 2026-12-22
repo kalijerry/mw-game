@@ -4,7 +4,8 @@
 用法：python3 -B tools/premerge.py PR号 [--merge]
 
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
-在固定的临时工作目录里跑结构检查和受影响工作区的 cargo check（含测试与示例）。只用本机，不占 CI。
+在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
+PR 动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
 
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关）；3 主干自己就编译不过。
@@ -49,18 +50,30 @@ def repo_name():
 
 
 def workspaces(moved, own):
-    """主干新动的文件和 PR 自己的文件合起来要查哪些工作区。有一边没动代码就不用编译。
+    """主干新动的文件和 PR 自己的文件合起来要查哪些工作区。PR 没动代码就不用编译。
+
+    PR 的检查不再编译，这里是合入前唯一的一道编译，主干没动也要查。
 
     根工作区的包被另外两个工作区引用，所以动了根就全查。
     """
     sides = [[f for f in files if f.endswith(CODE)] for files in (moved, own)]
-    if not all(sides):
+    if not sides[1]:
         return []
     names = {f.split("/", 1)[0] for f in sides[0] + sides[1]}
     if names & SHARED:
         return ["root", "client", "network"]
     # 客户端和服务端的测试互相引用，改一边也查另一边。
     return ["client", "network"] if names & {"client", "network"} else []
+
+
+def shaders_touched(own):
+    """PR 动了着色器。cargo check 看不出 WGSL 对不对，要单独校验。"""
+    return any(f.endswith(".wgsl") for f in own)
+
+
+# 这些任务改到只在版本标签上跑（#2554、#2557）。旧 PR 上被取消或失败的记录不再拦合并。
+RETIRED = {"clippy", "play-tests", "格式与静态检查", "测试与回放", "network", "check", "生成并验证展示世界",
+           "windows-x64", "arm64-v8a", "x86_64", "从空手到铁器"}
 
 
 def not_green(runs):
@@ -71,7 +84,7 @@ def not_green(runs):
     for item in sorted(runs, key=lambda r: r["started_at"] or ""):
         latest[item["name"]] = item  # 重跑过的只看最后一次。
     good = {"success", "neutral", "skipped"}
-    return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good]
+    return [f"{n}（{r['conclusion'] or r['status']}）" for n, r in latest.items() if r["conclusion"] not in good and n.split(" (")[0] not in RETIRED]
 
 
 def fetch(number):
@@ -105,16 +118,43 @@ def compile_check(name):
     return not bad
 
 
-def examine(names):
-    done = run(sys.executable, "-B", "tools/check_structure.py", cwd=TREE, check=False)
+def shader_check():
+    """校验内置着色器包，不用显卡。"""
+    env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / "client" / "target"), "CARGO_TERM_COLOR": "never"}
+    done = subprocess.run(
+        ["cargo", "test", "-q", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"],
+        cwd=TREE / "client", env=env, capture_output=True, text=True,
+    )
     if done.returncode:
-        print((done.stdout + done.stderr).strip()[-3000:])
-        return False
+        print((done.stdout + done.stderr).strip()[-6000:])
+    return not done.returncode
+
+
+def examine(names, shaders=False):
+    for tool in ("tools/check_structure.py", "tools/check_retired_names.py"):
+        done = run(sys.executable, "-B", tool, cwd=TREE, check=False)
+        if done.returncode:
+            print((done.stdout + done.stderr).strip()[-3000:])
+            return False
     for name in names:
         print(f"编译检查 {name} 工作区", flush=True)
         if not compile_check(name):
             return False
+    if shaders:
+        print("校验内置着色器", flush=True)
+        return shader_check()
     return True
+
+
+def find_culprit(main_sha, names, depth=10):
+    """沿主干往回查，返回第一个让主干不过的提交；查了 depth 个还不过则返回 None。"""
+    history = git("log", "--first-parent", f"-{depth + 1}", "--format=%H", main_sha).splitlines()
+    for newer, older in zip(history, history[1:]):
+        git("reset", "-q", "--hard", older, cwd=TREE)
+        print(f"回查 {older[:10]}", flush=True)
+        if examine(names):
+            return git("log", "-1", "--format=%h %s", newer)
+    return None
 
 
 def main():
@@ -144,14 +184,17 @@ def main():
         moved = git("diff", "--name-only", since, main_sha).splitlines()
         own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
         print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
-        names = workspaces(moved, own)
-        if not examine(names):
+        names, shaders = workspaces(moved, own), shaders_touched(own)
+        if not examine(names, shaders):
             print("再查主干自己", flush=True)
             git("reset", "-q", "--hard", main_sha, cwd=TREE)
-            if examine(names):
+            if examine(names, shaders):
                 print("主干没问题，合上这个 PR 就不行了：同步主干、修好再合")
                 return 1
             print("主干自己就不过，不是这个 PR 的问题：等主干修好再合")
+            culprit = find_culprit(main_sha, names)
+            if culprit:
+                print(f"从这个提交起不过：{culprit}")
             return 3
         seen = main_sha
     else:

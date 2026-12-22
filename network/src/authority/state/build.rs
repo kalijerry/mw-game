@@ -29,12 +29,13 @@ pub(in crate::authority) fn build_state(
     dims: Arc<crate::dimension::DimGate>,
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
-    for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
-        dims.declare(def.id.clone());
-    }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
+    crate::authority::voyage::open_far(&mut save, &cfg);
+    for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
+        dims.declare(def.id.clone());
+    }
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -117,6 +118,7 @@ pub(in crate::authority) fn build_state(
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let decks = crate::authority::decks::Decks::open(&mut store, &save.blocks)?;
+    let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let area = crate::authority::area::AreaLog::open(&mut store)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
@@ -187,6 +189,7 @@ pub(in crate::authority) fn build_state(
             chat: ChatHub::default(),
             bells: Default::default(),
             area,
+            sculpt: Default::default(),
             angling: crate::authority::fishing::Angling::new(save.meta.seed),
             srv_world: ServerWorldState::default(),
             blocks,
@@ -199,6 +202,7 @@ pub(in crate::authority) fn build_state(
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: BTreeMap::new(),
             dim_spawns: BTreeMap::new(),
+            voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             circuit,

@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 /// 一个维度的全部按坐标索引的运行时状态。
 pub struct DimensionInstance {
+    pub(crate) dim_id: String,
     pub(crate) streamer: ChunkStreamer,
     /// 按列查地区降水种类。
     pub(crate) precipitation: crate::precipitation::Lookup,
@@ -49,6 +50,8 @@ pub struct DimensionInstance {
     pub(crate) works: crate::works::Works,
     /// 有立体造型的机器，画面用。
     pub(crate) rigs: crate::rig_stands::RigStands,
+    /// 载具和大环上的，位置记成口袋坐标。
+    pub(crate) deck_rigs: crate::rig_stands::RigStands,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -60,6 +63,7 @@ impl DimensionInstance {
     pub(crate) fn open(
         registry: &Arc<Registry>,
         seed: i64,
+        dim_id: &str,
         mut saving: Option<&mut Saving>,
         config: PackConfig,
         source: Arc<dyn ChunkSource + Send + Sync>,
@@ -86,6 +90,7 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         Ok(Self {
+            dim_id: dim_id.to_owned(),
             cut,
             chest_pages: Default::default(),
             area: crate::area_tool::open(saving.as_deref()),
@@ -93,9 +98,16 @@ impl DimensionInstance {
             village: crate::village::open(saving.as_deref()),
             voyage: crate::voyage::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
-            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
+            spaces: crate::spaces::SpaceHost::open(
+                registry,
+                saving.as_deref(),
+                slot_of,
+                dim_id,
+                simulation.now_ms(),
+            )?,
             works: crate::works::Works::open(registry, saving.as_deref()),
             rigs: Default::default(),
+            deck_rigs: Default::default(),
             streamer,
             precipitation,
             simulation: Host::Local(Box::new(simulation)),
@@ -124,6 +136,7 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            dim_id: DimensionId::main().as_str().to_owned(),
             chest_pages: Default::default(),
             area: Default::default(),
             casting: Default::default(),
@@ -133,6 +146,7 @@ impl DimensionInstance {
             spaces,
             works: Default::default(),
             rigs: Default::default(),
+            deck_rigs: Default::default(),
             cut: Default::default(),
             streamer,
             precipitation,

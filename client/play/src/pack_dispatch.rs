@@ -25,6 +25,9 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub player_eye: Vec3,
 }
 
+/// 挨打后闪红多久，游戏时间毫秒。
+const FLASH_MS: u64 = 200;
+
 impl VoxelGame {
     fn with_pack_ctx<R>(
         &mut self,
@@ -35,6 +38,7 @@ impl VoxelGame {
     ) -> Vec<R> {
         // 宿主在上一帧末尾攒下的通知，随这次派发广播。
         let mut outbox = std::mem::take(&mut self.dim.physics.blast.struck);
+        outbox.append(&mut self.dim.circuit.heard);
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
@@ -181,6 +185,23 @@ impl VoxelGame {
             lines.extend(pack.look_block(pos, block_id, world, registry, items));
         }
         lines
+    }
+
+    pub(crate) fn flash_actor(&mut self, actor_id: u64) {
+        let until = self.dim.simulation.now_ms() + FLASH_MS;
+        self.dim.actors.flashes.insert(actor_id, until);
+    }
+
+    pub(crate) fn actor_is_flashing(&self, actor_id: u64) -> bool {
+        let now = self.dim.simulation.now_ms();
+        let until = self.dim.actors.flashes.get(&actor_id);
+        until.is_some_and(|&t| now < t)
+    }
+
+    pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {
+        let now = self.dim.simulation.now_ms();
+        let packs = &self.dim.simulation.state().packs;
+        packs.iter().any(|pack| pack.actor_down(actor_id, now))
     }
 
     pub(crate) fn look_pack_actor(&self, actor_id: u64, kind_name: &str) -> Vec<LookLine> {

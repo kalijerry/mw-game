@@ -6,10 +6,16 @@ use super::VoxelRenderer;
 use std::sync::OnceLock;
 use wgpu::*;
 
+mod grains;
+pub(super) use grains::Clock;
 mod noise;
+mod pipeline;
+pub(super) use pipeline::cloud_pipeline;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
+/// 云的远近和快慢，与云图同样大，最高档才有。运动信息通道读它。
+pub(super) const PACE: TextureFormat = TextureFormat::Rg16Float;
 /// 云图比画面缩小几倍：平时，与看不到天空时。
 const SCALE: u32 = 3;
 /// 最高档的云边更细。它按深度跳过看不到云的格子，不用再缩小整张。
@@ -18,16 +24,18 @@ const HIDDEN_SCALE: u32 = 12;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
 const SHADE_EDGE: u32 = 256;
-/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影、环境贴图。
-const BINDINGS: [u32; 6] = [2, 3, 4, 5, 7, 8];
+/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影、环境贴图、图案的位置。
+const BINDINGS: [u32; 7] = [2, 3, 4, 5, 7, 8, 9];
 
 pub(super) struct Clouds {
+    grains: grains::Grains,
     noise: TextureView,
     repeat: Sampler,
     clamp: Sampler,
     /// 画云图时云图本身不能又被绑着读，用它顶替。
     blank: TextureView,
     sheet: Option<([u32; 2], TextureView)>,
+    pace: Option<TextureView>,
     /// 云影图，最高档才有。
     shade: Option<TextureView>,
     /// 天空加云的环境贴图，最高档才有。
@@ -35,7 +43,7 @@ pub(super) struct Clouds {
 }
 
 /// 第 3 组布局里云的部分。
-pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 6] {
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 7] {
     let entry = |i: usize, ty| BindGroupLayoutEntry {
         binding: BINDINGS[i],
         visibility: ShaderStages::FRAGMENT,
@@ -55,6 +63,14 @@ pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 6] {
         entry(3, sampler),
         entry(4, texture(TextureViewDimension::D2)),
         entry(5, texture(TextureViewDimension::D2)),
+        entry(
+            6,
+            BindingType::Buffer {
+                ty: BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: BufferSize::new(grains::Grains::BYTES),
+            },
+        ),
     ]
 }
 
@@ -126,18 +142,29 @@ impl Clouds {
             })
         };
         Self {
+            grains: grains::Grains::new(device),
             noise,
             repeat: sampler(AddressMode::Repeat),
             clamp: sampler(AddressMode::ClampToEdge),
             blank: sheet(device, [1, 1], SHEET),
             sheet: None,
+            pace: None,
             shade: top.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
             mirror: top.then(|| Mirror::new(device)),
         }
     }
 
+    /// 每帧调用：云从世界开始飘了 `seconds` 秒。`origin` 是渲染原点，单位 4096 格。
+    pub fn drift(&self, queue: &Queue, origin: [i32; 2], seconds: f64) {
+        self.grains.write(queue, origin, seconds);
+    }
+
     pub fn sheet(&self) -> Option<&TextureView> {
         self.sheet.as_ref().map(|(_, view)| view)
+    }
+
+    pub fn pace(&self) -> Option<&TextureView> {
+        self.pace.as_ref()
     }
 
     pub fn shade(&self) -> Option<&TextureView> {
@@ -149,7 +176,7 @@ impl Clouds {
     }
 
     /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
-    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 6] {
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 7] {
         let sheet = match &self.sheet {
             Some((_, view)) if !drawing => view,
             _ => &self.blank,
@@ -163,13 +190,14 @@ impl Clouds {
             BindingResource::Sampler(&self.clamp),
             BindingResource::TextureView(shade.unwrap_or(&self.blank)),
             BindingResource::TextureView(mirror.unwrap_or(&self.blank)),
+            self.grains.binding(),
         ]
         .into_iter()
         .zip(BINDINGS)
         .map(|(resource, binding)| BindGroupEntry { binding, resource })
         .collect::<Vec<_>>()
         .try_into()
-        .expect("六项绑定")
+        .expect("七项绑定")
     }
 }
 
@@ -178,6 +206,12 @@ impl VoxelRenderer {
     pub fn cloud_sheet_size(&self) -> Option<[u32; 2]> {
         let sheet = self.shadow.as_ref()?.clouds.sheet.as_ref()?;
         Some(sheet.0)
+    }
+
+    /// 这一帧云的远近和快慢；没画云或不是最高档时为 `None`。
+    pub(crate) fn cloud_pace(&self) -> Option<&TextureView> {
+        let on = self.effects.has(Effects::CLOUDS);
+        self.shadow.as_ref().filter(|_| on)?.clouds.pace()
     }
 
     /// 天空查询所在的渲染通道要带的查询集。
@@ -211,6 +245,7 @@ impl VoxelRenderer {
         let small = size.map(|v| v.div_ceil(scale));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
+            shadow.clouds.pace = deferred.then(|| sheet(device, small, PACE));
             self.layouts.bind_shadow(device, shadow);
         }
     }
@@ -228,9 +263,8 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("clouds"),
-            color_attachments: &[Some(RenderPassColorAttachment {
+        let target = |view| {
+            Some(RenderPassColorAttachment {
                 depth_slice: None,
                 view,
                 resolve_target: None,
@@ -238,7 +272,13 @@ impl VoxelRenderer {
                     load: LoadOp::Clear(Color::TRANSPARENT),
                     store: StoreOp::Store,
                 },
-            })],
+            })
+        };
+        let targets = [Some(view), shadow.clouds.pace()];
+        let targets: Vec<_> = targets.into_iter().flatten().map(target).collect();
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("clouds"),
+            color_attachments: &targets,
             ..Default::default()
         });
         pass.set_pipeline(pipeline);

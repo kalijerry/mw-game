@@ -2,12 +2,12 @@
 
 # Cross plants. `sway` hints that the renderer may animate them in wind.
 PLANTS = {
-    "tall_grass": True, "grass_tuft": True, "bloom_gold": False, "bloom_blue": False, "bloom_white": False,
-    "bloom_violet": False, "fern": True, "shroom_brown": False, "shroom_red": False, "shroom_pale": False,
+    "tall_grass": True, "grass_tuft": True, "bloom_gold": False, "flower_blue": False, "bloom_white": False,
+    "flower_violet": False, "fern": True, "shroom_brown": False, "shroom_red": False, "shroom_pale": False,
     "needle_shrub": False, "pine_sprout": False, "snow_tuft": True, "ice_bloom": False, "reed": True,
     "cattail": True, "bog_flower": False, "glow_fern": True, "spore_bulb": False, "dry_bush": False,
     "thorn_shrub": False, "dry_tuft": True, "cactus_flower": False,
-    "lavender": True, "bloom_red": False, "bloom_pink": True, "leaf_vine": True,
+    "lavender": True, "flower_red": False, "bloom_pink": True, "leaf_vine": True,
     "sea_grass": True,
 }
 LIGHTS = {"glow_fern": (5, "#66ffcc"), "spore_bulb": (3, "#a6ff6a")}
@@ -26,5 +26,6 @@ def decor_blocks():
         b[name] = {"model": "faces", "faces": {"all": name}}
     b["clay"] = {"model": "faces", "faces": {"all": "clay"}}
     b["deep_stone"] = {"model": "faces", "faces": {"all": "deep_stone"}}
-    b["ice"] = {"model": "faces", "render": "translucent", "faces": {"all": "ice"}}
+    b["ice"] = {"model": "faces", "render": "translucent", "faces": {"all": "ice"},
+                "inside": {"tint": "#b6dff5", "cloudy": 0.2}}
     return b

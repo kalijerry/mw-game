@@ -6,7 +6,7 @@ use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
-use mw_player::{FrameInput, MoveInput};
+use mw_player::{FrameInput, MoveInput, ViewMode};
 use mw_scene::scene::{Cube, Frame};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
@@ -103,6 +103,8 @@ pub(super) struct Reel {
     shots: u32,
     frames: u32,
     moving: crate::moving::Moving,
+    /// 用哪种视角拍，第三人称时画出自己。
+    pub(super) view: ViewMode,
 }
 
 impl Reel {
@@ -112,6 +114,7 @@ impl Reel {
             shots: 0,
             frames: 0,
             moving: crate::moving::Moving::default(),
+            view: ViewMode::First,
         }
     }
 
@@ -137,12 +140,23 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
-        gpu.set_players(&[]);
+        let me = game.own_person(false);
+        let (seen, unseen) = match self.view {
+            ViewMode::First => (Vec::new(), Some(me)),
+            _ => (vec![me], None),
+        };
+        self.moving.people = crate::moving::People {
+            seen,
+            unseen,
+            holding: Default::default(),
+        };
         gpu.add_turned(&view::space_marks(game));
+        view::set_crack(gpu, &out, game);
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);
-        self.shoot(game, gpu, [out.camera.eye, forward, up], &marks)
+        let (eye, forward) = game.render_view(self.view, out.camera.eye, forward);
+        self.shoot(game, gpu, [eye, forward, up], &marks)
     }
 
     /// 不推进，从给定的位置、前方和上方拍一张。
@@ -163,7 +177,7 @@ impl Reel {
             revision: 1,
             moving: marks,
             fov: 0.0,
-            far: game.ring_reach(eye).unwrap_or(0.0),
+            far: game.giant_reach(eye),
         };
         self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();

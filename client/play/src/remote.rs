@@ -128,12 +128,16 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            sculpt: Default::default(),
+            sculpt_allowed: false,
+            sculpt_attack_was_held: false,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
+            in_hand: None,
         }
         .with_container_guards())
     }
@@ -143,6 +147,7 @@ impl VoxelGame {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.install(pos, &mut chunk);
         }
+        self.note_remote_booms(pos, &chunk);
         self.dim.streamer.world_mut().insert_chunk(pos, chunk);
     }
 

@@ -18,6 +18,7 @@ mod stepper;
 pub mod synth;
 mod synth_dsp;
 mod synth_surface;
+mod synth_turbine;
 mod table;
 mod vary;
 mod wav;
