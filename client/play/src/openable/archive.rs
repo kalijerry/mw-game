@@ -38,7 +38,7 @@ impl VoxelGame {
         std::mem::take(&mut self.utility.archive_marks)
     }
 
-    fn block_name(&self, block: BlockId) -> String {
+    fn ore_name(&self, block: BlockId) -> String {
         match self.bindings().item_of(block) {
             Some(item) => item_def_name(self.dim.simulation.state().base.items.get(item)),
             None => self
@@ -79,14 +79,14 @@ impl VoxelGame {
         ));
         for m in marks {
             let [x, y, z] = m.pos.map(|v| v as i32);
-            let ore = self.block_name(m.main);
+            let ore = self.ore_name(m.main);
             let (xs, ys, zs) = (x.to_string(), y.to_string(), z.to_string());
             let mut line = tr_args(
                 "play.ruin.archive.entry",
                 &[("ore", &ore), ("x", &xs), ("y", &ys), ("z", &zs)],
             );
             if !m.companions.is_empty() {
-                let names: Vec<_> = m.companions.iter().map(|&c| self.block_name(c)).collect();
+                let names: Vec<_> = m.companions.iter().map(|&c| self.ore_name(c)).collect();
                 line.push_str(&tr_args(
                     "play.ruin.archive.with",
                     &[("ores", &names.join(" "))],
