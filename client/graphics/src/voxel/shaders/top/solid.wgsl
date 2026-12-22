@@ -80,7 +80,6 @@ const ROOT_SHADE = 0.55;
 const TUFT_DENSE = 0.2;
 
 @fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
-
 // 平面倒影也用它，入口之间不能互相调用。
 fn solid_layers(i: Solid) -> Layers {
     let ux = dpdx(i.uv);
