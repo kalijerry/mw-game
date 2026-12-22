@@ -44,9 +44,11 @@ fn mass_cover(p: vec2<f32>) -> f32 {
 }
 
 // 团块：底面平，顶上一簇簇翻起来。大团定轮廓，两层小团从外往里啃，越靠顶啃得越碎。
-fn heap(p: vec3<f32>, cover: f32) -> f32 {
+// `stride` 是取样一步多长，比步子还小的团看不准，抹平，不然云上会出一圈圈波纹。
+fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let h = (p.y - CLOUD_LOW) / (MASS_TOP - CLOUD_LOW);
-    let top = mix(0.12, 1., cover * cover);
+    // 中间一大片一样高，只在边上矮下去，云顶才是一堆圆包而不是尖的。
+    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover));
     let shape = sqrt(cover) * smoothstep(0., 0.06, h) * (1. - smoothstep(top * 0.35, top, h));
     if shape <= 0.02 { return 0.; }
     let q = p + vec3(cloud_drift(), 0.).xzy;
@@ -54,13 +56,13 @@ fn heap(p: vec3<f32>, cover: f32) -> f32 {
     let solid = body - (1. - shape) * 0.9;
     if solid <= 0. { return 0.; }
     let puff = textureSampleLevel(cloud_noise, cloud_repeat, q / 118., 0.).g;
-    let curl = textureSampleLevel(cloud_noise, cloud_repeat, q / 43., 0.).g;
+    let curl = mix(textureSampleLevel(cloud_noise, cloud_repeat, q / 43., 0.).g, 0.5, smoothstep(12., 30., stride));
     let bite = (1. - puff) * 0.34 + (1. - curl) * 0.16;
     return clamp((solid - bite * mix(0.55, 1., clamp(h * 2., 0., 1.))) * 6., 0., 1.);
 }
 
-fn mass_density(p: vec3<f32>, cover: f32) -> f32 {
-    let lump = heap(p, cover);
+fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
+    let lump = heap(p, cover, stride);
     let grey = day.cloud.w;
     if grey <= 0. { return lump; }
     // 阴天在团块之间铺一层厚薄不匀的幕，薄的地方透亮。
@@ -78,7 +80,7 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     for (var k = 0; k < steps; k++) {
         let p = at + g.sun.xyz * (far + stride * 0.5);
         if p.y > MASS_TOP { break; }
-        sum += mass_density(p, mass_cover(p.xz)) * stride;
+        sum += mass_density(p, mass_cover(p.xz), stride) * stride;
         far += stride;
         stride *= 2.;
     }
@@ -169,7 +171,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     for (var k = 0; k < steps; k++) {
         let p = at + dir * (near + (f32(k) + jitter) * stride);
         let amount = mass_cover(p.xz);
-        let d = mass_density(p, amount);
+        let d = mass_density(p, amount, stride);
         if d <= 0. { continue; }
         let depth = mass_depth_to_sun(p, sun_steps);
         let h = clamp((p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW), 0., 1.);
@@ -193,7 +195,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;
-    return lit_clouds(g.eye_time.xyz, dir, 40, 5, jitter);
+    return lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);
 }
 
 fn reflected_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {

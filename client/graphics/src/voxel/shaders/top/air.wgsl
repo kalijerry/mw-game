@@ -6,6 +6,8 @@
 const AIR_STEPS = 24;
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
+// 一直照亮、一直走到天边时，光柱那个积分有多大。
+const AIR_SHAFT_SPAN = 305.;
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
@@ -118,7 +120,6 @@ fn slit(p: vec3<f32>) -> f32 {
     var clear = 1.;
     // 阴天另算远处照到几成：相机站在云缝的亮处时，近处的雾会把远处一道道光柱盖住。
     var shafts = 0.;
-    var span = 1e-3;
     for (var k = 0; k < AIR_STEPS; k++) {
         // 近处密、远处疏。
         let a = (f32(k) + jitter) / f32(AIR_STEPS);
@@ -132,16 +133,16 @@ fn slit(p: vec3<f32>) -> f32 {
         let away = ray.reach * a * a;
         let far = stride * smoothstep(30., 120., away) * exp(-away / 380.);
         if grey > 0. { shafts += far * smoothstep(0.10, 0.7, seen) * slit(q); }
-        span += far;
         total += share;
         clear *= through;
     }
     // 雨从云底一直落到地面，光柱在雨里也看得见，不靠低处的雾。
     let fall = min(ray.reach, max(CLOUD_LOW - g.eye_time.y, 1.) / max(dir.y, 0.02));
-    let rain = grey * (1. - exp(-0.0016 * fall)) * smoothstep(0.08, 0.60, shafts / span) * smoothstep(20., 80., span);
+    // 按累积的量算，不按比例：近处的东西挡在光柱中间时，不会比它背后的雾还亮。
+    let rain = grey * (1. - exp(-0.0016 * fall)) * smoothstep(0.08, 0.60, shafts / AIR_SHAFT_SPAN);
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(c, 0.65), 8.), 0.6);
-    return vec4(beam * light / total + around, wet_phase * rain * 1.6 * mix(1., 0.3, smoothstep(0.05, 0.40, dir.y)));
+    return vec4(beam * light / total + around, wet_phase * rain * 2.2 * mix(1., 0.3, smoothstep(0.05, 0.40, dir.y)));
 }
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
