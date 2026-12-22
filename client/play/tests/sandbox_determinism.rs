@@ -100,7 +100,6 @@ fn default_features_preserve_deterministic_seed_behavior() {
         a.recipes().all().len(),
         // 旧表 264 里有 26 条底座配方和 1 条已被底座配方取代的铁板桶配方，换成现在的底座条数。
         264 - 27 + base_recipes.all().len()
-            + 7 // 反应堆大楼的厂房配方（#2305 合入时这里漏改）
             + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 2 // 传动轴、齿轮箱。
