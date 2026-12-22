@@ -208,3 +208,13 @@ fn machines_behind_the_camera_and_far_away_are_left_out() {
     assert_eq!(count(150., Vec3::X), 0, "远处在背后");
     assert_eq!(count(20., Vec3::X), 1, "近处在背后，影子还可能看得见");
 }
+
+#[test]
+fn every_piece_of_the_press_line_can_be_made() {
+    let (g, _) = game();
+    for key in mw_machine::press_line::PART_KEYS {
+        let item = g.items().id(key).unwrap();
+        let made = g.recipes().all().iter().any(|r| r.output.item == item);
+        assert!(made, "{key} 没有配方");
+    }
+}

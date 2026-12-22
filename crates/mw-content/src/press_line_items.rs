@@ -1,6 +1,6 @@
 //! 压板线三种部件的方块、物品和配方（数量全部暂定）。成线规则见 [`mw_machine::press_line`]。
 
-use crate::shard_items::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use crate::shard_items::{assembled_cost, PROVISIONAL_PREFIX, STEP_MS};
 use mw_items::{Catalog, DataError};
 use mw_machine::machine_bodies::register_machine;
 use mw_machine::press_line::PART_KEYS;
@@ -65,21 +65,19 @@ pub fn append_press_line(catalog: &mut Catalog) -> Result<(), DataError> {
                    "color": 14_212_328})
         })
         .collect();
-    let recipes: Vec<_> = station_balance(STATION)
-        .into_iter()
-        .flat_map(|b| {
-            PART_KEYS.iter().zip(PARTS).map(move |(key, (_, inputs))| {
-                json!({
-                    "id": format!("{PROVISIONAL_PREFIX}line_{key}"),
-                    "station": STATION,
-                    "output": {"item": key, "count": 1},
-                    "inputs": inputs.map(|(k, n)| json!({"item": k, "count": n})),
-                    "time_ms": b.default_ms,
-                    "energy": energy_for(b, b.default_ms),
-                })
-            })
+    // 工时按五档机器的装配成本，五档就是压板线所在的信息时代。
+    let time_ms = assembled_cost(5).time_ms;
+    let recipes = PART_KEYS.iter().zip(PARTS).map(|(key, (_, inputs))| {
+        json!({
+            "id": format!("{PROVISIONAL_PREFIX}line_{key}"),
+            "station": STATION,
+            "output": {"item": key, "count": 1},
+            "inputs": inputs.map(|(k, n)| json!({"item": k, "count": n})),
+            "time_ms": time_ms,
+            "energy": time_ms / STEP_MS,
         })
-        .collect();
+    });
+    let recipes: Vec<_> = recipes.collect();
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
