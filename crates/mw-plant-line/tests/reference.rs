@@ -80,6 +80,9 @@ fn random_scenarios_match_the_reference() {
                 3 => {
                     conditions.power = rng.below(40);
                     conditions.open = Default::default();
+                    let made = [Res::Item(20), Res::Item(23), Res::Fluid(2)];
+                    let stuck = made.into_iter().filter(|_| rng.below(4) == 0);
+                    conditions.held = stuck.collect();
                     for (id, _) in fast.groups() {
                         if rng.below(4) == 0 {
                             continue;

@@ -203,19 +203,13 @@ impl Hall {
         };
         self.haul
             .arrive(&floor, self.formed.is_some(), &mut self.line, io);
-        // 出料口外面堵住时，产物留在厂内的出库缓冲里，满了自然停工。
-        let rate = floor
-            .ports
-            .values()
-            .filter(|&&k| k == PortKind::Out)
-            .count() as u64
-            * PORT_RATE;
-        let waiting: u64 = {
-            let delivered = self.line.ledger.delivered.iter();
-            delivered.map(|(r, n)| n.div_ceil(r.per_piece())).sum()
-        };
-        self.line.output.per_second = if waiting < rate { rate } else { 0 };
-        let conditions = self.conditions(catalog, checking, power);
+        // 哪种产物在口外堵住，就只把哪种留在厂内的出库缓冲里，满了才停掉做它的设备。
+        let outlets = floor.ports(PortKind::Out).count() as u64;
+        self.line.output.per_second = outlets * PORT_RATE;
+        let mut conditions = self.conditions(catalog, checking, power);
+        let delivered = self.line.ledger.delivered.iter();
+        let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
+        conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
         let floor = Floor {
             catalog,

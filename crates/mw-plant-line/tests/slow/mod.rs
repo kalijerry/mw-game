@@ -64,13 +64,14 @@ fn piece(res: Res) -> (u64, u64) {
 }
 
 /// 一件（一毫升）一件地过出入口。
-fn pipe(from: &mut Stock, to: &mut Stock, credit: &mut u64, rate: u64) {
-    if from.is_empty() {
+fn pipe(from: &mut Stock, to: &mut Stock, held: &BTreeSet<Res>, credit: &mut u64, rate: u64) {
+    let stuck = |from: &Stock| from.keys().all(|r| held.contains(r));
+    if stuck(from) {
         *credit = 0;
         return;
     }
     *credit += rate * TICK_MS;
-    while let Some(&res) = from.keys().next() {
+    while let Some(&res) = from.keys().find(|r| !held.contains(r)) {
         let cost = piece(res).0;
         if *credit < cost {
             break;
@@ -79,7 +80,7 @@ fn pipe(from: &mut Stock, to: &mut Stock, credit: &mut u64, rate: u64) {
         change(to, res, 1);
         *credit -= cost;
     }
-    if from.is_empty() {
+    if stuck(from) {
         *credit = 0;
     }
 }
@@ -228,6 +229,7 @@ impl Slow {
         pipe(
             &mut l.inbound,
             &mut l.stock,
+            &BTreeSet::new(),
             &mut self.credit.0,
             self.rates.0,
         );
@@ -261,6 +263,7 @@ impl Slow {
         pipe(
             &mut l.ready,
             &mut l.delivered,
+            &conditions.held,
             &mut self.credit.1,
             self.rates.1,
         );

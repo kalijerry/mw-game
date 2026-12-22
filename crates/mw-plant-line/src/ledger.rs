@@ -1,6 +1,6 @@
 //! 物料账：每件货只记在一处。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_machine::{FluidId, ItemId};
 
@@ -63,14 +63,25 @@ pub struct Ledger {
     pub delivered: Stock,
 }
 
-/// 按吞吐把 `from` 里的货按物料顺序移到 `to`。`credit` 以千分之一件计。
-pub(crate) fn flow(from: &mut Stock, to: &mut Stock, port: Port, credit: &mut u64, ms: u64) {
-    if from.is_empty() {
+/// 按吞吐把 `from` 里的货按物料顺序移到 `to`，跳过 `held` 里的。`credit` 以千分之一件计。
+pub(crate) fn flow(
+    from: &mut Stock,
+    to: &mut Stock,
+    port: Port,
+    held: &BTreeSet<Res>,
+    credit: &mut u64,
+    ms: u64,
+) {
+    let next = |from: &Stock| {
+        let mut free = from.iter().filter(|(res, _)| !held.contains(res));
+        free.next().map(|(&res, &n)| (res, n))
+    };
+    if next(from).is_none() {
         *credit = 0;
         return;
     }
     *credit = credit.saturating_add(port.per_second.saturating_mul(ms));
-    while let Some((&res, &have)) = from.iter().next() {
+    while let Some((res, have)) = next(from) {
         let cost = 1000 / res.per_piece();
         let n = have.min(*credit / cost);
         if n == 0 {
@@ -80,7 +91,7 @@ pub(crate) fn flow(from: &mut Stock, to: &mut Stock, port: Port, credit: &mut u6
         add(to, res, n);
         *credit -= n * cost;
     }
-    if from.is_empty() {
+    if next(from).is_none() {
         *credit = 0;
     }
 }

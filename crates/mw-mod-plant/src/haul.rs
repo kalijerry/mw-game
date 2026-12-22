@@ -105,7 +105,7 @@ impl Floor<'_> {
         want.saturating_sub(coming.map(|t| t.n).sum::<u64>() + held[0] + held[1])
     }
 
-    fn ports(&self, kind: PortKind) -> impl Iterator<Item = BlockPos> + '_ {
+    pub fn ports(&self, kind: PortKind) -> impl Iterator<Item = BlockPos> + '_ {
         let all = self.ports.iter();
         all.filter(move |(_, &k)| k == kind).map(|(&p, _)| p)
     }
