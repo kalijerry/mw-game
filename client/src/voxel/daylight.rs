@@ -264,7 +264,11 @@ mod tests {
         let storm = Daylight::of(&state);
         assert!(luma(storm.main.light) < 0.3 * luma(clear.main.light));
         let up = grey.sky_on(Vec3::Y);
-        assert!(luma(up) > 0.15 && up.z < 1.4 * up.x, "{up}");
+        assert!(luma(up) > 0.15, "{up}");
+        // 阴天偏青蓝，但比晴天的蓝天灰得多。
+        let blue = |c: Vec3| c.z / c.x - 1.;
+        let open = clear.sky_on(Vec3::Y);
+        assert!(blue(up) < 0.6 * blue(open), "{up} {open}");
     }
 
     #[test]
