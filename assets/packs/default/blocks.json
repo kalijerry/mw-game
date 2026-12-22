@@ -16947,6 +16947,39 @@
       },
       "model": "faces"
     },
+    "base:mill_coiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "mill_coiler"
+    },
+    "base:mill_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "mill_furnace"
+    },
+    "base:mill_stand": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "mill_stand"
+    },
     "base:mixer_t1": {
       "emission": 0.35,
       "faces": {
@@ -19504,7 +19537,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mill_press"
     },
     "base:pressure_plate_steel": {
       "faces": {

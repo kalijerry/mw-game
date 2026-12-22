@@ -18,6 +18,41 @@ const ROW: &[(&str, i32)] = &[
 
 /// 玩家朝南看：前一排正面朝着玩家，后一排依次转向。
 pub(super) fn build(game: &mut VoxelGame) {
+    let at = clear(game);
+    for (i, (name, x)) in ROW.iter().enumerate() {
+        let Some(id) = game.registry().lookup(name) else {
+            eprintln!("没有方块 {name}");
+            continue;
+        };
+        game.set_block(BlockPos::new(at.x + x, at.y, at.z + 7), id);
+        let turned = game.registry().variant(id, (i % 3 + 1) as u8);
+        let pos = BlockPos::new(at.x + x, at.y, at.z + 13);
+        game.set_block(pos, turned.unwrap_or(id));
+    }
+}
+
+/// 压板线：左边是一到三台机架的三条整线，最右边四种部件分开放，都正面朝着玩家。
+pub(super) fn lines(game: &mut VoxelGame) {
+    let at = clear(game);
+    let [furnace, press, stand, coiler] =
+        ["mill_furnace", "press_t5", "mill_stand", "mill_coiler"].map(|k| format!("base:{k}"));
+    let rows: [(i32, i32, Vec<&String>); 4] = [
+        (-13, 2, vec![&furnace, &stand, &press, &coiler]),
+        (-3, 1, vec![&furnace, &press, &coiler]),
+        (2, 1, vec![&furnace, &press, &stand, &coiler]),
+        (8, 1, vec![&furnace, &stand, &press, &stand, &coiler]),
+    ];
+    for (from, step, names) in rows {
+        for (x, name) in (0..).map(|k| from + k * step).zip(names) {
+            if let Some(id) = game.registry().lookup(name) {
+                game.set_block(BlockPos::new(at.x + x, at.y, at.z + 7), id);
+            }
+        }
+    }
+}
+
+/// 把玩家南边铺平清空，返回玩家脚下那格。
+fn clear(game: &mut VoxelGame) -> glam::IVec3 {
     let at = game.player().body.pos.floor().as_ivec3();
     let stone = game.registry().lookup("base:stone");
     for x in -14..=16 {
@@ -29,14 +64,5 @@ pub(super) fn build(game: &mut VoxelGame) {
             }
         }
     }
-    for (i, (name, x)) in ROW.iter().enumerate() {
-        let Some(id) = game.registry().lookup(name) else {
-            eprintln!("没有方块 {name}");
-            continue;
-        };
-        game.set_block(BlockPos::new(at.x + x, at.y, at.z + 7), id);
-        let turned = game.registry().variant(id, (i % 3 + 1) as u8);
-        let pos = BlockPos::new(at.x + x, at.y, at.z + 13);
-        game.set_block(pos, turned.unwrap_or(id));
-    }
+    at
 }

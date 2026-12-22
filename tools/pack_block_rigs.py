@@ -10,13 +10,16 @@ from pack_rig_tiles import tiles
 BLOCK_RIGS = {
     "press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric",
     "crusher": "crusher", "smelting_furnace_t1": "kiln", "assembler_t4": "assembler", "lathe_t3": "lathe_1",
-    "steam_engine_t2": "steam_generator",
+    "steam_engine_t2": "steam_generator", "press_t5": "mill_press", "mill_stand": "mill_stand",
+    "mill_furnace": "mill_furnace", "mill_coiler": "mill_coiler",
 }
+# A finished press line is drawn as one piece: `client/play/src/rig_stands/lines.rs` picks by length.
+LINES = ("plate_information_1", "plate_information_2", "plate_information")
 
 
 def _shapes():
     every = rigs()
-    return {name: every[name] for name in sorted(set(BLOCK_RIGS.values()))}
+    return {name: every[name] for name in sorted({*BLOCK_RIGS.values(), *LINES})}
 
 
 def rig_block_tiles():

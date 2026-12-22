@@ -165,3 +165,46 @@ fn a_pipe_into_any_cell_feeds_the_machine() {
     }
     assert_eq!(got, 4, "货从后排那一格进主格的机器");
 }
+
+/// 加热炉、机架、卷取机并排：挨成一排就合成一条线来画，拆掉一台又各画各的。
+#[test]
+fn pieces_side_by_side_are_drawn_as_one_line() {
+    let (mut g, at) = game();
+    let models = models();
+    let row = ["mill_furnace", "press_t5", "mill_stand", "mill_coiler"];
+    for (x, name) in (-1..).zip(row) {
+        put(&mut g, at.offset([x, 0, 0]), &format!("base:{name}"));
+        run(&mut g, 2);
+        let alone = usize::try_from(x + 2).unwrap();
+        let want = if name == "mill_coiler" { 1 } else { alone };
+        assert_eq!(g.rig_stands().len(), want, "放下 {name} 以后");
+    }
+    let line = &g.rig_stands()[0];
+    assert_eq!(Some(line.rig), models.rigs.find("plate_information_2"));
+    let west = at.offset([-1, 0, 0]);
+    let corner = [west.x, west.y, west.z].map(|v| v as f32);
+    assert_eq!(line.placed.at, corner);
+
+    g.set_block(at.offset([2, 0, 0]), AIR);
+    run(&mut g, 2);
+    assert_eq!(g.rig_stands().len(), 3);
+}
+
+#[test]
+fn machines_behind_the_camera_and_far_away_are_left_out() {
+    use glam::{Mat4, Vec3};
+    use mw_scene::voxel::{rig::crowd::Viewpoint, Frustum};
+    let (mut g, at) = game();
+    put(&mut g, at, "base:press_t3");
+    run(&mut g, 4);
+    let home = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
+    let mut count = |away: f32, facing: Vec3| {
+        let eye = home + Vec3::X * away;
+        let look = Mat4::look_to_rh(eye, facing, Vec3::Y);
+        let frustum = Frustum::from_view_proj(Mat4::perspective_rh(1.2, 1.5, 0.1, 500.) * look);
+        g.rig_stands_seen(&Viewpoint { eye, frustum }).len()
+    };
+    assert_eq!(count(150., Vec3::NEG_X), 1, "远处在画面里");
+    assert_eq!(count(150., Vec3::X), 0, "远处在背后");
+    assert_eq!(count(20., Vec3::X), 1, "近处在背后，影子还可能看得见");
+}
