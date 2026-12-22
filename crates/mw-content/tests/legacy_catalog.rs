@@ -42,9 +42,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(
         items.len(),
         original.len()
-            // 代码追加的算力单元。
-            + 1
-            + 2
+            // 代码追加的算力单元与漏斗，以及另外两项。
+            + 4
             + (12 - 4 - 1) // 厂房方块 12 个，减旧控制器 4 个与洁净室蓝图 1 个。
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17 + (35 - 17) // 生态方块；底座建筑 35 项，其中 17 项原本就在分片里。
@@ -82,8 +81,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 - 17 {
             id
         } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块、6 件斧铲与 35 项建筑方块。
-            ItemId(id.0 + 2 + 3 + 6 + 35)
+            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲与 35 项建筑方块。
+            ItemId(id.0 + 2 + 3 + 1 + 6 + 35)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -136,6 +135,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
+                    || r.id == "hopper"
                     || is_later_base(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
@@ -179,8 +179,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        // 开头两个 1 是赤杉劈木板与铁锭制桶（夹具里去掉了旧的铁板桶配方），37 是底座建筑方块。
-        1 + 1 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 三个 1：赤杉原木劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗；37 是底座建筑方块。
+        1 + 1 + 1 + old_recipes.all().len() + 3 + 37 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 + 1
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
@@ -217,7 +217,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .filter(|r| {
             !matches!(
                 r.id.as_str(),
-                "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood"
+                "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood" | "hopper"
             )
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
@@ -270,9 +270,9 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("ruin_brick").is_some());
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
-    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板、斧和铲，再加建筑方块 37 条。
-    assert_eq!(items.len(), 150);
-    assert_eq!(recipes.all().len(), 77);
+    // 装配另一个世界不能污染已存在的沙盒。32 条旧配方加铁锭制桶与赤杉劈木板、三种材料的斧和铲、漏斗，再加建筑方块 37 条。
+    assert_eq!(items.len(), 151);
+    assert_eq!(recipes.all().len(), 78);
 }
 
 #[test]
