@@ -869,6 +869,76 @@
         "template": "machine"
       }
     },
+    "base:battery_calender_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_teal_t5",
+        "side": "tech_hull_control_press_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_coater_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_amber_t5",
+        "side": "tech_hull_control_press_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_filler_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_amber_t5",
+        "side": "tech_hull_port_drop_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_formation_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_chip_amber_t5",
+        "side": "tech_hull_control_chip_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_mixer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_violet_t5",
+        "side": "tech_hull_port_drop_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_packer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_crane_amber_t5",
+        "side": "tech_hull_control_crane_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
+    "base:battery_slitter_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_saw_teal_t5",
+        "side": "tech_hull_machine_saw_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
     "base:battery_t2": {
       "emission": 0.35,
       "faces": {
@@ -886,6 +956,16 @@
         "front": "tech_pearl_machine_battery_amber_t3",
         "side": "tech_pearl_machine_battery_amber_t3",
         "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:battery_winder_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_orbit_copper_t5",
+        "side": "tech_hull_control_orbit_copper_t5",
+        "up": "tech_hull_top_t5"
       },
       "model": "faces"
     },
@@ -19786,6 +19866,16 @@
     "base:plant_siding": {
       "faces": {
         "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_battery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_teal",
+        "side": "tech_hull_machine_chip_teal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },

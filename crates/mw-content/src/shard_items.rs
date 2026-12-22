@@ -16,6 +16,7 @@ use serde_json::{json, Value};
 mod alloy_recipes;
 mod balance;
 mod battery_recipes;
+mod cell_recipes;
 mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
@@ -206,6 +207,7 @@ pub fn append_shard_items(
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
+    recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(
