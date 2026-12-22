@@ -135,7 +135,7 @@ fn lab_samples_a_queen_from_the_bag_and_returns_her() {
         game.frame(&Default::default(), 0.25);
     }
     // 页面按钮走的通道：蜂箱取出、实验室放入。
-    let mut carry = |game: &mut VoxelGame, at: BlockPos, key: &str, inv: &mut PlayerInv| {
+    let carry = |game: &mut VoxelGame, at: BlockPos, key: &str, inv: &mut PlayerInv| {
         let mut s = Survival {
             inv,
             items: &items,

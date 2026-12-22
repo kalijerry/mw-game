@@ -7,10 +7,13 @@ use mw_runtime::sites::SiteViews;
 use mw_world::BlockPos;
 use std::sync::Arc;
 
+/// 可取出的个体：物品名、附加数据和站点命令。
+type Taken = (&'static str, Vec<u8>, Command);
+
 /// 登记过的个体站点。
 #[derive(Clone, Copy)]
 pub(crate) struct SpecimenWatch {
-    take: fn(&SiteHost, BlockPos, Option<bool>) -> Option<(&'static str, Vec<u8>, Command)>,
+    take: fn(&SiteHost, BlockPos, Option<bool>) -> Option<Taken>,
     put: fn(&SiteHost, BlockPos, &str, &[u8]) -> Option<Command>,
     target: &'static str,
 }
