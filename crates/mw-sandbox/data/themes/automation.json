@@ -1,0 +1,31 @@
+{
+ "items": [
+  {
+   "key": "hopper",
+   "name": "漏斗",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9079434
+  }
+ ],
+ "recipes": [
+  {
+   "id": "hopper",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "ICI",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "chest"
+   },
+   "output": {
+    "item": "hopper",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}
