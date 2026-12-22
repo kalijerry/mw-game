@@ -73,7 +73,7 @@ impl ShadowCache {
                 sun_angle: 2.0 * SUN_ANGLE_THRESHOLD_RAD,
                 reach: super::shadow::FAR.1 + 14.0,
                 rest: 20,
-                inner: super::shadow::RADIUS - 16.0,
+                inner: super::shadow::RADIUS * 0.5,
                 inner_rest: 300,
                 patience: 3,
             },
