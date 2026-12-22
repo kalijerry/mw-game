@@ -4,12 +4,14 @@
 //! [`VaultNet::gear_apply`] 改库网。日志里记的是带上物品内容的操作，重放只靠它自己。
 
 mod carried;
+mod draft;
 mod wire;
 
-pub use carried::{Carried, DraftNames};
+pub use carried::Carried;
+pub use draft::DraftNames;
 
 use crate::{card_stack, disk_stack, read_card, stack_disk, written_card};
-use crate::{RackUse, VaultNet, CARD_ENTRY};
+use crate::{VaultNet, CARD_ENTRY};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
@@ -27,11 +29,16 @@ pub enum GearOp {
     RackInsert {
         /// 主背包格序号。
         slot: u16,
+        /// 插进哪个盘位。
+        bay: u8,
         /// 盘的内容，服务端填写。
         disk: Carried,
     },
-    /// 从盘架取出最后一张盘。
-    RackEject,
+    /// 从盘架的一个盘位取出盘。
+    RackEject {
+        /// 盘位序号。
+        bay: u8,
+    },
     /// 指定物品巨库收哪一种，空为取消。
     BulkLock {
         /// 物品登记键。
@@ -118,16 +125,10 @@ impl VaultNet {
     /// 这个操作能否作用在 `pos` 上：盘架操作要是盘架，其余要是在线终端。
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
-            GearOp::RackInsert { .. } | GearOp::RackEject => self.is_rack(pos),
+            GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
             GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
-    }
-
-    fn top_disk(&mut self, pos: BlockPos) -> Option<&mw_vault_site::Disk> {
-        let racks = self.racks();
-        let slot = (0..SLOTS).rev().find(|&s| racks.disk(pos, s).is_some())?;
-        racks.disk(pos, slot)
     }
 
     fn card_at(&mut self, term: BlockPos, provider: BlockPos, card: u8) -> Option<Option<&[u8]>> {
@@ -146,15 +147,16 @@ impl VaultNet {
         let items = env.items;
         let mut out = BagMove::default();
         match op {
-            GearOp::RackInsert { slot, disk } => {
+            GearOp::RackInsert { slot, bay, disk } => {
                 stack_disk(items, disk.stack(items)?)?;
-                if self.racks().disks_in(pos) >= SLOTS {
+                let bay = usize::from(*bay);
+                if bay >= SLOTS || self.racks().disk(pos, bay).is_some() {
                     return None;
                 }
                 out.take = Some((*slot, disk.clone()));
             }
-            GearOp::RackEject => {
-                let stack = disk_stack(items, self.top_disk(pos)?)?;
+            GearOp::RackEject { bay } => {
+                let stack = disk_stack(items, self.racks().disk(pos, usize::from(*bay))?)?;
                 out.give = Some(Carried::of(items, stack));
             }
             GearOp::BulkLock { item } => {
@@ -211,10 +213,16 @@ impl VaultNet {
             return false;
         }
         match op {
-            GearOp::RackInsert { disk, .. } => disk
-                .stack(items)
-                .is_some_and(|stack| self.use_rack(pos, Some(stack), items) == RackUse::Inserted),
-            GearOp::RackEject => matches!(self.use_rack(pos, None, items), RackUse::Ejected(_)),
+            GearOp::RackInsert { bay, disk, .. } => {
+                let bay = usize::from(*bay);
+                if bay >= SLOTS || self.racks().disk(pos, bay).is_some() {
+                    return false;
+                }
+                disk.stack(items)
+                    .and_then(|stack| stack_disk(items, stack))
+                    .is_some_and(|d| self.racks().insert(pos, bay, d).is_ok())
+            }
+            GearOp::RackEject { bay } => self.racks().eject(pos, usize::from(*bay)).is_some(),
             GearOp::BulkLock { item } => {
                 let key = item.as_deref().map(|name| items.id(name).map(|i| i.0));
                 key != Some(None) && self.bulk_lock(pos, key.flatten())
