@@ -28,7 +28,7 @@ PACKAGES = {
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
     "mw-reactor": ("crates/mw-reactor", set()),
-    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-zone": ("crates/mw-zone", set()), "mw-rack": ("crates/mw-rack", set()), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}), "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
+    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-zone": ("crates/mw-zone", set()), "mw-rack": ("crates/mw-rack", set()), "mw-rack-site": ("crates/mw-rack-site", {"mw-rack", "mw-world"}), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}), "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
     "mw-machine": ("crates/mw-machine", {"mw-items", "mw-sandbox", "mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
@@ -94,7 +94,7 @@ PACKAGES = {
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
     "mw-showcase": ("client/showcase", {"mw-fluidfield", "mw-items", "mw-runtime", "mw-play", "mw-player", "mw-stream", "mw-scene", "mw-world", "mw-worldgen", "glam"}),
-    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
+    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "objc2", "objc2-foundation", "objc2-metal", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-keymap", "mw-ui", "mw-items", "egui", "png"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
