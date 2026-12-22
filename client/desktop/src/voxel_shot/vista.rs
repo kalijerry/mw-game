@@ -126,7 +126,7 @@ pub fn shoot(
         gpu.set_tracing(tracing);
     }
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
-    gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
+    gpu.set_depth_blur(super::depth_blur());
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
