@@ -156,6 +156,12 @@ impl VoxelRenderer {
             .upload(device, &self.queue, meshes, &self.layers);
     }
 
+    /// 替换主画面里看不见、但要投影子和出现在水面倒影里的模型。
+    pub fn set_unseen(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        self.unseen
+            .upload(device, &self.queue, meshes, &self.layers);
+    }
+
     pub fn clear(&mut self) {
         let keys: Vec<_> = self.chunks.keys().to_vec();
         for k in keys {
@@ -163,13 +169,16 @@ impl VoxelRenderer {
         }
         self.clear_spaces();
         self.dynamic.clear();
+        self.unseen.clear();
         self.parts.clear();
+        self.sky_override = None;
         self.shadow_changed(ChunkChange::Cleared);
     }
 
+    /// 正在显示体素世界。飞得很高时周围一块网格也没有，天空仍归这里画。
     pub fn has_chunks(&self) -> bool {
         let still = self.chunks.is_empty() && self.spaces.all.is_empty();
-        !still || self.dynamic.has_draw() || self.parts.draws() > 0
+        !still || self.sky_override.is_some() || self.dynamic.has_draw() || self.parts.draws() > 0
     }
 
     /// Arena pages and vertices in use, for diagnostics.
