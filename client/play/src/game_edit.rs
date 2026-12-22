@@ -231,6 +231,11 @@ impl VoxelGame {
                 _ => None,
             };
             if let Some(click) = click {
+                // 半砖叠整格时改的是被点的格，身体占着那一格就不叠。
+                let stacked = self.stack_slab(target, block).map(|(p, _)| p);
+                if stacked.is_some_and(overlap) {
+                    return None;
+                }
                 let world = self.dim.streamer.world();
                 if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
@@ -242,7 +247,10 @@ impl VoxelGame {
                         hand: u8::from(hand == Hand::Off),
                         look: ctx.to_code(),
                     },
-                    tag: Tag::Place { at, door: is_door },
+                    tag: Tag::Place {
+                        at: stacked.unwrap_or(at),
+                        door: is_door,
+                    },
                 });
                 return None;
             }

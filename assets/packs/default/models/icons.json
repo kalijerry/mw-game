@@ -1187,6 +1187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:chair",
+      "texture": "item/chair"
+    },
+    {
       "key": "base:chalk",
       "texture": "item/parcel"
     },
@@ -1941,6 +1945,10 @@
     {
       "key": "base:culture_sample",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:curtain",
+      "texture": "item/curtain"
     },
     {
       "key": "base:cut_tool_t1",
@@ -3625,6 +3633,10 @@
     {
       "key": "base:harmony_wood_sapling",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:hatch_wood",
+      "texture": "item/hatch_wood"
     },
     {
       "key": "base:herb_bundle",
@@ -7045,6 +7057,10 @@
     {
       "key": "base:syrup_maple",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:table",
+      "texture": "item/table"
     },
     {
       "key": "base:tailings",

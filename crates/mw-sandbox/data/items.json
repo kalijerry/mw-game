@@ -1276,6 +1276,34 @@
    "category": "block",
    "max_stack": 64,
    "color": 16757338
+  },
+  {
+   "key": "hatch_wood",
+   "name": "木活板门",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "curtain",
+   "name": "布帘",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15263970
+  },
+  {
+   "key": "table",
+   "name": "桌子",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
+  },
+  {
+   "key": "chair",
+   "name": "椅子",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11043406
   }
   ]
 }

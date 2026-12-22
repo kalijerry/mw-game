@@ -5517,7 +5517,6 @@
       "faces": {
         "all": "table_top"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -7091,7 +7090,6 @@
       "faces": {
         "all": "curtain_cloth"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -7118,7 +7116,6 @@
       "faces": {
         "all": "curtain_cloth"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -13333,7 +13330,6 @@
       "faces": {
         "all": "hatch_wood"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -13375,7 +13371,6 @@
       "faces": {
         "all": "hatch_wood"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
@@ -35323,7 +35318,6 @@
       "faces": {
         "all": "table_top"
       },
-      "feature": "factory",
       "model": "faces",
       "parts": {
         "boxes": [
