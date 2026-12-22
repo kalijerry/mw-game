@@ -25,8 +25,8 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     io.stock = 2;
     run(&world, &mut site, &mut io, 89_000);
     assert_eq!((site.view(TERM).unwrap().busy, io.got.len()), (0, 0));
-    run(&world, &mut site, &mut io, 6_000);
-    // 90% 开工，每批 6 片，两批。
+    run(&world, &mut site, &mut io, 9_000);
+    // 90% 开工，每批 6 片，两批；做完再装车送到出料口。
     assert_eq!(io.got.get(&Res::Item(20)), Some(&12));
     // 料用完了，停在缺料上。
     let stall = site.view(TERM).unwrap().stall;

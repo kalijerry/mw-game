@@ -111,6 +111,7 @@ fn run() -> Result<bool, String> {
     let mut burners = plants::build(&mut game)?;
     let mut atoms = reactors::build(&mut game)?;
     let mut station = nuclear::build(&mut game)?;
+    let mut chips = mw_showcase::chip_hall::build(&mut game)?;
     let mut particles = mw_showcase::endgame::build(&mut game)?;
     let mut tower = mw_showcase::tower::build(&mut game)?;
     let mut resolver = mw_showcase::resolver::build(&mut game)?;
@@ -181,6 +182,9 @@ fn run() -> Result<bool, String> {
     burners.lines.extend(plants::verify(&mut game)?);
     atoms.lines.extend(reactors::verify(&mut game)?);
     station.lines.extend(nuclear::verify(&mut game)?);
+    chips
+        .lines
+        .extend(mw_showcase::chip_hall::verify(&mut game)?);
     // 这两个分区都要推进游戏时间，放前面会改变冶炼分区核对时的炉况。
     router.lines.extend(routing::verify(&mut game)?);
     locked.lines.extend(mw_showcase::locks::verify(&mut game)?);
@@ -231,6 +235,7 @@ fn run() -> Result<bool, String> {
         burners,
         atoms,
         station,
+        chips,
         particles,
         tower,
         resolver,

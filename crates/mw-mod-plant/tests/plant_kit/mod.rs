@@ -86,15 +86,23 @@ impl Grid {
 pub struct Io {
     pub stock: u64,
     pub got: BTreeMap<Res, u64>,
+    /// 出料口外面堵着。
+    pub blocked: bool,
 }
 
 impl HallIo for Io {
-    fn pull(&mut self, _port: BlockPos, max: u64) -> Vec<(Res, u64)> {
-        let n = self.stock.min(max);
+    fn pull(&mut self, _port: BlockPos, max: u64, room: &dyn Fn(Res) -> u64) -> Vec<(Res, u64)> {
+        let n = self.stock.min(max).min(room(Res::Item(10)));
         self.stock -= n;
         vec![(Res::Item(10), n)]
     }
+    fn takes(&mut self, _port: BlockPos, _res: Res) -> bool {
+        true
+    }
     fn push(&mut self, _port: BlockPos, res: Res, n: u64) -> u64 {
+        if self.blocked {
+            return 0;
+        }
         *self.got.entry(res).or_default() += n;
         n
     }

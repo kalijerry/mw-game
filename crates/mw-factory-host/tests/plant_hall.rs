@@ -137,6 +137,17 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     assert_eq!(hall.state.plant_at(BlockPos::new(3, 2, 3)), Some(TERMINAL));
     assert_eq!(hall.state.plant_at(CABLE), None);
 
+    // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时。晶圆去光刻机 2 格、0.5 秒，已到；
+    // 硅棒去切片机 3 格、0.75 秒，走了 14 刻，还在路上，
+    // 贴着顶棚（y=4）走，已走 700/750。
+    let carts = hall.state.cart_marks([5, 3, 4], 16);
+    let [cart] = carts.as_slice() else {
+        panic!("{carts:?}");
+    };
+    assert_eq!((cart.from, cart.to), ([1, 2, 3], [4, 2, 3]));
+    assert_eq!((cart.cruise, cart.count, cart.permille), (4, 2, 933));
+    assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
+
     // 风量 500、105 格：每秒 4 点（上限），约 25 秒到 100。
     hall.run(80_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();

@@ -95,12 +95,15 @@ impl Ports<'_> {
 }
 
 impl HallIo for Ports<'_> {
-    fn pull(&mut self, port: BlockPos, max: u64) -> Vec<(Res, u64)> {
+    fn pull(&mut self, port: BlockPos, max: u64, room: &dyn Fn(Res) -> u64) -> Vec<(Res, u64)> {
+        let room = |res| u32::try_from(room(res)).unwrap_or(u32::MAX);
         self.with(port, |m| {
             let mut left = u32::try_from(max).unwrap_or(u32::MAX);
             let mut out = Vec::new();
             for (item, have) in m.input.items() {
-                let n = m.input.extract(item, have.min(left));
+                let n = m
+                    .input
+                    .extract(item, have.min(left).min(room(Res::Item(item))));
                 left -= n;
                 if n > 0 {
                     out.push((Res::Item(item), u64::from(n)));
@@ -108,12 +111,22 @@ impl HallIo for Ports<'_> {
             }
             for tank in &m.tanks_in {
                 let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
-                if let Some((fluid, n)) = tank.drain(left) {
+                let Some((fluid, _)) = tank.contents() else {
+                    continue;
+                };
+                if let Some((fluid, n)) = tank.drain(left.min(room(Res::Fluid(fluid)))) {
                     left -= n;
                     out.push((Res::Fluid(fluid), u64::from(n)));
                 }
             }
             out
+        })
+    }
+
+    fn takes(&mut self, port: BlockPos, res: Res) -> bool {
+        self.with(port, |m| match res {
+            Res::Item(item) => m.output.capacity(item) > 0,
+            Res::Fluid(_) => !m.tanks_out.is_empty(),
         })
     }
 

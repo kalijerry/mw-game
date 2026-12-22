@@ -34,6 +34,7 @@
 
 pub mod apiary;
 pub mod campus;
+pub mod chip_hall;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
