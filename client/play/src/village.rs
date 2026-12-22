@@ -1,7 +1,7 @@
 //! 村民的单机接线：邀请村民住下、让他们守着落脚点、右键交易。规则在 `mw-village`。
 //!
 //! 村民是生物台账里的常驻个体（[`VILLAGER_KIND`]）。村庄状态按维度各存一份，工分跟着玩家走。
-//! 现在只能用“村民邀请函”放置（工作台可做）；世界里自然生成的村子还没做。
+//! 村民来自两处：自然生成的小村（`hamlets.rs`），和“村民邀请函”（工作台可做）。
 //! 联机走 `remote/village.rs`。
 
 use crate::game::VoxelGame;
@@ -89,6 +89,7 @@ pub(crate) fn village_use(
     out: &mut FrameOutput,
 ) {
     game.tend_villagers();
+    game.found_hamlets();
     if !input.use_pressed {
         return;
     }

@@ -879,6 +879,14 @@ name = "mw-gridstore"
 version = "0.2.0"
 
 [[package]]
+name = "mw-hamlet"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-husbandry"
 version = "0.2.0"
 dependencies = [
@@ -1299,6 +1307,7 @@ dependencies = [
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
+ "mw-hamlet",
  "mw-items",
  "mw-journal",
  "mw-map",

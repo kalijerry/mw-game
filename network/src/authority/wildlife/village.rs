@@ -27,6 +27,9 @@ pub(in crate::authority) struct Village {
     pub(in crate::authority) state: VillageState,
     /// 各玩家的工分。`state.coins` 平时为零，询价和落账时临时换入。
     pub(in crate::authority) purses: BTreeMap<u64, u64>,
+    /// 下一次查附近小村的游戏时刻。
+    #[serde(skip)]
+    pub(in crate::authority) checked_ms: u64,
 }
 
 impl Village {
@@ -38,7 +41,7 @@ impl Village {
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        if self.rev > 0 {
+        if self.rev > 0 || !self.state.is_empty() {
             store.write_state(DOMAIN, &self.encode())?;
         }
         Ok(())

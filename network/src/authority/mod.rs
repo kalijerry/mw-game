@@ -81,6 +81,7 @@ mod fishing;
 mod gate;
 mod grants;
 mod grants_policy;
+mod hamlets;
 mod handoff;
 #[cfg(test)]
 mod handoff_beat_tests;

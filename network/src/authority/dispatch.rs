@@ -100,6 +100,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .step_world()
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_nature())
+                .and_then(|_| st.step_hamlets())
                 .and_then(|_| st.step_circuit())
                 .and_then(|_| st.tick_life())
                 .and_then(|_| st.step_farm())

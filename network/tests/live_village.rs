@@ -2,21 +2,24 @@
 
 use anyhow::{anyhow, Result};
 use mw_network::{
-    authority::{AuthorityCommand, LiveClient, PlayerMove, PlayerPose, WildlifeClient},
+    authority::{
+        hash_ticket, AuthorityCommand, AuthorityGrants, LiveClient, PlayerMove, PlayerPose,
+        WildlifeClient,
+    },
     identity::Identity,
     Mode,
 };
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_session::OpId;
+use mw_session::{OpId, PlayerId};
 use mw_village::VillageState;
-use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
 #[allow(dead_code)]
 mod support;
 use support::death::{crash, held, Up};
 use support::give;
-use support::life::{grants, start_with};
+use support::life::{grants, start_with, A, P};
 
 const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
 
@@ -148,6 +151,82 @@ async fn villagers_move_in_trade_and_survive_a_crash() -> Result<()> {
     assert!(state.member(farmer).is_some() && state.member(mason).is_some());
     assert_eq!(held(c, "cobble").await?, 0);
     assert!(held(c, "torch").await? > 0);
+    u.handle.abort();
+    Ok(())
+}
+
+/// 在选址上手工摆出井和地面（与生成器摆的一致），玩家站在旁边。
+#[tokio::test]
+async fn villagers_move_into_a_hamlet_once() -> Result<()> {
+    let seed = 11;
+    let r = 3 * mw_hamlet::CELL;
+    let height = mw_worldgen::terrain::LayeredTerrain::default();
+    let site = mw_hamlet::sites_in(seed, &height, [-r, -r], [r, r])[0];
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let mut blocks = Registry::new();
+    for n in mw_hamlet::BLOCKS.into_iter().skip(1) {
+        blocks
+            .register(BlockDef::solid(n, 1))
+            .map_err(|e| anyhow!(e))?;
+    }
+    let meta = WorldMeta {
+        seed,
+        spawn: Some([site.x + 3, site.y + 1, site.z]),
+        records: [("items.names".into(), "base:copper_ore".into())].into(),
+        ..WorldMeta::default()
+    };
+    let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
+    let mut chunks: std::collections::BTreeMap<ChunkPos, Chunk> = Default::default();
+    let reach = mw_hamlet::RADIUS;
+    for x in site.x - reach..=site.x + reach {
+        for z in site.z - reach..=site.z + reach {
+            for y in site.y - 1..=site.y + 1 {
+                let Some(cell) = mw_hamlet::block_at(&site, x, y, z) else {
+                    continue;
+                };
+                let at = BlockPos::new(x as i32, y as i32, z as i32);
+                // 只要地面和井；房子不影响住进来。
+                let near_well = (x - site.x).abs() <= 1 && (z - site.z).abs() <= 1;
+                if y > site.y && !near_well {
+                    continue;
+                }
+                let name = mw_hamlet::BLOCKS[cell as usize];
+                if let Some(id) = blocks.lookup(name) {
+                    chunks.entry(at.chunk()).or_default().set(at.local(), id);
+                }
+            }
+        }
+    }
+    store.begin_batch();
+    let mut grant = AuthorityGrants::new();
+    for (pos, chunk) in &chunks {
+        store.put(*pos, chunk);
+        grant.grant(hash_ticket(&A), PlayerId(P), 1, *pos)?;
+    }
+    store.flush()?;
+
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let u: Up = start_with(&dir, &id, grant, |_| ()).await?.0;
+    let c = &u.client;
+    let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
+    let walk = PlayerMove {
+        lease: here.lease,
+        sequence: 1,
+        pose: Some(here.pose),
+    };
+    c.update_presence(Mode::Tcp, walk).await?;
+    for _ in 0..80 {
+        u.auth.tick()?;
+    }
+    let state = village(c).await?;
+    assert!(state.is_founded(site.cell));
+    let mut mirror = WildlifeClient::default();
+    let watch: Vec<_> = chunks.keys().copied().collect();
+    c.fetch_wildlife(Mode::Tcp, &mut mirror, &watch).await?;
+    let view = mirror.view().ok_or_else(|| anyhow!("no view"))?;
+    let living = view.actors.iter().filter(|a| a.kind == "base:villager");
+    assert_eq!(living.count(), 3);
     u.handle.abort();
     Ok(())
 }
