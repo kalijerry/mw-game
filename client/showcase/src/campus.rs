@@ -2,10 +2,10 @@
 //!
 //! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
 //! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
-//! `chip-hall` 例外：它是 [`chip_hall`] 搭的、正在运转的厂房。
+//! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
 //! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
-use crate::{chip_hall, ctx};
+use crate::{ctx, running_hall};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -23,12 +23,6 @@ const ALL: [(&str, &str); 2] = [
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
 ];
-
-/// 正在运转的芯片厂房的标识；它要通电备料，不是纯造型，所以不在 [`ALL`] 里。
-const CHIP_HALL: &str = "chip-hall";
-/// 芯片厂房的机位：厂内斜看、厂外隔着玻璃看、从西南角看供料管道。
-const CHIP_VIEWS: &str =
-    "inside 473 4 109 62 -8 11\noutside 479 5 121 0 -8 15.5\ncorner 462 8 117 48 -20 10\n";
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
 struct Plan<'a> {
@@ -139,21 +133,21 @@ fn build(text: &str, dir: &Path) -> Result<usize, String> {
     Ok(count)
 }
 
-/// 正在运转的芯片厂房（[`chip_hall`]）。
-fn build_chip_hall(dir: &Path) -> Result<(), String> {
+/// 正在运转的一座样板厂房。
+fn build_running(sample: &running_hall::Sample, dir: &Path) -> Result<(), String> {
     let mut game = open(dir)?;
-    let report = chip_hall::build(&mut game)?;
+    let report = sample.build(&mut game)?;
     if report.failed() {
         return Err(report.lines.join("；"));
     }
     game.save()?;
-    std::fs::write(dir.join(VIEWS_FILE), CHIP_VIEWS).map_err(|e| e.to_string())
+    std::fs::write(dir.join(VIEWS_FILE), sample.views).map_err(|e| e.to_string())
 }
 
 /// 在 `out` 下为每座选中的厂区各建一个存档目录；`which` 是标识或 `all`。
 pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
-    if which == CHIP_HALL {
-        return build_chip_hall(&out.join(which));
+    if let Some(sample) = running_hall::ALL.iter().find(|s| s.id == which) {
+        return build_running(sample, &out.join(which));
     }
     let picked = ALL.iter().filter(|c| which == "all" || c.0 == which);
     let mut any = false;
@@ -169,8 +163,9 @@ pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
     if any {
         return Ok(());
     }
-    let names = ALL.map(|c| c.0).join("、");
-    Err(format!("没有厂区 {which}，可选：all、{CHIP_HALL}、{names}"))
+    let running = running_hall::ALL.map(|s| s.id);
+    let names = [&ALL.map(|c| c.0)[..], &running].concat().join("、");
+    Err(format!("没有厂区 {which}，可选：all、{names}"))
 }
 
 #[cfg(test)]
