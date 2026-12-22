@@ -13,6 +13,7 @@ mod disks;
 mod fluid_ports;
 mod gear;
 mod keep;
+mod machine_ports;
 mod net;
 mod op;
 mod order;
@@ -21,6 +22,7 @@ mod providers;
 mod remote;
 mod remote_page;
 mod remote_plan;
+mod stock;
 mod suspects;
 
 pub use bulk::BulkView;

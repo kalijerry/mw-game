@@ -53,9 +53,9 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-rehearsal"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
     "mw-endgame": {"mw-content", "serde_json"},
-    "mw-factory-host": {"mw-content", "mw-mod-research"},
+    "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-lab-framegen": {"egui", "glam", "mw-scene", "png"},
     "mw-machine": {"mw-industry"},
@@ -72,6 +72,7 @@ TEST_ONLY = {
     "mw-reactor": {"mw-content"},
     "mw-rehearsal": {"mw-logistics", "mw-mod-structure"},
     "mw-ruins": {"serde_json"},
+    "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
@@ -79,6 +80,7 @@ TEST_ONLY = {
     "mw-thermal": {"mw-content"},
     "mw-ui": {"mw-sandbox"},
     "mw-uipaint": {"mw-sandbox"},
+    "mw-vault-host": {"mw-content", "mw-factory-host", "mw-mod-logistics", "mw-mod-structure", "mw-power", "mw-worldgen", "serde_json"},
 }
 
 CLIENT_RUNTIME = {

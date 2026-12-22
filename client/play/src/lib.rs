@@ -20,6 +20,8 @@ mod bucket_use;
 pub mod build_tool;
 mod camera_view;
 pub mod casting;
+#[cfg(feature = "factory")]
+mod charge_api;
 mod chests;
 mod chests_api;
 mod chests_convert;
@@ -72,6 +74,8 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+#[cfg(feature = "factory")]
+mod furnace_device;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
@@ -84,12 +88,15 @@ mod game_interact;
 mod game_step;
 mod game_stream;
 mod hopper;
+/// 合成器窗口的格数：3×3 合成格加一个成品格。
+pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
 mod horn;
 mod host;
 #[cfg(feature = "factory")]
 mod hub_store;
 mod hunger;
 pub mod i18n;
+mod keep_loaded;
 #[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
@@ -129,6 +136,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pockets;
 mod production;
 mod production_api;
 mod production_hooks;
@@ -138,6 +146,7 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+mod rig_stands;
 mod save_settle;
 mod saving;
 mod saving_meta;
@@ -156,6 +165,7 @@ pub mod stall_marks;
 mod step_times;
 #[cfg(feature = "factory")]
 mod structure_view;
+mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]
@@ -194,6 +204,7 @@ pub mod village;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
+mod whole_machine;
 #[cfg(feature = "factory")]
 pub mod window_text;
 mod works;

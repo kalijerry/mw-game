@@ -64,7 +64,7 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
-    /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
+    /// 载具命令：放船（`op` 0）、上（1）、下（2）、收（3）、放矿车（4）。
     Boat {
         /// 操作号。
         op: u8,
@@ -72,6 +72,13 @@ pub enum RemoteCmd {
         id: u64,
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
+    },
+    /// 指挥台上的工程命令，结论与进展由服务端用聊天栏告知。
+    Crew {
+        /// 指挥台方块坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_crew::Order,
     },
     /// 箱包互转或光标点选箱格。
     Container {
@@ -160,7 +167,7 @@ impl RemoteCmd {
             }
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
-            Self::Boat { op: 0 | 3, .. } => Tell::Fail,
+            Self::Boat { op: 0 | 3 | 4, .. } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,
@@ -181,6 +188,12 @@ pub(crate) struct Sync {
     /// 右键时记下、等机器内容回来再执行的快速操作。
     #[cfg(feature = "factory")]
     pub(super) quick: BTreeMap<mw_world::BlockPos, super::quick::Ask>,
+    /// 蓝图和批量套配方排着的活儿。
+    #[cfg(feature = "factory")]
+    pub(super) jobs: Vec<super::build::Job>,
+    /// 这一帧要发的机器查询。
+    #[cfg(feature = "factory")]
+    pub(super) queries: Vec<[i32; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

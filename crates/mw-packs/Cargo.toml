@@ -28,9 +28,9 @@ endgame = ["dep:mw-mod-endgame", "dep:mw-content"]
 gates = ["dep:mw-mod-gates"]
 gear = ["dep:mw-mod-gear"]
 gridstore = ["dep:mw-mod-gridstore"]
-magic = ["dep:mw-mod-magic", "dep:mw-content"]
+magic = ["dep:mw-mod-magic", "dep:mw-magic", "dep:mw-content"]
 reactor = ["dep:mw-mod-reactor"]
-research = ["dep:mw-mod-research"]
+research = ["dep:mw-mod-research", "dep:mw-content"]
 settle = ["dep:mw-mod-settle"]
 survey = ["dep:mw-mod-survey"]
 waypoints = ["dep:mw-mod-waypoints"]
@@ -75,6 +75,7 @@ mw-mod-endgame = { workspace = true, optional = true }
 mw-mod-gates = { workspace = true, optional = true }
 mw-mod-gear = { workspace = true, optional = true }
 mw-mod-gridstore = { workspace = true, optional = true }
+mw-magic = { workspace = true, optional = true }
 mw-mod-magic = { workspace = true, optional = true }
 mw-mod-reactor = { workspace = true, optional = true }
 mw-mod-research = { workspace = true, optional = true }

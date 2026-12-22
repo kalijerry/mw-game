@@ -37,6 +37,8 @@ pub(crate) struct BaseState {
     pub furnaces: Furnaces,
     /// 被信号停住的漏斗，由电路每次推进后写入。
     pub hopper_stops: crate::hopper::Stops,
+    /// 等着合成器处理的上升沿。
+    pub crafter_pulses: crate::hopper::Pulses,
     pub loose: Loose,
 }
 
@@ -54,6 +56,11 @@ impl BaseState {
         chests.pairs = crate::chests_convert::pairs(&recipes);
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
+        #[cfg(feature = "factory")]
+        {
+            let rules = mw_mod_containers::FurnaceRules::new(&items, &recipes);
+            furnaces.device_rules = Some((items.clone(), Arc::new(rules)));
+        }
         let mut disposals = Default::default();
         let mut locks = Default::default();
         if let Some(saving) = saving.as_deref_mut() {
@@ -80,6 +87,7 @@ impl BaseState {
             locks,
             furnaces,
             hopper_stops: Default::default(),
+            crafter_pulses: Default::default(),
             loose,
         })
     }

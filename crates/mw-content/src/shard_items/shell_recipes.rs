@@ -1,10 +1,10 @@
 //! 机器壳放置物品的暂定合成配方（待平衡、待设计）。
 //!
 //! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
-//! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与电路板，数量取自 [`super::balance`]。
+//! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与联动件（四档起为继电器），数量取自 [`super::balance`]。
 //! 二至五档加工机另用一个同档机壳顶掉一块铁板。
 //! 其余壳（控制器、端口、外壳、结构件等）暂无结构行为，给装配机配方使其可获得，
-//! 材料与工时按档位递增。编号前缀与机器配方相同，为 `shardm_shell_`。
+//! 数量与工时按档位递增，板和齿轮用所属时代的金属。编号前缀与机器配方相同，为 `shardm_shell_`。
 
 use std::collections::BTreeSet;
 
@@ -85,11 +85,65 @@ const CASED_TIERS: [u8; 4] = [2, 3, 4, 5];
 /// 不用机壳的系列：浇铸机壳本身要靠它们供电。
 const UNCASED: &[&str] = &["solar_panel", "battery"];
 
+/// 铁器、蒸汽时代（二、三档）的加工机靠联动件传动作，电气时代起换继电器。
+/// 储能是电气设备，各档都用继电器。
+fn logic_part(key: &str, tier: u8) -> &'static str {
+    if tier < 4 && !UNCASED.iter().any(|f| key.starts_with(f)) {
+        "linkage"
+    } else {
+        "circuit"
+    }
+}
+
+/// 键里没写档位、或写的档位比时代早的机器，最早从哪个时代起：`(键的开头, 档位)`。
+/// 一至三档变压器不在内：炼铝的三档电解机要靠它们接电，改用铝会互相卡住。
+const ERA_FLOOR: &[(&str, u8)] = &[
+    // 电气时代：电网控制、储能、充电、燃油燃气发电、离心机。
+    ("grid_switch", 4),
+    ("grid_meter", 4),
+    ("grid_diode", 4),
+    ("charge_", 4),
+    ("storage_array_", 4),
+    ("array_cell_", 4),
+    ("gas_generator_", 4),
+    ("semifluid_generator_", 4),
+    ("combustion_chamber_", 4),
+    ("chamber_oxidizer_", 4),
+    ("fuel_cell_", 4),
+    ("centrifuge_", 4),
+    // 信息时代：裂变、放射性、生物培养、机房。
+    ("fission_", 5),
+    ("enriched_reactor_", 5),
+    ("reactor_", 5),
+    ("fuel_salt_", 5),
+    ("spent_rod_", 5),
+    ("decay_generator_", 5),
+    ("culture_controller_", 5),
+    ("server_room_", 5),
+    ("compute_rack", 5),
+];
+
+/// 机器壳所属的时代，用档位表示。
+fn shell_era(key: &str) -> u8 {
+    let floor = ERA_FLOOR.iter().find(|(p, _)| key.starts_with(p));
+    shell_tier(key).max(floor.map_or(0, |f| f.1))
+}
+
+/// 各时代的板和齿轮：蒸汽时代及以前用铁，电气时代用铝，信息时代起用钛。
+/// 钨和铂在生存里还没有来源，更高的时代先也用钛。
+fn era_metal(era: u8) -> (&'static str, &'static str) {
+    match era {
+        0..=3 => ("iron_plate", "gear"),
+        4 => ("plate_aluminum", "gear_aluminum"),
+        _ => ("plate_titanium", "gear_titanium"),
+    }
+}
+
 fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Value> {
     let tier = shell_tier(key);
     let cable = format!("cable_t{tier}");
     let cells: Vec<char> = if key.starts_with("solar_panel") {
-        // 四块上一档面板在四角，四个边格放电路板，电缆居中。
+        // 四块上一档面板在四角，四个边格放继电器，电缆居中。
         return Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
             "station": "workbench", "shape": ["SCS", "CKC", "SCS"],
             "key": {"S": pred, "C": "circuit", "K": cable},
@@ -115,7 +169,8 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         grid[slot] = c;
     }
     let row = |r: usize| grid[r * 3..r * 3 + 3].iter().collect::<String>();
-    let mut parts = json!({"M": pred, "K": cable, "C": "circuit", "G": "gear", "P": "iron_plate"});
+    let mut parts = json!({"M": pred, "K": cable, "C": logic_part(key, tier),
+        "G": "gear", "P": "iron_plate"});
     if grid.contains(&'H') {
         parts["H"] = json!(format!("casing_t{tier}"));
     }
@@ -127,9 +182,10 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
+    let (plate, gear) = era_metal(shell_era(key));
     let inputs = [
-        ("iron_plate", c.plates),
-        ("gear", c.gears),
+        (plate, c.plates),
+        (gear, c.gears),
         ("circuit", c.circuits),
         (format!("cable_t{tier}").as_str(), 1),
     ]

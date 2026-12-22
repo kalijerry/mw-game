@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod balance;
+mod battery_recipes;
 mod charge_recipes;
 mod comb_recipes;
 mod component_recipes;
@@ -24,12 +25,14 @@ mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
 mod groups;
+mod hand_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
 mod report;
 mod shell_recipes;
+mod solar_recipes;
 mod source_recipes;
 mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -38,6 +41,7 @@ pub use balance::{
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
     PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
+pub use battery_recipes::battery_recipes;
 pub use charge_recipes::charge_recipes;
 pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
 pub use component_recipes::{component_recipes, culture_supply_recipes, line_station};
@@ -53,6 +57,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
+pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
 pub use tool_recipes::tool_recipes;
 
@@ -239,12 +244,9 @@ pub fn append_shard_items(
             }
             let prefix = if prov { PROVISIONAL_PREFIX } else { "shard_" };
             let id = format!("{prefix}{}_{}", out.0, recipes.len());
-            let ins: Vec<Value> = inputs
-                .iter()
-                .map(|(k, n)| json!({"item": k, "count": n}))
-                .collect();
-            recipes.push(json!({"id": id, "station": station,
-                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
+            recipes.push(hand_recipes::row(
+                &id, &station, &inputs, &out, time, energy,
+            ));
         }
     }
     // 机器壳放置物品的暂定配方，接在机器配方之后；引用物品以追加后的整张表为准。
@@ -255,6 +257,8 @@ pub fn append_shard_items(
     report.ore_recipes = ore.len();
     recipes.extend(ore);
     recipes.extend(source_recipes(&all_known));
+    recipes.extend(solar_recipes(&all_known));
+    recipes.extend(battery_recipes(&all_known));
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);

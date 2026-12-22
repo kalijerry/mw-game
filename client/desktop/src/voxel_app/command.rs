@@ -1,4 +1,4 @@
-//! 指挥台：单机里右键指挥台进入俯视视角，平移缩放旋转，拖框标记区域。
+//! 指挥台：右键指挥台进入俯视视角，平移缩放旋转，拖框标记区域。
 //!
 //! 镜头与框选规则在 `mw-command`；这里只做输入翻译、在世界里找落点和画标记。
 //! 进入后玩家人物留在原地，受伤、指挥台被拆或打开别的界面时自动退出。
@@ -17,8 +17,8 @@ use winit::{
     keyboard::KeyCode as Key,
 };
 
-/// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距时按视距收窄。
-const RANGE: f32 = 128.;
+/// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距的地方由区块流另外加载。
+const RANGE: f32 = 512.;
 /// 平移速度：每秒移动镜头距离的这个倍数。
 const PAN_PER_DISTANCE: f32 = 0.9;
 /// 找地面时在注视点上下各看多少格。
@@ -117,7 +117,7 @@ fn outline(game: &VoxelGame, area: Area, around: f32) -> Vec<[i32; 3]> {
 }
 
 impl Play {
-    /// 本帧右键点了指挥台就坐进去。联机暂不支持。
+    /// 本帧右键点了指挥台就坐进去。
     pub(super) fn try_open_command(&mut self, used: bool, out: &FrameOutput) {
         let Some(hit) = out.target.filter(|_| used && !self.command.active()) else {
             return;
@@ -126,15 +126,10 @@ impl Play {
         if !self.game.is_command_post(seat) || out.vitals.dead {
             return;
         }
-        if self.net.is_some() {
-            self.push_notice(mw_ui::i18n::tr("desk.command.local_only"));
-            return;
-        }
         let dir = self.game.player().look.direction();
         let at = hit.cell.as_vec3() + Vec3::splat(0.5);
-        let range = RANGE.min((self.game.view_distance() * 16 - 24) as f32);
         self.command.view = Some(View {
-            rig: Rig::new(at, dir.x.atan2(-dir.z), range),
+            rig: Rig::new(at, dir.x.atan2(-dir.z), RANGE),
             seat,
             health: out.vitals.health,
             held: HashSet::new(),
@@ -153,6 +148,7 @@ impl Play {
             return;
         }
         self.game.set_cutaway(None);
+        self.game.watch_at(None);
         super::view::fit_fog(&mut self.gpu, self.game.view_distance());
         if !self.vui.ui.open() && !self.overlay.captures() {
             self.grab(true);
@@ -206,6 +202,7 @@ impl Play {
         if let Some(y) = ground(v.rig.focus()) {
             v.rig.follow_ground(y as f32 + 1., dt * 6.);
         }
+        self.game.watch_at(Some(v.rig.focus()));
         let reach = v.rig.distance() * 4. + 128.;
         v.hover = self
             .game
