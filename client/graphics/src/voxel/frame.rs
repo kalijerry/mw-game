@@ -243,6 +243,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
             t.open(pass);
         }
+        self.draw_crack(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,
