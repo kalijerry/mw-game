@@ -8,6 +8,7 @@
 //! - [`ContainersDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
 //! - [`crafter`]：自动合成器收到信号做一份的规则。
 //! - [`hopper`]：漏斗的搬运规则，单机与服务端只经它搬运；宿主提供方块、槽位和归属。
+//! - [`supply_stage`]：工程单位在工程仓里存取一次的差量。
 //! - [`ContainersStage`]：绝对写入的暂存差量，[`commit`] 对已核对的修订不可失败。
 //! - [`Containers::encode`] / [`Containers::decode`]：`chests` v4 字节编码（不含熔炉）。
 //! - [`Containers::encode_furnaces`] / [`Containers::decode_furnaces`]：`furnaces` v2 字节编码。
@@ -34,6 +35,7 @@ pub use locks::{lock_slots, Access, Locks, LOCKS_STATE, MAX_PLAYERS};
 mod save;
 mod stage;
 mod state;
+mod supply;
 mod view;
 mod wire;
 
@@ -53,6 +55,7 @@ pub use intent::{Dir, Intent, Kind, Plan};
 pub use save::VERSION;
 pub use stage::{ContainersStage, Slot, Write};
 pub use state::{commit, Containers};
+pub use supply::supply_stage;
 pub use view::ContainersRead;
 
 /// 域名，与存档里的箱子域一致。
