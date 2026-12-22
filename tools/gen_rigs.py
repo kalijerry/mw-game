@@ -18,13 +18,17 @@ import pack_rigs_large
 import pack_rigs_medium
 import pack_rigs_mill
 import pack_rigs_package
+import pack_rigs_process
+import pack_rigs_salvage
 import pack_rigs_shop
+import pack_rigs_sorting
 import pack_rigs_small
 import pack_rigs_steel
 import pack_rigs_steelworks
 import pack_rigs_vast
 import pack_rigs_voyage
 import pack_rigs_works
+import pack_rigs_yard
 from pack_rig_tiles import tiles
 
 MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "version": "1.0.0", "tile_size": 16,
@@ -36,7 +40,8 @@ def rigs():
              pack_rigs_steel, pack_rigs_mill, pack_rigs_iron, pack_rigs_steelworks,
              pack_rigs_chip, pack_rigs_package, pack_rigs_early, pack_rigs_voyage,
              pack_rigs_assembly, pack_rigs_battery, pack_rigs_bench, pack_rigs_shop,
-             pack_rigs_heavy)
+             pack_rigs_heavy, pack_rigs_yard, pack_rigs_process,
+             pack_rigs_salvage, pack_rigs_sorting)
     makers = {name: make for pack in packs for name, make in pack.RIGS.items()}
     if len(makers) != sum(len(pack.RIGS) for pack in packs):
         raise ValueError("two rigs share a name")

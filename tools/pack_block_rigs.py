@@ -41,6 +41,11 @@ BLOCK_RIGS = {
     "wire_drawer_t1": "wire_bench_bronze", "wire_drawer_t2": "wire_bench_iron", "wire_drawer_t3": "bull_block", "wire_drawer_t4": "multi_block",
     "wire_drawer_t5": "wire_line", "former_t1": "screw_press_bronze", "former_t2": "screw_press_iron", "former_t3": "cam_press",
     "former_t4": "roll_former", "former_t5": "tube_mill",
+    "washer_t1": "wash_cradle", "washer_t2": "log_washer", "washer_t3": "trommel", "washer_t4": "flotation_bank",
+    "separator_t3": "magnet_drum", "separator_t4": "belt_separator", "separator_t5": "ring_magnet", "separator_t6": "ring_magnet",
+    "recycler_t2": "scrap_baler", "recycler_t3": "scrap_shear", "recycler_t4": "shredder", "recycler_t5": "recycling_line",
+    "mixer_t1": "mixing_tub", "mixer_t2": "tumbler", "mixer_t3": "edge_runner", "mixer_t4": "v_blender",
+    "centrifuge_t1": "sling_spinner", "centrifuge_t2": "basket_spinner", "centrifuge_t3": "hung_centrifuge", "centrifuge_t4": "decanter",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }

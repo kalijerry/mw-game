@@ -20,6 +20,8 @@ ALLOWED = {
     "pack_rigs_early": {"pack_rig_kit"}, "pack_rigs_chip": {"pack_rig_kit"}, "pack_rigs_voyage": {"pack_rig_kit"},
     "pack_rigs_package": {"pack_rig_kit", "pack_rigs_chip"},
     "pack_rigs_bench": {"pack_rig_kit"}, "pack_rigs_shop": {"pack_rig_kit"}, "pack_rigs_heavy": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
+    "pack_rigs_yard": {"pack_rig_kit"}, "pack_rigs_process": {"pack_rig_kit", "pack_rigs_yard"}, "pack_rigs_salvage": {"pack_rig_kit", "pack_rigs_process"},
+    "pack_rigs_sorting": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_heavy", "pack_rigs_process", "pack_rigs_works", "pack_rigs_yard"},
     "pack_rigs_battery": {"pack_rig_kit", "pack_rigs_chip"},
     "pack_rigs_assembly": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
     "pack_surface": {"pack_palette", "pack_canvas"},
