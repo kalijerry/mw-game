@@ -2774,6 +2774,7 @@ dependencies = [
  "mw-mod-magic",
  "mw-mod-plant",
  "mw-mod-power",
+ "mw-mod-powerplant",
  "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
@@ -3145,6 +3146,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-play",
+ "mw-player",
  "mw-runtime",
  "mw-scene",
  "mw-showcase",
