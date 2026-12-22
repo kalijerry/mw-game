@@ -610,6 +610,7 @@ ui.manage.none = 无
 ui.manage.info = 标识:{slug}  种子:{seed}  备份:{backup}
 ui.manage.prev = 上一份
 ui.manage.next = 下一份
+ui.manage.open_folder = 打开存档文件夹
 ui.manage.back = 返回
 ui.manage.confirm_rename = 确认重命名
 ui.manage.cancel = 取消

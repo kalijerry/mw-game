@@ -610,6 +610,7 @@ ui.manage.none = none
 ui.manage.info = ID: {slug}  Seed: {seed}  Backup: {backup}
 ui.manage.prev = Previous
 ui.manage.next = Next
+ui.manage.open_folder = Open save folder
 ui.manage.back = Back
 ui.manage.confirm_rename = Confirm rename
 ui.manage.cancel = Cancel
