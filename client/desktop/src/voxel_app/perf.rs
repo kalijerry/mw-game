@@ -180,10 +180,16 @@ impl PerfScene {
         };
         self.shell.gpu.time_of_day = 0.45;
         let shot = crate::agent::take_shot_for_draw();
-        self.shell.gpu.draw(&frame, &ctx, full, shot.as_deref())?;
+        let pre = shot.as_deref().map(crate::agent::stamp_shot);
+        let draw_res = self.shell.gpu.draw(&frame, &ctx, full, shot.as_deref());
         for (path, result) in self.shell.gpu.take_shots() {
             let _ = crate::agent::finish_shot(&path, &result);
         }
+        if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
+            crate::agent::after_shot_draw(path, pre, &draw_res);
+        }
+        crate::agent::poll_shot_timeout();
+        draw_res?;
         let running = matches!(self.screen.view, PerfView::Running { .. });
         self.shell
             .pacer

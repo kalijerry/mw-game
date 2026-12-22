@@ -214,20 +214,33 @@ impl Play {
         self.forward_remote_inventory(dt);
         let deferred =
             defer && self.may_defer() && !out.vitals.dead && self.display.same_target(out.target);
+        let mut agent_shot = None;
         if deferred {
             self.ready = Some(snapshot::Snapshot { frame, marks, full });
         } else {
             let shot = self.shot_path();
+            let pre = shot.as_deref().map(crate::agent::stamp_shot);
             let frame = Frame {
                 moving: &marks,
                 ..frame
             };
-            timed("render", || {
+            let draw_res = timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
-            })?;
+            });
+            if let Err(ref e) = draw_res {
+                if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
+                    crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
+                }
+            }
+            draw_res?;
+            agent_shot = shot.zip(pre);
             self.export_gpu();
         }
         self.report_shots();
+        if let Some((path, pre)) = agent_shot {
+            crate::agent::after_shot_draw(&path, &pre, &Ok(()));
+        }
+        crate::agent::poll_shot_timeout();
         let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;
