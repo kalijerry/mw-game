@@ -6,6 +6,7 @@ mod crew;
 mod domain;
 #[cfg(feature = "combat")]
 mod hostile;
+mod kinds;
 mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
@@ -111,18 +112,7 @@ impl Wildlife {
         limits: WildlifeLimits,
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
-        let all: Vec<(&str, ActorSpec)> = [
-            // 按名称排序，与注册表冻结后的编号一致。
-            (mw_transport::BOAT_KIND, vehicles::BOAT_SPEC),
-            (mw_transport::CART_KIND, vehicles::CART_SPEC),
-            (mw_crew::DRONE_KIND, crew::DRONE_SPEC),
-            (mw_crew::TRUCK_KIND, crew::TRUCK_SPEC),
-            (mw_village::VILLAGER_KIND, village::VILLAGER_SPEC),
-            (WANDERER, WANDERER_SPEC),
-        ]
-        .into_iter()
-        .chain(kinds.iter().copied())
-        .collect();
+        let all = kinds::with_base(kinds);
         let template = ActorsState::new(seed as u64, &all).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =

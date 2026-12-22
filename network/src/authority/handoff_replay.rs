@@ -15,8 +15,7 @@ use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_environment::EnvironmentStage;
 use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
-use mw_runtime::action::Stage;
-use mw_runtime::{Domain, RawCmd};
+use mw_runtime::{action::Stage, Domain, RawCmd};
 use mw_session::{OpId, PlayerId};
 use std::collections::BTreeSet;
 
@@ -184,6 +183,8 @@ fn redo(
             }
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if super::state::split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
+            super::circuit_chip::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
             super::factory::link::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else if super::state::split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL

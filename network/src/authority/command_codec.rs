@@ -17,9 +17,6 @@ pub(super) fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
     ])
 }
 
-/// 货单条目名的最长字节数。
-const MAX_OFFER: usize = 64;
-
 impl AuthorityCommand {
     /// 编码为规范小端载荷字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
@@ -101,19 +98,7 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos_mm);
                 Ok(out)
             }
-            Self::Village {
-                op,
-                id,
-                pos_mm,
-                offer,
-            } => {
-                ensure!(offer.len() <= MAX_OFFER, "offer id too long");
-                let mut out = vec![26, *op];
-                out.extend_from_slice(&id.to_le_bytes());
-                put_pos(&mut out, pos_mm);
-                out.extend_from_slice(offer.as_bytes());
-                Ok(out)
-            }
+            Self::Village { .. } => self.encode_village(),
             Self::FeedHound { actor_id } => {
                 let mut out = vec![9];
                 out.extend_from_slice(&actor_id.to_le_bytes());
@@ -130,6 +115,7 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos);
                 Ok(out)
             }
+            Self::Chip { pos, from } => Ok(super::circuit_chip::encode_command(pos, from)),
             Self::Factory { .. } => self.encode_factory(),
             Self::Vault { pos, op } => {
                 let mut out = vec![20];
@@ -286,18 +272,8 @@ impl AuthorityCommand {
                     order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
                 })
             }
-            26 => {
-                ensure!(
-                    (21..=21 + MAX_OFFER).contains(&input.len()) && input[0] <= 2,
-                    "bad village command"
-                );
-                Ok(Self::Village {
-                    op: input[0],
-                    id: u64::from_le_bytes(input[1..9].try_into()?),
-                    pos_mm: read_pos(&input[9..21])?,
-                    offer: std::str::from_utf8(&input[21..])?.to_owned(),
-                })
-            }
+            23 => super::circuit_chip::decode_command(input),
+            26 => Self::decode_village(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }
