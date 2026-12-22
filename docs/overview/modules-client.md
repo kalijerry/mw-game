@@ -93,7 +93,7 @@ flowchart TB
 
 ## mw-desktop　窗口与入口（`client/desktop`）
 
-- **做什么**：唯一的可执行入口 `mw-game`：窗口循环（winit）、标题主菜单、世界管理与自动备份、设置（含音频六通道、可达性、手柄改键）、联机连接表单与在线玩家列表、材质包加载、生物与环境渲染、`overlay`（HUD、聊天、地图、命令执行）、`gameui`（背包、熔炉与机器界面）、`sfx`、`probe`（遥测）、滚动日志与崩溃诊断、`--snapshot` 离屏截图、`--smoke` 无图形烟雾测试。
+- **做什么**：唯一的可执行入口 `mw-game`：窗口循环（winit）、标题主菜单、世界管理与自动备份、设置（含音频六通道、可达性、手柄改键）、联机连接表单与在线玩家列表、材质包加载、生物与环境渲染、`overlay`（HUD、聊天、地图、命令执行）、`gameui`（背包、熔炉与机器界面）、`sfx`、`probe`（遥测）、`agent`（`--agent` / `MW_AGENT=1` 代理控制：经 `mw-telemetry` 扩展邮箱在主线程处理查询、跨帧动作、合成键鼠与 PNG 截图）、滚动日志与崩溃诊断、`--snapshot` 离屏截图、`--smoke` 无图形烟雾测试。
 - **编译期特性**：`default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]`；`claims` 额外引入 `mw-mod-claims`、`mw-runtime`、`mw-save`，`gamepad` 引入 `gilrs` 手柄后端。
 - **依赖 / 被依赖**：汇总上面所有客户端包加 `mw-ui`、`mw-items`、`mw-telemetry`、可选 `mw-machine-ui` / `mw-mod-claims` / `mw-runtime` / `mw-save`。
 - **负责方**：本方。**完成度**：G0–G4 默认装配验收完成；联机界面与最小闭环已接线，桌面稳定性与加载性能持续优化。

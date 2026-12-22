@@ -60,6 +60,10 @@ impl PerfScene {
         &mut self.shell
     }
 
+    pub(in crate::voxel_app) fn window(&self) -> &winit::window::Window {
+        &self.shell.window
+    }
+
     pub fn into_shell(self) -> Shell {
         self.shell
     }
@@ -125,7 +129,8 @@ impl PerfScene {
         }
         self.follow();
         let ctx = self.shell.gui.egui_ctx().clone();
-        let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
+        raw.events.extend(crate::agent::take_egui_events());
         let mut back = false;
         let mut list = DrawList::default();
         let mut scale = self.scale;
@@ -146,6 +151,7 @@ impl PerfScene {
                 }
             }
             self.screen.draw(view, &self.settings, &mut list);
+            crate::agent::set_ui_snapshot(&list, scale);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-perf"));
             paint(
                 &c.layer_painter(layer),
@@ -173,7 +179,11 @@ impl PerfScene {
             far: 0.,
         };
         self.shell.gpu.time_of_day = 0.45;
-        self.shell.gpu.draw(&frame, &ctx, full, None)?;
+        let shot = crate::agent::take_shot_for_draw();
+        self.shell.gpu.draw(&frame, &ctx, full, shot.as_deref())?;
+        for (path, result) in self.shell.gpu.take_shots() {
+            let _ = crate::agent::finish_shot(&path, &result);
+        }
         let running = matches!(self.screen.view, PerfView::Running { .. });
         self.shell
             .pacer

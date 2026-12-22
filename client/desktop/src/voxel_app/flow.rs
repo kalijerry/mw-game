@@ -4,7 +4,7 @@ use super::Play;
 use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
-    pub(super) fn grab(&mut self, on: bool) {
+    pub(crate) fn grab(&mut self, on: bool) {
         // 触屏没有鼠标可捕获，手指直接算数。
         self.locked = on
             && (self.touch.seen()
