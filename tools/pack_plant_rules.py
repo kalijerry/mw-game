@@ -21,4 +21,17 @@ refinery_cracker | hull control flame copper
 refinery_reformer | hull control press violet
 refinery_polymerizer | hull control caster steel
 refinery_flare | hull control flame glow
+crystal_puller | hull machine crystal teal
+wafer_cleaner | hull port drop water
+wafer_implanter | hull control beam crystal
+film_coater | hull port filter violet
+wafer_etcher | hull control orbit glow
+plant_terminal_pack | hull machine chip violet
+frame_stamper | hull control press glow
+die_bonder | hull control crane glow
+wire_bonder | hull port link amber
+mold_press | hull port press teal
+trim_tester | hull machine target crystal
+flip_bonder | hull control crane glow
+stack_bonder | hull control chip glow
 """

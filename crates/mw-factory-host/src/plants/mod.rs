@@ -5,6 +5,7 @@
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 mod nuclear;
+mod pack;
 mod refinery;
 mod shared;
 mod silicon;
@@ -20,10 +21,11 @@ use crate::Industry;
 pub(crate) use nuclear::REACTOR_HALL;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 4] = [
+const PLANTS: [&Plant; 5] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
+    &pack::PLANT,
     &refinery::PLANT,
 ];
 

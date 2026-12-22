@@ -5,6 +5,10 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "husbandry")]
+mod apiary;
+#[cfg(feature = "machine")]
+mod endgame;
 #[cfg(feature = "blocks")]
 mod expedition;
 #[cfg(feature = "farm")]
@@ -25,6 +29,8 @@ mod plant;
 mod research;
 mod wire;
 
+#[cfg(feature = "machine")]
+pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 
@@ -118,10 +124,14 @@ pub fn has_site_page(block: &str) -> bool {
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK => true,
+        #[cfg(feature = "machine")]
+        b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
+        #[cfg(feature = "husbandry")]
+        mw_mod_husbandry::WOOD_BLOCK | mw_mod_husbandry::INDUSTRIAL_BLOCK => true,
         _ => {
             let _ = block;
             false
@@ -165,6 +175,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "research")]
     if let Some(page) = industry_research::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "husbandry")]
+    if let Some(page) = apiary::describe(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);

@@ -16,10 +16,12 @@
 #![forbid(unsafe_code)]
 
 mod catalog;
+mod deploy;
 mod edit;
 mod fleet;
 mod gather;
 mod ground;
+mod guess;
 mod heading;
 mod launch;
 mod mirror;
@@ -32,6 +34,7 @@ mod seen;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
+pub use deploy::Kit;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;
@@ -39,7 +42,7 @@ pub use mirror::Playback;
 pub use moving::{Gear, Moving};
 pub use park::{Cleared, Parked, Stuck};
 pub use run::Outcome;
-pub use seen::{VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use seen::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 // 宿主接线要用到的上下游类型。
 pub use mw_space_store::{Moved, Place, SpaceKey, Spaces};
 pub use mw_vehicle::{Controls, Status, Tune};

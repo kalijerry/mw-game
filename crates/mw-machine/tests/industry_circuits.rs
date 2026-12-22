@@ -30,6 +30,8 @@ fn shard_ids_equal_plan() {
     let have: BTreeSet<String> = list.iter().cloned().collect();
     assert_eq!(list.len(), have.len());
     assert_eq!(have, want);
-    // 16 条原有条目（含过滤器、晶片、芯片、壁板与门）加 28 个厂房方块，减去 4 个旧控制器、五代晶片和芯片各 1 个后为 42，再加炼化厂的终端和六种设备。
-    assert_eq!(want.len(), 42 + 7);
+    // 16 条原有条目（含过滤器、晶片、芯片、壁板与门）加 28 个厂房方块，减去 4 个旧控制器、五代晶片和芯片各 1 个后为 42。
+    // 芯片工序再加 15 个方块、11 种物品。
+    // 再加炼化厂的终端和六种设备。
+    assert_eq!(want.len(), 42 + 15 + 11 + 7);
 }
