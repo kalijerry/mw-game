@@ -63,6 +63,12 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
+        #[cfg(feature = "factory")]
+        let joined = (survival.is_some() && hand == Hand::Main)
+            .then(|| self.join_remote_line(&mut out.action, out.target, held, &mut notes))
+            .flatten();
+        #[cfg(not(feature = "factory"))]
+        let joined = None;
         let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
         if boat {
             out.action = None;
@@ -74,7 +80,11 @@ impl VoxelGame {
         if villager {
             out.action = None;
         }
-        let used = boat || villager || self.pick_remote_use(out.action);
+        let area = self.use_area_builder(&input, survival.as_deref_mut(), &mut notes);
+        if area {
+            out.action = None;
+        }
+        let used = area || boat || villager || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
@@ -119,7 +129,7 @@ impl VoxelGame {
         if pouch {
             ask.opened = Some(crate::POUCH);
         }
-        let mut placed = None;
+        let mut placed = joined;
         if let (Some(UseAction::Place(cell)), Some(block)) = (
             out.action,
             self.block_to_place(out.action, out.target, &out.camera, held),
