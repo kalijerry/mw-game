@@ -1,4 +1,4 @@
-//! 能量光球和光束：主通道里叠加发光，各档光影共用。没有要画的就不建管线。
+//! 能量光球、光束和水面的蓝光：主通道里叠加发光，各档光影共用。没有要画的就不建管线。
 //! 着色器在 `shaders/energy.wgsl`；画什么由调用方给，见 [`mw_scene::voxel::energy`]。
 use super::VoxelRenderer;
 use crate::pipeline::{Output, DEPTH};
@@ -147,7 +147,7 @@ impl VoxelRenderer {
                 .map(|b| (b, local(b.from), local(b.to)))
                 .map(|(b, from, to)| Segment {
                     from: [from[0], from[1], from[2], b.radius],
-                    to: [to[0], to[1], to[2], 0.],
+                    to: [to[0], to[1], to[2], f32::from(u8::from(b.flat))],
                     color: [b.color[0], b.color[1], b.color[2], 0.],
                 }),
         );
