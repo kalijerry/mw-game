@@ -2,7 +2,7 @@
 //! 避免玩家掉出尚未加载的地面。
 
 use crate::collide::Aabb;
-use glam::IVec3;
+use glam::{IVec3, Vec3};
 use mw_world::HarvestReq;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,8 +12,33 @@ pub enum Medium {
     Liquid,
 }
 
+/// 弯过的格子（例如大环的表皮）在真实空间里的样子。
+///
+/// 碰撞始终在直的格子里算，只有两处要折算：走多快，以及准星看到哪。
+/// 本包不认识具体形状，由适配器提供。
+pub trait Bend {
+    /// 真实速度乘上它，得到格子坐标每秒的变化。竖直方向应为 1。
+    fn pace(&self, at: Vec3) -> Vec3;
+
+    /// 从格子里的 `from` 出发，沿真实空间的直线走 `distance` 格以后，落在格子里的哪里。
+    ///
+    /// `dir` 是单位向量，按 `from` 处格子三个轴的方向给出。绕过一圈时坐标要接着往外数，
+    /// 不能跳回起点，否则射线会断开。
+    fn sight(&self, from: Vec3, dir: Vec3, distance: f32) -> Vec3;
+}
+
 pub trait VoxelView {
     fn medium(&self, cell: IVec3) -> Medium;
+
+    /// 格子是弯的时返回形状。默认是直的，主世界不用管。
+    fn bend(&self) -> Option<&dyn Bend> {
+        None
+    }
+
+    /// 重力方向，单位向量，按格子三个轴给出。倾斜的载具由适配器改，默认正下方。
+    fn down(&self) -> Vec3 {
+        Vec3::NEG_Y
+    }
 
     /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
     fn selectable(&self, _cell: IVec3) -> bool {
@@ -28,6 +53,16 @@ pub trait VoxelView {
     /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。
     fn solid_height(&self, _cell: IVec3) -> f32 {
         1.0
+    }
+
+    /// 实心格的实际碰撞盒，格内坐标（高度可超过 1）。`None` 按 [`Self::solid_height`] 的整格处理。
+    fn collision_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+        None
+    }
+
+    /// 身体在这一格里能否攀爬（梯子）。
+    fn climbable(&self, _cell: IVec3) -> bool {
+        false
     }
 
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
