@@ -6,6 +6,7 @@
 //! 本模块不认识玩法：宿主只告诉它机器在哪、朝哪、是什么状态。坐标单位 1/16 格，机器正面朝北（-Z）。
 
 pub mod book;
+pub mod craft;
 pub mod crowd;
 pub mod motion;
 mod occlude;

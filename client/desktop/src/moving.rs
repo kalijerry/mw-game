@@ -1,7 +1,7 @@
-//! 世界里每帧都在动的东西交给渲染器：掉落物、生物，和机器的立体造型。
+//! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具，和机器的立体造型。
 
 use mw_graphics::Renderer;
-use mw_play::{FrameOutput, VoxelGame};
+use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::parts::PartFrame;
@@ -24,10 +24,10 @@ impl Moving {
         &mut self,
         gpu: &mut Renderer,
         game: &mut VoxelGame,
-        out: &FrameOutput,
+        actors: &[ActorRenderInstance],
         frame: &Frame<'_>,
     ) {
-        self.drops(gpu, game, &out.actors);
+        self.drops(gpu, game, actors);
         self.machines(gpu, game, frame);
     }
 
@@ -38,6 +38,7 @@ impl Moving {
             drops::drop_meshes(&game.drop_instances(), self.revision),
             actor_mesh::actor_meshes(&game.actor_draws(actors), self.revision),
         );
+        let meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
         if let Some((voxels, device)) = gpu.voxels() {
             voxels.set_dynamic(device, &meshes);
         }
