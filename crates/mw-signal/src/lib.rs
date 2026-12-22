@@ -81,7 +81,7 @@ pub(crate) const fn net_ref(id: u32) -> u32 {
 }
 
 pub(crate) const fn driver_ref(id: u32) -> u32 {
-    id << 1 | 1
+    (id << 1) | 1
 }
 
 /// 一张网。成员格只记数量，要逐格处理时沿线搜索。

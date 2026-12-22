@@ -56,7 +56,7 @@ impl Circuit {
                     self.sinks.used[s as usize] = false;
                     let input = &mut self.sinks.input[s as usize];
                     for old in std::mem::replace(input, [NONE; 6]) {
-                        self.resubscribe(old, NONE, s << 1 | 1);
+                        self.resubscribe(old, NONE, (s << 1) | 1);
                     }
                     self.sinks.free.push(s);
                 }
@@ -261,7 +261,7 @@ impl Circuit {
                 let input = std::array::from_fn(|f| self.source_at(next(cell, f), cell));
                 let old = std::mem::replace(&mut self.sinks.input[s as usize], input);
                 for (o, n) in old.into_iter().zip(input) {
-                    self.resubscribe(o, n, s << 1 | 1);
+                    self.resubscribe(o, n, (s << 1) | 1);
                 }
                 self.mark_sink(s);
             }

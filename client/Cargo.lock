@@ -2456,6 +2456,7 @@ dependencies = [
  "mw-diet",
  "mw-factory-host",
  "mw-fluidfield",
+ "mw-gear",
  "mw-genome",
  "mw-items",
  "mw-logistics",
@@ -2493,6 +2494,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-trace",
+ "mw-transport",
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
@@ -2668,6 +2670,14 @@ version = "0.2.0"
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
 
 [[package]]
 name = "mw-ui"

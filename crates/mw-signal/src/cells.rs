@@ -45,9 +45,9 @@ impl Slot {
     fn pack(self) -> u32 {
         match self {
             Self::Empty => 0,
-            Self::Wire(i) => i << 2 | 1,
-            Self::Driver(i) => i << 2 | 2,
-            Self::Sink(i) => i << 2 | 3,
+            Self::Wire(i) => (i << 2) | 1,
+            Self::Driver(i) => (i << 2) | 2,
+            Self::Sink(i) => (i << 2) | 3,
         }
     }
 
@@ -158,9 +158,9 @@ fn filled(at: (i32, i32, i32), b: &Block) -> impl Iterator<Item = Cell> + '_ {
     let used = b.slots.iter().enumerate().filter(|(_, &v)| v != 0);
     used.map(move |(i, _)| {
         [
-            at.0 << 4 | (i % SIDE) as i32,
-            at.1 << 4 | (i / (SIDE * SIDE)) as i32,
-            at.2 << 4 | (i / SIDE % SIDE) as i32,
+            (at.0 << 4) | (i % SIDE) as i32,
+            (at.1 << 4) | (i / (SIDE * SIDE)) as i32,
+            (at.2 << 4) | (i / SIDE % SIDE) as i32,
         ]
     })
 }

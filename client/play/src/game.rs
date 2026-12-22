@@ -2,15 +2,13 @@
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
-use crate::bucket_use::bucket_use;
 use crate::dimension::{DimensionInstance, DimensionTable};
 use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::pack::PackConfig;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
-use mw_player::FrameInput;
-use mw_player::{Player, PlayerConfig};
+use mw_player::{FrameInput, Player, PlayerConfig};
 use mw_scene::voxel::{models::Models, slots::TextureSlots};
 use mw_stream::StreamConfig;
 use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
@@ -21,6 +19,7 @@ use std::sync::Arc;
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
     pub(crate) remote_edits: Option<crate::remote::Edits>,
+    pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
     /// 维度实例表。
@@ -58,6 +57,7 @@ pub struct VoxelGame {
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
+    pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。
@@ -195,6 +195,7 @@ impl VoxelGame {
         life.respawn_bed = opened.respawn_bed;
         Self {
             remote_edits: None,
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims,
@@ -223,6 +224,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
@@ -290,7 +292,8 @@ impl VoxelGame {
         }
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
-            bucket_use(self, input, survival, &mut out);
+            crate::bucket_use::bucket_use(self, input, survival, &mut out);
+            crate::vehicles::boat_use(self, input, survival, &mut out);
         }
         out
     }

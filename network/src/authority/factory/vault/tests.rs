@@ -9,8 +9,7 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
 use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
 use mw_vault_host::{Carried, DraftNames, GearOp};
-use mw_world::NameTable;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 
 const ME: PlayerId = PlayerId(7);
@@ -74,7 +73,9 @@ fn racks_survive_a_server_reopen() {
     let view = host.vault_view([3, 1, 1], None).expect("terminal online");
     assert!(view.lines.is_empty() && view.orders.is_empty());
     assert_eq!(TerminalView::decode(&view.encode()), Ok(view));
-    assert!(host.vault_view([1, 1, 1], None).is_none(), "盘架不是终端");
+    let rack = host.vault_view([1, 1, 1], None).expect("rack window");
+    assert!(matches!(rack.page, Some(RemotePage::Drive(_))) && rack.lines.is_empty());
+    assert_eq!(TerminalView::decode(&rack.encode()), Ok(rack));
     host.save(&mut store).unwrap();
     let mut after = VaultNet::new(&reg);
     assert!(after.load_state(&mut store, &items).is_empty());

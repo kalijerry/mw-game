@@ -110,7 +110,7 @@ impl Circuit {
             let level = t.op[i].eval(a, l, r, t.goal[i]);
             busy += usize::from(level != t.goal[i]);
             t.goal[i] = level;
-            t.pipe[i] = t.pipe[i] >> 4 | u32::from(level) << (4 * (delay - 1));
+            t.pipe[i] = (t.pipe[i] >> 4) | (u32::from(level) << (4 * (delay - 1)));
         }
         self.evaluated = n;
         self.changes.clear();

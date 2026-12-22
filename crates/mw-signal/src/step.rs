@@ -169,7 +169,7 @@ impl Circuit {
         if old != new {
             let flips = &mut self.sinks.flips[i];
             if *flips == 0 {
-                self.flipped.push((i as u32) << 1 | 1);
+                self.flipped.push(((i as u32) << 1) | 1);
             }
             *flips = flips.saturating_add(1);
             let cell = self.sinks.cell[i];
