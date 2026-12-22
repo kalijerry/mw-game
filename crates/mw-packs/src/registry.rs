@@ -38,6 +38,11 @@ pub fn apply_pack_physics(
     for mut ov in decl.pair_overrides {
         if ov.source_pack.is_empty() {
             ov.source_pack = source_pack.to_owned();
+        } else if ov.source_pack != source_pack {
+            return Err(PhysicsError::InvalidValue(format!(
+                "配对覆盖来源包 {:?} 与声明包 {:?} 不一致",
+                ov.source_pack, source_pack
+            )));
         }
         builder.register_pair_override(ov)?;
     }

@@ -102,6 +102,33 @@ fn pack_registry_enforces_manifest_deps_for_pair_overrides() {
             if first == "pack_a" && second == "pack_b"
     ));
 
+    let mut spoof_builder = mw_physics::PhysicsRegistryBuilder::with_defaults();
+    let spoof_err = mw_packs::apply_pack_physics(
+        &mut spoof_builder,
+        "pack_b",
+        PackPhysics {
+            materials: Vec::new(),
+            block_materials: Vec::new(),
+            pair_overrides: vec![MaterialPairOverride {
+                pair: (
+                    MaterialId("base:player".into()),
+                    MaterialId("demo:tile".into()),
+                ),
+                effective: MaterialDef {
+                    static_friction: 0.3,
+                    kinetic_friction: 0.2,
+                    restitution: 0.0,
+                },
+                source_pack: "pack_a".into(),
+            }],
+        },
+    )
+    .unwrap_err();
+    assert!(
+        matches!(spoof_err, PhysicsError::InvalidValue(_)),
+        "expected spoofing rejection, got {spoof_err:?}"
+    );
+
     let dep_reg = PackRegistry::new(vec![
         PackEntry {
             manifest: manifest("pack_a", &[]),
