@@ -105,6 +105,7 @@ impl Lens {
         gpu.time_of_day = 10. / 24.;
         let eye = on + Vec3::new(13., 7., 15.) * self.back;
         let frame = Frame {
+            up: Vec3::Y,
             eye,
             forward: (on + Vec3::Y - eye).normalize(),
             seconds: self.shots as f32,
