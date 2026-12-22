@@ -1030,6 +1030,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -1530,6 +1531,7 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-vehicle-plan",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -1857,6 +1859,10 @@ dependencies = [
  "mw-motion",
  "rapier3d",
 ]
+
+[[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
 
 [[package]]
 name = "mw-vitals"
