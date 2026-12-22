@@ -30,6 +30,8 @@ impl FactoryState {
             out.extend(sites.take_spilled());
         }
         out.extend(self.apply_structures(world, events));
+        self.pumped
+            .apply(&mut self.industry.shop.factory, world, events, events);
         self.endgame
             .apply(&mut self.industry.shop.factory, world, events);
         self.compute.apply(world, events);

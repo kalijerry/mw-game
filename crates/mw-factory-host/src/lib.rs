@@ -38,6 +38,7 @@ mod plant_catalog;
 mod plant_host;
 mod power_view;
 mod pump_drive;
+mod pumped_store;
 mod recipe_api;
 mod remote_use;
 mod residency;
@@ -54,6 +55,7 @@ mod state;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
+mod tool_use;
 mod use_block;
 mod vacuum;
 mod window;
@@ -77,11 +79,13 @@ pub use mw_mod_factory::{
     FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;
 pub use tank_window::{TankCell, TankWindow};
+pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};
 pub use use_block::UseHandler;
 pub use vacuum::{
     is_vacuum_card, vacuum_samples, VacuumCandidate, VacuumSite, SNAPSHOT_CARD, VACUUM,

@@ -57,6 +57,7 @@ python3 -B -m unittest discover -s tools
 | `mw-plant-hall` | `mw-enclosure`、`mw-world` |
 | `mw-plant-line` | `mw-machine` |
 | `mw-zone` | 无 |
+| `mw-rack` | 无 |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无，仅测试可引用 `mw-content` |
@@ -65,7 +66,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
-| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json` |
+| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json`、`mw-zone` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
 | `mw-endgame` | 无，仅测试可引用 `mw-content` 与 `serde_json` |
@@ -124,7 +125,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-drops` | `mw-runtime`、`mw-drops`、`mw-items` |
 | `mw-mod-player` | `mw-runtime`、`mw-items` |
 | `mw-mod-actors` | `mw-runtime` |
-| `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
+| `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world`、`mw-zone` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-mod-plant` | `mw-enclosure`、`mw-machine`、`mw-plant-hall`、`mw-plant-line`、`mw-power`、`mw-runtime`、`mw-world` |
 | `mw-mod-powerplant` | `mw-machine`、`mw-power`、`mw-reactor`、`mw-structure`、`mw-thermal`、`mw-world`；不依赖 `mw-runtime`，由编排层 `mw-factory-host` 驱动 |

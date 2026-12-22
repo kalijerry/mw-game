@@ -12,6 +12,11 @@ impl Renderer {
         self.screen.timer.as_ref()?.last_ms
     }
 
+    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
+    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
+        self.screen.timer.as_ref()?.last_parts
+    }
+
     /// 当前显卡、驱动与后端的详细参数。
     pub fn gpu_report(&self) -> &GpuReport {
         &self.screen.gpu
@@ -37,8 +42,28 @@ impl Renderer {
         (self.stage.targets.render, self.stage.problem())
     }
 
+    /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
+    pub fn upscaling(&self) -> bool {
+        self.stage.targets.temporal.is_some()
+    }
+
     /// 当前呈现模式名；离屏渲染没有。
     pub fn present_mode(&self) -> Option<String> {
         self.screen.present_mode().map(|m| format!("{m:?}"))
+    }
+
+    /// 离屏基准：之后不带文件名的 `draw` 也完整画一帧，画进一张内部贴图。
+    pub fn keep_offscreen_target(&mut self) {
+        let s = &self.screen;
+        self.scratch = Some(crate::capture::texture(&s.device, s.size, s.format));
+    }
+
+    /// 等显卡做完已提交的工作，基准用来隔开相邻两帧。
+    pub fn wait_idle(&self) -> Result<(), String> {
+        self.screen
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 }

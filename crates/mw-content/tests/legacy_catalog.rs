@@ -44,8 +44,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 代码追加的算力单元。
             + 1
             + 2
-            // 生态方块：七种地表、赤杉原木、四种树叶、三种花。
-            + 15
+            // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤。
+            + 16
             + (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
@@ -78,15 +78,15 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
 
     for id in original.ids() {
         let old = original.get(id);
-        let expected_id = if id.0 < door_id.0 - 15 {
+        let expected_id = if id.0 < door_id.0 - 16 {
             id
         } else {
             // 门和床之外，沙盒目录末尾还有 3 种储块。
             ItemId(id.0 + 2 + 3)
         };
-        // 生态方块 15 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
+        // 生态方块 16 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
-            ItemId(expected_id.0 + 15)
+            ItemId(expected_id.0 + 16)
         } else {
             expected_id
         };
@@ -183,6 +183,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 8
             // 充电垫 4 条：一档充一级电池，三档充一至三级（空电池变满电池）
             + 4
+            // 手持工具的暂定配方：线缆钳 1 条
+            + 1
             // 储块 6 条：铜、铁、煤各压一条、拆一条
             + 6
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
@@ -262,7 +264,7 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
-    assert_eq!(items.len(), 107);
+    assert_eq!(items.len(), 108);
     assert_eq!(recipes.all().len(), 33);
 }
 

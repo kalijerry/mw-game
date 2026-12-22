@@ -111,8 +111,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     // 另加沙盒目录里的 3 种储块。
-    // 再加生态方块 15 种。
-    let old = 354 + 2 + 3 + 15;
+    // 再加生态方块 16 种。
+    let old = 354 + 2 + 3 + 16;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -205,6 +205,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.farm_recipes, 2 + 2 + 3 + 1);
     // 充电垫：一档充一级电池 1 条，三档充一至三级 3 条。
     assert_eq!(r.charge_recipes, 1 + 3);
+    // 手持工具：线缆钳 1 条。
+    assert_eq!(r.tool_recipes, 1);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

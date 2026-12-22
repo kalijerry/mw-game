@@ -1,5 +1,6 @@
 //! Shader packs: a directory holding `voxel.wgsl` (baseline tier) and
-//! optionally `voxel_high.wgsl` (shadows, volumetric light, reflections).
+//! optionally `voxel_low.wgsl` (sky, one shadow tap, warm lamps, for entry GPUs)
+//! and `voxel_high.wgsl` (shadows, volumetric light, reflections).
 //! Anything missing or failing validation falls back to the built-in baseline.
 //!
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
@@ -12,16 +13,42 @@
 use std::path::Path;
 
 pub const BUILTIN: &str = include_str!("voxel.wgsl");
-pub const BUILTIN_HIGH: &str = include_str!("voxel_high.wgsl");
+/// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
+/// 阴影、云和光柱。
+macro_rules! shared_with {
+    ($($own:literal),+) => {
+        concat!(
+            include_str!("shaders/frame.wgsl"),
+            include_str!("shaders/sky.wgsl"),
+            include_str!("shaders/surface.wgsl"),
+            $(include_str!($own)),+
+        )
+    };
+}
+pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
+pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl");
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
-/// Extra entry point the high tier must provide for the shadow pass.
-pub const HIGH_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
+/// Extra entry point the shadowed tiers must provide for the shadow pass.
+pub const SHADOW_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Baseline,
+    /// 入门显卡和核显：晚霞、方块云、近处阴影、暖色灯火、水面反天空。
+    Low,
     High,
+}
+
+impl Tier {
+    /// 阴影图的边长（纹素）和覆盖半径（格）；基础档没有阴影图。
+    pub fn shadow_map(self) -> Option<(u32, f32)> {
+        match self {
+            Self::Baseline => None,
+            Self::Low => Some((1024, 48.)),
+            Self::High => Some((2048, super::shadow::RADIUS)),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -41,6 +68,14 @@ impl ShaderPack {
         }
     }
 
+    pub fn builtin_low() -> Self {
+        Self {
+            source: BUILTIN_LOW.into(),
+            tier: Tier::Low,
+            origin: "内置低档".into(),
+        }
+    }
+
     pub fn builtin_high() -> Self {
         Self {
             source: BUILTIN_HIGH.into(),
@@ -53,18 +88,23 @@ impl ShaderPack {
     pub fn builtin_for(tier: Tier) -> Self {
         match tier {
             Tier::Baseline => Self::builtin(),
+            Tier::Low => Self::builtin_low(),
             Tier::High => Self::builtin_high(),
         }
     }
 
-    /// Reads the best tier available in `dir` that does not exceed `want`.
+    /// Reads `want` from `dir`, or the baseline when that tier is missing there.
     pub fn load(dir: Option<&Path>, want: Tier) -> Self {
         let Some(dir) = dir else {
             return Self::builtin_for(want);
         };
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
         let candidates = [
-            (want == Tier::High).then_some(("voxel_high.wgsl", Tier::High)),
+            match want {
+                Tier::Baseline => None,
+                Tier::Low => Some(("voxel_low.wgsl", want)),
+                Tier::High => Some(("voxel_high.wgsl", want)),
+            },
             Some(("voxel.wgsl", Tier::Baseline)),
         ];
         for (name, tier) in candidates.into_iter().flatten() {
@@ -81,8 +121,8 @@ impl ShaderPack {
 }
 
 pub fn has_entry_points(source: &str, tier: Tier) -> bool {
-    let extra: &[&str] = if tier == Tier::High {
-        &HIGH_ENTRY_POINTS
+    let extra: &[&str] = if tier.shadow_map().is_some() {
+        &SHADOW_ENTRY_POINTS
     } else {
         &[]
     };
@@ -99,6 +139,7 @@ mod tests {
     #[test]
     fn builtin_declares_every_entry_point() {
         assert!(has_entry_points(BUILTIN, Tier::Baseline));
+        assert!(has_entry_points(BUILTIN_LOW, Tier::Low));
         assert!(has_entry_points(BUILTIN_HIGH, Tier::High));
         assert!(
             !has_entry_points(BUILTIN, Tier::High),
