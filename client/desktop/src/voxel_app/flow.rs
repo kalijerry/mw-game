@@ -208,6 +208,7 @@ impl Play {
             super::view::marks(out, &self.game)
         };
         marks.extend(cargo);
+        marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
         if let Some((min, max)) = self.game.build_outline() {
