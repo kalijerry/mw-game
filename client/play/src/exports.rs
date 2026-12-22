@@ -71,6 +71,7 @@ pub use {
     crate::pipes::{FilterError, Pipes},
     crate::production_api::ProductionSnapshot,
     crate::registry_setup::station_book,
+    crate::remote::{QuickCmd, QuickReply},
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
