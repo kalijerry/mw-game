@@ -72,9 +72,10 @@ pub fn far_column(blocks: &Registry) -> Vec<(ChunkPos, Chunk)> {
 }
 
 /// 存档里先记着一座开了张的发射台：一舱 300 份刚要到，2 秒后发下一舱。
-pub fn voyage_record() -> Vec<u8> {
+/// `site` 是起航控制台，`clock` 是开服时的货运时钟。
+pub fn voyage_record(site: [i32; 3], clock: u64) -> Vec<u8> {
     let home = Station {
-        site: Some(AT),
+        site: Some(site),
         ..Station::default()
     };
     let mut far = Station {
@@ -85,7 +86,7 @@ pub fn voyage_record() -> Vec<u8> {
     far.freight.advance(600_000, 2, |_| true);
     let mut out = Vec::new();
     out.extend(1u64.to_le_bytes());
-    out.extend(1_198_000u64.to_le_bytes());
+    out.extend(clock.to_le_bytes());
     out.push(2);
     for (dim, station) in [("base:overworld", home), ("base:far", far)] {
         out.push(dim.len() as u8);
@@ -97,7 +98,7 @@ pub fn voyage_record() -> Vec<u8> {
     out
 }
 
-pub fn fuel_chest() -> Result<Containers> {
+pub fn fuel_chest(at: [i32; 3]) -> Result<Containers> {
     let reg = Arc::new(items()?);
     let mut cells = vec![None; CHEST_SLOTS];
     let coke = reg.id("coke").expect("coke");
@@ -105,7 +106,7 @@ pub fn fuel_chest() -> Result<Containers> {
         *cell = Some(mw_items::ItemStack::new(coke, 64));
     }
     let mut all = Containers::new(reg.clone());
-    all.insert(CHEST, Chest::from_slots(cells, reg));
+    all.insert(at, Chest::from_slots(cells, reg));
     Ok(all)
 }
 
@@ -158,9 +159,9 @@ pub fn make_save(dir: &Path, freight: bool) -> Result<()> {
     if freight {
         store.write_state(
             "chests",
-            &fuel_chest()?.encode().map_err(anyhow::Error::msg)?,
+            &fuel_chest(CHEST)?.encode().map_err(anyhow::Error::msg)?,
         )?;
-        store.write_state("authority-voyage", &voyage_record())?;
+        store.write_state("authority-voyage", &voyage_record(AT, 1_198_000))?;
         let far = mw_worldgen::dimension::DimensionId::parse(mw_voyage::FAR_DIMENSION)
             .map_err(anyhow::Error::msg)?;
         store.in_dimension(&far.file_slug(), |s| {

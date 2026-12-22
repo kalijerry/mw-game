@@ -88,7 +88,7 @@ pub(super) fn use_block(
         return Ok(Some(receipt));
     }
     let target = match ship {
-        Some(ship) if st.cur_dim.is_main() => launch(st, ticket, who, ship, pos)?,
+        Some(ship) if st.cur_dim.is_main() => launch(st, who, ship, pos)?,
         _ if st.cur_dim.is_main() => bail!("已经在本土"),
         _ => DimensionId::main(),
     };
@@ -121,7 +121,6 @@ pub(super) fn use_block(
 /// 核对舱和燃料、扣燃料、第一次去时放信标。返回目的维度。
 fn launch(
     st: &mut AuthorityState,
-    ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
     ship: Ship,
     console: [i32; 3],
@@ -164,7 +163,7 @@ fn launch(
     };
 
     if st.players.remembered(player, target.as_str()).is_none() {
-        st.in_dim(&target, |st| place_beacon(st, ticket, who))??;
+        st.in_dim(&target, |st| place_beacon(st, who))??;
     }
 
     // 记下本土的起航台：货运从它旁边的箱子里扣燃料、往里面卸货。
@@ -200,11 +199,7 @@ fn launch(
 }
 
 /// 在当前换进的外域里找一处地面放信标，并把它记作该维度的出生点。
-fn place_beacon(
-    st: &mut AuthorityState,
-    ticket: &[u8; 32],
-    who: (PlayerId, OpId, u64, Digest),
-) -> Result<()> {
+fn place_beacon(st: &mut AuthorityState, who: (PlayerId, OpId, u64, Digest)) -> Result<()> {
     let spawn = st.spawn.unwrap_or_default().map(|v| v as i32);
     let (x, z) = (spawn[0], spawn[2]);
     for y in (0..SKY).step_by(mw_world::CHUNK_SIZE as usize) {
@@ -224,10 +219,11 @@ fn place_beacon(
     };
     let cell = [x + 2, ground + 1, z];
     let chunk = BlockPos::new(cell[0], cell[1], cell[2]).chunk();
-    st.grants
-        .can_edit(ticket, chunk)
-        .ok_or_else(|| anyhow!("chunk access denied"))?;
+    // 只看授权规则，不看视距：玩家这时还在本土，起航台离外域出生处可以很远。
     let (player, op, now, _) = who;
+    if !st.grants.owns(player, chunk) {
+        bail!("chunk access denied");
+    }
     let payload = format!("place {} {} {} {BEACON}", cell[0], cell[1], cell[2]).into_bytes();
     let part = st.world_part(TERRAIN_ID, (player.0, op.0), &payload);
     let game = (player, op, st.world.now_ms(), who.3);
