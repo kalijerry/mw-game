@@ -20,6 +20,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_sandbox::charge::register_charge_blocks(&mut reg)?;
     mw_sandbox::hopper::register_hopper_blocks(&mut reg)?;
     mw_sandbox::construction::register_construction_blocks(&mut reg)?;
+    mw_sandbox::rail::register_rail_blocks(&mut reg)?;
     mw_circuit::register_blocks(&mut reg)?;
     mw_sandbox::campfire::register_campfire_blocks(&mut reg)?;
     mw_sandbox::casting_bed::register_casting_blocks(&mut reg)?;

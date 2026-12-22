@@ -57,6 +57,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             // 斧和铲。
             + 6
             + 1 // 剪刀。
+            + 3 // 铁轨两种与矿车。
             // 库网五至七级组件与盘、巨库方块。
             + 15
             // 农耕包的堆肥和四种树苗。
@@ -101,6 +102,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         264 + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 3 // 木船、鱼竿与烤鱼。
+            + 3 // 铁轨两种与矿车。
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11

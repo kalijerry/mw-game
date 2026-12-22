@@ -1439,6 +1439,55 @@
     "item": "casting_bed",
     "count": 1
    }
+  },
+  {
+   "id": "rail",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "ISI",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "rail",
+    "count": 16
+   }
+  },
+  {
+   "id": "rail_booster",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    "CSC",
+    "C C"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "rail_booster",
+    "count": 6
+   }
+  },
+  {
+   "id": "cart",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "cart",
+    "count": 1
+   }
   }
   ]
 }

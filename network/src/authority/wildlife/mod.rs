@@ -1,6 +1,5 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
-mod boats;
 mod client;
 mod domain;
 #[cfg(feature = "combat")]
@@ -18,6 +17,7 @@ mod tests;
 mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
+mod vehicles;
 mod wire;
 
 use super::AuthorityGrants;
@@ -62,7 +62,7 @@ pub(super) struct Wildlife {
     streams: Streams,
     loaded: BTreeSet<ChunkPos>,
     physics: physics::PhysicsHost,
-    /// 正在乘船的玩家与船的编号。只在内存里，重启后都算下了船。
+    /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
 }
 
@@ -102,7 +102,8 @@ impl Wildlife {
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
         let all: Vec<(&str, ActorSpec)> = [
-            (mw_transport::BOAT_KIND, boats::BOAT_SPEC),
+            (mw_transport::BOAT_KIND, vehicles::BOAT_SPEC),
+            (mw_transport::CART_KIND, vehicles::CART_SPEC),
             (WANDERER, WANDERER_SPEC),
         ]
         .into_iter()

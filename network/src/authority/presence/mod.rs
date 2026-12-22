@@ -234,7 +234,7 @@ impl AuthorityState {
                 p.published = true;
                 self.active_players.insert(id, now);
                 self.grants.track_position(id, proposed.feet);
-                self.drag_boat(id, proposed.feet);
+                self.drag_vehicle(id, proposed.feet);
             }
         }
         Ok(Presence {
@@ -250,11 +250,12 @@ impl AuthorityState {
 mod tests;
 
 impl AuthorityState {
-    /// 乘船的人走了，船跟着走。
-    fn drag_boat(&mut self, id: PlayerId, feet: [f32; 3]) {
+    /// 乘载具的人走了，载具跟着走。
+    fn drag_vehicle(&mut self, id: PlayerId, feet: [f32; 3]) {
         let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
-        let wet = super::exec_boat::afloat(self, under);
-        self.wildlife.follow_rider(id.0, feet, |_| wet);
+        let wet = super::exec_vehicle::afloat(self, under);
+        let railed = super::exec_vehicle::on_rail(self, under);
+        self.wildlife.follow_rider(id.0, feet, |_| wet, |_| railed);
     }
 }
 

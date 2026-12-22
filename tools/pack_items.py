@@ -221,6 +221,11 @@ def base_shape_icons(t):
     out["stool"] = shape("planks", ((3, 8, 3), (13, 10, 13)), *(((x, 0, z), (x + 2, 8, z + 2)) for x in (4, 10) for z in (4, 10)))
     out["lantern"] = shape("bar_iron", ((5, 0, 5), (11, 1, 11)), ((5, 7, 5), (11, 8, 11)), ((6.5, 8, 6.5), (9.5, 10, 9.5)),
                            *(((x, 1, z), (x + 1, 7, z + 1)) for x in (5, 10) for z in (5, 10)))
+    ties = tuple(((2, 0, z), (14, 1, z + 2)) for z in (2, 7, 12))
+    for key, metal in (("rail", "bar_iron"), ("rail_booster", "carpet_orange")):
+        out[key] = shape(metal, ((4, 1, 0), (6, 3, 16)), ((10, 1, 0), (12, 3, 16)), *ties)
+    out["cart"] = shape("bar_iron", ((2, 2, 3), (14, 4, 13)), ((2, 4, 3), (14, 10, 5)), ((2, 4, 11), (14, 10, 13)),
+                        ((2, 4, 5), (4, 10, 11)), ((12, 4, 5), (14, 10, 11)))
     out["fence_wood"] = shape("ladder_rail", ((2, 0, 6), (5, 16, 10)), ((11, 0, 6), (14, 16, 10)),
                               ((0, 4, 7), (16, 7, 9)), ((0, 10, 7), (16, 13, 9)))
     out["fence_gate_wood"] = shape("ladder_rail", ((0, 0, 6), (2, 16, 10)), ((14, 0, 6), (16, 16, 10)),

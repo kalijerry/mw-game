@@ -1349,6 +1349,27 @@
     "speed_pct": 600,
     "max_durability": 240
    }
+  },
+  {
+   "key": "rail",
+   "name": "铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9079434
+  },
+  {
+   "key": "rail_booster",
+   "name": "加速铁轨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15105570
+  },
+  {
+   "key": "cart",
+   "name": "矿车",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 7763574
   }
   ]
 }

@@ -12,6 +12,7 @@ pub mod doors;
 pub mod fishing;
 pub mod hopper;
 pub mod mapping;
+pub mod rail;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
