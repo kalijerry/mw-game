@@ -7,7 +7,7 @@ use glam::Vec3;
 /// 大气外的阳光。略偏暖，正午落到地面接近白色。
 const SUN: Vec3 = Vec3::new(1.38, 1.27, 1.24);
 /// 月光。真实的月光只有阳光的四十万分之一，这里按人眼适应后的感觉放大，并偏蓝。
-const MOON: Vec3 = Vec3::new(0.0135, 0.0175, 0.0245);
+const MOON: Vec3 = Vec3::new(0.0112, 0.0168, 0.0275);
 /// 没有日月时夜空自己的微光。
 const NIGHT: Vec3 = Vec3::new(0.00016, 0.00024, 0.00042);
 /// 看天空时离地多高，千米。
@@ -138,7 +138,7 @@ fn gather(air: &Atmosphere, bodies: &[Body], main: Body, overcast: f32, storm: f
         .map(|b| b.light * air.through(GROUND, b.dir.y) * b.dir.y.max(0.))
         .sum();
     let whole = direct + level(&upper);
-    let grey = Vec3::splat(luma(whole)).lerp(whole, 0.25) * (0.30 - 0.17 * storm);
+    let grey = Vec3::splat(luma(whole)).lerp(whole, 0.2) * Vec3::new(0.95, 1., 1.07) * (0.30 - 0.17 * storm);
     let below = SOIL * (main.light * main.dir.y + level(&upper).lerp(grey, overcast));
     // 各阶的归一系数，已乘上白面按余弦收光的折减（1、2/3、1/4）。
     const Y: [f32; 9] = [

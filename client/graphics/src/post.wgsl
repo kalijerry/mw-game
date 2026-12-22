@@ -31,7 +31,7 @@ const DARKEST = 0.85;
 const LIGHTEST = 1.7;
 // 最高档的同一组数。月夜只有白天的百分之一亮，要补回大半，但夜里仍然是夜里。
 const FILM_MIDDLE = 0.17;
-const FILM_RECOVER = 0.74;
+const FILM_RECOVER = 0.56;
 const FILM_DARKEST = 0.45;
 const FILM_LIGHTEST = 9.;
 

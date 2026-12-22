@@ -10,10 +10,10 @@ const TOP = 6460.;
 const HEIGHT = 0.2;
 const STEPS = 32;
 const RAYLEIGH = vec3(5.802e-3, 13.558e-3, 33.1e-3);
-const MIE = 3.996e-3;
-const MIE_EXTINCTION = 8.396e-3;
+const MIE = vec3(20e-3, 25e-3, 32e-3);
+const MIE_EXTINCTION = vec3(21.5e-3, 26.8e-3, 34e-3);
 const OZONE = vec3(0.650e-3, 1.881e-3, 0.085e-3);
-const FORWARD = 0.8;
+const FORWARD = 0.76;
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
 

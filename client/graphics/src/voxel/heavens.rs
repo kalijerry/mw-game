@@ -19,7 +19,7 @@ const SHADER: &str = concat!(
 const FIRST: u32 = 2;
 /// 日月看上去的角半径，弧度。比真实的大几倍，方块世界的视野里才像样。
 const SUN_RADIUS: f32 = 0.013;
-const MOON_RADIUS: f32 = 0.024;
+const MOON_RADIUS: f32 = 0.018;
 /// 方向变化小于它（弧度）时沿用上次的结果。
 const STILL: f32 = 0.0004;
 

@@ -11,11 +11,12 @@ use std::sync::OnceLock;
 pub const GROUND: f32 = 6360.;
 pub const TOP: f32 = 6460.;
 const RAYLEIGH: Vec3 = Vec3::new(5.802e-3, 13.558e-3, 33.1e-3);
-const MIE: f32 = 3.996e-3;
-const MIE_EXTINCTION: f32 = 8.396e-3;
+/// 尘埃和水汽。总厚度约 0.03，相当于晴朗而不算特别通透的天；对蓝光挡得更多，落日才红。
+const MIE: Vec3 = Vec3::new(20e-3, 25e-3, 32e-3);
+const MIE_EXTINCTION: Vec3 = Vec3::new(21.5e-3, 26.8e-3, 34e-3);
 const OZONE: Vec3 = Vec3::new(0.650e-3, 1.881e-3, 0.085e-3);
 /// 米氏散射向前的程度。
-pub const FORWARD: f32 = 0.8;
+pub const FORWARD: f32 = 0.76;
 /// 地面的平均反光率，只影响高次散射和从下往上照的光。
 pub const SOIL: f32 = 0.22;
 
@@ -27,7 +28,7 @@ pub const SPREAD_SIZE: usize = 32;
 /// 一处空气对光的作用，每千米。
 struct Air {
     rayleigh: Vec3,
-    mie: f32,
+    mie: Vec3,
     extinction: Vec3,
 }
 
@@ -38,7 +39,7 @@ fn air(height: f32) -> Air {
     Air {
         rayleigh: RAYLEIGH * r,
         mie: MIE * m,
-        extinction: RAYLEIGH * r + Vec3::splat(MIE_EXTINCTION * m) + OZONE * o,
+        extinction: RAYLEIGH * r + MIE_EXTINCTION * m + OZONE * o,
     }
 }
 
@@ -165,7 +166,7 @@ impl Atmosphere {
                 let p = at + dir * ((k as f32 + 0.5) * step);
                 let pr = p.length();
                 let a = air(pr - GROUND);
-                let scatter = a.rayleigh + Vec3::splat(a.mie);
+                let scatter = a.rayleigh + a.mie;
                 let fade = exp(-a.extinction * step);
                 let gain = clear * (Vec3::ONE - fade) / a.extinction.max(Vec3::splat(1e-7));
                 second += gain * scatter * self.through(pr, sun.dot(p / pr)) / (4. * PI);
@@ -198,8 +199,8 @@ impl Atmosphere {
             for body in bodies {
                 let c = dir.dot(body.dir);
                 let mu = body.dir.dot(p / r);
-                let once = a.rayleigh * rayleigh_phase(c) + Vec3::splat(a.mie * mie_phase(c));
-                let many = (a.rayleigh + Vec3::splat(a.mie)) * self.many(r, mu);
+                let once = a.rayleigh * rayleigh_phase(c) + a.mie * mie_phase(c);
+                let many = (a.rayleigh + a.mie) * self.many(r, mu);
                 // 白面把照度除以 π 反射出来，这里乘回去。
                 sum += gain * (once * self.through(r, mu) + many) * body.light * PI;
             }

@@ -6,6 +6,7 @@
 
 // 每格空气挡掉多少远处的光。晴天 400 格外的山仍要看得清。
 const AIR = 0.00055;
+const RICH = 1.25;
 
 // 天光落在朝 n 的白面上的亮度。
 fn sky_on(n: vec3<f32>) -> vec3<f32> {
@@ -20,7 +21,9 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let up = clamp(dir.y, 0., 1.);
     if !on(FX_SKY) { return to_linear(mix(g.horizon.rgb, g.zenith.rgb, sqrt(up))) * 0.8; }
     let uv = vec2(atan2(dir.z, dir.x) / 6.2831853 + 0.5, sqrt(asin(up) / 1.5707963));
-    let open = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
+    let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
+    // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
+    let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, RICH), vec3(0.));
     let grey = sky_on(vec3(0., 1., 0.)) * (0.72 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
@@ -78,7 +81,7 @@ fn through_air(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
     let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
     var c = sky_toward(dir);
-    let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - day.cloud.w);
+    let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住。
     c += stars(dir) * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);

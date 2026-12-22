@@ -4,6 +4,7 @@ use super::VoxelRenderer;
 use crate::effect::GeometryInputs;
 use crate::pipeline::{Output, DEPTH};
 use crate::targets;
+use mw_scene::voxel::daylight::Daylight;
 use wgpu::*;
 
 /// 四张贴图的格式，各四字节。
@@ -225,6 +226,11 @@ impl VoxelRenderer {
         }
     }
 
+    /// 这一刻的光。只有最高档按大气计算，其余档没有。
+    pub(crate) fn daylight(&self) -> Option<&Daylight> {
+        self.heavens.daylight().filter(|_| self.caps().deferred)
+    }
+
     /// 几何贴图画完后，给附加通道看的部分。
     pub(crate) fn geometry_inputs<'a>(
         &'a self,
@@ -239,7 +245,7 @@ impl VoxelRenderer {
             shape,
             light,
             material,
-            daylight: self.heavens.daylight()?,
+            daylight: self.daylight()?,
         })
     }
 

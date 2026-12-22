@@ -103,6 +103,8 @@ impl Caps {
     };
     const TOP: Self = Self {
         deferred: true,
+        // 旧光柱是一层均匀的灰，等按云影和雾算的体积光来换。
+        shafts: false,
         ..Self::HIGH
     };
 }
