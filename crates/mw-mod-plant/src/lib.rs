@@ -14,6 +14,7 @@ mod hall;
 mod haul;
 mod running;
 mod save;
+mod shelter;
 mod site;
 mod stall;
 mod survey;
