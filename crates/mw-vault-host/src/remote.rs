@@ -76,7 +76,7 @@ impl TerminalView {
         w.u32(self.lines.len() as u32);
         for l in &self.lines {
             w.bytes(l.key.as_bytes())
-                .u32(u32::from(l.fluid) | u32::from(l.craftable) << 1)
+                .u32(u32::from(l.fluid) | (u32::from(l.craftable) << 1))
                 .u64(l.count);
         }
         w.u32(self.orders.len() as u32);
