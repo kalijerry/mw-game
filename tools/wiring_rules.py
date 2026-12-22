@@ -169,14 +169,14 @@ WIRING = {
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-behavior", "mw-combat", "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-fleet", "mw-rehearsal", "mw-fluidfield",
-        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-motion", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
+        "mw-gear", "mw-genome", "mw-forge-ring", "mw-items", "mw-landmark", "mw-motion", "mw-ring", "mw-space", "mw-space-mesh", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-circuit", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-casting", "mw-ruins", "mw-hamlet", "mw-sandbox", "mw-village", "mw-voyage",
-        "mw-save", "mw-scene", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
+        "mw-save", "mw-scene", "mw-sculpt", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
         "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {

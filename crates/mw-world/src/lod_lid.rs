@@ -6,8 +6,21 @@ use crate::coords::BlockPos;
 use crate::mesh::FLAG_LIQUID_SURFACE;
 use crate::world::BlockAccess;
 
+/// 投出 `most` 的粗格该画成什么：盖着冰的水画成冰，其余不变。
+pub(crate) fn shown(
+    step: i32,
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    cell: [i32; 3],
+    most: BlockId,
+) -> BlockId {
+    let lid = registry.is_liquid(most);
+    let lid = lid.then(|| over_liquid(step, world, registry, cell));
+    lid.flatten().unwrap_or(most)
+}
+
 /// 粗格 `cell` 里盖住至少一半列的那种透明整方块，没有就是 `None`。
-pub(crate) fn over_liquid(
+fn over_liquid(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,

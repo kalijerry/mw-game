@@ -1790,6 +1790,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-ring",
  "mw-space",
  "mw-world",
@@ -1941,6 +1942,13 @@ version = "0.2.0"
 dependencies = [
  "mlua",
  "mw-filter",
+]
+
+[[package]]
+name = "mw-sculpt"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
