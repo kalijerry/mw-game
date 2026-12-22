@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 
-use crate::gaps::{near, touches};
+use crate::gaps::{near, touches, MAX_GAPS};
 use crate::recall::{decode, Last, Recalled};
 use crate::scan::{Formed, Scan, Verdict};
 use crate::shell::{holes, Limits, Shell};
@@ -86,7 +86,15 @@ impl Room {
         };
         // 上次的内部和边界都答得出，走到答不出的格说明边界破了，不必等外面的区块。
         if let (Verdict::Unloaded(_), Some(formed)) = (&verdict, formed) {
-            let gaps = holes(&seen, &formed.interior, decode);
+            // 上次成形之后的改动都记着，不必为找洞再扫一遍；存档与世界不符时才扫。
+            let opened = |(&p, &s): (&BlockPos, &Shell)| {
+                (s == Shell::Open && !formed.interior.contains(p)).then_some(p)
+            };
+            let mut gaps: Vec<_> = self.edits.iter().filter_map(opened).collect();
+            gaps.truncate(MAX_GAPS);
+            if gaps.is_empty() {
+                gaps = holes(&seen, &formed.interior, decode);
+            }
             if !gaps.is_empty() {
                 verdict = Verdict::Leaking(gaps);
             }
@@ -110,7 +118,10 @@ impl Room {
         }
         match &self.verdict {
             Some(Verdict::Formed(f)) => touches(&f.interior, pos),
-            Some(Verdict::Leaking(gaps)) => near(gaps, pos),
+            // 不补洞、改从里面隔开也能封住；外面有区块没载入时，搭在洞外的墙也算。
+            Some(Verdict::Leaking(gaps)) => {
+                near(gaps, pos) || self.holds(pos) || !self.absent.is_empty()
+            }
             // 超限、未加载或起点无效时没有完整内部，任何外壳改动都值得重试。
             Some(_) => true,
             None => false,

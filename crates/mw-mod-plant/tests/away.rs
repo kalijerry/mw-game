@@ -190,3 +190,50 @@ fn a_chunk_that_returns_without_an_event_is_noticed() {
     run(&world, &mut site, &mut Io::default(), 50);
     assert!(site.view(TERM).unwrap().formed);
 }
+
+/// 漏着时不补原来的洞，改在里面砌墙隔开：不管外面有没有区块不在场，都要重检成形。
+#[test]
+fn walling_off_a_hole_from_inside_seals_the_hall() {
+    for gone in [None, Some(ChunkPos::new(0, 1, 0))] {
+        let (mut world, mut site) = built();
+        run(&world, &mut site, &mut Io::default(), 1_000);
+        world.1.extend(gone);
+        world.set(&mut site, p(5, 1, 3), AIR);
+        run(&world, &mut site, &mut Io::default(), 50);
+        assert!(!site.view(TERM).unwrap().formed);
+        for y in 0..3 {
+            for z in 0..5 {
+                world.set(&mut site, p(1, y, z), WALL);
+                run(&world, &mut site, &mut Io::default(), 50);
+            }
+        }
+        assert!(site.view(TERM).unwrap().formed, "{gone:?}");
+    }
+}
+
+/// 读档后机器已经一台不剩：在制批次的投料退回库存，拆终端时一件不少。
+#[test]
+fn batches_whose_devices_are_gone_after_a_load_give_back_their_inputs() {
+    let (mut world, mut site) = built();
+    let mut io = Io {
+        stock: 2,
+        ..Io::default()
+    };
+    // 洁净度到 90 才开工，此时两批都在制。
+    run(&world, &mut site, &mut io, 92_000);
+    assert_eq!(site.view(TERM).unwrap().busy, 2);
+    let mut back = reload(&site);
+    for z in [1, 3] {
+        world.0.insert(p(2, 0, z), AIR);
+    }
+    back.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
+    run(&world, &mut back, &mut Io::default(), 50);
+    assert_eq!(back.view(TERM).unwrap().devices, 0);
+    let removed = WorldEvent::BlockChanged {
+        pos: TERM,
+        old: TERMINAL,
+        new: AIR,
+    };
+    let gone = back.on_events(&world, &[removed]);
+    assert_eq!(gone[0].1.get(&Res::Item(10)), Some(&2));
+}

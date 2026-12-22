@@ -144,28 +144,34 @@ impl Hall {
         self.line.intake.per_second = count(PortKind::In) * PORT_RATE;
         self.line.output.per_second = count(PortKind::Out) * PORT_RATE;
         self.ports = ports;
-        if let Some(bytes) = self.saved_line.take() {
-            if let Err(e) = self.line.restore(&bytes) {
-                eprintln!("厂房生产状态读不出，已跳过：{e}");
-            }
-        }
+        self.restore_line(catalog);
         self.stale = false;
     }
 
     /// 终端拆掉时厂内的全部实物。读档后还没等到设备的，先按设备表接回生产状态再清点。
     pub fn dismantle(mut self, catalog: &Catalog) -> Stock {
-        if let Some(bytes) = self.saved_line.take() {
-            for (i, spec) in catalog.devices.iter().enumerate() {
-                // 坐标只当身份用；台数不够的批次会退回投料，总量不变。
-                let _ = self
-                    .line
-                    .add_device([i as i32, 0, 0], &spec.model, &spec.recipe, 0);
-            }
-            if let Err(e) = self.line.restore(&bytes) {
-                eprintln!("厂房生产状态读不出，已跳过：{e}");
-            }
-        }
+        self.restore_line(catalog);
         self.line.dismantle()
+    }
+
+    /// 接回存档里的生产状态。设备已经拆掉的批次把投料退回库存，不丢。
+    fn restore_line(&mut self, catalog: &Catalog) {
+        let Some(bytes) = self.saved_line.take() else {
+            return;
+        };
+        // 每种设备先临时放一台，让每一批都有工位组可回；撤掉时多出来的批次自动退料。
+        let stand_in = |i: usize| [i as i32, i32::MIN, 0];
+        for (i, spec) in catalog.devices.iter().enumerate() {
+            let _ = self
+                .line
+                .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+        }
+        if let Err(e) = self.line.restore(&bytes) {
+            eprintln!("厂房生产状态读不出，已跳过：{e}");
+        }
+        for i in 0..catalog.devices.len() {
+            self.line.remove_device(stand_in(i));
+        }
     }
 
     fn sync_devices(&mut self, catalog: &Catalog, devices: BTreeMap<BlockPos, usize>) {

@@ -103,10 +103,11 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
 }
 
 impl Hall {
-    fn saved(&self) -> Saved {
+    /// `checking` 时改动还没检完，内部不可信，不存；读回后等区块到齐重检。
+    fn saved(&self, checking: bool) -> Saved {
         Saved {
             air: self.air.units(),
-            formed: self.formed.as_ref().map(|f| {
+            formed: self.formed.as_ref().filter(|_| !checking).map(|f| {
                 let runs = f.interior.runs().collect();
                 (runs, f.doors.clone(), f.digest)
             }),
@@ -119,7 +120,8 @@ impl PlantSite {
     /// 全部厂房的存档字节，含还没等到终端出现的。
     pub fn save(&self) -> Vec<u8> {
         let mut all = self.pending.clone();
-        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved())));
+        let checking = |h: &Hall| self.rooms.get(h.room).is_some_and(|r| r.checking());
+        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved(checking(h)))));
         let mut out = vec![VERSION];
         out.extend((all.len() as u32).to_le_bytes());
         for (pos, saved) in &all {
