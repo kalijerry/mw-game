@@ -882,6 +882,22 @@
    }
   },
   {
+   "id": "campfire",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "stick",
+    "P": "plank"
+   },
+   "output": {
+    "item": "campfire",
+    "count": 1
+   }
+  },
+  {
    "id": "plank_slab",
    "station": "workbench",
    "shape": [

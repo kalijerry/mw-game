@@ -3,6 +3,7 @@
 use crate::climb;
 use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
+use crate::cruise::Drive;
 use crate::input::MoveInput;
 use crate::movement::move_horizontal;
 use crate::voxel::VoxelView;
@@ -51,6 +52,8 @@ pub struct Body {
     pub flying: bool,
     /// 当前模式允许飞行（创造模式）。关掉时立刻落下。
     pub can_fly: bool,
+    /// 本帧飞行的速度指令，由 [`crate::Cruise`] 给出。
+    pub drive: Drive,
     pub(crate) apex_y: f32,
     coyote: f32,
     buffer: f32,
@@ -88,6 +91,7 @@ impl Body {
             fov_boost: 0.0,
             flying: false,
             can_fly: false,
+            drive: Drive::default(),
             apex_y: pos.y,
             coyote: 0.0,
             buffer: 0.0,

@@ -31,10 +31,14 @@ pub(crate) struct PipelineSet {
     pub shadow: Option<RenderPipeline>,
     /// 同上，画远处那张，内置高档才有。
     pub far_shadow: Option<RenderPipeline>,
+    /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
+    pub plant_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，最高档才有。
     pub shade: Option<RenderPipeline>,
+    /// 画环境贴图最清楚的一级，最高档才有。
+    pub mirror: Option<RenderPipeline>,
     /// 雾和光柱的两步，最高档才有。
     pub air: Option<super::air::Pipelines>,
 }
@@ -67,7 +71,7 @@ impl Layouts {
             })
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
-        let geometry = deferred::layout(device);
+        let geometry = super::geometry_group::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
@@ -121,7 +125,8 @@ impl Layouts {
         } else {
             (["vs", "translucent"], "sky_fs", "clouds_fs")
         };
-        let depth_only = |entry| super::shadow::pipeline(device, &module, &self.base, entry);
+        let depth_only =
+            |entry, cut| super::shadow::pipeline(device, &module, &self.base, entry, cut);
         let make = |label, layout, vs, fs, blend: bool, sky: bool| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(label),
@@ -180,11 +185,17 @@ impl Layouts {
             shade: caps
                 .deferred
                 .then(|| cloud_pipeline(device, &module, world, "shade_fs", SHADE)),
+            mirror: caps.deferred.then(|| {
+                cloud_pipeline(device, &module, world, "mirror_fs", super::mirror::FORMAT)
+            }),
             air: caps
                 .deferred
                 .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-            shadow: shadowed.then(|| depth_only("shadow_vs")),
-            far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs")),
+            shadow: shadowed.then(|| depth_only("shadow_vs", None)),
+            far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs", None)),
+            plant_shadow: caps
+                .deferred
+                .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"))),
         };
         match pollster::block_on(validation.pop()) {
             Some(e) => Err(e.to_string()),
