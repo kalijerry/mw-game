@@ -139,6 +139,8 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         game.set_weather(&weather)?;
         view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
+    crate::far_view::sync(gpu, game);
+    crate::far_view::wait(game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
