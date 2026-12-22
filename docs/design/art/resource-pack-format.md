@@ -13,7 +13,7 @@
 ```
 <pack>/
   pack.json            清单，必需
-  blocks.json          方块名称 → 模型与贴图
+  blocks.json          方块名称 → 模型与贴图；没有它就是贴图层，见下文
   environment.json     光照氛围数据，可选
   textures/block/*.png 方块贴图，宽度 = tile_size
   textures/block/*.anim.json  动画元数据，可选
@@ -23,6 +23,12 @@
   gui.json             界面元素的九宫格切边、缩放与配色，可选
   font/<name>.png, <name>.json   位图字体，可选
 ```
+
+### 贴图层
+
+没有 `blocks.json` 的包是贴图层：游戏先读默认包，再用它的同名贴图盖上去。方块表、立体模型、字体、语言和声音都来自默认包，所以换层不会改变方块形状和点选范围。贴图宽度可以和默认包不同，加载时统一放大到最大的那一套。
+
+自带两套：默认包（经典版）和 `assets/packs/modern/`（现代版，由 `tools/gen_modern_pack.py` 生成）。玩家在画质设置里选“材质包”，下次进世界生效。环境变量 `MW_PACK` 指向任意目录时优先于设置；目录里有 `blocks.json` 就单独使用，没有就当贴图层。
 
 ## pack.json
 

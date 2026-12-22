@@ -4015,6 +4015,15 @@
       },
       "model": "faces"
     },
+    "base:clockwork_box": {
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_clock_gold",
+        "side": "tech_brass_machine_clock_gold",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:clump_crust": {
       "faces": {
         "all": "clump_crust"
@@ -10468,6 +10477,15 @@
       },
       "model": "faces"
     },
+    "base:hand_crank": {
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_machine_hand_copper",
+        "side": "tech_timber_machine_hand_copper",
+        "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
     "base:hand_crank_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -11466,6 +11484,78 @@
               15,
               15.0,
               14
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:lamp_post": {
+      "faces": {
+        "all": "bar_steel"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "bar_steel"
+            },
+            "from": [
+              4,
+              0,
+              4
+            ],
+            "to": [
+              12,
+              2,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_steel"
+            },
+            "from": [
+              7,
+              2,
+              7
+            ],
+            "to": [
+              9,
+              10,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "bar_steel"
+            },
+            "from": [
+              5,
+              14.5,
+              5
+            ],
+            "to": [
+              11,
+              16,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "lamp_glow"
+            },
+            "from": [
+              5.5,
+              10,
+              5.5
+            ],
+            "to": [
+              10.5,
+              14.5,
+              10.5
             ]
           }
         ]
@@ -13407,6 +13497,29 @@
       },
       "model": "faces"
     },
+    "base:pipe_extractor": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_green",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
+    },
     "base:pipe_extractor_filtered": {
       "faces": {
         "down": "tech_hull_top",
@@ -13415,6 +13528,75 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:pipe_filter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_grow",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
+    },
+    "base:pipe_fork": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_white",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
+    },
+    "base:pipe_limiter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_glow",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
     },
     "base:pipe_pickup": {
       "faces": {
@@ -13687,6 +13869,29 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:pipe_sorter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "lamp_red",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
     },
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
@@ -16353,6 +16558,15 @@
         ]
       }
     },
+    "base:route_node": {
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_radar_violet",
+        "side": "tech_hull_port_radar_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:rubble": {
       "faces": {
         "all": "rubble"
@@ -17201,6 +17415,15 @@
         "front": "tech_stone_carved_spiral_gold",
         "side": "tech_stone_carved_spiral_gold",
         "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:small_driver": {
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_gear_amber",
+        "side": "tech_pearl_machine_gear_amber",
+        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
@@ -18529,6 +18752,48 @@
       },
       "model": "faces"
     },
+    "base:strip_light": {
+      "faces": {
+        "all": "bar_steel"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "bar_steel"
+            },
+            "from": [
+              0,
+              14.5,
+              6
+            ],
+            "to": [
+              16,
+              16,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "lamp_white"
+            },
+            "from": [
+              1,
+              13,
+              7
+            ],
+            "to": [
+              15,
+              14.5,
+              9
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:stripe_floor": {
       "faces": {
         "all": "stripe_floor"
@@ -19695,6 +19960,15 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:transfer_node": {
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_swap_violet",
+        "side": "tech_hull_port_swap_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:transfer_node_fluid": {
       "faces": {

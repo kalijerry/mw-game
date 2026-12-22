@@ -75,14 +75,19 @@ fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
         .collect()
 }
 
-/// Reads one pack directory. Manifest and block table are required.
+/// Reads one pack directory. The manifest is required. A pack without a block table is a
+/// layer: it replaces textures and leaves the blocks to the packs below it.
 pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     let text = |f: &str| {
         fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
     };
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
-        blocks: parse_blocks(&text("blocks.json")?)?,
+        blocks: if dir.join("blocks.json").is_file() {
+            parse_blocks(&text("blocks.json")?)?
+        } else {
+            BTreeMap::new()
+        },
         textures: {
             // Block textures by plain name, item icons as `item/<name>`.
             let mut all = pngs(&dir.join("textures/block"));

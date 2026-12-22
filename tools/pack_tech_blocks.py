@@ -17,11 +17,17 @@ CARPETS = {"black": RAMPS["coal"], "blue": shades(DYES["blue"]), "green": shades
            "purple": shades(DYES["violet"]), "red": shades(DYES["red"]), "white": RAMPS["snow"], "yellow": shades(DYES["yellow"])}
 SHELLS = ("cooling_rack", "assembler", "generator", "battery")  # the machines whose faces the placeholders borrow
 SHELL_FRONTS = {name + "_front" for name in SHELLS}
+UNTIERED = {  # parts of the pipe network that the shard tables do not list
+    "hand_crank": ("timber", "machine", "hand", "copper"), "clockwork_box": ("brass", "machine", "clock", "gold"),
+    "small_driver": ("pearl", "machine", "gear", "amber"), "transfer_node": ("hull", "port", "swap", "violet"),
+    "route_node": ("hull", "port", "radar", "violet")}
 PENDING = re.compile(r"sapling_|flora_|ruin_|survey_filter_panel")  # not placeable yet: they keep the old shell
 
 
 def look_of(key):
     """`(material, form, sign, color, tier)` of a block key, or None when no rule fits."""
+    if key in UNTIERED:
+        return (*UNTIERED[key], None)
     base = re.sub(r"_[tlr]\d+(_w\d+)?(?=_|$)", "", key)
     tier = re.search(r"_[tlr](\d+)", key)
     for pattern, *look in RULES:
@@ -63,7 +69,7 @@ def _entry(look):
 
 def tech_entries(blocks):
     """New entries for the blocks that still show a shared shell. Raises with the names that no rule covers."""
-    out, bare = {}, []
+    out, bare = {key: _entry(look_of(key)) for key in UNTIERED if key not in blocks}, []
     for key, old in blocks.items():
         if PENDING.match(key) or key in SHELLS or old.get("faces", {}).get("front") not in SHELL_FRONTS:
             continue

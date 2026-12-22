@@ -168,7 +168,8 @@ def check_pack(pack):
     for field in ("id", "name", "version"):
         if not meta.get(field):
             errors.append(f"pack.json: missing {field}")
-    data = load(pack / "blocks.json", errors)
+    layer = not (pack / "blocks.json").is_file()  # textures only, on top of the default pack
+    data = {} if layer else load(pack / "blocks.json", errors)
     tpl_file = pack / "models" / "templates.json"
     templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():
@@ -182,7 +183,8 @@ def check_pack(pack):
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
-            if im.size[0] != tile and sub.parent.name in ("block", "item") and sub.stem not in clumps:
+            clump = sub.stem.endswith("_clump") if layer else sub.stem in clumps
+            if im.size[0] != (2 * tile if clump else tile) and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):
         info = load(anim, errors) or {}

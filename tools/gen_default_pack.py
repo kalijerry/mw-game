@@ -72,7 +72,8 @@ def shard_item_keys():
     return keys
 
 
-def generate(out, size=16):
+def generate(out, size=16, repaint=None):
+    """`repaint(name, tile)` may replace every still block tile; icons of blocks then show the new tile."""
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
@@ -88,16 +89,20 @@ def generate(out, size=16):
         legacy.update(site_tiles_hd(size))
         legacy.update(frontier_tiles_hd(size))
     machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks())}
+    tubes, foliage = tube_tiles(size), foliage_tiles(size)
+    if repaint:
+        legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
+        legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
     for name, img in legacy.items():
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machines, **tube_tiles(size)}.items():
+    for name, img in {**machines, **tubes}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    for name, img in foliage_tiles(size).items():  # two tiles wide, see pack_foliage
+    for name, img in foliage.items():  # two tiles wide, see pack_foliage
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
-                  **tube_tiles(size)}  # isometric icons sample tiles at the target size
+                  **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions

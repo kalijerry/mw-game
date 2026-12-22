@@ -29,6 +29,8 @@
 | `pack_extra` | 其余方块贴图与管线贴图总表 | palette、terrain、machines、tubes |
 | `pack_manifest` | 全部 JSON 清单 | palette、gui、templates、tubes |
 | `gen_default_pack` | 入口：串起以上模块写出整个包 | 以上各模块 |
+| `pack_modern` | 现代版的平滑画法，取默认贴图的颜色重画 | palette |
+| `gen_modern_pack` | 入口：写出现代版贴图层 | modern、foliage、gen_default_pack |
 | `check_pack` | 校验任意包目录 | 无（只读文件） |
 
 `tools/test_pack.py` 的边界测试读取每个模块的引用，超出此表就失败，所以表和代码必须一起改。

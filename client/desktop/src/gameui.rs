@@ -9,24 +9,7 @@ use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{FlatIcons, IconSource, PackIcons, PaintCache, Translator};
-use std::{env, path::PathBuf, sync::Arc};
-
-/// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
-fn pack_dirs() -> Vec<PathBuf> {
-    if let Some(dir) = env::var_os("MW_PACK") {
-        return vec![PathBuf::from(dir)];
-    }
-    let starts = [env::current_dir().ok(), env::current_exe().ok()];
-    for start in starts.into_iter().flatten() {
-        for dir in start.ancestors() {
-            let pack = dir.join("assets/packs/default");
-            if pack.join("pack.json").is_file() {
-                return vec![pack];
-            }
-        }
-    }
-    Vec::new()
-}
+use std::sync::Arc;
 
 pub struct GameUi {
     items: Arc<ItemRegistry>,
@@ -233,7 +216,8 @@ impl GameUi {
             self.actions.extend(got);
         }
         if self.icons.is_none() {
-            let (icons, problems) = PackIcons::load(ctx, &pack_dirs(), &self.items);
+            let (icons, problems) =
+                PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
             problems.iter().for_each(|p| eprintln!("材质包图标：{p}"));
             self.icons = Some(Box::new(icons));
         }

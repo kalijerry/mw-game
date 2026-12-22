@@ -51,6 +51,7 @@ ALLOWED = {
                          "pack_tech_blocks", "pack_wild_plants", "pack_fittings", "pack_icon_kit", "pack_vault_native", "pack_icons_native", "pack_fluid_fields", "pack_plants", "pack_terrain_hd", "pack_world_hd", "pack_site_hd", "pack_specialty", "pack_frontier_hd", "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_plant_parts", "pack_plant_plate", "pack_fluids", "pack_building_blocks", "pack_groves", "pack_chests", "pack_props", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons", "pack_food", "pack_mobs", "pack_steam"},
     "check_pack": set(),
+    "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_modern", "pack_foliage", "pack_palette"},
 }
 
 
@@ -58,7 +59,7 @@ class BoundaryTests(unittest.TestCase):
     def test_modules_only_import_what_the_layer_table_allows(self):
         import re
         tools = ROOT / "tools"
-        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "check_pack"}
+        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "gen_modern_pack", "check_pack"}
         self.assertEqual(names, set(ALLOWED))
         for name in names:
             text = (tools / (name + ".py")).read_text(encoding="utf-8")

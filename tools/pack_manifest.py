@@ -44,6 +44,9 @@ KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
 
 ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
 
+SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pipe_fork": "lamp_white",
+                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red"}
+
 
 def dump(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -116,6 +119,9 @@ def blocks():
     for tier in range(TIERS):
         for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
             b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
+    for name, core in SPECIAL_PIPES.items():  # item pipes without a tier: the core's color tells them apart
+        plain = {k: v for k, v in b["pipe_t0"].items() if k != "tag_overlay"}
+        b[name] = {**plain, "parts": {**plain["parts"], "params": {**plain["parts"]["params"], "core": core}}}
     for tier in (1, 2):
         b[f"tank_t{tier}"] = dict(b["tank"])
     for tier in range(8):
