@@ -7,7 +7,8 @@ use mw_mod_terrain::{
 };
 use mw_world::state::Aabb;
 use mw_world::{
-    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo, World, AIR,
+    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo,
+    World, AIR,
 };
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -3,6 +3,7 @@
 use crate::{geometry::fovy, Frame};
 use bytemuck::{Pod, Zeroable};
 use glam::{DMat4, DVec3, Mat4, Vec2, Vec3};
+use mw_scene::voxel::Frustum;
 
 /// 近裁剪面，方块。
 pub const NEAR: f32 = 0.035;
@@ -22,6 +23,14 @@ pub struct Lens {
     pub fovy: f32,
     pub aspect: f32,
     pub far: f32,
+}
+
+impl crate::Renderer {
+    /// 画 `frame` 时看得见的范围，宿主用来提前剔除。
+    pub fn frustum(&self, frame: &Frame<'_>) -> Frustum {
+        let lens = Lens::new(frame, self.stage.targets.render);
+        Frustum::from_view_proj(lens.view_proj())
+    }
 }
 
 impl Lens {

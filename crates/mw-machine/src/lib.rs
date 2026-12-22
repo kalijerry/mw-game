@@ -65,6 +65,7 @@ pub mod industry_ore_later;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
 pub mod orders;
