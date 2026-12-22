@@ -1924,3 +1924,7 @@ ui.script.help = 定义 function accept(item)，返回真就放行；item 有 ke
 ui.script.passes = 放行 {n} 种
 ui.script.save = 保存
 ui.script.remove = 删除规则
+ui.site.title.industry_research = 工业研究
+ui.site.row.ir_job = 进行中：{v}
+ui.site.row.ir_next = 样品放进研究台即可开题：{v}
+ui.site.row.ir_done = 已完成：{v}
