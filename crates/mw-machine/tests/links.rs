@@ -280,12 +280,12 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
 fn a_closed_face_blocks_the_line_until_it_is_opened_again() {
     let mut r = rig(0);
     let id = r.id;
-    let mut face = r.f.sided_face(id, 1_024, Some(2)).unwrap();
+    let face = r.f.sided_face(id, 1_024, Some(2)).unwrap();
     let ore = Stack {
         item: ORE,
         count: 4,
     };
-    let mut set = |f: &mut Factory, mode| f.plant.machine_mut(id).set_face_mode(2, mode);
+    let set = |f: &mut Factory, mode| f.plant.machine_mut(id).set_face_mode(2, mode);
     set(&mut r.f, FaceMode::Out);
     assert_eq!(face.write().unwrap().give(ore), 0, "只出的面不收货");
     set(&mut r.f, FaceMode::In);
