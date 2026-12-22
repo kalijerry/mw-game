@@ -113,13 +113,15 @@ impl Furnace {
 pub struct Furnaces {
     pub(crate) guards: crate::container_edits::Guards,
     block: Option<BlockId>,
-    entries: BTreeMap<BlockPos, SharedFurnace>,
+    pub(crate) entries: BTreeMap<BlockPos, SharedFurnace>,
     /// 上一步之后被写过、等着重新推进的熔炉。
     wakes: WakeList,
     /// 还在变化或燃烧的熔炉，每步推进；其余的睡着，直到有人写入。
     active: Vec<SharedFurnace>,
     /// 上一步看到的堆叠倍数。它变了，被输出槽卡住的熔炉可能又放得下。
     stack_factor: u32,
+    #[cfg(feature = "factory")]
+    pub(crate) device_rules: crate::furnace_device::DeviceRules,
 }
 
 impl Furnaces {
@@ -131,6 +133,8 @@ impl Furnaces {
             wakes: WakeList::default(),
             active: Vec::new(),
             stack_factor: 0,
+            #[cfg(feature = "factory")]
+            device_rules: None,
             guards: Default::default(),
         }
     }
