@@ -56,6 +56,15 @@ class Surfaces(unittest.TestCase):
                 bare = [p for p, m in zip(art.get_flattened_data() if hasattr(art, "get_flattened_data") else art.getdata(), img.getchannel("G").tobytes()) if m]
                 self.assertGreater(sum(max(p) for p in bare) / len(bare), 90, name)
 
+    def test_common_blocks_have_texture_to_touch(self):
+        for found in (CLASSIC, MODERN):
+            for name in ("deco_stone_brick", "planks", "stone", "log_side", "rubble"):  # joints and hollows deep enough to cast a shadow
+                self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - 36, name)
+            for name in ("grass_top", "sand", "snow", "dirt"):  # soft ground: no ledges
+                self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 40, name)
+            for name in ("iron_block", "copper_block", "metal_block", "stone", "deco_stone_brick", "planks"):  # not one polish all over
+                self.assertGreater(len(found[name].getchannel("R").getcolors()), 5, name)
+
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
         for name in CLASSIC:

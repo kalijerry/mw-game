@@ -8,6 +8,7 @@ Every kind is a function `tile -> map`; `pack_surface_rules` says which tile tak
 from PIL import Image
 
 from pack_palette import RAMPS
+from pack_palette import h as hash01
 
 FACE = 255
 SHELL_DARK = {c[:3] for c in RAMPS["hull"][:3]}
@@ -61,26 +62,106 @@ def flat(smooth, metal=0):
     return lambda tile: Art(tile).paint(lambda x, y: (smooth, metal, 0, FACE))
 
 
-def grain(depth, smooth, steps=4, wet=0):
+def patches(cells, w, h):
+    """Connected groups of `cells`, across the tile's edges, in reading order of their first pixel."""
+    left, out = set(cells), []
+    for start in sorted(left, key=lambda at: (at[1], at[0])):
+        if start not in left:
+            continue
+        left.remove(start)
+        group = [start]
+        for x, y in group:  # grows while it is walked
+            for at in ((x + 1) % w, y), ((x - 1) % w, y), (x, (y + 1) % h), (x, (y - 1) % h):
+                if at in left:
+                    left.remove(at)
+                    group.append(at)
+        out.append(group)
+    return out
+
+
+def _fleck(x, y, art, rate, seed=907):
+    """Whether a drawn pixel is one of the few that glint: mica, ice crystals, wet sand grains."""
+    k = art.w // 16 if art.w <= 32 else 1
+    return hash01(x // k, y // k, seed) < rate
+
+
+def grain(depth, smooth, steps=4, wet=0, fleck=0.0):
     """Loose or rough ground: lighter pixels stand higher. `wet` is the smoothness of the lowest step.
-    A tile painted in nearly one tone gets nearly no relief, or its soft gradients would turn into contour lines."""
+    A tile painted in nearly one tone gets nearly no relief, or its soft gradients would turn into contour lines.
+    `fleck` is the share of pixels that glint."""
     def kind(tile):
         art = Art(tile)
         rank, cut = art.rank(steps), depth * min(1, (art.high - art.low) / 40) ** 2
-        return art.paint(lambda x, y: (wet if wet and rank[y][x] < 0.34 else smooth + 24 * rank[y][x], 0, 0, FACE - cut * (1 - rank[y][x])))
+
+        def pixel(x, y):
+            r = rank[y][x]
+            shine = wet if wet and r < 0.34 else 205 if _fleck(x, y, art, fleck) else smooth + 40 * r
+            return shine, 0, 0, FACE - cut * (1 - r)
+        return art.paint(pixel)
     return kind
 
 
-def jointed(depth, smooth, metal=0, joint=0.16):
-    """Flat pieces with sunk joints: bricks, boards, plates. A joint holds the darkest tone of the tile."""
+def pitted(depth, smooth, least=5, fleck=0.05, large=None):
+    """Rock face in three broad levels: hollows, their deeper cores, and the worn face, which is
+    smoother than the hollows. The color noise of a 16 px tile is averaged first, so a level is made
+    of patches and not of single specks. A larger tile takes the kind `large`; without one it is drawn
+    with clear cracks, and those sink."""
+    def kind(tile):
+        art = Art(tile)
+        w, h = art.w, art.h
+        if w > 16 or None in (v for row in art.light for v in row):
+            return (large or jointed(depth * 0.6, smooth, joint=0.3, lift=16, vary=24, fleck=fleck) if w > 16 else grain(depth, smooth))(tile)
+        rank = art.rank(4)
+        soft = {(x, y): sum(art.light[(y + k // 3 - 1) % h][(x + k % 3 - 1) % w] for k in range(9)) for y in range(h) for x in range(w)}
+        order = sorted(soft.values())
+
+        def below(share):
+            cells = [at for at, v in soft.items() if v < order[int(len(order) * share)]]
+            return {at for group in patches(cells, w, h) if len(group) >= least for at in group}
+        low, core = below(0.3), below(0.08)
+
+        def pixel(x, y):
+            level = 1 if (x, y) in core else 0.5 if (x, y) in low else 0
+            shine = 205 if level == 0 and _fleck(x, y, art, fleck) else smooth + 40 * rank[y][x] - 24 * level
+            return shine, 0, 0, FACE - depth * level
+        return art.paint(pixel)
+    return kind
+
+
+def jointed(depth, smooth, metal=0, joint=0.16, lift=0, vary=0, groove=0, fleck=0.0):
+    """Flat pieces with sunk joints: bricks, boards, cobble. A joint holds the darkest tone of the tile.
+    Every piece sits up to `lift` lower than the face and is up to `vary` smoother than `smooth`;
+    `groove` sinks the darker strokes inside a piece, as in wood."""
     def kind(tile):
         art = Art(tile)
         rank, edge = art.rank(3), art.sorted[0] + (art.sorted[-1] - art.sorted[0]) * joint
+        cells = [(x, y) for y in range(art.h) for x in range(art.w) if art.light[y][x] is not None and art.light[y][x] > edge]
+        own = {at: hash01(i, 5, 911) for i, group in enumerate(patches(cells, art.w, art.h)) for at in group}
+
+        def pixel(x, y):
+            if (x, y) not in own:
+                return smooth * 0.45, 0, 0, FACE - depth
+            k, r = own[x, y], rank[y][x]
+            shine = 205 if _fleck(x, y, art, fleck) else smooth + vary * k + 28 * r
+            return shine, metal, 0, FACE - round(k * 3) / 3 * lift - groove * (r == 0)
+        return art.paint(pixel)
+    return kind
+
+
+def brushed(depth, smooth, streak=56, joint=0.16):
+    """Bare metal: joints sink as in `jointed`, and fine horizontal strokes of unlike polish break up the
+    reflection, which would otherwise fill the whole face with one color. Darker marks are dull dents."""
+    def kind(tile):
+        art = Art(tile)
+        rank, edge = art.rank(3), art.sorted[0] + (art.sorted[-1] - art.sorted[0]) * joint
+        k = max(1, art.w // 16)
 
         def pixel(x, y):
             if art.light[y][x] <= edge:
-                return smooth * 0.45, 0, 0, FACE - depth
-            return smooth + 16 * rank[y][x], metal, 0, FACE
+                return smooth * 0.5, 0, 0, FACE - depth
+            stroke = hash01((x // k + int(hash01(y // k, 3, 919) * 8)) // 5, y // k, 921)
+            dent = rank[y][x] == 0
+            return smooth + streak * (stroke - 0.5) - 30 * dent, 255, 0, FACE - 14 * dent
         return art.paint(pixel)
     return kind
 
