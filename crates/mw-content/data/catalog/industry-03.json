@@ -342,6 +342,96 @@
       "existing": [
         "base:plant_truss"
       ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_siding",
+      "ids": [
+        "base:plant_siding"
+      ],
+      "name": "波形钢墙板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "重工厂房外壳",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_siding"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_glass",
+      "ids": [
+        "base:plant_glass"
+      ],
+      "name": "厂房玻璃幕墙",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "通透的厂房外壳",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_glass"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_housing",
+      "ids": [
+        "base:plant_housing"
+      ],
+      "name": "设备白壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "厂房设备的外罩",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_housing"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hot_steel",
+      "ids": [
+        "base:hot_steel"
+      ],
+      "name": "红热钢坯",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "刚出连铸机的钢坯，会发光",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:hot_steel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:cooling_steel",
+      "ids": [
+        "base:cooling_steel"
+      ],
+      "name": "降温钢坯",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "轧制后慢慢变暗的钢坯",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:cooling_steel"
+      ]
     }
   ]
 }

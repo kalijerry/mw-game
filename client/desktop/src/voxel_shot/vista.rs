@@ -58,7 +58,18 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     if !world.is_dir() {
         return Err(format!("没有存档目录 {}", world.display()));
     }
-    let at = vista.view();
+    shoot(path, world, &vista.view(), false, compat, tier)
+}
+
+/// 载入存档 `world`，按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
+pub fn shoot(
+    path: &Path,
+    world: &Path,
+    at: &VistaView,
+    fly: bool,
+    compat: bool,
+    tier: Tier,
+) -> Result<(), String> {
     let size = size()?;
     let mut gpu = Renderer::offscreen(size, compat)?;
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
@@ -76,11 +87,16 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     // 只读：不让截图把推进过的时刻写回存档。
     game.set_manual_autosave(true);
     game.set_time_frozen(true);
+    if fly {
+        game.allow_flight(true);
+        game.set_flying(true);
+        game.teleport(Vec3::from(at.eye));
+    }
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, at.chunks.0);
-    load(&mut game, &mut gpu, &at)?;
+    load(&mut game, &mut gpu, at)?;
     let look = &mut game.player_mut().look;
     look.yaw = at.yaw.to_radians();
     look.pitch = at.pitch.to_radians();

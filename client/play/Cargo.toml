@@ -42,8 +42,11 @@ combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-packs = { path = "../../crates/mw-packs", features = ["waypoints"] }
+mw-circuit = { path = "../../crates/mw-circuit" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
+mw-command = { path = "../../crates/mw-command" }
+mw-crew = { path = "../../crates/mw-crew" }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
@@ -59,6 +62,7 @@ mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
+mw-ruins = { path = "../../crates/mw-ruins" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }

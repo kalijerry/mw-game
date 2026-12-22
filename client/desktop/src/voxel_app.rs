@@ -1,5 +1,4 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
-
 use crate::{overlay::Overlay, probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
@@ -16,6 +15,7 @@ use winit::{
 
 mod background;
 mod binds;
+mod command;
 mod debug_hud;
 mod flow;
 mod flow_pad;
@@ -99,6 +99,8 @@ struct Play {
     thread_auto: bool,
     ready: Option<snapshot::Snapshot>,
     immediate: bool,
+    /// 指挥台俯视视角。
+    command: command::Command,
 }
 
 impl Play {
@@ -128,6 +130,9 @@ impl Play {
         let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.do_pick(&out);
+        self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
+        self.tick_command(dt, &out);
+        self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
@@ -158,7 +163,7 @@ impl Play {
         view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
-        if self.overlay.take_swallow() {
+        if self.overlay.take_swallow() | self.command.take_swallow() {
             raw.events.retain(|e| {
                 !matches!(
                     e,
@@ -182,11 +187,12 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
-        let overlay = &self.overlay;
+        let (overlay, command) = (&self.overlay, &self.command);
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                Self::command_panel(command, c);
             })
         });
         self.forward_remote_inventory(dt);
@@ -203,6 +209,7 @@ impl Play {
             timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             })?;
+            self.export_gpu();
         }
         self.report_shots();
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
@@ -256,6 +263,7 @@ impl Play {
             WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
+                self.apply_quality();
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
             WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
@@ -270,6 +278,9 @@ impl Play {
                     MouseScrollDelta::PixelDelta(v) => v.y as f32,
                 };
                 self.overlay.map.zoom(y.signum() as i32);
+            }
+            WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
+                self.command_wheel(delta)
             }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
                 let y = match delta {

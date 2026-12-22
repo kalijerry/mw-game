@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 27] = [
+pub const RENAMED: [(&str, &str, bool); 32] = [
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
     ("base:sapling_birch", "sapling_birch", false),
@@ -28,6 +28,12 @@ pub const RENAMED: [(&str, &str, bool); 27] = [
     ("base:ore_quartz", "quartz", false),
     // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
     ("base:torch_floor", "torch", true),
+    // 变了火色的篝火拆下来还是篝火。
+    ("base:campfire_copper", "campfire", false),
+    ("base:campfire_tin", "campfire", false),
+    ("base:campfire_zinc", "campfire", false),
+    ("base:campfire_iron", "campfire", false),
+    ("base:campfire_nickel", "campfire", false),
     ("base:shrub", "berry", false),
     ("base:grass_tuft", "fiber", false),
     ("base:tall_grass", "fiber", false),
@@ -102,7 +108,32 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
         .strip_suffix("_open")
         .filter(|b| items.id(b).is_some())
         .unwrap_or(base);
-    items.id(base).map(|_| base.to_owned())
+    if items.id(base).is_some() {
+        return Some(base.to_owned());
+    }
+    signal_item(name)
+        .filter(|b| items.id(b).is_some())
+        .map(str::to_owned)
+}
+
+/// 信号元件换了设置也还是同一种物品。
+const SIGNAL_MODES: [(&str, &str); 5] = [
+    ("signal_delay_2", "signal_delay"),
+    ("signal_delay_4", "signal_delay"),
+    ("signal_delay_8", "signal_delay"),
+    ("signal_gate_xor", "signal_gate"),
+    ("signal_compare_subtract", "signal_compare"),
+];
+
+/// 去掉信号电路方块名里的朝向、外观和设置，得到物品名。
+fn signal_item(name: &str) -> Option<&str> {
+    let name = name.split(':').next()?;
+    let name = name
+        .strip_suffix("_on")
+        .or_else(|| name.strip_suffix("_busy"))
+        .unwrap_or(name);
+    let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
+    Some(mode.map_or(name, |(_, item)| item))
 }
 
 /// 生存模式破坏这个方块时掉落的物品名，未单独配置时退回 [`item_for_block`]。

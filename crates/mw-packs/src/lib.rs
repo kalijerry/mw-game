@@ -16,6 +16,8 @@ mod builtin;
 pub mod camera;
 #[cfg(feature = "combat")]
 mod combat;
+#[cfg(feature = "blocks")]
+pub mod command_post;
 #[cfg(feature = "endgame")]
 mod endgame;
 /// 废城探险固定地图：生成阶段与站点类型，供宿主接线。
@@ -47,7 +49,7 @@ mod worldext;
 pub use builtin::builtin;
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
-pub use logistics::register_frequency_chest;
+pub use logistics::{register_drawer_blocks, register_frequency_chest};
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{

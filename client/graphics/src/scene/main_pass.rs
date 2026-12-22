@@ -40,11 +40,20 @@ impl Renderer {
             }
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_clouds(&s.device, encoder, images.render);
+            v.draw_shade(encoder);
+            v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, "clouds");
             }
             if v.caps().deferred {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
+                if let Some(scene) = &images.scene {
+                    let read = [&scene.texture, &images.depth.texture];
+                    v.prepare_water(&s.device, encoder, read, frame.seconds);
+                    if let Some(t) = &s.timer {
+                        t.mark(encoder, "waves");
+                    }
+                }
             }
             v.prepare_rain(&s.device, self.stage.output(), wide);
             &*v
@@ -68,7 +77,8 @@ impl Renderer {
         }
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
-        let keep_depth = wide || shafts.is_some() || !self.effects.is_empty();
+        let deferred = voxels.filter(|v| v.caps().deferred);
+        let keep_depth = wide || deferred.is_some() || shafts.is_some() || !self.effects.is_empty();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
@@ -81,7 +91,6 @@ impl Renderer {
             size: images.render,
             samples: images.depth.texture.sample_count(),
         };
-        let deferred = voxels.filter(|v| v.caps().deferred);
         if let Some(v) = deferred {
             // 画两遍的剔除和直接画一样，只是画进几何贴图。
             let depth = &images.depth.view;
@@ -103,7 +112,8 @@ impl Renderer {
                     }
                 }
             }
-            v.draw_light(encoder, single, depth);
+            let indirect = self.effects.iter().find_map(|(_, e)| e.indirect());
+            v.draw_light(&s.device, indirect, encoder, single, depth);
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
@@ -163,7 +173,7 @@ impl Renderer {
             }
         };
         if let Some(v) = deferred {
-            v.draw_air(&mut pass, timer);
+            v.draw_sky_and_glass(&mut pass, timer);
         }
         if voxels.is_none() {
             self.landscape.draw(&mut pass);
@@ -172,8 +182,17 @@ impl Renderer {
             }
         }
         drop(pass);
+        if let Some((v, scene)) = deferred.zip(images.scene.as_ref()) {
+            v.draw_water(encoder, [&scene.texture, &images.depth.texture], timer);
+        }
         if let Some(v) = voxels {
             v.resolve_sky(encoder);
+        }
+        if let Some(v) = deferred {
+            v.draw_mist(encoder, single);
+        }
+        if let (Some(t), true) = (timer, deferred.is_some()) {
+            t.mark(encoder, "air");
         }
         for (name, effect) in &mut self.effects {
             let inputs = SceneInputs {

@@ -5,6 +5,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::voxel::atmosphere::{Atmosphere, CLEAR_SIZE, SPREAD_SIZE};
 use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
@@ -34,11 +35,14 @@ struct Block {
     main_light: [f32; 4],
     cloud: [f32; 4],
     night: [f32; 4],
+    mist: [f32; 4],
+    weather: [f32; 4],
     sky: [[f32; 4]; 9],
 }
 
 impl Block {
-    fn new(day: &Daylight) -> Self {
+    fn new(day: &Daylight, sky: &SkyState) -> Self {
+        let mist = Mist::of(sky);
         let with = |v: Vec3, w: f32| v.extend(w).to_array();
         let height = day.sun.body.dir.y;
         // 日落后天色慢慢暗透，星星才出来。
@@ -53,6 +57,8 @@ impl Block {
             main_light: with(day.main.light, day.strength()),
             cloud: with(day.cloud, day.overcast),
             night: with(Daylight::night(), 0.),
+            mist: [mist.even, mist.low, mist.floor, mist.depth],
+            weather: [sky.storm, 0., 0., day.rich],
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }
@@ -135,6 +141,8 @@ impl Heavens {
                 address_mode_u: AddressMode::Repeat,
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
+                // 环境贴图也用它取样，要在两级之间过渡。
+                mipmap_filter: MipmapFilterMode::Linear,
                 ..Default::default()
             }),
             painter: None,
@@ -169,7 +177,7 @@ impl Heavens {
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
             let day = Daylight::of(sky);
-            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day)));
+            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day, sky)));
             self.now = Some((*sky, day));
             self.stale = true;
         }

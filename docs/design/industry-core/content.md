@@ -174,5 +174,10 @@
 | base:plant_window_band | 厂房带形窗 | — | 透光的厂房外壳，各类大型厂房通用 | circuits |
 | base:plant_column | 厂房钢柱 | — | 厂房外壳钢柱，各类大型厂房通用 | circuits |
 | base:plant_truss | 厂房钢桁架 | — | 厂房外壳桁架，各类大型厂房通用 | circuits |
+| base:plant_siding | 波形钢墙板 | — | 重工厂房外壳 | circuits |
+| base:plant_glass | 厂房玻璃幕墙 | — | 通透的厂房外壳 | circuits |
+| base:plant_housing | 设备白壳 | — | 厂房设备的外罩 | circuits |
+| base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
+| base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

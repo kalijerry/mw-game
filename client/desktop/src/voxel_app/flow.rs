@@ -186,6 +186,9 @@ impl Play {
 
     /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
     pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
+        if let Some(view) = self.command.camera() {
+            return view;
+        }
         let forward = self.game.player().look.direction();
         self.game
             .render_view(self.overlay.view, out.camera.eye, forward)
@@ -198,8 +201,13 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out, &self.game);
+        let mut marks = if self.command.active() {
+            self.command.cubes(&self.game)
+        } else {
+            super::view::marks(out, &self.game)
+        };
         marks.extend(cargo);
+        marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
         if let Some((min, max)) = self.game.build_outline() {
@@ -207,7 +215,7 @@ impl Play {
         }
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.overlay.view != mw_player::ViewMode::First {
+        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
             marks.extend(dm::body(feet, cfg.radius, cfg.height));
         }
         if self.overlay.debug && self.overlay.show_chunks {
@@ -260,7 +268,7 @@ impl Play {
         self.overlay.update_goal(has, running);
     }
 
-    /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。
+    /// 管里在途的货和机器改过的进出面。单机读本机工厂线，联机读服务端回来的。
     #[cfg(feature = "factory")]
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         let marks: Vec<_> = self
@@ -276,7 +284,9 @@ impl Play {
                 color: c.color,
             })
             .collect();
-        mw_scene::scene::cargo_cubes(&marks)
+        let mut cubes = mw_scene::scene::cargo_cubes(&marks);
+        cubes.extend(super::view::face_cubes(&self.game.face_marks()));
+        cubes
     }
 
     #[cfg(not(feature = "factory"))]
