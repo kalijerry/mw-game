@@ -134,6 +134,17 @@ def boat():
     return img
 
 
+def compost():
+    """堆肥：一小堆深色腐土，里面露出几截绿梗。"""
+    img, c, leaf = new_tile(), RAMPS["bark"], RAMPS["leaf"]
+    for y, x0, x1 in ((6, 6, 10), (7, 5, 11), (8, 4, 12), (9, 3, 13), (10, 2, 14), (11, 2, 14), (12, 3, 13)):
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[(x * 3 + y * 5) % 3 + (1 if y < 9 else 0)])
+    for x, y in ((5, 9), (6, 8), (9, 7), (10, 10), (11, 9), (7, 11)):
+        img.putpixel((x, y), leaf[3])
+    return img
+
+
 def wooden_door():
     """Hand-drawn 16x16 wooden door with recessed panels, hinges and dark handle."""
     w, b, k = RAMPS["wood"], RAMPS["bark"], RAMPS["coal"]
@@ -265,7 +276,7 @@ def item_icons(tiles):
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
-        "shears": shears(),
+        "shears": shears(), "compost": compost(),
         "bed": bed_icon(),
         "boat": boat(),
     }
