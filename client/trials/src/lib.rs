@@ -2,17 +2,20 @@
 //!
 //! 对外只有场景表 [`TRIALS`] 和 [`build`]。名称、说明和进场提示不在这里写，
 //! 界面按 `ui.trial.<标识>.name|desc|hint` 三个语言包键取。
-//! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 [`TRIALS`] 加一行，补语言包。
+//! 加一个场景：在 `scenes.rs`（或新文件）写搭建函数，在 `table.rs` 的 [`TRIALS`] 加一行，补语言包。
 
 mod creatures;
 mod scenes;
 mod storage;
+mod table;
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_worldgen::{vista::View, Vista, FLAT_PRESET};
 use std::path::Path;
+
+pub use table::TRIALS;
 
 /// 一个试玩场景。
 pub struct Trial {
@@ -40,206 +43,6 @@ enum Scene {
     /// 用光影验收景观。
     Vista(Vista),
 }
-
-/// 全部场景，按菜单里的顺序。
-pub const TRIALS: &[Trial] = &[
-    Trial {
-        id: "creatures",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("wooden_sword", 1)],
-        look: (0., -0.2),
-        scene: Scene::Flat(creatures::build),
-    },
-    Trial {
-        id: "vehicles",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[],
-        look: (0., -0.1),
-        scene: Scene::Flat(scenes::vehicles),
-    },
-    Trial {
-        id: "blast",
-        creative: false,
-        flying: false,
-        top_tier: false,
-        items: &[("torch", 8), ("tnt", 32)],
-        look: (0., 0.),
-        scene: Scene::Flat(scenes::blast),
-    },
-    Trial {
-        id: "blast_1k",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("torch", 1)],
-        look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_1k),
-    },
-    Trial {
-        id: "blast_10k",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("torch", 1)],
-        look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_10k),
-    },
-    Trial {
-        id: "blast_50k",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("torch", 1)],
-        look: (0., -0.5),
-        scene: Scene::Flat(scenes::blast_50k),
-    },
-    Trial {
-        id: "storage",
-        creative: false,
-        flying: false,
-        top_tier: false,
-        items: &[
-            ("vault_tool_pocket", 1),
-            ("vault_tool_probe", 1),
-            ("cobble", 32),
-            ("conveyor", 8),
-            ("robot_arm", 2),
-        ],
-        look: (0., -0.3),
-        scene: Scene::Flat(storage::storage),
-    },
-    Trial {
-        id: "console",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("dirt", 64), ("cobble", 64)],
-        look: (0., -0.35),
-        scene: Scene::Flat(scenes::console),
-    },
-    Trial {
-        id: "sky_towers",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("lift_pad", 16), ("torch", 64), ("concrete", 64)],
-        look: (0., 0.55),
-        scene: Scene::Flat(scenes::sky_towers),
-    },
-    Trial {
-        id: "voyage",
-        creative: false,
-        flying: false,
-        top_tier: false,
-        items: &[
-            ("iron_pick", 1),
-            ("coke", 128),
-            ("voyage_drill", 2),
-            ("voyage_mast", 4),
-            ("voyage_strut", 8),
-            ("voyage_cargo_console", 1),
-            ("voyage_pad", 9),
-            ("voyage_rail", 12),
-            ("voyage_pod", 1),
-        ],
-        look: (0., -0.1),
-        scene: Scene::Flat(scenes::voyage),
-    },
-    Trial {
-        id: "forge",
-        creative: true,
-        flying: true,
-        top_tier: false,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Flat(scenes::forge),
-    },
-    Trial {
-        id: "nuclear",
-        creative: true,
-        flying: true,
-        top_tier: false,
-        items: &[],
-        look: (0., -0.2),
-        scene: Scene::Flat(scenes::nuclear),
-    },
-    Trial {
-        id: "battery",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[],
-        look: (std::f32::consts::FRAC_PI_2, -0.1),
-        scene: Scene::Flat(scenes::battery),
-    },
-    Trial {
-        id: "car",
-        creative: true,
-        flying: false,
-        top_tier: false,
-        items: &[("vehicle_kit_car", 1), ("vehicle_kit_truck", 1)],
-        look: (-0.4, 0.),
-        scene: Scene::Flat(scenes::car),
-    },
-    Trial {
-        id: "framegen",
-        creative: true,
-        flying: true,
-        top_tier: true,
-        items: &[],
-        look: (0., -0.12),
-        scene: Scene::Sweep(scenes::framegen),
-    },
-    Trial {
-        id: "dawn_meadow",
-        creative: true,
-        flying: false,
-        top_tier: true,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Vista(Vista::DawnMeadow),
-    },
-    Trial {
-        id: "golden_village",
-        creative: true,
-        flying: false,
-        top_tier: true,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Vista(Vista::GoldenVillage),
-    },
-    Trial {
-        id: "rain_valley",
-        creative: true,
-        flying: false,
-        top_tier: true,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Vista(Vista::RainValley),
-    },
-    Trial {
-        id: "misty_river",
-        creative: true,
-        flying: false,
-        top_tier: true,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Vista(Vista::MistyRiver),
-    },
-    Trial {
-        id: "lantern_pond",
-        creative: true,
-        flying: true,
-        top_tier: true,
-        items: &[],
-        look: (0., 0.),
-        scene: Scene::Vista(Vista::LanternPond),
-    },
-];
 
 impl Trial {
     /// 场景要求的竖直加载半径（区块）；缺省的范围够用时没有。

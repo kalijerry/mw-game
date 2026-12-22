@@ -60,6 +60,7 @@ python3 -B -m unittest discover -s tools
 | `mw-zone` | 无 |
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
+| `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-vehicle` | `mw-motion`、第三方 `rapier3d` |
@@ -104,7 +105,7 @@ python3 -B -m unittest discover -s tools
 | `mw-lab` | 无 |
 | `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
-| `mw-lab-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
+| `mw-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
