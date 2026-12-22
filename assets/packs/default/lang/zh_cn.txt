@@ -21,6 +21,8 @@ ui.lab.title = 实验功能
 ui.lab.on = 开
 ui.lab.off = 关
 ui.lab.back = 返回
+ui.lab.bench = 跑性能测试
+ui.lab.bench_note = 游戏会关闭，几分钟后自动打开结果文件夹。期间别动电脑。
 ui.lab.note = 实验功能可能不稳定，出问题会自动关掉。
 
 ui.creative.title = 创造
@@ -874,6 +876,7 @@ item.copper_axe = 铜斧
 item.copper_shovel = 铜铲
 item.iron_axe = 铁斧
 item.iron_shovel = 铁铲
+item.hopper = 漏斗
 item.torch = 火把
 item.fiber = 植物纤维
 item.strap = 扩容背带
