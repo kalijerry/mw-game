@@ -51,6 +51,8 @@ pub struct Inbox {
     pub field: Option<Field>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
+    /// 近处地形往下覆盖到的高度，再低的地面由远景画；没有值表示一直到底。
+    pub floor: Option<f32>,
     /// 雾起和雾满的距离，和近处地形一致。
     pub fog: [f32; 2],
     /// 画多远、多细。
@@ -133,7 +135,12 @@ impl Horizon {
             inv_eye_proj: frame.eye_proj.inverse().to_cols_array_2d(),
             eye: frame.eye.extend(inbox.near).to_array(),
             sun: toward.extend(frame.daylight).to_array(),
-            field: [origin[0] as f32, origin[1] as f32, CELL as f32, top],
+            field: [
+                (origin[0] - frame.origin[0]) as f32,
+                (origin[1] - frame.origin[1]) as f32,
+                CELL as f32,
+                top,
+            ],
             fog: [inbox.fog[0], inbox.fog[1], f32::from(u8::from(linear)), 0.],
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
@@ -142,7 +149,8 @@ impl Horizon {
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;
-                [reach, d.coarse.min(6) as f32, d.steps as f32, 0.]
+                let floor = inbox.floor.unwrap_or(-1e6);
+                [reach, d.coarse.min(6) as f32, d.steps as f32, floor]
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
