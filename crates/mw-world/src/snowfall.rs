@@ -1,7 +1,9 @@
 //! 下雪时地面慢慢积起薄雪。只依赖世界和方块属性，单机与服务端共用。
 //!
-//! 每过 [`SNOW_STEP_MS`]，每个已加载的区块柱按种子抽一列；那一列最高的方块是整格实心、
-//! 上面是空气、且所在处下雪时，在上面放一层 [`SNOW_LAYER`]。结果只取决于种子、步序号
+//! 每过 [`SNOW_STEP_MS`]，轮到的区块柱（每 [`PERIOD`] 步一次，各柱错开）按种子抽 [`BATCH`]
+//! 列；那一列最高的方块是整格实心、上面是空气、且所在处下雪时，在上面放一层
+//! [`SNOW_LAYER`]。成批铺是为了少重建区块网格：任一步最多改动约十六分之一的区块柱。
+//! 结果只取决于种子、步序号
 //! 和世界内容。薄雪只积一层，不融化；脚下没了支撑时由支撑规则清掉。
 
 use crate::support::supports;
@@ -16,6 +18,10 @@ pub const SNOW_LAYER: &str = "base:snow_layer";
 pub const SNOW_STEP_MS: u64 = 1_000;
 /// 一次推进最多补几步。
 const CATCH_UP: u64 = 10;
+/// 一个区块柱隔多少步轮到一次。
+const PERIOD: u64 = 16;
+/// 轮到时抽多少列。
+const BATCH: u64 = 8;
 
 /// 时钟从 `from_ms` 走到 `to_ms` 时该结算的步序号。
 pub fn snow_steps(from_ms: u64, to_ms: u64) -> std::ops::Range<u64> {
@@ -43,26 +49,38 @@ pub fn snowfall(
         *span = (span.0.min(c.y), span.1.max(c.y));
     }
     let size = CHUNK_SIZE;
-    columns
-        .into_iter()
-        .filter_map(|((cx, cz), (low, high))| {
-            let h = mix(seed ^ mix(step) ^ mix((cx as u64) << 32 | u64::from(cz as u32)));
+    let mut cells = Vec::new();
+    for ((cx, cz), (low, high)) in columns {
+        let column = mix(seed ^ mix((cx as u64) << 32 | u64::from(cz as u32)));
+        if column.wrapping_add(step) % PERIOD != 0 {
+            continue;
+        }
+        for draw in 0..BATCH {
+            let h = mix(column ^ mix(step * BATCH + draw));
             let x = cx * size + (h % size as u64) as i32;
             let z = cz * size + ((h >> 32) % size as u64) as i32;
             let here = kind(x, z);
             if here == Precipitation::None {
-                return None;
+                continue;
             }
-            let (y, ground) = (low * size..(high + 1) * size)
+            let top = (low * size..(high + 1) * size)
                 .rev()
                 .map(|y| (y, world.block(BlockPos::new(x, y, z))))
-                .find(|(_, b)| *b != Some(AIR))?;
-            let above = BlockPos::new(x, y + 1, z);
-            let open = world.block(above) == Some(AIR);
-            (open && supports(registry, ground?) && here.at_height(y) == Precipitation::Snow)
-                .then_some((above, layer))
-        })
-        .collect()
+                .find(|(_, b)| *b != Some(AIR));
+            let Some((y, Some(ground))) = top else {
+                continue;
+            };
+            let cell = (BlockPos::new(x, y + 1, z), layer);
+            if world.block(cell.0) == Some(AIR)
+                && supports(registry, ground)
+                && here.at_height(y) == Precipitation::Snow
+                && !cells.contains(&cell)
+            {
+                cells.push(cell);
+            }
+        }
+    }
+    cells
 }
 
 fn mix(mut x: u64) -> u64 {
@@ -110,8 +128,9 @@ mod tests {
     #[test]
     fn open_ground_in_cold_places_fills_up_slowly_with_one_layer() {
         let (mut world, reg, layer) = scene();
-        assert_eq!(fall(&mut world, &reg, 1, Precipitation::Snow), 1);
-        let after = fall(&mut world, &reg, 600, Precipitation::Snow) + 1;
+        let first = fall(&mut world, &reg, PERIOD, Precipitation::Snow);
+        assert!((1..=BATCH as usize).contains(&first), "{first}");
+        let after = fall(&mut world, &reg, 1200, Precipitation::Snow) + first;
         assert!((200..=256).contains(&after), "{after}");
         let count = |y| {
             (0..16)
