@@ -198,11 +198,8 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     let changed = before.iter().zip(&after).find(|(a, b)| a != b);
     let (&(at, old), &(_, hole)) = changed.unwrap();
     assert!(old != AIR && hole == AIR);
-    run(pair, "另一人看到缺口", 10, still, |pair| {
-        pair[1].cell(space, at) == Some(AIR)
-    });
-
-    // 挖下来的进了背包，正好拿它补回去。
+    // 挖下来的一进背包就拿它补回去。这时挖的那一下往往还没等到服务端给的新样子，
+    // 补的这一下不能因此丢掉，所以只点一次。
     run(pair, "挖下的到手", 10, still, |pair| {
         pair[0].bag.held().is_some()
     });
