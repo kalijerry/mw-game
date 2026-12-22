@@ -35,6 +35,9 @@
 pub mod apiary;
 mod battery_hall;
 pub mod campus;
+mod car_hall;
+mod car_shop;
+mod car_yard;
 mod chip_hall;
 mod chip_shop;
 mod chip_yard;
