@@ -9,18 +9,23 @@ use std::time::{Duration, Instant};
 fn load_around_player(g: &mut VoxelGame) -> BlockPos {
     let deadline = Instant::now() + Duration::from_secs(60);
     let p = g.player().body.pos;
-    let base = BlockPos::new(
-        p.x.floor() as i32,
-        p.y.floor() as i32 + 6,
-        p.z.floor() as i32,
-    );
-    let far = base.offset([8, 6, 8]);
-    while Instant::now() < deadline && (g.block(base).is_none() || g.block(far).is_none()) {
+    let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let probes = [
+        feet.offset([-8, -4, -8]),
+        feet.offset([-8, -4, 8]),
+        feet.offset([-8, 12, -8]),
+        feet.offset([-8, 12, 8]),
+        feet.offset([8, -4, -8]),
+        feet.offset([8, -4, 8]),
+        feet.offset([8, 12, -8]),
+        feet.offset([8, 12, 8]),
+    ];
+    while Instant::now() < deadline && probes.iter().any(|&pos| g.block(pos).is_none()) {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(g.block(base).is_some() && g.block(far).is_some());
-    base
+    assert!(probes.iter().all(|&pos| g.block(pos).is_some()));
+    feet.offset([0, 6, 0])
 }
 
 fn id(g: &VoxelGame, name: &str) -> mw_world::BlockId {
