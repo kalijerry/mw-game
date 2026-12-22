@@ -51,6 +51,7 @@ fn item_order_matches_direct_calls() {
         if groups.len() == mw_content::shard_items::ENDGAME_GROUPS.len() {
             mw_content::endgame_recipes::append_endgame_recipes(&mut direct).unwrap();
             mw_content::press_line_items::append_press_line(&mut direct).unwrap();
+            mw_content::steelworks_items::append_steelworks(&mut direct).unwrap();
         }
     }
 

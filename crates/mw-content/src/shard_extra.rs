@@ -107,6 +107,7 @@ pub fn register_extra_blocks(
             }
         }
         ids.extend(crate::press_line_items::register_press_line_blocks(reg)?);
+        ids.extend(crate::steelworks_items::register_steelworks_blocks(reg)?);
     }
     Ok(ids)
 }

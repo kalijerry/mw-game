@@ -1,23 +1,39 @@
-"""Which cells each piece of the plate mill takes, worked out from its shape: `gen_mill_hulls.py [--check]`.
+"""Which cells each full-size machine takes, worked out from its shape: `gen_big_hulls.py [--check]`.
 
 A cell is taken when the still body fills enough of it, or when it carries a floor to walk on. The game
-reads the result from `crates/mw-machine/data/mill_hulls.txt`: per piece a heading with its size, then
+reads the result from `crates/mw-machine/data/big_hulls.txt`: per piece a heading with its size, then
 one drawing per layer from the ground up, north at the top."""
 import math
 import sys
 from pathlib import Path
 
-from pack_rigs_mill import RIGS
+import pack_rigs_iron
+import pack_rigs_mill
+import pack_rigs_steelworks
 
-OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/mill_hulls.txt"
-PIECES = ("mill_furnace", "mill_stand", "mill_cooling", "mill_coiler")
+OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/big_hulls.txt"
+RIGS = {**pack_rigs_mill.RIGS, **pack_rigs_iron.RIGS, **pack_rigs_steelworks.RIGS}
+PIECES = ("mill_furnace", "mill_stand", "mill_cooling", "mill_coiler", "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens")
 B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`
 FULL = .16  # share of a cell the body must fill
 
 
+def swung(turn, p, back=False):
+    """Point `p` carried round the solid's own turn, or back again."""
+    a = math.radians(-turn["deg"] if back else turn["deg"])
+    i = "xyz".index(turn["axis"])
+    j, k = (i + 1) % 3, (i + 2) % 3
+    out, c = list(p), turn["pivot"]
+    u, v = p[j] - c[j], p[k] - c[k]
+    out[j], out[k] = c[j] + u * math.cos(a) - v * math.sin(a), c[k] + u * math.sin(a) + v * math.cos(a)
+    return out
+
+
 def holds(solid, x, y, z):
+    if "turn" in solid:
+        x, y, z = swung(solid["turn"], (x, y, z), back=True)
     if "box" in solid:
         a = solid["box"]
         return a[0] <= x < a[3] and a[1] <= y < a[4] and a[2] <= z < a[5]
@@ -29,6 +45,10 @@ def holds(solid, x, y, z):
 
 
 def extent(solid):
+    if "turn" in solid:
+        lo, hi = extent({k: v for k, v in solid.items() if k != "turn"})
+        ends = [swung(solid["turn"], [(lo, hi)[n >> k & 1][k] for k in range(3)]) for n in range(8)]
+        return [min(p[k] for p in ends) for k in range(3)], [max(p[k] for p in ends) for k in range(3)]
     if "box" in solid:
         return solid["box"][:3], solid["box"][3:]
     d = solid["drum"]
@@ -75,7 +95,7 @@ def cells(rig):
                         p = [(c + (n // FINE ** k % FINE + .5) / FINE) * B for k, c in enumerate(at)]
                         if holds(s, *p):
                             share.setdefault(at, set()).add(n)
-                    if "box" in s and s["box"][4] == (y + 1) * B:
+                    if "box" in s and "turn" not in s and s["box"][4] == (y + 1) * B:
                         a = s["box"]
                         floor[at] = floor.get(at, 0) + max(0, min(a[3], x * B + B) - max(a[0], x * B)) * max(0, min(a[5], z * B + B) - max(a[2], z * B))
     out = {at for at, n in share.items() if len(n) >= FULL * FINE ** 3} | {at for at, n in floor.items() if n >= B * B / 2}

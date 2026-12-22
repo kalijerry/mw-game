@@ -30,6 +30,8 @@ pub mod shard_extra;
 pub mod shard_items;
 pub mod shard_names;
 mod station_book;
+pub mod steelworks_items;
+mod whole_machine_items;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_cooler::chem_fluid_id;

@@ -2,7 +2,7 @@
 //!
 //! 主格在正面那一排、最底层、中间一列。尺寸是朝北时的东西、上下、南北格数，
 //! 和材质包里同一台机器的造型一致（客户端的测试核对）。
-//! 上百格的大件逐层画在 `data/mill_hulls.txt`，由 `tools/gen_mill_hulls.py` 照造型算出来。
+//! 上百格的大件逐层画在 `data/big_hulls.txt`，由 `tools/gen_big_hulls.py` 照造型算出来。
 
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
 use std::collections::BTreeSet;
@@ -20,7 +20,7 @@ pub struct Hull {
 }
 
 /// 大件的分层图：每件一行“名字 东西 上下 南北”，再从底层起逐层画，北在上，`#` 是占着的格子。
-const DRAWN: &str = include_str!("../data/mill_hulls.txt");
+const DRAWN: &str = include_str!("../data/big_hulls.txt");
 
 const fn hull(block: &'static str, size: [i32; 3], gaps: &'static [[i32; 3]]) -> Hull {
     Hull {
@@ -80,6 +80,11 @@ pub const HULLS: &[Hull] = &[
     drawn("mill_furnace", [20, 9, 14], "mill_furnace"),
     drawn("mill_cooling", [12, 9, 14], "mill_cooling"),
     drawn("mill_coiler", [18, 9, 16], "mill_coiler"),
+    drawn("works_blast_furnace", [22, 30, 20], "works_blast_furnace"),
+    drawn("works_hot_stoves", [21, 20, 12], "works_hot_stoves"),
+    drawn("works_converter", [14, 24, 12], "works_converter"),
+    drawn("works_slab_caster", [40, 16, 14], "works_slab_caster"),
+    drawn("works_coke_ovens", [30, 9, 10], "works_coke_ovens"),
 ];
 
 impl Hull {

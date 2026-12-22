@@ -21,7 +21,7 @@ pub const REACH: i32 = 3;
 /// 占位格一步最多往下退不到这么多格。
 pub const HEIGHT: i32 = 4;
 /// 整机最远的一格离主格几格，核对放置和拆除时按它取范围。
-pub const SPAN: i32 = 24;
+pub const SPAN: i32 = 32;
 /// 从最远的占位格退回主格最多几步。
 const HOPS: usize = 32;
 
