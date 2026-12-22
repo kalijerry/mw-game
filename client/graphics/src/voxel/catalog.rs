@@ -17,6 +17,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             ("heavens", super::heavens::SHADER),
             ("rain", super::rain::SOURCE),
             ("energy", super::energy::SOURCE),
+            ("plume", super::plume::SOURCE),
             ("waves", include_str!("shaders/top/waves.wgsl")),
             ("mirror_blur", include_str!("shaders/top/mirror_blur.wgsl")),
         ]
