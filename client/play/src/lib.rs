@@ -57,6 +57,8 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod spaces;
+pub use spaces::RingPlan;
 mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;
@@ -85,12 +87,6 @@ mod doors;
 mod drop_look;
 mod dropped;
 mod environment;
-#[cfg(feature = "factory")]
-mod factory_exports;
-#[cfg(feature = "factory")]
-pub use factory_exports::*;
-pub mod casting;
-mod circuit;
 #[cfg(feature = "factory")]
 mod factory_state;
 #[cfg(feature = "factory")]
