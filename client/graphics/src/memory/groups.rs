@@ -26,11 +26,11 @@ pub(super) fn group_of(label: &str) -> &'static str {
         "translucent vertex page" => "chunk_translucent",
         "scene samples" => "scene_samples",
         "scene depth" => "depth",
-        "voxel shadow map" | "voxel far shadow map" => "shadow",
-        // 没有区块时才用得上的固定 2048² 阴影图。
+        "voxel shadow map" | "voxel still shadow map" | "voxel far shadow map" => "shadow",
+        // 老场景的阴影图，没有东西投影时只有一个像素。
         "sunlight" => "fixed_shadow",
         "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"
-        | "half air" | "look" | "exposure" => "effects",
+        | "half air" | "look" | "exposure" | "behind water" | "depth behind water" => "effects",
         "tiles" => "textures",
         "chunk origins" | "voxel globals" | "voxel lens" | "daylight" | "camera" => "draw_lists",
         "players" | "unit cube" | "voxel instances" => "dynamic",
@@ -44,7 +44,9 @@ fn prefixed(label: &str) -> &'static str {
         "draw_lists"
     } else if starts(&["egui", "hud"]) {
         "hud"
-    } else if starts(&["cloud", "upscale", "dilate", "post", "rain", "sky ", "air "]) {
+    } else if starts(&[
+        "cloud", "upscale", "own ", "dilate", "post", "rain", "sky ", "air ", "wave",
+    ]) {
         "effects"
     } else if starts(&["voxel grid", "lab ", "radiance", "horizon", "occlusion"]) {
         "lab"

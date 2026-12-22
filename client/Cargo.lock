@@ -1645,6 +1645,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -1668,6 +1676,14 @@ version = "0.2.0"
 dependencies = [
  "libc",
  "minidump-writer",
+]
+
+[[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
 ]
 
 [[package]]
@@ -1702,6 +1718,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
+ "mw-crew",
  "mw-graphics",
  "mw-hudlayout",
  "mw-items",
@@ -2435,6 +2452,7 @@ version = "0.2.0"
 dependencies = [
  "mw-command",
  "mw-content",
+ "mw-crew",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -2493,8 +2511,10 @@ dependencies = [
  "mw-circuit",
  "mw-combat",
  "mw-command",
+ "mw-construct",
  "mw-content",
  "mw-core",
+ "mw-crew",
  "mw-crops",
  "mw-diet",
  "mw-factory-host",
