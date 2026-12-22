@@ -9,11 +9,14 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
+mod bushy;
 pub mod chunk;
 pub mod coords;
+mod cross_mesh;
 pub mod environment;
 pub mod face;
 mod face_buf;
+pub mod finish;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
@@ -48,6 +51,7 @@ mod textures;
 pub mod tilt;
 pub mod tint;
 pub mod tool;
+mod water_tones;
 pub mod world;
 mod world_light;
 mod world_share;
@@ -55,6 +59,7 @@ mod world_share;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use finish::{BlockFinish, MeshDetail};
 pub use fluid::{flow_vector, fluid_at, level_height, submerged_in, surface_y, SOURCE_HEIGHT};
 pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
@@ -70,8 +75,8 @@ pub use lod::LodMesher;
 pub use lod_view::CoarseView;
 pub use memory::WorldMemory;
 pub use mesh::{
-    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
-    FLAG_WAVING, WATER_TONE_SHIFT,
+    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE,
+    FLAG_LIQUID_SURFACE, FLAG_WAVING, WATER_TONE_SHIFT,
 };
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
@@ -84,5 +89,6 @@ pub use textures::{TextureLayout, TextureSlots};
 pub use tilt::Tilt;
 pub use tint::TintField;
 pub use tool::*;
+pub use water_tones::{set_water_tone, water_tone_at, WaterTones};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
 pub use world_share::SharedChunk;
