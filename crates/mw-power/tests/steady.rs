@@ -46,7 +46,7 @@ fn the_same_machines_get_power_and_the_routes_forget_the_order() {
         let mut grid = forest(&mut rng);
         let nodes = grid.spec().nodes;
         let mut kept = SteadyFlow::default();
-        let mut loads = Vec::new();
+        let mut loads: Vec<LoadReq> = Vec::new();
         let mut seq = 100;
         for round in 0..8 {
             if rng.below(2) == 0 {
@@ -54,13 +54,12 @@ fn the_same_machines_get_power_and_the_routes_forget_the_order() {
             }
             // 半数场景申请很少，多半人人有电。
             for _ in 0..rng.pick(if seed % 2 == 0 { 25 } else { 3 }) {
-                let mut req = load(
-                    0,
-                    rng.pick(nodes),
-                    0,
-                    4,
-                    rng.below(if seed % 2 == 0 { 20 } else { 6 }),
-                );
+                // 有时在同一处再要一份多少不同的，两份供不上的原因可能不同。
+                let node = match loads.last() {
+                    Some(last) if rng.below(4) == 0 => last.port.node,
+                    _ => rng.pick(nodes),
+                };
+                let mut req = load(0, node, 0, 4, rng.below(if seed % 2 == 0 { 20 } else { 6 }));
                 seq += 1;
                 req.port.seq = seq;
                 loads.push(req);

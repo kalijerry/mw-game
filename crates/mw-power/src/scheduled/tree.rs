@@ -156,6 +156,10 @@ impl Tree {
         stale
     }
 
+    pub(super) fn is_deep(&self) -> bool {
+        self.deep
+    }
+
     /// Where a grid node sits in the folded tree. Only for pinned nodes.
     fn place(&self, node: usize) -> usize {
         self.compact.index[self.index[node] as usize] as usize

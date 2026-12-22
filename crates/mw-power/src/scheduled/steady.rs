@@ -9,7 +9,9 @@
 
 use super::tree::{Grants, Tree};
 use super::ScheduledFlow;
-use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor, Power, TermStatus, Wait};
+use crate::{
+    Allocation, Allocator, Grid, LoadReq, PageExecutor, Port, Power, TermStatus, Wait, MAX_TIER,
+};
 use std::collections::BTreeMap;
 use std::sync::Weak;
 
@@ -36,8 +38,8 @@ pub struct SteadyFlow {
 struct Last {
     served: Vec<i64>,
     flows: Allocation,
-    /// 在哪个节点申请多少会因为什么供不上。
-    reasons: BTreeMap<(usize, Power), Wait>,
+    /// 在哪个节点申请会因为什么供不上。供不上时那里能拿到的电都已试过，所以与要多少无关。
+    reasons: BTreeMap<usize, Wait>,
 }
 
 impl SteadyFlow {
@@ -76,6 +78,7 @@ impl SteadyFlow {
             if stale || supply != self.supply {
                 self.last = None;
                 self.source = Weak::new();
+                self.supply.clear();
                 self.offered = tree.supply(&grid.allocation_input(&[]))?;
                 self.supply = supply;
             }
@@ -83,12 +86,19 @@ impl SteadyFlow {
         }
         let topo = grid.topology();
         let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
-        let sure = loads.iter().position(lost).unwrap_or(loads.len());
-        let mut grants = tree
-            .grants(topo, loads, &self.offered, sure)
-            .or_else(|| tree.grants(topo, loads, &self.offered, 0))?;
+        // 深树上逐项判定要沿很长的父链走，不如交回完整求解，它另有对付深树的办法。
+        // 所以只试一次人人有电，那时也没有停电原因可言，换不换规则都一样。
+        let deep = tree.is_deep();
+        let sure = match loads.iter().position(lost) {
+            Some(first) if !deep => first,
+            _ => loads.len(),
+        };
+        let mut grants = match tree.grants(topo, loads, &self.offered, sure) {
+            None if !deep => tree.grants(topo, loads, &self.offered, 0)?,
+            grants => grants?,
+        };
         let known = self.last.as_ref().is_some_and(|last| {
-            let known = |&i: &usize| last.reasons.contains_key(&want(&loads[i]));
+            let known = |&i: &usize| last.reasons.contains_key(&loads[i].port.node);
             last.served == grants.served && grants.short.iter().all(known)
         });
         if !known {
@@ -101,7 +111,7 @@ impl SteadyFlow {
         }
         let last = self.last.as_ref()?;
         for &i in &grants.short {
-            grants.loads[i].wait = last.reasons[&want(&loads[i])];
+            grants.loads[i].wait = last.reasons[&loads[i].port.node];
         }
         Some(Allocation {
             loads: grants.loads,
@@ -112,13 +122,20 @@ impl SteadyFlow {
 
 impl Last {
     fn solve(tree: &mut Tree, grid: &Grid, loads: &[LoadReq], grants: &mut Grants) -> Option<Self> {
-        // 每种申请只问一次。各用各的端口，免得互相占额度。
-        let kinds: BTreeMap<_, _> = (grants.short.iter())
-            .map(|&i| (want(&loads[i]), loads[i]))
+        // 每个节点只问一次。端口额度判名单时已经够，这里各用一个够宽的端口，
+        // 免得互相占额度，或者答案取决于由哪一份申请来问。
+        let places: BTreeMap<_, _> = (grants.short.iter())
+            .map(|&i| (loads[i].port.node, loads[i]))
             .collect();
-        let mut asked: Vec<_> = kinds.into_values().collect();
+        let mut asked: Vec<_> = places.into_values().collect();
         for (id, load) in asked.iter_mut().enumerate() {
-            (load.id, load.port.seq) = (id, id as u32);
+            load.id = id;
+            load.port = Port {
+                node: load.port.node,
+                tier: MAX_TIER,
+                width: u8::MAX,
+                seq: id as u32,
+            };
         }
         let served = std::mem::take(&mut grants.served);
         let mut flows = tree.solve_after(&grid.allocation_input(&asked), Some(&served))?;
@@ -129,7 +146,7 @@ impl Last {
             if result.wait == Wait::None {
                 return None;
             }
-            reasons.insert(want(load), result.wait);
+            reasons.insert(load.port.node, result.wait);
         }
         Some(Self {
             served,
@@ -137,10 +154,6 @@ impl Last {
             reasons,
         })
     }
-}
-
-fn want(load: &LoadReq) -> (usize, Power) {
-    (load.port.node, load.demand)
 }
 
 /// 各电源此刻能出多少；各储能此刻能放多少、还能收多少。
