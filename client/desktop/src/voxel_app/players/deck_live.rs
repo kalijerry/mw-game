@@ -243,7 +243,7 @@ fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
         let on = pair[0].game.deck_pose().unwrap();
         let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
-        let shown = pair[1].peers.avatars(&pair[1].game, eye);
+        let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
         if let Some(him) = shown.iter().find(|a| a.id == 1) {
             if start.elapsed() > Duration::from_secs(3) {
                 seen += 1;
