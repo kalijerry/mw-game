@@ -12624,6 +12624,12 @@
       },
       "model": "faces"
     },
+    "base:sea_grass": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "sea_grass"
+    },
     "base:seed_extractor_t1": {
       "faces": {
         "down": "cooling_rack_top",
