@@ -31,7 +31,7 @@ fn tile_layers_keep_headroom() {
 }
 
 /// 贴图大片透明、画出来本来就占满整格的方块（玻璃、树叶、网格窗）。
-const FULL_FRAMES: [&str; 3] = ["base:glass", "base:shell_window", "base:vault_glass"];
+const FULL_FRAMES: [&str; 4] = ["base:deco_glass", "base:glass", "base:shell_window", "base:vault_glass"];
 
 #[test]
 fn see_through_blocks_have_fitted_pick_boxes() {
