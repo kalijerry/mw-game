@@ -1,5 +1,7 @@
 use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
-use crate::pipeline::{attachment, DEPTH};
+use crate::pipeline::{Output, DEPTH};
+use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
+use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
@@ -25,8 +27,8 @@ pub struct Screen {
     pub size: [u32; 2],
     pub format: TextureFormat,
     pub samples: u32,
-    pub color: Option<TextureView>,
-    pub depth: TextureView,
+    /// 这台设备能用的超分算法。
+    pub upscalers: Source,
     surface: Option<(Surface<'static>, SurfaceConfiguration)>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
@@ -37,6 +39,7 @@ impl Screen {
         target: Option<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: Method,
     ) -> Result<Self, String> {
         let backends = if cfg!(target_os = "macos") {
             Backends::METAL
@@ -65,24 +68,34 @@ impl Screen {
                 info.device_type != DeviceType::DiscreteGpu,
             )
         });
-        let (adapter, device, queue) = choices
+        let (adapter, device, queue, upscalers) = choices
             .into_iter()
             .find_map(|adapter| {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
-                    required_features: adapter.features() & OPTIONAL_FEATURES,
+                    required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
                             .max_texture_array_layers
                             .clamp(256, 2048),
+                        // 区块网格和原点缓冲按显卡能给的要，默认值只有 256 MB / 128 MB。
+                        max_buffer_size: adapter.limits().max_buffer_size,
+                        max_storage_buffer_binding_size: adapter
+                            .limits()
+                            .max_storage_buffer_binding_size,
+                        // 时域超分的一步要同时写很多张贴图，默认只许 4 张。
+                        max_storage_textures_per_shader_stage: adapter
+                            .limits()
+                            .max_storage_textures_per_shader_stage
+                            .min(STORAGE_TEXTURES),
                         ..Limits::default()
                     },
                     ..DeviceDescriptor::default()
                 };
-                match pollster::block_on(adapter.request_device(&desc)) {
-                    Ok((device, queue)) => Some((adapter, device, queue)),
+                match open_device(&adapter, &desc, method) {
+                    Ok((device, queue, source)) => Some((adapter, device, queue, source)),
                     Err(e) => {
                         eprintln!("设备初始化失败 {e}");
                         None
@@ -129,8 +142,6 @@ impl Screen {
             "{} {:?} · {} · {}×{} · MSAA {samples}",
             info.name, info.backend, info.driver_info, size[0], size[1]
         );
-        let color = multisample.then(|| attachment(&device, size, format, samples, false));
-        let depth = attachment(&device, size, DEPTH, samples, false);
         let l = device.limits();
         let gpu = GpuReport {
             name: info.name.clone(),
@@ -184,11 +195,18 @@ impl Screen {
             size,
             format,
             samples,
-            color,
-            depth,
+            upscalers,
             surface,
             modes,
         })
+    }
+
+    /// 直接画到窗口时的颜色格式和采样数。
+    pub fn output(&self) -> Output {
+        Output {
+            format: self.format,
+            samples: self.samples,
+        }
     }
 
     /// Whether the window frame can be copied out for a screenshot.
@@ -222,9 +240,6 @@ impl Screen {
             return;
         }
         self.size = size;
-        self.depth = attachment(&self.device, size, DEPTH, self.samples, false);
-        self.color = (self.samples > 1)
-            .then(|| attachment(&self.device, size, self.format, self.samples, false));
         if let Some((surface, config)) = &mut self.surface {
             config.width = size[0];
             config.height = size[1];

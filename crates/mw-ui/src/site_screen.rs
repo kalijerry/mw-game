@@ -6,6 +6,8 @@
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
+use crate::machine::Tone;
+use crate::site_diagram::{self, Layer};
 use crate::theme::*;
 use crate::widgets::{button, panel};
 
@@ -17,6 +19,9 @@ const GAP: f32 = 4.0;
 pub struct SiteScreen {
     title: String,
     rows: Vec<String>,
+    /// 每行状态的性质；缺省或 [`Tone::Quiet`] 的行不画色块。
+    tones: Vec<Tone>,
+    layers: Vec<Layer>,
     buttons: Vec<String>,
     rect: Rect,
     size: (f32, f32),
@@ -38,11 +43,29 @@ impl SiteScreen {
         Self {
             title,
             rows,
+            tones: Vec::new(),
+            layers: Vec::new(),
             buttons,
             rect,
             size,
             pointer: (0.0, 0.0),
         }
+    }
+
+    pub(crate) fn set_tones(&mut self, tones: Vec<Tone>) {
+        self.tones = tones;
+    }
+
+    /// 在文字行和按钮之间放一张分层图，窗口跟着变高并保持居中。
+    pub(crate) fn set_layers(&mut self, layers: Vec<Layer>) {
+        let extra = site_diagram::height(&layers, self.rect.w - 2.0 * PAD);
+        self.layers = layers;
+        self.rect.h += extra + PAD;
+        self.rect.y = ((self.size.1 - self.rect.h) / 2.0).floor().max(0.0);
+    }
+
+    fn rows_bottom(&self) -> f32 {
+        self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H
     }
 
     pub(crate) fn keep_pointer(&mut self, old: &Self) {
@@ -51,7 +74,10 @@ impl SiteScreen {
 
     /// 第 `i` 个按钮的矩形；序号等于按钮数时是“关闭”。
     pub fn button_rect(&self, i: usize) -> Rect {
-        let top = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + PAD;
+        let mut top = self.rows_bottom() + PAD;
+        if !self.layers.is_empty() {
+            top += site_diagram::height(&self.layers, self.rect.w - 2.0 * PAD) + PAD;
+        }
         Rect::new(
             self.rect.x + PAD,
             top + i as f32 * (BTN_H + GAP),
@@ -86,8 +112,16 @@ impl SiteScreen {
         panel(out, self.rect, &self.title);
         for (i, row) in self.rows.iter().enumerate() {
             let y = self.rect.y + 28.0 + i as f32 * ROW_H;
-            out.text(self.rect.x + PAD, y, row, TEXT_SIZE, TEXT, Align::Left);
+            let mut x = self.rect.x + PAD;
+            let tone = self.tones.get(i).copied().unwrap_or_default();
+            if let Some(color) = crate::machine_status::color(tone) {
+                out.fill(Rect::new(x, y + 1.0, 5.0, TEXT_SIZE), color);
+                x += 10.0;
+            }
+            out.text(x, y, row, TEXT_SIZE, TEXT, Align::Left);
         }
+        let origin = (self.rect.x + PAD, self.rows_bottom() + PAD);
+        site_diagram::draw(out, &self.layers, origin, self.rect.w - 2.0 * PAD);
         let close = crate::i18n::tr("ui.label.close");
         let labels = self.buttons.iter().chain(std::iter::once(&close));
         for (i, label) in labels.enumerate() {

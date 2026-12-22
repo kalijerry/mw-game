@@ -3,7 +3,7 @@
 
 use crate::registry::{BlockStage, PackContent};
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED};
+use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED, SMALL};
 use mw_mod_blocks::{puzzles, utility};
 use mw_world::{BlockRegistry, Registry};
 
@@ -44,6 +44,16 @@ impl PackContent for Blocks {
                 d.solid = sh.solid;
             })?;
         }
+        // 树苗、地毯、按钮、拉杆与压力板是小模型，都不挡路。
+        for key in SMALL {
+            let Some(id) = registry.lookup(&format!("base:{key}")) else {
+                continue;
+            };
+            registry.update(id, |d| {
+                d.opaque = false;
+                d.solid = false;
+            })?;
+        }
         // 再在末尾追加“开”状态：纹理槽与关状态相同。
         for o in OPENABLES {
             let Some(closed) = registry
@@ -63,7 +73,9 @@ impl PackContent for Blocks {
         }
         register_utility(registry)?;
         register_puzzles(registry)?;
-        crate::camera::register_block(registry)
+        crate::camera::register_block(registry)?;
+        crate::expedition::register_blocks(registry)?;
+        crate::rack::register_block(registry)
     }
 
     fn append_late_items(
@@ -71,7 +83,8 @@ impl PackContent for Blocks {
         catalog: &mut Catalog,
         _known: &ItemRegistry,
     ) -> Result<(), DataError> {
-        crate::camera::append_item(catalog)
+        crate::camera::append_item(catalog)?;
+        crate::rack::append_items(catalog)
     }
 }
 

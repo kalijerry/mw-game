@@ -14,7 +14,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 测量时不要在同一台机器上跑编译或别的基准。没有安静的机器时，在 Actions 页面手动运行“性能基准定时运行”，选自己的分支，“对照”填 `main`。
 
-基线默认换上当前版本的场景源码，两侧只差生产代码，所以新加的场景也能测旧版本。旧版本接口不同而编译失败时，加 `--base-scenes` 改用它自己的场景，仅限已经含有本方法的提交。
+基线默认换上当前版本的场景源码，两侧只差生产代码，所以新加的场景也能测旧版本。旧版本接口不同而编译失败时，加 `--base-scenes` 改用它自己的场景，仅限已经含有本方法的提交。某组场景在基线上构建不了时，报告开头写明跳过了哪些，其余照测，退出码为 4（有确认的退化时仍为 1）。
 
 | 退出码 | 含义 |
 | --- | --- |
@@ -22,11 +22,11 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | 1 | 有确认的退化 |
 | 2 | 自检不符合预期，或参数错误 |
 | 3 | 有变慢但不确定，报告开头逐项列出。换安静的机器重跑，或加 `--rounds 10` |
-| 4 | 没测完：构建失败、取不到基线、场景名不存在。已测完的场景仍在报告里 |
+| 4 | 没测完：构建失败、取不到基线、场景名不存在，有场景在基线上构建不了，或点名的场景没有不超过 `--max-n` 的档位。已测完的场景仍在报告里 |
 
 ## 方法
 
-- **固定工作量**。种子固定为 42，每刻 50 ms 游戏时间，预热 40 刻，采样 400 刻（`save_world` 为 120 刻）。刻数不随墙钟调整。末状态摘要在各轮、计时与计数两遍之间必须一致，否则直接报错。取摘要和建场景不计入耗时。
+- **固定工作量**。种子固定为 42，每刻 50 ms 游戏时间，预热 40 刻（混合工厂 120 刻），采样 400 刻（`save_world` 为 120 刻）。刻数不随墙钟调整。末状态摘要在各轮、计时与计数两遍之间必须一致，否则直接报错。取摘要和建场景不计入耗时。
 - **绑核**。Linux 上用 `taskset` 绑到编号最大的可用核，并核对进程实际允许的核。没有 `taskset` 时不绑，报告注明原因。`--pin 0-3` 供多线程场景用，`--pin off` 关闭。
 - **多轮**。每侧默认启动 5 次，按 ABBA 次序交替。机器持续变快变慢不会造成误报，但会让结论变成“不确定”。
 - **去噪**。第 i 刻在各轮的工作量完全相同，所以逐刻取各轮最小值，再从这条曲线取均值、P50 与 P99。外部干扰只会让某一刻变慢，取最小值能去掉它，场景自身的尖峰每轮都在，会保留。
@@ -34,16 +34,17 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 判定规则
 
-| 指标 | 变化下限 | 绝对下限 | 是否要求显著并复现 |
-| --- | --- | --- | --- |
-| 分配次数 | 1% | 每刻 1 次 | 否，是确定量 |
-| 分配字节 | 1% | 每刻 64 字节 | 否，是确定量 |
-| 均值、P50 | 5% | 2 µs | 是 |
-| P99 | 10% | 2 µs | 是 |
-| 建场景 | 20% | 5 ms | 是 |
+| 指标 | 变化下限 | 判退化的下限 | 绝对下限 | 是否要求显著并复现 |
+| --- | --- | --- | --- | --- |
+| 分配次数 | 1% | 1% | 每刻 1 次 | 否，是确定量 |
+| 分配字节 | 1% | 1% | 每刻 64 字节 | 否，是确定量 |
+| 均值、P50 | 5% | 10% | 2 µs | 是 |
+| P99 | 10% | 10% | 2 µs | 是 |
+| 建场景 | 20% | 20% | 5 ms | 是 |
 
 - **显著**。慢的一侧用全部轮次去噪，快的一侧任取两轮去噪、用其中最差的结果，仍然相差超过下限才算。这样碰巧抽中几次快轮不会被当成差距。
-- **复现**。耗时变化过线时自动再测一批，仍是一票对一票时测第三批。至少两批同方向显著才判“退化”或“变快”，其余标“变慢？”“变快？”。
+- **复现**。耗时变化过线时自动再测一批，仍是一票对一票时测第三批。至少两批同方向显著才判“退化”或“变快”，合并后仍过线但不够两批的标“变慢？”“变快？”。
+- **幅度**。均值和 P50 变化在 5% 到 10% 之间时，即使每批都显著也只标“变慢？”，不判失败。换一个二进制，同样的指令也会因代码摆放位置不同而快慢差几个百分点。CI 上 `storage_cabinets` 曾稳定慢 5%，用 `valgrind --tool=callgrind` 数出两侧每刻都是 180183 条指令。遇到这个区间，照此比一次指令数（用两种 `--ticks` 各跑一遍相减，去掉建场景），指令数没变就不是代码变慢。
 - 分配次数和字节优先于耗时。报告里的数值是全部批次合并后的结果。
 - 备注“末状态摘要不同”表示规则或存档格式变了，耗时变化里含工作量的变化。备注“两侧二进制相同”表示两个版本对该场景没有差别。
 
@@ -57,6 +58,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `storage_cabinets` 5k | 0.8% | 0.9% |
 | `logistics_*`、`save_world` 1 万 | 10%–20% | 7%–21% |
 | `machines_trunk` 2k、`machines_star` 1 万 | 25%–32% | 12%–28% |
+
+同样的方法在 CI 的托管机器上稳得多：默认档 21 个档位里，生产代码相同的两侧 P99 最大相对差 1.6%，均值最大 1.5%。要判断大档一两成的变化，优先用 CI 手动运行。
 
 大档的误差来自整个进程偏快或偏慢，数据量在二级缓存容量附近时最明显，加长采样去不掉。所以大档只差一两成时常标“变慢？”，此时看分配次数和小档，或加轮数。同一批数据上，同码对比单批误判为退化或变快的比例不超过约 1%；均匀变慢两成时，1k 及以下各档的均值单批检出 68%–100%。
 
@@ -79,13 +82,25 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `machines_star` | 机器台数 | 1k / 10k / 100k | `apps/mw-headless/examples/scale_curve.rs` |
 | `machines_trunk` | 机器台数 | 100 / 500 / 2k（`--full` 到 8k） | 同上 |
 | `logistics_links`、`logistics_command`、`save_world` | 物流链路数 | 1k / 10k / 100k | 同上 |
+| `items_relink`、`fluids_relink` | 管线数，每刻拆一条再接回 | 1k / 10k / 50k | 同上 |
+| `routed_edit` | 路由管格数，每十刻改一格 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
+| `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
+| `fluid_lines`、`fluid_lines_stuck` | 流体管线数 | 1k / 10k（`--full` 到 50k） | `apps/mw-headless/examples/site_curve.rs` |
+| `structures_edit`、`structures_load` | 多方块窑数 | 1k / 10k | 同上 |
+| `mixed_factory`、`mixed_factory_no_storage` | 机器台数 | 1k / 10k | `apps/mw-headless/examples/mixed_curve.rs` |
 | `network_publish` | 生物数 | 1k / 10k / 40k | `network/examples/publish_curve.rs` |
+| `furnaces` | 熔炉座数 | 1k / 10k / 40k | 同上 |
 
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
-- 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另行补档。
+- `fluid_lines` 全部管线都在流动；`fluid_lines_stuck` 只有百分之一在流动，其余目标罐已满，专门看休眠是否失效。两者直接推进游戏管道网络所用的 `LinkSet`，不含建网与接口授权。
+- `structures_edit` 每刻在 32 座窑上各拆或补一块砖，`structures_load` 每刻有一个区块重新载入。
+- `furnaces` 测熔炼规则本身，不含单机与服务端各自的调度；服务端平时是一次补算一大段。
+- 混合工厂只看整刻，单个子系统的退化要达到整刻的 5% 才看得出来，细分请跑对应的单项场景。它预热 120 刻，此前还有机器没开工。
+- 尚未覆盖：抽取流体的井，以及多线程推进。
+- 多方块另有独立示例，规模更大，未并入上面的报告：`cargo run --release --locked -p mw-mod-structure --example structure_index`，测 1k / 10k / 100k 台窑体的单次编辑、单个区块加载与读档，主信号是每次的结构检查次数。
 
 ## 新增场景
 
@@ -96,7 +111,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 库网单项基准
 
-`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
+`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|big|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`big` 同 `net` 但把所有分支接成一张网，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
 
 ## 工厂读档与改线
 
@@ -104,11 +119,17 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 真实方块场景（每 200 格电缆配 20 块光伏板、5 台机器、1 个电池），走生产的事件入口，分别测一次登记全部设备、区块原样装回、区块带改动装回、各类单格与多格改线、日出／正午／夜间各推进一秒。每项给出中位数、最大值和分配次数。`digest` 是电网、流量、电量和机器状态的摘要，同规模、同 `--repeat` 下优化前后应完全相同。
 
+## 寻路
+
+`cargo run --release --locked -p mw-mod-automation --example route_bench` 测提前停止的寻路、按块失效的路线缓存和成环枚举，每项先核对结果与全图搜索相同。
+
+`routed_edit` 的 10 万格档在路线全部失效的旧版本上每刻要几十秒，对比旧版本时加 `--max-n 10000`。
+
 ## 混合工厂
 
-混合工厂目前只测当前版本，尚未接入前后对比。
+前后对比用 `compare_bench.py --only mixed_factory,mixed_factory_no_storage`，单线程、只看整刻。本节的命令只测当前版本，给出分项耗时并核对各线程数状态一致。
 
-`apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
+`apps/mw-headless/examples/mixed_factory.rs` 经生产宿主（`mw-factory-host`）布置一座异构工厂：一张电网，多种机器与配方，带分叉口的物品管线，电池。默认 1k、10k 台，`--full` 加 100k；线程数 1、2、4、8，满档运行只取 1 和 4，因为十万台单是布置就要两分钟左右。有电池和无电池（`--no-storage`）各跑一遍，因为储能会改变电网走哪条求解路径。
 
 ```bash
 cargo run --release --locked -p mw-headless --example mixed_factory -- --sizes 1000,10000 --check

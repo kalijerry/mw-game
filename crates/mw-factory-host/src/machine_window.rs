@@ -4,9 +4,10 @@
 //! 工厂内部编号，所以客户端的物品表与服务端不同也能显示。编码为规范小端，版本字节在前，
 //! 解码拒绝截断与多余字节。
 
-use crate::FactoryState;
+use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Diagnosis, MachineView, Resource};
+use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
 
@@ -51,10 +52,12 @@ pub struct MachineWindow {
     pub choice: Option<u32>,
     /// 汽轮机的进汽阀：有效值、叶轮默认值与上限（毫升/秒）；不是装着叶轮的汽轮机为 `None`。
     pub valve: Option<(u64, u64, u64)>,
-    /// 电网计量表的通过功率（单位/秒）；不是计量表为 `None`。
-    pub meter: Option<u64>,
+    /// 电网计量表的通过功率与时段累计；不是计量表为 `None`。
+    pub meter: Option<MeterReadout>,
     /// 断电记录仪最近的记录（最新在前，最多 8 条）；不是记录仪为 `None`。
     pub outages: Option<Vec<OutageRow>>,
+    /// 抽水蓄能站的读数；不是蓄能站为 `None`。
+    pub pumped: Option<PumpedReadout>,
 }
 
 /// 窗口里列出的一条停摆记录。
@@ -189,7 +192,10 @@ impl FactoryState {
                 stacks(m.output.items()),
             )
         });
-        let meter = ind.shop.factory.meter_power(pos);
+        let meter = ind.shop.factory.meter_power(pos).map(|power| MeterReadout {
+            power,
+            totals: self.meter_log.totals(pos),
+        });
         let now = ind.now_ms();
         let outages = self.outage.recent(pos, now).map(|list| {
             list.into_iter()
@@ -200,7 +206,9 @@ impl FactoryState {
                 })
                 .collect()
         });
-        if machine.is_none() && generator.is_none() && meter.is_none() && outages.is_none() {
+        let pumped = self.pumped_at(pos);
+        let bare = machine.is_none() && generator.is_none() && meter.is_none();
+        if bare && outages.is_none() && pumped.is_none() {
             return None;
         }
         let recipes = ind
@@ -233,6 +241,7 @@ impl FactoryState {
             valve: self.powerplants.valve_range(pos),
             meter,
             outages,
+            pumped,
         })
     }
 }

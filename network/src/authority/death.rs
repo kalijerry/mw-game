@@ -7,10 +7,8 @@
 //!    掉出世界（脚底低于 y=1）的死亡与单机一样改在世界出生点；
 //! 3. 没有可用落点（或没登记箱子方块）时改走 `death_scatter`，物品作为掉落物散在原地。
 //!
-//! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，
-//! 不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
-//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，
-//! 饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
+//! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
+//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
@@ -133,6 +131,7 @@ impl AuthorityState {
         let env = env_stub()?;
         let mut scratch = VitalsState::new(self.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
+        let cause = super::death_query::cause_of(&scratch, player.0, &action);
         let snap = self.players.snap(player, None);
         let empty_terrain = LocalTerrain::gather(
             self.terrain_snapshot()?,
@@ -171,7 +170,7 @@ impl AuthorityState {
         }
         let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
         plan.died = true;
-        self.plan_relic(player, seq, scratch, &mut plan)?;
+        self.plan_relic(player, (seq, cause), scratch, &mut plan)?;
         Ok(plan)
     }
 
@@ -186,7 +185,7 @@ impl AuthorityState {
     fn plan_relic(
         &self,
         player: PlayerId,
-        seq: u64,
+        (seq, cause): (u64, DamageSource),
         scratch: VitalsState,
         plan: &mut HurtPlan,
     ) -> Result<()> {
@@ -261,6 +260,7 @@ impl AuthorityState {
             seq,
             relic: None,
             moved: 0,
+            cause,
         };
         // 第一步总带体征写入与通知；遗物箱、散落的第一种物品并进同一步。
         let mut first = Step {

@@ -58,6 +58,7 @@ pub(super) enum SimRequest {
         reply: oneshot::Sender<Result<ChatBatch>>,
     },
     Save(PathBuf, mpsc::Sender<Result<()>>),
+    Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {
@@ -71,7 +72,7 @@ pub(super) enum SimRequest {
     DeathQuery {
         ticket: [u8; 32],
         after: u64,
-        reply: oneshot::Sender<Result<super::death_query::DeathNotice>>,
+        reply: oneshot::Sender<Result<(super::death_query::DeathNotice, String)>>,
     },
     ChestQuery {
         ticket: [u8; 32],
@@ -83,6 +84,7 @@ pub(super) enum SimRequest {
         pos: [i32; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
+    VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
 }
 
@@ -175,13 +177,16 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .map(|(player, _)| {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
-                    st.chat.poll_since(since_seq, max_count)
+                    st.chat.poll_since(player, since_seq, max_count)
                 });
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
             let res = save_boundary(st, &dir);
             let _ = reply.send(res);
+        }
+        SimRequest::Backup(dir, stamp, keep, reply) => {
+            let _ = reply.send(super::backup::run(st, &dir, stamp, keep));
         }
         SimRequest::Placements(reply) => {
             let count = st
@@ -209,6 +214,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|r| r);
             let _ = reply.send(res);
         }
+        SimRequest::VaultQuery(q) => q.respond(st),
         SimRequest::CargoQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,
@@ -223,7 +229,8 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
                     st.ensure_player(player, &ticket, now)?;
-                    Ok(super::death_query::answer(st, player, after))
+                    use super::death_query::{answer, status};
+                    Ok((answer(st, player, after), status(st, player)))
                 });
             let _ = reply.send(res);
         }

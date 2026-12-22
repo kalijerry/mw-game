@@ -5,10 +5,11 @@ use mw_items::ItemRegistry;
 use mw_mod_terrain::{
     break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState, TerrainWrite,
 };
+use mw_world::state::Aabb;
 use mw_world::{
     placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World, AIR,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// 全部方块的破坏规格与名称表，随方块表一次建好，之后只读。
@@ -18,6 +19,8 @@ pub(crate) struct SpecTable {
     names: HashMap<String, BlockId>,
     /// 各方块在状态族里的位置，放置时按环境选变体用。
     states: Vec<Option<StateInfo>>,
+    /// 含水方块对应的水方块。
+    submerged: Vec<Option<BlockId>>,
 }
 
 impl SpecTable {
@@ -26,11 +29,13 @@ impl SpecTable {
         let mut specs = Vec::with_capacity(reg.len());
         let mut names = HashMap::new();
         let mut states = Vec::with_capacity(reg.len());
+        let mut submerged = Vec::with_capacity(reg.len());
         for raw in 0..reg.len() as u32 {
             let id = BlockId(raw);
             let drop = |_: &str| bindings.drop_of(id).map(|i| items.get(i).key.clone());
             specs.push(break_spec_from(reg, id, drop));
             states.push(reg.state(id));
+            submerged.push(reg.submerged_in(id));
             if let Some(def) = reg.def(id) {
                 names.insert(def.name.clone(), id);
             }
@@ -39,6 +44,7 @@ impl SpecTable {
             specs,
             names,
             states,
+            submerged,
         }
     }
 }
@@ -99,8 +105,8 @@ pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
     /// 每格：方块、是否参与视线、能否被放置直接替换。
     cells: HashMap<[i32; 3], (BlockId, bool, bool)>,
-    /// 放得过视线的格（线缆、门、半砖之类）。
-    open: HashSet<[i32; 3]>,
+    /// 非整格方块（线缆、门、半砖、花草之类）挡视线的盒子。
+    partial: HashMap<[i32; 3], Vec<Aabb>>,
     revs: HashMap<[i32; 3], u64>,
     aim: Aim,
 }
@@ -114,7 +120,7 @@ impl TerrainSnap {
         Self {
             specs,
             cells: HashMap::new(),
-            open: HashSet::new(),
+            partial: HashMap::new(),
             revs: HashMap::new(),
             aim: Aim::Free,
         }
@@ -149,14 +155,15 @@ impl TerrainSnap {
                     let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
                         continue;
                     };
-                    let solid = reg
-                        .def(id)
-                        .is_some_and(|d| d.solid || (d.visible && !d.liquid));
+                    let solid = reg.def(id).is_some_and(|d| {
+                        d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
+                    });
                     let replaceable =
                         id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
                     snap.cells.insert(pos, (id, solid, replaceable));
-                    if !mw_world::fills_cell(reg, id) {
-                        snap.open.insert(pos);
+                    let boxes = mw_world::sight_boxes(reg, id);
+                    if boxes != [Aabb::FULL] {
+                        snap.partial.insert(pos, boxes);
                     }
                     let chunk = chunk_of(pos);
                     snap.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
@@ -196,10 +203,24 @@ impl TerrainRead for TerrainSnap {
         }
     }
 
-    fn occludes(&self, pos: [i32; 3]) -> bool {
+    fn sight_boxes(&self, pos: [i32; 3]) -> Vec<Aabb> {
         // 放置时的垫底格是虚拟的实心格，与它现在放着什么无关。
         let backstop = matches!(self.aim, Aim::Place { backstop, .. } if backstop == pos);
-        backstop || (self.solid(pos) && !self.open.contains(&pos))
+        if !backstop && !self.solid(pos) {
+            return Vec::new();
+        }
+        match self.partial.get(&pos) {
+            Some(b) if !backstop => b.clone(),
+            _ => vec![Aabb::FULL],
+        }
+    }
+
+    fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.specs
+            .submerged
+            .get(block.0 as usize)
+            .copied()
+            .flatten()
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {

@@ -11,12 +11,23 @@ pub use worlds::{
 };
 
 use roots::{data_root, is_world};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
 };
 
+/// 存档根。实验版在它下面另开 `lab`，不碰滚动版的世界和设置。
 pub(crate) fn directory() -> Result<PathBuf, String> {
+    let root = base_directory()?;
+    Ok(if cfg!(feature = "lab") {
+        root.join("lab")
+    } else {
+        root
+    })
+}
+
+fn base_directory() -> Result<PathBuf, String> {
     if let Some(path) = env::var_os("MW_SAVE_DIR") {
         return Ok(path.into());
     }
@@ -74,6 +85,22 @@ pub fn new_world_dir() -> Option<PathBuf> {
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。
 pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
+    let (mut settings, problem) = read_settings();
+    crate::extensions::build().install(settings.keys.keymap_mut());
+    fill_appearance(&mut settings.appearance);
+    settings.upscale.xess_installed = mw_graphics::xess_installed();
+    (settings, problem)
+}
+
+/// 系统是否深色模式，建窗口时记下；界面明暗选“跟随系统”时用。
+pub static SYSTEM_DARK: AtomicBool = AtomicBool::new(false);
+
+fn fill_appearance(a: &mut mw_ui::settings::Appearance) {
+    a.pack_modern = crate::voxel_pack::modern_ui();
+    a.system_dark = SYSTEM_DARK.load(Ordering::Relaxed);
+}
+
+fn read_settings() -> (mw_ui::Settings, Option<String>) {
     let Ok(dir) = directory() else {
         return (Default::default(), None);
     };
@@ -124,6 +151,16 @@ mod shot_tests {
         assert_eq!(second, root.join("screenshots/screenshot-100-1.png"));
         let _ = fs::remove_dir_all(&root);
     }
+}
+
+/// 按键方案文件的位置。
+pub fn keymap_path() -> Option<PathBuf> {
+    Some(directory().ok()?.join("keymap.json"))
+}
+
+/// 写按键方案；失败返回 `false`。
+pub fn write_keymap(path: &Path, text: &str) -> bool {
+    path.parent().is_some_and(|d| fs::create_dir_all(d).is_ok()) && fs::write(path, text).is_ok()
 }
 
 pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {

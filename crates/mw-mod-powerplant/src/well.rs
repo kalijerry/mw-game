@@ -7,7 +7,7 @@ use crate::device::Device;
 use mw_reactor::fission::Cell;
 use mw_structure::power_plants as bp;
 use mw_structure::Facing;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 堆芯井里认得的方块。
@@ -23,6 +23,7 @@ impl Well {
             (bp::MODERATOR_BLOCK, Cell::Moderator),
             (bp::SINK_BLOCK, Cell::Sink),
             (bp::PLATING_BLOCK, Cell::Plating),
+            (bp::COOLANT_CELL_BLOCK, Cell::Coolant),
         ] {
             if let Some(id) = blocks.lookup(name) {
                 map.insert(id, cell);
@@ -35,7 +36,7 @@ impl Well {
     pub(crate) fn sync(
         &self,
         device: &mut dyn Device,
-        world: &World,
+        world: &dyn BlockAccess,
         pos: BlockPos,
         facing: Facing,
         changed: &BTreeSet<BlockPos>,
@@ -43,10 +44,11 @@ impl Well {
         for row in 0..bp::FISSION_ROWS {
             for col in 0..bp::FISSION_ROWS {
                 let at = pos.offset(facing.rotate(bp::well_cell(row, col)));
-                let cell = world
-                    .block(at)
-                    .and_then(|b| self.0.get(&b).copied())
-                    .unwrap_or(Cell::Empty);
+                // 没载入的格子保持设备里原来的样子，区块回来再读。
+                let Some(block) = world.block(at) else {
+                    continue;
+                };
+                let cell = self.0.get(&block).copied().unwrap_or(Cell::Empty);
                 device.set_cell(
                     (row * bp::FISSION_ROWS + col) as usize,
                     cell,
@@ -54,5 +56,37 @@ impl Well {
                 );
             }
         }
+    }
+}
+
+/// 聚变环的约束磁体格：位置由蓝图给定，这里读出方块名交给设备核对级别。
+#[derive(Clone, Default)]
+pub(crate) struct Magnets(BTreeMap<BlockId, String>);
+
+impl Magnets {
+    /// 按当前世界的登记表解析。
+    pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
+        Self(
+            bp::fusion_magnet_blocks()
+                .into_iter()
+                .filter_map(|n| Some((blocks.lookup(&n)?, n)))
+                .collect(),
+        )
+    }
+
+    /// 把 `pos` 处控制器四个磁体格现有的磁体交给设备。
+    pub(crate) fn sync(
+        &self,
+        device: &mut dyn Device,
+        world: &dyn BlockAccess,
+        pos: BlockPos,
+        facing: Facing,
+    ) {
+        let found: Vec<&str> = bp::FUSION_MAGNET_CELLS
+            .iter()
+            .filter_map(|&d| world.block(pos.offset(facing.rotate(d))))
+            .filter_map(|b| self.0.get(&b).map(String::as_str))
+            .collect();
+        device.set_magnets(&found);
     }
 }

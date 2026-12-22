@@ -3,16 +3,21 @@
 use crate::decor::Decor;
 use crate::rare_ore::RareOre;
 pub use mw_world::BlockId;
-use mw_world::{BlockDef, BlockRegistry, FluidInfo, FluidSpec, Registry, UNBREAKABLE};
+use mw_world::{BlockDef, BlockRegistry, Registry, UNBREAKABLE};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Shape {
     Full,
     Cutout,
     Plant,
+    /// 垂挂物：同植物，但不靠下方支撑。
+    Drape,
+    /// 水里的植物：整格同时是水源，须在水登记之后。
+    Sea,
     /// 半透明实心（冰）。
     Glass,
 }
+pub(crate) use crate::palette_fluid::{FluidParams, WATER};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Kind {
@@ -40,54 +45,10 @@ pub const FALLING: [&str; 3] = ["sand", "red_sand", "gravel"];
 
 /// 逐个登记方块并分配互不重复的纹理编号。
 pub(crate) struct Adder {
-    tex: u32,
-}
-
-/// 水：源方块 `base:water`，流动方块 `base:water_flow1` 到 `flow7`；
-/// 蔓延 7 格，每 5 个游戏刻一步，两个相邻的源之间会长出新源。
-const WATER: FluidParams = FluidParams {
-    name: "base:water",
-    max_flow: 7,
-    tick_interval: 5,
-    infinite: true,
-    translucent: true,
-    emission: 0,
-};
-
-/// 登记一类流体所需的参数；贴图编号由 [`Adder`] 分配。
-pub(crate) struct FluidParams {
-    pub name: &'static str,
-    pub max_flow: u8,
-    pub tick_interval: u32,
-    pub infinite: bool,
-    pub translucent: bool,
-    pub emission: u8,
+    pub(crate) tex: u32,
 }
 
 impl Adder {
-    /// 登记一类流体，返回（类别编号，源方块）。
-    pub(crate) fn fluid(
-        &mut self,
-        reg: &mut Registry,
-        p: FluidParams,
-    ) -> Result<(u8, BlockId), String> {
-        self.tex += 1;
-        let kind = reg.register_fluid(FluidSpec {
-            name: p.name.into(),
-            texture: self.tex,
-            max_flow: p.max_flow,
-            tick_interval: p.tick_interval,
-            infinite: p.infinite,
-            translucent: p.translucent,
-            emission: p.emission,
-            light_filter: 0,
-        })?;
-        let source = reg
-            .fluid_block(kind, FluidInfo::SOURCE)
-            .ok_or("流体源没有登记")?;
-        Ok((kind, source))
-    }
-
     pub(crate) fn add(
         &mut self,
         reg: &mut Registry,
@@ -115,6 +76,13 @@ impl Adder {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
                 d.needs_support = true;
             }
+            Shape::Sea => {
+                let water = reg.lookup(WATER.name).and_then(|id| reg.fluid(id));
+                d.fluid = Some(water.ok_or("水还没有登记")?);
+                (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
+                (d.liquid, d.needs_support) = (true, true);
+            }
+            Shape::Drape => (d.solid, d.opaque, d.waving) = (false, false, kind.sway),
             Shape::Glass => {
                 (d.opaque, d.translucent) = (false, true);
             }
@@ -166,6 +134,11 @@ impl Palette {
     pub fn with_rare_ores(mut self, rare: Vec<RareOre>) -> Self {
         self.rare = rare;
         self
+    }
+
+    /// 是不是树干或树叶。
+    pub fn is_tree(&self, id: BlockId) -> bool {
+        id == self.log || id == self.leaves || self.land.is_tree(id)
     }
 
     /// 岩石：普通岩石与深层岩，矿体、洞穴、矿点都只在岩石里生成。

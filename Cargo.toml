@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-wiki"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-rehearsal-web", "apps/mw-wiki"]
 resolver = "2"
 
 [workspace.package]
@@ -10,6 +10,8 @@ publish = false
 
 [workspace.dependencies]
 mw-enclosure = { path = "crates/mw-enclosure" }
+mw-rack = { path = "crates/mw-rack" }
+mw-rack-site = { path = "crates/mw-rack-site" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-physics = { path = "crates/mw-mod-physics" }
 mw-mod-environment = { path = "crates/mw-mod-environment" }
@@ -22,6 +24,8 @@ mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-waypoints = { path = "crates/mw-mod-waypoints" }
 mw-mod-camera = { path = "crates/mw-mod-camera" }
+mw-expedition = { path = "crates/mw-expedition" }
+mw-mod-expedition = { path = "crates/mw-mod-expedition" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
 mw-packs = { path = "crates/mw-packs" }
 mw-mod-endgame = { path = "crates/mw-mod-endgame" }
@@ -34,6 +38,7 @@ mw-worldgen = { path = "crates/mw-worldgen" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-actions = { path = "crates/mw-actions" }
 mw-factory-host = { path = "crates/mw-factory-host" }
+mw-filter = { path = "crates/mw-filter" }
 mw-mod-factory = { path = "crates/mw-mod-factory" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }
@@ -96,6 +101,7 @@ mw-session = { path = "crates/mw-session" }
 mw-board = { path = "crates/mw-board" }
 mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
+mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
@@ -107,6 +113,8 @@ mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
+mw-vault-host = { path = "crates/mw-vault-host" }
+mw-zone = { path = "crates/mw-zone" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }

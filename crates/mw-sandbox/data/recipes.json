@@ -23,6 +23,17 @@
    }
   },
   {
+   "id": "plank_from_redwood",
+   "station": "hand",
+   "shapeless": [
+    "log_redwood"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
    "id": "plank_from_pine",
    "station": "hand",
    "shapeless": [
@@ -475,6 +486,21 @@
    "output": {
     "item": "coal",
     "count": 9
+   }
+  },
+  {
+   "id": "bucket",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "bucket",
+    "count": 1
    }
   }
  ]

@@ -4,19 +4,30 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_building_blocks import building_blocks
+from pack_chests import chest_blocks
 from pack_decor_blocks import decor_blocks
+from pack_groves import grove_blocks
 from pack_gui import gui_manifest
+from pack_fixture_blocks import fixture_blocks, home_blocks
 from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
+from pack_foliage import add_finishes
 from pack_frontier import frontier_blocks
+from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
+from pack_small_models import small_models
 from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
+from pack_biomes import biome_blocks
+from pack_wild_plants import wild_blocks
 from pack_world import world_blocks
+from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
+from pack_tech_blocks import tech_entries
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_vault_ae import ae_blocks
@@ -50,6 +61,7 @@ def blocks():
         "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand"),
         "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
         "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
+        "cobble": cube("rubble"),
         "plate": cube("plate"),
         "grass": {"model": "faces", "faces": {
             "up": {"texture": "grass_top", "tint": "grass"}, "down": "dirt",
@@ -70,36 +82,9 @@ def blocks():
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(decor_blocks())
-    # The torch is a five-variant family: north, east, south, west wall and floor.
-    # Wall variants are authored on the north wall and turned; the post leans out of the wall.
-    for turns, label in enumerate(("north", "east", "south", "west", "floor")):
-        post = {"from": [6, 0, 6], "to": [10, 13, 10], "faces": {"all": "torch"}}
-        if label != "floor":
-            post["tilt"] = {"dir": "south", "deg": 25, "pivot": [8, 0, 8], "shift": [0, 3, -5.5]}
-        parts = {"boxes": [post]}
-        if 0 < turns < 4:
-            parts["rotate_y"] = turns
-        b["torch_" + label] = {"model": "faces", "render": "cutout", "faces": {"all": "torch"},
-                               "light": {"level": 14, "color": "#ffb25a"}, "parts": parts}
-    for half in ("lower", "upper"):
-        for state, hi in (("closed", [16, 16, 3]), ("open", [3, 16, 16])):
-            b[f"wooden_door_{half}_{state}"] = {
-                "model": "faces", "render": "cutout", "faces": {"all": "planks"},
-                "parts": {"boxes": [{"from": [0, 0, 0], "to": hi, "faces": {"all": "planks"}}]},
-            }
-    b["bed"] = {
-        "model": "faces", "render": "cutout", "faces": {"all": "planks"},
-        "parts": {"boxes": [{"from": [0, 0, 0], "to": [16, 9, 16], "faces": {"all": "planks"}}]},
-    }
-    b["furnace"] = {"model": "faces", "faces": {
-        "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
-    b["workbench"] = {"model": "faces", "faces": {
-        "up": "workbench_top", "down": "planks", "side": "workbench_side"}}
-    b["chest"] = {"model": "faces", "faces": {
-        "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
-    # Bigger chests share the plain chest's look until the pack gives them their own.
-    for big in ("chest_copper", "chest_iron"):
-        b[big] = dict(b["chest"])
+    b.update(prop_blocks())
+    b.update(chest_blocks())
+    b.update(home_blocks())
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
     for m in MACHINES:
         b[m] = {"model": "faces", "faces": {
@@ -132,9 +117,6 @@ def blocks():
     for tier in range(TIERS):
         for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
             b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
-    b["freq_chest"] = dict(b["chest"])
-    for tier in (1, 2, 3):
-        b[f"chest_t{tier}"] = dict(b["chest_copper"])
     for tier in (1, 2):
         b[f"tank_t{tier}"] = dict(b["tank"])
     for tier in range(8):
@@ -143,10 +125,17 @@ def blocks():
     ae_blocks(b)
     b.update(fluid_field_blocks())
     b.update(world_blocks())
+    b.update(biome_blocks())
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())
-    for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
+    b.update(building_blocks())
+    b.update(grove_blocks())
+    b.update(fixture_blocks())
+    b.update(wild_blocks())
+    add_finishes(b)
+    # storage lines share the conduit geometry; 2D faces remain the fallback
+    for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
         b[key]["feature"] = "vault"
         b[key]["parts"] = vault_line_parts(key)
     b["solar_panel_t1"] = {"feature": "factory", "model": "faces", "faces": {
@@ -165,11 +154,13 @@ def blocks():
             # Higher tiers of a machine with its own art keep that face instead of the generic shell.
             b[key] = {"model": "faces", "faces": dict(b[family]["faces"])} if family else entry
     b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
+    b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
             for level in range(1, 8):
                 b[f"{fluid}_flow{level}"] = dict(b[fluid])
+    b.update(small_models())  # saplings, carpets, buttons, levers and plates replace their shells
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

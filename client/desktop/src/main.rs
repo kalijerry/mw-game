@@ -3,7 +3,12 @@ mod audit;
 mod bench;
 mod debug_marks;
 mod diag;
+mod extensions;
+mod frame_bench;
 mod gameui;
+mod gpu_bench;
+#[cfg(feature = "lab")]
+mod lab;
 mod overlay;
 mod probe;
 mod sfx;
@@ -12,17 +17,24 @@ mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
 mod voxel_app;
+#[cfg(feature = "vault")]
+mod voxel_cabinet;
 #[cfg(all(feature = "vault", test))]
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
 mod voxel_drive;
+#[cfg(feature = "vault")]
+mod voxel_order;
 mod voxel_pack;
+#[cfg(feature = "vault")]
+mod voxel_pattern;
 mod voxel_shot;
 mod voxel_ui;
 #[cfg(feature = "vault")]
 mod voxel_vault;
 mod voxel_view;
 
+use mw_graphics::voxel::pack::Tier;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::{LodRing, StreamConfig};
@@ -78,6 +90,18 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    #[cfg(feature = "lab")]
+    if lab::start(&args)? {
+        return Ok(());
+    }
+    // 只决定开局的光影档位，不改已保存的设置。
+    let tier = if has("--high") {
+        Tier::High
+    } else if has("--low") {
+        Tier::Low
+    } else {
+        Tier::Baseline
+    };
     if has("--smoke") {
         let res = smoke();
         match &res {
@@ -86,27 +110,30 @@ fn run() -> Result<(), String> {
         }
         return res;
     }
+    if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
+        let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
+        return gpu_bench::run(Path::new(dir), &args, has("--compat"), tier);
+    }
     if has("--bench") {
-        return bench::run(&args, has("--compat"), has("--high"));
+        return bench::run(&args, has("--compat"), tier);
+    }
+    if let Some(i) = args.iter().position(|v| v == "--frame-bench") {
+        let dir = args.get(i + 1).ok_or("--frame-bench 需要输出目录")?;
+        return frame_bench::run(Path::new(dir), has("--compat"), tier);
     }
     if let Some(i) = args.iter().position(|v| v == "--audit") {
         let dir = args.get(i + 1).ok_or("--audit 需要输出目录")?;
-        return audit::run(Path::new(dir), has("--compat"), has("--high"));
+        return audit::run(Path::new(dir), has("--compat"), tier);
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args
             .get(i + 1)
             .ok_or_else(|| mw_ui::i18n::tr("desk.main.snapshot_path_missing"))?;
-        return voxel_shot::run(
-            Path::new(path),
-            has("--compat"),
-            has("--high"),
-            snapshot_time(),
-        );
+        return voxel_shot::run(Path::new(path), has("--compat"), tier, snapshot_time());
     }
     {
         probe::init(probe::enabled(&args));
-        voxel_app::run(has("--compat"), has("--high"))
+        voxel_app::run(has("--compat"), tier)
     }
 }
 
@@ -120,7 +147,11 @@ fn snapshot_time() -> f32 {
 
 fn main() -> std::process::ExitCode {
     mw_crashdump::run_helper_if_requested();
-    match run() {
+    let result = run();
+    // 报错退出也算走完了退出流程；崩溃和卡死走不到这里。
+    #[cfg(feature = "lab")]
+    lab::exit();
+    match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");

@@ -84,8 +84,9 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used = (input.use_pressed, used_actor);
         self.handle_mining_event(
-            out.mining,
+            self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,
             actor_attacked,
             survival.as_deref_mut(),
@@ -112,13 +113,17 @@ impl VoxelGame {
         let mut sorter: Option<BlockPos> = None;
         #[cfg_attr(not(feature = "factory"), allow(unused_mut, unused_variables))]
         let mut tank: Option<BlockPos> = None;
+        #[cfg(feature = "factory")]
+        let mut cover = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
-        let mut used_block = used_actor;
         // 交互提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
         let mut use_notes: Vec<String> = Vec::new();
-        if !used_actor {
+        let quick = !used_actor
+            && self.quick_machine(&input, &out, survival.as_deref_mut(), &mut use_notes);
+        let mut used_block = used_actor || quick;
+        if !used_block {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
                 used_block = self.life_toggle_door(p)
@@ -135,6 +140,13 @@ impl VoxelGame {
                 #[cfg(feature = "factory")]
                 if !used_block {
                     used_block = self.use_vacuum_card(p, survival.as_deref(), &mut use_notes);
+                }
+                #[cfg(feature = "factory")]
+                if !used_block {
+                    // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
+                    let normal = out.target.map_or(IVec3::Y, |h| h.normal);
+                    cover = self.cover_target(p, normal, survival.as_deref());
+                    used_block = cover.is_some();
                 }
                 if !used_block {
                     #[cfg(feature = "factory")]
@@ -157,20 +169,7 @@ impl VoxelGame {
                     furnace = base.furnaces.is_furnace(world, p).then_some(p);
                     #[cfg(feature = "vault")]
                     {
-                        // 盘架：空手或手持非盘物品开驱动器窗口，手持盘照旧是插入。
-                        let holds_disk = survival.as_deref().is_some_and(|s| {
-                            s.inv.held().is_some_and(|h| {
-                                crate::vault::disk_for(&s.items.get(h.item).key).is_some()
-                            })
-                        });
-                        opened_vault = self
-                            .dim
-                            .simulation
-                            .state()
-                            .vault
-                            .as_ref()
-                            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
-                            .map(|_| p);
+                        opened_vault = self.vault_window_target(p, survival.as_deref());
                     }
                     bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");
@@ -204,15 +203,12 @@ impl VoxelGame {
             }
         }
         #[cfg(feature = "factory")]
-        if pouch {
-            opened = Some(crate::POUCH);
+        {
+            let bare = input.use_pressed && out.action.is_none() && held.is_none();
+            opened = self.late_window(pouch, bare, out.target.map(|h| pos(h.cell)), opened);
         }
         self.times.lap("edit");
-        let update = self.dim.streamer.update(BlockPos::new(
-            out.camera.eye.x.floor() as i32,
-            out.camera.eye.y.floor() as i32,
-            out.camera.eye.z.floor() as i32,
-        ));
+        let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
@@ -252,6 +248,9 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        #[cfg(feature = "factory")]
+        self.pump_site_writes();
+        self.feed.publish(events);
         self.advance_parked();
         placed = self
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
@@ -280,6 +279,8 @@ impl VoxelGame {
                 furnace,
                 #[cfg(feature = "factory")]
                 sorter,
+                #[cfg(feature = "factory")]
+                cover,
                 #[cfg(feature = "factory")]
                 tank,
                 #[cfg(feature = "factory")]

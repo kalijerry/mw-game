@@ -228,6 +228,7 @@ fn check_and_commit(
         drops: &drops,
         gate: &rules.as_ref(),
     };
+    let action = super::tool_use::resolve(&views, player, action);
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock { pos, hand: 0, .. } = action {
         let expect_rev = match *cmd {

@@ -1,34 +1,43 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
-use mw_graphics::voxel::pack::ShaderPack;
+use glam::Vec3;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::{crack::crack, outline, Cube};
+use mw_scene::voxel::rain::RainCover;
+use mw_scene::voxel::sky::{SkyState, Weather};
+
+/// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
+const RAIN_ROWS: i32 = 4;
 
 /// 打开体素渲染器。`shader_dir` 为空时用内置基础档。
 pub fn enable(
     gpu: &mut Renderer,
     blocks: &[(String, [u16; 6])],
     named: &[(u16, String)],
-    high: bool,
+    tier: Tier,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
-    let tier = if high {
-        mw_graphics::voxel::pack::Tier::High
-    } else {
-        mw_graphics::voxel::pack::Tier::Baseline
-    };
     let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     Ok(log)
+}
+
+/// 游戏中换光影档位。失败时画面仍是原来那档。
+pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
+    gpu.set_shader_pack(&ShaderPack::load(None, tier))
 }
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，
 /// 在加载边缘之前就已完全融进天空色。
 pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     let reach = radius_chunks as f32 * 16.;
+    let near = [reach * 0.55, reach * 0.9];
+    #[cfg(feature = "lab")]
+    let near = crate::lab::fog(radius_chunks).unwrap_or(near);
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.fog = [reach * 0.55, reach * 0.9];
+        voxels.fog = near;
     }
 }
 
@@ -49,12 +58,14 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
         return cubes;
     };
     let cell = hit.cell.to_array();
-    let boxes = game.selection_boxes(cell);
-    outline::outline(cell, &boxes, &mut cubes);
+    let groups = game.outline_groups(cell);
+    for boxes in &groups {
+        outline::outline(cell, boxes, &mut cubes);
+    }
     if let mw_player::MiningEvent::Progress { fraction, .. } = out.mining {
         let start = cubes.len();
         crack(cell, fraction, &mut cubes);
-        outline::fit(&mut cubes[start..], cell, outline::bounds(&boxes));
+        outline::fit(&mut cubes[start..], cell, outline::bounds(&groups.concat()));
     }
     cubes
 }
@@ -84,10 +95,38 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
         .collect()
 }
 
-/// 把环境快照转换为天空与日光参数交给体素渲染器。
+/// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
+#[derive(Default)]
+pub struct WeatherView {
+    now: Option<Weather>,
+    cover: RainCover,
+}
+
+impl WeatherView {
+    /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
+    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3, dt: f32) {
+        let env = game.environment_view();
+        let goal = Weather::of(&env);
+        let now = self.now.map_or(goal, |w| w.toward(goal, dt));
+        self.now = Some(now);
+        if now.rain > 0. {
+            self.cover.refresh(eye.to_array(), RAIN_ROWS, |cell| {
+                Some(game.light_at(cell.into())?.sky == 15)
+            });
+        } else {
+            self.cover.clear();
+        }
+        if let Some((voxels, _)) = gpu.voxels() {
+            voxels.sky_override = Some(SkyState::with_weather(&env, now));
+            voxels.set_rain(now.rain, &self.cover);
+        }
+    }
+}
+
+/// 把环境快照转换为天空与日光参数交给体素渲染器，天气不过渡，也不画雨。检查和测速用。
 pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.sky_override = Some(mw_scene::voxel::sky::SkyState::from_environment(env));
+        voxels.sky_override = Some(SkyState::from_environment(env));
     }
 }
 

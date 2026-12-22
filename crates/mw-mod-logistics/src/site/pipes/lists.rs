@@ -40,12 +40,14 @@ impl Pipes {
             return Err(FilterError::TooLong);
         }
         let key = (cell, exit);
-        let changed = if list.is_empty() {
-            self.lists.remove(&key).is_some()
-        } else {
-            self.lists.insert(key, list.clone()) != Some(list)
-        };
-        self.dirty |= changed;
+        let ruled = self.rules.remove(&key).is_some();
+        let changed = ruled
+            | if list.is_empty() {
+                self.lists.remove(&key).is_some()
+            } else {
+                self.lists.insert(key, list.clone()) != Some(list)
+            };
+        self.touch(changed, cell);
         Ok(())
     }
 
@@ -69,6 +71,8 @@ impl Pipes {
         let rows: Vec<_> = self
             .lists
             .iter()
+            // 规则算出的名单不存，读档时按规则原文重算。
+            .filter(|(k, _)| !self.rules.contains_key(k))
             .filter_map(|(k, l)| {
                 let names: Option<Vec<String>> = l.iter().map(|&i| name(i)).collect();
                 Some((*k, names?))
@@ -134,7 +138,7 @@ impl Pipes {
             return Err("分拣名单存档有多余数据".into());
         }
         self.lists = map;
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

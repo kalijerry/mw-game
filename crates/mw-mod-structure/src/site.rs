@@ -1,8 +1,9 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
-use mw_structure::{Blueprint, Check, Formed, Structures};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, Structures};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
+use std::collections::BTreeSet;
 
 /// 最小窑体所需的三种方块。
 pub const KILN_BLOCKS: [&str; 3] = ["base:kiln_ctrl", "base:kiln_brick", "base:kiln_port"];
@@ -71,6 +72,13 @@ pub fn smelter_blueprint_parts() -> (String, Vec<String>) {
     (smelter_blueprint_json(), smelter_block_names())
 }
 
+fn loaded(event: &WorldEvent) -> Option<ChunkPos> {
+    match *event {
+        WorldEvent::ChunkLoaded(c) => Some(c),
+        _ => None,
+    }
+}
+
 /// 从地形重建的结构索引。存档由保存地形的宿主负责。
 #[derive(Default)]
 pub struct StructureSite(Structures);
@@ -86,31 +94,78 @@ impl StructureSite {
         Ok(site)
     }
 
-    /// 接入本帧的编辑和区块流入。跨区块的端口比控制器后到时也要刷新旧结果。
+    /// 接入本帧的编辑和区块流入流出，返回成形情况是否有变化。跨区块的端口比控制器后到时也要刷新旧结果。
+    ///
+    /// 事件要完整。宿主滤掉了纯地形区块的，用 [`Self::apply_filtered`]。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
-        let mut changed = false;
-        let mut reload = Vec::new();
+        let before = self.0.changes();
+        let mut loaded = Vec::new();
         for event in events {
-            if let WorldEvent::ChunkLoaded(chunk) = *event {
-                for pos in self.0.controllers() {
-                    if let Some(id) = world.block(pos) {
-                        reload.push(WorldEvent::BlockChanged {
-                            pos,
-                            old: id,
-                            new: id,
-                        });
-                    }
-                }
-                changed |= !self.0.scan_chunk(world, chunk).is_empty();
+            match *event {
+                WorldEvent::ChunkLoaded(chunk) => loaded.push(chunk),
+                WorldEvent::ChunkUnloaded(chunk) => self.0.on_chunk_unloaded(world, chunk),
+                WorldEvent::BlockChanged { .. } => {}
             }
         }
-        changed |= !self.0.on_events(world, events).is_empty();
-        changed | !self.0.on_events(world, &reload).is_empty()
+        self.0.on_chunks_loaded(world, &loaded);
+        self.0.on_events(world, events);
+        self.0.changes() != before
+    }
+
+    /// 同 [`Self::apply`]，`events` 已滤掉纯地形区块的流入，`all` 是滤之前的完整事件。
+    ///
+    /// 被滤掉的区块不当场触发重查，只记下来：结构的可空格可能落在里面，
+    /// 下次有别的区块流入或附近有编辑时，碰得到它的结构要一并重查。
+    pub fn apply_filtered(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+        all: &[WorldEvent],
+    ) -> bool {
+        let given: BTreeSet<ChunkPos> = events.iter().filter_map(loaded).collect();
+        let mut events = events.to_vec();
+        for chunk in all.iter().filter_map(loaded) {
+            if given.contains(&chunk) {
+                continue;
+            }
+            if self.0.remembers(chunk) {
+                // 成形结构有格子在里面，回来的样子可能不同，当场核对。
+                events.push(WorldEvent::ChunkLoaded(chunk));
+            } else {
+                self.0.defer_chunk(chunk);
+            }
+        }
+        self.apply(world, &events)
+    }
+
+    /// 补上记忆的世界：区块不在场时，成形结构的格子按最后的样子回答。
+    /// 按 [`Self::formed_info`] 读部件的下游都要用它，不能直接读世界。
+    pub fn view<'a>(&'a self, world: &'a World) -> Remembered<'a> {
+        self.0.view(world)
+    }
+
+    /// 全部成形结构的形状，供宿主存档。
+    pub fn shapes(&self) -> impl Iterator<Item = Shape> + '_ {
+        self.0.shapes()
+    }
+
+    /// 读档时接回成形结构，见 [`Structures::recall`]。返回接回来的控制器与它的方块。
+    pub fn recall<E>(
+        &mut self,
+        shapes: &[Shape],
+        read: impl FnMut(&[BlockPos]) -> Result<Vec<Option<BlockId>>, E>,
+    ) -> Result<Vec<(BlockPos, BlockId)>, E> {
+        self.0.recall(shapes, read)
     }
 
     /// 指定控制器上次增量检查的结果。
     pub fn formed(&self, pos: BlockPos) -> bool {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
+    }
+
+    /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
+    pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
+        self.0.plan(pos)
     }
 
     /// 指定控制器当前成形的结构：段数与端口位置；未成形返回 `None`。
@@ -129,7 +184,12 @@ impl StructureSite {
             .collect()
     }
 
-    /// 已跑过的结构检查次数，只增不减：值没变就说明成形情况没变。
+    /// 成形情况的变化次数，只增不减：值没变就说明控制器没有增减、成形结果也没变。
+    pub fn changes(&self) -> u64 {
+        self.0.changes()
+    }
+
+    /// 已跑过的结构检查次数，只增不减，供性能核对。判断有没有变化请用 [`Self::changes`]。
     pub fn checks_run(&self) -> u64 {
         self.0.checks_run()
     }
@@ -137,8 +197,8 @@ impl StructureSite {
     /// 本索引不独立持有任何方块，因此 blocks 为零。
     pub fn snapshot(&self) -> StructureSnapshot {
         StructureSnapshot {
-            formed: self.0.controllers().filter(|&p| self.formed(p)).count(),
-            tracked: self.0.controllers().count(),
+            formed: self.0.formed_count(),
+            tracked: self.0.tracked_count(),
             checks_run: self.0.checks_run(),
             blocks: 0,
         }

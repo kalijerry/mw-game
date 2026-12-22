@@ -55,6 +55,7 @@ fn item_order_matches_direct_calls() {
 
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
+    mw_packs::rack::append_items(&mut direct).unwrap();
 
     let plan = plan();
     let mut via = via_base(&plan);
@@ -203,6 +204,17 @@ fn block_order_matches_direct_calls() {
             })
             .unwrap();
     }
+    // 小模型方块（树苗、地毯、按钮等）：不挡路、不遮挡。
+    for key in mw_mod_blocks::SMALL {
+        if let Some(id) = direct.lookup(&format!("base:{key}")) {
+            direct
+                .update(id, |d| {
+                    d.opaque = false;
+                    d.solid = false;
+                })
+                .unwrap();
+        }
+    }
     // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
     use mw_mod_blocks::puzzles as pz;
     for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
@@ -232,6 +244,8 @@ fn block_order_matches_direct_calls() {
         direct.register(def).unwrap();
     }
     mw_packs::camera::register_block(&mut direct).unwrap();
+    mw_packs::expedition::register_blocks(&mut direct).unwrap();
+    mw_packs::rack::register_block(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

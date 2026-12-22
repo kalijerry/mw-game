@@ -70,6 +70,14 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_farm::FARM_MANAGER_ID,
             place_args: "",
         });
+        modules.add(mw_mod_farm::GreenhouseStationModule);
+        for (block, tier) in mw_mod_farm::GREENHOUSE_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_farm::GREENHOUSE_STATION_ID,
+                place_args: tier,
+            });
+        }
         modules.add(mw_mod_farm::FarmDevicesModule);
         for (block, kind) in mw_mod_farm::DEVICE_BLOCKS {
             sites.push(PackSite {
@@ -85,6 +93,14 @@ pub fn pack_sites() -> PackSites {
         sites.push(PackSite {
             block: mw_mod_camera::CAMERA_BLOCK,
             target: mw_mod_camera::CAMERA_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "blocks")]
+    for (module, block) in crate::expedition::modules(&mut modules) {
+        sites.push(PackSite {
+            block,
+            target: module,
             place_args: "",
         });
     }

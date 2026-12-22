@@ -27,7 +27,7 @@ impl Play {
     pub(super) fn open_remote(
         mut shell: Shell,
         mut cfg: RemoteConfig,
-        high: bool,
+        tier: mw_graphics::voxel::pack::Tier,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
         let (budget, view_cfg) = pacing::requested_view(&settings);
@@ -56,18 +56,12 @@ impl Play {
             overlay.start_audio(crate::voxel_pack::pack_dir());
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
-            for line in view::enable(
-                &mut shell.gpu,
-                &game.tile_blocks(),
-                &game.tile_names(),
-                high,
-            )? {
-                eprintln!("{line}");
-            }
+            let shaders =
+                super::shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
-            Ok((game, overlay, vui, session))
+            Ok((game, overlay, vui, shaders, session))
         })();
-        let (game, overlay, vui, session) = match setup {
+        let (game, overlay, vui, shaders, session) = match setup {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
@@ -88,6 +82,8 @@ impl Play {
             next_frame: now,
             display: Default::default(),
             present: String::new(),
+            shaders,
+            weather: Default::default(),
             start: now,
             locked: false,
             mouse: Vec2::ZERO,
@@ -103,7 +99,10 @@ impl Play {
             free: false,
             ime: false,
             sprint_tap: false,
-            ctrl: [false; 2],
+            input: Default::default(),
+            looked_at: None,
+            extensions: crate::extensions::build(),
+            interact_item: None,
             preedit: false,
             cursor: (0., 0.),
             left_down: false,
@@ -242,7 +241,8 @@ impl Play {
                     }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
-                SessionEvent::Died { relic, .. } => self.on_remote_death(relic),
+                SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
+                SessionEvent::Vitals { text } => self.game.apply_remote_status(&text),
                 other => self.handle_remote_chat_event(other),
             }
         }

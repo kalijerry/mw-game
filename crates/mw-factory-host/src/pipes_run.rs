@@ -7,6 +7,7 @@ use mw_mod_logistics::site::Containers;
 use mw_mod_logistics::site::FilterError;
 use mw_mod_logistics::site::FluidPipes;
 use mw_mod_logistics::site::Pipes;
+use mw_mod_logistics::site::ENTRY_SLOT;
 use mw_mod_logistics::site::{ChestAccess, Tanks};
 use mw_world::{BlockPos, World, WorldEvent};
 
@@ -22,9 +23,9 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
@@ -55,9 +56,9 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
@@ -130,8 +131,12 @@ impl Industry {
         self.pipes.limit_at(cell)
     }
 
-    /// 一格物品管上的入口白名单，物品用登记键。
+    /// 一格物品管上手动设的入口白名单，物品用登记键。按规则卡片设的返回空，规则原文见
+    /// [`Industry::config_of`]。
     pub fn pipe_filter(&self, cell: BlockPos) -> Vec<String> {
+        if self.pipes.rule_at(cell, ENTRY_SLOT).is_some() {
+            return Vec::new();
+        }
         let items = self.items();
         self.pipes
             .filter_at(cell)

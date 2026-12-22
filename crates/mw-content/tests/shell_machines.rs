@@ -49,19 +49,19 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
         assert!(ours.len() <= 1, "{} 配方重复", s.key);
         made += ours.len();
     }
-    // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条。
-    // 另有洁净车间 6 个、手摇发电机 1 个。
+    // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条；另有洁净车间 6 个、手摇发电机 1 个。
     // 后期分组再加 147 个壳（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已有旧物品与旧配方，新增配方 145 条。
-    assert_eq!(shells.len(), 233 + 6 + 1 + 147);
+    // 末尾 +12 -4：厂房方块 12 个，旧微型洁净舱控制器 4 个已移除（下同）。
+    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 12 - 4);
     // 创造电源不给配方，少 1 条。
-    assert_eq!(made, 225 + 6 + 1 + 145 - 1);
+    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 12 - 4);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145 - 1
+        225 + 6 + 1 + 145 - 1 + 12 - 4
     );
 }
 
@@ -134,7 +134,7 @@ fn recipe_split_follows_machine_families() {
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
     // 创造电源不给配方，少 1 条。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1);
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 12 - 4);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
@@ -179,6 +179,9 @@ fn recipe_split_follows_machine_families() {
         ]
         .map(String::from),
     );
+    let resolver = "sample_port output_port medium_in medium_out medium_mixer";
+    want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
+    want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
@@ -274,16 +277,13 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
         c.recipes_for(id("assembler_t7")).len(),
         t1.recipes_for(id("assembler")).len()
     );
-    // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为映射里的 58 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
-    // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
+    // 只装旧方块的宿主不报错，只跳过映射里的壳：38 台加工机、2 块光伏、2 块电池、洁净车间 4、装配线 5、无配方口 5 等。
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局三台（致密压缩机、星核燃料合成器、微粒收集器）。
-    // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6
     );
 }
 

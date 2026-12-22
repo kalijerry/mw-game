@@ -13,6 +13,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod changes;
 mod chest;
 pub mod disposal;
 mod domain;
@@ -30,6 +31,7 @@ mod state;
 mod view;
 mod wire;
 
+pub use changes::Seen;
 pub use chest::{Chest, ChestStack, CHEST_SLOTS};
 pub use domain::ContainersDomain;
 pub use furnace::{
@@ -38,6 +40,7 @@ pub use furnace::{
 pub use furnace_save::FURNACES_VERSION;
 pub use furnace_sim::step_furnace;
 pub use intent::{Dir, Intent, Kind, Plan};
+pub use save::VERSION;
 pub use stage::{ContainersStage, Slot, Write};
 pub use state::{commit, Containers};
 pub use view::ContainersRead;

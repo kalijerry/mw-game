@@ -54,9 +54,14 @@ pub struct ChunkStreamer {
     wanting_mesh: mesh_queue::MeshQueue,
     interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
+    light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
     mesh_step: HashMap<ChunkPos, i32>,
+    /// 蓬松树叶画到水平多少个区块以内，0 为不画。
+    bushy_radius: i32,
+    /// 现有（或在途）网格画了蓬松树叶的区块。
+    bushy: HashSet<ChunkPos>,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
@@ -64,6 +69,7 @@ pub struct ChunkStreamer {
     revoked: Vec<[i32; 3]>,
     serial: u64,
     center: ChunkPos,
+    facing: [f32; 2],
     /// 上次检查网格步长时的中心区块。
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
@@ -108,8 +114,11 @@ impl ChunkStreamer {
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
             interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
+            light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
+            bushy_radius: 0,
+            bushy: HashSet::new(),
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
@@ -117,6 +126,7 @@ impl ChunkStreamer {
             revoked: Vec::new(),
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
+            facing: [0.; 2],
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
             lod_enabled,
@@ -130,34 +140,10 @@ impl ChunkStreamer {
         }
     }
 
-    /// 实际启动的区块生成、光照和网格工作线程数。
-    pub fn worker_threads(&self) -> usize {
-        self.pool.threads()
-    }
-
     /// 换用渲染器的槽位映射。默认把编号截成 16 位。
     pub fn with_slots(mut self, slots: SlotMap) -> Self {
         self.slots = slots;
         self
-    }
-
-    /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
-    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
-    /// 创建时没有开粗网格的流式加载保持关闭。
-    pub fn set_view(&mut self, radius_h: i32, detail: i32) {
-        let radius_h = radius_h.max(2);
-        self.cfg.radius_h = radius_h;
-        self.cfg.lod = if self.lod_enabled {
-            crate::lod::rings_for(radius_h, detail)
-        } else {
-            Vec::new()
-        };
-        self.loader.radius_h = radius_h;
-        self.refresh_load_offsets();
-        self.load_cursor = 0;
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
-        // 视距变了要马上重新规划，不等节流的间隔。
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
     }
 
     /// 当前水平加载半径（区块）。
@@ -180,11 +166,6 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
-        self.collect(&mut out);
-        self.timings.collect += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
-        let t = Instant::now();
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
@@ -197,6 +178,14 @@ impl ChunkStreamer {
                 self.load_cursor = 0;
             }
         }
+        self.timings.plan += t.elapsed();
+        // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
+        let t = Instant::now();
+        self.collect(&mut out);
+        self.timings.collect += t.elapsed();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
+        let t = Instant::now();
         self.request_generation_cursor();
         let s = self.stats();
         self.metrics.record_peaks(s);
@@ -278,6 +267,7 @@ impl ChunkStreamer {
             }
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
+            self.bushy.remove(&pos);
             self.wanting_mesh.remove(&pos);
             self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);

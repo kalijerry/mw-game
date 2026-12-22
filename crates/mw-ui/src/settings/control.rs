@@ -1,7 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, FPS_CAPS};
+use super::{Field, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -11,14 +11,7 @@ fn flip_hold(mode: &mut HoldMode) {
     };
 }
 
-fn mode_text(mode: HoldMode) -> String {
-    crate::i18n::tr(match mode {
-        HoldMode::Hold => "settings.val.hold",
-        HoldMode::Toggle => "settings.val.toggle",
-    })
-}
-
-fn audio_channel(f: Field) -> Option<SoundChannel> {
+pub(super) fn audio_channel(f: Field) -> Option<SoundChannel> {
     match f {
         Field::AudioMusic => Some(SoundChannel::Music),
         Field::AudioAmbient => Some(SoundChannel::Ambient),
@@ -30,13 +23,41 @@ fn audio_channel(f: Field) -> Option<SoundChannel> {
     }
 }
 
+const VIEW_SPAN: f32 = (MAX_VIEW_CHUNKS - 2) as f32;
+
+fn view_fraction(v: u32) -> f32 {
+    (v as f32 - 2.0) / VIEW_SPAN
+}
+
+fn view_at(t: f32) -> u32 {
+    (2.0 + t * VIEW_SPAN).round() as u32
+}
+
+/// 线程滑块的右端：至少 64，逻辑核更多的机器按核数。
+fn thread_slider_max() -> u32 {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    (cores as u32).clamp(64, MAX_THREADS)
+}
+
+fn thread_fraction(v: u32) -> f32 {
+    ((v.max(1) - 1) as f32 / (thread_slider_max() - 1) as f32).min(1.0)
+}
+
+fn threads_at(t: f32) -> u32 {
+    (1.0 + t * (thread_slider_max() - 1) as f32).round() as u32
+}
+
 impl Settings {
     /// 该设置项是否为布尔开关。
     pub fn is_toggle(f: Field) -> bool {
         matches!(
             f,
             Field::Vsync
+                | Field::Glow
+                | Field::Upscale
+                | Field::UpscaleMethod
                 | Field::ShowFps
+                | Field::BushyLeaves
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevProbe
@@ -56,7 +77,11 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
+            Field::Glow => self.glow = !self.glow,
+            Field::Upscale => self.upscale.toggle(),
+            Field::UpscaleMethod => self.upscale.toggle_method(),
             Field::ShowFps => self.show_fps = !self.show_fps,
+            Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
@@ -88,15 +113,24 @@ impl Settings {
         if let Some(ch) = audio_channel(f) {
             return self.audio.channel_volume(ch);
         }
+        if let Some(t) = self
+            .upscale
+            .fraction(f)
+            .or_else(|| self.appearance.fraction(f))
+        {
+            return t;
+        }
         match f {
-            Field::RenderDistance => (self.render_distance as f32 - 2.0) / 30.0,
-            Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
+            Field::RenderDistance => view_fraction(self.render_distance),
+            Field::DetailDistance => view_fraction(self.detail_distance),
             Field::Fov => (self.fov - 50.0) / 60.0,
             Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
             Field::Volume => self.master_volume,
             Field::MuteUnfocused => self.audio.mute_unfocused as u8 as f32,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::Glow => self.glow as u8 as f32,
+            Field::Shaders => self.shaders.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -105,12 +139,13 @@ impl Settings {
                 i as f32 / (FPS_CAPS.len() - 1) as f32
             }
             Field::ShowFps => self.show_fps as u8 as f32,
+            Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
-            Field::SimThreads => (self.sim_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
-            Field::ChunkThreads => (self.chunk_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
+            Field::SimThreads => thread_fraction(self.sim_threads),
+            Field::ChunkThreads => thread_fraction(self.chunk_threads),
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
@@ -127,7 +162,13 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::UpscaleMethod
+            | Field::Sharpness
+            | Field::UiStyle
+            | Field::UiBrightness => unreachable!("handled above"),
         }
     }
 
@@ -138,14 +179,18 @@ impl Settings {
             self.audio.set_channel_volume(ch, (t * 20.0).round() / 20.0);
             return;
         }
+        if self.upscale.set_fraction(f, t) || self.appearance.set_fraction(f, t) {
+            return;
+        }
         match f {
-            Field::RenderDistance => self.render_distance = (2.0 + t * 30.0).round() as u32,
-            Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
+            Field::RenderDistance => self.render_distance = view_at(t),
+            Field::DetailDistance => self.detail_distance = view_at(t),
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             // 四档：自动、1×、2×、3×。
             Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::Shaders => self.shaders = ShaderTier::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -156,10 +201,12 @@ impl Settings {
             Field::TriggerThreshold => {
                 self.accessibility.trigger_threshold = ((0.1 + t * 0.85) * 100.0).round() / 100.0;
             }
-            Field::SimThreads => self.sim_threads = (1.0 + t * 63.0).round() as u32,
-            Field::ChunkThreads => self.chunk_threads = (1.0 + t * 63.0).round() as u32,
+            Field::SimThreads => self.sim_threads = threads_at(t),
+            Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
+            | Field::Glow
             | Field::ShowFps
+            | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
@@ -177,72 +224,13 @@ impl Settings {
             | Field::AudioBlocks
             | Field::AudioMovement
             | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
-        }
-    }
-
-    /// 面向玩家展示的当前值文本。
-    pub fn value_text(&self, f: Field) -> String {
-        if let Some(ch) = audio_channel(f) {
-            return format!("{}%", (self.audio.channel_volume(ch) * 100.0).round());
-        }
-        let on_off = |on: bool| {
-            crate::i18n::tr(if on {
-                "settings.val.on"
-            } else {
-                "settings.val.off"
-            })
-        };
-        match f {
-            Field::RenderDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.render_distance.to_string())],
-            ),
-            Field::DetailDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.detail_distance.to_string())],
-            ),
-            Field::Fov => format!("{}°", self.fov),
-            Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),
-            Field::GuiScale => format!("{}×", self.gui_scale),
-            Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
-            Field::MuteUnfocused => on_off(self.audio.mute_unfocused),
-            Field::FpsCap => match self.fps_cap {
-                0 => crate::i18n::tr("settings.val.unlimited"),
-                n => format!("{n}"),
-            },
-            Field::Vsync => on_off(self.vsync),
-            Field::ShowFps => on_off(self.show_fps),
-            Field::LookPanel => on_off(self.look_panel),
-            Field::AdvancedTips => on_off(self.advanced_tips),
-            Field::DevProbe => on_off(self.dev_probe),
-            Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
-                "settings.val.auto"
-            } else {
-                "settings.val.manual"
-            }),
-            Field::SimThreads => format!("{}", self.sim_threads),
-            Field::ChunkThreads => format!("{}", self.chunk_threads),
-            Field::Language => match self.locale.as_str() {
-                "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
-                "en_us" => crate::i18n::tr("settings.lang.en_us"),
-                other => other.to_owned(),
-            },
-            Field::SneakMode => mode_text(self.accessibility.sneak_mode),
-            Field::SprintMode => mode_text(self.accessibility.sprint_mode),
-            Field::InvertMouseY => on_off(self.accessibility.invert_mouse_y),
-            Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
-            Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
-            Field::ToggleUse => on_off(self.accessibility.toggle_use),
-            Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
-            Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
-            Field::AudioMusic
-            | Field::AudioAmbient
-            | Field::AudioBlocks
-            | Field::AudioMovement
-            | Field::AudioCreatures
-            | Field::AudioUi => unreachable!("handled above"),
+            | Field::AudioUi
+            | Field::RenderScale
+            | Field::Upscale
+            | Field::UpscaleMethod
+            | Field::Sharpness
+            | Field::UiStyle
+            | Field::UiBrightness => unreachable!("handled above"),
         }
     }
 }

@@ -22,6 +22,7 @@ mod client_chat;
 mod client_chest;
 mod client_death;
 mod client_factory;
+mod client_vault;
 mod combat;
 mod command;
 mod command_codec;
@@ -33,6 +34,7 @@ mod command_intent;
 mod command_life;
 #[cfg(test)]
 mod command_life_tests;
+mod command_receipt;
 #[cfg(test)]
 mod command_tests;
 mod death;
@@ -51,6 +53,7 @@ mod exec;
 mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
+mod exec_blocks;
 mod exec_craft;
 mod exec_factory;
 mod exec_intent;
@@ -61,6 +64,7 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod exec_vault;
 mod factory;
 mod factory_look;
 mod factory_query;
@@ -80,6 +84,7 @@ mod husbandry;
 mod inv_query;
 mod life_env;
 mod life_plan;
+mod life_sleep;
 mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
@@ -90,6 +95,9 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod vault_query;
+pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
+mod backup;
 mod policy;
 mod policy_log;
 mod pool;
@@ -108,10 +116,12 @@ mod srv_cmd_admin;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod tool_use;
 mod vitals;
 mod vitals_io;
 mod waypoints;
 mod web_exec;
+mod web_snapshot;
 mod web_step;
 mod wildlife;
 
@@ -140,8 +150,12 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_factory_host::CargoMark;
+pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
+};
+pub use mw_vault_host::{
+    Carried, DraftNames, GearOp, RemoteLine, RemoteOrder, TerminalView, VaultOp,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
@@ -155,3 +169,5 @@ pub use srv_cmd::{
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
+pub use vault_query::VaultSnapshot;
+pub(crate) use vault_query::VAULT_REQUEST;

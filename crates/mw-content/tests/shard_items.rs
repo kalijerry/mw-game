@@ -16,7 +16,7 @@ const PREFIXES: [&str; 6] = [
     "bio-",
 ];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
-const NOT_WIRED: [&str; 0] = [];
+const NOT_WIRED: [&str; 1] = ["bio-misc-later"];
 
 /// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
 const TOOLS_WIRED: [&str; 31] = [
@@ -111,7 +111,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     // 另加沙盒目录里的 3 种储块。
-    let old = 354 + 2 + 3;
+    // 再加生态方块 17 种。
+    let old = 354 + 2 + 3 + 17;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -120,7 +121,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         reg.len(),
         old + items.len()
             + 1
-            + (233 + 6 + 1 - 8 + 145)
+            + (233 + 6 + 1 - 8 + 145 + 12 - 4)
             + (51 + 44 + 49 + 91 + 54 + 91)
             + 2
             + 3
@@ -166,7 +167,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145);
+    // 厂房化：加 12 个厂房方块，去掉 4 个旧微型洁净舱控制器。
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 12 - 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
@@ -189,6 +191,9 @@ fn report_counts_match_independent_tallies() {
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
             // 创造电源只能从创造物品栏取得，不给装配机配方
             - 1
+            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 4 台；旧微型洁净舱控制器 4 台已移除。
+            + 12
+            - 4
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
@@ -204,14 +209,12 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.farm_recipes, 2 + 2 + 3 + 1);
     // 充电垫：一档充一级电池 1 条，三档充一至三级 3 条。
     assert_eq!(r.charge_recipes, 1 + 3);
+    // 手持工具：线缆钳 1 条。
+    assert_eq!(r.tool_recipes, 1);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
-    // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
-    // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
-    // 制芯片改走化工表（耗蒸馏水），这里只剩 4 条切片。
-    assert_eq!(r.cleanroom_recipes, 4);
     // 工位无暂定平衡：原 4 条，加生物类首期 bio-wild-flora 的 2 条（绳子用工作台、粘合胶用熔炉，两工位都不在平衡表）。
     assert_eq!(
         r.recipes_skipped.get("工位无暂定平衡").copied(),

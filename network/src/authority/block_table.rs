@@ -6,6 +6,7 @@
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_terrain::{break_spec_from, BreakSpec};
+use mw_world::state::Aabb;
 use mw_world::{BlockId, BlockRegistry, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -32,13 +33,59 @@ pub(super) fn reference() -> Result<&'static Registry> {
         .map_err(|e| anyhow!("block reference registry: {e}"))
 }
 
+/// 权威端没有登记外形的方块（工业、库网）按名字给遮挡盒。线缆和管道只算核心（资源包最细的
+/// 核心是 10..22，再收 1/32 余量），连接臂不挡；太阳能板是薄板；其余按整格。
+fn unregistered_sight(name: &str) -> Aabb {
+    let short = name.strip_prefix("base:").unwrap_or(name);
+    // 去掉末尾的等级后缀再整名比对：`cable_junction` 这类整格方块不能算进来。
+    let family = match short.rsplit_once("_t") {
+        Some((head, tier)) if tier.parse::<u8>().is_ok() => head,
+        _ => short,
+    };
+    let conduit = [
+        "wire",
+        "cable",
+        "pipe",
+        "fluid_pipe",
+        "pipe_sealed",
+        "pipe_wide",
+        "pipe_wide_sealed",
+        "vault_line_light",
+        "vault_line_trunk",
+    ]
+    .contains(&family)
+        || ["vault_line_light_", "vault_line_trunk_"]
+            .iter()
+            .any(|p| short.starts_with(p));
+    if conduit {
+        Aabb::new([11; 3], [21; 3])
+    } else if short == "solar_panel_t1" {
+        Aabb::new([0; 3], [32, 5, 32])
+    } else {
+        Aabb::FULL
+    }
+}
+
+/// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
+fn undyed(name: &str) -> &str {
+    let base = ["vault_line_light", "vault_line_trunk"];
+    base.iter()
+        .find_map(|b| {
+            let at = name.find(b)? + b.len();
+            name[at..].starts_with('_').then(|| &name[..at])
+        })
+        .unwrap_or(name)
+}
+
 /// 按存档方块编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
-    fills: Vec<bool>,
+    boxes: Vec<Vec<Aabb>>,
+    sight: Vec<Vec<Aabb>>,
+    submerged: Vec<Option<BlockId>>,
 }
 
 impl BlockTable {
@@ -52,25 +99,48 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
-            fills: Vec::with_capacity(names.len()),
+            boxes: Vec::with_capacity(names.len()),
+            sight: Vec::with_capacity(names.len()),
+            submerged: Vec::new(),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
-                    mw_sandbox::mapping::drop_for_block(items, b)
+                    mw_sandbox::mapping::drop_for_block(items, undyed(b))
                 })
             });
             table.specs.push(spec);
-            table.fills.push(
-                i != AIR.0 as usize && known.is_none_or(|id| mw_world::fills_cell(reference, id)),
+            let small = mw_mod_blocks::is_small(name);
+            table.sight.push(match known {
+                _ if i == AIR.0 as usize || small => Vec::new(),
+                Some(id) => mw_world::sight_boxes(reference, id),
+                None => vec![unregistered_sight(name)],
+            });
+            table.solid.push(
+                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
-            table
-                .solid
-                .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            table.boxes.push(match known {
+                _ if i == AIR.0 as usize => Vec::new(),
+                Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
+                Some(_) => Vec::new(),
+                None => vec![Aabb::FULL],
+            });
         }
+        // 水方块可能排在含水方块后面，名称表收齐后再对编号。
+        table.submerged = names
+            .iter()
+            .map(|name| {
+                let water = reference.submerged_in(reference.lookup(name)?)?;
+                table.ids.get(&reference.def(water)?.name).copied()
+            })
+            .collect();
         Ok(table)
+    }
+
+    pub(super) fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.submerged.get(block.0 as usize).copied().flatten()
     }
 
     /// 用宿主已知的规则覆盖某个名称的破坏规格与实心属性，名称不在存档方块表里则忽略。
@@ -79,6 +149,7 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
 
@@ -108,9 +179,23 @@ impl BlockTable {
         self.specs.get(block.0 as usize)?.clone()
     }
 
-    /// 是否整格挡住视线。
-    pub(super) fn fills_cell(&self, block: BlockId) -> bool {
-        self.fills.get(block.0 as usize).copied().unwrap_or(false)
+    /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
+    pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// 挡视线的盒子。
+    pub(super) fn sight_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.sight.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// 身体能否站进这一格：空气，以及开着的门帘、导线、门铃与实用薄板（贴边或贴地的薄件）。
+    pub(super) fn passable(&self, block: BlockId) -> bool {
+        block == AIR
+            || self
+                .names
+                .get(block.0 as usize)
+                .is_some_and(|n| mw_mod_blocks::passable(n))
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
@@ -136,5 +221,27 @@ mod tests {
         assert!(stone.tool.is_some(), "stone needs a pickaxe");
         assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
         assert!(t.spec(BlockId(3)).is_none());
+    }
+}
+
+#[cfg(test)]
+mod sight_tests {
+    use super::*;
+
+    /// 名字规则与默认资源包的连接件逐一对上，且遮挡核心不超过任何一个模型核心。
+    #[test]
+    fn conduit_rule_matches_the_default_pack() {
+        let text = include_str!("../../../assets/packs/default/blocks.json");
+        let pack: serde_json::Value = serde_json::from_str(text).unwrap();
+        let core = Aabb::new([11; 3], [21; 3]);
+        for (name, block) in pack["blocks"].as_object().unwrap() {
+            let connector = block["model"] == "connector";
+            assert_eq!(unregistered_sight(name) == core, connector, "{name}");
+            if connector {
+                let p = &block["parts"]["params"];
+                assert!(p["lo"].as_u64().unwrap() * 2 < 11, "{name}");
+                assert!(p["hi"].as_u64().unwrap() * 2 > 21, "{name}");
+            }
+        }
     }
 }

@@ -51,7 +51,7 @@ impl MachineSnapshot {
 }
 
 // 实体箱只能在近处查看。直接借用地形快照做短射线检查，无需复制区块或玩家背包。
-fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
+pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
     use super::terrain::{TerrainSnapshot, TERRAIN_ID};
     let feet = st.player_position(player).or_else(|| {
         st.players
@@ -65,10 +65,14 @@ fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) ->
     };
     mw_actions::factory::check_frequency_chest(feet, pos, &|[x, y, z]| {
         let p = mw_world::BlockPos::new(x, y, z);
-        terrain.chunks.get(&p.chunk()).is_some_and(|c| {
-            let id = c.get(p.local());
-            st.block_table.fills_cell(id) || ([x, y, z] == pos && st.block_table.is_solid(id))
-        })
+        let Some(chunk) = terrain.chunks.get(&p.chunk()) else {
+            return Vec::new();
+        };
+        let id = chunk.get(p.local());
+        if [x, y, z] == pos && st.block_table.is_solid(id) {
+            return vec![mw_world::state::Aabb::FULL];
+        }
+        st.block_table.sight_boxes(id).to_vec()
     })
     .is_ok()
 }
@@ -109,14 +113,16 @@ pub(super) fn answer(
                     None
                 }
             } else {
-                host.window_for(pos, |p| locks.allows(p, player.0))
+                let data = host
+                    .window_for(pos, |p| locks.allows(p, player.0))
                     .map(|data| {
                         if let Some(row) = locks.get(pos) {
                             row.owner_window(data, player.0)
                         } else {
                             data
                         }
-                    })
+                    });
+                host.with_covers(pos, data)
             },
         },
         None => MachineSnapshot {

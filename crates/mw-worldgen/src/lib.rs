@@ -6,6 +6,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod access;
+pub mod biome;
 pub mod cave_flora;
 pub mod caves;
 pub mod climate;
@@ -31,7 +32,9 @@ pub mod ores;
 pub mod outcrop;
 pub mod outer;
 pub mod palette;
+mod palette_fluid;
 pub mod rare_ore;
+mod relief;
 pub mod scatter;
 pub mod spawn;
 pub mod specialty;
@@ -39,8 +42,10 @@ pub mod stages;
 mod strata;
 pub mod support;
 pub mod terrain;
+pub mod tree_shapes;
 pub mod trees;
 pub mod versioning;
+pub mod water_tone;
 pub mod world_biome_catalog_later;
 pub mod world_misc_later;
 pub mod world_region_environments;

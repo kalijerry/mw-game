@@ -1,12 +1,15 @@
 //! 联机机器窗口的适配：把服务端的 [`MachineWindow`] 摆成格子，并算出画完后的差额。
 
+mod look;
+
 use super::generator::layout as generator_layout;
+use look::{readout, readout_layout, tone};
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::{outage_lines, status_text};
+use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
-use mw_ui::machine::{MachineModel, MachineSpec, ROW_HEIGHT};
+use mw_ui::machine::{MachineModel, MachineSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 use std::collections::BTreeMap;
@@ -31,8 +34,8 @@ pub(super) enum Shape {
 }
 
 pub(super) fn shape(win: &MachineWindow) -> Shape {
-    // 计量表和断电记录仪没有格子，和免费电源一样只有读数。
-    if win.meter.is_some() || win.outages.is_some() {
+    // 计量表、断电记录仪和蓄能站没有格子，和免费电源一样只有读数。
+    if readout_only(win) {
         return Shape::Free;
     }
     match &win.generator {
@@ -42,12 +45,19 @@ pub(super) fn shape(win: &MachineWindow) -> Shape {
     }
 }
 
+fn readout_only(win: &MachineWindow) -> bool {
+    win.meter.is_some() || win.outages.is_some() || win.pumped.is_some()
+}
+
 pub(super) struct Adapter {
     spec: MachineSpec,
     pub(super) slots: Inventory,
     pub(super) shape: Shape,
     fuels: Vec<ItemId>,
     status: String,
+    tone: Tone,
+    /// 只有加工机器有读数行。
+    readout: Option<String>,
     /// 断电记录仪的逐条文字。
     rows: Vec<String>,
     gauges: [(u64, u64); 2],
@@ -80,22 +90,13 @@ impl Adapter {
         // 进度条已经画出进度，状态行只说运转、停摆或闲置的原因。
         let mut status = status_text(win, &item_name);
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
-        let lines = outage_lines(win);
+        let mut lines = outage_lines(win);
+        lines.extend(pumped_lines(win));
+        lines.extend(meter_lines(win));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
-            _ if win.meter.is_some() || win.outages.is_some() => {
-                let spec = MachineSpec {
-                    title: name.to_owned(),
-                    height: 24.0_f32.max(lines.len() as f32 * ROW_HEIGHT),
-                    slots: Vec::new(),
-                    gauges: Vec::new(),
-                };
-                (
-                    spec,
-                    BTreeMap::new(),
-                    BTreeMap::new(),
-                    Vec::new(),
-                    [(0, 1); 2],
-                )
+            _ if readout_only(win) => {
+                let (spec, gauges) = readout_layout(name, &lines, win);
+                (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), gauges)
             }
             (Shape::Machine, _) | (_, None) => {
                 let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));
@@ -164,6 +165,9 @@ impl Adapter {
             shape,
             fuels,
             status,
+            tone: tone(win),
+            readout: (shape == Shape::Machine && !readout_only(win))
+                .then(|| readout(win.progress.1)),
             rows: lines,
             gauges,
             shown_in,
@@ -209,6 +213,14 @@ impl Adapter {
 }
 
 impl MachineModel for Adapter {
+    fn tone(&self) -> Tone {
+        self.tone
+    }
+
+    fn readout(&self) -> Option<String> {
+        self.readout.clone()
+    }
+
     fn spec(&self) -> &MachineSpec {
         &self.spec
     }

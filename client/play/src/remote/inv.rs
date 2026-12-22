@@ -25,6 +25,11 @@ pub enum RemoteCmd {
         /// 目标生物编号。
         actor_id: u64,
     },
+    /// 用手持物喂工作犬，结果由服务端用聊天栏告知。
+    FeedHound {
+        /// 工作犬编号。
+        actor_id: u64,
+    },
     /// 背包槽位操作。
     Inv {
         /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
@@ -80,6 +85,11 @@ pub enum RemoteCmd {
         /// 下半格的世界坐标。
         lower: [i32; 3],
     },
+    /// 右键状态方块：开合、转导线或凿裂纹面，由服务端裁决。
+    Interact {
+        /// 方块坐标。
+        pos: [i32; 3],
+    },
     /// 睡在 `bed` 处的床上。
     Sleep {
         /// 床的世界坐标。
@@ -88,6 +98,11 @@ pub enum RemoteCmd {
     /// 用手持名单卡切换吸物箱过滤。服务端重新校验主手和目标。
     VacuumCard {
         /// 被点击的吸物箱坐标。
+        pos: [i32; 3],
+    },
+    /// 手持工具对方块使用。服务端重新校验主手和目标。
+    ToolUse {
+        /// 被点击的方块坐标。
         pos: [i32; 3],
     },
     /// 死后重生。
@@ -124,7 +139,9 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
+            Self::Eat { .. } | Self::Door { .. } | Self::ToolUse { .. } | Self::Interact { .. } => {
+                Tell::Fail
+            }
             Self::Sleep { .. } => Tell::Slept,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,

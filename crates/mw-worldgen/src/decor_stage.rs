@@ -50,6 +50,71 @@ fn table(biome: Biome) -> &'static [(Flora, u64)] {
         Biome::SnowRidge => &[(SnowTuft, 25), (IceBloom, 6)],
         Biome::GravelFlat => &[(DryTuft, 25), (Shrub, 14), (BloomWhite, 4)],
         Biome::RedSand => &[(DryTuft, 14), (DryBush, 10)],
+        Biome::LavenderHills => &[(Lavender, 420), (TallGrass, 120), (GrassTuft, 120)],
+        Biome::FlowerPlain => &[
+            (GrassTuft, 160),
+            (TallGrass, 60),
+            (BloomRed, 45),
+            (BloomPink, 45),
+            (BloomGold, 40),
+            (BloomBlue, 30),
+            (BloomWhite, 40),
+        ],
+        Biome::Redwood => &[
+            (Fern, 160),
+            (TallGrass, 140),
+            (GrassTuft, 90),
+            (ShroomBrown, 8),
+        ],
+        Biome::Rainforest => &[
+            (TallGrass, 180),
+            (Fern, 120),
+            (GrassTuft, 100),
+            (BloomRed, 8),
+            (Shrub, 30),
+        ],
+        Biome::Grove => &[
+            (GrassTuft, 110),
+            (TallGrass, 30),
+            (BloomWhite, 10),
+            (Shrub, 6),
+        ],
+        Biome::BirchForest => &[
+            (GrassTuft, 100),
+            (TallGrass, 40),
+            (BloomWhite, 20),
+            (BloomPink, 12),
+            (Fern, 20),
+        ],
+        Biome::GoldenWood => &[
+            (GrassTuft, 80),
+            (DryTuft, 60),
+            (ShroomRed, 12),
+            (ShroomBrown, 12),
+            (BloomGold, 16),
+        ],
+    }
+}
+
+/// 水边芦苇的百分比。
+fn shore_reeds(biome: Biome) -> u64 {
+    match biome {
+        Biome::Wetland => 22,
+        Biome::Rainforest => 16,
+        Biome::Riverbank => 7,
+        _ => 0,
+    }
+}
+
+/// 海草只长在这么深以内的水底。
+const SEAGRASS_DEPTH: i64 = 9;
+
+/// 浅水底海草的百分比：冷水和赤砂带不长。
+fn seagrass(biome: Biome) -> u64 {
+    match biome {
+        Biome::Tundra | Biome::Taiga | Biome::SnowRidge | Biome::RedSand => 0,
+        Biome::Wetland | Biome::Rainforest => 18,
+        _ => 10,
     }
 }
 
@@ -93,9 +158,14 @@ impl Stage for DecorStage {
                     if let Some(f) = pick(table(biome), below(hash.rotate_left(16), 1000)) {
                         place(chunk, (x, h + 1, z), d.flora(f), p.air);
                     }
-                } else if biome == Biome::Wetland
-                    && (SEA_LEVEL..=SEA_LEVEL + 2).contains(&h)
-                    && below(hash.rotate_left(16), 100) < 22
+                } else if (SEA_LEVEL - SEAGRASS_DEPTH..=SEA_LEVEL - 2).contains(&h) {
+                    let soft = [p.sand, p.dirt, p.gravel, p.grass, d.clay, d.silt];
+                    let roll = below(hash.rotate_left(16), 100);
+                    if ground.is_some_and(|g| soft.contains(&g)) && roll < seagrass(biome) {
+                        place(chunk, (x, h + 1, z), d.flora(Flora::Seagrass), p.water);
+                    }
+                } else if (SEA_LEVEL..=SEA_LEVEL + 2).contains(&h)
+                    && below(hash.rotate_left(16), 100) < shore_reeds(biome)
                 {
                     place(chunk, (x, h + 1, z), d.flora(Flora::Reed), p.air);
                 }
@@ -104,8 +174,8 @@ impl Stage for DecorStage {
     }
 }
 
-fn place(chunk: &mut dyn ChunkAccess, at: (i64, i64, i64), id: BlockId, air: BlockId) {
-    if chunk.get(at.0, at.1, at.2) == Some(air) {
+fn place(chunk: &mut dyn ChunkAccess, at: (i64, i64, i64), id: BlockId, into: BlockId) {
+    if chunk.get(at.0, at.1, at.2) == Some(into) {
         chunk.set(at.0, at.1, at.2, id);
     }
 }
@@ -136,19 +206,7 @@ mod tests {
 
     #[test]
     fn tables_fit_within_a_thousand_and_pick_follows_order() {
-        for b in [
-            Biome::Meadow,
-            Biome::Highland,
-            Biome::Riverbank,
-            Biome::SnowRidge,
-            Biome::GravelFlat,
-            Biome::Taiga,
-            Biome::Tundra,
-            Biome::Wetland,
-            Biome::SteamForest,
-            Biome::Scrub,
-            Biome::RedSand,
-        ] {
+        for b in Biome::ALL {
             let t = table(b);
             assert!(t.iter().map(|e| e.1).sum::<u64>() <= 1000, "{b:?}");
             assert_eq!(pick(t, 0), Some(t[0].0));
