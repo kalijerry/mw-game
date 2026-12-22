@@ -105,10 +105,10 @@ pub(crate) fn transfer(
 
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        let chests = &self.dim.simulation.state().base.chests;
-        chests
+        let base = &self.dim.simulation.state().base;
+        base.chests
             .guards
-            .install(self.dim.streamer.world_mut(), &chests.locks);
+            .install(self.dim.streamer.world_mut(), &base.locks);
         self
     }
 
@@ -119,7 +119,6 @@ impl VoxelGame {
     ) -> bool {
         let base = &self.dim.simulation.state().base;
         if base
-            .chests
             .locks
             .get([at.x, at.y, at.z])
             .is_some_and(|a| a.locked())
