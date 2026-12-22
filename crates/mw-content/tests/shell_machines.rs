@@ -51,18 +51,18 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条；另有洁净车间 6 个、手摇发电机 1 个。
     // 后期分组再加 147 个壳（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已有旧物品与旧配方，新增配方 145 条。
-    // 末尾 +22 -4：厂房方块 22 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
+    // 末尾 +20 -4：厂房方块 20 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
     // 整机汽轮机组的控制器（下同）。
-    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 22 - 4 + 3);
+    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 20 - 4 + 3);
     // 创造电源不给配方，少 1 条。
-    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 22 - 4 + 3);
+    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 20 - 4 + 3);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145 - 1 + 22 - 4 + 3
+        225 + 6 + 1 + 145 - 1 + 20 - 4 + 3
     );
 }
 
@@ -135,7 +135,7 @@ fn recipe_split_follows_machine_families() {
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
     // 创造电源不给配方，少 1 条。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 22 - 4 + 3);
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 20 - 4 + 3);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
@@ -173,7 +173,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out"
+        "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out"
             .split(' ')
             .map(String::from),
     );
@@ -211,7 +211,9 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
         assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
         if !key.starts_with("solar_panel") {
-            let circuit = items.id("circuit").unwrap();
+            // 二、三档加工机用联动件，电气时代起和储能用继电器。
+            let early = tier < 4 && !key.starts_with("battery");
+            let circuit = items.id(if early { "linkage" } else { "circuit" }).unwrap();
             let &(_, _, _, circuits) = UPGRADE_PARTS.iter().find(|p| p.0 == tier).unwrap();
             assert_eq!(
                 cells.iter().flatten().filter(|&&c| c == circuit).count() as u32,
@@ -255,7 +257,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口与终局机器。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 3
     );
 }
 

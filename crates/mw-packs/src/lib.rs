@@ -52,6 +52,8 @@ pub use builtin::builtin;
 pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 #[cfg(feature = "logistics")]
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
+#[cfg(feature = "machine")]
+pub use machine::register_machine_bodies;
 /// 被动农区机器要看周围方块，宿主用这些登记世界读取。
 #[cfg(feature = "farm")]
 pub use mw_mod_farm::{
@@ -66,7 +68,9 @@ pub use mw_mod_magic::ShieldCharm;
 pub use mw_mod_magic::TeamResearch as PlaceRules;
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
-pub use mw_mod_magic::{BrewView, DistillView, FurnaceView, BREW_ID, DISTILL_ID, FURNACE_ID};
+pub use mw_mod_magic::{
+    BrewView, DistillView, FurnaceView, TableView, BREW_ID, DISTILL_ID, FURNACE_ID, TABLE_ID,
+};
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
