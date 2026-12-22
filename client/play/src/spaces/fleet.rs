@@ -14,14 +14,15 @@ mod park;
 mod pieces;
 pub(crate) mod preset;
 mod sight;
+mod windows;
 #[cfg(feature = "factory")]
 mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
-pub(super) use cargo::Opened;
 pub use online::DeckPose;
 pub(super) use outside::hide;
+pub(super) use windows::Opened;
 
 #[cfg(not(feature = "factory"))]
 use works_none as works;
@@ -65,7 +66,7 @@ pub(super) struct Yard {
 }
 
 impl Yard {
-    /// 地形方块排在方块表最前面，它们和矿石都不会被带走。
+    /// 地形方块排在方块表最前面，它们和矿石连成大片时是地面，不会被带走。
     pub fn open(registry: &Registry) -> Result<Self, String> {
         let mut terrain = Registry::new();
         Palette::register(&mut terrain)?;

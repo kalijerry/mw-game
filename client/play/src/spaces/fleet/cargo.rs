@@ -3,7 +3,7 @@
 //! 内容仍归底座的箱子表和熔炉表，只是换到口袋坐标，见 `crate::pockets`。
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::container_edits::transfer;
-use crate::game::{FrameOutput, VoxelGame};
+use crate::game::VoxelGame;
 use crate::pockets::{self, pocket, pocketed};
 use crate::survival::Survival;
 use mw_fleet::{Moved, Outcome, Place, PINNED};
@@ -12,20 +12,11 @@ use mw_mod_drops::DROPS_ID;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 
-/// 载具上能打开的一格。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::spaces) enum Opened {
-    Chest(BlockPos),
-    Furnace(BlockPos),
-    Bench,
-    Machine(BlockPos),
-}
-
 /// 哪些方块能带着内容上车。
 pub(super) struct Cargo {
-    chests: Vec<BlockId>,
-    furnace: Option<BlockId>,
-    bench: Option<BlockId>,
+    pub chests: Vec<BlockId>,
+    pub furnace: Option<BlockId>,
+    pub bench: Option<BlockId>,
 }
 
 impl Cargo {
@@ -56,10 +47,6 @@ fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item =
     std::iter::successors(Some(key), |k| {
         split.iter().find(|(_, new)| new == k).map(|(old, _)| *old)
     })
-}
-
-fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
-    game.dim.spaces.yard.as_ref()?.fleet.core(key)
 }
 
 impl VoxelGame {
@@ -97,63 +84,6 @@ impl VoxelGame {
             if let Some(state) = self.dim.simulation.edit(id) {
                 pockets::rehome(&mut state.base.chests, &mut state.base.furnaces, moves);
             }
-        }
-    }
-
-    /// 右键了载具上的一格，能打开就记下来，由这一帧的结果交给界面。
-    pub(super) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
-        let Some(block) = self.space_block(key, cell) else {
-            return false;
-        };
-        let Some(cargo) = self.dim.spaces.yard.as_ref().map(|y| &y.cargo) else {
-            return false;
-        };
-        let at = pocket(key, cell);
-        let opened = if cargo.bench == Some(block) {
-            Some(Opened::Bench)
-        } else if cargo.furnace == Some(block) {
-            let state = self.dim.simulation.edit(FURNACES_ID);
-            state
-                .and_then(|s| s.base.furnaces.pocket_furnace(at))
-                .map(|_| Opened::Furnace(at))
-        } else if cargo.chests.contains(&block) && self.remote_life.is_some() {
-            // 联机时内容到了再装，见 `install_remote_chest`。
-            Some(Opened::Chest(at))
-        } else if cargo.chests.contains(&block) {
-            let state = self.dim.simulation.edit(CHESTS_ID);
-            state
-                .and_then(|s| s.base.chests.pocket_chest(at, block))
-                .map(|_| Opened::Chest(at))
-        } else if self.works_at(at) && self.registry.def(block).is_some_and(|d| d.usable) {
-            Some(Opened::Machine(at))
-        } else {
-            let idle = self.registry.def(block).is_some_and(|d| d.usable);
-            if idle && yard_core(self, key) != Some(cell) {
-                let note = crate::i18n::tr("play.vehicle.idle");
-                self.life.pending_notices.push(note);
-            }
-            None
-        };
-        self.dim.spaces.opened = opened;
-        opened.is_some()
-    }
-
-    /// 把载具上打开的窗口填进这一帧的结果。
-    pub(crate) fn show_opened(&mut self, out: &mut FrameOutput) {
-        match self.dim.spaces.opened.take() {
-            Some(Opened::Chest(at)) => out.chest = Some(at),
-            Some(Opened::Furnace(at)) => out.furnace = Some(at),
-            Some(Opened::Bench) => out.bench = true,
-            Some(Opened::Machine(at)) => out.opened = Some(at),
-            None => {}
-        }
-    }
-
-    /// 窗口坐标上是什么方块，载具上的也认得。
-    pub fn window_block(&self, at: BlockPos) -> Option<BlockId> {
-        match pocketed(at) {
-            Some((key, cell)) => self.space_block(key, cell),
-            None => self.block(at),
         }
     }
 

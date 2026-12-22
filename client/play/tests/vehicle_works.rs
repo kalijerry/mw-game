@@ -57,7 +57,7 @@ fn charge(y: &mut Yard) {
 fn feed(y: &mut Yard, at: BlockPos, item: ItemId, n: u32) {
     let shop = y.game.industry().unwrap();
     assert_eq!(
-        shop.with_machine(at, |m| m.input.insert(item.0, n)),
+        shop.with_machine(at, |unit| unit.input.insert(item.0, n)),
         Some(n)
     );
 }
@@ -65,10 +65,10 @@ fn feed(y: &mut Yard, at: BlockPos, item: ItemId, n: u32) {
 /// 粉碎机里还剩的料、在做的料和做好的粉。
 fn held(y: &mut Yard, at: BlockPos) -> Option<(u32, u32)> {
     let (coal, dust) = (y.item("coal").0, y.item("powder_coal").0);
-    y.game.industry().unwrap().read_machine(at, |m| {
-        let doing = m.capture().batches.into_iter().flat_map(|b| b.inputs);
+    y.game.industry().unwrap().read_machine(at, |unit| {
+        let doing = unit.capture().batches.into_iter().flat_map(|b| b.inputs);
         let doing: u32 = doing.filter(|i| i.0 == coal).map(|i| i.1).sum();
-        (m.input.count(coal) + doing, m.output.count(dust))
+        (unit.input.count(coal) + doing, unit.output.count(dust))
     })
 }
 

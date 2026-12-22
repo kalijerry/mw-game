@@ -123,7 +123,10 @@ pub(crate) fn stow(chests: &mut Chests, at: BlockPos, items: Vec<(u32, u32)>) {
 
 /// 把暂时没处放的东西留在口袋里。
 pub(crate) fn keep(chests: &mut Chests, at: BlockPos, stacks: Vec<ItemStack>) {
-    let mut chest = Chest::new(stacks.len().max(1), chests.items.clone());
+    if stacks.is_empty() {
+        return;
+    }
+    let mut chest = Chest::new(stacks.len(), chests.items.clone());
     chest.slots = stacks.into_iter().map(Some).collect();
     chests.attach(at, Arc::new(RwLock::new(chest)));
 }

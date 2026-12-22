@@ -55,7 +55,7 @@ fn catalog(names: &[String]) -> Result<Catalog> {
     let known = reference()?;
     let mut terrain = mw_world::Registry::new();
     Palette::register(&mut terrain).map_err(|e| anyhow!("terrain palette: {e}"))?;
-    // 地形和矿石都不会被带走，与单机同一条规矩。
+    // 地形和矿石连成大片时是地面，不会被带走，与单机同一条规矩。
     let natural = |id: BlockId| {
         known
             .def(id)

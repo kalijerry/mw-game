@@ -76,7 +76,7 @@ fn thirty_workshops_on_wheels() {
             (-2..=2).flat_map(move |x| (-2..=2).map(move |z| top.offset([x, 1, z])))
         });
         cells
-            .filter_map(|at| shop.read_machine(at, |m| m.output.count(dust)))
+            .filter_map(|at| shop.read_machine(at, |unit| unit.output.count(dust)))
             .sum()
     };
     println!("停在地上，每帧 {:.2} 毫秒", pace(&mut y));
