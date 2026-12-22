@@ -23,7 +23,7 @@ APPS = {
     }),
     "mw-graphics": ("client/graphics", {
         "ash", "bytemuck", "egui", "egui-wgpu", "glam", "libloading", "mw-scene", "objc2", "objc2-foundation",
-        "objc2-metal", "png", "pollster", "wgpu", "wgpu-ffx",
+        "objc2-metal", "mw-trace", "png", "pollster", "wgpu", "wgpu-ffx",
     }),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
@@ -56,7 +56,7 @@ TEST_ONLY = {
     "mw-desktop": {"mw-rehearsal"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content", "mw-mod-research"},
-    "mw-headless": {"mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
+    "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-lab-framegen": {"egui", "glam", "mw-scene", "png"},
     "mw-machine": {"mw-industry"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
