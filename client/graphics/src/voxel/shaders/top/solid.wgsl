@@ -33,7 +33,7 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
-    return surface_of(i, placed(i, inst), normal_of(i.a.x));
+    return surface_of(i, placed(i, inst), face_normal(i.a.x));
 }
 
 @vertex fn part_solid_vs(i: In, m: Part) -> Solid {
@@ -79,7 +79,7 @@ struct Plant {
 @vertex fn plant_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
     let flags = i.a.w >> 2u;
     var o: Plant;
-    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(i.pos + origins[inst].xyz, 1.), (flags & CARD) == CARD);
+    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(settled(i.pos + origins[inst].xyz), 1.), (flags & CARD) == CARD);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
