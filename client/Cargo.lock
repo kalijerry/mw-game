@@ -1598,6 +1598,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "mw-console"
 version = "0.2.0"
 dependencies = [
@@ -1682,6 +1689,7 @@ dependencies = [
  "mw-audio",
  "mw-audio-out",
  "mw-chat",
+ "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-graphics",
@@ -1689,6 +1697,7 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
+ "mw-lab-framegen",
  "mw-lab-horizon",
  "mw-lab-occlusion",
  "mw-lab-radiance",
@@ -1882,6 +1891,19 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
+
+[[package]]
+name = "mw-lab-framegen"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam",
+ "mw-graphics",
+ "mw-scene",
+ "png",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-lab-horizon"
@@ -2381,6 +2403,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",
@@ -2438,12 +2461,14 @@ dependencies = [
  "glam",
  "mw-actions",
  "mw-combat",
+ "mw-command",
  "mw-content",
  "mw-core",
  "mw-crops",
  "mw-diet",
  "mw-factory-host",
  "mw-fluidfield",
+ "mw-gear",
  "mw-genome",
  "mw-items",
  "mw-logistics",
@@ -2475,12 +2500,14 @@ dependencies = [
  "mw-player-store",
  "mw-power",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-trace",
+ "mw-transport",
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
@@ -2559,6 +2586,14 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -2652,6 +2687,14 @@ version = "0.2.0"
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
 
 [[package]]
 name = "mw-ui"

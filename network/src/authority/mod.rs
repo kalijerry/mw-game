@@ -80,6 +80,7 @@ mod handoff_hook;
 mod handoff_replay;
 mod handoff_rev;
 mod handshake;
+mod hopper;
 mod husbandry;
 mod inv_query;
 mod life_env;
@@ -124,6 +125,7 @@ mod web_exec;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
+mod writers;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
@@ -155,8 +157,8 @@ pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
 pub use mw_vault_host::{
-    Carried, DraftNames, GearOp, PlanAsk, RemoteLine, RemoteOrder, RemotePlan, TerminalView,
-    VaultOp, MAX_MOVE_QTY,
+    Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCard, RemoteDisk, RemoteLine,
+    RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView, VaultOp, MAX_MOVE_QTY,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};

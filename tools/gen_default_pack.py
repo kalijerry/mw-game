@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
+from pack_command_blocks import command_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
@@ -23,6 +24,7 @@ from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
 from pack_petals import petal_tiles
+from pack_grass import grass_card_tiles
 from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
@@ -106,12 +108,13 @@ def generate(out, size=16, repaint=None):
         **plate_tiles(size),
         **steam_tiles(size),
         **camera_tiles(size),
+        **command_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
         **rack_tiles(size),
     }
-    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size)}
+    tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
         legacy, machines, tubes, foliage = ({n: repaint(n, i) for n, i in group.items()} for group in (legacy, machines, tubes, foliage))
@@ -119,7 +122,7 @@ def generate(out, size=16, repaint=None):
         save(upscale(img, size // img.width), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tubes}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    for name, img in foliage.items():  # two tiles wide, see pack_foliage and pack_petals
+    for name, img in foliage.items():  # two tiles wide, see pack_foliage, pack_petals and pack_grass
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
