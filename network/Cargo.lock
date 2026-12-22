@@ -783,6 +783,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -805,6 +806,10 @@ dependencies = [
  "mw-save",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"
@@ -1389,6 +1394,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 
@@ -1489,6 +1506,8 @@ dependencies = [
  "mw-machine",
  "mw-mod-vault",
  "mw-power",
+ "mw-rack",
+ "mw-rack-site",
  "mw-save",
  "mw-vault",
  "mw-vault-site",

@@ -75,6 +75,7 @@ mod dimension_make;
 mod dimension_records;
 mod dimension_save;
 mod dimension_travel;
+mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
@@ -96,6 +97,8 @@ mod furnaces_sim;
 mod hub_store;
 #[cfg(feature = "factory")]
 pub use frequency::{FrequencyWindow, POUCH};
+#[cfg(feature = "factory")]
+pub use structure_view::PlanCell;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -166,6 +169,8 @@ mod saving_packs;
 mod session_save;
 mod set_block;
 mod step_times;
+#[cfg(feature = "factory")]
+mod structure_view;
 mod survival;
 #[cfg(feature = "factory")]
 mod tanks;
@@ -173,6 +178,8 @@ mod tanks;
 mod vault;
 #[cfg(feature = "vault")]
 mod vault_api;
+#[cfg(feature = "vault")]
+mod vault_cabinet;
 #[cfg(feature = "vault")]
 mod vault_craft;
 #[cfg(feature = "vault")]
@@ -210,6 +217,7 @@ pub use creative::{held_mining_tool, is_weapon};
 pub use debug_probe::{unpack_light, LightLevels};
 pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds};
 pub use dropped::Dropped;
+pub use far_terrain::FarTerrain;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use furnaces::{
@@ -271,6 +279,8 @@ pub use tanks::{Cell, Tanks, COLUMN_MAX};
 pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
+#[cfg(feature = "vault")]
+pub use vault_cabinet::{CabinetPanel, CabinetSlot};
 #[cfg(feature = "vault")]
 pub use vault_craft::{CraftPreview, Pattern};
 #[cfg(feature = "vault")]
