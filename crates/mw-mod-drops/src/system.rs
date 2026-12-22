@@ -114,7 +114,7 @@ impl DropsSystem {
         let zero_env = DropEnv::vacuum(mw_drops::FrameSample::stationary(0, [0.0; 3]));
         let void_air = VoidAirField;
         for step in 0..steps {
-            let step_ms = (((f0 + step + 1) * 25 + 2) / 3) as u64;
+            let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;
             for loc in &locs {
                 if loc.is_overworld() {
                     self.drops.tick_in(loc, dt, &env, overworld_field, &limit);

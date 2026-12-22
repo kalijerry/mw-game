@@ -145,18 +145,28 @@ where
                 .position(|n| n == &key)
                 .with_context(|| format!("missing legacy item {key}"))? as u32
         };
-        let local_mm = local_pos_mm(d.pos).context("drop local pos outside range")?;
-        let data = encode_drop_meta(&DropMeta {
-            item_slot: slot,
-            count: d.count,
-            dim: loc.dim,
-            space_id: loc.space,
-            frame: loc.frame,
-            local_pos_mm: local_mm,
-            time_ms,
-            version,
-        })
-        .map_err(|e| anyhow::anyhow!("encode drop meta: {e:?}"))?;
+        let data = if loc.is_overworld() {
+            // 普通世界掉落沿用 8 字节规范载荷：静止物品不因时钟或发布号变化而重编码区块，
+            // 并与 `build_publications` 整帧重建逐字节一致。
+            encode_drop_payload(DropPayload {
+                item_slot: slot,
+                count: d.count,
+            })
+            .to_vec()
+        } else {
+            let local_mm = local_pos_mm(d.pos).context("drop local pos outside range")?;
+            encode_drop_meta(&DropMeta {
+                item_slot: slot,
+                count: d.count,
+                dim: loc.dim,
+                space_id: loc.space,
+                frame: loc.frame,
+                local_pos_mm: local_mm,
+                time_ms,
+                version,
+            })
+            .map_err(|e| anyhow::anyhow!("encode drop meta: {e:?}"))?
+        };
         ensure!(
             out.entry(chunk_pos)
                 .or_default()

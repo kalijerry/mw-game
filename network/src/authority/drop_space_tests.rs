@@ -12,7 +12,7 @@ use super::{
 use mw_mod_drops::{DropLocation, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, PackPlan, RawCmd, WorldConfig};
 use mw_session::PlayerId;
-use mw_wire::{decode_drop_meta, DROP_DEFAULT_DIM};
+use mw_wire::{decode_drop_any, decode_drop_meta, DecodedDrop, DROP_DEFAULT_DIM};
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, Registry, AIR};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -227,8 +227,34 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     .unwrap();
     let chunk1 = mw_world::ChunkPos::new(1, 0, 0);
     let entity = &grouped[&chunk1][&0];
-    let meta = decode_drop_meta(&entity.data, st.items.names().len() as u32).unwrap();
+    let decoded = decode_drop_any(&entity.data, st.items.names().len() as u32).unwrap();
+    assert!(matches!(decoded, DecodedDrop::Legacy(p) if p.count == 3));
+    // 非默认参考系携带完整的 v2 扩展元数据（维度、参考系、采样时刻与版本）。
+    let rev = st.world.revision(DROPS_ID).unwrap();
+    st.world
+        .submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: 1,
+            op: 3,
+            expected_revision: rev,
+            payload: b"move_loc 0 18000 12500 2000 0 0 0 base:overworld 0 custom:frame".to_vec(),
+        })
+        .unwrap();
+    let framed = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    let grouped = group_drops_with_meta(
+        framed,
+        &st.items,
+        true,
+        DROP_DEFAULT_DIM,
+        &st.decks,
+        1250,
+        4,
+        |_| true,
+    )
+    .unwrap();
+    let meta = decode_drop_meta(&grouped[&chunk1][&0].data, st.items.names().len() as u32).unwrap();
     assert_eq!(meta.dim, DROP_DEFAULT_DIM);
+    assert_eq!(meta.frame, "custom:frame");
     assert_eq!(meta.space_id, None);
     assert_eq!(meta.time_ms, 1250);
     assert_eq!(meta.version, 4);
