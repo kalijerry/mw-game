@@ -76,7 +76,7 @@ def registered_items():
     """Items of the content crates; a data dependency only, nothing from their code."""
     items = []
     crates = Path(__file__).resolve().parent.parent / "crates"
-    for path in sorted([*crates.glob("*/data/*items*.json"), *crates.glob("*/data/themes/*.json")]):
+    for path in sorted(crates.glob("*/data/*items*.json")) + sorted(crates.glob("*/data/themes/*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         items += [i for i in data.get("items", []) if {"key", "category", "color"} <= set(i)]
     return items
