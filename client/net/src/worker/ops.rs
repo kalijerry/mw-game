@@ -3,9 +3,9 @@
 use super::{Worker, CHUNK_COOLDOWN, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
-use mw_network::snapshot::Transfer;
 use mw_network::RequestError;
 use mw_world::{BlockPos, ChunkPos};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 impl Worker {
@@ -38,7 +38,6 @@ impl Worker {
     pub(super) fn install_spawn(&mut self, feet: [f32; 3]) {
         self.cooldowns.clear();
         self.reset_scenes();
-        self.pending_chunks.clear();
         self.collision.clear();
         let [x, y, z] = feet;
         for xx in [x - 0.3, x + 0.3] {
@@ -50,6 +49,14 @@ impl Worker {
             }
         }
         self.presence.spawn_serial = self.presence.spawn_serial.wrapping_add(1);
+        if let Some(fetcher) = &self.fetcher {
+            let [x, y, z] = feet.map(|v| v.floor() as i32);
+            let _ = fetcher.ask.send(super::fetcher::Ask::Spawn {
+                at: BlockPos::new(x, y, z).chunk(),
+                view: self.view,
+                serial: self.presence.spawn_serial,
+            });
+        }
         self.emit(SessionEvent::Spawn { feet });
     }
 
@@ -122,7 +129,8 @@ impl Worker {
                 self.leave_presence().await;
                 self.outbox.advance_past(spawn.commands);
                 self.srv_outbox.advance_past(spawn.server_commands);
-                self.scene_op = self.scene_op.max(spawn.scenes.0);
+                self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
+                self.view = spawn.view;
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;
@@ -176,7 +184,7 @@ impl Worker {
                 return;
             }
         }
-        if self.scene_op == u64::MAX {
+        if self.scene_op.load(Ordering::Relaxed) == u64::MAX {
             self.connected = false;
             self.next_retry_at = None;
             self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
@@ -204,35 +212,10 @@ impl Worker {
                     .await;
             }
         }
-        match result {
-            Ok((_transport, how, view)) => {
-                if how != Transfer::Unchanged {
-                    let scene = view.scene();
-                    self.source.set_water_tones(pos, scene.tones);
-                    self.source.insert_cached(pos, &scene.chunk);
-                    self.emit(SessionEvent::ChunkUpdated {
-                        pos,
-                        revision: scene.revision,
-                        chunk: scene.chunk.clone(),
-                        drops: view.drops().collect(),
-                        spectacles: view.spectacles().collect(),
-                    });
-                }
-                self.views.insert(pos, view);
-            }
-            Err(err) => {
-                if self.recover_dimension(RequestError::of(&err)).await
-                    || self.stop_on_protocol_error(RequestError::of(&err))
-                {
-                    return;
-                }
-                if RequestError::of(&err).is_none() {
-                    self.reject_chunk(pos, &err);
-                }
-                self.invalidate_scene(pos);
-                self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
-            }
-        }
+        // 同一区块后台那份更早发出的回复不能盖掉这一份。
+        self.stop_fetching(pos);
+        self.install(pos, result.map(|(_, how, view)| (how, view)))
+            .await;
     }
 
     pub(super) async fn sync_chunks(&mut self) {
@@ -251,41 +234,13 @@ impl Worker {
             }
         }
         self.cooldowns.retain(|_, until| *until > Instant::now());
-        for _ in 0..8 {
-            let Some(pos) = self.pending_chunks.pop_front() else {
-                break;
-            };
-            self.poll_presence().await;
-            if !self.connected {
-                break;
-            }
-            // 流式加载再次索取时主线程已卸载该块，必须给它一份可安装的快照。
-            self.views.remove(&pos);
-            self.fetch_chunk(pos).await;
-        }
+        self.install_fetched().await;
         if self.connected && self.last_sync_at.elapsed() >= SYNC_INTERVAL {
             self.last_sync_at = Instant::now();
-            self.sync_wildlife().await;
-            self.sync_pipe_cargo().await;
-            self.sync_decks().await;
-            // 限制单次串行请求数，轮转游标使远处区块也能得到刷新。
-            let count = self.loaded.len().min(16);
-            let list: Vec<_> = self
-                .loaded
-                .iter()
-                .cycle()
-                .skip(self.refresh_start)
-                .take(count)
-                .copied()
-                .collect();
-            self.refresh_start = (self.refresh_start + count) % self.loaded.len().max(1);
-            for pos in list {
-                self.poll_presence().await;
-                if !self.connected {
-                    break;
-                }
-                self.fetch_chunk(pos).await;
-            }
+            self.refresh_loaded();
+            self.start_polls(true);
+        } else if self.connected {
+            self.start_polls(false);
         }
     }
 }
