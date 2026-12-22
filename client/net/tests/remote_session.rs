@@ -283,6 +283,18 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     });
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
 
+    // 收发统计按消息分类；断线那几次记成失败。
+    let seen = session.traffic().expect("会话已建立").take();
+    for kind in ["chunks", "commands", "roster", "inventory"] {
+        let t = seen[kind];
+        assert!(
+            t.requests > t.failed && t.sent > 0 && t.received > 0,
+            "{kind} {t:?}"
+        );
+    }
+    assert!(seen.values().any(|t| t.failed > 0));
+    assert!(!seen.contains_key("other"), "有消息没登记名字：{seen:?}");
+
     session.disconnect();
     handle2.abort();
 }
