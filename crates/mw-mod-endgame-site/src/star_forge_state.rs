@@ -17,6 +17,7 @@ impl Row {
         for v in [core.stock, core.acc, core.burned, core.batches] {
             w.u64(v);
         }
+        w.u64(self.turn);
         w.u64(self.forge.chambers.len() as u64);
         for (c, &(slot, made)) in self.forge.chambers.iter().zip(&self.slots) {
             let kind = BAYS.iter().position(|&b| b == c.bay).unwrap_or(0);
@@ -55,6 +56,7 @@ impl Row {
             burned: r.u64()?,
             batches: r.u64()?,
         };
+        let turn = r.u64()?;
         let mut chambers = Vec::new();
         let mut slots = Vec::new();
         for _ in 0..r.u64()? {
@@ -85,6 +87,7 @@ impl Row {
         self.forge.core.load(core);
         self.forge.chambers = chambers;
         self.slots = slots;
+        self.turn = turn;
         self.owed = owed;
         self.owed_ml = owed_ml;
         Ok(())

@@ -37,6 +37,8 @@ pub(crate) struct Row {
     /// 同上，熔融金属和等离子，按出口分，毫升。
     pub(crate) owed_ml: BTreeMap<(u8, u32), u64>,
     ports: [Port; port::COUNT],
+    /// 下一轮从哪个舱开始下料：轮着来，料少时各舱都吃得到。
+    pub(crate) turn: u64,
     last_ms: u64,
 }
 
@@ -49,6 +51,7 @@ impl Row {
             owed: BTreeMap::new(),
             owed_ml: BTreeMap::new(),
             ports: Default::default(),
+            turn: 0,
             last_ms: now,
         }
     }
@@ -114,21 +117,17 @@ impl Row {
             };
             let n = u64::from(std::mem::take(&mut o.done));
             let ml = n * u64::from(BATCH_ML);
-            match c.bay {
-                Bay::Smelt => *self.owed.entry(made).or_default() += n,
-                Bay::Melt => {
-                    *self
-                        .owed_ml
-                        .entry((port::MOLTEN_OUT as u8, made))
-                        .or_default() += ml
+            let out = match c.bay {
+                Bay::Smelt => {
+                    let owed = self.owed.entry(made).or_default();
+                    *owed = owed.saturating_add(n);
+                    continue;
                 }
-                Bay::Plasma => {
-                    *self
-                        .owed_ml
-                        .entry((port::PLASMA_OUT as u8, made))
-                        .or_default() += ml
-                }
-            }
+                Bay::Melt => port::MOLTEN_OUT,
+                Bay::Plasma => port::PLASMA_OUT,
+            };
+            let owed = self.owed_ml.entry((out as u8, made)).or_default();
+            *owed = owed.saturating_add(ml);
         }
     }
 
@@ -210,7 +209,10 @@ impl Row {
         if !self.forge.core.lit() && self.forge.core.ignite(level, &self.forge.perks).is_err() {
             return;
         }
-        for i in 0..self.forge.chambers.len() {
+        let count = self.forge.chambers.len();
+        let first = self.turn as usize % count.max(1);
+        let mut loaded = false;
+        for i in (0..count).map(|k| (first + k) % count) {
             let bay = self.forge.chambers[i].bay;
             if !idle(&self.forge.chambers[i].order) || self.blocked(bay) {
                 continue;
@@ -219,7 +221,11 @@ impl Row {
             if let Some((n, made)) = self.take_input(bay, cap, ids) {
                 self.slots[i].1 = made;
                 self.forge.order(i, n, RECIPE);
+                loaded = true;
             }
+        }
+        if loaded {
+            self.turn = self.turn.wrapping_add(1);
         }
     }
 

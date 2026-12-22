@@ -230,3 +230,16 @@ fn molten_and_plasma_bays_fill_the_fluid_ports() {
     assert_eq!(poured(&state, "@plasma_out", "hot_plasma"), 500);
     assert_eq!(state.star_forges.reading(O).unwrap().level, 1);
 }
+
+/// 料供得少时，吃同一种矿的两个舱轮着拿，不会有一个一直空着。
+#[test]
+fn bays_take_turns_when_ore_is_scarce() {
+    let mut state = built(&["smelt", "molten"]);
+    give(&state, "@fuel_port", "star_core_fuel", 2000);
+    for _ in 0..4 {
+        give(&state, "@item_in", "iron_ore", 2);
+        run(&mut state, 12);
+    }
+    assert_eq!(hot_ingots(&state), 4);
+    assert_eq!(poured(&state, "@molten_out", "molten_iron"), 400);
+}
