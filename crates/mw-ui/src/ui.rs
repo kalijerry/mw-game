@@ -56,16 +56,26 @@ pub struct Ui {
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
     creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
-    look: Option<crate::look_card::LookCard>,
+    pub(crate) look: Option<crate::look_card::LookCard>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    /// 实验版给的实验项，暂停菜单据此显示实验页。
+    lab: Vec<crate::menu::LabRow>,
 }
 
 impl Ui {
+    /// 换上实验项；暂停菜单开着时当场更新。
+    pub fn set_lab(&mut self, rows: Vec<crate::menu::LabRow>) {
+        if let Screen::Menu(menu) = &mut self.screen {
+            menu.lab = rows.clone();
+        }
+        self.lab = rows;
+    }
+
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
     pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
         self.look = card;
@@ -83,6 +93,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            lab: Vec::new(),
         }
     }
 
@@ -219,6 +230,7 @@ impl Ui {
                     Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
                 menu.set_audio_devices(self.audio_devices.clone());
                 menu.set_audio_notice(self.audio_notice.clone());
+                menu.lab = self.lab.clone();
                 self.screen = Screen::Menu(Box::new(menu));
             }
             _ => return vec![],
@@ -237,54 +249,5 @@ impl Ui {
     ) {
         hud::draw(data, player, self.size, !self.creative, out);
         self.draw_screen(data, player, machine, out);
-    }
-
-    /// 只画打开的界面，不画快捷栏和准星。外壳另有常驻界面时使用。
-    pub(crate) fn screen_draw(
-        &self,
-        data: &Data,
-        player: &PlayerInv,
-        machine: Option<&dyn MachineModel>,
-        out: &mut DrawList,
-    ) {
-        match &self.screen {
-            Screen::Hud => {
-                // 外壳自己画快捷栏时也走这里，准星信息卡不能只在 `draw` 里画。
-                if let Some(card) = &self.look {
-                    crate::look_card::draw(card, data.items, self.size, out);
-                }
-            }
-            Screen::Inventory(s) => s.draw(data, player, out),
-            Screen::Creative(s) => s.draw(data, player, out),
-            Screen::Machine(s) => {
-                if let Some(m) = machine {
-                    s.draw(data, player, m, out)
-                }
-            }
-            Screen::Recipes(s) => {
-                let scoped = self.scope.scoped_recipes(data.recipes);
-                let scoped_data = Data {
-                    items: data.items,
-                    recipes: &scoped,
-                };
-                s.draw(&scoped_data, &player.inv, out)
-            }
-            Screen::Label(s) => s.draw(out),
-            Screen::List(s) => s.draw(data.items, out),
-            Screen::Form(s) => s.draw(data.items, out),
-            Screen::Route(s) => s.draw(data.items, out),
-            Screen::Frequency(s) => s.draw(data.items, player, out),
-            Screen::Tank(s) => s.draw(out),
-            Screen::Site(s) => s.draw(out),
-            Screen::Disposal(s) => s.draw(out),
-            Screen::Vault(s) => s.draw(data.items, out),
-            Screen::Drive(s) => s.draw(data.items, out),
-            Screen::Cabinet(s) => s.draw(data.items, out),
-            Screen::Pattern(s) => s.draw(data.items, out),
-            Screen::Providers(s) => s.draw(data.items, out),
-            Screen::Order(s) => s.draw(data.items, out),
-            Screen::Menu(s) => s.draw(out),
-            Screen::Quick(s) => s.draw(out),
-        }
     }
 }
