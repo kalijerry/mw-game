@@ -208,6 +208,7 @@ impl Schedule {
             for page in &mut self.pages {
                 page.finish(cells, dt);
             }
+            self.turned |= self.pages.iter().any(|p| p.turned);
             plant.now += dt;
             phase("industry.advance");
         }

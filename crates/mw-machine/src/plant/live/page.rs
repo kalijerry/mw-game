@@ -234,6 +234,8 @@ impl Page {
         }
         for &idx in &self.waiting {
             let bid = &mut self.bids[idx];
+            // 刚开始等的与没在等的同序，时间一走就要排到前面。
+            self.turned |= dt > 0 && bid.turn.waited_ms == Some(0);
             bid.turn.wait(dt);
             bid.waited = bid.turn.waited_ms;
             write_lock(&cells[bid.row]).turn = bid.turn;

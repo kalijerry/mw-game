@@ -141,3 +141,31 @@ fn queues_across_several_pages_match_the_event_driver() {
         assert!(made > 0 && queued > 0);
     }
 }
+
+#[test]
+fn a_waiter_moves_ahead_of_one_blocked_by_its_port_once_time_passes() {
+    let selector: Arc<OrderSelector> = Arc::new(|_, _| None);
+    let [mut reference, mut live] = std::array::from_fn(|_| {
+        let mut f = factory(0);
+        f.plant.set_fair_turns(true);
+        for i in 0..2 {
+            let mut m = machine(3, 1, i, 1_000);
+            m.input.insert(ORE, 100);
+            let mut r = stamp();
+            if i == 0 {
+                // 端口过不了这么大的功率，等电也没用，不进队。
+                r.modes[0].power = 100_000;
+            }
+            m.set_order(r, 1, 0).unwrap();
+            f.plant.add_machine(m);
+        }
+        f
+    });
+    for t in [0, 0, 5, 5, 9] {
+        reference.tick_with_orders(t, |_, _| None).unwrap();
+        live.tick_indexed(t, &Reverse, &selector, |_| {}).unwrap();
+        same(&reference, &live);
+    }
+    let waits: Vec<_> = live.plant.flows().loads.iter().map(|l| l.wait).collect();
+    assert_eq!(waits, [Wait::SourceShort, Wait::PortLimit]);
+}
