@@ -1634,6 +1634,7 @@ dependencies = [
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
+ "mw-sculpt",
  "mw-session",
  "mw-space",
  "mw-space-store",
@@ -1877,6 +1878,13 @@ version = "0.2.0"
 dependencies = [
  "mlua",
  "mw-filter",
+]
+
+[[package]]
+name = "mw-sculpt"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
