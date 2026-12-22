@@ -19,7 +19,10 @@ pub(crate) struct Guess {
 }
 
 impl Playback {
-    /// 先把 `at` 画成 `block`。没有这辆载具，或那一格还在等上一次的结果时返回假，什么也不做。
+    /// 先把 `at` 画成 `block`。没有这辆载具，或那一格已经画成它时返回假，什么也不做。
+    ///
+    /// 那一格还在等上一次的结果也可以接着改，例如刚挖开就补上：命令按先后到服务端，
+    /// 换回去时仍换成服务端最后给的方块。
     pub fn guess(
         &mut self,
         spaces: &mut Spaces,
@@ -27,8 +30,15 @@ impl Playback {
         at: BlockPos,
         block: BlockId,
     ) -> bool {
-        if self.guesses.iter().any(|g| (g.key, g.at) == (key, at)) {
-            return false;
+        let until = self.latest + PATIENCE;
+        let mut waiting = self.guesses.iter_mut();
+        if let Some(g) = waiting.find(|g| (g.key, g.at) == (key, at)) {
+            let Some(space) = spaces.get_mut(key).filter(|_| g.shown != block) else {
+                return false;
+            };
+            space.set(at, block);
+            (g.shown, g.until) = (block, until);
+            return true;
         }
         let Some(truth) = spaces.get_mut(key).and_then(|s| s.set(at, block)) else {
             return false;
@@ -38,7 +48,7 @@ impl Playback {
             at,
             truth,
             shown: block,
-            until: self.latest + PATIENCE,
+            until,
         });
         true
     }

@@ -173,3 +173,26 @@ fn cells_from_the_server_go_under_a_pending_guess() {
     playback.unguess(&mut spaces);
     assert_eq!(shown(&spaces), [old, new]);
 }
+
+#[test]
+fn a_cell_still_waiting_can_be_changed_again() {
+    let mut spaces = Spaces::new();
+    let key = spaces.create(None);
+    let at = BlockPos::new(0, 0, 0);
+    let [old, new] = [1, 2].map(mw_world::BlockId);
+    let mut playback = Playback::default();
+    spaces.get_mut(key).unwrap().set(at, old);
+    // 刚挖开还没有回话就补上别的：接着画，不吞掉这一下。
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    assert!(playback.guess(&mut spaces, key, at, new));
+    let shown = |spaces: &Spaces| spaces.get(key).unwrap().get(at);
+    assert_eq!(shown(&spaces), new);
+    // 先到的是“挖开了”，补上的还在路上，照样画着。
+    playback.withdraw(&mut spaces, key);
+    spaces.get_mut(key).unwrap().set(at, AIR);
+    playback.recheck(&mut spaces, key);
+    assert_eq!(shown(&spaces), new);
+    // 补上被拒绝：退回服务端最后给的。
+    playback.unguess(&mut spaces);
+    assert_eq!(shown(&spaces), AIR);
+}
