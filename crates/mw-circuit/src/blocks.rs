@@ -11,7 +11,8 @@ const LAMP_LIGHT: u8 = 14;
 pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     for piece in Piece::all() {
         let name = piece.name();
-        let turned = matches!(piece, Piece::Gate(_, _, front) if front > 0);
+        let turned =
+            matches!(piece, Piece::Gate(_, _, front) | Piece::Chip { front, .. } if front > 0);
         let foreign = matches!(piece, Piece::Door { .. } | Piece::Receiver(_));
         if turned || foreign || reg.lookup(&name).is_some() {
             continue;
@@ -20,6 +21,10 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
             Piece::Switch(s, _) => Piece::Switch(s, false),
             Piece::Lamp(_) => Piece::Lamp(Look::Off),
             Piece::Gate(..) => Piece::Gate(Gate::Inverter, Look::Off, 0),
+            Piece::Chip { .. } => Piece::Chip {
+                set: false,
+                front: 0,
+            },
             other => other,
         };
         // 同一种方块的各种外观共用一组贴图槽，真正的外形由资源包给出。
@@ -46,7 +51,9 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
             def.needs_support = matches!(piece, Piece::Switch(..));
         }
         match piece {
-            Piece::Gate(..) => reg.register_stateful(def, StateKind::Facing4)?,
+            Piece::Gate(..) | Piece::Chip { .. } => {
+                reg.register_stateful(def, StateKind::Facing4)?
+            }
             _ => reg.register(def)?,
         };
     }

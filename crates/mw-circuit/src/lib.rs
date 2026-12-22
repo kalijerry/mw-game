@@ -7,6 +7,7 @@
 //!
 //! - [`Site::set_port`]：机器一类的方块把自己的某几面接进电路，见 [`PortInput`]；
 //! - [`Site::held_every`]：漏斗一类按周期动作的方块，各周期边界上谁被信号停住。
+//! - [`Site::capture`]、[`Site::program`]：把框里的电路抄成图纸，装进芯片。
 //!
 //! 强度、延时和锁存状态都在 [`Site`] 里，随它自己的存档域保存；方块名只记设置和外观。
 //! 外观限量更新，所以电路翻得再快，换方块、重算光照和联网的开销也有上限。
@@ -16,7 +17,9 @@
 
 mod blocks;
 mod piece;
+mod sheet;
 mod site;
+mod site_chip;
 mod site_hold;
 mod site_look;
 mod site_port;
@@ -26,6 +29,8 @@ mod site_switch;
 pub use blocks::{register_blocks, Pieces};
 pub use mw_signal::{Cell, Change};
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
+pub use sheet::{SheetError, SHEET_CELLS, SHEET_SIDE};
 pub use site::{Output, Site, BUTTON_STEPS, LOOK_BUDGET, LOOK_STEPS, STEP_MS};
+pub use site_chip::CHIP_RATE;
 pub use site_port::{PortInput, LINK_MS};
 pub use site_save::DOMAIN;

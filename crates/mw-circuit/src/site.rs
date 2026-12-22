@@ -7,6 +7,7 @@
 //! 推进只发生在 [`STEP_MS`] 的整数倍时刻，与宿主多久调用一次无关。
 
 use crate::piece::{Piece, Switch};
+use crate::site_chip::Chips;
 use crate::site_hold::Trace;
 use crate::site_port::{Links, PortInput};
 use mw_signal::{Cell, Change, Circuit};
@@ -63,6 +64,7 @@ pub struct Site {
     pub(crate) receivers: BTreeSet<Cell>,
     pub(crate) trace: Trace,
     pub(crate) links: Links,
+    pub(crate) chips: Chips,
 }
 
 pub(crate) fn lower_half(cell: Cell, upper: bool) -> Cell {
@@ -185,7 +187,8 @@ impl Site {
             self.doors.remove(&lower_half(cell, upper));
             self.retry.remove(&lower_half(cell, upper));
         }
-        self.circuit.place(cell, piece.map(Piece::part));
+        let part = self.chips.seat(cell, piece);
+        self.circuit.place(cell, part);
         if let Some(Piece::Switch(..)) = piece {
             let fresh = !matches!(old, Some(Piece::Switch(..)));
             self.refresh_source(cell, fresh);
@@ -250,6 +253,7 @@ impl Site {
                     }
                 }
             }
+            self.run_chips();
             self.sample_ports(done, &mut ports);
             if done % LOOK_STEPS == 0 {
                 self.note_activity();
@@ -283,6 +287,7 @@ impl Site {
         (self.queue.is_empty() || !seen)
             && self.buttons.is_empty()
             && self.links.is_quiet()
+            && self.chips.is_quiet()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()
     }
