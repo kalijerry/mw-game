@@ -16,11 +16,11 @@ const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
 
 fn plan() -> PackPlan {
-    let ids = ["machine", "logistics", "structure", "power", "vault", "blocks"];
+    let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
         .manifests()
         .into_iter()
-        .filter(|m| ids.contains(&m.id))
+        .filter(|m| ids.split(' ').any(|i| i == m.id))
         .collect();
     PackPlan { ordered }
 }
