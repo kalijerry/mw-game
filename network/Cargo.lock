@@ -800,6 +800,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-circuit",
  "mw-filter",
  "mw-gridstore",
  "mw-items",

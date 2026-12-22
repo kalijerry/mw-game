@@ -5,6 +5,8 @@
 //! - [`Site`]：一个维度的全部电路。宿主把方块变化告诉它，每帧或每刻推进一次，
 //!   再把返回的外观改动写回世界。
 //!
+//! - [`Site::set_port`]：机器一类的方块把自己的某几面接进电路，见 [`PortInput`]。
+//!
 //! 强度、延时和锁存状态都在 [`Site`] 里，随它自己的存档域保存；方块名只记设置和外观。
 //! 外观限量更新，所以电路翻得再快，换方块、重算光照和联网的开销也有上限。
 //! 本包不认识任何宿主，也不读墙钟。
@@ -15,6 +17,7 @@ mod blocks;
 mod piece;
 mod site;
 mod site_look;
+mod site_port;
 mod site_save;
 mod site_switch;
 
@@ -22,4 +25,5 @@ pub use blocks::{register_blocks, Pieces};
 pub use mw_signal::{Cell, Change};
 pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
 pub use site::{Output, Site, BUTTON_STEPS, LOOK_BUDGET, LOOK_STEPS, STEP_MS};
+pub use site_port::{PortInput, LINK_MS};
 pub use site_save::DOMAIN;

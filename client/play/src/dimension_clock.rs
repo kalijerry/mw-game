@@ -86,9 +86,8 @@ impl VoxelGame {
                     &mut frame,
                     runs_when_parked,
                 );
+                inst.circuit.advance_parked(&mut inst.simulation);
             });
-            let now = inst.simulation.now_ms();
-            inst.circuit.advance_parked(now);
         }
     }
 
@@ -120,7 +119,8 @@ fn catch_up(
         if now >= target || budget.is_some_and(|b| slices >= b) {
             return;
         }
-        run(inst, (target - now).min(CATCH_UP_SLICE_MS));
+        let slice = inst.circuit.parked_slice_ms(CATCH_UP_SLICE_MS);
+        run(inst, (target - now).min(slice));
         slices += 1;
     }
 }

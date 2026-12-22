@@ -3,6 +3,7 @@
 //! 写回与设备外观走同一条路（先写交接日志）。电路状态自己存一个域，与区块同一批次提交；
 //! 崩溃后从上个存档点的状态继续，并按重放后的方块对账。
 
+use super::factory::link::Link;
 use super::state::AuthorityState;
 use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
@@ -17,6 +18,8 @@ pub(super) struct CircuitHost {
     pieces: Pieces,
     /// 地形流水读到第几条；还没看过现有区块时为空。
     seen: Option<u64>,
+    /// 与工厂线的交换，见 `factory/link.rs`。
+    pub(super) link: Link,
 }
 
 fn corner(c: ChunkPos) -> Cell {
@@ -34,6 +37,7 @@ impl CircuitHost {
             site,
             pieces: Pieces::new(names.iter().map(String::as_str)),
             seen: None,
+            link: Link::open(store)?,
         })
     }
 
@@ -42,7 +46,11 @@ impl CircuitHost {
             Some(bytes) => store.write_state(DOMAIN, &bytes)?,
             None => store.remove_state(DOMAIN)?,
         }
-        Ok(())
+        self.link.save(store)
+    }
+
+    pub(super) fn site_mut(&mut self) -> &mut Site {
+        &mut self.site
     }
 
     fn mount(&mut self, at: ChunkPos, chunk: &Chunk) {
@@ -108,19 +116,23 @@ impl AuthorityState {
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, f)| f.map(|v| v.floor() as i32))
             .collect();
+        self.hear_factory();
         let now = self.world.now_ms();
         let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
         let host = &mut self.circuit;
         host.observe(terrain);
-        let writes = host.site.advance(now, &feet).writes;
+        let out = host.site.advance(now, &feet);
+        self.tell_factory(&out.ports)?;
+        let writes = out.writes;
         if writes.is_empty() {
             return Ok(());
         }
+        let pieces = &self.circuit.pieces;
         let edits = writes
             .iter()
-            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), host.pieces.id(p)?)))
+            .filter_map(|&(c, p)| Some((BlockPos::new(c[0], c[1], c[2]), pieces.id(p)?)))
             .collect();
         if !self.land_block_edits(edits) {
             self.circuit.site.recheck(writes.into_iter().map(|w| w.0));

@@ -227,7 +227,7 @@ fn an_unseen_dimension_runs_without_writes_and_catches_up_its_looks() {
     site.advance(0, &[]);
     place(&mut site, &mut blocks, [0; 3], LEVER_ON);
     place(&mut site, &mut blocks, [1, 0, 0], LAMP);
-    assert!(site.advance_unseen(10_000).is_empty());
+    assert!(site.advance_unseen(10_000).signals.is_empty());
     assert_eq!(site.level([1, 0, 0]), 15);
     assert_eq!(blocks[&[1, 0, 0]], LAMP);
     advance(&mut site, &mut blocks, 10_500);
