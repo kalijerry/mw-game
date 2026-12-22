@@ -48,16 +48,18 @@ impl FactoryState {
         self.plant.site.device_running(pos)
     }
 
-    /// 厂房缺料停工时缺的那种料：稳定键与是否流体。
+    /// 厂房缺料或堵货停工时是哪种料：稳定键与是否流体。
     pub fn plant_short(&self, view: &HallView) -> Option<(String, bool)> {
-        match view.stall? {
-            Stall::Input(Res::Item(id)) => {
+        let (Stall::Input(res) | Stall::Output(res)) = view.stall? else {
+            return None;
+        };
+        match res {
+            Res::Item(id) => {
                 let items = self.industry.items();
                 let known = (id as usize) < items.len();
                 known.then(|| (items.get(mw_items::ItemId(id)).key.clone(), false))
             }
-            Stall::Input(Res::Fluid(id)) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
-            _ => None,
+            Res::Fluid(id) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
         }
     }
 }
