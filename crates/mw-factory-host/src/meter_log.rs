@@ -8,10 +8,12 @@ use mw_gridstore::{Meter, Window};
 use mw_machine::{Factory, GridHealth, PowerClass};
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 /// 计量表的域名；旧存档没有它，按没有累计读入。
 pub const METERS: &str = "workshop_meters";
 const VERSION: u8 = 1;
+const HEALTH_MS: u64 = 250;
 const WINDOWS: [Window; 4] = [Window::S10, Window::M1, Window::M10, Window::H1];
 
 /// 计量表窗口里的读数。
@@ -39,6 +41,8 @@ pub(crate) fn shed_class(code: u8) -> Result<Option<PowerClass>, String> {
 #[derive(Default)]
 pub(crate) struct MeterLog {
     at: BTreeMap<BlockPos, Meter>,
+    /// 最近一次现算的车间供需：窗口一帧要构建几次，大工厂不值得回回重算。
+    health: Mutex<Option<(u64, BlockPos, GridHealth)>>,
 }
 
 impl MeterLog {
@@ -69,6 +73,20 @@ impl MeterLog {
         }
         for (&pos, meter) in &mut self.at {
             meter.record(1000, factory.meter_power(pos).unwrap_or(0));
+        }
+    }
+
+    /// `pos` 处的车间供需，每四分之一游戏秒最多重算一次。
+    pub(crate) fn health(&self, factory: &Factory, now_ms: u64, pos: BlockPos) -> GridHealth {
+        let slot = now_ms / HEALTH_MS;
+        let mut cached = self.health.lock().unwrap_or_else(|e| e.into_inner());
+        match *cached {
+            Some((at, p, health)) if at == slot && p == pos => health,
+            _ => {
+                let health = factory.grid_health(pos).unwrap_or_default();
+                *cached = Some((slot, pos, health));
+                health
+            }
         }
     }
 

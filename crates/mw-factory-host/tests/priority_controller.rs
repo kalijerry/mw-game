@@ -165,3 +165,43 @@ fn the_meter_shows_the_frequency_falling_when_power_is_short() {
     assert!(health.demand > 0);
     assert_eq!((health.short, health.frequency()), (0, 5000));
 }
+
+#[test]
+fn changing_a_priority_keeps_the_meter_reading() {
+    let mut s = Site::open(None);
+    s.lay();
+    s.flush();
+    let ore = s.state.industry.items().id("iron_ore").unwrap().0;
+    s.state
+        .industry
+        .with_machine(CRUSHER, |m| m.input.insert(ore, 20));
+    s.state.industry.add_fuel(GENERATOR, "coal", 20);
+    s.state.advance(2_000).unwrap();
+    let power = |s: &Site| {
+        s.state
+            .machine_window(METER, 0)
+            .unwrap()
+            .meter
+            .unwrap()
+            .power
+    };
+    let before = power(&s);
+    assert!(before > 0);
+    s.click(BY_SOURCE, 1);
+    s.state.advance(2_000).unwrap();
+    assert_eq!(power(&s), before);
+    s.world.set_block(BY_SOURCE, AIR);
+    s.flush();
+    s.state.advance(2_000).unwrap();
+    assert_eq!(power(&s), before);
+}
+
+#[test]
+fn a_chunk_holding_only_a_controller_belongs_to_the_factory() {
+    let s = Site::open(None);
+    let block = s.reg.lookup("base:charge_priority_controller").unwrap();
+    let mut chunk = Chunk::filled(AIR);
+    assert!(!s.state.chunk_has_factory(&chunk, &|_| false));
+    chunk.set(mw_world::LocalPos { x: 0, y: 0, z: 0 }, block);
+    assert!(s.state.chunk_has_factory(&chunk, &|_| false));
+}

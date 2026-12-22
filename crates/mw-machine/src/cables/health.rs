@@ -42,13 +42,22 @@ fn lacks_power(wait: Wait) -> bool {
     )
 }
 
-/// 这台机器现在想要的功率：在做的批次，或下一步就能开的那一批。
-fn wanted(m: &Machine) -> u64 {
+/// 这台机器现在想要的功率和其中缺着的部分。
+///
+/// 供电按整批给，在做的批次排在新批次前面：缺电时只要还有能开没开上的批次，
+/// 缺的就是它们；否则缺的是在做的这些。
+fn wanted(m: &Machine) -> (u64, u64) {
     let running: u64 = m.batches.iter().map(|b| b.mode.power).sum();
-    if running > 0 || m.paused || m.startable().is_err() {
-        return running;
-    }
-    m.candidate().map_or(0, |(mode, _)| mode.power)
+    let waiting = match (m.startable(), m.candidate()) {
+        (Ok(n), Some((mode, _))) if !m.paused => n.saturating_mul(mode.power),
+        _ => 0,
+    };
+    let short = match (lacks_power(m.last_wait), waiting) {
+        (false, _) => 0,
+        (true, 0) => running,
+        (true, more) => more,
+    };
+    (running.saturating_add(waiting), short)
 }
 
 fn root(parent: &mut [usize], mut x: usize) -> usize {
@@ -86,10 +95,10 @@ impl Factory {
             if node >= spec.nodes || root(&mut parent, node) != home {
                 continue;
             }
-            let power = wanted(&m);
+            let (power, short) = wanted(&m);
             health.demand = health.demand.saturating_add(power);
-            if power > 0 && lacks_power(m.last_wait) {
-                health.short = health.short.saturating_add(power);
+            if short > 0 {
+                health.short = health.short.saturating_add(short);
                 let class = m.turn.class;
                 health.shed = Some(health.shed.map_or(class, |c| c.min(class)));
             }

@@ -6,7 +6,7 @@ use crate::machine_window::{
 use crate::{GridHealth, MeterReadout};
 use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 8;
+const VERSION: u8 = 9;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
