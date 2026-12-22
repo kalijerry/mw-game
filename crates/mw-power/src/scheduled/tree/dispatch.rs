@@ -6,10 +6,13 @@
 
 use super::charge::charge;
 use super::shortfall::Shortfall;
-use super::{Paths, Terminal, Tree, EMPTY, NONE};
+use super::{Paths, Terminal, Tree, BUDGET, BUDGET_PER_ITEM, EMPTY, NONE};
+use crate::route::Method;
 use crate::shared::Pools;
+use crate::solve::allocate_within;
 use crate::supplies::Supplies;
 use crate::{AllocInput, Allocation, Power, Wait};
+use std::sync::atomic::Ordering;
 
 mod pooled;
 
@@ -39,6 +42,14 @@ struct Dispatch<'a> {
 
 impl Tree {
     pub(in crate::scheduled) fn solve(&self, input: &AllocInput) -> Option<Allocation> {
+        if self.deep && !self.gave_up.load(Ordering::Relaxed) {
+            let items = (input.spec.nodes + input.loads.len()) as u64;
+            let budget = BUDGET + BUDGET_PER_ITEM * items;
+            if let Some(found) = allocate_within(input, Method::Flow, budget) {
+                return Some(found);
+            }
+            self.gave_up.store(true, Ordering::Relaxed);
+        }
         let mut active = Supplies::new(self.groups, self.order.len());
         let mut supplies = Vec::with_capacity(self.order.len());
         for &terminal in &self.order {

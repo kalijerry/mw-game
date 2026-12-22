@@ -205,8 +205,8 @@ fn deep_trunks_keep_the_tree_plan() {
             }
             links.push(cable(TEETH + i, i, 0, 9));
         }
-        // Few loads keep the reference solver quick; they sit at both ends.
-        for i in (0..40).chain(TEETH - 40..TEETH) {
+        // Enough far loads that per-request search runs out of its budget.
+        for i in (0..40).chain(TEETH - 600..TEETH) {
             loads.push(load(i, TEETH + i, 0, 4, 4));
         }
         let sources: Vec<_> = (0..80)

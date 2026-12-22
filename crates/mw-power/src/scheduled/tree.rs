@@ -7,8 +7,16 @@ mod shortfall;
 
 use crate::components::{Components, Graph};
 use crate::{Grid, Power, TermStatus};
+use std::sync::atomic::AtomicBool;
 
 const NONE: usize = usize::MAX;
+
+/// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
+/// 缆段大量卡住时会对每个负载试遍所有供给。一般情况通用求解更快，所以先
+/// 让它在这个工作量内试，超了再换分级计划；两者结果逐字段相同。
+const DEEP: usize = 1024;
+const BUDGET: u64 = 2_000_000;
+const BUDGET_PER_ITEM: u64 = 4;
 
 #[derive(Clone, Copy)]
 struct Branch {
@@ -42,6 +50,10 @@ enum Terminal {
 
 pub(super) struct Tree {
     groups: usize,
+    /// 树深超过 `DEEP`：先按工作量上限试通用求解，超了才用分级计划。
+    deep: bool,
+    /// 超过一次预算后直接走分级计划，直到拓扑变化重建计划。只影响快慢。
+    gave_up: AtomicBool,
     index: Vec<usize>,
     branches: Vec<Branch>,
     // Sorted once by priority, sources before stores and then by index,
@@ -82,16 +94,20 @@ impl Tree {
                 b.capacity = spec.links[v.edge].capacity.into();
             }
         }
-        // 不按树深设上限：建树和沿父链的查找都是循环，深干线不占调用栈；
-        // 通用求解在长链上每笔申请要走的路不比这里短，退回去只会更慢。
         // 紧凑的连通块编号让每次求解的供给链按树的数量分配。
+        let mut depth = vec![0usize; branches.len()];
         let mut groups = 0;
-        for b in &mut branches {
-            if b.parent == NONE {
+        for i in 0..branches.len() {
+            let parent = branches[i].parent;
+            if parent == NONE {
+                branches[i].root = groups;
                 groups += 1;
+            } else {
+                branches[i].root = branches[parent].root;
+                depth[i] = depth[parent] + 1;
             }
-            b.root = groups - 1;
         }
+        let deep = depth.iter().any(|&d| d > DEEP);
         let topo = grid.topology();
         let sources = (0..spec.sources.len())
             .filter(|&i| topo.source_status[i] == TermStatus::Ok)
@@ -107,6 +123,8 @@ impl Tree {
         });
         Some(Self {
             groups,
+            deep,
+            gave_up: AtomicBool::new(false),
             index,
             branches,
             order,
