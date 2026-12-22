@@ -2760,6 +2760,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space-mesh"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "glam",
+ "mw-graphics",
+ "mw-ring",
+ "mw-scene",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-space-store"
 version = "0.2.0"
 dependencies = [
