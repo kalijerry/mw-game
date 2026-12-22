@@ -36,6 +36,8 @@ pub struct Covers {
     runs: Shared<items::RunSet>,
     fluids: Shared<pump::FluidSet>,
     signals: Shared<signal::SignalSet>,
+    /// 上一次取走的强度变化。
+    changes: Vec<([i32; 3], u8, u8)>,
     /// 还没重建的部分。
     pending: dirty::Pending,
     item_count: u32,
@@ -60,6 +62,7 @@ impl Covers {
             runs,
             fluids,
             signals,
+            changes: Vec::new(),
             pending: Default::default(),
             item_count: item_count as u32,
         }
@@ -157,8 +160,11 @@ impl Covers {
     /// 取走上次调用以来强度变过的格子：坐标、旧强度、新强度，按坐标升序。
     ///
     /// 取走即清，只应有一个取走方（宿主），其他使用者从它那里分发。
-    pub fn take_signal_changes(&mut self) -> Vec<([i32; 3], u8, u8)> {
-        self.signals_mut().take_changes()
+    pub fn take_signal_changes(&mut self) -> &[([i32; 3], u8, u8)] {
+        let mut changes = std::mem::take(&mut self.changes);
+        self.signals_mut().take_changes(&mut changes);
+        self.changes = changes;
+        &self.changes
     }
 
     fn signals_mut(&self) -> std::sync::RwLockWriteGuard<'_, signal::SignalSet> {

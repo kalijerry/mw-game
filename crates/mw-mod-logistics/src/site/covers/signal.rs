@@ -101,20 +101,21 @@ impl SignalSet {
         }
     }
 
-    pub(super) fn take_changes(&mut self) -> Vec<([i32; 3], u8, u8)> {
+    /// `out` 换成这批变化。容量由调用方留着，下一批翻转不用重新分配。
+    pub(super) fn take_changes(&mut self, out: &mut Vec<([i32; 3], u8, u8)>) {
         // 清空但留着容量，下一批翻转不用从零长起。
         let cells = &self.cells;
-        let mut out: Vec<_> = self
+        out.clear();
+        let changes = self
             .changed
             .drain()
             .map(|(p, old)| {
                 let new = cells.get(&p).copied().unwrap_or(0);
                 ([p.x, p.y, p.z], old, new)
             })
-            .filter(|c| c.1 != c.2)
-            .collect();
+            .filter(|c| c.1 != c.2);
+        out.extend(changes);
         out.sort_unstable();
-        out
     }
 
     fn sample(&mut self) {
