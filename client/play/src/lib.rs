@@ -133,6 +133,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pockets;
 mod production;
 mod production_api;
 mod production_hooks;
@@ -161,6 +162,7 @@ pub mod stall_marks;
 mod step_times;
 #[cfg(feature = "factory")]
 mod structure_view;
+mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]
