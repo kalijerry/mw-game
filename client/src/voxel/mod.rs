@@ -11,6 +11,7 @@ pub mod convert;
 pub mod cross;
 pub mod daylight;
 pub mod drops;
+pub mod finishes;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
