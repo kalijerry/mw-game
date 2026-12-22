@@ -10,7 +10,7 @@ pub(crate) fn plant_reason(site: &PowerPlantSite, pos: BlockPos) -> Option<(Wind
         (PlantStatus::Idle(Some(why)), _) => (WindowState::Idle, stall_code(why)),
         (_, Some(false)) => (WindowState::Idle, 7),
         (PlantStatus::Running, _) => (WindowState::Running, 0),
-        (PlantStatus::Idle(None), _) => (WindowState::Idle, 21),
+        (PlantStatus::Idle(None), _) => (WindowState::Idle, 22),
     })
 }
 
@@ -19,13 +19,13 @@ fn stall_code(why: Stall) -> u8 {
     match why {
         Stall::NoFuel => 11,
         Stall::PowerUnused => 12,
-        Stall::NoWater => 13,
-        Stall::NoSteam => 14,
-        Stall::NoRotor => 15,
-        Stall::SteamBlocked => 16,
-        Stall::CondensateBlocked => 17,
-        Stall::OutputBlocked => 18,
-        Stall::TurnedOff => 19,
-        Stall::NoCoolant => 20,
+        Stall::NoWater => 14,
+        Stall::NoSteam => 15,
+        Stall::NoRotor => 16,
+        Stall::SteamBlocked => 17,
+        Stall::CondensateBlocked => 18,
+        Stall::OutputBlocked => 19,
+        Stall::TurnedOff => 20,
+        Stall::NoCoolant => 21,
     }
 }

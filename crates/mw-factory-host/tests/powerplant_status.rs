@@ -25,7 +25,7 @@ fn the_pool_names_what_it_lacks() {
     assert_eq!((why(&s, POOL), code(&s, POOL)), (Some(Stall::NoFuel), 11));
     s.rods(576);
     s.run(100, 1_000);
-    assert_eq!((why(&s, POOL), code(&s, POOL)), (Some(Stall::NoWater), 13));
+    assert_eq!((why(&s, POOL), code(&s, POOL)), (Some(Stall::NoWater), 14));
     for d in WATER {
         s.fill(d, "water", 8_000);
     }
@@ -35,7 +35,7 @@ fn the_pool_names_what_it_lacks() {
     assert!(s.state.powerplants.set_valve(POOL, 0));
     assert_eq!(
         (why(&s, POOL), code(&s, POOL)),
-        (Some(Stall::TurnedOff), 19)
+        (Some(Stall::TurnedOff), 20)
     );
 }
 
@@ -60,7 +60,7 @@ fn blocked_steam_shuts_the_pool_down_and_says_so() {
     }
     assert_eq!(
         (why(&s, POOL), code(&s, POOL)),
-        (Some(Stall::SteamBlocked), 16)
+        (Some(Stall::SteamBlocked), 17)
     );
 }
 

@@ -34,8 +34,9 @@ pub struct MachineWindow {
     /// 7 远程链路满、8 母线端站满、9 无供电而且挨着没带动它的水轮或风机；
     /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机、7 反应堆没有厂房，
     /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；
-    /// 大型发电设备另有 13 没有水、14 没有蒸汽、15 没有叶轮、16 蒸汽送不出去而停堆、17 冷凝水排不出去、
-    /// 18 出口满、19 被人关到零、20 没有冷却液、21 待机，缺燃料与没人用电仍是 11、12；0 为无。
+    /// 13 输入罐里剩着别的流体；大型发电设备另有 14 没有水、15 没有蒸汽、16 没有叶轮、17 蒸汽送不出去
+    /// 而停堆、18 冷凝水排不出去、19 出口满、20 被人关到零、21 没有冷却液、22 待机，缺燃料与没人用电
+    /// 仍是 11、12；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
@@ -202,6 +203,7 @@ impl FactoryState {
             }
             Some(Diagnosis::OutputBlocked(i)) => (WindowState::Idle, 4, name(i), vec![]),
             Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
+            Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
         };
         let machine = ind.read_machine(pos, |m| {
