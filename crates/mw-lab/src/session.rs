@@ -133,7 +133,11 @@ impl Session {
     }
 
     fn save(&self) -> io::Result<()> {
-        let text: String = self.chosen.iter().map(|id| format!("{id}\n")).collect();
+        let mut text = String::new();
+        for id in &self.chosen {
+            text.push_str(id);
+            text.push('\n');
+        }
         fs::write(self.dir.join(ENABLED), text)
     }
 }
