@@ -19,6 +19,8 @@ mod admin;
 mod arrow_use;
 #[cfg(feature = "factory")]
 mod expedition;
+#[cfg(feature = "farm")]
+mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
 mod base_state;
@@ -186,6 +188,8 @@ mod vault_craft;
 mod vault_disks;
 #[cfg(feature = "vault")]
 mod vault_drive;
+#[cfg(feature = "vault")]
+mod vault_online;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
