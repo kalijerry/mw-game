@@ -216,6 +216,8 @@ impl SpaceHost {
                 frame.meshes.push(ChunkMesh {
                     key: at,
                     revision: self.painter.revision,
+                    // 移动的灯还不投影子。
+                    lamps: Vec::new(),
                     opaque,
                     translucent,
                 });
