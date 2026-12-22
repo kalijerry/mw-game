@@ -69,6 +69,7 @@ mod vacuum;
 #[cfg(feature = "factory")]
 mod valve_api;
 pub mod vehicles;
+pub mod village;
 pub use dimension_api::main_dimension_slug;
 mod dimension_clock;
 mod dimension_landing;
