@@ -32,7 +32,7 @@ pub(super) struct Editor {
     preview: RefCell<Option<(Rule, Vec<u32>)>>,
 }
 
-fn facts<'a>(reg: &'a ItemRegistry, id: ItemId) -> ItemFacts<'a> {
+fn facts(reg: &ItemRegistry, id: ItemId) -> ItemFacts<'_> {
     let def = reg.get(id);
     ItemFacts {
         key: &def.key,
