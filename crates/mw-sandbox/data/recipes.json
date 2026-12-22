@@ -669,6 +669,22 @@
     "item": "cooked_fish",
     "count": 1
    }
+  },
+  {
+   "id": "campfire",
+   "station": "hand",
+   "shape": [
+    "SS",
+    "PP"
+   ],
+   "key": {
+    "S": "stick",
+    "P": "plank"
+   },
+   "output": {
+    "item": "campfire",
+    "count": 1
+   }
   }
  ]
 }
