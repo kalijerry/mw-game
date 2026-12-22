@@ -33,7 +33,13 @@ pub(in crate::voxel) struct Skin {
     pub glow: bool,
 }
 
-pub(in crate::voxel) fn push_box(out: &mut MeshPart, at: Affine3A, half: Vec3, skin: &Skin, light: [u8; 2]) {
+pub(in crate::voxel) fn push_box(
+    out: &mut MeshPart,
+    at: Affine3A,
+    half: Vec3,
+    skin: &Skin,
+    light: [u8; 2],
+) {
     const UV: [[u8; 2]; 4] = [[0, 1], [1, 1], [1, 0], [0, 0]];
     for (face, (n, r, u)) in FACES.iter().enumerate() {
         let (n, r, u) = (Vec3::from(*n), Vec3::from(*r), Vec3::from(*u));

@@ -1891,6 +1891,10 @@
       "texture": "item/creature_hound_under"
     },
     {
+      "key": "base:creature_hurt",
+      "texture": "item/creature_hurt"
+    },
+    {
       "key": "base:creature_shocker_accent",
       "texture": "item/creature_shocker_accent"
     },

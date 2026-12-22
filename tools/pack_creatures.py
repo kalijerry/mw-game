@@ -45,4 +45,5 @@ def creature_tiles(size):
     for n, (species, colours) in enumerate(_SPECIES.items()):
         for k, (slot, colour) in enumerate(zip(_SLOTS, colours)):
             out[f"creature_{species}_{slot}"] = _tile(colour, 500 + n * 10 + k)(size)
+    out["creature_hurt"] = _tile("#d2483a", 590)(size)
     return out

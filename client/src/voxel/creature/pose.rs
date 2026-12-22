@@ -72,16 +72,26 @@ pub(super) fn skeleton(species: Species, anim: &ActorAnim, down: bool) -> [Affin
     } else {
         (anim.head_yaw, -anim.head_pitch)
     };
-    bones[Bone::Head as usize] =
-        body * about(0., j.neck[0], j.neck[1], Quat::from_rotation_y(look) * rx(nod));
+    bones[Bone::Head as usize] = body
+        * about(
+            0.,
+            j.neck[0],
+            j.neck[1],
+            Quat::from_rotation_y(look) * rx(nod),
+        );
     // 走动和站着时尾巴都左右摇，走起来摇得快。
     let wag = if down {
         0.
     } else {
         (t * if swing.abs() > 0.05 { 9. } else { 4. }).sin() * 0.4
     };
-    bones[Bone::Tail as usize] =
-        body * about(0., j.tail[0], j.tail[1], Quat::from_rotation_y(wag) * rx(-0.2));
+    bones[Bone::Tail as usize] = body
+        * about(
+            0.,
+            j.tail[0],
+            j.tail[1],
+            Quat::from_rotation_y(wag) * rx(-0.2),
+        );
     // 对角的两条腿同相；趴下时前腿前伸、后腿后收。
     let legs = [
         (Bone::LegFL, j.front, swing, 1.5),
