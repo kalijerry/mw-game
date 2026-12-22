@@ -126,6 +126,11 @@ impl VoxelRenderer {
         )
     }
 
+    /// 不透明和半透明区块网格页各自的占用。
+    pub fn page_use(&self) -> [crate::PageUse; 2] {
+        [self.arena.usage(), self.translucent_arena.usage()]
+    }
+
     pub fn chunk_count(&self) -> usize {
         self.chunks.len()
     }

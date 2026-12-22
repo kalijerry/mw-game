@@ -144,6 +144,17 @@ impl Stage {
             return;
         }
         self.post = on.then(|| Post::new(device, queue, self.window.format));
+        self.rebuild(device, passes);
+    }
+
+    /// 改场景的多重采样数。区块渲染器的管线由调用方同时换掉。
+    pub fn set_samples(&mut self, device: &Device, samples: u32, passes: &PassLayouts) {
+        self.window.samples = samples;
+        self.rebuild(device, passes);
+    }
+
+    fn rebuild(&mut self, device: &Device, passes: &PassLayouts) {
+        let on = self.linear();
         self.base = passes.build(device, self.base_output(on));
         let (display, scale) = (self.targets.display, self.quality.scale);
         self.targets = Targets::new(device, display, scale, self.base_output(on), false, on);
