@@ -94,6 +94,8 @@ pub(crate) struct SpaceHost {
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     outlook: Outlook,
+    /// 本维度里建好的双塔天桥，各自的建造原点。
+    towers: Vec<BlockPos>,
     /// 第一座巨型建筑出现时才建。
     #[cfg(feature = "factory")]
     landmarks: Option<mw_landmark::Landmarks>,

@@ -138,21 +138,20 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         let mut player = Player::new(opened.feet, PlayerConfig::default());
         if let Some(m) = opened.player_motion {
-            if !m.migrated_from_legacy {
+            if !m.migrated_from_legacy && m.dim == main_dim_id.as_str() {
                 match m.space {
                     None => {
                         player.carry(m.carried);
                         player.body.on_ground = m.on_ground;
                         player.body.crouching = m.crouching;
                     }
-                    Some(sp) if m.dim == main_dim_id.as_str() => {
+                    Some(sp) => {
                         let key = mw_space_store::SpaceKey(sp);
                         if dim.spaces.note_missing_space(key) {
                             player.carry(m.carried);
                             player.body.vel = glam::Vec3::ZERO;
                         }
                     }
-                    Some(_) => {}
                 }
             }
         }

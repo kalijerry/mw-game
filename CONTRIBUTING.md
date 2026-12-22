@@ -47,6 +47,7 @@ python3 -B -m unittest discover -s tools
 | `mw-core` | 无 |
 | `mw-settle` | 无 |
 | `mw-accounts` | 无（外部库 `aws-lc-rs`） |
+| `mw-relay` | 无（外部库 `aws-lc-rs`） |
 | `mw-genome` | 无 |
 | `mw-power` | 无，仅测试可引用 `mw-content` |
 | `mw-bridge` | 无 |
@@ -187,6 +188,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-survey` | `mw-runtime`、`mw-survey` |
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-waypoints`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
+| `mw-relayd` | `mw-relay` |
 | `mw-pack-host` | `mw-runtime`，位于 `apps/`，供单机和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-actions`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-packs`、`mw-physics`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-transport` | `glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，单机与服务端共用 |
@@ -262,7 +264,7 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 
 ## 5. 认领任务（内容任务与交接任务）
 
-**认领标签**：接下一个 Issue 时，实现方给它贴上以自己账号命名的标签（如维护者一方是 `kalijerry`），开始做和新开给自己做的 Issue 都要贴。接单前先看标签，带别人认领标签的不接。留给他人认领的交接任务不贴。下面的步骤用于带 `help wanted` 的 Issue。
+**认领标签**：真正开始做某个 Issue 时，实现方才给它贴上以自己账号命名的标签（如维护者一方是 `kalijerry`）；只是提出、登记或排了计划的不贴。停下不做了就摘掉。没有认领标签的 Issue 谁都可以接，带别人标签的不接。下面的步骤用于带 `help wanted` 的 Issue。
 
 适用于带 `help wanted` 标签的 Issue，人和 AI 实现方都按同一流程。
 
@@ -293,4 +295,4 @@ cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 | `ready` `blocked` | 可立即认领、等前置 |
 | `help wanted` | 欢迎外部实现方认领 |
 | `overview` | 总览与看板 |
-| 账号名（如 `kalijerry`） | 该账号已认领 |
+| 账号名（如 `kalijerry`） | 该账号正在做 |
