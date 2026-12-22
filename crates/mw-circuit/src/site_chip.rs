@@ -9,7 +9,7 @@ use crate::site::Site;
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Chip, Dir, Part, FACES, MAX_LEVEL};
 use mw_world::BlockPos;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// 外面走一步，芯片里走多少小步。
@@ -101,19 +101,23 @@ impl Chips {
     }
 
     pub(crate) fn save(&self, w: &mut Writer) {
-        let mut sheets: BTreeMap<Vec<u8>, u32> = BTreeMap::new();
-        let bytes: Vec<Vec<u8>> = self.placed.values().map(|p| p.sheet.save()).collect();
-        for b in &bytes {
-            sheets.insert(b.clone(), 0);
+        // 内容相同的芯片共用一份 `Arc`，按出现的先后编号。
+        let mut ids: HashMap<*const Sheet, u32> = HashMap::new();
+        let mut sheets = Vec::new();
+        for p in self.placed.values() {
+            ids.entry(Arc::as_ptr(&p.sheet)).or_insert_with(|| {
+                sheets.push(&p.sheet);
+                sheets.len() as u32 - 1
+            });
         }
         w.u32(sheets.len() as u32);
-        for (i, (b, id)) in sheets.iter_mut().enumerate() {
-            *id = i as u32;
-            w.bytes(b);
+        for sheet in sheets {
+            w.bytes(sheet.bytes());
         }
         w.u32(self.placed.len() as u32);
-        for ((&[x, y, z], p), b) in self.placed.iter().zip(&bytes) {
-            w.pos(BlockPos::new(x, y, z)).u32(sheets[b]).u8(p.front);
+        for (&[x, y, z], p) in &self.placed {
+            w.pos(BlockPos::new(x, y, z));
+            w.u32(ids[&Arc::as_ptr(&p.sheet)]).u8(p.front);
             w.bytes(&p.chip.save());
         }
     }
@@ -191,12 +195,15 @@ impl Site {
                 }
             }
         }
-        Ok(Sheet::new(parts, lit, pins)?.save())
+        Ok(Sheet::new(parts, lit, pins)?.bytes().to_vec())
     }
 
     /// 芯片里装的图纸，空白芯片和别的方块是 `None`。
     pub fn sheet(&self, cell: Cell) -> Option<Vec<u8>> {
-        self.chips.placed.get(&cell).map(|p| p.sheet.save())
+        self.chips
+            .placed
+            .get(&cell)
+            .map(|p| p.sheet.bytes().to_vec())
     }
 
     /// 按 `from` 装好 `cell` 上的芯片。装不成时什么都不变。
@@ -225,7 +232,11 @@ impl Site {
         let Some(Piece::Chip { front, .. }) = self.shown.get(&cell).map(|s| s.piece) else {
             return Err(SheetError::NotChip);
         };
-        let old = self.chips.placed.values().find(|p| p.sheet.save() == sheet);
+        let old = self
+            .chips
+            .placed
+            .values()
+            .find(|p| p.sheet.bytes() == sheet);
         let sheet = match old {
             Some(p) => p.sheet.clone(),
             None => Arc::new(Sheet::load(sheet)?),

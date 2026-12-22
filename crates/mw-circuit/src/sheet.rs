@@ -63,10 +63,8 @@ pub(crate) struct Pin {
 /// 编译好的图纸。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Sheet {
-    /// 元件与信号线，坐标以框的最小角为 1，升序。
-    parts: Vec<(Cell, Part)>,
-    /// 封装时开着的拉杆。
-    lit: Vec<Cell>,
+    /// 存档与日志里的样子：元件与信号线、封装时开着的拉杆、引脚，坐标以框的最小角为 1，升序。
+    bytes: Vec<u8>,
     pub pins: Vec<Pin>,
     pub design: Arc<Design>,
     /// 各只脚在 `design` 里的编号，与 `pins` 同序。
@@ -106,49 +104,52 @@ impl Sheet {
             index: pins.iter().map(pin).collect(),
             fixed: lit.iter().map(|&c| of(Part::Source, c)).collect(),
             design: Arc::new(design),
-            parts,
-            lit,
+            bytes: write(&parts, &lit, &pins),
             pins,
         })
     }
 
     /// 编码。同样的图纸字节相同。
-    pub(crate) fn save(&self) -> Vec<u8> {
-        let mut w = Writer::new();
-        let put = |w: &mut Writer, c: Cell| {
-            for v in c {
-                w.u8(v as u8);
-            }
-        };
-        w.u8(VERSION).u32(self.parts.len() as u32);
-        for &(cell, part) in &self.parts {
-            put(&mut w, cell);
-            match part {
-                Part::Gate { op, dir, delay } => {
-                    w.u8(1).u8(op as u8).u8(dir as u8).u8(delay);
-                }
-                Part::Wire { color } => {
-                    w.u8(0).u8(color);
-                }
-                _ => unreachable!("图纸里只有信号线和元件"),
-            }
-        }
-        w.u32(self.lit.len() as u32);
-        for &cell in &self.lit {
-            put(&mut w, cell);
-        }
-        w.u8(self.pins.len() as u8);
-        for p in &self.pins {
-            w.u8(p.side).u8(u8::from(p.out));
-            put(&mut w, p.cell);
-        }
-        w.finish()
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
     }
 
     pub(crate) fn load(bytes: &[u8]) -> Result<Self, SheetError> {
         let (parts, lit, pins) = read(bytes).map_err(SheetError::Bad)?;
         Self::new(parts, lit, pins)
     }
+}
+
+fn write(parts: &[(Cell, Part)], lit: &[Cell], pins: &[Pin]) -> Vec<u8> {
+    let mut w = Writer::new();
+    let put = |w: &mut Writer, c: Cell| {
+        for v in c {
+            w.u8(v as u8);
+        }
+    };
+    w.u8(VERSION).u32(parts.len() as u32);
+    for &(cell, part) in parts {
+        put(&mut w, cell);
+        match part {
+            Part::Gate { op, dir, delay } => {
+                w.u8(1).u8(op as u8).u8(dir as u8).u8(delay);
+            }
+            Part::Wire { color } => {
+                w.u8(0).u8(color);
+            }
+            _ => unreachable!("图纸里只有信号线和元件"),
+        }
+    }
+    w.u32(lit.len() as u32);
+    for &cell in lit {
+        put(&mut w, cell);
+    }
+    w.u8(pins.len() as u8);
+    for p in pins {
+        w.u8(p.side).u8(u8::from(p.out));
+        put(&mut w, p.cell);
+    }
+    w.finish()
 }
 
 type Lists = (Vec<(Cell, Part)>, Vec<Cell>, Vec<Pin>);
