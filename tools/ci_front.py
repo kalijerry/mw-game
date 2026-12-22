@@ -24,6 +24,8 @@ FIX_TITLE = re.compile(r"^\s*((hot)?fix\b|revert\b|修|回退)", re.I)
 # 等了这么久或被让过这么多次的运行不再往后挪，免得内容类一直跑不上。
 MAX_AGE_MINUTES = 60
 MAX_ATTEMPT = 2
+# 标题不像修复、新增又超过这么多行，多半是内容里夹带了修复。只提醒，不拦。
+MIXED_ADDITIONS = 300
 # 推送后检查要过一会儿才出现。
 WAIT_RUNS_SECONDS = 90
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +37,10 @@ def tier(title, labels):
     if marked:
         return min(marked)
     return FIX if FIX_TITLE.search(title) else CONTENT
+
+
+def looks_mixed(title, additions):
+    return not FIX_TITLE.search(title) and additions > MIXED_ADDITIONS
 
 
 def stamp(text):
@@ -147,6 +153,9 @@ def main():
     if mine == CONTENT:
         print("内容类照常排队。它若是修复，加标签 ci:fix 或 ci:urgent 再运行。")
         return 0
+    additions = gh(f"repos/{repo}/pulls/{args.number}")["additions"]
+    if looks_mixed(target["title"], additions):
+        print(f"提醒：标题不像修复，且新增 {additions} 行。以内容为主的 PR 不该挂 ci:fix，把修复拆出来单独提。")
     since = own_queue_time(repo, target["head"]["sha"])
     if since is None:
         print("它没有在排队的任务，不用挪。")
