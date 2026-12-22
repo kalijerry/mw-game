@@ -32,6 +32,8 @@ pub struct DimensionInstance {
     pub(crate) actors: ActorsState,
     /// 箱子域的页账本。
     pub(crate) chest_pages: mw_save::paged::PageLedger,
+    /// 砂床与手艺簿，远程局为空。
+    pub(crate) casting: mw_casting::Beds,
     /// 信号电路，远程局为空。
     pub(crate) circuit: crate::circuit::Circuits,
     /// 附着空间（大环等），远程局为空。
@@ -69,6 +71,7 @@ impl DimensionInstance {
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             chest_pages: Default::default(),
+            casting: crate::casting::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
             spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
             streamer,
@@ -97,6 +100,7 @@ impl DimensionInstance {
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             chest_pages: Default::default(),
+            casting: Default::default(),
             circuit: Default::default(),
             spaces: Default::default(),
             streamer,
