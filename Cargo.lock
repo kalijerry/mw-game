@@ -628,6 +628,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
@@ -1001,6 +1009,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-factory"
 version = "0.2.0"
 dependencies = [
@@ -1291,6 +1307,7 @@ name = "mw-packs"
 version = "0.2.0"
 dependencies = [
  "mw-content",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-automation",
@@ -1304,6 +1321,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gates",
