@@ -4,18 +4,23 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod codec;
+mod cuts;
 mod nets;
+mod providers;
 mod racks;
 mod role;
 mod site;
 mod spatial;
 mod spatial_codec;
 mod topology;
+mod zones;
 
 pub use codec::{decode_disk, encode_disk};
 pub use nets::NetStock;
+pub use providers::{Provider, Providers, CARD_SLOTS};
 pub use racks::{Disk, Racks, SLOTS};
 pub use role::{classify, role_of, Role};
 pub use site::Site;
 pub use spatial::{edge_of, Capsule, SpatialError};
 pub use topology::RackList;
+pub use zones::ZoneFacts;

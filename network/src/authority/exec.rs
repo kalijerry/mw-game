@@ -78,6 +78,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::FeedHound { .. } => {
+            super::exec_attack::run_feed(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Craft { .. }
         | AuthorityCommand::GridClear
         | AuthorityCommand::Throw { .. }
@@ -97,6 +100,9 @@ pub(super) fn execute_command(
         | AuthorityCommand::Door { .. }
         | AuthorityCommand::Sleep { .. } => {
             super::exec_life::run_life_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
+        AuthorityCommand::Interact { .. } => {
+            super::exec_blocks::run_interact(st, ticket, (player, op, digest), cmd, now)
         }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }

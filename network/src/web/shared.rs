@@ -6,6 +6,7 @@ use super::fog::FogStore;
 use super::marks::Mark;
 use super::provider::{Overview, ServerMap, DIM};
 use super::receipt::WebReceipt;
+use super::snapshot::Snapshots;
 use mw_console_gateway::{serve_until, CameraHub, Gateway, MapService, ServeConfig, Services};
 use mw_map_world::{BlockSource, ColumnStore};
 use std::collections::BTreeMap;
@@ -55,6 +56,7 @@ pub struct Shared {
     stop: Arc<AtomicBool>,
     dir: PathBuf,
     ops: Arc<WebOps>,
+    snapshots: Arc<Snapshots>,
     state: Mutex<Saved>,
 }
 
@@ -88,8 +90,12 @@ impl Shared {
         let ops = Arc::new(WebOps::default());
         let cameras = Arc::new(ServerCameras::default());
         let hub = Arc::new(CameraHub::new(cameras.clone()));
+        let snapshots = Arc::new(Snapshots::default());
         let services = Arc::new(Services {
-            view: Arc::new(Overview { version }),
+            view: Arc::new(Overview {
+                version,
+                snapshots: snapshots.clone(),
+            }),
             map: Some(service.clone()),
             commands: Some(Arc::new(WebSink { ops: ops.clone() })),
             cameras: Some(hub.clone()),
@@ -111,6 +117,7 @@ impl Shared {
             stop,
             dir: setup.dir.clone(),
             ops,
+            snapshots,
             state: Mutex::new(Saved {
                 columns_dirty: false,
                 fog_dirty: false,
@@ -165,6 +172,11 @@ impl Shared {
     /// 网页指令队列，权威线程每刻取走。
     pub fn ops(&self) -> &Arc<WebOps> {
         &self.ops
+    }
+
+    /// 离线预演快照队列，权威线程每刻取走。
+    pub fn snapshots(&self) -> &Arc<Snapshots> {
+        &self.snapshots
     }
 
     /// 网关实际监听的地址。

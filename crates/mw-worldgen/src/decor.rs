@@ -30,10 +30,15 @@ pub enum Flora {
     DryTuft,
     CactusFlower,
     Shrub,
+    Lavender,
+    BloomRed,
+    BloomPink,
+    /// 树冠下垂着的藤。
+    Vine,
 }
 
 impl Flora {
-    pub const ALL: [Flora; 24] = {
+    pub const ALL: [Flora; 28] = {
         use Flora::*;
         [
             GrassTuft,
@@ -60,6 +65,10 @@ impl Flora {
             DryTuft,
             CactusFlower,
             Shrub,
+            Lavender,
+            BloomRed,
+            BloomPink,
+            Vine,
         ]
     };
 
@@ -90,6 +99,10 @@ impl Flora {
             DryTuft => "dry_tuft",
             CactusFlower => "cactus_flower",
             Shrub => "shrub",
+            Lavender => "lavender",
+            BloomRed => "bloom_red",
+            BloomPink => "bloom_pink",
+            Vine => "leaf_vine",
         }
     }
 
@@ -98,7 +111,16 @@ impl Flora {
         use Flora::*;
         matches!(
             self,
-            TallGrass | GrassTuft | Fern | SnowTuft | Reed | Cattail | DryTuft | Shrub
+            TallGrass
+                | GrassTuft
+                | Fern
+                | SnowTuft
+                | Reed
+                | Cattail
+                | DryTuft
+                | Shrub
+                | Lavender
+                | Vine
         )
     }
 
@@ -150,7 +172,10 @@ impl Decor {
                 reg,
                 f.name(),
                 Kind {
-                    shape: Shape::Plant,
+                    shape: match f {
+                        Flora::Vine => Shape::Drape,
+                        _ => Shape::Plant,
+                    },
                     break_ms: 0,
                     sway: f.sways(),
                     light: f.light(),

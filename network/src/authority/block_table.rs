@@ -53,7 +53,10 @@ fn unregistered_sight(name: &str) -> Aabb {
         "vault_line_light",
         "vault_line_trunk",
     ]
-    .contains(&family);
+    .contains(&family)
+        || ["vault_line_light_", "vault_line_trunk_"]
+            .iter()
+            .any(|p| short.starts_with(p));
     if conduit {
         Aabb::new([11; 3], [21; 3])
     } else if short == "solar_panel_t1" {
@@ -63,12 +66,24 @@ fn unregistered_sight(name: &str) -> Aabb {
     }
 }
 
+/// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
+fn undyed(name: &str) -> &str {
+    let base = ["vault_line_light", "vault_line_trunk"];
+    base.iter()
+        .find_map(|b| {
+            let at = name.find(b)? + b.len();
+            name[at..].starts_with('_').then(|| &name[..at])
+        })
+        .unwrap_or(name)
+}
+
 /// 按存档方块编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
 }
 
@@ -83,6 +98,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
@@ -90,7 +106,7 @@ impl BlockTable {
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
-                    mw_sandbox::mapping::drop_for_block(items, b)
+                    mw_sandbox::mapping::drop_for_block(items, undyed(b))
                 })
             });
             table.specs.push(spec);
@@ -102,6 +118,12 @@ impl BlockTable {
             table
                 .solid
                 .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            table.boxes.push(match known {
+                _ if i == AIR.0 as usize => Vec::new(),
+                Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
+                Some(_) => Vec::new(),
+                None => vec![Aabb::FULL],
+            });
         }
         Ok(table)
     }
@@ -112,6 +134,7 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            self.boxes[id.0 as usize] = if solid { vec![Aabb::FULL] } else { Vec::new() };
         }
     }
 
@@ -141,9 +164,23 @@ impl BlockTable {
         self.specs.get(block.0 as usize)?.clone()
     }
 
+    /// 阻挡身体的盒子，单位 1/32 格；空气、水、草、火把与打开的门没有盒子。
+    pub(super) fn collision_boxes(&self, block: BlockId) -> &[Aabb] {
+        self.boxes.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
     /// 挡视线的盒子。
     pub(super) fn sight_boxes(&self, block: BlockId) -> &[Aabb] {
         self.sight.get(block.0 as usize).map_or(&[], Vec::as_slice)
+    }
+
+    /// 身体能否站进这一格：空气，以及开着的门帘、导线、门铃与实用薄板（贴边或贴地的薄件）。
+    pub(super) fn passable(&self, block: BlockId) -> bool {
+        block == AIR
+            || self
+                .names
+                .get(block.0 as usize)
+                .is_some_and(|n| mw_mod_blocks::passable(n))
     }
 
     pub(super) fn is_solid(&self, block: BlockId) -> bool {
