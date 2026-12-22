@@ -24,6 +24,7 @@ from pack_building_blocks import building_tiles
 from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
+from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
@@ -74,7 +75,8 @@ from pack_frontier_hd import frontier_tiles_hd
 def registered_items():
     """Items of the content crates; a data dependency only, nothing from their code."""
     items = []
-    for path in sorted((Path(__file__).resolve().parent.parent / "crates").glob("*/data/*items*.json")):
+    crates = Path(__file__).resolve().parent.parent / "crates"
+    for path in sorted(crates.glob("*/data/*items*.json")) + sorted(crates.glob("*/data/themes/*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         items += [i for i in data.get("items", []) if {"key", "category", "color"} <= set(i)]
     return items
@@ -126,6 +128,7 @@ def generate(out, size=16, repaint=None):
         **small_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
+        **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
         **lantern_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
@@ -169,7 +172,8 @@ def generate(out, size=16, repaint=None):
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
     surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
     write_maps(out / "textures" / "block", surfaces)
-    write_manifests(out, advance, size, templates(), with_emission(blocks(), surfaces))
+    write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
+    write_rigs(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():

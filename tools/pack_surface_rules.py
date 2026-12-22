@@ -17,8 +17,14 @@ def by_size(coarse, fine):
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(26, 60, lift=8, vary=26, groove=6, fiber=5)
-NO_MAP = re.compile(r"water|lava|tag_icon_\d+")  # drawn by the water and lava passes, or an overlay of the plate below
+NO_MAP = re.compile(r"water|lava|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
+    (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
+    (r"rig_(brick|stone)", BRICK),
+    (r"rig_(board|darkwood|timber)", WOOD),
+    (r"rig_ore", ROCK),
+    (r"rig_leather", CLOTH),
+    (r"rig_[a-z_]+", flat(96)),
     # ground
     (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|slag_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
      r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),
@@ -94,7 +100,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"signal_(case|contact|chip_side|top_[a-z0-9_]+)", shell(150, screens=False)),
     (r"solar_panel_t1_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
-    (r"plant_coil_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
+    (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
     (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)", shell(170, screens=False)),
