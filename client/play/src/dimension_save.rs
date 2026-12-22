@@ -74,6 +74,9 @@ impl DimensionInstance {
         if let Err(e) = self.circuit.save(store) {
             problems.push(format!("{}：{e}", mw_circuit::DOMAIN));
         }
+        if let Err(e) = self.works.save(store) {
+            problems.push(format!("works：{e}"));
+        }
         if let Err(e) = self.physics.save(store) {
             problems.push(format!("{}：{e}", crate::physics_host::PHYSICS_DOMAIN));
         }
