@@ -21,9 +21,9 @@ fn mist_lit(start: vec3<f32>, dir: vec3<f32>) -> f32 {
 fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: vec4<f32>, known: f32, reach: f32) -> vec3<f32> {
     // 洞里的雾照不到日月，也没有天光。
     let outside = smoothstep(0., 0.3, i.light.x);
-    let glow = air_glow(r, outside);
     let lit = mist_lit(i.world, r) * outside;
     let open = 1. - planar.a;
+    let glow = air_glow(r, outside, open);
     // 洞里看不到天。
     var c = misted(sky * smoothstep(0.05, 0.6, i.light.x), open, i.world, r, OPEN_SKY, glow, lit);
     if open > 0.01 {
