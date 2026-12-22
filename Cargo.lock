@@ -931,6 +931,9 @@ dependencies = [
 [[package]]
 name = "mw-drops"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-economy"
@@ -1016,6 +1019,7 @@ name = "mw-fleet"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
@@ -1744,6 +1748,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
+ "mw-physics",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
@@ -1885,6 +1890,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
+name = "mw-relayd"
+version = "0.2.0"
+dependencies = [
+ "mw-relay",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 
@@ -1942,6 +1961,13 @@ version = "0.2.0"
 dependencies = [
  "mlua",
  "mw-filter",
+]
+
+[[package]]
+name = "mw-sculpt"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
@@ -2003,6 +2029,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-motion",
+ "mw-physics",
  "mw-player",
  "mw-ring",
  "mw-space",
@@ -2129,6 +2156,7 @@ name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "rapier3d",
 ]
 

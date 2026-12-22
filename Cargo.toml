@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-rehearsal-web", "apps/mw-wiki"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless", "apps/mw-pack-host", "apps/mw-console-server", "apps/mw-seed-preview", "apps/mw-rehearsal-web", "apps/mw-wiki", "apps/mw-relayd"]
 resolver = "2"
 
 [workspace.package]
@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }
 mw-rack = { path = "crates/mw-rack" }
@@ -106,6 +107,7 @@ mw-casting = { path = "crates/mw-casting" }
 mw-circuit = { path = "crates/mw-circuit" }
 mw-signal = { path = "crates/mw-signal" }
 mw-sandbox = { path = "crates/mw-sandbox" }
+mw-sculpt = { path = "crates/mw-sculpt" }
 mw-payload = { path = "crates/mw-payload" }
 mw-drops = { path = "crates/mw-drops" }
 mw-session = { path = "crates/mw-session" }
