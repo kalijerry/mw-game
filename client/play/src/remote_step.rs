@@ -55,6 +55,9 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
+        if self.pick_remote_light(out.action, out.target, held) {
+            out.action = None;
+        }
         let used = self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();
@@ -65,6 +68,9 @@ impl VoxelGame {
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
+        #[cfg(feature = "farm")]
+        let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
@@ -81,6 +87,8 @@ impl VoxelGame {
                 ask.opened = Some(at);
             }
         }
+        #[cfg(feature = "factory")]
+        self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask);
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);

@@ -191,6 +191,9 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         requests: &mut Vec<Req>,
     ) -> Option<BlockPos> {
+        if matches!(action, Some(UseAction::Place(_))) && self.light_charge(target, held) {
+            return None;
+        }
         let (Some(UseAction::Place(cell)), Some(block)) =
             (action, self.block_to_place(action, target, camera, held))
         else {
@@ -231,11 +234,7 @@ impl VoxelGame {
                 _ => None,
             };
             if let Some(click) = click {
-                // 半砖叠整格时改的是被点的格，身体占着那一格就不叠。
-                let stacked = self.stack_slab(target, block).map(|(p, _)| p);
-                if stacked.is_some_and(overlap) {
-                    return None;
-                }
+                let cell = self.placed_cell(target, block, at, overlap)?;
                 let world = self.dim.streamer.world();
                 if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
@@ -248,7 +247,7 @@ impl VoxelGame {
                         look: ctx.to_code(),
                     },
                     tag: Tag::Place {
-                        at: stacked.unwrap_or(at),
+                        at: cell,
                         door: is_door,
                     },
                 });
