@@ -51,6 +51,12 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.times.lap("fall");
         !f.events.is_empty()
     }));
+    // 爆炸接在物理后面：这一帧炸开的格子下一帧以方块事件回到各域。
+    hooks.push(Hook(mw_mod_blast::BLAST_ID, PreSim, |_, f, t| {
+        let blown = f.blast(t);
+        f.times.lap("blast");
+        blown
+    }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
         let world = f.streamer.world();
         let changed = crate::hopper::advance(&mut p.base, world, f.registry, (t.from, t.to));

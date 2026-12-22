@@ -216,7 +216,8 @@ mod tests {
             } else {
                 0
             };
-            assert_eq!(keys.len(), frozen.len() + extra, "组合 {mask}");
+            // 炸药是基础沙盒物品，每种组合都有。
+            assert_eq!(keys.len(), frozen.len() + 1 + extra, "组合 {mask}");
             if mask & 1 != 0 {
                 assert_eq!(keys.last().copied(), Some("freq_chest"), "组合 {mask}");
             }
@@ -248,7 +249,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 221);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 222);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

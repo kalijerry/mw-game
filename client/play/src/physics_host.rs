@@ -11,10 +11,13 @@
 //!   `runtime_local` 的是旧档，首个会话里每载入一个区块就按坐标并入一次（`adopt_chunks`）。
 //! - 维度停放期间不推进；恢复活动时 [`PhysicsState::skip_to`] 跳过停放的那段，与此前一致。
 
+mod blast;
+
 use crate::actions::WorldWriter;
 use crate::dropped::Dropped;
 use crate::production::Frame;
 use crate::saving::Saving;
+use blast::{Blast, BLAST_DOMAIN};
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos};
 use mw_mod_terrain::{TerrainStage, TerrainState};
 use mw_runtime::local::Interval;
@@ -33,6 +36,8 @@ pub(crate) struct Physics {
     legacy: bool,
     /// 上一次提交写下的格子，下一帧回流的同一事件已在推进里入队，不再重复通知。
     own: BTreeMap<Pos, BlockId>,
+    /// 引信与冲击波，和下落、流体同一个时钟。
+    pub(crate) blast: Blast,
 }
 
 struct Cells<'a> {
@@ -70,6 +75,7 @@ impl Physics {
             state: PhysicsState::at(now_ms),
             legacy: false,
             own: BTreeMap::new(),
+            blast: Blast::fresh(now_ms),
         }
     }
 
@@ -81,9 +87,14 @@ impl Physics {
         let read = s.with_store(|st| -> Result<_, String> {
             let own = st.read_state(PHYSICS_DOMAIN).map_err(|e| e.to_string())?;
             let seen = st.read_state("runtime_local").map_err(|e| e.to_string())?;
-            Ok((own, seen.is_some()))
+            let blast = st.read_state(BLAST_DOMAIN).map_err(|e| e.to_string())?;
+            Ok((own, seen.is_some(), blast))
         });
-        match read {
+        let (read, blast) = match read {
+            Ok((own, seen, blast)) => (Ok((own, seen)), blast),
+            Err(e) => (Err(e), None),
+        };
+        let mut physics = match read {
             Ok((Some(bytes), _)) => match decode_v1(&bytes) {
                 Ok(mut state) => {
                     state.skip_to(now_ms);
@@ -97,7 +108,9 @@ impl Physics {
             Ok((None, true)) => Self::legacy(now_ms),
             Ok((None, false)) => Self::fresh(now_ms),
             Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
-        }
+        };
+        physics.blast = Blast::open(blast, now_ms);
+        physics
     }
 
     fn legacy(now_ms: u64) -> Self {
@@ -116,7 +129,8 @@ impl Physics {
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
         store
             .write_state(PHYSICS_DOMAIN, &encode_v1(&self.state))
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        self.blast.save(store)
     }
 
     pub(crate) fn state(&self) -> &PhysicsState {

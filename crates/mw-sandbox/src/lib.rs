@@ -4,6 +4,7 @@
 
 pub mod bed;
 pub mod blocks;
+pub mod charge;
 pub mod doors;
 pub mod hopper;
 pub mod mapping;
