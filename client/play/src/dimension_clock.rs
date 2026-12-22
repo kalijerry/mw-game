@@ -53,6 +53,9 @@ impl VoxelGame {
         let (registry, player, bindings) = (&self.registry, &self.player, &self.bindings);
         for (_, inst) in self.dims.parked_mut() {
             catch_up(inst, target, budget, |inst, ms| {
+                // 与活动维度一样，电路先走，机器和漏斗再读它。
+                let to = inst.simulation.now_ms() + ms;
+                inst.circuit.advance_parked(&mut inst.simulation, to);
                 let mut times = StepTimes::default();
                 let mut notices = Vec::new();
                 let mut frame = Frame {
@@ -86,7 +89,6 @@ impl VoxelGame {
                     &mut frame,
                     runs_when_parked,
                 );
-                inst.circuit.advance_parked(&mut inst.simulation);
             });
         }
     }

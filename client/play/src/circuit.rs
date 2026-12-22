@@ -8,6 +8,7 @@ use crate::host::Host;
 use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_circuit::{Cell, Output, Piece, Pieces, Site};
+use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
 use mw_world::{BlockAccess, BlockPos, Registry, WorldEvent, CHUNK_SIZE};
@@ -97,10 +98,11 @@ impl Circuits {
     }
 
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
-    pub(crate) fn advance_parked(&mut self, simulation: &mut Host) {
+    pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64) {
         self.hear_factory(simulation);
-        let out = self.site.advance_unseen(simulation.now_ms());
+        let out = self.site.advance_unseen(now_ms);
         self.tell_factory(simulation, &out);
+        self.tell_hoppers(simulation);
     }
 
     /// 停放的维度一次最多推进多久。接了机器时两边每一拍都要交换。
@@ -109,6 +111,18 @@ impl Circuits {
             longest.min(mw_circuit::LINK_MS)
         } else {
             longest
+        }
+    }
+
+    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住。
+    fn tell_hoppers(&self, simulation: &mut Host) {
+        let mut held = self.site.held_every(HOPPER_PERIOD_MS);
+        held.retain(|(_, cells)| !cells.is_empty());
+        if held.is_empty() && simulation.state().base.hopper_stops.is_empty() {
+            return;
+        }
+        if let Some(state) = simulation.edit(crate::base_state::FURNACES_ID) {
+            state.base.hopper_stops = held.into_iter().collect();
         }
     }
 
@@ -161,6 +175,7 @@ impl Circuits {
         self.hear_factory(simulation);
         let out = self.site.advance(now_ms, feet);
         self.tell_factory(simulation, &out);
+        self.tell_hoppers(simulation);
         for (at, piece) in out.writes {
             let pos = BlockPos::new(at[0], at[1], at[2]);
             let Some(id) = self.pieces.id(piece) else {

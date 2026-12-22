@@ -10,6 +10,7 @@ use anyhow::{anyhow, Result};
 use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
 use mw_save::StateStore;
 use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 一个维度的信号电路。
 #[derive(Default)]
@@ -47,6 +48,11 @@ impl CircuitHost {
             None => store.remove_state(DOMAIN)?,
         }
         self.link.save(store)
+    }
+
+    /// 最近一次推进越过的各个周期时刻，被信号停住的方块。
+    pub(super) fn held_every(&self, period_ms: u64) -> BTreeMap<u64, BTreeSet<Cell>> {
+        self.site.held_every(period_ms).into_iter().collect()
     }
 
     pub(super) fn site_mut(&mut self) -> &mut Site {

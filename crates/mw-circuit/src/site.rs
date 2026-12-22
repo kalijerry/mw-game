@@ -7,6 +7,7 @@
 //! 推进只发生在 [`STEP_MS`] 的整数倍时刻，与宿主多久调用一次无关。
 
 use crate::piece::{Piece, Switch};
+use crate::site_hold::Trace;
 use crate::site_port::{Links, PortInput};
 use mw_signal::{Cell, Change, Circuit};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -58,7 +59,9 @@ pub struct Site {
     pub(crate) retry: BTreeSet<Cell>,
     pub(crate) shown: HashMap<Cell, Shown>,
     pub(crate) queue: VecDeque<Cell>,
-    receivers: usize,
+    /// 受控方块，不论所在区块是否载入。
+    pub(crate) receivers: BTreeSet<Cell>,
+    pub(crate) trace: Trace,
     pub(crate) links: Links,
 }
 
@@ -151,7 +154,6 @@ impl Site {
     }
 
     fn put(&mut self, cell: Cell, piece: Option<Piece>) {
-        let receiver = |p: Option<Piece>| usize::from(matches!(p, Some(Piece::Receiver(_))));
         let kept = piece.filter(|p| !matches!(p, Piece::Wire(_)));
         let old = match kept {
             Some(piece) => {
@@ -170,7 +172,11 @@ impl Site {
             None => self.shown.remove(&cell),
         };
         let old = old.map(|o| o.piece);
-        self.receivers = self.receivers + receiver(piece) - receiver(old);
+        if matches!(piece, Some(Piece::Receiver(_))) {
+            self.receivers.insert(cell);
+        } else {
+            self.receivers.remove(&cell);
+        }
         if matches!(old, Some(Piece::Switch(..))) && !matches!(piece, Some(Piece::Switch(..))) {
             self.buttons.remove(&cell);
             self.stood.remove(&cell);
@@ -225,6 +231,8 @@ impl Site {
         let mut writes = BTreeMap::new();
         self.stand(feet);
         let mut done = self.align(target);
+        self.trace.from = done;
+        self.trace.changes.clear();
         while done < target {
             if self.is_quiet(seen) {
                 done = target;
@@ -234,13 +242,13 @@ impl Site {
             self.release(done);
             self.deliver(done);
             let changes = self.circuit.step();
-            if self.receivers > 0 {
-                let shown = &self.shown;
-                let receiver = |c: &&Change| {
-                    let s = shown.get(&c.cell).filter(|s| s.loaded);
-                    s.is_some_and(|s| matches!(s.piece, Piece::Receiver(_)))
-                };
-                signals.extend(changes.iter().filter(receiver));
+            if !self.receivers.is_empty() {
+                for c in changes.iter().filter(|c| self.receivers.contains(&c.cell)) {
+                    self.trace.changes.push((done, c.cell, c.old));
+                    if self.shown.get(&c.cell).is_some_and(|s| s.loaded) {
+                        signals.push(*c);
+                    }
+                }
             }
             self.sample_ports(done, &mut ports);
             if done % LOOK_STEPS == 0 {
