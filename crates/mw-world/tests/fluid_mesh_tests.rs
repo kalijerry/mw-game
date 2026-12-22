@@ -199,3 +199,17 @@ fn water_at_the_edge_of_the_loaded_world_has_no_wall() {
         assert_eq!(height(2), 10.);
     }
 }
+
+/// 上面的区块没载入时，贴着区块顶的水面照画。
+#[test]
+fn water_under_an_unloaded_chunk_keeps_its_surface() {
+    let (r, src, _) = reg();
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+    w.set_block(BlockPos::new(4, 15, 4), src);
+    for mesher in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
+        let m = mesh(mesher, &w, &r);
+        let top = m.translucent.vertices.iter().filter(|v| v.face == 2);
+        assert_eq!(top.count(), 4);
+    }
+}

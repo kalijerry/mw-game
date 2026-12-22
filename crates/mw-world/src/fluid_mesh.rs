@@ -65,9 +65,11 @@ pub(crate) fn mesh_cell(
     let tint = s.tint.at(pos);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
-        // 加载范围的边上不画：那边多半还是水，画了就是立在海面上的一道黑线。
-        let Some(n) = seen(s, front, pos.chunk()) else {
-            continue;
+        let n = match seen(s, front, pos.chunk()) {
+            Some(n) => n,
+            None if matches!(face, Face::PosY | Face::NegY) => AIR,
+            // 加载范围的边上不画侧面：那边多半还是水，画了就是立在海面上的一道黑线。
+            None => continue,
         };
         if s.registry.is_opaque(n) || same(s, front, pos.chunk(), info.kind).is_some() {
             continue;
