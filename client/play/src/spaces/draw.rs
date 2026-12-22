@@ -175,6 +175,7 @@ impl SpaceHost {
             } else {
                 dirty
             };
+            self.restaged.extend(todo.iter().map(|c| (key, *c)));
             let shell = Shell {
                 space,
                 registry,
