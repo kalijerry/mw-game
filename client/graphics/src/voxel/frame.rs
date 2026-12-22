@@ -1,6 +1,7 @@
 //! 每帧体素绘制准备与通道记录：选出可见区块、按页合批，只重写变过的缓冲。
 use super::select::Change;
 use super::{batch, gpu_buf, Globals, VoxelRenderer, VoxelStats, ORIGIN_BYTES};
+use crate::gpu_timer::GpuTimer;
 use crate::view::View;
 use glam::Vec3;
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
@@ -22,11 +23,16 @@ impl VoxelRenderer {
     ) {
         let sky = self.sky_override.as_ref().unwrap_or(sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
+        let (shadow_size, shadow_radius) =
+            self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
+        self.shadow_on = self.shadow.is_some()
+            && (self.tier() != super::pack::Tier::Low
+                || self.effects.has(super::effects::Effects::SHADOW))
+            && sun_casts_shadows(sky.sun_dir);
         let (shadow_dirty, light_vp) =
             self.shadow_cache
                 .update(self.shadow_on, eye, Vec3::from(sky.sun_dir), |e, s| {
-                    shadow_matrix(e, s, super::shadow::RADIUS, super::shadow::SIZE)
+                    shadow_matrix(e, s, shadow_radius, shadow_size)
                 });
         self.shadow_dirty = shadow_dirty;
         let globals = Globals {
@@ -34,20 +40,20 @@ impl VoxelRenderer {
             inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
-            fog: f(sky.fog, 0.),
+            fog: f(sky.fog, self.effects.packed()),
             range: [
                 self.fog[0],
                 self.fog[1],
                 f32::from(self.active().srgb),
                 view.mip_bias,
             ],
-            zenith: f(sky.zenith, 0.),
+            zenith: f(sky.zenith, sky.dusk),
             horizon: f(sky.horizon, 0.),
             light_vp: light_vp.to_cols_array(),
             shadow: [
                 f32::from(self.shadow_on),
-                1. / super::shadow::SIZE as f32,
-                super::shadow::RADIUS,
+                1. / shadow_size as f32,
+                shadow_radius,
                 0.,
             ],
         };
@@ -103,16 +109,29 @@ impl VoxelRenderer {
         self.select_shadow_casters(device, queue, eye);
     }
 
-    pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+    fn draw_sky(&self, pass: &mut RenderPass<'_>) {
         pass.set_pipeline(&self.active().sky);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.draw(0..3, 0..1);
     }
 
     /// Records opaque chunks batched by page (front-to-back within each page),
-    /// then translucent chunks strictly back-to-front from their own arena pool.
-    pub fn draw(&self, pass: &mut RenderPass<'_>) {
+    /// then the sky, then translucent chunks strictly back-to-front from their
+    /// own arena pool. The sky comes after everything opaque so covered pixels
+    /// skip its cloud shader, and before translucency so water blends over it.
+    /// `timer` gets a stamp after each of those three parts.
+    pub(crate) fn draw(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        let mark = |pass: &mut RenderPass<'_>, stamp| {
+            if let Some(t) = timer {
+                t.mark_pass(pass, stamp);
+            }
+        };
         for translucent in [false, true] {
+            if translucent {
+                mark(pass, crate::gpu_timer::OPAQUE_END);
+                self.draw_sky(pass);
+                mark(pass, crate::gpu_timer::SKY_END);
+            }
             pass.set_pipeline(if translucent {
                 &self.active().translucent
             } else {
@@ -144,5 +163,6 @@ impl VoxelRenderer {
                 }
             }
         }
+        mark(pass, crate::gpu_timer::TRANSLUCENT_END);
     }
 }

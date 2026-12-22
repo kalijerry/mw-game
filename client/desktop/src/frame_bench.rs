@@ -13,6 +13,7 @@
 
 use crate::{overlay::Overlay, survival::Mode, voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Mat3, Vec3};
+use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
@@ -53,7 +54,7 @@ struct Rig {
 }
 
 impl Rig {
-    fn open(compat: bool, high: bool, world: Option<&Path>) -> Result<Self, String> {
+    fn open(compat: bool, tier: Tier, world: Option<&Path>) -> Result<Self, String> {
         let size = list("MW_BENCH_SIZE")
             .filter(|v| v.len() == 2)
             .map_or([1600., 1000.], |v| [v[0], v[1]]);
@@ -73,7 +74,7 @@ impl Rig {
         // 正午并停住时钟：画面看得清，前后两次运行也落在同一时刻。
         game.set_time_hours(12.);
         game.set_time_frozen(true);
-        view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)?;
+        view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)?;
         view::fit_fog(&mut gpu, radius_h);
         let at = list("MW_BENCH_AT").filter(|v| v.len() == 3);
         if let Some(at) = &at {
@@ -224,7 +225,7 @@ impl Rig {
     }
 }
 
-pub fn run(dir: &Path, compat: bool, high: bool) -> Result<(), String> {
+pub fn run(dir: &Path, compat: bool, tier: Tier) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let (frames, rounds) = (
         number("MW_BENCH_FRAMES", 300).max(1),
@@ -235,7 +236,7 @@ pub fn run(dir: &Path, compat: bool, high: bool) -> Result<(), String> {
     if let Some(src) = &source {
         mw_play::bench::cache::copy_dir_recursive(Path::new(src), copy.path())?;
     }
-    let mut rig = Rig::open(compat, high, source.as_ref().map(|_| copy.path()))?;
+    let mut rig = Rig::open(compat, tier, source.as_ref().map(|_| copy.path()))?;
     rig.vui.ui.set_mode(Mode::Survival);
     rig.vui.ui.clear_inventory();
     for (item, count) in [
