@@ -4,11 +4,17 @@ struct PlanarView {
     rays: Lens,
     eye: vec4<f32>, // 倒过来的视点；w 是水面高度，没有这张时非常低
 }
+// 各处的水有几成像海，算法见 voxel/water/seas.rs。每格一个区块列，四格挤在一个数里。
+const SEA_MAP = 64;
+struct Seas {
+    corner: vec4<f32>, // 左上角是哪一列
+    cells: array<vec4<u32>, SEA_MAP * SEA_MAP / 16>,
+}
 struct Planar {
     views: array<PlanarView, 2>,
-    lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几，z 有几成像海
+    lively: array<vec4<f32>, 4>, // 几个高度的水面：x 高度，y 波纹是大海的几分之几
     sunk: vec4<f32>, // 镜头头顶的水：高度（不在水里时非常低）、天光、方块光、水色编号
-    overhead: vec4<f32>, // 有几成像海：x 是头顶那片水，y 是没有列出来的水
+    seas: Seas,
 }
 @group(2) @binding(8) var<uniform> planar: Planar;
 @group(2) @binding(9) var planar_color: texture_2d_array<f32>;
@@ -44,18 +50,19 @@ fn liveliness(height: f32) -> f32 {
     }
     return size;
 }
-// 高度 `height` 处的水有几成像海：看正好在这里或上方最近的水面。河湖是 0。
-fn sea_at(height: f32) -> f32 {
-    var sea = planar.overhead.y;
-    var near = 1e6;
-    for (var k = 0; k < 4; k++) {
-        let up = planar.lively[k].x - height;
-        if up > -0.15 && up < near {
-            near = up;
-            sea = planar.lively[k].z;
-        }
-    }
-    return sea;
+fn sea_cell(c: vec2<i32>) -> f32 {
+    let q = clamp(c, vec2(0), vec2(SEA_MAP - 1));
+    let k = q.y * SEA_MAP + q.x;
+    let word = planar.seas.cells[k / 16][k / 4 % 4];
+    return f32((word >> u32(k % 4 * 8)) & 255u) / 255.;
+}
+// 这个地方的水有几成像海，河湖是 0。
+fn sea_at(place: vec3<f32>) -> f32 {
+    let p = place.xz / 16. - 0.5 - planar.seas.corner.xy;
+    let c = vec2<i32>(floor(p));
+    let f = fract(p);
+    return mix(mix(sea_cell(c), sea_cell(c + vec2(1, 0)), f.x),
+        mix(sea_cell(c + vec2(0, 1)), sea_cell(c + vec2(1, 1)), f.x), f.y);
 }
 // 四张波形图各剩几成。大浪要很长的风程，细波很快就长足；
 // 比水塘大又不是海的多是河，水流搅得比同样风吹的海面还碎。

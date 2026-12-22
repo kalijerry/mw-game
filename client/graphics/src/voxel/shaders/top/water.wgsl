@@ -60,15 +60,15 @@ fn extinct_in(sea: f32, tone: vec3<f32>) -> vec3<f32> {
     return mix(ABSORB_INLAND, ABSORB, sea) / tone + mix(SCATTER_INLAND, SCATTER, sea);
 }
 fn scatter_in(sea: f32, tone: vec3<f32>) -> vec3<f32> { return mix(SCATTER_INLAND, SCATTER, sea) * tone; }
-fn extinct_of(i: Water) -> vec3<f32> { return extinct_in(sea_at(i.world.y), i.tone); }
-fn scatter_of(i: Water) -> vec3<f32> { return scatter_in(sea_at(i.world.y), i.tone); }
+fn extinct_of(i: Water) -> vec3<f32> { return extinct_in(sea_at(i.world), i.tone); }
+fn scatter_of(i: Water) -> vec3<f32> { return scatter_in(sea_at(i.world), i.tone); }
 
 // 主光照到水面的辐照度。`main_light` 是白色方块的亮度，乘回圆周率。
 fn main_light() -> vec3<f32> { return day.main_light.rgb * 3.14159; }
 
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
-    let wide = select(day.moon.w, day.sun.w, day.sun_light.w > 0.5);
+    let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
     return wide * wide / 16.;
 }
 
@@ -181,7 +181,7 @@ struct WaterSeen {
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world.y)), i.wet == 1u);
+    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u);
     let sunny = day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
@@ -199,7 +199,7 @@ struct WaterSeen {
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let rain = rain_on(i);
-    let sea = sea_at(i.world.y);
+    let sea = sea_at(i.world);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
@@ -287,7 +287,7 @@ struct WaterSeen {
     var c = mix(under, mirrored, shine);
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
-        c += min(main_light() * sparkle * open, vec3(60.)) * select(MOON_GLINT, 1., day.sun_light.w > 0.5);
+        c += min(main_light() * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1., day.haze.w);
     }
     return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
 }

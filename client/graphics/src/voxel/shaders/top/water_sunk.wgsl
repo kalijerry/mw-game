@@ -14,7 +14,7 @@ fn is_sunk() -> bool { return planar.sunk.x > -1e5; }
     let surface = planar.sunk.x;
     let light = planar.sunk.yz;
     let tone = sunk_tone();
-    let sea = planar.overhead.x;
+    let sea = sea_at(g.eye_time.xyz);
     let extinct = extinct_in(sea, tone);
     // 没有画出水面的地方（加载范围之外）也只算到水面为止。
     var path = min(far, 160.);

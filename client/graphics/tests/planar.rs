@@ -222,3 +222,38 @@ fn no_sunlit_haze_shows_on_water_in_a_cave() {
     assert!(open > 100, "露天的水面是亮的：{open}");
     assert!(cave < 30, "洞里的水面太亮：{cave}，露天 {open}");
 }
+
+/// 四周都是岸的水塘比大海浑；从哪里走过来都一样。
+#[test]
+fn a_pond_is_murkier_than_the_sea() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_top())
+        .expect("着色器包");
+    r.time_of_day = 0.42;
+    let mut revision = 1;
+    let mut look = |sea: bool| {
+        revision += 1;
+        let around = (-3..=3).flat_map(|x| (-3..=3).map(move |z| [x, 0, z]));
+        let chunks: Vec<_> = around
+            .map(|key| ChunkMesh {
+                key,
+                revision,
+                translucent: if sea || key == [0; 3] {
+                    pool(4.).translucent
+                } else {
+                    MeshPart::default()
+                },
+                ..pool(4.)
+            })
+            .collect();
+        let (v, device) = r.voxels().expect("区块");
+        v.upload(device, &chunks);
+        shot(&mut r, &[], &[], 1)
+    };
+    let pond = look(false);
+    let sea = look(true);
+    assert!(pond != sea, "水塘和大海一样清");
+    assert!(pond == look(false), "看过大海以后，水塘变了");
+}
