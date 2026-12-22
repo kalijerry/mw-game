@@ -8,7 +8,7 @@ RUN = ["run"]
 
 Z0, Z1, LINE = 12, 28, 17  # the strip runs along x between Z0 and Z1 at this height
 MID = (Z0 + Z1) / 2
-STANDS = ((24, 1.2), (40, .89), (56, .71))  # where each stand sits and how long its rolls take to turn
+STANDS = ((22, 1.2), (37, .89), (52, .71))  # where each stand sits and how long its rolls take to turn
 
 
 def _furnace():
@@ -41,8 +41,8 @@ def _stand(n):
 
 def _coiler(x):
     """Winds the strip: the coil grows, is taken away, and starts again."""
-    hub = (x + 8, 12.4, MID)
-    still = [box(x, 1.6, 8, x + 16, 5, 32, "white"), *[box(x + 3, 5, z, x + 14, 24, z + 3, "white") for z in (30,)],
+    hub = (x + 8.5, 12.4, MID)
+    still = [box(x, 1.6, 8, x + 17, 5, 32, "white"), *[box(x + 3, 5, z, x + 14, 24, z + 3, "white") for z in (30,)],
              box(x + 5, 5, 7, x + 12, 15, 9.4, "white"), box(x + 4.6, 9, 6.7, x + 12.4, 9.8, 7, "cyan", glow=True)]
     coil = [drum("z", hub, r, (Z0 + 2, Z1 - 2), "dull" if r > 7 else "bright", "thread", hollow=r - 1.2, sides=16, glow=r > 7) for r in (3.4, 5, 6.6, 8.2)]
     grow = swell(hub, curve(12, [(0, .45), (10.4, 1), (11.4, 1), (11.5, .45), (12, .45)]))
@@ -50,30 +50,26 @@ def _coiler(x):
                    group([drum("z", hub, 2, (6, 34), "steel", "graphite", sides=10)], spin("z", hub, -1.6))]
 
 
-def _bridge(wide):
-    """Glazed control room on legs behind the line, as long as the line, reached by a stair."""
-    end = wide - 15
-    pane = (end - 16) / max(1, round((end - 16) / 12))
-    panes = round((end - 16) / pane)
+def _bridge():
+    """Glazed control room on legs behind the line, reached by a stair."""
     return [
-        *[box(x, 1.6, z, x + 3, 25, z + 3, "gray") for x in (18, end - 7) for z in (43, 58)], box(14, 25, 40, end, 27, 63, "graphite"),
-        box(14, 27, 61, end, 41, 63, "white"), box(14, 27, 40, 16, 41, 63, "white"), box(end - 2, 27, 40, end, 41, 63, "white"),
-        box(12.6, 41, 38, end + 1.4, 44, 64, "white"), box(12.4, 42, 37.7, end + 1.6, 42.8, 38, "cyan", glow=True), box(20, 40.6, 42, end - 5, 41, 58, "light", glow=True),
-        *[box(16 + pane * k - .6, 27, 40, 16 + pane * k + .6, 41, 41.2, "graphite") for k in range(1, panes)], box(16, 27, 40, end - 2, 30, 41.4, "white"),
-        *[box(16 + pane * k + 1.5, 30.4, 58, 16 + pane * (k + 1) - 1.5, 38, 58.6, "screen", glow=True) for k in range(panes)], box(17, 27, 53, end - 3, 31, 57, "gray"),
-        *[box(end + 4, 1.6 + 2.55 * k, 40 + 2.2 * k, end + 11, 3 + 2.55 * k, 43 + 2.2 * k, "gray") for k in range(10)],
-        *[box(x, 1.6, 40 + 2.2 * k, x + 1, 4 + 2.55 * k, 42.2 + 2.2 * k, "white") for x in (end + 3, end + 11) for k in range(10)],
-        box(end, 25, 59, end + 12, 27, 63.6, "graphite"),
+        *[box(x, 1.6, z, x + 3, 25, z + 3, "gray") for x in (18, 58) for z in (43, 58)], box(14, 25, 40, 65, 27, 63, "graphite"),
+        box(14, 27, 61, 65, 41, 63, "white"), box(14, 27, 40, 16, 41, 63, "white"), box(63, 27, 40, 65, 41, 63, "white"),
+        box(12.6, 41, 38, 66.4, 44, 64, "white"), box(12.4, 42, 37.7, 66.6, 42.8, 38, "cyan", glow=True), box(20, 40.6, 42, 60, 41, 58, "light", glow=True),
+        *[box(x, 27, 40, x + 1.2, 41, 41.2, "graphite") for x in (26, 38.5, 51)], box(16, 27, 40, 63, 30, 41.4, "white"),
+        *[box(x, 30.4, 58, x + 9, 38, 58.6, "screen", glow=True) for x in (18, 29, 41, 52)], box(17, 27, 53, 62, 31, 57, "gray"),
+        *[box(69, 1.6 + 2.55 * k, 40 + 2.2 * k, 76, 3 + 2.55 * k, 43 + 2.2 * k, "gray") for k in range(10)],
+        *[box(x, 1.6, 40 + 2.2 * k, x + 1, 4 + 2.55 * k, 42.2 + 2.2 * k, "white") for x in (68, 76) for k in range(10)],
+        box(65, 25, 59, 77, 27, 63.6, "graphite"),
     ]
 
 
-def information(stands=3):
-    """A tandem line: furnace, one to three stands in step, a coiler and a control bridge.
-    One cell longer with every stand: 3, 4 or 5 x 3 x 4."""
-    end = 16 + 16 * stands
-    cells = stands + 2
-    wide = 16 * cells
-    still = [box(0, 0, 0, wide, 1.6, 64, "graphite"), box(0, 1.6, 0, wide, 2.2, 1.4, "hazard"), box(0, 1.6, 36, wide, 2, 37, "cyan", glow=True), *_furnace(), *_bridge(wide),
+def information(stands=3, bridge=True):
+    """A tandem line: furnace, one to three stands in step, a coiler and a control bridge. 5 x 3 x 4."""
+    end = 18 + 15 * stands
+    cells = math.ceil((end + 17) / 16)
+    wide = 16 * cells if stands < 3 else 80
+    still = [box(0, 0, 0, wide, 1.6, 64, "graphite"), box(0, 1.6, 0, wide, 2.2, 1.4, "hazard"), box(0, 1.6, 36, wide, 2, 37, "cyan", glow=True), *_furnace(),
              *[box(13, 10, z, end - 1, 13, z + 1.4, "gray") for z in (Z0 - 2, Z1 + .6)],
              box(16, 2.2, 38, end - 1, 4, 41, "gray"), drum("x", (0, 6, 38.4), 1.2, (16, end - 1), "copper", sides=8), drum("x", (0, 9, 38.4), 1.2, (16, end - 1), "bright", sides=8)]
     moving = []
@@ -81,7 +77,7 @@ def information(stands=3):
         still += body
         moving += parts
     # the strip: thinner and cooler after every stand
-    stops = [10, *[x for x, _ in STANDS[:stands]], end + 8]
+    stops = [10, *[x for x, _ in STANDS[:stands]], end + 8.5]
     high = (3, 2.1, 1.4, .8)
     moving.append(group([box(stops[k], LINE - .6, Z0 + 2, stops[k + 1], LINE - .6 + high[k], Z1 - 2, "hot" if k < 2 else "dull", glow=True) for k in range(stands + 1)], when=RUN))
     # scale marks riding the strip show how it speeds up as it thins
@@ -97,6 +93,8 @@ def information(stands=3):
         phase = 4 * k / marks
         moving.append(group([box(0, LINE + .1, Z0 + 2.2, 1.2, LINE + .3, Z1 - 2.2, "soot")], slide((0, 1, 0), curve(4, level, phase=phase)),
                             slide((1, 0, 0), curve(4, list(zip(times, stops)), phase=phase)), when=RUN))
+    if bridge:
+        still += _bridge()
     return rig((cells, 3, 4), group(still), moving, lamp(6, 31, 12))
 
 
@@ -209,4 +207,4 @@ def transcendent():
     return rig((7, 7, 7), still, moving)
 
 
-RIGS = {"plate_information": information, "plate_information_1": lambda: information(1), "plate_information_2": lambda: information(2), "plate_intelligent": intelligent, "plate_transcendent": transcendent}
+RIGS = {"plate_information": information, "plate_information_1": lambda: information(1, False), "plate_information_2": lambda: information(2, False), "plate_intelligent": intelligent, "plate_transcendent": transcendent}

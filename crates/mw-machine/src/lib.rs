@@ -79,7 +79,6 @@ mod persist_remote;
 mod plant;
 mod power_blocks;
 mod power_view;
-pub mod press_line;
 mod probe;
 mod recipe;
 mod remote;
