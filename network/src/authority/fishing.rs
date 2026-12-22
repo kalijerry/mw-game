@@ -54,7 +54,7 @@ impl Angling {
 /// 被这里接手的右键：只回个话，或要提交一份改动。
 pub(super) enum Used {
     Quiet(CommandReceipt),
-    Commit(Planned),
+    Commit(Box<Planned>),
 }
 
 impl Used {
@@ -66,7 +66,7 @@ impl Used {
     ) -> Result<CommandReceipt> {
         match self {
             Used::Quiet(receipt) => Ok(receipt),
-            Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, p),
+            Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
         }
     }
 }
@@ -80,7 +80,7 @@ pub(super) fn hook(
     expect_rev: u64,
 ) -> Result<Option<Used>> {
     if let Some(p) = super::treasure::plan_use(st, views, player, pos, expect_rev)? {
-        return Ok(Some(Used::Commit(p)));
+        return Ok(Some(Used::Commit(Box::new(p))));
     }
     plan_use(st, views, player, pos)
 }
@@ -143,7 +143,7 @@ fn plan_use(
     let mut stages = BaseStages::default();
     stages.player = stage;
     st.chat.tell(player, "钓到一条生鱼！".into())?;
-    Ok(Some(Used::Commit(Planned {
+    Ok(Some(Used::Commit(Box::new(Planned {
         outcome: Outcome {
             stages,
             ledger: Ledger::default(),
@@ -153,7 +153,7 @@ fn plan_use(
             handoff: None,
         },
         chunk,
-    })))
+    }))))
 }
 
 impl AuthorityState {
