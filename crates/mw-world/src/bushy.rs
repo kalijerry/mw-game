@@ -3,9 +3,9 @@
 //! 叶簇只有贴图和四边形，不改碰撞、点选与光照。朝向、倾斜和偏移由方块坐标决定，
 //! 同一棵树每次重建网格都一样。只输出朝着露出方向的那一面，被包住的树叶不加。
 
-use crate::block::BlockId;
-use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
+use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
+use crate::look::class;
 use crate::mesh::{MeshData, Vertex, FLAG_CARD};
 
 /// 叶簇半边长（方块）。贴图画 2×2 格，四周留 3 像素不用。
@@ -56,20 +56,11 @@ fn open_faces<'a>(s: &'a Sampler<'a>, pos: BlockPos) -> impl Iterator<Item = Fac
 /// 把 `chunk` 里全部叶簇加到 `mesh`。
 pub(crate) fn mesh_bushy(s: &Sampler, chunk: ChunkPos, mesh: &mut MeshData) {
     let origin = chunk.origin();
-    let (mut last, mut texture) = (BlockId(0), None);
-    for y in 0..CHUNK_SIZE {
-        for z in 0..CHUNK_SIZE {
-            for x in 0..CHUNK_SIZE {
-                let pos = origin.offset([x, y, z]);
-                let id = s.block(pos);
-                if id != last {
-                    texture = s.registry.def(id).and_then(|d| d.finish.bushy);
-                    last = id;
-                }
-                if let Some(texture) = texture {
-                    clump(s, pos, [x, y, z], texture, mesh);
-                }
-            }
+    for local in s.masks.cells(class::BUSHY) {
+        let pos = origin.offset(local);
+        let def = s.registry.def(s.block(pos));
+        if let Some(texture) = def.and_then(|d| d.finish.bushy) {
+            clump(s, pos, local, texture, mesh);
         }
     }
 }
