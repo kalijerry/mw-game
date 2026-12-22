@@ -5,6 +5,8 @@ use crate::{gameui::GameUi, storage};
 mod casting;
 mod chest;
 #[cfg(feature = "factory")]
+mod controller;
+#[cfg(feature = "factory")]
 mod covers;
 mod disposal;
 mod frame;
@@ -47,6 +49,8 @@ pub use window_ops::translate_each;
 
 pub struct VoxelUi {
     lock: locks::LockPanel,
+    #[cfg(feature = "factory")]
+    controller: controller::Panel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
     pub ui: GameUi,
@@ -118,6 +122,8 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             remote_machine: None,
             lock: Default::default(),
+            #[cfg(feature = "factory")]
+            controller: Default::default(),
             casting: None,
             chest: None,
             furnace: None,
@@ -178,12 +184,17 @@ impl VoxelUi {
             return full;
         }
         let ui = &mut self.ui;
-        ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+        let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run(c);
             self.lock.draw(c, game, self.local.online, true);
+            #[cfg(feature = "factory")]
+            self.controller.draw(c, ui);
             extra(c);
-        })
+        });
+        #[cfg(feature = "factory")]
+        self.apply_controller(game);
+        full
     }
 
     /// 取走界面产生的动作。窗口关闭后忘掉目标位置，丢出的物品由调用方扔进世界。
@@ -196,6 +207,10 @@ impl VoxelUi {
                 self.forget_remote_machine();
             }
             self.lock = Default::default();
+            #[cfg(feature = "factory")]
+            {
+                self.controller = Default::default();
+            }
             self.casting = None;
             self.chest = None;
             self.furnace = None;
