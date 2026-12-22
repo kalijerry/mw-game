@@ -77,6 +77,25 @@ fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     Ok(())
 }
 
+/// 看全局光照：白房间左红墙右绿墙，屋顶开一条天窗，后墙的门通进拐弯的石洞。
+pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
+    // 房间里面宽 11、深 13、高 5，朝南留门。
+    fill(game, -6..=6, 0..=0, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 6..=6, -13..=1, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, -13..=-13, "cloth_white")?;
+    fill(game, -6..=6, 1..=5, 1..=1, "cloth_white")?;
+    fill(game, -6..=-6, 1..=5, -12..=0, "cloth_red")?;
+    fill(game, 6..=6, 1..=5, -12..=0, "cloth_green")?;
+    fill(game, 0..=0, 1..=3, -9..=-9, "cloth_white")?;
+    fill(game, -4..=4, 6..=6, -7..=-5, "air")?;
+    fill(game, -1..=1, 1..=3, 1..=1, "air")?;
+    // 石洞：从后墙往北，再向东拐，深处没有灯。
+    fill(game, -6..=10, 1..=5, -30..=-14, "stone")?;
+    fill(game, -4..=-2, 1..=3, -26..=-13, "air")?;
+    fill(game, -1..=7, 1..=3, -26..=-24, "air")?;
+    stand(game, 0, -1)
+}
+
 /// 车、飞艇、飞机停在地上，船停在水池里。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
@@ -163,6 +182,29 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let gate = BlockPos::new(x, y + 6, z);
     mw_showcase::ctx::revive(game);
     goto(game, gate)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 展示世界的电池厂房，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == "battery-hall")
+        .ok_or("缺少电池厂房样板")?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let aisle = BlockPos::new(o.x + 4, o.y + 1, o.z + 12);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    game.teleport(Vec3::new(
+        aisle.x as f32 + 0.5,
+        aisle.y as f32 + 0.05,
+        aisle.z as f32 + 0.5,
+    ));
     settle(game, 5);
     Ok(())
 }
