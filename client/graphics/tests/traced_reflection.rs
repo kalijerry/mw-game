@@ -11,6 +11,7 @@ use mw_scene::scene::Frame;
 use mw_scene::voxel::glow::Glow;
 use mw_scene::voxel::vertex::ChunkVertex;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 // 贴图槽位：地面、挡在画面上方之外的方块、全透明的方块。
 const FLOOR: u8 = 1;
@@ -101,7 +102,11 @@ fn beam_of(r: &mut Renderer, block: Material, flags: u32) {
 }
 
 fn shot(r: &mut Renderer) -> Vec<u8> {
-    let path = std::env::temp_dir().join(format!("mw-traced-{}.png", std::process::id()));
+    // 几个测试同时跑，各存各的。
+    static SHOTS: AtomicU32 = AtomicU32::new(0);
+    let shot = SHOTS.fetch_add(1, Ordering::Relaxed);
+    let name = format!("mw-traced-{}-{shot}.png", std::process::id());
+    let path = std::env::temp_dir().join(name);
     let frame = Frame {
         eye: Vec3::new(8., 4., 0.),
         forward: Vec3::new(0., -0.7, 0.7),
