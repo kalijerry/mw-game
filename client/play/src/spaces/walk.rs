@@ -93,6 +93,8 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> FrameOutput {
+        self.dim.spaces.now_ms = now_ms;
+        self.dim.spaces.target = None;
         let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;
@@ -121,6 +123,7 @@ impl VoxelGame {
             self.dim.spaces.rider = rider;
         }
         if let Some(key) = current {
+            self.dim.spaces.note_aim(key, &out);
             self.edit_space(key, &out, input, held, survival, notices);
             (out.target, out.action, out.mining) = (None, None, MiningEvent::Idle);
         }

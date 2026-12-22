@@ -186,6 +186,9 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        if !self.command.active() {
+            self.gpu.add_turned(&view::space_marks(&self.game));
+        }
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
         let full = timed("ui", || {
