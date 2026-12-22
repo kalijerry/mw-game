@@ -1,6 +1,6 @@
 use super::map_draw::full_rect;
 use super::tests::rig;
-use mw_play::DockPoint;
+use mw_play::docks::DockPoint;
 
 fn dock(x: f32, z: f32) -> DockPoint {
     DockPoint {

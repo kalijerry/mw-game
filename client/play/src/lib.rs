@@ -71,7 +71,6 @@ mod vacuum;
 mod valve_api;
 pub mod vehicles;
 pub use dimension_api::main_dimension_slug;
-pub use docks::DockPoint;
 #[cfg(feature = "factory")]
 pub use mw_mod_structure::kiln_bricks;
 #[cfg(feature = "factory")]
@@ -86,7 +85,7 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
-mod docks;
+pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;
@@ -134,6 +133,8 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+#[cfg(feature = "factory")]
+pub mod megabuild;
 mod models;
 mod openable;
 mod output;

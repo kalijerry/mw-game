@@ -81,7 +81,7 @@ pub struct Overlay {
     pub cheats: bool,
     pub map: map_draw::MapState,
     /// 全屏地图上显示的停靠点，地图打开时由窗口循环填。
-    pub docks: Vec<mw_play::DockPoint>,
+    pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
     map_store: map_store::MapStore,

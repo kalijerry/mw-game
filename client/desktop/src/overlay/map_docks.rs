@@ -7,7 +7,7 @@ use super::map_draw::{full_rect, pos, PIXEL};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke};
 use mw_map::Viewport;
-use mw_play::DockPoint;
+use mw_play::docks::DockPoint;
 use mw_ui::i18n::tr;
 
 /// 标记离地图边的最小距离。
