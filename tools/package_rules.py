@@ -46,6 +46,7 @@ APPS = {
         "mw-world", "mw-worldgen",
     }),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
+    "mw-landmark": ("client/landmark", {"glam", "mw-scene", "mw-stream", "mw-world"}),
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
@@ -106,6 +107,7 @@ CLIENT_RUNTIME = {
     "mw-net",
     "mw-play",
     "mw-showcase",
+    "mw-landmark",
     "mw-space-mesh",
     "mw-stream",
     "mw-trials",
