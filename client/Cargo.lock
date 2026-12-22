@@ -2288,6 +2288,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
