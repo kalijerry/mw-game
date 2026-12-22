@@ -129,6 +129,12 @@ class Surfaces(unittest.TestCase):
 
         self.assertTrue(0.1 < share(CLASSIC["chest_front"], "G") < 0.5)  # straps on wood
 
+    def test_the_lantern_map_follows_its_own_cut_out(self):
+        for found, tiles in ((CLASSIC, "default"), (MODERN, "modern")):
+            for name in ("lantern_side", "lantern_side_hung"):
+                holes = Image.open(TILES[tiles] / (name + ".png")).convert("RGBA").getchannel("A").tobytes()
+                self.assertTrue(all((a > 0) == (r > 0) for a, r in zip(holes, found[name].getchannel("R").tobytes())), name)
+
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
         for name in CLASSIC:
