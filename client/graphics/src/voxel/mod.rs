@@ -31,6 +31,7 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+mod pack_tiles;
 pub(crate) mod parts;
 pub(crate) mod pipeline_set;
 mod pipelines;
@@ -46,12 +47,18 @@ mod shadow_cache;
 mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
+mod spaces;
 mod stats;
+pub mod surface;
+mod surface_array;
+#[cfg(test)]
+mod surface_tests;
 mod swap;
 pub mod textures;
 mod water;
 
 pub(crate) use pipelines::origin_layout;
+pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
 
 use crate::pipeline::Output;
@@ -112,7 +119,10 @@ pub struct VoxelRenderer {
     dynamic: DynamicRing,
     parts: parts::Parts,
     groups: [BindGroup; 3],
+    /// 材质图，只有最高档读。
+    surfaces: surface_array::Surfaces,
     chunks: ChunkTable,
+    spaces: spaces::Spaces,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
@@ -178,7 +188,8 @@ impl VoxelRenderer {
         };
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
-        Ok(Self {
+        let mut made = Self {
+            surfaces: surface_array::Surfaces::new(tiles, b.tiles),
             layouts: b.layouts,
             pipelines: b.pipelines,
             wide: None,
@@ -204,6 +215,7 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
+            spaces: spaces::Spaces::new(b.rest),
             arena: Arena::new("opaque vertex page", indices.clone()),
             translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
@@ -219,6 +231,8 @@ impl VoxelRenderer {
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
-        })
+        };
+        made.load_surfaces(device);
+        Ok(made)
     }
 }
