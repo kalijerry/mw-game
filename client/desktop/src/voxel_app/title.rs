@@ -1,13 +1,15 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
+mod create;
+mod join;
 mod manage;
 mod packs;
 mod pad;
 
 use super::{
     pacer::Pacer,
-    shell::{seed_from_input, Launch, Shell},
+    shell::{Launch, Shell},
 };
 use crate::storage;
 use glam::Vec3;
@@ -60,6 +62,9 @@ impl TitleScene {
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::ids());
+        if let Some((addr, name)) = super::remote::last_login() {
+            title = title.with_login(&addr, &name);
+        }
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
@@ -165,28 +170,10 @@ impl TitleScene {
                         TitleAction::CreateWorld {
                             seed_text,
                             profile,
+                            flat,
                             packs,
-                        } => match seed_from_input(&seed_text) {
-                            Some(seed) => {
-                                let expedition = profile == mw_ui::WorldProfileKind::Expedition;
-                                let profile = match profile {
-                                    mw_ui::WorldProfileKind::Stable => {
-                                        mw_play::WorldProfile::stable()
-                                    }
-                                    mw_ui::WorldProfileKind::Test => mw_play::WorldProfile::test(),
-                                    mw_ui::WorldProfileKind::Expedition => {
-                                        mw_play::WorldProfile::stable()
-                                    }
-                                };
-                                launch = Some(Launch::Local {
-                                    dir: storage::new_world_dir(),
-                                    seed,
-                                    profile,
-                                    packs: Some(packs),
-                                    is_new: true,
-                                    expedition,
-                                });
-                            }
+                        } => match create::launch(&seed_text, profile, flat, packs) {
+                            Some(new) => launch = Some(new),
                             None => {
                                 self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
                             }
@@ -205,15 +192,7 @@ impl TitleScene {
                             }
                         }
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
-                        TitleAction::ConnectServer {
-                            addr,
-                            trust,
-                            ticket,
-                            mode,
-                        } => match super::remote::parse_connect(&addr, &trust, &ticket, mode) {
-                            Ok(cfg) => launch = Some(Launch::Remote(cfg)),
-                            Err(err) => self.notice = Some(err),
-                        },
+                        join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
                         TitleAction::PerfTest => {
                             self.save_title_settings();
                             launch = Some(Launch::Perf);

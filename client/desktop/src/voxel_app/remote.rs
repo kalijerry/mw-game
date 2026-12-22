@@ -1,11 +1,11 @@
-//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。凭证只交给联机包，日志与错误消息不可包含密码或凭证。
 
 mod ack;
-mod connect;
+mod login;
 mod poll;
 mod vehicles;
 
-pub(super) use connect::parse_connect;
+pub(super) use login::{enter, last_login};
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
@@ -113,6 +113,7 @@ impl Play {
             pad_ui: Vec::new(),
             net: Some(session),
             peers: Default::default(),
+            own: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,

@@ -34,7 +34,7 @@ impl App {
         let tier = if trial.top_tier { Tier::Top } else { self.tier };
         let profile = mw_play::WorldProfile::stable();
         let seed = fresh_seed();
-        match Play::open(shell, Some(dir), seed, profile, None, tier, false, false) {
+        match Play::open(shell, Some(dir), seed, profile, None, tier, false, None) {
             Ok(mut play) => {
                 play.enter_trial(trial);
                 self.scene = Some(Scene::Play(Box::new(play)));
@@ -83,6 +83,11 @@ impl Play {
             if let Err(e) = self.vui.ui.give(item, count) {
                 self.set_notice(e);
             }
+        }
+        if let Some(chunks) = trial.vertical_view() {
+            self.game.set_vertical_view(chunks);
+            // 雾按水平视距算，塔顶离得远会融进天色；只把雾推远，水平加载范围不变。
+            crate::voxel_view::fit_fog(&mut self.gpu, chunks);
         }
         self.game.allow_flight(trial.creative);
         self.game.set_flying(trial.flying);
