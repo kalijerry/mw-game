@@ -206,6 +206,14 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
     assert_eq!(after.drops[0].id, 0);
     assert_eq!(after.drops[0].count, 3);
     assert!(after.location_of(0).is_overworld());
+    // 跨维度不得拾取普通世界掉落物（即使同为 space: None）。
+    st.cur_dim = mw_worldgen::dimension::DimensionId::parse("base:other").unwrap();
+    let mut cross_dim = Vec::new();
+    assert!(
+        plan_pickup(&st, PlayerId(10), 0, 0, &mut cross_dim).is_err(),
+        "non-main dimension player must not pick up overworld drop"
+    );
+    st.cur_dim = mw_worldgen::dimension::DimensionId::main();
     let grouped = group_drops_with_meta(
         after,
         &st.items,

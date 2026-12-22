@@ -47,15 +47,13 @@ impl AuthorityState {
             self.drop_field.sync(rev, terrain);
         }
         if let Some((_, drops)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-            if !drops.locs.is_empty() {
-                self.space_drops.sync(
-                    self.cur_dim.as_str(),
-                    &self.decks,
-                    &self.block_table,
-                    self.world.now_ms(),
-                    drops.locs.values().cloned(),
-                );
-            }
+            self.space_drops.sync(
+                self.cur_dim.as_str(),
+                &self.decks,
+                &self.block_table,
+                self.world.now_ms(),
+                drops.locs.values().cloned(),
+            );
         }
     }
 
@@ -107,14 +105,14 @@ impl AuthorityState {
             return Ok(());
         };
         let dim = self.cur_dim.as_str();
-        // 普通世界吸物箱只候选本维度外层空间掉落，严禁跨空间吸入相同局部坐标的舱内物品。
+        // 普通世界吸物箱只候选本维度外层空间掉落，严禁跨维度或跨空间吸入物品。
         let requests = site.candidates(
             now,
             snap.drops
                 .iter()
                 .filter(|d| {
                     let loc = snap.location_of(d.id);
-                    loc.space.is_none() && (loc.dim == dim || loc.is_overworld())
+                    loc.space.is_none() && loc.dim == dim
                 })
                 .map(|d| (d.id, d.pos)),
         );

@@ -40,7 +40,7 @@ impl DropsSystem {
             pos: d.pos,
             key: self.key_of(d.item, self.drops.data_of(d.id))?,
             count: d.count,
-            delay_ms: (d.delay * 1000.0).ceil() as u32,
+            delay_ms: (d.delay * 1000.0 - 1e-2).max(0.0).ceil() as u32,
         })
     }
     /// 仅当掉落物属于指定空间/参考系时返回只读视图，隔离相同局部坐标的不同空间。

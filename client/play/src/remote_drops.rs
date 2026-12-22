@@ -45,10 +45,7 @@ pub(crate) fn replace_chunk_drops(
     for d in drops {
         let ver = d.version.max(revision);
         if chunk(d.pos_mm) != pos
-            || state
-                .drop_high_water
-                .get(&d.id)
-                .is_some_and(|&hw| hw >= ver)
+            || state.drop_high_water.get(&d.id).is_some_and(|&hw| hw > ver)
             || state.drops.get(&d.id).is_some_and(|(_, r, _)| *r >= ver)
         {
             continue;

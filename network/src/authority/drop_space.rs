@@ -223,7 +223,7 @@ pub(super) fn plan_pickup(
         Some(a) => DropLocation::in_space(dim, a.space),
         None => DropLocation::with_frame(dim, None, mw_mod_drops::DEFAULT_FRAME),
     };
-    if !loc.same_space(&player_loc) && !(loc.is_overworld() && player_loc.space.is_none()) {
+    if !loc.same_space(&player_loc) {
         bail!("drop in different space");
     }
     let mut pile = stack_of(view, &st.items, st.players.registry())

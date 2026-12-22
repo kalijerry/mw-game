@@ -91,6 +91,9 @@ fn stale_chunk_frames_never_resurrect_or_duplicate_moved_drops() {
     assert_eq!(life.drops[&42].0, c1);
     assert_eq!(life.drop_meta[&42].space_id, Some(7));
     assert_eq!(life.drop_meta[&42].local_pos_mm, [1_000, 2_000, 3_000]);
+    // 同一修订号幂等重发不得清空当前区块内的有效掉落物。
+    game.apply_remote_scene(c1, 2, Chunk::default(), [in_c1.clone()]);
+    assert_eq!(game.remote_life.as_ref().unwrap().drops.len(), 1);
     // 物品在 c1 被移除（v3）后，旧帧 c1（v2）或 c0（v1）都不能复活它。
     game.apply_remote_scene(c1, 3, Chunk::default(), []);
     assert!(game.remote_life.as_ref().unwrap().drops.is_empty());
