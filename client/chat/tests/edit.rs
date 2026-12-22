@@ -1,3 +1,5 @@
+//! 选区、信息、区域操作与剪贴板编辑命令的解析测试。
+
 use mw_chat::EditCmd as E;
 use mw_chat::*;
 

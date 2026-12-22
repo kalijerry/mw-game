@@ -1,3 +1,5 @@
+//! 几何体、工具、笔刷、错误输入、Tab 补全与词条完整性测试。
+
 use mw_chat::EditBrushCmd as Br;
 use mw_chat::EditCmd as E;
 use mw_chat::*;
