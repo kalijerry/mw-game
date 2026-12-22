@@ -179,7 +179,7 @@ impl Site {
     }
 
     /// 让信号源的强度跟上它的状态。刚换上的件，`level` 读到的还是原来那件的强度，不能拿来比。
-    fn refresh_source(&mut self, cell: Cell, fresh: bool) {
+    pub(crate) fn refresh_source(&mut self, cell: Cell, fresh: bool) {
         let Some(level) = self.wanted(cell).and_then(Piece::source_level) else {
             return;
         };
@@ -213,13 +213,7 @@ impl Site {
         // 一次推进很多步时，同一格只留最后的样子。
         let mut writes = BTreeMap::new();
         self.stand(feet);
-        let mut done = self.done.unwrap_or(target);
-        if done > target {
-            for until in self.buttons.values_mut() {
-                *until = until.saturating_sub(done - target);
-            }
-            done = target;
-        }
+        let mut done = self.align(target);
         while done < target {
             if self.is_quiet(seen) {
                 done = target;
@@ -250,46 +244,23 @@ impl Site {
         }
     }
 
+    /// 从哪一步接着推进。第一次推进和时间倒退时对准 `target`，按着的按钮剩余时间不变。
+    fn align(&mut self, target: u64) -> u64 {
+        let done = self.done.unwrap_or(0);
+        if self.done.is_some() && done <= target {
+            return done;
+        }
+        for until in self.buttons.values_mut() {
+            *until = until.saturating_sub(done) + target;
+        }
+        target
+    }
+
     /// 再推进多少步都不会有变化。
     fn is_quiet(&self, seen: bool) -> bool {
         (self.queue.is_empty() || !seen)
             && self.buttons.is_empty()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()
-    }
-
-    fn stand(&mut self, feet: &[Cell]) {
-        if feet.is_empty() && self.stood.is_empty() {
-            return;
-        }
-        let plate = |c: &Cell| {
-            let piece = self.shown.get(c).map(|s| s.piece);
-            matches!(piece, Some(Piece::Switch(Switch::Plate, _)))
-        };
-        let stood: BTreeSet<Cell> = feet.iter().copied().filter(plate).collect();
-        let old = std::mem::replace(&mut self.stood, stood);
-        let moved: Vec<Cell> = old.symmetric_difference(&self.stood).copied().collect();
-        for cell in moved {
-            self.refresh_source(cell, false);
-            // 还没载入的压力板也要松开。
-            if !self.stood.contains(&cell) {
-                self.circuit.set_source(cell, 0);
-            }
-            self.enqueue(cell);
-        }
-    }
-
-    fn release(&mut self, step: u64) {
-        let due: Vec<Cell> = self
-            .buttons
-            .iter()
-            .filter(|(_, &until)| until <= step)
-            .map(|(&c, _)| c)
-            .collect();
-        for cell in due {
-            self.buttons.remove(&cell);
-            self.circuit.set_source(cell, 0);
-            self.enqueue(cell);
-        }
     }
 }

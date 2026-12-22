@@ -137,6 +137,75 @@ fn a_lamp_replaced_within_one_step_lights_again() {
 }
 
 #[test]
+fn a_flickering_lamp_replaced_within_one_step_looks_busy_again() {
+    let not = Piece::parse("base:signal_inverter").unwrap();
+    for offset in 0..10 {
+        let (mut site, mut blocks) = (Site::new(), BTreeMap::new());
+        site.advance(0, &[]);
+        place(&mut site, &mut blocks, [0, 0, 0], not);
+        for c in [[0, 0, 1], [1, 0, 1], [1, 0, 0], [1, 0, -1], [0, 0, -1]] {
+            place(&mut site, &mut blocks, c, Piece::Wire(0));
+        }
+        place(&mut site, &mut blocks, [2, 0, 0], LAMP);
+        let mut now = 0;
+        let mut run = |site: &mut Site, blocks: &mut _, steps: u64| {
+            for _ in 0..steps {
+                now += STEP_MS;
+                advance(site, blocks, now);
+            }
+        };
+        run(&mut site, &mut blocks, 40 + offset);
+        assert_eq!(blocks[&[2, 0, 0]], Piece::Lamp(Look::Busy));
+        site.edit([2, 0, 0], None);
+        place(&mut site, &mut blocks, [2, 0, 0], LAMP);
+        run(&mut site, &mut blocks, 20);
+        assert_eq!(
+            blocks[&[2, 0, 0]],
+            Piece::Lamp(Look::Busy),
+            "错开 {offset} 步"
+        );
+    }
+}
+
+#[test]
+fn a_replaced_latch_starts_over_whether_or_not_a_chunk_loads_in_between() {
+    let latch = Piece::parse("base:signal_latch").unwrap();
+    for load in [false, true] {
+        let (mut site, mut blocks) = (Site::new(), BTreeMap::new());
+        site.advance(0, &[]);
+        // 正面朝北：拉杆在北边一拉就置位。
+        place(&mut site, &mut blocks, [0, 0, -1], LEVER_ON);
+        place(&mut site, &mut blocks, [0; 3], latch);
+        advance(&mut site, &mut blocks, 500);
+        place(&mut site, &mut blocks, [0, 0, -1], LEVER);
+        advance(&mut site, &mut blocks, 1000);
+        assert_eq!(site.level([0; 3]), 15);
+        site.edit([0; 3], None);
+        if load {
+            site.load_chunk([64, 0, 0], 32, &[]);
+        }
+        site.edit([0; 3], Some(latch));
+        advance(&mut site, &mut blocks, 1500);
+        assert_eq!(site.level([0; 3]), 0);
+    }
+}
+
+#[test]
+fn a_button_pressed_before_the_first_advance_still_holds() {
+    for start in [0, 50, 100_000] {
+        let mut site = Site::new();
+        site.edit([0; 3], Some(Piece::Switch(Switch::Button, true)));
+        let on = (0..100)
+            .filter(|i| {
+                site.advance(start + i * STEP_MS, &[]);
+                *i > 0 && site.level([0; 3]) > 0
+            })
+            .count();
+        assert_eq!(on as u64, BUTTON_STEPS);
+    }
+}
+
+#[test]
 fn a_button_holds_for_its_full_time() {
     let mut site = Site::new();
     site.advance(0, &[]);

@@ -3,7 +3,7 @@
 //! 一批改动按“先拆、再切网、后摆、最后重连邻居”处理。并网时小网并入大网；切网见 `split`。
 
 use crate::cells::{near_key, next, Slot, FACES};
-use crate::{driver_ref, net_ref, Cell, CellMap, Circuit, Net, Op, Part, MAX_DELAY, NONE};
+use crate::{driver_ref, net_ref, Cell, CellMap, Circuit, Edit, Net, Op, Part, MAX_DELAY, NONE};
 use std::collections::BTreeMap;
 
 impl Circuit {
@@ -39,7 +39,7 @@ impl Circuit {
         let mut seeds: BTreeMap<u32, Vec<Cell>> = BTreeMap::new();
         // 元件换元件时沿用的输出。
         let mut kept: CellMap<u8> = CellMap::default();
-        for &(cell, new) in &edits {
+        for &(cell, Edit { part: new, anew }) in &edits {
             match self.cells.get(cell) {
                 Slot::Empty => continue,
                 Slot::Wire(net) => {
@@ -47,7 +47,7 @@ impl Circuit {
                     seeds.entry(net).or_default().push(cell);
                 }
                 Slot::Driver(d) => {
-                    if matches!(new, Some(Part::Gate { .. })) {
+                    if !anew && matches!(new, Some(Part::Gate { .. })) {
                         kept.insert(cell, self.value[driver_ref(d) as usize]);
                     }
                     self.remove_driver(d);
@@ -68,7 +68,7 @@ impl Circuit {
         for (net, cut) in seeds {
             self.split(net, &cut, &mut relink);
         }
-        for &(cell, new) in &edits {
+        for &(cell, Edit { part: new, .. }) in &edits {
             match new {
                 None => {}
                 Some(Part::Wire { color }) => self.add_wire(cell, color, &mut relink),

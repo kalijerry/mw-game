@@ -2,7 +2,7 @@
 //!
 //! 小端。顺序只由坐标决定，与摆放先后和内部编号无关，所以同一状态的字节唯一。
 
-use crate::{Cell, Circuit, Dir, Op, Part, Pending, MAX_DELAY, MAX_LEVEL};
+use crate::{Cell, Circuit, Dir, Edit, Op, Part, Pending, MAX_DELAY, MAX_LEVEL};
 
 const VERSION: u8 = 1;
 
@@ -129,7 +129,17 @@ impl Circuit {
                 }
                 kind => return Err(format!("未知的信号件种类 {kind}")),
             };
-            if me.edits.insert(cell, Some(part)).is_some() {
+            if me
+                .edits
+                .insert(
+                    cell,
+                    Edit {
+                        part: Some(part),
+                        anew: true,
+                    },
+                )
+                .is_some()
+            {
                 return Err("信号电路存档里有重复的格子".into());
             }
         }

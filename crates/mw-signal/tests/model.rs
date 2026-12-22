@@ -1,139 +1,10 @@
 //! 与逐步从头重算的朴素模型对照：随机摆拆、换设置、改信号源，两边每一步都要一致。
 
-use mw_signal::{Activity, Cell, Change, Circuit, Dir, Op, Part};
+use mw_signal::{Activity, Cell, Circuit, Dir, Op, Part};
 use std::collections::{BTreeMap, BTreeSet};
 
-const FACES: [Cell; 6] = [
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-];
-
-fn add(a: Cell, b: Cell) -> Cell {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-
-/// 朴素模型：不缓存网，每步沿线搜索。
-#[derive(Default)]
-struct Model {
-    parts: BTreeMap<Cell, Part>,
-    out: BTreeMap<Cell, u8>,
-    goal: BTreeMap<Cell, u8>,
-    sink: BTreeMap<Cell, u8>,
-    queue: Vec<(u64, Cell, u8)>,
-    now: u64,
-}
-
-impl Model {
-    fn place(&mut self, c: Cell, part: Option<Part>) {
-        if self.parts.get(&c).copied() == part {
-            return;
-        }
-        let gate = |p: Option<&Part>| matches!(p, Some(Part::Gate { .. } | Part::Source));
-        let keep = gate(self.parts.get(&c)) && matches!(part, Some(Part::Gate { .. }));
-        let level = if keep { self.out[&c] } else { 0 };
-        self.queue.retain(|q| q.1 != c);
-        for m in [&mut self.out, &mut self.goal, &mut self.sink] {
-            m.remove(&c);
-        }
-        self.parts.remove(&c);
-        let Some(part) = part else { return };
-        self.parts.insert(c, part);
-        match part {
-            Part::Sink => drop(self.sink.insert(c, 0)),
-            Part::Wire { .. } => {}
-            _ => {
-                self.out.insert(c, level);
-                self.goal.insert(c, level);
-            }
-        }
-    }
-
-    fn net(&self, start: Cell) -> u8 {
-        let kind = self.parts[&start];
-        let (mut seen, mut stack, mut best) = (BTreeSet::from([start]), vec![start], 0);
-        while let Some(c) = stack.pop() {
-            for f in FACES {
-                let n = add(c, f);
-                match self.parts.get(&n) {
-                    Some(p @ Part::Wire { .. }) if *p == kind => {
-                        if seen.insert(n) {
-                            stack.push(n);
-                        }
-                    }
-                    Some(Part::Wire { .. }) | None => {}
-                    Some(_) => best = best.max(self.given(n, c)),
-                }
-            }
-        }
-        best
-    }
-
-    /// `at` 上的件（线除外）给 `to` 格的强度。
-    fn given(&self, at: Cell, to: Cell) -> u8 {
-        match self.parts.get(&at) {
-            Some(Part::Source) => self.out[&at],
-            Some(Part::Gate { dir, .. }) if dir.from(at) == to => self.out[&at],
-            _ => 0,
-        }
-    }
-
-    fn seen_from(&self, at: Cell, to: Cell) -> u8 {
-        match self.parts.get(&at) {
-            Some(Part::Wire { .. }) => self.net(at),
-            _ => self.given(at, to),
-        }
-    }
-
-    fn step(&mut self) -> Vec<Change> {
-        for (t, c, v) in std::mem::take(&mut self.queue) {
-            if t == self.now {
-                self.out.insert(c, v);
-            } else {
-                self.queue.push((t, c, v));
-            }
-        }
-        let mut changes = Vec::new();
-        for (&c, &part) in &self.parts {
-            match part {
-                Part::Gate { op, dir, delay } => {
-                    let [a, l, r] = [2, 3, 1].map(|q| self.seen_from(dir.turned(q).from(c), c));
-                    let held = self.goal[&c];
-                    let v = op.eval(a, l, r, held);
-                    if v != held {
-                        self.goal.insert(c, v);
-                        self.queue.push((self.now + u64::from(delay), c, v));
-                    }
-                }
-                Part::Sink => {
-                    let new = FACES.iter().map(|&f| self.seen_from(add(c, f), c)).max();
-                    let (old, new) = (self.sink[&c], new.unwrap_or(0));
-                    if old != new {
-                        changes.push(Change { cell: c, old, new });
-                    }
-                }
-                _ => {}
-            }
-        }
-        for c in &changes {
-            self.sink.insert(c.cell, c.new);
-        }
-        self.now += 1;
-        changes
-    }
-
-    fn level(&self, c: Cell) -> u8 {
-        match self.parts.get(&c) {
-            None => 0,
-            Some(Part::Wire { .. }) => self.net(c),
-            Some(Part::Sink) => self.sink[&c],
-            Some(_) => self.out[&c],
-        }
-    }
-}
+mod naive;
+use naive::{add, Model};
 
 struct Rng(u64);
 
@@ -198,16 +69,27 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
         };
         let edited_before: BTreeMap<Cell, u8> =
             model.parts.keys().map(|&c| (c, model.level(c))).collect();
-        let mut batch = BTreeMap::new();
+        // 同一步内可以多次改同一格，也常有拆了又原样摆回的。
+        let mut batch = Vec::new();
         for _ in 0..burst {
-            batch.insert(rng.cell(side), rng.part());
+            let c = rng.cell(side);
+            if rng.below(4) == 0 {
+                batch.push((c, None));
+                batch.push((c, model.parts.get(&c).copied()));
+            } else {
+                batch.push((c, rng.part()));
+            }
         }
         match step {
             10 => batch.extend(clocks.iter().map(|&(c, p)| (c, Some(p)))),
             30 => batch.extend(clocks.iter().map(|&(c, _)| (c, None))),
             _ => {}
         }
-        for (&c, &p) in &batch {
+        for &(c, p) in &batch {
+            // 读强度前提早生效，不该改变结果。
+            if rng.below(16) == 0 {
+                real.settle();
+            }
             real.place(c, p);
             model.place(c, p);
         }
@@ -241,7 +123,7 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
         for (c, p) in &model.parts {
             let moved = edited_before.get(c).is_some_and(|&v| v != model.level(*c));
             let wire = matches!(p, Part::Wire { .. });
-            if moved && !wire && !reloaded && !batch.contains_key(c) {
+            if moved && !wire && !reloaded && !batch.iter().any(|b| b.0 == *c) {
                 assert!(seen.contains(c), "种子 {seed} 第 {step} 步漏报 {c:?}");
             }
         }

@@ -16,6 +16,7 @@ mod piece;
 mod site;
 mod site_look;
 mod site_save;
+mod site_switch;
 
 pub use blocks::{register_blocks, Pieces};
 pub use mw_signal::{Cell, Change};

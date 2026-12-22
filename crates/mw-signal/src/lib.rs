@@ -38,6 +38,14 @@ pub type Cell = [i32; 3];
 /// 最大信号强度。
 pub const MAX_LEVEL: u8 = 15;
 
+/// 一格还没生效的摆放。
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Edit {
+    pub part: Option<Part>,
+    /// 中间拆掉过，状态从头开始。
+    pub anew: bool,
+}
+
 /// 一个受控端的输入强度变化。`old` 为 0 且 `new` 大于 0 就是上升沿。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Change {
@@ -160,7 +168,7 @@ pub struct Circuit {
     pub(crate) sink_order: Vec<u32>,
     pub(crate) wheel: Vec<Vec<Pending>>,
     pub(crate) now: u64,
-    pub(crate) edits: CellMap<Option<Part>>,
+    pub(crate) edits: CellMap<Edit>,
     pub(crate) changes: Vec<Change>,
     /// 有活动记录的件：驱动件编号乘二，受控端编号乘二加一。
     pub(crate) flipped: Vec<u32>,
@@ -184,23 +192,34 @@ impl Circuit {
 
     /// 没有任何件，也没有待处理的摆放。
     pub fn is_empty(&self) -> bool {
-        self.cells.is_empty() && self.edits.values().all(Option::is_none)
+        self.cells.is_empty() && self.edits.values().all(|e| e.part.is_none())
     }
 
     /// 在 `cell` 摆上一件，`None` 是拆掉。同一步内多次改同一格以最后一次为准，下一步开始时一起生效。
-    /// 元件换成另一种元件（例如改延时）时保留当前输出；摆上与原来相同的件没有效果。
+    /// 元件换成另一种元件（例如改延时）时保留当前输出；摆上与现有相同的件没有效果。
+    /// 拆掉再摆回来是一件新的，不沿用原来的状态，与两次改动之间有没有生效过无关。
     pub fn place(&mut self, cell: Cell, part: Option<Part>) {
-        if self.placed(cell) == part {
+        let now = self.part(cell);
+        if now == part {
+            return;
+        }
+        // 元件或信号源原地换成元件，输出接着用。
+        let kept = matches!(now, Some(Part::Gate { .. } | Part::Source))
+            && matches!(part, Some(Part::Gate { .. }));
+        let anew = !kept || self.edits.get(&cell).is_some_and(|e| e.anew);
+        // 信号线自己没有状态，拆了又摆回等于没动。
+        let stateless = matches!(part, None | Some(Part::Wire { .. }));
+        if self.placed(cell) == part && (stateless || !anew) {
             self.edits.remove(&cell);
         } else {
-            self.edits.insert(cell, part);
+            self.edits.insert(cell, Edit { part, anew });
         }
     }
 
     /// `cell` 上的件，已算上还没生效的摆放。
     pub fn part(&self, cell: Cell) -> Option<Part> {
         match self.edits.get(&cell) {
-            Some(p) => *p,
+            Some(e) => e.part,
             None => self.placed(cell),
         }
     }
