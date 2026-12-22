@@ -22,6 +22,17 @@ pub use pump::{Pump, PumpState, PumpView, PUMP_ID};
 use mw_runtime::sites::{SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module};
 
+/// 废城地图包清单。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "expedition",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["expedition"],
+    domains: &["base:exp_depot", "base:exp_locker", "base:exp_pump"],
+};
+
 /// 登记台快照。
 pub type DepotSnapshot = SiteViews<DepotView>;
 /// 泵站快照。
