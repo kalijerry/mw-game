@@ -80,6 +80,10 @@ fn two_players_share_one_car() {
         all.iter()
             .all(|c| c.ready && c.game.block(CORE).is_some_and(|b| b.0 != 0))
     });
+    // 互相看得见，说明服务端已经收到两个人的位置，这时才接受右键。
+    s.run("互相看见", idle, |all| {
+        all.iter().all(|c| !c.others.is_empty())
+    });
 
     // 右键核心：车出发，人坐上去，地上的方块没了，另一个人也看得见。
     let mid = |p: BlockPos| Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5);

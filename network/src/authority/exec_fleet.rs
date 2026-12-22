@@ -45,7 +45,7 @@ fn apply(
     };
     let player = who.0;
     st.ensure_player(player, ticket, now)?;
-    let feet = st.player_position(player).context("not placed yet")?;
+    let feet = st.player_position(player).context("刚进场，再点一次")?;
     let eye = [feet[0], feet[1] + EYE, feet[2]];
     let key = SpaceKey(id);
     let game_now = st.world.now_ms();
