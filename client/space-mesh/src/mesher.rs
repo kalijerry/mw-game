@@ -139,6 +139,8 @@ impl RingMesher {
                 revision: self.revision,
                 opaque: join(faces.iter().map(|f| &f[0])),
                 translucent: join(faces.iter().map(|f| &f[1])),
+                // 渲染器只给主世界的灯算影子，坐标也按主世界；环上的灯光已经在顶点里。
+                lamps: Vec::new(),
             });
         }
         out
