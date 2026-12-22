@@ -64,6 +64,11 @@ fn a_window_round_trips_with_and_without_a_generator() {
         meter: Some(mw_factory_host::MeterReadout {
             power: 20,
             totals: [200, 600, 700, u64::MAX],
+            health: mw_factory_host::GridHealth {
+                demand: 40,
+                short: 10,
+                shed: Some(mw_factory_host::PowerClass::Background),
+            },
         }),
         ..sample()
     };
@@ -104,10 +109,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数与四段累计（40）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
-    // 没有配方、阀门、计量表和记录仪时尾部正好 76 字节。
-    let flag = bytes.len() - 76;
-    assert_eq!(&bytes[flag..], &[0; 76]);
+    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
+    // 没有配方、阀门、计量表和记录仪时尾部正好 93 字节。
+    let flag = bytes.len() - 93;
+    assert_eq!(&bytes[flag..], &[0; 93]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -120,7 +125,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 69;
+    let flag = bytes.len() - 86;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -133,7 +138,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 44;
+    let flag = bytes.len() - 61;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());

@@ -11,6 +11,7 @@ mod bus_rules;
 mod diode;
 mod drive;
 mod extra;
+mod health;
 mod local;
 mod meter;
 mod skeleton;
@@ -36,6 +37,7 @@ pub struct Network {
 
 pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
+pub use health::GridHealth;
 
 #[derive(Default)]
 pub struct CableMap {

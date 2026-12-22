@@ -5,7 +5,7 @@
 //! 秒内的短暂波动按采样值计。累计窗口复用 `mw-gridstore` 的计量规则，随存档保存。
 
 use mw_gridstore::{Meter, Window};
-use mw_machine::Factory;
+use mw_machine::{Factory, GridHealth, PowerClass};
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 
@@ -21,6 +21,19 @@ pub struct MeterReadout {
     pub power: u64,
     /// 最近 10 秒、1 分钟、10 分钟、1 小时经过的电量（单位）。
     pub totals: [u64; 4],
+    /// 计量表所在电网此刻的供需，查看时现算。
+    pub health: GridHealth,
+}
+
+/// 窗口编码里的受影响档位：0 为不缺电。
+pub(crate) fn shed_class(code: u8) -> Result<Option<PowerClass>, String> {
+    Ok(match code {
+        0 => None,
+        1 => Some(PowerClass::Protected),
+        2 => Some(PowerClass::Normal),
+        3 => Some(PowerClass::Background),
+        _ => return Err("供电档位不对".into()),
+    })
 }
 
 #[derive(Default)]
