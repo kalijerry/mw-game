@@ -36,6 +36,8 @@ pub(crate) struct PipelineSet {
     pub far_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
     pub plant_shadow: Option<RenderPipeline>,
+    /// 画灯影，最高档才有。
+    pub lamp_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，最高档才有。
@@ -54,6 +56,9 @@ pub(crate) struct Layouts {
     shadowed: PipelineLayout,
     shadow: BindGroupLayout,
     lighting: PipelineLayout,
+    /// 打光通道的，比 `lighting` 多一组灯影。
+    lit: PipelineLayout,
+    lamps: super::lamp_maps::Layout,
     pub(super) geometry: BindGroupLayout,
     wet: PipelineLayout,
     pub(super) water: BindGroupLayout,
@@ -78,7 +83,15 @@ impl Layouts {
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let geometry = super::geometry_group::layout(device);
         let water = water_pipelines::layout(device);
+        let lamps = super::lamp_maps::Layout::new(device, globals, tiles, origins);
         Self {
+            lit: layout(&[
+                Some(globals),
+                Some(&geometry),
+                Some(&lamps.maps),
+                Some(&shadow),
+            ]),
+            lamps,
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
             geometry,
@@ -96,13 +109,10 @@ impl Layouts {
         let area = pack.tier.shadow_map()?;
         let caps = pack.caps();
         let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
-        Some(super::shadow::create(
-            device,
-            &self.shadow,
-            area,
-            caps.far_shadow,
-            clouds,
-        ))
+        let mut shadow = super::shadow::create(device, &self.shadow, area, caps.far_shadow, clouds);
+        let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
+        shadow.lamps = caps.deferred.then(lamps);
+        Some(shadow)
     }
 
     /// 云图换了尺寸后重建第 3 组。
@@ -184,7 +194,7 @@ impl Layouts {
             },
             light: caps
                 .deferred
-                .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
+                .then(|| deferred::light_pipeline(device, &module, &self.lit, output)),
             translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
             water: caps
                 .deferred
@@ -204,6 +214,11 @@ impl Layouts {
                 .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
             shadow: shadowed.then(|| depth_only("shadow_vs", None)),
             far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs", None)),
+            lamp_shadow: caps.deferred.then(|| {
+                let layout = &self.lamps.cast;
+                let cut = Some("lamp_shadow_fs");
+                super::shadow::pipeline(device, &module, layout, "lamp_shadow_vs", cut)
+            }),
             plant_shadow: caps
                 .deferred
                 .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"))),

@@ -36,7 +36,10 @@ fn ahead_of(depth: f32) -> f32 {
     let shape = textureLoad(shape_map, p, 0);
     let lit = textureLoad(light_map, p, 0);
     let base = albedo(textureLoad(albedo_map, p, 0).rgb);
-    let light = received(to + g.eye_time.xyz, unfold(shape.xy), lit, shape.z) + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
+    let world = to + g.eye_time.xyz;
+    let n = unfold(shape.xy);
+    // 灯光单独算，`received` 里的方块光留空。
+    let light = received(world, n, vec4(lit.x, 0., lit.zw), shape.z) + lamps_on(world, n, lit.y) * shape.z + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
     // 自己发光的方块不看四周的光。
     let glow = select(0., 2.4, lit.z > 0.5 && on(FX_LAMP));
     return vec4(into_sky(base * max(light, vec3(glow)), to), 1.);

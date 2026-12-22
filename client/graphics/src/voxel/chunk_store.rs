@@ -100,6 +100,7 @@ impl VoxelRenderer {
                     &m.translucent,
                     &self.layers,
                 ),
+                lamps: m.lamps.clone(),
             };
             self.chunks.insert(m.key, chunk);
             self.shadow_changed(ChunkChange::Uploaded(m.key));

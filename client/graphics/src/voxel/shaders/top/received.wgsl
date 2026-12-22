@@ -7,7 +7,7 @@ fn lamp_light(block: f32) -> vec3<f32> {
     let near = smoothstep(0., 0.2, block) / (1. + 0.6 * away * away);
     if !on(FX_LAMP) { return vec3(0.9, 0.8, 0.65) * block * block * 0.5; }
     // 越远越红，近处偏黄。
-    return vec3(1.9, 0.87, 0.30) * vec3(near, near * mix(0.75, 1., near), near * mix(0.5, 1., near));
+    return vec3(0.80, 0.52, 0.29) * vec3(near, near * mix(0.75, 1., near), near * mix(0.5, 1., near));
 }
 
 // `lit` 是天光、方块光、发光、透光，`ao` 是遮蔽。

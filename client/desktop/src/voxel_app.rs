@@ -104,6 +104,15 @@ struct Play {
     command: command::Command,
 }
 
+/// 滚轮这一下的方向，向上为 1。
+fn notch(delta: MouseScrollDelta) -> i32 {
+    let y = match delta {
+        MouseScrollDelta::LineDelta(_, y) => y,
+        MouseScrollDelta::PixelDelta(v) => v.y as f32,
+    };
+    y.signum() as i32
+}
+
 impl Play {
     fn into_shell(mut self) -> Shell {
         self.invalidate_snapshot();
@@ -274,22 +283,12 @@ impl Play {
                 self.mouse_button(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
-                self.overlay.map.zoom(y.signum() as i32);
+                self.overlay.map.zoom(notch(delta))
             }
             WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
                 self.command_wheel(delta)
             }
-            WindowEvent::MouseWheel { delta, .. } if self.locked => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
-                self.scroll -= y.signum() as i32;
-            }
+            WindowEvent::MouseWheel { delta, .. } if self.locked => self.scroll -= notch(delta),
             _ => {}
         }
         Ok(())

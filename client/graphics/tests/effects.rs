@@ -42,6 +42,7 @@ fn scene() -> ChunkMesh {
         revision: 1,
         opaque,
         translucent,
+        ..Default::default()
     }
 }
 
@@ -235,7 +236,7 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
             key: [x, 0, 0],
             revision: 1,
             opaque,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }
     };
     for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
@@ -273,7 +274,7 @@ fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
             key: [0; 3],
             revision: 2,
             opaque: floor,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }],
     );
     let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();
