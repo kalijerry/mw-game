@@ -45,7 +45,7 @@ pub(super) fn reaches(feet: [f64; 3], pos: [i32; 3], bonus: u32) -> bool {
 }
 
 /// 身体与 `cell` 相交的在线玩家数。
-fn inside(players: &[(PlayerId, [f32; 3])], cell: BlockPos) -> usize {
+pub(super) fn inside(players: &[(PlayerId, [f32; 3])], cell: BlockPos) -> usize {
     let c = [cell.x, cell.y, cell.z].map(|v| v as f32);
     players
         .iter()

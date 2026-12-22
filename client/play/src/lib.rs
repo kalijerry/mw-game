@@ -75,6 +75,8 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+#[cfg(feature = "factory")]
+mod furnace_device;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
@@ -95,6 +97,7 @@ mod host;
 mod hub_store;
 mod hunger;
 pub mod i18n;
+mod keep_loaded;
 #[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
@@ -134,6 +137,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pockets;
 mod production;
 mod production_api;
 mod production_hooks;

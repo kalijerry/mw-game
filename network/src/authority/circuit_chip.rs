@@ -22,7 +22,7 @@ use std::collections::BTreeSet;
 /// 日志域名，也是修订的存档域名。
 pub(super) const DOMAIN: &str = "authority-circuit-chip";
 /// 命令编号，见 `command_codec`。
-const TAG: u8 = 22;
+const TAG: u8 = 23;
 const AREA: u8 = 0;
 const COPY: u8 = 1;
 
