@@ -14,7 +14,7 @@ const CLASS_NAME: &std::ffi::CStr = c"MTLFXSpatialScalerDescriptor";
 
 /// `MTLFXSpatialScalerColorProcessingMode`。
 const COLOR_PERCEPTUAL: isize = 0;
-const COLOR_LINEAR: isize = 1;
+const COLOR_HDR: isize = 2;
 
 /// 固定尺寸的 `MTLFXSpatialScaler`。
 pub(crate) struct SpatialScaler {
@@ -31,7 +31,7 @@ impl SpatialScaler {
         fx::supports_device(CLASS_NAME, device)
     }
 
-    /// 创建指定尺寸的空域放大器；`linear` 为真时使用线性色彩模式，否则使用感知（sRGB）模式。
+    /// 创建指定尺寸的空域放大器；`linear` 为真时使用 HDR 线性模式，否则使用感知（sRGB）模式。
     pub(crate) fn new(
         device: &Device,
         render: [u32; 2],
@@ -42,11 +42,7 @@ impl SpatialScaler {
             return Err("无效的空域超分尺寸".into());
         }
         let cls = fx::class(CLASS_NAME).ok_or("找不到系统自带的空域超分")?;
-        let mode = if linear {
-            COLOR_LINEAR
-        } else {
-            COLOR_PERCEPTUAL
-        };
+        let mode = if linear { COLOR_HDR } else { COLOR_PERCEPTUAL };
         // SAFETY: 选择子与 `MTLFXSpatialScaler.h` 一致。
         unsafe {
             let hal = device.as_hal::<Metal>().ok_or("不是 Metal 设备")?;

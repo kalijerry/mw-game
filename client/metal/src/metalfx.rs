@@ -173,6 +173,7 @@ impl MetalFxEngine {
         targets: &Targets,
         current_display: &ProtocolObject<dyn MTLTexture>,
         step: &CameraStep,
+        upscaled: bool,
     ) -> bool {
         let Some(interp) = &self.interpolator else {
             return false;
@@ -180,6 +181,11 @@ impl MetalFxEngine {
         if !targets.has_prev_display {
             return false;
         }
+        let jitter = if upscaled {
+            [0.0, 0.0]
+        } else {
+            [step.jitter.x, step.jitter.y]
+        };
         interp.encode(
             cmd,
             &InterpolateInputs {
@@ -193,7 +199,7 @@ impl MetalFxEngine {
                 far_plane: step.far,
                 fov_deg: step.fovy_rad.to_degrees(),
                 aspect_ratio: step.aspect,
-                jitter: [step.jitter.x, step.jitter.y],
+                jitter,
                 reset: step.reset,
             },
         );

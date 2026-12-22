@@ -63,6 +63,8 @@ impl SceneUniforms {
     }
 }
 
+type CubeBatch = (usize, Retained<ProtocolObject<dyn MTLBuffer>>);
+
 /// 场景渲染器：持有天空、立方体、深度状态和全屏解析管线。
 pub(crate) struct ScenePass {
     sky_pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
@@ -73,8 +75,6 @@ pub(crate) struct ScenePass {
     linear_sampler: Retained<ProtocolObject<dyn MTLSamplerState>>,
     unit_vb: Retained<ProtocolObject<dyn MTLBuffer>>,
     unit_ib: Retained<ProtocolObject<dyn MTLBuffer>>,
-    instance_buf: Option<Retained<ProtocolObject<dyn MTLBuffer>>>,
-    instance_cap: usize,
 }
 
 impl ScenePass {
@@ -120,8 +120,6 @@ impl ScenePass {
             linear_sampler,
             unit_vb,
             unit_ib,
-            instance_buf: None,
-            instance_cap: 0,
         })
     }
 
@@ -165,24 +163,23 @@ impl ScenePass {
             encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
         }
 
-        let count = self.upload_cubes(device, frame)?;
-        if count > 0 {
-            encoder.setRenderPipelineState(&self.cube_pso);
-            encoder.setDepthStencilState(Some(&self.depth_write));
-            let ibuf = self.instance_buf.as_ref().expect("已上传非空实例缓冲");
-            // SAFETY: 顶点/实例/索引缓冲均归属同一设备且长度匹配。
-            unsafe {
-                encoder.setVertexBuffer_offset_atIndex(Some(&self.unit_vb), 0, 1);
-                encoder.setVertexBuffer_offset_atIndex(Some(ibuf), 0, 2);
-                encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset_instanceCount(
-                    MTLPrimitiveType::Triangle,
-                    36,
-                    MTLIndexType::UInt32,
-                    &self.unit_ib,
-                    0,
-                    count,
-                );
-            }
+        let Some((count, ibuf)) = self.upload_cubes(device, frame)? else {
+            return Ok(0);
+        };
+        encoder.setRenderPipelineState(&self.cube_pso);
+        encoder.setDepthStencilState(Some(&self.depth_write));
+        // SAFETY: 顶点/每帧独立实例/索引缓冲均归属同一设备且长度匹配，由命令缓冲持有至执行完毕。
+        unsafe {
+            encoder.setVertexBuffer_offset_atIndex(Some(&self.unit_vb), 0, 1);
+            encoder.setVertexBuffer_offset_atIndex(Some(&ibuf), 0, 2);
+            encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset_instanceCount(
+                MTLPrimitiveType::Triangle,
+                36,
+                MTLIndexType::UInt32,
+                &self.unit_ib,
+                0,
+                count,
+            );
         }
         Ok(count as u32)
     }
@@ -224,13 +221,13 @@ impl ScenePass {
     }
 
     fn upload_cubes(
-        &mut self,
+        &self,
         device: &ProtocolObject<dyn MTLDevice>,
         frame: &Frame<'_>,
-    ) -> Result<usize, String> {
+    ) -> Result<Option<CubeBatch>, String> {
         let total = frame.landscape.len() + frame.structures.len() + frame.moving.len();
         if total == 0 {
-            return Ok(0);
+            return Ok(None);
         }
         let mut instances = Vec::with_capacity(total);
         for cube in frame
@@ -242,26 +239,17 @@ impl ScenePass {
             instances.push(pack_cube(cube));
         }
         let bytes: &[u8] = bytemuck::cast_slice(&instances);
-        if total > self.instance_cap || self.instance_buf.is_none() {
-            let cap = total.next_power_of_two().max(64);
-            let len = cap * std::mem::size_of::<CubeInstance>();
-            let buf = device
-                .newBufferWithLength_options(len, MTLResourceOptions::StorageModeShared)
-                .ok_or_else(|| "分配立方体实例 MTLBuffer 失败".to_string())?;
-            self.instance_buf = Some(buf);
-            self.instance_cap = cap;
+        // SAFETY: `bytes` 有效且非空，Metal 按值拷贝到每帧独立的 `MTLBuffer`，避免异步帧间竞态。
+        let buf = unsafe {
+            let ptr = NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void);
+            device.newBufferWithBytes_length_options(
+                ptr,
+                bytes.len(),
+                MTLResourceOptions::StorageModeShared,
+            )
         }
-        if let Some(buf) = &self.instance_buf {
-            // SAFETY: 缓冲容量 >= `bytes.len()` 且为 Shared 模式。
-            unsafe {
-                std::ptr::copy_nonoverlapping(
-                    bytes.as_ptr(),
-                    buf.contents().as_ptr().cast::<u8>(),
-                    bytes.len(),
-                );
-            }
-        }
-        Ok(total)
+        .ok_or_else(|| "分配立方体实例 MTLBuffer 失败".to_string())?;
+        Ok(Some((total, buf)))
     }
 }
 

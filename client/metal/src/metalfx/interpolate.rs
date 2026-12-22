@@ -25,7 +25,7 @@ pub(crate) struct InterpolateInputs<'a> {
 /// 原生 `MTLFXFrameInterpolator`（输入深度/运动为 `render_size`，输入/输出颜色为 `output_size`）。
 pub(crate) struct NativeFrameInterpolator {
     raw: Retained<NSObject>,
-    render_size: [u32; 2],
+    output_size: [u32; 2],
 }
 
 impl NativeFrameInterpolator {
@@ -69,7 +69,7 @@ impl NativeFrameInterpolator {
             let _: () = msg_send![&raw, setDepthReversed: false];
             let _: () = msg_send![&raw, setIsUITextureComposited: false];
 
-            Ok(Self { raw, render_size })
+            Ok(Self { raw, output_size })
         }
     }
 
@@ -88,8 +88,8 @@ impl NativeFrameInterpolator {
             let _: () = msg_send![raw, setDepthTexture: Some::<&RawTex>(i.depth)];
             let _: () = msg_send![raw, setMotionTexture: Some::<&RawTex>(i.motion)];
             let _: () = msg_send![raw, setOutputTexture: Some::<&RawTex>(i.output)];
-            let _: () = msg_send![raw, setMotionVectorScaleX: self.render_size[0] as f32];
-            let _: () = msg_send![raw, setMotionVectorScaleY: self.render_size[1] as f32];
+            let _: () = msg_send![raw, setMotionVectorScaleX: self.output_size[0] as f32];
+            let _: () = msg_send![raw, setMotionVectorScaleY: self.output_size[1] as f32];
             let _: () = msg_send![raw, setDeltaTime: i.delta_time];
             let _: () = msg_send![raw, setNearPlane: i.near_plane];
             let _: () = msg_send![raw, setFarPlane: i.far_plane];

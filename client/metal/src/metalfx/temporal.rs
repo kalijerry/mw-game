@@ -48,8 +48,30 @@ impl NativeTemporalScaler {
             if !supported {
                 return Err("当前 Metal 设备不支持 MTLFXTemporalScaler".into());
             }
-            let min_scale: f32 = msg_send![cls, supportedInputContentMinScaleForDevice: device];
-            let max_scale: f32 = msg_send![cls, supportedInputContentMaxScaleForDevice: device];
+            let has_min: bool =
+                msg_send![cls, respondsToSelector: sel!(supportedInputContentMinScaleForDevice:)];
+            let has_max: bool =
+                msg_send![cls, respondsToSelector: sel!(supportedInputContentMaxScaleForDevice:)];
+            let min_scale = if has_min {
+                let v: f32 = msg_send![cls, supportedInputContentMinScaleForDevice: device];
+                if v.is_finite() && v > 0.0 {
+                    v
+                } else {
+                    1.0
+                }
+            } else {
+                1.0
+            };
+            let max_scale = if has_max {
+                let v: f32 = msg_send![cls, supportedInputContentMaxScaleForDevice: device];
+                if v.is_finite() && v >= min_scale {
+                    v
+                } else {
+                    3.0
+                }
+            } else {
+                3.0
+            };
             let ratio_x = output_size[0] as f32 / render_size[0].max(1) as f32;
             let ratio_y = output_size[1] as f32 / render_size[1].max(1) as f32;
             if ratio_x < min_scale
