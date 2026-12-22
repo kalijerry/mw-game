@@ -2212,6 +2212,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-zone",
 ]
 
 [[package]]
@@ -2592,6 +2593,7 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "serde_json",
 ]
 
@@ -2640,6 +2642,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-zone"
+version = "0.2.0"
 
 [[package]]
 name = "naga"
