@@ -120,17 +120,13 @@ fn part_lit(i: In, p: Part) -> In {
     return outward(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
 }
 
-// 与 shaders/surface.wgsl 的同名常量相同。
-const SWAY_Z = 0.9004467;
-const SWAY_X = 0.800738;
-
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
     var p = i.pos + origins[inst].xyz;
     let flags = i.a.w >> 2u;
     let t = g.eye_time.w;
     if (flags & 1u) != 0u {
-        p.x += sin(t * 1.7 + p.z * SWAY_Z + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * SWAY_X) * 0.04;
+        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
     }
     if (flags & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;

@@ -233,3 +233,24 @@ impl Parts {
         queue.write_buffer(&self.buffer, 0, bytemuck::bytes_of(&data));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// 渲染原点每次挪 4096 格的倍数，盒子排整数个，雨滴才不会换地方。
+    #[test]
+    fn the_box_repeats_every_time_the_origin_moves() {
+        let sides = super::SOURCE
+            .lines()
+            .find_map(|l| l.strip_prefix("const BOX = vec3("))
+            .unwrap();
+        let sides: Vec<f64> = sides
+            .trim_end_matches(");")
+            .split(", ")
+            .map(|n| n.parse().unwrap())
+            .collect();
+        for side in [sides[0], sides[2]] {
+            let count = 4096. / side;
+            assert!((count - count.round()).abs() < 1e-9, "{side}");
+        }
+    }
+}

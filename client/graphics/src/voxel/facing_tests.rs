@@ -43,8 +43,8 @@ fn quad(part: &mut MeshPart, mid: Vec3, (u, v): (Vec3, Vec3), look: (usize, u8))
 fn swayed(v: &ChunkVertex, origin: Vec3, t: f32) -> Vec3 {
     let mut p = Vec3::from(v.pos) + origin;
     if v.flags & flags::SWAY != 0 {
-        p.x += (t * 1.7 + p.z * 0.9004467 + p.y).sin() * 0.04;
-        p.z += (t * 1.3 + p.x * 0.800738).cos() * 0.04;
+        p.x += (t * 1.7 + p.z * 0.9 + p.y).sin() * 0.04;
+        p.z += (t * 1.3 + p.x * 0.8).cos() * 0.04;
     }
     p - origin
 }
