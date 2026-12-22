@@ -58,10 +58,10 @@ fn sea_at(height: f32) -> f32 {
     return sea;
 }
 // 四张波形图各剩几成。大浪要很长的风程，细波很快就长足；
-// 不大不小的多是河，水流搅得比同样风吹的海面还碎。
-fn chop(size: f32) -> vec4<f32> {
+// 比水塘大又不是海的多是河，水流搅得比同样风吹的海面还碎。
+fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
-    let stirred = vec4(0.3, 0.9, 0.9, 0.9) * 4. * t * (1. - t);
+    let stirred = vec4(0.3, 0.9, 1.4, 1.4) * smoothstep(0., 0.35, t) * (1. - sea);
     return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred);
 }
 

@@ -29,6 +29,8 @@ const FINEST = 0.0004;
 // 沿像素拉长的方向取几次波形。
 const TAPS_WAVE = 8;
 const STEPS = 40;
+// 夜里眼睛适应了暗处，月光的碎光全按真亮度画会连成一片白，收到这么多，才看得出一粒一粒。
+const MOON_GLINT = 0.08;
 
 struct Slope {
     at: vec2<f32>,
@@ -123,6 +125,12 @@ fn wetness(flags: u32, tile: u32) -> u32 {
         WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 
+// 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
+// 不好看。这是画面上的取舍，大海仍按真水算。
+fn mirror_share(c: f32, sea: f32) -> f32 {
+    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2), fresnel(c), sea);
+}
+
 fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
@@ -173,7 +181,7 @@ struct WaterSeen {
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(vec4(STILL), chop(liveliness(i.world.y)), i.wet == 1u);
+    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world.y)), i.wet == 1u);
     let sunny = day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
@@ -191,6 +199,7 @@ struct WaterSeen {
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let rain = rain_on(i);
+    let sea = sea_at(i.world.y);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
@@ -208,7 +217,7 @@ struct WaterSeen {
             if w <= 0. { continue; }
             var r = reflect(-v, n);
             r.y = abs(r.y);
-            let f = fresnel(w);
+            let f = mirror_share(w, sea);
             var d = frame * r;
             d.y = abs(d.y);
             var open = 1.;
@@ -230,7 +239,7 @@ struct WaterSeen {
     if lively && weight <= 0. {
         // 擦着水面看，取到的波面全背对眼睛：按平的水面反光，不然会露出一道道黑。
         weight = 1.;
-        shone = fresnel(v.y);
+        shone = mirror_share(v.y, sea);
         let d = frame * reflect(-v, vec3(0., 1., 0.));
         var open = 1.;
         if level >= 0 {
@@ -278,7 +287,7 @@ struct WaterSeen {
     var c = mix(under, mirrored, shine);
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
-        c += min(main_light() * sparkle * open, vec3(60.));
+        c += min(main_light() * sparkle * open, vec3(60.)) * select(MOON_GLINT, 1., day.sun_light.w > 0.5);
     }
     return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
 }

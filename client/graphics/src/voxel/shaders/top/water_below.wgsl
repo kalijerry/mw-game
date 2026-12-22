@@ -17,7 +17,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     let far = length(to);
     // 朝眼睛翻过来：y 指向水里。
     let v = (-to / far) * frame * vec3(1., -1., 1.);
-    let calm = select(vec4(0.), select(vec4(STILL), chop(liveliness(i.world.y)), i.wet == 1u), on(FX_WATER));
+    let calm = select(vec4(0.), select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world.y)), i.wet == 1u), on(FX_WATER));
     let flip = vec3(1., -1., 1.);
     let size = vec2<f32>(textureDimensions(behind_depth));
     let len = length(major);

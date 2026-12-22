@@ -196,6 +196,7 @@ fn no_sunlit_haze_shows_on_water_in_a_cave() {
     r.time_of_day = 7.5 / 24.;
     let mut look = |sky: u8| {
         let mut cave = pool(1.5);
+        cave.revision = 2 + u64::from(sky);
         for part in [&mut cave.opaque, &mut cave.translucent] {
             part.vertices.iter_mut().for_each(|v| v.sky_light = sky);
         }
