@@ -130,7 +130,6 @@ impl VoxelGame {
             let edits = matches!(out.mining, MiningEvent::Break(_))
                 || matches!(out.action, Some(UseAction::Place(_)));
             if self.remote_life.is_none() {
-                self.dim.spaces.note_aim(key, &out);
                 self.edit_space(key, &out, input, held, survival, notices);
             } else if edits {
                 notices.push(crate::i18n::tr("play.vehicle.no_edit_online"));
