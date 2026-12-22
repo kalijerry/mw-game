@@ -154,6 +154,8 @@ fn held(st: &AuthorityState, deck: &Deck<'_>, a: &Aboard) -> bool {
         }
         // 载具没有自己的重力，脚下有甲板才算在上面。
         Hold::Touch { .. } => stands(st, deck, wide(a.feet)),
+        // 炉子的环只能看，不能站上去。
+        Hold::Never => false,
     }
 }
 
