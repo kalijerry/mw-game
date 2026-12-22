@@ -9,6 +9,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
+mod bulk_edit;
 mod bushy;
 pub mod chunk;
 mod chunk_map;
@@ -31,6 +32,7 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_trunk;
 pub mod lod_view;
 mod memory;
 pub mod mesh;
