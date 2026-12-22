@@ -9,9 +9,12 @@ pub const RADIUS: f32 = 64.;
 pub const FAR: (u32, f32) = (2048, 192.);
 
 pub struct Shadow {
+    /// 只有静止世界的阴影图。
     pub view: TextureView,
     /// 远处阴影图；没有这一层时是一张 1×1 的占位贴图。
     pub far_view: TextureView,
+    /// 有会动的格子时着色器改读这两张：静止世界的影子复制过来，再画上会动的部分。
+    pub(super) mixed: Option<[TextureView; 2]>,
     /// 有没有远处这一层。
     pub has_far: bool,
     sampler: Sampler,
@@ -54,7 +57,7 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     })
 }
 
-fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
+fn depth_map(device: &Device, label: &str, size: u32, copy: TextureUsages) -> TextureView {
     device
         .create_texture(&TextureDescriptor {
             label: Some(label),
@@ -67,7 +70,7 @@ fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
             sample_count: 1,
             dimension: TextureDimension::D2,
             format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | copy,
             view_formats: &[],
         })
         .create_view(&TextureViewDescriptor::default())
@@ -81,9 +84,10 @@ pub(super) fn create(
     has_far: bool,
     clouds: Clouds,
 ) -> Shadow {
-    let view = depth_map(device, "voxel shadow map", size);
+    let from = TextureUsages::COPY_SRC;
+    let view = depth_map(device, "voxel shadow map", size, from);
     let far_size = if has_far { FAR.0 } else { 1 };
-    let far_view = depth_map(device, "voxel far shadow map", far_size);
+    let far_view = depth_map(device, "voxel far shadow map", far_size, from);
     let sampler = device.create_sampler(&SamplerDescriptor {
         mag_filter: FilterMode::Linear,
         min_filter: FilterMode::Linear,
@@ -96,6 +100,7 @@ pub(super) fn create(
     Shadow {
         view,
         far_view,
+        mixed: None,
         has_far,
         sampler,
         clouds,
@@ -138,9 +143,31 @@ fn groups(
 }
 
 impl Shadow {
+    /// 着色器读的近处、远处两张。
+    pub fn shown(&self) -> [&TextureView; 2] {
+        match &self.mixed {
+            Some(mixed) => mixed.each_ref(),
+            None => [&self.view, &self.far_view],
+        }
+    }
+
+    /// 开关会动部分的两张图。返回是否变了；变了要重建绑定，新图还是空的。
+    pub(super) fn mix(&mut self, device: &Device, on: bool) -> bool {
+        if on == self.mixed.is_some() {
+            return false;
+        }
+        self.mixed = on.then(|| {
+            [&self.view, &self.far_view].map(|still| {
+                let size = still.texture().width();
+                depth_map(device, "mixed shadow map", size, TextureUsages::COPY_DST)
+            })
+        });
+        true
+    }
+
     /// 云图换了尺寸后重建绑定。
     pub(super) fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
-        let views = [&self.view, &self.far_view];
+        let views = self.shown();
         [self.group, self.cloud_group] = groups(device, layout, views, &self.sampler, &self.clouds);
     }
 }
@@ -194,7 +221,7 @@ impl super::VoxelRenderer {
             .filter(|_| able && wanted && self.shadow_on)?;
         Some(crate::shafts::Source {
             globals: &self.globals,
-            shadow: &shadow.view,
+            shadow: shadow.shown()[0],
         })
     }
 }

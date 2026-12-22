@@ -14,16 +14,68 @@ use wgpu::*;
 const MAX_NEAR: usize = 1024;
 /// 远处覆盖的面积大得多。
 const MAX_FAR: usize = 6144;
+/// 区块中心在覆盖半径外多远以内也算进来：区块对角线的一半。
+pub(super) const REACH: f32 = 14.;
+
+/// 投射阴影的区块由近到远，与它们的批计划；和主画面共用原点缓冲。
+pub(super) struct Casters {
+    order: NearFar,
+    plan: BatchPlan,
+    scratch: select::Scratch,
+    args: Option<GrowBuffer>,
+}
+
+impl Casters {
+    /// `args`：设备支持间接绘制时的参数缓冲。
+    pub fn new(args: Option<GrowBuffer>) -> Self {
+        Self {
+            order: NearFar::default(),
+            plan: BatchPlan::default(),
+            scratch: select::Scratch::default(),
+            args,
+        }
+    }
+
+    /// 选出 `eye` 周围 `radius` 内可能投下影子的区块，最多 `limit` 个，按网格页合批，
+    /// 写好间接参数。位置和太阳方向都用区块表自己的坐标。
+    pub fn select(
+        &mut self,
+        table: &ChunkTable,
+        (device, queue): (&Device, &Queue),
+        (eye, radius): (Vec3, f32),
+        sun: Vec3,
+        limit: usize,
+    ) {
+        let reach = (radius + REACH) * (radius + REACH);
+        let near = (0..table.len() as u32).filter(|&slot| {
+            table.chunk(slot).opaque.is_some() && select::distance_sq(table, slot, eye) <= reach
+        });
+        self.order.sort(table, eye, near);
+        self.order.truncate(limit);
+        select::plan_opaque(
+            table,
+            &self.order,
+            Facing::Light(sun),
+            &mut self.scratch,
+            &mut self.plan,
+        );
+        if let Some(args) = &mut self.args {
+            args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
+        }
+    }
+
+    /// 管线和绑定组已经设好。
+    pub fn record(&self, pass: &mut RenderPass<'_>, arena: &super::Arena) {
+        let args = self.args.as_ref().map(|args| args.buffer());
+        super::batch::record_plan(pass, arena, &self.plan, args);
+    }
+}
 
 pub(super) struct ShadowLayer {
     pub cache: ShadowCache,
     /// 这一帧要不要重画。
     pub dirty: bool,
-    /// 投射阴影的区块由近到远，与它们的批计划；和主画面共用原点缓冲。
-    order: NearFar,
-    plan: BatchPlan,
-    scratch: select::Scratch,
-    args: Option<GrowBuffer>,
+    casters: Casters,
     limit: usize,
 }
 
@@ -33,10 +85,7 @@ impl ShadowLayer {
         let layer = |label, limit: usize, cache| Self {
             cache,
             dirty: false,
-            order: NearFar::default(),
-            plan: BatchPlan::default(),
-            scratch: select::Scratch::default(),
-            args: mdi.then(|| super::indirect_buffer(device, label, 1024)),
+            casters: Casters::new(mdi.then(|| super::indirect_buffer(device, label, 1024))),
             limit,
         };
         [
@@ -44,45 +93,29 @@ impl ShadowLayer {
             layer("far shadow indirect", MAX_FAR, ShadowCache::far()),
         ]
     }
-
-    /// 选出 `radius` 内可能投下影子的区块，按网格页合批，写好间接参数。
-    fn select(
-        &mut self,
-        table: &ChunkTable,
-        device: &Device,
-        queue: &Queue,
-        eye: Vec3,
-        radius: f32,
-    ) {
-        if !self.dirty {
-            return;
-        }
-        let reach = (radius + 14.) * (radius + 14.);
-        let near = (0..table.len() as u32).filter(|&slot| {
-            table.chunk(slot).opaque.is_some() && select::distance_sq(table, slot, eye) <= reach
-        });
-        self.order.sort(table, eye, near);
-        self.order.truncate(self.limit);
-        let facing = Facing::Light(self.cache.sun());
-        select::plan_opaque(
-            table,
-            &self.order,
-            facing,
-            &mut self.scratch,
-            &mut self.plan,
-        );
-        if let Some(args) = &mut self.args {
-            args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
-        }
-    }
 }
 
 impl VoxelRenderer {
     /// Origins are shared with the main pass and already written by `prepare`.
     pub(super) fn select_shadow_casters(&mut self, device: &Device, queue: &Queue, eye: Vec3) {
         let near = self.shadow.as_ref().map_or(shadow::RADIUS, |s| s.radius);
-        for (layer, radius) in self.casters.iter_mut().zip([near, shadow::FAR.1]) {
-            layer.select(&self.chunks, device, queue, eye, radius);
+        let radii = [near, shadow::FAR.1];
+        for (layer, radius) in self.casters.iter_mut().zip(radii) {
+            if layer.dirty {
+                let (sun, limit) = (layer.cache.sun(), layer.limit);
+                let gpu = (device, queue);
+                layer
+                    .casters
+                    .select(&self.chunks, gpu, (eye, radius), sun, limit);
+            }
+        }
+        if self.shadow_on {
+            let layers = self
+                .casters
+                .each_ref()
+                .map(|l| (&l.cache, l.dirty, l.limit));
+            self.spaces
+                .select_shadows((device, queue), layers, radii, self.shadow.as_ref());
         }
     }
 
@@ -97,9 +130,12 @@ impl VoxelRenderer {
             ("shadow", &shadow.view, &self.pipelines.shadow),
             ("shadow_far", &shadow.far_view, &self.pipelines.far_shadow),
         ];
-        for (layer, (name, view, pipeline)) in self.casters.iter().zip(targets) {
+        for (i, (layer, (name, view, pipeline))) in self.casters.iter().zip(targets).enumerate() {
             if let Some(pipeline) = pipeline.as_ref().filter(|_| layer.dirty) {
                 self.draw_layer(encoder, layer, view, pipeline, timer);
+            }
+            if let Some(pipeline) = pipeline {
+                self.draw_moving_shadows(encoder, shadow, i, pipeline);
             }
             // 没重画也打点：报告里这一步是 0，而不是缺一行。
             if let Some(t) = timer {
@@ -136,12 +172,7 @@ impl VoxelRenderer {
         if let Some(t) = timer {
             t.open(&mut pass);
         }
-        super::batch::record_plan(
-            &mut pass,
-            &self.arena,
-            &layer.plan,
-            layer.args.as_ref().map(|args| args.buffer()),
-        );
+        layer.casters.record(&mut pass, &self.arena);
         if let Some(t) = timer {
             t.close(&mut pass);
         }

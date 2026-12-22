@@ -16,6 +16,10 @@ struct Globals {
 @group(1) @binding(1) var tile_sampler: sampler;
 // One chunk origin per draw, indexed by the draw's first instance.
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+// Where the grid these chunks belong to sits in the world, this frame and the
+// last. The identity for the still world.
+struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+@group(2) @binding(1) var<uniform> space: Space;
 
 struct In {
     @location(0) pos: vec3<f32>,
@@ -32,11 +36,19 @@ struct Out {
     @location(5) water: vec3<f32>,
 }
 
-const FACE_SHADE = array<f32, 6>(0.78, 0.78, 1.0, 0.55, 0.66, 0.66);
 const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
 // Flags 16|32: water tone of the biome (plain, tropical, marsh, cold).
 const WATER_TONE = array<vec3<f32>, 4>(
     vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
+
+const NORMALS = array<vec3<f32>, 6>(
+    vec3(1., 0., 0.), vec3(-1., 0., 0.), vec3(0., 1., 0.),
+    vec3(0., -1., 0.), vec3(0., 0., 1.), vec3(0., 0., -1.));
+
+// Fixed shade by direction; exact for faces along an axis, blended in between.
+fn face_shade(n: vec3<f32>) -> f32 {
+    return dot(n * n, vec3(0.78, select(0.55, 1., n.y > 0.), 0.66));
+}
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
     var p = i.pos + origins[inst].xyz;
@@ -49,6 +61,7 @@ const WATER_TONE = array<vec3<f32>, 4>(
     if (flags & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
+    p = (space.now * vec4(p, 1.)).xyz;
     var o: Out;
     o.water = WATER_TONE[(i.a.w >> 6u) & 3u];
     o.clip = g.view_proj * vec4(p, 1.);
@@ -59,7 +72,7 @@ const WATER_TONE = array<vec3<f32>, 4>(
     var block = f32(i.l.z) / 255.;
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
-    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[i.a.w & 3u];
+    o.shade = face_shade((space.now * vec4(NORMALS[i.a.x], 0.)).xyz) * AO_SHADE[i.a.w & 3u];
     o.dist = distance(p, g.eye_time.xyz);
     return o;
 }

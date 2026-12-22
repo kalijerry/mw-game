@@ -41,6 +41,7 @@ pub struct Motion {
     still: RenderPipeline,
     cubes: RenderPipeline,
     models: RenderPipeline,
+    spaces: RenderPipeline,
     sheets: RenderPipeline,
 }
 
@@ -134,6 +135,7 @@ impl Motion {
             still: make("screen", "still", &own, &[], false),
             cubes: make("cube", "shifted", &own, &[MESH, INSTANCE, PREVIOUS], false),
             models: make("model", "shifted", &own, &[POSITION, POSITION_WAS], false),
+            spaces: make("carried", "shifted", &with_origins, &[VERTICES], false),
             sheets: make("sheet", "wary", &with_origins, &[VERTICES], true),
             globals: device.create_buffer(&BufferDescriptor {
                 label: Some("reprojection"),
@@ -201,6 +203,8 @@ impl Motion {
         if let Some(v) = scene.voxels {
             pass.set_pipeline(&self.models);
             v.draw_moved_models(&mut pass);
+            pass.set_pipeline(&self.spaces);
+            v.draw_moved_spaces(&mut pass);
             pass.set_pipeline(&self.sheets);
             v.draw_translucent_shapes(&mut pass);
             v.draw_rain_mask(&mut pass);

@@ -8,6 +8,9 @@
 @group(1) @binding(1) var tile_sampler: sampler;
 // 每次绘制一个区块原点，用首实例编号取。
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
+// 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。
+struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
+@group(2) @binding(1) var<uniform> space: Space;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
 @group(3) @binding(6) var far_map: texture_depth_2d;
@@ -44,13 +47,20 @@ const NORMALS = array<vec3<f32>, 6>(
     vec3(1., 0., 0.), vec3(-1., 0., 0.), vec3(0., 1., 0.),
     vec3(0., -1., 0.), vec3(0., 0., 1.), vec3(0., 0., -1.));
 // 天光从上方来，朝下的面最暗；东西与南北略有差别，方块的棱才看得清。
-const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
+// 按法线各轴分量的平方加权，正好朝着某个轴时就是那一面的数。
+fn sky_facing(n: vec3<f32>) -> f32 {
+    return dot(n * n, vec3(0.72, select(0.42, 1., n.y > 0.), 0.6));
+}
+
+// 格子里的点、方向换到世界。
+fn settled(p: vec3<f32>) -> vec3<f32> { return (space.now * vec4(p, 1.)).xyz; }
+fn face_normal(side: u32) -> vec3<f32> { return (space.now * vec4(NORMALS[side], 0.)).xyz; }
 
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
     if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
-    return light * vec4(i.pos + origins[inst].xyz, 1.);
+    return light * vec4(settled(i.pos + origins[inst].xyz), 1.);
 }
 
 @vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
@@ -73,7 +83,7 @@ fn placed(i: In, inst: u32) -> vec3<f32> {
     if (flags & LIQUID) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
-    return p;
+    return settled(p);
 }
 
 // 照到面上的太阳光，没有算阴影。`facing` 是面朝太阳的程度，`sky` 是这里的天光 0..1。
@@ -120,7 +130,7 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     o.flags = flags;
     o.water = WATER_TONE[(flags >> 4u) & 3u];
 
-    let n = NORMALS[i.a.x];
+    let n = face_normal(i.a.x);
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     let sky = f32(i.l.w) / 255.;
     o.sky = sky;
@@ -130,7 +140,7 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         facing = mix(facing, 0.75, 0.5);
     }
     let ao = AO[i.a.w & 3u];
-    o.ambient = ambient_light(SKY_SIDE[i.a.x], sky, block, ao);
+    o.ambient = ambient_light(sky_facing(n), sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
     o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
     // 正交投影，坐标可以在顶点上算好再插值。

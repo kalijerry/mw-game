@@ -40,10 +40,12 @@ mod shadow_cache;
 mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
+mod spaces;
 mod stats;
 pub mod textures;
 
 pub(crate) use pipelines::origin_layout;
+pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
 
 use crate::pipeline::Output;
@@ -126,6 +128,7 @@ pub struct VoxelRenderer {
     dynamic: DynamicRing,
     groups: [BindGroup; 3],
     chunks: ChunkTable,
+    spaces: spaces::Spaces,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
@@ -213,6 +216,7 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
+            spaces: spaces::Spaces::new(b.rest),
             arena: Arena::new(["opaque vertex page", "opaque index page"]),
             translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
             queue: queue.clone(),
