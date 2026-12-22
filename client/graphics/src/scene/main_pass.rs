@@ -49,6 +49,7 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
             }
             v.prepare_rain(&s.device, self.stage.output(), wide);
+            v.prepare_energy(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();

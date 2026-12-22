@@ -190,7 +190,7 @@ impl VoxelRenderer {
         self.draw_air(pass, timer);
     }
 
-    /// 天空、半透明区块和雨。
+    /// 天空、半透明区块、能量光束和雨。
     pub(crate) fn draw_air(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
@@ -207,6 +207,7 @@ impl VoxelRenderer {
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.draw_energy(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

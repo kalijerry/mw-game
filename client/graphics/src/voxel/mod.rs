@@ -15,6 +15,7 @@ pub mod cull;
 mod deferred;
 mod dynamic;
 pub mod effects;
+mod energy;
 mod facing;
 #[cfg(test)]
 mod facing_tests;
@@ -64,7 +65,6 @@ use wgpu::*;
 pub const INITIAL_DRAWN_CAP: usize = 4096;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
-/// Byte size of one indirect indexed draw command.
 const INDIRECT_BYTES: u64 = std::mem::size_of::<DrawIndexedIndirectArgs>() as u64;
 
 #[repr(C)]
@@ -142,11 +142,12 @@ pub struct VoxelRenderer {
     prepare_times: [std::time::Duration; 4],
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
-    /// Distance where fog starts and ends, in blocks.
+    /// Fog start and end distance, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
+    energy: energy::Energy,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -157,8 +158,7 @@ pub struct VoxelRenderer {
 }
 
 impl VoxelRenderer {
-    /// Builds pipelines from `pack`. A pack that fails validation is replaced
-    /// by the built-in baseline, and the reason is returned in the log line.
+    /// Builds pipelines from `pack`. A pack that fails validation falls back to the baseline; the reason is returned.
     pub fn new(
         device: &Device,
         queue: &Queue,
@@ -227,6 +227,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             sky_override: None,
             rain: rain::Rain::default(),
+            energy: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,
@@ -234,8 +235,7 @@ impl VoxelRenderer {
         })
     }
 
-    /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错时返回原因，继续用原来的。
-    /// 编译在当前线程进行，期间画面会停一下。
+    /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错返回原因、沿用原来的；编译会让画面停一下。
     pub(crate) fn set_pack(
         &mut self,
         device: &Device,

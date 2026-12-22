@@ -80,6 +80,7 @@ mod dimension_make;
 mod dimension_records;
 mod dimension_save;
 mod dimension_travel;
+mod energy_view;
 mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
