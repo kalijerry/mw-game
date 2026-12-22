@@ -141,6 +141,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.terrain_events,
             &mut crate::factory_state::ChestsAdapter {
                 chests: &mut p.base.chests,
+                ports: p.base.locks.ports().clone(),
                 vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
             },
         );
@@ -176,6 +177,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.streamer.world(),
             &mut crate::factory_state::ChestsAdapter {
                 chests: &mut p.base.chests,
+                ports: p.base.locks.ports().clone(),
                 vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
             },
         );
