@@ -129,6 +129,9 @@ fn the_old_shadow_map_grows_only_when_something_casts() {
         (r.pipelines.shadow.texture().width(), bytes)
     };
     let (before, lit) = shot(&[], 1);
+    // 版本号没变就不重画，也不能换成没清过的新图。
+    let (same, unchanged) = shot(&[slab(3., 4.)], 1);
+    assert!(same == 1 && lit == unchanged);
     let (after, shaded) = shot(&[slab(3., 4.)], 2);
     let (kept, cleared) = shot(&[], 3);
     let _ = std::fs::remove_file(&path);
