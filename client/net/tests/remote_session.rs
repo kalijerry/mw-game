@@ -87,6 +87,7 @@ where
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
                 SessionEvent::Wildlife(_) => "Wildlife".into(),
                 SessionEvent::PipeCargo(m, _) => format!("PipeCargo({})", m.len()),
+                SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),

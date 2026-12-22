@@ -85,6 +85,8 @@ pub enum SessionEvent {
         Vec<mw_network::authority::CargoMark>,
         Vec<mw_network::authority::FaceMark>,
     ),
+    /// 周围的载具，每秒约二十次。
+    Vehicles(mw_network::authority::VehicleFrame),
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。

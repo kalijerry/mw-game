@@ -90,6 +90,15 @@ pub enum AuthorityCommand {
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
     },
+    /// 方块载具：`op` 0 从 `pos` 的核心出发，1 坐上 `id` 的驾驶位，2 离开驾驶位，3 把 `id` 停回地上。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号，出发和离开时为 0。
+        id: u32,
+        /// 核心的世界坐标，只有出发时用。
+        pos: [i32; 3],
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -207,6 +216,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -230,7 +240,7 @@ impl AuthorityCommand {
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
         matches!(
             self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. }
+            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. } | Self::Vehicle { .. }
         ) || chunk == self.chunk_pos()
     }
 
@@ -251,6 +261,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
