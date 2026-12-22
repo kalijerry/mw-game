@@ -13,6 +13,8 @@
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
 
+#[cfg(feature = "factory")]
+mod afar;
 mod campus;
 mod circuit;
 mod climb;
@@ -35,7 +37,7 @@ mod yard;
 use crate::voxel_view as view;
 use demos::{demo_drops, demo_lights, demo_row};
 use glam::Vec3;
-use mw_graphics::Renderer;
+use mw_graphics::{DepthBlur, Renderer};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
@@ -66,6 +68,15 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
             0
         };
         std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// MW_BLUR=play 是游戏里只虚背景的景深，其他值是前后都虚的拍照景深，不写就不虚。
+fn depth_blur() -> DepthBlur {
+    match env::var("MW_BLUR").as_deref() {
+        Ok("play") => DepthBlur::Background,
+        Ok(_) => DepthBlur::Photo,
+        Err(_) => DepthBlur::Off,
     }
 }
 
@@ -157,7 +168,7 @@ pub fn run(
     }
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
-    gpu.set_depth_blur(env::var_os("MW_BLUR").is_some());
+    gpu.set_depth_blur(depth_blur());
     // 缺省只加载一小圈，拍得快；MW_VIEW 换成游戏里的视距和细节距离。
     let view: Option<Vec<i32>> = env::var("MW_VIEW")
         .ok()
