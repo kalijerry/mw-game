@@ -103,6 +103,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             industry_pool: None,
             workers,
+            cast: None,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),
             life: Life::new(),

@@ -53,6 +53,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
+            // 鱼竿、生鱼、烤鱼。
+            + 3
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
             + 245
@@ -83,6 +85,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
+            // 鱼竿与烤鱼。
+            + 2
             + 251
             + (225 + 6 + 1 + 145)
             + 5

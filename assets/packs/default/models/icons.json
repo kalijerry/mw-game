@@ -1647,6 +1647,18 @@
       "texture": "item/regolith_t3"
     },
     {
+      "key": "base:cooked_fish",
+      "texture": "item/cooked_fish"
+    },
+    {
+      "key": "base:fishing_rod",
+      "texture": "item/fishing_rod"
+    },
+    {
+      "key": "base:raw_fish",
+      "texture": "item/raw_fish"
+    },
+    {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
     },

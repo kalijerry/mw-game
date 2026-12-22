@@ -17,6 +17,8 @@ impl VoxelGame {
         survival: Option<&Survival<'_>>,
         notes: &mut Vec<String>,
     ) -> bool {
+        // 遗迹宝箱先换成普通箱子，本次右键接着按箱子处理。
+        self.unseal_ruin_chest(at);
         let has_key = survival.is_none_or(|s| s.mode == Mode::Creative);
         let body = self.player.body.aabb(&self.player.cfg);
         let inside = usize::from(body.overlaps_cell(IVec3::new(at.x, at.y, at.z)));

@@ -85,6 +85,7 @@ mod dropped;
 mod environment;
 #[cfg(feature = "factory")]
 mod factory_state;
+mod fishing;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
 #[cfg(feature = "factory")]
@@ -157,6 +158,7 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+mod ruins;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 #[cfg(feature = "factory")]
