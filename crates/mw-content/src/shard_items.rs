@@ -24,6 +24,7 @@ mod cooler;
 mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
+mod fuel_recipes;
 mod groups;
 mod hand_recipes;
 mod mix_recipes;
@@ -51,6 +52,7 @@ pub use cooler::{
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
@@ -257,7 +259,7 @@ pub fn append_shard_items(
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);
-    recipes.extend(source_recipes(&all_known));
+    recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
