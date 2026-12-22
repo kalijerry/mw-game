@@ -57,6 +57,9 @@ def small_models():
                                 box([6, 6, 0], [10, 10, 16], "iron_block")], "iron_block")
     out["gearbox"] = entry([box([2, 2, 2], [14, 14, 14], "planks"), box([0, 5, 5], [16, 11, 11], "iron_block"),
                             box([5, 0, 5], [11, 16, 11], "iron_block"), box([5, 5, 0], [11, 11, 16], "iron_block")], "iron_block")
+    # The auto crafter is a base block too: a bench top on a metal body.
+    out["crafter"] = {"model": "faces", "faces": {"up": "workbench_top", "down": "iron_block",
+                                                  "side": "iron_block"}}
     return out
 
 
