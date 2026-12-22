@@ -133,7 +133,7 @@ mod aim {
         assert_eq!(s.inv.held(), None);
 
         let ind = g.industry().unwrap();
-        ind.with_machine(at, |m| m.output.insert(product, 3));
+        ind.with_machine(at, |machine| machine.output.insert(product, 3));
         click.movement.sneak = true;
         let out = g.frame_with(&click, 0.016, &mut s);
         assert_eq!(out.opened, None);
