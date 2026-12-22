@@ -203,9 +203,8 @@ impl VoxelGame {
             }
         }
         #[cfg(feature = "factory")]
-        let bare = input.use_pressed && out.action.is_none() && held.is_none();
-        #[cfg(feature = "factory")]
         {
+            let bare = input.use_pressed && out.action.is_none() && held.is_none();
             opened = self.late_window(pouch, bare, out.target.map(|h| pos(h.cell)), opened);
         }
         self.times.lap("edit");
