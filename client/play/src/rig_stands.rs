@@ -226,7 +226,7 @@ impl VoxelGame {
                 .as_millis() as u64,
             ms => ms,
         };
-        let out = rigs.stands(now_ms, |pos, lit_from| {
+        let mut out = rigs.stands(now_ms, |pos, lit_from| {
             let level = |off: &[i32; 3]| {
                 let p = pos.offset(*off);
                 self.light_at(glam::IVec3::new(p.x, p.y, p.z))
@@ -238,6 +238,10 @@ impl VoxelGame {
             (self.machine_look(pos), light)
         });
         self.dim.rigs = rigs;
+        // 指挥视角切开时，立在切面以上的整台不画。
+        if let Some(top) = self.cutaway() {
+            out.retain(|s| s.placed.at[1] <= top as f32);
+        }
         out
     }
 
