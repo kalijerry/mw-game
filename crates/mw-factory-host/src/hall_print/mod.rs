@@ -6,6 +6,7 @@
 
 mod chip;
 mod pack;
+mod refinery;
 mod steel;
 mod works;
 
@@ -22,7 +23,13 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 4] = [&chip::CHIP, &pack::PACK, &steel::STEEL, &works::WORKS];
+pub const HALL_PRINTS: [&HallPrint; 5] = [
+    &chip::CHIP,
+    &pack::PACK,
+    &steel::STEEL,
+    &works::WORKS,
+    &refinery::REFINERY,
+];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
 pub struct HallPrint {

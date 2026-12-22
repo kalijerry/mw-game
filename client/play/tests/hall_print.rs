@@ -115,7 +115,8 @@ fn drones_raise_the_hall_from_what_the_depot_holds() {
         g.megabuild_remaining(),
         g.megabuild_missing()
     );
-    let empty = |s: &Arc<RwLock<mw_play::Chest>>| s.read().unwrap().slots().iter().all(Option::is_none);
+    let empty =
+        |s: &Arc<RwLock<mw_play::Chest>>| s.read().unwrap().slots().iter().all(Option::is_none);
     assert!(stores.iter().all(empty), "料应当正好用完");
     assert!(formed(&mut g, at), "{:?}", g.site_page_at(at));
 }

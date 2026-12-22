@@ -1,4 +1,5 @@
 //! 厂房图纸页：从终端页面点一张图纸，先看还缺哪些方块，再一键搭或派飞行机搭。
+//! 清单单机联机都由本机照图纸算；联机开工时服务端再算一遍。
 
 use super::site::OpenSite;
 use super::VoxelUi;
@@ -42,6 +43,10 @@ impl VoxelUi {
         key: &str,
     ) -> Option<String> {
         let (turn, id) = parse_raise(key)?;
+        // 联机由服务端核对权限和材料，结果从公告里来。
+        if game.request_hall(pos, id, turn) {
+            return None;
+        }
         let depot = match self.creative() {
             true => None,
             false => match game.find_depot([pos.x, pos.y, pos.z]) {
