@@ -1110,6 +1110,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-script",
+ "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1690,6 +1691,7 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
  "quinn",
+ "quinn-proto",
  "rcgen",
  "rustls",
  "serde",
