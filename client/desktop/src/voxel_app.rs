@@ -11,6 +11,7 @@ use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
 mod auto_scale;
+mod backdrop;
 mod background;
 mod binds;
 mod command;
@@ -118,13 +119,16 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
-        self.gpu.set_peek(None);
+        let backdrop =
+            backdrop::backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
+        backdrop::clear_world_residuals(&mut self.gpu);
         self.invalidate_snapshot();
         Shell {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
+            backdrop: Some(backdrop),
         }
     }
 
