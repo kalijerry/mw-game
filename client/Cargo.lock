@@ -1850,6 +1850,7 @@ dependencies = [
  "mw-mod-claims",
  "mw-mod-waypoints",
  "mw-net",
+ "mw-network",
  "mw-play",
  "mw-player",
  "mw-program",
@@ -1863,6 +1864,8 @@ dependencies = [
  "mw-uipaint",
  "mw-world",
  "serde_json",
+ "tempfile",
+ "tokio",
  "winit",
 ]
 
