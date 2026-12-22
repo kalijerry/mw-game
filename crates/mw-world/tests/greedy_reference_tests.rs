@@ -1,5 +1,5 @@
 //! 批量网格器与逐格参照写法逐顶点、逐索引核对：随机世界里混入各种画法的方块，
-//! 覆盖邻区缺失、粗区块接缝、整体模型和叶簇。
+//! 覆盖邻区缺失、粗区块接缝、整体模型、叶簇和装饰草。
 
 mod mesh_kit;
 
@@ -129,8 +129,12 @@ impl ChunkMesher for Checking {
 const DETAILS: [MeshDetail; 2] = [
     MeshDetail {
         bushy_leaves: false,
+        cover: 0,
     },
-    MeshDetail { bushy_leaves: true },
+    MeshDetail {
+        bushy_leaves: true,
+        cover: 3,
+    },
 ];
 
 #[test]

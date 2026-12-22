@@ -1,7 +1,8 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
-mod arena;
 #[doc(hidden)]
+mod air;
+mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
@@ -14,8 +15,12 @@ pub mod cull;
 mod deferred;
 mod dynamic;
 pub mod effects;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
 mod gpu_buf;
+mod heavens;
 pub mod layers;
 mod motion;
 pub mod pack;
@@ -109,6 +114,8 @@ pub struct VoxelRenderer {
     globals: Buffer,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
+    /// 最高档的天空和主光，第 0 组的其余几项。
+    heavens: heavens::Heavens,
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     origins: GrowBuffer,
@@ -189,6 +196,7 @@ impl VoxelRenderer {
             use_wide: false,
             globals: b.globals,
             lens: b.lens,
+            heavens: b.heavens,
             geometry: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
@@ -205,8 +213,8 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
-            arena: Arena::default(),
-            translucent_arena: Arena::default(),
+            arena: Arena::new(["opaque vertex page", "opaque index page"]),
+            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
             queue: queue.clone(),
             selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),

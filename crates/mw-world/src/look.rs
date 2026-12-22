@@ -25,7 +25,7 @@ pub(crate) mod class {
     pub(crate) const BUSHY: u8 = 5;
     /// 流体与不规则形状，由 [`crate::special`] 逐格输出。
     pub(crate) const SPECIAL: u8 = 6;
-    /// 有叶簇、花瓣这类只在近处画的面片。
+    /// 有叶簇、花瓣或装饰草这类只在近处画的面片。
     pub(crate) const NEAR: u8 = 7;
     /// 以上性质的种数。
     pub(crate) const COUNT: usize = 8;
@@ -65,7 +65,8 @@ impl Look {
         mark(r.is_translucent(id), class::TRANSLUCENT);
         mark(def.is_some_and(|d| d.finish.bushy.is_some()), class::BUSHY);
         mark(special, class::SPECIAL);
-        mark(def.is_some_and(|d| d.finish.near_only()), class::NEAR);
+        let near = def.is_some_and(|d| d.finish.near_only() || d.finish.cover.is_some());
+        mark(near, class::NEAR);
         let mut flags = 0;
         if r.is_waving(id) {
             flags |= FLAG_WAVING;

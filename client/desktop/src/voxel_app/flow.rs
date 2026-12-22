@@ -2,7 +2,7 @@
 
 use super::{Instant, Play};
 use mw_ui::UiAction;
-use winit::{event_loop::ActiveEventLoop, window::CursorGrabMode};
+use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
@@ -137,6 +137,19 @@ impl Play {
             }
             #[cfg(not(feature = "lab"))]
             UiAction::ToggleLab(..) => {}
+            #[cfg(feature = "lab")]
+            UiAction::LabBench => {
+                let size = self.window.inner_size();
+                match crate::lab::bench::launch([size.width, size.height]) {
+                    Ok(()) => {
+                        self.save_on_exit();
+                        events.exit();
+                    }
+                    Err(e) => self.push_notice(e),
+                }
+            }
+            #[cfg(not(feature = "lab"))]
+            UiAction::LabBench => {}
             // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
             // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。
             UiAction::Drop(stack) => {
@@ -173,6 +186,9 @@ impl Play {
 
     /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
     pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
+        if let Some(view) = self.command.camera() {
+            return view;
+        }
         let forward = self.game.player().look.direction();
         self.game
             .render_view(self.overlay.view, out.camera.eye, forward)
@@ -185,13 +201,20 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out, &self.game);
+        let mut marks = if self.command.active() {
+            self.command.cubes(&self.game)
+        } else {
+            super::view::marks(out, &self.game)
+        };
         marks.extend(cargo);
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
+        if let Some((min, max)) = self.game.build_outline() {
+            marks.extend(super::view::outline_cubes(min, max));
+        }
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.overlay.view != mw_player::ViewMode::First {
+        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
             marks.extend(dm::body(feet, cfg.radius, cfg.height));
         }
         if self.overlay.debug && self.overlay.show_chunks {
@@ -202,6 +225,29 @@ impl Play {
             marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         marks
+    }
+
+    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方。开着窗口时不认。
+    pub(super) fn build_key(&mut self, key: Key) {
+        use mw_play::build_tool::BuildCommand as C;
+        if self.vui.ui.typing() || self.vui.ui.open() {
+            return;
+        }
+        if self.net.is_some() {
+            self.push_notice(mw_ui::i18n::tr_args(
+                "desk.net.cmd_unsupported",
+                &[("cmd", "blueprint")],
+            ));
+            return;
+        }
+        let command = match key {
+            Key::KeyB if self.keys.contains(&Key::ShiftLeft) => C::Clear,
+            Key::KeyB => C::Corner,
+            Key::KeyG => C::Copy,
+            Key::KeyH => C::Paste,
+            _ => C::ApplyRecipe,
+        };
+        self.game.request_build(command);
     }
 
     /// 生存模式下推进开局目标。

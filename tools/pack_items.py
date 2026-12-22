@@ -2,6 +2,7 @@
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_buckets import bucket_icons
+from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
@@ -117,6 +118,16 @@ def pick(head):
         x, y = 8 + k, 3 + abs(k) // 2 + (2 if abs(k) > 2 else 0) - 0
         img.putpixel((min(15, max(0, x)), y), c[4 if k < 0 else 3])
         img.putpixel((min(15, max(0, x)), y + 1), c[1])
+    return img
+
+
+def boat():
+    img, c = new_tile(), RAMPS["wood"]
+    for y, x0, x1, shade in ((7, 1, 15, 4), (8, 2, 14, 2), (9, 2, 14, 0), (10, 3, 13, 2), (11, 4, 12, 1)):
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[shade])
+    for i in range(3, 8):
+        img.putpixel((i + 2, i), c[3])
     return img
 
 
@@ -237,10 +248,12 @@ def item_icons(tiles):
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
         "bed": bed_icon(),
+        "boat": boat(),
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
     icons.update(bucket_icons())
+    icons.update(fishing_icons())
     icons.update(survey_icons())
     icons.update(solar_icons())
     return icons

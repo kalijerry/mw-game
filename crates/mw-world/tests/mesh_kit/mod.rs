@@ -22,6 +22,11 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
     let mut grass = solid("grass", 2);
     grass.textures = [20, 21, 22, 23, 24, 25];
     grass.finish.joins_slope = true;
+    grass.finish.cover = Some(Cover {
+        texture: 32,
+        amount: 216,
+        high: Some(33),
+    });
     let mut leaves = clear("leaves", 3);
     leaves.waving = true;
     leaves.finish.bushy = Some(30);
@@ -34,6 +39,14 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         texture: 31,
         cell: 5,
         height: 9,
+    });
+    let mut reed = clear("reed", 13);
+    reed.solid = false;
+    reed.shape = Shape::Cross(Aabb::FULL);
+    reed.finish.tall = Some(Tall {
+        texture: 34,
+        suits_ground: true,
+        height: 32,
     });
     let whole = PartBox {
         aabb: Aabb::FULL,
@@ -71,6 +84,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         boxed("slab", 8, [0; 3], [32, 16, 32]),
         pane,
         flower,
+        reed,
         BlockDef {
             shape: Shape::Parts(Arc::new(parts)),
             ..solid("engine", 11)

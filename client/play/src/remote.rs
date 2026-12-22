@@ -84,6 +84,7 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
             remote_edits: Some(Edits::default()),
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims: DimensionTable::new(),
@@ -111,6 +112,8 @@ impl VoxelGame {
             attack_cooldown_ms: 0,
             #[cfg(feature = "factory")]
             copied_recipe: None,
+            swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,

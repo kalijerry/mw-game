@@ -7,6 +7,7 @@
 use crate::block::BlockRegistry;
 use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face};
+use crate::cover::mesh_cover;
 use crate::cull::{ones, FaceRows, S};
 use crate::face::{emit_quad, FaceInfo, Sampler};
 use crate::face_buf::STRIDE;
@@ -212,6 +213,7 @@ impl ChunkMesher for GreedyMesher {
         if detail.bushy_leaves {
             mesh_bushy(&s, chunk, &mut out.opaque);
         }
+        mesh_cover(&s, chunk, detail.cover, &mut out.opaque);
         out
     }
 }

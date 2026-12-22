@@ -799,6 +799,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:boat",
+      "texture": "item/boat"
+    },
+    {
       "key": "base:bog_flower",
       "texture": "item/bog_flower"
     },
@@ -1477,6 +1481,10 @@
     {
       "key": "base:cooked_egg",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cooked_fish",
+      "texture": "item/cooked_fish"
     },
     {
       "key": "base:cookware_board",
@@ -3051,6 +3059,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:fishing_rod",
+      "texture": "item/fishing_rod"
+    },
+    {
       "key": "base:fission_rod_fresh",
       "texture": "item/iron_rod"
     },
@@ -3537,6 +3549,10 @@
     {
       "key": "base:honey",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:hopper",
+      "texture": "item/hopper"
     },
     {
       "key": "base:hot_copper_ingot",
@@ -5699,6 +5715,10 @@
       "texture": "item/rack_unit_process_8"
     },
     {
+      "key": "base:raw_fish",
+      "texture": "item/raw_fish"
+    },
+    {
       "key": "base:raw_meat",
       "texture": "item/parcel"
     },
@@ -6117,6 +6137,10 @@
     {
       "key": "base:ruin_pillar",
       "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_sealed_chest",
+      "texture": "item/ruin_sealed_chest"
     },
     {
       "key": "base:ruin_stair",
