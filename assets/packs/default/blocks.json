@@ -40643,6 +40643,12 @@
       },
       "model": "faces"
     },
+    "base:snow_layer": {
+      "faces": {
+        "all": "snow"
+      },
+      "model": "faces"
+    },
     "base:snow_tuft": {
       "model": "cross",
       "render": "cutout",
