@@ -13,12 +13,12 @@ const LIGHT: Cell = [23, 1, 7];
 const FUEL: Cell = [23, 1, 9];
 const BITUMEN: Cell = [23, 1, 11];
 
-/// 炼化厂房，在炼钢厂房南边。
+/// 炼化厂房，在炼钢厂房东边。
 pub const SAMPLE: Sample = Sample {
     id: "refinery-hall",
     name: "炼化厂房",
     title: "炼化厂房，原油进，轻油、燃料油、沥青和塑料出，多余的轻气上火炬",
-    origin: BlockPos::new(470, 64, 160),
+    origin: BlockPos::new(520, 64, 130),
     print: "refinery_hall",
     parts: &[
         (CRUDE, "mass_tank_t0"),
@@ -58,5 +58,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[(CRUDE, "crude_oil", 160_000)],
     product: (PLASTIC, "plate_plastic"),
     warm_ms: 120_000,
-    views: "inside 474 4 171 62 -8 11\noutside 480 7 190 0 -10 17\ncorner 460 9 182 48 -20 10\n",
+    views: "inside 524 4 141 62 -8 11\noutside 530 7 160 0 -10 17\ncorner 510 9 152 48 -20 10\n",
 };
