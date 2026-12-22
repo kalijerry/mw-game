@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
 from pack_expedition_blocks import expedition_tiles
+from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
 from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
@@ -90,7 +91,18 @@ def generate(out, size=16, repaint=None):
         legacy.update(world_tiles_hd(size))
         legacy.update(site_tiles_hd(size))
         legacy.update(frontier_tiles_hd(size))
-    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks()), **expedition_tiles(size), **small_tiles(size)}
+    machines = {
+        **machine_tiles(size),
+        **heavy_machine_tiles(size),
+        **plant_part_tiles(size),
+        **plate_tiles(size),
+        **steam_tiles(size),
+        **camera_tiles(size),
+        **tech_tiles(size, blocks()),
+        **expedition_tiles(size),
+        **small_tiles(size),
+        **rack_tiles(size),
+    }
     tubes, foliage = tube_tiles(size), foliage_tiles(size)
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}
@@ -105,7 +117,7 @@ def generate(out, size=16, repaint=None):
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
-    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size)}
+    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
