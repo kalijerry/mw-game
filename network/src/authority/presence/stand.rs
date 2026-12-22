@@ -20,6 +20,7 @@ impl AuthorityState {
             published: true,
             budget: Budget::new(ms),
             told: Default::default(),
+            walk: Default::default(),
         };
         self.presence.0.insert(id, entry);
     }

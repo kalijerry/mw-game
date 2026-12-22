@@ -4,12 +4,15 @@ mod held;
 mod lift;
 mod logout;
 mod motion;
+mod path;
 #[cfg(test)]
 mod stand;
 mod transport;
 mod way;
 
-use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+use super::{
+    hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
+};
 use anyhow::{anyhow, ensure, Context, Result};
 pub(in crate::authority) use motion::clear;
 use motion::{chunk, in_view, Budget};
@@ -26,19 +29,27 @@ pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
 pub(super) struct Query {
     ticket: [u8; 32],
     scope: crate::dimension::DimScope,
-    input: PlayerMove,
+    input: Report,
     reply: oneshot::Sender<Result<Presence>>,
 }
 
 impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
         let res = st
-            .in_dim(&self.scope.dim.clone(), |st| {
-                st.update_presence(&self.ticket, &self.scope, self.input)
+            .in_dim(&self.scope.dim.clone(), |st| match self.input {
+                Report::Point(input) => st.update_presence(&self.ticket, &self.scope, input),
+                Report::Path(path) => st.follow_path(&self.ticket, &self.scope, &path),
             })
             .and_then(|r| r);
         let _ = self.reply.send(res);
     }
+}
+
+/// 客户端报上来的位置：只有一个点，或上次确认以来走过的整段路。
+pub(super) enum Report {
+    /// 入场、离开，或只报此刻在哪。
+    Point(PlayerMove),
+    Path(PlayerPath),
 }
 
 #[derive(Default)]
@@ -54,6 +65,7 @@ struct Entry {
     published: bool,
     budget: Budget,
     told: held::Told,
+    walk: path::Walk,
 }
 
 impl Players {
@@ -183,6 +195,7 @@ impl AuthorityState {
                     published: false,
                     budget: Budget::new(ms),
                     told: Default::default(),
+                    walk: Default::default(),
                 },
             );
             self.presence.1.remove(&id);
@@ -190,6 +203,7 @@ impl AuthorityState {
             return Ok(Presence {
                 lease,
                 sequence: 0,
+                turn: 0,
                 pose,
                 players: Vec::new(),
                 held: None,
@@ -203,9 +217,10 @@ impl AuthorityState {
             "stale lease"
         );
         ensure!(
-            sequence > p.last_input.sequence || input == p.last_input,
+            input.pose.is_none() || sequence > p.last_input.sequence || input == p.last_input,
             "stale movement"
         );
+        let turn = p.walk.turn();
         let Some(proposed) = input.pose else {
             let pose = self.pose_now(id, p);
             self.note_logout(id);
@@ -213,51 +228,28 @@ impl AuthorityState {
             return Ok(Presence {
                 lease,
                 sequence,
+                turn,
                 pose,
                 players: Vec::new(),
                 held: None,
             });
         };
         if input != p.last_input {
-            let creative = self
-                .players
-                .state
-                .core(id.0)
-                .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
-            let accepted = if p.pose.aboard.is_none() && proposed.aboard.is_none() {
-                let (from, to) = (p.pose.feet, proposed.feet);
-                p.budget
-                    .consume(ms, from, to, creative)
-                    .filter(|_| clear(self, ticket, from, to))
-                    .filter(|_| aboard::beside(self, ticket, from, to, ms))
-                    .or_else(|| {
-                        // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-                        let hop = lift::lift_hop(self, from, to, proposed.lift)
-                            && clear(self, ticket, to, to);
-                        hop.then(|| p.budget.restart(ms))
-                    })
-                    .map(|budget| (proposed, budget))
-            } else {
-                aboard::step(self, ticket, (&p.pose, &p.budget), proposed, (ms, creative))
-            };
+            let creative = self.creative(id);
+            let accepted = self.judge(ticket, p, proposed, (ms, creative));
             let p = self.presence.0.get_mut(&id).unwrap();
             p.last_input = input;
             p.last_ms = now;
-            if let Some((mut pose, budget)) = accepted {
-                // 方向只用于核对本次移动，不留在位姿里转发给别人。
-                pose.lift = None;
-                p.budget = budget;
-                p.pose = pose;
-                p.published = true;
-                self.active_players.insert(id, now);
-                self.grants.track_position(id, pose.feet);
-                self.drag_vehicle(id, pose.feet);
+            if let Some((pose, budget)) = accepted {
+                self.adopt(id, pose, budget);
+                self.settle_in(id, now);
             }
         }
         let players = self.visible(id, ticket);
         Ok(Presence {
             lease,
             sequence,
+            turn,
             pose: self.pose_now(id, &self.presence.0[&id]),
             held: self.held_news(id, &players),
             players,
@@ -271,6 +263,8 @@ mod tests;
 mod tests_aboard;
 #[cfg(test)]
 mod tests_deck;
+#[cfg(test)]
+mod tests_path;
 #[cfg(test)]
 mod tests_walls;
 
@@ -291,6 +285,7 @@ impl AuthorityState {
         player.pose.feet = feet;
         player.pose.aboard = None;
         player.budget = player.budget.restart(self.world.now_ms());
+        player.walk.turn_away();
         self.grants.track_position(id, feet);
         true
     }

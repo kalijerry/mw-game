@@ -62,6 +62,21 @@ pub struct Player {
 }
 
 pub fn join(addr: std::net::SocketAddr, pin: &str, name: &str, reg: Arc<Registry>) -> Player {
+    join_with(addr, pin, name, reg, RemoteChunkSource::pair())
+}
+
+type Pair = (
+    Arc<RemoteChunkSource>,
+    tokio::sync::mpsc::UnboundedReceiver<ChunkPos>,
+);
+
+pub fn join_with(
+    addr: std::net::SocketAddr,
+    pin: &str,
+    name: &str,
+    reg: Arc<Registry>,
+    (source, requests): Pair,
+) -> Player {
     let request = Request {
         kind: Kind::Register,
         name,
@@ -69,7 +84,6 @@ pub fn join(addr: std::net::SocketAddr, pin: &str, name: &str, reg: Arc<Registry
         invite: "",
     };
     let ticket = mw_net::sign_in(addr, Mode::Quic, pin, &request).expect("register");
-    let (source, requests) = RemoteChunkSource::pair();
     let cfg = RemoteConfig {
         addr,
         trust: Trust::Pinned(pin.to_owned()),

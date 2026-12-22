@@ -247,7 +247,10 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
                 SessionEvent::ChunkUpdated { pos, .. } if spawned => {
                     loaded |= pos == ChunkPos::new(0, 0, 0);
                 }
-                SessionEvent::Presence { correction, .. } => assert_eq!(correction, None),
+                SessionEvent::Presence { correction, .. } => {
+                    // 校正可能先于出生点到达，但只会指向传送的目的地。
+                    assert!(correction.is_none_or(|c| c.pose.feet == target && c.after.is_empty()))
+                }
                 _ => {}
             }
         }

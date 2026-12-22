@@ -76,8 +76,10 @@ pub struct VisiblePlayer {
 pub struct Presence {
     /// 当前租约。
     pub lease: u64,
-    /// 已处理的输入序号。
+    /// 已处理的输入序号。报路径时是最后采纳的那一步。
     pub sequence: u64,
+    /// 第几次校正。变了表示位置被服务端改过，客户端要从 `pose` 重新走。
+    pub turn: u32,
     /// 请求者自己的权威位姿，用于纠正越界移动。
     pub pose: PlayerPose,
     /// 该请求者可见的其他玩家。
@@ -129,7 +131,7 @@ impl Stance {
 }
 
 impl PlayerPose {
-    fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
+    pub(crate) fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
         Stance(self.feet, self.yaw, self.pitch).write(out)?;
         // 低位是“在结构上”，其余两位是升降台方向。
         let lift = match self.lift {
@@ -145,7 +147,7 @@ impl PlayerPose {
         Ok(())
     }
 
-    fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
+    pub(crate) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
         let Stance(feet, yaw, pitch) = Stance::read(input)?;
         let tag = input.byte()?;
         let lift = match tag >> 1 {
@@ -237,6 +239,7 @@ impl Presence {
         let mut out = Vec::new();
         put(&mut out, self.lease);
         put(&mut out, self.sequence);
+        put(&mut out, u64::from(self.turn));
         self.pose.write(&mut out)?;
         put(&mut out, self.players.len() as u64);
         let mut previous = 0;
@@ -258,6 +261,7 @@ impl Presence {
         let mut input = payload(frame, Kind::Presence)?;
         let lease = input.next_rev(0)?;
         let sequence = input.num()?;
+        let turn = input.small()?;
         let pose = PlayerPose::read(&mut input)?;
         let count = input.small()? as usize;
         if count > MAX_VISIBLE_PLAYERS {
@@ -283,6 +287,7 @@ impl Presence {
         Ok(Self {
             lease,
             sequence,
+            turn,
             pose,
             players,
             held,

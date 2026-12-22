@@ -1,12 +1,15 @@
 //! 复用已认证的双传输通道。请求和回复各携带一帧，读至结束以拒收尾随字节。
-use super::{Query, PRESENCE_REQUEST};
+use super::{Query, Report, PRESENCE_REQUEST};
 use crate::{
-    authority::{state::SimRequest, AuthorityService, LiveClient, PlayerMove, Presence},
+    authority::{
+        state::SimRequest, AuthorityService, LiveClient, PlayerMove, PlayerPath, Presence,
+    },
     dimension::DimScope,
-    limits::REQUEST_DEADLINE,
+    limits::{MAX_REQUEST, REQUEST_DEADLINE},
     Mode, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_wire::Kind;
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
     sync::oneshot,
@@ -30,9 +33,15 @@ impl AuthorityService {
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let mut bytes = Vec::new();
-        reader.take(97).read_to_end(&mut bytes).await?;
-        let input =
-            PlayerMove::open(&bytes).map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
+        reader
+            .take(MAX_REQUEST as u64)
+            .read_to_end(&mut bytes)
+            .await?;
+        let invalid = |e| anyhow!("invalid movement frame: {e:?}");
+        let input = match mw_wire::open(&bytes).map_err(invalid)?.1 {
+            Kind::PlayerPath => Report::Path(PlayerPath::open(&bytes).map_err(invalid)?),
+            _ => Report::Point(PlayerMove::open(&bytes).map_err(invalid)?),
+        };
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Presence(Query {
             ticket,
@@ -54,15 +63,38 @@ impl LiveClient {
         mode: Mode,
         input: PlayerMove,
     ) -> Result<(Transport, Presence)> {
+        let frame = input
+            .seal()
+            .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
+        let (transport, snapshot) = self.exchange_presence(mode, &frame).await?;
+        ensure!(
+            snapshot.sequence == input.sequence
+                && (input.lease == 0 || snapshot.lease == input.lease),
+            "stale presence"
+        );
+        Ok((transport, snapshot))
+    }
+
+    /// 报上走过的一段路。回复里的 `sequence` 是最后采纳的那一步，可能早于这段路的末尾。
+    pub async fn report_path(
+        &self,
+        mode: Mode,
+        path: &PlayerPath,
+    ) -> Result<(Transport, Presence)> {
+        let frame = path
+            .seal()
+            .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
+        let (transport, snapshot) = self.exchange_presence(mode, &frame).await?;
+        ensure!(snapshot.lease == path.lease, "stale presence");
+        Ok((transport, snapshot))
+    }
+
+    async fn exchange_presence(&self, mode: Mode, frame: &[u8]) -> Result<(Transport, Presence)> {
         let scope = self.scope();
         let mut req = PRESENCE_REQUEST.to_vec();
         req.extend(self.ticket);
         scope.encode_into(&mut req);
-        req.extend(
-            input
-                .seal()
-                .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?,
-        );
+        req.extend(frame);
         let (transport, reply) = self.session.request(mode, &req).await?;
         let mut bytes = Vec::new();
         timeout(
@@ -76,11 +108,6 @@ impl LiveClient {
         self.ensure_current(&scope)?;
         let snapshot =
             Presence::open(&bytes).map_err(|e| anyhow!("invalid presence frame: {e:?}"))?;
-        ensure!(
-            snapshot.sequence == input.sequence
-                && (input.lease == 0 || snapshot.lease == input.lease),
-            "stale presence"
-        );
         Ok((transport, snapshot))
     }
 }
