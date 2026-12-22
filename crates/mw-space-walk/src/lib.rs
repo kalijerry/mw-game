@@ -13,15 +13,27 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod cabin;
 mod convert;
 mod footing;
 mod ground;
+mod habitat;
+mod habitat_constraint;
+mod habitat_rider;
+mod habitat_walk;
 mod push;
 mod rider;
 mod ring;
 mod view;
 
+pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
 pub use footing::Footing;
+pub use habitat::{
+    resolve_player_surface, step_ring_point, step_rotating_point, zone_at, SurfaceContactInput,
+};
+pub use habitat_constraint::{
+    ring_force_source, ConstraintKind, ForceSource, HabitatContact, SurfaceConstraint,
+};
 pub use rider::{Nearby, Outcome, Rider};
 pub use ring::{decode_ring, encode_ring, Ring};
 pub use view::SpaceView;

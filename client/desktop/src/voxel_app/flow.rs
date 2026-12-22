@@ -59,6 +59,8 @@ impl Play {
             self.vui.ui.toggle_mode().map_or_else(
                 |e| e,
                 |m| {
+                    let ok = self.overlay.may_cheat(m == crate::survival::Mode::Creative);
+                    self.game.set_sculpt_allowed(ok);
                     let name = mw_ui::i18n::tr(m.label_key());
                     mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", &name)])
                 },
@@ -95,8 +97,11 @@ impl Play {
         let mut people = crate::moving::People {
             seen: Vec::new(),
             unseen: None,
-            holding: self.game.holding().map(str::to_owned),
+            holding: self.peers.holding().clone(),
         };
+        if let Some(key) = self.game.holding() {
+            people.holding.insert(0, key.to_owned());
+        }
         match (out.vitals.dead, self.shows_self()) {
             (true, _) => {}
             (false, true) => people.seen.push(me),
