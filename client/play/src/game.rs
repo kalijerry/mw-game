@@ -24,7 +24,6 @@ pub struct VoxelGame {
     pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
-    /// 维度实例表。
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
@@ -254,9 +253,9 @@ impl VoxelGame {
             .set_block_with(p, id, &*self.registry)?;
         // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
         let pos = [p.x, p.y, p.z];
-        if old != id && self.chests().locks.get(pos).is_some() {
+        if old != id && self.locks().get(pos).is_some() {
             if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
-                state.base.chests.locks.set(pos, None);
+                state.base.locks.set(pos, None);
             }
         }
         Some(old)

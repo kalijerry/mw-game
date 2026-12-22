@@ -25,7 +25,7 @@ pub fn recipe_signature(
 }
 
 pub fn is_dig_tool(id: &str) -> bool {
-    id.ends_with("_axe") || id.ends_with("_shovel")
+    id.ends_with("_axe") || id.ends_with("_shovel") || id == "fishing_rod"
 }
 
 pub fn is_high_tier_vault(id: &str) -> bool {

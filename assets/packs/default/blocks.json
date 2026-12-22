@@ -4524,6 +4524,16 @@
       },
       "model": "faces"
     },
+    "base:command_post": {
+      "emission": 0.35,
+      "faces": {
+        "down": "command_post_top",
+        "side": "command_post_side",
+        "up": "command_post_top"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:compartment_tank_controller_t1": {
       "emission": 0.35,
       "faces": {
@@ -18017,6 +18027,82 @@
         "up": "ruin_pillar_top"
       },
       "model": "faces"
+    },
+    "base:ruin_sealed_chest": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "chest_side",
+              "down": "chest_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              9,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "soot"
+            },
+            "from": [
+              1.5,
+              9,
+              1.5
+            ],
+            "to": [
+              14.5,
+              9.5,
+              14.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_side",
+              "down": "chest_top",
+              "up": "chest_top"
+            },
+            "from": [
+              0.5,
+              9.5,
+              0.5
+            ],
+            "to": [
+              15.5,
+              14,
+              15.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "chest_latch"
+            },
+            "from": [
+              6.5,
+              7,
+              0
+            ],
+            "to": [
+              9.5,
+              11,
+              1
+            ]
+          }
+        ]
+      }
     },
     "base:ruin_stair": {
       "faces": {

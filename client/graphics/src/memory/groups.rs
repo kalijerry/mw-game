@@ -30,9 +30,9 @@ pub(super) fn group_of(label: &str) -> &'static str {
         // 没有区块时才用得上的固定 2048² 阴影图。
         "sunlight" => "fixed_shadow",
         "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"
-        | "look" | "exposure" => "effects",
+        | "half air" | "look" | "exposure" => "effects",
         "tiles" => "textures",
-        "chunk origins" | "voxel globals" | "camera" => "draw_lists",
+        "chunk origins" | "voxel globals" | "voxel lens" | "daylight" | "camera" => "draw_lists",
         "players" | "unit cube" | "voxel instances" => "dynamic",
         _ => prefixed(label),
     }
@@ -44,7 +44,7 @@ fn prefixed(label: &str) -> &'static str {
         "draw_lists"
     } else if starts(&["egui", "hud"]) {
         "hud"
-    } else if starts(&["cloud", "upscale", "dilate", "post", "rain"]) {
+    } else if starts(&["cloud", "upscale", "dilate", "post", "rain", "sky ", "air "]) {
         "effects"
     } else if starts(&["voxel grid", "lab ", "radiance", "horizon", "occlusion"]) {
         "lab"
