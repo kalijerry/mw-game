@@ -1773,6 +1773,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1790,6 +1800,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-pathfind",
 ]
 
 [[package]]
@@ -1907,6 +1918,8 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-circuit",
+ "mw-controller",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
@@ -1926,6 +1939,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-program",
  "mw-runtime",
  "mw-save",
  "mw-world",
@@ -2555,6 +2569,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
  "mw-vault-host",
  "mw-wire",
  "mw-world",
@@ -2609,6 +2624,7 @@ dependencies = [
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-research",
  "mw-mod-structure",
@@ -2741,6 +2757,13 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
 ]
 
 [[package]]
