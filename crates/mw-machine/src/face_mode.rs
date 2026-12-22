@@ -85,7 +85,10 @@ mod tests {
             [(true, false), (false, true), (false, false), (true, true)]
         );
         faces |= (FaceMode::Closed as u16) << 4;
-        assert_eq!(FaceMode::ALL[usize::from((faces >> 4) & 3)], FaceMode::Closed);
+        assert_eq!(
+            FaceMode::ALL[usize::from((faces >> 4) & 3)],
+            FaceMode::Closed
+        );
         assert_eq!(
             face_toward(BlockPos::new(0, 0, 0), BlockPos::new(0, 1, 0)),
             Some(2)
