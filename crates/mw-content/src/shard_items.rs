@@ -29,12 +29,15 @@ mod farm_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
+mod lab_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
+mod refinery_recipes;
 mod replaced;
 mod report;
+mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
@@ -62,6 +65,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
@@ -205,7 +209,9 @@ pub fn append_shard_items(
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
+    recipes.extend(lab_recipes::lab_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
+    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

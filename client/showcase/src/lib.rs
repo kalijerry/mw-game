@@ -61,10 +61,12 @@ pub mod nuclear;
 mod nuclear_fuel;
 mod nuclear_grand;
 pub mod nuclear_loop;
+mod nuclear_store;
 mod pack_hall;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;
+mod refinery_hall;
 pub mod report;
 pub mod resolver;
 pub mod routing;
@@ -78,6 +80,7 @@ pub mod vault;
 pub mod vista;
 pub mod wells;
 mod works_hall;
+mod works_yard;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
 #[derive(Clone, Debug, Default)]
