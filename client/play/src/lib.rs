@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
-
 mod access;
 mod actions;
 mod actor_host;
@@ -231,8 +230,6 @@ pub use furnaces::{
 };
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
-#[cfg(feature = "factory")]
-pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
@@ -240,11 +237,8 @@ pub use models::conduit_group;
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
 pub use mw_mod_containers::Access as LockWindow;
-<<<<<<< HEAD
-=======
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
->>>>>>> origin/main
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -256,27 +250,11 @@ pub use mw_worldgen::seed_from_text;
 pub use pack_exports::*;
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
-#[cfg(feature = "factory")]
-pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
-#[cfg(feature = "factory")]
-pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
-#[cfg(feature = "factory")]
-pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
-<<<<<<< HEAD
-#[cfg(feature = "vault")]
-pub use vault::{disk_for, order::*, pattern::*, VaultNet};
-#[cfg(feature = "vault")]
-pub use vault_api::{VaultFilter, VaultLine};
-#[cfg(feature = "vault")]
-pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
-#[cfg(feature = "vault")]
-pub use vault_region::REGION_ENTRY;
-=======
 #[cfg(feature = "factory")]
 pub use {
     arrow_use::ARROW_ITEM,
@@ -311,4 +289,3 @@ pub use {
     vault_drive::DriveSlot,
     vault_region::REGION_ENTRY,
 };
->>>>>>> origin/main
