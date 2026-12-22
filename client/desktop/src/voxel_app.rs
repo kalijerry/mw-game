@@ -5,10 +5,11 @@ use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{
-    event::{ElementState, MouseScrollDelta, WindowEvent},
+    event::{ElementState, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::KeyCode as Key,
     window::Window,
@@ -65,9 +66,8 @@ struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
-    /// 下一帧截图。
+    /// 下一帧截图；中键则在下一帧选取准星对着的东西。
     shot: bool,
-    /// 中键：下一帧选取准星对着的东西。
     pick: bool,
     using: bool,
     use_pressed: bool,
@@ -274,20 +274,14 @@ impl Play {
                 self.mouse_button(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
+                let y = command::wheel_up(delta);
                 self.overlay.map.zoom(y.signum() as i32);
             }
             WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
                 self.command_wheel(delta)
             }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
+                let y = command::wheel_up(delta);
                 self.scroll -= y.signum() as i32;
             }
             _ => {}
@@ -295,6 +289,5 @@ impl Play {
         Ok(())
     }
 }
-pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;
