@@ -55,8 +55,8 @@ impl VoxelGame {
 
     /// 右键床就睡；指的不是床返回 `false`。
     pub(crate) fn use_bed(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
-        let bed = self.registry.lookup(mw_sandbox::bed::BED_BLOCK);
-        if bed.is_none() || self.dim.streamer.world().block(pos) != bed {
+        let block = self.dim.streamer.world().block(pos);
+        if !block.is_some_and(|b| crate::beds::is_bed(&*self.registry, b)) {
             return false;
         }
         notes.extend(self.life_sleep(pos));
