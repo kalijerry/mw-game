@@ -103,6 +103,7 @@ impl Vista {
             climate: Box::new(LatticeClimate::default()),
             deposits: Box::new(deposits),
             stages: vec![Box::new(self)],
+            columns: Default::default(),
         }
     }
 }
