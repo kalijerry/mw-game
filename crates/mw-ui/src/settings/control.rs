@@ -75,7 +75,7 @@ impl Settings {
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
-            Field::Upscale => self.upscale.temporal = !self.upscale.temporal,
+            Field::Upscale => self.upscale.toggle(),
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
