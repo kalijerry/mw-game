@@ -31,7 +31,9 @@ fn a_path_survives_the_wire_and_keeps_its_gaps() {
 
 #[test]
 fn disordered_empty_or_oversized_paths_are_refused() {
-    let long = (1..=MAX_PATH_STEPS as u64 + 1).map(|n| step(n, 0)).collect();
+    let long = (1..=MAX_PATH_STEPS as u64 + 1)
+        .map(|n| step(n, 0))
+        .collect();
     for bad in [
         vec![],
         vec![step(0, 0)],
