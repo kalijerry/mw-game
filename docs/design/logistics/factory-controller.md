@@ -65,7 +65,7 @@ end)
 | --- | --- | --- |
 | `mw-program`（新） | 程序结构、句式读写、固定写法 Luau 的生成与识别 | `mw-filter` |
 | `mw-script` | 限量沙盒里运行 Luau | `mw-filter`、脚本库 |
-| `mw-mod-controller` | 名字、按时执行、搬运和存档；方块与线缆接线在宿主 | `mw-program`、世界与物流的公开接口 |
+| `mw-controller` | 名字、按时执行、搬运和存档；方块与线缆接线在宿主 | `mw-program`、世界与物流的公开接口 |
 
 `mw-program` 不读世界，不启动虚拟机。与信号电路、库网补货的交接走它们的公开入口。
 

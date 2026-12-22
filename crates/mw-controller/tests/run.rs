@@ -1,7 +1,7 @@
+use mw_controller::{Controller, Store};
 use mw_filter::{Card, Cond, Join, Mode, Rule};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
-use mw_mod_controller::{Controller, Store};
 use mw_program::{parse_sentence, Names};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;

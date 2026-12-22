@@ -1,5 +1,5 @@
 [package]
-name = "mw-mod-controller"
+name = "mw-controller"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
