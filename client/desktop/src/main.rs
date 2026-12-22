@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod audit;
 mod bench;
+mod block_icons;
 mod debug_marks;
 mod diag;
 mod extensions;
@@ -16,6 +17,7 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]
 mod voxel_cabinet;
@@ -90,12 +92,19 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    // 要在实验状态布防之前分流：它自己只派子进程。
+    #[cfg(feature = "lab")]
+    if let Some(i) = args.iter().position(|v| v == "--lab-bench") {
+        return lab::bench::run(args.get(i + 1));
+    }
     #[cfg(feature = "lab")]
     if lab::start(&args)? {
         return Ok(());
     }
     // 只决定开局的光影档位，不改已保存的设置。
-    let tier = if has("--high") {
+    let tier = if has("--top") {
+        Tier::Top
+    } else if has("--high") {
         Tier::High
     } else if has("--low") {
         Tier::Low
@@ -112,7 +121,14 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
         let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
-        return gpu_bench::run(Path::new(dir), &args, has("--compat"), tier);
+        return gpu_bench::run(Path::new(dir), &args, has("--compat"));
+    }
+    if let Some(i) = args.iter().position(|v| v == "--gpu-compare") {
+        let (Some(old), Some(new)) = (args.get(i + 1), args.get(i + 2)) else {
+            return Err("--gpu-compare 需要旧、新两份 gpu-bench.json".into());
+        };
+        let again = args.get(i + 3).map(Path::new);
+        return gpu_bench::compare(Path::new(old), Path::new(new), again);
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), tier);

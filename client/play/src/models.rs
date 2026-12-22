@@ -1,8 +1,6 @@
 //! 资源包的三维模型接进方块表和贴图槽位。
 
-use mw_scene::voxel::{
-    models::Models, resource::Render, slots::TextureSlots, world_mesh::block_slots,
-};
+use mw_scene::voxel::{models::Models, resource::Render};
 use mw_world::{BlockRegistry, Registry, Shape};
 
 /// 同名方块始终应用模型。只忽略资源包明确标注、对应玩法包未启用的缺失项。
@@ -34,7 +32,11 @@ pub fn apply(
     }
     for (name, finish) in &models.finishes {
         if let Some(id) = registry.lookup(name) {
-            registry.update(id, |def| def.finish = *finish)?;
+            registry.update(id, |def| {
+                def.finish = *finish;
+                // 花瓣会随风摆动，茎要跟着一起动。
+                def.waving |= finish.petals.is_some();
+            })?;
         }
     }
     // 贴图带透明的方块不能剔掉邻面，否则透过叶缝和玻璃会看到黑洞。
@@ -48,11 +50,6 @@ pub fn apply(
     }
     link_fences(registry)?;
     Ok(unknown)
-}
-
-/// 方块贴图和模型贴图合在一起分配驻留槽位。
-pub fn slots(registry: &Registry, models: &Models) -> Result<TextureSlots, String> {
-    TextureSlots::from_blocks_and(&block_slots(registry), models.textures().map(|t| t.0))
 }
 
 /// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
