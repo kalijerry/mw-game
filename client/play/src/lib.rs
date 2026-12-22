@@ -62,6 +62,8 @@ mod tank_api;
 mod tool_use;
 #[cfg(feature = "factory")]
 mod vacuum;
+mod vehicles;
+pub use vehicles::{BOAT_ITEM, BOAT_KIND};
 #[cfg(feature = "factory")]
 mod valve_api;
 pub use dimension_api::main_dimension_slug;

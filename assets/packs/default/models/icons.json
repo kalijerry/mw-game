@@ -99,6 +99,10 @@
       "texture": "item/bloom_white"
     },
     {
+      "key": "base:boat",
+      "texture": "item/boat"
+    },
+    {
       "key": "base:bog_flower",
       "texture": "item/bog_flower"
     },

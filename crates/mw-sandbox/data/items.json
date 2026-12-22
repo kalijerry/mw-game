@@ -886,6 +886,13 @@
     "speed_pct": 550,
     "max_durability": 280
    }
+  },
+  {
+   "key": "boat",
+   "name": "木船",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11567194
   }
  ]
 }
