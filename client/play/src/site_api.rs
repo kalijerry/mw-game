@@ -22,7 +22,8 @@ impl VoxelGame {
     pub fn site_page_at(&self, p: BlockPos) -> Option<SitePage> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
         if let Some(view) = factory.plant_view(p) {
-            return Some(plant_page(&view, factory.plant_short(&view)));
+            let prints: Vec<&str> = self.hall_prints(p).iter().map(|h| h.id).collect();
+            return Some(plant_page(&view, factory.plant_short(&view), &prints));
         }
         if let Some(view) = factory.endgame_view(p) {
             return Some(endgame_page(&view));

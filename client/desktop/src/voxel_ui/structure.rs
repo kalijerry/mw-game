@@ -18,7 +18,7 @@ fn block_name(game: &VoxelGame, block: BlockId) -> String {
 }
 
 /// 巨构清单最多列几种方块。
-const HUGE_ROWS: usize = 10;
+const HUGE_ROWS: usize = 40;
 
 /// 按高度分层；各层用同一个水平范围，上下对得齐。
 fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> Vec<Layer> {

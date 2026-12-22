@@ -59,8 +59,13 @@ const ONE_CLICK: &str = "megabuild";
 impl OpenSite {
     /// 搭建清单：只带一个搭建按钮。
     pub(super) fn one_click(pos: BlockPos) -> Self {
+        Self::one_button(pos, ONE_CLICK.into())
+    }
+
+    /// 只带一个按钮的清单页，按钮的键是 `key`。
+    pub(super) fn one_button(pos: BlockPos, key: String) -> Self {
         let action = mw_play::SiteAction {
-            key: ONE_CLICK.into(),
+            key: key.into(),
             target: "".into(),
             op: "".into(),
             args: "".into(),
@@ -192,6 +197,13 @@ impl VoxelUi {
             };
             let count = count.to_string();
             return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+        }
+        if let Some(id) = mw_play::parse_print(&action.key) {
+            self.open_print(game, pos, id);
+            return None;
+        }
+        if let Some(said) = self.press_raise(game, pos, &action.key) {
+            return Some(said);
         }
         if action.key.starts_with("specimen_") {
             if remote {

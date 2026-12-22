@@ -93,6 +93,8 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+#[cfg(feature = "factory")]
+mod hall_print;
 mod hamlets;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。

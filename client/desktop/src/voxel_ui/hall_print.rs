@@ -1,0 +1,76 @@
+//! 厂房图纸页：从终端页面点一张图纸，先看还缺哪些方块，再一键搭或派飞行机搭。
+
+use super::site::OpenSite;
+use super::VoxelUi;
+use mw_play::{PlanSheet, VoxelGame};
+use mw_ui::i18n::{tr, tr_args};
+use mw_world::BlockPos;
+
+/// 清单页上开工按钮的键：前缀、转几个直角、图纸的稳定键。
+const RAISE: &str = "raise_";
+
+fn raise_key(turn: u8, id: &str) -> String {
+    format!("{RAISE}{turn}_{id}")
+}
+
+fn parse_raise(key: &str) -> Option<(u8, &str)> {
+    let (turn, id) = key.strip_prefix(RAISE)?.split_once('_')?;
+    Some((turn.parse().ok()?, id))
+}
+
+impl VoxelUi {
+    /// 打开图纸 `id` 的清单；厂房朝玩家此刻面对的方向铺。
+    pub(super) fn open_print(&mut self, game: &VoxelGame, pos: BlockPos, id: &str) {
+        let turn = game.hall_turn();
+        let Some(plan) = game.hall_plan(pos, id, turn) else {
+            return;
+        };
+        let button = if self.creative() {
+            "desk.vui.structure.build"
+        } else {
+            "desk.vui.structure.haul"
+        };
+        self.show_plan(game, pos, &PlanSheet::new(&plan.cells), button);
+        self.site_at = Some(OpenSite::one_button(pos, raise_key(turn, id)));
+    }
+
+    /// 按下清单页的开工按钮；不是这种按钮返回 `None`，否则返回要提示玩家的话。
+    pub(super) fn press_raise(
+        &mut self,
+        game: &mut VoxelGame,
+        pos: BlockPos,
+        key: &str,
+    ) -> Option<String> {
+        let (turn, id) = parse_raise(key)?;
+        let depot = match self.creative() {
+            true => None,
+            false => match game.find_depot([pos.x, pos.y, pos.z]) {
+                Some(depot) => Some(depot),
+                None => return Some(tr("desk.vui.print.no_depot")),
+            },
+        };
+        let (text, n) = match game.hall_raise(pos, id, turn, depot) {
+            Ok(n) => ("desk.vui.structure.building", n),
+            Err(n) => ("desk.vui.print.blocked", n),
+        };
+        Some(tr_args(text, &[("n", &n.to_string())]))
+    }
+
+    fn creative(&mut self) -> bool {
+        self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_button_remembers_the_print_and_its_turn() {
+        assert_eq!(
+            parse_raise(&raise_key(3, "works_hall")),
+            Some((3, "works_hall"))
+        );
+        assert_eq!(parse_raise("megabuild"), None);
+    }
+}
