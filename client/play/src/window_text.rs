@@ -65,10 +65,13 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
             return crate::i18n::tr("play.factory.pumped.unformed");
         }
         let (now, max) = (p.stored_units.to_string(), p.max_units.to_string());
-        return crate::i18n::tr_args("play.factory.pumped.stored", &[("now", &now), ("max", &max)]);
+        return crate::i18n::tr_args(
+            "play.factory.pumped.stored",
+            &[("now", &now), ("max", &max)],
+        );
     }
-    if let Some(power) = w.meter {
-        let now = power.to_string();
+    if let Some(reading) = w.meter {
+        let now = reading.power.to_string();
         return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
     }
     match w.state {
@@ -145,5 +148,22 @@ pub fn outage_lines(w: &MachineWindow) -> Vec<String> {
                 ],
             )
         })
+        .collect()
+}
+
+/// 计量表的时段累计，一段一行；别的设备为空。
+pub fn meter_lines(w: &MachineWindow) -> Vec<String> {
+    let Some(reading) = &w.meter else {
+        return Vec::new();
+    };
+    let keys = [
+        "play.factory.meter_total.s10",
+        "play.factory.meter_total.m1",
+        "play.factory.meter_total.m10",
+        "play.factory.meter_total.h1",
+    ];
+    keys.into_iter()
+        .zip(reading.totals)
+        .map(|(key, n)| crate::i18n::tr_args(key, &[("total", &n.to_string())]))
         .collect()
 }
