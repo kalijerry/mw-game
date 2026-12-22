@@ -88,7 +88,12 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 20], "creative_source"),
         (TERMINAL, "plant_terminal_battery"),
     ],
-    yard: &[],
+    // 屋顶下三条灯带，机器和过道都照得到。
+    yard: &[
+        ([3, 12, 6], [67, 12, 6], "vault_lamp_lit"),
+        ([3, 12, 13], [67, 12, 13], "vault_lamp_lit"),
+        ([3, 12, 19], [67, 12, 19], "vault_lamp_lit"),
+    ],
     arrows: &[
         ([-3, 1, 2], [-2, 1, 2]),
         ([-3, 1, 4], [-2, 1, 4]),
@@ -112,7 +117,7 @@ pub const SAMPLE: Sample = Sample {
     product: (PACKS, "battery_pack_t2"),
     terminal: TERMINAL,
     warm_ms: 180_000,
-    views: "inside 517 6 142 90 -12 11\nline 548 9 144 0 -30 11\noutside 550 14 196 0 -10 17\ncorner 500 16 176 48 -22 10\n",
+    views: "aisle 519 7 142.5 90 -16 11\nnorth 541 9 145 0 -18 11\nsouth 548 9 140 180 -18 11\nwest 517 10 137 90 -24 11\nracks 556 6 142 140 -6 11\n",
 };
 
 /// 白色墙板配钢柱，南面两条玻璃带；屋顶上几排过滤单元除湿除尘，中间一排排风扇。
