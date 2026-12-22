@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
+from pack_command_blocks import command_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
@@ -43,6 +44,7 @@ from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
 from pack_plant_parts import plant_part_tiles
 from pack_plant_plate import plate_tiles
+from pack_signal_blocks import signal_tiles
 from pack_small_models import small_tiles
 from pack_steam import steam_tiles
 from pack_templates import templates
@@ -107,9 +109,11 @@ def generate(out, size=16, repaint=None):
         **plate_tiles(size),
         **steam_tiles(size),
         **camera_tiles(size),
+        **command_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
+        **signal_tiles(size),
         **rack_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}

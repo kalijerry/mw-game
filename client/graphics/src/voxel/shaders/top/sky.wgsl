@@ -4,8 +4,6 @@
 @group(0) @binding(3) var panorama: texture_2d<f32>;
 @group(0) @binding(4) var panorama_sampler: sampler;
 
-// 每格空气挡掉多少远处的光。晴天 400 格外的山仍要看得清。
-const AIR = 0.00055;
 const RICH = 1.25;
 
 // 天光落在朝 n 的白面上的亮度。
@@ -24,7 +22,7 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let real = textureSampleLevel(panorama, panorama_sampler, uv, 0.).rgb;
     // 色调曲线会冲淡颜色，这里先补浓一些，不改亮度。
     let open = max(mix(vec3(dot(real, vec3(0.2126, 0.7152, 0.0722))), real, RICH), vec3(0.));
-    let grey = sky_on(vec3(0., 1., 0.)) * (0.72 + 0.45 * up);
+    let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
 
@@ -69,11 +67,12 @@ fn stars(dir: vec3<f32>) -> vec3<f32> {
     return tint * bright * twinkle * spot;
 }
 
-// 眼睛和物体之间的空气：挡掉一部分，补上天空的颜色。加载范围的边缘完全融进天空。
-fn through_air(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
+// 加载范围的边缘融进天空。眼睛和物体之间的雾在最后统一加，见 air.wgsl。
+fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let d = length(to);
-    let dir = to / max(d, 1e-3);
-    let amount = max(1. - exp(-d * AIR), smoothstep(g.range.x, g.range.y, d));
+    let amount = smoothstep(g.range.x, g.range.y, d);
+    if amount <= 0. { return c; }
+    let dir = to / d;
     return mix(c, sky_toward(vec3(dir.x, max(dir.y, 0.02), dir.z)), amount);
 }
 
