@@ -54,8 +54,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + (225 + 6 + 145)
             + (51 + 44 + 49 + 91 + 54 + 91)
             + 2
-            + 1
-            // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
+            + 1 // 3 为混合粉物品。
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
@@ -118,10 +117,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !r.id.ends_with("_from_block"))
             // 赤杉原木同样劈成木板。
             .filter(|r| r.id != "plank_from_redwood")
-            // 桶改用铁锭的底座配方。
-            .filter(|r| r.id != "bucket")
-            // 木船是底座后加的配方。
-            .filter(|r| r.id != "boat")
+            // 桶改用铁锭的底座配方；木船是底座后加的配方。
+            .filter(|r| !matches!(r.id.as_str(), "bucket" | "boat"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes

@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod audit;
 mod bench;
+mod block_icons;
 mod debug_marks;
 mod diag;
 mod extensions;
@@ -16,6 +17,7 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]
 mod voxel_cabinet;

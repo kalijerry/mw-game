@@ -2480,6 +2480,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-stream",
+ "mw-trace",
  "mw-transport",
  "mw-vault",
  "mw-vault-host",
@@ -2623,6 +2624,7 @@ name = "mw-stream"
 version = "0.2.0"
 dependencies = [
  "mw-scene",
+ "mw-trace",
  "mw-world",
  "mw-worldgen",
 ]
@@ -2640,11 +2642,16 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-trace",
  "serde_json",
 ]
 
 [[package]]
 name = "mw-thermal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-trace"
 version = "0.2.0"
 
 [[package]]
@@ -2660,6 +2667,7 @@ name = "mw-ui"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-filter",
  "mw-items",
  "mw-keymap",
  "serde",
