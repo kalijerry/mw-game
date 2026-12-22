@@ -61,6 +61,7 @@ python3 -B -m unittest discover -s tools
 | `mw-motion` | 无 |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
+| `mw-space-walk` | `glam`、`mw-motion`、`mw-player`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world` |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
@@ -71,6 +72,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
 | `mw-signal` | 无 |
+| `mw-casting` | `mw-save` |
 | `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-program` | `mw-filter` |
 | `mw-controller` | `mw-filter`、`mw-logistics`、`mw-program`、`mw-world` |
@@ -181,14 +183,14 @@ python3 -B -m unittest discover -s tools
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-actions`、`mw-crashdump`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blocks`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-transport` | `glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，单机与服务端共用 |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
-| `mw-player` | `glam`、`mw-world`，位于 `crates/`，客户端与无窗口宿主共用 |
+| `mw-player` | `glam`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
 | `mw-map` | 无，位于 `crates/`，客户端与服务端共用 |
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
 | `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | 底座：`glam`、`mw-actions`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
+| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分，只在 `upscale/system.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（运行时载入可选的厂商超分库，只在 `upscale/xess` 内使用） |
 | `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |

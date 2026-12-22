@@ -1,10 +1,11 @@
 //! 玩家身体：一个物理步内的输入、速度、重力、碰撞和状态变化。
 
+use crate::climb;
 use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::input::MoveInput;
-use crate::movement::move_horizontal;
+use crate::movement::{grips, move_horizontal, stride};
 use crate::voxel::VoxelView;
 use glam::{Vec2, Vec3};
 
@@ -58,6 +59,8 @@ pub struct Body {
     buffer: f32,
     repeat: f32,
     pub(crate) jump_down: bool,
+    /// 上一步想走但被挡住，在梯子上即向上爬。
+    pub(crate) pushing: bool,
 }
 
 pub(crate) fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
@@ -94,6 +97,7 @@ impl Body {
             buffer: 0.0,
             repeat: 0.0,
             jump_down: false,
+            pushing: false,
         }
     }
 
@@ -124,6 +128,7 @@ impl Body {
         if self.flying {
             return self.fly_step(v, c, yaw, i, dt);
         }
+        let down = v.down();
         let mut rep = StepReport::default();
         let was_ground = self.on_ground;
         let was_liquid = self.in_liquid;
@@ -164,7 +169,7 @@ impl Body {
                     c.water_friction
                 } * dt,
             )
-        } else if self.on_ground {
+        } else if self.on_ground && grips(down) {
             toward(
                 h,
                 target,
@@ -186,8 +191,11 @@ impl Body {
                 toward(n, Vec2::ZERO, c.air_drag * dt)
             }
         };
-        self.vel.x = h.x;
-        self.vel.z = h.y;
+        // 站得住的坡上由摩擦抵消斜向的重力，其余情况顺着真正的下方滑。
+        let held = self.in_liquid || (self.on_ground && grips(down));
+        let pull = if held { 0.0 } else { c.gravity * dt };
+        self.vel.x = h.x + down.x * pull;
+        self.vel.z = h.y + down.z * pull;
 
         let pressed = i.jump && !self.jump_down;
         self.jump_down = i.jump;
@@ -211,6 +219,8 @@ impl Body {
                 0.0
             };
             self.vel.y = toward_f(self.vel.y, up, c.water_vertical_accel * dt);
+        } else if climb::on_ladder(v, self.pos) {
+            self.vel.y = climb::speed(c, i, self.pushing);
         } else {
             let can = (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {
@@ -221,7 +231,7 @@ impl Body {
                 self.on_ground = false;
                 rep.jumped = true;
             } else {
-                self.vel.y = (self.vel.y - c.gravity * dt).max(-c.terminal_speed);
+                self.vel.y = (self.vel.y + down.y * c.gravity * dt).max(-c.terminal_speed);
             }
         }
 
@@ -245,10 +255,11 @@ impl Body {
         };
         let guard = self.crouching && was_ground && !self.in_liquid;
         let can_step = (was_ground || self.in_liquid) && self.vel.y <= 0.0;
-        let d = Vec2::new(self.vel.x, self.vel.z) * dt;
+        let d = stride(v, self.pos, self.vel, dt);
         let (res, stepped) = move_horizontal(v, c, self.pos, h, d, guard, can_step);
         self.pos = res.pos;
         rep.stepped_up = stepped;
+        self.pushing = moving && (res.blocked[0] || res.blocked[1]);
         if res.blocked[0] {
             self.vel.x = 0.0;
         }
@@ -260,7 +271,8 @@ impl Body {
         }
 
         self.on_ground = self.vel.y <= 0.0 && supported(v, &self.aabb(c), 0.003);
-        self.apex_y = if self.on_ground || self.in_liquid {
+        let held = self.on_ground || self.in_liquid || climb::on_ladder(v, self.pos);
+        self.apex_y = if held {
             self.pos.y
         } else {
             self.apex_y.max(self.pos.y)

@@ -1574,6 +1574,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
@@ -1642,6 +1649,14 @@ dependencies = [
  "mw-map",
  "mw-maptile",
  "serde_json",
+]
+
+[[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -2511,9 +2526,11 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-actions",
+ "mw-casting",
  "mw-circuit",
  "mw-combat",
  "mw-command",
+ "mw-construct",
  "mw-content",
  "mw-core",
  "mw-crew",

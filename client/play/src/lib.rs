@@ -85,6 +85,7 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;
@@ -105,6 +106,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::{CellState, PlanCell, PlanSheet};
+pub mod casting;
 mod circuit;
 mod game;
 mod game_budget;
@@ -132,6 +134,8 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+#[cfg(feature = "factory")]
+pub mod megabuild;
 mod models;
 mod openable;
 mod output;

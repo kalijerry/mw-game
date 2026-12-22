@@ -533,6 +533,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chronicle"
 version = "0.2.0"
 dependencies = [
@@ -1509,6 +1516,8 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-ring",
+ "mw-space",
  "mw-world",
 ]
 
@@ -1709,6 +1718,19 @@ name = "mw-space-store"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-space-walk"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-motion",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
  "mw-world",
 ]
 
