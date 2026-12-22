@@ -47,7 +47,7 @@ pub const MAX_STEPS: u32 = 4;
 /// 每步至多传播的格数。
 pub const CELLS_PER_STEP: usize = 8192;
 /// 每步至多起爆的炸药数，更多的顺延到下一步。
-pub const CHARGES_PER_STEP: usize = 8192;
+pub const CHARGES_PER_STEP: usize = 4096;
 /// 手动点燃的引信时长，留给玩家跑开。
 pub const HAND_FUSE_MS: u64 = 4000;
 /// 被冲击波点着的炸药隔多久起爆。
