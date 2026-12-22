@@ -48,6 +48,7 @@ pub(super) struct AuthorityState {
     pub(super) handoff: Option<super::handoff::HandoffLog>,
     pub(super) srv_sessions: SessionServer,
     pub(super) chat: ChatHub,
+    pub(super) angling: super::fishing::Angling,
     pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     pub(super) items: Arc<NameTable>,
@@ -64,6 +65,7 @@ pub(super) struct AuthorityState {
     dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) circuit: super::circuit::CircuitHost,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
@@ -172,6 +174,7 @@ pub(super) fn build_state(
         cfg.wildlife,
         &super::pack_wire::actor_kinds(&packs.plan),
     )?;
+    let circuit = super::circuit::CircuitHost::open(&mut store, &block_names)?;
     let combat = super::combat::open(
         &packs.plan,
         &mut store,
@@ -239,6 +242,7 @@ pub(super) fn build_state(
             sessions,
             srv_sessions,
             chat: ChatHub::default(),
+            angling: super::fishing::Angling::new(save.meta.seed),
             srv_world: ServerWorldState::default(),
             blocks,
             items,
@@ -252,6 +256,7 @@ pub(super) fn build_state(
             dim_spawns: BTreeMap::new(),
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            circuit,
             publish_dirty: BTreeSet::new(),
             published_drops,
             active_players: BTreeMap::new(),

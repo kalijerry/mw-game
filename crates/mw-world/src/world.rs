@@ -37,6 +37,7 @@ pub trait BlockAccess {
     }
 
     /// 该区块是否整体视作空气（粗网格接缝视图可覆写此快路径）。
+    /// 能确定整块没有载入（`block()` 处处为 `None`）的实现也应答是，免得网格器逐格去问。
     /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写 [`BlockAccess::chunk_ref`] 与此方法。
     fn is_uniform_air(&self, pos: ChunkPos) -> bool {
         self.chunk_ref(pos).is_some_and(Chunk::is_empty)
@@ -71,7 +72,7 @@ pub enum WorldEvent {
 pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
     pub(crate) chunks: ChunkMap<Arc<Chunk>>,
-    events: Vec<WorldEvent>,
+    pub(crate) events: Vec<WorldEvent>,
     pub(crate) dirty: BTreeSet<ChunkPos>,
     pub(crate) light: ChunkMap<Arc<LightRows>>,
     pub(crate) light_dirty: BTreeSet<ChunkPos>,
@@ -79,9 +80,9 @@ pub struct World {
     /// 区块最近一次参与光照计算时的方块内容。与现状逐格比较可得出自那以后的编辑，
     /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
     pub(crate) lit: ChunkMap<Arc<Chunk>>,
-    modified: BTreeSet<ChunkPos>,
+    pub(crate) modified: BTreeSet<ChunkPos>,
     pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
-    edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
+    pub(crate) edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
 }
 
@@ -151,21 +152,26 @@ impl World {
         self.edit_check = Some(Box::new(check));
     }
 
+    /// 宿主检查是否允许换掉这一格，只看不写。成批改动先逐格问清，免得改到一半被拒。
+    pub fn may_edit(&self, pos: BlockPos) -> bool {
+        self.edit_check.as_ref().is_none_or(|check| check(pos))
+    }
+
     fn write_block(
         &mut self,
         pos: BlockPos,
         id: BlockId,
         light_if: impl FnOnce(BlockId, BlockId) -> bool,
     ) -> Option<BlockId> {
-        let chunk = self.chunks.get_mut(&pos.chunk())?;
-        let prev = chunk.get(pos.local());
-        if prev != AIR && prev != id && self.edit_check.as_ref().is_some_and(|check| !check(pos)) {
+        let prev = self.chunks.get(&pos.chunk())?.get(pos.local());
+        if prev != AIR && prev != id && !self.may_edit(pos) {
             return None;
         }
         // 没有变化就不碰数据：写时复制会让本区块与光照基线各占一份。
         if prev == id {
             return Some(prev);
         }
+        let chunk = self.chunks.get_mut(&pos.chunk())?;
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         self.events
             .push(WorldEvent::BlockChanged { pos, old, new: id });

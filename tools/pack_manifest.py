@@ -16,9 +16,11 @@ from pack_foliage import add_finishes
 from pack_petals import add_petals
 from pack_grass import add_cover
 from pack_frontier import frontier_blocks
+from pack_campfire import campfire_blocks
 from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
+from pack_signal_blocks import signal_blocks
 from pack_small_models import small_models
 from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
@@ -88,6 +90,7 @@ def blocks():
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(decor_blocks())
     b.update(prop_blocks())
+    b.update(campfire_blocks())
     b.update(chest_blocks())
     b.update(home_blocks())
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
@@ -171,6 +174,7 @@ def blocks():
             for level in range(1, 8):
                 b[f"{fluid}_flow{level}"] = dict(b[fluid])
     b.update(small_models())  # saplings, carpets, buttons, levers and plates replace their shells
+    b.update(signal_blocks())
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

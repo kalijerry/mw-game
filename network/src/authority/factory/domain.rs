@@ -104,6 +104,10 @@ impl FactoryHost {
                 page.add_stock(&self.state.site_tray(at));
                 Some(page.encode())
             })
+            .or_else(|| {
+                let plan = self.state.structures.plan(at)?;
+                Some(mw_factory_host::PlanSheet::new(&plan).encode())
+            })
     }
 
     pub(in crate::authority) fn is_frequency_chest(
@@ -152,6 +156,15 @@ impl FactoryHost {
     /// 管里所有在途货的画面位置。
     pub(in crate::authority) fn pipe_cargo(&self) -> Vec<mw_factory_host::CargoMark> {
         self.state.industry.pipe_cargo_marks()
+    }
+
+    /// 中心附近改过进出面的机器。
+    pub(in crate::authority) fn face_marks(
+        &self,
+        center: [i32; 3],
+        radius: i32,
+    ) -> Vec<mw_factory_host::FaceMark> {
+        self.state.industry.face_marks(center, radius)
     }
 
     /// 一格管件现有的设置文本行，和窗口回显同一套。
