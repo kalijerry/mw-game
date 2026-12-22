@@ -78,3 +78,23 @@ fn only_an_explicit_modern_theme_is_modern() {
     assert!(!declares_modern(r#"{"id":"default"}"#));
     assert!(!declares_modern("broken"));
 }
+
+#[test]
+fn small_blocks_have_small_models_in_the_pack() {
+    let dir = super::pack_dir().unwrap();
+    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    for key in [
+        "sapling_oak",
+        "carpet_white",
+        "button",
+        "lever",
+        "pressure_plate_wood",
+    ] {
+        let entry = &root["blocks"][format!("base:{key}")];
+        assert!(
+            entry["model"] == "cross" || entry["parts"].is_object(),
+            "{key} 没有小模型"
+        );
+    }
+}
