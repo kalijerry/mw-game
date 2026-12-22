@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TREE = ROOT / "target" / "premerge"
 MAX_ROUNDS = 6
 CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
+# 三个工作区都会用到的目录和文件。
+SHARED = {"crates", "apps", "assets", "fixtures", ".cargo", "Cargo.toml", "Cargo.lock"}
 WORKSPACES = {"root": ".", "client": "client", "network": "network"}
 
 
@@ -42,8 +44,8 @@ def api(repo, path):
 
 def repo_name():
     """从 origin 地址取“所有者/仓库”。"""
-    match = re.search(r"([^/:]+/[^/]+?)(?:\.git)?/?$", git("remote", "get-url", "origin"))
-    return match.group(1)
+    parts = git("remote", "get-url", "origin").rstrip("/").removesuffix(".git").replace(":", "/").split("/")
+    return "/".join(parts[-2:])
 
 
 def workspaces(moved, own):
@@ -55,7 +57,7 @@ def workspaces(moved, own):
     if not all(sides):
         return []
     names = {f.split("/", 1)[0] for f in sides[0] + sides[1]}
-    if names - {"client", "network", "docs", "tools", ".github", "web"}:
+    if names & SHARED:
         return ["root", "client", "network"]
     # 客户端和服务端的测试互相引用，改一边也查另一边。
     return ["client", "network"] if names & {"client", "network"} else []
