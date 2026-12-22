@@ -2,34 +2,11 @@
 //! 两个夹具分别按当时 builtin 的顺序连接普通表和库网表的原始行，仅压缩空白。
 //! 对照端走独立的单文件读取路径，不调用多包组装或分段插入。
 
+mod legacy_support;
+
+use legacy_support::{is_dig_tool, is_high_tier_vault, recipe_signature};
 use mw_content::default_items;
-use mw_items::{Catalog, ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
-
-fn recipe_signature(
-    items: &ItemRegistry,
-    r: &Recipe,
-) -> (String, String, Vec<Option<String>>, String, u32) {
-    let key = |id: ItemId| items.get(id).key.clone();
-    let kind_keys = match &r.kind {
-        Kind::Shapeless(xs) => xs.iter().map(|&id| Some(key(id))).collect(),
-        Kind::Shaped { cells, .. } => cells.iter().map(|c| c.map(key)).collect(),
-        Kind::Process { inputs, .. } => inputs
-            .iter()
-            .map(|s| Some(format!("{}:{}", key(s.item), s.count)))
-            .collect(),
-    };
-    (
-        r.id.clone(),
-        r.station.clone(),
-        kind_keys,
-        key(r.output.item),
-        r.output.count,
-    )
-}
-
-fn is_dig_tool(id: &str) -> bool {
-    id.ends_with("_axe") || id.ends_with("_shovel")
-}
+use mw_items::{Catalog, ItemId, ItemRegistry, RecipeRegistry};
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
@@ -61,6 +38,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项。
             + 9
+            // 库网五至七级的存储组件与盘，物品和流体各三级。
+            + 12
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -132,6 +111,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .uses(expected_id)
             .into_iter()
             .filter(|r| r.id != "plank_from_redwood")
+            // 库网五至七级组件是旧材料的新用途。
+            .filter(|r| !is_high_tier_vault(&r.id))
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
                 let is_new_use = r.id.starts_with("shardm_")
@@ -191,6 +172,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 8
             // 充电垫 4 条：一档充一级电池，三档充一至三级（空电池变满电池）
             + 4
+            // 库网五至七级组件与盘各一条配方。
+            + 12
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
             // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条。
@@ -227,6 +210,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.ends_with("_from_block")
                 && !matches!(r.id.as_str(), "bucket" | "copper_block" | "iron_block" | "coal_block")
                 && !is_dig_tool(&r.id)
+                && !is_high_tier_vault(&r.id)
         })
         .map(|r| recipe_signature(&items, r))
         .collect();

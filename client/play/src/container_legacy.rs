@@ -144,6 +144,11 @@ mod tests {
             // 底座的斧和铲同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
                 iron_axe iron_shovel";
+            // 库网五至七级组件与盘（共 12 项）是冻结之后新增的。
+            let is_high_tier_vault = |k: &str| {
+                (k.starts_with("vault_disk_") || k.starts_with("vault_part_"))
+                    && ["_5", "_6", "_7"].iter().any(|t| k.ends_with(t))
+            };
             // 生态方块同样是冻结之后新增的。
             const BIOME: &str = "biome_surface_lavender biome_surface_blossom \
                 biome_surface_redwood biome_surface_rain biome_surface_grove \
@@ -154,13 +159,14 @@ mod tests {
                     || FOODS.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
+                    || is_high_tier_vault(k)
             };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
             let foods = usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 6 + foods,
+                STORAGE.len() + 17 + 6 + 12 * usize::from(mask & 2 != 0) + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、

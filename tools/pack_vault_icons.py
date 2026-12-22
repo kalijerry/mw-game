@@ -6,12 +6,12 @@ from pack_palette import RAMPS
 from pack_vault import seed_of
 from pack_vault_shapes import SHAPES
 from vault_blocks_data import DEVICES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
-from vault_items_data import ITEMS
+from vault_items_data import HIGH_ITEMS, ITEMS
 
 
 def vault_icons(tiles, size=16):
     icons = {}
-    for key, _, _, shape, accent, _ in ITEMS:
+    for key, _, _, shape, accent, _ in ITEMS + HIGH_ITEMS:
         icons["vault_" + key] = SHAPES[shape](size, RAMPS[accent], seed_of(key))
     t = tiles
 

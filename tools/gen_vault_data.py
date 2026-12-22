@@ -9,7 +9,7 @@ import vault_recipes_blocks
 import vault_recipes_data as rd
 from pack_palette import RAMPS
 from vault_blocks_data import DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
-from vault_items_data import ITEMS
+from vault_items_data import HIGH_ITEMS, ITEMS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,6 +32,9 @@ def items():
         block_rows += [(f"{stem}_{s}", name + n, "block", a) for s, n in SHAPED]
     for key, name, cat, accent in block_rows:
         out.append({"key": "vault_" + key, "name": name, "category": cat, "max_stack": 64,
+                    "color": color(accent)})
+    for key, name, cat, _, accent, stack in HIGH_ITEMS:
+        out.append({"key": "vault_" + key, "name": name, "category": cat, "max_stack": stack,
                     "color": color(accent)})
     return out
 
