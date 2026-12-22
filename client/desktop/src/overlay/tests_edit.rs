@@ -42,6 +42,10 @@ fn edit_requires_cheats_and_supports_alias() {
         reply.contains("3 × 3 × 3") && reply.contains("27"),
         "{reply}"
     );
+    let reply = say(&mut o, &mut g, &mut u, "//expand 1 me");
+    assert!(reply.contains("已扩展选区"), "{reply}");
+    let reply = say(&mut o, &mut g, &mut u, "//contract 1 ME");
+    assert!(reply.contains("已收缩选区"), "{reply}");
     assert!(g.build_outline().is_some());
     let reply = say(&mut o, &mut g, &mut u, "//sel");
     assert!(reply.contains("清空"), "{reply}");

@@ -167,13 +167,17 @@ impl VoxelGame {
     }
 
     pub(crate) fn sculpt_dir(&self, raw: Option<&str>) -> Result<Direction, SculptError> {
-        match raw {
-            Some(word) => Direction::parse(word)
-                .ok_or_else(|| SculptError::InvalidParam(format!("unknown direction '{word}'"))),
-            None => Ok(Direction::from_yaw_pitch(
+        match raw.map(str::trim) {
+            None | Some("") => Ok(Direction::from_yaw_pitch(
                 self.player.look.yaw,
                 self.player.look.pitch,
             )),
+            Some(word) if word.eq_ignore_ascii_case("me") => Ok(Direction::from_yaw_pitch(
+                self.player.look.yaw,
+                self.player.look.pitch,
+            )),
+            Some(word) => Direction::parse(word)
+                .ok_or_else(|| SculptError::InvalidParam(format!("unknown direction '{word}'"))),
         }
     }
 }
