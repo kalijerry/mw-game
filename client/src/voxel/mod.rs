@@ -6,9 +6,12 @@
 pub mod actor_humanoid;
 pub mod actor_mesh;
 pub mod actors;
+pub mod atmosphere;
 pub mod convert;
 pub mod cross;
+pub mod daylight;
 pub mod drops;
+pub mod finishes;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
@@ -21,6 +24,7 @@ pub mod shadow;
 pub mod skirt;
 pub mod sky;
 pub mod slots;
+pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;
 

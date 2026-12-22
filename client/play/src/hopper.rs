@@ -69,7 +69,7 @@ impl HopperWorld for Local<'_> {
     }
 
     fn allows(&self, hopper: [i32; 3], target: [i32; 3]) -> bool {
-        let locks = &self.base.chests.locks;
+        let locks = &self.base.locks;
         let owner = locks.get(hopper).map_or(0, |a| a.owner());
         locks.allows(target, owner)
     }
@@ -99,6 +99,13 @@ pub(crate) fn advance(
     registry: &dyn BlockRegistry,
     (from_ms, to_ms): (u64, u64),
 ) -> bool {
+    // 没跨过周期边界的步子不扫箱子表。
+    let slots = from_ms / HOPPER_PERIOD_MS + 1..=to_ms / HOPPER_PERIOD_MS;
+    if slots.is_empty() {
+        return base
+            .furnaces
+            .step(&base.items, &base.recipes, to_ms - from_ms);
+    }
     let hoppers: Vec<[i32; 3]> = base
         .chests
         .entries()
@@ -108,7 +115,7 @@ pub(crate) fn advance(
         .collect();
     let (mut at, mut changed) = (from_ms, false);
     if !hoppers.is_empty() {
-        for slot in from_ms / HOPPER_PERIOD_MS + 1..=to_ms / HOPPER_PERIOD_MS {
+        for slot in slots {
             let next = slot * HOPPER_PERIOD_MS;
             changed |= base.furnaces.step(&base.items, &base.recipes, next - at);
             at = next;
