@@ -219,10 +219,7 @@ impl VoxelRenderer {
         timer: Option<&GpuTimer>,
     ) {
         let [color_view, depth_view] = [color, depth].map(|t| t.create_view(&Default::default()));
-        let light = self
-            .geometry
-            .as_ref()
-            .map(|g| &g.layers[pipelines::LIGHT]);
+        let light = self.geometry.as_ref().map(|g| &g.layers[pipelines::LIGHT]);
         let begin =
             |encoder: &mut CommandEncoder, write: bool, draw: &dyn Fn(&mut RenderPass<'_>)| {
                 let views = [Some(&color_view), light.filter(|_| write)];
