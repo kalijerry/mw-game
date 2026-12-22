@@ -5,7 +5,7 @@
 
 use mw_world::{
     water_tone_at, BlockAccess, BlockRegistry, ChunkMesh, ChunkMesher, ChunkPos, ChunkSource,
-    WaterTones, WATER_TONE_SHIFT,
+    MeshDetail, WaterTones, WATER_TONE_SHIFT,
 };
 use mw_worldgen::water_tone::chunk_water_tones;
 use std::sync::Arc;
@@ -21,13 +21,14 @@ struct WaterToned {
 }
 
 impl ChunkMesher for WaterToned {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
-        self.inner.mesh(world, registry, chunk)
+        self.inner.mesh_detail(world, registry, chunk, detail)
     }
 
     fn decorate(&self, chunk: ChunkPos, mesh: &mut ChunkMesh) {

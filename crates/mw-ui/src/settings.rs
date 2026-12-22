@@ -1,11 +1,14 @@
 //! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
 
+mod appearance;
 pub mod audio;
 mod control;
 mod fields;
 mod shaders;
+mod text;
 mod upscale;
 
+pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use shaders::ShaderTier;
 pub use upscale::UpscaleSettings;
@@ -54,8 +57,12 @@ pub struct Settings {
     pub vsync: bool,
     /// 光影档位。
     pub shaders: ShaderTier,
+    /// 近处的树叶画成伸出方块的叶簇。
+    pub bushy_leaves: bool,
     /// 渲染比例与超分。
     pub upscale: UpscaleSettings,
+    /// 界面风格与明暗。
+    pub appearance: Appearance,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -108,7 +115,9 @@ impl Default for Settings {
             master_volume: 0.8,
             vsync: true,
             shaders: ShaderTier::default(),
+            bushy_leaves: true,
             upscale: UpscaleSettings::default(),
+            appearance: Appearance::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,

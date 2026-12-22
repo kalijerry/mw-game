@@ -30,6 +30,7 @@ mod fuel;
 mod industry;
 mod inline_host;
 mod machine_window;
+mod meter_log;
 mod outage;
 mod pipe_cycle;
 mod pipe_window;
@@ -52,6 +53,7 @@ mod site_store;
 mod slices;
 mod source;
 mod state;
+mod structure_shapes;
 mod switch_use;
 mod tank_window;
 mod tool_use;
@@ -70,6 +72,7 @@ pub use industry::Industry;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
 };
+pub use meter_log::MeterReadout;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };
