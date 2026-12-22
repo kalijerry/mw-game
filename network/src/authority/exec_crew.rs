@@ -1,6 +1,6 @@
-//! 工程命令：在指挥台前圈地下令或撤销。核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
+//! 工程命令：在指挥台前圈地下令或撤销，在多方块控制器前派人按图搭建。核对人在台前、仓归他用、料能拿来填，再把任务交给工程队。
 //!
-//! 这里不改地形也不扣料，任务只在内存里，所以没有交接日志。每一格动手时还会再核对一次权限。
+//! 这里不改地形也不扣料，只排任务，所以没有交接日志。每一格动手时还会再核对一次权限。
 //! 下令成不成都用只有本人看得到的公告说明，被拒的命令照常封存为未执行。
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
@@ -9,13 +9,16 @@ use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::reach::block_reach;
 use mw_command::{Area, POST_BLOCK};
+use mw_construct::BuildPlan;
 use mw_crew::{
     nearest_depot, plan, survey_top, Job, Order, Task, DEPOT_BLOCK, MAX_TASKS, SURVEY_DEPTH,
 };
 use mw_mod_player::Mode;
 use mw_runtime::action::PlaceGate;
+use mw_sandbox::mapping::item_for_block;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos};
+use std::collections::BTreeSet;
 
 /// 触达余量：位姿有一刻的滞后，指挥台按格子中心量。
 const REACH_SLACK: f32 = 2.0;
@@ -51,7 +54,12 @@ fn apply(
         bail!("不是工程命令");
     };
     st.ensure_player(player, ticket, now)?;
-    at_post(st, player, *post)?;
+    let build = *order == Order::Build;
+    if build {
+        near(st, player, *post)?;
+    } else {
+        at_post(st, player, *post)?;
+    }
     let receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
         revision: 0,
@@ -68,15 +76,27 @@ fn apply(
             };
             return Ok((receipt, text));
         }
-        Order::Work(marks) => marks,
+        Order::Work(marks) => marks.as_slice(),
+        Order::Build => &[],
     };
     let depot_block = st.block_table.id(DEPOT_BLOCK);
     let depot = nearest_depot(*post, |p| {
         depot_block.is_some() && st.block_at(p) == depot_block
     })
-    .ok_or_else(|| anyhow!("指挥台 8 格内没有工程仓"))?;
+    .ok_or_else(|| {
+        anyhow!(
+            "{} 8 格内没有工程仓",
+            if build { "控制器" } else { "指挥台" }
+        )
+    })?;
     if !st.may_use_depot(player, depot) {
         bail!("你不能使用这个工程仓");
+    }
+    if build {
+        let plan = blueprint(st, player, *post)?;
+        let text = format!("已派飞行机搭建，共 {} 格", plan.cells().len());
+        st.crew_build(player, depot, plan)?;
+        return Ok((receipt, text));
     }
     let tasks = survey(st, player, depot, marks)?;
     if tasks.is_empty() {
@@ -97,6 +117,16 @@ fn apply(
 
 /// 人要站在指挥台前，台子也确实在那里。
 fn at_post(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
+    near(st, player, post)?;
+    let block = st.block_table.id(POST_BLOCK);
+    if block.is_none() || st.block_at(post) != block {
+        bail!("这里没有指挥台");
+    }
+    Ok(())
+}
+
+/// 人够得着这一格。
+fn near(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> {
     let feet = st
         .player_position(player)
         .ok_or_else(|| anyhow!("还没进入世界"))?;
@@ -104,13 +134,37 @@ fn at_post(st: &AuthorityState, player: PlayerId, post: [i32; 3]) -> Result<()> 
         .map(|k| (post[k] as f32 + 0.5 - feet[k]).powi(2))
         .sum();
     if gap.sqrt() > block_reach() + REACH_SLACK {
-        bail!("离指挥台太远");
-    }
-    let block = st.block_table.id(POST_BLOCK);
-    if block.is_none() || st.block_at(post) != block {
-        bail!("这里没有指挥台");
+        bail!("离得太远");
     }
     Ok(())
+}
+
+/// 控制器处缺的格子。整座都要归他编辑，方块也都要已经解锁，免得搭到一半停住。
+fn blueprint(st: &mut AuthorityState, player: PlayerId, at: [i32; 3]) -> Result<BuildPlan> {
+    let factory = st.factory.as_ref();
+    let gaps = factory.and_then(|f| f.structure_gaps(at));
+    let plan = BuildPlan::new(gaps.ok_or_else(|| anyhow!("这里没有待搭建的控制器"))?);
+    if plan.cells().is_empty() {
+        bail!("已经没有缺的方块");
+    }
+    let own = |p: &BlockPos| st.grants.owns(player, chunk_of_block(&[p.x, p.y, p.z]));
+    if !plan.cells().iter().all(|(p, _)| own(p)) {
+        bail!("有一部分不归你编辑");
+    }
+    let core = st.players.core(player);
+    if core.is_some_and(|c| c.mode == Mode::Creative) {
+        return Ok(plan);
+    }
+    let kinds: BTreeSet<BlockId> = plan.cells().iter().map(|c| c.1).collect();
+    for block in kinds {
+        let name = st.block_names.get(block.0 as usize);
+        let item = name.and_then(|n| item_for_block(st.players.registry(), n));
+        let item = item.ok_or_else(|| anyhow!("图里有不能放置的方块"))?;
+        if let Some(why) = PlaceGate::blocked(&st.place_rules().as_ref(), player.0, &item) {
+            bail!("{why}");
+        }
+    }
+    Ok(plan)
 }
 
 /// 手持的方块能不能当填方材料：只收地形和普通建材，未解锁的也不行。

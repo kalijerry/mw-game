@@ -56,9 +56,11 @@ impl Units {
 }
 
 impl VoxelGame {
-    /// 把指挥台 `post` 上的工程命令交给服务端裁决。单机里没有作用。
-    pub fn request_crew(&mut self, post: [i32; 3], order: Order) {
+    /// 把在 `post`（指挥台，搭建时是控制器）下的工程命令交给服务端裁决。
+    /// 单机里没有作用，返回 `false`。
+    pub fn request_crew(&mut self, post: [i32; 3], order: Order) -> bool {
         self.push_remote_use(RemoteCmd::Crew { post, order });
+        self.remote_life.is_some()
     }
 
     /// 服务端报来的工程车或飞行机：插值后的位置与是否正在施工。
@@ -125,7 +127,7 @@ mod tests {
             max: [3, 3],
         };
         let order = Order::Work(vec![(area, Job::Dig(2))]);
-        game.request_crew([1, 2, 3], order.clone());
+        assert!(game.request_crew([1, 2, 3], order.clone()));
         let post = [1, 2, 3];
         assert_eq!(game.remote_use_cmds(), [RemoteCmd::Crew { post, order }]);
         assert_eq!(game.crew_remaining(), 0);

@@ -2,12 +2,14 @@
 //!
 //! - 归属：每名玩家在每个维度各有一队，互不影响。下令的核对在 `exec_crew.rs`。
 //! - 时间：在物理与爆炸之后按世界步长推进，玩家离线也接着干。
+//! - 搭建：按图成批运料，见 `crew/build.rs`；和挖填共用飞行机，挖填先做。
 //! - 权限：工程仓和每一格都在动手那一刻按下令者的编辑权核对，见 `crew/site.rs`。
 //!   失去工程仓或它的使用权就收工。
 //! - 写格子：每一格的地形与工程仓变化在同一条交接日志里，崩溃后不会多料也不会少料。
 //! - 位置：借生物分区同步广播，见 `crew/units.rs`。
 //! - 存档：每个维度各一份，重启后接着干，见 `crew/save.rs`。
 
+mod build;
 pub(super) mod save;
 mod site;
 mod units;
@@ -17,6 +19,8 @@ use crate::authority::command::chunk_of_block;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use build::Build;
+use mw_construct::BuildPlan;
 use mw_crew::{Crew, Stall, Task, DEPOT_BLOCK};
 use mw_mod_blast::CellKind;
 use mw_mod_player::Mode;
@@ -35,6 +39,10 @@ struct Work {
     material: Option<String>,
     /// 下令者最近一次在场时是不是创造模式；重启后他还没上线时按它算。
     creative: bool,
+    /// 正在搭的一座多方块。
+    build: Option<Build>,
+    /// 存档里读出、还没对上方块表的搭建：工程仓与队列字节。
+    saved: Option<([i32; 3], Vec<u8>)>,
     units: units::Units,
 }
 
@@ -104,6 +112,42 @@ impl AuthorityState {
         work.map_or(0, |w| w.crew.remaining())
     }
 
+    /// 这一格上有箱子、锁或弃置点。
+    fn boxed(&self, pos: [i32; 3]) -> bool {
+        let boxes = &self.chests.containers;
+        boxes.get(pos).is_some()
+            || boxes.locks.get(pos).is_some()
+            || boxes.disposals.get(pos).is_some()
+    }
+
+    /// 在本维度的在线玩家和他们的位置。
+    fn people_here(&self) -> Vec<(PlayerId, [f32; 3])> {
+        let mut people = self.online_positions();
+        people.retain(|(p, _)| self.dims.current(*p).dim == self.cur_dim);
+        people
+    }
+
+    /// 从 `depot` 供料搭一座，顶掉没搭完的上一座。权限由调用方核对。
+    pub(in crate::authority) fn crew_build(
+        &mut self,
+        player: PlayerId,
+        depot: [i32; 3],
+        plan: BuildPlan,
+    ) -> Result<()> {
+        let build = Build::new(depot, plan, &self.crew_ground()?);
+        let work = self.wildlife.crews.works.entry(player).or_default();
+        (work.build, work.saved) = (build, None);
+        Ok(())
+    }
+
+    /// 这名玩家正在搭的一座还差的格数。
+    #[cfg(test)]
+    pub(super) fn crew_unbuilt(&self, player: PlayerId) -> usize {
+        let work = self.wildlife.crews.works.get(&player);
+        let build = work.and_then(|w| w.build.as_ref());
+        build.map_or(0, Build::remaining)
+    }
+
     /// 派工：接在已有任务后面，换了工程仓则旧任务作废。权限由调用方核对。
     pub(in crate::authority) fn crew_dispatch(
         &mut self,
@@ -126,7 +170,7 @@ impl AuthorityState {
             return 0;
         };
         self.wildlife.recall_units(&mut work.units);
-        work.crew.remaining()
+        work.crew.remaining() + work.build.as_ref().map_or(0, Build::remaining)
     }
 
     /// 把各队推进一个世界步长。
@@ -141,7 +185,7 @@ impl AuthorityState {
             let works = &mut self.wildlife.crews.works;
             let mut work = works.remove(&player).context("crew work")?;
             let done = self.step_crew(player, &mut work, &ground, depot_block);
-            if work.crew.home().is_some() {
+            if work.crew.home().is_some() || work.build.is_some() {
                 self.wildlife.show_units(&mut work.units, &work.crew);
                 self.wildlife.crews.works.insert(player, work);
             } else {
@@ -159,6 +203,16 @@ impl AuthorityState {
         ground: &Ground,
         depot_block: Option<BlockId>,
     ) -> Result<()> {
+        if let Some((depot, bytes)) = work.saved.take() {
+            work.build = Build::revive(depot, &bytes, ground);
+        }
+        // 挖填用着别的工程仓时，搭建等它收工。
+        if let Some(build) = &work.build {
+            if work.crew.home().is_none() {
+                work.crew.order(build.depot, Vec::new());
+            }
+            work.crew.set_standby(work.crew.home() == Some(build.depot));
+        }
         let Some(depot) = work.crew.home() else {
             return Ok(());
         };
@@ -168,6 +222,7 @@ impl AuthorityState {
         };
         if Some(now) != depot_block || !self.may_use_depot(player, depot) {
             work.crew.cancel();
+            work.build = work.build.take().filter(|b| b.depot != depot);
             self.chat
                 .tell(player, "工程仓不在了或不再归你使用，工程单位已收工".into())?;
             return Ok(());
@@ -182,10 +237,26 @@ impl AuthorityState {
             material: material.and_then(|n| self.block_table.id(n)),
             free: work.creative,
         };
-        let mut yard = Yard::new(self, player, stock, ground);
+        let build = work.build.as_mut().filter(|b| b.depot == depot);
+        let mut yard = Yard::new(self, player, stock, ground, build);
         let done = work.crew.advance(ms, &mut yard);
         yard.finish()?;
-        let text = match work.crew.take_new_stall() {
+        if work.build.as_ref().is_some_and(|b| b.remaining() == 0) {
+            work.build = None;
+            work.crew.set_standby(false);
+            self.chat.tell(player, "搭建完成".into())?;
+        }
+        let stall = work.crew.take_new_stall();
+        let short = work.build.as_ref().map_or(Vec::new(), Build::missing);
+        if stall == Some(Stall::NoMaterial) && !short.is_empty() {
+            let text = format!(
+                "缺料暂停：{}。补进工程仓或附近箱子后自动继续",
+                self.name_list(&short)
+            );
+            self.chat.tell(player, text)?;
+            return Ok(());
+        }
+        let text = match stall {
             Some(Stall::NoMaterial) => "工程仓里没有填方材料，工程单位在等料",
             Some(Stall::DepotFull) => "工程仓满了，工程单位在等空位",
             None if done => "工程单位已完工",
@@ -193,5 +264,17 @@ impl AuthorityState {
         };
         self.chat.tell(player, text.into())?;
         Ok(())
+    }
+
+    /// 前几种材料的名称与数量。
+    fn name_list(&self, short: &[(BlockId, u32)]) -> String {
+        let items = self.players.registry();
+        let name = |b: BlockId| {
+            let block = self.block_names.get(b.0 as usize)?;
+            let item = mw_sandbox::mapping::item_for_block(items, block)?;
+            Some(items.get(items.id(&item)?).name.clone())
+        };
+        let text = |&(b, n): &(BlockId, u32)| format!("{}×{n}", name(b).unwrap_or_default());
+        short.iter().take(3).map(text).collect::<Vec<_>>().join(" ")
     }
 }

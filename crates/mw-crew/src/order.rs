@@ -5,6 +5,8 @@ use mw_command::{Area, MAX_MARKS, MAX_SIDE};
 
 /// 坐标的合理范围；更远的地方没有世界。
 const FAR: i32 = 8_000_000;
+/// 搭建命令的首字节，区域数到不了这么大。
+const BUILD: u8 = u8::MAX;
 /// 一块区域编码后的字节数。
 const MARK_LEN: usize = 21;
 
@@ -15,13 +17,17 @@ pub enum Order {
     Cancel,
     /// 对若干区域施工，接在已有任务后面。填方用下令者手持的方块。
     Work(Vec<(Area, Job)>),
+    /// 按图补齐下令处那个控制器的多方块，顶掉没搭完的上一座。
+    Build,
 }
 
 impl Order {
-    /// 写成字节。首字节是区域数，0 表示撤销。
+    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建。
     pub fn encode(&self) -> Vec<u8> {
-        let Self::Work(marks) = self else {
-            return vec![0];
+        let marks = match self {
+            Self::Cancel => return vec![0],
+            Self::Build => return vec![BUILD],
+            Self::Work(marks) => marks,
         };
         let mut out = vec![marks.len() as u8];
         for (area, job) in marks {
@@ -42,6 +48,9 @@ impl Order {
     /// 读回并核对范围：区域数、边长、层数和坐标任何一项越界都拒绝。
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         let (&count, body) = bytes.split_first().ok_or("工程命令是空的")?;
+        if count == BUILD && body.is_empty() {
+            return Ok(Self::Build);
+        }
         let count = usize::from(count);
         if count > MAX_MARKS || body.len() != count * MARK_LEN {
             return Err("工程命令的长度不对".into());
@@ -94,7 +103,7 @@ mod tests {
             (area([0, 0], [0, 0]), Job::Fill(16)),
             (area([5, 5], [132, 6]), Job::Level(-12)),
         ]);
-        for order in [work, Order::Cancel] {
+        for order in [work, Order::Cancel, Order::Build] {
             assert_eq!(Order::decode(&order.encode()), Ok(order));
         }
     }
@@ -112,6 +121,7 @@ mod tests {
         assert!(one(area([i32::MIN, 0], [i32::MAX, 0]), Job::Dig(1)).is_err());
         assert!(Order::decode(&[]).is_err());
         assert!(Order::decode(&[0, 1]).is_err());
+        assert!(Order::decode(&[BUILD, 1]).is_err());
         assert!(Order::decode(&[1; 10]).is_err());
         assert!(Order::decode(&[0; 1 + MARK_LEN]).is_err());
     }

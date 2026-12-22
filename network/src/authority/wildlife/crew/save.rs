@@ -3,14 +3,15 @@
 //! 崩溃后地形和工程仓由交接日志补到存档点之后，任务仍是存档那一刻的：
 //! 已经挖掉或填好的格子会被跳过，不会重复进料或扣料。
 
-use super::{CrewHost, Work};
+use super::{build::Build, CrewHost, Work};
 use anyhow::Result;
 use mw_crew::{Task, MAX_TASKS};
 use mw_runtime::{Reader, StateStore, Writer};
 use mw_session::PlayerId;
 use std::collections::BTreeMap;
 
-/// 存储域名：`u32 队数`＋各队 `u64 玩家、工程仓坐标、u8 创造、材料方块名、u32 格数、各格坐标与挖填`。
+/// 存储域名：`u32 队数`＋各队 `u64 玩家、工程仓坐标、u8 创造、材料方块名、u32 格数、各格坐标与挖填、
+/// 搭建用的工程仓坐标、mw-construct 队列字节`，没有搭建时字节为空。
 pub(in crate::authority::wildlife) const CREWS_DOMAIN: &str = "authority_crews";
 
 impl CrewHost {
@@ -41,6 +42,10 @@ impl CrewHost {
                 cell(&mut w, task.pos);
                 w.u8(u8::from(task.fill));
             }
+            let build = work.build.as_ref().map(|b| (b.depot, Build::encode(b)));
+            let (depot, queue) = build.or_else(|| work.saved.clone()).unwrap_or_default();
+            cell(&mut w, depot);
+            w.bytes(&queue);
         }
         store.write_state(CREWS_DOMAIN, &w.finish())?;
         Ok(())
@@ -71,16 +76,21 @@ fn decode(bytes: &[u8]) -> Result<BTreeMap<PlayerId, Work>, String> {
             let fill = r.u8()? != 0;
             tasks.push(Task { pos, fill });
         }
+        let depot = [r.i32()?, r.i32()?, r.i32()?];
+        let saved = Some((depot, r.bytes()?.to_vec())).filter(|(_, q)| !q.is_empty());
         // 只剩返航的队伍不用再派。
-        if tasks.is_empty() {
+        if tasks.is_empty() && saved.is_none() {
             continue;
         }
         let mut work = Work {
             material: Some(name).filter(|n| !n.is_empty()),
             creative,
+            saved,
             ..Work::default()
         };
-        work.crew.order(home, tasks);
+        if !tasks.is_empty() {
+            work.crew.order(home, tasks);
+        }
         out.insert(player, work);
     }
     if !r.is_empty() {

@@ -3,7 +3,7 @@
 use super::*;
 use crate::authority::wildlife::crew::save::CREWS_DOMAIN;
 
-fn reopen(st: &AuthorityState) -> Wildlife {
+pub(super) fn reopen(st: &AuthorityState) -> Wildlife {
     let mut store = MemoryStore::default();
     st.wildlife.save(&mut store).unwrap();
     let all = st.wildlife.loaded.iter().copied().collect();

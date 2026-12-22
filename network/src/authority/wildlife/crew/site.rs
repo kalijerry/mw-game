@@ -1,12 +1,13 @@
 //! 工程单位动手改一格：核对权限与方块，算好工程仓的存取，地形和工程仓一起提交。
 
+use super::build::Build;
 use super::Ground;
 use crate::authority::command::chunk_of_block;
 use crate::authority::exec_blocks::inside;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
 use anyhow::Result;
-use mw_crew::{Outcome, Site, Stall, Task};
+use mw_crew::{Haul, Outcome, Site, Stall, Task};
 use mw_mod_containers::{supply_stage, ContainersStage};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, AIR};
@@ -22,11 +23,13 @@ pub(super) struct Stock {
 
 /// 一名玩家的工地。日志写不进去时记下错误并停手，任务留在队里。
 pub(super) struct Yard<'a> {
-    st: &'a mut AuthorityState,
-    player: PlayerId,
-    stock: Stock,
-    ground: &'a Ground,
-    error: Option<anyhow::Error>,
+    pub(super) st: &'a mut AuthorityState,
+    pub(super) player: PlayerId,
+    pub(super) stock: Stock,
+    pub(super) ground: &'a Ground,
+    /// 从这个工程仓供料的搭建。
+    build: Option<&'a mut Build>,
+    pub(super) error: Option<anyhow::Error>,
 }
 
 impl<'a> Yard<'a> {
@@ -35,12 +38,14 @@ impl<'a> Yard<'a> {
         player: PlayerId,
         stock: Stock,
         ground: &'a Ground,
+        build: Option<&'a mut Build>,
     ) -> Self {
         Self {
             st,
             player,
             stock,
             ground,
+            build,
             error: None,
         }
     }
@@ -52,11 +57,7 @@ impl<'a> Yard<'a> {
 
     /// 这一格上记着东西：箱子、锁、弃置点，或装着料的库网设备。
     fn holds_state(&mut self, pos: [i32; 3]) -> bool {
-        let boxes = &self.st.chests.containers;
-        boxes.get(pos).is_some()
-            || boxes.locks.get(pos).is_some()
-            || boxes.disposals.get(pos).is_some()
-            || self.st.factory.as_mut().is_some_and(|f| f.vault_holds(pos))
+        self.st.boxed(pos) || self.st.factory.as_mut().is_some_and(|f| f.vault_holds(pos))
     }
 
     fn dig(&mut self, pos: [i32; 3], now: BlockId) -> Outcome {
@@ -78,10 +79,7 @@ impl<'a> Yard<'a> {
 
     fn fill(&mut self, pos: [i32; 3], now: BlockId) -> Outcome {
         let cell = BlockPos::new(pos[0], pos[1], pos[2]);
-        let mut players = self.st.online_positions();
-        let dims = &self.st.dims;
-        players.retain(|(p, _)| dims.current(*p).dim == self.st.cur_dim);
-        if !self.ground.gives_way(now) || inside(&players, cell) > 0 {
+        if !self.ground.gives_way(now) || inside(&self.st.people_here(), cell) > 0 {
             return Outcome::Skip;
         }
         let none = Outcome::Stall(Stall::NoMaterial);
@@ -132,6 +130,22 @@ impl Site for Yard<'_> {
             self.fill(task.pos, now)
         } else {
             self.dig(task.pos, now)
+        }
+    }
+
+    fn haul(&mut self, carried: &[u64]) -> Result<Option<Haul>, Stall> {
+        let Some(build) = self.build.take() else {
+            return Ok(None);
+        };
+        let next = self.load(build, carried);
+        self.build = Some(build);
+        next
+    }
+
+    fn deliver(&mut self, id: u64) {
+        if let Some(build) = self.build.take() {
+            self.unload(build, id);
+            self.build = Some(build);
         }
     }
 

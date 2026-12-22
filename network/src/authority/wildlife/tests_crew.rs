@@ -1,5 +1,5 @@
 //! 服务端工程单位：挖填与物料守恒、权限、停工、广播、存档与崩溃恢复。
-
+mod build;
 mod restart;
 mod rights;
 mod stress;
