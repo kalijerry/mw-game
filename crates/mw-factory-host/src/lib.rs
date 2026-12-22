@@ -20,6 +20,7 @@ mod compute;
 mod configure;
 mod configure_route;
 mod controllers;
+mod conveyor_run;
 mod cover_text;
 mod craft_pump;
 mod crank;
