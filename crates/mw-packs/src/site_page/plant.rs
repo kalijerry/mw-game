@@ -38,6 +38,7 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Power) => "plant_power",
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
+        Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",
     }

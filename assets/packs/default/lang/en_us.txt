@@ -2058,6 +2058,7 @@ ui.site.value.plant_door = A door is open, not clean enough
 ui.site.value.plant_power = Not enough power
 ui.site.value.plant_dirty = Cleaning the air
 ui.site.value.plant_empty = No devices inside
+ui.site.value.plant_shared = Run by another terminal in this hall
 ui.site.value.plant_input = Missing input
 ui.site.value.plant_output = Output is blocked
 ui.controller.title = Factory controller

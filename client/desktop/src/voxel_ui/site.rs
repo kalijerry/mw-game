@@ -18,7 +18,7 @@ fn tone(value: &SiteValue) -> Tone {
     };
     match key.as_ref() {
         "stalled" | "placed_bad" | "plant_open" | "plant_conditions" | "plant_door"
-        | "plant_power" | "plant_empty" | "plant_output" => Tone::Blocked,
+        | "plant_power" | "plant_empty" | "plant_shared" | "plant_output" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
         "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" => Tone::Waiting,
         _ => Tone::Quiet,
