@@ -888,6 +888,13 @@
    }
   },
   {
+   "key": "hopper",
+   "name": "漏斗",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9079434
+  },
+  {
    "key": "signal_wire",
    "name": "信号线",
    "category": "block",

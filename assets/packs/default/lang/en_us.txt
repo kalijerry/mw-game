@@ -21,6 +21,8 @@ ui.lab.title = Experiments
 ui.lab.on = On
 ui.lab.off = Off
 ui.lab.back = Back
+ui.lab.bench = Run benchmark
+ui.lab.bench_note = The game closes and the result folder opens in a few minutes. Leave the computer alone.
 ui.lab.note = Experimental features may be unstable and turn off if the game fails.
 
 ui.creative.title = Creative
@@ -48,6 +50,8 @@ ui.inv.trinket.belt = Belt
 ui.inv.trinket.charm = Charm
 
 ui.machine.sort = Sort
+ui.machine.deposit_all = Store all
+ui.machine.deposit_same = Stack
 ui.machine.recipe_auto = Auto
 ui.machine.recipe_hint = Click to choose a recipe
 ui.machine.recipe_list = Choose Recipe
@@ -872,6 +876,7 @@ item.copper_axe = Copper Axe
 item.copper_shovel = Copper Shovel
 item.iron_axe = Iron Axe
 item.iron_shovel = Iron Shovel
+item.hopper = Hopper
 item.torch = Torch
 item.fiber = Plant Fiber
 item.strap = Expansion Strap

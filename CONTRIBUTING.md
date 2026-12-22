@@ -69,6 +69,7 @@ python3 -B -m unittest discover -s tools
 | `mw-signal` | 无 |
 | `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-program` | `mw-filter` |
+| `mw-controller` | `mw-filter`、`mw-logistics`、`mw-program`、`mw-world` |
 | `mw-script` | `mw-filter`、第三方 `mlua`（内含 Luau） |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
