@@ -8,6 +8,7 @@ use mw_world::{Chunk, ChunkPos};
 fn drop_at(id: u64, mm: [i32; 3]) -> RemoteDrop {
     RemoteDrop {
         id,
+        seat: None,
         pos_mm: mm,
         item: "base:stone".into(),
         count: 1,

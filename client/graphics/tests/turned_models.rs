@@ -6,7 +6,7 @@ use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::drops::{drop_meshes, DropInstance, DropShape};
+use mw_scene::voxel::drops::{drop_meshes, DropInstance, DropShape, UPRIGHT};
 
 const SIZE: [u32; 2] = [96, 64];
 
@@ -14,6 +14,7 @@ const SIZE: [u32; 2] = [96, 64];
 fn centre(r: &mut Renderer, degrees: f32) -> [u8; 3] {
     let drop = DropInstance {
         pos: [8., 10., 8.],
+        turn: UPRIGHT,
         yaw: degrees.to_radians(),
         copies: 1,
         block_light: 0,

@@ -35,7 +35,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use commit::commit;
 pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
-pub use mw_drops::{Field, ItemDrop};
+pub use mw_drops::{Boarding, Field, ItemDrop};
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
 pub use stage::{DropsStage, Spawned};
 pub use system::DropsSystem;
@@ -92,6 +92,30 @@ impl Module for FixedDrops {
         let mut drops = DropsSystem::empty();
         drops.fixed = true;
         if let Some(bytes) = &self.0 {
+            drops.load_legacy(bytes).map_err(BuildError::Invalid)?;
+        }
+        install(b, drops)
+    }
+}
+
+/// 宿主给出地形的掉落域，其余同 [`DropsModule`]、[`ImportedDrops`] 和 [`FixedDrops`]。
+pub struct GroundedDrops {
+    /// 脚下的世界，由宿主随时更新。
+    pub field: std::sync::Arc<dyn Field + Send + Sync>,
+    /// 首次接管旧档时的字节。
+    pub legacy: Option<Vec<u8>>,
+    /// 物理是否对齐到全局 64 Hz。
+    pub fixed: bool,
+}
+
+impl Module for GroundedDrops {
+    fn id(&self) -> &'static str {
+        DROPS_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut drops = DropsSystem::empty().with_field(self.field.clone());
+        drops.fixed = self.fixed;
+        if let Some(bytes) = &self.legacy {
             drops.load_legacy(bytes).map_err(BuildError::Invalid)?;
         }
         install(b, drops)

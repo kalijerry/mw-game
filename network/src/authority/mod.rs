@@ -63,6 +63,7 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod drop_names;
 mod drop_replay;
 mod economy;
 mod exec;

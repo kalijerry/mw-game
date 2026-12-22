@@ -101,11 +101,8 @@ impl VoxelGame {
         let d = self
             .loose_items()
             .filter_map(|d| {
-                let to = [
-                    d.pos[0] - eye[0],
-                    d.pos[1] + 0.15 - eye[1],
-                    d.pos[2] - eye[2],
-                ];
+                let (at, turn) = self.drop_spot(d)?;
+                let to = (at + turn * glam::Vec3::Y * 0.15 - glam::Vec3::from(eye)).to_array();
                 let t = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
                 let off = (0..3)
                     .map(|k| (to[k] - dir[k] * t).powi(2))

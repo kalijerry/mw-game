@@ -3,6 +3,7 @@ use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_forge_ring::{encode_owner, furnish, wrap, Facing, Forge};
+use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_space_store::SpaceKey;
 use mw_space_walk::{encode_ring, Ring};
 use mw_world::{BlockPos, BlockRegistry};
@@ -52,7 +53,9 @@ impl AuthorityState {
             Err(e) => return eprintln!("mw-network: 环收不走：{e:#}"),
         };
         let mut orphans = std::mem::take(&mut self.decks.orphans);
-        let ridden = |key: SpaceKey| !self.riders(key.0).is_empty();
+        let drops = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID);
+        let drops = drops.map(|(_, s)| s);
+        let ridden = |key: SpaceKey| !self.riders(key.0).is_empty() || Decks::littered(drops, key);
         let due = orphans.take_due(&self.decks.spaces, &*blocks, ridden);
         self.decks.orphans = orphans;
         due.into_iter().for_each(|key| self.decks.forget_ring(key));

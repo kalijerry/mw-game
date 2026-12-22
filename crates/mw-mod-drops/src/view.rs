@@ -8,7 +8,7 @@ use mw_runtime::action::ResKey;
 pub struct DropStack {
     /// 掉落物编号。
     pub id: u64,
-    /// 位置，米。
+    /// 位置，米。在附着空间里的按那里的格子坐标。
     pub pos: [f32; 3],
     /// 物品键，含完整附加数据。
     pub key: ResKey,
@@ -22,7 +22,7 @@ pub struct DropStack {
 pub trait DropsRead {
     /// 按编号查找。
     fn get(&self, id: u64) -> Option<DropStack>;
-    /// 球心 `pos`、半径 `r` 米内的全部堆，按编号升序。
+    /// 主世界里球心 `pos`、半径 `r` 米内的全部堆，按编号升序。附着空间里的不算。
     fn near(&self, pos: [f32; 3], r: f32) -> Vec<DropStack>;
     /// 域修订。
     fn rev(&self) -> u64;
@@ -54,6 +54,7 @@ impl DropsRead for DropsSystem {
         let mut out: Vec<DropStack> = self
             .drops
             .iter()
+            .filter(|d| d.space.is_none())
             .filter(|d| (0..3).map(|k| (d.pos[k] - pos[k]).powi(2)).sum::<f32>() <= r2)
             .filter_map(|d| self.stack_view(d))
             .collect();

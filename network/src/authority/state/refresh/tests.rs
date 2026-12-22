@@ -56,6 +56,7 @@ impl System for ScriptedDropsSystem {
 pub(super) fn make_drop(id: u64, pos: [f32; 3], item: u32, count: u32) -> DropView {
     DropView {
         id,
+        space: None,
         pos,
         vel: [0.0; 3],
         item,

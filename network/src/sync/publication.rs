@@ -121,6 +121,11 @@ impl Publication {
         Ok(())
     }
 
+    /// 这个区块自己的物品名称表。
+    pub(crate) fn items(&self) -> &Arc<NameTable> {
+        &self.items
+    }
+
     pub(crate) fn tones(&self) -> Option<WaterTones> {
         self.current.tones
     }
@@ -137,6 +142,11 @@ impl Publication {
         } else {
             self.full.clone()
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn scene_for_test(&self) -> &Scene {
+        &self.current
     }
 
     #[cfg(test)]

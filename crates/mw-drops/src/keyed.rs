@@ -24,6 +24,7 @@ impl Drops {
         self.next += 1;
         self.list.push(ItemDrop {
             id,
+            space: None,
             pos,
             vel,
             item,
@@ -57,6 +58,15 @@ impl Drops {
     /// 下一个将分配的编号。
     pub fn next_id(&self) -> u64 {
         self.next
+    }
+
+    /// 附着空间没了：`out` 给出那里的一点在主世界的位置，给得出的换过去、从静止接着掉，给不出的不动。
+    pub fn disembark(&mut self, out: &dyn Fn(u32, [f32; 3]) -> Option<[f32; 3]>) {
+        for d in &mut self.list {
+            if let Some(pos) = d.space.and_then(|s| out(s, d.pos)) {
+                (d.space, d.pos, d.vel) = (None, pos, [0.0; 3]);
+            }
+        }
     }
 
     /// 从指定编号的掉落物取走至多 `max` 件，不看冷却和距离，由调用方先核对。

@@ -1,0 +1,16 @@
+[package]
+name = "mw-space-drops"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-drops.workspace = true
+mw-ring.workspace = true
+mw-space.workspace = true
+mw-space-store.workspace = true
+mw-world.workspace = true
+
+[dev-dependencies]
+mw-motion.workspace = true

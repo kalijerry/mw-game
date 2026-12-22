@@ -4,7 +4,7 @@ use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
-use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};
+use mw_play::{PackConfig, RemoteCmd, RemoteDrop, Survival, WorldProfile};
 use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_space_store::SpaceKey;
@@ -101,9 +101,11 @@ impl Client {
     ) -> Self {
         let (source, requests) = RemoteChunkSource::pair();
         let need = auth.requirements().clone();
+        // 第二个人留在原地看，视距要够得着被环带远的第一个人。
+        let (radius_h, radius_v) = if me == 2 { (5, 4) } else { (2, 2) };
         let cfg = StreamConfig {
-            radius_h: 2,
-            radius_v: 2,
+            radius_h,
+            radius_v,
             threads: 1,
             ..Default::default()
         };
@@ -142,8 +144,21 @@ impl Client {
             match event {
                 SessionEvent::StateChanged(state) => self.peers.connection(&state),
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
-                    self.game.apply_remote_chunk(pos, chunk)
+                SessionEvent::ChunkUpdated {
+                    pos,
+                    revision,
+                    chunk,
+                    drops,
+                    ..
+                } => {
+                    let drops = drops.into_iter().map(|d| RemoteDrop {
+                        id: d.id,
+                        item: d.item,
+                        pos_mm: d.pos_mm,
+                        seat: d.seat.map(|s| (s.space, s.pos_mm)),
+                        count: d.count,
+                    });
+                    self.game.apply_remote_scene(pos, revision, chunk, drops)
                 }
                 SessionEvent::DeckBlocks { space, change } => {
                     let done = match &change {

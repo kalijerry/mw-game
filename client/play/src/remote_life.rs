@@ -25,6 +25,8 @@ pub struct RemoteDrop {
     pub id: u64,
     /// 毫米坐标。
     pub pos_mm: [i32; 3],
+    /// 躺在大环上时，环的编号和那里的格子坐标（毫米）；此时 `pos_mm` 只说明在哪个区块。
+    pub seat: Option<(u32, [i32; 3])>,
     /// 物品键。
     pub item: String,
     /// 数量。
@@ -181,7 +183,8 @@ impl VoxelGame {
                 return true;
             }
             if watch.is_some_and(|(at, range)| {
-                (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as i32) <= range)
+                pile.space.is_none()
+                    && (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as i32) <= range)
             }) {
                 old.push((id, pile.count));
             }
@@ -198,6 +201,7 @@ impl VoxelGame {
             }
             let key = d.item.strip_prefix("base:").unwrap_or(&d.item);
             let item = items.id(key).map_or(u32::MAX, |id| id.0);
+            let at = d.seat.map_or(d.pos_mm, |(_, at)| at);
             state.drops.insert(
                 d.id,
                 (
@@ -205,7 +209,8 @@ impl VoxelGame {
                     revision,
                     ItemDrop {
                         id: d.id,
-                        pos: d.pos_mm.map(|n| n as f32 / 1000.),
+                        space: d.seat.map(|(space, _)| space),
+                        pos: at.map(|n| n as f32 / 1000.),
                         vel: [0.; 3],
                         item,
                         count: d.count,

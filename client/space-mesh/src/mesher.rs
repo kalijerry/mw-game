@@ -5,7 +5,9 @@ use mw_ring::RingShape;
 use mw_scene::voxel::world_mesh::chunk_mesh_with;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use mw_space_store::Change;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, FaceCullMesher};
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, FaceCullMesher, Light,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 渲染器要换掉的内容。
@@ -79,6 +81,12 @@ impl RingMesher {
     /// 渲染器撤下了这座环，例如换了维度。下一次 [`RingMesher::step`] 会给出全部网格，不重算。
     pub fn resend(&mut self) {
         self.resend = true;
+    }
+
+    /// 环上一格有多亮，与画出来的环面同一份光照。坐标须已归到一圈以内，离地 16 格以上当作露天。
+    #[must_use]
+    pub fn light(&self, at: BlockPos) -> Light {
+        self.mirror.world.light(at)
     }
 
     /// 还有多少个平地区块等着重建。

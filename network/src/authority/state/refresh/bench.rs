@@ -60,7 +60,7 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
     } else {
         DropsSnapshot::default()
     };
-    let mut by_chunk = group_drops(&drops, &st.items, st.explicit_items)?;
+    let mut by_chunk = group_drops(&drops, &st.items, st.explicit_items, &|_, _| None)?;
     let mut pubs = st
         .publications
         .write()

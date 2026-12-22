@@ -1,9 +1,10 @@
 //! `base:actions` 钩子：逐条取请求，核对、提交，把结果交回帧。
 
 use super::bridge::{close_players, open_boxes, open_players, sync_box};
+use super::pickup::{self, Reach};
 use super::snapshot::{face_offset, Aim, TerrainSnap};
 use super::writer::WorldWriter;
-use super::{pickup, Action, ActionHost, ActionResult, Req, SpecTable, Tag, LOCAL_PLAYER};
+use super::{Action, ActionHost, ActionResult, Req, SpecTable, Tag, LOCAL_PLAYER};
 use crate::production::{Frame, PlayState};
 use mw_actions::base::{commit, run_base, BaseHosts, BaseStages, BaseViews};
 use mw_actions::Request;
@@ -19,7 +20,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
     let mut queue = std::mem::take(&mut f.requests);
     queue.splice(0..0, std::mem::take(&mut p.actions.pending));
     if f.survival.is_some() {
-        queue.extend(pickup::scan(p.base.loose.all(), f.eye));
+        queue.extend(pickup::scan(p.base.loose.all(), &Reach::of(f)));
     }
     if queue.is_empty() {
         return false;
@@ -112,6 +113,27 @@ fn exec(
     if let Some(done) = super::aboard::exec(p, f, players, specs, action, (seq, now_ms)) {
         return done.map(|d| (d, Vec::new()));
     }
+    let Some(feet) = super::aboard::pile_feet(p, f, action) else {
+        return exec_here(p, f, players, specs, req, (seq, now_ms));
+    };
+    // 捡环上的东西：触达距离按环的格子坐标核对，先把人换过去，做完换回来。
+    let real = super::aboard::stand(players, feet, now_ms);
+    let done = exec_here(p, f, players, specs, req, (seq, now_ms));
+    if let Some(real) = real {
+        super::aboard::stand(players, real, now_ms);
+    }
+    done
+}
+
+fn exec_here(
+    p: &mut PlayState,
+    f: &mut Frame<'_>,
+    players: &mut PlayersState,
+    specs: &Arc<SpecTable>,
+    req: &Req,
+    (seq, now_ms): (u64, u64),
+) -> Result<(Done, Vec<BlockPos>), Reject> {
+    let action = req.action;
     let eye = f.eye;
     let center = [
         eye.x.floor() as i32,

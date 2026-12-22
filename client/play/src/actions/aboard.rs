@@ -45,8 +45,19 @@ pub(super) fn exec(
     })
 }
 
+/// 要捡的那堆躺在脚下的环上时，玩家在环的格子坐标里的脚底位置。
+pub(super) fn pile_feet(p: &PlayState, f: &Frame<'_>, action: Action) -> Option<[f64; 3]> {
+    let Action::Pickup { drop_id } = action else {
+        return None;
+    };
+    let pile = p.base.loose.all().find(drop_id)?;
+    let space = pile.space?;
+    let deck = f.decks.iter().find(|d| d.key.0 == space)?;
+    Some(deck.near_point(pile.pos.map(f64::from)))
+}
+
 /// 把玩家的脚底位置换成 `feet`，返回原来的。
-fn stand(players: &mut PlayersState, feet: [f64; 3], now_ms: u64) -> Option<[f64; 3]> {
+pub(super) fn stand(players: &mut PlayersState, feet: [f64; 3], now_ms: u64) -> Option<[f64; 3]> {
     let mut core = players.core(LOCAL_PLAYER)?.clone();
     let was = std::mem::replace(&mut core.pose.pos, feet);
     players.insert(LOCAL_PLAYER, core, now_ms);

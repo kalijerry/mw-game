@@ -33,14 +33,14 @@ impl VoxelGame {
                     },
                 };
                 let age = d.age + d.id as f32 * 0.37;
-                let at = BlockPos::new(
-                    d.pos[0].floor() as i32,
-                    (d.pos[1] + 0.2).floor() as i32,
-                    d.pos[2].floor() as i32,
-                );
-                let light = world.light_or_sky(at, self.registry());
+                let (pos, turn) = self.drop_spot(d)?;
+                let light = self.drop_deck_light(d).unwrap_or_else(|| {
+                    let at = (pos + turn * glam::Vec3::Y * 0.2).floor().as_ivec3();
+                    world.light_or_sky(BlockPos::new(at.x, at.y, at.z), self.registry())
+                });
                 Some(DropInstance {
-                    pos: d.pos,
+                    pos: pos.to_array(),
+                    turn: turn.to_array(),
                     yaw: spin(age),
                     lift: bob(age),
                     shape,

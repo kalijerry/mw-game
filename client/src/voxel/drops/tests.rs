@@ -3,6 +3,7 @@ use super::*;
 fn cube(pos: [f32; 3]) -> DropInstance {
     DropInstance {
         pos,
+        turn: UPRIGHT,
         yaw: 0.,
         lift: 0.,
         shape: DropShape::Cube {
@@ -136,4 +137,25 @@ fn sprites_are_thin_and_drops_group_by_chunk() {
 fn spin_and_bob_are_periodic_and_stay_small() {
     assert!(spin(1000.) < std::f32::consts::TAU);
     assert!((0.0..0.2).contains(&bob(0.)) && (0.0..0.2).contains(&bob(7.3)));
+}
+
+#[test]
+fn on_tilted_ground_the_model_stands_on_that_ground() {
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    let level = &drop_meshes(&[cube([8., 1., 8.])], 1)[0];
+    // Turned half over about Z the ground's up points down; a quarter turn makes it -X.
+    for (turn, up) in [
+        ([0., 0., 1., 0.], [0., -1., 0.]),
+        ([0., 0., half, half], [-1., 0., 0.]),
+    ] {
+        let mut d = cube([8., 1., 8.]);
+        d.turn = turn;
+        let m = &drop_meshes(&[d], 1)[0];
+        let rise = |p: [f32; 3]| (0..3).map(|i| (p[i] - d.pos[i]) * up[i]).sum::<f32>();
+        for (a, b) in level.opaque.vertices.iter().zip(&m.opaque.vertices) {
+            assert!((rise(b.pos) - (a.pos[1] - 1.)).abs() < 1e-5);
+        }
+        let top = usize::from(m.opaque.vertices[8].normal);
+        assert_eq!(NORMALS[top].map(|n| n as f32), up);
+    }
 }

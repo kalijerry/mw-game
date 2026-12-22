@@ -25,6 +25,9 @@ pub enum DropShape {
 pub struct DropInstance {
     /// Where the drop rests: the middle of its underside, in world blocks.
     pub pos: [f32; 3],
+    /// How the ground under the drop is turned, as an `[x, y, z, w]` quaternion:
+    /// [`UPRIGHT`] on level ground, tilted on a ring that curves overhead.
+    pub turn: [f32; 4],
     /// Rotation around the Y axis, radians. See [`spin`].
     pub yaw: f32,
     /// Extra height above `pos`, blocks. See [`bob`].
@@ -36,6 +39,9 @@ pub struct DropInstance {
     pub block_light: u8,
     pub sky_light: u8,
 }
+
+/// Level ground, for [`DropInstance::turn`].
+pub const UPRIGHT: [f32; 4] = [0., 0., 0., 1.];
 
 /// Edge length of a block drop.
 pub const CUBE_SIZE: f32 = 0.25;
@@ -141,6 +147,32 @@ pub(crate) fn push_box(
     }
 }
 
+/// `v` turned by the unit quaternion `[x, y, z, w]`.
+fn rotate(v: [f32; 3], [x, y, z, w]: [f32; 4]) -> [f32; 3] {
+    let cross = |a: [f32; 3], b: [f32; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let axis = [x, y, z];
+    let t = cross(axis, v).map(|c| 2. * c);
+    let u = cross(axis, t);
+    std::array::from_fn(|i| v[i] + w * t[i] + u[i])
+}
+
+/// Turns finished vertices about `foot`, so the model stands on tilted ground.
+fn tilt(vertices: &mut [ChunkVertex], foot: [f32; 3], turn: [f32; 4]) {
+    for v in vertices {
+        let arm = std::array::from_fn(|i| v.pos[i] - foot[i]);
+        let arm = rotate(arm, turn);
+        v.pos = std::array::from_fn(|i| foot[i] + arm[i]);
+        let normal = NORMALS[usize::from(v.normal)].map(|n| n as f32);
+        v.normal = nearest_normal(rotate(normal, turn));
+    }
+}
+
 /// Meshes for every drop, one [`ChunkMesh`] per chunk that holds any. Give
 /// each call a larger `revision` than the last so the backend replaces them.
 pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
@@ -160,6 +192,7 @@ pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
                 [tile; 6],
             ),
         };
+        let first = mesh.opaque.vertices.len();
         for off in STACK.iter().take(usize::from(d.copies.clamp(1, 5))) {
             let centre = [
                 d.pos[0] - origin[0] + off[0],
@@ -174,6 +207,10 @@ pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
                 tiles,
                 [d.block_light, d.sky_light],
             );
+        }
+        if d.turn != UPRIGHT {
+            let foot = std::array::from_fn(|i| d.pos[i] - origin[i]);
+            tilt(&mut mesh.opaque.vertices[first..], foot, d.turn);
         }
     }
     by_chunk.into_values().collect()

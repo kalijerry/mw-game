@@ -32,6 +32,7 @@ fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame
                     drops.into_iter().map(|d| RemoteDrop {
                         id: d.id,
                         pos_mm: d.pos_mm,
+                        seat: d.seat.map(|s| (s.space, s.pos_mm)),
                         count: d.count,
                         item: d.item,
                     }),

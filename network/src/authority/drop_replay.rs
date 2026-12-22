@@ -101,6 +101,7 @@ pub(super) fn before(
         // 按修订数切分同一时间段，累计物理步和顺序与现场相同。
         let at = |i: u64| base + ((u128::from(span) * u128::from(i)) / u128::from(ticks)) as u64;
         for i in 0..ticks {
+            st.ground_drops(at(i + 1) - at(i))?;
             DropsSystem::replay_physics_tick(&mut st.world, at(i), at(i + 1))
                 .map_err(|e| anyhow::anyhow!("drops tick replay: {e:?}"))?;
         }

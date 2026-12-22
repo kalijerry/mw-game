@@ -78,8 +78,14 @@ fn build_slot(
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
+    let ground = Arc::<crate::authority::decks::DropGround>::default();
     if st.drops_enabled {
-        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), &st.blocks, None);
+        crate::authority::pack_wire::add_drops(
+            &mut set,
+            plan.as_ref(),
+            &st.blocks,
+            (None, ground.clone()),
+        );
     }
     if let Some(plan) = &plan {
         set.with_pack_plan(plan.clone());
@@ -115,7 +121,9 @@ fn build_slot(
     let circuit = store.in_dimension(&slug, |s| {
         crate::authority::circuit::CircuitHost::open(s, &st.block_names)
     })?;
-    let decks = store.in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?;
+    let decks = store
+        .in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?
+        .with_ground(ground);
     // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
     let chests = store
         .in_dimension(&slug, |s| {

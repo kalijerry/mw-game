@@ -7,6 +7,7 @@
 
 mod aim;
 mod draw;
+mod drops;
 mod edit;
 mod fleet;
 #[cfg(feature = "factory")]

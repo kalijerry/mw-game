@@ -65,10 +65,14 @@ where
 
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
         let grouped = if st.drops_enabled {
+            let now = st.world.now_ms();
+            let place = |space, at| st.decks.drop_place((space, at), now);
             match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-                Some((_, snap)) => group_drops_in(snap, &st.items, st.explicit_items, |pos| {
-                    terrain.chunks.contains_key(pos)
-                })?,
+                Some((_, snap)) => {
+                    group_drops_in(snap, &st.items, st.explicit_items, &place, |pos| {
+                        terrain.chunks.contains_key(pos)
+                    })?
+                }
                 None => BTreeMap::new(),
             }
         } else {
@@ -134,14 +138,15 @@ where
             None => st.published_drops.get(&pos).cloned().unwrap_or_default(),
         };
         entities.extend(beams.get(&pos).cloned().unwrap_or_default());
-        let scene = Scene {
+        let mut scene = Scene {
             pos,
             revision: rev,
             chunk: chunk.clone(),
             entities,
             tones: base.as_ref().and_then(|b| b.tones()),
         };
-        let encoded = encode_one(base.as_deref(), scene, &st.blocks, &st.items)?;
+        let items = crate::authority::drop_names::scoped(base.as_deref(), &mut scene, &st.items)?;
+        let encoded = encode_one(base.as_deref(), scene, &st.blocks, &items)?;
         staged.push((pos, Arc::new(encoded)));
     }
 

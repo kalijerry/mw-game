@@ -1,5 +1,6 @@
 //! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
-//! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
+//! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。丢出去的东西落在地上和环上，见 `litter`。
+mod litter;
 mod rig;
 mod trunk;
 
@@ -91,6 +92,17 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     build(&save);
     let host = Host::open(home.path());
     let mut pair = host.join();
+
+    pair[0].session.send_server_command("/give stick 1");
+    run(&mut pair, "木棍到手", 10, still, |p| {
+        p[0].bag.held().is_some()
+    });
+    // 环就在桥的北边，朝北丢会落到环上，所以转身朝南。
+    pair[0].game.player_mut().look.yaw = std::f32::consts::PI;
+    let (_, (on, at)) = litter::throw(&mut pair);
+    let floor = pair[0].game.player().body.pos.y;
+    assert_eq!(on, None);
+    assert!((at[1] - floor).abs() < 3.0, "丢在桥上的掉到了 {at:?}");
 
     // 一直朝北走，踏上环为止。
     let north = |c: &mut Client| {
@@ -230,6 +242,10 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     );
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(AIR)));
+    run(pair, "挖下的又到手", 10, still, |p| {
+        p[0].bag.held().is_some()
+    });
+    litter::throw_and_fetch(pair, space);
     (space, at)
 }
 

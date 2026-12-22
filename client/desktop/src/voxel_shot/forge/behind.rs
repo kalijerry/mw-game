@@ -22,6 +22,16 @@ impl Stage {
         let look = &mut self.game.player_mut().look;
         look.yaw += 0.9;
         look.pitch = -0.12;
+        // 丢几样东西在脚前，看它们是不是朝环面摆着、跟着转。
+        let (at, turn) = (self.game.stance().feet, self.game.stance().turn);
+        for (i, key) in ["stone", "log", "iron_pick", "torch"]
+            .into_iter()
+            .enumerate()
+        {
+            let side = i as f32 - 1.5;
+            let aside = turn * Vec3::new(side, 1.0, -2.5);
+            self.game.drop_by_key((at + aside).to_array(), key, 3);
+        }
         for (name, height) in [("底部", -0.97), ("侧面", 0.0), ("顶部", 0.97)] {
             self.wait(name, |g| {
                 let up = g.stance().turn * Vec3::Y;

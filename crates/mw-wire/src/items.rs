@@ -154,13 +154,24 @@ impl ItemTable {
     }
 }
 
-/// 掉落物实体的规范公开载荷：物品表槽位与正整数堆叠数量。
+/// 掉落物躺在哪座大环上、那里的哪一点。环在转，接收方按环此刻的姿态自己换算。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DropSeat {
+    /// 附着空间编号，与 [`crate::Aboard`] 的相同。
+    pub space: u32,
+    /// 环的格子坐标，毫米。
+    pub pos_mm: [i32; 3],
+}
+
+/// 掉落物实体的规范公开载荷：物品表槽位与正整数堆叠数量，环上的另有位置。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DropPayload {
     /// 对应当前物品名称表中的槽位下标。
     pub item_slot: u32,
     /// 掉落物堆叠数量，必须大于 `0`。
     pub count: u32,
+    /// 躺在大环上时的位置，主世界里的为 `None`。
+    pub seat: Option<DropSeat>,
 }
 
 /// 将 [`ItemTableUpdate`] 编码为规范 varint 载荷。
@@ -209,24 +220,47 @@ pub fn open_item_table(frame: &[u8]) -> Result<(u16, ItemTableUpdate), WireError
     Ok((version, decode_item_table(payload)?))
 }
 
-/// 将 [`DropPayload`] 编码为 8 字节小端序列 `[item_slot, count]`。
-pub fn encode_drop_payload(drop: DropPayload) -> [u8; 8] {
-    let mut out = [0u8; 8];
-    out[..4].copy_from_slice(&drop.item_slot.to_le_bytes());
-    out[4..].copy_from_slice(&drop.count.to_le_bytes());
+/// 将 [`DropPayload`] 编码为小端序列 `[item_slot, count]`，环上的再接 `[space, x, y, z]`。
+pub fn encode_drop_payload(drop: DropPayload) -> Vec<u8> {
+    let mut out = Vec::with_capacity(24);
+    out.extend(drop.item_slot.to_le_bytes());
+    out.extend(drop.count.to_le_bytes());
+    if let Some(seat) = drop.seat {
+        out.extend(seat.space.to_le_bytes());
+        out.extend(seat.pos_mm.iter().flat_map(|v| v.to_le_bytes()));
+    }
     out
 }
 
 /// 解码掉落物实体载荷并校验长度、槽位上界（相对于 `table_len`）与正数量。
 pub fn decode_drop_payload(payload: &[u8], table_len: u32) -> Result<DropPayload, WireError> {
-    let raw: &[u8; 8] = payload.try_into().map_err(|_| WireError::Truncated)?;
-    let item_slot = u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
-    let count = u32::from_le_bytes([raw[4], raw[5], raw[6], raw[7]]);
+    let word = |i: usize| -> Result<[u8; 4], WireError> {
+        let part = payload.get(i * 4..i * 4 + 4);
+        part.and_then(|b| b.try_into().ok())
+            .ok_or(WireError::Truncated)
+    };
+    let seat = match payload.len() {
+        8 => None,
+        24 => {
+            let axis = |i| Ok(i32::from_le_bytes(word(i)?));
+            Some(DropSeat {
+                space: u32::from_le_bytes(word(2)?),
+                pos_mm: [axis(3)?, axis(4)?, axis(5)?],
+            })
+        }
+        _ => return Err(WireError::Truncated),
+    };
+    let item_slot = u32::from_le_bytes(word(0)?);
+    let count = u32::from_le_bytes(word(1)?);
     if item_slot >= table_len {
         return Err(WireError::BadPalette);
     }
     if count == 0 {
         return Err(WireError::BadRun);
     }
-    Ok(DropPayload { item_slot, count })
+    Ok(DropPayload {
+        item_slot,
+        count,
+        seat,
+    })
 }

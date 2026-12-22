@@ -62,12 +62,14 @@ impl AuthorityState {
             {
                 break;
             }
+            self.ground_drops(at.saturating_sub(self.world.now_ms()))?;
             self.world
                 .advance(at.saturating_sub(self.world.now_ms()))
                 .map_err(|e| anyhow!("authority step {e:?}"))?;
             DropsSystem::sample_now(&mut self.world).map_err(|e| anyhow!("drops sample {e:?}"))?;
             self.step_factory_slice()?;
         }
+        self.ground_drops(end - self.world.now_ms())?;
         self.world
             .advance(end - self.world.now_ms())
             .map_err(|e| anyhow!("authority step {e:?}"))?;
@@ -87,7 +89,13 @@ impl AuthorityState {
             site.skip_to(now);
             return Ok(());
         };
-        let requests = site.candidates(now, snap.drops.iter().map(|d| (d.id, d.pos)));
+        let requests = site.candidates(
+            now,
+            snap.drops
+                .iter()
+                .filter(|d| d.space.is_none())
+                .map(|d| (d.id, d.pos)),
+        );
         for group in requests.chunk_by(|a, b| a.chest == b.chest && a.now_ms == b.now_ms) {
             let stages = self.plan_vacuum(group)?;
             if !stages.drops.is_empty() {
