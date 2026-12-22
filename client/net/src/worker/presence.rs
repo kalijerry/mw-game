@@ -84,6 +84,9 @@ impl Worker {
         };
         match self.client.update_presence(self.cfg.mode, movement).await {
             Ok((_, reply)) => {
+                if let Some(held) = reply.held {
+                    self.emit(SessionEvent::Held(held));
+                }
                 self.emit(SessionEvent::Presence {
                     correction: rejected(&pose, &reply.pose).then_some(reply.pose),
                     players: reply.players,

@@ -144,7 +144,7 @@ impl Stage {
         self.light();
         let core = self.core;
         let standing = crate::moving::People {
-            holding: None,
+            holding: Default::default(),
             seen: people
                 .iter()
                 .enumerate()
