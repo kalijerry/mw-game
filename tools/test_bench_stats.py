@@ -122,6 +122,13 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "maybe-slower")
         self.assertEqual(bench_judge.regressions(rows), [])
 
+    def test_votes_against_the_pooled_direction_do_not_settle(self):
+        rows, batches = self.merged((1, 0.8), (1, 0.8))
+        for batch in batches:
+            batch[0]["metrics"]["p50"]["verdict"] = "slower"
+        bench_judge.merge(rows, batches)
+        self.assertEqual(rows[0]["metrics"]["p50"]["verdict"], "maybe-faster")
+
     def test_unconfirmed_slowdown_is_reported(self):
         rows, batches = self.merged((1, 1.3), (1, 1.3), (1, 1.3))
         for batch in batches[1:]:
@@ -140,32 +147,43 @@ class CompareTests(unittest.TestCase):
         self.assertFalse(bench_judge.undecided([rows]))
         self.assertEqual(bench_judge.regressions(rows), ["x n=1 分配次数 ×2.00", "x n=1 分配字节 ×2.00"])
 
-    def recheck(self, setup, step):
-        """耗时判为退化的一档，按给定指令比核对后的 (耗时结论, 分配结论, 备注)。"""
-        rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, 1.3, seed=2), allocs=20.0))
-        sides = [type("Side", (), {"cases": {"x": name}})() for name in ("base", "head")]
-        grow = {"base": (1, 1), "head": (setup, step)}
+    def recheck(self, head, build, step, count=None):
+        """基线对 head 各轮，按给定指令比核对后的档位。"""
+        rows = bench_judge.compare_case(series(rounds(5)), series(head, allocs=20.0))
+        grow = {"base": {"build": 1000, "step": 1000}, "head": {"build": 1000 * build, "step": 1000 * step}}
+        sides = [type("Side", (), {"command": lambda self, case, flags, name=name: name})() for name in grow]
+        bench_count.Recheck(count or grow.get)(rows, sides)
+        return rows[0]
 
-        def count(binary, _case, _n, ticks):
-            return int(1e9 * grow[binary][0] + (ticks - 1) * 1e6 * grow[binary][1])
-        bench_count.recheck(rows, sides, count)
-        found = rows[0]["metrics"]
-        return found["mean"]["verdict"], found["allocs"]["verdict"], rows[0]["note"]
+    def verdict_of(self, *args, metric="mean", **kwargs):
+        return self.recheck(*args, **kwargs)["metrics"][metric]["verdict"]
 
     def test_slowdown_without_more_instructions_is_only_a_warning(self):
-        self.assertEqual(self.recheck(1.5, 1.0)[:2], ("maybe-slower", "slower"))
-        self.assertEqual(self.recheck(1.0, 1.3)[:2], ("slower", "slower"))
-        self.assertIn("每刻 ×1.300", self.recheck(1.0, 1.3)[2])
+        slow = rounds(5, 1.3, seed=2)
+        self.assertEqual(self.verdict_of(slow, 1.5, 1.0), "maybe-slower")
+        self.assertEqual(self.verdict_of(slow, 1.0, 1.3), "slower")
+        self.assertEqual(self.verdict_of(slow, 1.0, 1.0, metric="allocs"), "slower")
+        self.assertIn("采样刻 ×1.300", self.recheck(slow, 1.0, 1.3)["note"])
 
-    def test_failed_count_keeps_the_verdict(self):
-        rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, 1.3, seed=2)))
-        sides = [type("Side", (), {"cases": {"x": "bin"}})()] * 2
+    def test_tail_only_slowdown_is_not_excused_by_the_total(self):
+        self.assertEqual(self.verdict_of(rounds(5, seed=2, spike=6.5), 1.0, 1.01, metric="p99"), "slower")
 
-        def count(*_):
+    def test_failed_or_oversized_count_keeps_the_verdict(self):
+        def fail(_):
             raise bench_count.subprocess.TimeoutExpired("valgrind", 1)
-        bench_count.recheck(rows, sides, count)
+        slow = rounds(5, 1.3, seed=2)
+        self.assertEqual(self.verdict_of(slow, 1, 1, count=fail), "slower")
+        huge = [[v * 10**6 for v in one] for one in slow]
+        rows = bench_judge.compare_case(series([[v * 10**6 for v in one] for one in rounds(5)]), series(huge))
+        bench_count.Recheck(fail)(rows, [])
         self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "slower")
-        self.assertIn("维持原判", rows[0]["note"])
+        self.assertIn("规模太大", rows[0]["note"])
+
+    def test_annotated_table_is_parsed(self):
+        table = "2,000 (100.0%)  PROGRAM TOTALS\n1,234 (61.7%)  ???:x::tick::counted_step::<A> [bin]\n"
+        self.assertEqual(bench_count.total(table, "counted_step"), 1234)
+        with self.assertRaises(ValueError):
+            bench_count.total(table, "counted_build")
 
     def test_random_stalls_leave_a_hint(self):
         stalls = rounds(5, seed=2)
