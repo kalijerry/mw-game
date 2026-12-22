@@ -157,7 +157,7 @@ mod shader_tests {
 
     #[test]
     fn every_shader_is_valid() {
-        let sources: Vec<String> = [1, 4].into_iter().flat_map(super::sources).collect();
+        let sources = super::sources();
         for (i, source) in sources.iter().enumerate() {
             validate(source).unwrap_or_else(|e| panic!("第 {i} 份：\n{e}"));
         }
