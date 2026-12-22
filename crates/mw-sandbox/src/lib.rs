@@ -4,6 +4,7 @@
 
 pub mod bed;
 pub mod blocks;
+pub mod construction;
 pub mod doors;
 pub mod mapping;
 

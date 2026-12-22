@@ -9,7 +9,8 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 23] = [
+pub const RENAMED: [(&str, &str, bool); 24] = [
+    ("base:lantern_hanging", "lantern", false),
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -68,6 +69,8 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
         .find(|(b, _, _)| *b == block)
         .map(|(_, item, _)| *item)
         .or_else(|| block.strip_prefix("base:"))?;
+    // 状态变体（`:top`、`:east` 之类）拆下来是本名的物品。
+    let name = name.split_once(':').map_or(name, |(base, _)| base);
     if items.id(name).is_some() {
         return Some(name.to_owned());
     }

@@ -51,6 +51,7 @@ pub mod support;
 mod textures;
 pub mod tilt;
 pub mod tint;
+pub mod walk;
 pub mod tool;
 mod water_tones;
 pub mod world;

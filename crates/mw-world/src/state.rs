@@ -79,6 +79,8 @@ pub enum StateKind {
     Stairs,
     /// 贴装物（火把）：0..=3 贴在北、东、南、西面的墙上，4 立在下方地面，见 [`crate::mount`]。
     Mounted,
+    /// 灯笼之类：0 立在地上，1 吊在上面一格的下方（点底面放置时）。
+    Hanging,
 }
 
 impl StateKind {
@@ -89,6 +91,7 @@ impl StateKind {
             StateKind::Axis | StateKind::Slab => 3,
             StateKind::Stairs => 8,
             StateKind::Mounted => 5,
+            StateKind::Hanging => 2,
         }
     }
 
@@ -109,6 +112,7 @@ impl StateKind {
                 "top_west",
             ],
             StateKind::Mounted => &["", "east", "south", "west", "floor"],
+            StateKind::Hanging => &["", "hanging"],
         }
     }
 }
@@ -280,6 +284,7 @@ pub fn placement_index(kind: StateKind, p: &Placement) -> u8 {
         StateKind::Slab => upper as u8,
         StateKind::Stairs => (upper as u8) * 4 + yaw_index(p.horizontal),
         StateKind::Mounted => crate::mount::index(p),
+        StateKind::Hanging => u8::from(p.hit_face == Face::NegY),
     }
 }
 

@@ -34,6 +34,7 @@ def small_models():
     for color in CARPETS:
         tex = f"carpet_{color}"
         out[tex] = entry([box([0, 0, 0], [16, 1, 16], tex)], tex)
+        del out[tex]["feature"]  # carpets are part of the survival base
     for key, tex in (("pressure_plate_wood", "planks"), ("pressure_plate_steel", "plate")):
         out[key] = entry([box([1, 0, 1], [15, 1, 15], tex)], tex)
     out["button"] = entry([box([5, 0, 6], [11, 2, 10], "planks")], "planks")

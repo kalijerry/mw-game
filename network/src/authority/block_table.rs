@@ -17,6 +17,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_sandbox::blocks::register_basic_blocks(&mut reg)?;
     mw_sandbox::doors::register_door_blocks(&mut reg)?;
     mw_sandbox::bed::register_bed_block(&mut reg)?;
+    mw_sandbox::construction::register_construction_blocks(&mut reg)?;
     // 手动弃置点有独立伴随域，方块本身按普通实心方块挖掘并掉落。
     use mw_mod_containers::disposal::{BIN_BLOCK, SINK_BLOCK};
     for name in [BIN_BLOCK, SINK_BLOCK] {
@@ -121,11 +122,17 @@ impl BlockTable {
             table.solid.push(
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
-            table.boxes.push(match known {
+            let boxes = match known {
                 _ if i == AIR.0 as usize => Vec::new(),
                 Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
                 Some(_) => Vec::new(),
                 None => vec![Aabb::FULL],
+            };
+            // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。
+            table.boxes.push(if mw_world::walk::is_barrier(name) {
+                boxes.into_iter().map(mw_world::walk::raise_barrier).collect()
+            } else {
+                boxes
             });
         }
         // 水方块可能排在含水方块后面，名称表收齐后再对编号。
