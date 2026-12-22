@@ -2626,6 +2626,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-behavior",
  "mw-camera",
  "mw-circuit",
  "mw-command",
@@ -2776,6 +2777,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-actions",
+ "mw-behavior",
  "mw-casting",
  "mw-circuit",
  "mw-combat",

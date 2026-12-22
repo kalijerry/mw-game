@@ -1,4 +1,4 @@
-//! 生物自己会做的事：闲逛、停下张望、绕开墙和悬崖走。只算决定，不碰世界、存档和图形。
+//! 生物自己会做的事：闲逛、停下张望、绕开墙和悬崖走、脚下空了往下掉。只算决定，不碰世界、存档和图形。
 //!
 //! # 约定
 //!
@@ -9,10 +9,12 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod fall;
 mod heading;
 mod steer;
 mod wander;
 
+pub use fall::{fall, FALL_MM_PER_S};
 pub use heading::{heading_of, Heading};
 pub use steer::{standable_feet, steer, Cell, Cells, Stride};
 pub use wander::{wander, Wanderer};
