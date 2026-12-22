@@ -125,7 +125,13 @@ impl Bench {
             motion: &self.motion,
             reactive: &self.reactive,
             result: &self.result,
-            reprojection: glam::Mat4::IDENTITY.to_cols_array(),
+            // 镜头不动：只去掉本帧的抖动。
+            reprojection: glam::Mat4::from_translation(glam::Vec3::new(
+                -2. * jitter[0] / self.render[0] as f32,
+                2. * jitter[1] / self.render[1] as f32,
+                0.,
+            ))
+            .to_cols_array(),
             jitter,
             near: crate::view::NEAR,
             far: crate::view::FAR,

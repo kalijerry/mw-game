@@ -40,6 +40,81 @@ fn a_still_edge_converges_to_its_true_coverage() {
     assert!(row[62] < 0.05 && row[66] > 0.95, "两侧 {row:?}");
 }
 
+/// 逐帧来回跳多少：相邻三帧的二阶差，匀速变化不算。
+fn flicker(seen: &[f32]) -> f32 {
+    let jumps = seen
+        .windows(3)
+        .map(|w| (w[0] - 2. * w[1] + w[2]).abs() / 2.);
+    jumps.sum::<f32>() / (seen.len() - 2) as f32
+}
+
+/// 风里的草每帧只挪几十分之一个像素：轮廓照样要靠旧样本抹平，不能一帧一个样。
+#[test]
+fn a_slowly_swaying_edge_does_not_flicker() {
+    let Some(b) = Bench::new(SIZE, SIZE) else {
+        return;
+    };
+    let mut own = own(&b, SIZE);
+    b.shift(0.03);
+    let mut seen = Vec::new();
+    for frame in 0..60 {
+        let shift = jitter(frame, 16).to_array();
+        let edge = 65.3 - frame as f32 * 0.03;
+        b.paint(|x, _| f32::from(x as f32 + 0.5 - shift[0] > edge));
+        b.step(&mut own, shift, frame == 0);
+        if frame >= 28 {
+            seen.push(b.read()[64 * 128 + 64]);
+        }
+    }
+    assert!(flicker(&seen) < 0.006, "{} {seen:?}", flicker(&seen));
+}
+
+/// 比绘制像素还窄的草叶，有的帧里整个九宫格都没采到它；历史不能因此被夹成背景色。
+#[test]
+fn a_blade_thinner_than_a_pixel_does_not_flicker() {
+    let Some(b) = Bench::new(SIZE, [256; 2]) else {
+        return;
+    };
+    let mut own = own(&b, [256; 2]);
+    let mut seen = Vec::new();
+    for frame in 0..96 {
+        let shift = jitter(frame, 32).to_array();
+        b.paint(|x, _| {
+            let at = x as f32 + 0.5 - shift[0];
+            f32::from(!(64.1..64.5).contains(&at)) * 0.8 + 0.1
+        });
+        b.step(&mut own, shift, frame == 0);
+        if frame >= 64 {
+            seen.push(b.read()[128 * 256 + 128]);
+        }
+    }
+    let middle = seen.iter().sum::<f32>() / seen.len() as f32;
+    assert!(middle < 0.75, "草叶不见了 {middle}");
+    assert!(flicker(&seen) < 0.02, "{} {seen:?}", flicker(&seen));
+}
+
+/// 东西从亮背景前走过，露出来的背景里不能留下它的影子。
+#[test]
+fn nothing_trails_behind_a_passing_shape() {
+    let Some(b) = Bench::new(SIZE, SIZE) else {
+        return;
+    };
+    let mut own = own(&b, SIZE);
+    for frame in 0..48 {
+        let shift = jitter(frame, 16).to_array();
+        // 十列宽，每帧右移一个像素，最后停在 98 到 108 列。
+        let left = 51. + frame as f32;
+        let inside = |x: u32| (left..left + 10.).contains(&(x as f32 + 0.5 - shift[0]));
+        b.drift(|x| if inside(x) { -1. / 128. } else { 0. });
+        b.paint(|x, _| if inside(x) { 0.1 } else { 0.9 });
+        b.step(&mut own, shift, frame == 0);
+    }
+    let red = b.read();
+    let row = &red[64 * 128..][..128];
+    let darkest = row[60..94].iter().fold(1_f32, |a, v| a.min(*v));
+    assert!(darkest > 0.893, "最暗 {darkest}");
+}
+
 /// 镜头跳转时立刻丢掉旧画面；没有跳转而光变了，几帧内也要跟上。
 #[test]
 fn old_light_does_not_linger() {
