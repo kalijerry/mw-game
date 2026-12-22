@@ -60,6 +60,20 @@ fn stand(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
     Ok(())
 }
 
+/// 载具连同抬高余量占到的范围都载入才搭得下来。区块是后台陆续到的，逐块等。
+/// 水平和竖直都按区块边长取点，最长的飞艇前后各伸出十几格、高近二十格；
+/// 再往上超出竖直视距的区块永远不会到。
+fn wait_around(game: &mut VoxelGame, x: i32, z: i32) -> Result<(), String> {
+    for dx in (-16..=16).step_by(8) {
+        for dz in (-16..=16).step_by(8) {
+            for up in (0..=24).step_by(8) {
+                wait_loaded(game, at(x + dx, up, z + dz))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// 车、飞艇、飞机停在地上，船停在水池里。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
@@ -71,11 +85,8 @@ pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
         ("plane", 24, -18),
     ];
     for (kind, x, z) in parked {
-        // 整辆车的范围都要载入才搭得下来。
         goto(game, at(x, 4, z))?;
-        for (dx, dz) in [(-12, -12), (12, 12)] {
-            wait_loaded(game, at(x + dx, 1, z + dz))?;
-        }
+        wait_around(game, x, z)?;
         let mut built = Err(String::new());
         for up in 1..=LIFT {
             built = game.build_vehicle(kind, at(x, up, z));
