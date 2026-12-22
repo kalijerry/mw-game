@@ -98,7 +98,8 @@
 - `mw-diet` 管理饮食记录、营养、多样性、菜品和厨房加工规则，库存与玩家状态通过输入和结果传递。
 - `mw-machine-ui` 把 `mw-machine` 的机器接成 `mw-ui` 的机器界面：打开时把按物品计数的库存摆成格子，界面操作后把差额写回机器，机器放不下的退还给玩家。物品编号与物品注册表的 `ItemId` 数值一致。
 - `mw-combat` 加载生物定义，用整数规则处理战斗、掉落和生物行为，世界状态由调用方提供。
-- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和只读探针（回环地址，令牌认证）。不依赖任何项目模块；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针转成 MCP 工具供 AI 动态分析，见 [开发者工具](docs/guides/devtools.md)。
+- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和只读探针（回环地址，令牌认证）。只依赖 `mw-trace`；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针转成 MCP 工具供 AI 动态分析，见 [开发者工具](docs/guides/devtools.md)。
+- `mw-trace` 是时间线录制：每线程一条无锁环形缓冲，记下每段的起止、数值和帧，卡顿时自动存成带版本号的录制文件。没打开编译特性 `record` 时打点为空。不依赖任何项目模块，由 `mw-telemetry` 重导出，见[引擎调试器](docs/design/foundation/engine-debugger.md)。
 - `mw-console-alerts` 对告警做防抖、合并和免打扰处理，只返回通知计划，不连接外部渠道。
 - `mw-wear` 计算背包、睡袋、夜间暗度和泛光灯的数值，物品管理、光照渲染和世界交互留给调用者。
 - `mw-bench` 向调用方提供确定性回放、状态对照和性能统计。具体模拟与计时采样通过接口传入，避免绑定单一模拟器。
@@ -116,6 +117,9 @@
 - `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。
 - `mw-mod-settle` 是远行离线追帧接线模块，为 `mw-runtime` 提供带预算的世界追帧、稳态周期跳过及等价性回退与觉醒进度持久化。
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
+- `mw-script` 是脚本筛选：在限量沙盒里用 Luau 对物品逐种判定，得到同样的放行集合。只依赖 `mw-filter` 和脚本库，只由权威端使用；脚本库编不成 `wasm32-unknown-unknown`，模拟侧的包不依赖它。
+- `mw-program` 是工厂控制器的程序结构：规则卡片、句式语言和固定写法 Luau 三者互转，只做文本与结构，不读世界。只依赖 `mw-filter`。设计见[工厂控制器](docs/design/logistics/factory-controller.md)。
+- `mw-controller` 是控制器的运行部分：按游戏时间执行程序，经宿主给出的容器接口搬运，带名字、暂存和存档。不认识方块和物品表。
 - `mw-mod-logistics` 是物流管网、箱罐与标签接线模块，在 `mw-runtime` 中运行 `mw-logistics` 的物品与流体传输线、箱罐存储与方块标签表，并提供完整在途持久化。
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。宿主可选按绝对游戏时间划分的 64 Hz 物理步，支持在世界刻之间按吸取时刻取样。规则库 `mw-drops` 对大量掉落按连续 64 堆的位图粗筛，再按原数组顺序核对距离和完整物品数据。
@@ -194,6 +198,6 @@
 - `mw-vitals` 是玩家生命的纯规则，不依赖任何包：`DamageSource` 伤害来源枚举、`Vitals::apply_damage` 统一的伤害入口（熔岩、战斗、命令都从这里进）、摔落、着火、溺水与氧气、窒息、虚空、自然回复，以及创造模式免伤、死亡与重生；全部用整数毫秒和整点生命，所有数值在 `VitalsConfig`。`mw-play` 的 `life.rs` 负责接到世界上：按脚下和头部的方块判断环境、落地时报摔落、生存死亡时把背包收进遗物箱（`base:chest_iron`，附近空格，放不下的留在背包里）、`VoxelGame::apply_damage`、`respawn`、`set_respawn` 是对外入口，`FrameOutput.vitals/died` 交给界面。桌面 `overlay` 的 `vitals_draw`（生命条、氧气条、死亡画面）和 `death`（聊天提示与最近三个死亡点）只读这些快照；`/kill`、`/heal`、`/spawnpoint` 在 `exec`，生命状态与重生点存在世界目录 `vitals.txt`。饥饿接 `mw-diet`：`play/src/hunger.rs` 持有饱腹条，按饮食强度预设（轻松默认无条，标准、严格有条）随游戏时间下降；物品数据的 `food` 字段声明饱足和营养类别；手持食物右键长按 1.6 秒吃掉一件；饱腹为 0 时向 `Surroundings.regen` 传假停自然回复，严格强度还禁疾跑，任何强度都不扣血；创造模式不消耗。`/diet` 查看或设置强度（只能调低，作弊或创造可调高），状态存 `diet.txt`。营养与多样性增益（`Nutrients`、`Variety`）尚未接。
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。
 - `mw-play` 是体素世界里的一局游戏：出生点、流式加载、玩家和方块编辑串成每帧一次的调用，输入是 `FrameInput`，输出是相机、网格增删和准星目标；世界里的机器由 `Industry` 管：放下方块就有机器，拆掉就还出物品（`FrameOutput.drops`），右键机器得到 `opened`，工厂随帧时间运转；不含窗口、输入设备和 GPU。`VoxelGame::open(存档目录, …)` 有存档就接着玩，没有就新建：卸载的改动区块即时写入 `mw-save`，每 30 秒和退出时落盘，玩家位置一并保存；每帧取走世界事件，避免队列累积。机器和电力方块的状态（`Industry::save_state`/`load_state`）随同一次落盘写进 `state.machines.mws`、`state.power-blocks.mws`。桌面客户端只有一个入口 `mw-game`：先进标题主菜单（`mw-ui` 的 `Title`，窗口部分在 `voxel_app/title`），选新建世界或继续游戏后开这一局，游戏里可返回标题（`--snapshot 路径` 离屏截图）。窗口循环和画面辅助在 `voxel_app`、`voxel_view`；每个世界一个存档目录，在用户数据目录的 `worlds/` 下。建局时登记晶体网络的方块，把共振晶矿和充能共振晶矿作为稀有矿团交给生成器。
-- `mw-showcase` 生成展示测试世界：在 `mw-worldgen` 的超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上，按游戏当前配方表为每种设备搭“发电机 - 线缆 - 设备”单元，灌料后推进游戏时间，再存档重读，确认设备仍在产出。玩法包与分区的对照在 `coverage.rs`：新包既没有分区也没登记 `pending.txt` 就失败。CI 见 `showcase.yml`（检查）和 `nightly.yml`（作为独立文件挂到滚动版）。
+- `mw-showcase` 生成展示测试世界：在 `mw-worldgen` 的超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上，按游戏当前配方表为每种设备搭“发电机 - 线缆 - 设备”单元，灌料后推进游戏时间，再存档重读，确认设备仍在产出。玩法包与分区的对照在 `coverage.rs`：新包既没有分区也没登记 `pending.txt` 就失败。CI 见 `showcase.yml`（检查）和 `nightly.yml`（作为独立文件挂到滚动版）。`--vista` 另外生成八处光影验收景观（`mw_worldgen::Vista`，每处一个预设），用法见[光影验收景观](docs/guides/lighting-vistas.md)。
 - `mw-uipaint` 把 `mw-ui` 的绘制命令画成 egui 图形，并把 egui 输入事件翻译成界面事件。图标经 `IconSource` 接口提供，默认是不依赖贴图的平面图标，换材质包图标只需换实现。
 - `mw-graphics` 独占绘制设备、显存、阴影、呈现和截图。地形只上传一次，工场实例与静态阴影在修订号变化时更新。每帧更新相机、运动部件和界面。备用启动参数沿用同一图形库，底层后端的独立替换与真机设备恢复仍待验证。
