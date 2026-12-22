@@ -54,7 +54,9 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         view::upload(gpu, game, &mut out);
         let s = game.stats();
-        let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
+        let busy = s.generating + s.meshing + s.lighting > 0
+            || !game.player().body.on_ground
+            || crate::voxel_grid::busy();
         calm = if out.meshes.is_empty() && !busy {
             calm + 1
         } else {
@@ -213,6 +215,7 @@ pub fn run(
                     "plate_line" => machines::plate_line(&mut game),
                     "steelworks" => machines::steelworks(&mut game),
                     "early" => machines::early(&mut game),
+                    "assembly" => machines::assembly(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
