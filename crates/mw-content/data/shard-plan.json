@@ -1019,6 +1019,13 @@
 "base:steel_converter_t3",
 "base:steel_strand_caster_t3",
 "base:steel_rolling_mill_t3",
+"base:plant_terminal_refinery",
+"base:refinery_atmos_tower_t4",
+"base:refinery_vacuum_tower_t4",
+"base:refinery_cracker_t4",
+"base:refinery_reformer_t4",
+"base:refinery_polymerizer_t4",
+"base:refinery_flare_t4",
 "base:plant_terminal_battery",
 "base:battery_mixer_t5",
 "base:battery_coater_t5",
@@ -2136,7 +2143,9 @@
 "base:pool_core_controller_t6",
 "base:pool_core_grid_t6",
 "base:fuel_basin_controller_t6",
-"base:fission_rod_cooled"
+"base:fission_rod_cooled",
+"base:dry_store_controller_t6",
+"base:fission_rod_aged"
 ],
 "power-fuel-generators": [
 "base:generator_t2",
