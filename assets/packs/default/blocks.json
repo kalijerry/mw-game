@@ -39391,7 +39391,8 @@
         "side": "tech_hull_control_ore_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "blast_furnace"
     },
     "base:steel_coke_oven_t3": {
       "emission": 0.35,
@@ -39401,7 +39402,8 @@
         "side": "tech_hull_control_flame_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "coke_oven"
     },
     "base:steel_converter_t3": {
       "emission": 0.35,
@@ -39411,7 +39413,8 @@
         "side": "tech_hull_control_ore_copper_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "converter"
     },
     "base:steel_rolling_mill_t3": {
       "emission": 0.35,
@@ -39421,7 +39424,8 @@
         "side": "tech_hull_control_press_glow_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "rolling_mill"
     },
     "base:steel_strand_caster_t3": {
       "emission": 0.35,
@@ -39431,7 +39435,8 @@
         "side": "tech_hull_control_caster_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "strand_caster"
     },
     "base:still_t1": {
       "faces": {
