@@ -103,7 +103,7 @@ mod hub_store;
 #[cfg(feature = "factory")]
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
-pub use structure_view::PlanCell;
+pub use structure_view::{CellState, PlanCell, PlanSheet};
 mod circuit;
 mod game;
 mod game_budget;
@@ -289,7 +289,7 @@ pub use vault_cabinet::{CabinetPanel, CabinetSlot};
 #[cfg(feature = "vault")]
 pub use vault_craft::{CraftPreview, Pattern};
 #[cfg(feature = "vault")]
-pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 #[cfg(feature = "vault")]
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
