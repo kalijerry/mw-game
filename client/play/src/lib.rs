@@ -99,7 +99,6 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::PlanCell;
-mod circuit;
 mod game;
 mod game_budget;
 mod game_edit;

@@ -471,14 +471,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mw-circuit"
-version = "0.2.0"
-dependencies = [
- "mw-sandbox",
- "mw-world",
-]
-
-[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [

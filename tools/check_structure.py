@@ -38,7 +38,7 @@ PACKAGES = {
     "mw-filter": ("crates/mw-filter", set()), "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power", "mw-payload"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "serde_json", "mw-zone"}),
-    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}), "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-world"}),
+    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),

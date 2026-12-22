@@ -100,11 +100,7 @@ fn commit(
         let id = terrain.chunks.get(&p.chunk())?.get(p.local());
         names.get(id.0 as usize).cloned()
     };
-    let circuit = name_at(at).and_then(|n| mw_circuit::activate(&n));
-    let writes = match circuit {
-        Some(hit) => vec![(at, hit.next.to_owned())],
-        None => interact(&name_at, at, ctx).context("nothing to do")?,
-    };
+    let writes = interact(&name_at, at, ctx).context("nothing to do")?;
     let placed = terrain.placements;
     let mut lines = Vec::with_capacity(writes.len());
     let mut touched = Vec::with_capacity(writes.len());
@@ -133,7 +129,6 @@ fn commit(
         &expected.encode(),
     )?;
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
-    st.note_circuit(&payload);
     let sent = st.world.submit(RawCmd {
         target: TERRAIN_ID.into(),
         player: player.0,
@@ -144,9 +139,6 @@ fn commit(
     if let Err(e) = sent {
         st.void_logged(logged, player, op, now);
         bail!("submit failed: {e:?}");
-    }
-    if circuit.is_some_and(|hit| hit.momentary) {
-        st.press_button(at);
     }
     for chunk in touched {
         st.mark_chunk_dirty(chunk);
