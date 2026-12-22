@@ -82,7 +82,12 @@ impl VoxelRenderer {
             ],
             far_vp: light[1].to_cols_array(),
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
+<<<<<<< HEAD
             held: self.hand_lamp,
+=======
+            eye_proj: view.eye_proj.to_cols_array(),
+            inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
+>>>>>>> origin/main
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
@@ -246,13 +251,13 @@ impl VoxelRenderer {
     }
 
     /// 本帧的剔除输入；没有间接多绘或没有不透明区块时为 `None`。
-    pub(crate) fn cull_frame(&self, view_proj: Mat4, eye: Vec3) -> Option<CullFrame<'_>> {
+    pub(crate) fn cull_frame(&self, eye_proj: Mat4, eye: Vec3) -> Option<CullFrame<'_>> {
         let commands = &self.selection.opaque.cmds;
         (self.indirect.is_some() && !commands.is_empty()).then(|| CullFrame {
             commands,
             revision: self.selection.revision(),
             origins: self.origins.buffer(),
-            view_proj,
+            eye_proj,
             eye,
         })
     }

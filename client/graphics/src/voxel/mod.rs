@@ -94,6 +94,9 @@ struct Globals {
     shadow: [f32; 4],
     far_vp: [f32; 16],
     far: [f32; 4],
+    /// 以视点为原点，见 [`crate::view::Lens::eye_proj`]。
+    eye_proj: [f32; 16],
+    inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
 }

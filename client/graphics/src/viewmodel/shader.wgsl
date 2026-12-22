@@ -24,7 +24,6 @@ struct Globals {
     shadow: vec4<f32>,
     far_vp: mat4x4<f32>,
     far: vec4<f32>,
-    held: vec4<f32>,
 }
 
 struct Daylight {
