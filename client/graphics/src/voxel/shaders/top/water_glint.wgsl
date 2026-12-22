@@ -8,9 +8,10 @@ const VEILED = 0.12;
 // 雾里亮起来的不只是太阳那一点，水面多映出的亮光折成日光的几成。
 const SILVERY = 0.8;
 
-// 日光被晨雾散开几成。月光路不受影响。
+// 日光被晨雾散开几成。傍晚的尘霾和雨天的雾也记在 haze.x 里，但都没有晨雾浓（见 client/src/voxel/mist.rs），
+// 不能算：雨天的水面会多出一片刺眼的亮斑。月光路不受影响。
 fn misty() -> f32 {
-    return smoothstep(0., 0.005, day.haze.x) * (1. - day.haze.z) * (1. - day.cloud.w) * day.haze.w;
+    return smoothstep(0.0026, 0.0038, day.haze.x) * (1. - smoothstep(0.1, 0.5, day.cloud.w)) * day.haze.w;
 }
 
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
