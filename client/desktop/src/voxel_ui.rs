@@ -21,6 +21,8 @@ mod route;
 #[cfg(feature = "factory")]
 mod site;
 #[cfg(feature = "factory")]
+mod site_research;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod structure;
@@ -57,9 +59,13 @@ pub struct VoxelUi {
     /// 正在显示的库网终端页对应的位置，和当前的查询条件。
     #[cfg(feature = "vault")]
     pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
+    #[cfg(feature = "vault")]
+    pub(crate) online_terminal: crate::voxel_vault::OnlineTerminal,
     /// 正在显示的磁盘驱动器窗口对应的盘架位置。
     #[cfg(feature = "vault")]
     pub(crate) drive: Option<BlockPos>,
+    #[cfg(feature = "vault")]
+    pub(crate) cabinet: Option<BlockPos>,
     #[cfg(feature = "vault")]
     pub(crate) cards: Option<crate::voxel_pattern::CardWindow>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
@@ -112,7 +118,11 @@ impl VoxelUi {
             #[cfg(feature = "vault")]
             terminal: None,
             #[cfg(feature = "vault")]
+            online_terminal: Default::default(),
+            #[cfg(feature = "vault")]
             drive: None,
+            #[cfg(feature = "vault")]
+            cabinet: None,
             #[cfg(feature = "vault")]
             cards: None,
             #[cfg(feature = "factory")]
@@ -184,6 +194,7 @@ impl VoxelUi {
             {
                 self.terminal = None;
                 self.drive = None;
+                self.cabinet = None;
                 self.cards = None;
             }
         }

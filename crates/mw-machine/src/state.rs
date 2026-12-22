@@ -51,6 +51,8 @@ pub struct MachineState {
     pub tanks_out: Vec<Option<(FluidId, u32)>>,
     /// Output room held for running batches, by output tank.
     pub reserved_out: Vec<u32>,
+    /// 供电档位与排队时刻。
+    pub turn: crate::turn::Turn,
 }
 
 fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
@@ -118,6 +120,7 @@ impl Machine {
                 .map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
                 .collect(),
             reserved_out: self.reserved_out.clone(),
+            turn: self.turn,
         }
     }
 
@@ -144,6 +147,7 @@ impl Machine {
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;
         self.warm_ms = s.warm_ms;
+        self.turn = s.turn;
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {
             if let Some((f, ml)) = saved {

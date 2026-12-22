@@ -2,11 +2,15 @@
 //!
 //! 界面只交出意图，这里借游戏的终端入口执行，再把新条目换给界面。
 
+mod online;
+
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, ItemStack};
 use mw_play::{VaultFilter, VaultLine, VoxelGame};
 use mw_ui::{UiAction, VaultQuery, VaultRow, VaultSort, VaultTab};
 use mw_world::BlockPos;
+
+pub(crate) use online::OnlineTerminal;
 
 fn rows(lines: Vec<VaultLine>) -> Vec<VaultRow> {
     lines
@@ -35,13 +39,20 @@ impl VoxelUi {
     /// 本帧右键了终端就打开它的页面。
     pub(crate) fn open_requested_terminal(&mut self, game: &mut VoxelGame, at: Option<BlockPos>) {
         if let Some(pos) = at {
-            self.open_terminal(game, pos);
+            if self.is_online() {
+                self.online_terminal.ask(pos);
+            } else {
+                self.open_terminal(game, pos);
+            }
         }
         self.refresh_orders(game);
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_drive(game, pos) || self.open_card_window(game, pos) {
+        if self.open_cabinet(game, pos)
+            || self.open_drive(game, pos)
+            || self.open_card_window(game, pos)
+        {
             return;
         }
         let f = VaultFilter {
@@ -89,7 +100,11 @@ impl VoxelUi {
 
     /// 处理终端页和驱动器窗口的动作。其他动作不看。
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
+        if self.online_vault_action(game, action) {
+            return;
+        }
         self.drive_action(game, action);
+        self.cabinet_action(game, action);
         self.card_action(game, action);
         self.order_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {

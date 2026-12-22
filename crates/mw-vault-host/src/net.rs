@@ -19,21 +19,26 @@ const CARDS_DOMAIN: &str = "vault-cards";
 const ORDERS_DOMAIN: &str = "vault-orders";
 /// 线缆断面在存档里的域名。
 const CUTS_DOMAIN: &str = "vault-cuts";
+/// 常备库存规则在存档里的域名。
+const KEEP_DOMAIN: &str = "vault-keep";
 
 /// 一个世界里的库网状态：拓扑、盘架、工艺卡、订单和待退还的盘。
 pub struct VaultNet {
-    network: Network,
+    pub(crate) network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
     pub(crate) orders: order::Orders,
+    pub(crate) keeps: crate::keep::Keeps,
     /// 订单的算力排队，不进存档。
     pub(crate) compute: Compute,
     /// 下一次回收要核对的盘架位置。
     pub(crate) suspects: crate::suspects::Suspects,
     /// 盘架分页域最后一次写出或读入的记录。
     pages: PageLedger,
+    /// 通用机柜。
+    pub(crate) racked: crate::cabinets::Racked,
 }
 
 fn name_of(items: &ItemRegistry) -> impl Fn(Key) -> Option<String> + '_ {
@@ -64,9 +69,11 @@ impl VaultNet {
             pending: Vec::new(),
             providers: Providers::default(),
             orders: Default::default(),
+            keeps: Default::default(),
             compute: Compute::default(),
             suspects: Default::default(),
             pages: PageLedger::default(),
+            racked: crate::cabinets::Racked::new(blocks),
         }
     }
 
@@ -86,6 +93,9 @@ impl VaultNet {
     /// 世界事件入账。`devices` 更新布局；`all` 是未过滤的事件，记下哪些盘架可能已经不在了。
     pub fn apply(&mut self, world: &World, devices: &[WorldEvent], all: &[WorldEvent]) {
         self.network.apply(world, devices);
+        if self.racked.apply(all) {
+            self.sync_cabinets();
+        }
         self.suspects.note(self.network.racks(), all);
     }
 
@@ -131,11 +141,17 @@ impl VaultNet {
         }) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
         }
+        if let Err(e) = store.write_state(KEEP_DOMAIN, &self.keeps.save(items)) {
+            failed.push(format!("{KEEP_DOMAIN}：{e}"));
+        }
         if let Err(e) = store.write_state(CUTS_DOMAIN, &self.network.save_cuts()) {
             failed.push(format!("{CUTS_DOMAIN}：{e}"));
         }
         if let Err(e) = self.save_pending(items, store) {
             failed.push(e);
+        }
+        if let Err(e) = self.save_cabinets(store) {
+            failed.push(format!("机柜：{e}"));
         }
         failed
     }
@@ -152,6 +168,9 @@ impl VaultNet {
         if let Err(e) = self.load_orders(store, items) {
             failed.push(format!("{ORDERS_DOMAIN}：{e}"));
         }
+        if let Err(e) = self.load_keeps(store, items) {
+            failed.push(format!("{KEEP_DOMAIN}：{e}"));
+        }
         self.suspects.mark_all();
         let cuts = store.read_state(CUTS_DOMAIN).map_err(|e| e.to_string());
         if let Err(e) = cuts.and_then(|b| b.map_or(Ok(()), |b| self.network.load_cuts(&b))) {
@@ -159,6 +178,9 @@ impl VaultNet {
         }
         if let Err(e) = self.load_pending(items, store) {
             failed.push(e);
+        }
+        if let Err(e) = self.load_cabinets(store) {
+            failed.push(format!("机柜：{e}"));
         }
         failed
     }
@@ -177,6 +199,17 @@ impl VaultNet {
     ) -> Result<(), String> {
         if let Some(bytes) = store.read_state(ORDERS_DOMAIN).map_err(|e| e.to_string())? {
             self.orders = order::Orders::load(&bytes, items)?;
+        }
+        Ok(())
+    }
+
+    fn load_keeps(
+        &mut self,
+        store: &mut dyn StateStore,
+        items: &ItemRegistry,
+    ) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(KEEP_DOMAIN).map_err(|e| e.to_string())? {
+            self.keeps = crate::keep::Keeps::load(&bytes, items)?;
         }
         Ok(())
     }

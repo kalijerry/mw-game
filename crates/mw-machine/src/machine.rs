@@ -67,6 +67,7 @@ pub struct Machine {
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
+    pub(crate) turn: crate::turn::Turn,
     /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定。
     pub(crate) warmup_ms: u64,
     /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
@@ -103,6 +104,7 @@ impl Machine {
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
+            turn: Default::default(),
             warmup_ms: 0,
             warm_ms: 0,
             paused: false,
@@ -225,18 +227,6 @@ impl Machine {
             order.remaining -= 1;
         }
         self.order = Some(order);
-    }
-
-    /// Everything the machine holds, for when it is broken: stock, output and the
-    /// inputs of unfinished batches. No item is lost.
-    pub fn dismantle(self) -> Vec<(ItemId, u32)> {
-        let mut all: std::collections::BTreeMap<ItemId, u32> = Default::default();
-        let held = self.input.items().into_iter().chain(self.output.items());
-        let unfinished = self.batches.iter().flat_map(|b| b.inputs.iter().copied());
-        for (item, n) in held.chain(unfinished) {
-            *all.entry(item).or_default() += n;
-        }
-        all.into_iter().filter(|&(_, n)| n > 0).collect()
     }
 
     pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {

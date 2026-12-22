@@ -10,6 +10,7 @@ use crate::fluid_codec;
 use crate::machine::Batch;
 use crate::recipe::{ItemId, Mode, Recipe};
 use crate::state::{ItemNames, MachineState, OrderState, SlotState};
+use crate::turn::{PowerClass, Turn};
 use mw_save::{decode_entries, encode_entries, Persist, Reader, Writer};
 use mw_world::BlockPos;
 
@@ -119,8 +120,16 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if s.warm_ms > 0 {
         w.u8(2).u64(s.warm_ms);
     }
+    // 排队时刻与非默认档位，标记 3、4。
+    if let Some(since) = s.turn.waited_ms {
+        w.u8(3).u64(since);
+    }
+    if s.turn.class != PowerClass::Normal {
+        w.u8(4).u8(s.turn.class.code());
+    }
+    // 面的进出设置只在改过时写，标记 5。
     if s.faces != 0 {
-        w.u8(3).u32(u32::from(s.faces));
+        w.u8(5).u32(u32::from(s.faces));
     }
     w.finish()
 }
@@ -176,11 +185,14 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
     let mut choice = None;
     let mut warm_ms = 0;
     let mut faces = 0;
+    let mut turn = Turn::default();
     while !r.is_empty() {
         match r.u8()? {
             1 => choice = Some(r.u32()?),
             2 => warm_ms = r.u64()?,
-            3 => faces = r.u32()? as u16,
+            3 => turn.waited_ms = Some(r.u64()?),
+            4 => turn.class = PowerClass::from_code(r.u8()?).ok_or("供电档位非法")?,
+            5 => faces = r.u32()? as u16,
             _ => return Err("机器配方选择标记非法".into()),
         }
     }
@@ -200,6 +212,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         tanks_in: tail.0,
         tanks_out: tail.1,
         reserved_out: tail.2,
+        turn,
     })
 }
 
@@ -255,3 +268,6 @@ impl MachinesSave<'_> {
         entries
     }
 }
+
+#[cfg(test)]
+mod tests;

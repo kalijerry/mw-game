@@ -34,6 +34,7 @@ mod batches;
 mod cables;
 mod cooling;
 mod diagnosis;
+mod dismantle;
 mod entities;
 mod face_mode;
 mod faces;
@@ -80,6 +81,7 @@ mod recipe;
 mod remote;
 pub mod solar;
 mod state;
+mod turn;
 mod view;
 pub mod wind;
 
@@ -115,6 +117,7 @@ pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
+pub use turn::{PowerClass, Turn};
 pub use view::{BatchView, ItemIo, MachineView, Status};
 
 /// 在基础沙盒之后追加工厂的设备、材料、输送部件和配方。全部内容装入后由宿主统一解析引用。

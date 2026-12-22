@@ -12,6 +12,7 @@ pub mod grid;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
+pub mod lights;
 mod motion;
 mod pipeline;
 pub mod players;
@@ -59,7 +60,7 @@ pub struct Renderer {
     /// 装上后主通道分两遍画不透明区块。
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
-    effect: Option<Box<dyn effect::SceneEffect>>,
+    effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -111,7 +112,7 @@ impl Renderer {
             voxel: None,
             glow: false,
             culler: None,
-            effect: None,
+            effects: Vec::new(),
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,

@@ -77,6 +77,11 @@ pub enum UiAction {
         qty: u64,
     },
     /// 下单窗口：确认开工。
+    /// 让网络里这种物品保持不少于 `qty` 个。
+    OrderKeep {
+        item: u32,
+        qty: u64,
+    },
     OrderStart {
         item: u32,
         qty: u64,
@@ -91,6 +96,10 @@ pub enum UiAction {
     },
     /// 磁盘驱动器窗口：把手持的盘插进这个空盘位。
     DriveInsert {
+        slot: usize,
+    },
+    /// 通用机柜窗口：点了这个插槽（插手上的部件，或拆下来，由外壳决定）。
+    CabinetClick {
         slot: usize,
     },
     /// 玩家明确点下销毁或取回按钮。

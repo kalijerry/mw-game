@@ -123,10 +123,12 @@ impl Play {
             | UiAction::OrderOpen { .. }
             | UiAction::OrderJobs
             | UiAction::OrderPlan { .. }
+            | UiAction::OrderKeep { .. }
             | UiAction::OrderStart { .. }
             | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }
-            | UiAction::DriveInsert { .. } => {}
+            | UiAction::DriveInsert { .. }
+            | UiAction::CabinetClick { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
             #[cfg(feature = "lab")]
             UiAction::ToggleLab(row, on) => {
