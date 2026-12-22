@@ -126,6 +126,7 @@ impl VoxelGame {
             self.dim.spaces.rider = rider;
         }
         if let Some(key) = current {
+            self.dim.spaces.note_aim(key, &out);
             let edits = matches!(out.mining, MiningEvent::Break(_))
                 || matches!(out.action, Some(UseAction::Place(_)));
             if self.remote_life.is_none() {
