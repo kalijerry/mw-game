@@ -75,6 +75,15 @@ impl SignalSet {
         }
     }
 
+    /// 开关件没了，已有的和还在路上的读数都不要了。
+    pub(super) fn unhear(&mut self, key: FaceKey) {
+        self.wired.remove(&key);
+        self.link.inbox.retain(|_, due| {
+            due.remove(&key);
+            !due.is_empty()
+        });
+    }
+
     pub(super) fn has_mail(&self) -> bool {
         !self.link.inbox.is_empty()
     }
@@ -105,18 +114,29 @@ impl SignalSet {
 }
 
 impl Covers {
-    /// 开始与电路交换信号，返回现有的全部面件。读档后也用它重新对齐：`now_ms` 是工厂的当前时刻，
-    /// 晚于 `latest_ms` 的旧读数作废，电路会重报。
-    pub fn open_links(&mut self, now_ms: u64, latest_ms: u64) -> CoverLinks {
+    /// 有没有晚于 `latest_ms` 才生效的读数。
+    pub fn hears_after(&self, latest_ms: u64) -> bool {
+        let set = self.signals.read().unwrap_or_else(|e| e.into_inner());
+        let last = set.link.inbox.keys().next_back();
+        last.is_some_and(|&at| at > latest_ms)
+    }
+
+    /// 作废晚于 `latest_ms` 才生效的读数。
+    pub fn unhear_after(&mut self, latest_ms: u64) {
+        let mut set = self.signals_mut();
+        set.link.inbox.retain(|&at, _| at <= latest_ms);
+    }
+
+    /// 开始与电路交换信号，返回现有的全部面件。读档后也用它重新对齐，`now_ms` 是工厂的当前时刻。
+    pub fn open_links(&mut self, now_ms: u64) -> CoverLinks {
         {
             let mut set = self.signals_mut();
             set.link.enabled = true;
             set.link.levels.clear();
-            set.link.inbox.retain(|&at, _| at <= latest_ms);
             set.link.faces.extend(self.faces.keys().copied());
         }
-        // 与存档前送出、还没生效的那一批同一时刻。
-        self.links_at(next_beat(now_ms))
+        self.signals_mut().clock = now_ms;
+        self.take_links()
     }
 
     /// 某格的面件增减过。
@@ -134,12 +154,9 @@ impl Covers {
     }
 
     /// 取走要告诉电路的变化。
+    ///
+    /// 登记过的格连同现有强度一起重报，时刻与最近一拍送出的相同。
     pub fn take_links(&mut self) -> CoverLinks {
-        // 重新登记的格从 0 开始，立刻补上现有强度。
-        self.links_at(0)
-    }
-
-    fn links_at(&mut self, resend_ms: u64) -> CoverLinks {
         let (cells, mut levels) = {
             let mut set = self.signals_mut();
             let link = &mut set.link;
@@ -163,7 +180,7 @@ impl Covers {
             let set = self.signals.read().unwrap_or_else(|e| e.into_inner());
             for face in (0..super::FACES).filter(|f| outs & (1 << f) != 0) {
                 if let Some(&v) = set.levels.get(&(pos, face)) {
-                    levels.push((resend_ms, (pos, face), v));
+                    levels.push((next_beat(set.clock), (pos, face), v));
                 }
             }
         }

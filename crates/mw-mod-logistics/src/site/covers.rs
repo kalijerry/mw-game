@@ -92,7 +92,7 @@ impl Covers {
         let switch = matches!(cfg, CoverCfg::Switch(_));
         if self.cfg.insert((pos, face), cfg.clone()) != Some(cfg) {
             if !switch {
-                self.signals_mut().wired.remove(&(pos, face));
+                self.signals_mut().unhear((pos, face));
             }
             self.signals_mut().forget((pos, face));
             self.note_link(pos);
@@ -108,7 +108,7 @@ impl Covers {
         if old.is_some() {
             self.drop_face(pos, face);
             self.signals_mut().forget((pos, face));
-            self.signals_mut().wired.remove(&(pos, face));
+            self.signals_mut().unhear((pos, face));
             self.note_link(pos);
             self.pending.key((pos, face));
         }

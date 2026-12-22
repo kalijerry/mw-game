@@ -122,13 +122,14 @@ impl AuthorityState {
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, f)| f.map(|v| v.floor() as i32))
             .collect();
-        self.hear_factory();
         let now = self.world.now_ms();
         let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
+        self.circuit.observe(terrain);
+        // 先看过地形再登记端口：那一格可能刚从电路方块换成机器。
+        self.hear_factory()?;
         let host = &mut self.circuit;
-        host.observe(terrain);
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
         let writes = out.writes;

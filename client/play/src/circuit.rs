@@ -109,6 +109,9 @@ impl Circuits {
     pub(crate) fn parked_slice_ms(&self, longest: u64) -> u64 {
         if self.site.has_ports() {
             longest.min(mw_circuit::LINK_MS)
+        } else if self.site.has_receivers() {
+            // 漏斗的停机记录随一次推进的时长增长，分短些省内存。
+            longest.min(5 * HOPPER_PERIOD_MS)
         } else {
             longest
         }

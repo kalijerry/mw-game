@@ -11,6 +11,7 @@ use crate::FactoryState;
 use mw_circuit::{Cell, PortInput, Site, LINK_MS};
 use mw_mod_logistics::site::CoverLinks;
 use mw_world::BlockPos;
+use std::collections::BTreeSet;
 
 /// 工厂要送进电路的一批变化。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,10 +24,17 @@ fn cell(p: BlockPos) -> Cell {
 impl CircuitLinks {
     /// 写进同一维度的电路。
     pub fn apply(self, site: &mut Site) {
+        let mut fresh = BTreeSet::new();
         for (pos, outs, ins) in self.0.faces {
-            site.set_port(cell(pos), outs, ins);
+            if site.set_port(cell(pos), outs, ins) {
+                fresh.insert(cell(pos));
+            }
         }
         for (at_ms, (pos, face), level) in self.0.levels {
+            // 面有增减的格从 0 开始，立刻补上现有强度。
+            if fresh.contains(&cell(pos)) {
+                site.drive_port(cell(pos), face, level, 0);
+            }
             site.drive_port(cell(pos), face, level, at_ms);
         }
     }
@@ -49,12 +57,24 @@ impl FactoryState {
                 site.set_port(at, 0, 0);
             }
         }
-        // 工厂可能比电路走得远（崩溃重放之后），那段时间里收下的读数以电路重报的为准。
-        let latest = site.now_ms().unwrap_or(0) + LINK_MS;
-        let latest = latest.saturating_add_signed(self.circuit_ahead);
-        let links = covers.open_links(now, latest);
+        let links = covers.open_links(now);
         self.in_world_time(links).apply(site);
         site.resend_ports();
+    }
+
+    /// 工厂比电路走得远（崩溃重放之后）时，那段时间里收下的读数要作废，以电路重报的为准。
+    /// 返回作废从哪个世界时刻算起，没有要作废的是 `None`。对接之前用，见 [`Self::unhear_circuit`]。
+    pub fn stale_after(&self, site: &Site) -> Option<u64> {
+        let latest = site.now_ms().unwrap_or(0) + LINK_MS;
+        let covers = &self.industry.covers;
+        let stale = covers.hears_after(latest.saturating_add_signed(self.circuit_ahead));
+        stale.then_some(latest)
+    }
+
+    /// 作废晚于世界时刻 `latest_ms` 才生效的读数。它会改变之后的结果，写日志的宿主要先记下来。
+    pub fn unhear_circuit(&mut self, latest_ms: u64) {
+        let latest = latest_ms.saturating_add_signed(self.circuit_ahead);
+        self.industry.covers.unhear_after(latest);
     }
 
     /// 工厂这边有没有变化要取。

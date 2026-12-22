@@ -119,7 +119,8 @@ impl Circuit {
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Input(bytes);
         let version = r.u8()?;
-        if version != VERSION {
+        // 第 1 版没有端口，其余相同。
+        if !(1..=VERSION).contains(&version) {
             return Err(format!("不支持的信号电路存档版本 {version}"));
         }
         let mut me = Self {

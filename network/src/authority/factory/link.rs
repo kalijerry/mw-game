@@ -53,8 +53,20 @@ impl Link {
     }
 }
 
+/// 日志里的一条。
+enum Note {
+    /// 交给工厂的一批读数。
+    Inputs(Vec<PortInput>),
+    /// 晚于这个世界时刻才生效的读数作废。
+    Unhear(u64),
+}
+
+const INPUTS: u8 = 0;
+const UNHEAR: u8 = 1;
+
 fn encode(inputs: &[PortInput]) -> Vec<u8> {
     let mut w = Writer::new();
+    w.u8(INPUTS);
     for i in inputs {
         let [x, y, z] = i.cell;
         w.u64(i.at_ms).pos(BlockPos::new(x, y, z));
@@ -63,8 +75,13 @@ fn encode(inputs: &[PortInput]) -> Vec<u8> {
     w.finish()
 }
 
-fn decode(bytes: &[u8]) -> Result<Vec<PortInput>, String> {
+fn decode(bytes: &[u8]) -> Result<Note, String> {
     let mut r = Reader::new(bytes);
+    match r.u8()? {
+        INPUTS => {}
+        UNHEAR => return Ok(Note::Unhear(r.u64()?)),
+        kind => return Err(format!("不认识的种类 {kind}")),
+    }
     let mut out = Vec::new();
     while !r.is_empty() {
         let at_ms = r.u64()?;
@@ -77,7 +94,7 @@ fn decode(bytes: &[u8]) -> Result<Vec<PortInput>, String> {
             level: (level != OPEN).then_some(level),
         });
     }
-    Ok(out)
+    Ok(Note::Inputs(out))
 }
 
 impl FactoryHost {
@@ -85,13 +102,21 @@ impl FactoryHost {
         self.state.align_circuit(self.last_ms);
         self.state.feed_circuit(inputs);
     }
+
+    fn unhear_circuit(&mut self, latest_ms: u64) {
+        self.state.align_circuit(self.last_ms);
+        self.state.unhear_circuit(latest_ms);
+    }
 }
 
 impl AuthorityState {
     /// 收下工厂那边的变化。要在推进电路之前调用。
-    pub(in crate::authority) fn hear_factory(&mut self) {
+    pub(in crate::authority) fn hear_factory(&mut self) -> Result<()> {
+        if self.factory.is_some() && !self.circuit.link.joined {
+            self.drop_stale_inputs()?;
+        }
         let Some(host) = self.factory.as_mut() else {
-            return;
+            return Ok(());
         };
         if !self.circuit.link.joined {
             let site = self.circuit.site_mut();
@@ -101,13 +126,28 @@ impl AuthorityState {
             let links = host.state.take_circuit_links();
             links.apply(self.circuit.site_mut());
         }
+        Ok(())
     }
 
-    /// 把电路在开关件那几面的读数记进日志，再交给工厂。
-    pub(in crate::authority) fn tell_factory(&mut self, inputs: &[PortInput]) -> Result<()> {
-        let Some(host) = self.factory.as_ref().filter(|_| !inputs.is_empty()) else {
+    /// 重放让工厂走到了电路前面：路上的旧读数作废。先记日志，再次崩溃时重放才不会又用上它们。
+    fn drop_stale_inputs(&mut self) -> Result<()> {
+        let Some(host) = self.factory.as_mut() else {
             return Ok(());
         };
+        host.state.align_circuit(host.last_ms);
+        let Some(latest) = host.state.stale_after(self.circuit.site_mut()) else {
+            return Ok(());
+        };
+        let mut w = Writer::new();
+        w.u8(UNHEAR).u64(latest);
+        self.log_link(w.finish())?;
+        let host = self.factory.as_mut().context("factory not mounted")?;
+        host.unhear_circuit(latest);
+        Ok(())
+    }
+
+    fn log_link(&mut self, stage: Vec<u8>) -> Result<()> {
+        let host = self.factory.as_ref().context("factory not mounted")?;
         // 记工厂钟而不是世界钟：重放时在工厂走到同一处之后交给它。
         let at = host.clock_ms();
         let rev = self.circuit.link.rev;
@@ -115,11 +155,20 @@ impl AuthorityState {
             name: qualify(DOMAIN, &self.cur_dim),
             pre: rev,
             post: rev + 1,
-            stage: encode(inputs),
+            stage,
         };
         let who = (PlayerId(CIRCUIT), OpId(rev + 1), at, Digest(0));
         self.log_parts(Ledger::Server, who, Handoff::None, vec![part], &[])?;
         self.circuit.link.rev = rev + 1;
+        Ok(())
+    }
+
+    /// 把电路在开关件那几面的读数记进日志，再交给工厂。
+    pub(in crate::authority) fn tell_factory(&mut self, inputs: &[PortInput]) -> Result<()> {
+        if self.factory.is_none() || inputs.is_empty() {
+            return Ok(());
+        }
+        self.log_link(encode(inputs))?;
         let host = self.factory.as_mut().context("factory not mounted")?;
         host.feed_circuit(inputs);
         Ok(())
@@ -140,13 +189,15 @@ pub(in crate::authority) fn redo(
     post_rev: u64,
 ) -> Result<()> {
     let (_, dim) = split_qualified(name)?;
-    let inputs = decode(stage).map_err(|e| anyhow!("circuit link: {e}"))?;
+    let note = decode(stage).map_err(|e| anyhow!("circuit link: {e}"))?;
     st.in_dim(&dim, |st| {
         ensure!(st.circuit.link.rev + 1 == post_rev, "circuit link replay");
-        // 开关件要先登记，读数才有地方放。
-        st.sync_factory()?;
         let host = st.factory.as_mut().context("factory not mounted")?;
-        host.feed_circuit(&inputs);
+        // 不先同步地形：现场也是先收读数，下一次推进才看到方块变化。
+        match &note {
+            Note::Inputs(inputs) => host.feed_circuit(inputs),
+            Note::Unhear(latest) => host.unhear_circuit(*latest),
+        }
         st.circuit.link.rev = post_rev;
         Ok(())
     })?

@@ -5,7 +5,9 @@
 //! 都不影响结果。代价是信号进出机器各慢一拍。
 
 use crate::site::{Site, STEP_MS};
+use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Part};
+use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 端口取样的间隔，也是取样到生效的时间。与工厂面件的拍子一致。
@@ -38,6 +40,29 @@ impl Links {
     pub(crate) fn is_quiet(&self) -> bool {
         self.incoming.is_empty() && self.moved.is_empty()
     }
+
+    /// 写出还没生效的输出。取样进度不存：读档后输入面全部重报。
+    pub(crate) fn save(&self, w: &mut Writer) {
+        w.u32(self.incoming.values().map(BTreeMap::len).sum::<usize>() as u32);
+        for (step, due) in &self.incoming {
+            for (([x, y, z], face), level) in due {
+                w.u64(*step).pos(BlockPos::new(*x, *y, *z));
+                w.u8(*face).u8(*level);
+            }
+        }
+    }
+
+    pub(crate) fn load(r: &mut Reader<'_>) -> Result<Self, String> {
+        let mut links = Self::default();
+        for _ in 0..r.u32()? {
+            let step = r.u64()?;
+            let BlockPos { x, y, z } = r.pos()?;
+            let (face, level) = (r.u8()?, r.u8()?);
+            let due = links.incoming.entry(step).or_default();
+            due.insert(([x, y, z], face), level);
+        }
+        Ok(links)
+    }
 }
 
 impl Site {
@@ -47,15 +72,19 @@ impl Site {
 
     /// 登记 `cell` 往外送信号的面 `outs` 与读信号的面 `ins`（第 n 位对应第 n 面），都为 0 是撤掉。
     /// 那一格已经是电路方块时不动它。面有增减时各输出从 0 开始，随后要重新 [`Site::drive_port`]。
-    pub fn set_port(&mut self, cell: Cell, outs: u8, ins: u8) {
-        let free = matches!(self.circuit.part(cell), None | Some(Part::Port { .. }));
-        if free {
-            let part = (outs | ins != 0).then_some(Part::Port { outs, ins });
-            self.circuit.place(cell, part);
-            // 对方重新登记时手里没有旧读数，没变的输入面也要重报。
-            let faces = (0..6).filter(|f| ins & (1 << f) != 0);
-            self.links.moved.extend(faces.map(|f| (cell, f)));
+    ///
+    /// 要在 [`Site::edit`] 报完方块变化之后调用。返回面是否有增减。
+    pub fn set_port(&mut self, cell: Cell, outs: u8, ins: u8) -> bool {
+        let old = self.circuit.part(cell);
+        if !matches!(old, None | Some(Part::Port { .. })) {
+            return false;
         }
+        let part = (outs | ins != 0).then_some(Part::Port { outs, ins });
+        self.circuit.place(cell, part);
+        // 对方重新登记时手里没有旧读数，没变的输入面也要重报。
+        let faces = (0..6).filter(|f| ins & (1 << f) != 0);
+        self.links.moved.extend(faces.map(|f| (cell, f)));
+        old != part
     }
 
     /// 端口的一个输出面从 `at_ms` 起改为 `level`；已经过了就下一步生效。
@@ -63,6 +92,11 @@ impl Site {
         let step = at_ms.div_ceil(STEP_MS);
         let due = self.links.incoming.entry(step).or_default();
         due.insert((cell, face), level);
+    }
+
+    /// 有没有受控方块。有的话，一次推进越久，[`Site::held_every`] 要记的越多。
+    pub fn has_receivers(&self) -> bool {
+        !self.receivers.is_empty()
     }
 
     /// 有没有端口。有的话，两边每次推进都不要超过 [`LINK_MS`]。
