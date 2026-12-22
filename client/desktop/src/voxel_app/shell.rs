@@ -33,7 +33,10 @@ impl Shell {
             .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
-        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        let dark = window.theme() == Some(winit::window::Theme::Dark);
+        crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
+        let method = super::shaders::method(&crate::storage::load_settings().0);
+        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
@@ -58,6 +61,8 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
+        /// 新建时选了废城探险固定地图。已有存档按存档里钉选的预设打开。
+        expedition: bool,
     },
     Continue {
         candidates: Vec<PathBuf>,
@@ -104,7 +109,7 @@ struct App {
     scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    high: bool,
+    tier: mw_graphics::voxel::pack::Tier,
 }
 
 impl App {
@@ -130,11 +135,14 @@ impl App {
                 profile,
                 packs,
                 is_new,
-            } => match Play::open(shell, dir, seed, profile, packs, self.high, is_new) {
+                expedition,
+            } => match Play::open(
+                shell, dir, seed, profile, packs, self.tier, is_new, expedition,
+            ) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
-            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.high) {
+            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
@@ -155,7 +163,8 @@ impl App {
                         fresh_seed(),
                         mw_play::WorldProfile::stable(),
                         None,
-                        self.high,
+                        self.tier,
+                        false,
                         false,
                     ) {
                         Ok(mut play) => {
@@ -252,12 +261,12 @@ impl ApplicationHandler for App {
     }
 }
 
-pub fn run(compat: bool, high: bool) -> Result<(), String> {
+pub fn run(compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
     let mut app = App {
         scene: None,
         error: None,
         compat,
-        high,
+        tier,
     };
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;

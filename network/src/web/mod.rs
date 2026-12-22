@@ -5,18 +5,21 @@
 //! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌与指令回执）、`columns.bin`、`fog.bin`。
 
 mod blocks;
+mod cameras;
 mod commands;
 mod fog;
 mod marks;
 mod provider;
 mod receipt;
 mod shared;
+mod snapshot;
 
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use marks::{Mark, MarkStore};
 pub use receipt::WebReceipt;
 pub use shared::{Shared, WebSetup};
+pub use snapshot::{SnapshotJob, Snapshots};
 
 use blocks::{Loaded, NamedRegistry};
 use mw_session::PlayerId;

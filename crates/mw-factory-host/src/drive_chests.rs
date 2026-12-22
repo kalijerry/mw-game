@@ -3,6 +3,7 @@
 //! 与 [`FactoryState::on_events`]、[`FactoryState::advance`] 的顺序一致，只是管线重建改走宿主箱子、
 //! 流体改走储罐，推进改用宿主给的线程池。
 
+use crate::site_stock::WithTrays;
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::ChestAccess;
@@ -32,37 +33,21 @@ impl FactoryState {
         out.extend(self.industry.apply(world, machine_events));
         self.outage
             .apply(&self.industry.shop.factory, world, machine_events);
+        self.meter_log
+            .apply(&self.industry.shop.factory, machine_events);
         self.structures
             .apply_filtered(world, device_events, machine_events);
+        self.alarms.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, device_events);
+            out.extend(sites.take_spilled());
         }
-        let structures = &self.structures;
-        self.thermal.apply_formed(
+        out.extend(self.apply_structures(world, device_events));
+        self.pumped.apply(
             &mut self.industry.shop.factory,
             world,
             device_events,
-            |pos| structures.formed_info(pos),
-        );
-        out.extend(self.thermal.take_dropped());
-        self.powerplants.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
-        self.powerplants.relink(&self.industry.shop.factory);
-        self.storage.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
-        );
-        self.vault_towers.apply(
-            &mut self.industry.shop.factory,
-            world,
-            device_events,
-            |pos| structures.formed_info(pos),
+            machine_events,
         );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
@@ -70,10 +55,14 @@ impl FactoryState {
         self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, device_events));
+        let mut chests = WithTrays {
+            chests,
+            sites: self.sites.as_mut(),
+        };
         out.extend(self.industry.run_pipes_with_chests(
             world,
             &mut self.conduits,
-            chests,
+            &mut chests,
             &mut self.tanks,
             device_events,
         ));
@@ -100,6 +89,7 @@ impl FactoryState {
     ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
+        self.resolvers.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
@@ -114,6 +104,7 @@ impl FactoryState {
         self.thermal.step_racks(target);
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
         Ok(())
     }

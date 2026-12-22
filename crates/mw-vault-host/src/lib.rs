@@ -1,0 +1,34 @@
+//! 库网的宿主胶水：一个世界里的盘架与盘、工艺卡、订单和它们的存档域。
+//!
+//! 单机（`mw-play`）与独立服务端共用本包，规则只写一次；宿主只负责喂世界事件、按游戏时间
+//! 推进订单、存取存档域，并决定界面上的名称。本包是编排层（与 `mw-factory-host` 同层）：
+//! 订单送料收料要用工厂状态，所以依赖 `mw-factory-host`；不含窗口、网络、图形和玩家背包。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod cabinets;
+mod cards;
+mod disks;
+mod gear;
+mod net;
+mod op;
+mod order;
+mod providers;
+mod remote;
+mod suspects;
+
+pub use cabinets::{slot_items, CABINET_BLOCK};
+pub use cards::{
+    assembled, card_of, card_stack, read_card, written_card, Cell, ItemNames, PatternDraft,
+    PatternError, CARD_ENTRY,
+};
+pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
+pub use mw_mod_vault::disk_for;
+pub use mw_rack::{Slot, Tier, Totals};
+pub use mw_rack_site::CabinetView;
+pub use net::VaultNet;
+pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
+pub use order::{OrderState, OrderView, PlanRow, PlanView};
+pub use providers::{CardView, ProviderView};
+pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};

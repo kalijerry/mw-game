@@ -40,17 +40,21 @@ impl Play {
         self.apply_settings();
     }
 
-    /// 把设置里的垂直同步、视距和音频选项应用到显示与音效后端。
+    /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
+        self.apply_shaders();
+        self.apply_quality();
         let s = &self.vui.ui.ui.settings;
         let (vsync, radius, detail) = (
             s.vsync,
             s.render_distance.max(2) as i32,
             s.detail_distance as i32,
         );
+        let bushy = bushy_radius(s);
         let wanted_device = s.output_device.clone();
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
+        self.game.set_bushy_leaves(bushy);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);
@@ -79,6 +83,17 @@ impl Play {
     pub(super) fn show_fps(&self, hud: &mut HudInfo<'_>) {
         hud.show_fps = self.vui.ui.ui.settings.show_fps;
         hud.fps = self.display.fps();
+    }
+}
+
+/// 蓬松树叶的范围（区块）。再远叶簇只剩几个像素，换回方块树叶省显卡。
+pub(crate) const BUSHY_CHUNKS: i32 = 4;
+
+fn bushy_radius(settings: &mw_ui::Settings) -> i32 {
+    if settings.bushy_leaves {
+        BUSHY_CHUNKS
+    } else {
+        0
     }
 }
 

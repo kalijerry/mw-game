@@ -1,8 +1,8 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
-use mw_structure::{Blueprint, Check, Formed, Structures};
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
+use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, Structures};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
 use std::collections::BTreeSet;
 
 /// 最小窑体所需的三种方块。
@@ -103,7 +103,7 @@ impl StructureSite {
         for event in events {
             match *event {
                 WorldEvent::ChunkLoaded(chunk) => loaded.push(chunk),
-                WorldEvent::ChunkUnloaded(chunk) => self.0.defer_chunk(chunk),
+                WorldEvent::ChunkUnloaded(chunk) => self.0.on_chunk_unloaded(world, chunk),
                 WorldEvent::BlockChanged { .. } => {}
             }
         }
@@ -123,17 +123,49 @@ impl StructureSite {
         all: &[WorldEvent],
     ) -> bool {
         let given: BTreeSet<ChunkPos> = events.iter().filter_map(loaded).collect();
+        let mut events = events.to_vec();
         for chunk in all.iter().filter_map(loaded) {
-            if !given.contains(&chunk) {
+            if given.contains(&chunk) {
+                continue;
+            }
+            if self.0.remembers(chunk) {
+                // 成形结构有格子在里面，回来的样子可能不同，当场核对。
+                events.push(WorldEvent::ChunkLoaded(chunk));
+            } else {
                 self.0.defer_chunk(chunk);
             }
         }
-        self.apply(world, events)
+        self.apply(world, &events)
+    }
+
+    /// 补上记忆的世界：区块不在场时，成形结构的格子按最后的样子回答。
+    /// 按 [`Self::formed_info`] 读部件的下游都要用它，不能直接读世界。
+    pub fn view<'a>(&'a self, world: &'a World) -> Remembered<'a> {
+        self.0.view(world)
+    }
+
+    /// 全部成形结构的形状，供宿主存档。
+    pub fn shapes(&self) -> impl Iterator<Item = Shape> + '_ {
+        self.0.shapes()
+    }
+
+    /// 读档时接回成形结构，见 [`Structures::recall`]。返回接回来的控制器与它的方块。
+    pub fn recall<E>(
+        &mut self,
+        shapes: &[Shape],
+        read: impl FnMut(&[BlockPos]) -> Result<Vec<Option<BlockId>>, E>,
+    ) -> Result<Vec<(BlockPos, BlockId)>, E> {
+        self.0.recall(shapes, read)
     }
 
     /// 指定控制器上次增量检查的结果。
     pub fn formed(&self, pos: BlockPos) -> bool {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
+    }
+
+    /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
+    pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
+        self.0.plan(pos)
     }
 
     /// 指定控制器当前成形的结构：段数与端口位置；未成形返回 `None`。

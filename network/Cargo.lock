@@ -646,6 +646,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -675,6 +679,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -766,9 +771,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -791,6 +806,10 @@ dependencies = [
  "mw-save",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"
@@ -1014,6 +1033,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-factory"
 version = "0.2.0"
 dependencies = [
@@ -1192,6 +1219,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-zone",
 ]
 
 [[package]]
@@ -1217,6 +1245,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1226,6 +1255,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1245,11 +1275,13 @@ dependencies = [
  "mw-packs",
  "mw-player-db",
  "mw-player-store",
+ "mw-rehearsal",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -1275,6 +1307,7 @@ name = "mw-packs"
 version = "0.2.0"
 dependencies = [
  "mw-content",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-blocks",
@@ -1283,6 +1316,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
@@ -1360,8 +1394,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
+
+[[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-research"
@@ -1431,7 +1493,25 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-rack",
+ "mw-rack-site",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]
@@ -1464,6 +1544,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-zone"
+version = "0.2.0"
 
 [[package]]
 name = "nix"

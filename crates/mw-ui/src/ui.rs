@@ -9,7 +9,7 @@ use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
 use crate::settings::Settings;
 use crate::vault_screen::VaultScreen;
-use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{cabinet_screen::CabinetScreen, draw::DrawList, drive_screen::DriveScreen};
 use crate::{menu::Menu, pack_ui::UiScope};
 use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
@@ -32,6 +32,7 @@ pub enum Screen {
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
     List(Box<ListScreen>),
+    Form(Box<crate::form_screen::FormScreen>),
     Route(Box<RouteScreen>),
     Frequency(Box<crate::frequency::FrequencyScreen>),
     Tank(Box<TankScreen>),
@@ -39,7 +40,13 @@ pub enum Screen {
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
+    Cabinet(Box<CabinetScreen>),
+    Pattern(Box<crate::pattern_screen::PatternScreen>),
+    Providers(Box<crate::provider_screen::ProviderScreen>),
+    Order(Box<crate::order_screen::OrderScreen>),
     Menu(Box<Menu>),
+    /// 轮盘、交互菜单、动作搜索。
+    Quick(Box<crate::quick::QuickScreen>),
 }
 
 pub struct Ui {
@@ -49,16 +56,26 @@ pub struct Ui {
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
     creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
-    look: Option<crate::look_card::LookCard>,
+    pub(crate) look: Option<crate::look_card::LookCard>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    /// 实验版给的实验项，暂停菜单据此显示实验页。
+    lab: Vec<crate::menu::LabRow>,
 }
 
 impl Ui {
+    /// 换上实验项；暂停菜单开着时当场更新。
+    pub fn set_lab(&mut self, rows: Vec<crate::menu::LabRow>) {
+        if let Screen::Menu(menu) = &mut self.screen {
+            menu.lab = rows.clone();
+        }
+        self.lab = rows;
+    }
+
     /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
     pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
         self.look = card;
@@ -76,24 +93,12 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            lab: Vec::new(),
         }
     }
 
-    /// 按键设置页正在等新键。窗口层此时应把物理键名交给 `bind_key`。
-    pub fn listening_key(&self) -> bool {
-        matches!(&self.screen, Screen::Menu(m) if m.listening())
-    }
-
-    /// 把物理键名绑给按键页里正在等待的动作，并同步设置。
-    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
-        let Screen::Menu(m) = &mut self.screen else {
-            return vec![];
-        };
-        let actions = m.bind_key(key);
-        self.settings = m.settings.clone();
-        actions
-    }
-
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
+    /// 其他界面关闭，避免布局过期。
     /// 手柄改键页是否正在等待手柄按键。
     pub fn listening_pad(&self) -> bool {
         matches!(&self.screen, Screen::Menu(m) if m.listening_pad())
@@ -179,6 +184,7 @@ impl Ui {
             }
             Screen::Label(s) => s.event(ev),
             Screen::List(s) => s.event(ev),
+            Screen::Form(s) => s.event(ev),
             Screen::Route(s) => s.event(ev),
             Screen::Frequency(s) => s.event(ev, data.items, player),
             Screen::Tank(s) => s.event(ev),
@@ -186,8 +192,14 @@ impl Ui {
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
+            Screen::Cabinet(s) => s.event(ev),
+            Screen::Pattern(s) => s.event(ev, data.items),
+            Screen::Providers(s) => s.event(ev),
+            Screen::Order(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
+            Screen::Quick(s) => s.event(ev),
         };
+        self.keep_wheel(&actions);
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
@@ -218,6 +230,7 @@ impl Ui {
                     Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
                 menu.set_audio_devices(self.audio_devices.clone());
                 menu.set_audio_notice(self.audio_notice.clone());
+                menu.lab = self.lab.clone();
                 self.screen = Screen::Menu(Box::new(menu));
             }
             _ => return vec![],
@@ -236,48 +249,5 @@ impl Ui {
     ) {
         hud::draw(data, player, self.size, !self.creative, out);
         self.draw_screen(data, player, machine, out);
-    }
-
-    /// 只画打开的界面，不画快捷栏和准星。外壳另有常驻界面时使用。
-    pub(crate) fn screen_draw(
-        &self,
-        data: &Data,
-        player: &PlayerInv,
-        machine: Option<&dyn MachineModel>,
-        out: &mut DrawList,
-    ) {
-        match &self.screen {
-            Screen::Hud => {
-                // 外壳自己画快捷栏时也走这里，准星信息卡不能只在 `draw` 里画。
-                if let Some(card) = &self.look {
-                    crate::look_card::draw(card, data.items, self.size, out);
-                }
-            }
-            Screen::Inventory(s) => s.draw(data, player, out),
-            Screen::Creative(s) => s.draw(data, player, out),
-            Screen::Machine(s) => {
-                if let Some(m) = machine {
-                    s.draw(data, player, m, out)
-                }
-            }
-            Screen::Recipes(s) => {
-                let scoped = self.scope.scoped_recipes(data.recipes);
-                let scoped_data = Data {
-                    items: data.items,
-                    recipes: &scoped,
-                };
-                s.draw(&scoped_data, &player.inv, out)
-            }
-            Screen::Label(s) => s.draw(out),
-            Screen::List(s) => s.draw(data.items, out),
-            Screen::Route(s) => s.draw(data.items, out),
-            Screen::Frequency(s) => s.draw(data.items, player, out),
-            Screen::Tank(s) => s.draw(out),
-            Screen::Site(s) => s.draw(out),
-            Screen::Disposal(s) => s.draw(out),
-            Screen::Vault(s) => s.draw(data.items, out),
-            Screen::Drive(s) => s.draw(data.items, out),
-            Screen::Menu(s) => s.draw(out),
-        }
     }
 }

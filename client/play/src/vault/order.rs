@@ -1,0 +1,60 @@
+//! 订单在单机里的入口：算计划、下单、看进度、撤单。规则在 `mw-vault-host`。
+
+use crate::game::VoxelGame;
+use crate::production::PlayState;
+use mw_vault::Key;
+pub use mw_vault_host::{OrderState, OrderView, PlanRow, PlanView};
+use mw_world::BlockPos;
+
+impl VoxelGame {
+    fn orders<T>(&mut self, f: impl FnOnce(&mut PlayState) -> Option<T>) -> Option<T> {
+        f(self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?)
+    }
+
+    /// 终端所在网络里有工艺卡能做出来的物品，按编号。
+    pub fn order_craftables(&mut self, term: BlockPos) -> Vec<u32> {
+        self.orders(|p| {
+            let net = p.vault.as_ref()?;
+            Some(net.craftables(term, &p.base.items, p.factory.as_ref()))
+        })
+        .unwrap_or_default()
+    }
+
+    /// 算一份计划，不扣料。终端不在线时为 `None`。
+    pub fn order_plan(&mut self, term: BlockPos, item: Key, qty: u64) -> Option<PlanView> {
+        self.orders(|p| {
+            let net = p.vault.as_mut()?;
+            net.plan_order(term, item, qty, &p.base.items, p.factory.as_ref())
+        })
+    }
+
+    /// 确认下单：重新核对后扣料开工。缺料、订单太多或终端断网时返回 `false`。
+    pub fn order_start(&mut self, term: BlockPos, item: Key, qty: u64) -> bool {
+        self.orders(|p| {
+            let net = p.vault.as_mut()?;
+            Some(net.start_order(term, item, qty, &p.base.items, p.factory.as_ref()))
+        })
+        .unwrap_or(false)
+    }
+
+    /// 全部订单，新的在前。断网的订单改走正在查看的终端 `term`。
+    pub fn order_list(&mut self, term: BlockPos) -> Vec<OrderView> {
+        let Some(p) = self.dim.simulation.edit(mw_mod_vault::VAULT_ID) else {
+            return Vec::new();
+        };
+        let Some(net) = p.vault.as_mut() else {
+            return Vec::new();
+        };
+        let world = self.dim.streamer.world();
+        net.orders_view(term, &p.base.items, world, p.factory.as_mut())
+    }
+
+    /// 撤单。进行中的订单停止开新批次；已经撤过的放弃等待机器里的料；结束的从列表里清掉。
+    pub fn order_cancel(&mut self, term: BlockPos, id: u64) {
+        if let Some(p) = self.dim.simulation.edit(mw_mod_vault::VAULT_ID) {
+            if let Some(net) = p.vault.as_mut() {
+                net.cancel_order(term, id);
+            }
+        }
+    }
+}

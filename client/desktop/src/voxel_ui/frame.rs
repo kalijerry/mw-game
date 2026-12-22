@@ -48,7 +48,7 @@ impl VoxelUi {
                 self.local.machine_request = Some(pos);
             } else if pos == mw_play::POUCH || game.is_frequency_chest(pos) {
                 self.local_frequency(game, pos, true);
-            } else {
+            } else if !self.open_structure(game, pos) {
                 self.open_machine(game, pos);
             }
         }
@@ -62,6 +62,10 @@ impl VoxelUi {
             } else {
                 self.open_furnace(game, pos);
             }
+        }
+        #[cfg(feature = "factory")]
+        if let Some(target) = out.cover.take() {
+            self.open_cover(game, target);
         }
         #[cfg(feature = "factory")]
         if let Some(pos) = out.sorter.take() {

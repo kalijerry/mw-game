@@ -153,6 +153,25 @@ impl<'a> Attempt<'a> {
     }
 }
 
+/// Positions that must hold one of the listed blocks, controller first.
+pub(crate) fn required(
+    bp: &Blueprint,
+    origin: BlockPos,
+    facing: Facing,
+    segments: u32,
+) -> impl Iterator<Item = (BlockPos, &[BlockId])> {
+    let cells = cells_for(bp, segments).filter_map(move |(offset, slot)| {
+        let (Slot::Shell {
+            allowed, optional, ..
+        }
+        | Slot::Port {
+            allowed, optional, ..
+        }) = slot;
+        (!optional).then(|| (at(origin, facing, offset), allowed.as_slice()))
+    });
+    std::iter::once((origin, bp.controllers.as_slice())).chain(cells)
+}
+
 /// Is the structure of `bp` built around the controller at `origin`? Tries the
 /// four facings in order and, for a telescoping section, the most segments that
 /// fit. When nothing is complete the report is the attempt with the fewest
@@ -190,4 +209,16 @@ pub fn check(bp: &Blueprint, origin: BlockPos, world: &dyn BlockAccess) -> Check
     }
     let (_, closest) = best.expect("at least one facing was tried");
     Check::Broken(closest.report())
+}
+
+/// Every position a structure of this shape looks at, controller first, in
+/// blueprint order. A position the blueprint lists twice comes twice.
+pub(crate) fn footprint(
+    bp: &Blueprint,
+    origin: BlockPos,
+    facing: Facing,
+    segments: u32,
+) -> impl Iterator<Item = BlockPos> + '_ {
+    let cells = cells_for(bp, segments).map(move |(offset, _)| at(origin, facing, offset));
+    std::iter::once(origin).chain(cells)
 }

@@ -1,5 +1,5 @@
 //! 渲染器诊断与运行期控制接口。
-use crate::{DrawTimes, GpuReport, Renderer, VoxelStats};
+use crate::{DrawTimes, GpuReport, Quality, Renderer, UpscaleMethod, VoxelStats};
 
 impl Renderer {
     /// 最近一帧 `draw` 各阶段的 CPU 耗时。
@@ -10,6 +10,11 @@ impl Renderer {
     /// 最近一帧的 GPU 耗时（毫秒）。设备不支持时间戳查询时为 `None`。
     pub fn gpu_ms(&self) -> Option<f32> {
         self.screen.timer.as_ref()?.last_ms
+    }
+
+    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
+    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
+        self.screen.timer.as_ref()?.last_parts
     }
 
     /// 当前显卡、驱动与后端的详细参数。
@@ -27,8 +32,49 @@ impl Renderer {
         format!("{:?}", self.screen.set_vsync(on))
     }
 
+    /// 渲染比例与超分。可以每帧调用；需要新管线时在后台编译，编好前照常出画面。
+    pub fn set_quality(&mut self, quality: Quality) {
+        self.stage.set_quality(quality);
+    }
+
+    /// 实际绘制尺寸，和超分没能启用的原因（没开或正常时为 `None`）。
+    pub fn render_size(&self) -> ([u32; 2], Option<&str>) {
+        (self.stage.targets.render, self.stage.problem())
+    }
+
+    /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
+    pub fn upscaling(&self) -> bool {
+        self.stage.targets.temporal.is_some()
+    }
+
+    /// 上一帧用的超分算法；没走时域超分时为 `None`。
+    pub fn upscale_method(&self) -> Option<UpscaleMethod> {
+        self.stage.method()
+    }
+
+    /// 选了厂商算法却改用通用算法的原因。
+    pub fn upscale_refused(&self) -> Option<&str> {
+        let early = self.screen.upscalers.refused.as_deref();
+        early.or_else(|| self.stage.refused())
+    }
+
     /// 当前呈现模式名；离屏渲染没有。
     pub fn present_mode(&self) -> Option<String> {
         self.screen.present_mode().map(|m| format!("{m:?}"))
+    }
+
+    /// 离屏基准：之后不带文件名的 `draw` 也完整画一帧，画进一张内部贴图。
+    pub fn keep_offscreen_target(&mut self) {
+        let s = &self.screen;
+        self.scratch = Some(crate::capture::texture(&s.device, s.size, s.format));
+    }
+
+    /// 等显卡做完已提交的工作，基准用来隔开相邻两帧。
+    pub fn wait_idle(&self) -> Result<(), String> {
+        self.screen
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 }

@@ -1,11 +1,13 @@
 //! 世界：区块表、方块读写、变更事件和待重建网格的区块集合。
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::chunk::Chunk;
-use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE, CHUNK_VOLUME};
+use crate::chunk_map::ChunkMap;
+use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_VOLUME};
+use crate::light_rows::LightRows;
 
 /// 只读查询。未加载区块返回 `None`，调用方自行决定如何处理。
 pub trait BlockAccess {
@@ -16,6 +18,11 @@ pub trait BlockAccess {
         Light { sky: 15, block: 0 }
     }
 
+    /// 该格断开的连接面，第 i 位对应 `Face::ALL[i]`。见 [`World::set_cut`]。
+    fn cut_faces(&self, _pos: BlockPos) -> u8 {
+        0
+    }
+
     /// 返回指定区块的只读引用（用于调色板剪枝与邻域批量拷贝）；未加载或不支持时返回 `None`。
     /// 覆写 [`BlockAccess::block`] 的实现必须一并覆写此方法与 [`BlockAccess::is_uniform_air`]，
     /// 避免快路径与 `block()` 语义不一致。
@@ -23,9 +30,9 @@ pub trait BlockAccess {
         None
     }
 
-    /// 返回指定区块的光照数组引用（用于邻域批量拷贝）；无光照或不支持时返回 `None`。
+    /// 返回指定区块的光照引用（用于邻域批量拷贝）；无光照或不支持时返回 `None`。
     /// 覆写 [`BlockAccess::light`] 的实现建议一并覆写此方法以保持快路径一致。
-    fn light_ref(&self, _pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    fn light_ref(&self, _pos: ChunkPos) -> Option<&LightRows> {
         None
     }
 
@@ -43,7 +50,8 @@ pub struct Light {
     pub block: u8,
 }
 
-/// 一个区块的光照，每格一字节：高四位天光，低四位方块光，下标同 [`crate::LocalPos::index`]。
+/// 写入用的整块光照，每格一字节：高四位天光，低四位方块光，下标同 [`crate::LocalPos::index`]。
+/// 世界里按行去重存放，读出的是 [`LightRows`]。
 pub type LightData = Box<[u8; CHUNK_VOLUME]>;
 
 /// 世界发出的事件，按发生顺序由 [`World::drain_events`] 取走。
@@ -62,21 +70,26 @@ pub enum WorldEvent {
 #[derive(Default)]
 pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
-    pub(crate) chunks: HashMap<ChunkPos, Arc<Chunk>>,
+    pub(crate) chunks: ChunkMap<Arc<Chunk>>,
     events: Vec<WorldEvent>,
     pub(crate) dirty: BTreeSet<ChunkPos>,
-    pub(crate) light: HashMap<ChunkPos, Arc<[u8; CHUNK_VOLUME]>>,
+    pub(crate) light: ChunkMap<Arc<LightRows>>,
     pub(crate) light_dirty: BTreeSet<ChunkPos>,
-    pub(crate) light_rev: HashMap<ChunkPos, u64>,
+    pub(crate) light_rev: ChunkMap<u64>,
     /// 区块最近一次参与光照计算时的方块内容。与现状逐格比较可得出自那以后的编辑，
     /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
-    pub(crate) lit: HashMap<ChunkPos, Arc<Chunk>>,
+    pub(crate) lit: ChunkMap<Arc<Chunk>>,
     modified: BTreeSet<ChunkPos>,
+    pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
     edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
 }
 
 impl BlockAccess for World {
+    fn cut_faces(&self, pos: BlockPos) -> u8 {
+        crate::links::lookup(self.cuts.get(&pos.chunk()), pos)
+    }
+
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.chunks.get(&pos.chunk()).map(|c| c.get(pos.local()))
     }
@@ -98,7 +111,7 @@ impl BlockAccess for World {
         self.chunks.get(&pos).map(|c| &**c)
     }
 
-    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.light.get(&pos).map(|d| &**d)
     }
 }
@@ -149,17 +162,20 @@ impl World {
         if prev != AIR && prev != id && self.edit_check.as_ref().is_some_and(|check| !check(pos)) {
             return None;
         }
-        let old = Arc::make_mut(chunk).set(pos.local(), id);
-        if old != id {
-            self.events
-                .push(WorldEvent::BlockChanged { pos, old, new: id });
-            self.mark_dirty_around(pos);
-            if light_if(old, id) {
-                self.light_dirty.insert(pos.chunk());
-                self.bump_light_revision(pos.chunk());
-            }
-            self.modified.insert(pos.chunk());
+        // 没有变化就不碰数据：写时复制会让本区块与光照基线各占一份。
+        if prev == id {
+            return Some(prev);
         }
+        let old = Arc::make_mut(chunk).set(pos.local(), id);
+        self.events
+            .push(WorldEvent::BlockChanged { pos, old, new: id });
+        self.set_cut(pos, 0);
+        self.mark_dirty_around(pos);
+        if light_if(old, id) {
+            self.light_dirty.insert(pos.chunk());
+            self.bump_light_revision(pos.chunk());
+        }
+        self.modified.insert(pos.chunk());
         Some(old)
     }
 
@@ -191,7 +207,9 @@ impl World {
     }
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
-    pub fn insert_chunk(&mut self, pos: ChunkPos, chunk: Chunk) {
+    /// 存放时收拢相同的行（[`Chunk::condense`]），首次写入时自动展开。
+    pub fn insert_chunk(&mut self, pos: ChunkPos, mut chunk: Chunk) {
+        chunk.condense();
         self.chunks.insert(pos, Arc::new(chunk));
         self.lit.remove(&pos);
         self.bump_light_revision(pos);
@@ -225,32 +243,6 @@ impl World {
         Some(Arc::try_unwrap(chunk).unwrap_or_else(|shared| (*shared).clone()))
     }
 
-    fn mark_dirty_around(&mut self, pos: BlockPos) {
-        let c = pos.chunk();
-        self.dirty.insert(c);
-        let l = pos.local();
-        // 每个轴上：落在区块边缘的方块，其环境遮蔽会被该方向上的邻居区块采样到。
-        let reach = |v: u8| -> Vec<i32> {
-            let mut r = vec![0];
-            if v == 0 {
-                r.push(-1);
-            } else if v as i32 == CHUNK_SIZE - 1 {
-                r.push(1);
-            }
-            r
-        };
-        for dx in reach(l.x) {
-            for dy in reach(l.y) {
-                for dz in reach(l.z) {
-                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
-                    if n != c && self.chunks.contains_key(&n) {
-                        self.dirty.insert(n);
-                    }
-                }
-            }
-        }
-    }
-
     /// 把全部已加载区块里的方块编号按 `remap` 换算（读档后、世界开始使用前调用）。
     pub fn remap_blocks(&mut self, remap: &crate::names::IdRemap) {
         for c in self.chunks.values_mut() {
@@ -273,8 +265,11 @@ impl World {
 
     /// 自上次取走以来被 [`World::set_block`] 改过的已加载区块，供存档用。
     /// 放入或移出区块不算改动；区块被移出时从集合里去掉，要保存请先取走。
+    /// 取走的区块顺带重新收拢，之后没有再写入就一直占较小的内存。
     pub fn take_modified(&mut self) -> Vec<ChunkPos> {
-        std::mem::take(&mut self.modified).into_iter().collect()
+        let list: Vec<ChunkPos> = std::mem::take(&mut self.modified).into_iter().collect();
+        list.iter().for_each(|&pos| self.condense_chunk(pos));
+        list
     }
 
     /// 区块自上次取走以来是否被改过。

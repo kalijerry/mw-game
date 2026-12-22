@@ -1,10 +1,17 @@
 //! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
 
+mod appearance;
 pub mod audio;
 mod control;
 mod fields;
+mod shaders;
+mod text;
+mod upscale;
 
+pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use shaders::ShaderTier;
+pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +55,16 @@ pub struct Settings {
     pub master_volume: f32,
     /// 是否开启垂直同步。
     pub vsync: bool,
+    /// 光影档位。
+    pub shaders: ShaderTier,
+    /// 近处的树叶画成伸出方块的叶簇。
+    pub bushy_leaves: bool,
+    /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
+    pub glow: bool,
+    /// 渲染比例与超分。
+    pub upscale: UpscaleSettings,
+    /// 界面风格与明暗。
+    pub appearance: Appearance,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -69,6 +86,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 轮盘各格的动作 id，空串为空格。
+    #[serde(default = "crate::quick::default_wheel")]
+    pub wheel: Vec<String>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -96,6 +116,11 @@ impl Default for Settings {
             gui_scale: 0.0,
             master_volume: 0.8,
             vsync: true,
+            shaders: ShaderTier::default(),
+            bushy_leaves: true,
+            glow: false,
+            upscale: UpscaleSettings::default(),
+            appearance: Appearance::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
@@ -105,6 +130,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
+            wheel: crate::quick::default_wheel(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
@@ -133,6 +159,7 @@ impl Settings {
         self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
+        self.upscale = self.upscale.clamped();
         self.output_device = self
             .output_device
             .map(|d| d.trim().to_owned())

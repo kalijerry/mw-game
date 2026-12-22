@@ -37,10 +37,14 @@ impl VoxelUi {
         if let Some(pos) = at {
             self.open_terminal(game, pos);
         }
+        self.refresh_orders(game);
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_drive(game, pos) {
+        if self.open_cabinet(game, pos)
+            || self.open_drive(game, pos)
+            || self.open_card_window(game, pos)
+        {
             return;
         }
         let f = VaultFilter {
@@ -89,6 +93,9 @@ impl VoxelUi {
     /// 处理终端页和驱动器窗口的动作。其他动作不看。
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
         self.drive_action(game, action);
+        self.cabinet_action(game, action);
+        self.card_action(game, action);
+        self.order_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {
             return;
         };
@@ -118,7 +125,8 @@ impl VoxelUi {
             }
             UiAction::VaultPutHeld => {
                 let held = self.ui.with_survival(|s| s.inv.held());
-                if let Some(stack) = held {
+                // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
+                if let Some(stack) = held.filter(|s| s.data.is_none()) {
                     let put = game.vault_put_item(pos, stack.item.0, stack.count);
                     if put > 0 {
                         self.ui.with_survival(|s| {

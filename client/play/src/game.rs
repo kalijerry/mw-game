@@ -54,6 +54,9 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    /// 用流向扳手从机器上复制的配方选择；`Some(None)` 是“自动”。
+    #[cfg(feature = "factory")]
+    pub(crate) copied_recipe: Option<Option<u32>>,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。
@@ -61,6 +64,7 @@ pub struct VoxelGame {
     /// 从当前生效装配计划导出的权威必需玩法包清单。
     pub(crate) pack_requirements: mw_runtime::PackRequirements,
     /// Tile slots by block name, built the first time a drop is drawn.
+    pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
 
@@ -215,9 +219,12 @@ impl VoxelGame {
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
+            #[cfg(feature = "factory")]
+            copied_recipe: None,
             pack_plan,
             saved_packs,
             pack_requirements,
+            feed: Default::default(),
             block_tiles: Default::default(),
         }
         .with_container_guards()

@@ -1,25 +1,40 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
+mod blit;
 mod capture;
 mod device;
 mod device_select;
 mod diagnostics;
 mod draw_times;
+pub mod effect;
 mod geometry;
 mod gpu_timer;
+pub mod grid;
+mod hud_cache;
+mod hud_pass;
 mod hud_sync;
+mod motion;
 mod pipeline;
 pub mod players;
+mod post;
+mod scene;
+mod shafts;
+mod stage;
+mod targets;
+mod upscale;
+mod view;
 pub mod voxel;
 
 pub use device::GpuReport;
 use device::Screen;
-pub use draw_times::DrawTimes;
-use geometry::{cube_mesh, Batch, Camera};
+pub use draw_times::{DrawDetail, DrawTimes};
+use geometry::{cube_mesh, Batch};
+pub use gpu_timer::GpuParts;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::sky::DayCycle;
-use pipeline::{depth_attachment, Passes};
+use pipeline::Passes;
+pub use stage::Quality;
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+pub use upscale::{xess_installed, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
@@ -27,6 +42,8 @@ pub struct Renderer {
     times: DrawTimes,
     screen: Screen,
     pipelines: Passes,
+    stage: stage::Stage,
+    shafts: shafts::Shafts,
     mesh: Buffer,
     revision: Option<u64>,
     landscape: Batch,
@@ -35,19 +52,31 @@ pub struct Renderer {
     moving: Batch,
     avatars: Vec<(mw_scene::scene::Cube, glam::Quat)>,
     hud: egui_wgpu::Renderer,
+    hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
+    /// 高档写线性亮度并走后处理。
+    glow: bool,
+    /// 装上后主通道分两遍画不透明区块。
+    culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
+    /// 场景画完后叠加的附加通道。
+    effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
     shots: capture::Shots,
+    /// 离屏且不存图时画进这里，只有基准会用到。
+    scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
     pub time_of_day: f32,
 }
 
 impl Renderer {
+    /// 打开窗口。厂商超分算法要在创建设备时准备，所以 `method` 在这里就要给；
+    /// 准备不成时照常打开，原因见 [`Renderer::upscale_refused`]。
     pub fn window(
         target: impl Into<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: UpscaleMethod,
     ) -> Result<Self, String> {
-        Self::new(Screen::open(Some(target.into()), size, compat)?)
+        Self::new(Screen::open(Some(target.into()), size, compat, method)?)
     }
 
     /// Screenshots finished or failed since the last call; never waits. Call once a frame.
@@ -56,14 +85,16 @@ impl Renderer {
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
-        Self::new(Screen::open(None, size, compat)?)
+        Self::new(Screen::open(None, size, compat, UpscaleMethod::General)?)
     }
 
     fn new(screen: Screen) -> Result<Self, String> {
         let device = &screen.device;
         let validation = device.push_error_scope(ErrorFilter::Validation);
-        let pipelines = Passes::new(device, screen.format, screen.samples);
+        let pipelines = Passes::new(device);
+        let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
         let mesh = cube_mesh(device);
+        let shafts = shafts::Shafts::new(device);
         let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
         if let Some(err) = pollster::block_on(validation.pop()) {
             return Err(err.to_string());
@@ -72,10 +103,17 @@ impl Renderer {
             times: DrawTimes::default(),
             screen,
             pipelines,
+            stage,
+            shafts,
             mesh,
             hud,
+            hud_cache: Default::default(),
             voxel: None,
+            glow: false,
+            culler: None,
+            effects: Vec::new(),
             shots: Default::default(),
+            scratch: None,
             time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),
@@ -94,12 +132,72 @@ impl Renderer {
         pack: &voxel::pack::ShaderPack,
     ) -> Result<String, String> {
         let s = &self.screen;
-        let v = voxel::VoxelRenderer::new(
-            &s.device, &s.queue, s.format, s.samples, s.mdi, tiles, pack,
-        )?;
+        let linear = self.glow && pack.linear();
+        let output = self.stage.base_output(linear);
+        let mut v = voxel::VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
+        let kept = linear && v.linear();
+        if kept != linear {
+            // 高档不可用，退回了基础档：它只会直接输出显示颜色。
+            v.set_output(&s.device, self.stage.base_output(kept))?;
+        }
+        let passes = &self.pipelines.layouts;
+        self.stage.set_linear(&s.device, &s.queue, kept, passes);
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
+        self.stage.restart();
         Ok(origin)
+    }
+
+    /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
+    pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
+        let s = &self.screen;
+        if let Some(v) = &mut self.voxel {
+            let linear = self.glow && pack.linear();
+            v.set_pack(&s.device, self.stage.base_output(linear), pack)?;
+            let passes = &self.pipelines.layouts;
+            self.stage.set_linear(&s.device, &s.queue, linear, passes);
+            self.stage.restart();
+        }
+        Ok(())
+    }
+
+    /// 高档光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
+    /// 会重编管线，画面停一下。失败时返回原因，继续用原来的。
+    pub fn set_glow(&mut self, on: bool) -> Result<(), String> {
+        if self.glow == on {
+            return Ok(());
+        }
+        let s = &self.screen;
+        if let Some(v) = self.voxel.as_mut().filter(|v| v.linear()) {
+            v.set_output(&s.device, self.stage.base_output(on))?;
+            let passes = &self.pipelines.layouts;
+            self.stage.set_linear(&s.device, &s.queue, on, passes);
+        }
+        self.glow = on;
+        Ok(())
+    }
+
+    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
+    pub fn set_chunk_culler(
+        &mut self,
+        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        if !s.mdi {
+            return Err("这块显卡不支持间接多绘".into());
+        }
+        let validation = s.device.push_error_scope(ErrorFilter::Validation);
+        let culler = make(&s.device);
+        if let Some(e) = pollster::block_on(validation.pop()) {
+            return Err(e.to_string());
+        }
+        self.culler = Some(culler);
+        Ok(())
+    }
+
+    /// 撤掉剔除器，回到单遍绘制。
+    pub fn remove_chunk_culler(&mut self) {
+        self.culler = None;
     }
 
     /// Chunk renderer, once enabled. Use it to feed meshes.
@@ -110,88 +208,7 @@ impl Renderer {
 
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
-    }
-
-    fn scene(&mut self, encoder: &mut CommandEncoder, frame: &Frame<'_>, target: &TextureView) {
-        let s = &self.screen;
-        let p = &self.pipelines;
-        let camera = Camera::new(frame, s.size, s.format.is_srgb());
-        s.queue
-            .write_buffer(&p.camera, 0, bytemuck::bytes_of(&camera));
-        if self.revision.is_none() {
-            self.landscape.upload(&s.device, &s.queue, frame.landscape);
-            let casters: Vec<_> = frame
-                .landscape
-                .iter()
-                .copied()
-                .filter(|c| c.glow >= 0. && c.center[1] < 14.)
-                .collect();
-            self.casters.upload(&s.device, &s.queue, &casters);
-        }
-        if self.revision != Some(frame.revision) {
-            self.structures
-                .upload(&s.device, &s.queue, frame.structures);
-            self.revision = Some(frame.revision);
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("sunlight"),
-                color_attachments: &[],
-                depth_stencil_attachment: depth_attachment(&p.shadow, StoreOp::Store),
-                ..Default::default()
-            });
-            pass.set_pipeline(&p.depth);
-            pass.set_bind_group(0, &p.global, &[]);
-            pass.set_vertex_buffer(0, self.mesh.slice(..));
-            self.casters.draw(&mut pass);
-            self.structures.draw(&mut pass);
-        }
-        self.moving
-            .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
-        self.avatars.clear();
-        let sky = DayCycle::new(self.time_of_day).state();
-        let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
-            let vp = Camera::view_proj(frame, s.size);
-            v.prepare(&s.device, &s.queue, vp, frame.eye, frame.seconds, &sky);
-            v.draw_shadow(encoder);
-            &*v
-        });
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("coast"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                depth_slice: None,
-                view: s.color.as_ref().unwrap_or(target),
-                resolve_target: s.color.as_ref().map(|_| target),
-                ops: Operations {
-                    load: LoadOp::Clear(Color::BLACK),
-                    store: if s.color.is_some() {
-                        StoreOp::Discard
-                    } else {
-                        StoreOp::Store
-                    },
-                },
-            })],
-            depth_stencil_attachment: depth_attachment(&s.depth, StoreOp::Discard),
-            ..Default::default()
-        });
-        match active_voxels.as_ref() {
-            Some(v) => v.draw_sky(&mut pass),
-            None => {
-                pass.set_pipeline(&p.sky);
-                pass.set_bind_group(0, &p.global, &[]);
-                pass.draw(0..3, 0..1);
-            }
-        }
-        pass.set_pipeline(&p.terrain);
-        pass.set_bind_group(0, &p.global, &[]);
-        pass.set_bind_group(1, &p.sampling, &[]);
-        pass.set_vertex_buffer(0, self.mesh.slice(..));
-        self.structures.draw(&mut pass);
-        self.moving.draw(&mut pass);
-        if active_voxels.is_none() {
-            self.landscape.draw(&mut pass);
-        }
-        if let Some(v) = active_voxels {
-            v.draw(&mut pass);
-        }
+        self.scratch = None;
     }
 
     pub fn draw(
@@ -216,6 +233,7 @@ impl Renderer {
         if let Some(texture) = snapshot
             .as_ref()
             .or_else(|| present.as_ref().map(|p| &p.texture))
+            .or(self.scratch.as_ref())
         {
             let target = texture.create_view(&Default::default());
             let mut encoder = s.device.create_command_encoder(&Default::default());
@@ -223,36 +241,13 @@ impl Renderer {
                 t.begin(&mut encoder);
             }
             let t1 = Instant::now();
-            self.scene(&mut encoder, frame, &target);
+            let earlier = self.scene(&mut encoder, frame, &target);
             let scene = t1.elapsed();
             let t2 = Instant::now();
-            let s = &self.screen;
-            let screen = egui_wgpu::ScreenDescriptor {
-                size_in_pixels: s.size,
-                pixels_per_point: out.pixels_per_point,
-            };
-            let paint = ctx.tessellate(out.shapes, out.pixels_per_point);
-            let extra = self
-                .hud
-                .update_buffers(&s.device, &s.queue, &mut encoder, &paint, &screen);
-            {
-                let pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                    label: Some("hud"),
-                    color_attachments: &[Some(RenderPassColorAttachment {
-                        depth_slice: None,
-                        view: &target,
-                        resolve_target: None,
-                        ops: Operations {
-                            load: LoadOp::Load,
-                            store: StoreOp::Store,
-                        },
-                    })],
-                    ..Default::default()
-                });
-                self.hud
-                    .render(&mut pass.forget_lifetime(), &paint, &screen);
-            }
+            let (extra, hud_parts) =
+                self.draw_hud(&mut encoder, &target, ctx, out.shapes, out.pixels_per_point);
             let hud = t2.elapsed();
+            let s = &self.screen;
             let window = present.as_ref().filter(|_| copy_out).map(|p| &p.texture);
             let readback =
                 capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
@@ -262,7 +257,8 @@ impl Renderer {
             }
             let s = &self.screen;
             let t3 = Instant::now();
-            s.queue.submit(extra.into_iter().chain([encoder.finish()]));
+            let last = extra.into_iter().chain([encoder.finish()]);
+            s.queue.submit(earlier.into_iter().chain(last));
             let submit = t3.elapsed();
             if let Some(t) = &mut self.screen.timer {
                 t.collect(&self.screen.device, wrote);
@@ -272,7 +268,12 @@ impl Renderer {
             if let Some(p) = present {
                 p.present();
             }
-            self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()]);
+            let prepare = self
+                .voxel
+                .as_ref()
+                .map_or([Duration::ZERO; 4], |v| v.prepare_times());
+            let detail = DrawDetail::of(prepare, hud_parts);
+            self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()], detail);
             if let (Some(readback), Some(path)) = (readback, file) {
                 let offscreen = snapshot.is_some();
                 self.shots.submitted(&s.device, readback, path, offscreen)?;

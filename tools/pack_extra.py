@@ -4,6 +4,7 @@ from pack_machines import AMBER, STEEL, TEAL, casing
 from pack_decor import decor_tiles
 from pack_fluid_fields import fluid_field_tiles
 from pack_parts import VAULT_LINES
+from vault_blocks_data import DYED_LINES
 from pack_tags import tag_tiles
 from pack_fluids import fluid_tiles
 from pack_frontier import frontier_tiles
@@ -16,6 +17,10 @@ from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
 ROOT_COLORS = ("iron", "copper", "coal", "tin", "quartz")
+
+
+LINE_RAMPS = {**{key: "violet" for key in VAULT_LINES},
+              **{"vault_" + key: ramp for key, ramp in DYED_LINES}}
 
 
 def bedrock():
@@ -103,40 +108,6 @@ def torch():
     return img
 
 
-def furnace_front():
-    img = noise_tile(RAMPS["slate"], 351, bias=-0.1)
-    for y in range(8, 14):
-        for x in range(4, 12):
-            img.putpixel((x, y), RAMPS["coal"][0] if y > 9 else RAMPS["coal"][1])
-    for x in range(5, 11):
-        img.putpixel((x, 12), AMBER[3 if x % 2 else 4])
-    for x in range(3, 13):
-        img.putpixel((x, 7), RAMPS["slate"][4])
-    return img
-
-
-def workbench_top():
-    img = noise_tile(RAMPS["wood"], 361, contrast=0.6)
-    for i in range(TILE):
-        for p in ((i, 0), (i, 15), (0, i), (15, i)):
-            img.putpixel(p, RAMPS["bark"][1])
-    for i in range(3, 13):
-        img.putpixel((i, 8), RAMPS["wood"][0])
-        img.putpixel((8, i), RAMPS["wood"][0])
-    return img
-
-
-def workbench_side():
-    img = noise_tile(RAMPS["wood"], 362, contrast=0.6)
-    for x in range(TILE):
-        img.putpixel((x, 0), RAMPS["bark"][1])
-        img.putpixel((x, 3), RAMPS["wood"][0])
-    for x in (3, 12):
-        for y in range(5, 16):
-            img.putpixel((x, y), RAMPS["bark"][1])
-    return img
-
-
 def tank_side():
     img = casing(16, "side").image()
     for y in range(3, 13):
@@ -167,10 +138,12 @@ def tube_tiles(size=16):
     for tier in range(TIERS):
         tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
     tiles["flow_arrow"] = flow_arrow(size)
-    for key, (kind, tier) in VAULT_LINES.items():  # storage lines: violet core, same black-steel lattice
-        tiles[key + "_core"] = tube_core(size, RAMPS["violet"], tier, kind)
-        tiles[key + "_arm"] = tube_arm(size, RAMPS["violet"], tier, kind)
-        tiles.update(_solid(key, size, RAMPS["violet"], tier))
+    for key, color in LINE_RAMPS.items():  # storage lines: violet or dyed core, same black-steel lattice
+        kind, tier = VAULT_LINES["_".join(key.split("_")[:3])]
+        ramp = RAMPS[color]
+        tiles[key + "_core"] = tube_core(size, ramp, tier, kind)
+        tiles[key + "_arm"] = tube_arm(size, ramp, tier, kind)
+        tiles.update(_solid(key, size, ramp, tier))
     tiles.update(tag_tiles(size))
     tiles.update(solar_tiles(size))
     return tiles
@@ -180,8 +153,6 @@ def extra_tiles():
     tiles = {"bedrock": bedrock(), "red_sand": red_sand(), "glass": glass(),
              "specialty_red_crystal": crystals(), "specialty_resin_vine": vine(),
              "specialty_frost_moss": frost_moss(), "torch": torch(),
-             "furnace_front": furnace_front(), "furnace_side": noise_tile(RAMPS["slate"], 352, bias=-0.1),
-             "workbench_top": workbench_top(), "workbench_side": workbench_side(),
              "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
