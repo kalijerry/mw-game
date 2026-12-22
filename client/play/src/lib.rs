@@ -74,7 +74,7 @@ pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
 pub use mw_mod_structure::kiln_bricks;
 #[cfg(feature = "factory")]
-pub use pipe_cargo::{item_color, PipeCargo};
+pub use pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS};
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
@@ -105,6 +105,7 @@ mod hub_store;
 pub use frequency::{FrequencyWindow, POUCH};
 #[cfg(feature = "factory")]
 pub use structure_view::PlanCell;
+mod circuit;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -280,10 +281,6 @@ pub use registry_setup::default_items;
 pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
-#[cfg(feature = "factory")]
-pub use tank_api::fluid_label;
-#[cfg(feature = "factory")]
-pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
 pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
@@ -293,7 +290,7 @@ pub use vault_cabinet::{CabinetPanel, CabinetSlot};
 #[cfg(feature = "vault")]
 pub use vault_craft::{CraftPreview, Pattern};
 #[cfg(feature = "vault")]
-pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 #[cfg(feature = "vault")]
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
