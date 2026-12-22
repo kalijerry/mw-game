@@ -99,6 +99,8 @@ impl Renderer {
     /// 写相机、上传会变的实例、需要时重画老场景的阴影图。
     fn upload(&mut self, encoder: &mut CommandEncoder, frame: &Frame<'_>, view: &View) {
         let s = &self.screen;
+        let casting = !(frame.landscape.is_empty() && frame.structures.is_empty());
+        self.pipelines.fit_shadow(&s.device, casting);
         let p = &self.pipelines;
         let camera = Camera::new(frame, view.raster, view.encoding);
         s.queue
