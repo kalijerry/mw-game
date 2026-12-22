@@ -1935,6 +1935,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sculpt"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-seed-preview"
 version = "0.2.0"
 dependencies = [
