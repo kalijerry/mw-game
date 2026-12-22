@@ -33,6 +33,10 @@ pub trait ItemStore: Send + Sync {
     }
 }
 
+/// Reserved item number for a slot that is occupied by something this crate
+/// cannot carry. It takes up its slot, but `take` and `peek` pass it by.
+pub const SEALED: ItemId = ItemId::MAX;
+
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chest {
@@ -178,7 +182,7 @@ impl ItemStore for Chest {
         let slot = self
             .slots
             .iter_mut()
-            .find(|s| s.is_some_and(|s| filter(s.item)))?;
+            .find(|s| s.is_some_and(|s| s.item != SEALED && filter(s.item)))?;
         let s = slot.as_mut()?;
         let n = max.min(s.count);
         let out = Stack {
@@ -199,7 +203,7 @@ impl ItemStore for Chest {
         self.slots
             .iter()
             .flatten()
-            .find(|s| filter(s.item))
+            .find(|s| s.item != SEALED && filter(s.item))
             .copied()
     }
 }

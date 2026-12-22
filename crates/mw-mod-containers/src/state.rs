@@ -47,7 +47,7 @@ impl Containers {
         self.revs.get(&pos).copied().unwrap_or(0)
     }
 
-    /// 自 `seen` 上次读取以来内容可能变过的坐标，含放置和拆除，按坐标升序。第一次读，
+    /// 自 `seen` 上次读取以来内容可能变过的坐标，含放置和拆除，按最后一次改动的先后。第一次读，
     /// 或 `seen` 记的不是这份集合（读档、克隆）时返回 `None`，应全部核对。
     /// 熔炉的烧炼推进不算在内，熔炉由读取方按内容核对。
     pub fn changed_since(&self, seen: &mut crate::Seen) -> Option<Vec<[i32; 3]>> {

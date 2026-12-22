@@ -82,7 +82,7 @@ fn main() {
     let sizes = std::env::args().nth(1).unwrap_or("1000,10000".into());
     println!("箱子数 | 每刻变动 | 做法 | P50 微秒 | 最大 微秒");
     for n in sizes.split(',').map(|s| s.parse().expect("箱子数")) {
-        for busy in [0, 1, 100] {
+        for busy in [0, 1, 60, 100] {
             for (known, name) in [(false, "逐个核对"), (true, "只看变过的")] {
                 let t = measure(n, busy, known);
                 let us = |d: Duration| d.as_secs_f64() * 1e6;

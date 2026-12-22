@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::sync::RwLockReadGuard;
 
 /// 占位物品编号：服务端箱子里物品管取不了的格子（带附加数据的物品）。
-const FOREIGN: u32 = u32::MAX;
+const FOREIGN: u32 = mw_logistics::store::SEALED;
 
 /// 服务端箱子一格的内容。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,11 +107,11 @@ impl ChestSync {
     /// 本步要核对的箱子，按坐标升序。变了大半时直接全看，比逐个查找便宜，结果相同。
     fn due(&mut self, cache: &Containers) -> Vec<(BlockPos, Shared<Chest>)> {
         self.pending.extend(cache.take_changed());
-        self.pending.sort_unstable();
-        self.pending.dedup();
         if !self.narrow || self.pending.len() > cache.cached_count() / 2 {
             return cache.cached_chests();
         }
+        self.pending.sort_unstable();
+        self.pending.dedup();
         let due = self.pending.iter();
         due.filter_map(|&p| Some((p, cache.cached_chest(p)?.clone())))
             .collect()

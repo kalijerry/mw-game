@@ -37,9 +37,7 @@ impl Changes {
             seen.of = Some(self.me.clone());
             return None;
         }
-        let mut out: Vec<_> = self.order.range(upto + 1..).map(|(_, p)| *p).collect();
-        out.sort_unstable();
-        Some(out)
+        Some(self.order.range(upto + 1..).map(|(_, p)| *p).collect())
     }
 }
 
