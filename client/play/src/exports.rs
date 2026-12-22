@@ -12,6 +12,7 @@ pub use crate::actors_save::{
 pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
+pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use crate::creative::{held_mining_tool, is_weapon};
 pub use crate::debug_probe::{unpack_light, LightLevels};
@@ -43,7 +44,7 @@ pub use crate::registry_setup::default_items;
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan};
+pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan, Stance};
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
@@ -57,10 +58,12 @@ pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
     SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
 };
+pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
+pub use mw_worldgen::FLAT_PRESET;
 #[cfg(feature = "factory")]
 pub use {
     crate::arrow_use::ARROW_ITEM,
@@ -69,6 +72,7 @@ pub use {
     crate::expedition::EXPEDITION_PRESET,
     crate::fluid_pipes::FluidPipes,
     crate::frequency::{FrequencyWindow, POUCH},
+    crate::hall_print::parse_print,
     crate::labeler_use::{LabelRequest, LABELER_ITEM},
     crate::pipe_cargo::{
         item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
@@ -83,13 +87,14 @@ pub use {
     mw_factory_host::{
         camera_volume, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key,
         valve_item, CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume,
-        GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
-        TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+        GeneratorFuel, GeneratorWindow, HallPrint, Industry, MachineWindow, MissingRow, PipeWindow,
+        RecipeRow, TankCell, TankWindow, WindowState, FILTER_PREFIX, HALL_PRINTS, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
     mw_packs::{
-        gap_cell, parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK,
+        gap_cell, parse_put, parse_station_valve, parse_take, SiteAction, SitePage, SiteValue,
+        LAB_TERMINAL_BLOCK, SCRAM_ALL,
     },
 };
 #[cfg(feature = "vault")]

@@ -4,15 +4,16 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
 use glam::{IVec3, Vec3};
 use mw_player::{
-    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, UseAction, VoxelView, WorldView,
+    Carried, FrameInput, FrameOutput, Medium, MiningEvent, Player, Surface, UseAction, VoxelView,
+    WorldView,
 };
 use mw_space_walk::Rider;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
-/// 主世界用来推人和找落脚处的视图：没载入的地方当空气。
+/// 主世界用来推人、找落脚处和挡镜头的视图：没载入的地方当空气。
 ///
 /// 走路的视图把没载入当实心，免得掉进还没生成的地面；用它来推人，会把环上的人从虚无里挤开。
-struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(WorldView<'a, W, R>);
+pub(crate) struct Loaded<'a, W: BlockAccess, R: BlockRegistry>(pub(crate) WorldView<'a, W, R>);
 
 impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
     fn medium(&self, c: IVec3) -> Medium {
@@ -24,6 +25,14 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
 
     fn solid_height(&self, c: IVec3) -> f32 {
         self.0.solid_height(c)
+    }
+
+    fn surface(&self, c: IVec3) -> Surface {
+        self.0.surface(c)
+    }
+
+    fn current(&self, c: IVec3) -> glam::Vec2 {
+        self.0.current(c)
     }
 }
 
@@ -100,6 +109,7 @@ impl VoxelGame {
         self.turn_rotors(now_ms);
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;
+            self.forget_stance();
             let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
             return self.player.update(&world, input, dt);
         }
@@ -143,6 +153,7 @@ impl VoxelGame {
         }
         let (eye, turn) = self.dim.spaces.rider.camera(&self.player);
         self.dim.spaces.view = Some((eye, turn));
+        self.note_stance(dt);
         if self.work_outside((input, dt), seen, held, survival, notices) {
             super::fleet::hide(&mut out);
         }

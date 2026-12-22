@@ -8,6 +8,7 @@ use mw_scene::scene::outline::{self, LocalBox};
 use mw_scene::scene::{crack::crack, Cube};
 use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::sky::{SkyState, Weather};
+use mw_world::Precipitation;
 
 /// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
 const RAIN_ROWS: i32 = 4;
@@ -43,6 +44,7 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 
 /// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
+    gpu.follow(out.camera.eye);
     crate::voxel_grid::update(gpu, game, out);
     let spaces = game.space_draws();
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
@@ -216,7 +218,11 @@ impl WeatherView {
     /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
     pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3, dt: f32) {
         let env = game.environment_view();
-        let goal = Weather::of(&env);
+        let mut goal = Weather::of(&env);
+        // 镜头所在处下雪或什么都不下时，地面不打湿。
+        if precipitation_near(game, eye) != Precipitation::Rain {
+            goal.wet = 0.;
+        }
         let now = self.now.map_or(goal, |w| w.toward(goal, dt));
         self.now = Some(now);
         if now.rain > 0. {
@@ -228,7 +234,9 @@ impl WeatherView {
                 let top = game.liquid_top([x, y - 1, z]);
                 top.map_or(0., |top| y as f32 - top + LIQUID_DROP)
             };
-            self.cover.refresh(eye.to_array(), RAIN_ROWS, open, sink);
+            let kind = |x, z| game.precipitation_at(x, z);
+            self.cover
+                .refresh(eye.to_array(), RAIN_ROWS, open, sink, kind);
         } else {
             self.cover.clear();
         }
@@ -238,6 +246,12 @@ impl WeatherView {
             voxels.set_rain(rain, &self.cover);
         }
     }
+}
+
+/// 镜头所在处下什么。
+pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation {
+    let cell = eye.floor().as_ivec3();
+    game.precipitation_at(cell.x, cell.z).at_height(cell.y)
 }
 
 /// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
@@ -254,9 +268,11 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
     }
 }
 
-/// 点着的恒星熔炉的光球和光束交给渲染器。每帧调用。
-pub fn set_energy(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
+/// 大型设备的光束、池水蓝光和白汽交给渲染器，`dt` 是离上一帧的秒数。每帧调用。
+pub fn set_spectacles(gpu: &mut Renderer, game: &mw_play::VoxelGame, dt: f32) {
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.set_energy(&game.energy_beams());
+        let (beams, plumes) = game.spectacles();
+        voxels.set_energy(&beams);
+        voxels.set_plumes(&plumes, dt);
     }
 }

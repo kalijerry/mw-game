@@ -5,6 +5,7 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接三项是每秒前进几格、转几度、比机位高几格。
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
@@ -22,8 +23,10 @@ use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use take::{camera, tagged, take};
+pub use take::tagged;
+use take::{camera, take};
 
+mod film;
 mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
@@ -106,13 +109,23 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     if !world.is_dir() {
         return Err(format!("没有存档目录 {}", world.display()));
     }
+    let world = World::Saved(world);
     shoot(path, world, &vista.view(), false, compat, tier)
 }
 
-/// 载入存档 `world`，按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
+/// 在哪个世界里拍。
+#[derive(Clone, Copy)]
+pub enum World<'a> {
+    /// 载入这个目录里的存档。
+    Saved(&'a Path),
+    /// 按种子新开一个，不存盘。
+    New(i64),
+}
+
+/// 在 `world` 里按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
 pub fn shoot(
     path: &Path,
-    world: &Path,
+    world: World<'_>,
     at: &VistaView,
     fly: bool,
     compat: bool,
@@ -133,7 +146,11 @@ pub fn shoot(
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, Some(world.to_path_buf()), 1, cfg)?;
+    let (dir, seed) = match world {
+        World::Saved(dir) => (Some(dir.to_path_buf()), 1),
+        World::New(seed) => (None, seed),
+    };
+    let mut game = VoxelGame::open_with(&models, dir, seed, cfg)?;
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
     game.set_ground_cover(crate::voxel_app::cover_from_env());
     // 只读：不让截图把推进过的时刻写回存档。
@@ -152,7 +169,8 @@ pub fn shoot(
     if super::mirror::build(&mut game, at)? {
         load(&mut game, &mut gpu, at)?;
     }
-    // 最高档的远景在后台线程算，等它到了再拍。
+    // 最高档的远景在后台线程算，等它到了再拍。它按线程记着，连拍几处时先丢掉上一处的。
+    crate::far_view::reset(&mut gpu);
     crate::far_view::ready(&mut gpu, &game);
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
@@ -164,10 +182,20 @@ pub fn shoot(
         sky.mood = Mood { dust, heaps, veils };
     }
     view::set_submerged(&mut gpu, &game, eye);
+    view::set_spectacles(&mut gpu, &game, 0.);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default());
         }
+    }
+    if let Some(film) = film::Film::from_env()? {
+        let quality = match std::env::var("MW_UPSCALE") {
+            Ok(text) => quality(&text)?,
+            Err(_) => Quality::default(),
+        };
+        gpu.set_quality(quality);
+        let parts = (&mut gpu, &mut game, &mut weather);
+        return film.shoot(parts, at, size, quality.temporal, path);
     }
     let steps = std::env::var("MW_STEPS")
         .ok()

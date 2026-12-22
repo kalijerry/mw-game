@@ -22,6 +22,7 @@ pub mod environment;
 pub mod face;
 mod face_buf;
 pub mod finish;
+mod flame_mesh;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
@@ -35,6 +36,7 @@ mod links;
 pub mod loader;
 pub mod lod;
 mod lod_light;
+mod lod_liquid;
 mod lod_trunk;
 pub mod lod_view;
 mod look;
@@ -49,12 +51,15 @@ pub mod names;
 pub mod parts;
 mod petals;
 mod placement_code;
+mod precipitation;
 mod registry_edit;
 mod rows;
 pub mod selection;
 mod shade;
 pub mod shape_mesh;
+mod snowfall;
 pub mod special;
+pub mod spectacle;
 mod stair_boxes;
 pub mod state;
 pub mod support;
@@ -89,14 +94,16 @@ pub use lod::LodMesher;
 pub use lod_view::CoarseView;
 pub use memory::WorldMemory;
 pub use mesh::{
-    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE,
+    ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_CARD, FLAG_EMISSIVE, FLAG_FLAME,
     FLAG_LIQUID_SURFACE, FLAG_WAVING, WATER_TONE_SHIFT,
 };
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use placement_code::{placed_variant, LOOK_NONE};
+pub use precipitation::{Precipitation, SNOW_LINE_Y};
 pub use selection::{outline_groups, selection_boxes, sight_boxes};
+pub use snowfall::{snow_steps, snowfall, SNOW_LAYER, SNOW_STEP_MS};
 pub use state::{
     merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
 };
@@ -105,6 +112,6 @@ pub use textures::{TextureLayout, TextureSlots};
 pub use tilt::Tilt;
 pub use tint::TintField;
 pub use tool::*;
-pub use water_tones::{set_water_tone, water_tone_at, WaterTones};
+pub use water_tones::{column_precipitation, set_column_climate, water_tone_at, WaterTones};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
 pub use world_share::SharedChunk;

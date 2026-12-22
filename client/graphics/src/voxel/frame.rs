@@ -82,12 +82,20 @@ impl VoxelRenderer {
             ],
             far_vp: light[1].to_cols_array(),
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
-            held: self.hand_lamp,
+            held: {
+                let [x, y, z, w] = self.hand_lamp;
+                let [x, y, z] = self.origin.local(Vec3::new(x, y, z)).to_array();
+                [x, y, z, w]
+            },
+            origin: [self.origin.units()[0], 0, self.origin.units()[1], 0],
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        if let Some(shadow) = &self.shadow {
+            shadow.clouds.drift(queue, self.origin.units(), seconds);
+        }
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
@@ -240,6 +248,7 @@ impl VoxelRenderer {
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
         self.record_clear_spaces(pass, 2);
+        self.draw_plumes(pass);
         self.draw_energy(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {

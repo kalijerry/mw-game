@@ -77,9 +77,9 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"voyage_(pad|console|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
-    (r"charge_(side|top)", grain(40, 120)),
+    (r"tnt_(side|top)", grain(40, 120)),
     # light
-    (r"charge_lit_(side|top)", glowing(120, 0.35)),
+    (r"tnt_lit_(side|top)", glowing(120, 0.35)),
     (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
     (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
@@ -105,6 +105,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"solar_panel_t1_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
     (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
+    (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
     (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)", shell(170, screens=False)),

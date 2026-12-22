@@ -4,7 +4,7 @@ The block table names the rig, `models/rigs.json` holds the shapes. How many cel
 is the game's rule (`crates/mw-machine/src/machine_bodies.rs`); the client tests compare the two."""
 import json
 
-from gen_rigs import rigs, tidy
+from gen_rigs import dump, rigs
 from pack_rig_tiles import tiles
 
 BLOCK_RIGS = {
@@ -26,6 +26,16 @@ BLOCK_RIGS = {
     "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
     "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
     "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
+    "battery_mixer_t5": "battery_mixer",
+    "battery_coater_t5": "battery_coater",
+    "battery_calender_t5": "battery_calender",
+    "battery_slitter_t5": "battery_slitter",
+    "battery_winder_t5": "battery_winder",
+    "battery_filler_t5": "battery_filler",
+    "battery_formation_t5": "battery_formation",
+    "battery_packer_t5": "battery_packer",
+    "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
+    "alloyer_t5": "vacuum_furnace",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
@@ -52,4 +62,4 @@ def with_rigs(table):
 
 def write_rigs(out):
     path = out / "models" / "rigs.json"
-    path.write_text(json.dumps(tidy(_shapes()), sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_text(dump(_shapes()), encoding="utf-8")

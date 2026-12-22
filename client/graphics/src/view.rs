@@ -32,6 +32,7 @@ pub struct Lens {
 impl crate::Renderer {
     /// 画 `frame` 时看得见的范围，宿主用来提前剔除。
     pub fn frustum(&self, frame: &Frame<'_>) -> Frustum {
+        // 宿主拿它裁世界坐标里的东西，所以不减渲染原点。
         let lens = Lens::new(frame, self.stage.targets.render);
         Frustum::from_view_proj(lens.view_proj())
     }
@@ -144,6 +145,8 @@ pub struct Reprojection {
     pub size_jitter: [f32; 4],
     /// 近、远裁剪面。
     pub planes: [f32; 4],
+    /// 本帧抖动后的裁剪坐标到以视点为原点的位置，取视线方向用。
+    pub aim: [f32; 16],
 }
 
 /// 帧间历史。
@@ -179,6 +182,13 @@ impl History {
         self.index = 0;
     }
 
+    /// 换了渲染原点（挪了 `by`）：上一帧的视点跟着挪，画面照常接得上。
+    pub fn shift(&mut self, by: Vec3) {
+        if let Some(last) = &mut self.last {
+            last.eye -= by;
+        }
+    }
+
     /// 最近一帧和它之前的画面接不上：第一帧、传送或刚换过画质。
     pub fn cut(&self) -> bool {
         self.cut
@@ -211,6 +221,7 @@ impl History {
             eye_was: was.eye.extend(was.seconds).to_array(),
             size_jitter: [size.x, size.y, offset.x, offset.y],
             planes: [NEAR, lens.far, 0., 0.],
+            aim: flat((shift.as_dmat4() * now_rel).inverse()),
         };
         self.last = Some(lens);
         self.cut = kept.is_none();

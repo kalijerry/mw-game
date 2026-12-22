@@ -33,8 +33,11 @@
 #![forbid(unsafe_code)]
 
 pub mod apiary;
+mod battery_hall;
 pub mod campus;
 mod chip_hall;
+mod chip_shop;
+mod chip_yard;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
@@ -47,6 +50,8 @@ pub mod fauna;
 pub mod fluid_cells;
 pub mod frequency;
 pub mod garden;
+#[cfg(test)]
+mod hall_footprints;
 pub mod kiln;
 pub mod lab;
 pub mod lines;
@@ -58,11 +63,14 @@ pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod nuclear;
+mod nuclear_desk;
 mod nuclear_fuel;
 mod nuclear_grand;
 pub mod nuclear_loop;
 mod nuclear_store;
 mod pack_hall;
+mod pack_shop;
+mod pack_yard;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;
@@ -71,6 +79,7 @@ pub mod report;
 pub mod resolver;
 pub mod routing;
 pub mod running_hall;
+pub mod sky_towers;
 pub mod smelting;
 pub mod sorting;
 mod steel_hall;

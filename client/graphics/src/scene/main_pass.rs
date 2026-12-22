@@ -66,6 +66,7 @@ impl Renderer {
             }
             v.prepare_rain(&s.device, self.stage.output(), wide);
             v.prepare_energy(&s.device, self.stage.output());
+            v.prepare_plumes(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();
@@ -76,6 +77,7 @@ impl Renderer {
             size: images.render,
             eye_proj: view.eye_proj,
             eye: frame.eye,
+            origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
         };

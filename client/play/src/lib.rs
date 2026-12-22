@@ -3,6 +3,7 @@
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
 mod actions;
+mod actor_fall;
 mod actor_glide;
 mod actor_host;
 mod actor_look;
@@ -16,8 +17,10 @@ mod area_tool;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+mod beds;
 pub mod bench;
 mod blocks;
+mod booms;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
@@ -65,7 +68,6 @@ mod doors;
 mod drawer_use;
 mod drop_look;
 mod dropped;
-mod energy_view;
 mod environment;
 #[cfg(feature = "factory")]
 mod expedition;
@@ -75,6 +77,7 @@ mod factory_state;
 mod far_terrain;
 #[cfg(feature = "farm")]
 mod farm_watch;
+mod figure_look;
 pub mod first_line;
 #[cfg(feature = "factory")]
 mod fluid_pipes;
@@ -93,6 +96,8 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+#[cfg(feature = "factory")]
+mod hall_print;
 mod hamlets;
 mod hand_light;
 mod hopper;
@@ -110,6 +115,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod look_aim;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
@@ -146,6 +152,7 @@ mod player_host;
 mod player_record;
 mod pocket;
 mod pockets;
+mod precipitation;
 #[cfg(feature = "factory")]
 mod press_line_use;
 mod production;
@@ -171,6 +178,7 @@ mod sites_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
 pub mod spaces;
+mod spectacle_view;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;

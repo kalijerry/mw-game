@@ -6,7 +6,7 @@ use crate::targets::{MOTION, REACTIVE};
 use mw_scene::voxel::rain::{RainCover, SIDE};
 use wgpu::*;
 
-const SOURCE: &str = concat!(
+pub(super) const SOURCE: &str = concat!(
     include_str!("shaders/frame.wgsl"),
     include_str!("shaders/rain.wgsl")
 );
@@ -20,6 +20,7 @@ const WIND: [f32; 2] = [0.09, 0.05];
 struct Uniform {
     info: [f32; 4],
     cover: [f32; (SIDE * SIDE) as usize],
+    snow: [u32; SIDE as usize],
 }
 
 #[derive(Default)]
@@ -226,6 +227,7 @@ impl Parts {
         let mut data = Uniform {
             info: [amount, WIND[0], WIND[1], 0.],
             cover: [0.; (SIDE * SIDE) as usize],
+            snow: *cover.snow(),
         };
         data.cover.copy_from_slice(cover.heights());
         queue.write_buffer(&self.buffer, 0, bytemuck::bytes_of(&data));

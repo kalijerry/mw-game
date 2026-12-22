@@ -4,7 +4,7 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
-use super::{site_research, MachineCmd, VoxelUi};
+use super::{site_research, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::machine::Tone;
@@ -17,10 +17,23 @@ fn tone(value: &SiteValue) -> Tone {
         return Tone::Quiet;
     };
     match key.as_ref() {
-        "stalled" | "placed_bad" | "plant_open" | "plant_conditions" | "plant_door"
-        | "plant_power" | "plant_empty" | "plant_output" => Tone::Blocked,
+        "stalled"
+        | "placed_bad"
+        | "plant_open"
+        | "plant_conditions"
+        | "plant_door"
+        | "plant_power"
+        | "plant_empty"
+        | "plant_shared"
+        | "plant_output"
+        | "station_steam_blocked"
+        | "station_condensate_blocked"
+        | "station_output_blocked" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" => Tone::Waiting,
+        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" | "station_no_fuel"
+        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
+            Tone::Waiting
+        }
         _ => Tone::Quiet,
     }
 }
@@ -59,8 +72,13 @@ const ONE_CLICK: &str = "megabuild";
 impl OpenSite {
     /// 搭建清单：只带一个搭建按钮。
     pub(super) fn one_click(pos: BlockPos) -> Self {
+        Self::one_button(pos, ONE_CLICK.into())
+    }
+
+    /// 只带一个按钮的清单页，按钮的键是 `key`。
+    pub(super) fn one_button(pos: BlockPos, key: String) -> Self {
         let action = mw_play::SiteAction {
-            key: ONE_CLICK.into(),
+            key: key.into(),
             target: "".into(),
             op: "".into(),
             args: "".into(),
@@ -136,7 +154,8 @@ impl VoxelUi {
             .iter()
             .map(|(key, value)| {
                 let named = mw_play::goods_name(self.ui.items(), value).map(SiteValue::Text);
-                site_research::row(key, named.as_ref().unwrap_or(value))
+                let value = named.as_ref().unwrap_or(value);
+                site_station::row(key, value).unwrap_or_else(|| site_research::row(key, value))
             })
             .collect();
         let items = self.ui.items();
@@ -151,7 +170,9 @@ impl VoxelUi {
                     let name = name.unwrap_or_else(|| item.to_owned());
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
-                None => site_research::button(&a.key),
+                None => {
+                    site_station::label(&a.key).unwrap_or_else(|| site_research::button(&a.key))
+                }
             })
             .collect();
         self.site_at = Some(OpenSite {
@@ -167,6 +188,12 @@ impl VoxelUi {
         self.ui.ui.mark_site_rows(tones);
     }
 
+    /// 开着的页面上键为 `key` 的按钮是第几个。
+    pub(crate) fn site_button(&self, key: &str) -> Option<usize> {
+        let mut actions = self.site_at.as_ref()?.actions.iter();
+        actions.position(|a| &*a.key == key)
+    }
+
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。
     pub fn press_site(&mut self, game: &mut VoxelGame, index: usize) -> Option<String> {
         let OpenSite {
@@ -177,21 +204,21 @@ impl VoxelUi {
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK {
-            // 联机由服务端核对权限和材料，结果从公告里来。
-            if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
-                return None;
+            return self.press_build(game, pos);
+        }
+        if let Some(id) = mw_play::parse_print(&action.key) {
+            self.open_print(game, pos, id);
+            return None;
+        }
+        if let Some(said) = self.press_raise(game, pos, &action.key) {
+            return said;
+        }
+        if let Some(failed) = self.press_station(game, &action.key, &actions, remote) {
+            // 联机页面每秒重新查询；单机这里直接重读。
+            if let Some(page) = (!remote).then(|| game.site_page_at(pos)).flatten() {
+                self.show_site(pos, &page, false);
             }
-            let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-            let count = if creative {
-                game.megabuild_start(pos)
-            } else {
-                let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
-                    return Some(tr("desk.vui.structure.no_depot"));
-                };
-                game.megabuild_haul(pos, depot)
-            };
-            let count = count.to_string();
-            return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+            return failed;
         }
         if action.key.starts_with("specimen_") {
             if remote {
