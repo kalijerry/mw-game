@@ -50,15 +50,14 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
-    /// 实用方块的本机临时状态。
-    pub(crate) utility: crate::utility::UtilityState,
+    pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
-    /// 扳手复制的配方选择（`None` 是自动）与各面进出设置。
     #[cfg(feature = "factory")]
-    pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
+    pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
+    pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。
@@ -225,6 +224,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
