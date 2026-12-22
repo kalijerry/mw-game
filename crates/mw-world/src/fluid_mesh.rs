@@ -4,17 +4,9 @@
 use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
-use crate::fluid::level_height;
+use crate::fluid::{level_height, lifts_surface, SOURCE_HEIGHT};
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
-
-/// 补的那一小条从多高起：比露天液面画出来的样子略低。
-const STEP_BOTTOM: f32 = 0.7;
-/// 那一小条往外斜出多少格，像水贴着冰爬上来；竖直的水面映不出像样的倒影。
-const STEP_LEAN: f32 = 0.35;
-
-/// `Face::ALL` 里朝上的那一面。
-const UP: u8 = 2;
 
 /// `home` 这个区块看到的 `pos`，还没载入时为 `None`。邻区块按 [`crate::CoarseView`] 读作空气时，
 /// 这里仍读真实方块。
@@ -30,14 +22,24 @@ fn same(s: &Sampler, pos: BlockPos, home: ChunkPos, kind: u8) -> Option<FluidInf
     s.registry.fluid(id).filter(|f| f.kind == kind)
 }
 
-/// 正上方压着整格的透明方块（冰、玻璃）：液面要贴着它，不然中间留一条缝，从侧面看得穿。
+/// 正上方压着会让液面贴上去的方块。
 fn covered(s: &Sampler, pos: BlockPos, home: ChunkPos) -> bool {
-    let r = s.registry;
     let above = seen(s, pos.offset([0, 1, 0]), home).unwrap_or(AIR);
-    r.is_translucent(above)
-        && r.is_visible(above)
-        && !r.is_partial(above)
-        && r.fluid(above).is_none()
+    lifts_surface(s.registry, above)
+}
+
+/// (cx, cz) 角四周的水都压在透明方块底下：这个角贴到方块底。只要有一格露天或在流动，就照常画，
+/// 相邻两格算出来总是一样高，不会裂开。
+fn pressed(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) -> bool {
+    let home = pos.chunk();
+    let (sx, sz) = (2 * cx - 1, 2 * cz - 1);
+    [[0, 0], [sx, 0], [0, sz], [sx, sz]].into_iter().all(|d| {
+        let p = pos.offset([d[0], 0, d[1]]);
+        same(s, p, home, info.kind).is_none_or(|f| {
+            same(s, p.offset([0, 1, 0]), home, info.kind).is_some()
+                || (level_height(f.level) >= SOURCE_HEIGHT && covered(s, p, home))
+        })
+    })
 }
 
 /// 顶面在 (cx, cz) 角（0 或 1）的高度。
@@ -69,31 +71,14 @@ pub(crate) fn mesh_cell(
         return;
     };
     let home = pos.chunk();
-    let under_ice = covered(s, pos, home);
-    // 压着的液面顶到冰底，旁边露天的不受它影响，仍是平的。
-    let heights = [[0, 0], [1, 0], [0, 1], [1, 1]].map(|[cx, cz]| match under_ice {
-        true => 1.0,
-        false => corner_height(s, pos, info, cx, cz),
+    let corners = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    let under = covered(s, pos, home);
+    let pressed = corners.map(|[cx, cz]| under && pressed(s, pos, info, cx, cz));
+    let heights = std::array::from_fn::<_, 4, _>(|k| match (pressed[k], corners[k]) {
+        (true, _) => 1.0,
+        (false, [cx, cz]) => corner_height(s, pos, info, cx, cz),
     });
-    let h = |cx: i32, cz: i32| heights[(cx + 2 * cz) as usize];
-    // 压着的液面比旁边露天的高一截，侧面露出来的那一小条要补上。
-    let step = |face: Face| {
-        let front = pos.neighbor(face);
-        under_ice
-            && face.axes().0[1] == 0
-            && same(s, front, home, info.kind).is_some()
-            && !covered(s, front, home)
-            && same(s, front.offset([0, 1, 0]), home, info.kind).is_none()
-    };
-    // 角上两边都有这一小条时，下沿往两边一起斜，不然转角处漏一个三角。
-    let lean = |c: [i32; 3], axis: usize| -> f32 {
-        let outward = |f: &&Face| {
-            let n = f.axes().0;
-            n[axis] != 0 && (n[axis] > 0) == (c[axis] == 1)
-        };
-        let to = Face::ALL.iter().find(|f| outward(f) && step(**f));
-        to.map_or(0.0, |f| f.axes().0[axis] as f32 * STEP_LEAN)
-    };
+    let corner = |cx: i32, cz: i32| (cx + 2 * cz) as usize;
     let mesh: &mut MeshData = if kind.translucent {
         &mut out.translucent
     } else {
@@ -112,12 +97,9 @@ pub(crate) fn mesh_cell(
             // 加载范围的边上不画侧面：那边多半还是水，画了就是立在海面上的一道黑线。
             None => continue,
         };
-        let inner = same(s, front, home, info.kind).is_some();
-        let step = step(face);
-        if s.registry.is_opaque(n) || (inner && !step) {
+        if s.registry.is_opaque(n) || same(s, front, home, info.kind).is_some() {
             continue;
         }
-        let bottom = if step { STEP_BOTTOM } else { 0.0 };
         let l = s.light(front);
         let (sky, block) = ((l.sky as u32 * 17) as u8, (l.block as u32 * 17) as u8);
         let (nrm, u, v) = face.axes();
@@ -127,31 +109,21 @@ pub(crate) fn mesh_cell(
             for a in 0..3 {
                 c[a] = (if nrm[a] > 0 { 1 } else { 0 }) * nrm[a].abs() + u[a] * du + v[a] * dv;
             }
-            let top = if face == Face::NegY {
-                0.0
-            } else if c[1] == 1 {
-                h(c[0], c[2])
-            } else {
-                bottom
+            let top = match c[1] {
+                1 => heights[corner(c[0], c[2])],
+                _ => 0.0,
             };
-            // 压着的液面不起伏，也不比方块顶低，当作普通的面画。
-            let fl = if face == Face::PosY && !under_ice {
+            // 贴着方块底的角不起伏，也不往下让，当作普通的面画。
+            let fl = if face == Face::PosY && !pressed[corner(c[0], c[2])] {
                 flags | FLAG_LIQUID_SURFACE
             } else {
                 flags
             };
-            let out = |axis| {
-                if step && c[1] == 0 {
-                    lean(c, axis)
-                } else {
-                    0.0
-                }
-            };
             mesh.vertices.push(Vertex {
                 pos: [
-                    (local[0] + c[0]) as f32 + out(0),
+                    (local[0] + c[0]) as f32,
                     local[1] as f32 + top,
-                    (local[2] + c[2]) as f32 + out(2),
+                    (local[2] + c[2]) as f32,
                 ],
                 uv: [
                     du as f32,
@@ -161,8 +133,7 @@ pub(crate) fn mesh_cell(
                         top
                     },
                 ],
-                // 补的那一小条是水面的一部分，按水面受光。
-                face: if bottom > 0.0 { UP } else { fi as u8 },
+                face: fi as u8,
                 texture: kind.texture,
                 ao: 0,
                 sky_light: sky,

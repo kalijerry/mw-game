@@ -177,6 +177,8 @@ struct WaterSeen {
     let len = max(length(major), 1e-5);
     let minor = abs(dx.x * dy.y - dx.y * dy.x) / len;
     if v.y <= 0. {
+        // 压在冰底下的水面：水和冰折射得差不多，从水里看不到这层界面。
+        if i.wet == 2u && up.y > 0.5 { discard; }
         let c = water_from_below(i, frame, to, place, major, minor);
         return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
     }

@@ -163,8 +163,27 @@ fn water_beside_a_coarse_chunk_has_no_wall_unless_it_really_ends_there() {
     assert_eq!(walls(AIR), [16 * 4; 2]);
 }
 
+/// 每个角（横竖坐标）上水面画出来的高度和标志，同一处有几种就有几项。
+fn surface_corners(m: &dyn ChunkMesher, w: &World, r: &Registry) -> Vec<(i32, i32, i32, bool)> {
+    let out = mesh(m, w, r).translucent;
+    let tops = out
+        .vertices
+        .iter()
+        .filter(|v| v.texture == 10 && v.face == 2);
+    let calm = |v: &Vertex| v.flags & FLAG_LIQUID_SURFACE == 0;
+    let mut at: Vec<_> = tops
+        .map(|v| {
+            let [x, y, z] = v.pos.map(|c| (c * 1000.).round() as i32);
+            (x / 1000, z / 1000, y, calm(v))
+        })
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    at
+}
+
 #[test]
-fn water_under_a_clear_block_reaches_it_and_leaves_no_gap_beside_open_water() {
+fn water_rises_to_the_ice_above_it_without_cracks() {
     let (mut r, src, _) = reg();
     let ice = BlockDef {
         translucent: true,
@@ -173,53 +192,43 @@ fn water_under_a_clear_block_reaches_it_and_leaves_no_gap_beside_open_water() {
     };
     let ice = r.register(ice).unwrap();
     let mut w = world();
-    w.set_block(BlockPos::new(3, 3, 3), src);
-    w.set_block(BlockPos::new(4, 3, 3), src);
-    w.set_block(BlockPos::new(3, 4, 3), ice);
+    for x in 2..=8 {
+        for z in 2..=8 {
+            w.set_block(BlockPos::new(x, 3, z), src);
+            if (4..=7).contains(&x) && (4..=7).contains(&z) {
+                w.set_block(BlockPos::new(x, 4, z), ice);
+            }
+        }
+    }
     for m in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
-        let out = mesh(m, &w, &r).translucent;
-        let water = || out.vertices.iter().filter(|v| v.texture == 10);
-        // 压着的顶面贴着冰，不当液面画；露天那格照旧。
-        let covered =
-            |v: &&Vertex| v.face == 2 && v.pos[0] <= 4. && v.flags & FLAG_LIQUID_SURFACE == 0;
-        let tops: Vec<_> = water().filter(covered).filter(|v| v.pos[1] == 4.).collect();
-        // 顶面四个角，加上那一小条的上沿两个。
-        assert_eq!(tops.len(), 6);
-        let open = water().filter(|v| v.flags & FLAG_LIQUID_SURFACE != 0);
-        assert_eq!(open.count(), 4);
-        // 两格之间只补露出来的一小条，下沿往露天那边斜，沉在水面以下。
-        let step: Vec<_> = water()
-            .filter(|v| v.pos[0] > 4. && v.pos[0] < 5. && v.pos[1] > 3. && v.pos[1] < 3.8)
-            .collect();
-        assert_eq!(step.len(), 2);
+        let at = surface_corners(m, &w, &r);
+        assert_eq!(at.len(), 8 * 8, "每个角只有一种高度，没有裂缝");
+        for (x, z, y, calm) in at {
+            let inside = (5..=7).contains(&x) && (5..=7).contains(&z);
+            assert_eq!((y == 4000, calm), (inside, inside), "({x}, {z}) 高 {y}");
+        }
     }
 }
 
 #[test]
-fn the_rim_of_water_around_a_block_has_no_hole_at_its_corners() {
-    let (mut r, src, _) = reg();
-    let ice = BlockDef {
+fn water_flowing_under_glass_keeps_its_slope() {
+    let (mut r, src, flow) = reg();
+    let glass = BlockDef {
         translucent: true,
         opaque: false,
-        ..BlockDef::solid("base:ice", 2)
+        ..BlockDef::solid("base:glass", 2)
     };
-    let ice = r.register(ice).unwrap();
+    let glass = r.register(glass).unwrap();
     let mut w = world();
-    for x in 2..=4 {
-        for z in 2..=4 {
-            w.set_block(BlockPos::new(x, 3, z), src);
-        }
+    for x in 2..=6 {
+        let id = if x == 2 { src } else { flow };
+        w.set_block(BlockPos::new(x, 3, 3), id);
     }
-    w.set_block(BlockPos::new(3, 4, 3), ice);
-    for m in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
-        let out = mesh(m, &w, &r).translucent;
-        let rim = |v: &&Vertex| v.texture == 10 && v.pos[1] > 3. && v.pos[1] < 3.8;
-        let mut at: Vec<_> = out.vertices.iter().filter(rim).map(|v| v.pos).collect();
-        assert_eq!(at.len(), 8, "四边各两个下沿角");
-        at.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        at.dedup();
-        assert_eq!(at.len(), 4, "相邻两边在转角处共用一个点");
+    let bare = surface_corners(&GreedyMesher, &w, &r);
+    for x in 3..=6 {
+        w.set_block(BlockPos::new(x, 4, 3), glass);
     }
+    assert_eq!(surface_corners(&GreedyMesher, &w, &r), bare);
 }
 
 /// 加载范围的边上，水不朝没载入的那边画侧面：那边多半还是水。粗细网格都一样。

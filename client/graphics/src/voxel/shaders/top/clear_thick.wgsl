@@ -15,6 +15,8 @@ fn pane(i: Thick, shown: vec4<f32>, n: vec3<f32>) -> Slab {
 
 // 这个像素上的距离。两个面相接的地方偶尔漏一个像素，拿紧邻的补上。
 fn marks_at(p: vec2<i32>) -> vec2<f32> {
+    // 出了画面读到的是零，当作没有。
+    if any(p < vec2(0)) || any(p >= vec2<i32>(textureDimensions(marks))) { return vec2(60000.); }
     var m = textureLoad(marks, p, 0).xy;
     if m.x < 50000. { return m; }
     let last = vec2<i32>(textureDimensions(marks)) - 1;
@@ -29,9 +31,11 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let shown = tile_color(i.uv, i.tile);
     let x = dpdx(i.near);
     let y = dpdy(i.near);
+    let ahead = ahead_of(i.clip.z);
+    let far_x = dpdx(ahead);
+    let far_y = dpdy(ahead);
     let width = sqrt(max(length(cross(x, y)), 1e-10));
     let mark = marks_at(vec2<i32>(i.clip.xy));
-    let ahead = ahead_of(i.clip.z);
     let slack = 0.01 + 0.002 * ahead;
     if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
     if (ahead < mark.r) != nearest { discard; }
@@ -40,7 +44,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
 
     var s: Slab;
     if medium > 0u {
-        s = ice_body(i, shown, media.items[medium], mark.r, width);
+        s = ice_body(i, shown, media.items[medium], mark, width, vec4(x, far_x), vec4(y, far_y));
     } else {
         s = pane(i, shown, i.normal);
     }

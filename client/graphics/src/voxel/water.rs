@@ -264,12 +264,13 @@ impl VoxelRenderer {
         if self.sheets().wet {
             self.draw_clear(encoder, [color, depth], Side::BeforeWater, timer);
         }
-        self.settle_clear(encoder, depth);
         begin(encoder, false, &|pass| {
             self.draw_plumes(pass);
             self.draw_energy(pass);
             self.draw_rain(pass);
         });
+        // 光束、水汽和雨要按冰后面的深度画，冰的深度最后才写。
+        self.settle_clear(encoder, depth);
         if let Some(t) = timer {
             t.mark(encoder, "translucent");
         }

@@ -1,6 +1,6 @@
 // 冰里面的裂纹和气泡。裂纹是立在冰里的一片片薄面：地面划成不规则的小块，视线从一块走进
 // 另一块，就是穿过了一道裂纹。换块的地方才算，所以看到的是连续的面，不是一层层错开的线。
-const CRACK_STEPS = 14;
+const CRACK_STEPS = 22;
 const CRACK_DEEP = 2.4;   // 看进去多深
 const CRACK_FAR = 40.;    // 这么远以外只留平均的发白
 const BUBBLE_CELL = 0.34;
@@ -69,7 +69,7 @@ struct Inner {
 }
 
 // 从冰面 `start` 沿 `dir` 往里看 `path` 格。`fade` 是冰每格损失多少，`width` 是像素宽几格。
-fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, away: f32, jitter: f32) -> Inner {
+fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, away: f32) -> Inner {
     var o = Inner(0., 1.);
     let seen = 1. - smoothstep(CRACK_FAR * 0.5, CRACK_FAR, away);
     let reach = min(path, CRACK_DEEP);
@@ -83,12 +83,13 @@ fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, 
             let open = line * crack_shown(last.id, last.next, start, 0.) * strength * 4.;
             o.white += o.left * open;
             o.left *= 1. - open;
+            let across = max(length(dir.xz), 0.12);
             let steps = select(CRACK_STEPS / 2, CRACK_STEPS, layer == 0);
             var before = 0.;
-            for (var k = 1; k <= steps + 1; k++) {
-                // 每个像素错开半步，相邻两步之间漏掉的小块才不会连成锯齿。
-                let x = min((f32(k) - 0.5 + jitter) / f32(steps), 1.);
-                let t = reach * x * mix(x, 1., 0.5);
+            for (var k = 1; k <= steps; k++) {
+                if before >= reach { break; }
+                // 离边还远就大步走，走到边上再细走：既不漏掉小块，也不用抖动去遮。
+                let t = min(before + max(last.gap * size * 0.45 / across, reach / f32(steps) * 0.3), reach);
                 let now = block_at(crack_plan(start + dir * t, size));
                 if any(now.id != last.id) {
                     // 两头离边各多远，按比例找到穿过去的地方。

@@ -5,6 +5,11 @@ const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
 
 /// 冰面铺满 3×3 个区块，下面是水。
 fn lake() -> (Registry, World) {
+    lake_at(11)
+}
+
+/// 冰铺在第 `level` 格高。
+fn lake_at(level: i32) -> (Registry, World) {
     let mut r = Registry::new();
     let kind = r
         .register_fluid(FluidSpec {
@@ -33,10 +38,10 @@ fn lake() -> (Registry, World) {
     }
     for z in -16..32 {
         for x in -16..32 {
-            for y in 0..11 {
+            for y in 0..level {
                 w.set_block(BlockPos::new(x, y, z), water);
             }
-            w.set_block(BlockPos::new(x, 11, z), ice);
+            w.set_block(BlockPos::new(x, level, z), ice);
         }
     }
     (r, w)
@@ -72,18 +77,20 @@ fn a_sheet_of_ice_has_no_walls_at_chunk_borders() {
 
 #[test]
 fn a_frozen_lake_stays_frozen_and_level_far_away() {
-    let (r, w) = lake();
-    for step in [2, 4, 8] {
+    // 天然海面的冰在偶数格：最细的粗格里冰和空气各半，水在下面那个粗格。
+    for (level, step) in [(10, 2), (10, 4), (11, 2), (11, 4), (11, 8)] {
+        let (r, w) = lake_at(level);
         let mesh = LodMesher::new(step).mesh(&w, &r, HOME);
-        assert_eq!(walls(&mesh), 0, "{step}");
+        assert_eq!(walls(&mesh), 0, "{level} {step}");
         let ice = tops(&mesh, 11);
+        let top = level as f32 + 1.;
         assert!(
-            !ice.is_empty() && ice.iter().all(|y| *y == 12.),
-            "{step}：{ice:?}"
+            !ice.is_empty() && ice.iter().all(|y| *y == top),
+            "{level} {step}：{ice:?}"
         );
         assert!(
-            tops(&mesh, 10).iter().all(|y| *y < 12.),
-            "{step}：水面盖过了冰"
+            tops(&mesh, 10).iter().all(|y| *y < top),
+            "{level} {step}：水面盖过了冰"
         );
     }
 }

@@ -65,7 +65,8 @@ fn through_ice(i: Thick, leave: vec3<f32>, on_far: f32, dir: vec3<f32>, blur: f3
     return textureSampleLevel(behind_color, wave_sampler, uv, log2(max(blur * size.x, 1.))).rgb;
 }
 
-fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, first_exit: f32, width: f32) -> Slab {
+fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, width: f32, x: vec4<f32>, y: vec4<f32>) -> Slab {
+    let first_exit = mark.x;
     let far = length(i.near);
     let dir = i.near / far;
     let world = i.near + g.eye_time.xyz;
@@ -109,7 +110,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, first_exit: f32, widt
     let deep = (1. - share) / (1. + share);
     var glow = deep * (1. - exp(-(lost + soak) * deep_path)) * inside;
 
-    let inner = inner_of(i.own, bent * turn, path, mean_lost, width / c, far, grain(i.clip.xy));
+    let inner = inner_of(i.own, bent * turn, path, mean_lost, width / c, far);
     glow = glow * mix(1., inner.left, 0.5) + inner.white * inside * mix(vec3(1.), exp(-soak), 0.6);
 
     // 贴图里不透明的地方是表面的霜，盖在上面。
@@ -127,17 +128,42 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, first_exit: f32, widt
     let open = smoothstep(0.1, 0.8, i.light.x);
     var mirrored_light = mix(around * 0.4, sky_mirror(r, 0.05), open * open);
     if shine > 0.03 && far < 160. {
-        let echo = screen_echo(i.near + i.normal * 0.02, r, 0.35 + 0.3 * grain(i.clip.xy));
+        let echo = screen_echo(i.near + i.normal * 0.02, r, 1.);
         mirrored_light = mix(mirrored_light, echo.color, echo.seen);
+    }
+
+    // 光从背后那一面出去时，斜得厉害就全反射回来，看到的是冰里映着的四周。
+    // 每个面朝向不同，明暗也就不同，冰块的棱才看得出来。贴着别的方块的面没有这层反光，水不算。
+    let outside = first_exit > ahead + 0.003 * ahead && (floor_at > leave_at + 0.02 * ahead || abs(floor_at - mark.y) < 0.01 * ahead);
+    var turned = vec3(0.);
+    var back = 0.;
+    if outside {
+        // 冰是整格的，背面总在整数的位置上。视线正好走过格子的分界时会有两个方向都凑巧是整数，
+        // 所以连旁边几个像素一起看。
+        var off = vec3(0.);
+        for (var k = 0; k < 4; k++) {
+            let step = select(y, x, k < 2) * select(-3., 3., (k & 1) == 0);
+            let exit = marks_at(vec2<i32>(i.clip.xy) + select(vec2(0, 1), vec2(1, 0), k < 2) * select(-3, 3, (k & 1) == 0)).x;
+            if exit > 50000. { continue; }
+            let q = i.own + ((i.near + step.xyz) * (exit / (ahead + step.w)) - i.near) * turn;
+            off += abs(q - round(q));
+        }
+        let ray = bent * turn;
+        let side = select(select(vec3(0., 0., 1.), vec3(0., 1., 0.), off.y <= off.z), vec3(1., 0., 0.), off.x <= min(off.y, off.z));
+        let square = 1. - dot(ray * side, ray * side);
+        back = 0.65 * smoothstep(0.45, 0.75, square) * (1. - smoothstep(30., 90., far));
+        turned = mix(around * 0.4, sky_mirror(turn * (ray * (1. - 2. * side)), 0.15), open * open);
     }
 
     // 折射：拿挪过位置的后面换掉原来的后面。画面里原来的已经在那里，只能乘和加。
     var left = clear_left * inner.left * (1. - rime) * (1. - shine);
+    let echoed = left * back * turned;
+    left *= 1. - back;
     let beyond = max(floor_at - leave_at, 0.) * stretch;
     let blur = min(cloud * path, 1.5) * 0.12 * min(path + beyond, 6.) / max(ahead, 0.5);
     let moved = through_ice(i, i.near + bent * path, min(beyond, 400.), dir, blur, smoothstep(0.05, 0.4, c));
     let old = textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb;
-    var add = left * max(moved - old, vec3(0.));
+    var add = echoed + left * max(moved - old, vec3(0.));
     left *= min(moved / max(old, vec3(1e-4)), vec3(1.));
 
     add += (glow * (1. - rime) + skin * rime) * (1. - shine) + mirrored_light * shine;

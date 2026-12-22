@@ -19,14 +19,16 @@ pub(crate) fn over_liquid(
     let mut columns = 0;
     for k in 0..step * step {
         let (x, z) = (base[0] + k % step, base[2] + k / step);
-        let mut down = (base[1]..base[1] + step).rev().map(|y| at(x, y, z));
-        let Some(top) = down.find(|&id| registry.is_visible(id)) else {
+        let seen = |y: &i32| registry.is_visible(at(x, *y, z));
+        let Some(y) = (base[1]..base[1] + step).rev().find(seen) else {
             continue;
         };
+        // 冰底下的水可能在下面那个粗格里。
+        let top = at(x, y, z);
         let lid = registry.is_translucent(top)
             && !registry.is_partial(top)
             && !registry.is_liquid(top)
-            && down.next().is_some_and(|id| registry.is_liquid(id));
+            && registry.is_liquid(at(x, y - 1, z));
         if lid && found.is_none_or(|id| id == top) {
             found = Some(top);
             columns += 1;
