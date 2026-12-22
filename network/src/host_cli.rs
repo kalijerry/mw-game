@@ -42,7 +42,7 @@ impl Open {
         let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
         // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
         let mut spawn = BTreeSet::new();
-        for dy in [0, 2] {
+        for dy in [-1, 0, 2] {
             let c = floor.offset([0, dy, 0]).chunk();
             for dx in -1..=1 {
                 for dz in -1..=1 {
