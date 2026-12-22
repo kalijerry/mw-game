@@ -176,6 +176,7 @@ impl Rig {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
+            aboard: None,
         }));
         let mut cmds: Vec<RemoteCmd> = self.game.remote_select_cmd().into_iter().collect();
         cmds.extend(self.game.remote_use_cmds());
