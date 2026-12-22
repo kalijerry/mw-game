@@ -31,6 +31,10 @@ fn ahead_of(depth: f32) -> f32 {
 
 // 湿草坪逆光那条亮带有多亮。
 const DEW_SHINE = 2.2;
+// 叶尖上的水珠直接映出的那道白光有多亮。
+const DEW_GLEAM = 1.5;
+// 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
+const LAMP_IN_GLOOM = 3.;
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -52,6 +56,14 @@ fn turfy(s: Skin) -> f32 {
 fn dewy(v: vec3<f32>) -> f32 {
     let facing = max(-dot(v.xz, g.sun.xz), 0.);
     return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y));
+}
+
+// 同一条亮带的正中间：越贴着地面看、越正对太阳，水珠映出的白光越亮，盖过草的绿。
+fn gleaming(v: vec3<f32>) -> f32 {
+    let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
+    let facing = smoothstep(0.88, 1., -dot(v.xz, g.sun.xz) / flat);
+    let low = 1. - abs(v.y);
+    return DEW_GLEAM * facing * low * low * low * (1. - smoothstep(0.3, 0.5, g.sun.y));
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -94,11 +106,16 @@ fn dewy(v: vec3<f32>) -> f32 {
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world);
         c += material_direct(skin, v, g.sun.xyz, beam);
-        c += beam * skin.albedo * (dewy(v) * turf * min(mat.w * 2., 1.) / 3.14159);
+        // 贴图上深一点的格子是叶子之间的缝，水珠少。
+        let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
+        // 水珠映的是云缝里那片天，比直射光白。
+        let glint = bright_of(beam) * vec3(1.10, 1., 0.70) * (gleaming(v) * tips);
+        c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * (turf * min(mat.w * 2., 1.));
     }
-    c += lamps.light * ao;
+    let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
+    c += lamps.light * ao * gloom;
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
-    c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
-    c += skin.albedo * shining(lit.z);
+    c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE * gloom;
+    c += skin.albedo * shining(lit.z) * sqrt(gloom);
     return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1.);
 }

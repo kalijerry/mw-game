@@ -17,18 +17,20 @@ fn lobe(c: f32, forward: f32) -> f32 {
 // 穿过 `depth` 光学厚度后还有多亮。每多散射一次，光更弱、更钝，也钻得更深。
 fn cloud_glow(depth: f32, c: f32) -> f32 {
     var sum = 0.;
-    var strength = 1.;
     var reach = 1.;
     var sharp = 1.;
     // 太阳低时光从侧面进来，要横穿整团云，散射几次也钻不透，背光那半边沉下去，云才有厚度。
-    let low = mix(0.33, 0.44, (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w));
+    let side = (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w);
+    let low = mix(0.33, 0.44, side);
     // 月光弱，眼睛分不出云里的深浅；照太阳的算法，云心会比夜空还黑，像贴上去的剪影。
+    // 只散射一次的光只在薄薄的边上，加亮它就是给云描金边，云腹不变。
+    var strength = 1. + 0.8 * side * day.sun_light.w;
     let fade = mix(low, 0.18, day.moon_light.w * (1. - day.cloud.w));
     for (var k = 0; k < 4; k++) {
         // 向前的一瓣给出对着太阳的亮边，向后的一瓣让背着太阳的云不发黑。
         let phase = mix(lobe(c, -0.35 * sharp), min(lobe(c, 0.82 * sharp), 9.), 0.55);
         sum += strength * phase * exp(-depth * reach);
-        strength *= 0.6;
+        strength = pow(0.6, f32(k + 1));
         reach *= fade;
         sharp *= 0.5;
     }
@@ -143,12 +145,19 @@ fn cloud_reach(y: f32) -> f32 { return mix(1100., 5000., aloft(y)); }
 // 高处的薄云离镜头太近时淡掉，穿过去的一刻不会闪一下。
 fn sheet_near(height: f32, y: f32) -> f32 { return smoothstep(0., 80., abs(height - y)); }
 
+// 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
+fn sheet_light() -> vec3<f32> {
+    let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * day.sun_light.w;
+    let red = 1. - smoothstep(0.5, 0.95, day.blush.g);
+    return mix(vec3(1.), mix(vec3(0.6), vec3(1.25, 1.36, 1.05), red), low);
+}
+
 // 高处的薄云。`above` 是天光。
 fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<f32> {
     let open = 1. - day.cloud.w;
     let steep = abs(dir.y);
     if steep < 0.01 || open < 0.02 { return vec4(0.); }
-    let sun = cloud_sun();
+    let sun = cloud_sun() * sheet_light();
     let veils = (day.weather.z - 0.5) * 0.36;
     // 丝状云：顺着风拉得很长，薄得透光。
     let up = max((1700. - at.y) / dir.y, 1.);

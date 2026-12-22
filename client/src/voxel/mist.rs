@@ -45,7 +45,13 @@ impl Mist {
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
             even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0105 * morning + 0.0014 * evening + 0.0016 * night + 0.0014 * wet,
+            // 夜里和尘多的傍晚，海面的雾要厚到把天边那条线化开。
+            low: 0.0010
+                + 0.0105 * morning
+                + 0.0014 * evening
+                + 0.0016 * night
+                + (0.0035 * night + 0.0030 * dusty) * (1. - wet)
+                + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
             haze: (MORNING_HAZE * morning).max(DUSTY_HAZE * dusty) * (1. - wet) + 0.0022 * wet,
