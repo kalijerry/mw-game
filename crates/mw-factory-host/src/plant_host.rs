@@ -5,7 +5,7 @@ use mw_mod_plant::{HallView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
-use crate::plant_catalog::REACTOR_HALL;
+use crate::plants::REACTOR_HALL;
 use crate::FactoryState;
 
 impl FactoryState {

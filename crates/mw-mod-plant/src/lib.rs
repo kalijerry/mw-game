@@ -11,6 +11,7 @@
 mod catalog;
 mod factory;
 mod hall;
+mod haul;
 mod save;
 mod shelter;
 mod site;
@@ -20,6 +21,7 @@ mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use factory::PlantFactory;
+pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};
 pub use mw_plant_line::Res;
 pub use site::{PlantSite, CELLS_PER_TICK};

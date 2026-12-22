@@ -133,7 +133,7 @@ def fission_core(x, z):
 
 
 def hall_fittings(x0, x1, z0, z1):
-    """让大楼成为合格的反应堆厂房：地板底下再垫一层不漏的，屋顶排风机，门边的厂房终端。"""
+    """让大楼成为合格的反应堆厂房：地板底下再垫一层不漏的，屋顶排风扇，门边的厂房终端。"""
     box(x0, -1, z0, x1, -1, z1, CONCRETE)
     for x in range(x0 + 5, x1 - 3, 7):
         for z in (z0 + 3, z1 - 3):

@@ -33,6 +33,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_packs::register_frequency_chest(&mut reg)?;
     mw_packs::register_drawer_blocks(&mut reg)?;
     mw_packs::register_machine_bodies(&mut reg)?;
+    mw_packs::command_post::register_block(&mut reg)?;
     Ok(reg)
 });
 
@@ -208,6 +209,15 @@ impl BlockTable {
             return Some(block);
         }
         self.ids.get(&reference.def(picked)?.name).copied()
+    }
+
+    /// 半砖叠整格，规则同单机；编号按名称对回存档方块表。
+    pub(super) fn stacked(&self, under: BlockId, face: u8, block: BlockId) -> Option<BlockId> {
+        let reference = reference().ok()?;
+        let known = |id: BlockId| reference.lookup(self.names.get(id.0 as usize)?);
+        let face = *mw_world::Face::ALL.get(usize::from(face))?;
+        let full = mw_world::merge_slab(reference, known(under)?, face, known(block)?)?;
+        self.ids.get(&reference.def(full)?.name).copied()
     }
 
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {

@@ -9,7 +9,7 @@ CONCRETE, ASPHALT, BASE = "concrete", "cooled_basalt", "vault_slate_brick"
 STEEL, HOT, COLD = "metal_block", "copper_block", "line_casing_t1"
 GRATE, RAIL, PANEL, LAMP = "floor_grate", "fence_steel", "vault_panel_lit_bright", "exp_lamp_on"
 BLUE, AIR = "deco_resolver_ring_lamp", "air"
-VENT, SHUTTER = "plant_vent", "door_shutter"
+VENT, SHUTTER = "plant_exhaust", "door_shutter"
 cells = {}
 
 
