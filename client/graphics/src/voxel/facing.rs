@@ -1,17 +1,19 @@
 //! 区块网格按面朝向分组，只提交可能朝着观察者的那几组。
 //!
-//! 上传时把三角形排成七组：六个朝向，最后是不能按朝向取舍的（斜面、叶簇、液面）。
+//! 上传时把四边形排成七组：六个朝向，最后是不能按朝向取舍的（斜面、叶簇、液面）。
 //! 背对观察者的面本来就会被显卡剔掉，但那时顶点已经算过；整组不提交就省下了这部分，
 //! 画面不变。
+use super::quads::quads;
 use glam::Vec3;
 use mw_scene::voxel::vertex::flags;
 use mw_scene::voxel::MeshPart;
+use std::ops::Range;
 
 /// 能按朝向取舍的组数，编号同 `vertex::NORMALS`。之后还有一组始终要画。
 const SIDES: usize = 6;
 const GROUPS: usize = SIDES + 1;
-/// 两段之间隔着的背面不超过这么多个索引时并成一条命令：多算几个顶点比多一条命令便宜。
-const BRIDGE: u32 = 192;
+/// 两段之间隔着的背面不超过这么多个四边形时并成一条命令：多算几个顶点比多一条命令便宜。
+const BRIDGE: u32 = 32;
 /// 摆动的叶面会偏离原平面；偏移随位置变化，面会略微倾斜，所以离得越远余量越大。
 /// 要盖住 `shaders/surface.wgsl` 和 `voxel.wgsl` 顶点着色里的摆动（幅度 0.04，
 /// 相邻一格的偏移最多差约 0.054）。那边改幅度或频率时，这里要跟着改。
@@ -30,7 +32,7 @@ pub(super) enum Facing {
 /// 一个区块网格的分组。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct FaceGroups {
-    /// 各组在索引里的终点。
+    /// 各组的终点，以四边形计。
     ends: [u32; GROUPS],
     /// 各朝向最靠后的平面，相对区块原点：相机不越过它，整组都是背面。
     planes: [f32; SIDES],
@@ -50,25 +52,28 @@ fn side(corners: [Vec3; 3]) -> Option<usize> {
     Some(axis * 2 + usize::from(n[axis] < 0.))
 }
 
-/// 把 `part` 的三角形按组排好，组内保持原来的先后。`part` 须是有效网格。
+/// 把 `part` 的四边形按组排好，组内保持原来的先后；返回重排后的顶点号，每四个是一个
+/// 四边形。`part` 须是有效网格。
 pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
     let mut out = FaceGroups::default();
     for (g, plane) in out.planes.iter_mut().enumerate() {
         *plane = [f32::INFINITY, f32::NEG_INFINITY][g % 2];
     }
     let mut heads = [0u32; GROUPS];
-    let groups: Vec<u8> = part
-        .indices
-        .chunks_exact(3)
-        .map(|t| {
-            let v = [t[0], t[1], t[2]].map(|i| &part.vertices[i as usize]);
+    let sorted: Vec<(u8, [u32; 4])> = quads(part)
+        .map(|quad| {
+            let v = quad.map(|i| &part.vertices[i as usize]);
             let marks = v.iter().fold(0, |all, v| all | v.flags);
             // 液面会起伏，叶簇在阴影里要移走，都不按朝向取舍。
             let loose = marks & flags::LIQUID != 0 || flags::is_card(marks);
-            let corners = v.map(|v| Vec3::from(v.pos));
-            let group = side(corners).filter(|_| !loose).unwrap_or(SIDES);
+            let [a, b, c, d] = v.map(|v| Vec3::from(v.pos));
+            let single = quad[2] == quad[3];
+            // 折起来的四边形两半朝向不同，也归到始终要画的一组。
+            let group = side([a, b, c])
+                .filter(|&s| !loose && (single || side([a, c, d]) == Some(s)))
+                .unwrap_or(SIDES);
             if let Some(plane) = out.planes.get_mut(group) {
-                let at = corners[0][group / 2];
+                let at = a[group / 2];
                 *plane = if group.is_multiple_of(2) {
                     plane.min(at)
                 } else {
@@ -76,8 +81,8 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
                 };
                 out.sway |= u8::from(marks & flags::SWAY != 0) << group;
             }
-            heads[group] += 3;
-            group as u8
+            heads[group] += 1;
+            (group as u8, quad)
         })
         .collect();
     let mut end = 0;
@@ -86,13 +91,13 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
         end += count;
         *stop = end;
     }
-    let mut indices = vec![0; end as usize];
-    for (t, g) in part.indices.chunks_exact(3).zip(groups) {
+    let mut order = vec![[0; 4]; end as usize];
+    for (g, quad) in sorted {
         let head = &mut heads[usize::from(g)];
-        indices[*head as usize..*head as usize + 3].copy_from_slice(t);
-        *head += 3;
+        order[*head as usize] = quad;
+        *head += 1;
     }
-    (indices, out)
+    (order.into_flattened(), out)
 }
 
 impl FaceGroups {
@@ -115,8 +120,8 @@ impl FaceGroups {
         }
     }
 
-    /// 依次给出要提交的索引段：相对网格第一个索引的起点和个数。
-    pub fn spans(&self, origin: Vec3, facing: Facing, mut emit: impl FnMut(u32, u32)) {
+    /// 依次给出要提交的四边形段，从网格第一个四边形数起。
+    pub fn spans(&self, origin: Vec3, facing: Facing, mut emit: impl FnMut(Range<u32>)) {
         let mut open: Option<(u32, u32)> = None;
         let mut start = 0;
         for (g, &end) in self.ends.iter().enumerate() {
@@ -128,22 +133,22 @@ impl FaceGroups {
                 Some((from, to)) if first - to <= BRIDGE => Some((from, end)),
                 _ => {
                     if let Some((from, to)) = open {
-                        emit(from, to - from);
+                        emit(from..to);
                     }
                     Some((first, end))
                 }
             };
         }
         if let Some((from, to)) = open {
-            emit(from, to - from);
+            emit(from..to);
         }
     }
 
     /// 全部算作始终要画的一组。
     #[cfg(test)]
-    pub fn whole(index_count: u32) -> Self {
+    pub fn whole(quads: u32) -> Self {
         let mut ends = [0; GROUPS];
-        ends[SIDES] = index_count;
+        ends[SIDES] = quads;
         Self {
             ends,
             ..Self::default()
