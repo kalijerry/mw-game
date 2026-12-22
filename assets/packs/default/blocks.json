@@ -19879,6 +19879,7 @@
       "faces": {
         "all": "planks"
       },
+      "feature": "husbandry",
       "model": "faces",
       "parts": {
         "arm": [
@@ -43651,6 +43652,7 @@
       "faces": {
         "all": "planks"
       },
+      "feature": "husbandry",
       "model": "faces",
       "parts": {
         "boxes": [

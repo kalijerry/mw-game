@@ -42,7 +42,7 @@ def trough():
     walls = [box([0, 4, 2], [16, 11, 4]), box([0, 4, 12], [16, 11, 14]),
              box([0, 4, 4], [2, 11, 12]), box([14, 4, 4], [16, 11, 12])]
     feed = box([2, 4, 4], [14, 9, 12], up="hay_bale_top")
-    return {"model": "faces", "render": "cutout", "faces": {"all": "planks"}, "parts": {"boxes": legs + walls + [feed]}}
+    return {"feature": "husbandry", "model": "faces", "render": "cutout", "faces": {"all": "planks"}, "parts": {"boxes": legs + walls + [feed]}}
 
 
 def farm_models():
@@ -50,5 +50,5 @@ def farm_models():
     out = {name: {"model": "cross", "render": "cutout", "sway": True, "texture": name}
            for name in (f"crop_wheat_s{i + 1}" for i in range(len(STAGES)))}
     out["trough"] = trough()
-    out["pen_fence"] = {k: v for k, v in fence("planks", "planks", "dark_wood").items() if k != "feature"}
+    out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}
     return out
