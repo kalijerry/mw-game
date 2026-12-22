@@ -1669,6 +1669,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-autoplay"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-items",
+ "mw-play",
+ "mw-player",
+ "mw-stream",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
@@ -2523,6 +2535,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-network",
  "mw-play",
+ "mw-player",
  "mw-save",
  "mw-scene",
  "mw-session",
@@ -2547,6 +2560,7 @@ dependencies = [
  "mw-crashdump",
  "mw-crew",
  "mw-factory-host",
+ "mw-fleet",
  "mw-items",
  "mw-journal",
  "mw-map",
