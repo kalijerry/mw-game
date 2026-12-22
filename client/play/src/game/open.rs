@@ -177,6 +177,7 @@ impl VoxelGame {
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
+            in_hand: None,
         }
         .with_container_guards()
         .with_dimensions()

@@ -137,7 +137,6 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
-        gpu.set_players(&[]);
         gpu.add_turned(&view::space_marks(game));
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);

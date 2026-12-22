@@ -137,6 +137,12 @@ impl VoxelRenderer {
             .upload(device, &self.queue, meshes, &self.layers);
     }
 
+    /// 替换主画面里看不见、但要投影子和出现在水面倒影里的模型。
+    pub fn set_unseen(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        self.unseen
+            .upload(device, &self.queue, meshes, &self.layers);
+    }
+
     pub fn clear(&mut self) {
         let keys: Vec<_> = self.chunks.keys().to_vec();
         for k in keys {
@@ -144,6 +150,7 @@ impl VoxelRenderer {
         }
         self.clear_spaces();
         self.dynamic.clear();
+        self.unseen.clear();
         self.parts.clear();
         self.shadow_changed(ChunkChange::Cleared);
     }

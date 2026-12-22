@@ -4,6 +4,7 @@ use mw_graphics::players::Avatar;
 use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::VoxelGame;
 use mw_player::{Medium, VoxelView};
+use mw_scene::voxel::figure::Person;
 use mw_world::{BlockPos, BlockRegistry};
 use std::{
     collections::BTreeMap,
@@ -23,8 +24,6 @@ struct Track {
     previous: PlayerPose,
     current: PlayerPose,
     received: Instant,
-    phase: f32,
-    stride: f32,
 }
 
 impl Peers {
@@ -91,8 +90,6 @@ impl Peers {
                 previous: p.pose,
                 current: p.pose,
                 received,
-                phase: 0.,
-                stride: 0.,
             };
             if let Some(prev) = old.get(&p.id) {
                 let step = Step::between(game, &prev.current, &p.pose);
@@ -102,16 +99,14 @@ impl Peers {
                         < Duration::from_millis(400)
                 {
                     t.previous = prev.current;
-                    t.stride = delta.x.hypot(delta.z);
-                    t.phase = prev.phase;
                 }
             }
-            t.phase += t.stride * 3.5;
             self.visible.insert(p.id, t);
         }
     }
 
-    pub(super) fn avatars(&self, game: &VoxelGame, eye: Vec3) -> Vec<Avatar<'_>> {
+    /// 看得见的其他玩家：身体怎么画，和头顶姓名挂在哪。
+    pub(super) fn visible(&self, game: &VoxelGame, eye: Vec3) -> (Vec<Person>, Vec<Avatar<'_>>) {
         self.visible
             .iter()
             .filter_map(|(&id, t)| {
@@ -135,17 +130,19 @@ impl Peers {
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
                 let yaw = step.yaw[1] - step.yaw[0];
-                Some(Avatar {
-                    id,
-                    feet,
+                let yaw = step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha;
+                // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
+                let wet = step.deck.is_none() && in_water(game, feet + Vec3::Y * 0.6);
+                let person = Person {
                     turn,
-                    yaw: step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha,
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
-                    swing: (t.phase - (1. - alpha) * t.stride * 3.5).sin() * t.stride.min(0.55),
-                    label: show.then_some(t.name.as_str()),
-                })
+                    swimming: wet,
+                    ..Person::standing(id, feet, yaw)
+                };
+                let label = show.then_some(t.name.as_str());
+                Some((person, Avatar { feet, turn, label }))
             })
-            .collect()
+            .unzip()
     }
 }
 
@@ -204,6 +201,14 @@ impl Step {
         let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
         (feet, turn.unwrap_or(Quat::IDENTITY))
     }
+}
+
+fn in_water(game: &VoxelGame, at: Vec3) -> bool {
+    let c = at.floor().as_ivec3();
+    let block = game.block(BlockPos::new(c.x, c.y, c.z));
+    block
+        .and_then(|id| game.registry().def(id))
+        .is_some_and(|d| d.name.starts_with("base:water"))
 }
 
 struct Occlusion<'a>(&'a VoxelGame);

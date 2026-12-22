@@ -79,7 +79,37 @@ impl Play {
         [eye, forward, up]
     }
 
-    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
+    /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
+    pub(super) fn people(
+        &self,
+        out: &mw_play::FrameOutput,
+        used: bool,
+        others: Vec<mw_scene::voxel::figure::Person>,
+    ) -> crate::moving::People {
+        let mut me = self
+            .game
+            .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
+        let (_, up) = self
+            .game
+            .space_view()
+            .unwrap_or((glam::Vec3::NEG_Z, glam::Vec3::Y));
+        if let Some(deck) = self.game.deck_pose().filter(|_| up.y < 0.999) {
+            (me.turn, me.yaw) = (glam::Quat::from_rotation_arc(glam::Vec3::Y, up), deck.yaw);
+        }
+        let mut people = crate::moving::People {
+            seen: others,
+            unseen: None,
+        };
+        let outside = self.command.active() || self.overlay.view != mw_player::ViewMode::First;
+        match (out.vitals.dead, outside) {
+            (true, _) => {}
+            (false, true) => people.seen.push(me),
+            (false, false) => people.unseen = Some(me),
+        }
+        people
+    }
+
+    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层。
     pub(super) fn frame_marks(
         &self,
         out: &mw_play::FrameOutput,
@@ -103,9 +133,6 @@ impl Play {
         marks.extend(self.pinned_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
-            marks.extend(dm::body(feet, cfg.radius, cfg.height));
-        }
         if self.overlay.debug && self.overlay.show_chunks {
             marks.extend(dm::chunk_borders(feet));
         }
