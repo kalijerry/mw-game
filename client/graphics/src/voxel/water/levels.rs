@@ -45,7 +45,7 @@ pub(in crate::voxel) struct Levels {
     /// 每个高度在已加载范围里一共有多大。
     totals: HashMap<i32, f32>,
     /// 各处露天的水面，算水有多清。
-    pub open: Open,
+    pub(super) open: Open,
     /// 已加载的区块，没有水的也在内。
     known: HashSet<[i32; 3]>,
 }
