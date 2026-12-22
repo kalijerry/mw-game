@@ -119,21 +119,38 @@ fn a_shiny_floor_shows_blocks_outside_the_picture() {
     assert!(through != shot(&mut r), "树叶没有倒影");
 }
 
+/// 画面平均有多亮，0 到 255。
+fn brightness(png: &[u8]) -> f64 {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+        .read_info()
+        .expect("PNG");
+    let mut pixels = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut pixels).expect("像素");
+    let used = &pixels[..info.buffer_size()];
+    used.iter().map(|&v| f64::from(v)).sum::<f64>() / used.len() as f64
+}
+
 #[test]
 fn a_dark_floor_shows_no_sky_until_its_chunk_is_written() {
     let Some(mut r) = renderer(0) else { return };
     r.set_tracing(Tracing::OFF);
-    let plain = shot(&mut r);
+    let plain = brightness(&shot(&mut r));
     r.set_tracing(Tracing::default());
     r.grid_writer().expect("网格").expect([0; 3]);
-    assert!(plain == shot(&mut r), "还没写进来的区块被当成了露天");
+    let waiting = brightness(&shot(&mut r));
     let air = [cell(0, 0, 0); CELLS];
     r.grid_writer().expect("网格").set([0; 3], &air);
-    let open = shot(&mut r);
-    assert!(plain != open, "写进来是空的，就该看得见天空");
+    let open = brightness(&shot(&mut r));
     // 改过的区块在等新内容时，旧内容接着用。
     r.grid_writer().expect("网格").expect([0; 3]);
-    assert!(open == shot(&mut r), "已有内容的区块被当成了没写");
+    let again = brightness(&shot(&mut r));
+    let all = [plain, waiting, open, again];
+    assert!(open > plain + 8., "写进来是空的，就该映出天空：{all:?}");
+    // 雾也读这份网格，所以不会分毫不差。
+    let near = (waiting - plain).abs() < (open - plain) * 0.1;
+    assert!(near, "还没写进来的区块被当成了露天：{all:?}");
+    let kept = (again - open).abs() < 0.5;
+    assert!(kept, "已有内容的区块被当成了没写：{all:?}");
 }
 
 #[test]

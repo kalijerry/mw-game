@@ -26,6 +26,13 @@ fn grid_slot(chunk: vec3<i32>) -> i32 {
     return w.x + w.z * GRID_SPAN.x + w.y * GRID_SPAN.x * GRID_SPAN.z;
 }
 
+// 这一格的区块已经加载，内容还没写进来。
+fn grid_waiting(v: vec3<i32>) -> bool {
+    let chunk = v >> vec3<u32>(4u);
+    let slot = grid_slot(chunk);
+    return grid_slots[slot].mask.z != 0u && all(grid_slots[slot].chunk == chunk);
+}
+
 fn grid_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
