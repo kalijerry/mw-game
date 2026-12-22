@@ -156,6 +156,9 @@ mod tests {
         commit(&mut all, stage, 0);
         assert_eq!(total(&all), 0, "先取排在前面的");
         assert_eq!(supply_stock(&all, &boxes)[&key], 3);
-        assert!(supply_take(&all, &boxes, &want(0)).unwrap().writes.is_empty());
+        assert!(supply_take(&all, &boxes, &want(0))
+            .unwrap()
+            .writes
+            .is_empty());
     }
 }

@@ -1,8 +1,9 @@
 //! 按图搭建：飞行机成批把材料运到现场放下。清单、批次和进度由 `mw-construct` 独占，本文件只接世界。
 //!
-//! 派出一批时只留出材料，仍记在箱子里；到场那一刻才从工程仓和料箱扣，和放下的方块写进同一条
+//! 派出一批时只留出材料，仍记在箱子里；到场那一刻才从料源（见 `sources.rs`）扣，和放下的方块写进同一条
 //! 交接日志。所以崩溃、撤销或拆掉工程仓都不用退料，每件材料始终只在一处。
 
+use super::sources::{Bill, Draw, Sources};
 use super::{Ground, Yard};
 use crate::authority::command::chunk_of_block;
 use crate::authority::exec_blocks::inside;
@@ -11,12 +12,9 @@ use crate::authority::terrain::bulk::group;
 use crate::authority::wildlife::physics_view::PhysicsBlocks;
 use anyhow::Result;
 use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
-use mw_crew::{Haul, Stall, DEPOT_REACH};
-use mw_mod_containers::hopper::{port, Port};
-use mw_mod_containers::{supply_stock, supply_take, ContainersStage};
+use mw_crew::{Haul, Stall};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos};
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 一趟运多少格；创造模式不扣料，一趟多铺些。
@@ -87,7 +85,7 @@ impl Build {
 /// 还能领走的材料，按物品键；`None` 是创造模式。
 struct Reserve<'a> {
     st: &'a AuthorityState,
-    left: Option<BTreeMap<String, u32>>,
+    left: Option<Bill>,
 }
 
 impl Supply for Reserve<'_> {
@@ -159,8 +157,8 @@ fn item_of(st: &AuthorityState, block: BlockId) -> Option<String> {
 fn bill<'a>(
     st: &AuthorityState,
     cells: impl IntoIterator<Item = &'a (BlockPos, BlockId)>,
-) -> Option<BTreeMap<String, u32>> {
-    let mut out = BTreeMap::new();
+) -> Option<Bill> {
+    let mut out = Bill::new();
     for (_, block) in cells {
         *out.entry(item_of(st, *block)?).or_insert(0) += 1;
     }
@@ -175,29 +173,6 @@ impl Yard<'_> {
             player: self.player,
             people: self.st.people_here(),
         }
-    }
-
-    /// 工程仓和它周围归下令者用的箱子，工程仓排第一。
-    fn boxes(&self) -> Vec<[i32; 3]> {
-        let depot = self.stock.depot;
-        let span = -DEPOT_REACH..=DEPOT_REACH;
-        let mut out = vec![depot];
-        for dx in span.clone() {
-            for dy in span.clone() {
-                for dz in span.clone() {
-                    let at = [depot[0] + dx, depot[1] + dy, depot[2] + dz];
-                    if at != depot && self.st.chests.containers.get(at).is_some() {
-                        let block = self.st.block_at(at);
-                        let name = block.and_then(|b| self.st.block_names.get(b.0 as usize));
-                        let plain = name.is_some_and(|n| port(n) == Some(Port::Store));
-                        if plain && self.st.may_use_depot(self.player, at) {
-                            out.push(at);
-                        }
-                    }
-                }
-            }
-        }
-        out
     }
 
     /// 给一架空闲飞行机派货：先接手没人运的批次，没有再领新的。
@@ -215,7 +190,7 @@ impl Yard<'_> {
             return Ok(Some(haul(b.id, b.cells[0].0)));
         }
         let left = (!self.stock.free).then(|| {
-            let mut left = supply_stock(&self.st.chests.containers, &self.boxes());
+            let mut left = Sources::find(self.st, self.player, self.stock.depot).stock();
             let held = batches.iter().flat_map(|b| &b.cells);
             for (item, n) in bill(self.st, held).unwrap_or_default() {
                 left.entry(item)
@@ -262,24 +237,25 @@ impl Yard<'_> {
     }
 
     fn land(&mut self, cells: &[(BlockPos, BlockId)]) -> Result<()> {
-        let mut boxes = ContainersStage::default();
+        if cells.is_empty() {
+            return Ok(());
+        }
+        let mut drawn = Draw::default();
         if !self.stock.free {
-            let taken = bill(self.st, cells)
-                .and_then(|want| supply_take(&self.st.chests.containers, &self.boxes(), &want));
+            let sources = Sources::find(self.st, self.player, self.stock.depot);
+            let taken = bill(self.st, cells).and_then(|want| sources.draw(self.st, &want));
             let Some(taken) = taken else {
                 return Ok(());
             };
-            boxes = taken;
-        }
-        if cells.is_empty() {
-            return Ok(());
+            drawn = taken;
         }
         let set: Vec<_> = cells.iter().map(|(p, b)| ([p.x, p.y, p.z], *b)).collect();
         // 放下的是箱子就同时建好空容器。
         self.st
             .chests
-            .create_placed(&self.st.block_table, &set, &mut boxes)?;
-        self.st.land_bulk_with(&group(&set), boxes)?;
+            .create_placed(&self.st.block_table, &set, &mut drawn.boxes)?;
+        let (edits, net) = (group(&set), drawn.net.as_ref());
+        self.st.land_bulk_drawing(&edits, drawn.boxes, net)?;
         Ok(())
     }
 }

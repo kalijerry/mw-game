@@ -12,6 +12,7 @@
 mod build;
 pub(super) mod save;
 mod site;
+mod sources;
 mod units;
 
 use super::physics_view::PhysicsBlocks;
@@ -250,7 +251,7 @@ impl AuthorityState {
         let short = work.build.as_ref().map_or(Vec::new(), Build::missing);
         if stall == Some(Stall::NoMaterial) && !short.is_empty() {
             let text = format!(
-                "缺料暂停：{}。补进工程仓或附近箱子后自动继续",
+                "缺料暂停：{}。补进工程仓、附近箱子或库网后自动继续",
                 self.name_list(&short)
             );
             self.chat.tell(player, text)?;
