@@ -7,6 +7,7 @@
 
 use super::skeleton::chunk_span;
 use super::CableMap;
+use crate::bodies::Bodies;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -74,13 +75,18 @@ impl Drives {
     pub(super) fn couple(
         &self,
         loose: &BTreeSet<BlockPos>,
+        bodies: &Bodies,
         attach: &mut BTreeMap<BlockPos, usize>,
     ) -> BTreeSet<BlockPos> {
         let mut driven = BTreeSet::new();
         let mut taken = BTreeSet::new();
         let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
         for drive in sources.map(|(p, _)| p).filter(|p| loose.contains(p)) {
-            let next = self.reach(*drive, |n| loose.contains(&n) && !taken.contains(&n));
+            // Any cell of a machine that takes several leads to its main cell.
+            let next = self.reach(*drive, |n| {
+                let n = bodies.home(n).unwrap_or(n);
+                (loose.contains(&n) && !taken.contains(&n)).then_some(n)
+            });
             if let (Some(machine), Some(&node)) = (next, attach.get(drive)) {
                 attach.insert(machine, node);
                 taken.insert(machine);
@@ -92,7 +98,11 @@ impl Drives {
 
     /// The first free terminal, by distance and then face order, that rotation
     /// from `source` gets to.
-    fn reach(&self, source: BlockPos, free: impl Fn(BlockPos) -> bool) -> Option<BlockPos> {
+    fn reach(
+        &self,
+        source: BlockPos,
+        free: impl Fn(BlockPos) -> Option<BlockPos>,
+    ) -> Option<BlockPos> {
         // A cell and the one way it may pass rotation on; a gearbox has no way set.
         let mut frontier: Vec<(BlockPos, Option<Face>)> = vec![(source, None)];
         let mut seen = BTreeSet::from([source]);
@@ -110,8 +120,11 @@ impl Drives {
                         // Crossing shafts stay separate, so shafts are not marked seen.
                         Some(Part::Shaft) => next.push((n, Some(face))),
                         Some(Part::Gearbox) => {}
-                        None if free(n) => return Some(n),
-                        None => {}
+                        None => {
+                            if let Some(terminal) = free(n) {
+                                return Some(terminal);
+                            }
+                        }
                     }
                 }
             }
