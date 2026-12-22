@@ -24,8 +24,9 @@ const MOVING_BOX = 1.5;
 const CHANGED_BOX = 1.;
 // 再按低频亮度平常起伏的几倍放宽。
 const SWING = 3.;
-// 有东西经过之后，每帧剩下几成“刚动过”。
+// 轮廓上有东西经过之后，每帧剩下几成“刚动过”；离开轮廓的像素每帧加上这么多，五十帧后算作平面。
 const SETTLE = 0.9;
+const FADE = 0.02;
 // 用这么远（格）的静止景物在画面上挪多少来判断镜头动没动。
 const NEARBY = 8.;
 
@@ -40,11 +41,11 @@ const SOFT = 1.5;
 const EDGE = 0.1;
 // 动起来样本少，放得更软，不靠单个样本的运气。
 const MOVING_EDGE = 0.4;
-// 每帧挪几十分之一个像素就算动起来：风里的草挪得再少，每帧也重采样一次，攒多了照样糊。
-const PACE = 8.;
+// 每帧挪三十分之一个绘制像素以上就算动起来：再慢的草才攒得住样本，再快每帧重采样会糊。
+const PACE = 30.;
 struct Resolved {
     @location(0) color: vec4<f32>, // 累积的颜色（输入的空间），样本份数
-    @location(1) trend: vec4<f32>, // 低频亮度：快均值、慢均值、方差；最近有没有东西动过
+    @location(1) trend: vec4<f32>, // 低频亮度：快均值、慢均值、方差；不许放宽的程度
 }
 
 // 镜头不动为 1，近处景物每帧挪到 1/PACE 像素就降到 0。
@@ -159,17 +160,17 @@ fn recall(uv: vec2<f32>, e: f32) -> vec3<f32> {
     let fresh = hit.rgb / max(hit.w, 1e-4);
 
     let origin = uv + info.xy;
-    let valid = info.z * f32(all(origin >= vec2(0.)) && all(origin <= vec2(1.)));
+    let valid = abs(info.z) * f32(all(origin >= vec2(0.)) && all(origin <= vec2(1.)));
     var count = 0.;
     var old = seed;
     // 还没有历史时，用邻域的起伏估计抖动。
     var trend = vec3(level, level, spread.x * spread.x * 0.25);
-    var stirred = moving;
+    var stirred = 1.;
     if valid > 0. {
         old = recall(origin, e);
         count = textureSampleLevel(history, smooth_, origin, 0.).a;
         let was = textureSampleLevel(trends, smooth_, origin, 0.);
-        stirred = max(stirred, was.w * SETTLE);
+        stirred = select(min(was.w + FADE, 1.), max(moving, was.w * SETTLE), info.z < 0.);
         // 低频亮度的长短两个均值拉开得超出平常的抖动，说明光影真的变了。
         // 平常的抖动用变化之前的估计，并限制单帧能抬高多少，否则突变会先把自己的门槛抬上去。
         let usual = sqrt(was.z) * 0.8 + 0.01 * level + 0.002;
@@ -185,9 +186,10 @@ fn recall(uv: vec2<f32>, e: f32) -> vec3<f32> {
         let width = mix(mix(STILL_BOX, MOVING_BOX, moving), CHANGED_BOX, change);
         let o = to_ycocg(old);
         // 抖动可能让这一帧的邻域里恰好全是草或全是天，光看这一帧会把旧样本误夹成一种颜色；
-        // 平常就在明暗之间来回的地方，按平常的起伏放宽。镜头在动、刚有东西经过或光影真的变了就不放宽，
-        // 否则东西走开后露出来的背景会留下它的影子。
-        let usually = SWING * sqrt(was.z) * (1. - change) * (1. - stirred) * calm_view(uv);
+        // 平常就在明暗之间来回的轮廓，按平常的起伏放宽。平面上不放宽：影子和变光没有运动信息，
+        // 旧亮度会拖在后面。镜头在动、刚有东西经过或亮度正在变时也不放宽。
+        let steady = 1. - smoothstep(0.4, 1., abs(trend.x - trend.y) / usual);
+        let usually = SWING * sqrt(was.z) * (1. - change) * steady * (1. - stirred) * calm_view(uv);
         let gap = abs(o - mean) / (spread * width + usually + 0.002);
         let over = max(gap.x, max(gap.y, gap.z));
         if over > 1. {

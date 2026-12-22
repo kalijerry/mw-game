@@ -18,7 +18,7 @@ const LAYERS = 0.02;
 const THIN = 0.25;
 
 struct Prepared {
-    @location(0) motion: vec4<f32>, // 扩张后的运动，历史可信度，反应遮罩
+    @location(0) motion: vec4<f32>, // 扩张后的运动，历史可信度（轮廓上为负），反应遮罩
     @location(1) depth: vec4<f32>,  // 本帧视线深度，留给下一帧
 }
 
@@ -70,6 +70,15 @@ fn gap(t: Trace, c: vec2<i32>) -> f32 {
 
 fn outside(uv: vec2<f32>) -> bool {
     return any(uv < vec2(0.)) || any(uv > vec2(1.)) || k.reset > 0.5;
+}
+
+/// 九宫格里有没有深度断开的轮廓；`d`、`far` 是最近和最远的深度，`q`、`deepest` 是它们的位置。
+fn on_rim(p: vec2<i32>, q: vec2<i32>, deepest: vec2<i32>, d: f32, far: f32) -> bool {
+    if any(q != p) { return true; }
+    let own = raw(p);
+    let close = view_depth(d);
+    let bend = abs(far + raw(2 * p - deepest) - 2. * own);
+    return view_depth(far) - close > 0.1 * close && bend > 0.25 * abs(far - own) + 1e-7;
 }
 
 @fragment fn fs(@builtin(position) at: vec4<f32>) -> Prepared {
@@ -134,5 +143,7 @@ fn outside(uv: vec2<f32>) -> bool {
         }
     }
     out.motion.z = (1. - smoothstep(1., 2., best)) * trust;
+    // 轮廓记在可信度的正负号里：只有这里的历史才许按平常的起伏放宽。
+    if on_rim(p, q, deepest, d, far) { out.motion.z = -out.motion.z; }
     return out;
 }

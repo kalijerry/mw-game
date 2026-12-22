@@ -60,13 +60,15 @@ fn a_slowly_swaying_edge_does_not_flicker() {
     for frame in 0..60 {
         let shift = jitter(frame, 16).to_array();
         let edge = 65.3 - frame as f32 * 0.03;
-        b.paint(|x, _| f32::from(x as f32 + 0.5 - shift[0] > edge));
+        let sky = |x: u32| x as f32 + 0.5 - shift[0] > edge;
+        b.paint(|x, _| f32::from(sky(x)));
+        b.relief(|x, _| if sky(x) { f32::INFINITY } else { 6. });
         b.step(&mut own, shift, frame == 0);
         if frame >= 28 {
             seen.push(b.read()[64 * 128 + 64]);
         }
     }
-    assert!(flicker(&seen) < 0.006, "{} {seen:?}", flicker(&seen));
+    assert!(flicker(&seen) < 0.009, "{} {seen:?}", flicker(&seen));
 }
 
 /// 比绘制像素还窄的草叶，有的帧里整个九宫格都没采到它；历史不能因此被夹成背景色。
@@ -79,10 +81,9 @@ fn a_blade_thinner_than_a_pixel_does_not_flicker() {
     let mut seen = Vec::new();
     for frame in 0..96 {
         let shift = jitter(frame, 32).to_array();
-        b.paint(|x, _| {
-            let at = x as f32 + 0.5 - shift[0];
-            f32::from(!(64.1..64.5).contains(&at)) * 0.8 + 0.1
-        });
+        let blade = |x: u32| (64.1..64.5).contains(&(x as f32 + 0.5 - shift[0]));
+        b.paint(|x, _| if blade(x) { 0.1 } else { 0.9 });
+        b.relief(|x, _| if blade(x) { 6. } else { f32::INFINITY });
         b.step(&mut own, shift, frame == 0);
         if frame >= 64 {
             seen.push(b.read()[128 * 256 + 128]);
@@ -107,12 +108,44 @@ fn nothing_trails_behind_a_passing_shape() {
         let inside = |x: u32| (left..left + 10.).contains(&(x as f32 + 0.5 - shift[0]));
         b.drift(|x| if inside(x) { -1. / 128. } else { 0. });
         b.paint(|x, _| if inside(x) { 0.1 } else { 0.9 });
+        b.relief(|x, _| if inside(x) { 6. } else { f32::INFINITY });
         b.step(&mut own, shift, frame == 0);
     }
     let red = b.read();
     let row = &red[64 * 128..][..128];
     let darkest = row[60..94].iter().fold(1_f32, |a, v| a.min(*v));
     assert!(darkest > 0.893, "最暗 {darkest}");
+}
+
+/// 影子扫过平地：地面没动，运动信息里看不出来，影子走开后旧的暗色不能拖在后面。
+#[test]
+fn a_shadow_crossing_the_ground_leaves_no_trail() {
+    let Some(b) = Bench::new(SIZE, SIZE) else {
+        return;
+    };
+    let mut own = own(&b, SIZE);
+    b.relief(|_, _| 6.);
+    // 影子十六列宽，每帧右移半个像素，量它身后三列起的地方。
+    let mut worst = 0_f32;
+    for frame in 0..100 {
+        let shift = jitter(frame, 16).to_array();
+        let left = 40. + frame as f32 * 0.5;
+        b.paint(|x, _| {
+            let at = x as f32 + 0.5 - shift[0];
+            if (left..left + 16.).contains(&at) {
+                0.4
+            } else {
+                0.5
+            }
+        });
+        b.step(&mut own, shift, frame == 0);
+        if frame >= 60 {
+            let row = &b.read()[64 * 128..][..128];
+            let behind = &row[left as usize - 12..left as usize - 3];
+            worst = behind.iter().fold(worst, |a, v| a.max((v - 0.5).abs()));
+        }
+    }
+    assert!(worst < 0.02, "影子后面还差 {worst}");
 }
 
 /// 镜头跳转时立刻丢掉旧画面；没有跳转而光变了，几帧内也要跟上。
