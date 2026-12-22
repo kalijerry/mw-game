@@ -145,8 +145,8 @@ mod pool;
 mod presence;
 mod publish;
 pub use mw_wire::{
-    Aboard, HeldList, LiftDir, PathStep, PlayerMove, PlayerPath, PlayerPose, Presence,
-    VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
+    Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
+    PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
 };
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;

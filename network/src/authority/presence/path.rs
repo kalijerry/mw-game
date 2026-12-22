@@ -4,15 +4,23 @@
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
 use super::motion::{clear, Budget};
-use super::{aboard, chunk, lift, Entry, PlayerPath, PlayerPose, Presence};
+use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
 use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
-use mw_wire::PathStep;
+use mw_wire::{MotionMode, MotionState, PathStep};
 
 /// 客户端有挖放还没结果时，走不过去的一步最多等多久才判为走错，毫秒。
 const SETTLE_MS: u64 = 3000;
+
+/// 核对通过的一步。
+pub(super) struct Accepted {
+    pose: PlayerPose,
+    budget: Budget,
+    rel_vel: [f32; 3],
+    mode: MotionMode,
+}
 
 /// 一名玩家的路核对到哪了。
 #[derive(Default)]
@@ -91,7 +99,7 @@ impl AuthorityState {
             let Some(p) = self.presence.0.get_mut(&id) else {
                 return false;
             };
-            let Some((pose, budget)) = accepted else {
+            let Some(accepted) = accepted else {
                 let since = *p.walk.waiting.get_or_insert(now);
                 if !path.unsettled || now.saturating_sub(since) >= SETTLE_MS {
                     p.walk.turn_away();
@@ -100,7 +108,7 @@ impl AuthorityState {
             };
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
-            self.adopt(id, pose, budget);
+            self.adopt(id, accepted, at);
             moved = true;
         }
         moved
@@ -113,9 +121,14 @@ impl AuthorityState {
         ticket: &[u8; 32],
         step: &PathStep,
         when: (u64, bool),
-    ) -> Option<(PlayerPose, Budget)> {
+    ) -> Option<Accepted> {
+        // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
+        let judge = |st: &Self| {
+            let from = (&st.presence.0[&id], MotionMode::Active);
+            st.judge(ticket, from, step.pose, when, None)
+        };
         let p = &self.presence.0[&id];
-        let first = self.judge(ticket, p, step.pose, when);
+        let first = judge(self);
         if first.is_some() {
             return first;
         }
@@ -133,33 +146,60 @@ impl AuthorityState {
                 }
             }
         }
-        let p = &self.presence.0[&id];
-        loaded.then(|| self.judge(ticket, p, step.pose, when))?
+        loaded.then(|| judge(self))?
     }
 
-    /// 从已采纳的位置走到 `proposed` 行不行，`when` 是走到的时刻和是不是创造身份。
+    /// 从已采纳的位置走到 `proposed` 行不行。`mode` 是上一步的运动模式，`(ms, creative)` 是走到的
+    /// 时刻和是不是创造身份，`claimed` 是客户端自报的运动状态。
     pub(super) fn judge(
         &self,
         ticket: &[u8; 32],
-        p: &Entry,
+        (p, mode): (&Entry, MotionMode),
         proposed: PlayerPose,
         (ms, creative): (u64, bool),
-    ) -> Option<(PlayerPose, Budget)> {
+        claimed: Option<&MotionState>,
+    ) -> Option<Accepted> {
         if p.pose.aboard.is_some() || proposed.aboard.is_some() {
-            return aboard::step(self, ticket, (&p.pose, &p.budget), proposed, (ms, creative));
+            let from = (&p.pose, &p.budget, p.rel_vel, mode, p.last_time_ms);
+            let (pose, budget, rel_vel, mode) =
+                aboard::step(self, ticket, from, proposed, (ms, creative), claimed)?;
+            return Some(Accepted {
+                pose,
+                budget,
+                rel_vel,
+                mode,
+            });
         }
         let (from, to) = (p.pose.feet, proposed.feet);
-        p.budget
-            .consume(ms, from, to, creative)
+        let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
+        let way = std::array::from_fn(|i| to[i] - from[i]);
+        let sample = physics::sample_frame(self, None, ms);
+        let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
+        physics::verify_declared_motion(claimed, false, false, creative)
+            .ok()
+            .and_then(|_| physics::consume_with_passive(&p.budget, ms, way, passive, creative))
             .filter(|_| clear(self, ticket, from, to))
             .filter(|_| aboard::beside(self, ticket, from, to, ms))
+            .map(|budget| {
+                let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
+                Accepted {
+                    pose: proposed,
+                    budget,
+                    rel_vel,
+                    mode,
+                }
+            })
             .or_else(|| {
                 // 升降台穿层：不沿途查碰撞，只核对两端与落点。
                 let hop =
                     lift::lift_hop(self, from, to, proposed.lift) && clear(self, ticket, to, to);
-                hop.then(|| p.budget.restart(ms))
+                hop.then(|| Accepted {
+                    pose: proposed,
+                    budget: p.budget.restart(ms),
+                    rel_vel: [0.0; 3],
+                    mode: MotionMode::Active,
+                })
             })
-            .map(|budget| (proposed, budget))
     }
 
     /// 身份取服务端的记录。
@@ -170,12 +210,15 @@ impl AuthorityState {
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
     }
 
-    /// 采纳一步。
-    pub(super) fn adopt(&mut self, id: PlayerId, mut pose: PlayerPose, budget: Budget) {
+    /// 采纳在 `ms` 走到的一步。
+    pub(super) fn adopt(&mut self, id: PlayerId, step: Accepted, ms: u64) {
+        let mut pose = step.pose;
         // 方向只用于核对本次移动，不留在位姿里转发给别人。
         pose.lift = None;
         if let Some(p) = self.presence.0.get_mut(&id) {
-            (p.pose, p.budget, p.published) = (pose, budget, true);
+            (p.pose, p.budget, p.published) = (pose, step.budget, true);
+            (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
+            p.version = p.version.saturating_add(1);
         }
         self.grants.track_position(id, pose.feet);
     }
