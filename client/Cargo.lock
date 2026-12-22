@@ -1744,6 +1744,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -2616,6 +2624,7 @@ dependencies = [
  "mw-circuit",
  "mw-combat",
  "mw-command",
+ "mw-construct",
  "mw-content",
  "mw-core",
  "mw-crew",
