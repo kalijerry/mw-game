@@ -10,7 +10,7 @@ pub use carried::Carried;
 
 use crate::{card_stack, disk_stack, read_card, stack_disk, written_card, PatternDraft};
 use crate::{VaultNet, CARD_ENTRY};
-use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
