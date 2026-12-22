@@ -7,10 +7,8 @@
 //! - [`WorldRequest::Read`]：读取相对站点位置的若干格，答复命令 `world 编号 方块名…`（读不到写 `?`）；
 //! - [`WorldRequest::Write`]：把相对位置的格子换成指定方块，答复命令 `done 编号 0|1`；
 //!   带 `expect` 时原方块必须与之相同才写（防止别人已改过），不符答复 `0`。
-//!
-//! 站点用 [`Outbox::take_read`] 与 [`Outbox::take_write`] 认领答复，编号不对或重复答复都报错、不改状态。
-//! 请求随站点存档（[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；
-//! 写请求可能已经执行但答复丢了，所以写请求必须带 `expect`，重复执行时原方块不符，自然答复失败，不会写两次。
+//! 站点用 [`Outbox::take_read`] 与 [`Outbox::take_write`] 认领答复，编号不对或重复答复都报错、不改状态。请求随站点存档（[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；
+//! 写请求可能已执行而答复丢失，所以必须带 `expect`：重复执行时原方块不符，答复失败，不会写两次。
 
 use crate::sites::{parse, SiteViews};
 use crate::BlockPos;
