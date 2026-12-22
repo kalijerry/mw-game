@@ -205,6 +205,8 @@ impl Play {
             .record(now, Instant::now(), out.target, priming)
         {
             crate::probe::draw_times(self.gpu.draw_times());
+            #[cfg(feature = "lab")]
+            crate::lab::frame();
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {
@@ -275,5 +277,6 @@ impl Play {
     }
 }
 
+pub(crate) use pacing::BUSHY_CHUNKS;
 pub use shell::run;
 pub(crate) use status::hud_info;
