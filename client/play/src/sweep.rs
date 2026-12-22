@@ -7,7 +7,9 @@ use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput, UseAction};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+#[cfg(feature = "farm")]
+use mw_world::BlockRegistry;
+use mw_world::{BlockAccess, BlockPos};
 
 impl VoxelGame {
     /// 本帧的右键是否已经由快速放取做掉。按住扫过的帧里顺带做下一格。
