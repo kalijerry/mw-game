@@ -111,16 +111,20 @@ pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
                 0
             }
         };
-        let flows = quad[0].flags & (flags::LIQUID | flags::EMISSIVE) == flags::LIQUID;
+        // At the edge of an ice sheet some corners of a water top are no liquid surface.
+        let flows = |v: &RawVertex| v.flags & (flags::LIQUID | flags::EMISSIVE) == flags::LIQUID;
+        let water = quad.iter().any(flows);
         let extra = if fine { flags::FINE_UV } else { 0 };
         for v in quad {
-            let [u, v_down] = if flows {
-                v.uv.map(flow_step)
+            let ([u, v_down], extra) = if flows(v) {
+                (v.uv.map(flow_step), extra)
+            } else if water {
+                // The liquid corners take their texture from the position, so these do too.
+                let step = |c: f32| c.round().clamp(0., 255.) as u8;
+                ([step(v.pos[0]), step(v.pos[2])], 0)
             } else {
-                [
-                    coord(v, u_axis, u_sign, min_u),
-                    coord(v, v_axis, v_sign, min_v),
-                ]
+                let u = coord(v, u_axis, u_sign, min_u);
+                ([u, coord(v, v_axis, v_sign, min_v)], extra)
             };
             out.push(ChunkVertex {
                 pos: v.pos,
@@ -224,6 +228,11 @@ mod tests {
         assert_eq!(uvs(&to_part(&q, &[]))[0], [127, -127i8 as u8]);
         q.iter_mut().for_each(|v| v.uv = [0.; 2]);
         assert!(uvs(&to_part(&q, &[])).iter().all(|uv| *uv == [0, 0]));
+        // Corners pressed under ice are no liquid surface and follow the position.
+        let mut edge = q.clone();
+        edge.iter_mut().for_each(|v| v.pos[0] += 5.);
+        edge[2].flags = 0;
+        assert_eq!(uvs(&to_part(&edge, &[]))[1..3], [[0, 0], [6, 1]]);
         // Lava keeps its texture corners.
         q.iter_mut().for_each(|v| v.flags |= flags::EMISSIVE);
         assert_eq!(uvs(&to_part(&q, &[]))[2], [1, 1]);

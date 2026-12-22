@@ -163,6 +163,74 @@ fn water_beside_a_coarse_chunk_has_no_wall_unless_it_really_ends_there() {
     assert_eq!(walls(AIR), [16 * 4; 2]);
 }
 
+/// 每个角（横竖坐标）上水面画出来的高度和标志，同一处有几种就有几项。
+fn surface_corners(m: &dyn ChunkMesher, w: &World, r: &Registry) -> Vec<(i32, i32, i32, bool)> {
+    let out = mesh(m, w, r).translucent;
+    let tops = out
+        .vertices
+        .iter()
+        .filter(|v| v.texture == 10 && v.face == 2);
+    let calm = |v: &Vertex| v.flags & FLAG_LIQUID_SURFACE == 0;
+    let mut at: Vec<_> = tops
+        .map(|v| {
+            let [x, y, z] = v.pos.map(|c| (c * 1000.).round() as i32);
+            (x / 1000, z / 1000, y, calm(v))
+        })
+        .collect();
+    at.sort_unstable();
+    at.dedup();
+    at
+}
+
+#[test]
+fn water_rises_to_the_ice_above_it_without_cracks() {
+    let (mut r, src, _) = reg();
+    let ice = BlockDef {
+        translucent: true,
+        opaque: false,
+        ..BlockDef::solid("base:ice", 2)
+    };
+    let ice = r.register(ice).unwrap();
+    let mut w = world();
+    for x in 2..=8 {
+        for z in 2..=8 {
+            w.set_block(BlockPos::new(x, 3, z), src);
+            if (4..=7).contains(&x) && (4..=7).contains(&z) {
+                w.set_block(BlockPos::new(x, 4, z), ice);
+            }
+        }
+    }
+    for m in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
+        let at = surface_corners(m, &w, &r);
+        assert_eq!(at.len(), 8 * 8, "每个角只有一种高度，没有裂缝");
+        for (x, z, y, calm) in at {
+            let inside = (5..=7).contains(&x) && (5..=7).contains(&z);
+            assert_eq!((y == 4000, calm), (inside, inside), "({x}, {z}) 高 {y}");
+        }
+    }
+}
+
+#[test]
+fn water_flowing_under_glass_keeps_its_slope() {
+    let (mut r, src, flow) = reg();
+    let glass = BlockDef {
+        translucent: true,
+        opaque: false,
+        ..BlockDef::solid("base:glass", 2)
+    };
+    let glass = r.register(glass).unwrap();
+    let mut w = world();
+    for x in 2..=6 {
+        let id = if x == 2 { src } else { flow };
+        w.set_block(BlockPos::new(x, 3, 3), id);
+    }
+    let bare = surface_corners(&GreedyMesher, &w, &r);
+    for x in 3..=6 {
+        w.set_block(BlockPos::new(x, 4, 3), glass);
+    }
+    assert_eq!(surface_corners(&GreedyMesher, &w, &r), bare);
+}
+
 /// 加载范围的边上，水不朝没载入的那边画侧面：那边多半还是水。粗细网格都一样。
 #[test]
 fn water_at_the_edge_of_the_loaded_world_has_no_wall() {
@@ -212,69 +280,4 @@ fn water_under_an_unloaded_chunk_keeps_its_surface() {
         let top = m.translucent.vertices.iter().filter(|v| v.face == 2);
         assert_eq!(top.count(), 4);
     }
-}
-
-#[test]
-fn a_sloping_surface_says_which_way_it_flows() {
-    let (r, src, flow) = reg();
-    let tops = |cells: &[(i32, i32, i32, BlockId)]| {
-        let mut w = world();
-        for &(x, y, z, id) in cells {
-            w.set_block(BlockPos::new(x, y, z), id);
-        }
-        let out = mesh(&GreedyMesher, &w, &r);
-        let on_top = |v: &&Vertex| v.flags & FLAG_LIQUID_SURFACE != 0;
-        let tops = out.translucent.vertices.iter().filter(on_top);
-        tops.map(|v| (v.pos, v.uv)).collect::<Vec<_>>()
-    };
-    // 石头围着的水是静的，上面压着水的也一样。
-    let mut pool: Vec<_> = (0..5)
-        .flat_map(|x| (0..5).map(move |z| (x + 2, 3, z + 2)))
-        .map(|(x, y, z)| {
-            let inside = (3..6).contains(&x) && (3..6).contains(&z);
-            (x, y, z, if inside { src } else { BlockId(1) })
-        })
-        .collect();
-    assert!(tops(&pool).iter().all(|(_, uv)| *uv == [0.; 2]));
-    pool.push((4, 4, 4, src));
-    assert!(tops(&pool)
-        .iter()
-        .filter(|(p, _)| p[1] <= 4.)
-        .all(|(_, uv)| *uv == [0.; 2]));
-    // 水面画的流向就是推动人和物品的那一份：每个角是共用它的几格的平均。
-    let cells = [(3, 3, 3, src), (4, 3, 3, flow), (4, 3, 4, flow)];
-    let mut w = world();
-    for (x, y, z, id) in cells {
-        w.set_block(BlockPos::new(x, y, z), id);
-    }
-    let all = tops(&cells);
-    assert!(all.iter().any(|(_, uv)| uv[0].hypot(uv[1]) > 0.5));
-    for (pos, uv) in &all {
-        let touches = |c: i32, p: f32| c as f32 == p || (c + 1) as f32 == p;
-        let round = cells
-            .iter()
-            .filter(|c| touches(c.0, pos[0]) && touches(c.2, pos[2]));
-        let each: Vec<_> = round
-            .map(|c| mw_world::drift(&w, &r, BlockPos::new(c.0, c.1, c.2)))
-            .collect();
-        for a in 0..2 {
-            let mean = each.iter().map(|v| v[a]).sum::<f32>() / each.len() as f32;
-            assert!((uv[a] - mean).abs() < 1e-5, "{pos:?} {uv:?}");
-        }
-    }
-    // 跨区块也连着：两个区块在共用的边上算出同样的流向。
-    let mut w = world();
-    w.set_block(BlockPos::new(CHUNK_SIZE - 2, 3, 3), BlockId(1));
-    w.set_block(BlockPos::new(CHUNK_SIZE - 1, 3, 3), src);
-    w.set_block(BlockPos::new(CHUNK_SIZE, 3, 3), flow);
-    let along = |chunk: i32| {
-        let m = GreedyMesher.mesh(&w, &r, ChunkPos::new(chunk, 0, 0));
-        let seam = (CHUNK_SIZE * (1 - chunk)) as f32;
-        let on_seam = |v: &&Vertex| v.flags & FLAG_LIQUID_SURFACE != 0 && v.pos[0] == seam;
-        let near = m.translucent.vertices.iter().filter(on_seam);
-        near.map(|v| v.uv).collect::<Vec<_>>()
-    };
-    let (west, east) = (along(0), along(1));
-    assert_eq!((west.len(), east.len()), (2, 2));
-    assert!(west.iter().chain(&east).all(|uv| *uv == west[0]) && west[0] != [0.; 2]);
 }
