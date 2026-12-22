@@ -25,6 +25,11 @@ pub enum RemoteCmd {
         /// 目标生物编号。
         actor_id: u64,
     },
+    /// 用手持物喂工作犬，结果由服务端用聊天栏告知。
+    FeedHound {
+        /// 工作犬编号。
+        actor_id: u64,
+    },
     /// 背包槽位操作。
     Inv {
         /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
@@ -59,6 +64,15 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
+    /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 船的实体编号，放置时为 0。
+        id: u64,
+        /// 放置点（毫米），其余操作为零。
+        pos_mm: [i32; 3],
+    },
     /// 箱包互转或光标点选箱格。
     Container {
         /// 容器方块坐标。
@@ -80,6 +94,11 @@ pub enum RemoteCmd {
         /// 下半格的世界坐标。
         lower: [i32; 3],
     },
+    /// 右键状态方块：开合、转导线或凿裂纹面，由服务端裁决。
+    Interact {
+        /// 方块坐标。
+        pos: [i32; 3],
+    },
     /// 睡在 `bed` 处的床上。
     Sleep {
         /// 床的世界坐标。
@@ -88,6 +107,16 @@ pub enum RemoteCmd {
     /// 用手持名单卡切换吸物箱过滤。服务端重新校验主手和目标。
     VacuumCard {
         /// 被点击的吸物箱坐标。
+        pos: [i32; 3],
+    },
+    /// 手持工具对方块使用。服务端重新校验主手和目标。
+    ToolUse {
+        /// 被点击的方块坐标。
+        pos: [i32; 3],
+    },
+    /// 顺带做的农活（按住扫过的格、周围八格）：发的命令同 `ToolUse`，服务端拒绝时不提示。
+    FarmSweep {
+        /// 使用的方块坐标。
         pos: [i32; 3],
     },
     /// 死后重生。
@@ -116,6 +145,8 @@ pub enum Tell {
     Respawn,
     /// 名单切换由服务端确认，客户端不预测箱内样品。
     VacuumCard,
+    /// 上船：被拒时提示原因并让本机下来。
+    Board,
     /// 使用方块（工厂命令）：被拒时不提示；成功时按回执里的编码提示结果。
     Use,
 }
@@ -124,8 +155,12 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
+            Self::Eat { .. } | Self::Door { .. } | Self::ToolUse { .. } | Self::Interact { .. } => {
+                Tell::Fail
+            }
             Self::Sleep { .. } => Tell::Slept,
+            Self::Boat { op: 1, .. } => Tell::Board,
+            Self::Boat { op: 0 | 3, .. } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,
@@ -143,6 +178,9 @@ pub(crate) struct Sync {
     pub(super) attack: Option<u64>,
     /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。
     pub(super) uses: Vec<RemoteCmd>,
+    /// 右键时记下、等机器内容回来再执行的快速操作。
+    #[cfg(feature = "factory")]
+    pub(super) quick: BTreeMap<mw_world::BlockPos, super::quick::Ask>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
 }

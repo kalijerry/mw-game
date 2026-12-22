@@ -5,22 +5,26 @@
 //!   不再有 `f32` 累加器，帧率与卡顿不改变追到同一游戏时刻的结果。
 //! - 写格子：拟议的格子变化 [`Proposed::sets`] 经地形域 [`mw_mod_terrain::commit`] 写进区块世界，
 //!   碎掉的方块 [`Proposed::broke`] 走原有的掉落路径。
-//! - 事件：玩家与别处的方块变化经 `notify_changed` 入队；物理自己写的格子在推进里已入队，
+//! - 事件：玩家与别处的方块变化经 `notify_changed_many` 成批入队；物理自己写的格子在推进里已入队，
 //!   下一帧回流的同一事件要跳过，否则按到达帧补一次会让队列随帧率不同。
 //! - 存档：状态域 [`PHYSICS_DOMAIN`] 每个维度各存一份，与区块同一代提交。没有该域但有
 //!   `runtime_local` 的是旧档，首个会话里每载入一个区块就按坐标并入一次（`adopt_chunks`）。
 //! - 维度停放期间不推进；恢复活动时 [`PhysicsState::skip_to`] 跳过停放的那段，与此前一致。
+//! - 载入存档时放弃欠下的步数（[`PhysicsState::drop_backlog`]），队列保留。
+
+mod blast;
 
 use crate::actions::WorldWriter;
 use crate::dropped::Dropped;
 use crate::production::Frame;
 use crate::saving::Saving;
+use blast::{Blast, BLAST_DOMAIN};
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos};
 use mw_mod_terrain::{TerrainStage, TerrainState};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 /// 单机存档里物理状态的域名。存储域名只许小写字母、数字、`_` 与 `-`，
 /// 所以联机系统标识 `base:physics` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
@@ -31,8 +35,10 @@ pub(crate) struct Physics {
     state: PhysicsState,
     /// 旧档首个会话：载入的区块按坐标并入待查队列。
     legacy: bool,
-    /// 上一次提交写下的格子，下一帧回流的同一事件已在推进里入队，不再重复通知。
-    own: BTreeMap<Pos, BlockId>,
+    /// 这一帧由物理和爆炸写下的格子，下一帧回流的同一事件已经入过队，不再重复通知。
+    own: BTreeSet<(Pos, BlockId)>,
+    /// 引信与冲击波，和下落、流体同一个时钟。
+    pub(crate) blast: Blast,
 }
 
 struct Cells<'a> {
@@ -51,6 +57,12 @@ impl PhysicsRead for Cells<'_> {
         let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
         self.world.chunk(pos).map(|c| c.palette().to_vec())
     }
+    fn each_block(&self, chunk: Pos, f: &mut dyn FnMut(usize, BlockId)) {
+        let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        for (at, block) in self.world.chunk(pos).into_iter().flat_map(|c| c.iter()) {
+            f(at.index(), block);
+        }
+    }
 }
 
 fn chunk_of(c: mw_world::ChunkPos) -> Pos {
@@ -63,7 +75,8 @@ impl Physics {
         Self {
             state: PhysicsState::at(now_ms),
             legacy: false,
-            own: BTreeMap::new(),
+            own: BTreeSet::new(),
+            blast: Blast::fresh(now_ms),
         }
     }
 
@@ -75,12 +88,18 @@ impl Physics {
         let read = s.with_store(|st| -> Result<_, String> {
             let own = st.read_state(PHYSICS_DOMAIN).map_err(|e| e.to_string())?;
             let seen = st.read_state("runtime_local").map_err(|e| e.to_string())?;
-            Ok((own, seen.is_some()))
+            let blast = st.read_state(BLAST_DOMAIN).map_err(|e| e.to_string())?;
+            Ok((own, seen.is_some(), blast))
         });
-        match read {
+        let (read, blast) = match read {
+            Ok((own, seen, blast)) => (Ok((own, seen)), blast),
+            Err(e) => (Err(e), None),
+        };
+        let mut physics = match read {
             Ok((Some(bytes), _)) => match decode_v1(&bytes) {
                 Ok(mut state) => {
                     state.skip_to(now_ms);
+                    state.drop_backlog();
                     Self {
                         state,
                         ..Self::fresh(now_ms)
@@ -91,7 +110,9 @@ impl Physics {
             Ok((None, true)) => Self::legacy(now_ms),
             Ok((None, false)) => Self::fresh(now_ms),
             Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
-        }
+        };
+        physics.blast = Blast::open(blast, now_ms);
+        physics
     }
 
     fn legacy(now_ms: u64) -> Self {
@@ -110,7 +131,8 @@ impl Physics {
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
         store
             .write_state(PHYSICS_DOMAIN, &encode_v1(&self.state))
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        self.blast.save(store)
     }
 
     pub(crate) fn state(&self) -> &PhysicsState {
@@ -121,44 +143,57 @@ impl Physics {
     fn observe(&mut self, world: &World, reg: &Registry, events: &[WorldEvent]) {
         let view = Cells { world, reg };
         let own = std::mem::take(&mut self.own);
+        // 相邻的方块变化攒成一批，遇到区块装卸先交出去，次序不变。
+        let mut changed = Vec::new();
         for e in events {
-            match *e {
-                WorldEvent::BlockChanged { pos, new, .. } => {
-                    let at = [pos.x, pos.y, pos.z];
-                    if own.get(&at) != Some(&new) {
-                        self.state.notify_changed(&view, at);
-                    }
+            if let WorldEvent::BlockChanged { pos, new, .. } = *e {
+                let at = [pos.x, pos.y, pos.z];
+                if !own.contains(&(at, new)) {
+                    changed.push(at);
                 }
+                continue;
+            }
+            self.state.notify_changed_many(&view, &changed);
+            changed.clear();
+            match *e {
                 WorldEvent::ChunkLoaded(c) if self.legacy => {
                     self.state.adopt_chunks(&view, &[chunk_of(c)]);
                 }
                 WorldEvent::ChunkLoaded(c) => self.state.notify_chunk(&view, chunk_of(c)),
                 WorldEvent::ChunkUnloaded(c) => self.state.forget_chunks(&[chunk_of(c)]),
+                WorldEvent::BlockChanged { .. } => {}
             }
         }
+        self.state.notify_changed_many(&view, &changed);
     }
 }
 
 impl Frame<'_> {
-    /// 吸收这一帧的世界事件，把物理推进到 `time.to`，返回碎掉的方块变成的物品。
+    /// 吸收这一帧的世界事件，再把物理和爆炸推进到 `time.to`，见 [`Frame::nature`]。
     pub(crate) fn physics(
         &mut self,
         terrain: &mut TerrainState,
         events: &[WorldEvent],
         time: Interval,
-    ) -> Vec<Dropped> {
+    ) -> (Vec<Dropped>, bool) {
         let ph = &mut *self.physics;
         ph.observe(self.streamer.world(), self.registry, events);
         ph.state.skip_to(time.from);
+        self.nature(terrain, time)
+    }
+
+    /// 把物理推进到 `to`，返回碎掉的方块变成的物品。
+    fn physics_to(&mut self, terrain: &mut TerrainState, to: u64) -> Vec<Dropped> {
+        let ph = &mut *self.physics;
         let view = Cells {
             world: self.streamer.world(),
             reg: self.registry,
         };
-        let proposed = ph.state.advance(&view, time.to);
+        let proposed = ph.state.advance(&view, to);
         let mut stage = TerrainStage::default();
         for &(p, b) in &proposed.sets {
             stage.set(p, b);
-            ph.own.insert(p, b);
+            ph.own.insert((p, b));
         }
         let world = self.streamer.world_mut();
         let mut writer = WorldWriter {
@@ -166,7 +201,7 @@ impl Frame<'_> {
             reg: self.registry,
             refused: 0,
         };
-        mw_mod_terrain::commit(&mut writer, terrain, &stage, time.to);
+        mw_mod_terrain::commit(&mut writer, terrain, &stage, to);
         // 物理写的格子不进动作的“本条请求改写”清单。
         terrain.take_changes();
         let mut drops = Vec::new();

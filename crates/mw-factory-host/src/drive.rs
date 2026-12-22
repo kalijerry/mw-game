@@ -6,6 +6,7 @@
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Containers;
+use mw_runtime::SimPool;
 use mw_world::{BlockId, BlockPos, World, WorldEvent};
 
 impl FactoryState {
@@ -23,31 +24,19 @@ impl FactoryState {
         out.extend(self.industry.apply(world, events));
         self.outage
             .apply(&self.industry.shop.factory, world, events);
+        self.meter_log.apply(&self.industry.shop.factory, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
+            out.extend(sites.take_spilled());
         }
-        let structures = &self.structures;
-        self.thermal
-            .apply_formed(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        out.extend(self.thermal.take_dropped());
-        self.powerplants
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        self.powerplants.relink(&self.industry.shop.factory);
-        self.storage
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
-        self.vault_towers
-            .apply(&mut self.industry.shop.factory, world, events, |pos| {
-                structures.formed_info(pos)
-            });
+        out.extend(self.apply_structures(world, events));
+        self.pumped
+            .apply(&mut self.industry.shop.factory, world, events, events);
         self.endgame
+            .apply(&mut self.industry.shop.factory, world, events);
+        self.drills
             .apply(&mut self.industry.shop.factory, world, events);
         self.compute.apply(world, events);
         self.drain_compute();
@@ -58,6 +47,47 @@ impl FactoryState {
                 .run_pipes(world, &mut self.conduits, containers, events),
         );
         out
+    }
+
+    /// 把结构识别结果交给炉、发电设备与储能，返回炉子退出的货物。单机与服务端入口共用。
+    pub(crate) fn apply_structures(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+    ) -> Vec<Dropped> {
+        self.wire_structures(world, events);
+        self.thermal.take_dropped()
+    }
+
+    /// 同 [`Self::apply_structures`]，退出的货物留到下一次再取。
+    pub(crate) fn wire_structures(&mut self, world: &World, events: &[WorldEvent]) {
+        let structures = &self.structures;
+        // 没载入的格子按最后的样子读，设备不会因为一部分区块流出而重算。
+        let seen = &structures.view(world);
+        let formed = |pos| structures.formed_info(pos);
+        let factory = &mut self.industry.shop.factory;
+        self.thermal.apply_formed(factory, seen, events, formed);
+        self.powerplants.apply(factory, seen, events, formed);
+        self.powerplants.relink(factory);
+        self.storage.apply(factory, seen, events, formed);
+        self.vault_towers.apply(factory, seen, events, formed);
+        self.resolvers.apply(factory, seen, events, formed);
+        self.resolvers.relink(factory);
+        self.star_forges
+            .apply(factory, seen, events, structures.controllers(), |pos| {
+                structures.formed_facing(pos)
+            });
+        self.star_forges.relink(factory);
+        self.bulk_furnaces
+            .apply(factory, seen, events, structures.controllers(), |pos| {
+                structures.formed(pos)
+            });
+    }
+
+    /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
+    pub fn invalidate_signal_caches(&mut self) {
+        self.industry.covers.invalidate();
+        self.alarms.recheck_all();
     }
 
     /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。
@@ -73,30 +103,54 @@ impl FactoryState {
                 .take_appearance_edits(world, now, |pos| structures.formed_info(pos)),
         );
         edits.extend(self.camera_block_edits(world));
+        let changed = self.industry.covers.take_signal_changes();
+        self.alarms.signals_changed(changed);
         edits.extend(self.alarms.edits(world, &self.industry));
+        if let Some(sites) = &mut self.sites {
+            edits.extend(sites.run_world(world));
+        }
         edits
     }
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
-        self.sliced(dt_ms, Self::step)
+        self.advance_scheduled(dt_ms, None, |_| {})
     }
 
-    fn step(&mut self, dt_ms: u64) -> Result<(), String> {
+    /// 同 [`FactoryState::advance`]，机器推进可用宿主给的线程池，`phase` 记录子阶段耗时。
+    ///
+    /// 单机与服务端都走这里，供电规则、探头用电和站点顺序因此一致。
+    pub fn advance_scheduled(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        mut phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
+        self.sliced(dt_ms, |state, ms| state.step(ms, pool, &mut phase))
+    }
+
+    fn step(
+        &mut self,
+        dt_ms: u64,
+        pool: Option<&SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
+        self.resolvers.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);
         }
         self.sync_camera_loads();
         let before = self.industry.now_ms();
-        self.industry.shop.advance(dt_ms)?;
+        self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.plant.advance(dt_ms);
         self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
+            sites.collect(self.industry.shop.items());
         }
         self.apply_camera_power(before)?;
         self.thermal.step_racks(target);

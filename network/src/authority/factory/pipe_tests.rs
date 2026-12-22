@@ -14,6 +14,7 @@ fn host_with_sorter() -> FactoryHost {
     let mut chunk = Chunk::filled(AIR);
     chunk.set(POS.local(), reg.lookup("base:pipe_sorter").unwrap());
     let snap = TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
     };
@@ -77,4 +78,26 @@ fn the_pipe_window_round_trips_and_rejects_damaged_bytes() {
     more.push(0);
     assert!(PipeWindow::decode(&more).is_err());
     assert!(PipeWindow::decode(&[2, 0]).is_err());
+}
+
+#[test]
+fn cover_settings_ride_in_front_of_any_window() {
+    // 按线格式手写：标记、4 字节长度、管件窗口、原内容。
+    let head = PipeWindow {
+        rev: 9,
+        lines: vec!["cover:2:switch:5".to_owned()],
+    }
+    .encode();
+    let mut bytes = b"\xffCVR".to_vec();
+    bytes.extend((head.len() as u32).to_le_bytes());
+    bytes.extend(&head);
+    bytes.extend([7, 8]);
+    let (lines, inner) = PipeWindow::split_covers(&bytes).unwrap();
+    assert_eq!(lines, ["cover:2:switch:5"]);
+    assert_eq!(inner, [7, 8]);
+    assert!(PipeWindow::split_covers(&bytes[..12]).is_err());
+    assert_eq!(
+        PipeWindow::split_covers(&[7, 8]).unwrap(),
+        (Vec::new(), &[7u8, 8][..])
+    );
 }

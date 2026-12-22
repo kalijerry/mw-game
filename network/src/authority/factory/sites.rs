@@ -5,6 +5,8 @@ use mw_world::Registry;
 
 /// 装配站点型玩法模块，与单机同一份汇总；装不上只记日志。
 pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
+    // 箱子内容每步中途刷新，控制器要等刷新之后再执行。
+    state.defer_controllers();
     let packs = mw_packs::pack_sites();
     let bindings: Vec<SiteBinding> = packs
         .sites
@@ -19,6 +21,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         eprintln!("mw-network: 站点宿主未装配：{e}");
     }
     if let Some(sites) = &mut state.sites {
+        sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         sites.set_resolver(super::domain::site_button);
         sites.watch_world::<mw_packs::FarmDeviceView>(
@@ -26,6 +29,11 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
             &mw_packs::DEVICE_PROBES,
             registry,
         );
+        sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
+        sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
+        sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
+        sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
+        sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_world::<mw_packs::FarmManagerView>(
             mw_packs::FARM_MANAGER_ID,

@@ -4,6 +4,7 @@
 //! instant segments settle downstream first, so a freed segment can refill
 //! but a packet never crosses two segments at the same time.
 
+use crate::junction::listed;
 use crate::store::ItemStore;
 use crate::{ItemId, Stack};
 
@@ -172,27 +173,6 @@ impl Line {
         }
     }
 
-    // Neither end is touched when the entry cannot pull and every packet
-    // stays in transit. A packet already waiting must retry even for dt = 0.
-    pub(crate) fn advance_in_flight(&mut self, dt: u64, pumped: bool) -> bool {
-        if (!pumped && self.entry_free()) || dt > u64::from(u32::MAX) {
-            return false;
-        }
-        let ms = dt as u32;
-        if self
-            .slots
-            .iter()
-            .zip(&self.segs)
-            .any(|(slot, seg)| slot.is_some_and(|s| seg.service_ms.saturating_sub(s.elapsed) <= ms))
-        {
-            return false;
-        }
-        if ms > 0 {
-            self.step(ms);
-        }
-        true
-    }
-
     fn step(&mut self, ms: u32) {
         self.now_ms += u64::from(ms);
         for (s, g) in self.slots.iter_mut().zip(&self.segs) {
@@ -235,14 +215,14 @@ impl Line {
         let max = self.segs[0].packet;
         let packet = match self.limit {
             None if wl.is_empty() => src.take_any(max),
-            None => src.take(max, &|i| wl.contains(&i)),
+            None => src.take(max, &|i| listed(wl, i)),
             Some(cap) => {
                 // Only items the far end still has room for are pulled, so an item
                 // that hit its cap never keeps the others from entering.
                 let room = |i: ItemId| {
                     cap.saturating_sub(dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)))
                 };
-                let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
+                let got = src.take(max, &|i| (wl.is_empty() || listed(wl, i)) && room(i) > 0);
                 got.and_then(|st| {
                     let keep = st.count.min(room(st.item));
                     if keep < st.count {
@@ -286,5 +266,6 @@ impl Line {
     }
 }
 
+mod quiet;
 mod state;
 pub use state::{LineState, SlotState};

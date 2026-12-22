@@ -41,14 +41,17 @@ pub enum WorldProfileKind {
     Stable,
     /// 测试世界：可启用区域并行与实验规则，不保证兼容稳定世界。
     Test,
+    /// 废城探险：按稳定世界的规则运行，地图换成固定的失电街区。
+    Expedition,
 }
 
 impl WorldProfileKind {
-    /// 在稳定与测试之间切换。
+    /// 按稳定、测试、废城探险的顺序轮换。
     pub fn next(self) -> Self {
         match self {
             Self::Stable => Self::Test,
-            Self::Test => Self::Stable,
+            Self::Test => Self::Expedition,
+            Self::Expedition => Self::Stable,
         }
     }
 
@@ -57,6 +60,7 @@ impl WorldProfileKind {
         match self {
             Self::Stable => "ui.title.profile_stable",
             Self::Test => "ui.title.profile_test",
+            Self::Expedition => "ui.title.profile_expedition",
         }
     }
 }
@@ -214,9 +218,9 @@ pub enum TitleAction {
         confirm_slug: String,
     },
     /// 设置改动，随时生效。
-    SettingsChanged(Settings),
+    SettingsChanged(Box<Settings>),
     /// 离开设置页，调用方应把设置落盘。
-    SettingsDone(Settings),
+    SettingsDone(Box<Settings>),
     /// 玩家关闭标题页的新崩溃提示横幅，调用方应记录该文件已读。
     DismissCrashBanner {
         /// 被关闭的崩溃报告文件名。

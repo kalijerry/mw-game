@@ -169,7 +169,13 @@ impl VoxelGame {
         let at = self.player.body.pos.to_array();
         // 落点搜索中玩家停在探测点上，那不是真实位置，不记。
         let searching = self.dims.travel.search.is_some();
+        self.settle_flames();
+        let craft = self.dim.casting.clone();
+        let coins = self.dim.village.coins;
         self.switch_dimension(id)?;
+        // 手艺记在人身上，跟着去新维度。
+        self.dim.casting.learn_from(&craft);
+        self.dim.village.coins = coins;
         if !searching {
             self.dims.travel.last.insert(from, at);
         }

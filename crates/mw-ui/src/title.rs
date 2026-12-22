@@ -131,7 +131,10 @@ impl Title {
 
     /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或删除确认输入）。
     pub fn is_text_editing(&self) -> bool {
-        self.in_create || self.in_connect || (self.in_manage && self.manage.is_typing())
+        self.in_create
+            || self.in_connect
+            || (self.in_manage && self.manage.is_typing())
+            || (self.in_settings && self.menu.typing())
     }
 
     pub fn set_size(&mut self, size: (f32, f32)) {
@@ -154,13 +157,17 @@ impl Title {
             let changed = (self.menu.event(ev).iter())
                 .any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
             if changed {
-                out.push(TitleAction::SettingsChanged(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsChanged(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             // 设置页的“返回”和 Esc 会把页面切回暂停菜单主页：此时回到标题。
             if self.menu.page == Page::Main {
                 self.menu.page = Page::Settings;
                 self.in_settings = false;
-                out.push(TitleAction::SettingsDone(self.menu.settings.clone()));
+                out.push(TitleAction::SettingsDone(Box::new(
+                    self.menu.settings.clone(),
+                )));
             }
             return out;
         }
@@ -218,6 +225,7 @@ impl Title {
     }
 
     pub fn draw(&self, out: &mut DrawList) {
+        out.look = self.settings().look();
         if self.in_create {
             self.create.draw(out);
             return;
@@ -246,8 +254,9 @@ impl Title {
         self.crash.draw_banner(out);
         let mid = self.size.0 / 2.0;
         let top = (self.size.1 * 0.32).floor();
-        out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
-        out.text(
+        // 标题压在深色遮罩上，不随外观换色。
+        out.plain_text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
+        out.plain_text(
             mid,
             top - 34.0,
             crate::i18n::tr("ui.title.subtitle"),

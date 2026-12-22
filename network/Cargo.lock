@@ -646,11 +646,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -675,6 +696,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -697,6 +719,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -706,6 +738,15 @@ version = "0.2.0"
 dependencies = [
  "libc",
  "minidump-writer",
+]
+
+[[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
+ "mw-pathfind",
 ]
 
 [[package]]
@@ -766,9 +807,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
+ "mw-circuit",
+ "mw-controller",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -788,10 +841,16 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-program",
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"
@@ -827,6 +886,14 @@ dependencies = [
  "mw-genome",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-individual"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-items",
 ]
 
 [[package]]
@@ -992,6 +1059,7 @@ dependencies = [
  "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
+ "mw-oredist",
  "mw-power",
  "mw-runtime",
  "mw-structure",
@@ -1004,6 +1072,14 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -1042,6 +1118,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -1183,6 +1261,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-zone",
 ]
 
 [[package]]
@@ -1208,6 +1287,8 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1217,6 +1298,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1236,11 +1318,15 @@ dependencies = [
  "mw-packs",
  "mw-player-db",
  "mw-player-store",
+ "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -1255,6 +1341,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
@@ -1265,7 +1361,10 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
+ "mw-crew",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-blocks",
@@ -1274,12 +1373,14 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-research",
  "mw-mod-structure",
@@ -1351,8 +1452,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+]
+
+[[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
+
+[[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-research"
@@ -1364,6 +1500,14 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -1396,6 +1540,10 @@ name = "mw-session"
 version = "0.2.0"
 
 [[package]]
+name = "mw-signal"
+version = "0.2.0"
+
+[[package]]
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
@@ -1408,6 +1556,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-trace",
  "serde_json",
 ]
 
@@ -1416,12 +1565,44 @@ name = "mw-thermal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-trace"
+version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
+
+[[package]]
 name = "mw-vault"
 version = "0.2.0"
 dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-containers",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-rack",
+ "mw-rack-site",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]
@@ -1454,6 +1635,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-zone"
+version = "0.2.0"
 
 [[package]]
 name = "nix"

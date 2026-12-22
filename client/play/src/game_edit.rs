@@ -191,6 +191,9 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         requests: &mut Vec<Req>,
     ) -> Option<BlockPos> {
+        if matches!(action, Some(UseAction::Place(_))) && self.light_charge(target, held) {
+            return None;
+        }
         let (Some(UseAction::Place(cell)), Some(block)) =
             (action, self.block_to_place(action, target, camera, held))
         else {
@@ -247,6 +250,17 @@ impl VoxelGame {
                 return None;
             }
         }
+        // 上面没走动作的直接写路径，同样要过放置前置条件。
+        #[cfg(feature = "factory")]
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode != Mode::Creative)
+        {
+            if let Some(why) = self.place_blocked(block) {
+                self.life.pending_notices.push(why.to_owned());
+                return None;
+            }
+        }
         let ok = if is_door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
         } else {
@@ -266,7 +280,7 @@ impl VoxelGame {
             .is_some()
         {
             if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                state.base.chests.locks.set(
+                state.base.locks.set(
                     [at.x, at.y, at.z],
                     Some(mw_mod_containers::Access::placed(crate::actions::LOCAL_PLAYER).into()),
                 );

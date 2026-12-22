@@ -5,6 +5,8 @@
 
 #[cfg(feature = "factory")]
 mod machine;
+#[cfg(feature = "vault")]
+mod vault;
 
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
@@ -32,6 +34,8 @@ pub(super) struct RemoteInv {
     /// 联机机器窗口的同步状态。
     #[cfg(feature = "factory")]
     machine: machine::MachineSync,
+    #[cfg(feature = "vault")]
+    vault: vault::VaultSync,
 }
 
 impl RemoteInv {
@@ -85,6 +89,8 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
+        RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
+        RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
             kind,
             slot,
@@ -112,14 +118,17 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             count,
             expect_rev: 0,
         },
-        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单判定。
-        RemoteCmd::VacuumCard { pos } => SessionCmd::UseBlock {
+        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单与工具判定。
+        RemoteCmd::VacuumCard { pos }
+        | RemoteCmd::ToolUse { pos }
+        | RemoteCmd::FarmSweep { pos } => SessionCmd::UseBlock {
             pos,
             face: 2,
             look: mw_world::LOOK_NONE,
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
+        RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
         RemoteCmd::Respawn => SessionCmd::Respawn,
         RemoteCmd::Intent { system, verb, arg } => SessionCmd::Intent { system, verb, arg },
@@ -149,6 +158,7 @@ impl Play {
         let mut cmds: Vec<RemoteCmd> = actions
             .into_iter()
             .chain(self.vui.take_disposal())
+            .chain(self.vui.take_refill())
             .filter_map(|action| match action {
                 Action::Inv(op) => Some(RemoteCmd::Inv {
                     kind: op.kind,
@@ -207,6 +217,8 @@ impl Play {
         }
         #[cfg(feature = "factory")]
         machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);
+        #[cfg(feature = "vault")]
+        vault::forward(session, &mut self.vui, &mut self.remote_inv, dt);
         // 熔炉窗口开着：本机按同一条规则往前推，量表才走动；隔一阵向服务端要一次，以它为准。
         if let Some(pos) = self.vui.open_furnace_pos() {
             self.game.step_remote_furnace(pos, (dt * 1000.) as u64);

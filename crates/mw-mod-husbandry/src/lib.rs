@@ -8,8 +8,10 @@
 
 mod apiary;
 mod frames;
+mod herds;
 pub mod host;
 mod hosted;
+mod individual;
 mod io;
 mod pasture;
 mod pasture_save;
@@ -18,9 +20,11 @@ mod site;
 mod snapshot;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
+pub use herds::{herd_species, Herds};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
+pub use individual::{bee_from_item, bee_item, bee_schema, DRONE_ITEM, QUEEN_ITEM};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;
 mod system;
@@ -120,6 +124,7 @@ impl HusbandryModule {
             site: Site::default(),
             apiary: Apiary::new(seed),
             frames: Frames::default(),
+            herds: Herds::default(),
         })
     }
 }

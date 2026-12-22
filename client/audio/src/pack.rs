@@ -41,6 +41,8 @@ pub fn keys() -> Vec<String> {
             Sound::Click,
             Sound::Rain,
             Sound::Thunder,
+            Sound::Horn,
+            Sound::Bell,
         ]
         .map(Sound::key),
     );

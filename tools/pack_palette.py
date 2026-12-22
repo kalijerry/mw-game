@@ -15,10 +15,11 @@ def ramp(*colors):
 
 
 RAMPS = {
-    "slate": ramp("#34364a", "#484b62", "#5f647e", "#787e99", "#9399b2"),
-    "basalt": ramp("#22232f", "#30313f", "#40424f", "#53566a", "#686c82"),
+    "slate": ramp("#38373c", "#4d4c52", "#65656c", "#7f7f86", "#9a9aa0"),
+    "basalt": ramp("#252427", "#333236", "#444246", "#57575e", "#6d6d75"),
     "soil": ramp("#35272a", "#4c372f", "#664a39", "#826149", "#9d7b5c"),
     "leaf": ramp("#2a3f36", "#3b5b3c", "#52793f", "#72973f", "#99b552"),
+    "herb": ramp("#2f3a26", "#46542f", "#606f36", "#80893f", "#a8a852"),  # wild plants: quieter than "leaf", close to the turf
     "gray_tint": ramp("#6a6a6a", "#8a8a8a", "#a8a8a8", "#c4c4c4", "#e0e0e0"),
     "sand": ramp("#8c7458", "#a98e66", "#c5a974", "#dcc386", "#ecd9a0"),
     "snow": ramp("#9aa7c8", "#b5c2de", "#cfd9ec", "#e6edf8", "#f8fbff"),
@@ -28,6 +29,7 @@ RAMPS = {
     "steel": ramp("#2d3345", "#434b60", "#5d667e", "#7d879f", "#a2abc0"),
     "amber": ramp("#7a3a12", "#b5601a", "#e08a22", "#f5b53c", "#ffe08a"),
     "teal": ramp("#12474f", "#1b6a70", "#25908f", "#3fb5ab", "#7ddcc8"),
+    "bronze": ramp("#4a3018", "#7a5228", "#a87a3a", "#d0a052", "#f0d08a"),
     "copper": ramp("#5a2f26", "#8a4a32", "#b8683c", "#dc8d4e", "#f2b878"),
     "tin": ramp("#4a5662", "#6b7886", "#8e9aa8", "#b1bcc8", "#d6dee6"),
     "iron": ramp("#4a3a3a", "#6b5650", "#8c7468", "#ad9684", "#cdb9a2"),
@@ -86,7 +88,29 @@ def vnoise_f(x, y, seed, cell):
 
 
 def fbm(x, y, seed):
-    return 0.5 * vnoise(x, y, seed, 8) + 0.3 * vnoise(x, y, seed + 1, 4) + 0.2 * h(x, y, seed + 2)
+    """Two noise octaves plus grain. No octave is wider than a quarter tile: a wider one
+    leaves one light and one dark half per tile, which shows as stripes across a field."""
+    return 0.32 * vnoise(x, y, seed, 4) + 0.38 * vnoise(x, y, seed + 1, 2) + 0.3 * h(x, y, seed + 2)
+
+
+def centered(v, weight):
+    """A noise value in 0..1 as an offset around zero, `weight` wide."""
+    return (v - 0.5) * weight
+
+
+def muted(colors, keep=0.62):
+    """The same greens with less color and a touch of straw, so warm light does not turn them garish."""
+    out = []
+    for r, g, b, a in colors:
+        gray = 0.35 * r + 0.55 * g + 0.1 * b
+        out.append(tuple(int(max(0, min(255, gray + (c - gray) * keep + lift))) for c, lift in ((r, 9), (g, 1), (b, -12))) + (a,))
+    return out
+
+
+def leaning(color, v, reach=0.09):
+    """Shifts a color toward straw (`v` near 1) or toward cool green (near 0); gray tiles keep it after tinting."""
+    lean = (v - 0.5) * 2 * reach
+    return tuple(int(max(0, min(255, c * k))) for c, k in zip(color, (1 + lean, 1, 1 - 1.6 * lean))) + (color[3],)
 
 
 def pick(colors, v, shift=0):

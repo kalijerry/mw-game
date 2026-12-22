@@ -13,6 +13,8 @@ use std::sync::{Mutex, OnceLock};
 pub struct Dev {
     pub hub: Telemetry,
     probe: Mutex<Option<Probe>>,
+    /// 最近一帧各绘制步骤的显卡耗时，毫秒。
+    passes: Mutex<Vec<(&'static str, f32)>>,
 }
 
 static DEV: OnceLock<Dev> = OnceLock::new();
@@ -27,6 +29,7 @@ pub fn enabled(args: &[std::ffi::OsString]) -> bool {
 pub fn init(on: bool) {
     if on {
         let _ = DEV.set(Dev::start());
+        crate::trace::start();
     }
 }
 
@@ -38,6 +41,7 @@ fn get() -> Option<&'static Dev> {
 pub fn frame() {
     if let Some(d) = get() {
         d.hub.frame();
+        crate::trace::frame();
     }
 }
 
@@ -53,16 +57,26 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     match get() {
         Some(d) => {
             let _span = d.hub.span(name);
+            let _zone = mw_telemetry::trace::Span::named(name);
             f()
         }
         None => f(),
     }
 }
 
-pub fn gauges(chunks: usize, meshes: usize, gpu_ms: Option<f32>) {
+pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
     if let Some(d) = get() {
-        if let Some(ms) = gpu_ms {
+        if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
+        }
+        // 名字按绘制顺序存一份给面板，数值同时进量表供外置工具读取。
+        let passes = gpu.gpu_passes();
+        for p in passes {
+            d.hub.gauge(&format!("gpu.{}_ms", p.name), f64::from(p.ms));
+        }
+        if let Ok(mut last) = d.passes.lock() {
+            last.clear();
+            last.extend(passes.iter().map(|p| (p.name, p.ms)));
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
@@ -78,6 +92,13 @@ pub fn draw_times(t: mw_graphics::DrawTimes) {
             ("draw.hud", t.hud),
             ("draw.submit", t.submit),
             ("draw.present", t.present),
+            ("draw.scene.cull", t.detail.cull),
+            ("draw.scene.sort", t.detail.sort),
+            ("draw.scene.batch", t.detail.batch),
+            ("draw.scene.write", t.detail.write),
+            ("draw.hud.mesh", t.detail.hud_mesh),
+            ("draw.hud.upload", t.detail.hud_upload),
+            ("draw.hud.record", t.detail.hud_record),
         ] {
             d.hub.add_span(name, (ms * 1000.) as u64);
         }
@@ -166,6 +187,7 @@ impl Dev {
         Self {
             hub,
             probe: Mutex::new(probe),
+            passes: Mutex::default(),
         }
     }
 
@@ -193,6 +215,8 @@ pub struct PanelData {
     pub spans: Vec<SpanRow>,
     pub threads: Vec<ThreadCpu>,
     pub gpu_ms: Option<f64>,
+    /// 各绘制步骤的显卡耗时，毫秒，按绘制顺序；显卡不支持时为空。
+    pub gpu_passes: Vec<(&'static str, f32)>,
     pub hardware: Vec<String>,
 }
 
@@ -214,6 +238,7 @@ pub fn panel() -> Option<PanelData> {
         spans: mw_telemetry::analyze::breakdown_rows(&frames),
         threads: d.hub.threads(),
         gpu_ms: d.hub.gauge_value("gpu.frame_ms"),
+        gpu_passes: d.passes.lock().map(|p| p.clone()).unwrap_or_default(),
         hardware: hardware_lines(&d.hub),
     };
     *cache = Some((std::time::Instant::now(), data.clone()));

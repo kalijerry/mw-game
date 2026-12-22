@@ -991,10 +991,28 @@
 "base:distilled_water"
 ],
 "industry-circuits": [
-"base:cleanroom_controller_t3",
-"base:cleanroom_controller_t4",
-"base:cleanroom_controller_t5",
-"base:cleanroom_controller_t6",
+"base:plant_terminal_wafer",
+"base:plant_filter_t1",
+"base:plant_filter_t2",
+"base:plant_filter_t3",
+"base:wafer_saw_t3",
+"base:wafer_saw_t4",
+"base:wafer_saw_t5",
+"base:wafer_saw_t6",
+"base:wafer_stepper_t3",
+"base:wafer_stepper_t4",
+"base:wafer_stepper_t5",
+"base:wafer_stepper_t6",
+"base:plant_wall",
+"base:plant_roof",
+"base:plant_window_band",
+"base:plant_column",
+"base:plant_truss",
+"base:plant_siding",
+"base:plant_glass",
+"base:plant_housing",
+"base:hot_steel",
+"base:cooling_steel",
 "base:cleanroom_panel",
 "base:cleanroom_door",
 "base:filter_t1",
@@ -1448,7 +1466,6 @@
 "base:blueprint_chem",
 "base:blueprint_tower",
 "base:blueprint_assembly_line",
-"base:blueprint_cleanroom",
 "base:blueprint_server_room",
 "base:blueprint_culture",
 "base:blueprint_compartment_tank",
@@ -2066,7 +2083,9 @@
 "base:fission_coolant_cell",
 "base:fission_plating",
 "base:fission_steam_port_t3",
-"base:fission_signal_port_t3"
+"base:fission_signal_port_t3",
+"base:pool_core_controller_t6",
+"base:pool_core_grid_t6"
 ],
 "power-fuel-generators": [
 "base:generator_t2",
@@ -2139,6 +2158,7 @@
 "base:turbine_steam_inlet_t3",
 "base:turbine_condensate_outlet_t3",
 "base:steam_valve_t3",
+"base:grand_turbine_controller_t6",
 "base:turbine_rotor_iron",
 "base:turbine_rotor_steel",
 "base:turbine_rotor_titanium",
@@ -2237,8 +2257,10 @@
 "base:boiler_water_tank_t2",
 "base:steam"
 ],
+"power-hand-crank": [
+"base:hand_crank_t0"
+],
 "power-steam-boilers-later": [
-"base:hand_crank_t0",
 "base:steam_tank_t0",
 "base:water_pump_t0",
 "base:descaling_brush",

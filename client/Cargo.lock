@@ -852,6 +852,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "fixedbitset"
+version = "0.5.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1113,6 +1119,7 @@ version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b"
 dependencies = [
+ "bytemuck",
  "cfg-if",
  "crunchy",
  "num-traits",
@@ -1563,10 +1570,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+]
+
+[[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
 ]
 
 [[package]]
@@ -1584,6 +1612,13 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -1608,11 +1643,20 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
  "mw-maptile",
  "serde_json",
+]
+
+[[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -1630,6 +1674,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1639,6 +1693,15 @@ version = "0.2.0"
 dependencies = [
  "libc",
  "minidump-writer",
+]
+
+[[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
+ "mw-pathfind",
 ]
 
 [[package]]
@@ -1670,11 +1733,19 @@ dependencies = [
  "mw-audio",
  "mw-audio-out",
  "mw-chat",
+ "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
+ "mw-crew",
  "mw-graphics",
  "mw-hudlayout",
  "mw-items",
+ "mw-keymap",
+ "mw-lab",
+ "mw-lab-framegen",
+ "mw-lab-horizon",
+ "mw-lab-occlusion",
+ "mw-lab-radiance",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1683,6 +1754,8 @@ dependencies = [
  "mw-net",
  "mw-play",
  "mw-player",
+ "mw-program",
+ "mw-rehearsal",
  "mw-runtime",
  "mw-save",
  "mw-scene",
@@ -1735,9 +1808,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
+ "mw-circuit",
+ "mw-controller",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -1757,10 +1842,16 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-program",
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"
@@ -1789,14 +1880,21 @@ dependencies = [
 name = "mw-graphics"
 version = "0.2.0"
 dependencies = [
+ "ash",
  "bytemuck",
  "egui",
  "egui-wgpu",
  "glam",
+ "libloading",
  "mw-scene",
+ "mw-trace",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
  "png",
  "pollster",
  "wgpu",
+ "wgpu-ffx",
 ]
 
 [[package]]
@@ -1817,6 +1915,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-individual"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-items",
+]
+
+[[package]]
+name = "mw-inspector"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "egui-winit",
+ "glam",
+ "mw-graphics",
+ "mw-scene",
+ "mw-telemetry",
+ "mw-trace-model",
+ "serde_json",
+ "winit",
+]
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -1829,6 +1950,56 @@ dependencies = [
 [[package]]
 name = "mw-journal"
 version = "0.2.0"
+
+[[package]]
+name = "mw-keymap"
+version = "0.2.0"
+
+[[package]]
+name = "mw-lab"
+version = "0.2.0"
+
+[[package]]
+name = "mw-lab-framegen"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam",
+ "mw-graphics",
+ "mw-scene",
+ "png",
+ "wgpu",
+]
+
+[[package]]
+name = "mw-lab-horizon"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "mw-graphics",
+ "wgpu",
+]
+
+[[package]]
+name = "mw-lab-occlusion"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "wgpu",
+]
+
+[[package]]
+name = "mw-lab-radiance"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "mw-graphics",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-logistics"
@@ -1903,6 +2074,14 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-blast"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1998,6 +2177,7 @@ dependencies = [
  "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
+ "mw-oredist",
  "mw-power",
  "mw-runtime",
  "mw-structure",
@@ -2010,6 +2190,14 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -2048,6 +2236,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -2189,6 +2379,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-zone",
 ]
 
 [[package]]
@@ -2206,6 +2397,10 @@ dependencies = [
  "mw-items",
  "mw-runtime",
 ]
+
+[[package]]
+name = "mw-motion"
+version = "0.2.0"
 
 [[package]]
 name = "mw-net"
@@ -2230,6 +2425,8 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -2239,6 +2436,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -2257,11 +2455,15 @@ dependencies = [
  "mw-pack-host",
  "mw-packs",
  "mw-player-store",
+ "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -2276,6 +2478,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
@@ -2286,7 +2498,10 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
+ "mw-crew",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-blocks",
@@ -2295,12 +2510,14 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-research",
  "mw-mod-structure",
@@ -2340,19 +2557,26 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-actions",
+ "mw-casting",
+ "mw-circuit",
  "mw-combat",
+ "mw-command",
+ "mw-construct",
  "mw-content",
  "mw-core",
+ "mw-crew",
  "mw-crops",
  "mw-diet",
  "mw-factory-host",
  "mw-fluidfield",
+ "mw-gear",
  "mw-genome",
  "mw-items",
  "mw-logistics",
  "mw-machine",
  "mw-migrate",
  "mw-mod-actors",
+ "mw-mod-blast",
  "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
@@ -2372,18 +2596,29 @@ dependencies = [
  "mw-mod-terrain",
  "mw-mod-vault",
  "mw-mod-vitals",
+ "mw-motion",
  "mw-pack-host",
  "mw-packs",
  "mw-player",
  "mw-player-store",
  "mw-power",
+ "mw-rehearsal",
+ "mw-ring",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
  "mw-scene",
+ "mw-space",
+ "mw-space-store",
+ "mw-space-walk",
  "mw-stream",
+ "mw-trace",
+ "mw-transport",
  "mw-vault",
+ "mw-vault-host",
  "mw-vault-site",
+ "mw-village",
  "mw-vitals",
  "mw-world",
  "mw-worldgen",
@@ -2418,11 +2653,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+]
+
+[[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 
 [[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-research"
+version = "0.2.0"
+
+[[package]]
+name = "mw-ring"
 version = "0.2.0"
 
 [[package]]
@@ -2431,6 +2705,14 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -2491,10 +2773,57 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-signal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
+name = "mw-space-mesh"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "glam",
+ "mw-graphics",
+ "mw-ring",
+ "mw-scene",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-space-store"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-space-walk"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-motion",
+ "mw-player",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-stream"
 version = "0.2.0"
 dependencies = [
  "mw-scene",
+ "mw-trace",
  "mw-world",
  "mw-worldgen",
 ]
@@ -2512,6 +2841,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-trace",
  "serde_json",
 ]
 
@@ -2520,11 +2850,32 @@ name = "mw-thermal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-trace"
+version = "0.2.0"
+
+[[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-filter",
  "mw-items",
+ "mw-keymap",
  "serde",
  "serde_json",
 ]
@@ -2535,6 +2886,7 @@ version = "0.2.0"
 dependencies = [
  "egui",
  "mw-items",
+ "mw-keymap",
  "mw-sandbox",
  "mw-ui",
  "png",
@@ -2547,7 +2899,26 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-containers",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-rack",
+ "mw-rack-site",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]
@@ -2556,6 +2927,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2582,6 +2961,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-zone"
+version = "0.2.0"
+
+[[package]]
 name = "naga"
 version = "29.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2601,6 +2984,7 @@ dependencies = [
  "log",
  "num-traits",
  "once_cell",
+ "petgraph",
  "rustc-hash 1.1.0",
  "spirv",
  "thiserror 2.0.21",
@@ -3160,6 +3544,17 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "petgraph"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8701b58ea97060d5e5b155d383a69952a60943f0e6dfe30b04c287beb0b27455"
+dependencies = [
+ "fixedbitset",
+ "hashbrown 0.15.5",
+ "indexmap",
+]
 
 [[package]]
 name = "pin-project"
@@ -4369,6 +4764,27 @@ checksum = "4e592c1bbef6ad047647ae6e666ebd8cee7a32bb4544d9700ec96cbf73230257"
 dependencies = [
  "wgpu-hal",
 ]
+
+[[package]]
+name = "wgpu-ffx"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a5d4fec8a3ed04c3113f186faf0e8c69b17ad34ba2106fb36a20c58b80ff07d"
+dependencies = [
+ "bitflags 2.13.2",
+ "bytemuck",
+ "half",
+ "pollster",
+ "thiserror 2.0.21",
+ "wgpu",
+ "wgpu-ffx-shaders-spv",
+]
+
+[[package]]
+name = "wgpu-ffx-shaders-spv"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7188412df1ef6714a00704b21b568c67e317c2fb09fbafe59baf0bd43ec43ff"
 
 [[package]]
 name = "wgpu-hal"

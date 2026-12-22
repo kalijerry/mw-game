@@ -53,6 +53,25 @@ pub enum SessionCmd {
         /// 主背包格号。
         slot: u16,
     },
+    /// 用手持物喂工作犬。
+    FeedHound {
+        /// 工作犬编号。
+        actor_id: u64,
+    },
+    /// 船的放置与上、下、收。见 [`AuthorityCommand::Boat`]。
+    Boat {
+        /// 操作号。
+        op: u8,
+        /// 实体编号。
+        id: u64,
+        /// 放置点（毫米）。
+        pos_mm: [i32; 3],
+    },
+    /// 右键状态方块（开合、转导线、凿裂纹面）。
+    Interact {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
+    },
     /// 切换木门，`lower` 是下半格。映射见 `cmd_life`。
     Door {
         /// 下半格的世界坐标。
@@ -94,6 +113,13 @@ pub enum SessionCmd {
         item: u32,
         /// 按键，见 [`AuthorityCommand::Palette`]。
         button: u8,
+    },
+    /// 库网终端上的操作。
+    Vault {
+        /// 终端方块的世界坐标。
+        pos: [i32; 3],
+        /// 具体操作。
+        op: mw_network::authority::VaultOp,
     },
     /// 工厂窗口操作：放入机器、给发电机加燃料、从机器取走成品。映射见 `cmd_factory`。
     Factory {
@@ -156,6 +182,9 @@ impl SessionCmd {
                 expect_rev,
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
+            Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
+            Self::Interact { pos } => AuthorityCommand::Interact { pos },
+            Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {
                 kind,
                 slot,
@@ -169,6 +198,7 @@ impl SessionCmd {
                 button,
                 expect_rev,
             },
+            Self::Vault { pos, op } => AuthorityCommand::Vault { pos, op },
             Self::Factory {
                 pos,
                 kind,

@@ -1,5 +1,6 @@
 //! 发布测试用的最小宿主。
 use super::*;
+use mw_session::Config as SessionConfig;
 impl AuthorityState {
     pub(in crate::authority) fn for_test(
         world: World,
@@ -12,11 +13,12 @@ impl AuthorityState {
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
             chat: Default::default(),
+            angling: super::super::fishing::Angling::new(0),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
             dim_spawns: Default::default(),
-            landing: Default::default(),
+            sleepers: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),
             players: {
@@ -43,6 +45,11 @@ impl AuthorityState {
                 0,
                 &BTreeSet::new(),
                 Default::default(),
+            )
+            .unwrap(),
+            circuit: super::super::circuit::CircuitHost::open(
+                &mut mw_runtime::MemoryStore::default(),
+                blocks.names(),
             )
             .unwrap(),
             farm: None,

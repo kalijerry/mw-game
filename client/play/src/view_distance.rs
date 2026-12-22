@@ -8,6 +8,16 @@ impl VoxelGame {
         self.dim.streamer.set_view(radius_h, detail);
     }
 
+    /// 蓬松树叶画到水平多少个区块以内，0 为关。
+    pub fn set_bushy_leaves(&mut self, radius: i32) {
+        self.dim.streamer.set_bushy(radius);
+    }
+
+    /// 装饰草的三圈范围，见 [`mw_stream::cover_rings`]；全 0 为关。
+    pub fn set_ground_cover(&mut self, rings: mw_stream::CoverRings) {
+        self.dim.streamer.set_cover(rings);
+    }
+
     /// 当前水平加载半径（区块）。
     pub fn view_distance(&self) -> i32 {
         self.dim.streamer.view_radius()

@@ -11,17 +11,17 @@ use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct Grid {
-    spec: GridSpec,
+    pub(crate) spec: GridSpec,
     topo: Topology,
     layout: Arc<()>,
-    supply: Arc<()>,
+    pub(crate) supply: Arc<()>,
     detached: Option<slot::Detached>,
     /// Between `defer_topology` and `finish_topology`: whether an edit came in.
     deferred: Option<bool>,
     pub(crate) cycle: Option<Cycle>,
     fuel: Vec<Energy>,
     free: Vec<Power>,
-    stored: Vec<Energy>,
+    pub(crate) stored: Vec<Energy>,
 }
 
 impl Grid {
@@ -91,7 +91,7 @@ impl Grid {
         Ok(())
     }
 
-    fn rebuild_after_edit(&mut self) {
+    pub(crate) fn rebuild_after_edit(&mut self) {
         self.cycle = None;
         self.detached = None;
         self.layout = Arc::new(());
@@ -130,6 +130,17 @@ impl Grid {
         self.rebuild_after_edit();
     }
 
+    /// Change what a source can push: its port tier and output cap. Does nothing
+    /// if both are already so.
+    pub fn set_source_rating(&mut self, source: usize, tier: u8, max_output: Power) {
+        let s = &mut self.spec.sources[source];
+        if (s.port.tier, s.max_output) == (tier, max_output) {
+            return;
+        }
+        (s.port.tier, s.max_output) = (tier, max_output);
+        self.rebuild_after_edit();
+    }
+
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
         self.rebuild_after_edit();
@@ -163,13 +174,6 @@ impl Grid {
         self.free[source] = 0;
         self.rebuild_after_edit();
         std::mem::take(&mut self.fuel[source])
-    }
-
-    /// Take a store off the grid and return the energy it held.
-    pub fn retire_store(&mut self, store: usize) -> Energy {
-        self.spec.stores[store].port.node = usize::MAX;
-        self.rebuild_after_edit();
-        std::mem::take(&mut self.stored[store])
     }
 
     pub fn add_fuel(&mut self, source: usize, energy: Energy) {
@@ -210,14 +214,6 @@ impl Grid {
 
     pub fn stored(&self, store: usize) -> Energy {
         self.stored[store]
-    }
-
-    pub fn set_stored(&mut self, store: usize, energy: Energy) {
-        let value = energy.min(self.spec.stores[store].capacity);
-        if self.stored[store] != value {
-            self.stored[store] = value;
-            Arc::make_mut(&mut self.supply);
-        }
     }
 
     /// Dispatch using the default priority-preserving flow allocator.

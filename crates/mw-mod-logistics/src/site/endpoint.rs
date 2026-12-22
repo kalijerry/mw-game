@@ -80,7 +80,7 @@ pub(super) fn open(
 }
 
 /// 一格的存储句柄：`source` 是取货端时给出物品表大小，机器据此取货；箱子按接入方向取句柄。
-pub(super) fn open_store<C: ChestAccess>(
+pub fn open_store<C: ChestAccess>(
     factory: &Factory,
     chests: &mut C,
     world: &World,
@@ -89,7 +89,8 @@ pub(super) fn open_store<C: ChestAccess>(
     source: Option<u32>,
 ) -> Option<Shared<dyn ItemStore>> {
     if let Some(id) = factory.machines.machine_at(pos) {
-        return factory.machine_face_range(id, source.unwrap_or(0));
+        let side = mw_machine::face_toward(pos, peer);
+        return factory.sided_face(id, source.unwrap_or(0), side);
     }
     open(chests, world, pos, peer).map(|(_, store)| store)
 }

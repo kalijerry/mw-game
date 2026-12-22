@@ -1,0 +1,65 @@
+// 最高档第二步：按几何贴图给每个像素打一次光，写线性亮度。
+@group(1) @binding(0) var albedo_map: texture_2d<f32>;
+@group(1) @binding(1) var shape_map: texture_2d<f32>;
+@group(1) @binding(2) var light_map: texture_2d<f32>;
+@group(1) @binding(3) var material_map: texture_2d<f32>;
+@group(1) @binding(4) var depth_map: texture_depth_2d;
+
+// 从相机出发、不带世界坐标的镜头参数：离世界原点很远时也不丢精度。
+struct Lens {
+    corner: vec4<f32>, // 画面左上角方向，沿视线前进一格时的位移
+    right: vec4<f32>,  // 横穿整幅画面的位移
+    down: vec4<f32>,
+    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面；画水中倒影时 z 是真的视点高出多少，平时为 0
+}
+@group(0) @binding(1) var<uniform> lens: Lens;
+
+// 像素看到的点，相对相机。
+fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
+    return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead_of(depth);
+}
+
+// 深度换算成沿视线方向的格数。
+fn ahead_of(depth: f32) -> f32 {
+    return lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
+}
+
+// 深度取 1：深度测试只放过画了东西的像素。
+@vertex fn light_vs(@builtin(vertex_index) k: u32) -> @builtin(position) vec4<f32> {
+    return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
+}
+
+@fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = vec2<i32>(at.xy);
+    let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
+    let to = from_eye(uv, textureLoad(depth_map, p, 0));
+    let shape = textureLoad(shape_map, p, 0);
+    let lit = textureLoad(light_map, p, 0);
+    let mat = textureLoad(material_map, p, 0);
+    let shown = textureLoad(albedo_map, p, 0);
+    let code = u32(shown.a * 255. + 0.5);
+    let face = select(normal_of(code), unfold(shape.xy), code == TURNED);
+    let world = to + g.eye_time.xyz;
+    let v = -normalize(to);
+
+    var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
+    if mat.w > 0. {
+        skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
+    }
+    let ao = shape.z;
+    let lamps = near_lamps(skin, v, world, face, lit.y);
+    // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
+    let room = surrounding(skin.n, lit, ao)
+        + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
+    let around = room - lamp_light(lit.y) * (1. - lamps.rest) * ao;
+    var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
+    // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
+    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
+    if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
+        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * cloud_shade(world));
+    }
+    c += lamps.light * ao;
+    c += lamp_light(lit.y) * lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
+    c += skin.albedo * shining(lit.z);
+    return vec4(into_sky(c, to), 1.);
+}

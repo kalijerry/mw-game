@@ -1,4 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
+mod lift;
+mod logout;
 mod motion;
 mod transport;
 
@@ -97,6 +99,7 @@ impl AuthorityState {
             .filter_map(|(&id, p)| (!self.live(id, p)).then_some(id))
             .collect();
         for id in expired {
+            self.note_logout(id);
             self.leave(id);
         }
     }
@@ -176,7 +179,6 @@ impl AuthorityState {
                     budget: Budget::new(ms),
                 },
             );
-            self.landing.remove(&id);
             return Ok(Presence {
                 lease,
                 sequence: 0,
@@ -197,6 +199,7 @@ impl AuthorityState {
         );
         let Some(proposed) = input.pose else {
             let pose = p.pose;
+            self.note_logout(id);
             self.leave(id);
             return Ok(Presence {
                 lease,
@@ -207,10 +210,21 @@ impl AuthorityState {
         };
         if input != p.last_input {
             let from = p.pose.feet;
+            let creative = self
+                .players
+                .state
+                .core(id.0)
+                .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
             let budget = p
                 .budget
-                .consume(ms, from, proposed.feet)
-                .filter(|_| clear(self, ticket, from, proposed.feet));
+                .consume(ms, from, proposed.feet, creative)
+                .filter(|_| clear(self, ticket, from, proposed.feet))
+                .or_else(|| {
+                    // 升降台穿层：不沿途查碰撞，只核对两端与落点。
+                    let hop = lift::lift_hop(self, from, proposed.feet)
+                        && clear(self, ticket, proposed.feet, proposed.feet);
+                    hop.then(|| Budget::new(ms))
+                });
             let p = self.presence.0.get_mut(&id).unwrap();
             p.last_input = input;
             p.last_ms = now;
@@ -220,6 +234,7 @@ impl AuthorityState {
                 p.published = true;
                 self.active_players.insert(id, now);
                 self.grants.track_position(id, proposed.feet);
+                self.drag_boat(id, proposed.feet);
             }
         }
         Ok(Presence {
@@ -233,6 +248,15 @@ impl AuthorityState {
 
 #[cfg(test)]
 mod tests;
+
+impl AuthorityState {
+    /// 乘船的人走了，船跟着走。
+    fn drag_boat(&mut self, id: PlayerId, feet: [f32; 3]) {
+        let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
+        let wet = super::exec_boat::afloat(self, under);
+        self.wildlife.follow_rider(id.0, feet, |_| wet);
+    }
+}
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。

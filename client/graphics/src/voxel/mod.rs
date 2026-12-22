@@ -1,47 +1,81 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
+mod air;
 mod arena;
-#[doc(hidden)]
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+pub mod block_icon;
 mod chunk_store;
+mod chunk_table;
+mod clouds;
 pub mod compose;
+pub mod cull;
+mod deferred;
 mod dynamic;
+pub mod effects;
+mod energy;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
+mod geometry_group;
 mod gpu_buf;
+mod heavens;
+mod indirect;
+mod lamp_maps;
 pub mod layers;
+mod mirror;
+mod motion;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+mod pack_tiles;
+pub(crate) mod parts;
+pub(crate) mod pipeline_set;
 mod pipelines;
+mod quads;
+mod rain;
 mod range_alloc;
+mod select;
+#[cfg(test)]
+mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+#[cfg(test)]
+mod shadow_cache_tests;
+mod shadow_layer;
+mod sky_probe;
+mod spaces;
 mod stats;
+pub mod surface;
+pub(crate) mod surface_array;
+#[cfg(test)]
+mod surface_tests;
+mod swap;
 pub mod textures;
+mod water;
 
+pub(crate) use pipelines::origin_layout;
+pub use spaces::ShadowPace;
 pub use stats::VoxelStats;
 
-use arena::{Arena, Slice};
-use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use crate::pipeline::Output;
+use arena::Arena;
+use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
+use indirect::{indirect_buffer, IndirectBuffers};
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
-use std::collections::{HashMap, HashSet};
 use textures::TileSet;
 use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
 pub const INITIAL_DRAWN_CAP: usize = 4096;
-/// Initial capacity hint and caster limit for the dedicated shadow origins buffer.
-pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
-/// Byte size of one indirect indexed draw command.
-const INDIRECT_BYTES: u64 = std::mem::size_of::<DrawIndexedIndirectArgs>() as u64;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -56,75 +90,65 @@ struct Globals {
     horizon: [f32; 4],
     light_vp: [f32; 16],
     shadow: [f32; 4],
-}
-
-#[derive(Default)]
-struct GpuChunk {
-    revision: u64,
-    opaque: Option<Slice>,
-    translucent: Option<Slice>,
-}
-
-// 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
-struct IndirectBuffers {
-    shadow: GrowBuffer,
-    opaque: GrowBuffer,
-    translucent: GrowBuffer,
-}
-
-impl IndirectBuffers {
-    fn new(device: &Device) -> Self {
-        let buffer = |label, count| {
-            GrowBuffer::new(
-                device,
-                label,
-                INDIRECT_BYTES * count,
-                BufferUsages::INDIRECT | BufferUsages::COPY_DST,
-            )
-        };
-        Self {
-            shadow: buffer("shadow indirect", MAX_SHADOW as u64),
-            opaque: buffer("opaque indirect", INITIAL_DRAWN_CAP as u64),
-            translucent: buffer("translucent indirect", 1024),
-        }
-    }
+    far_vp: [f32; 16],
+    far: [f32; 4],
 }
 
 pub struct VoxelRenderer {
-    opaque: RenderPipeline,
-    translucent: RenderPipeline,
-    sky: RenderPipeline,
+    layouts: pipeline_set::Layouts,
+    pipelines: pipeline_set::PipelineSet,
+    /// 时域超分用的另一套管线，输出格式不同。
+    wide: Option<pipeline_set::PipelineSet>,
+    /// 这一帧用哪一套。
+    use_wide: bool,
+    /// 正在用的着色器包，换输出格式时按它重编管线。
+    pack: ShaderPack,
     globals: Buffer,
+    /// 这一帧写进 `globals` 的内容。
+    globals_now: Globals,
+    /// 镜头参数，第 0 组的第二项。
+    lens: Buffer,
+    /// 最高档的天空和主光，第 0 组的其余几项。
+    heavens: heavens::Heavens,
+    /// 最高档的几何贴图，按需建。
+    geometry: Option<deferred::Geometry>,
+    water: water::Wet,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
-    shadow_origins: GrowBuffer,
-    shadow_origin_group: BindGroup,
-    shadow_plan: BatchPlan,
-    shadow_cache: shadow_cache::ShadowCache,
-    shadow_dirty: bool,
+    /// 近处、远处两张阴影图各自的投射体。
+    casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
+    parts: parts::Parts,
     groups: [BindGroup; 3],
-    chunks: HashMap<[i32; 3], GpuChunk>,
+    /// 材质图，只有最高档读。
+    surfaces: surface_array::Surfaces,
+    chunks: ChunkTable,
+    spaces: spaces::Spaces,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
-    opaque_draw: Vec<[i32; 3]>,
-    opaque_draw_set: HashSet<[i32; 3]>,
-    opaque_plan: BatchPlan,
-    translucent_plan: BatchPlan,
+    /// 主画面的可见区块与批计划，跨帧沿用。
+    selection: select::Selection,
     indirect: Option<IndirectBuffers>,
     last_stats: VoxelStats,
+    /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
+    prepare_times: [std::time::Duration; 4],
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
-    srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    rain: rain::Rain,
+    energy: energy::Energy,
+    /// 天空有没有露出来，决定云图画多细。
+    sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
+    /// 开着的效果，低档和高档的着色器会看。
+    pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,
 }
@@ -135,8 +159,7 @@ impl VoxelRenderer {
     pub fn new(
         device: &Device,
         queue: &Queue,
-        format: TextureFormat,
-        samples: u32,
+        output: Output,
         mdi: bool,
         tiles: &TileSet,
         pack: &ShaderPack,
@@ -150,14 +173,16 @@ impl VoxelRenderer {
             );
         }
         let tiles = &layers.set;
-        let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
+        let indices = quads::index_buffer(device);
+        let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
-                if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
+                if pack.tier != pack::Tier::Baseline
+                    || pack.origin != ShaderPack::builtin().origin =>
             {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, format, samples, tiles, &builtin)?,
+                    pipelines::build(device, queue, output, tiles, &builtin)?,
                     builtin,
                 )
             }
@@ -165,11 +190,18 @@ impl VoxelRenderer {
         };
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
-        Ok(Self {
-            opaque: b.opaque,
-            translucent: b.translucent,
-            sky: b.sky,
+        let mut made = Self {
+            surfaces: surface_array::Surfaces::new(tiles, b.tiles),
+            layouts: b.layouts,
+            pipelines: b.pipelines,
+            wide: None,
+            use_wide: false,
             globals: b.globals,
+            globals_now: bytemuck::Zeroable::zeroed(),
+            lens: b.lens,
+            heavens: b.heavens,
+            geometry: None,
+            water: water::Wet::default(),
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -177,36 +209,37 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             origin_layout: b.origin_layout,
-            shadow_origins: GrowBuffer::from_existing(
-                b.shadow_origins,
-                ORIGIN_BYTES * MAX_SHADOW as u64,
-                "shadow chunk origins",
-                origin_usage,
-            ),
-            shadow_origin_group: b.shadow_origin_group,
-            shadow_plan: BatchPlan::default(),
-            shadow_cache: shadow_cache::ShadowCache::default(),
-            shadow_dirty: false,
+            casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            parts: parts::Parts::new(device),
             layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,
-            chunks: HashMap::new(),
-            arena: Arena::default(),
-            translucent_arena: Arena::default(),
+            chunks: ChunkTable::default(),
+            spaces: spaces::Spaces::new(b.rest),
+            arena: Arena::new("opaque vertex page", indices.clone()),
+            translucent_arena: Arena::new("translucent vertex page", indices),
             queue: queue.clone(),
-            opaque_draw: vec![],
-            opaque_draw_set: HashSet::new(),
-            opaque_plan: BatchPlan::default(),
-            translucent_plan: BatchPlan::default(),
+            selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
-            srgb: format.is_srgb(),
+            prepare_times: Default::default(),
             fog: [90., 150.],
             sky_override: None,
-            pack_origin: used.origin,
-        })
+            rain: rain::Rain::default(),
+            energy: Default::default(),
+            sky_probe: sky_probe::SkyProbe::new(device),
+            pack_origin: used.origin.clone(),
+            pack: used,
+            effects: effects::Effects::ALL,
+        };
+        let pack = made.pack.clone();
+        if let Err(e) = made.load_surfaces(device, &pack) {
+            eprintln!("显存装不下材质图，改用内置基础档：{e}");
+            made.set_pack(device, output, &ShaderPack::builtin())?;
+        }
+        Ok(made)
     }
 }

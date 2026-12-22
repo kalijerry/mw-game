@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use mw_items::DataError;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
+use mw_world::{BlockId, BlockRegistry, Registry, TextureLayout};
 
 use crate::shard::load_shard;
 use crate::shard_items::{item_key, INDUSTRY_GROUPS};
@@ -87,30 +87,25 @@ pub fn shell_blocks() -> Result<Vec<ShellBlock>, DataError> {
 
 /// 把机器壳追加到方块表末尾，返回新登记的编号。
 ///
-/// 表里已有的同名方块跳过，不改动。四套外观各占三个逻辑纹理槽，接在现有最高槽之后。
+/// 表里已有的同名方块跳过，不改动。每个方块各占三个逻辑纹理槽，接在现有最高槽之后，
+/// 资源包可以逐个换贴图；像素相同的贴图由渲染器合并，不多占显存。
 pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     let shells = shell_blocks().map_err(|e| e.0)?;
     let mut slots = reg.texture_slots();
-    let mut looks = std::collections::BTreeMap::new();
-    for look in [
-        ShellLook::Processing,
-        ShellLook::Generator,
-        ShellLook::Storage,
-        ShellLook::Structure,
-    ] {
-        looks.insert(look, slots.solid("shell", TextureLayout::Faced)?);
-    }
     let mut ids = Vec::new();
     for s in shells {
         if reg.lookup(&s.id).is_some() {
             continue;
         }
-        let mut def: BlockDef = looks[&s.look].clone();
-        def.name = s.id;
+        let mut def = slots.solid(&s.id, TextureLayout::Faced)?;
         def.usable = true;
         // 观察窗是透明的：不挡邻格的面，也不挡光之外的视线，能看见窗后部件的发光。
-        if s.key == "shell_window" {
+        if CLEAR_SHELLS.contains(&s.key.as_str()) {
             def.opaque = false;
+        }
+        if let Some((_, level, color)) = HOT_BLOCKS.iter().find(|h| h.0 == s.key) {
+            def.emission = *level;
+            def.emission_color = *color;
         }
         ids.push(reg.register(def)?);
     }
@@ -124,6 +119,20 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
     }
     Ok(ids)
 }
+
+/// 看得穿的外壳方块（不带 `base:`）。
+const CLEAR_SHELLS: [&str; 4] = [
+    "shell_window",
+    "plant_window_band",
+    "plant_truss",
+    "plant_glass",
+];
+
+/// 本身就发光的钢坯：键、亮度、颜色；与 `tools/pack_factory_shell.py` 的 `FACTORY_LIGHT` 一致。
+const HOT_BLOCKS: [(&str, u8, [u8; 3]); 2] = [
+    ("hot_steel", 13, [255, 138, 44]),
+    ("cooling_steel", 5, [224, 82, 42]),
+];
 
 /// 整体模型的整板外观方块（只给网格当贴图用）。
 pub const PLATE_BLOCK: &str = "base:plate_casing";
@@ -142,12 +151,13 @@ pub const CASING_PREFIXES: [&str; 4] = [
     "incinerator_large_liner",
 ];
 
-/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环的控制器与聚变环的环体段。
+/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环、池式大堆芯、整机汽轮机组的
+/// 控制器，以及聚变环的环体段与池式大堆芯的燃料格架。
 /// 变体按 [`mw_world::glow`] 的命名约定登记，设备成形与运转时由宿主换上。
 ///
 /// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体）：变体在工场的登记表里是本名的别名
 /// （`mw_machine::Factory::alias_block`），换外观不算机器变化，机器里的东西留着。
-pub const GLOW_PARTS: [&str; 22] = [
+pub const GLOW_PARTS: [&str; 25] = [
     "incinerator_large_controller_t3",
     "turbine_controller_t3",
     "enriched_reactor_controller_t4",
@@ -159,6 +169,9 @@ pub const GLOW_PARTS: [&str; 22] = [
     "fusion_ring_segment_t5",
     "fusion_ring_segment_t6",
     "fusion_ring_segment_t7",
+    "pool_core_controller_t6",
+    "pool_core_grid_t6",
+    "grand_turbine_controller_t6",
     "kiln_ctrl",
     "smelter_chamber",
     "smelter_controller_t1",
@@ -184,7 +197,11 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         let Some(base) = reg.lookup(&name).and_then(|id| reg.def(id).cloned()) else {
             continue;
         };
-        let light = if key.contains("segment") || key.starts_with("alarm_") {
+        let grid = key.starts_with("pool_core_grid");
+        let light = if grid {
+            // 池水会吸光，格架要够亮，蓝光才照得到水面。
+            14
+        } else if key.contains("segment") || key.starts_with("alarm_") {
             9
         } else {
             4
@@ -197,7 +214,7 @@ pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
             let mut def = base.clone();
             def.name = twin;
             def.emission = emission;
-            def.emission_color = if key.contains("segment") {
+            def.emission_color = if grid || key.contains("segment") {
                 [88, 200, 255]
             } else {
                 [126, 240, 255]

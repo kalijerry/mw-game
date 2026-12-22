@@ -30,6 +30,19 @@ pub struct DimensionInstance {
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
     pub(crate) actors: ActorsState,
+    /// 箱子域的页账本。
+    pub(crate) chest_pages: mw_save::paged::PageLedger,
+    /// 砂床与手艺簿，远程局为空。
+    pub(crate) casting: mw_casting::Beds,
+    pub(crate) village: mw_village::VillageState,
+    /// 信号电路，远程局为空。
+    pub(crate) circuit: crate::circuit::Circuits,
+    /// 附着空间（大环等），远程局为空。
+    pub(crate) spaces: crate::spaces::SpaceHost,
+    /// 没做完的工程，远程局为空。
+    pub(crate) works: crate::works::Works,
+    /// 指挥视角的切面。
+    pub(crate) cut: crate::cutaway::Cut,
 }
 
 impl DimensionInstance {
@@ -57,9 +70,20 @@ impl DimensionInstance {
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
+        let mesher = crate::water_tone::wrap(mesher, registry.as_ref(), seed);
+        let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
+        let cut = crate::cutaway::Cut::default();
+        let mesher = cut.wrap(mesher);
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            cut,
+            chest_pages: Default::default(),
+            casting: crate::casting::open(saving.as_deref()),
+            village: crate::village::open(saving.as_deref()),
+            circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
+            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
+            works: crate::works::Works::open(registry, saving.as_deref()),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -85,6 +109,13 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            chest_pages: Default::default(),
+            casting: Default::default(),
+            village: Default::default(),
+            circuit: Default::default(),
+            spaces: Default::default(),
+            works: Default::default(),
+            cut: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,

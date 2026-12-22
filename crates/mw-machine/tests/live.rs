@@ -2,6 +2,7 @@
 mod common;
 mod live {
     mod clients;
+    mod turns;
     mod wakeup;
 }
 use common::*;
@@ -139,6 +140,7 @@ fn last_partial_fuel_millisecond_uses_storage_then_pauses_until_refueled() {
                 charge: ChargeMode::FreeOnly,
                 priority: 2,
                 leak: 0,
+                shared: None,
             }],
             ..GridSpec::default()
         });

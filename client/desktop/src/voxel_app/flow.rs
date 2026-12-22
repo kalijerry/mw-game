@@ -1,8 +1,7 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
-use super::{Instant, Play};
-use mw_ui::UiAction;
-use winit::{event_loop::ActiveEventLoop, window::CursorGrabMode};
+use super::Play;
+use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
@@ -23,7 +22,7 @@ impl Play {
             // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
             self.keys.clear();
             self.sprint_tap = false;
-            self.ctrl = [false; 2];
+            self.input.clear();
             self.overlay.show_players = false;
         }
     }
@@ -40,83 +39,6 @@ impl Play {
         if !focused {
             self.grab(false);
             self.pad.reset();
-        }
-    }
-
-    /// 界面打开时释放鼠标，关闭后重新捕获；设置落盘；退出前存档。
-    pub(super) fn ui_action(&mut self, events: &ActiveEventLoop, action: UiAction) {
-        #[cfg(feature = "vault")]
-        self.vui.vault_action(&mut self.game, &action);
-        match action {
-            UiAction::Opened => self.grab(false),
-            UiAction::Closed => {
-                self.last = Instant::now();
-                self.grab(true);
-                self.save_settings_now();
-            }
-            UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
-            UiAction::SaveGame => self.save(),
-            UiAction::QuitToTitle => {
-                self.save_on_exit();
-                self.leave = true;
-            }
-            UiAction::ExitGame => {
-                self.save_on_exit();
-                events.exit();
-            }
-            #[cfg(feature = "factory")]
-            UiAction::ApplyTag(c) => {
-                let note = self.vui.apply_tag(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyTag(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::ApplyLists(c) => {
-                let note = self.vui.apply_lists(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyLists(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::SitePress(i) => {
-                if let Some(note) = self.vui.press_site(&mut self.game, i) {
-                    self.push_notice(note);
-                }
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::SitePress(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::ApplyRoute(c) => {
-                let note = self.vui.apply_route(&mut self.game, c);
-                self.push_notice(note);
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::ApplyRoute(_) => {}
-            #[cfg(feature = "factory")]
-            UiAction::Frequency { pos, spec } => {
-                if !self.vui.apply_frequency(&mut self.game, pos, spec) {
-                    self.push_notice(mw_ui::i18n::tr("ui.freq.failed"));
-                }
-            }
-            #[cfg(not(feature = "factory"))]
-            UiAction::Frequency { .. } => {}
-            // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
-            UiAction::VaultQuery(_)
-            | UiAction::VaultTake { .. }
-            | UiAction::VaultPutHeld
-            | UiAction::VaultPattern(_)
-            | UiAction::VaultCraft { .. }
-            | UiAction::DriveEject { .. }
-            | UiAction::DriveInsert { .. } => {}
-            UiAction::SettingsChanged(_) => self.apply_settings(),
-            // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
-            // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。
-            UiAction::Drop(stack) => {
-                if self.net.is_none() && !self.vui.swallow_drop(stack) {
-                    self.game.throw_stack(stack)
-                }
-            }
         }
     }
 
@@ -144,11 +66,17 @@ impl Play {
         self.push_notice(text);
     }
 
-    /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
-    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
-        let forward = self.game.player().look.direction();
-        self.game
-            .render_view(self.overlay.view, out.camera.eye, forward)
+    /// 渲染用的相机位置、朝向和上方：F5 的第三人称视角在这里换算，射线与交互不受影响。
+    /// 在大环上时，上方跟着脚下的地面走。
+    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
+        if let Some((eye, forward)) = self.command.camera() {
+            return [eye, forward, glam::Vec3::Y];
+        }
+        let level = (self.game.player().look.direction(), glam::Vec3::Y);
+        let (forward, up) = self.game.space_view().unwrap_or(level);
+        let mode = self.overlay.view;
+        let (eye, forward) = self.game.render_view(mode, out.camera.eye, forward);
+        [eye, forward, up]
     }
 
     /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
@@ -158,13 +86,24 @@ impl Play {
         cargo: Vec<mw_scene::scene::Cube>,
     ) -> Vec<mw_scene::scene::Cube> {
         use crate::debug_marks as dm;
-        let mut marks = super::view::marks(out, &self.game);
+        let mut marks = if self.command.active() {
+            self.command.cubes(&self.game)
+        } else {
+            super::view::marks(out, &self.game)
+        };
         marks.extend(cargo);
+        marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
+        #[cfg(feature = "factory")]
+        marks.extend(super::view::gap_cubes(self.vui.site_gaps()));
+        if let Some((min, max)) = self.game.build_outline() {
+            marks.extend(super::view::outline_cubes(min, max));
+        }
+        marks.extend(self.pinned_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
-        if self.overlay.view != mw_player::ViewMode::First {
+        if self.command.active() || self.overlay.view != mw_player::ViewMode::First {
             marks.extend(dm::body(feet, cfg.radius, cfg.height));
         }
         if self.overlay.debug && self.overlay.show_chunks {
@@ -175,6 +114,29 @@ impl Play {
             marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
         }
         marks
+    }
+
+    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方。开着窗口时不认。
+    pub(super) fn build_key(&mut self, key: Key) {
+        use mw_play::build_tool::BuildCommand as C;
+        if self.vui.ui.typing() || self.vui.ui.open() {
+            return;
+        }
+        if self.net.is_some() {
+            self.push_notice(mw_ui::i18n::tr_args(
+                "desk.net.cmd_unsupported",
+                &[("cmd", "blueprint")],
+            ));
+            return;
+        }
+        let command = match key {
+            Key::KeyB if self.keys.contains(&Key::ShiftLeft) => C::Clear,
+            Key::KeyB => C::Corner,
+            Key::KeyG => C::Copy,
+            Key::KeyH => C::Paste,
+            _ => C::ApplyRecipe,
+        };
+        self.game.request_build(command);
     }
 
     /// 生存模式下推进开局目标。
@@ -194,7 +156,7 @@ impl Play {
         self.overlay.update_goal(has, running);
     }
 
-    /// 管里在途的货，画成小方块。单机读本机工厂线，联机读服务端回来的位置。
+    /// 管里在途的货和机器改过的进出面。单机读本机工厂线，联机读服务端回来的。
     #[cfg(feature = "factory")]
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         let marks: Vec<_> = self
@@ -210,80 +172,13 @@ impl Play {
                 color: c.color,
             })
             .collect();
-        mw_scene::scene::cargo_cubes(&marks)
+        let mut cubes = mw_scene::scene::cargo_cubes(&marks);
+        cubes.extend(super::view::face_cubes(&self.game.face_marks()));
+        cubes
     }
 
     #[cfg(not(feature = "factory"))]
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         Vec::new()
     }
-
-    /// 把帧率和 F3 面板的世界信息行交给 HUD。
-    pub(super) fn finish_hud(
-        &self,
-        hud: &mut crate::overlay::HudInfo<'_>,
-        out: &mw_play::FrameOutput,
-    ) {
-        use mw_ui::i18n::{tr, tr_args};
-        self.show_fps(hud);
-        hud.prompt_hint = Some(mw_ui::hud_hint(
-            self.pad.prompt_mode(),
-            &self.vui.ui.ui.settings.keys,
-            &self.vui.ui.ui.settings.pad_binds,
-        ));
-        if !self.overlay.debug {
-            return;
-        }
-        hud.extra
-            .push(super::status::threads_line(&self.game, self.thread_auto));
-        if let Some(vs) = self.gpu.voxel_stats() {
-            hud.extra.push(super::status::render_stats_line(vs));
-        }
-        let view = match self.overlay.view {
-            mw_player::ViewMode::First => "desk.flow.view_first",
-            mw_player::ViewMode::Back => "desk.flow.view_back",
-            mw_player::ViewMode::Front => "desk.flow.view_front",
-        };
-        let view = tr(view);
-        hud.extra
-            .push(tr_args("desk.flow.view_line", &[("view", &view)]));
-        let head = self.game.player().camera().eye.floor().as_ivec3();
-        if let Some(l) = self.game.light_at(head) {
-            let (sky, block) = (l.sky.to_string(), l.block.to_string());
-            hud.extra.push(tr_args(
-                "desk.flow.light_line",
-                &[("sky", &sky), ("block", &block)],
-            ));
-        }
-        if let Some(biome) = self.game.biome_name_at(head) {
-            hud.extra
-                .push(tr_args("desk.flow.biome_line", &[("biome", biome)]));
-        }
-        let phase_key = if self.overlay.clock.is_day() {
-            "desk.hud.day"
-        } else {
-            "desk.hud.night"
-        };
-        let (weather, phase) = (self.game.weather_id(), tr(phase_key));
-        hud.extra.push(tr_args(
-            "desk.flow.env_line",
-            &[("weather", &weather), ("phase", &phase)],
-        ));
-        if let Some(hit) = out.target {
-            let name = self.game.block_name_at(hit.cell).unwrap_or_default();
-            let c = hit.cell;
-            let (x, y, z) = (c.x.to_string(), c.y.to_string(), c.z.to_string());
-            let args = [("name", name.as_str()), ("x", &x), ("y", &y), ("z", &z)];
-            hud.extra.push(tr_args("desk.flow.target_line", &args));
-        }
-        let (chunks, hitbox) = (on(self.overlay.show_chunks), on(self.overlay.show_hitbox));
-        hud.extra.push(tr_args(
-            "desk.flow.debug_keys",
-            &[("chunks", &chunks), ("hitbox", &hitbox)],
-        ));
-    }
-}
-
-fn on(v: bool) -> String {
-    mw_ui::i18n::tr(if v { "desk.flow.on" } else { "desk.flow.off" })
 }

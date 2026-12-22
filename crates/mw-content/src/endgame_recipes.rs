@@ -53,6 +53,66 @@ pub fn basalt_item_rows() -> Vec<Value> {
     ]
 }
 
+/// 三档批量钻机的物品与方块键。
+pub const DRILL_KEYS: [&str; 3] = ["bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3"];
+/// 批量钻机的装配工位。
+const DRILL_STATION: &str = "assembler";
+/// 装配机不在平衡表里：每件固定 4 秒、一档功率（暂定）。
+const ASSEMBLE_MS: u64 = 4_000;
+/// 三档批量钻机的暂定装配配方 `(产出, 配料)`：致密核做主料，高档吃低档。
+const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
+    (
+        "bulk_drill_t1",
+        [("dense_core_iron", 1), ("dense_core_copper", 1)],
+    ),
+    (
+        "bulk_drill_t2",
+        [("bulk_drill_t1", 4), ("dense_core_coal", 1)],
+    ),
+    (
+        "bulk_drill_t3",
+        [("bulk_drill_t2", 4), ("dense_core_quartz", 1)],
+    ),
+];
+/// 三档并行熔炉控制器与机壳的物品与方块键。
+pub const BULK_FURNACE_KEYS: [&str; 4] = [
+    "bulk_furnace_t1",
+    "bulk_furnace_t2",
+    "bulk_furnace_t3",
+    "bulk_furnace_casing",
+];
+/// 并行熔炉的暂定装配配方，每项 `(产出, 配料)`。
+const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 4] = [
+    (
+        "bulk_furnace_t1",
+        [("dense_core_nickel", 1), ("dense_core_zinc", 1)],
+    ),
+    (
+        "bulk_furnace_t2",
+        [("bulk_furnace_t1", 4), ("dense_core_tin", 1)],
+    ),
+    (
+        "bulk_furnace_t3",
+        [("bulk_furnace_t2", 4), ("dense_core_gold", 1)],
+    ),
+    (
+        "bulk_furnace_casing",
+        [("iron_ingot", 16), ("copper_ingot", 8)],
+    ),
+];
+
+/// 批量钻机的放置物品行（暂定新方块，方块由终局包登记）。
+pub fn bulk_drill_item_rows() -> Vec<Value> {
+    ["一型", "二型", "三型"]
+        .iter()
+        .enumerate()
+        .map(|(i, mark)| {
+            json!({"key": format!("bulk_drill_t{}", i + 1), "name": format!("批量钻机{mark}"),
+                   "category": "device", "max_stack": 64, "color": 9_211_020})
+        })
+        .collect()
+}
+
 /// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
 pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     let mut out = Vec::new();
@@ -116,15 +176,48 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             "energy": energy_for(b, SYNTH_MS),
         }));
     }
+    let machines = DRILL_RECIPES.iter().chain(&BULK_FURNACE_RECIPES);
+    let machines = machines.map(|(made, inputs)| (*made, inputs.to_vec()));
+    for (made, inputs) in machines.chain(crate::endgame_scale::recipes()) {
+        out.push(json!({
+            "id": format!("{PROVISIONAL_PREFIX}endgame_{made}"),
+            "station": DRILL_STATION,
+            "output": stack(made, 1),
+            "inputs": inputs.iter().map(|(k, n)| stack(k, *n)).collect::<Vec<_>>(),
+            "time_ms": ASSEMBLE_MS,
+            "energy": ASSEMBLE_MS / crate::shard_items::STEP_MS,
+        }));
+    }
     Ok(out)
+}
+
+/// 并行熔炉的物品行。
+pub fn bulk_furnace_item_rows() -> Vec<Value> {
+    [
+        "并行熔炉一型",
+        "并行熔炉二型",
+        "并行熔炉三型",
+        "并行熔炉机壳",
+    ]
+    .iter()
+    .zip(BULK_FURNACE_KEYS)
+    .map(|(name, key)| {
+        json!({"key": key, "name": name, "category": "device", "max_stack": 64,
+                   "color": 9_211_020})
+    })
+    .collect()
 }
 
 /// 把终局机器配方追加到物品表；终局物品须已先追加。返回追加的配方数。
 pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError> {
     let recipes = endgame_recipes()?;
     let n = recipes.len();
+    let mut items = basalt_item_rows();
+    items.extend(bulk_drill_item_rows());
+    items.extend(bulk_furnace_item_rows());
+    items.extend(crate::endgame_scale::item_rows());
     catalog.append(
-        &json!({ "items": basalt_item_rows() }).to_string(),
+        &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
     Ok(n)

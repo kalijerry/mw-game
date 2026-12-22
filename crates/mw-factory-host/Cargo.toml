@@ -6,13 +6,19 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-circuit = { path = "../mw-circuit" }
+mw-controller.workspace = true
+mw-program.workspace = true
+mw-filter.workspace = true
 mw-mod-research.workspace = true
 mw-gridstore.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true
+mw-camera = { path = "../mw-camera" }
 mw-mod-camera.workspace = true
 mw-mod-endgame-site.workspace = true
+mw-worldgen.workspace = true
 mw-mod-factory.workspace = true
 mw-mod-fluidfield.workspace = true
 mw-mod-logistics.workspace = true

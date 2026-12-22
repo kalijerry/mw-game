@@ -32,7 +32,11 @@ pub(crate) struct BaseState {
     pub recipes: Arc<RecipeRegistry>,
     pub disposals: mw_mod_containers::disposal::Disposals,
     pub chests: Chests,
+    /// 容器归属与锁。玩家动作每次都要读，单独放，不跟着箱子表走。
+    pub locks: mw_mod_containers::Locks,
     pub furnaces: Furnaces,
+    /// 被信号停住的漏斗，由电路每次推进后写入。
+    pub hopper_stops: crate::hopper::Stops,
     pub loose: Loose,
 }
 
@@ -51,8 +55,15 @@ impl BaseState {
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
         let mut disposals = Default::default();
+        let mut locks = Default::default();
         if let Some(saving) = saving.as_deref_mut() {
-            crate::container_migration::load(saving, registry, &mut chests, &mut furnaces)?;
+            crate::container_migration::load(
+                saving,
+                registry,
+                &mut chests,
+                &mut locks,
+                &mut furnaces,
+            )?;
             use mw_mod_containers::disposal::{Disposals, DISPOSAL_STATE};
             if let Some(data) = saving.with_store(|store| {
                 crate::container_migration::read(store, &saving.dir, DISPOSAL_STATE)
@@ -66,7 +77,9 @@ impl BaseState {
             recipes,
             disposals,
             chests,
+            locks,
             furnaces,
+            hopper_stops: Default::default(),
             loose,
         })
     }

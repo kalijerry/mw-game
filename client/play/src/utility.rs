@@ -1,7 +1,7 @@
 //! 实用方块的宿主适配：升降台、弹跳垫、门铃。薄适配，规则在 `mw-mod-blocks::utility`。
 //!
 //! 升降台与弹跳垫按帧看玩家脚下，门铃走右键。保险箱、疗养垫、滑翔翼、海绵与液位显示板暂未接。
-//! 联机时这些方块仍由服务端裁决，本机暂不预测。
+//! 联机时位移照常由本机发起，服务端在位姿核对里认可升降台的跨层移动。
 
 use crate::game::VoxelGame;
 use glam::Vec3;
@@ -15,6 +15,16 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 pub(crate) struct UtilityState {
     /// 上一帧是否按着潜行：下行只在按下的那一帧触发。
     sneaking: bool,
+    /// 抛出去还没收回的鱼竿。
+    pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
+    /// 敲过几次青铜钟，以及最近敲的那口的中心。
+    pub(crate) rung: (u32, [f32; 3]),
+    /// 本帧右键打开的砂床，等界面取走。
+    pub(crate) casting: Option<BlockPos>,
+    /// 本帧右键找的村民，等界面取走。
+    pub(crate) trading: Option<u64>,
+    /// 正在变色的篝火。
+    pub(crate) flames: Vec<crate::bucket_use::campfire::Burning>,
 }
 
 /// 站稳后脚底比薄板顶高出的距离，格。
@@ -43,7 +53,13 @@ impl VoxelGame {
         };
         if let Some(y) = lift_to(world, &*reg, pad, dir) {
             let at = self.player.body.pos;
-            self.teleport(Vec3::new(at.x, y as f32 + PAD_TOP, at.z));
+            let to = Vec3::new(at.x, y as f32 + PAD_TOP, at.z);
+            // 联机局不走管理传送：位置随下一次上报由服务端按升降台规则核对。
+            if self.remote_edits.is_some() {
+                self.player.teleport(to);
+            } else {
+                self.teleport(to);
+            }
         }
     }
 

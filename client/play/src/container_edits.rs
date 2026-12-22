@@ -1,6 +1,7 @@
 //! 无损掉落可用前，所有逐格写入口都受同一保护。只有主动拆除能先把数据栈转入背包。
 use crate::chests::{Chest, SharedChest};
-use crate::furnaces::{Furnace, SharedFurnace, FURNACE_SLOTS};
+use crate::furnaces::FurnaceCell;
+use crate::furnaces::{SharedFurnace, FURNACE_SLOTS};
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
@@ -20,7 +21,7 @@ pub(crate) fn after_events(world: &World, events: &[WorldEvent], at: BlockPos) -
 
 enum Entry {
     Chest(Weak<RwLock<Chest>>),
-    Furnace(Weak<RwLock<Furnace>>),
+    Furnace(Weak<FurnaceCell>),
 }
 
 fn plain(stack: &ItemStack) -> bool {
@@ -102,12 +103,19 @@ pub(crate) fn transfer(
     })
 }
 
+impl crate::dimension::DimensionInstance {
+    /// 让本维度的世界在写入容器格前核对锁和带数据的物品。每个维度各有一份世界，都要装。
+    pub(crate) fn install_container_guards(&mut self) {
+        let base = &self.simulation.state().base;
+        base.chests
+            .guards
+            .install(self.streamer.world_mut(), &base.locks);
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        let chests = &self.dim.simulation.state().base.chests;
-        chests
-            .guards
-            .install(self.dim.streamer.world_mut(), &chests.locks);
+        self.dim.install_container_guards();
         self
     }
 
@@ -118,7 +126,6 @@ impl VoxelGame {
     ) -> bool {
         let base = &self.dim.simulation.state().base;
         if base
-            .chests
             .locks
             .get([at.x, at.y, at.z])
             .is_some_and(|a| a.locked())

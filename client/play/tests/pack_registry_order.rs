@@ -53,8 +53,18 @@ fn item_order_matches_direct_calls() {
         }
     }
 
+    // 魔法生存配方紧跟魔法分片物品。
+    direct
+        .append(
+            r#"{"items":[]}"#,
+            include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
+        )
+        .unwrap();
+
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
+    mw_packs::command_post::append_item(&mut direct).unwrap();
+    mw_packs::rack::append_items(&mut direct).unwrap();
 
     let plan = plan();
     let mut via = via_base(&plan);
@@ -110,7 +120,7 @@ fn block_order_matches_direct_calls() {
     .unwrap();
     // 方块状态包：先改关状态的交互与遮挡标志（布帘与摆门不挡路），再按固定顺序在末尾追加“开”状态。
     // 名单与顺序按设计逐个写出，不取自被测实现。
-    const DOORS: [&str; 10] = [
+    const DOORS: [&str; 11] = [
         "door_wood",
         "door_steel",
         "hatch_wood",
@@ -121,6 +131,7 @@ fn block_order_matches_direct_calls() {
         "door_sliding",
         "door_shutter",
         "curtain",
+        "cleanroom_door",
     ];
     for key in DOORS {
         let id = direct.lookup(&format!("base:{key}")).unwrap();
@@ -169,6 +180,8 @@ fn block_order_matches_direct_calls() {
         ("catwalk_stair_titanium", true),
         ("floodlight", true),
         ("ceiling_lamp", false),
+        ("lamp_post", true),
+        ("strip_light", false),
         ("grow_lamp", false),
         ("uv_lamp", false),
     ] {
@@ -203,6 +216,17 @@ fn block_order_matches_direct_calls() {
             })
             .unwrap();
     }
+    // 小模型方块（树苗、地毯、按钮等）：不挡路、不遮挡。
+    for key in mw_mod_blocks::SMALL {
+        if let Some(id) = direct.lookup(&format!("base:{key}")) {
+            direct
+                .update(id, |d| {
+                    d.opaque = false;
+                    d.solid = false;
+                })
+                .unwrap();
+        }
+    }
     // 宝库谜题：先改占位方块的标志，再在末尾追加朝向与通电状态（沿用已改过的定义）。
     use mw_mod_blocks::puzzles as pz;
     for key in pz::WIRES.iter().chain(&pz::CRACKED).chain(&[pz::CROSS]) {
@@ -232,6 +256,9 @@ fn block_order_matches_direct_calls() {
         direct.register(def).unwrap();
     }
     mw_packs::camera::register_block(&mut direct).unwrap();
+    mw_packs::command_post::register_block(&mut direct).unwrap();
+    mw_packs::expedition::register_blocks(&mut direct).unwrap();
+    mw_packs::rack::register_block(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;
     let (reg, plan) = (mw_packs::builtin(), plan());

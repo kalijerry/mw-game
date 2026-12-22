@@ -13,6 +13,7 @@ use std::path::Path;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
 pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    st.note_positions();
     if let Some(web) = &st.srv_world.web {
         web.shared().save();
     }
@@ -37,6 +38,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
+        .and_then(|()| st.circuit.save(&mut store))
         .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
         .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
         .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))

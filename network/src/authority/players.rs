@@ -71,6 +71,13 @@ impl Players {
         self.state.rev(player.0)
     }
 
+    /// 当前背包第 `slot` 格里的物品内容。
+    pub(super) fn held_in(&self, player: PlayerId, slot: u16) -> Option<mw_vault_host::Carried> {
+        let core = self.state.core(player.0)?;
+        let stack = core.active().inv.get(usize::from(slot))?;
+        Some(mw_vault_host::Carried::of(self.registry(), stack))
+    }
+
     /// 玩家入场：用已存分片或新建的状态。已在场则不变。
     pub(super) fn admit(
         &mut self,
@@ -122,6 +129,23 @@ impl Players {
         let mut stage = PlayerStage::default();
         PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
             .map_err(|r| anyhow!("rejected: {r:?}"))?;
+        Ok(stage)
+    }
+
+    /// 几步背包操作记进同一份差量，任何一步做不成整份作废。
+    pub(super) fn plan_all(&self, player: PlayerId, ops: Vec<Op>) -> Result<PlayerStage> {
+        let mut stage = PlayerStage::default();
+        for op in ops {
+            let intent = Intent {
+                player: player.0,
+                expect_rev: None,
+                op,
+            };
+            let checked = PlayerDomain::check(&self.state, &intent)
+                .map_err(|r| anyhow!("rejected: {r:?}"))?;
+            PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
+                .map_err(|r| anyhow!("rejected: {r:?}"))?;
+        }
         Ok(stage)
     }
 

@@ -132,6 +132,31 @@ impl GameplayPack for FarmPack {
                 }
                 InteractionOutcome::Ignored
             }
+            Some(UseKind::PlantSapling(sapling)) => {
+                let above = pos.offset([0, 1, 0]);
+                let Some(block) = ctx.registry.lookup(sapling) else {
+                    return InteractionOutcome::Ignored;
+                };
+                if ctx.world.block(above) != Some(AIR) || !ctx.consume_held(1) {
+                    return InteractionOutcome::Ignored;
+                }
+                ctx.world.set_block(above, block);
+                self.host.plant_sapling(above, ctx.now_ms);
+                InteractionOutcome::Consumed
+            }
+            Some(UseKind::Feed) => {
+                let farm_pos = match crop_stage_of(&name) {
+                    Some(_) => pos.offset([0, -1, 0]),
+                    None => pos,
+                };
+                refresh_cell(&mut self.host, ctx, farm_pos);
+                if !self.host.feed(farm_pos, ctx.now_ms) {
+                    return InteractionOutcome::Ignored;
+                }
+                ctx.consume_held(1);
+                refresh_cell(&mut self.host, ctx, farm_pos);
+                InteractionOutcome::Consumed
+            }
             None => InteractionOutcome::Ignored,
         }
     }

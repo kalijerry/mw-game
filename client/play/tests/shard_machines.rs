@@ -48,8 +48,8 @@ fn provisional_machine_recipes_reach_the_crusher_station() {
         .iter()
         .filter(|r| r.id.starts_with("shardm_") && r.station == "crusher")
         .count();
-    // 分片目录里压碎机配方共 140 条，加终局的粉碎冷却玄武岩 1 条。
-    assert_eq!(n, 141);
+    // 分片目录里压碎机配方共 140 条，加终局的粉碎冷却玄武岩 1 条，原料来源出粉 4 条。
+    assert_eq!(n, 145);
 }
 
 mod shell_machine_line {
@@ -84,6 +84,8 @@ mod shell_machine_line {
         let made = grid.craft_once(&recipes).expect("材料齐全应能合成");
         assert_eq!(items.get(made.item).key, "press_t2");
 
+        // 工场按内容注册表的编号运转（不含农牧包），灌料和数成品要用同一份编号。
+        let (items, recipes) = mw_content::default_items().unwrap();
         let reg = registry();
         let mut ind = Industry::new(&reg).unwrap();
         // 日出后才有光：先把游戏时间推到白天，再放方块。

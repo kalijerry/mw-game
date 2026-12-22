@@ -15,7 +15,7 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         self.times.begin();
         // 死着时输入全部作废，只保留视角转动，与单机一致。
-        let mut input = self.gate_input(*input);
+        let mut input = self.ride(self.gate_input(*input), dt);
         let mut main_hand = true;
         let held = match survival.as_deref_mut() {
             Some(s) => {
@@ -43,16 +43,56 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
+        // 移动由本机走、服务端核对位姿，升降台与弹跳垫在这里起作用。
+        self.tick_lift(&out.report);
+        if let Some(landing) = out.report.landed {
+            self.bounce_on_pad(&landing);
+        }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
-        let used = self.pick_remote_use(out.action);
+        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
+        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
+        if self.pick_remote_feed(&input, &out, holding) {
+            out.action = None;
+        }
+        let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
+        if boat {
+            out.action = None;
+        }
+        if self.pick_remote_light(out.action, out.target, held) {
+            out.action = None;
+        }
+        let used = boat || self.pick_remote_use(out.action);
+        // 门铃没有状态，只在本机提示。
+        let mut notes = Vec::new();
+        let used = used
+            || matches!(out.action, Some(UseAction::Use(c))
+                if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
+        let used =
+            used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
+        #[cfg(feature = "farm")]
+        let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }
+        // 空手点没搭完的多方块控制器：和单机一样开清单。
+        #[cfg(feature = "factory")]
+        if let Some(hit) = out
+            .target
+            .filter(|_| input.use_pressed && out.action.is_none() && held.is_none())
+        {
+            let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            if self.controller_here(at) {
+                ask.opened = Some(at);
+            }
+        }
+        #[cfg(feature = "factory")]
+        self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask);
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);
@@ -80,8 +120,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
-        #[cfg(not(feature = "factory"))]
-        drop(events);
+        self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life
@@ -97,12 +136,14 @@ impl VoxelGame {
                 holding: name,
                 drops: vec![],
                 opened: ask.opened,
-                opened_vault: None,
-                notices: vec![],
+                opened_vault: ask.vault,
+                notices: notes,
                 chest: ask.chest,
                 furnace: ask.furnace,
                 #[cfg(feature = "factory")]
                 sorter: None,
+                #[cfg(feature = "factory")]
+                cover: None,
                 #[cfg(feature = "factory")]
                 tank: ask.tank,
                 #[cfg(feature = "factory")]

@@ -20,16 +20,28 @@ impl VoxelGame {
                 f.industry.is_machine(p)
                     || f.industry.is_generator(p)
                     || f.industry.is_meter(p)
+                    || f.industry.storage_status(p).is_some()
                     || f.is_outage_recorder(p)
+                    || f.pumped_at(p).is_some()
                     || self.is_frequency_chest(p)
             })
             .map(|_| p)
+            // 联机局的本地工厂不一定认得蓄能站，按方块名放行，内容向服务端查。
+            .or_else(|| self.is_pumped_controller(p).then_some(p))
+            // 没搭完的多方块控制器：开缺料清单。
+            .or_else(|| self.structure_plan(p).map(|_| p))
     }
 
     /// 方块判断不依赖本地工厂，远端局也可使用。
     pub fn is_frequency_chest(&self, p: BlockPos) -> bool {
         self.registry()
             .lookup("base:freq_chest")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
+    fn is_pumped_controller(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:pumped_station_controller_t2")
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
@@ -68,19 +80,4 @@ pub(crate) fn use_pouch(input: &mut FrameInput, s: Option<&Survival<'_>>) -> boo
         return std::mem::take(&mut input.use_pressed);
     }
     false
-}
-
-impl crate::production::PlayState {
-    pub(crate) fn remove_frequency_entries(&mut self, events: &[mw_world::WorldEvent]) {
-        if let Some(f) = &mut self.factory {
-            f.remove_frequency_entries(events);
-        }
-    }
-}
-
-/// 箱子被挖掉或换成别的方块后，清掉它在同频入口名单里的登记。
-pub(crate) fn forget_entries(simulation: &mut crate::host::Host, events: &[mw_world::WorldEvent]) {
-    if let Some(state) = simulation.edit(mw_mod_machine::MACHINE_ID) {
-        state.remove_frequency_entries(events);
-    }
 }

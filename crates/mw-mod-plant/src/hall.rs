@@ -3,32 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Formed, RoomId};
-use mw_plant_hall::{
-    census, chips_per_batch, evaluate, Air, Assessment, Capability, Missing, Points,
-};
-use mw_plant_line::{Conditions, Line, Port, Res, TICK_MS};
-use mw_world::{BlockAccess, BlockPos};
+use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
+use mw_plant_line::{Conditions, Line, Port, Res, Stock, TICK_MS};
+use mw_world::BlockPos;
 
 use crate::catalog::{Catalog, Part};
-
-/// 出入口种类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum PortKind {
-    /// 进料。
-    In,
-    /// 出料。
-    Out,
-    /// 能量。
-    Power,
-}
-
-/// 宿主对出入口实物的访问。
-pub trait HallIo {
-    /// 取走进料口里至多 `max` 个（件或毫升），返回取到的物料。
-    fn pull(&mut self, port: BlockPos, max: u64) -> Vec<(Res, u64)>;
-    /// 向出料口放货，返回实际放下的数量。
-    fn push(&mut self, port: BlockPos, res: Res, n: u64) -> u64;
-}
+use crate::survey::Survey;
+use crate::view::{HallIo, PortKind};
 
 /// 每个进料口或出料口每秒通过量（暂定）。
 pub(crate) const PORT_RATE: u64 = 64;
@@ -36,33 +17,6 @@ pub(crate) const PORT_RATE: u64 = 64;
 pub(crate) const BUFFER: u64 = 4096;
 /// 过滤风量每这么多点耗一单位电（暂定）。
 const AIRFLOW_PER_POWER: u64 = 1000;
-
-/// 只读查询结果。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HallView {
-    /// 终端位置。
-    pub terminal: BlockPos,
-    /// 是否正在重检（在制批次继续，不开新批）。
-    pub checking: bool,
-    /// 当前是否成形。
-    pub formed: bool,
-    /// 缺口坐标。
-    pub gaps: Vec<BlockPos>,
-    /// 缺项。
-    pub missing: Vec<Missing>,
-    /// 洁净度百分比。
-    pub cleanliness: u8,
-    /// 开工要求的洁净度。
-    pub required: u8,
-    /// 嵌套层数。
-    pub depth: usize,
-    /// 台数。
-    pub devices: u64,
-    /// 在制批数。
-    pub busy: u64,
-    /// 满载用电。
-    pub demand: u64,
-}
 
 pub(crate) struct Hall {
     pub kind: usize,
@@ -79,8 +33,20 @@ pub(crate) struct Hall {
     pub line: Line,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
-    /// 内部方块变过，需要重新汇总。
+    /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
+    pub power: Option<u64>,
+    /// 内部形状变过，要从头清点。
     pub stale: bool,
+    /// 只有几格部件（见 `edits`）或嵌套层数变过，改那几格就行。
+    pub dirty: bool,
+    /// 还没做完的清点；做完之前不开新批。
+    pub survey: Option<Survey>,
+    /// 上次汇总时没载入的一格；它载入后要再汇总一次。
+    pub waiting: Option<BlockPos>,
+    /// 上次汇总之后改过的部件。漏着的时候不汇总，改完又流出的格要靠它才知道变成了什么。
+    pub edits: BTreeMap<BlockPos, Option<Part>>,
+    /// 上次汇总到的能力点来源，区块不在场时沿用。
+    pub providers: BTreeMap<BlockPos, (Capability, u64)>,
 }
 
 impl Hall {
@@ -99,59 +65,51 @@ impl Hall {
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
             saved_line: None,
+            power: None,
             stale: false,
+            dirty: false,
+            survey: None,
+            waiting: None,
+            edits: BTreeMap::new(),
+            providers: BTreeMap::new(),
         }
     }
 
-    /// 重新汇总能力点、设备与出入口。区块未加载时保持原状。
-    pub fn survey<W: BlockAccess + ?Sized>(&mut self, world: &W, catalog: &Catalog) {
-        let Some(formed) = &self.formed else {
-            return;
-        };
-        let mut ports = BTreeMap::new();
-        let mut devices = BTreeMap::new();
-        let points: Points = census(&formed.interior, |pos| {
-            match catalog.part(world.block(pos)?)? {
-                Part::Provider {
-                    capability, amount, ..
-                } => return Some((capability, amount)),
-                Part::Port(kind) => {
-                    ports.insert(pos, kind);
-                }
-                Part::Device(index) => {
-                    devices.insert(pos, index);
-                }
-                _ => {}
-            }
-            None::<(Capability, u64)>
-        });
-        self.open_doors = formed
-            .doors
-            .iter()
-            .copied()
-            .filter(|&p| {
-                let part = world.block(p).and_then(|b| catalog.part(b));
-                part == Some(Part::Door { open: true })
-            })
-            .collect();
-        let Some(hall) = catalog.halls.get(self.kind) else {
-            return;
-        };
-        self.assessment = Some(evaluate(hall, &formed.interior, &points, self.depth));
-        self.sync_devices(catalog, devices);
-        let count = |k| ports.values().filter(|&&v| v == k).count() as u64;
-        self.line.intake.per_second = count(PortKind::In) * PORT_RATE;
-        self.line.output.per_second = count(PortKind::Out) * PORT_RATE;
-        self.ports = ports;
-        if let Some(bytes) = self.saved_line.take() {
-            if let Err(e) = self.line.restore(&bytes) {
-                eprintln!("厂房生产状态读不出，已跳过：{e}");
-            }
-        }
-        self.stale = false;
+    /// 漏了：不再成形，洁净度清零。
+    pub fn breach(&mut self, gaps: Vec<BlockPos>) {
+        self.gaps = gaps;
+        self.formed = None;
+        self.survey = None;
+        self.air.breach();
     }
 
-    fn sync_devices(&mut self, catalog: &Catalog, devices: BTreeMap<BlockPos, usize>) {
+    /// 终端拆掉时厂内的全部实物。读档后还没等到设备的，先按设备表接回生产状态再清点。
+    pub fn dismantle(mut self, catalog: &Catalog) -> Stock {
+        self.restore_line(catalog);
+        self.line.dismantle()
+    }
+
+    /// 接回存档里的生产状态。设备已经拆掉的批次把投料退回库存，不丢。
+    pub(crate) fn restore_line(&mut self, catalog: &Catalog) {
+        let Some(bytes) = self.saved_line.take() else {
+            return;
+        };
+        // 每种设备先临时放一台，让每一批都有工位组可回；撤掉时多出来的批次自动退料。
+        let stand_in = |i: usize| [i as i32, i32::MIN, 0];
+        for (i, spec) in catalog.devices.iter().enumerate() {
+            let _ = self
+                .line
+                .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+        }
+        if let Err(e) = self.line.restore(&bytes) {
+            eprintln!("厂房生产状态读不出，已跳过：{e}");
+        }
+        for i in 0..catalog.devices.len() {
+            self.line.remove_device(stand_in(i));
+        }
+    }
+
+    pub(crate) fn sync_devices(&mut self, catalog: &Catalog, devices: BTreeMap<BlockPos, usize>) {
         let key = |p: BlockPos| [p.x, p.y, p.z];
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
@@ -223,6 +181,7 @@ impl Hall {
 
     /// 推进一刻。`power` 是本刻实得电力。
     pub fn tick(&mut self, catalog: &Catalog, checking: bool, power: u64, io: &mut dyn HallIo) {
+        self.power = Some(power);
         if let (Some(assessment), Some(formed)) = (&self.assessment, &self.formed) {
             let powered = power >= self.filter_draw() && power > 0;
             let sealed = self.open_doors.is_empty();
