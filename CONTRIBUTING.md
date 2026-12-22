@@ -140,7 +140,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-expedition` | `mw-expedition`、`mw-runtime` |
 | `mw-camera` | 无（只用 `std`） |
 | `mw-command` | `glam` |
-| `mw-crew` | `glam`、`mw-command` |
+| `mw-crew` | `glam`、`mw-command`、`mw-pathfind` |
 | `mw-construct` | `mw-structure`、`mw-world` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
@@ -154,6 +154,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world`、`mw-zone` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-mod-plant` | `mw-enclosure`、`mw-machine`、`mw-plant-hall`、`mw-plant-line`、`mw-power`、`mw-runtime`、`mw-world` |
+| `mw-factory-host`（控制器接线） | `mw-controller`（控制器的运行与存档）、`mw-program`（程序的解析与回显） |
 | `mw-mod-powerplant` | `mw-machine`、`mw-power`、`mw-reactor`、`mw-structure`、`mw-thermal`、`mw-world`；不依赖 `mw-runtime`，由编排层 `mw-factory-host` 驱动 |
 | `mw-mod-gridstore` | `mw-runtime`、`mw-gridstore` |
 | `mw-mod-research` | `mw-runtime`、`mw-research` |

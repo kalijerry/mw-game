@@ -56,6 +56,9 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
+/// 谐盾护符在伤害结算前吸收。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::ShieldCharm;
 /// 放置前置条件的规则来源：宿主从站点宿主里取它的快照交给动作层；没装魔法包时恒放行。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::TeamResearch as PlaceRules;
@@ -72,6 +75,8 @@ pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,
 };
+#[cfg(feature = "plant")]
+pub use site_page::{gap_cell, plant_page};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};
