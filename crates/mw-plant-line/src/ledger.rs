@@ -13,6 +13,16 @@ pub enum Res {
     Fluid(FluidId),
 }
 
+impl Res {
+    /// 吞吐和缓冲都按件计；流体每这么多毫升抵一件。
+    pub fn per_piece(self) -> u64 {
+        match self {
+            Res::Item(_) => 1,
+            Res::Fluid(_) => 100,
+        }
+    }
+}
+
 /// 物料数量表，不保留零项。
 pub type Stock = BTreeMap<Res, u64>;
 
@@ -34,7 +44,7 @@ pub(crate) fn take(stock: &mut Stock, res: Res, n: u64) {
 /// 一组出入口的合计吞吐。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Port {
-    /// 每秒可通过的数量（件与毫升同等计数）。
+    /// 每秒可通过的件数；流体按 [`Res::per_piece`] 折算。
     pub per_second: u64,
 }
 
@@ -60,14 +70,15 @@ pub(crate) fn flow(from: &mut Stock, to: &mut Stock, port: Port, credit: &mut u6
         return;
     }
     *credit = credit.saturating_add(port.per_second.saturating_mul(ms));
-    while *credit >= 1000 {
-        let Some((&res, &have)) = from.iter().next() else {
+    while let Some((&res, &have)) = from.iter().next() {
+        let cost = 1000 / res.per_piece();
+        let n = have.min(*credit / cost);
+        if n == 0 {
             break;
-        };
-        let n = have.min(*credit / 1000);
+        }
         take(from, res, n);
         add(to, res, n);
-        *credit -= n * 1000;
+        *credit -= n * cost;
     }
     if from.is_empty() {
         *credit = 0;

@@ -31,7 +31,7 @@ pub struct Line {
     pub intake: Port,
     /// 出口合计吞吐。
     pub output: Port,
-    /// 每种产物的出库缓冲上限。
+    /// 每种产物的出库缓冲上限，按件；流体按 [`Res::per_piece`] 折算。
     pub buffer: u64,
     /// 厂内有工位组要用的料。产出这些料时直接进库存，不走出料口。
     pub(crate) consumed: BTreeSet<Res>,

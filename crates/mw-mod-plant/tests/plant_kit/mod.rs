@@ -18,6 +18,8 @@ pub const IN: BlockId = BlockId(6);
 pub const OUT: BlockId = BlockId(7);
 pub const POWER: BlockId = BlockId(8);
 pub const TOOL: BlockId = BlockId(9);
+/// 别种厂房的设备。
+pub const FOREIGN: BlockId = BlockId(10);
 
 pub fn catalog() -> Catalog {
     let parts = [
@@ -37,6 +39,7 @@ pub fn catalog() -> Catalog {
         (OUT, Part::Port(PortKind::Out)),
         (POWER, Part::Port(PortKind::Power)),
         (TOOL, Part::Device(0)),
+        (FOREIGN, Part::Device(1)),
     ];
     Catalog {
         parts: parts.into_iter().collect(),
@@ -45,21 +48,27 @@ pub fn catalog() -> Catalog {
             min_cleanliness: 90,
             needs: Vec::new(),
         }],
-        devices: vec![DeviceSpec {
-            model: "etcher".into(),
-            recipe: Recipe {
-                id: 1,
-                min_tier: 1,
-                inputs: vec![(10, 1)],
-                outputs: vec![(20, 8)],
-                fluids: FluidIo::default(),
-                modes: vec![Mode {
-                    duration_ms: 4000,
-                    power: 2,
-                }],
-            },
-            graded: true,
-        }],
+        devices: vec![device(0), device(1)],
+    }
+}
+
+/// 同一种设备，归第 `hall` 种厂房。
+fn device(hall: usize) -> DeviceSpec {
+    DeviceSpec {
+        hall,
+        model: "etcher".into(),
+        recipe: Recipe {
+            id: 1,
+            min_tier: 1,
+            inputs: vec![(10, 1)],
+            outputs: vec![(20, 8)],
+            fluids: FluidIo::default(),
+            modes: vec![Mode {
+                duration_ms: 4000,
+                power: 2,
+            }],
+        },
+        graded: true,
     }
 }
 

@@ -48,6 +48,7 @@ fn catalog() -> Catalog {
             needs: Vec::new(),
         }],
         devices: vec![DeviceSpec {
+            hall: 0,
             model: "etcher".into(),
             recipe: Recipe {
                 id: 1,

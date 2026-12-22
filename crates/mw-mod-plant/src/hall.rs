@@ -12,7 +12,7 @@ use crate::haul::{Floor, Haul, LOAD};
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
 
-/// 每个进料口或出料口每秒通过量（暂定）。
+/// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
 /// 每种产物的厂内出库缓冲（暂定）。
 pub(crate) const BUFFER: u64 = 4096;
@@ -210,7 +210,10 @@ impl Hall {
             .filter(|&&k| k == PortKind::Out)
             .count() as u64
             * PORT_RATE;
-        let waiting: u64 = self.line.ledger.delivered.values().sum();
+        let waiting: u64 = {
+            let delivered = self.line.ledger.delivered.iter();
+            delivered.map(|(r, n)| n.div_ceil(r.per_piece())).sum()
+        };
         self.line.output.per_second = if waiting < rate { rate } else { 0 };
         let conditions = self.conditions(catalog, checking, power);
         self.line.advance(TICK_MS, &conditions);

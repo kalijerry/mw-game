@@ -114,8 +114,11 @@ impl HallIo for Ports<'_> {
                 let Some((fluid, _)) = tank.contents() else {
                     continue;
                 };
-                if let Some((fluid, n)) = tank.drain(left.min(room(Res::Fluid(fluid)))) {
-                    left -= n;
+                let res = Res::Fluid(fluid);
+                let piece = res.per_piece() as u32;
+                let most = left.saturating_mul(piece);
+                if let Some((fluid, n)) = tank.drain(room(res).min(most)) {
+                    left -= n.div_ceil(piece);
                     out.push((Res::Fluid(fluid), u64::from(n)));
                 }
             }

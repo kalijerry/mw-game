@@ -101,3 +101,21 @@ fn removing_the_terminal_returns_the_stock() {
     assert_eq!(back + made / 6, 9);
     assert_eq!(site.view(TERM), None);
 }
+
+/// 炼钢的设备摆进洁净厂房不算数，换回本厂的设备才开工。
+#[test]
+fn a_device_from_another_kind_of_hall_does_not_count() {
+    let (mut world, mut site) = built();
+    for z in [1, 3] {
+        world.set(&mut site, p(2, 0, z), FOREIGN);
+    }
+    let mut io = Io {
+        stock: 100,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 120_000);
+    assert_eq!((io.stock, io.got.len()), (100, 0));
+    world.set(&mut site, p(2, 0, 1), TOOL);
+    run(&world, &mut site, &mut io, 20_000);
+    assert!(io.got.values().sum::<u64>() > 0);
+}
