@@ -115,7 +115,7 @@
 - `mw-crashdump` 是崩溃时的本地内存转储（minidump），默认关闭，不联网、不上传，不依赖任何项目模块。宿主把它接到 `mw-telemetry` 的 panic 钩子上，桌面客户端、无头宿主和独立服务端各自启用；Linux 靠自身的辅助副本转储，宿主 `main` 最前面须调用一次 `run_helper_if_requested`，见[开发者工具](docs/guides/devtools.md)。
 - `mw-runtime` 是无图形游戏底座：负责确定性并行调度、分类注册表、双缓冲事件、幂等命令账本、存档域与版本迁移、带修订号的只读快照，以及按唤醒时刻跳过空步；只依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与共享工作线程池，不认识具体玩法与图形接口。
 - `mw-packs` 是玩法包的宿主无关接线：`PackContent`（方块、物品配方、生物种类）与按装配计划汇总的 `PackRegistry`，`builtin()` 是内置包唯一登记处。属编排层，单机与服务端各自只做薄适配。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)。
-- `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。吸物箱的 `VacuumSite` 共用游戏时钟、区块索引和候选顺序。`workshop_vacuum` 域仅保存拍期与名单，物品留在权威容器域。两端按候选逐堆调用 `mw_actions::vacuum`，服务端将同一拍、同一只箱的变更合并为一条交接日志。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步，两边都没变过的箱子不看（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。断电记录仪（`base:outage_recorder`）也在本层：记录类型取自 `mw-gridstore`（故直接依赖它），有记录仪时推进按游戏整秒切片采样，记录进域 `workshop_outage`。
+- `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。吸物箱的 `VacuumSite` 共用游戏时钟、区块索引和候选顺序。`workshop_vacuum` 域仅保存拍期与名单，物品留在权威容器域。两端按候选逐堆调用 `mw_actions::vacuum`，服务端将同一拍、同一只箱的变更合并为一条交接日志。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步，两边都没变过的箱子不看（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。断电记录仪（`base:outage_recorder`）也在本层：记录类型取自 `mw-gridstore`（故直接依赖它），有记录仪时推进按游戏整秒切片采样，记录进域 `workshop_outage`。`circuit_link` 让机器、箱子、储罐上的信号件与开关件同 `mw-circuit` 的站点交换带时刻的消息（故直接依赖它），见[信号电路](docs/design/logistics/signal-circuit.md)。
   工厂控制器（`controllers/`）也接在本层：认控制器与控制线缆、沿线缆找容器、按工厂时钟驱动 `mw-controller`；箱子内容中途刷新的宿主（服务端）用 `defer_controllers` / `tick_controllers` 挑执行时机。
 - `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），下单撤单、背包存取、插盘取盘与写卡放卡命令已接入（`VaultOp`，经交接日志记录与重放）。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
@@ -128,7 +128,7 @@
 - `mw-signal` 是信号电路的推进核心：信号线合成网、元件按 50 毫秒一步推进、忙时改为整体推进、改线只重算断开的较小一侧。只认格子和元件参数，不知道方块、世界和时间来源，无依赖。
 - `mw-casting` 是砂床浇铸的规则：砂床小格子、铸模数据表、铜水流动、成色、手艺簿与存档域 `sand-casting`。不认识方块、背包和窗口，由宿主扣料发货。
 - `mw-village` 是村庄经济的规则：村民行当与工厂岗位、货单、每日限量与补货、工分价格。不认识物品登记表、背包、账本和生物，由宿主核对物品并收付。
-- `mw-circuit` 是信号电路的共享规则：方块名与元件设置、右键换挡、维度站点（载入与改动、外观取样、存档域 `signal-circuit`）。单机客户端和服务端各接一份薄宿主，共用这里的全部规则。设计见[信号电路](docs/design/logistics/signal-circuit.md)。
+- `mw-circuit` 是信号电路的共享规则：方块名与元件设置、右键换挡、维度站点（载入与改动、外观取样、机器端口、受控方块的停机状态、存档域 `signal-circuit`）。单机客户端和服务端各接一份薄宿主，共用这里的全部规则。设计见[信号电路](docs/design/logistics/signal-circuit.md)。
 - `mw-script` 是脚本筛选：在限量沙盒里用 Luau 对物品逐种判定，得到同样的放行集合。只依赖 `mw-filter` 和脚本库，只由权威端使用；脚本库编不成 `wasm32-unknown-unknown`，模拟侧的包不依赖它。
 - `mw-program` 是工厂控制器的程序结构：规则卡片、句式语言和固定写法 Luau 三者互转，只做文本与结构，不读世界。只依赖 `mw-filter`。设计见[工厂控制器](docs/design/logistics/factory-controller.md)。
 - `mw-controller` 是控制器的运行部分：按游戏时间执行程序，经宿主给出的容器接口搬运，带名字、暂存和存档。不认识方块和物品表。
@@ -166,7 +166,7 @@
 - `mw-mod-blocks` 是方块状态与形状接线模块：门、活板、栅栏门、推拉门、卷帘、布帘的开合换编号（关状态沿用占位编号，“开”状态末尾追加），规则取自 `mw-items` 的动画门模块，形状由资源包 `parts` 给出，宝库谜题（`puzzles`）同样用编号记状态：电路板导线转向换 `_r1` 到 `_r3`、谜题灯通电换 `_lit`，裂纹墙顶地带镐凿开；数独、序列记忆、排查需要窗口，暂未接。实用方块（`utility`）接了升降台（同纵列跳跃上行、潜行下行）、弹跳垫（免坠落伤害并弹起）与门铃。无存档域。
 - `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码见 `mw-camera`。
 - `mw-command` 是指挥台的俯视指挥规则库：镜头（平移、旋转、缩放、正俯视）、屏幕射线、框选区域与标记；不读世界、不画画面、不认按键，桌面客户端负责输入和绘制。指挥台方块随方块状态包装配。
-- `mw-crew` 是指挥台的工程单位：把框选区域变成逐格任务并调度飞行机，挖填由宿主实现接口落地；材料与产出走工程仓箱子。
+- `mw-crew` 是指挥台的工程单位：把框选区域变成逐格任务，调度飞行机和地面工程车（工程车用 `mw-pathfind` 在地面上寻路），挖填由宿主实现接口落地；材料与产出走工程仓箱子。
 - `mw-construct` 是大蓝图的分帧建造队列：由结构蓝图生成逐格计划，分批扣料放置，可暂停、续建和存盘；世界与材料来源由宿主实现接口接入。
 - `mw-camera` 是监控画面规则库：视野盒、领地裁剪、首帧与差量编码、64 KiB 单帧上限；不依赖世界，方块由调用方按坐标给出。
 - 网关的监控：宿主实现 `CameraProvider`（账户能看哪些探头）并向 `CameraHub` 送画面；同一探头每帧只编码一次，经 WebSocket 发二进制帧给网页 `#/camera`，没人看的探头不采样。打开画面记一行 `camera-audit.log`。`mw-console-server --demo-camera` 可不开游戏试页面。网页图集由 `tools/build_camera_atlas.py` 从默认材质包生成。
