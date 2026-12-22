@@ -65,7 +65,6 @@ mod doors;
 mod drawer_use;
 mod drop_look;
 mod dropped;
-mod energy_view;
 mod environment;
 #[cfg(feature = "factory")]
 mod expedition;
@@ -171,6 +170,7 @@ mod sites_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
 pub mod spaces;
+mod spectacle_view;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;
