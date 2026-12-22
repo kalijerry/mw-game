@@ -77,6 +77,7 @@ impl SceneEffect for Radiance {
         self.frame = self.frame.wrapping_add(1);
         let now = Camera::of(frame);
         let before = self.previous.replace(now).unwrap_or(now);
+        let before = before.seen_from(frame.origin);
         let (b, p) = (&self.buffers, &self.pipelines);
         b.begin(queue, encoder, geometry, (self.frame, before), detail);
         let groups = p.groups(device, b, grid, geometry.depth, screen);

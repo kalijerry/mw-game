@@ -47,6 +47,8 @@ pub fn stride(size: [u32; 2], budget: u32) -> u32 {
 pub struct Camera {
     eye_proj: [f32; 16],
     eye: [f32; 4],
+    /// `eye` 减过的渲染原点，x、z，格。
+    origin: [i32; 2],
 }
 
 impl Camera {
@@ -54,7 +56,18 @@ impl Camera {
         Self {
             eye_proj: scene.eye_proj.to_cols_array(),
             eye: scene.eye.extend(0.).to_array(),
+            origin: scene.origin,
         }
+    }
+
+    /// 换成减去 `origin` 的坐标，渲染原点挪动的那一帧才对得上。
+    /// 探针的键按 1024 格循环，能整除原点的步长，不用跟着换。
+    pub fn seen_from(mut self, origin: [i32; 2]) -> Self {
+        for (axis, at) in [(0, 0), (2, 1)] {
+            self.eye[axis] += self.origin[at].wrapping_sub(origin[at]) as f32;
+        }
+        self.origin = origin;
+        self
     }
 }
 
@@ -159,6 +172,17 @@ impl Buffers {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_moved_origin_keeps_the_last_camera_in_place() {
+        let last = Camera {
+            eye_proj: [0.; 16],
+            eye: [6200., 70., -10., 0.],
+            origin: [0, 4096],
+        };
+        assert_eq!(last.seen_from([0, 4096]).eye, last.eye);
+        assert_eq!(last.seen_from([4096, 0]).eye, [2104., 70., 4086., 0.]);
+    }
 
     #[test]
     fn rays_stay_within_budget_at_any_size() {
