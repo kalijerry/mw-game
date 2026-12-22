@@ -1,4 +1,4 @@
-//! 指挥视角的工程命令，以及飞行机的推进和绘制。
+//! 指挥视角的工程命令，以及飞行机与一键搭建的推进和绘制。
 
 use super::{Command, Play};
 use mw_crew::{Job, Stall, MAX_LAYERS};
@@ -74,10 +74,19 @@ impl Play {
         ));
     }
 
-    /// 每帧推进工程单位，离开指挥台后照常施工；暂停时不动。
-    pub(in crate::voxel_app) fn tick_crew(&mut self, dt: f32) {
+    /// 每帧：指挥视角与工程单位。
+    pub(in crate::voxel_app) fn tick_console(&mut self, dt: f32, out: &mw_play::FrameOutput) {
+        self.tick_command(dt, out);
+        self.tick_crew(dt);
+    }
+
+    /// 推进工程单位，离开指挥台后照常施工；暂停时不动。
+    fn tick_crew(&mut self, dt: f32) {
         if self.net.is_some() || self.vui.ui.paused() {
             return;
+        }
+        if self.game.megabuild_tick().is_some() {
+            self.push_notice(mw_ui::i18n::tr("desk.vui.structure.built"));
         }
         let ms = (dt * 1000.).round() as u32;
         let notice = self.vui.ui.with_survival(|s| self.game.crew_tick(ms, s));
