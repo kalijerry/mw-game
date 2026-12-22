@@ -239,6 +239,7 @@ impl VoxelRenderer {
             shape,
             light,
             material,
+            daylight: self.heavens.daylight()?,
         })
     }
 

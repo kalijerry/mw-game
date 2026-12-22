@@ -32,6 +32,7 @@ impl Renderer {
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
+            v.paint_heavens(&s.device, encoder);
             v.draw_shadow(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, Part::Shadow);

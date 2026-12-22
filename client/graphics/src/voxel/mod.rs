@@ -16,6 +16,7 @@ mod dynamic;
 pub mod effects;
 mod frame;
 mod gpu_buf;
+mod heavens;
 pub mod layers;
 mod motion;
 pub mod pack;
@@ -109,6 +110,8 @@ pub struct VoxelRenderer {
     globals: Buffer,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
+    /// 最高档的天空和主光，第 0 组的其余几项。
+    heavens: heavens::Heavens,
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     origins: GrowBuffer,
@@ -189,6 +192,7 @@ impl VoxelRenderer {
             use_wide: false,
             globals: b.globals,
             lens: b.lens,
+            heavens: b.heavens,
             geometry: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
