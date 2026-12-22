@@ -31,6 +31,9 @@ const METALS: [(&str, &str, &str, u64); 5] = [
 ];
 /// 铁、铜、锡的矿根。
 const ROOTS: [&str; 3] = ["ore_root_0", "ore_root_1", "ore_root_3"];
+/// 一层装配：`(产物, 每份配料, 要做几个)`。
+type Step = (&'static str, &'static [(&'static str, u32)], u64);
+
 const TERM: BlockPos = at(5, 4, 3);
 const ASSEMBLER: BlockPos = at(19, 4, 4);
 
@@ -188,7 +191,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
         .iter()
         .map(|&(metal, .., want)| (core(metal), want))
         .collect();
-    let steps: [(&str, &[(&str, u32)], u64); 4] = [
+    let steps: [Step; 4] = [
         (
             "dense_frame",
             &[
