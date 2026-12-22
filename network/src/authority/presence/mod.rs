@@ -3,6 +3,8 @@ mod aboard;
 mod lift;
 mod logout;
 mod motion;
+#[cfg(test)]
+mod stand;
 mod transport;
 mod way;
 
