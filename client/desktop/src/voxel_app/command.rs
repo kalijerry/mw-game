@@ -18,7 +18,7 @@ use winit::{
 };
 
 /// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距时按视距收窄。
-const RANGE: f32 = 128.;
+const RANGE: f32 = 512.;
 /// 平移速度：每秒移动镜头距离的这个倍数。
 const PAN_PER_DISTANCE: f32 = 0.9;
 /// 找地面时在注视点上下各看多少格。
@@ -132,9 +132,8 @@ impl Play {
         }
         let dir = self.game.player().look.direction();
         let at = hit.cell.as_vec3() + Vec3::splat(0.5);
-        let range = RANGE.min((self.game.view_distance() * 16 - 24) as f32);
         self.command.view = Some(View {
-            rig: Rig::new(at, dir.x.atan2(-dir.z), range),
+            rig: Rig::new(at, dir.x.atan2(-dir.z), RANGE),
             seat,
             health: out.vitals.health,
             held: HashSet::new(),
