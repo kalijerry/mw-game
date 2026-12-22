@@ -1,6 +1,8 @@
 //! `mw-net` 与 `mw-play` 联合集成测试：验证真实服务端握手、区块同步、
 //! 放置/破坏方块、断线重连后 `Outbox::resume()` 幂等重试及在线玩家列表查询。
 
+mod traffic_check;
+
 use glam::Vec3;
 use mw_net::{
     CommandFailure, Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd,
@@ -284,17 +286,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     });
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
 
-    // 收发统计按消息分类；断线那几次记成失败。
-    let seen = session.traffic().expect("会话已建立").take();
-    for kind in ["chunks", "commands", "roster", "inventory"] {
-        let t = seen[kind];
-        assert!(
-            t.requests > t.failed && t.sent > 0 && t.received > 0,
-            "{kind} {t:?}"
-        );
-    }
-    assert!(seen.values().any(|t| t.failed > 0));
-    assert!(!seen.contains_key("other"), "有消息没登记名字：{seen:?}");
+    traffic_check::verify(&session);
 
     session.disconnect();
     handle2.abort();
