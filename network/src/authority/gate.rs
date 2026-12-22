@@ -23,16 +23,21 @@ impl AuthorityState {
         player: PlayerId,
         placed: &[([i32; 3], BlockId)],
     ) -> Result<()> {
-        let has = |name| {
+        for name in [CHARGE_LIT_BLOCK, CHARGE_BLOCK] {
             let id = self.block_table.id(name);
-            id.is_some() && placed.iter().any(|&(_, b)| Some(b) == id)
-        };
-        let why = if has(CHARGE_LIT_BLOCK) {
-            Some("点着的炸药不能直接摆放")
-        } else if has(CHARGE_BLOCK) {
-            self.blast_denied(player)
-        } else {
-            None
+            if id.is_some() && placed.iter().any(|&(_, b)| Some(b) == id) {
+                self.gate_charge_name(player, name)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// 同一条规则，按方块全名核对；管理命令直接写方块时走这里。
+    pub(super) fn gate_charge_name(&mut self, player: PlayerId, name: &str) -> Result<()> {
+        let why = match name {
+            CHARGE_LIT_BLOCK => Some("点着的炸药不能直接摆放"),
+            CHARGE_BLOCK => self.blast_denied(player),
+            _ => None,
         };
         if let Some(why) = why {
             self.notice_blocked(why);

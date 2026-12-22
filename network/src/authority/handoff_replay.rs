@@ -84,6 +84,12 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
     // 日志里最后一条记录或心跳是工厂至少推进到的时刻。
     out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
     st.replay_factory_to(out.factory_ms)?;
+    if out.redone > 0 {
+        st.settle_blast_after_replay();
+        for dim in st.extra_dims() {
+            st.in_dim(&dim, |st| st.settle_blast_after_replay())?;
+        }
+    }
     Ok(out)
 }
 

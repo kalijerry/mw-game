@@ -1,8 +1,9 @@
 //! 服务端爆炸：地形、掉落、伤害、地界、开关、存档与崩溃恢复。
 
+mod limits;
 mod stress;
 
-use super::blast::BLAST_DOMAIN;
+use super::blast::save::GROUPS_DOMAIN;
 use super::*;
 use crate::authority::handoff::HandoffLog;
 use crate::authority::handoff_replay::recover;
@@ -133,6 +134,7 @@ fn the_blast_stops_where_the_lighter_may_not_build() {
     grants
         .grant(hash_ticket(&[1; 32]), P, 1, ChunkPos::new(0, 0, 0))
         .unwrap();
+    grants.set_admin(P, true);
     fenced.grants = grants;
     fenced.ignite_charges(P, &[bomb], 50).unwrap();
     run(&mut fenced, 10);
@@ -147,40 +149,10 @@ fn a_fuse_on_land_that_is_no_longer_the_lighters_goes_out() {
     let mut st = host(1, &[(BOMB, CHARGE)]);
     st.ignite_charges(P, &[BOMB], 200).unwrap();
     st.grants = AuthorityGrants::new();
+    st.grants.set_admin(P, true);
     run(&mut st, 10);
     assert_eq!(at(&st, BOMB), CHARGE);
     assert!(st.blast_idle());
-}
-
-/// 拉杆送出信号点着旁边的炸药；开关关着时不点，信号炸不进有玩家不能改的地界。
-#[test]
-fn a_signal_lights_charges_within_the_same_limits() {
-    let bomb = [15, 8, 8];
-    let next = ChunkPos::new(1, 0, 0);
-    let wired = |access| {
-        let mut st = host(2, &[(bomb, CHARGE)]);
-        st.grants.set_blast_access(access);
-        run(&mut st, 2);
-        let lever = [([14, 8, 8], LEVER_ON)];
-        st.land_bulk(&crate::authority::terrain::bulk::group(&lever))
-            .unwrap();
-        st
-    };
-    let mut off = wired(BlastAccess::Off);
-    run(&mut off, 20);
-    assert_eq!(at(&off, bomb), CHARGE);
-    for access in [BlastAccess::Admins, BlastAccess::Everyone] {
-        let mut st = wired(access);
-        run(&mut st, 20);
-        assert!(holes(&st, next) > 0, "{access:?}");
-    }
-    let mut fenced = wired(BlastAccess::Everyone);
-    let ticket = hash_ticket(&[3; 32]);
-    let mine = ChunkPos::new(0, 0, 0);
-    fenced.grants.grant(ticket, PlayerId(3), 1, mine).unwrap();
-    run(&mut fenced, 20);
-    assert!(holes(&fenced, mine) > 0);
-    assert_eq!(holes(&fenced, next), 0);
 }
 
 #[test]
@@ -226,11 +198,11 @@ fn a_half_burnt_blast_survives_a_restart() {
     run(&mut st, 3);
     let mut store = MemoryStore::default();
     st.wildlife.save(&mut store).unwrap();
-    let bytes = store.read_state(BLAST_DOMAIN).unwrap().unwrap();
+    let bytes = store.read_state(GROUPS_DOMAIN).unwrap().unwrap();
     let again = Wildlife::open(&mut store, 0, 150, &BTreeSet::new(), Default::default()).unwrap();
     let mut second = MemoryStore::default();
     again.save(&mut second).unwrap();
-    assert_eq!(second.read_state(BLAST_DOMAIN).unwrap().unwrap(), bytes);
+    assert_eq!(second.read_state(GROUPS_DOMAIN).unwrap().unwrap(), bytes);
     st.wildlife = again;
     run(&mut st, 12);
     assert_eq!(at(&st, BOMB), AIR);
