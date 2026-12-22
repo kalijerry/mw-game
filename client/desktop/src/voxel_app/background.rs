@@ -38,9 +38,11 @@ impl App {
             return;
         };
         pacer.on_event(event);
-        if matches!(event, WindowEvent::Occluded(_) | WindowEvent::Focused(_))
-            && pacer.refresh(window)
-        {
+        let changes = matches!(
+            event,
+            WindowEvent::Occluded(_) | WindowEvent::Focused(_) | WindowEvent::Resized(_)
+        );
+        if changes && pacer.refresh(window) {
             window.request_redraw();
         }
     }
@@ -50,8 +52,8 @@ impl App {
         let mut flow = ControlFlow::Wait;
         let mut due = false;
         if let Some((pacer, window)) = self.pacer() {
-            // 最小化和还原不一定伴随焦点事件，这里补查。
-            if pacer.refresh(window) {
+            // 最小化不一定在焦点事件之前生效，失焦期间补查；前台不查，省一次系统往返。
+            if pacer.background() && pacer.refresh(window) {
                 window.request_redraw();
             }
             if pacer.hidden() {
@@ -74,11 +76,8 @@ impl Play {
     /// 一拍后台推进。计时器被系统放慢时按实际经过的时间分步补齐。
     pub(super) fn background_tick(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         let now = Instant::now();
-        let (count, dt) = steps(now - self.last);
-        self.last = now;
-        for _ in 0..count {
-            self.advance_unseen(dt.as_secs_f32(), now)?;
-        }
+        let dt = self.catch_up(now, true)?;
+        self.advance_unseen(dt, now)?;
         self.report_shots();
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
@@ -86,6 +85,21 @@ impl Play {
         // 网格上传要提交一次，否则暂存区一直堆着。
         self.gpu.flush();
         Ok(())
+    }
+
+    /// 返回这一帧该推进的时长。失焦时超过单步上限的部分先在这里分步补齐：
+    /// 有的系统不报告最小化，只是让取帧阻塞很久。前台仍按单步上限截断。
+    pub(super) fn catch_up(&mut self, now: Instant, background: bool) -> Result<f32, String> {
+        let elapsed = now - self.last;
+        self.last = now;
+        if !background {
+            return Ok(elapsed.min(STEP).as_secs_f32());
+        }
+        let (count, dt) = steps(elapsed);
+        for _ in 1..count {
+            self.advance_unseen(dt.as_secs_f32(), now)?;
+        }
+        Ok(dt.as_secs_f32())
     }
 
     /// 与 `draw` 里推进世界的部分相同，去掉取景、界面和绘制。

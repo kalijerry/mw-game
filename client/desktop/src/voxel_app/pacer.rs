@@ -9,8 +9,11 @@ use winit::{event::WindowEvent, window::Window};
 pub(crate) const BACKGROUND_FPS: u32 = 30;
 
 /// 忙等余量的上下限。下限盖住常见的唤醒误差，上限是系统计时粗糙时的兜底。
-const SPIN_MIN: Duration = Duration::from_micros(200);
+const SPIN_MIN: Duration = Duration::from_micros(500);
 const SPIN_MAX: Duration = Duration::from_micros(1500);
+
+/// 后台节拍落后时两拍之间的最短间隔。
+const BREATHER: Duration = Duration::from_millis(5);
 
 pub(crate) struct Pacer {
     next: Instant,
@@ -90,7 +93,8 @@ impl Pacer {
             return false;
         }
         let step = interval(BACKGROUND_FPS);
-        self.next = (self.next + step).max(now);
+        // 单拍超时也留一点空档，不背靠背占满一个核心。
+        self.next = (self.next + step).max(now + BREATHER);
         true
     }
 
@@ -108,6 +112,9 @@ pub(crate) fn wait_until(deadline: Instant, spin: &mut Duration) {
         let before = Instant::now();
         std::thread::sleep(sleep);
         *spin = adapt(*spin, before.elapsed().saturating_sub(sleep));
+    } else {
+        // 这一帧没睡也要回落，否则一次大抖动后高帧率下会一直全程忙等。
+        *spin = adapt(*spin, Duration::ZERO);
     }
     while Instant::now() < deadline {
         std::hint::spin_loop();
@@ -185,7 +192,7 @@ mod tests {
         assert_eq!(spin, SPIN_MIN);
         assert_eq!(
             adapt(SPIN_MIN, Duration::from_micros(500)),
-            Duration::from_micros(600)
+            Duration::from_micros(750)
         );
     }
 
@@ -200,6 +207,6 @@ mod tests {
         // 停了很久之后只补一拍，之后照常。
         let late = t + step * 100;
         assert!(p.tick_due(late));
-        assert_eq!(p.next_tick(), late);
+        assert_eq!(p.next_tick(), late + BREATHER);
     }
 }

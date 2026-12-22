@@ -119,8 +119,7 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
-        let dt = (now - self.last).as_secs_f32().min(0.1);
-        self.last = now;
+        let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
