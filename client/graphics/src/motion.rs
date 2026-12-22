@@ -39,6 +39,8 @@ const fn attribute(format: VertexFormat, offset: u64, shader_location: u32) -> V
 pub struct Motion {
     layout: BindGroupLayout,
     globals: Buffer,
+    /// 没有云时顶上的一个 0。
+    no_clouds: TextureView,
     still: RenderPipeline,
     cubes: RenderPipeline,
     models: RenderPipeline,
@@ -75,6 +77,16 @@ impl Motion {
                     },
                     count: None,
                 },
+                BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: ShaderStages::FRAGMENT,
+                    ty: BindingType::Texture {
+                        sample_type: TextureSampleType::Float { filterable: false },
+                        view_dimension: TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
             ],
         });
         let origins = crate::voxel::origin_layout(device);
@@ -88,6 +100,8 @@ impl Motion {
         let own = pipelines(&[Some(&layout)]);
         let with_origins = pipelines(&[Some(&layout), Some(&origins)]);
         let make = |vs, fs, layout, buffers: &[VertexBufferLayout], test: bool| {
+            // 摆动那一遍还给火苗写反应遮罩，其余像素写 0。
+            let both = vs == "sway";
             // 草叶层层叠叠，先按深度筛掉挡住的；主通道另算一遍顶点会差一点点，所以放宽。
             let layered = vs == "sway";
             // 半透明表面只写遮罩，其余只写运动。
@@ -138,7 +152,10 @@ impl Motion {
                 fragment: Some(FragmentState {
                     module: &module,
                     entry_point: Some(fs),
-                    targets: &[target(MOTION, mask(!test)), target(REACTIVE, mask(test))],
+                    targets: &[
+                        target(MOTION, mask(!test)),
+                        target(REACTIVE, mask(test || both)),
+                    ],
                     compilation_options: Default::default(),
                 }),
                 cache: None,
@@ -165,6 +182,18 @@ impl Motion {
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
+            no_clouds: device
+                .create_texture(&TextureDescriptor {
+                    label: Some("no clouds"),
+                    size: Default::default(),
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: TextureDimension::D2,
+                    format: TextureFormat::Rg16Float,
+                    usage: TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                })
+                .create_view(&Default::default()),
             layout,
         }
     }
@@ -179,6 +208,7 @@ impl Motion {
         step: &Reprojection,
         scene: &Movers<'_>,
     ) {
+        let clouds = scene.voxels.and_then(|v| v.cloud_pace());
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(step));
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("motion"),
@@ -191,6 +221,10 @@ impl Motion {
                 BindGroupEntry {
                     binding: 1,
                     resource: BindingResource::TextureView(depth),
+                },
+                BindGroupEntry {
+                    binding: 2,
+                    resource: BindingResource::TextureView(clouds.unwrap_or(&self.no_clouds)),
                 },
             ],
         });
@@ -247,19 +281,4 @@ pub struct Movers<'a> {
 }
 
 #[cfg(test)]
-mod tests {
-    /// 摆动的算式在主着色器和运动通道各有一份，差一点运动信息就错。
-    #[test]
-    fn plants_and_water_move_as_in_the_main_shader() {
-        let body = |source: &str| -> Vec<String> {
-            source
-                .lines()
-                .map(|l| l.trim().to_owned())
-                .filter(|l| l.contains("n(t *") || l.contains("s(t *"))
-                .collect()
-        };
-        let motion = body(include_str!("motion.wgsl"));
-        assert_eq!(motion.len(), 3);
-        assert_eq!(motion, body(include_str!("voxel/shaders/surface.wgsl")));
-    }
-}
+mod tests;

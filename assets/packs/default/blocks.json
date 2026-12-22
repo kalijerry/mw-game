@@ -880,6 +880,83 @@
         "template": "machine"
       }
     },
+    "base:battery_calender_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_teal_t5",
+        "side": "tech_hull_control_press_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_calender"
+    },
+    "base:battery_coater_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_press_amber_t5",
+        "side": "tech_hull_control_press_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_coater"
+    },
+    "base:battery_filler_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_amber_t5",
+        "side": "tech_hull_port_drop_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_filler"
+    },
+    "base:battery_formation_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_chip_amber_t5",
+        "side": "tech_hull_control_chip_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_formation"
+    },
+    "base:battery_mixer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_port_drop_violet_t5",
+        "side": "tech_hull_port_drop_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_mixer"
+    },
+    "base:battery_packer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_crane_amber_t5",
+        "side": "tech_hull_control_crane_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_packer"
+    },
+    "base:battery_slitter_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_saw_teal_t5",
+        "side": "tech_hull_machine_saw_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_slitter"
+    },
     "base:battery_t2": {
       "emission": 0.35,
       "faces": {
@@ -899,6 +976,17 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces"
+    },
+    "base:battery_winder_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_orbit_copper_t5",
+        "side": "tech_hull_control_orbit_copper_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_winder"
     },
     "base:beam_controller_t4": {
       "emission": 0.35,
@@ -2617,6 +2705,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -2632,6 +2721,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -2647,6 +2737,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -2662,6 +2753,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -2677,6 +2769,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -2692,6 +2785,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -2707,6 +2801,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -2722,6 +2817,7 @@
             "faces": {
               "all": "campfire_flame"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -2929,6 +3025,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -2944,6 +3041,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -2959,6 +3057,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -2974,6 +3073,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -2989,6 +3089,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -3004,6 +3105,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -3019,6 +3121,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -3034,6 +3137,7 @@
             "faces": {
               "all": "campfire_flame_copper"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -3241,6 +3345,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -3256,6 +3361,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -3271,6 +3377,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -3286,6 +3393,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -3301,6 +3409,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -3316,6 +3425,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -3331,6 +3441,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -3346,6 +3457,7 @@
             "faces": {
               "all": "campfire_flame_iron"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -3553,6 +3665,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -3568,6 +3681,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -3583,6 +3697,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -3598,6 +3713,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -3613,6 +3729,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -3628,6 +3745,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -3643,6 +3761,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -3658,6 +3777,7 @@
             "faces": {
               "all": "campfire_flame_nickel"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -3865,6 +3985,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -3880,6 +4001,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -3895,6 +4017,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -3910,6 +4033,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -3925,6 +4049,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -3940,6 +4065,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -3955,6 +4081,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -3970,6 +4097,7 @@
             "faces": {
               "all": "campfire_flame_tin"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -4177,6 +4305,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               6.5,
               4,
@@ -4192,6 +4321,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               7,
               13,
@@ -4207,6 +4337,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               4.5,
               3,
@@ -4222,6 +4353,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               5,
               9,
@@ -4237,6 +4369,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               9.5,
               3,
@@ -4252,6 +4385,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               10,
               10,
@@ -4267,6 +4401,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               8.5,
               3,
@@ -4282,6 +4417,7 @@
             "faces": {
               "all": "campfire_flame_zinc"
             },
+            "flame": true,
             "from": [
               5.5,
               3,
@@ -4325,6 +4461,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               7,
@@ -5943,14 +6080,6 @@
       },
       "model": "faces"
     },
-    "base:charge": {
-      "faces": {
-        "down": "charge_top",
-        "side": "charge_side",
-        "up": "charge_top"
-      },
-      "model": "faces"
-    },
     "base:charge_dock": {
       "emission": 0.35,
       "faces": {
@@ -5958,18 +6087,6 @@
         "front": "tech_pearl_machine_plug_amber",
         "side": "tech_pearl_machine_plug_amber",
         "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:charge_lit": {
-      "faces": {
-        "down": "charge_lit_top",
-        "side": "charge_lit_side",
-        "up": "charge_lit_top"
-      },
-      "light": {
-        "color": "#ff9c48",
-        "level": 11
       },
       "model": "faces"
     },
@@ -8558,6 +8675,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               2.5,
               10,
@@ -8573,6 +8691,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               12.5,
               10,
@@ -8588,6 +8707,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               10,
@@ -8603,6 +8723,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               10,
@@ -8753,6 +8874,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,
@@ -13785,6 +13907,38 @@
               12,
               16,
               12
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "flame": true,
+            "from": [
+              4.5,
+              3,
+              4.5
+            ],
+            "to": [
+              7.5,
+              6.5,
+              5.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "torch_flame"
+            },
+            "flame": true,
+            "from": [
+              8,
+              3,
+              4.5
+            ],
+            "to": [
+              11,
+              6,
+              5.5
             ]
           },
           {
@@ -19857,6 +20011,16 @@
     "base:plant_siding": {
       "faces": {
         "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_battery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_teal",
+        "side": "tech_hull_machine_chip_teal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -41011,6 +41175,26 @@
       },
       "model": "faces"
     },
+    "base:tnt": {
+      "faces": {
+        "down": "tnt_top",
+        "side": "tnt_side",
+        "up": "tnt_top"
+      },
+      "model": "faces"
+    },
+    "base:tnt_lit": {
+      "faces": {
+        "down": "tnt_lit_top",
+        "side": "tnt_lit_side",
+        "up": "tnt_lit_top"
+      },
+      "light": {
+        "color": "#ff9c48",
+        "level": 11
+      },
+      "model": "faces"
+    },
     "base:tool_rack": {
       "faces": {
         "all": "planks"
@@ -41192,6 +41376,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               9,
@@ -41221,6 +41406,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,
@@ -41296,6 +41482,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               9,
@@ -41311,6 +41498,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,
@@ -41399,6 +41587,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               9,
@@ -41428,6 +41617,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,
@@ -41530,6 +41720,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               9,
@@ -41559,6 +41750,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,
@@ -41662,6 +41854,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               6.5,
               9,
@@ -41691,6 +41884,7 @@
             "faces": {
               "all": "torch_flame"
             },
+            "flame": true,
             "from": [
               7.5,
               12,

@@ -10,9 +10,12 @@ struct Reprojection {
     eye_was: vec4<f32>,
     size_jitter: vec4<f32>, // 绘制尺寸，抖动（裁剪坐标）
     planes: vec4<f32>,      // 近、远裁剪面
+    aim: mat4x4<f32>,       // 本帧裁剪坐标（含抖动）→ 以视点为原点的位置
 }
 @group(0) @binding(0) var<uniform> r: Reprojection;
 @group(0) @binding(1) var depths: texture_depth_2d;
+// 云有多远（倒数）、飘多快，见 voxel/shaders/top/clouds.wgsl 的 cloud_pace。没有时是一个 0。
+@group(0) @binding(2) var clouds: texture_2d<f32>;
 @group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放，见 voxel/spaces.rs。静止世界的恒为单位矩阵。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
@@ -33,6 +36,8 @@ struct Moving {
     @builtin(position) clip: vec4<f32>,
     @location(0) now: vec4<f32>,
     @location(1) was: vec4<f32>,
+    // 对历史的不信任程度，只有火苗用；接它的只有摆动那一遍。
+    @location(2) @interpolate(flat) wary: f32,
 }
 struct Target {
     @location(0) motion: vec2<f32>,
@@ -49,12 +54,27 @@ fn fraction(d: vec2<f32>) -> vec2<f32> {
     return vec4(p, 0., 1.);
 }
 
+// 云每秒飘多远，与 clouds.wgsl 的 cloud_drift 一致，motion.rs 的测试核对。
+fn cloud_drift(t: f32) -> vec2<f32> { return vec2(t * 1.6, t * 0.5); }
+
+// 天空像素上一帧在哪。日月和星星只随转头动，云还要算上人的移动和自己的飘动。
+fn heavens(at: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
+    let size = textureDimensions(clouds);
+    let pace = textureLoad(clouds, min(vec2<u32>(at / r.size_jitter.xy * vec2<f32>(size)), size - 1u), 0).xy;
+    if pace.x <= 0. { return r.sky * vec4(ndc, 0., 1.); }
+    let far = r.aim * vec4(ndc, 0.5, 1.);
+    // 各项都除以距离，远到无穷时就只剩方向。
+    let drift = cloud_drift(r.eye.w - r.eye_was.w) * pace.y;
+    let was = normalize(far.xyz / far.w) + (r.eye.xyz - r.eye_was.xyz) * pace.x + vec3(drift.x, 0., drift.y);
+    return r.was * vec4(was, pace.x);
+}
+
 @fragment fn still(@builtin(position) at: vec4<f32>) -> Target {
     let d = textureLoad(depths, vec2<i32>(at.xy), 0);
     let ndc = (at.xy / r.size_jitter.xy * 2. - 1.) * vec2(1., -1.);
     let clip = vec4(ndc, d - 1., 1.);
     var back: vec4<f32>;
-    if d >= 1. { back = r.sky * clip; } else { back = r.world * clip; }
+    if d >= 1. { back = heavens(at.xy, ndc); } else { back = r.world * clip; }
     var motion = vec2(0.);
     if back.w > 0. { motion = fraction(back.xy / back.w - (ndc - r.size_jitter.zw)); }
     return Target(motion, vec4(0.));
@@ -65,7 +85,8 @@ fn moving(p: vec3<f32>, q: vec3<f32>, leap: bool) -> Moving {
     return Moving(
         r.raster * vec4(p - r.eye.xyz, 1.),
         r.now * vec4(p - r.eye.xyz, 1.),
-        r.was * vec4(q2 - r.eye_was.xyz, 1.));
+        r.was * vec4(q2 - r.eye_was.xyz, 1.),
+        0.);
 }
 
 fn orient(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
@@ -123,7 +144,7 @@ struct Part {
     let d = textureLoad(depths, vec2<i32>(i.clip.xy), 0);
     let seen = r.planes.x * r.planes.y / (r.planes.y - d * (r.planes.y - r.planes.x));
     if abs(seen - i.now.w) > 0.02 + 0.002 * i.now.w || i.was.w <= 0. { discard; }
-    return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(0.));
+    return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(i.wary));
 }
 
 // 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
@@ -140,11 +161,21 @@ fn swinging(p: vec3<f32>) -> Moving {
     return moving(now.xyz, was.xyz, false);
 }
 
-// 不透明区块里只补画会摆动的面，其余移出画面。
+// 火苗每一帧都在变形，历史对不上：几乎只信这一帧。
+const FLAME = 0.8;
+
+// 不透明区块里只补画会摆动的面和火苗，其余移出画面。
 @vertex fn sway(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
                 @builtin(instance_index) inst: u32) -> Moving {
-    if ((a.w >> 2u) & 1u) == 0u { return Moving(vec4(2., 2., 2., 1.), vec4(1.), vec4(1.)); }
-    return swinging(pos + origins[inst].xyz);
+    let p = pos + origins[inst].xyz;
+    // 标志 FLAME（32|发光）且不是液面，见 voxel/vertex.rs。
+    if ((a.w >> 2u) & 38u) == 36u {
+        var o = moving((space.now * vec4(p, 1.)).xyz, (space.was * vec4(p, 1.)).xyz, false);
+        o.wary = FLAME;
+        return o;
+    }
+    if ((a.w >> 2u) & 1u) == 0u { return Moving(vec4(2., 2., 2., 1.), vec4(1.), vec4(1.), 0.); }
+    return swinging(p);
 }
 
 @vertex fn sheet(@location(0) pos: vec3<f32>, @location(1) a: vec4<u32>,
