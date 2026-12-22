@@ -164,7 +164,11 @@ fn a_waiter_moves_ahead_of_one_blocked_by_its_port_once_time_passes() {
     for t in [0, 0, 5, 5, 9] {
         reference.tick_with_orders(t, |_, _| None).unwrap();
         live.tick_indexed(t, &Reverse, &selector, |_| {}).unwrap();
-        same(&reference, &live);
+        // 不用 `same`：它取裸句柄，会让这一页每次都重查，测不到沿用旧结果的情形。
+        assert_eq!(reference.plant.flows(), live.plant.flows(), "at {t}");
+        for i in 0..2 {
+            assert_eq!(*reference.plant.machine(i), *live.plant.machine(i));
+        }
     }
     let waits: Vec<_> = live.plant.flows().loads.iter().map(|l| l.wait).collect();
     assert_eq!(waits, [Wait::SourceShort, Wait::PortLimit]);
