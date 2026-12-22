@@ -197,11 +197,12 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
 
 // 云图的这一格会不会被取用：只有天空和融进天空的远处才取，见 `into_sky`。
 // 一格会被周围 6×6 个像素取到。
-fn clouds_wanted(cell: vec2<i32>, dir: vec3<f32>) -> bool {
+// `middle` 是这一格中心在画面上的位置，0..1。云图的边长是画面的一半向上取整，宽高是单数时
+// 一格不正好盖两个像素，不能拿格子编号去乘。
+fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     // 站在云底以下往下看，没有云。
     if g.eye_time.y < CLOUD_LOW && dir.y < -0.004 { return false; }
     let size = vec2<f32>(textureDimensions(depth_map));
-    let middle = (vec2<f32>(cell) * 2. + 1.) / size;
     // 雾的起点按直线距离算，深度按沿视线方向算，换算后再近一点，宁可多画。
     let ahead = 0.95 * g.range.x / length(lens.corner.xyz + lens.right.xyz * middle.x + lens.down.xyz * middle.y);
     let near = lens.planes.x;
@@ -217,7 +218,7 @@ fn clouds_wanted(cell: vec2<i32>, dir: vec3<f32>) -> bool {
 @fragment fn lit_clouds_fs(s: Sky) -> @location(0) vec4<f32> {
     let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
     let dir = normalize(far.xyz / far.w);
-    if !clouds_wanted(vec2<i32>(s.clip.xy), dir) { return vec4(0.); }
+    if !clouds_wanted(s.ndc * vec2(0.5, -0.5) + 0.5, dir) { return vec4(0.); }
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;
     return lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);

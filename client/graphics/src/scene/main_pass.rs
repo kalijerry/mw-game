@@ -45,13 +45,14 @@ impl Renderer {
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_lamps(encoder, frame.eye, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
-            if !v.caps().deferred {
+            let late = v.caps().deferred;
+            if !late {
                 v.draw_clouds(encoder);
             }
             v.draw_shade(encoder);
             v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
-                t.mark(encoder, "clouds");
+                t.mark(encoder, if late { "shade" } else { "clouds" });
             }
             if v.caps().deferred {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
