@@ -116,12 +116,19 @@ pub(super) fn plan_opaque(
 }
 
 /// 半透明计划：严格由远到近，等距的一组仍按坐标从小到大；只合并相邻的同页条目。
-pub(super) fn plan_translucent(table: &ChunkTable, order: &NearFar, plan: &mut BatchPlan) {
+/// `wanted` 按区块里有哪些半透明方块取舍。
+pub(super) fn plan_translucent(
+    table: &ChunkTable,
+    order: &NearFar,
+    plan: &mut BatchPlan,
+    wanted: impl Fn(Sheets) -> bool,
+) {
     plan.clear();
     for tie in order.0.chunk_by(|a, b| a >> 32 == b >> 32).rev() {
         for &packed in tie {
             let slot = packed as u32;
-            if let Some(part) = &table.chunk(slot).translucent {
+            let chunk = table.chunk(slot);
+            if let Some(part) = chunk.translucent.as_ref().filter(|_| wanted(chunk.sheets)) {
                 let all = 0..part.vertex_count / quads::CORNERS;
                 for cmd in quads::commands(part.base_vertex, all, Sides::Front, slot) {
                     plan.push(part.page, cmd);
@@ -216,7 +223,7 @@ impl Selection {
             &mut self.scratch,
             &mut self.opaque,
         );
-        plan_translucent(table, &self.order, &mut self.translucent);
+        plan_translucent(table, &self.order, &mut self.translucent, |_| true);
         lap(2);
         Change::Rebuilt
     }

@@ -99,7 +99,7 @@ impl BasicGroup {
                         min_tier: 1,
                     });
                 }
-                Look::Glass => def.opaque = false,
+                Look::Glass => (def.opaque, def.translucent) = (false, true),
                 Look::Mounted => {
                     def.solid = false;
                     def.opaque = false;
