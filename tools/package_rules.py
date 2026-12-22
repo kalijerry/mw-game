@@ -110,6 +110,7 @@ APPS = {
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
         "glam",
+        "mw-items",
         "mw-play",
         "mw-player",
         "mw-scene",
