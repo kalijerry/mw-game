@@ -7,16 +7,16 @@ use crate::motion::Motion;
 use crate::pipeline::{Encoding, Output, PassLayouts, PassSet};
 use crate::post::Post;
 use crate::targets::{Targets, WIDE};
-use crate::upscale::{self, shared::SMALLEST, Upscaler};
+use crate::upscale::{shared::SMALLEST, Method, Upscaler};
 use crate::view::History;
 use crate::voxel::pack::ShaderPack;
 use crate::voxel::pipeline_set::{Layouts, PipelineSet};
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 use wgpu::*;
 
 mod build;
-use build::{spawn, TEMPORAL};
+use build::TEMPORAL;
 
 /// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,6 +27,8 @@ pub struct Quality {
     pub temporal: bool,
     /// 时域超分的锐化强度，0 到 1。
     pub sharpness: f32,
+    /// 时域超分用哪种算法；设备没有为它准备好时用通用的。
+    pub method: Method,
 }
 
 impl Quality {
@@ -38,6 +40,7 @@ impl Quality {
         Self {
             scale: or(self.scale, 1.).clamp(Self::MIN_SCALE, 1.),
             temporal: self.temporal,
+            method: self.method,
             sharpness: or(self.sharpness, 0.).clamp(0., 1.),
         }
     }
@@ -49,6 +52,7 @@ impl Default for Quality {
             scale: 1.,
             temporal: false,
             sharpness: 0.3,
+            method: Method::General,
         }
     }
 }
@@ -58,6 +62,8 @@ pub struct Kit {
     pub passes: PassSet,
     pub motion: Motion,
     pub upscaler: Box<dyn Upscaler>,
+    /// `upscaler` 实际是哪种算法。
+    pub method: Method,
 }
 
 type Built = Result<(Kit, Option<PipelineSet>), String>;
@@ -88,6 +94,8 @@ pub struct Stage {
     /// 窗口的格式和采样数。
     window: Output,
     temporal: Temporal,
+    /// 厂商算法中途失败的原因；有值时改用通用算法。
+    refused: Option<String>,
     last: Option<Instant>,
 }
 
@@ -102,6 +110,7 @@ impl Stage {
             history: History::default(),
             window: output,
             temporal: Temporal::Off,
+            refused: None,
             last: None,
         }
     }
@@ -111,8 +120,11 @@ impl Stage {
     }
 
     pub fn set_quality(&mut self, quality: Quality) {
-        self.quality = quality.clamped();
-        if !self.quality.temporal {
+        let quality = quality.clamped();
+        let switched = quality.method != self.quality.method;
+        self.quality = quality;
+        if !self.quality.temporal || switched {
+            self.refused = None;
             // 连同历史贴图一起放掉；再打开时重新编译，期间画面照常。
             self.temporal = Temporal::Off;
         }
@@ -168,55 +180,16 @@ impl Stage {
         }
     }
 
-    /// 不再使用时域超分，改用普通放大。
-    pub fn fail(&mut self, why: String) {
-        eprintln!("超分不可用，改用普通放大：{why}");
-        self.temporal = Temporal::Failed(why);
+    /// 厂商算法中途失败、已改用通用算法的原因。
+    pub fn refused(&self) -> Option<&str> {
+        self.refused.as_deref()
     }
 
-    /// 每帧开头推进后台编译。刚编好时返回区块渲染器要换上的管线。
-    /// `wait` 供离屏渲染使用：等到编好再画，结果才可重复。
-    pub fn advance(
-        &mut self,
-        device: &Device,
-        queue: &Queue,
-        backend: Backend,
-        recipe: impl FnOnce() -> Recipe,
-        wait: bool,
-    ) -> Option<PipelineSet> {
-        if !self.quality.temporal {
-            return None;
-        }
-        if matches!(self.temporal, Temporal::Off) {
-            if let Some(why) = upscale::missing(device, backend) {
-                self.fail(why.into());
-                return None;
-            }
-            self.temporal =
-                Temporal::Building(spawn(device, queue, (backend, self.linear()), recipe()));
-        }
-        let Temporal::Building(job) = &self.temporal else {
-            return None;
-        };
-        let gone = || Err("编译线程意外退出".into());
-        let built = if wait {
-            job.recv().unwrap_or_else(|_| gone())
-        } else {
-            match job.try_recv() {
-                Ok(built) => built,
-                Err(TryRecvError::Empty) => return None,
-                Err(TryRecvError::Disconnected) => gone(),
-            }
-        };
-        match built {
-            Ok((kit, voxels)) => {
-                self.temporal = Temporal::Ready(kit);
-                voxels
-            }
-            Err(why) => {
-                self.fail(why);
-                None
-            }
+    /// 本帧用的算法；没走时域超分时为 `None`。
+    pub fn method(&self) -> Option<Method> {
+        match &self.temporal {
+            Temporal::Ready(kit) if self.targets.temporal.is_some() => Some(kit.method),
+            _ => None,
         }
     }
 

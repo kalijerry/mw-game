@@ -1,6 +1,7 @@
 //! 后处理的数值核对。没有能离屏渲染的设备时自动跳过。
 use super::*;
 use crate::device::Screen;
+use crate::upscale::Method;
 
 const SIZE: [u32; 2] = [64, 64];
 const PLAIN: Look = Look {
@@ -15,7 +16,7 @@ struct Bench {
 
 impl Bench {
     fn new() -> Option<Self> {
-        let s = Screen::open(None, SIZE, false).ok()?;
+        let s = Screen::open(None, SIZE, false, Method::General).ok()?;
         let post = Post::new(&s.device, &s.queue, TextureFormat::Rgba8Unorm);
         Some(Self { s, post })
     }
