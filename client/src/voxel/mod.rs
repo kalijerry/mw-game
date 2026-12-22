@@ -11,6 +11,7 @@ pub mod convert;
 pub mod cross;
 pub mod daylight;
 pub mod drops;
+pub mod energy;
 pub mod finishes;
 pub mod frustum;
 pub mod glow;
@@ -36,7 +37,7 @@ pub mod world_mesh;
 
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};
-pub use space::{Bounds, Placement, SpaceId};
+pub use space::{Bounds, Placement, RingBend, SpaceId};
 pub use vertex::ChunkVertex;
 
 /// Edge length of a chunk in blocks.
