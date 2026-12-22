@@ -53,7 +53,7 @@ class YieldTest(unittest.TestCase):
 
     def test_retired_workflows_stay_cancelled(self):
         gone = {"id": 1, "workflow_id": 1, "status": "completed", "conclusion": "cancelled",
-                "path": ".github/workflows/client-check.yml"}
+                "path": "workflows/client-check.yml"}
         self.assertEqual(stranded([gone]), [])
 
     def test_stranded(self):
