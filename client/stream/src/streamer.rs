@@ -271,6 +271,8 @@ mod budget;
 mod depth;
 mod finishes;
 mod jobs;
+#[cfg(test)]
+mod jobs_tests;
 mod light_jobs;
 mod mesh_jobs;
 mod mesh_queue;
