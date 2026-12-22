@@ -4,6 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
+import bench_count
 import bench_exec
 import bench_judge
 import bench_stats as stats
@@ -138,6 +139,33 @@ class CompareTests(unittest.TestCase):
         rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))
         self.assertFalse(bench_judge.undecided([rows]))
         self.assertEqual(bench_judge.regressions(rows), ["x n=1 分配次数 ×2.00", "x n=1 分配字节 ×2.00"])
+
+    def recheck(self, setup, step):
+        """耗时判为退化的一档，按给定指令比核对后的 (耗时结论, 分配结论, 备注)。"""
+        rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, 1.3, seed=2), allocs=20.0))
+        sides = [type("Side", (), {"cases": {"x": name}})() for name in ("base", "head")]
+        grow = {"base": (1, 1), "head": (setup, step)}
+
+        def count(binary, _case, _n, ticks):
+            return int(1e9 * grow[binary][0] + (ticks - 1) * 1e6 * grow[binary][1])
+        bench_count.recheck(rows, sides, count)
+        found = rows[0]["metrics"]
+        return found["mean"]["verdict"], found["allocs"]["verdict"], rows[0]["note"]
+
+    def test_slowdown_without_more_instructions_is_only_a_warning(self):
+        self.assertEqual(self.recheck(1.5, 1.0)[:2], ("maybe-slower", "slower"))
+        self.assertEqual(self.recheck(1.0, 1.3)[:2], ("slower", "slower"))
+        self.assertIn("每刻 ×1.300", self.recheck(1.0, 1.3)[2])
+
+    def test_failed_count_keeps_the_verdict(self):
+        rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, 1.3, seed=2)))
+        sides = [type("Side", (), {"cases": {"x": "bin"}})()] * 2
+
+        def count(*_):
+            raise bench_count.subprocess.TimeoutExpired("valgrind", 1)
+        bench_count.recheck(rows, sides, count)
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertIn("维持原判", rows[0]["note"])
 
     def test_random_stalls_leave_a_hint(self):
         stalls = rounds(5, seed=2)

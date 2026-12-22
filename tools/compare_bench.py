@@ -18,6 +18,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bench_count  # noqa: E402
 import bench_exec  # noqa: E402
 import bench_judge  # noqa: E402
 import check_scale_slope  # noqa: E402
@@ -94,6 +95,7 @@ def measure(args, cpus, reason, out):
                 if sides[0].same_binary(sides[1], case):
                     for row in rows:
                         row["note"] += " 两侧二进制相同"
+                bench_count.recheck(rows, sides)
                 doc["rows"] += rows
                 if only and not rows:
                     doc["empty"].append(case)
