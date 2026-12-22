@@ -13,7 +13,7 @@ use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::rain::RainCover;
+use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -103,6 +103,7 @@ pub fn shoot(
     let size = size()?;
     let mut gpu = Renderer::offscreen(size, compat)?;
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
@@ -131,6 +132,10 @@ pub fn shoot(
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {
         weather.update(&mut gpu, &game, eye, 0.);
+    }
+    if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
+        let [dust, heaps, veils] = at.mood;
+        sky.mood = Mood { dust, heaps, veils };
     }
     view::set_submerged(&mut gpu, &game, eye);
     if at.dry {

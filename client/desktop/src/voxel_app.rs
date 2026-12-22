@@ -24,6 +24,7 @@ mod lookat;
 mod open;
 mod pacer;
 mod pacing;
+mod perf;
 mod pick;
 mod players;
 mod quick;
@@ -87,6 +88,8 @@ struct Play {
     left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
+    /// 离开后去性能测试页而不是标题。
+    perf: bool,
     pad: gamepad::GamepadInput,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
@@ -184,11 +187,12 @@ impl Play {
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
+        let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, cut, c);
+                Self::command_panel(command, cut, keeps, c);
             })
         });
         self.forward_remote_inventory(dt);
