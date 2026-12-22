@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 mod chat_draw;
 mod clock;
+mod dash_draw;
 mod death;
 mod dimension;
 mod exec;

@@ -37,6 +37,7 @@ pub fn hud_info<'a>(
         show_fps: false,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
         extra: Vec::new(),
     }
 }

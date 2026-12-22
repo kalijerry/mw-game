@@ -20,7 +20,7 @@ mod walk;
 
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
-pub use fleet::{preset::PRESETS, DeckPose};
+pub use fleet::{preset::PRESETS, Craft, Dash, DashHint, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::RingPlan;
 

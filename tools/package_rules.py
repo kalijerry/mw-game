@@ -86,6 +86,7 @@ TEST_ONLY = {
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},
     "mw-thermal": {"mw-content"},
+    "mw-trials": {"mw-player"},
     "mw-ui": {"mw-sandbox"},
     "mw-uipaint": {"mw-sandbox"},
     "mw-vault-host": {"mw-content", "mw-factory-host", "mw-mod-logistics", "mw-mod-structure", "mw-power", "mw-worldgen", "serde_json"},

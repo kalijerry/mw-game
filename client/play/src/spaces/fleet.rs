@@ -3,6 +3,7 @@
 mod aboard;
 mod bodies;
 mod cargo;
+mod dash;
 mod debris;
 mod drive;
 mod kits;
@@ -20,6 +21,7 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
+pub use dash::{Craft, Dash, DashHint};
 pub use online::DeckPose;
 pub(super) use outside::hide;
 pub(super) use windows::Opened;
@@ -59,6 +61,7 @@ pub(super) struct Yard {
     outside: outside::Outside,
     lean: lean::Lean,
     pub works: works::Works,
+    craft: dash::Kind,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
     /// 上一帧车头的朝向，车转弯时视角跟着转。
@@ -87,6 +90,7 @@ impl Yard {
             outside: Default::default(),
             lean: Default::default(),
             works: Default::default(),
+            craft: Default::default(),
             sneak_down: false,
             yaw: 0.0,
         })

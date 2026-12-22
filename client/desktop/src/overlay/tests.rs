@@ -160,6 +160,7 @@ pub(super) fn frame_with2(
         show_fps: false,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
         extra: Vec::new(),
     };
     let raw = egui::RawInput {
@@ -238,6 +239,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         show_fps: false,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
         extra: Vec::new(),
     };
     o.map.hover = Some((640., 400.));

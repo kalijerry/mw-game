@@ -13,6 +13,7 @@ mod auto_scale;
 mod background;
 mod binds;
 mod command;
+mod dash;
 mod debug_hud;
 mod events;
 mod flow;
