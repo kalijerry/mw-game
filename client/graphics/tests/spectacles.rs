@@ -29,7 +29,6 @@ fn ground() -> ChunkMesh {
                 .map(corner)
                 .into(),
             indices: vec![0, 1, 2, 0, 2, 3],
-            ..Default::default()
         },
         ..Default::default()
     }
