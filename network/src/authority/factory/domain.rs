@@ -106,8 +106,7 @@ impl FactoryHost {
             .or_else(|| {
                 let view = self.state.plant_view(at)?;
                 let short = self.state.plant_short(&view);
-                let prints = self.state.plant_prints(at);
-                Some(mw_packs::plant_page(&view, short, &prints).encode())
+                Some(mw_packs::plant_page(&view, short).encode())
             })
             .or_else(|| {
                 let view = self.state.station_view(&self.mirror, at, &allowed)?;

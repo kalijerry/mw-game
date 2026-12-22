@@ -93,8 +93,6 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
-#[cfg(feature = "factory")]
-mod hall_print;
 mod hamlets;
 mod hand_light;
 mod hopper;

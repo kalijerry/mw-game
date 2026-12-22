@@ -2,7 +2,7 @@
 //!
 //! 厂房状态不在站点模拟里，由工厂宿主查出 [`HallView`] 交进来；单机与服务端用同一份。
 
-use super::{SiteAction, SitePage, SiteValue};
+use super::{SitePage, SiteValue};
 use mw_mod_plant::{Capability, HallView, Missing, Stall};
 use mw_world::BlockPos;
 
@@ -38,15 +38,13 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Power) => "plant_power",
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
-        Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",
     }
 }
 
 /// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体。
-/// `prints` 是这种终端能用的图纸，厂房还没成形或里面还没有设备时各给一个按钮。
-pub fn plant_page(view: &HallView, short: Option<(String, bool)>, prints: &[&str]) -> SitePage {
+pub fn plant_page(view: &HallView, short: Option<(String, bool)>) -> SitePage {
     let mut rows = vec![(
         "plant_state".into(),
         SiteValue::Key(stall(view.stall).into()),
@@ -97,15 +95,7 @@ pub fn plant_page(view: &HallView, short: Option<(String, bool)>, prints: &[&str
     SitePage {
         kind: "plant".into(),
         rows,
-        actions: { prints.iter() }
-            .filter(|_| !view.formed || view.devices == 0)
-            .map(|id| SiteAction {
-                key: format!("print_{id}").into(),
-                target: "".into(),
-                op: "".into(),
-                args: "".into(),
-            })
-            .collect(),
+        actions: Vec::new(),
     }
 }
 
@@ -156,7 +146,7 @@ mod tests {
             gaps: gaps.clone(),
             ..view()
         };
-        let page = SitePage::decode(&plant_page(&view, None, &[]).encode()).unwrap();
+        let page = SitePage::decode(&plant_page(&view, None).encode()).unwrap();
         assert_eq!(row(&page, "plant_gaps"), Some(SiteValue::Text("20".into())));
         let cells: Vec<_> = page
             .rows
@@ -173,7 +163,7 @@ mod tests {
             stall: Some(Stall::Input(mw_mod_plant::Res::Item(3))),
             ..view()
         };
-        let page = plant_page(&view, Some(("rod_silicon".into(), false)), &[]);
+        let page = plant_page(&view, Some(("rod_silicon".into(), false)));
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_input".into()));
         assert_eq!(page.rows[1].1, SiteValue::Item("rod_silicon".into()));
         assert_eq!(
@@ -188,7 +178,7 @@ mod tests {
             stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),
             ..view()
         };
-        let page = plant_page(&view, Some(("light_gas".into(), true)), &[]);
+        let page = plant_page(&view, Some(("light_gas".into(), true)));
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
         assert_eq!(page.rows[1].0, "plant_blocked");
         assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));

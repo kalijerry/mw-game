@@ -35,7 +35,6 @@
 pub mod apiary;
 pub mod campus;
 mod chip_hall;
-mod chip_shop;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
@@ -67,7 +66,6 @@ mod nuclear_grand;
 pub mod nuclear_loop;
 mod nuclear_store;
 mod pack_hall;
-mod pack_shop;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;

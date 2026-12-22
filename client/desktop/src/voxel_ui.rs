@@ -14,8 +14,6 @@ mod frame;
 mod frequency;
 mod furnace;
 #[cfg(feature = "factory")]
-mod hall_print;
-#[cfg(feature = "factory")]
 mod label;
 mod locks;
 #[cfg(feature = "factory")]
