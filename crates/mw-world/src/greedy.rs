@@ -52,19 +52,34 @@ const BLANK: Cell = (
 /// 一层里各格的面信息，只有露出的格子有意义。
 type Layer = [[Cell; S]; S];
 
+/// 六个方向上露出的整方块面，次序同 [`Face::ALL`]。
+pub(crate) struct Exposed {
+    rows: [FaceRows; 6],
+    /// 总面数，即矩形数的上限。
+    pub(crate) count: usize,
+}
+
+impl Exposed {
+    pub(crate) fn find(s: &Sampler) -> Exposed {
+        let mut rows = [[[0; S]; S]; 6];
+        let found = rows.iter_mut().enumerate();
+        let count = found.map(|(fi, rows)| s.exposed(fi, rows)).sum();
+        Exposed { rows, count }
+    }
+}
+
 /// 按固定次序给出 `s` 的区块里全部整方块面的合并矩形。
-pub(crate) fn cube_quads(s: &Sampler, mut emit: impl FnMut(Quad)) {
-    let mut rows: FaceRows = [[0; S]; S];
+pub(crate) fn cube_quads(s: &Sampler, mut exposed: Exposed, mut emit: impl FnMut(Quad)) {
+    if exposed.count == 0 {
+        return;
+    }
     let mut cells: Layer = [[BLANK; S]; S];
     let sums = LightSums::new(&s.buf, &s.looks);
     for (fi, face) in Face::ALL.into_iter().enumerate() {
-        if s.exposed(fi, &mut rows) == 0 {
-            continue;
-        }
         let (n, u, v) = face.axes();
         let axis = |d: [i32; 3]| d.iter().position(|&c| c != 0).unwrap();
         let axes = [axis(n), axis(u), axis(v)];
-        for (layer, rows) in rows.iter_mut().enumerate() {
+        for (layer, rows) in exposed.rows[fi].iter_mut().enumerate() {
             for (j, row) in rows.iter().enumerate() {
                 for i in ones(u32::from(*row)) {
                     cells[j][i] = cube_face(s, &sums, fi, axes, [layer, i, j]);
@@ -181,7 +196,11 @@ impl ChunkMesher for GreedyMesher {
             return out;
         }
         let s = Sampler::new(world, registry, chunk).with_detail(detail);
-        cube_quads(&s, |q| {
+        let exposed = Exposed::find(&s);
+        // 多数面合并不了，按面数一次留够，免得边写边搬。
+        out.opaque.vertices.reserve(4 * exposed.count);
+        out.opaque.indices.reserve(6 * exposed.count);
+        cube_quads(&s, exposed, |q| {
             let target = if q.translucent {
                 &mut out.translucent
             } else {
