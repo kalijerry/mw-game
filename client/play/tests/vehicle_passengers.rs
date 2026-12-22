@@ -13,6 +13,7 @@ use std::path::PathBuf;
 /// 占好几格、在车上转不起来的机器。
 const BIG: &str = "base:assembler_t4";
 const SPOT: [i32; 3] = [0, 1, -2];
+const DIAL: [i32; 3] = [1, 1, -2];
 
 fn yard(name: &str) -> (PathBuf, Yard) {
     let dir = std::env::temp_dir().join(format!("mw-riders-{name}-{}", std::process::id()));
@@ -131,7 +132,7 @@ fn mine(y: &Yard, item: mw_items::ItemId) -> u32 {
 }
 
 #[test]
-fn contents_of_an_idle_machine_come_back_when_parked() {
+fn an_idle_machine_parks_with_everything_it_held() {
     for made in [Mode::Creative, Mode::Survival] {
         let (dir, mut y) = yard("keep");
         bare(&mut y);
@@ -142,27 +143,84 @@ fn contents_of_an_idle_machine_come_back_when_parked() {
         }
         let coal = y.item("coal");
         let shop = y.game.industry().unwrap();
-        let put = shop.with_machine(CORE.offset(SPOT), |m| m.input.insert(coal.0, 40));
-        assert_eq!(put, Some(40));
+        let before = shop.with_machine(CORE.offset(SPOT), |m| {
+            assert_eq!(m.input.insert(coal.0, 40), 40);
+            m.set_recipe_choice(Some(7));
+            m.capture()
+        });
         let key = y.game.launch_vehicle(CORE).expect("不再拦住起步");
         match made {
             Mode::Creative => creative(&mut y, 60),
             Mode::Survival => drop(y.run(&idle(), 60)),
         }
         assert_eq!(mine(&y, coal), 0, "东西在车上替他收着");
-        y.game.save().unwrap();
-        let near = y.game.player().body.pos;
-        let Yard { game, inv, .. } = y;
-        drop(game);
-        let mut y = Yard::open(&dir, Some(inv), near);
-        y.run(&idle(), 5);
+        // 存两次：停放着的内容每次都要写进去。
+        for _ in 0..2 {
+            y.game.save().unwrap();
+            let near = y.game.player().body.pos;
+            let Yard { game, inv, .. } = y;
+            drop(game);
+            y = Yard::open(&dir, Some(inv), near);
+            y.run(&idle(), 5);
+        }
         assert_eq!(mine(&y, coal), 0);
         let core = park(&mut y, key);
         y.run(&idle(), 5);
-        assert_eq!(mine(&y, coal), 40, "停车时一件不少");
+        assert_eq!(mine(&y, coal), 0, "还在机器里，不用重新装");
         let shop = y.game.industry().unwrap();
-        let left = shop.read_machine(core.offset(SPOT), |m| m.input.count(coal.0));
-        assert_eq!(left, Some(0), "落地的是一台空机器，能接着用");
+        let after = shop.read_machine(core.offset(SPOT), |m| m.capture());
+        assert_eq!(
+            after.map(|s| (s.input, s.choice)),
+            before.map(|s| (s.input, s.choice))
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[test]
+fn fluid_and_settings_last_through_a_ride_and_a_save() {
+    let (dir, mut y) = yard("tank");
+    bare(&mut y);
+    y.set(CORE.offset(SPOT), "base:tank");
+    y.set(CORE.offset(DIAL), "base:charge_priority_controller");
+    y.run(&idle(), 3);
+    let tank = y.game.tank_at(CORE.offset(SPOT)).unwrap();
+    tank.write().unwrap().fill(1, 9_000).unwrap();
+    let grid = &mut y.game.industry().unwrap().shop.factory;
+    assert!(grid.set_controller(CORE.offset(DIAL), 3));
+    let key = y.game.launch_vehicle(CORE).unwrap();
+    y.run(&idle(), 30);
+    y.game.save().unwrap();
+    let near = y.game.player().body.pos;
+    let Yard { game, inv, .. } = y;
+    drop(game);
+    let mut y = Yard::open(&dir, Some(inv), near);
+    let core = park(&mut y, key);
+    y.run(&idle(), 5);
+    let tank = y.game.tank_at(core.offset(SPOT)).unwrap();
+    assert_eq!(tank.read().unwrap().contents(), Some((1, 9_000)));
+    let power = &y.game.industry().unwrap().shop.factory.power;
+    assert_eq!(power.controller_setting(core.offset(DIAL)), 3);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn only_devices_that_forget_are_named_when_setting_off() {
+    for (name, forgets) in [
+        ("base:tank", false),
+        ("base:door_steel", false),
+        ("base:smelter_controller_t1", true),
+        ("base:pipe_filter", true),
+    ] {
+        let (dir, mut y) = yard("note");
+        bare(&mut y);
+        y.set(CORE.offset(SPOT), name);
+        y.run(&idle(), 2);
+        y.game.launch_vehicle(CORE).unwrap();
+        let said = y.run(&idle(), 1).notices.join("\n");
+        let lost = mw_play::i18n::tr("play.vehicle.loses");
+        let tail = lost.split("{names}").last().unwrap();
+        assert_eq!(said.contains(tail), forgets, "{name}：{said}");
         let _ = std::fs::remove_dir_all(dir);
     }
 }
@@ -205,11 +263,8 @@ fn blocks_can_be_placed_and_dug_from_the_seat_while_moving() {
     let mut go = idle();
     go.movement.forward = 1.0;
     y.run(&go, 20);
-    let from = y.game.vehicle_pose(key).unwrap();
-    assert!(
-        from.velocity.iter().map(|v| v.abs()).sum::<f64>() > 0.5,
-        "在开"
-    );
+    let [x, h, z] = y.game.vehicle_pose(key).unwrap().velocity;
+    assert!(x.abs() + h.abs() + z.abs() > 0.5, "在开");
     assert_eq!(y.game.driving(), Some(key));
     y.aim(key, [0, 0, -2]);
     let place = FrameInput {

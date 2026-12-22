@@ -214,7 +214,7 @@ impl VoxelGame {
         let holds = |p: BlockPos, b: BlockId| {
             let usable = registry.def(b).is_some_and(|d| d.usable);
             if usable && !yard.catalog.is_core(b) && !yard.cargo.takes(b) && !factory.takes(p, b) {
-                idle.borrow_mut().push(p);
+                idle.borrow_mut().push((p, b));
             }
             false
         };
@@ -233,10 +233,7 @@ impl VoxelGame {
         let (key, moved) = lifted?;
         let idle = idle.into_inner();
         self.move_cargo(&moved, 0, &idle);
-        if !idle.is_empty() {
-            let note = crate::i18n::tr("play.vehicle.asleep");
-            self.life.pending_notices.push(note);
-        }
+        self.note_idle(&idle);
         self.touch_works(key);
         self.drive_vehicle(key);
         Ok(key)
