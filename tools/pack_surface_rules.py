@@ -59,7 +59,9 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
      r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
      r"|skep_(front|side)|vehicle_blade", WOOD),
-    (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
+    (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)", jointed(44, 180, lift=6, vary=36)),
+    # worn and mossy: polished stone here mirrors lamps in broken pieces
+    (r"ruin_floor", jointed(40, 84, lift=6, vary=28)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
     (r"iron_block|bronze_cast|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
@@ -72,6 +74,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"factory_plant_housing", grain(8, 190, 3)),
     (r"factory_(hot|cooling)_steel", glowing(120, 0.35)),
     (r"vehicle_(cloth|seat|skin|tyre)", CLOTH),
+    (r"voyage_(pad|console|tank|hull|nose|beacon|drill|mast|strut|cargo_console|rail|pod)", shell(170, screens=False)),
     (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"charge_(side|top)", grain(40, 120)),

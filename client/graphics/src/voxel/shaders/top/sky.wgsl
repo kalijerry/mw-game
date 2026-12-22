@@ -65,6 +65,18 @@ fn stars(dir: vec3<f32>) -> vec3<f32> {
     return tint * bright * twinkle * spot;
 }
 
+// 画面上 `uv` 处的云叠在 `back` 上。同 `cloud_layer`，但位置由调用者给：从世界坐标反推，
+// 离原点几百格就会差出好几个像素。
+fn cloud_over(uv: vec2<f32>, back: vec3<f32>) -> vec3<f32> {
+    if !on(FX_CLOUDS) { return back; }
+    let texel = 0.5 / vec2<f32>(textureDimensions(cloud_sheet));
+    let s = 0.25 * (textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel, 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel * vec2(-1., 1.), 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel * vec2(1., -1.), 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv - texel, 0.));
+    return back * (1. - s.a) + s.rgb;
+}
+
 // 加载范围的边缘融进天空。眼睛和物体之间的雾在最后统一加，见 air.wgsl。
 fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let d = length(to);
@@ -74,22 +86,22 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 融进同一个像素上带云的天空，云不会被地形的轮廓切出台阶。云图是主画面的，
     // 画水中倒影时方向对不上，改取环境贴图。
     if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
-    return mix(c, cloud_layer(g.eye_time.xyz, dir, sky_toward(dir)), amount);
+    return mix(c, cloud_over(on_screen(to).xy, sky_toward(dir)), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     var c = sky_toward(dir);
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住。
     c += stars(dir) * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
     // 白天也看得见淡淡的月亮。
-    c += vec3(0.40, 0.43, 0.47) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
+    c += vec3(0.15, 0.17, 0.20) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
-    let halo = 0.07 * exp(-apart / 0.035) + 0.016 * exp(-apart / 0.16);
+    let halo = 0.045 * exp(-apart / 0.035) + 0.011 * exp(-apart / 0.16);
     c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown;
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     let tint = day.main_light.rgb / max(max(day.main_light.r, day.main_light.g), 1e-4);
@@ -98,5 +110,5 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let near_sun = length(dir - day.sun.xyz);
     let aureole = 2.6 * exp(-near_sun / 0.02) + 0.5 * exp(-near_sun / 0.10);
     c += tint * aureole * shown * day.sun_light.w * (1. - smoothstep(0.1, 0.45, day.sun.y));
-    return vec4(cloud_layer(g.eye_time.xyz, dir, c), 1.);
+    return vec4(cloud_over(s.ndc * vec2(0.5, -0.5) + 0.5, c), 1.);
 }

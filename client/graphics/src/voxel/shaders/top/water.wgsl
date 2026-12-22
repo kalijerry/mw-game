@@ -30,7 +30,7 @@ const FINEST = 0.0004;
 const TAPS_WAVE = 8;
 const STEPS = 40;
 // 夜里眼睛适应了暗处，月光的碎光全按真亮度画会连成一片白，收到这么多，才看得出一粒一粒。
-const MOON_GLINT = 0.08;
+const MOON_GLINT = 0.04;
 
 struct Slope {
     at: vec2<f32>,
@@ -121,7 +121,7 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     // 侧面的上沿跟着水面走；整格高的上沿是水柱中间，上面还有水。
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
     p = settled(p);
-    return Water(g.view_proj * vec4(p, 1.), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
+    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
         WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 

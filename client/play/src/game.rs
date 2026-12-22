@@ -51,6 +51,8 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    /// 镜头不随载具倾斜。
+    pub(crate) level_view: bool,
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
@@ -85,14 +87,20 @@ impl VoxelGame {
             .streamer
             .world_mut()
             .set_block_with(p, id, &*self.registry)?;
-        // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
+        if old != id {
+            self.drop_lock(p);
+        }
+        Some(old)
+    }
+
+    /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
+    pub(crate) fn drop_lock(&mut self, p: BlockPos) {
         let pos = [p.x, p.y, p.z];
-        if old != id && self.locks().get(pos).is_some() {
+        if self.locks().get(pos).is_some() {
             if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
                 state.base.locks.set(pos, None);
             }
         }
-        Some(old)
     }
 
     /// 只读访问方块注册表。

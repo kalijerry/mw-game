@@ -5,12 +5,14 @@ use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
+        // 触屏没有鼠标可捕获，手指直接算数。
         self.locked = on
-            && self
-                .window
-                .set_cursor_grab(CursorGrabMode::Locked)
-                .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined))
-                .is_ok();
+            && (self.touch.seen()
+                || self
+                    .window
+                    .set_cursor_grab(CursorGrabMode::Locked)
+                    .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined))
+                    .is_ok());
         if !self.locked {
             let _ = self.window.set_cursor_grab(CursorGrabMode::None);
         }
@@ -18,6 +20,7 @@ impl Play {
         self.attack = false;
         self.using = false;
         if !self.locked {
+            self.touch.clear();
             self.pad.reset_latch();
             // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
             self.keys.clear();
@@ -150,8 +153,11 @@ impl Play {
         let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
         #[cfg(feature = "factory")]
         let game = &mut self.game;
+        // 联机时本机没有机器状态，漏斗接走的成品到手才看得见。
         #[cfg(feature = "factory")]
-        let running = || game.line_running();
+        let online = self.net.is_some();
+        #[cfg(feature = "factory")]
+        let running = || game.line_running() || (online && has("iron_dust"));
         #[cfg(not(feature = "factory"))]
         let running = || false;
         self.overlay.update_goal(has, running);
