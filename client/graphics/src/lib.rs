@@ -161,7 +161,7 @@ impl Renderer {
                 t.begin(&mut encoder);
             }
             let t1 = Instant::now();
-            self.scene(&mut encoder, frame, &target);
+            let earlier = self.scene(&mut encoder, frame, &target);
             let scene = t1.elapsed();
             let t2 = Instant::now();
             let s = &self.screen;
@@ -200,7 +200,8 @@ impl Renderer {
             }
             let s = &self.screen;
             let t3 = Instant::now();
-            s.queue.submit(extra.into_iter().chain([encoder.finish()]));
+            let last = extra.into_iter().chain([encoder.finish()]);
+            s.queue.submit(earlier.into_iter().chain(last));
             let submit = t3.elapsed();
             if let Some(t) = &mut self.screen.timer {
                 t.collect(&self.screen.device, wrote);
