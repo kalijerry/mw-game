@@ -41,6 +41,13 @@ class Surfaces(unittest.TestCase):
             self.assertGreater(share(CLASSIC[name], "B", 80), 0.03, name)
             self.assertGreater(share(MODERN[name], "B", 80), 0.03, name)
 
+    def test_a_lit_panel_fades_toward_its_dark_frame(self):
+        for found in (CLASSIC, MODERN):
+            for name in ("vault_panel_lit_bright", "vault_panel_lit_dark", "vault_crystal_lamp", "vault_glass_lit"):
+                b = found[name].getchannel("B")
+                middle, near = b.getpixel((b.width // 2, b.height // 2)), b.getpixel((b.width // 16 + 1, b.height // 16 + 1))
+                self.assertTrue(b.getpixel((0, 0)) == 0 < near < middle * 0.75, (name, near, middle))
+
     def test_every_lit_block_shows_its_light(self):
         for key, spec in BLOCKS.items():
             if key.endswith("_lit") and "light" in spec:
@@ -70,8 +77,10 @@ class Surfaces(unittest.TestCase):
 
     def test_common_blocks_have_texture_to_touch(self):
         for found in (CLASSIC, MODERN):
-            for name in ("deco_stone_brick", "planks", "log_side", "rubble"):  # joints deep enough to cast a shadow
-                self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - 36, name)
+            for name, depth in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 20), ("log_side", 20)):  # joints deep enough to cast a shadow
+                self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - depth, name)
+            for name in ("planks", "log_side"):  # but wood does not fall apart into splinters
+                self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 60, name)
             for name in ("sand", "red_sand", "snow", "dirt", "concrete", "stone"):  # neither blank nor ledges
                 self.assertTrue(5 <= 255 - found[name].getchannel("A").getextrema()[0] <= 50, name)
 
