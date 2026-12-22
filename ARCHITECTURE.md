@@ -24,7 +24,7 @@
 
 - **规则库**（现有的纯无图形规则包，如 `mw-power`、`mw-crops`）：纯 Rust、无 I/O、无线程、不依赖底座或接线模块，只暴露类型、函数与 trait。
 - **接线模块**（`mw-mod-<线>`）：依赖底座 `mw-runtime` 与所需规则库，把规则库登记为底座中的系统、标识、事件、命令、存档域与只读快照；接线模块之间禁止互引，只经事件、命令与公开查询协作。
-- **编排层**（`mw-actions`）：位于接线模块之上，按操作表把一次玩家操作拆给多个域，合并核对守恒、读写集与修订后再应用；可依赖接线模块，反向不可，接线模块之间仍只经事件、命令与公开查询协作。
+- **编排层**（玩家操作编排为 `mw-actions`；装配与宿主编排另有 `mw-packs`、`mw-factory-host`、`mw-vault-host`、`mw-rehearsal`，见 `tools/foundation_rules.py` 的 `ORCHESTRATION`）：位于接线模块之上，按操作表把一次玩家操作拆给多个域，合并核对守恒、读写集与修订后再应用；只做聚合编排、不含玩法规则，允许依赖接线模块（域包）与底座，接线模块与规则库不得直接或间接反向依赖它，接线模块之间仍只经事件、命令与公开查询协作。
 - **底座**（`mw-runtime`）：提供确定性并行调度、分类注册表、双缓冲事件、幂等命令、存档与版本迁移、快照与共享线程池预算；不认识任何具体玩法，不依赖图形、窗口或异步运行时。
 
 ### 现有模块清单
@@ -126,7 +126,7 @@
   工厂控制器（`controllers/`）也接在本层：认控制器与控制线缆、沿线缆找容器、按工厂时钟驱动 `mw-controller`；箱子内容中途刷新的宿主（服务端）用 `defer_controllers` / `tick_controllers` 挑执行时机。
 - `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），下单撤单、背包存取、插盘取盘与写卡放卡命令已接入（`VaultOp`，经交接日志记录与重放）。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
-- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
+- `mw-actions` 是玩家操作编排层：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。它是玩家操作侧唯一允许聚合多个域包的编排层（位于接线模块之上，不含玩法规则，只聚合协调各域的 `check`/`apply` 与守恒/修订核对；域包与规则库不得直接或间接反向依赖它，由 `tools/foundation_rules.py` 与 `tools/check_structure.py` 强制校验）。按 `crates/mw-actions/Cargo.toml`，当前直接依赖 `glam`、`mw-items`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-world` 以及 8 个域包：`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-factory`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
 - `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。
@@ -210,7 +210,7 @@
 桌面试玩使用独立的 `client` 工作区。窗口入口接收键鼠操作，单人会话持有唯一可写世界。角色按每秒 120 步移动，视角按鼠标增量更新，绘制在相邻位置间插值。工业时钟按整数毫秒累计，不受移动步长或观察频率约束。
 
 - `mw-scene` 默认只提供场景数据结构与体素网格接口，不依赖 `mw-machine`。启用可选特性 `workshop` 后才装配旧固定工场方块、碰撞、线路、版本化存档和只读场景描述（经 `mw-machine::orders`）。场景实例使用世界坐标和颜色，不携带设备句柄。
-- `mw-scene::voxel` 定义区块网格格式（20 字节顶点：局部坐标、面、以方块为单位的贴图坐标 u 与 v（合并面按方块重复，采样器为重复寻址）、纹理层、方块光、天光、环境遮蔽、标志位，小端）、视锥剔除、昼夜与天空参数以及环境遮蔽和平滑光照函数，不含图形库类型。任何网格生成器只要产出 `ChunkMesh` 即可接入。`voxel::world_mesh` 把 `mw-world` 的区块网格逐字段转换为 `ChunkMesh`（面序、AO 方向和标志位数值一致），并从注册表列出可见方块的名称与六面纹理槽位，供材质包生成纹理数组。
+- `mw-scene::voxel` 定义区块网格格式（20 字节顶点：局部坐标、面、以方块为单位的贴图坐标 u 与 v（合并面按方块重复，采样器为重复寻址；水的顶面改放流向，即沿 x、z 每秒流几格，带符号，满值 1.6 格）、纹理层、方块光、天光、环境遮蔽、标志位，小端）、视锥剔除、昼夜与天空参数以及环境遮蔽和平滑光照函数，不含图形库类型。任何网格生成器只要产出 `ChunkMesh` 即可接入。`voxel::world_mesh` 把 `mw-world` 的区块网格逐字段转换为 `ChunkMesh`（面序、AO 方向和标志位数值一致），并从注册表列出可见方块的名称与六面纹理槽位，供材质包生成纹理数组。
 - `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_high.wgsl` 为高档入口，另需 `shadow_vs` 与第 3 组绑定。内置高档提供太阳阴影（单张 2048 贴图，随视点按纹素对齐，PCF 柔化）、沿视线步进的体积光束和水面菲涅尔天空反射。设置选择档位后，只有高档才创建阴影贴图并绘制阴影通道，基础档无额外开销。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
 - 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分的通用算法在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的 MetalFX 时域与空间超分（含同命令缓冲锐化与自动曝光，已在 Apple 芯片真机验证；macOS 26+ 另提供可选 `MTLFXFrameInterpolator` 插帧，设 `MW_METALFX_FRAMEGEN=1` 启用）。自研算法 `upscale/own` 只用普通绘制，DX12、Metal、Vulkan 都能跑：设置里可选，通用算法用不了时自动顶上。Windows 的 Vulkan 上还可选 XeSS-SR：库文件不随仓库和构建分发，由玩家放到程序旁边，`upscale/xess` 在运行时载入；它要的设备扩展只能在创建设备时打开，所以算法由 `Renderer::window` 的参数决定，改了要重启。库缺失、显卡不支持或中途失败时改用通用算法，原因由 `upscale_refused` 返回。管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
 - 材质包运行时加载：`mw-scene::voxel::resource` 解析 `pack.json` 与 `blocks.json`，纯数据；`mw-graphics::voxel::pack_load` 读取一个或多个包目录（后面的包覆盖前面），按注册表的纹理槽位生成纹理数组，每个槽位一层。叠加层与染色在加载时合成，染色先取固定温湿度一点。缺失的贴图显示洋红黑格并记入日志。选用纹理数组而不是打包图集，层之间天然不会串色，也无需边距；`environment.json`、动画帧选择与热重载尚未接入。

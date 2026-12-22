@@ -124,6 +124,9 @@ const CLOUD_LEAK = 0.28;
 // 光柱落在地面景物前面时另乘的颜色。
 const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
 
+// 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
+const MORNING_DIM = 0.6;
+
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
     return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.06, 1., 0.93), part);
@@ -142,14 +145,15 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let lit = mix(1.15, 1.9, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
-    let milky = 0.5 * day.cloud.w * (1. - open);
-    let tone = sky * mix(vec3(1.), lit * veil, day.cloud.w);
+    let milky = max(0.5 * day.cloud.w * (1. - open), 0.45 * warm);
+    let calm = mix(1., MORNING_DIM, warm);
+    let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w);
     // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
     let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
     return AirGlow(milk(mix(level, ahead, 0.6) * tone, milky), milk(mix(level, side, 0.6) * tone, milky),
-        through_grey(day.main_light.rgb) * phase * mix(0.4, 1., day.haze.w));
+        through_grey(day.main_light.rgb) * phase * calm * mix(0.4, 1., day.haze.w));
 }
 
 // 这条视线上的雾平均有多亮。
@@ -208,17 +212,48 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     return vec4((glow.beam * light + glow.around * around + glow.shaded * shaded) / total, wet_phase * rain * mix(1.8, 0.66, smoothstep(0., 0.40, dir.y)));
 }
 
-// 镜头在云里或云上时，挡在 `to` 那个东西前面的云。云图不知道东西有多远，按视线在云里走了几成来估。
-// `gone` 是这个东西融进天空的程度，融得越多越要和旁边天空上的云接得上。
-fn cloud_between(to: vec3<f32>, gone: f32) -> vec4<f32> {
+// 云在 `p` 处能占几成：载具里面和照不到天的屋里没有云，到边上平滑过渡。
+fn cloud_room(p: vec3<f32>) -> f32 {
+    var room = smoothstep(0.1, 0.6, air_open(p, 1.));
+    if g.cabin_half.w > 0. {
+        let out = abs((g.cabin * vec4(p, 1.)).xyz) - g.cabin_half.xyz;
+        room *= smoothstep(-2., 0., max(out.x, max(out.y, out.z)));
+    }
+    return room;
+}
+
+const CLOUD_BEFORE_STEPS = 8;
+
+// 从 `near` 到 `far` 这一段视线上的云挡住几成。近处走得密。
+fn cloud_before(dir: vec3<f32>, near: f32, far: f32, jitter: f32) -> f32 {
+    var sum = 0.;
+    for (var k = 0; k < CLOUD_BEFORE_STEPS; k++) {
+        let part = (f32(k) + jitter) / f32(CLOUD_BEFORE_STEPS);
+        let p = g.eye_time.xyz + dir * (near + (far - near) * part * part);
+        let stride = (far - near) * 2. * part / f32(CLOUD_BEFORE_STEPS);
+        let d = mass_density(p, mass_cover(p.xz), stride);
+        if d > 0. { sum += d * stride * cloud_room(p); }
+    }
+    return 1. - exp(-sum * CLOUD_THICK);
+}
+
+// 镜头在云里或云上时，挡在 `to` 那个东西前面的云。云图只有整条视线上的云，所以颜色取云图的，
+// 挡住多少另量到这个东西为止；远得快穿出云层时直接用云图，和旁边的天空接得上。
+// `gone` 是这个东西融进天空的程度，融得越多越要和旁边天空上的云一样。
+fn cloud_between(to: vec3<f32>, gone: f32, jitter: f32) -> vec4<f32> {
     let eye = g.eye_time.xyz;
     let over = aloft(eye.y);
     if over <= 0. || !on(FX_CLOUDS) { return vec4(0.); }
     let d = length(to);
-    let span = cloud_span(eye, to / d);
+    let dir = to / d;
+    let span = cloud_span(eye, dir);
     if span.y <= span.x || d <= span.x { return vec4(0.); }
-    let part = sqrt(min((d - span.x) / (span.y - span.x), 1.));
-    return cloud_seen(eye, to / d) * over * mix(part, 1., gone);
+    let sheet = cloud_seen(eye, dir);
+    if sheet.a <= 0.002 { return vec4(0.); }
+    let whole = max(smoothstep(0.5, 1., (d - span.x) / (span.y - span.x)) * smoothstep(100., 200., d), gone);
+    if whole >= 1. { return sheet * over; }
+    let part = min(cloud_before(dir, span.x, min(d, span.y), jitter) / sheet.a, 1.);
+    return sheet * over * mix(part, 1., whole);
 }
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
@@ -254,7 +289,7 @@ fn cloud_between(to: vec3<f32>, gone: f32) -> vec4<f32> {
         // 画得到的范围以外只剩零星几个方向上的海面，不管多高都融掉，不然天边会立着几根竖条。
         gone = max(smoothstep(mix(g.range.x, g.range.y, 0.4), g.range.y, d) * aloft(g.eye_time.y), smoothstep(0.85, 1., d / g.range.y));
     }
-    let cloud = cloud_between(to, gone);
+    let cloud = cloud_between(to, gone, air_jitter(p));
     let behind = mist + sky_behind(normalize(to)) * (clear * gone);
     // 近处的云挡在贴地的雾前面；融进天空的远景要和旁边的天空一样，是雾挡在云前面。
     let front = behind * (1. - cloud.a) + cloud.rgb;

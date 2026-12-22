@@ -5,8 +5,12 @@ use mw_world::ChunkPos;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
-/// 一批带几个区块。
+/// 一批带几个区块。区块压缩后平均只有一百来字节，往返长的线路上一批越多越快铺满。
 pub(super) const BATCH: usize = mw_network::sync::MAX_BATCH;
+/// 身边还缺区块时一批只带这么多，不等远处的载入，脚下和眼前先到。
+pub(super) const NEAR_BATCH: usize = 32;
+/// 多近算身边，按区块距离的平方。
+const NEAR: i64 = 9;
 /// 新区块同时在途几批。复查另占一批，不被载入地形拖住。
 pub(super) const BATCHES: usize = 4;
 /// 刚交出去的区块在这段时间里不重取，免得主线程安装前又要一遍。
@@ -19,6 +23,7 @@ pub(super) struct Queue {
     /// 在途的区块；值为假表示结果作废。
     flying: HashMap<ChunkPos, bool>,
     refreshing: bool,
+    urgent: Vec<ChunkPos>,
     pub(super) cooling: HashMap<ChunkPos, Instant>,
     pub(super) recent: HashMap<ChunkPos, Instant>,
     pub(super) center: Option<ChunkPos>,
@@ -53,10 +58,12 @@ impl Queue {
             let d = [p.x - center.x, p.y - center.y, p.z - center.z].map(i64::from);
             (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], d)
         };
+        let near = wanted.iter().any(|p| far(p).0 <= NEAR);
+        let size = if near { NEAR_BATCH } else { BATCH };
         let mut best: Vec<_> = wanted.iter().copied().collect();
-        if best.len() > BATCH {
-            best.select_nth_unstable_by_key(BATCH, far);
-            best.truncate(BATCH);
+        if best.len() > size {
+            best.select_nth_unstable_by_key(size, far);
+            best.truncate(size);
         }
         best.sort_unstable_by_key(far);
         for p in &best {
@@ -65,6 +72,24 @@ impl Queue {
         }
         self.wanted = wanted;
         best
+    }
+
+    /// 刚改过、等着重取的区块。还有一份在途的等它回来再取。
+    pub(super) fn next_urgent(&mut self) -> Vec<ChunkPos> {
+        if !self.online {
+            return Vec::new();
+        }
+        let (ready, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.urgent)
+            .into_iter()
+            .enumerate()
+            .partition(|(i, p)| *i < BATCH && !self.flying.contains_key(p));
+        self.urgent = waiting.into_iter().map(|(_, p)| p).collect();
+        let ready: Vec<_> = ready.into_iter().map(|(_, p)| p).collect();
+        for p in &ready {
+            self.wanted.remove(p);
+            self.flying.insert(*p, true);
+        }
+        ready
     }
 
     /// 下一批复查；上一批回来之前为空。
@@ -118,7 +143,15 @@ impl Queue {
                     self.refresh.push_back((pos, view));
                 }
             }
+            Ask::Urgent(pos) => {
+                self.cooling.remove(&pos);
+                self.recent.remove(&pos);
+                if !self.urgent.contains(&pos) {
+                    self.urgent.push(pos);
+                }
+            }
             Ask::Forget(pos) => {
+                self.urgent.retain(|p| *p != pos);
                 self.wanted.remove(&pos);
                 self.recent.remove(&pos);
                 self.refresh.retain(|(p, _)| *p != pos);

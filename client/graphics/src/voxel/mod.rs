@@ -111,6 +111,9 @@ struct Globals {
     held: [f32; 4],
     /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
     origin: [i32; 4],
+    /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
+    cabin: [f32; 16],
+    cabin_half: [f32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -167,6 +170,7 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    cloud_clock: clouds::Clock,
     rain: rain::Rain,
     energy: energy::Energy,
     plumes: plume::Plumes,
@@ -267,6 +271,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             sky_override: None,
+            cloud_clock: Default::default(),
             rain: rain::Rain::default(),
             energy: Default::default(),
             plumes: Default::default(),

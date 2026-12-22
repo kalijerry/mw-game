@@ -1,4 +1,4 @@
-use super::queue::{Queue, BATCH, RECENT};
+use super::queue::{Queue, BATCH, NEAR_BATCH, RECENT};
 use super::*;
 
 fn online(at: ChunkPos, view: [u8; 2]) -> Queue {
@@ -24,12 +24,18 @@ fn nearest_chunk_goes_first_however_many_arrive_later() {
         }
     }
     let first = q.next_new();
-    assert_eq!(first.len(), BATCH);
+    assert_eq!(first.len(), NEAR_BATCH);
     assert_eq!(first[0], ChunkPos::new(0, 0, 0));
     assert_eq!(first[1].x.abs() + first[1].y.abs() + first[1].z.abs(), 1);
     assert!(first
         .iter()
         .all(|p| p.x <= 3 && p.y.abs() <= 3 && p.z.abs() <= 3));
+    // 身边取完之后，远处的一批带得多。
+    let mut last = first;
+    while last.len() == NEAR_BATCH {
+        last = q.next_new();
+    }
+    assert_eq!(last.len(), BATCH);
 }
 
 #[test]
@@ -57,7 +63,7 @@ fn in_flight_is_bounded_and_not_repeated() {
         }
     }
     let sent = q.next_new();
-    assert_eq!(sent.len(), BATCH);
+    assert_eq!(sent.len(), NEAR_BATCH);
     q.want(sent[0], now);
     assert!(!q.wanted.contains(&sent[0]), "在途的不重复排");
     assert!(q.finish(sent[0], None, now));
@@ -85,4 +91,19 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     q.handle(Ask::Clear);
     q.want(b, now);
     assert!(q.next_new().is_empty(), "断线时不发请求");
+}
+
+#[test]
+fn an_edited_chunk_is_refetched_ahead_of_downloads_and_after_the_stale_one() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let p = ChunkPos::new(1, 0, 0);
+    q.want(p, now);
+    assert_eq!(q.next_new(), [p]);
+    q.handle(Ask::Forget(p));
+    q.handle(Ask::Urgent(p));
+    assert!(q.next_urgent().is_empty(), "旧的那份还在路上");
+    assert!(!q.finish(p, None, now));
+    assert_eq!(q.next_urgent(), [p]);
+    assert!(q.finish(p, None, now));
 }
