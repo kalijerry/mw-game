@@ -5,9 +5,8 @@ use mw_network::authority::{
     AuthorityConfig, AuthorityGrants, AuthorityService,
 };
 use mw_network::{identity::Identity, netsim, Server};
-use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, Registry};
-use mw_worldgen::{Palette, WorldGen};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, ChunkPos, Registry};
+use mw_worldgen::Palette;
 use std::{collections::BTreeSet, num::NonZeroU32, path::Path, sync::Arc, time::Duration};
 
 const SEED: i64 = 123;
@@ -19,28 +18,18 @@ pub fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
         .unwrap_or(default)
 }
 
-fn world(dir: &Path) -> (Arc<Registry>, i32) {
+/// 和开服工具一样建世界，方块表是完整的两千多种：只登记地形方块会把线上数据量低估上百倍。
+fn world(dir: &Path) -> (Arc<Registry>, [i32; 3]) {
+    let spawn = mw_network::authority::create_world(dir, SEED).unwrap();
+    let names = mw_save::read_world_meta(dir).unwrap().names;
     let mut reg = Registry::new();
-    let palette = Palette::register(&mut reg).unwrap();
-    let generator = WorldGen::standard(SEED, palette);
-    let height = (-64..192)
-        .rev()
-        .find(|&y| {
-            let at = BlockPos::new(0, y, 0);
-            let id = generator.chunk(at.chunk()).get(at.local());
-            reg.is_solid(id) && !reg.is_liquid(id)
-        })
-        .unwrap();
-    let meta = WorldMeta {
-        seed: SEED,
-        spawn: Some([0, i64::from(height), 0]),
-        ..Default::default()
-    };
-    DirStore::create_generational(dir, &reg, meta)
-        .unwrap()
-        .flush()
-        .unwrap();
-    (Arc::new(reg), height)
+    Palette::register(&mut reg).unwrap();
+    for name in names.names().iter().skip(1) {
+        if reg.lookup(name).is_none() {
+            reg.register(BlockDef::solid(name, 1)).unwrap();
+        }
+    }
+    (Arc::new(reg), spawn.map(|v| v as i32))
 }
 
 pub fn percentile(mut v: Vec<u128>) -> String {
@@ -62,19 +51,29 @@ pub struct Player {
 }
 
 pub fn join(addr: std::net::SocketAddr, pin: &str, name: &str, reg: Arc<Registry>) -> Player {
+    join_with(addr, pin, name, reg, Mode::Quic)
+}
+
+pub fn join_with(
+    addr: std::net::SocketAddr,
+    pin: &str,
+    name: &str,
+    reg: Arc<Registry>,
+    mode: Mode,
+) -> Player {
     let request = Request {
         kind: Kind::Register,
         name,
         password: "secret-1",
         invite: "",
     };
-    let ticket = mw_net::sign_in(addr, Mode::Quic, pin, &request).expect("register");
+    let ticket = mw_net::sign_in(addr, mode, pin, &request).expect("register");
     let (source, requests) = RemoteChunkSource::pair();
     let cfg = RemoteConfig {
         addr,
         trust: Trust::Pinned(pin.to_owned()),
         ticket,
-        mode: Mode::Quic,
+        mode,
         expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
         appearance_pack: None,
     };
@@ -93,10 +92,15 @@ pub struct Yard {
 
 impl Yard {
     pub fn open(line: netsim::Line) -> Self {
+        Self::open_with(line, false)
+    }
+
+    /// `tcp` 为真时代理走 TCP，客户端要用 [`Mode::Tcp`] 进服。
+    pub fn open_with(line: netsim::Line, tcp: bool) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let (save, home) = (tmp.path().join("world"), tmp.path().join("server"));
         std::fs::create_dir_all(&home).unwrap();
-        let (reg, height) = world(&save);
+        let (reg, [x, y, z]) = world(&save);
 
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -109,23 +113,26 @@ impl Yard {
         };
         let accounts = FileAccounts::open(home.join("accounts"), policy).unwrap();
         let mut grants = AuthorityGrants::new();
-        let spawn: BTreeSet<ChunkPos> = [0, 2]
-            .map(|dy| BlockPos::new(0, height + dy, 0).chunk())
-            .into();
+        let spawn: BTreeSet<ChunkPos> =
+            [-1, 1].map(|dy| BlockPos::new(x, y + dy, z).chunk()).into();
         grants
             .open_to(Arc::new(accounts), spawn, Vec::<String>::new())
             .unwrap();
         let auth = AuthorityService::open(AuthorityConfig::new(&save, grants)).unwrap();
         let id = Identity::load_or_create(&home.join("id")).unwrap();
         let proxy = rt.block_on(async {
-            let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Quic, &id)
+            let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Auto, &id)
                 .await
                 .unwrap()
                 .with_authority(auth.clone());
             let addr = server.local_addr();
             tokio::spawn(server.run());
             auth.spawn_ticker(Duration::from_millis(50));
-            netsim::udp(addr, line).await.unwrap()
+            if tcp {
+                netsim::tcp(addr, line).await.unwrap()
+            } else {
+                netsim::udp(addr, line).await.unwrap()
+            }
         });
         let pin = id.fingerprint();
         Self {
