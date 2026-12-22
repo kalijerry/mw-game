@@ -9,6 +9,7 @@ mod geometry;
 mod gpu_timer;
 mod hud_sync;
 mod motion;
+mod offscreen;
 mod pipeline;
 pub mod players;
 mod scene;
@@ -46,6 +47,8 @@ pub struct Renderer {
     hud: egui_wgpu::Renderer,
     voxel: Option<voxel::VoxelRenderer>,
     shots: capture::Shots,
+    /// 离屏测速用的画布。
+    scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
     pub time_of_day: f32,
 }
@@ -87,6 +90,7 @@ impl Renderer {
             hud,
             voxel: None,
             shots: Default::default(),
+            scratch: None,
             time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),
@@ -130,6 +134,7 @@ impl Renderer {
 
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
+        self.scratch = None;
     }
 
     pub fn draw(
@@ -148,11 +153,15 @@ impl Renderer {
         let snapshot = file
             .filter(|_| present.is_none())
             .map(|_| capture::texture(&s.device, s.size, s.format));
+        // 离屏且不要截图时画到常驻画布上，测速用。
+        let scratch = (present.is_none() && file.is_none()).then(|| self.scratch());
+        let s = &self.screen;
         let copy_out = self
             .shots
             .window_copy(file, present.is_some(), s.can_copy_surface());
         if let Some(texture) = snapshot
             .as_ref()
+            .or(scratch.as_ref())
             .or_else(|| present.as_ref().map(|p| &p.texture))
         {
             let target = texture.create_view(&Default::default());
