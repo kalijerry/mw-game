@@ -16,6 +16,7 @@ mod content_recipes;
 mod content_shell;
 mod data;
 mod defaults;
+pub mod endgame_forge_recipes;
 pub mod endgame_recipes;
 pub mod logistics_blocks;
 mod power_shard;

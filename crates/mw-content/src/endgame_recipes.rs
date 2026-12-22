@@ -186,6 +186,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
             }));
         }
     }
+    out.extend(crate::endgame_forge_recipes::forge_recipes());
     Ok(out)
 }
 
