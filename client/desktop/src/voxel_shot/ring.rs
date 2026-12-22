@@ -41,6 +41,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
         name: path.with_extension(""),
         shots: 0,
         frames: 0,
+        moving: crate::moving::Moving::default(),
     };
     game.player_mut().look.yaw = 0.0;
     game.player_mut().look.pitch = 0.62;
@@ -105,6 +106,7 @@ struct Reel {
     name: PathBuf,
     shots: u32,
     frames: u32,
+    moving: crate::moving::Moving,
 }
 
 impl Reel {
@@ -125,7 +127,6 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
-        view::set_drops(gpu, game, &[]);
         gpu.set_players(&[]);
         gpu.add_turned(&view::space_marks(game));
         let level = (game.player().look.direction(), Vec3::Y);
@@ -143,6 +144,7 @@ impl Reel {
             fov: 0.0,
             far: game.ring_reach(out.camera.eye).unwrap_or(0.0),
         };
+        self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();
         let size = egui::vec2(SIZE[0] as f32, SIZE[1] as f32);
         let raw = egui::RawInput {
