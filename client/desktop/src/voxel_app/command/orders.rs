@@ -79,6 +79,7 @@ impl Play {
         if self.net.is_some() || self.vui.ui.paused() {
             return;
         }
+        #[cfg(feature = "factory")]
         if self.game.megabuild_tick().is_some() {
             self.push_notice(mw_ui::i18n::tr("desk.vui.structure.built"));
         }

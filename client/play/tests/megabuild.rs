@@ -1,5 +1,7 @@
 //! 一键搭建：按搭建清单把缺的格子铺上，结构随即成形。
 
+#![cfg(feature = "factory")]
+
 use mw_play::{megabuild::MegaNotice, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
