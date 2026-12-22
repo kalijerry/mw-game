@@ -6,15 +6,18 @@ use mw_items::{ItemId, ItemRegistry};
 use mw_mod_logistics::site::Pipes;
 
 impl Industry {
-    /// 按规则文本对整张物品表判定一次。
+    /// 按卡片规则对整张物品表判定一次。面件、直插件和控制器只收卡片规则。
     pub(crate) fn select_items(&self, text: &str) -> Result<Vec<u32>, String> {
+        if text.starts_with(SCRIPT_PREFIX) {
+            return Err("这里只支持卡片规则".into());
+        }
         select_rule(self.items(), text)
     }
 
     /// 读回存档里的规则，按当前物品表重算。读不懂的那一条丢掉。
     pub(crate) fn load_rules(&mut self, bytes: &[u8]) -> Result<(), String> {
         for (cell, slot, text) in Pipes::decode_rules(bytes)? {
-            match self.select_items(&text) {
+            match select_rule(self.items(), &text) {
                 Ok(ids) => self.pipes.restore_rule(cell, slot, text, ids),
                 Err(e) => eprintln!("{cell:?} 的管线规则已丢弃：{e}"),
             }
@@ -41,6 +44,10 @@ pub fn select_rule(items: &ItemRegistry, text: &str) -> Result<Vec<u32>, String>
     match text.strip_prefix(SCRIPT_PREFIX) {
         Some(source) => run_script(source, facts),
         None => {
+            // 规则原文按行存档，控制字符会把存档行弄坏。脚本只用在管线上，那里按长度存。
+            if text.chars().any(char::is_control) {
+                return Err("规则里有控制字符".into());
+            }
             let rule = Rule::parse(text).map_err(|e| format!("规则读不懂：{e:?}"))?;
             Ok(rule.select(facts))
         }

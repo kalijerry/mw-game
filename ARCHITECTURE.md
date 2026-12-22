@@ -72,6 +72,7 @@
 - `mw-migrate` 在存档边界按版本迁移数据，使用存档层提供的读写接口，具体版本的转换与文件提交分开处理。
 - `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，只依赖 `mw-world`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。
 - `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。`home` 子模块给出底座版遗迹阶段与宝箱内容，客户端 `mw-play` 在默认预设上接入（`client/play/src/openable/ruins.rs`）。
+- `mw-hamlet` 决定自然小村的选址与布局并给出生成阶段，只依赖种子与高度来源；单机（`client/play/src/hamlets.rs`）和服务端（`network/src/authority/hamlets.rs`）在默认预设上接入，村民住进去和交易归各宿主与 `mw-village`。
 - `mw-expedition` 是废城探险的规则库与第一张固定地图（工程单缺口、积水排出、维修间物资、地图坐标与生成阶段），设计见 `docs/design/world/expedition-first-map.md`。
 - `mw-fluidfield` 是地下流体田的规则（`mw-worldgen` 另有 `FluidMarkerStage`，在轻质气体田和水田的地表放气孔与泉眼标记，原油田没有标记）：`Field` 是一块田（流体名、初始储量、基础产率），`FieldMap` 说明哪里有田，`cycle` 与 `Ledger` 按周期结算产量和储量（产量随储量降到维持产量后不再枯竭，停抽后缓慢恢复），`LedgerSave` 把储量接到 `mw-save`。它只依赖 `mw-save`，机器包不依赖它；会话层把 `Ledger::draw` 的结果当作抽取设备的产出。`mw-worldgen` 的 `LatticeFields` 按种子实现 `FieldMap`（48×48 田格，边界经噪声扭曲）。 `mw-mod-fluidfield` 的 `Wells` 是接缝：实现 `mw_machine::SourceGate`，按机器所在的柱查田，每台设备每 10 秒周期结算一次，批次从中取量；储量走状态存档（域 `fluid-fields`），读档用存档里的种子。
 - `mw-gridstore` 用整数单位结算储能、抽水蓄能与输电，并提供读数。调用方负责拓扑和世界读写。
@@ -218,6 +219,7 @@
 - `mw-space-mesh` 把附着空间里大环的方块做成弯过的网格：在多抄一圈邻居的平地副本上算遮挡和光照，再把顶点弯到环上，按空间里的位置分区块交给渲染器；方块变化只重建波及的区块。不碰图形设备，不改方块。
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。
 - `mw-play` 是体素世界里的一局游戏：出生点、流式加载、玩家和方块编辑串成每帧一次的调用，输入是 `FrameInput`，输出是相机、网格增删和准星目标；世界里的机器由 `Industry` 管：放下方块就有机器，拆掉就还出物品（`FrameOutput.drops`），右键机器得到 `opened`，工厂随帧时间运转；不含窗口、输入设备和 GPU。`VoxelGame::open(存档目录, …)` 有存档就接着玩，没有就新建：卸载的改动区块即时写入 `mw-save`，每 30 秒和退出时落盘，玩家位置一并保存；每帧取走世界事件，避免队列累积。机器和电力方块的状态（`Industry::save_state`/`load_state`）随同一次落盘写进 `state.machines.mws`、`state.power-blocks.mws`。桌面客户端只有一个入口 `mw-game`：先进标题主菜单（`mw-ui` 的 `Title`，窗口部分在 `voxel_app/title`），选新建世界或继续游戏后开这一局，游戏里可返回标题（`--snapshot 路径` 离屏截图）。窗口循环和画面辅助在 `voxel_app`、`voxel_view`；每个世界一个存档目录，在用户数据目录的 `worlds/` 下。建局时登记晶体网络的方块，把共振晶矿和充能共振晶矿作为稀有矿团交给生成器。
+- `mw-autoplay` 是自动玩家：不开窗口，只用 `mw-play` 的每帧输入和背包动作，从空手起按配方表自己排目标往后做，记下用时、点击和卡住的原因。只读世界，不发物品、不传送，别的包不依赖它。见[自动代玩](docs/guides/autoplay.md)。
 - `mw-showcase` 生成展示测试世界：在 `mw-worldgen` 的超平坦预设（`FLAT_PRESET`，`VoxelGame::open_with_preset` 建新世界时钉选）上，按游戏当前配方表为每种设备搭“发电机 - 线缆 - 设备”单元，灌料后推进游戏时间，再存档重读，确认设备仍在产出。玩法包与分区的对照在 `coverage.rs`：新包既没有分区也没登记 `pending.txt` 就失败。CI 见 `showcase.yml`（检查）和 `nightly.yml`（作为独立文件挂到滚动版）。`--vista` 另外生成八处光影验收景观（`mw_worldgen::Vista`，每处一个预设），用法见[光影验收景观](docs/guides/lighting-vistas.md)。
 - `mw-uipaint` 把 `mw-ui` 的绘制命令画成 egui 图形，并把 egui 输入事件翻译成界面事件。图标经 `IconSource` 接口提供，默认是不依赖贴图的平面图标，换材质包图标只需换实现。
 - `mw-graphics` 独占绘制设备、显存、阴影、呈现和截图。地形只上传一次，工场实例与静态阴影在修订号变化时更新。每帧更新相机、运动部件和界面。备用启动参数沿用同一图形库，底层后端的独立替换与真机设备恢复仍待验证。

@@ -114,7 +114,9 @@ impl ListScreen {
             (remove, "ui.rule.remove"),
             (back, "ui.rule.back"),
         ] {
-            button(out, r, &tr(key), hover(r), true);
+            if r.w > 0.0 {
+                button(out, r, &tr(key), hover(r), true);
+            }
         }
     }
 

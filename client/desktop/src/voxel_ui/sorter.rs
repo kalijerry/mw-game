@@ -5,6 +5,7 @@
 
 use super::VoxelUi;
 use mw_items::ItemId;
+use mw_play::sorter_api::cover::{inline_item, parse_inline, InlineWant};
 use mw_play::{
     filter_item, list_item, parse_rule, rule_item, VoxelGame, FILTER_PREFIX, LIST_PREFIX,
 };
@@ -19,6 +20,8 @@ const FILTER_CAP: usize = 9;
 /// 分拣管至多这么多出口行，对应引擎的出口序号上限。
 const MAX_EXITS: usize = 5;
 
+const INLINE_FILTER: &str = "base:inline_filter";
+
 impl VoxelUi {
     /// 右键分拣管：把现有设置摆成行，候选是背包里有的物品种类和已在名单里的物品。
     pub(super) fn open_sorter(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -28,16 +31,21 @@ impl VoxelUi {
 
     /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
     pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
+        // 打开别的名单页：上一次没应用的面件规则作废。
+        self.local.cover_rules_at = None;
         if game.is_route_node(pos) {
             return self.show_route(game, pos, config);
         }
         if game.is_controller(pos) {
             return self.show_controller(game, pos, config);
         }
-        if let Some(device) = game.inline_device(pos) {
+        // 直插过滤器和入口过滤一样是一行名单加规则卡片，走同一张名单页。
+        let device = game.inline_device(pos);
+        let inline_filter = device == Some(INLINE_FILTER);
+        if let Some(device) = device.filter(|_| !inline_filter) {
             return self.show_inline(pos, device, config);
         }
-        let filter_pipe = game.is_filter_pipe(pos);
+        let filter_pipe = inline_filter || game.is_filter_pipe(pos);
         let exits = if filter_pipe {
             0
         } else {
@@ -64,6 +72,8 @@ impl VoxelUi {
                 }
             } else if let Some(keys) = line.strip_prefix(FILTER_PREFIX) {
                 rows[0].items = lookup(keys);
+            } else if let Some(InlineWant::Allow(keys)) = parse_inline(line) {
+                rows[0].items = lookup(&keys.join(","));
             } else if let Some((exit, keys)) = line
                 .strip_prefix(LIST_PREFIX)
                 .and_then(|r| r.split_once(':'))
@@ -83,7 +93,9 @@ impl VoxelUi {
             }
         }
         self.ui.ui.open_list(
-            tr(if filter_pipe {
+            tr(if inline_filter {
+                "ui.inline.title.filter"
+            } else if filter_pipe {
                 "ui.list.title.filter"
             } else {
                 "ui.list.title.sorter"
@@ -95,15 +107,23 @@ impl VoxelUi {
                 .collect(),
             if filter_pipe { FILTER_CAP } else { CAP },
         );
+        // 直插过滤器只收卡片规则。
+        if !inline_filter {
+            self.ui.ui.allow_list_code();
+        }
         self.sorter_at = Some((pos, exits));
         self.ui.notify(UiAction::Opened);
     }
 
     /// 名单页点了“应用”：入口过滤和各出口名单逐条写进这一格，返回给玩家看的提示。
     pub fn apply_lists(&mut self, game: &mut VoxelGame, choice: ListChoice) -> String {
+        if let Some(note) = self.apply_cover_rules(game, &choice) {
+            return note;
+        }
         let Some((pos, exits)) = self.sorter_at.take() else {
             return String::new();
         };
+        let inline_filter = game.inline_device(pos) == Some(INLINE_FILTER);
         let items = self.ui.items();
         let keys = |row: &[ItemId]| -> Vec<String> {
             row.iter().map(|&i| items.get(i).key.clone()).collect()
@@ -114,6 +134,8 @@ impl VoxelUi {
             let exit = i.checked_sub(1).map(|n| n as u8);
             let spec = if let Some(Some(rule)) = choice.rules.get(i) {
                 rule_item(exit, rule)
+            } else if inline_filter {
+                inline_item(&InlineWant::Allow(names))
             } else if i == 0 {
                 filter_item(&names)
             } else {

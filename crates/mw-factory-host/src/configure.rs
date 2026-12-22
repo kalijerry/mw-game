@@ -9,6 +9,8 @@ use crate::configure_route::Route;
 use crate::controllers::Control;
 use crate::industry::Industry;
 use crate::inline_host::InlineEdit;
+use crate::rules::select_rule;
+use mw_filter::SCRIPT_PREFIX;
 use mw_mod_factory::{
     parse_cover, parse_faces, parse_filter, parse_inline, parse_limit, parse_list, parse_node,
     parse_rule,
@@ -74,7 +76,7 @@ impl Industry {
             return Ok(Parsed::Rule(
                 slot,
                 text.to_owned(),
-                self.select_items(text)?,
+                select_rule(self.items(), text)?,
             ));
         }
         if let Some(cap) = parse_limit(spec) {
@@ -103,6 +105,11 @@ impl Industry {
                     && exit < mw_mod_logistics::site::MAX_EXITS
                     && ids.len() <= mw_mod_logistics::site::MAX_ITEMS
             }
+            Ok(Parsed::Rule(slot, text, ids)) if self.inline.has(cell) => {
+                slot == ENTRY_SLOT
+                    && !text.starts_with(SCRIPT_PREFIX)
+                    && self.inline_fits(cell, &InlineEdit::Rule(text, ids))
+            }
             Ok(Parsed::Rule(slot, ..)) => {
                 self.pipes.has_cell(cell)
                     && (slot == ENTRY_SLOT || slot < mw_mod_logistics::site::MAX_EXITS)
@@ -128,6 +135,14 @@ impl Industry {
         match self.parse_config(spec)? {
             Parsed::Filter(ids) => self.pipes.set_filter(cell, &ids),
             Parsed::List(exit, ids) => self.pipes.set_list(cell, exit, &ids),
+            Parsed::Rule(ENTRY_SLOT, text, _)
+                if self.inline.has(cell) && text.starts_with(SCRIPT_PREFIX) =>
+            {
+                return Err("直插件只支持卡片规则".into());
+            }
+            Parsed::Rule(ENTRY_SLOT, text, ids) if self.inline.has(cell) => {
+                return self.configure_inline(cell, InlineEdit::Rule(text, ids));
+            }
             Parsed::Rule(slot, text, ids) => self.pipes.set_rule(cell, slot, &text, &ids),
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),

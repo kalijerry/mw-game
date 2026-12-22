@@ -51,18 +51,18 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条；另有洁净车间 6 个、手摇发电机 1 个。
     // 后期分组再加 147 个壳（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已有旧物品与旧配方，新增配方 145 条。
-    // 末尾 +27 -4：厂房方块 27 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
+    // 末尾 +28 -4：厂房方块 28 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
     // 整机汽轮机组的控制器（下同）。
-    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 27 - 4 + 3);
+    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 28 - 4 + 3);
     // 创造电源不给配方，少 1 条。
-    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 27 - 4 + 3);
+    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 28 - 4 + 3);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145 - 1 + 27 - 4 + 3
+        225 + 6 + 1 + 145 - 1 + 28 - 4 + 3
     );
 }
 
@@ -117,10 +117,14 @@ fn recipe_split_follows_machine_families() {
         "mixer_t4",
         "centrifuge_t3",
         "centrifuge_t4",
+        // 水车和风车在工作台上做：第一台装配机要靠它们带动。
+        "waterwheel_t0",
+        "waterwheel_t1",
+        "wind_hub",
     ] {
         want.insert(k.to_string());
     }
-    assert_eq!(want.len(), 51);
+    assert_eq!(want.len(), 54);
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
@@ -134,11 +138,12 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
-    // 创造电源不给配方，少 1 条。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 27 - 4 + 3);
+    // 创造电源不给配方，少 1 条；水车和风车在工作台做，再少 3 条。
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 28 - 4 + 3 - 3);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
+    want_mapped.retain(|k| !k.starts_with("waterwheel") && k != "wind_hub");
     for k in [
         "washer_t1",
         "separator_t3",
@@ -208,6 +213,10 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
+        // 水车和风车不是升级配方，不带电缆。
+        if key.starts_with("waterwheel") || key == "wind_hub" {
+            continue;
+        }
         let tier = shell_tier(key);
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
         assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);

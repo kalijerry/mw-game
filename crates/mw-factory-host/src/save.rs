@@ -222,6 +222,7 @@ impl Industry {
                 {
                     eprintln!("存档里的机器面件读不出，已跳过：{e}");
                 }
+                self.load_cover_rules();
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的机器面件读取失败，已跳过：{e}"),
@@ -234,6 +235,7 @@ impl Industry {
                 {
                     eprintln!("存档里的直插方块读不出，已跳过：{e}");
                 }
+                self.load_inline_rules();
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的直插方块读取失败，已跳过：{e}"),

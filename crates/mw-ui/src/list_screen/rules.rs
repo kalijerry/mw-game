@@ -3,6 +3,7 @@
 //! 只改界面里的草稿；点“确定”写回那一行，名单页点“应用”时随 [`super::ListChoice`] 送出。
 //! 值为空的卡片不算数，一张有效卡片都没有时等于删除规则，免得把管线整个关掉。
 
+mod code;
 mod draw;
 
 use super::ListScreen;
@@ -148,8 +149,6 @@ impl ListScreen {
             crate::widgets::grid_rects(x, preview_y + 18.0 + step + 6.0, super::COLS, cand_rows);
         candidates.truncate(self.candidates.len());
         let by = panel.bottom() - PAD - 26.0;
-        let each = (inner - 3.0 * PAD) / 4.0;
-        let button = |n: f32| Rect::new(x + n * (each + PAD), by, each, 26.0);
         Layout {
             panel,
             mode: Rect::new(x, top, inner / 2.0 - 2.0, 22.0),
@@ -158,7 +157,7 @@ impl ListScreen {
             add: Rect::new(x, add_y, inner, 22.0),
             preview_y,
             candidates,
-            buttons: [button(0.0), button(1.0), button(2.0), button(3.0)],
+            buttons: self.editor_buttons(x, by, inner),
         }
     }
 

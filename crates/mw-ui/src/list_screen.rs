@@ -51,6 +51,8 @@ pub struct ListScreen {
     size: (f32, f32),
     pointer: (f32, f32),
     editor: Option<rules::Editor>,
+    /// 这一页的规则能不能改用代码写；只有管线页能。
+    code: bool,
 }
 
 impl ListScreen {
@@ -86,6 +88,7 @@ impl ListScreen {
             size,
             pointer: (0.0, 0.0),
             editor: None,
+            code: false,
         };
         for r in &mut screen.rows {
             r.items.truncate(cap);
@@ -165,14 +168,6 @@ impl ListScreen {
             code: None,
         };
         vec![UiAction::ApplyLists(choice), UiAction::Closed]
-    }
-
-    fn apply_and_code(&self, row: usize) -> Vec<UiAction> {
-        let mut actions = self.apply();
-        if let Some(UiAction::ApplyLists(choice)) = actions.first_mut() {
-            choice.code = Some(row);
-        }
-        actions
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
