@@ -1,5 +1,6 @@
 //! 分组不能丢面：凡是真正朝着观察者的三角形，都必须落在提交的四边形段里。
 use super::facing::{arrange, FaceGroups, Facing};
+use super::quads::Sides;
 use glam::{Vec3, Vec3Swizzles};
 use mw_scene::voxel::vertex::{flags, ChunkVertex, NORMALS};
 use mw_scene::voxel::MeshPart;
@@ -75,7 +76,10 @@ fn scene(rng: &mut Rng) -> MeshPart {
 
 fn spans(faces: &FaceGroups, origin: Vec3, facing: Facing) -> Vec<Range<u32>> {
     let mut out = Vec::new();
-    faces.spans(origin, facing, |span| out.push(span));
+    faces.spans(origin, facing, |span, sides| {
+        assert_eq!(sides, Sides::Front);
+        out.push(span)
+    });
     out
 }
 
@@ -127,6 +131,27 @@ fn every_face_towards_the_viewer_is_submitted() {
         }
     }
     assert!(sent * 4 < total * 3, "应当省下可观的背面：{sent}/{total}");
+}
+
+#[test]
+fn two_sided_plants_share_their_corners_and_are_always_drawn() {
+    let mut part = MeshPart::default();
+    let slanted = (Vec3::new(1., 0., 1.), Vec3::Y);
+    for x in 0..3 {
+        cube(&mut part, Vec3::splat(x as f32), 0);
+        let base = part.vertices.len() as u32;
+        quad(&mut part, Vec3::splat(4.), slanted, (2, 0));
+        part.indices.extend([0, 2, 1, 0, 3, 2].map(|i| base + i));
+    }
+    let (order, faces) = arrange(&part);
+    assert_eq!(order.len(), part.vertices.len(), "不多存顶点");
+    let mut all = Vec::new();
+    let under = Facing::Eye(Vec3::new(8., -50., 8.));
+    faces.spans(Vec3::ZERO, under, |span, sides| all.push((span, sides)));
+    assert_eq!(all.last(), Some(&(18..21, Sides::Both)));
+    assert!(all[..all.len() - 1].iter().all(|(_, s)| *s == Sides::Front));
+    let first: Vec<u32> = order[18 * 4..].iter().step_by(4).copied().collect();
+    assert_eq!(first, [24, 52, 80], "组内保持原来的先后");
 }
 
 #[test]

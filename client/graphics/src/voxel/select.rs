@@ -5,7 +5,7 @@
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
 use super::chunk_table::ChunkTable;
 use super::facing::Facing;
-use super::quads;
+use super::quads::{self, Sides};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::Frustum;
 
@@ -84,12 +84,12 @@ pub(super) fn plan_opaque(
         let Some(part) = &chunk.opaque else { continue };
         let [x, y, z, _] = table.origins()[slot as usize];
         let origin = Vec3::new(x, y, z);
-        chunk.faces.spans(origin, facing, |span| {
+        chunk.faces.spans(origin, facing, |span, sides| {
             let page = part.page as usize;
             if heads.len() <= page {
                 heads.resize(page + 1, 0);
             }
-            for cmd in quads::commands(part.base_vertex, span, slot) {
+            for cmd in quads::commands(part.base_vertex, span, sides, slot) {
                 heads[page] += 1;
                 cmds.push((part.page, cmd));
             }
@@ -123,7 +123,7 @@ pub(super) fn plan_translucent(table: &ChunkTable, order: &NearFar, plan: &mut B
             let slot = packed as u32;
             if let Some(part) = &table.chunk(slot).translucent {
                 let all = 0..part.vertex_count / quads::CORNERS;
-                for cmd in quads::commands(part.base_vertex, all, slot) {
+                for cmd in quads::commands(part.base_vertex, all, Sides::Front, slot) {
                     plan.push(part.page, cmd);
                 }
             }
