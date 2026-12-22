@@ -1,7 +1,7 @@
-//! 右键载具上的箱子、熔炉、工作台和机器：打开哪个窗口，窗口坐标上是什么方块。
+//! 右键载具和大环上的箱子、熔炉、工作台和机器：打开哪个窗口，窗口坐标上是什么方块。
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::game::{FrameOutput, VoxelGame};
-use crate::pockets::{pocket, pocketed};
+use crate::pockets::pocketed;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 
@@ -19,15 +19,15 @@ fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
 }
 
 impl VoxelGame {
-    /// 右键了载具上的一格，能打开就记下来，由这一帧的结果交给界面。
-    pub(super) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
+    /// 右键了载具或大环上的一格，能打开就记下来，由这一帧的结果交给界面。
+    pub(in crate::spaces) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
         let Some(block) = self.space_block(key, cell) else {
             return false;
         };
         let Some(cargo) = self.dim.spaces.yard.as_ref().map(|y| &y.cargo) else {
             return false;
         };
-        let at = pocket(key, cell);
+        let at = self.pouch(key, cell);
         let opened = if cargo.bench == Some(block) {
             Some(Opened::Bench)
         } else if cargo.furnace == Some(block) {
@@ -47,7 +47,7 @@ impl VoxelGame {
             Some(Opened::Machine(at))
         } else {
             let idle = self.registry.def(block).is_some_and(|d| d.usable);
-            if idle && yard_core(self, key) != Some(cell) {
+            if idle && yard_core(self, key).is_some_and(|core| core != cell) {
                 let note = crate::i18n::tr("play.vehicle.idle");
                 self.life.pending_notices.push(note);
             }

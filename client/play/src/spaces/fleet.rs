@@ -24,6 +24,7 @@ mod works_none;
 pub use dash::{Craft, Dash, DashHint};
 pub use online::DeckPose;
 pub(super) use outside::hide;
+pub(crate) use sight::DeckFeet;
 pub(super) use windows::Opened;
 
 #[cfg(not(feature = "factory"))]
@@ -101,6 +102,11 @@ impl Yard {
         let unread = self.fleet.restore(spaces, &self.catalog);
         self.works = works::Works::restored(self.fleet.keys());
         unread
+    }
+
+    /// 这种方块能不能带着里面的东西离开主世界，载具和大环上都一样。
+    pub fn carries(&self, block: BlockId) -> bool {
+        self.cargo.takes(block)
     }
 
     /// 能不能在载具上放这种方块。占好几格的整机要先停车再放。
