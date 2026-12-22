@@ -87,7 +87,7 @@ impl FactoryState {
             .map(|(pos, new)| WorldEvent::BlockChanged { pos, old: AIR, new })
             .collect();
         if !events.is_empty() {
-            self.apply_structures(&mw_world::World::new(), &events);
+            self.wire_structures(&mw_world::World::new(), &events);
         }
     }
 }

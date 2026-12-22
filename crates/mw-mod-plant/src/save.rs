@@ -146,7 +146,7 @@ impl PlantSite {
         Ok(())
     }
 
-    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检。
+    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检，没载入的部分按存档算。
     pub(crate) fn adopt<W: BlockAccess + ?Sized>(
         &mut self,
         world: &W,
@@ -157,18 +157,16 @@ impl PlantSite {
             return Hall::new(kind, self.rooms.add(pos));
         };
         let catalog = &self.catalog;
-        let formed = saved.formed.and_then(|(runs, doors, sum)| {
-            let interior = Interior::from_runs(runs);
-            let now = digest(world, &interior, |b| catalog.shell(b))?;
-            (now == sum).then_some(Formed {
-                interior,
-                doors,
-                digest: sum,
-            })
+        let last = saved.formed.map(|(runs, doors, digest)| Formed {
+            interior: Interior::from_runs(runs),
+            doors,
+            digest,
         });
-        let room = match &formed {
-            Some(f) => self.rooms.restore(pos, f.clone()),
-            None => self.rooms.add(pos),
+        let whole = |f: &Formed| digest(world, &f.interior, |b| catalog.shell(b)) == Some(f.digest);
+        let (room, formed) = match last {
+            Some(f) if whole(&f) => (self.rooms.restore(pos, f.clone()), Some(f)),
+            Some(f) => (self.rooms.recall(pos, f), None),
+            None => (self.rooms.add(pos), None),
         };
         let mut hall = Hall::new(kind, room);
         hall.air = Air::from_units(saved.air);

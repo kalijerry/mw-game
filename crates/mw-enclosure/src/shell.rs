@@ -84,10 +84,8 @@ where
     Some(sum)
 }
 
-/// 已成形的空间在场的边界里变开放的格，按坐标排序，最多 [`crate::MAX_GAPS`] 个。
-///
-/// 有区块没载入、洪泛走不完时用它判断：没载入的格不算洞，在场的洞不必等区块回来。
-pub fn holes<W, F>(world: &W, interior: &Interior, classify: F) -> Vec<BlockPos>
+/// 已成形的空间边界里变开放的格，按坐标排序，最多 [`crate::MAX_GAPS`] 个。没载入的格不算。
+pub(crate) fn holes<W, F>(world: &W, interior: &Interior, classify: F) -> Vec<BlockPos>
 where
     W: BlockAccess + ?Sized,
     F: Fn(BlockId) -> Shell,

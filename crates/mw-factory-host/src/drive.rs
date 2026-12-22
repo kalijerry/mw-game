@@ -49,6 +49,12 @@ impl FactoryState {
         world: &World,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
+        self.wire_structures(world, events);
+        self.thermal.take_dropped()
+    }
+
+    /// 同 [`Self::apply_structures`]，退出的货物留到下一次再取。
+    pub(crate) fn wire_structures(&mut self, world: &World, events: &[WorldEvent]) {
         let structures = &self.structures;
         // 没载入的格子按最后的样子读，设备不会因为一部分区块流出而重算。
         let seen = &structures.view(world);
@@ -61,7 +67,6 @@ impl FactoryState {
         self.vault_towers.apply(factory, seen, events, formed);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
-        self.thermal.take_dropped()
     }
 
     /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。

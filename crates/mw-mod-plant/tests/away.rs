@@ -104,3 +104,89 @@ fn a_device_removed_from_the_loaded_half_stops_at_once() {
     assert_eq!(site.power_ports(TERM), []);
     assert_eq!(site.view(TERM).unwrap().devices, 1);
 }
+
+/// 西边不在场时用墙把一台机器隔出去：照新的内部算，与全在场时相同。
+#[test]
+fn a_partition_built_while_half_is_away_counts_at_once() {
+    let views = [false, true].map(|gone| {
+        let (mut world, mut site) = built();
+        run(&world, &mut site, &mut Io::default(), 200_000);
+        if gone {
+            world.1.push(ChunkPos::new(-1, 0, 0));
+        }
+        for x in 0..5 {
+            for y in 0..3 {
+                world.set(&mut site, p(x, y, 2), WALL);
+            }
+        }
+        run(&world, &mut site, &mut Io::default(), 200_000);
+        site.view(TERM).unwrap()
+    });
+    assert_eq!(views[0], views[1]);
+    // 过滤器被压在隔墙下面，剩一台机器。
+    assert_eq!((views[1].devices, views[1].cleanliness), (1, 0));
+}
+
+fn reload(site: &mw_mod_plant::PlantSite) -> mw_mod_plant::PlantSite {
+    let mut back = mw_mod_plant::PlantSite::new(catalog());
+    back.load(&site.save()).unwrap();
+    back
+}
+
+/// 读档后只来了终端这一边：拆终端照样退回厂内全部实物；在场的墙破了也立刻判漏。
+#[test]
+fn a_half_loaded_hall_from_a_save_gives_back_its_stock_and_still_leaks() {
+    let (mut world, mut site) = built();
+    let mut io = Io {
+        stock: 9,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 92_000);
+    assert!(site.view(TERM).unwrap().busy > 0);
+    let mut whole = reload(&site);
+    let mut half = reload(&site);
+    whole.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
+    let removed = WorldEvent::BlockChanged {
+        pos: TERM,
+        old: TERMINAL,
+        new: AIR,
+    };
+    let want = whole.on_events(&world, &[removed]);
+    world.1.push(ChunkPos::new(-1, 0, 0));
+    half.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
+    assert_eq!(half.on_events(&world, &[removed]), want);
+    assert!(want[0].1.values().sum::<u64>() > 0);
+
+    let mut leaky = reload(&site);
+    leaky.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
+    run(&world, &mut leaky, &mut Io::default(), 50);
+    assert!(leaky.view(TERM).unwrap().formed, "看不到的一半按存档算");
+    world.set(&mut leaky, p(5, 1, 1), AIR);
+    run(&world, &mut leaky, &mut Io::default(), 50);
+    assert_eq!(leaky.view(TERM).unwrap().cleanliness, 0);
+}
+
+/// 读档沿用存下的内部时，开工要求的洁净度也要算出来。
+#[test]
+fn a_loaded_hall_still_requires_its_cleanliness() {
+    let (world, mut site) = built();
+    run(&world, &mut site, &mut Io::default(), 1_000);
+    let want = site.view(TERM).unwrap();
+    let mut back = reload(&site);
+    back.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
+    assert_eq!((want.required, back.view(TERM)), (90, Some(want)));
+}
+
+/// 宿主可能滤掉纯空气区块的流入事件：那一块回来后同样会接着检测。
+#[test]
+fn a_chunk_that_returns_without_an_event_is_noticed() {
+    let (mut world, mut site) = built();
+    let west = ChunkPos::new(-1, 0, 0);
+    world.1.push(west);
+    run(&world, &mut site, &mut Io::default(), 200);
+    assert!(!site.view(TERM).unwrap().formed);
+    world.1.clear();
+    site.on_events(&world, &[]);
+    run(&world, &mut site, &mut Io::default(), 50);
+    assert!(site.view(TERM).unwrap().formed);
+}
