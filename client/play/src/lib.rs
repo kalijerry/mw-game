@@ -41,11 +41,11 @@ mod container_migration;
 mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
+#[cfg(feature = "factory")]
+mod core_sample;
 mod creative;
 pub mod crew_api;
 mod cutaway;
-#[cfg(feature = "factory")]
-mod core_sample;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
