@@ -25,6 +25,7 @@ mod input;
 mod keymap_file;
 mod life;
 mod lookat;
+mod map_click;
 mod open;
 mod pacer;
 mod pacing;
