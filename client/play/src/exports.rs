@@ -14,6 +14,10 @@ pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
 pub use crate::creative::{held_mining_tool, is_weapon};
 pub use crate::debug_probe::{unpack_light, LightLevels};
+pub use crate::dimension_api::main_dimension_slug;
+pub use crate::dimension_travel::{
+    parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
+};
 pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
@@ -29,6 +33,7 @@ pub use crate::life::{Death, VitalsView};
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 pub use crate::models::conduit_group;
+pub use crate::overlap::FrameTiming;
 pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
@@ -51,6 +56,7 @@ pub use mw_runtime::{
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
+pub use mw_worldgen::vista::{View as VistaView, Vista};
 #[cfg(feature = "factory")]
 pub use {
     crate::arrow_use::ARROW_ITEM,
