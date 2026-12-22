@@ -97,7 +97,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         }
     }
     // 厂房化：加 12 个厂房方块，去掉 4 个旧控制器与 1 个洁净室蓝图。
-    assert_eq!(plan_ids.len(), 3737);
+    // 再加池式大堆芯的控制器与格架、整机汽轮机组的控制器。
+    assert_eq!(plan_ids.len(), 3737 + 3);
 
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();
@@ -145,6 +146,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         .chain(
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
+                // 工厂控制器与线缆由代码直接登记，不在分片计划里。
+                .filter(|b| b.key != "controller" && b.key != "control_cable")
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。

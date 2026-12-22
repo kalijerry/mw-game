@@ -19,7 +19,7 @@ fn is_signal(id: &str) -> bool {
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
-    const EXTRA: usize = (98 + 180) + (149 + 126);
+    const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是工厂控制器与控制线缆
     /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
     const SIGNAL: usize = 13;
     /// 炸药，登记在信号电路之前。
@@ -36,6 +36,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 7 + 1 + 5
             // 机械传动：传动轴、齿轮箱。
             + 2
+            + 3 // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + (22 - 4 - 1) // 厂房方块 22 个，减旧控制器 4 个与洁净室蓝图 1 个。
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17 + (35 - 17) // 生态方块；底座建筑 35 项，其中 17 项原本就在分片里。
@@ -217,6 +218,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 厂房方块 22 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
             + 22
             - 8
+            // 池式大堆芯的控制器与格架、整机汽轮机组的控制器各一条装配机配方。
+            + 3
             // 信号电路的 13 件物品各一条配方。
             + SIGNAL
             + 11 // 原料来源配方，见 source_recipes。
