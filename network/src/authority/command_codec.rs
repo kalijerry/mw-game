@@ -17,6 +17,9 @@ pub(super) fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
     ])
 }
 
+/// 货单条目名的最长字节数。
+const MAX_OFFER: usize = 64;
+
 impl AuthorityCommand {
     /// 编码为规范小端载荷字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
@@ -96,6 +99,19 @@ impl AuthorityCommand {
                 let mut out = vec![21, *op];
                 out.extend_from_slice(&id.to_le_bytes());
                 put_pos(&mut out, pos_mm);
+                Ok(out)
+            }
+            Self::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            } => {
+                ensure!(offer.len() <= MAX_OFFER, "offer id too long");
+                let mut out = vec![22, *op];
+                out.extend_from_slice(&id.to_le_bytes());
+                put_pos(&mut out, pos_mm);
+                out.extend_from_slice(offer.as_bytes());
                 Ok(out)
             }
             Self::FeedHound { actor_id } => {
@@ -255,6 +271,18 @@ impl AuthorityCommand {
                     op: input[0],
                     id: u64::from_le_bytes(input[1..9].try_into()?),
                     pos_mm: read_pos(&input[9..])?,
+                })
+            }
+            22 => {
+                ensure!(
+                    (21..=21 + MAX_OFFER).contains(&input.len()) && input[0] <= 2,
+                    "bad village command"
+                );
+                Ok(Self::Village {
+                    op: input[0],
+                    id: u64::from_le_bytes(input[1..9].try_into()?),
+                    pos_mm: read_pos(&input[9..21])?,
+                    offer: std::str::from_utf8(&input[21..])?.to_owned(),
                 })
             }
             other => bail!("unknown authority command tag {other}"),

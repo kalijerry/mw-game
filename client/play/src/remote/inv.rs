@@ -64,6 +64,17 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
+    /// 村民：请来（`op` 0）、按条目成交（1）、送走（2）。
+    Village {
+        /// 操作号。
+        op: u8,
+        /// 村民编号，请来时为 0。
+        id: u64,
+        /// 落脚点（毫米），其余操作为零。
+        pos_mm: [i32; 3],
+        /// 货单条目名。
+        offer: String,
+    },
     /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
     Boat {
         /// 操作号。
@@ -161,6 +172,7 @@ impl RemoteCmd {
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
             Self::Boat { op: 0 | 3, .. } => Tell::Fail,
+            Self::Village { .. } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,

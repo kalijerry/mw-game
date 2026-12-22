@@ -70,6 +70,7 @@ mod exec_srv;
 mod exec_throw;
 mod exec_upgrade;
 mod exec_vault;
+mod exec_village;
 mod face_codec;
 mod factory;
 mod factory_look;

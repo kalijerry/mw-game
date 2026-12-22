@@ -58,6 +58,17 @@ pub enum SessionCmd {
         /// 工作犬编号。
         actor_id: u64,
     },
+    /// 村民的请来、买卖和送走。见 [`AuthorityCommand::Village`]。
+    Village {
+        /// 操作号。
+        op: u8,
+        /// 村民编号。
+        id: u64,
+        /// 落脚点（毫米）。
+        pos_mm: [i32; 3],
+        /// 货单条目名。
+        offer: String,
+    },
     /// 船的放置与上、下、收。见 [`AuthorityCommand::Boat`]。
     Boat {
         /// 操作号。
@@ -183,6 +194,17 @@ impl SessionCmd {
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
+            Self::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            } => AuthorityCommand::Village {
+                op,
+                id,
+                pos_mm,
+                offer,
+            },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {

@@ -18,6 +18,7 @@ mod tests;
 mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
+pub(super) mod village;
 mod wire;
 
 use super::AuthorityGrants;
@@ -64,6 +65,7 @@ pub(super) struct Wildlife {
     physics: physics::PhysicsHost,
     /// 正在乘船的玩家与船的编号。只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
+    pub(super) village: village::Village,
 }
 
 /// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
@@ -103,6 +105,7 @@ impl Wildlife {
     ) -> Result<Self> {
         let all: Vec<(&str, ActorSpec)> = [
             (mw_transport::BOAT_KIND, boats::BOAT_SPEC),
+            (mw_village::VILLAGER_KIND, village::VILLAGER_SPEC),
             (WANDERER, WANDERER_SPEC),
         ]
         .into_iter()
@@ -164,6 +167,7 @@ impl Wildlife {
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
             riders: Default::default(),
+            village: village::Village::open(store)?,
         };
         for &pos in positions {
             host.load(pos);
@@ -176,6 +180,7 @@ impl Wildlife {
             store.write_state(name, &bytes)?;
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
+        self.village.save(store)?;
         self.physics.save(store)
     }
 
@@ -262,6 +267,7 @@ impl Wildlife {
         for pos in outside {
             self.unload(pos);
         }
+        self.tend_villagers();
         Ok(())
     }
 
@@ -272,6 +278,9 @@ impl Wildlife {
         if query.body.is_empty() {
             return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.sync)
                 .map_err(|e| anyhow!("environment frame {e:?}"));
+        }
+        if query.body == b"V" {
+            return Ok(self.village.seen_by(player.0).encode());
         }
         self.streams.reply(player, &query.body, |pos| {
             grants

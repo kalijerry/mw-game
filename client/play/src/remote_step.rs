@@ -62,7 +62,11 @@ impl VoxelGame {
         if self.pick_remote_light(out.action, out.target, held) {
             out.action = None;
         }
-        let used = boat || self.pick_remote_use(out.action);
+        let villager = self.pick_remote_villager(&input, &out, survival.as_deref());
+        if villager {
+            out.action = None;
+        }
+        let used = boat || villager || self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();
         let used = used

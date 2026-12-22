@@ -152,6 +152,8 @@ fn redo(
             if st.diets.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
             }
+        } else if d.name == super::wildlife::village::DOMAIN {
+            st.wildlife.village = super::wildlife::village::Village::decode(&d.stage)?;
         } else if d.name == ENV_JOURNAL_DOMAIN {
             let stage = EnvironmentStage::decode(&d.stage)
                 .map_err(|e| anyhow!("environment stage: {e}"))?;

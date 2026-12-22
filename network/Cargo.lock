@@ -1326,12 +1326,14 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-village",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",
@@ -1610,6 +1612,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

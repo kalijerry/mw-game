@@ -80,6 +80,17 @@ pub enum AuthorityCommand {
         /// 工作犬的生物编号。
         actor_id: u64,
     },
+    /// 村民：`op` 0 在 `pos_mm` 请来一位（扣邀请函），1 按货单条目 `offer` 成交一手，2 送走（仅创造）。
+    Village {
+        /// 操作号。
+        op: u8,
+        /// 村民的生物编号，请来时为 0。
+        id: u64,
+        /// 落脚点（毫米），其余操作为零。
+        pos_mm: [i32; 3],
+        /// 货单条目名，其余操作为空。
+        offer: String,
+    },
     /// 船：`op` 0 在 `pos_mm` 放一条（扣手持物），1 上船，2 下船，3 收回背包。
     /// 划船由客户端算，服务端按乘坐者通过校验的位姿挪船。
     Boat {
@@ -207,6 +218,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Village { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -230,7 +242,7 @@ impl AuthorityCommand {
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
         matches!(
             self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. }
+            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. } | Self::Village { .. }
         ) || chunk == self.chunk_pos()
     }
 
@@ -251,6 +263,7 @@ impl AuthorityCommand {
             | Self::Eat { .. }
             | Self::Attack { .. }
             | Self::Boat { .. }
+            | Self::Village { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear

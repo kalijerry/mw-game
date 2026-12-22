@@ -90,6 +90,17 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
+        RemoteCmd::Village {
+            op,
+            id,
+            pos_mm,
+            offer,
+        } => SessionCmd::Village {
+            op,
+            id,
+            pos_mm,
+            offer,
+        },
         RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
             kind,

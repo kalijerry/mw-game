@@ -80,6 +80,8 @@ pub enum SessionEvent {
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
+    /// 本人眼里的村庄（村民记录与工分）的编码，视野里有村民时随生物一起取。
+    Village(Vec<u8>),
     /// 玩家附近管里在途货的位置，每次都是完整的一份。
     PipeCargo(
         Vec<mw_network::authority::CargoMark>,
