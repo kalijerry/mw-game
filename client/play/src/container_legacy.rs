@@ -141,9 +141,11 @@ mod tests {
             const STORAGE: [&str; 3] = ["copper_block", "iron_block", "coal_block"];
             // 后加的食物同样在旧表之外。
             const FOODS: [&str; 3] = ["bread", "raw_meat", "cooked_egg"];
-            // 底座的斧和铲同样在旧表之外。
+            // 底座的斧、铲和木船同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
-                iron_axe iron_shovel";
+                iron_axe iron_shovel boat";
+            // 钓鱼三件同样在旧表之外。
+            const FISHING: [&str; 3] = ["fishing_rod", "raw_fish", "cooked_fish"];
             // 生态方块同样是冻结之后新增的。
             const BIOME: &str = "biome_surface_lavender biome_surface_blossom \
                 biome_surface_redwood biome_surface_rain biome_surface_grove \
@@ -152,15 +154,21 @@ mod tests {
             let added = |k: &str| {
                 STORAGE.contains(&k)
                     || FOODS.contains(&k)
+                    || FISHING.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
+                    || k == "hopper"
+                    || "sapling_oak sapling_birch sapling_pine sapling_steam"
+                        .split_whitespace()
+                        .any(|t| t == k)
             };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
-            let foods = usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
+            // 农耕包另有面包和四种树苗。
+            let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 6 + foods,
+                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + foods,
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -179,6 +187,8 @@ mod tests {
                     + 2
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
                     + 3
+                    // 指挥台的放置物品（方块状态包）。
+                    + 1
                     // 监控探头的放置物品（方块状态包，工厂开关带它）。
                     + 1
                     // 通用机柜与 22 种插槽部件（同在方块状态包）。
@@ -234,7 +244,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 203);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 208);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

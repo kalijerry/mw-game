@@ -14,7 +14,9 @@ use winit::{
     window::Window,
 };
 
+mod background;
 mod binds;
+mod command;
 mod debug_hud;
 mod flow;
 mod flow_pad;
@@ -24,6 +26,7 @@ mod keymap_file;
 mod life;
 mod lookat;
 mod open;
+mod pacer;
 mod pacing;
 mod pick;
 mod players;
@@ -33,6 +36,7 @@ mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod seed;
 mod shaders;
 pub(crate) mod shell;
 mod shot;
@@ -50,8 +54,7 @@ struct Play {
     notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
-    /// 帧率上限用：下一帧最早开始的时刻。
-    next_frame: Instant,
+    pacer: pacer::Pacer,
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
@@ -97,6 +100,8 @@ struct Play {
     thread_auto: bool,
     ready: Option<snapshot::Snapshot>,
     immediate: bool,
+    /// 指挥台俯视视角。
+    command: command::Command,
 }
 
 impl Play {
@@ -106,17 +111,18 @@ impl Play {
             window: self.window,
             gui: self.gui,
             gpu: self.gpu,
+            pacer: self.pacer,
         }
     }
 
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
+        // 看不见时由后台节拍推进，重绘链在这里断开。
         let size = self.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if self.pacer.hidden() || size.width == 0 || size.height == 0 {
             return Ok(());
         }
         let now = Instant::now();
-        let dt = (now - self.last).as_secs_f32().min(0.1);
-        self.last = now;
+        let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
@@ -125,6 +131,8 @@ impl Play {
         let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.do_pick(&out);
+        self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
+        self.tick_command(dt, &out);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
@@ -155,7 +163,7 @@ impl Play {
         view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
-        if self.overlay.take_swallow() {
+        if self.overlay.take_swallow() | self.command.take_swallow() {
             raw.events.retain(|e| {
                 !matches!(
                     e,
@@ -179,11 +187,12 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
-        let overlay = &self.overlay;
+        let (overlay, command) = (&self.overlay, &self.command);
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                Self::command_panel(command, c);
             })
         });
         self.forward_remote_inventory(dt);
@@ -210,7 +219,7 @@ impl Play {
         {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
-            crate::lab::frame(&mut self.vui.ui.ui);
+            crate::lab::frame(&mut self.vui.ui.ui, &self.gpu);
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {
@@ -253,6 +262,7 @@ impl Play {
             WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
+                self.apply_quality();
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
             WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
@@ -268,6 +278,9 @@ impl Play {
                 };
                 self.overlay.map.zoom(y.signum() as i32);
             }
+            WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
+                self.command_wheel(delta)
+            }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
                 let y = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
@@ -281,6 +294,6 @@ impl Play {
     }
 }
 
-pub(crate) use pacing::BUSHY_CHUNKS;
+pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;

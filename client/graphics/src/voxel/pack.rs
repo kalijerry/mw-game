@@ -8,6 +8,8 @@
 //! chunk is drawn with its own first instance. 动态模型的原点恒为 0，世界坐标已预烘焙进顶点。
 //! `shadow_vs` 不保证每帧执行（阴影图按滞回与脏标志缓存复用），高阶着色器包不应在
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
+//! 背对相机或太阳的整组方块面不会提交。除了草叶摆动（见 `facing.rs` 的余量）和液面起伏，
+//! 着色器包不能再移动顶点，否则会缺面。
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
@@ -29,12 +31,20 @@ macro_rules! shared_with {
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
 pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.wgsl");
-/// 高档的全部内容，另加几何贴图和全屏打光。
+/// 最高档：形状和阴影沿用高档的，天空、云、受光和半透明换成 `shaders/top/` 里的。
 pub const BUILTIN_TOP: &str = shared_with!(
     "voxel_high.wgsl",
     "shaders/clouds.wgsl",
+    "shaders/top/daylight.wgsl",
+    "shaders/top/sky.wgsl",
+    "shaders/top/clouds.wgsl",
+    "shaders/top/shade.wgsl",
+    "shaders/top/received.wgsl",
+    "shaders/top/water.wgsl",
+    "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
-    "shaders/top/light.wgsl"
+    "shaders/top/light.wgsl",
+    "shaders/top/air.wgsl"
 );
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
@@ -97,6 +107,8 @@ impl Caps {
     };
     const TOP: Self = Self {
         deferred: true,
+        // 光柱按雾计算，见 `air.rs`。
+        shafts: false,
         ..Self::HIGH
     };
 }

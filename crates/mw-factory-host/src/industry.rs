@@ -125,6 +125,11 @@ impl Industry {
         site::apply(factory, world, &events)
     }
 
+    /// 下一次 `pos` 处换机器方块时保留库存和设置，供原地换档。
+    pub fn keep_on_swap(&mut self, pos: BlockPos) {
+        self.shop.factory.machines.keep_on_swap(pos);
+    }
+
     /// 按秒推进工业时钟。
     pub fn tick(&mut self, dt: f32) {
         if !dt.is_finite() || dt < 0.0 {
@@ -155,8 +160,18 @@ impl Industry {
 
     /// 游戏里推进机器：缺电时按档位让路、同档轮流开工。
     pub fn advance_shop(&mut self, ms: u64) -> Result<(), &'static str> {
+        self.advance_shop_scheduled(ms, None, |_| {})
+    }
+
+    /// 同 [`Self::advance_shop`]，可用宿主给的线程池，`phase` 记录子阶段耗时。
+    pub fn advance_shop_scheduled(
+        &mut self,
+        ms: u64,
+        pool: Option<&mw_runtime::SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), &'static str> {
         self.shop.factory.plant.set_fair_turns(true);
-        self.shop.advance(ms)
+        self.shop.advance_scheduled(ms, pool, phase)
     }
 
     /// 电网第 `index` 条链路的种类，机器窗口用它区分线缆、端站与远程链路的过载。
