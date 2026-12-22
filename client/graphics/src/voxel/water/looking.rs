@@ -181,10 +181,10 @@ impl Looking {
         v.bind_solid(&mut pass, parts);
         pass.set_bind_group(0, &self.group, &[]);
         v.draw_posed(&mut pass);
-        if self.selection.sheets(&v.chunks).clear {
+        if (self.selection.sheets(&v.chunks).or(v.spaces.sheets())).clear {
             v.bind_solid(&mut pass, frames);
             pass.set_bind_group(0, &self.group, &[]);
-            v.record_frames(&mut pass, &self.selection.translucent);
+            v.record_frames(&mut pass, &self.selection.frames);
         }
         drop(pass);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {

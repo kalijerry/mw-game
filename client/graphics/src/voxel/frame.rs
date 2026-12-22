@@ -213,14 +213,14 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         self.draw_parts(pass);
-        if let Some([frames, _]) = self
+        if let Some(frames) = self
             .active()
             .frames
             .as_ref()
             .filter(|_| self.sheets().clear)
         {
             self.bind_solid(pass, frames);
-            self.record_frames(pass, &self.selection.translucent);
+            self.record_frames(pass, &self.selection.frames);
         }
     }
 

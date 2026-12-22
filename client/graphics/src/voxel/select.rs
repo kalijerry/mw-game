@@ -162,6 +162,8 @@ pub(super) struct Selection {
     scratch: Scratch,
     pub opaque: BatchPlan,
     pub translucent: BatchPlan,
+    /// `translucent` 里有冰和玻璃的那些区块，画玻璃的边框用，不把整片水面也过一遍。
+    pub frames: BatchPlan,
 }
 
 impl Selection {
@@ -224,6 +226,7 @@ impl Selection {
             &mut self.opaque,
         );
         plan_translucent(table, &self.order, &mut self.translucent, |_| true);
+        plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
         lap(2);
         Change::Rebuilt
     }

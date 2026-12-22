@@ -1,5 +1,5 @@
 // 冰和玻璃上色的入口。次序见 voxel/clear.rs：水后面的一遍、水前面的一遍，每遍先远后近。
-// 透过去的光按颜色各留几成，要用双源混合；带记号的行在不支持的显卡上由 clear/pipelines.rs 去掉。
+// 透过去的光按颜色各留几成，要用双源混合；带记号的行由 clear/pipelines.rs 按显卡取舍。
 struct Seen {
     @location(0) @blend_src(0) add: vec4<f32>,
     @location(0) @blend_src(1) left: vec4<f32>, // 双源
@@ -52,6 +52,8 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     } else {
         s = pane(i, shown, i.normal);
     }
+    // 不能按颜色留光时，最近的一层把后面读出来自己乘，有色玻璃照样染色；再远的几层只按亮度留。 // 单源
+    if nearest { s = Slab(s.add + s.left * textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb, vec3(0.)); } // 单源
     // 加载范围的边缘融进天空；后面的东西自己已经融过了。大环比地形融得晚，见 spaces.rs 的 CLEAR。
     let hazy = i.near / max(space.ring.z, 1.);
     let veil = into_sky(vec3(0.), hazy);

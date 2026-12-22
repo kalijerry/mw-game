@@ -28,7 +28,7 @@ fn frame_layers(i: Solid) -> Layers {
 }
 @fragment fn frame_fs(i: Solid) -> Layers { return frame_layers(i); }
 
-// 边框的影子。冰和玻璃透亮的部分不挡太阳。
+// 边框的影子，透亮的部分不挡太阳。这里读不到细节图，只看贴图：冰的贴图没有不透明的边，不会投影。
 @vertex fn frame_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
     let flags = i.a.w >> 2u;
     var o: Plant;

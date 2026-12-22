@@ -271,9 +271,9 @@ impl VoxelRenderer {
             layer.casters.record(&mut pass, &self.arena);
         }
         // 镂空的影子只有近处那张有。
-        if let Some([_, frames]) = self
+        if let Some(frames) = self
             .pipelines
-            .frames
+            .frame_shadow
             .as_ref()
             .filter(|_| pipelines[1].is_some())
         {

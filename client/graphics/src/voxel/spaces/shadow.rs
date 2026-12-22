@@ -202,9 +202,9 @@ impl VoxelRenderer {
                 space.casters[i].record(&mut pass, &self.arena);
             }
         }
-        if let Some([_, frames]) = self
+        if let Some(frames) = self
             .pipelines
-            .frames
+            .frame_shadow
             .as_ref()
             .filter(|_| pipelines[1].is_some())
         {
