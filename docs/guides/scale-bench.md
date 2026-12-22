@@ -44,7 +44,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 - **显著**。慢的一侧用全部轮次去噪，快的一侧任取两轮去噪、用其中最差的结果，仍然相差超过下限才算。这样碰巧抽中几次快轮不会被当成差距。
 - **复现**。耗时变化过线时自动再测一批，仍是一票对一票时测第三批。至少两批同方向显著才判“退化”或“变快”，合并后仍过线但不够两批的标“变慢？”“变快？”。
-- **幅度**。均值和 P50 变化在 5% 到 10% 之间时，即使每批都显著也只标“变慢？”，不判失败。换一个二进制，同样的指令也会因代码摆放位置不同而快慢差几个百分点。CI 上 `storage_cabinets` 曾稳定慢 5%，用 `valgrind --tool=callgrind` 数出两侧每刻都是 180183 条指令。遇到这个区间，照此比一次指令数（用两种 `--ticks` 各跑一遍相减，去掉建场景），指令数没变就不是代码变慢。
+- **幅度**。均值和 P50 变化在 5% 到 10% 之间时，即使每批都显著也只标“变慢？”，不判失败。
+- **指令数**。换一个二进制，同样的指令也会因代码摆放位置不同而稳定快慢几个百分点，紧凑的热循环能差两三成（CI 上出现过 25%，两侧指令数只差 0.1%）。所以耗时判为退化后，脚本会用 `valgrind` 数两侧在全部采样刻（或建场景）里执行的指令；增加不到 2% 就降为“变慢？”，备注栏写出比值。只有 P99 变慢时不降，因为总数看不出个别刻的尖峰。没有 `valgrind`、规模太大或超时时维持原判。缓存未命中、锁等待等真实变慢不增加指令，也会落到“变慢？”，所以告警仍要看。
 - 分配次数和字节优先于耗时。报告里的数值是全部批次合并后的结果。
 - 备注“末状态摘要不同”表示规则或存档格式变了，耗时变化里含工作量的变化。备注“两侧二进制相同”表示两个版本对该场景没有差别。
 
@@ -71,7 +72,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 
 ## 判定器自检
 
-`python3 -B tools/compare_bench.py --self-check` 约十秒（不含编译）。它用一段合成负载原样重跑一次，再分别注入三种已知退化：多做三成工作、线性改平方、每刻多一次分配。原样必须不报退化，三种退化必须都被抓出，否则退出码为 2。自检与正常门禁分开，夜间运行先跑自检。统计与判定规则另有 `tools/test_bench_stats.py`。
+`python3 -B tools/compare_bench.py --self-check` 约一分钟（不含编译）。它用一段合成负载原样重跑一次，再分别注入五种已知退化：多做三成工作、线性改平方、每刻多一次分配、每百刻才多做一大份工作、每五十刻一次尖峰。原样必须不报退化，五种退化在核对指令数之后必须仍被判出，指令没变多的必须降为告警，否则退出码为 2。自检与正常门禁分开，夜间运行先跑自检。统计与判定规则另有 `tools/test_bench_stats.py`。
 
 ## 规模曲线
 
@@ -86,7 +87,9 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `routed_edit` | 路由管格数，每十刻改一格 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
 | `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
+| `chunk_mesh` | 区块数 | 400 / 1600 | 同上，真实地形，每刻生成一个区块的网格 |
 | `fluid_lines`、`fluid_lines_stuck` | 流体管线数 | 1k / 10k（`--full` 到 50k） | `apps/mw-headless/examples/site_curve.rs` |
+| `cover_alarms` | 信号件加报警灯组数 | 1k / 10k | 同上 |
 | `structures_edit`、`structures_load` | 多方块窑数 | 1k / 10k | 同上 |
 | `mixed_factory`、`mixed_factory_no_storage` | 机器台数 | 1k / 10k | `apps/mw-headless/examples/mixed_curve.rs` |
 | `network_publish` | 生物数 | 1k / 10k / 40k | `network/examples/publish_curve.rs` |
@@ -96,6 +99,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
 - `fluid_lines` 全部管线都在流动；`fluid_lines_stuck` 只有百分之一在流动，其余目标罐已满，专门看休眠是否失效。两者直接推进游戏管道网络所用的 `LinkSet`，不含建网与接口授权。
+- `cover_alarms` 每 5 刻让全部箱子在空与半满之间切换，报警灯随之全部亮灭；只测工厂宿主，不含光照和网格。
 - `structures_edit` 每刻在 32 座窑上各拆或补一块砖，`structures_load` 每刻有一个区块重新载入。
 - `furnaces` 测熔炼规则本身，不含单机与服务端各自的调度；服务端平时是一次补算一大段。
 - 混合工厂只看整刻，单个子系统的退化要达到整刻的 5% 才看得出来，细分请跑对应的单项场景。它预热 120 刻，此前还有机器没开工。

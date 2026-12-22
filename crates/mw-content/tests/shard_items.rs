@@ -111,8 +111,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     const EXTRA: usize = (98 + 180) + (149 + 126);
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     // 另加沙盒目录里的 3 种储块。
-    // 再加生态方块 17 种、斧和铲 6 件、漏斗、木船，以及钓鱼 3 件。
-    let old = 354 + 2 + 3 + 17 + 6 + 1 + 1 + 3;
+    // 再加生态方块 17 种、斧和铲 6 件、漏斗、木船、钓鱼 3 件、信号电路 13 件、篝火，以及底座建筑方块 35 项。
+    let old = 354 + 2 + 3 + 17 + 6 + 1 + 1 + 3 + 13 + 1 + 35;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -122,7 +122,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         old + items.len()
             + 1
             + (233 + 6 + 1 - 8 + 145 + 12 - 4)
-            + (51 + 44 + 49 + 91 + 54 + 91)
+            // 栅栏、梯子、地毯与染料等 17 项，以及拉杆、按钮、木压力板 3 项改由底座登记，物流分片不再追加。
+            + (51 + 44 + 49 + 91 + 54 + 91 - 17 - 3)
             + 2
             + 3
             + EXTRA
@@ -170,7 +171,11 @@ fn report_counts_match_independent_tallies() {
     // 厂房化：加 12 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 12 - 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
-    assert_eq!(r.logistics_items_added, 51 + 44 + 49 + 91 + 54 + 91);
+    // 减 20：建筑方块 17 项与拉杆、按钮、木压力板已由底座登记。
+    assert_eq!(
+        r.logistics_items_added,
+        51 + 44 + 49 + 91 + 54 + 91 - 17 - 3
+    );
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
@@ -197,8 +202,8 @@ fn report_counts_match_independent_tallies() {
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
-    // 组件：机壳、控制板、驱动件、执行件各七档，装配机与组件线各一条；菌种样本手工 1 条。
-    assert_eq!((r.component_recipes, r.culture_recipes), (4 * 7 * 2, 1));
+    // 组件各七档，装配机与组件线各一条；二、三档机壳改走浇铸，少 4 条。菌种样本手工 1 条。
+    assert_eq!((r.component_recipes, r.culture_recipes), (4 * 7 * 2 - 4, 1));
     // 回收机拆解配方：21 种材料各板、齿轮、杆三种；回收机 3 至 5 档 3 台走工作台升级（上一档是二档回收机）。
     assert_eq!(r.recycle_recipes, 21 * 3);
     // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。

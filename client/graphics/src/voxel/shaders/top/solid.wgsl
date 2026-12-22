@@ -18,14 +18,14 @@ struct Layers {
 }
 
 // 顶点要插值的部分，不透明和半透明共用。
-fn surface_of(i: In, world: vec3<f32>) -> Solid {
+fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
     o.clip = g.view_proj * vec4(world, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
-    o.normal = NORMALS[i.a.x];
+    o.normal = normal;
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;
@@ -33,7 +33,11 @@ fn surface_of(i: In, world: vec3<f32>) -> Solid {
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
-    return surface_of(i, placed(i, inst));
+    return surface_of(i, placed(i, inst), normal_of(i.a.x));
+}
+
+@vertex fn part_solid_vs(i: In, m: Part) -> Solid {
+    return surface_of(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
 }
 
 // 单位向量和正方形上一点互换：先投到八面体，再把下半边翻到四角。
@@ -63,4 +67,25 @@ fn unfold(q: vec2<f32>) -> vec3<f32> {
     o.light = vec4(i.light.xy, glows, thin);
     o.material = vec4(0.);
     return o;
+}
+
+// 草、花和叶簇的影子：别的方块已经画过，这里挪到画面外；按贴图镂空，影子才是草叶的形状。
+struct Plant {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+    @location(1) @interpolate(flat) tile: u32,
+}
+
+@vertex fn plant_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
+    let flags = i.a.w >> 2u;
+    var o: Plant;
+    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(i.pos + origins[inst].xyz, 1.), (flags & CARD) == CARD);
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    o.tile = i.l.x | (i.l.y << 8u);
+    return o;
+}
+
+@fragment fn plant_shadow_fs(i: Plant) {
+    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
 }

@@ -25,6 +25,8 @@ mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-waypoints = { path = "crates/mw-mod-waypoints" }
 mw-mod-camera = { path = "crates/mw-mod-camera" }
 mw-command = { path = "crates/mw-command" }
+mw-construct = { path = "crates/mw-construct" }
+mw-crew = { path = "crates/mw-crew" }
 mw-expedition = { path = "crates/mw-expedition" }
 mw-mod-expedition = { path = "crates/mw-mod-expedition" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
@@ -98,6 +100,8 @@ mw-steward = { path = "crates/mw-steward" }
 mw-wire = { path = "crates/mw-wire" }
 mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
+mw-circuit = { path = "crates/mw-circuit" }
+mw-signal = { path = "crates/mw-signal" }
 mw-sandbox = { path = "crates/mw-sandbox" }
 mw-payload = { path = "crates/mw-payload" }
 mw-drops = { path = "crates/mw-drops" }
@@ -120,6 +124,9 @@ mw-vault-site = { path = "crates/mw-vault-site" }
 mw-vault-host = { path = "crates/mw-vault-host" }
 mw-zone = { path = "crates/mw-zone" }
 mw-ring = { path = "crates/mw-ring" }
+mw-space = { path = "crates/mw-space" }
+mw-space-store = { path = "crates/mw-space-store" }
+mw-space-walk = { path = "crates/mw-space-walk" }
 mw-motion = { path = "crates/mw-motion" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }

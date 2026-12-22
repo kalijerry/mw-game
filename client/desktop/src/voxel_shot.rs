@@ -1,14 +1,17 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
-//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，比较材质用。
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`circuit` 搭一片运行中的信号电路，比较材质用。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
 //! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
-//! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处。
+//! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 
+mod circuit;
+mod rigs;
+mod spots;
 mod vista;
 mod yard;
 
@@ -19,6 +22,7 @@ use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
+use spots::spots;
 use std::{
     env,
     path::{Path, PathBuf},
@@ -26,39 +30,6 @@ use std::{
 };
 
 const SIZE: [u32; 2] = [1600, 1000];
-
-struct Spot {
-    x: f32,
-    z: f32,
-    yaw: f32,
-    pitch: f32,
-}
-
-fn spots() -> Result<Vec<Spot>, String> {
-    let Ok(text) = env::var("MW_AT") else {
-        return Ok(Vec::new());
-    };
-    text.split(';')
-        .map(|s| {
-            let v: Vec<f32> = s.split(',').filter_map(|n| n.trim().parse().ok()).collect();
-            match v[..] {
-                [x, z, yaw] => Ok(Spot {
-                    x,
-                    z,
-                    yaw,
-                    pitch: -0.05,
-                }),
-                [x, z, yaw, pitch] => Ok(Spot {
-                    x,
-                    z,
-                    yaw,
-                    pitch: pitch.to_radians(),
-                }),
-                _ => Err(format!("MW_AT 的机位格式应为 x,z,偏航：{s}")),
-            }
-        })
-        .collect()
-}
 
 /// 推进到流水线空闲并且玩家站稳。
 fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
@@ -211,6 +182,9 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    if let Some(scene) = env::var_os("MW_RIGS") {
+        return rigs::run(path, Path::new(&scene), compat, tier);
+    }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
     }
@@ -266,6 +240,9 @@ pub fn run(
         } else if env::var("MW_DEMO").as_deref() == Ok("blocks") {
             yard::gallery(&mut game);
             settle(&mut game, &mut gpu);
+        } else if env::var("MW_DEMO").as_deref() == Ok("circuit") {
+            circuit::build(&mut game);
+            settle(&mut game, &mut gpu);
         } else if env::var("MW_DEMO").as_deref() == Ok("lights") {
             demo_lights(&mut game);
             settle(&mut game, &mut gpu);
@@ -286,11 +263,10 @@ pub fn run(
         capture(&mut game, &mut gpu, time_of_day, &file)?;
         let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(
-            "机位 {i}：{:?} → {}，显存里 {} 个顶点、{} 个索引",
+            "机位 {i}：{:?} → {}，显存里 {} 个顶点",
             game.player().body.pos,
             file.display(),
             stats.arena_vertices,
-            stats.arena_indices,
         );
     }
     Ok(())

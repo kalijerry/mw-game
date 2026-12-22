@@ -5,14 +5,13 @@
 //! 被找到时才从路径表里摘掉，记成一步“取走 0”，和取电一起按相反顺序撤回。
 
 use super::charge::charge;
-use super::shortfall::Shortfall;
+use super::compact::MAX_TOTAL;
 use super::{Paths, Terminal, Tree, BUDGET, BUDGET_PER_ITEM, EMPTY, NONE};
 use crate::route::Method;
 use crate::shared::Pools;
 use crate::solve::allocate_within;
 use crate::supplies::Supplies;
 use crate::{AllocInput, Allocation, Power, Wait};
-use std::sync::atomic::Ordering;
 
 mod pooled;
 
@@ -20,7 +19,7 @@ pub(super) struct Supply {
     pub(super) terminal: Terminal,
     pub(super) node: usize,
     pub(super) left: Power,
-    next: usize,
+    next: u32,
 }
 
 struct Draw {
@@ -28,7 +27,7 @@ struct Draw {
     join: usize,
     /// 0 表示这个口因整台限额见底被摘掉，没有取电。
     amount: Power,
-    cut: Option<usize>,
+    cut: Option<u32>,
 }
 
 struct Dispatch<'a> {
@@ -37,20 +36,19 @@ struct Dispatch<'a> {
     paths: Paths<'a>,
     trial: Vec<Draw>,
     pools: Pools,
-    shortfall: Shortfall,
 }
 
 impl Tree {
-    pub(in crate::scheduled) fn solve(&self, input: &AllocInput) -> Option<Allocation> {
-        if self.deep && !self.gave_up.load(Ordering::Relaxed) {
+    pub(in crate::scheduled) fn solve(&mut self, input: &AllocInput) -> Option<Allocation> {
+        if self.deep && !self.gave_up {
             let items = (input.spec.nodes + input.loads.len()) as u64;
             let budget = BUDGET + BUDGET_PER_ITEM * items;
             if let Some(found) = allocate_within(input, Method::Flow, budget) {
                 return Some(found);
             }
-            self.gave_up.store(true, Ordering::Relaxed);
+            self.gave_up = true;
         }
-        let mut active = Supplies::new(self.groups, self.order.len());
+        let mut total: Power = 0;
         let mut supplies = Vec::with_capacity(self.order.len());
         for &terminal in &self.order {
             let (port, left) = match terminal {
@@ -62,11 +60,10 @@ impl Tree {
             };
             let left = left.min(port.capacity());
             if left != 0 {
-                let node = self.index[port.node];
-                active.append(self.branches[node].root, supplies.len());
+                total = total.checked_add(left)?;
                 supplies.push(Supply {
                     terminal,
-                    node,
+                    node: port.node,
                     left,
                     next: NONE,
                 });
@@ -74,21 +71,29 @@ impl Tree {
         }
         // A single short source benefits from the general solver's
         // all-load shortfall cache.
-        if supplies.len() < 2 {
+        if supplies.len() < 2 || total > MAX_TOTAL {
             return None;
+        }
+        self.fold(input);
+        let tree = &*self;
+        let branches = tree.compact.branches.as_slice();
+        let mut active = Supplies::new(tree.compact.roots.len(), supplies.len());
+        for (rank, s) in supplies.iter_mut().enumerate() {
+            s.node = tree.place(s.node);
+            active.append(branches[s.node].root as usize, rank);
         }
         let mut pools = Pools::discharge(input);
         for (rank, s) in supplies.iter().enumerate() {
             if let Terminal::Store(i) = s.terminal {
-                pools.join(i, rank, self.branches[s.node].root);
+                pools.join(i, rank, branches[s.node].root as usize);
             }
         }
         let mut paths = Paths {
-            branches: &self.branches,
-            state: vec![EMPTY; self.index.len()],
+            branches,
+            state: vec![EMPTY; branches.len()],
         };
         for (rank, s) in supplies.iter_mut().enumerate().rev() {
-            s.next = std::mem::replace(&mut paths.state[s.node].local, rank);
+            s.next = std::mem::replace(&mut paths.state[s.node].local, rank as u32);
         }
         for i in (0..paths.state.len()).rev() {
             paths.refresh(i);
@@ -99,7 +104,6 @@ impl Tree {
             paths,
             trial: Vec::new(),
             pools,
-            shortfall: Shortfall::default(),
         };
         let mut out = Allocation {
             source_out: vec![0; input.spec.sources.len()],
@@ -108,38 +112,29 @@ impl Tree {
             ..Allocation::default()
         };
         out.loads = crate::solve::serve(input, |load| {
-            dispatch.request(self.index[load.port.node], load.demand, &mut out)
+            dispatch.request(tree.place(load.port.node), load.demand, &mut out)
         });
         // Charging adds to what delivery already uses and never reverses it.
-        let mut used: Vec<i128> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
-        charge(self, input, &mut dispatch.supplies, &mut used, &mut out);
-        out.link_used = vec![0; input.spec.links.len()];
-        for (b, used) in self.branches.iter().zip(used) {
-            if b.edge != NONE {
-                out.link_used[b.edge] = used as Power;
-            }
-        }
+        let mut used: Vec<i64> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
+        charge(tree, input, &mut dispatch.supplies, &mut used, &mut out);
+        out.link_used = tree
+            .compact
+            .owner
+            .iter()
+            .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
+            .collect();
         Some(out)
     }
 }
 
 impl Dispatch<'_> {
     fn request(&mut self, load: usize, mut need: Power, out: &mut Allocation) -> Wait {
-        let root = self.paths.branches[load].root;
+        let root = self.paths.branches[load].root as usize;
         let first = self.active.local(root).next();
-        let Some(mut lower_bound) = first else {
+        let Some(first) = first else {
             return self.active.wait(root, None);
         };
-        if self.active.single(root) {
-            let have = self.available(lower_bound);
-            if have > 0 && have < need {
-                let at = self.supplies[lower_bound].node;
-                let cut = self.shortfall.cut(&self.paths, load, lower_bound, at, have);
-                return self
-                    .active
-                    .wait(root, cut.map(|edge| (lower_bound, Wait::Link(edge))));
-            }
-        }
+        let mut lower_bound = first as u32;
         while need > 0 {
             let rank = self.paths.first(load, lower_bound);
             if rank == NONE {
@@ -149,17 +144,17 @@ impl Dispatch<'_> {
             // Every draw either finishes the batch, exhausts this source,
             // or cuts its path. Paths from this same load can only lose
             // capacity in their search direction, so ranks increase.
-            let s = &self.supplies[rank];
-            let have = self.available(rank);
+            let s = &self.supplies[rank as usize];
+            let have = self.available(rank as usize);
             if have == 0 {
-                self.hide(rank);
+                self.hide(rank as usize);
                 lower_bound = rank + 1;
                 continue;
             }
             let (join, amount, cut) = self.paths.limit(load, s.node, need.min(have));
             debug_assert!(amount > 0);
             self.trial.push(Draw {
-                rank,
+                rank: rank as usize,
                 join,
                 amount,
                 cut,
@@ -168,12 +163,13 @@ impl Dispatch<'_> {
                 self.paths.state[s.node].local = s.next;
             }
             self.paths
-                .adjust(s.node, join, -i128::from(amount), amount == s.left);
-            self.paths.adjust(load, join, i128::from(amount), false);
+                .adjust(s.node, join, -(amount as i64), amount == s.left);
+            self.paths.adjust(load, join, amount as i64, false);
             lower_bound = rank + 1;
             need -= amount;
             // 这一笔用完了整台限额而口上还有余量：马上摘掉，否则它还排在
             // 下界之前，查找会提前停在更靠后的供给上。
+            let rank = rank as usize;
             if need > 0 && self.supplies[rank].left > amount && self.available(rank) == 0 {
                 self.hide(rank);
             }
@@ -196,21 +192,7 @@ impl Dispatch<'_> {
                 self.active.exhaust(root, draw.rank);
             }
         }
-        self.shortfall.forget(root);
-        let mut emptied = Vec::new();
-        self.pools.settle(|rank, root, empty| {
-            if empty {
-                emptied.push((rank, root));
-            }
-        });
-        // 限额见底的口同时从供给链和路径表里摘掉，之后的查找不会再碰到。
-        for (rank, root) in emptied {
-            if self.supplies[rank].left != 0 {
-                self.supplies[rank].left = 0;
-                self.active.exhaust(root, rank);
-                self.unlist(rank);
-            }
-        }
+        self.retire_emptied();
         Wait::None
     }
 
@@ -238,7 +220,7 @@ impl Dispatch<'_> {
                 let s = &self.supplies[rank];
                 let (_, amount, cut) = self.paths.limit(load, s.node, s.left);
                 debug_assert_eq!(amount, 0);
-                failure = Some((rank, Wait::Link(cut.unwrap())));
+                failure = Some((rank, Wait::Link(cut.unwrap() as usize)));
                 break;
             }
             // 同一个口可能先取过电、随后又因限额见底被摘掉，两步都撤。
@@ -246,7 +228,7 @@ impl Dispatch<'_> {
                 let draw = self.trial.pop().expect("checked");
                 self.paths.undo(load, &draw, &self.supplies[draw.rank]);
                 if let Some(edge) = draw.cut {
-                    failure = Some((rank, Wait::Link(edge)));
+                    failure = Some((rank, Wait::Link(edge as usize)));
                 }
             }
         }
@@ -259,17 +241,12 @@ impl Dispatch<'_> {
 
 impl Paths<'_> {
     fn undo(&mut self, load: usize, draw: &Draw, s: &Supply) {
-        self.state[s.node].local = draw.rank;
+        self.state[s.node].local = draw.rank as u32;
         if draw.amount == 0 {
             self.adjust(s.node, s.node, 0, true);
             return;
         }
-        self.adjust(load, draw.join, -i128::from(draw.amount), false);
-        self.adjust(
-            s.node,
-            draw.join,
-            i128::from(draw.amount),
-            s.left == draw.amount,
-        );
+        self.adjust(load, draw.join, -(draw.amount as i64), false);
+        self.adjust(s.node, draw.join, draw.amount as i64, s.left == draw.amount);
     }
 }

@@ -6,36 +6,13 @@
 use super::tanks::Tanks;
 use mw_logistics::changes::ChangeList;
 use mw_logistics::client::Shared;
-use mw_logistics::store::{Chest, ItemStore};
+use mw_logistics::store::Chest;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-/// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
-pub trait ChestAccess {
-    /// 宿主可在首次加载吸物箱时建立库存句柄。它不作为管线端点。
-    fn vacuum_chest(&mut self, _world: &World, _pos: BlockPos) {}
-
-    /// 本维度的设备权限。未装配容器锁的宿主保持原行为。
-    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        None
-    }
-    /// 这一格是不是可接管的箱子方块。
-    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
-    /// 取得这一格箱子的身份编号和共享存储句柄。
-    fn chest_endpoint(
-        &mut self,
-        world: &World,
-        pos: BlockPos,
-    ) -> Option<(usize, Shared<dyn ItemStore>)>;
-    /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
-    fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
-    /// 这个方块是缓冲箱时返回它的档位（0 到 3），否则 `None`。
-    fn buffer_tier(&self, _block: BlockId) -> Option<u8> {
-        None
-    }
-}
+pub use super::chest_access::ChestAccess;
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
@@ -104,6 +81,9 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
         .collect()
 }
 
+/// 已建过存储的抽屉柜，按坐标升序。
+pub(super) type Roster = Arc<RwLock<BTreeMap<BlockPos, Shared<Chest>>>>;
+
 /// 当前加载和停放的箱体与储罐。
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
@@ -121,6 +101,8 @@ pub struct Containers {
     /// 缓冲箱方块和它的档位。
     pub(super) buffers: Vec<(BlockId, u8)>,
     pub(super) chests: BTreeMap<BlockPos, Shared<Chest>>,
+    /// 抽屉柜名册，联柜器端点实时读它。
+    pub(super) roster: Roster,
     /// 内容变过或新建的箱子。
     changed: ChangeList,
     /// 储罐，和箱子同一个入口。
@@ -146,6 +128,7 @@ impl Containers {
             limit: stack_limit.max(1),
             buffers: buffer_kinds(registry),
             chests: BTreeMap::new(),
+            roster: Roster::default(),
             changed: ChangeList::default(),
             tanks: Tanks::new(registry),
         }
@@ -196,6 +179,9 @@ impl Containers {
             let Some(chest) = self.chests.remove(&pos) else {
                 continue;
             };
+            let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+            roster.remove(&pos);
+            drop(roster);
             let items: Vec<(u32, u32)> = chest
                 .read()
                 .unwrap_or_else(|e| e.into_inner())
@@ -250,6 +236,12 @@ impl Containers {
         self.changed.track(&mut chest, [pos.x, pos.y, pos.z]);
         let chest = Arc::new(RwLock::new(chest));
         self.chests.insert(pos, chest.clone());
+        let mut roster = self.roster.write().unwrap_or_else(|e| e.into_inner());
+        if chest.read().is_ok_and(|c| c.is_unique_kind()) {
+            roster.insert(pos, chest.clone());
+        } else {
+            roster.remove(&pos);
+        }
         chest
     }
 

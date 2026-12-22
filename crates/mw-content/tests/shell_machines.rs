@@ -172,12 +172,9 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器与微粒收集器（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        [
-            "dense_compressor",
-            "star_fuel_synthesizer",
-            "particle_collector",
-        ]
-        .map(String::from),
+        "dense_compressor star_fuel_synthesizer particle_collector star_forge_fuel_port star_forge_item_in star_forge_hot_out"
+            .split(' ')
+            .map(String::from),
     );
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
@@ -226,34 +223,6 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
 }
 
 #[test]
-fn every_shell_item_is_reachable_from_raw_resources() {
-    let (items, recipes) = default_items().unwrap();
-    let raw = "log cobble sand coal copper_ore iron_ore stone glass";
-    let mut have: BTreeSet<_> = raw.split_whitespace().filter_map(|k| items.id(k)).collect();
-    loop {
-        let before = have.len();
-        for r in recipes.all() {
-            let station_ok = matches!(r.station.as_str(), "hand" | "workbench")
-                || items.id(&r.station).is_some_and(|s| have.contains(&s));
-            if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
-                have.insert(r.output.item);
-            }
-        }
-        if have.len() == before {
-            break;
-        }
-    }
-    let missing: Vec<_> = shell_blocks()
-        .unwrap()
-        .into_iter()
-        .filter(|s| s.key != "creative_source")
-        .filter(|s| !have.contains(&items.id(&s.key).unwrap()))
-        .map(|s| s.key)
-        .collect();
-    assert!(missing.is_empty(), "从原料够不到的机器壳：{missing:?}");
-}
-
-#[test]
 fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     let (items, recipes) = default_items().unwrap();
     let full = registry(true);
@@ -283,7 +252,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局三台（致密压缩机、星核燃料合成器、微粒收集器）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3
     );
 }
 

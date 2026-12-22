@@ -49,6 +49,7 @@ mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
+mw-ruins = { path = "../crates/mw-ruins" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
@@ -66,6 +67,7 @@ mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
 mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
+mw-circuit = { path = "../crates/mw-circuit" }
 mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }
