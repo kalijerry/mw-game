@@ -63,7 +63,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3 // 终局提量的核架、核块、核阵。
             + 4 // 压板线的机架、加热炉、冷却段、卷取机。
             + 5 // 足尺寸钢铁厂的高炉、热风炉组、转炉、连铸机、焦炉组。
-            + 2 // 传动轴、齿轮箱。
+            + 4 // 传动轴、齿轮箱、传送带、机械臂。
             + 6 // 六种整车。
             + 1 // 机房产出的算力单元
             + 7 // 炼化厂的终端与六种设备。
@@ -107,7 +107,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         264 - 27 + base_recipes.all().len()
             + 30
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
-            + 2 // 传动轴、齿轮箱。
+            + 4 // 传动轴、齿轮箱、传送带、机械臂。
             + 251
             // 原料来源的暂定配方 12 条，见 source_recipes。
             + 12
