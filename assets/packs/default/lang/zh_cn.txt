@@ -861,7 +861,6 @@ desk.command.keys = 指挥视角：WASD 平移，滚轮缩放，Q/E 旋转，V �
 desk.command.marks = 已标记 {count} 块区域
 desk.command.sized = 已标记 {count} 块区域 · 当前 {width} × {depth} 格
 desk.command.marks_full = 标记已满，按退格撤掉几块再标
-desk.command.local_only = 指挥台暂时只能在单机世界里使用
 desk.command.no_marks = 先拖框标记区域
 desk.command.no_depot = 指挥台 8 格内需要一个工程仓
 desk.command.no_material_held = 快捷栏里拿着要用的方块，再下这个命令
@@ -872,6 +871,8 @@ desk.command.stall_full = 停工：工程仓装满了
 desk.command.finished = 工程任务完成
 desk.command.layers = 层数 {layers} · X 下挖  F 加高  G 整平  -/= 调层数  C 撤销
 desk.command.cut = 切开到高度 {y}（[ ] 调整，反斜杠键复原）
+desk.command.keep_off = 走开后继续施工：关（K 打开）
+desk.command.keep_on = 走开后继续施工：开（K 关闭）
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关
@@ -1916,3 +1917,7 @@ ui.controller.help_luau = every(1, function() move("铁料箱", "成品箱") end
 ui.controller.save = 保存
 ui.controller.saved = 已保存
 ui.controller.missing = 已保存。还没有方块叫：{names}
+ui.site.title.industry_research = 工业研究
+ui.site.row.ir_job = 进行中：{v}
+ui.site.row.ir_next = 样品放进研究台即可开题：{v}
+ui.site.row.ir_done = 已完成：{v}
