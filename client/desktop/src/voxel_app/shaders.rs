@@ -15,6 +15,8 @@ pub(super) struct Shaders {
     setting: ShaderTier,
     /// 开局时设置里的档位没能启用，实际用的是这一档。
     settled: Option<ShaderTier>,
+    /// 开局时想用的着色器没能启用，还没告诉玩家。
+    broken: bool,
     /// 最高档在多少像素的窗口下确认过显存够用。
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
@@ -100,10 +102,17 @@ impl Shaders {
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
+        let failed = gpu
+            .voxels()
+            .and_then(|(v, _)| v.fallback().map(str::to_owned));
+        if let Some(e) = &failed {
+            report(e);
+        }
         crate::far_view::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map(|(v, _)| v.tier());
+        let broken = failed.is_some();
         if want == Tier::Top && got != Some(want) {
             view::set_shaders(gpu, Tier::High).unwrap_or_else(|e| report(&e));
             got = gpu.voxels().map(|(v, _)| v.tier());
@@ -116,6 +125,7 @@ impl Shaders {
         Ok(Self {
             setting,
             settled,
+            broken,
             roomy: 0,
             auto: Default::default(),
             warned: false,
@@ -135,8 +145,12 @@ impl Play {
                 .filter(|got| *got != want);
             self.shaders.setting = want;
         }
+        let broken = std::mem::take(&mut self.shaders.broken);
         if let Some(got) = settled {
             self.keep_shaders(got);
+        } else if broken {
+            // 启动参数指定的档位没能启用：设置不动，但要让玩家知道。
+            self.set_notice(mw_ui::i18n::tr("desk.shaders.broken"));
         }
     }
 

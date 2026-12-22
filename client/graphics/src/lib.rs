@@ -22,6 +22,9 @@ pub mod players;
 mod post;
 mod room;
 mod scene;
+#[cfg(test)]
+mod shader_catalog_tests;
+pub mod shader_check;
 mod shading;
 mod shafts;
 mod stage;

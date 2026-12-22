@@ -5,6 +5,10 @@ mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+#[cfg(test)]
+mod catalog;
+#[cfg(test)]
+pub(crate) use catalog::shader_sources;
 pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
@@ -160,6 +164,8 @@ pub struct VoxelRenderer {
     pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,
+    /// 建渲染器时请求的包没能用上的原因。
+    fallback: Option<String>,
 }
 
 impl VoxelRenderer {
@@ -184,12 +190,16 @@ impl VoxelRenderer {
         }
         let tiles = &layers.set;
         let indices = quads::index_buffer(device);
+        let mut fallback = None;
         let built = match pipelines::build(device, queue, output, (tiles, per_page), pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
                     || pack.origin != ShaderPack::builtin().origin =>
             {
-                eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
+                fallback = Some(format!(
+                    "着色器包 {} 不可用，改用内置基础档：{e}",
+                    pack.origin
+                ));
                 let builtin = ShaderPack::builtin();
                 (
                     pipelines::build(device, queue, output, (tiles, per_page), &builtin)?,
@@ -245,10 +255,11 @@ impl VoxelRenderer {
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
+            fallback,
         };
         let pack = made.pack.clone();
         if let Err(e) = made.load_surfaces(device, &pack) {
-            eprintln!("显存装不下材质图，改用内置基础档：{e}");
+            made.fallback = Some(format!("显存装不下材质图，改用内置基础档：{e}"));
             made.set_pack(device, output, &ShaderPack::builtin())?;
         }
         Ok(made)

@@ -12,7 +12,7 @@ use wgpu::*;
 
 const PANORAMA: TextureFormat = TextureFormat::Rgba16Float;
 const SIZE: [u32; 2] = [256, 128];
-const SHADER: &str = concat!(
+pub(super) const SHADER: &str = concat!(
     include_str!("shaders/top/daylight.wgsl"),
     include_str!("shaders/top/panorama.wgsl")
 );
