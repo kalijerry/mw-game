@@ -1,5 +1,6 @@
 //! 服务端工程单位：挖填与物料守恒、权限、停工、广播、存档与崩溃恢复。
 
+mod restart;
 mod rights;
 mod stress;
 
@@ -295,5 +296,5 @@ fn a_crash_replays_to_the_same_ground_and_stock() {
         back.world.revision(TERRAIN_ID),
         st.world.revision(TERRAIN_ID)
     );
-    assert_eq!(back.crew_remaining(P), 0, "任务不存，重启后要重新下令");
+    assert_eq!(back.crew_remaining(P), 0, "没存过盘就没有任务");
 }

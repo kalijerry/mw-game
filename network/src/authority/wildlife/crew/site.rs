@@ -8,16 +8,23 @@ use crate::authority::terrain::bulk::group;
 use anyhow::Result;
 use mw_crew::{Outcome, Site, Stall, Task};
 use mw_mod_containers::{supply_stage, ContainersStage};
-use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, AIR};
+
+/// 料从哪来、往哪去。
+pub(super) struct Stock {
+    pub(super) depot: [i32; 3],
+    /// 填方放的方块。
+    pub(super) material: Option<BlockId>,
+    /// 创造模式：不进料也不扣料。
+    pub(super) free: bool,
+}
 
 /// 一名玩家的工地。日志写不进去时记下错误并停手，任务留在队里。
 pub(super) struct Yard<'a> {
     st: &'a mut AuthorityState,
     player: PlayerId,
-    depot: [i32; 3],
-    material: Option<BlockId>,
+    stock: Stock,
     ground: &'a Ground,
     error: Option<anyhow::Error>,
 }
@@ -26,15 +33,13 @@ impl<'a> Yard<'a> {
     pub(super) fn new(
         st: &'a mut AuthorityState,
         player: PlayerId,
-        depot: [i32; 3],
-        material: Option<BlockId>,
+        stock: Stock,
         ground: &'a Ground,
     ) -> Self {
         Self {
             st,
             player,
-            depot,
-            material,
+            stock,
             ground,
             error: None,
         }
@@ -43,11 +48,6 @@ impl<'a> Yard<'a> {
     /// 交出途中遇到的错误。
     pub(super) fn finish(self) -> Result<()> {
         self.error.map_or(Ok(()), Err)
-    }
-
-    fn creative(&self) -> bool {
-        let core = self.st.players.core(self.player);
-        core.is_some_and(|c| c.mode == Mode::Creative)
     }
 
     /// 这一格上记着东西：箱子、锁、弃置点，或装着料的库网设备。
@@ -64,10 +64,10 @@ impl<'a> Yard<'a> {
             return Outcome::Skip;
         }
         let mut boxes = ContainersStage::default();
-        if !self.creative() {
+        if !self.stock.free {
             let spoil = self.st.block_table.spec(now).map_or(vec![], |s| s.drops);
             if !spoil.is_empty() {
-                match supply_stage(&self.st.chests.containers, self.depot, &spoil, None) {
+                match supply_stage(&self.st.chests.containers, self.stock.depot, &spoil, None) {
                     Some(stage) => boxes = stage,
                     None => return Outcome::Stall(Stall::DepotFull),
                 }
@@ -85,16 +85,17 @@ impl<'a> Yard<'a> {
             return Outcome::Skip;
         }
         let none = Outcome::Stall(Stall::NoMaterial);
-        let Some(block) = self.material else {
+        let Some(block) = self.stock.material else {
             return none;
         };
         let mut boxes = ContainersStage::default();
-        if !self.creative() {
+        if !self.stock.free {
             let name = self.st.block_names.get(block.0 as usize);
             let items = self.st.players.registry();
             let item = name.and_then(|n| mw_sandbox::mapping::item_for_block(items, n));
-            let taken = item
-                .and_then(|i| supply_stage(&self.st.chests.containers, self.depot, &[], Some(&i)));
+            let taken = item.and_then(|i| {
+                supply_stage(&self.st.chests.containers, self.stock.depot, &[], Some(&i))
+            });
             match taken {
                 Some(stage) => boxes = stage,
                 None => return none,

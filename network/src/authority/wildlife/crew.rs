@@ -6,8 +6,9 @@
 //!   失去工程仓或它的使用权就收工。
 //! - 写格子：每一格的地形与工程仓变化在同一条交接日志里，崩溃后不会多料也不会少料。
 //! - 位置：借生物分区同步广播，见 `crew/units.rs`。
-//! - 存档：任务暂时只在内存里，重启后要重新下令。
+//! - 存档：每个维度各一份，重启后接着干，见 `crew/save.rs`。
 
+pub(super) mod save;
 mod site;
 mod units;
 
@@ -18,9 +19,10 @@ use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_crew::{Crew, Stall, Task, DEPOT_BLOCK};
 use mw_mod_blast::CellKind;
+use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
-use site::Yard;
+use site::{Stock, Yard};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 pub(super) use units::{DRONE_SPEC, TRUCK_SPEC};
@@ -29,8 +31,10 @@ pub(super) use units::{DRONE_SPEC, TRUCK_SPEC};
 #[derive(Default)]
 struct Work {
     crew: Crew,
-    /// 填方放的方块。
-    material: Option<BlockId>,
+    /// 填方放的方块的名称。
+    material: Option<String>,
+    /// 下令者最近一次在场时是不是创造模式；重启后他还没上线时按它算。
+    creative: bool,
     units: units::Units,
 }
 
@@ -108,9 +112,10 @@ impl AuthorityState {
         tasks: Vec<Task>,
         material: Option<BlockId>,
     ) {
+        let name = material.and_then(|b| self.block_names.get(b.0 as usize).cloned());
         let work = self.wildlife.crews.works.entry(player).or_default();
         if tasks.iter().any(|t| t.fill) {
-            work.material = material;
+            work.material = name;
         }
         work.crew.order(depot, tasks);
     }
@@ -168,7 +173,16 @@ impl AuthorityState {
             return Ok(());
         }
         let ms = self.world.tick_ms();
-        let mut yard = Yard::new(self, player, depot, work.material, ground);
+        if let Some(core) = self.players.core(player) {
+            work.creative = core.mode == Mode::Creative;
+        }
+        let material = work.material.as_deref();
+        let stock = Stock {
+            depot,
+            material: material.and_then(|n| self.block_table.id(n)),
+            free: work.creative,
+        };
+        let mut yard = Yard::new(self, player, stock, ground);
         let done = work.crew.advance(ms, &mut yard);
         yard.finish()?;
         let text = match work.crew.take_new_stall() {

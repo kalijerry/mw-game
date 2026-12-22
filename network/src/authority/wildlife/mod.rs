@@ -176,7 +176,7 @@ impl Wildlife {
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
             blast: blast::BlastHost::open(store, now)?,
-            crews: Default::default(),
+            crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
         };
         for &pos in positions {
@@ -191,7 +191,8 @@ impl Wildlife {
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.physics.save(store)?;
-        self.blast.save(store)
+        self.blast.save(store)?;
+        self.crews.save(store)
     }
 
     /// 环境域状态，供跨域编排（睡觉跳夜）直接核对与提交；改完须调 [`Self::refresh_environment`]。
