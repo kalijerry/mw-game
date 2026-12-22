@@ -254,10 +254,10 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     );
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口与终局机器。
+    // 只装旧方块的宿主只跳过映射里的壳。38 台加工机含洗选机、分离机、熔炉与冷却器，另有光伏、电池、洁净车间、装配线、无配方口、终局机器与厂房流体出料口（末尾的 7）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10 + 5 + 6 + 6 + 3 + 3 + 3 + 7
     );
 }
 
