@@ -1,5 +1,6 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
+mod blast;
 mod client;
 mod domain;
 #[cfg(feature = "combat")]
@@ -13,6 +14,8 @@ mod service;
 mod streams;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_blast;
 #[cfg(test)]
 mod tests_domain;
 #[cfg(test)]
@@ -62,6 +65,7 @@ pub(super) struct Wildlife {
     streams: Streams,
     loaded: BTreeSet<ChunkPos>,
     physics: physics::PhysicsHost,
+    blast: blast::BlastHost,
     /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
 }
@@ -164,6 +168,7 @@ impl Wildlife {
             streams,
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
+            blast: blast::BlastHost::open(store, now)?,
             riders: Default::default(),
         };
         for &pos in positions {
@@ -177,7 +182,8 @@ impl Wildlife {
             store.write_state(name, &bytes)?;
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
-        self.physics.save(store)
+        self.physics.save(store)?;
+        self.blast.save(store)
     }
 
     /// 环境域状态，供跨域编排（睡觉跳夜）直接核对与提交；改完须调 [`Self::refresh_environment`]。

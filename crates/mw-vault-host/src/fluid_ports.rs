@@ -7,7 +7,6 @@
 
 use crate::VaultNet;
 use mw_factory_host::FactoryState;
-use mw_mod_containers::hopper::HopperWorld;
 use mw_vault::media::Medium;
 use mw_vault::terminal::Terminal;
 use mw_vault::vault::Stock;
@@ -16,13 +15,16 @@ use mw_world::{BlockPos, World};
 /// 一个口一拍最多搬的毫升数。
 pub const PORT_FLUID_ML: u32 = 1_000;
 
+/// 口（前）能不能动用储罐（后），由宿主按容器锁回答。
+pub type Allows<'a> = dyn Fn([i32; 3], [i32; 3]) -> bool + 'a;
+
 /// 储罐所在的工厂状态和世界。
 pub type Tanked<'a> = (&'a mut FactoryState, &'a World);
 
 /// 邻格里是储罐、且允许这个口动用的位置。
 fn tanks_near(
     pos: BlockPos,
-    allows: &dyn Fn([i32; 3], [i32; 3]) -> bool,
+    allows: &Allows<'_>,
     factory: &FactoryState,
     world: &World,
 ) -> Vec<BlockPos> {
@@ -40,11 +42,11 @@ impl VaultNet {
     pub(crate) fn import_fluid(
         &mut self,
         pos: BlockPos,
-        hopper: &dyn HopperWorld,
+        allows: &Allows<'_>,
         (factory, world): &mut Tanked<'_>,
     ) -> bool {
         let mut left = PORT_FLUID_ML;
-        for near in tanks_near(pos, &|a, b| hopper.allows(a, b), factory, world) {
+        for near in tanks_near(pos, allows, factory, world) {
             let Some(tank) = factory.tanks.tank_at(world, near) else {
                 continue;
             };
@@ -73,14 +75,14 @@ impl VaultNet {
     pub(crate) fn export_fluid(
         &mut self,
         pos: BlockPos,
-        hopper: &dyn HopperWorld,
+        allows: &Allows<'_>,
         (factory, world): &mut Tanked<'_>,
     ) -> bool {
         let Some(&fluid) = self.ports.fluids.get(&pos) else {
             return false;
         };
         let mut left = PORT_FLUID_ML;
-        for near in tanks_near(pos, &|a, b| hopper.allows(a, b), factory, world) {
+        for near in tanks_near(pos, allows, factory, world) {
             let Some(tank) = factory.tanks.tank_at(world, near) else {
                 continue;
             };
@@ -107,6 +109,11 @@ impl VaultNet {
         left < PORT_FLUID_ML
     }
 
+    /// `pos` 处的导出口现在指定的液体。
+    pub fn port_fluid(&self, pos: BlockPos) -> Option<u32> {
+        self.ports.fluids.get(&pos).copied()
+    }
+
     /// 空手右键导出口：挨着储罐时换下一种液体。返回 `None` 表示不归液体管
     /// （没挨着储罐，或网络里没有液体且本来就没指定）。
     pub fn cycle_port_fluid(
@@ -117,6 +124,12 @@ impl VaultNet {
         if tanks_near(pos, &|_, _| true, factory, world).is_empty() {
             return None;
         }
+        self.next_port_fluid(pos)
+    }
+
+    /// 把导出口换到网络里的下一种液体，转一圈回到不送。没有可换的返回 `None`。
+    /// 联机时服务端直接用它：点的是导出口，挨不挨储罐由下一拍决定。
+    pub fn next_port_fluid(&mut self, pos: BlockPos) -> Option<Option<u32>> {
         let entries = self
             .network
             .entries(pos, &Terminal::default(), &|_, k| k.to_string())?;

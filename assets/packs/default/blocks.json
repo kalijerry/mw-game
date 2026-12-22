@@ -646,7 +646,8 @@
         "side": "tech_pearl_machine_gear_glow_t4",
         "up": "tech_pearl_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembler"
     },
     "base:assembler_t5": {
       "emission": 0.35,
@@ -7407,7 +7408,8 @@
           "top": "crusher_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "crusher"
     },
     "base:crusher_t2": {
       "emission": 0.35,
@@ -15527,7 +15529,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "lathe_1"
     },
     "base:lathe_t4": {
       "emission": 0.35,
@@ -19094,19 +19097,19 @@
     },
     "base:pool_core_grid_t6": {
       "faces": {
-        "down": "plant_coil_top",
-        "front": "plant_coil_front",
-        "side": "plant_coil_side",
-        "up": "plant_coil_top"
+        "down": "plant_lattice_top",
+        "front": "plant_lattice_front",
+        "side": "plant_lattice_side",
+        "up": "plant_lattice_top"
       },
       "model": "faces"
     },
     "base:pool_core_grid_t6_lit": {
       "faces": {
-        "down": "plant_coil_lit_top",
-        "front": "plant_coil_lit_front",
-        "side": "plant_coil_lit_side",
-        "up": "plant_coil_lit_top"
+        "down": "plant_lattice_lit_top",
+        "front": "plant_lattice_lit_front",
+        "side": "plant_lattice_lit_side",
+        "up": "plant_lattice_lit_top"
       },
       "light": {
         "color": "#58c8ff",
@@ -19116,10 +19119,10 @@
     },
     "base:pool_core_grid_t6_ready": {
       "faces": {
-        "down": "plant_coil_ready_top",
-        "front": "plant_coil_ready_front",
-        "side": "plant_coil_ready_side",
-        "up": "plant_coil_ready_top"
+        "down": "plant_lattice_ready_top",
+        "front": "plant_lattice_ready_front",
+        "side": "plant_lattice_ready_side",
+        "up": "plant_lattice_ready_top"
       },
       "light": {
         "color": "#58c8ff",
@@ -19457,7 +19460,8 @@
           "top": "press_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "plate_bronze"
     },
     "base:press_t2": {
       "emission": 0.35,
@@ -19467,7 +19471,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_iron"
     },
     "base:press_t3": {
       "emission": 0.35,
@@ -19477,7 +19482,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_steam"
     },
     "base:press_t4": {
       "emission": 0.35,
@@ -19487,7 +19493,8 @@
         "side": "press_side",
         "up": "press_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plate_electric"
     },
     "base:press_t5": {
       "emission": 0.35,
@@ -20021,7 +20028,8 @@
       "faces": {
         "all": "red_sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:reed": {
       "model": "cross",
@@ -21401,7 +21409,8 @@
       "faces": {
         "all": "sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:sandstone": {
       "faces": {
@@ -35008,7 +35017,8 @@
           "top": "smelting_furnace_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "kiln"
     },
     "base:snare_trap": {
       "emission": 0.35,
@@ -35977,7 +35987,8 @@
         "side": "tech_hull_port_turbine_frost_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "steam_generator"
     },
     "base:steam_relief_valve_t0": {
       "faces": {
