@@ -6,6 +6,7 @@
 
 mod shared;
 mod silicon;
+mod steel;
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Part};
@@ -15,7 +16,7 @@ use mw_world::BlockRegistry;
 use crate::Industry;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 1] = [&silicon::PLANT];
+const PLANTS: [&Plant; 2] = [&silicon::PLANT, &steel::PLANT];
 
 /// 一座工厂。
 struct Plant {

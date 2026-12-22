@@ -51,18 +51,18 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条；另有洁净车间 6 个、手摇发电机 1 个。
     // 后期分组再加 147 个壳（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已有旧物品与旧配方，新增配方 145 条。
-    // 末尾 +22 -4：厂房方块 22 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
+    // 末尾 +29 -4：厂房方块 29 个，旧微型洁净舱控制器 4 个已移除（下同）；再 +3 是池式大堆芯的控制器与格架、
     // 整机汽轮机组的控制器（下同）。
-    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 22 - 4 + 3);
+    assert_eq!(shells.len(), 233 + 6 + 1 + 147 + 29 - 4 + 3);
     // 创造电源不给配方，少 1 条。
-    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 22 - 4 + 3);
+    assert_eq!(made, 225 + 6 + 1 + 145 - 1 + 29 - 4 + 3);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6 + 1 + 145 - 1 + 22 - 4 + 3
+        225 + 6 + 1 + 145 - 1 + 29 - 4 + 3
     );
 }
 
@@ -135,7 +135,7 @@ fn recipe_split_follows_machine_families() {
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
     // 创造电源不给配方，少 1 条。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 22 - 4 + 3);
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 29 - 4 + 3);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
@@ -160,6 +160,8 @@ fn recipe_split_follows_machine_families() {
     // 洁净车间控制器带蒸馏水罐，行为映射在化工表里，不在这张表里。
     want_mapped.extend((3..=7).map(|t| format!("assembly_line_controller_t{t}")));
     want_mapped.extend((2..=7).map(|t| format!("port_fluid_in_t{t}")));
+    // 厂房的流体出料口。
+    want_mapped.extend((1..=7).map(|t| format!("port_fluid_out_t{t}")));
     for k in ["item_in", "item_out", "fluid_in_t1", "supply", "exhaust"] {
         want_mapped.insert(format!("port_{k}"));
     }

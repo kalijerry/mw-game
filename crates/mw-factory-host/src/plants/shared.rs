@@ -1,4 +1,4 @@
-//! 所有工厂共用的部件：外壳、门、过滤单元、出入口与能量口。
+//! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、出入口与能量口。
 
 use mw_mod_plant::{Part, PortKind};
 use mw_plant_hall::Capability;
@@ -40,6 +40,12 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         };
         put(&format!("plant_filter_t{grade}"), filter);
     }
+    let fan = Part::Provider {
+        capability: Capability::Exhaust,
+        amount: 1,
+        shell: true,
+    };
+    put("plant_exhaust", fan);
     put("port_item_in", Part::Port(PortKind::In));
     put("port_item_out", Part::Port(PortKind::Out));
     for tier in 1..=7 {

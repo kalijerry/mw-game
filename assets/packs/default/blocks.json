@@ -18770,6 +18770,16 @@
       },
       "model": "faces"
     },
+    "base:plant_exhaust": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_fan_steel",
+        "side": "tech_hull_port_fan_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_filter_t1": {
       "emission": 0.35,
       "faces": {
@@ -18822,6 +18832,16 @@
     "base:plant_siding": {
       "faces": {
         "all": "factory_plant_siding"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_steel": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_ore_amber",
+        "side": "tech_hull_machine_ore_amber",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -35848,6 +35868,56 @@
         "front": "plant_port_fluid_in_front",
         "side": "plant_port_fluid_in_side",
         "up": "plant_port_fluid_in_top"
+      },
+      "model": "faces"
+    },
+    "base:steel_blast_furnace_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_control_flame_amber_t3",
+        "side": "tech_brass_control_flame_amber_t3",
+        "up": "tech_brass_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_coke_oven_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_machine_heat_amber_t3",
+        "side": "tech_brass_machine_heat_amber_t3",
+        "up": "tech_brass_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_converter_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_machine_pot_crystal_t3",
+        "side": "tech_brass_machine_pot_crystal_t3",
+        "up": "tech_brass_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_rolling_mill_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_machine_press_steel_t3",
+        "side": "tech_brass_machine_press_steel_t3",
+        "up": "tech_brass_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:steel_strand_caster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_machine_caster_amber_t3",
+        "side": "tech_brass_machine_caster_amber_t3",
+        "up": "tech_brass_top_t3"
       },
       "model": "faces"
     },

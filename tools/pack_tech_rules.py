@@ -229,6 +229,13 @@ pipe_direct | hull port arrow_right violet
 pipe_.*|transfer_(retriever) | hull port arrow_in violet
 transfer_node_fluid|port_(supply|fluid_multi) | hull port drop teal
 plant_terminal_wafer|wafer_stepper | hull machine wafer glow
+plant_terminal_steel | hull machine ore amber
+plant_exhaust | hull port fan steel
+steel_coke_oven | brass machine heat amber
+steel_blast_furnace | brass control flame amber
+steel_converter | brass machine pot crystal
+steel_strand_caster | brass machine caster amber
+steel_rolling_mill | brass machine press steel
 wafer_saw|sawmill | pearl machine saw steel
 plasma_tank | hull port tank violet
 plasma_.* | hull machine atom violet

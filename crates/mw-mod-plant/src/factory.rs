@@ -255,20 +255,21 @@ impl PlantFactory {
         self.open_ports();
     }
 
-    /// 口机器默认不收任何物品，按设备表开出进料与出料的容量。
+    /// 物品口默认不收任何物品，按本厂的设备开出进料与出料的容量；流体口只走流体。
     fn open_ports(&self) {
-        let devices = &self.site.catalog().devices;
-        for (pos, kind) in self.site.item_ports() {
+        let catalog = self.site.catalog();
+        for (pos, kind, hall) in self.site.ports_by_hall() {
             Ports(&self.ports).with(pos, |m| {
-                for d in devices {
-                    if kind == PortKind::In {
-                        for &(item, _) in &d.recipe.inputs {
-                            m.input.set_capacity(item, PORT_CAP);
-                        }
-                    } else {
-                        for &(item, _) in &d.recipe.outputs {
-                            m.output.set_capacity(item, PORT_CAP);
-                        }
+                if !m.tanks_in.is_empty() || !m.tanks_out.is_empty() {
+                    return;
+                }
+                for d in catalog.devices.iter().filter(|d| d.hall == hall) {
+                    let (side, goods) = match kind {
+                        PortKind::In => (&mut m.input, &d.recipe.inputs),
+                        _ => (&mut m.output, &d.recipe.outputs),
+                    };
+                    for &(item, _) in goods {
+                        side.set_capacity(item, PORT_CAP);
                     }
                 }
             });
