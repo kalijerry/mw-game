@@ -12,7 +12,7 @@ fn registry() -> (Registry, Vec<BlockId>) {
         (9, [0, 0, 0]),
     ];
     // 再加几种，让“种类少”和“种类多”两条路都走到。
-    let more = (0..8).map(|i| (4 + i, [40 * i, 250 - 30 * i, 90]));
+    let more = (0..8).map(|i| (4 + i, [35 * i, 250 - 30 * i, 90]));
     let lamps: Vec<(u8, [u8; 3])> = lamps.into_iter().chain(more).collect();
     let ids = lamps.iter().enumerate().map(|(i, &(level, color))| {
         r.register(BlockDef {
