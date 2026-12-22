@@ -1674,6 +1674,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1808,6 +1818,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-controller",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
@@ -1827,6 +1838,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-program",
  "mw-runtime",
  "mw-save",
  "mw-world",
@@ -2057,6 +2069,14 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-blast"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -2437,6 +2457,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-transport",
  "mw-vault-host",
  "mw-wire",
  "mw-world",
@@ -2491,6 +2512,7 @@ dependencies = [
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-research",
  "mw-mod-structure",
@@ -2549,6 +2571,7 @@ dependencies = [
  "mw-machine",
  "mw-migrate",
  "mw-mod-actors",
+ "mw-mod-blast",
  "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
@@ -2622,6 +2645,13 @@ name = "mw-power-opt"
 version = "0.2.0"
 dependencies = [
  "mw-power",
+]
+
+[[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
 ]
 
 [[package]]
@@ -2747,6 +2777,19 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
+]
+
+[[package]]
+name = "mw-space-mesh"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "glam",
+ "mw-graphics",
+ "mw-ring",
+ "mw-scene",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

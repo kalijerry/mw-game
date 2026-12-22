@@ -39,6 +39,8 @@ impl VoxelUi {
         self.open_requested_casting(game);
         self.open_requested_trade(game);
         #[cfg(feature = "factory")]
+        self.tick_site(game, dt);
+        #[cfg(feature = "factory")]
         if input.use_pressed
             && out.target.is_none()
             && !out.vitals.dead

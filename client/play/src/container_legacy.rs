@@ -141,6 +141,8 @@ mod tests {
             const STORAGE: [&str; 3] = ["copper_block", "iron_block", "coal_block"];
             // 后加的食物同样在旧表之外。
             const FOODS: [&str; 3] = ["bread", "raw_meat", "cooked_egg"];
+            // 炸药也是。
+            const CHARGE: &str = "charge";
             // 底座的斧、铲、木船和篝火同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
                 iron_axe iron_shovel boat campfire shears village_invite";
@@ -174,6 +176,7 @@ mod tests {
                 STORAGE.contains(&k)
                     || BUILDING.split_whitespace().any(|b| b == k)
                     || FOODS.contains(&k)
+                    || k == CHARGE
                     || FISHING.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
@@ -192,6 +195,7 @@ mod tests {
             assert_eq!(
                 all.len() - keys.len(),
                 STORAGE.len()
+                    + 1 // 炸药
                     + 17
                     + 10
                     + 1
@@ -210,7 +214,7 @@ mod tests {
             // 生物类后期分组再追加 223 个分片物品（各组 item 条目合计），其占位方块的放置物品计入下面的 54。
             // 生物类首期 14 个分组再追加 189 个分片物品（194 减去归属玩法包的 5 个），其 91 个占位方块的放置物品计入物流项（推导见 mw-content 的 legacy_catalog 测试）。
             // 终局与魔法分组再追加：item 条目 98 + 180，block 条目的放置物品 149 + 126（魔法 block 129 减去玩法模块声明的 3 个）（推导见 mw-content 的 legacy_catalog 测试）。
-            const EXTRA: usize = (98 + 180) + (149 + 126);
+            const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是控制器与控制线缆
             let frozen = table(mask, true);
             let extra = if mask & 1 != 0 {
                 (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
@@ -232,8 +236,9 @@ mod tests {
                     + 1
                     // 玄武岩粉（终局配方登记的新物品）。
                     + 1
-                    // 三档批量钻机。
+                    // 三档批量钻机；三档并行熔炉与机壳。
                     + 3
+                    + 4
                     + EXTRA
                     // 晶圆厂房：厂房方块 22 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
                     + 22
@@ -279,7 +284,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 264);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 1 + 1); // 炸药与村民邀请函
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

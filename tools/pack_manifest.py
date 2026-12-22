@@ -14,6 +14,7 @@ from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_foliage import add_finishes
 from pack_petals import add_petals
+from pack_charge import charge_blocks
 from pack_grass import add_cover
 from pack_frontier import frontier_blocks
 from pack_campfire import campfire_blocks
@@ -51,7 +52,8 @@ KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
 ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
 
 SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pipe_fork": "lamp_white",
-                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red"}
+                 "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red",
+                 "control_cable": "lamp_white"}
 
 
 def dump(path, data):
@@ -89,6 +91,7 @@ def blocks():
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
+    b.update(charge_blocks())
     b.update(decor_blocks())
     b.update(prop_blocks())
     b.update(campfire_blocks())
