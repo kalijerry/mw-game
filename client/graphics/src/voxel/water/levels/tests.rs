@@ -110,3 +110,18 @@ fn a_sea_beyond_the_loaded_chunks_keeps_its_waves_whatever_is_in_view() {
         assert!(none.0 < -1e5);
     }
 }
+
+/// 换渲染原点后，记录要和在新原点下重新加载一遍的相同。
+#[test]
+fn shifting_the_origin_equals_loading_again() {
+    let (mut moved, mut fresh) = (Levels::default(), Levels::default());
+    for x in 0..3 {
+        moved.learn([256 + x, 0, -250], &pond(4., 9.));
+        fresh.learn([x, 0, 6], &pond(4., 9.));
+    }
+    moved.shift([256, -256]);
+    assert_eq!(moved.sheets, fresh.sheets);
+    assert_eq!(moved.known, fresh.known);
+    moved.forget(&[1, 0, 6]);
+    assert_eq!(moved.sheets.len(), 2);
+}

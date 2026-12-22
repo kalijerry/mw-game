@@ -30,9 +30,9 @@ fn drawn(v: &ChunkVertex) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Sheet {
     height: f32,
-    area: f32,
-    /// 各块水面中心按面积加权的和，世界坐标的横竖两项。
-    spread: Vec2,
+    pub(super) area: f32,
+    /// 各块水面中心按面积加权的和，减过渲染原点的横竖两项。
+    pub(super) spread: Vec2,
     /// 天光按面积加权的和，全亮为 1。
     sky: f32,
     /// 各种水色分别占多少，按编号。盖在地下的水只算一点点。
