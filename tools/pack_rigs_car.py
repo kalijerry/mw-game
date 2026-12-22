@@ -139,10 +139,10 @@ def spray_booth():
 
 
 def drying_oven():
-    """A long insulated tunnel with glowing heaters, burners on the roof and a stack. 16 x 6 x 6."""
+    """A long insulated tunnel with glowing heaters, burners on the roof and a stack. 16 x 5 x 6."""
     z, y = 48, 14
     solids = []
-    booth((16, 6, 6), solids, 24, 232, 10, 86, 58)
+    booth((16, 5, 6), solids, 24, 232, 10, 86, 58)
     solids += [*track(2, 254, y, z), box(26, 64, 14, 230, 67, 82, "graphite"), *cabinet(24, 3, 87, 96, 50, 95), *console(214, 26, 10)]
     for x in (44, 108, 172):
         solids += [box(x, 67, 30, x + 36, 82, 66, "gray"), box(x + 4, 70, 29.4, x + 32, 79, 30.2, "vent_white"), drum("y", (x + 18, 0, 48), 6, (82, 93), "steel", "soot", sides=14)]
@@ -152,7 +152,7 @@ def drying_oven():
     cold = group([box(x, h, 82, x + 26, h + 4, 83.2, "dull") for x in range(28, 220, 32) for h in (20, 32, 44)], when=["idle", "fault"])
     fans = [group([box(x + 8, 92.4, 47, x + 28, 93.2, 49, "graphite"), box(x + 17, 92.4, 38, x + 19, 93.2, 58, "graphite")], spin("y", (x + 18, 93, 48), 1.2), when=RUN) for x in (44, 108, 172)]
     warm = [p for x in (44, 172) for p in puffs((x + 18, 92, 48), 3, 3, 4, 4, "puff", (6, 0))]
-    return rig((16, 6, 6), group(solids), skids((8 + 32, 120, 200), y, z, 80, 16, "white", "red"), heat, cold, fans, warm, lamp(232, 58, 80))
+    return rig((16, 5, 6), group(solids), skids((8 + 32, 120, 200), y, z, 80, 16, "white", "red"), heat, cold, fans, warm, lamp(232, 58, 80))
 
 
 RIGS = {"car_press": press_line, "car_welder": weld_line, "car_sprayer": spray_booth, "car_oven": drying_oven}

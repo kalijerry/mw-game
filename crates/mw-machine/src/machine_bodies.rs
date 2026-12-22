@@ -109,7 +109,7 @@ pub const HULLS: &[Hull] = &[
     drawn("car_press_t4", [14, 9, 6], "car_press"),
     drawn("car_welder_t4", [16, 6, 8], "car_welder"),
     drawn("car_sprayer_t4", [14, 7, 7], "car_sprayer"),
-    drawn("car_oven_t4", [16, 6, 6], "car_oven"),
+    drawn("car_oven_t4", [16, 5, 6], "car_oven"),
     drawn("car_engine_line_t4", [12, 5, 5], "car_engine_line"),
     drawn("car_tyre_press_t4", [8, 5, 5], "car_tyre_press"),
     drawn("car_dash_line_t4", [9, 4, 4], "car_dash_line"),

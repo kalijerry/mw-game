@@ -117,5 +117,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[],
     product: (CARS, "vehicle_kit_car"),
     warm_ms: 300000,
-    views: "body 704 69 112.5 -90 -10 11\nweld 744 68 113.5 0 -8 11\nfinal 730 70 124.5 -60 -14 11\nlines 770 71 125 80 -14 11\noutside 676 88 218 -40 -14 15.5\nyard 800 78 160 60 -12 15.5\ntrack 744 69 186 -20 -4 9.5\n",
+    views: "body 704 5 112.5 90 -10 11\nweld 744 4 113.5 0 -8 11\nfinal 730 6 124.5 60 -14 11\nlines 770 7 125 -80 -14 11\noutside 676 24 218 40 -14 15.5\nyard 800 14 160 -60 -12 15.5\ntrack 744 5 186 20 -4 9.5\n",
 };

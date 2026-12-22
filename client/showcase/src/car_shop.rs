@@ -79,5 +79,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[],
     product: (CARS, "vehicle_kit_car"),
     warm_ms: 200000,
-    views: "inside 823 69 122.5 -80 -10 11\nnorth 854 69 112 95 -10 11\noutside 882 78 156 50 -12 15.5\n",
+    views: "inside 855 6 122.5 -75 -12 11\nnorth 854 5 112 -95 -10 11\noutside 882 14 156 -50 -12 15.5\n",
 };
