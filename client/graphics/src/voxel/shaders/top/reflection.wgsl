@@ -3,7 +3,7 @@
 
 const SEEK_STEPS = 36;
 const SEEK_FAR = 48.;     // 最远找多少格
-const GRAZE = 4.;         // 从背后几格以内擦过仍算映到了它
+const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -35,7 +35,8 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
 
 // 从 `from_here` 沿 `dir` 找画面里挡在路上的东西。a 是找到的把握，靠近画面边缘时变小。
 // 远处一步跨好几格，会从树冠这类零碎的东西里漏过去，漏掉的像素映出亮天空，成了一片碎点。
-// 所以从背后不远处擦过时先记下它，后面没有更准的就用它。
+// 所以从背后不远处擦过时先记下它，后面没有更准的就用它。近处步子细，漏不过去，不放宽，
+// 不然栏杆、电线旁边会拖出一条假影子。
 fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
     var low = 0.;
     var high = 0.;
@@ -63,7 +64,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
             let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
             if past < thick { return vec4(lit_at(hit.xy), sure); }
-            let close = sure * (1. - smoothstep(thick, thick + GRAZE, past));
+            let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
             if close > grazed.z { grazed = vec3(hit.xy, close); }
         }
         in_front = !behind;
