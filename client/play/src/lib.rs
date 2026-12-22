@@ -94,6 +94,7 @@ mod game_interact;
 mod game_step;
 mod game_stream;
 mod hamlets;
+mod hand_light;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
@@ -203,6 +204,8 @@ mod vault_disks;
 mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_online;
+#[cfg(feature = "vault")]
+mod vault_pocket;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
