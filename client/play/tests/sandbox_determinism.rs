@@ -84,6 +84,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
         a.recipes().all().len(),
         264 + 30
             + 251
+            // 原料来源的暂定配方 11 条，见 source_recipes。
+            + 11
             + (225 + 6 + 1 + 145)
             + 5
             + 4

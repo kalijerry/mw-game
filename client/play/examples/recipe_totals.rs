@@ -1,8 +1,11 @@
-//! 配方总账：物品与流体按最省的配方链展开到原料，给出原料总量、各工位单机工时与耗电，并报出增殖回路。
+//! 配方总账：物品与流体按最省的配方链展开到原料，给出原料总量、各工位单机工时与耗电，
+//! 并报出增殖回路，以及既没有配方、也不是地形方块掉落的原料。
 //! cd client && cargo run --locked --release -p mw-play --features factory --example recipe_totals [行数] [键…]
 #[cfg(feature = "factory")]
 mod totals {
-    use mw_items::Kind;
+    use mw_items::{ItemRegistry, Kind};
+    use mw_world::{BlockId, BlockRegistry, Registry};
+    use mw_worldgen::Palette;
     use std::collections::{BTreeMap, BTreeSet};
 
     /// 一条做法。数量单位：物品按件，流体按升。
@@ -25,6 +28,18 @@ mod totals {
         /// 节点名：物品键在前，流体记作 `fluid:键`。
         names: Vec<String>,
         ways: Vec<Vec<Way>>,
+        /// 拆世界地形方块能拿到的物品，一律按原料计。
+        world: BTreeSet<usize>,
+    }
+
+    fn world_drops(items: &ItemRegistry) -> BTreeSet<usize> {
+        let mut blocks = Registry::new();
+        Palette::register(&mut blocks).expect("地形方块应能登记");
+        (0..blocks.len())
+            .filter_map(|i| blocks.def(BlockId(i as _)))
+            .filter_map(|d| mw_sandbox::mapping::drop_for_block(items, &d.name))
+            .filter_map(|key| items.id(&key).map(|i| i.0 as usize))
+            .collect()
     }
 
     impl Book {
@@ -44,6 +59,7 @@ mod totals {
             let mut book = Book {
                 names: items.ids().map(|i| items.get(i).key.clone()).collect(),
                 ways: items.ids().map(|_| Vec::new()).collect(),
+                world: world_drops(&items),
             };
             for r in recipes.all() {
                 let (time_ms, energy) = match &r.kind {
@@ -92,19 +108,33 @@ mod totals {
             book
         }
 
-        /// 反复松弛求每个节点的最省做法，没有做法的记 1 份原料。
+        fn is_raw(&self, node: usize) -> bool {
+            self.ways[node].is_empty() || self.world.contains(&node)
+        }
+
+        /// 反复松弛求每个节点的最省做法，原料记 1 份。
+        /// 来源不明的原料比较时记很贵，免得盖过世界里拿得到的做法。
         /// 轮数用尽仍在变便宜的节点处在增殖回路上。
         fn cheapest(&self) -> (Vec<Option<usize>>, BTreeSet<usize>) {
-            let mut cost: Vec<f64> = self
-                .ways
-                .iter()
-                .map(|w| if w.is_empty() { 1.0 } else { f64::INFINITY })
+            let mut cost: Vec<f64> = (0..self.ways.len())
+                .map(|n| match () {
+                    _ if self.world.contains(&n) => 1.0,
+                    _ if self.is_raw(n) && self.names[n].starts_with("fluid:") => 1.0,
+                    _ if self.is_raw(n) => 1e6,
+                    _ => f64::INFINITY,
+                })
                 .collect();
             let mut pick = vec![None; self.ways.len()];
             let mut moving = BTreeSet::new();
             for round in 0..400 {
                 moving.clear();
-                for (node, ways) in self.ways.iter().enumerate() {
+                for (node, ways) in self
+                    .ways
+                    .iter()
+                    .enumerate()
+                    .filter(|(n, _)| !self.world.contains(n))
+                    .filter(|(n, _)| !self.world.contains(n))
+                {
                     for (i, w) in ways.iter().enumerate() {
                         let c = w.inputs.iter().map(|&(k, n)| cost[k] * n).sum::<f64>() / w.out;
                         if c < cost[node] * (1.0 - 1e-9) {
@@ -211,7 +241,9 @@ mod totals {
             })
             .collect();
         table.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        println!("物品\t原料总量\t能量\t单机总工时秒\t最忙工位\t最忙工位秒\t主要原料");
+        println!(
+            "物品\t原料总量\t能量\t单机总工时秒\t最忙工位\t最忙工位秒\t主要原料\t查不到来源的原料"
+        );
         for (i, (raw, node, bill)) in table.iter().enumerate() {
             let name = &book.names[*node];
             if i >= rows && !wanted.iter().any(|w| w == name) {
@@ -222,8 +254,15 @@ mod totals {
             let (station, ms) = top.map_or(("-", 0.0), |(s, ms)| (s.as_str(), *ms));
             let most = bill.raw.iter().max_by(|a, b| a.1.total_cmp(b.1));
             let most = most.map_or(String::new(), |(n, c)| format!("{}×{c:.0}", book.names[*n]));
+            let unknown: Vec<_> = bill
+                .raw
+                .keys()
+                .filter(|n| !book.world.contains(n) && !book.names[**n].starts_with("fluid:"))
+                .map(|&n| book.names[n].as_str())
+                .collect();
+            let unknown = unknown.join(",");
             println!(
-                "{name}\t{raw:.0}\t{:.0}\t{:.0}\t{station}\t{:.0}\t{most}",
+                "{name}\t{raw:.0}\t{:.0}\t{:.0}\t{station}\t{:.0}\t{most}\t{unknown}",
                 bill.energy,
                 total / 1000.0,
                 ms / 1000.0
