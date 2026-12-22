@@ -10,6 +10,8 @@
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
 //! 背对相机或太阳的整组方块面不会提交。除了草叶摆动（见 `facing.rs` 的余量）和液面起伏，
 //! 着色器包不能再移动顶点，否则会缺面。
+//! `part_vs` 与 `part_shadow_vs` 画会动的机器部件，姿态从第 3 到 6 号顶点属性来；
+//! 包可以不提供，那样机器照常显示，只是缺会动的部件。
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
@@ -39,12 +41,16 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/sky.wgsl",
     "shaders/top/clouds.wgsl",
     "shaders/top/shade.wgsl",
+    "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",
     "shaders/top/indirect.wgsl",
-    "shaders/top/water.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",
     "shaders/top/light.wgsl",
+    "shaders/top/water.wgsl",
+    "shaders/top/water_below.wgsl",
+    "shaders/top/water_echo.wgsl",
+    "shaders/top/water_glint.wgsl",
     "shaders/top/air.wgsl"
 );
 /// Entry points every pack must provide.

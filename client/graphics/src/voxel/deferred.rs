@@ -22,7 +22,7 @@ pub(super) const LAYERS: [TextureFormat; 4] = [
 /// 一套按绘制尺寸建的几何贴图。
 pub(super) struct Geometry {
     size: [u32; 2],
-    layers: [TextureView; LAYERS.len()],
+    pub layers: [TextureView; LAYERS.len()],
     /// 半分辨率的雾。
     pub air: super::air::Half,
     /// 场景深度贴图换新时要跟着重建。
@@ -37,6 +37,8 @@ pub(super) fn solid_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     let targets = LAYERS.map(|format| Some(format.into()));
     device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -44,8 +46,8 @@ pub(super) fn solid_pipeline(
         layout: Some(layout),
         vertex: VertexState {
             module,
-            entry_point: Some("solid_vs"),
-            buffers: &[super::pipeline_set::VERTICES],
+            entry_point: Some(entry),
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {
