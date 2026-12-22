@@ -106,6 +106,8 @@ impl FactoryHost {
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
         self.state.craft_sites(&self.mirror, &mut self.containers);
+        self.state
+            .tick_controllers(&self.mirror, &mut self.containers);
         self.tick_vault(dt);
         let back = self
             .sync_chests
@@ -192,6 +194,8 @@ mod locked_tank_tests;
 mod look_tests;
 #[cfg(test)]
 mod pipe_tests;
+#[cfg(test)]
+mod plant_page_tests;
 #[cfg(test)]
 mod replay_chest_tests;
 #[cfg(test)]

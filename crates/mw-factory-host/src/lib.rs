@@ -18,6 +18,7 @@ mod circuit_link;
 mod compute;
 mod configure;
 mod configure_route;
+mod controllers;
 mod cover_text;
 mod craft_pump;
 mod crank;

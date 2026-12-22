@@ -26,6 +26,7 @@ pub use covers::{
     CoverCfg, CoverError, CoverLinks, Covers, FaceKey, MeterMode, SignalSource, FACES,
     METER_INTERVAL_MS, WHITELIST_MAX,
 };
+pub use endpoint::open_store;
 pub use fluid_pipes::FluidPipes;
 pub use inline::{
     Inline, InlineCfg, InlineKind, RecipeInputs, INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS,

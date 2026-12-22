@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 mw-circuit = { path = "../mw-circuit" }
+mw-controller.workspace = true
+mw-program.workspace = true
 mw-filter.workspace = true
 mw-gridstore.workspace = true
 mw-items.workspace = true

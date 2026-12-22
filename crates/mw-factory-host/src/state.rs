@@ -56,6 +56,8 @@ pub struct FactoryState {
     pub resolvers: ResolverSite,
     /// 批量钻机。
     pub drills: DrillSite,
+    /// 并行熔炉：成形的控制器整批熔炼。
+    pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -111,6 +113,7 @@ impl FactoryState {
         industry.register_diode_use();
         industry.register_creative_use();
         industry.inline.bind_blocks(registry);
+        industry.controllers.bind_blocks(registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -175,6 +178,7 @@ impl FactoryState {
                 vault_towers: VaultSite::new(registry),
                 resolvers,
                 drills,
+                bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 star_forges,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
