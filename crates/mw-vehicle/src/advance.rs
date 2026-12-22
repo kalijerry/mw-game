@@ -38,10 +38,28 @@ fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
 }
 
 impl World {
+    fn sync_queries(&mut self) {
+        let params = rp::IntegrationParameters {
+            dt: self.dt,
+            ..Default::default()
+        };
+        rp::CollisionPipeline::new().step(
+            params.prediction_distance(),
+            &mut self.islands,
+            &mut self.broad,
+            &mut self.narrow,
+            &mut self.bodies,
+            &mut self.colliders,
+            &(),
+            &(),
+        );
+    }
+
     /// 推进一个固定步长，返回这一步发生的事。
     pub fn step(&mut self, ground: &dyn Ground) -> Vec<Event> {
         self.now += 1;
         self.load(ground);
+        self.sync_queries();
         let ids: Vec<CraftId> = self.crafts.keys().copied().collect();
         for &id in &ids {
             self.push(id, ground);
