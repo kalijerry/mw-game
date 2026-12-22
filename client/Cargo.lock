@@ -1757,6 +1757,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-behavior"
+version = "0.2.0"
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
@@ -2343,6 +2347,7 @@ dependencies = [
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-behavior",
  "mw-combat",
  "mw-runtime",
 ]
@@ -2669,6 +2674,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-accounts",
  "mw-actions",
+ "mw-behavior",
  "mw-camera",
  "mw-circuit",
  "mw-command",
@@ -2822,6 +2828,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-actions",
+ "mw-behavior",
  "mw-casting",
  "mw-circuit",
  "mw-combat",
@@ -3157,6 +3164,7 @@ dependencies = [
  "mw-items",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-scene",
  "mw-showcase",
  "mw-stream",

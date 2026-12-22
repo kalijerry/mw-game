@@ -27,7 +27,7 @@ pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,
@@ -163,6 +163,29 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     let gate = BlockPos::new(x, y + 6, z);
     mw_showcase::ctx::revive(game);
     goto(game, gate)?;
+    settle(game, 5);
+    Ok(())
+}
+
+/// 展示世界的电池厂房，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == "battery-hall")
+        .ok_or("缺少电池厂房样板")?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let aisle = BlockPos::new(o.x + 4, o.y + 1, o.z + 12);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    game.teleport(Vec3::new(
+        aisle.x as f32 + 0.5,
+        aisle.y as f32 + 0.05,
+        aisle.z as f32 + 0.5,
+    ));
     settle(game, 5);
     Ok(())
 }
