@@ -2732,12 +2732,14 @@ dependencies = [
  "mw-packs",
  "mw-physics",
  "mw-player-store",
+ "mw-portmap",
  "mw-rehearsal",
  "mw-ring",
  "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
+ "mw-sculpt",
  "mw-session",
  "mw-space",
  "mw-space-store",
@@ -2950,6 +2952,10 @@ dependencies = [
  "mw-save",
  "mw-session",
 ]
+
+[[package]]
+name = "mw-portmap"
+version = "0.2.0"
 
 [[package]]
 name = "mw-power"
