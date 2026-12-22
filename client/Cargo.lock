@@ -2480,6 +2480,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-stream",
+ "mw-trace",
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
@@ -2622,6 +2623,7 @@ name = "mw-stream"
 version = "0.2.0"
 dependencies = [
  "mw-scene",
+ "mw-trace",
  "mw-world",
  "mw-worldgen",
 ]

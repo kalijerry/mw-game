@@ -1,6 +1,7 @@
 //! 打点位置：名字与源码位置，第一次用到时登记并得到编号。
 
 use crate::capture::SiteInfo;
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Mutex, PoisonError};
 
@@ -8,7 +9,14 @@ use std::sync::{Mutex, PoisonError};
 const MAX_SITES: usize = 4096;
 
 static SITES: Mutex<Vec<&'static Site>> = Mutex::new(Vec::new());
-static OVERFLOW: Site = Site::new("（位置太多）", "", 0);
+/// 固定占编号 0。
+static OVERFLOW: Site = Site {
+    name: "（位置太多）",
+    file: "",
+    line: 0,
+    id: AtomicU32::new(1),
+};
+static NAMED: Mutex<BTreeMap<&'static str, &'static Site>> = Mutex::new(BTreeMap::new());
 
 /// 一个打点位置，放在静态变量里。通常由 [`zone!`](crate::zone) 生成。
 pub struct Site {
@@ -28,6 +36,22 @@ impl Site {
             line,
             id: AtomicU32::new(0),
         }
+    }
+
+    /// 按名字取位置，同名返回同一个。给名字在运行时才知道的打点用，如各系统的名字；
+    /// 要查表，比静态的位置慢。
+    pub fn named(name: &'static str) -> &'static Self {
+        let mut named = NAMED.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(site) = named.get(name) {
+            return site;
+        }
+        if named.len() >= MAX_SITES {
+            return &OVERFLOW;
+        }
+        // 位置要活到进程结束，数量有上限。
+        let site: &'static Self = Box::leak(Box::new(Self::new(name, "", 0)));
+        named.insert(name, site);
+        site
     }
 
     #[inline]

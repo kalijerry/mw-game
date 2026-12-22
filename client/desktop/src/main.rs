@@ -16,6 +16,7 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]
 mod voxel_cabinet;

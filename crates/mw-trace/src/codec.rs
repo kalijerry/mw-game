@@ -132,7 +132,7 @@ impl Capture {
             put(&mut out, t.records.len() as u64);
             let mut last = 0u64;
             for r in &t.records {
-                put(&mut out, u64::from(r.site) << 2 | r.kind as u64);
+                put(&mut out, (u64::from(r.site) << 2) | r.kind as u64);
                 put(&mut out, zigzag(r.end.wrapping_sub(last) as i64));
                 put(&mut out, r.end.saturating_sub(r.start));
                 put(&mut out, r.arg);

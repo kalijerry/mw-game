@@ -87,6 +87,12 @@ impl Span {
             (site, now_ns(), arg)
         }))
     }
+
+    /// 开始一段，名字在运行时才知道。
+    #[inline]
+    pub fn named(name: &'static str) -> Self {
+        Self(recording().then(|| (Site::named(name), now_ns(), 0)))
+    }
 }
 
 impl Drop for Span {
@@ -101,6 +107,22 @@ impl Drop for Span {
                 arg,
             });
         }
+    }
+}
+
+/// 补记一段已经量好的时间，用于自己掐表的代码。
+#[inline]
+pub fn past(name: &'static str, from: Instant, to: Instant) {
+    if recording() {
+        let zero = *START.get_or_init(Instant::now);
+        let ns = |t: Instant| t.saturating_duration_since(zero).as_nanos() as u64;
+        push(Record {
+            start: ns(from),
+            end: ns(to.max(from)),
+            site: Site::named(name).id(),
+            kind: Kind::Zone,
+            arg: 0,
+        });
     }
 }
 

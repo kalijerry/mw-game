@@ -1,6 +1,6 @@
 //! 录制开关是进程级的，所以整套流程放在一个测试里。
 
-use super::{capture, frame, plot, set_recording, Track};
+use super::{capture, frame, past, plot, set_recording, Span, Track};
 use crate::{zone, Capture, Flight, Kind, Site};
 use std::time::{Duration, Instant};
 
@@ -29,6 +29,11 @@ fn records_only_while_on_and_saves_a_hitch() {
         .unwrap()
         .join()
         .unwrap();
+    {
+        let from = Instant::now();
+        let _named = Span::named("系统甲");
+        past("系统甲", from, Instant::now());
+    }
     let mut gpu = Track::new("显卡");
     gpu.push(&PASS, 100, 50);
     let elapsed = frame();
@@ -39,9 +44,10 @@ fn records_only_while_on_and_saves_a_hitch() {
     let name = |site: u32| c.sites[site as usize].name.as_str();
     let main = &c.threads[0].records;
     let names: Vec<_> = main.iter().map(|r| name(r.site)).collect();
-    assert_eq!(names, ["内层", "水位", "外层", "帧"]);
+    assert_eq!(names, ["内层", "水位", "外层", "系统甲", "系统甲", "帧"]);
     assert!(main[2].start <= main[0].start && main[0].end <= main[2].end);
-    assert_eq!((main[0].arg, main[3].kind), (7, Kind::Frame));
+    assert_eq!(main[3].site, main[4].site, "同名只登记一次");
+    assert_eq!((main[0].arg, main[5].kind), (7, Kind::Frame));
     assert_eq!(f64::from_bits(main[1].arg), 2.5);
     assert_eq!(lane("worker").records.len(), 1);
     let pass = lane("显卡").records[0];

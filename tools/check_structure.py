@@ -92,7 +92,7 @@ PACKAGES = {
     "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
-    "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
+    "mw-stream": ("client/stream", {"mw-world", "mw-scene", "mw-trace"}),
     "mw-showcase": ("client/showcase", {"mw-fluidfield", "mw-items", "mw-runtime", "mw-play", "mw-player", "mw-stream", "mw-scene", "mw-world", "mw-worldgen", "glam"}),
     "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "ash", "libloading", "objc2", "objc2-foundation", "objc2-metal", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-keymap", "mw-ui", "mw-items", "egui", "png"}),

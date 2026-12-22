@@ -41,7 +41,7 @@ impl Log {
         let Slot(words) = &self.slots[n as usize & (CAPACITY - 1)];
         words[0].store(r.start, Relaxed);
         words[1].store(r.end, Relaxed);
-        words[2].store(u64::from(r.site) << 8 | r.kind as u64, Relaxed);
+        words[2].store((u64::from(r.site) << 8) | r.kind as u64, Relaxed);
         words[3].store(r.arg, Relaxed);
         self.done.store(n + 1, Release);
     }
