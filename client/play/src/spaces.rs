@@ -9,8 +9,12 @@ mod aim;
 mod draw;
 mod edit;
 mod fleet;
+#[cfg(feature = "factory")]
+mod forge;
 mod look;
 mod ring;
+#[cfg(feature = "factory")]
+mod rotors;
 mod walk;
 
 pub use aim::SpaceAim;
@@ -53,14 +57,23 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
+    /// 属于某座熔星炉的大环，值是控制器位置。
+    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 上次核对时工厂结构的变化次数，没变就不用再核对。
+    #[cfg(feature = "factory")]
+    structures_seen: Option<u64>,
     /// 车队，远程局没有。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     looks: look::Looks,
     /// 这一帧走路时的游戏时间，毫秒。
     now_ms: u64,
+    #[cfg(feature = "factory")]
+    rotors: rotors::Rotors,
     rider: Rider,
     stash: Option<Stash>,
+    /// 玩家在飞。熔星炉的环对步行的人踩上才算，免得在登环的楼梯上一跳就被吸走。
+    flying: bool,
     /// 这一帧瞄准的格子。
     target: Option<aim::Target>,
     /// 这一帧右键打开的载具窗口。
@@ -105,6 +118,9 @@ impl SpaceHost {
             let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
+            if let Some(owner) = ring::decode_owner(space.note()) {
+                host.owners.insert(key, owner);
+            }
             if let Some(inner) = inside {
                 host.stash = Some(Stash { inner, shown: None });
                 host.rider = Rider::inside(key, placed_at_rest(ring));
@@ -126,7 +142,11 @@ impl SpaceHost {
         for (&key, ring) in &self.rings {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
-                space.set_note(encode_ring(ring, inside.map(|s| s.inner).as_ref()));
+                let mut note = encode_ring(ring, inside.map(|s| s.inner).as_ref());
+                if let Some(owner) = self.owners.get(&key) {
+                    note.extend(ring::encode_owner(*owner));
+                }
+                space.set_note(note);
             }
         }
         self.spaces
@@ -146,7 +166,13 @@ impl SpaceHost {
                     grid: Grid::Ring(RingShape::standard()),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: Ring::HOLD,
+                hold: if self.flying || !self.owners.contains_key(&key) {
+                    Ring::HOLD
+                } else {
+                    Hold::Touch {
+                        leave: mw_ring::FIELD_LEAVE,
+                    }
+                },
                 priority: 0,
             })
         });
@@ -165,12 +191,17 @@ impl SpaceHost {
                 })
             })
         });
-        rings.chain(vehicles).collect()
+        let all = rings.chain(vehicles);
+        #[cfg(feature = "factory")]
+        let all = all.chain(self.rotors.nearby());
+        all.collect()
     }
 
     /// 这个维度里一个附着空间也没有，玩家也不在哪个上面。
     fn quiet(&self) -> bool {
         let parked = self.yard.as_ref().is_none_or(|y| y.fleet.is_empty());
+        #[cfg(feature = "factory")]
+        let parked = parked && self.rotors.is_empty();
         self.ids.is_empty() && parked && self.stash.is_none() && self.rider.current().is_none()
     }
 }

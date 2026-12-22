@@ -79,13 +79,20 @@ impl SpaceHost {
         Ok(key)
     }
 
-    /// 拆掉全部大环，返回拆了几座。站在上面的人下一帧留在主世界的原处。
+    /// 拆掉一座大环。站在上面的人下一帧留在主世界的原处。
+    pub(super) fn remove_ring(&mut self, key: SpaceKey) {
+        self.spaces.remove(key);
+        self.ids.remove(&key);
+        self.owners.remove(&key);
+        self.rings.remove(&key);
+    }
+
+    /// 拆掉全部独立的大环，返回拆了几座。熔星炉的环跟着熔星炉走，不在此列。
     pub(super) fn clear_rings(&mut self) -> usize {
-        for &key in self.rings.keys() {
-            self.spaces.remove(key);
-        }
-        self.ids.clear();
-        std::mem::take(&mut self.rings).len()
+        let owned = |k: &&SpaceKey| self.owners.contains_key(k);
+        let free: Vec<SpaceKey> = self.rings.keys().filter(|k| !owned(k)).copied().collect();
+        free.iter().for_each(|&key| self.remove_ring(key));
+        free.len()
     }
 }
 
@@ -99,6 +106,20 @@ pub(super) fn placed_at_rest(ring: Ring) -> Placed {
             ..Pose::REST
         },
     }
+}
+
+/// 大环属于哪座熔星炉，附加在大环的数据后面。
+pub(super) fn encode_owner(at: BlockPos) -> Vec<u8> {
+    format!("forge {} {} {}\n", at.x, at.y, at.z).into_bytes()
+}
+
+/// 解出大环属于哪座熔星炉；独立的大环没有。
+pub(super) fn decode_owner(note: &[u8]) -> Option<BlockPos> {
+    let text = std::str::from_utf8(note).ok()?;
+    let line = text.lines().find_map(|l| l.strip_prefix("forge "))?;
+    let mut parts = line.split(' ').map(str::parse);
+    let mut next = || parts.next()?.ok();
+    Some(BlockPos::new(next()?, next()?, next()?))
 }
 
 impl VoxelGame {

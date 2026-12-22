@@ -32,7 +32,7 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     o.at = world - g.eye_time.xyz;
     // 会动的部件和格子自己带着转角，编号说的是转动之前的方向。门槛要窄，慢慢转起来时明暗才不会跳。
     o.face = select(TURNED, i.a.x, dot(normal, normal_of(i.a.x)) > 0.99999);
-    if space.ring.z > 0. { o.face = LOFTY; }
+    if space.ring.z > 0. { o.face = select(TURNED, LOFTY, space.ring.z > 1.); }
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
@@ -109,10 +109,10 @@ fn solid_layers(i: Solid) -> Layers {
         steep = smoothstep(0.006, 0.022, hit.rise);
         sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
-    let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    let tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
-    let skin = textureSampleGrad(surfaces, tile_sampler, uv, i.tile, ux, uy);
-    let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
+    let skin = surface_grad(uv, i.tile, ux, uy);
+    let fine = detail_grad(uv, i.tile, ux, uy);
 
     var n = i.normal;
     var flat_n = n;
@@ -285,5 +285,5 @@ struct Plant {
 }
 
 @fragment fn plant_shadow_fs(i: Plant) {
-    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+    if tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }

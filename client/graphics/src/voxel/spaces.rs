@@ -40,7 +40,7 @@ const CLEAR: f32 = 4.;
 struct Place {
     now: [f32; 16],
     was: [f32; 16],
-    /// 大环的半径、甲板半宽、[`CLEAR`]，最后补零；不是环时全为零。
+    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`CLEAR`]），最后补零；不是环时全为零。
     ring: [f32; 4],
 }
 
@@ -49,7 +49,9 @@ impl Place {
         Self {
             now: now.matrix().to_cols_array(),
             was: was.matrix().to_cols_array(),
-            ring: ring.map_or([0.; 4], |r| [r.radius, r.deck_half, CLEAR, 0.]),
+            ring: ring.map_or([0.; 4], |r| {
+                [r.radius, r.deck_half, if r.lofty { CLEAR } else { 1. }, 0.]
+            }),
         }
     }
 }

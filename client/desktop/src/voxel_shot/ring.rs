@@ -7,7 +7,7 @@ use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
-use mw_scene::scene::Frame;
+use mw_scene::scene::{Cube, Frame};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -37,12 +37,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     view::fit_fog(&mut gpu, 12);
     super::settle(&mut game, &mut gpu);
     game.spawn_garden_ring()?;
-    let mut reel = Reel {
-        name: path.with_extension(""),
-        shots: 0,
-        frames: 0,
-        moving: crate::moving::Moving::default(),
-    };
+    let mut reel = Reel::new(path);
     game.player_mut().look.yaw = 0.0;
     game.player_mut().look.pitch = 0.62;
     let idle = FrameInput::default();
@@ -102,7 +97,8 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     reel.take(&mut game, &mut gpu, &dig)
 }
 
-struct Reel {
+/// 连拍：推进游戏，一张张存成带序号的图。
+pub(super) struct Reel {
     name: PathBuf,
     shots: u32,
     frames: u32,
@@ -110,15 +106,29 @@ struct Reel {
 }
 
 impl Reel {
+    pub(super) fn new(path: &Path) -> Self {
+        Self {
+            name: path.with_extension(""),
+            shots: 0,
+            frames: 0,
+            moving: crate::moving::Moving::default(),
+        }
+    }
+
     /// 推进一帧，返回大环有没有送来网格。
-    fn step(&mut self, game: &mut VoxelGame, gpu: &mut Renderer, input: &FrameInput) -> bool {
+    pub(super) fn step(
+        &mut self,
+        game: &mut VoxelGame,
+        gpu: &mut Renderer,
+        input: &FrameInput,
+    ) -> bool {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out)
     }
 
     /// 推进一帧，用玩家的镜头拍下来。
-    fn take(
+    pub(super) fn take(
         &mut self,
         game: &mut VoxelGame,
         gpu: &mut Renderer,
@@ -132,17 +142,28 @@ impl Reel {
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);
+        self.shoot(game, gpu, [out.camera.eye, forward, up], &marks)
+    }
+
+    /// 不推进，从给定的位置、前方和上方拍一张。
+    pub(super) fn shoot(
+        &mut self,
+        game: &mut VoxelGame,
+        gpu: &mut Renderer,
+        [eye, forward, up]: [Vec3; 3],
+        marks: &[Cube],
+    ) -> Result<(), String> {
         let frame = Frame {
-            eye: out.camera.eye,
+            eye,
             forward,
             up,
             seconds: self.frames as f32 / FPS as f32,
             landscape: &[],
             structures: &[],
             revision: 1,
-            moving: &marks,
+            moving: marks,
             fov: 0.0,
-            far: game.ring_reach(out.camera.eye).unwrap_or(0.0),
+            far: game.ring_reach(eye).unwrap_or(0.0),
         };
         self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();

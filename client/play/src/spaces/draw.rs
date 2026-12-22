@@ -56,6 +56,11 @@ pub(super) struct Painter {
 }
 
 impl Painter {
+    #[cfg(feature = "factory")]
+    pub fn slots(&self) -> Option<&SlotMap> {
+        self.slots.as_ref()
+    }
+
     pub fn new(slots: SlotMap) -> Self {
         Self {
             slots: Some(slots),
@@ -145,6 +150,8 @@ impl SpaceHost {
         let drawn = std::mem::take(&mut self.painter.drawn);
         let mut gone = self.looks.withdraw();
         gone.extend(drawn.into_keys().map(|k| SpaceId(k.0)));
+        #[cfg(feature = "factory")]
+        gone.extend(self.rotors.withdraw());
         gone
     }
 
@@ -275,6 +282,8 @@ impl VoxelGame {
         };
         let world = self.dim.streamer.world();
         self.dim.spaces.paint(world, &mut out);
+        #[cfg(feature = "factory")]
+        self.dim.spaces.paint_rotors(&mut out);
         out
     }
 }

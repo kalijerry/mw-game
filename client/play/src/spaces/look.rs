@@ -83,10 +83,6 @@ impl SpaceHost {
             return;
         };
         let shape = RingShape::standard();
-        let bend = RingBend {
-            radius: shape.radius() as f32,
-            deck_half: (shape.deck_width() / 2.0) as f32,
-        };
         // 用走路时的同一刻，人和脚下的环才不会错开。
         let now = Time::from_ms(i64::try_from(self.now_ms).unwrap_or(i64::MAX));
         let ids = &self.ids;
@@ -128,7 +124,11 @@ impl SpaceHost {
                 id: SpaceId(key.0),
                 place: placement(&pose),
                 cut: !std::mem::replace(&mut look.shown, true),
-                bend: Some(bend),
+                bend: Some(RingBend {
+                    radius: shape.radius() as f32,
+                    deck_half: (shape.deck_width() / 2.0) as f32,
+                    lofty: !self.owners.contains_key(&key),
+                }),
                 meshes: update.meshes,
                 removed: update.gone,
             });
