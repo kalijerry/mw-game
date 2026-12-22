@@ -266,6 +266,7 @@ impl VoxelRenderer {
         }
         self.settle_clear(encoder, depth);
         begin(encoder, false, &|pass| {
+            self.draw_plumes(pass);
             self.draw_energy(pass);
             self.draw_rain(pass);
         });

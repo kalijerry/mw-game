@@ -3,6 +3,7 @@
 
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::BlockPos;
+use crate::mesh::FLAG_LIQUID_SURFACE;
 use crate::world::BlockAccess;
 
 /// 粗格 `cell` 里盖住至少一半列的那种透明整方块，没有就是 `None`。
@@ -34,16 +35,21 @@ pub(crate) fn over_liquid(
     found.filter(|_| columns * 2 >= step * step)
 }
 
-/// 粗格里最高的 `id` 距格顶有几格：粗格顶面比真实表面高出的方块数。
-pub(crate) fn top_drop(step: i32, world: &dyn BlockAccess, cell: [i32; 3], id: BlockId) -> u8 {
-    let base = cell.map(|c| c * step);
-    let holds = |y| {
-        (0..step * step).any(|k| {
-            let at = BlockPos::new(base[0] + k % step, base[1] + y, base[2] + k / step);
-            world.block(at) == Some(id)
-        })
-    };
-    (0..step)
-        .position(|down| holds(step - 1 - down))
-        .unwrap_or(0) as u8
+/// 画成 `id` 的粗格是不是盖在水上的那种冰。
+pub(crate) fn is_lid(
+    step: i32,
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    cell: [i32; 3],
+    id: BlockId,
+) -> bool {
+    over_liquid(step, world, registry, cell) == Some(id)
+}
+
+/// 面外是 `outside` 时可以留下的标志：压在冰下的液面不当液面画。
+pub(crate) fn calm(registry: &dyn BlockRegistry, outside: BlockId) -> u8 {
+    match registry.is_translucent(outside) && !registry.is_liquid(outside) {
+        true => !FLAG_LIQUID_SURFACE,
+        false => !0,
+    }
 }

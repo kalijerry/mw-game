@@ -16,23 +16,24 @@ const STEP_LEAN: f32 = 0.35;
 /// `Face::ALL` 里朝上的那一面。
 const UP: u8 = 2;
 
-/// `home` 这个区块看到的 `pos`。邻区块按 [`crate::CoarseView`] 读作空气时，这里仍读真实方块。
-fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> BlockId {
+/// `home` 这个区块看到的 `pos`，还没载入时为 `None`。邻区块按 [`crate::CoarseView`] 读作空气时，
+/// 这里仍读真实方块。
+fn seen(s: &Sampler, pos: BlockPos, home: ChunkPos) -> Option<BlockId> {
     match s.block(pos) {
-        AIR if pos.chunk() != home => s.world.real_block(pos).unwrap_or(AIR),
-        id => id,
+        AIR if pos.chunk() != home => s.world.real_block(pos),
+        id => Some(id),
     }
 }
 
 fn same(s: &Sampler, pos: BlockPos, home: ChunkPos, kind: u8) -> Option<FluidInfo> {
-    let id = seen(s, pos, home);
+    let id = seen(s, pos, home)?;
     s.registry.fluid(id).filter(|f| f.kind == kind)
 }
 
 /// 正上方压着整格的透明方块（冰、玻璃）：液面要贴着它，不然中间留一条缝，从侧面看得穿。
 fn covered(s: &Sampler, pos: BlockPos, home: ChunkPos) -> bool {
     let r = s.registry;
-    let above = seen(s, pos.offset([0, 1, 0]), home);
+    let above = seen(s, pos.offset([0, 1, 0]), home).unwrap_or(AIR);
     r.is_translucent(above)
         && r.is_visible(above)
         && !r.is_partial(above)
@@ -105,7 +106,12 @@ pub(crate) fn mesh_cell(
     let tint = s.tint.at(pos);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
-        let n = seen(s, front, home);
+        let n = match seen(s, front, home) {
+            Some(n) => n,
+            None if matches!(face, Face::PosY | Face::NegY) => AIR,
+            // 加载范围的边上不画侧面：那边多半还是水，画了就是立在海面上的一道黑线。
+            None => continue,
+        };
         let inner = same(s, front, home, info.kind).is_some();
         let step = step(face);
         if s.registry.is_opaque(n) || (inner && !step) {

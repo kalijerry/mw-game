@@ -1,8 +1,9 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
-use super::clouds::{cloud_pipeline, Clouds, SHADE, SHEET};
+use super::clouds::{cloud_pipeline, Clouds, PACE, SHADE, SHEET};
 use super::deferred;
+use super::mirror::FORMAT as MIRROR;
 use super::pack::ShaderPack;
 use super::parts::INSTANCES;
 use super::shadow::Shadow;
@@ -172,6 +173,7 @@ impl Layouts {
         } else {
             (["vs", "translucent"], "sky_fs", ("clouds_fs", world))
         };
+        let sheets = &[SHEET, PACE][..1 + usize::from(caps.deferred)];
         let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
             super::shadow::pipeline(device, &module, &self.base, (entry, cut), buffers)
         };
@@ -248,13 +250,13 @@ impl Layouts {
             sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
             clouds: caps
                 .cloud_sheet
-                .then(|| cloud_pipeline(device, &module, clouds.1, clouds.0, SHEET)),
+                .then(|| cloud_pipeline(device, &module, clouds.1, clouds.0, sheets)),
             shade: caps
                 .deferred
-                .then(|| cloud_pipeline(device, &module, world, "shade_fs", SHADE)),
-            mirror: caps.deferred.then(|| {
-                cloud_pipeline(device, &module, world, "mirror_fs", super::mirror::FORMAT)
-            }),
+                .then(|| cloud_pipeline(device, &module, world, "shade_fs", &[SHADE])),
+            mirror: caps
+                .deferred
+                .then(|| cloud_pipeline(device, &module, world, "mirror_fs", &[MIRROR])),
             air: caps
                 .deferred
                 .then(|| self.air.pipelines(device, &module, &self.lighting, output)),

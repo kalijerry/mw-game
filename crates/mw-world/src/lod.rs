@@ -13,6 +13,7 @@ use crate::face::{emit_quad, FaceInfo};
 use crate::finish::{face_texture, MeshDetail};
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
+use crate::{lod_lid, lod_liquid};
 
 /// 一次网格生成里已算出的粗格代表方块。每个粗格会被它自己和六个邻居反复查询。
 #[derive(Default)]
@@ -27,7 +28,7 @@ const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
 const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
 /// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
-/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高。
+/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高，侧面的上沿也跟着降。
 type Cell = Option<(FaceInfo, bool, u8)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
@@ -137,7 +138,7 @@ impl LodMesher {
             .max_by_key(|&(id, n)| (n, std::cmp::Reverse(id.0)))
             .map_or(AIR, |(id, _)| id);
         if registry.is_liquid(most) {
-            return crate::lod_lid::over_liquid(s, world, registry, cell).unwrap_or(most);
+            return lod_lid::over_liquid(s, world, registry, cell).unwrap_or(most);
         }
         most
     }
@@ -203,10 +204,15 @@ impl ChunkMesher for LodMesher {
                         };
                         let first = target.vertices.len();
                         emit_quad(target, c, face, &info, w as i32, h as i32);
+                        let heights = target.vertices[first..].iter().map(|v| v.pos[1]);
+                        let edge = heights.fold(f32::MIN, f32::max);
                         for vert in &mut target.vertices[first..] {
+                            let upper = vert.pos[1] >= edge;
                             vert.pos = vert.pos.map(|x| x * s as f32);
                             vert.uv = vert.uv.map(|x| x * s as f32);
-                            vert.pos[1] -= f32::from(drop);
+                            if upper {
+                                vert.pos[1] -= f32::from(drop);
+                            }
                         }
                     }
                 }
@@ -237,10 +243,20 @@ impl LodMesher {
         if registry.is_opaque(nid) || (translucent && nid == id) {
             return None;
         }
+        let liquid = registry.is_liquid(id);
+        if liquid && nv[1] == 0 && lod_liquid::unloaded(world, nb, self.step) {
+            return None;
+        }
         // 水和盖在水上的冰都要与细网格同高。
-        let lid = || crate::lod_lid::over_liquid(self.step, world, registry, cell) == Some(id);
-        let drop = if face == Face::PosY && (registry.is_liquid(id) || (translucent && lid())) {
-            crate::lod_lid::top_drop(self.step, world, cell, id)
+        let sunk = liquid || (translucent && lod_lid::is_lid(self.step, world, registry, cell, id));
+        let above = [cell[0], cell[1] + 1, cell[2]];
+        let surface = match face {
+            Face::PosY => sunk,
+            Face::NegY => false,
+            _ => sunk && self.cell_block(world, registry, cache, above) != id,
+        };
+        let drop = if surface {
+            lod_liquid::drop(world, cell, id, self.step)
         } else {
             0
         };
@@ -249,9 +265,7 @@ impl LodMesher {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
         // 压在冰下的液面不起伏，与细网格一致。
-        if registry.is_translucent(nid) && !registry.is_liquid(nid) {
-            info.flags &= !FLAG_LIQUID_SURFACE;
-        }
+        info.flags &= lod_lid::calm(registry, nid);
         Some((info, translucent, drop))
     }
 }
