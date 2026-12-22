@@ -22,7 +22,7 @@ WIRING = {
         "mw-combat", "mw-runtime",
     }),
     "mw-mod-culture": ("crates/mw-mod-culture", {
-        "mw-culture", "mw-genome", "mw-husbandry", "mw-runtime",
+        "mw-culture", "mw-genome", "mw-husbandry", "mw-individual", "mw-runtime",
     }),
     "mw-mod-containers": ("crates/mw-mod-containers", {
         "mw-items", "mw-logistics", "mw-runtime",
@@ -180,7 +180,7 @@ WIRING = {
         "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {
-        "anyhow", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
+        "anyhow", "mw-accounts", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
         "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
