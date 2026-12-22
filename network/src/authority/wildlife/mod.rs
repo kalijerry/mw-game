@@ -108,6 +108,7 @@ impl Wildlife {
         let all: Vec<(&str, ActorSpec)> = [
             (mw_transport::BOAT_KIND, vehicles::BOAT_SPEC),
             (mw_transport::CART_KIND, vehicles::CART_SPEC),
+            (mw_transport::MOUNT_KIND, vehicles::MOUNT_SPEC),
             (WANDERER, WANDERER_SPEC),
         ]
         .into_iter()

@@ -160,7 +160,9 @@ impl RemoteCmd {
             }
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
-            Self::Boat { op: 0 | 3 | 4, .. } => Tell::Fail,
+            Self::Boat {
+                op: 0 | 3 | 4 | 5, ..
+            } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,
