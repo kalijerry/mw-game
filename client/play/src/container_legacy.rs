@@ -150,6 +150,8 @@ mod tests {
                     || (k.starts_with("vault_disk_") || k.starts_with("vault_part_"))
                         && ["_5", "_6", "_7"].iter().any(|t| k.ends_with(t))
             };
+            // 砂床和它铸出的东西也是冻结之后新增的。
+            const CASTING: &str = "casting_bed bronze_pick bronze_axe bronze_shovel bronze_bell";
             // 信号电路的物品也是冻结之后新增的。
             const SIGNAL: &str = "signal_wire signal_wire_blue signal_wire_green \
                 signal_wire_yellow lever button pressure_plate_wood signal_lamp signal_inverter \
@@ -177,6 +179,7 @@ mod tests {
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || is_high_tier_vault(k)
                     || k == "hopper"
+                    || CASTING.split_whitespace().any(|t| t == k)
                     || SIGNAL.split_whitespace().any(|t| t == k)
                     || "compost sapling_oak sapling_birch sapling_pine sapling_steam"
                         .split_whitespace()
@@ -195,6 +198,7 @@ mod tests {
                     + FISHING.len()
                     + 13
                     + 35
+                    + 5
                     + 15 * usize::from(mask & 2 != 0)
                     + foods,
                 "组合 {mask}"
@@ -273,7 +277,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 257);
+        assert_eq!(old.resolve(175, &items).unwrap().0, 262);
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),
