@@ -87,18 +87,23 @@ def pebbles(size, t, seed=21):
     return _tile(size, f)
 
 
-def _cells(t, seed):
-    seeds = [(h(i, 0, seed) * 32, h(i, 1, seed) * 32, h(i, 2, seed)) for i in range(9)]
+def _cells(t, seed, count=9, gap=1.1):
+    seeds = [(h(i, 0, seed) * 32, h(i, 1, seed) * 32, h(i, 2, seed)) for i in range(count)]
 
     def f(x, y):
         near = sorted((math.hypot(_wrap(x - a), _wrap(y - b)), k) for a, b, k in seeds)
         c = mix(t[2], t[3], near[0][1])
-        return mix(c, t[1], 0.55) if near[1][0] - near[0][0] < 1.1 else c
+        return mix(c, t[1], 0.55) if near[1][0] - near[0][0] < gap else c
     return f
 
 
 def rock(size, t, seed=42):
     return _tile(size, _cells(t, seed))
+
+
+def shingle(size, t, seed=45):
+    """Many small stones close together."""
+    return _tile(size, _cells([t[0], t[0], t[1], t[4]], seed, 34, 0.9))
 
 
 def turf(size, t, seed=7):
@@ -219,12 +224,13 @@ PAINTERS = [(re.compile(p), fn) for p, fn in (
     (r"workbench_(edge|leg)|ladder_rail|torch_stick|chest(_[a-z0-9]+)?_latch|table_top", panel),
     (r"furnace_side", bricks),
     (r"leaves(_[a-z]+)?(?<!_clump)", leaves),
-    (r"(log(_[a-z]+)?|harmony_wood_log)_side|dark_wood", bark),
+    (r"(log(?!_birch)(_[a-z]+)?|harmony_wood_log)_side|dark_wood", bark),
     (r"log(_[a-z]+)?_top|harmony_wood_log_end", rings),
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_side", boards),
     (r"(deep_|moss_|lime)?stone|basalt|cooled_basalt|slag_rock|glassy_rock|reef_(crystal|slag)_rock|volcanic_glass|realm_ground_\d|bedrock|rubble"
      r"|deco_aged_cobble|clump_rock", rock),
-    (r"dirt|topsoil_loam|soil_[a-z]+|silt|clay|permafrost|regolith_t\d|gravel|reef_tundra_soil|biome_surface_(gravel_flat|riverbank)", pebbles),
+    (r"dirt|topsoil_loam|soil_[a-z]+|silt|clay|permafrost|regolith_t\d|reef_tundra_soil|biome_surface_riverbank", pebbles),
+    (r"gravel|biome_surface_gravel_flat", shingle),
     (r"sand|red_sand|snow|vacuum_dust|concrete|biome_surface_snow_ridge|dye_[a-z]+|terracotta", soft),
     (r"grass_top|biome_surface_[a-z_]+(?<!_side)", turf),
     (r"brick|ruin_brick|deco_aged_brick|deco_stone_brick|vault_slate_brick|deco_star_ceramic_brick", bricks),

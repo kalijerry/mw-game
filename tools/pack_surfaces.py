@@ -22,10 +22,14 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
     def classic(name):
         return Image.open(source / (name + ".png")).convert("RGBA")
 
+    @lru_cache(None)
+    def own(name):
+        return Image.open(Path(tiles) / (name + ".png")).convert("RGBA")
+
     out = {}
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
-            found = surface_of(path.stem, Image.open(path).convert("RGBA"), classic, painted(path.stem), looks)
+            found = surface_of(path.stem, own(path.stem), classic, own, painted(path.stem), looks)
             if found:
                 out[path.stem] = found
     return out

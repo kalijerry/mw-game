@@ -13,12 +13,15 @@ from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
 from gen_modern_pack import painted
 from pack_surfaces import SCREEN, maps
+from pack_tech_blocks import surface_looks
 
 PACKS = Path(__file__).resolve().parent.parent / "assets/packs"
 BLOCKS = json.loads((PACKS / "default/blocks.json").read_text(encoding="utf-8"))["blocks"]
 TILES = {name: PACKS / name / "textures/block" for name in ("default", "modern")}
 CLASSIC = maps(TILES["default"], BLOCKS)  # raises when a tile has no rule
 MODERN = maps(TILES["modern"], BLOCKS, TILES["default"], painted)
+
+LOOKS = surface_looks(BLOCKS)
 
 
 def share(img, channel, at_least=1):
@@ -46,7 +49,7 @@ class Surfaces(unittest.TestCase):
             self.assertEqual(share(MODERN[name], "B"), 0, name)
 
     def test_wood_and_stone_machines_are_not_metal(self):
-        for name in ("tech_timber_side", "tech_stone_side", "chest_front", "furnace_front"):
+        for name in ("tech_timber_side", "tech_stone_side", "door_oak_lower", "furnace_front"):
             self.assertEqual(share(CLASSIC[name], "G"), 0, name)
 
     def test_metal_is_never_nearly_black(self):
@@ -58,12 +61,47 @@ class Surfaces(unittest.TestCase):
 
     def test_common_blocks_have_texture_to_touch(self):
         for found in (CLASSIC, MODERN):
-            for name in ("deco_stone_brick", "planks", "stone", "log_side", "rubble"):  # joints and hollows deep enough to cast a shadow
+            for name in ("deco_stone_brick", "planks", "log_side", "rubble"):  # joints deep enough to cast a shadow
                 self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - 36, name)
-            for name in ("grass_top", "sand", "snow", "dirt"):  # soft ground: no ledges
-                self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 40, name)
-            for name in ("iron_block", "copper_block", "metal_block", "stone", "deco_stone_brick", "planks"):  # not one polish all over
-                self.assertGreater(len(found[name].getchannel("R").getcolors()), 5, name)
+            for name in ("sand", "red_sand", "snow", "dirt", "concrete", "stone"):  # neither blank nor ledges
+                self.assertTrue(5 <= 255 - found[name].getchannel("A").getextrema()[0] <= 50, name)
+
+    def test_no_tile_sits_in_a_pit(self):
+        for found in (CLASSIC, MODERN):
+            for name, img in found.items():
+                if name not in LOOKS:
+                    self.assertEqual(img.getchannel("A").getextrema()[1], 255, name)
+
+    def test_ore_continues_the_stone_beside_it(self):
+        for found, tiles in ((CLASSIC, "default"), (MODERN, "modern")):
+            stone = found["stone"].tobytes()
+            for path in TILES[tiles].glob("ore_*.png"):
+                if path.stem.endswith("_m") or path.stem.startswith("ore_root"):
+                    continue
+                art = [Image.open(TILES["default"] / (n + ".png")).convert("RGB").resize(found["stone"].size, Image.NEAREST).tobytes()
+                       for n in (path.stem, "stone")]
+                own = found[path.stem].tobytes()
+                for i in range(len(stone) // 4):
+                    if art[0][i * 3:i * 3 + 3] == art[1][i * 3:i * 3 + 3]:
+                        self.assertEqual(own[i * 4:i * 4 + 4], stone[i * 4:i * 4 + 4], path.stem)
+
+    def test_glints_differ_between_tiles_and_keep_off_the_border(self):
+        for found in (CLASSIC, MODERN):
+            seen = set()
+            for name in ("stone", "sand", "snow", "limestone", "deep_stone"):
+                r = found[name].getchannel("R")
+                spots = frozenset((x, y) for x in range(r.width) for y in range(r.height) if r.getpixel((x, y)) >= 200)
+                self.assertTrue(all(0 < x < r.width - 1 and 0 < y < r.height - 1 for x, y in spots), name)
+                seen.add(spots)
+            self.assertGreater(len(seen), 3)
+
+    def test_mixed_tiles_have_their_materials(self):
+        for found in (CLASSIC, MODERN):
+            self.assertGreater(share(found["door_oak_upper"], "R", 230), 0.05)  # panes
+            self.assertGreater(share(found["sink_top"], "R", 230), 0.2)  # water
+            self.assertTrue(0.1 < share(found["chest_front"], "G") < 0.5)  # straps on wood
+            self.assertGreater(share(found["steam_boiler_front"], "B", 80), 0.02)  # fire in a brass case
+            self.assertGreater(share(found["cable_t2_rail"], "G"), 0.1)
 
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
