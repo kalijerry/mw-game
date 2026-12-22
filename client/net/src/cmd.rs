@@ -78,6 +78,13 @@ pub enum SessionCmd {
         /// 放置点（毫米）。
         pos_mm: [i32; 3],
     },
+    /// 指挥台上的工程命令。见 [`AuthorityCommand::Crew`]。
+    Crew {
+        /// 指挥台方块的世界坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_network::authority::CrewOrder,
+    },
     /// 右键状态方块（开合、转导线、凿裂纹面）。
     Interact {
         /// 被点击方块的世界坐标。
@@ -194,6 +201,7 @@ impl SessionCmd {
             },
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
+            Self::Crew { post, order } => AuthorityCommand::Crew { post, order },
             Self::Village {
                 op,
                 id,

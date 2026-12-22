@@ -108,7 +108,7 @@ impl AuthorityCommand {
                 offer,
             } => {
                 ensure!(offer.len() <= MAX_OFFER, "offer id too long");
-                let mut out = vec![22, *op];
+                let mut out = vec![26, *op];
                 out.extend_from_slice(&id.to_le_bytes());
                 put_pos(&mut out, pos_mm);
                 out.extend_from_slice(offer.as_bytes());
@@ -135,6 +135,12 @@ impl AuthorityCommand {
                 let mut out = vec![20];
                 put_pos(&mut out, pos);
                 out.extend(op.encode());
+                Ok(out)
+            }
+            Self::Crew { post, order } => {
+                let mut out = vec![22];
+                put_pos(&mut out, post);
+                out.extend(order.encode());
                 Ok(out)
             }
             Self::Intent { .. } => self.encode_intent(),
@@ -274,6 +280,13 @@ impl AuthorityCommand {
                 })
             }
             22 => {
+                ensure!(input.len() > 12, "truncated crew command");
+                Ok(Self::Crew {
+                    post: read_pos(&input[..12])?,
+                    order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
+            26 => {
                 ensure!(
                     (21..=21 + MAX_OFFER).contains(&input.len()) && input[0] <= 2,
                     "bad village command"

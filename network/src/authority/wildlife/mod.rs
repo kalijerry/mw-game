@@ -2,6 +2,7 @@
 mod admin;
 mod blast;
 mod client;
+mod crew;
 mod domain;
 #[cfg(feature = "combat")]
 mod hostile;
@@ -16,6 +17,8 @@ mod streams;
 mod tests;
 #[cfg(test)]
 mod tests_blast;
+#[cfg(test)]
+mod tests_crew;
 #[cfg(test)]
 mod tests_domain;
 #[cfg(test)]
@@ -67,6 +70,7 @@ pub(super) struct Wildlife {
     loaded: BTreeSet<ChunkPos>,
     physics: physics::PhysicsHost,
     blast: blast::BlastHost,
+    crews: crew::CrewHost,
     /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
     riders: std::collections::BTreeMap<u64, u64>,
     pub(super) village: village::Village,
@@ -108,8 +112,11 @@ impl Wildlife {
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
         let all: Vec<(&str, ActorSpec)> = [
+            // 按名称排序，与注册表冻结后的编号一致。
             (mw_transport::BOAT_KIND, vehicles::BOAT_SPEC),
             (mw_transport::CART_KIND, vehicles::CART_SPEC),
+            (mw_crew::DRONE_KIND, crew::DRONE_SPEC),
+            (mw_crew::TRUCK_KIND, crew::TRUCK_SPEC),
             (mw_village::VILLAGER_KIND, village::VILLAGER_SPEC),
             (WANDERER, WANDERER_SPEC),
         ]
@@ -172,6 +179,7 @@ impl Wildlife {
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
             blast: blast::BlastHost::open(store, now)?,
+            crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
             village: village::Village::open(store)?,
         };
@@ -182,13 +190,14 @@ impl Wildlife {
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        for (name, bytes) in encode_group(&self.actors) {
+        for (name, bytes) in encode_group(&self.actors_to_save()) {
             store.write_state(name, &bytes)?;
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
         self.village.save(store)?;
         self.physics.save(store)?;
-        self.blast.save(store)
+        self.blast.save(store)?;
+        self.crews.save(store)
     }
 
     /// 环境域状态，供跨域编排（睡觉跳夜）直接核对与提交；改完须调 [`Self::refresh_environment`]。
