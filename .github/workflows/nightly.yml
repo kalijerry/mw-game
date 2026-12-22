@@ -169,6 +169,8 @@ jobs:
           MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh client
       - name: 编译并验证服务端
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh server
+      - name: 编译引擎调试器
+        run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh inspector
       - name: 编译 MCP 服务
         run: MW_OUTPUT="$GITHUB_ENV" bash tools/release/native.sh mcp
       - name: 打包
