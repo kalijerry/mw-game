@@ -85,6 +85,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
+        RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
             kind,
             slot,
@@ -112,14 +113,15 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             count,
             expect_rev: 0,
         },
-        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单判定。
-        RemoteCmd::VacuumCard { pos } => SessionCmd::UseBlock {
+        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单与工具判定。
+        RemoteCmd::VacuumCard { pos } | RemoteCmd::ToolUse { pos } => SessionCmd::UseBlock {
             pos,
             face: 2,
             look: mw_world::LOOK_NONE,
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
+        RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
         RemoteCmd::Respawn => SessionCmd::Respawn,
         RemoteCmd::Intent { system, verb, arg } => SessionCmd::Intent { system, verb, arg },

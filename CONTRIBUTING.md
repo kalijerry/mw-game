@@ -56,6 +56,7 @@ python3 -B -m unittest discover -s tools
 | `mw-enclosure` | `mw-world` |
 | `mw-plant-hall` | `mw-enclosure`、`mw-world` |
 | `mw-plant-line` | `mw-machine` |
+| `mw-zone` | 无 |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无，仅测试可引用 `mw-content` |
@@ -64,7 +65,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
-| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json` |
+| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json`、`mw-zone` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
 | `mw-endgame` | 无，仅测试可引用 `mw-content` 与 `serde_json` |
@@ -80,7 +81,8 @@ python3 -B -m unittest discover -s tools
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
-| `mw-ui` | `mw-core`、`mw-items`，仅测试可引用 `mw-sandbox` |
+| `mw-keymap` | 无 |
+| `mw-ui` | `mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
@@ -122,7 +124,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-drops` | `mw-runtime`、`mw-drops`、`mw-items` |
 | `mw-mod-player` | `mw-runtime`、`mw-items` |
 | `mw-mod-actors` | `mw-runtime` |
-| `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
+| `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world`、`mw-zone` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-mod-plant` | `mw-enclosure`、`mw-machine`、`mw-plant-hall`、`mw-plant-line`、`mw-power`、`mw-runtime`、`mw-world` |
 | `mw-mod-powerplant` | `mw-machine`、`mw-power`、`mw-reactor`、`mw-structure`、`mw-thermal`、`mw-world`；不依赖 `mw-runtime`，由编排层 `mw-factory-host` 驱动 |
@@ -151,7 +153,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-waypoints`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-pack-host` | `mw-runtime`，位于 `apps/`，供单机和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
-| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-actions`、`mw-crashdump`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
+| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-actions`、`mw-crashdump`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blocks`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-world`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
@@ -162,8 +164,8 @@ python3 -B -m unittest discover -s tools
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-play` | 底座：`glam`、`mw-actions`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，位于客户端工作区 |
-| `mw-graphics` | `mw-scene` |
-| `mw-uipaint` | `mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
+| `mw-graphics` | `mw-scene`、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用） |
+| `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
 | `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-map`、`mw-mod-waypoints`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-crashdump`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。

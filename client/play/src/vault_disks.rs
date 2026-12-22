@@ -103,19 +103,20 @@ impl VaultNet {
 
     /// 盘架被拆掉后，把里面的盘收成物品，连同上次没放下的一起返回。
     pub fn reap(&mut self, items: &ItemRegistry) -> Vec<ItemStack> {
+        self.suspects.mark_all();
         self.reap_loaded(items, |_| true)
     }
 
-    fn reap_loaded(
+    pub(crate) fn reap_loaded(
         &mut self,
         items: &ItemRegistry,
         loaded: impl Fn(BlockPos) -> bool,
     ) -> Vec<ItemStack> {
-        for pos in self.racks().positions() {
-            if !loaded(pos) || self.is_rack(pos) {
-                continue;
+        for pos in self.take_suspects() {
+            // 没载入的位置先不动，等区块载入事件再核对。
+            if loaded(pos) && !self.is_rack(pos) {
+                self.pending_disks(pos);
             }
-            self.pending_disks(pos);
         }
         std::mem::take(&mut self.pending)
             .into_iter()
@@ -127,7 +128,7 @@ impl VaultNet {
     }
 
     fn pending_disks(&mut self, pos: BlockPos) {
-        let disks = self.racks().take_all(pos);
+        let disks = self.take_rack(pos);
         self.pending.extend(disks.into_iter().map(Pending::Disk));
     }
 
@@ -204,7 +205,9 @@ impl crate::production::Frame<'_> {
         target: Option<mw_player::Hit>,
         pressed: bool,
     ) -> Option<String> {
-        let disks = vault.reap_loaded(s.items, |p| self.streamer.world().block(p).is_some());
+        let mut disks = vault.reap_loaded(s.items, |p| self.streamer.world().block(p).is_some());
+        let cards = crate::vault::pattern::reap_cards(vault, s.items, self.streamer.world());
+        disks.extend(cards);
         let left = s.give_all(disks);
         vault.park_disks(s.items, left);
         let on_block = match action {

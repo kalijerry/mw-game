@@ -92,11 +92,21 @@ impl AuthorityCommand {
                 out.extend_from_slice(&actor_id.to_le_bytes());
                 Ok(out)
             }
+            Self::FeedHound { actor_id } => {
+                let mut out = vec![9];
+                out.extend_from_slice(&actor_id.to_le_bytes());
+                Ok(out)
+            }
             Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn => {
                 Ok(self.encode_life())
             }
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
+            }
+            Self::Interact { pos } => {
+                let mut out = vec![8];
+                put_pos(&mut out, pos);
+                Ok(out)
             }
             Self::Factory { .. } => self.encode_factory(),
             Self::Intent { .. } => self.encode_intent(),
@@ -201,6 +211,18 @@ impl AuthorityCommand {
             7 => {
                 ensure!(input.len() == 8, "bad attack command length");
                 Ok(Self::Attack {
+                    actor_id: u64::from_le_bytes(input.try_into()?),
+                })
+            }
+            8 => {
+                ensure!(input.len() == 12, "bad interact command length");
+                Ok(Self::Interact {
+                    pos: read_pos(input)?,
+                })
+            }
+            9 => {
+                ensure!(input.len() == 8, "bad feed command length");
+                Ok(Self::FeedHound {
                     actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }

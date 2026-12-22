@@ -1,5 +1,5 @@
 //! 渲染器诊断与运行期控制接口。
-use crate::{DrawTimes, GpuReport, Renderer, VoxelStats};
+use crate::{DrawTimes, GpuReport, Quality, Renderer, VoxelStats};
 
 impl Renderer {
     /// 最近一帧 `draw` 各阶段的 CPU 耗时。
@@ -10,6 +10,11 @@ impl Renderer {
     /// 最近一帧的 GPU 耗时（毫秒）。设备不支持时间戳查询时为 `None`。
     pub fn gpu_ms(&self) -> Option<f32> {
         self.screen.timer.as_ref()?.last_ms
+    }
+
+    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
+    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
+        self.screen.timer.as_ref()?.last_parts
     }
 
     /// 当前显卡、驱动与后端的详细参数。
@@ -25,6 +30,21 @@ impl Renderer {
     /// 垂直同步开关；关闭时用显卡支持的最快非同步模式。返回当前模式名。
     pub fn set_vsync(&mut self, on: bool) -> String {
         format!("{:?}", self.screen.set_vsync(on))
+    }
+
+    /// 渲染比例与超分。可以每帧调用；需要新管线时在后台编译，编好前照常出画面。
+    pub fn set_quality(&mut self, quality: Quality) {
+        self.stage.set_quality(quality);
+    }
+
+    /// 实际绘制尺寸，和超分没能启用的原因（没开或正常时为 `None`）。
+    pub fn render_size(&self) -> ([u32; 2], Option<&str>) {
+        (self.stage.targets.render, self.stage.problem())
+    }
+
+    /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
+    pub fn upscaling(&self) -> bool {
+        self.stage.targets.temporal.is_some()
     }
 
     /// 当前呈现模式名；离屏渲染没有。
