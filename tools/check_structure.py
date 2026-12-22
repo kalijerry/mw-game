@@ -8,7 +8,7 @@ import sys
 import tomllib
 
 import foundation_rules as foundation
-from wiring_rules import WIRING
+from package_rules import CLIENT_ONLY, CLIENT_RUNTIME, DOC_DEBT, PACKAGES, TEST_ONLY
 from project_files import ROOT, WORKSPACES, entries
 
 MAX_LINES = 300
@@ -18,6 +18,7 @@ SOURCE = {
     ".py", ".sh", ".ps1", ".yml", ".yaml", ".toml",
 }
 
+<<<<<<< HEAD
 # 目录、运行时直接依赖。只按真实包名匹配，别名不改变依赖方向。
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
@@ -124,6 +125,8 @@ DOC_DEBT = {
     "mw-world", "mw-worldgen",
 }
 
+=======
+>>>>>>> origin/main
 
 def docs_lint_errors(name, lib_text):
     """名单外的包不得 allow 掉 missing_docs，名单内的包必须明确声明。"""

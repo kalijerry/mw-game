@@ -19,8 +19,6 @@ mod arrow_use;
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm_watch;
-#[cfg(feature = "factory")]
-pub use expedition::EXPEDITION_PRESET;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
 mod base_state;
 pub mod bench;
@@ -73,8 +71,6 @@ mod vacuum;
 mod valve_api;
 pub mod vehicles;
 pub use dimension_api::main_dimension_slug;
-#[cfg(feature = "factory")]
-pub use pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS};
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
@@ -85,11 +81,19 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod casting;
+mod circuit;
 pub mod docks;
 mod doors;
 mod drop_look;
 mod dropped;
 mod environment;
+#[cfg(feature = "factory")]
+mod factory_exports;
+#[cfg(feature = "factory")]
+pub use factory_exports::*;
+pub mod casting;
+mod circuit;
 #[cfg(feature = "factory")]
 mod factory_state;
 #[cfg(feature = "factory")]
@@ -100,14 +104,6 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
-#[cfg(feature = "factory")]
-mod hub_store;
-#[cfg(feature = "factory")]
-pub use frequency::{FrequencyWindow, POUCH};
-#[cfg(feature = "factory")]
-pub use structure_view::{CellState, PlanCell, PlanSheet};
-pub mod casting;
-mod circuit;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -118,6 +114,8 @@ mod game_stream;
 mod hopper;
 mod horn;
 mod host;
+#[cfg(feature = "factory")]
+mod hub_store;
 mod hunger;
 pub mod i18n;
 #[cfg(feature = "factory")]
@@ -210,19 +208,6 @@ mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod world_feed;
-#[cfg(feature = "factory")]
-pub use self::{
-    arrow_use::ARROW_ITEM,
-    conduits::{Conduits, LabelerAction},
-    containers::Containers,
-    fluid_pipes::FluidPipes,
-};
-#[cfg(feature = "vault")]
-pub use self::{
-    vault_cabinet::{CabinetPanel, CabinetSlot},
-    vault_craft::{CraftPreview, Pattern},
-    vault_drive::DriveSlot,
-};
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -255,6 +240,11 @@ pub use models::conduit_group;
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
 pub use mw_mod_containers::Access as LockWindow;
+<<<<<<< HEAD
+=======
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
+>>>>>>> origin/main
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
@@ -277,6 +267,7 @@ pub use registry_setup::default_items;
 pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
+<<<<<<< HEAD
 #[cfg(feature = "vault")]
 pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
@@ -285,3 +276,39 @@ pub use vault_api::{VaultFilter, VaultLine};
 pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
+=======
+#[cfg(feature = "factory")]
+pub use {
+    arrow_use::ARROW_ITEM,
+    conduits::{Conduits, LabelerAction},
+    containers::Containers,
+    expedition::EXPEDITION_PRESET,
+    fluid_pipes::FluidPipes,
+    frequency::{FrequencyWindow, POUCH},
+    labeler_use::{LabelRequest, LABELER_ITEM},
+    mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
+    mw_factory_host::{
+        filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
+        GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
+        TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    },
+    mw_logistics::tag_look::{TagLook, NAME_MAX},
+    mw_mod_structure::kiln_bricks,
+    mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK},
+    pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS},
+    pipes::{FilterError, Pipes},
+    production_api::ProductionSnapshot,
+    registry_setup::station_book,
+    structure_view::{CellState, PlanCell, PlanSheet},
+};
+#[cfg(feature = "vault")]
+pub use {
+    vault::{disk_for, order::*, pattern::*, VaultNet},
+    vault_api::{VaultFilter, VaultLine},
+    vault_cabinet::{CabinetPanel, CabinetSlot},
+    vault_craft::{CraftPreview, Pattern},
+    vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
+    vault_drive::DriveSlot,
+    vault_region::REGION_ENTRY,
+};
+>>>>>>> origin/main
