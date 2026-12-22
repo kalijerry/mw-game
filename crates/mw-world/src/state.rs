@@ -2,6 +2,7 @@
 //! 状态就是编号的一部分，区块存储、存档和网格不需要额外状态数组，
 //! 玩家放置时按视线和点击位置选择族内的变体。
 
+use crate::stair_boxes::stair_boxes;
 use std::sync::Arc;
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
@@ -202,22 +203,6 @@ fn textures(kind: StateKind, base: [u32; 6], i: u8) -> [u32; 6] {
         _ => {}
     }
     out
-}
-
-fn stair_boxes(i: u8) -> Vec<Aabb> {
-    let (top, facing) = (i >= 4, i % 4);
-    let (lo, hi) = if top { (16, 32) } else { (0, 16) };
-    let step = match facing {
-        0 => ([0, 0], [32, 16]),
-        1 => ([16, 0], [32, 32]),
-        2 => ([0, 16], [32, 32]),
-        _ => ([0, 0], [16, 32]),
-    };
-    let (ulo, uhi) = if top { (0, 16) } else { (16, 32) };
-    vec![
-        Aabb::new([0, lo, 0], [32, hi, 32]),
-        Aabb::new([step.0[0], ulo, step.0[1]], [step.1[0], uhi, step.1[1]]),
-    ]
 }
 
 impl Registry {

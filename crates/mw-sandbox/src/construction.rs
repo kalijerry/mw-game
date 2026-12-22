@@ -24,7 +24,11 @@ fn solid(reg: &mut Registry, name: &str, like: Option<&str>) -> Result<BlockDef,
     let shared = like.and_then(|n| reg.lookup(n)).and_then(|id| reg.def(id));
     let textures = match shared {
         Some(def) => def.textures,
-        None => reg.texture_slots().solid(name, TextureLayout::Cube)?.textures,
+        None => {
+            reg.texture_slots()
+                .solid(name, TextureLayout::Cube)?
+                .textures
+        }
     };
     let mut def = BlockDef::solid(name, textures[0]);
     def.textures = textures;

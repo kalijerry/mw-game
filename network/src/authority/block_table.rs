@@ -135,7 +135,10 @@ impl BlockTable {
             };
             // 栅栏与关着的栅栏门高一格半，跳不过去；规则同单机（`mw_world::walk`）。
             table.boxes.push(if mw_world::walk::is_barrier(name) {
-                boxes.into_iter().map(mw_world::walk::raise_barrier).collect()
+                boxes
+                    .into_iter()
+                    .map(mw_world::walk::raise_barrier)
+                    .collect()
             } else {
                 boxes
             });

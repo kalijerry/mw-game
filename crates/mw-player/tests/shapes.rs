@@ -82,8 +82,17 @@ fn a_ladder_goes_up_when_pushing_into_the_wall_and_slows_the_way_down() {
     // 朝 -x 顶着墙走。
     let up = walk(&room, Vec3::new(-0.5, 0.0, 0.5), forward(false), -EAST, 120);
     assert!(up.pos.y > 2.0, "{:?}", up.pos);
-    let down = walk(&room, Vec3::new(-0.5, 10.0, 0.5), MoveInput::default(), 0.0, 30);
+    let down = walk(
+        &room,
+        Vec3::new(-0.5, 10.0, 0.5),
+        MoveInput::default(),
+        0.0,
+        30,
+    );
     let cfg = PlayerConfig::default();
     let slid = 10.0 - down.pos.y;
-    assert!(slid > 0.0 && slid <= cfg.climb_speed * 30.0 / cfg.tick_hz + 0.01, "{slid}");
+    assert!(
+        slid > 0.0 && slid <= cfg.climb_speed * 30.0 / cfg.tick_hz + 0.01,
+        "{slid}"
+    );
 }

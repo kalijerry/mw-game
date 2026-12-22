@@ -72,8 +72,9 @@ fn reaching(b: &Aabb) -> Aabb {
 
 /// 盒子是否与任何实心格相交。
 pub fn any_solid<V: VoxelView + ?Sized>(v: &V, b: &Aabb) -> bool {
-    cells(b.min, b.max, None, &reaching(b))
-        .any(|c| solids(v, c).any(|s| (0..3).all(|a| b.min[a] < s.max[a] - EPS && b.max[a] > s.min[a] + EPS)))
+    cells(b.min, b.max, None, &reaching(b)).any(|c| {
+        solids(v, c).any(|s| (0..3).all(|a| b.min[a] < s.max[a] - EPS && b.max[a] > s.min[a] + EPS))
+    })
 }
 
 /// 盒子内是否有液体格（取盒子中心点所在格以外的整体判断由调用方负责）。
