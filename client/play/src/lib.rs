@@ -18,6 +18,7 @@ mod arrow_use;
 mod base_state;
 pub mod bench;
 mod blocks;
+mod booms;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
@@ -65,7 +66,6 @@ mod doors;
 mod drawer_use;
 mod drop_look;
 mod dropped;
-mod energy_view;
 mod environment;
 #[cfg(feature = "factory")]
 mod expedition;
@@ -110,6 +110,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod look_aim;
 mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
@@ -172,6 +173,7 @@ mod sites_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
 pub mod spaces;
+mod spectacle_view;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;

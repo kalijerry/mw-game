@@ -207,6 +207,10 @@
       "texture": "item/battery"
     },
     {
+      "key": "base:battery_cell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:battery_charge_slot",
       "texture": "item/parcel"
     },
@@ -1183,6 +1187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cell_core",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:cell_disposable_t0",
       "texture": "item/parcel"
     },
@@ -1221,10 +1229,6 @@
     {
       "key": "base:charcoal",
       "texture": "item/charcoal"
-    },
-    {
-      "key": "base:charge",
-      "texture": "item/charge"
     },
     {
       "key": "base:charm_magnet",
@@ -2923,6 +2927,18 @@
       "texture": "item/egg"
     },
     {
+      "key": "base:electrode_coil",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:electrode_slurry",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:electrode_strip",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:electrolyzer_t1",
       "texture": "item/electrolyzer_t1"
     },
@@ -3511,12 +3527,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:graphite_powder",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:grass",
       "texture": "item/grass"
     },
     {
       "key": "base:gravel",
       "texture": "item/gravel"
+    },
+    {
+      "key": "base:green_cell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:greenhouse_climate_module_t3",
@@ -4413,6 +4437,10 @@
     {
       "key": "base:linkage",
       "texture": "item/linkage"
+    },
+    {
+      "key": "base:lithium_salt",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:locator_chip",
@@ -5695,6 +5723,10 @@
       "texture": "item/press"
     },
     {
+      "key": "base:pressed_coil",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:pressure_plate_wood",
       "texture": "item/pressure_plate_wood"
     },
@@ -6695,6 +6727,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:separator_film",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:shears",
       "texture": "item/shears"
     },
@@ -7265,6 +7301,10 @@
     {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:tnt",
+      "texture": "item/tnt"
     },
     {
       "key": "base:tofu",
