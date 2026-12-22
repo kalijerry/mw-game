@@ -4,7 +4,8 @@
 //! 所以切换设置不会停住画面。任何一步失败都退回普通放大，并留下原因。
 use crate::blit::Blit;
 use crate::motion::Motion;
-use crate::pipeline::{Output, PassLayouts, PassSet};
+use crate::pipeline::{Encoding, Output, PassLayouts, PassSet};
+use crate::post::Post;
 use crate::targets::{Targets, WIDE};
 use crate::upscale::{self, shared::SMALLEST, Upscaler};
 use crate::view::History;
@@ -13,6 +14,9 @@ use crate::voxel::pipeline_set::{Layouts, PipelineSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 use wgpu::*;
+
+mod build;
+use build::{spawn, TEMPORAL};
 
 /// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -74,12 +78,15 @@ pub struct Recipe {
 
 pub struct Stage {
     quality: Quality,
-    /// 直接输出到窗口格式的管线，始终可用。
+    /// 不走时域超分时的管线，始终可用。
     pub base: PassSet,
     pub blit: Blit,
+    /// 场景写线性亮度时才有，代替 `blit` 把画面写到窗口。
+    pub post: Option<Post>,
     pub targets: Targets,
     pub history: History,
-    output: Output,
+    /// 窗口的格式和采样数。
+    window: Output,
     temporal: Temporal,
     last: Option<Instant>,
 }
@@ -90,9 +97,10 @@ impl Stage {
             quality: Quality::default(),
             base: passes.build(device, output),
             blit: Blit::new(device, output.format),
-            targets: Targets::new(device, size, 1., output, false),
+            targets: Targets::new(device, size, 1., output, false, false),
+            post: None,
             history: History::default(),
-            output,
+            window: output,
             temporal: Temporal::Off,
             last: None,
         }
@@ -107,6 +115,42 @@ impl Stage {
         if !self.quality.temporal {
             // 连同历史贴图一起放掉；再打开时重新编译，期间画面照常。
             self.temporal = Temporal::Off;
+        }
+    }
+
+    /// 不走时域超分时，场景颜色的格式和采样数。区块渲染器按它编译管线。
+    pub fn base_output(&self, linear: bool) -> Output {
+        Output {
+            format: if linear { WIDE } else { self.window.format },
+            samples: self.window.samples,
+        }
+    }
+
+    /// 场景改写线性亮度（或改回来）。区块渲染器的管线由调用方同时换掉。
+    pub fn set_linear(&mut self, device: &Device, queue: &Queue, on: bool, passes: &PassLayouts) {
+        if on == self.linear() {
+            return;
+        }
+        self.post = on.then(|| Post::new(device, queue, self.window.format));
+        self.base = passes.build(device, self.base_output(on));
+        let (display, scale) = (self.targets.display, self.quality.scale);
+        self.targets = Targets::new(device, display, scale, self.base_output(on), false, on);
+        self.restart();
+    }
+
+    /// 场景是否写线性亮度。
+    pub fn linear(&self) -> bool {
+        self.post.is_some()
+    }
+
+    /// 着色器这一帧该怎么写颜色。
+    pub fn encoding(&self) -> Encoding {
+        if self.linear() {
+            Encoding::Linear
+        } else if self.output().format.is_srgb() {
+            Encoding::Srgb
+        } else {
+            Encoding::Display
         }
     }
 
@@ -148,7 +192,8 @@ impl Stage {
                 self.fail(why.into());
                 return None;
             }
-            self.temporal = Temporal::Building(spawn(device, queue, backend, recipe()));
+            self.temporal =
+                Temporal::Building(spawn(device, queue, (backend, self.linear()), recipe()));
         }
         let Temporal::Building(job) = &self.temporal else {
             return None;
@@ -183,8 +228,20 @@ impl Stage {
             matches!(self.temporal, Temporal::Ready(_)) && render.iter().all(|v| *v >= SMALLEST);
         let t = &self.targets;
         if t.display != display || t.render != render || t.temporal.is_some() != temporal {
-            let output = if temporal { TEMPORAL } else { self.output };
-            self.targets = Targets::new(device, display, self.quality.scale, output, temporal);
+            let linear = self.linear();
+            let output = if temporal {
+                TEMPORAL
+            } else {
+                self.base_output(linear)
+            };
+            self.targets = Targets::new(
+                device,
+                display,
+                self.quality.scale,
+                output,
+                temporal,
+                linear,
+            );
             if let (Temporal::Ready(kit), true) = (&mut self.temporal, temporal) {
                 kit.upscaler.resize(queue, render, display);
             }
@@ -205,7 +262,7 @@ impl Stage {
     pub fn output(&self) -> Output {
         match self.targets.temporal {
             Some(_) => TEMPORAL,
-            None => self.output,
+            None => self.base_output(self.linear()),
         }
     }
 
@@ -223,49 +280,6 @@ impl Stage {
         let was = self.last.replace(now);
         was.map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.)
     }
-}
-
-const TEMPORAL: Output = Output {
-    format: WIDE,
-    samples: 1,
-};
-
-fn spawn(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Receiver<Built> {
-    let (send, receive) = std::sync::mpsc::channel();
-    let (device, queue) = (device.clone(), queue.clone());
-    let work = move || {
-        // 渲染器可能已经关掉，或玩家又改了设置，没人收也没关系。
-        let _ = send.send(build(&device, &queue, backend, recipe));
-    };
-    // 线程开不出来时发送端随之丢掉，接收端会报“意外退出”。
-    if let Err(e) = std::thread::Builder::new()
-        .name("upscale pipelines".into())
-        .spawn(work)
-    {
-        eprintln!("无法启动编译线程：{e}");
-    }
-    receive
-}
-
-fn build(device: &Device, queue: &Queue, backend: Backend, recipe: Recipe) -> Built {
-    // 先试超分本身，不行就不必编译其余管线。
-    let upscaler = upscale::create(device, queue, backend)?;
-    let scope = device.push_error_scope(ErrorFilter::Validation);
-    let passes = recipe.passes.build(device, TEMPORAL);
-    let motion = Motion::new(device);
-    if let Some(e) = pollster::block_on(scope.pop()) {
-        return Err(e.to_string());
-    }
-    let voxels = recipe
-        .voxels
-        .map(|(layouts, pack)| layouts.build(device, &pack, TEMPORAL))
-        .transpose()?;
-    let kit = Kit {
-        passes,
-        motion,
-        upscaler,
-    };
-    Ok((kit, voxels))
 }
 
 #[cfg(test)]

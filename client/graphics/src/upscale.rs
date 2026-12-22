@@ -8,9 +8,11 @@ mod system;
 
 pub use shared::Shared;
 
-/// 一帧的输入。颜色在显示空间，深度近处为 0，运动以整幅画面的宽高为单位、指向上一帧、不含抖动。
+/// 一帧的输入。颜色在显示空间或线性亮度（创建时选定），深度近处为 0，运动以整幅画面的宽高为单位、指向上一帧、不含抖动。
 pub struct Inputs<'a> {
     pub color: &'a Texture,
+    /// 1×1 的曝光值，颜色是线性亮度时给出。
+    pub exposure: Option<&'a Texture>,
     pub depth: &'a Texture,
     pub motion: &'a Texture,
     pub reactive: &'a Texture,
@@ -54,16 +56,17 @@ pub fn missing(device: &Device, backend: Backend) -> Option<&'static str> {
     Shared::missing(device, backend)
 }
 
-/// 按图形后端选一种算法并备好。先用 [`missing`] 确认可用。
+/// 按图形后端选一种算法并备好。先用 [`missing`] 确认可用。`linear` 表示输入是线性亮度，建好后不能改。
 pub fn create(
     device: &Device,
     queue: &Queue,
     backend: Backend,
+    linear: bool,
 ) -> Result<Box<dyn Upscaler>, String> {
     #[cfg(target_os = "macos")]
     if backend == Backend::Metal {
         return Ok(Box::new(system::System::new(device)?));
     }
     debug_assert_eq!(backend, Backend::Vulkan);
-    Ok(Box::new(Shared::new(device, queue)?))
+    Ok(Box::new(Shared::new(device, queue, linear)?))
 }
