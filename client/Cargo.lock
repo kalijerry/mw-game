@@ -3141,6 +3141,7 @@ dependencies = [
  "mw-scene",
  "mw-showcase",
  "mw-stream",
+ "mw-voyage",
  "mw-world",
  "mw-worldgen",
 ]
