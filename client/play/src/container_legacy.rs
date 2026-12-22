@@ -157,7 +157,7 @@ mod tests {
             // 信号电路的物品也是冻结之后新增的。
             const SIGNAL: &str = "signal_wire signal_wire_blue signal_wire_green \
                 signal_wire_yellow lever button pressure_plate_wood signal_lamp signal_inverter \
-                signal_delay signal_gate signal_compare signal_latch";
+                signal_delay signal_gate signal_compare signal_latch signal_pin signal_chip";
             // 钓鱼三件同样在旧表之外。
             const FISHING: [&str; 3] = ["fishing_rod", "raw_fish", "cooked_fish"];
             // 生态方块同样是冻结之后新增的。
@@ -200,7 +200,7 @@ mod tests {
                     + 9
                     + 1
                     + FISHING.len()
-                    + 13
+                    + 15
                     + 35
                     + 5
                     + 15 * usize::from(mask & 2 != 0)
@@ -219,7 +219,7 @@ mod tests {
             let extra = if mask & 1 != 0 {
                 (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
                     + (225 + 6 + 1 + 145)
-                    // 减 3：拉杆、按钮、木压力板已由底座登记，算在上面的 13 件里。
+                    // 减 3：拉杆、按钮、木压力板已由底座登记，算在上面的 15 件里。
                     + (51 + 44 + 49 + 91 + 54 + 91 - 3)
                     + 2
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
@@ -284,7 +284,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 1); // 1 是炸药
+        assert_eq!(old.resolve(175, &items).unwrap().0, 265 + 1); // 1 是炸药，信号电路另占 15 项
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

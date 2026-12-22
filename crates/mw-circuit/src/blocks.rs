@@ -39,7 +39,7 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
         let mut def = BlockDef::solid(&name, textures[0]);
         def.textures = textures;
         def.break_ms = 100;
-        def.usable = activate(piece).is_some();
+        def.usable = activate(piece).is_some() || matches!(piece, Piece::Chip { .. });
         if let Piece::Lamp(look) = piece {
             def.break_ms = 500;
             def.emission = if look == Look::On { LAMP_LIGHT } else { 0 };

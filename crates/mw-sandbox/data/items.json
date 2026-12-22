@@ -1033,6 +1033,20 @@
    "color": 6989690
   },
   {
+   "key": "signal_pin",
+   "name": "信号引脚",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7895696
+  },
+  {
+   "key": "signal_chip",
+   "name": "信号芯片",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2896958
+  },
+  {
    "key": "campfire",
    "name": "篝火",
    "category": "block",

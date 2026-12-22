@@ -864,6 +864,42 @@
    }
   },
   {
+   "id": "signal_pin",
+   "station": "workbench",
+   "shape": [
+    "CW",
+    "PP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_pin",
+    "count": 2
+   }
+  },
+  {
+   "id": "signal_chip",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "WGW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "G": "glass",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_chip",
+    "count": 1
+   }
+  },
+  {
    "id": "signal_wire_blue",
    "station": "workbench",
    "shape": [

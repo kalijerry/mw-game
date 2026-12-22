@@ -15,6 +15,15 @@ use std::sync::Arc;
 /// 外面走一步，芯片里走多少小步。
 pub const CHIP_RATE: u32 = 20;
 
+/// 芯片的内容从哪来。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChipSource {
+    /// 两个对角之间（两端都算）的电路。
+    Area(Cell, Cell),
+    /// 同一维度里另一片芯片。
+    Copy(Cell),
+}
+
 /// 一格芯片。
 #[derive(Clone, Debug)]
 struct Placed {
@@ -188,6 +197,23 @@ impl Site {
     /// 芯片里装的图纸，空白芯片和别的方块是 `None`。
     pub fn sheet(&self, cell: Cell) -> Option<Vec<u8>> {
         self.chips.placed.get(&cell).map(|p| p.sheet.save())
+    }
+
+    /// 按 `from` 装好 `cell` 上的芯片，返回装进去的图纸。装不成时什么都不变。
+    pub fn fill(&mut self, cell: Cell, from: ChipSource) -> Result<Vec<u8>, SheetError> {
+        let Some(Piece::Chip { front, .. }) = self.shown.get(&cell).map(|s| s.piece) else {
+            return Err(SheetError::NotChip);
+        };
+        let sheet = match from {
+            ChipSource::Area(a, b) => {
+                let min = std::array::from_fn(|k| a[k].min(b[k]));
+                let max = std::array::from_fn(|k| a[k].max(b[k]));
+                self.capture(min, max, front)?
+            }
+            ChipSource::Copy(other) => self.sheet(other).ok_or(SheetError::NoSource)?,
+        };
+        self.program(cell, &sheet)?;
+        Ok(sheet)
     }
 
     /// 给 `cell` 上的芯片装进图纸，从头开始运行。

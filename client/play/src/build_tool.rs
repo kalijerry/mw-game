@@ -108,6 +108,13 @@ impl VoxelGame {
         }
     }
 
+    /// 选好的两个角，取走后选区清空；没选全时留着不动。
+    pub(crate) fn take_selection(&mut self) -> Option<(BlockPos, BlockPos)> {
+        let area = self.selected()?;
+        self.build.corners.clear();
+        Some(area)
+    }
+
     fn selected(&self) -> Option<(BlockPos, BlockPos)> {
         match self.build.corners[..] {
             [a, b] => Some((a, b)),

@@ -33,6 +33,15 @@ fn corner(c: mw_world::ChunkPos) -> Cell {
 }
 
 impl Circuits {
+    /// 这个编号是哪种电路方块。
+    pub(crate) fn piece(&self, id: mw_world::BlockId) -> Option<Piece> {
+        self.pieces.get(id)
+    }
+
+    pub(crate) fn site_mut(&mut self) -> &mut Site {
+        &mut self.site
+    }
+
     /// 读本维度的电路；没有存档就从空电路开始。读不出时记一行，由载入的方块重建接线。
     pub(crate) fn open(registry: &Registry, saving: Option<&Saving>) -> Self {
         let read = saving.map(|s| s.with_store(|st| st.read_state(mw_circuit::DOMAIN)));
@@ -206,6 +215,7 @@ impl VoxelGame {
     ) -> bool {
         self.life_toggle_door(at)
             || self.use_circuit(at)
+            || self.use_chip(at, notes)
             || self.use_openable(at, survival, notes)
             || self.use_puzzle(at, survival, notes)
     }

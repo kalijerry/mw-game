@@ -28,6 +28,8 @@ pub enum SheetError {
     Nested(Cell),
     /// 那一格不是芯片。
     NotChip,
+    /// 要拷贝的那一格没有装好的芯片。
+    NoSource,
     /// 图纸字节读不出，附原因。
     Bad(String),
 }
@@ -41,6 +43,7 @@ impl std::fmt::Display for SheetError {
             Self::ThinPin(c) => write!(f, "引脚两头都在框外：{c:?}"),
             Self::Nested(c) => write!(f, "框里有别的芯片：{c:?}"),
             Self::NotChip => write!(f, "那一格不是芯片"),
+            Self::NoSource => write!(f, "要拷贝的芯片不在了"),
             Self::Bad(why) => write!(f, "图纸读不出：{why}"),
         }
     }

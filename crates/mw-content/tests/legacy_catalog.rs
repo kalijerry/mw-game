@@ -10,7 +10,7 @@ use legacy_support::{is_high_tier_vault, recipe_signature};
 use mw_content::default_items;
 use mw_items::{ItemId, ItemRegistry, RecipeRegistry};
 
-/// 信号电路的 13 条配方只给旧物品添新用途。
+/// 信号电路的 15 条配方只给旧物品添新用途。
 fn is_signal(id: &str) -> bool {
     id.starts_with("signal_") || matches!(id, "lever" | "button" | "pressure_plate_wood")
 }
@@ -20,8 +20,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     // 终局与魔法分组新增物品 553，接在表尾，推导见 shard_extra 测试：item 条目 278 = 终局 98（33+21+8+13+11+12）加魔法 180（23 组逐组相加，组间无重复）；
     // block 条目的放置物品 275 = 终局 149（32+45+41+31）加魔法 126（129 个 block 减去玩法模块声明的 essence_pot 等 3 个）。
     const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是工厂控制器与控制线缆
-    /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
-    const SIGNAL: usize = 13;
+    /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件、引脚和芯片。
+    const SIGNAL: usize = 15;
     /// 炸药，登记在信号电路之前。
     const CHARGE: u32 = 1;
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
@@ -53,7 +53,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 12
             // 单品巨库、单液巨库控制器和储量块。
             + 3
-            // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件共 13 项。
+            // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件、引脚和芯片共 15 项。
             // 拉杆、按钮、木压力板原是物流分片的占位方块，底座先登记后分片不再追加，减 3。
             + SIGNAL
             - 3
@@ -208,7 +208,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 厂房方块 22 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
             + 22
             - 8
-            // 信号电路的 13 件物品各一条配方。
+            // 信号电路的 15 件物品各一条配方。
             + SIGNAL
             + 11 // 原料来源配方，见 source_recipes。
     );
