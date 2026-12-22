@@ -2,15 +2,14 @@
 
 A cell is taken when the still body fills enough of it, or when it carries a floor to walk on; most
 machines of a few blocks simply take their whole box. Each `pack_rigs_<topic>.py` says which (see
-`pack_block_rigs`). The game reads the result from `crates/mw-machine/data/bodies/<topic>.txt`: per rig
+`pack_rig_topics`). The game reads the result from `crates/mw-machine/data/bodies/<topic>.txt`: per rig
 a heading with the blocks that wear it and its size, then one drawing per layer from the ground up,
 north at the top."""
 import math
 import sys
 from pathlib import Path
 
-from gen_rigs import topics
-from pack_block_rigs import write_topics
+from pack_rig_topics import topics, write_topics
 
 OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/bodies"
 B = 16
