@@ -1701,6 +1701,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-command",
+ "mw-pathfind",
 ]
 
 [[package]]
@@ -1753,6 +1754,7 @@ dependencies = [
  "mw-net",
  "mw-play",
  "mw-player",
+ "mw-program",
  "mw-rehearsal",
  "mw-runtime",
  "mw-save",
@@ -1818,6 +1820,7 @@ name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
  "mw-camera",
+ "mw-circuit",
  "mw-controller",
  "mw-filter",
  "mw-gridstore",
@@ -1883,6 +1886,7 @@ dependencies = [
  "glam",
  "libloading",
  "mw-scene",
+ "mw-trace",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "objc2-metal 0.3.2",
@@ -2613,6 +2617,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-village",
  "mw-vitals",
  "mw-world",
  "mw-worldgen",
@@ -2921,6 +2926,14 @@ version = "0.2.0"
 dependencies = [
  "mw-vault",
  "mw-world",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
