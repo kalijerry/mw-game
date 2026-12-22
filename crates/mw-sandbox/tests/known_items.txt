@@ -174,3 +174,4 @@ bronze_pick
 bronze_axe
 bronze_shovel
 bronze_bell
+village_invite

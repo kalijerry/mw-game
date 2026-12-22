@@ -24,4 +24,5 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "camp"
     "building"
     "casting"
+    "village"
 };
