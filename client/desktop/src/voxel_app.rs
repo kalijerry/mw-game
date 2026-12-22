@@ -25,7 +25,6 @@ mod input;
 mod keymap_file;
 mod life;
 mod lookat;
-mod map_click;
 mod open;
 mod pacer;
 mod pacing;
@@ -134,6 +133,7 @@ impl Play {
         self.do_pick(&out);
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
+        self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
@@ -210,6 +210,7 @@ impl Play {
             timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             })?;
+            self.export_gpu();
         }
         self.report_shots();
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
@@ -294,7 +295,6 @@ impl Play {
         Ok(())
     }
 }
-
 pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;

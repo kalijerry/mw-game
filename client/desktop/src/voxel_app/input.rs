@@ -2,6 +2,7 @@
 
 use super::Play;
 use crate::overlay::Press;
+mod map_click;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},

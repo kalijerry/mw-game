@@ -1,12 +1,12 @@
 //! 全屏地图上的鼠标点击：左键点停靠点传送，右键加路标。
 
-use super::{status, Play};
+use super::super::{status, Play};
 use mw_ui::i18n::{tr, tr_args};
 use winit::event::MouseButton;
 
 impl Play {
     /// 聊天或地图打开时的鼠标点击。
-    pub(super) fn overlay_click(&mut self, button: MouseButton, down: bool) {
+    pub(in crate::voxel_app) fn overlay_click(&mut self, button: MouseButton, down: bool) {
         if !(down && self.overlay.map.open) {
             return;
         }
@@ -39,7 +39,7 @@ impl Play {
     }
 
     /// 地图开着时取一遍停靠点。每帧调用。
-    pub(super) fn refresh_docks(&mut self) {
+    pub(in crate::voxel_app) fn refresh_docks(&mut self) {
         self.overlay.docks = if self.overlay.map.open {
             self.game.docks()
         } else {
