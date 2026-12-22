@@ -21,6 +21,9 @@ fn mode_name(mode: Mode) -> String {
 
 /// 名单页上一行规则的摘要：名单类型和放行种数。
 pub(in super::super) fn summary(text: &str, reg: &ItemRegistry) -> String {
+    if text.starts_with(mw_filter::SCRIPT_PREFIX) {
+        return tr("ui.rule.scripted");
+    }
     match Rule::parse(text) {
         Ok(rule) => format!(
             "{} · {}",
@@ -104,9 +107,10 @@ impl ListScreen {
         for (r, &id) in l.candidates.iter().zip(&self.candidates) {
             slot(out, reg, *r, Some(ItemStack::new(id, 1)), hover(*r), false);
         }
-        let [ok, remove, back] = l.buttons;
+        let [ok, code, remove, back] = l.buttons;
         for (r, key) in [
             (ok, "ui.rule.ok"),
+            (code, "ui.rule.code"),
             (remove, "ui.rule.remove"),
             (back, "ui.rule.back"),
         ] {

@@ -131,6 +131,11 @@ impl VoxelUi {
                 return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
             }
         }
+        if let Some(row) = choice.code {
+            let exit = row.checked_sub(1).map(|n| n as u8);
+            let rule = choice.rules.get(row).and_then(Option::as_deref);
+            self.show_script(pos, exit, rule);
+        }
         tr("desk.vui.sorter_applied")
     }
 }
