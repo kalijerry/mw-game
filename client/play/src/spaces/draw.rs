@@ -56,6 +56,7 @@ pub(super) struct Painter {
 }
 
 impl Painter {
+    #[cfg(feature = "factory")]
     pub fn slots(&self) -> Option<&SlotMap> {
         self.slots.as_ref()
     }
