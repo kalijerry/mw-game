@@ -97,6 +97,8 @@ mod furnaces_sim;
 mod hub_store;
 #[cfg(feature = "factory")]
 pub use frequency::{FrequencyWindow, POUCH};
+#[cfg(feature = "factory")]
+pub use structure_view::PlanCell;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -167,6 +169,8 @@ mod saving_packs;
 mod session_save;
 mod set_block;
 mod step_times;
+#[cfg(feature = "factory")]
+mod structure_view;
 mod survival;
 #[cfg(feature = "factory")]
 mod tanks;
