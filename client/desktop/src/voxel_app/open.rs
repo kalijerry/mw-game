@@ -26,6 +26,11 @@ impl Play {
         let settings = crate::storage::load_settings().0;
         crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
+        #[cfg(feature = "factory")]
+        let preset = expedition.then_some(mw_play::EXPEDITION_PRESET);
+        // 固定地图随工厂内容编译，纯底座构建里没有这个预设。
+        #[cfg(not(feature = "factory"))]
+        let preset: Option<&str> = expedition.then_some("").and(None);
         let setup = (|| -> Result<_, String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
@@ -39,7 +44,7 @@ impl Play {
                 profile,
                 packs,
                 budget,
-                expedition.then_some(mw_play::EXPEDITION_PRESET),
+                preset,
             )?;
             game.set_manual_autosave(true);
             game.set_background_save()?;
