@@ -8,8 +8,7 @@ use std::collections::BTreeSet;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../mw-content/data");
 /// 标识|名称|做法|工序|食材*份数|饱足|类别
-const TABLE: &str =
-    "base:dish_stew_berry_meat|浆果炖肉|炖|切,煮|berry*2,raw_meat*1|6|蔬果,肉蛋
+const TABLE: &str = "base:dish_stew_berry_meat|浆果炖肉|炖|切,煮|berry*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_berry_egg|浆果炖鸡蛋|炖|切,煮|berry*2,egg*1|5|蔬果,肉蛋
 base:dish_stew_carrot_meat|胡萝卜炖肉|炖|切,煮|produce_carrot*2,raw_meat*1|6|蔬果,肉蛋
 base:dish_stew_carrot_egg|胡萝卜炖鸡蛋|炖|切,煮|produce_carrot*2,egg*1|5|蔬果,肉蛋

@@ -31,7 +31,7 @@
 | L11 | 起步取材与建造 | 新建世界，站在出生点 | `stone`、`dirt`、`grass`、`sand`、`gravel`、`log`、`leaves`、`sapling_{oak,birch,pine,steam}`、`planks`、`glass`、`rock`、`rubble`、`basalt` | 采石、伐木、补种树苗，得到木板与玻璃，搭起第一座工棚；木材可再生 | 0 |
 | L12 | 取水与洗选 | 河岸或湿地有水 | `water`、`reed`、`flora_water_{lily,weed}`、`silt`、`clay`、`ice`、`snow`、`red_sand` | 水源与芦苇指示河道；淤泥洗得细砂，黏土烧砖，冰融得水 | 0 |
 | L13 | 地貌带特产采集 | 认出地貌带 | `biome_surface_{highland,riverbank,wetland,gravel_flat,snow_ridge,dry_steppe,boreal}`、`topsoil_loam`、`log_{birch,pine,steam}`、`leaves_{birch,pine,steam}`、`shrub`、`flora_{meadow,heath,marsh,dune,frost,steam}`、`specialty_{red_crystal,resin_vine,frost_moss}`、`item_{red_crystal,resin,frost_moss}`、`mat_{resin,red_crystal,frost_core}` | 割取胶汁、开采赤晶、采集霜苔，得到能级 2 配方需要的特产材料 | 0 |
-| L14 | 特产移栽与晶核再生 | 想长期供应植物或晶簇特产 | `crystal_seed`、`planter_bed`、`seed_{resin,frost,crystal}`、`topsoil_loam` | 植物特产在移栽床里持续产出；晶簇靠晶核再生，不需要每次跑远 | 1 |
+| L14 | 特产移栽与晶核再生 | 想长期供应植物或晶簇特产 | `crystal_seed`、`planter_bed`、`seed_{resin_vine,frost_moss,crystal_cluster}`、`topsoil_loam` | 植物特产在移栽床里持续产出；晶簇靠晶核再生，不需要每次跑远 | 1 |
 | L15 | 保底检查回访 | 新建世界或换出生点 | `biome_surface_*` 与上表中的特产，由 `biome-catalog.md` 的保底步骤保证 | 出生点 1,024 格内总有能级 2 以下配方所需的特产来源 | 0 |
 
 ## 三、遗迹与秘境

@@ -714,7 +714,7 @@
     {
       "file": "content",
       "section": "10",
-      "listed_as": "base:seed_{resin,frost,crystal}",
+      "listed_as": "base:seed_{resin_vine,frost_moss,crystal_cluster}",
       "ids": [
         "base:seed_resin_vine",
         "base:seed_frost_moss",

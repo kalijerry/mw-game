@@ -16,9 +16,9 @@ pub fn specialty_tier(id: &str) -> Option<u8> {
         "base:harvest_near_spore" | "base:harvest_near_rime" => Some(1),
         "base:harvest_far_ash" | "base:harvest_far_slag" => Some(2),
         "base:harvest_deep_glow" => Some(3),
-        "base:harvest_reef_crystal"
-        | "base:harvest_reef_slag"
-        | "base:harvest_reef_tundra" => Some(4),
+        "base:harvest_reef_crystal" | "base:harvest_reef_slag" | "base:harvest_reef_tundra" => {
+            Some(4)
+        }
         _ => None,
     }
 }

@@ -32,9 +32,7 @@ fn menu_kitchen_and_segmented_decay() {
         let add = cmd(&w, 2, "bag_put 1 base:berry 2");
         let r = w.submit(add.clone()).unwrap();
         assert_eq!(r, w.submit(add).unwrap());
-        assert!(w
-            .submit(cmd(&w, 2, "bag_put 1 base:berry 4"))
-            .is_err());
+        assert!(w.submit(cmd(&w, 2, "bag_put 1 base:berry 4")).is_err());
 
         let digest = w.digest();
         assert!(w

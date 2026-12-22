@@ -289,7 +289,7 @@
 | `base:refined_specialty_{1,2,3,4,5,6}` | 特产精炼品 | 3 | 供奉台兑换的各封印区特产精炼品。 | gated-realm |
 | `base:ruin_scrap_{gear,motor,board}` | 残存设备 | 0 | 旧齿轮、旧电机、旧控制板，损坏状态，只能拆解。 | deep-ruins |
 | `base:ruin_scrap_{coil,valve,casing}` | 残存设备（补） | 1 | 旧线圈、旧阀、旧机壳，丰富拆解来源。 | deep-ruins |
-| `base:seed_{resin,frost,crystal}` | 特产种苗 | 1 | 补：胶汁藤、霜苔和晶核的移栽材料。 | biome-catalog |
+| `base:seed_{resin_vine,frost_moss,crystal_cluster}` | 特产种苗 | 1 | 补：胶汁藤、霜苔和晶核的移栽材料。 | biome-catalog |
 
 ## 11. 材料
 

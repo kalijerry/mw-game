@@ -133,10 +133,7 @@ fn backfill_places_or_records_pending() {
         rec["inputs"][0],
         serde_json::json!(["base:stone_powder", 1])
     );
-    assert_eq!(
-        rec["outputs"][0],
-        serde_json::json!(["base:backfill", 1])
-    );
+    assert_eq!(rec["outputs"][0], serde_json::json!(["base:backfill", 1]));
     assert_eq!(press_backfill(7), 7);
 
     // 关闭回填：不放也不记。
