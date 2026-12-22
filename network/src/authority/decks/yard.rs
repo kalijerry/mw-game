@@ -235,7 +235,8 @@ impl AuthorityState {
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
         out.lost = cleared.lost;
-        self.commit_landed(None, &world, &cleared.moved)?;
+        let moved: Vec<_> = cleared.parked.into_iter().flat_map(|p| p.moved).collect();
+        self.commit_landed(None, &world, &moved)?;
         self.settle(None, &ChunkEdits::new(), &out)
     }
 

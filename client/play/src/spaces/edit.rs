@@ -158,6 +158,7 @@ impl VoxelGame {
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
             return true;
         };
+        yard.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
                 self.settle_outcome(out, survival);

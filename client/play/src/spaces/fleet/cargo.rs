@@ -17,6 +17,7 @@ pub(in crate::spaces) enum Opened {
     Chest(BlockPos),
     Furnace(BlockPos),
     Bench,
+    Machine(BlockPos),
 }
 
 /// 哪些方块能带着内容上车。
@@ -57,14 +58,15 @@ fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item =
 }
 
 impl VoxelGame {
-    /// 方块搬了家，里面的东西跟着搬。
-    pub(super) fn move_cargo(&mut self, moved: &[Moved]) {
+    /// 方块搬了家，里面的东西跟着搬。`turn` 是摆正时转过几个直角。
+    pub(super) fn move_cargo(&mut self, moved: &[Moved], turn: u8) {
         let spot = |p: Place| match p {
             Place::World(p) => p,
             Place::Space(key, p) => pocket(key, p),
         };
         let moves: Vec<_> = moved.iter().map(|m| (spot(m.from), spot(m.to))).collect();
         self.rehome(&moves);
+        self.haul_works(&moves, turn);
     }
 
     fn rehome(&mut self, moves: &[(BlockPos, BlockPos)]) {
@@ -99,6 +101,8 @@ impl VoxelGame {
             state
                 .and_then(|s| s.base.chests.pocket_chest(at, block))
                 .map(|_| Opened::Chest(at))
+        } else if self.works_at(at) && self.registry.def(block).is_some_and(|d| d.usable) {
+            Some(Opened::Machine(at))
         } else {
             None
         };
@@ -112,6 +116,7 @@ impl VoxelGame {
             Some(Opened::Chest(at)) => out.chest = Some(at),
             Some(Opened::Furnace(at)) => out.furnace = Some(at),
             Some(Opened::Bench) => out.bench = true,
+            Some(Opened::Machine(at)) => out.opened = Some(at),
             None => {}
         }
     }
@@ -151,7 +156,7 @@ impl VoxelGame {
     }
 
     fn take_pocket(&mut self, at: BlockPos) -> Vec<ItemStack> {
-        let mut out = Vec::new();
+        let mut out = self.take_spilled(at);
         for id in [CHESTS_ID, FURNACES_ID] {
             if let Some(state) = self.dim.simulation.edit(id) {
                 let base = &mut state.base;
@@ -197,24 +202,31 @@ impl VoxelGame {
     pub(super) fn settle_cargo(&mut self, out: &Outcome, mut survival: Option<&mut Survival<'_>>) {
         let held = |game: &Self| {
             let base = &game.dim.simulation.state().base;
-            pockets::all(&base.chests, &base.furnaces)
+            let mut all = pockets::all(&base.chests, &base.furnaces);
+            let yard = game.dim.spaces.yard.as_ref();
+            all.extend(yard.into_iter().flat_map(|y| y.works.pockets()));
+            all
         };
         if out.lost.is_empty() && out.split.is_empty() && out.gone.is_empty() {
             return;
+        }
+        let changed = out
+            .lost
+            .iter()
+            .map(|l| l.from.0)
+            .chain(out.gone.iter().copied());
+        let changed: Vec<_> = changed
+            .chain(out.split.iter().flat_map(|(old, new)| [*old, *new]))
+            .collect();
+        for key in changed {
+            self.touch_works(key);
         }
         let had = held(self);
         if had.is_empty() {
             return;
         }
-        for lost in &out.lost {
-            let (key, cell) = lost.from;
-            let at = elders(&out.split, key).map(|k| pocket(k, cell));
-            for at in at.filter(|p| had.contains(p)).collect::<Vec<_>>() {
-                self.spill(at, lost.at, survival.as_deref_mut());
-            }
-        }
         let mut moves = Vec::new();
-        for at in held(self) {
+        for &at in &had {
             let Some((key, cell)) = pocketed(at) else {
                 continue;
             };
@@ -227,9 +239,20 @@ impl VoxelGame {
                 moves.push((at, pocket(new, cell)));
             }
         }
+        // 先跟着走，再倒出碎掉的：倒出时工厂会把没了方块的机器拆掉。
         if !moves.is_empty() {
             self.rehome(&moves);
+            self.haul_works(&moves, 0);
         }
+        for lost in &out.lost {
+            let (key, cell) = lost.from;
+            let at = elders(&out.split, key).map(|k| pocket(k, cell));
+            for at in at.filter(|p| had.contains(p)).collect::<Vec<_>>() {
+                self.spill(at, lost.at, survival.as_deref_mut());
+            }
+        }
+        self.sync_works();
+        self.drop_spilled();
     }
 
     /// 倒出一个口袋。背包装不下的附加数据物品留在口袋里，以后再给。

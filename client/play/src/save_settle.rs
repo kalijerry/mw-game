@@ -58,7 +58,7 @@ impl VoxelGame {
 impl DimensionInstance {
     /// 工厂必须先补齐：管线还不知道刚拆掉的箱子，箱子里的东西一旦先掉出来，
     /// 补齐时送到的货就进了没人要的旧箱子，或者从旧箱子里再取一遍。
-    fn settle_for_save(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
+    pub(crate) fn settle_for_save(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
         #[cfg(feature = "factory")]
         if let Some(state) = self.simulation.edit(mw_mod_machine::MACHINE_ID) {
             state.settle_factory();

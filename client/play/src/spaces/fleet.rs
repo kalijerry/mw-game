@@ -9,20 +9,27 @@ mod lean;
 mod online;
 mod online_edit;
 mod outside;
+mod park;
 mod pieces;
 pub(crate) mod preset;
 mod sight;
+#[cfg(feature = "factory")]
+mod works;
+#[cfg(not(feature = "factory"))]
+mod works_none;
 
 pub(super) use cargo::Opened;
 pub use online::DeckPose;
 pub(super) use outside::hide;
+
+#[cfg(not(feature = "factory"))]
+use works_none as works;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
 use mw_motion::Pose;
-use mw_player::WorldView;
 use mw_scene::voxel::rig::craft::Pieces;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
@@ -48,6 +55,7 @@ pub(super) struct Yard {
     online: online::Online,
     outside: outside::Outside,
     lean: lean::Lean,
+    pub works: works::Works,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
     /// 上一帧车头的朝向，车转弯时视角跟着转。
@@ -75,6 +83,7 @@ impl Yard {
             online: Default::default(),
             outside: Default::default(),
             lean: Default::default(),
+            works: Default::default(),
             sneak_down: false,
             yaw: 0.0,
         })
@@ -82,13 +91,17 @@ impl Yard {
 
     /// 认领读出来的载具，返回读不懂的。
     pub fn restore(&mut self, spaces: &Spaces) -> Vec<SpaceKey> {
-        self.fleet.restore(spaces, &self.catalog)
+        let unread = self.fleet.restore(spaces, &self.catalog);
+        self.works = works::Works::restored(self.fleet.keys());
+        unread
     }
 
     /// 能不能在载具上放这种方块。
     pub fn takes(&self, registry: &dyn BlockRegistry, block: BlockId) -> bool {
         self.catalog.cell(block).is_some()
-            && (self.cargo.takes(block) || registry.def(block).is_some_and(|d| !d.usable))
+            && (self.cargo.takes(block)
+                || self.works.takes(block)
+                || registry.def(block).is_some_and(|d| !d.usable))
     }
 
     fn seat(&self, key: SpaceKey) -> Option<(Vec3, f32)> {
@@ -177,6 +190,7 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return Err(crate::i18n::tr("play.vehicle.offline"));
         }
+        self.settle_works();
         let registry = self.registry.clone();
         let guards = self.dim.simulation.state().base.chests.guards.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
@@ -184,11 +198,13 @@ impl VoxelGame {
         };
         let block = self.dim.streamer.world().block_or_air(core);
         let heading = yard.catalog.ahead(block);
+        let factory = works::boarding(&self.dim.simulation, &*registry);
         // 其余能右键打开的方块多半要后台运转，还不会跟着走。
-        let holds = |_: BlockPos, b: BlockId| {
+        let holds = |p: BlockPos, b: BlockId| {
             registry.def(b).is_some_and(|d| d.usable)
                 && !yard.catalog.is_core(b)
                 && !yard.cargo.takes(b)
+                && !factory.takes(p, b)
         };
         guards.carrying(true);
         let lifted = yard
@@ -203,7 +219,8 @@ impl VoxelGame {
             .map_err(|e| e.to_string());
         guards.carrying(false);
         let (key, moved) = lifted?;
-        self.move_cargo(&moved);
+        self.move_cargo(&moved, 0);
+        self.touch_works(key);
         self.drive_vehicle(key);
         Ok(key)
     }
@@ -252,36 +269,5 @@ impl VoxelGame {
         });
         let (cell, up) = feet.map_or((core, 1.02), |p| (p, 0.02));
         self.stand_aboard(key, pose, cell, up);
-    }
-
-    /// 把停稳的载具放回世界。
-    pub fn park_vehicle(&mut self, key: SpaceKey) -> Result<BlockPos, String> {
-        let registry = self.registry.clone();
-        let Some(yard) = self.dim.spaces.yard.as_mut() else {
-            return Err(crate::i18n::tr("play.vehicle.offline"));
-        };
-        let world = self.dim.streamer.world_mut();
-        let spaces = &mut self.dim.spaces.spaces;
-        let parked = yard
-            .fleet
-            .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
-            .map_err(|e| e.to_string())?;
-        self.move_cargo(&parked.moved);
-        self.lift_out();
-        Ok(parked.core)
-    }
-
-    /// 载具摆正时方块可能盖住站在上面的人，往上让到空处。
-    fn lift_out(&mut self) {
-        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let shape = self.player.body.aabb(&self.player.cfg);
-        let up = (0..12).map(|i| i as f32 * 0.25);
-        let clear =
-            |up: &f32| !mw_player::collide::any_solid(&view, &shape.translated(Vec3::Y * *up));
-        if let Some(up) = up.into_iter().find(clear).filter(|up| *up > 0.0) {
-            let feet = self.player.body.pos + Vec3::Y * up;
-            self.dim.spaces.step_out();
-            self.player.teleport(feet);
-        }
     }
 }

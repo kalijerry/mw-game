@@ -35,6 +35,7 @@ impl VoxelGame {
         self.settle_outcome(out, survival.as_deref_mut());
         self.clear_wrecks(survival.as_deref_mut());
         self.return_strays(survival);
+        self.sync_works();
         self.follow_seat();
         input
     }
