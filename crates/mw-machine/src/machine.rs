@@ -61,6 +61,8 @@ pub struct Machine {
     pub(crate) order: Option<Order>,
     /// Recipe id the player pinned; `None` lets the host pick by stock.
     pub(crate) choice: Option<u32>,
+    /// 每面两位，见 [`crate::FaceMode`]。
+    pub(crate) faces: u16,
     pub(crate) batches: crate::batches::Batches,
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
@@ -96,6 +98,7 @@ impl Machine {
             gate: None,
             order: None,
             choice: None,
+            faces: 0,
             batches: Default::default(),
             next_seq: 0,
             energy_used: 0,
