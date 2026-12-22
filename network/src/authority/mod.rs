@@ -4,6 +4,7 @@
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod act_terrain;
 mod act_views;
+mod act_window;
 mod block_table;
 mod boundary;
 mod boundary_dims;
@@ -36,6 +37,7 @@ mod command_codec;
 mod command_craft;
 #[cfg(test)]
 mod command_craft_tests;
+mod command_deck;
 mod command_factory;
 mod command_intent;
 mod command_life;
@@ -68,6 +70,7 @@ mod exec_attack;
 mod exec_blocks;
 mod exec_craft;
 mod exec_crew;
+mod exec_deck;
 mod exec_factory;
 mod exec_fleet;
 mod exec_intent;
@@ -183,7 +186,7 @@ pub(crate) use inv_query::INV_REQUEST;
 pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::FaceMark;
 pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
-pub use mw_fleet::{VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use mw_fleet::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,

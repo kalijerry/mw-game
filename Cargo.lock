@@ -1288,6 +1288,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -1668,6 +1669,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
