@@ -1835,10 +1835,13 @@ dependencies = [
 name = "mw-vault-host"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-factory-host",
  "mw-items",
  "mw-machine",
  "mw-mod-containers",
+ "mw-mod-logistics",
+ "mw-mod-structure",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",
@@ -1847,6 +1850,8 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
