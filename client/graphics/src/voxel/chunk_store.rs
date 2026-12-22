@@ -80,7 +80,7 @@ impl VoxelRenderer {
                 continue;
             }
             self.free_slices(m.key);
-            self.water.liquids.learn(&m.translucent, &self.layers);
+            self.water.learn(m.key, &m.translucent, &self.layers);
             let (opaque, faces) = upload_opaque(
                 &mut self.arena,
                 device,
@@ -120,6 +120,7 @@ impl VoxelRenderer {
 
     pub fn remove(&mut self, key: [i32; 3]) {
         self.free_slices(key);
+        self.water.levels.forget(&key);
         if self.chunks.remove(&key).is_some() {
             self.shadow_changed(ChunkChange::Removed(key));
         }

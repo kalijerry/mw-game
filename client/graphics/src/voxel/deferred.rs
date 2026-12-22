@@ -32,11 +32,12 @@ pub(super) struct Geometry {
     pub group: BindGroup,
 }
 
-/// 写几何贴图的管线，画区块和动态模型。
+/// 写几何贴图的管线，画区块和动态模型。`entry` 是片元入口。
 pub(super) fn solid_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
 ) -> RenderPipeline {
     let targets = LAYERS.map(|format| Some(format.into()));
     device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -56,7 +57,7 @@ pub(super) fn solid_pipeline(
         multisample: Default::default(),
         fragment: Some(FragmentState {
             module,
-            entry_point: Some("solid_fs"),
+            entry_point: Some(entry),
             targets: &targets,
             compilation_options: Default::default(),
         }),
@@ -106,7 +107,7 @@ fn depth_state(write: bool, compare: CompareFunction) -> DepthStencilState {
 }
 
 impl Geometry {
-    fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: &Texture) -> Self {
+    pub fn new(device: &Device, layouts: &Layouts, size: [u32; 2], depth: &Texture) -> Self {
         let layers = LAYERS.map(|format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING;

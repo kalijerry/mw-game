@@ -1,4 +1,4 @@
-//! 水面通道的绑定布局和三条管线。画的先后见 `../water.rs`。
+//! 水面通道的绑定布局和管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, pipeline_set};
 use wgpu::*;
@@ -6,11 +6,13 @@ use wgpu::*;
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
 pub(super) const LIGHT: usize = 2;
 
-/// 随输出格式变化的三条管线。
+/// 水面通道的管线。
 pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
     pub first: RenderPipeline,
     pub last: RenderPipeline,
+    /// 平面倒影里的不透明方块，写几何贴图。
+    pub planar: RenderPipeline,
 }
 
 /// 第 2 组：区块原点，加上水要读的贴图。
@@ -47,15 +49,20 @@ pub(in crate::voxel) fn layout(device: &Device) -> BindGroupLayout {
             entry(4, BindingType::Sampler(SamplerBindingType::Filtering)),
             entry(5, buffer(BufferBindingType::Uniform)),
             entry(6, texture(TextureSampleType::Depth, flat)),
+            entry(7, buffer(BufferBindingType::Uniform)),
+            entry(8, texture(float, flat)),
+            entry(9, texture(TextureSampleType::Depth, flat)),
+            entry(10, texture(float, flat)),
+            entry(11, texture(TextureSampleType::Depth, flat)),
         ],
     })
 }
 
-/// 三条都用 `layout`：普通区块的布局，第 2 组换成水面那组。
+/// `world` 是普通区块的布局，画倒影用；其余三条用 `layout`，它的第 2 组换成水面那组。
 pub(in crate::voxel) fn pipelines(
     device: &Device,
     module: &ShaderModule,
-    layout: &PipelineLayout,
+    [world, layout]: [&PipelineLayout; 2],
     output: Output,
 ) -> WaterPipelines {
     let make = |vs, fs, solid: bool| {
@@ -98,5 +105,6 @@ pub(in crate::voxel) fn pipelines(
         surface: make("water_vs", "water_fs", true),
         first: make("clear_vs", "clear_first", false),
         last: make("clear_vs", "clear_last", false),
+        planar: deferred::solid_pipeline(device, module, world, "planar_fs"),
     }
 }

@@ -49,6 +49,8 @@ pub(crate) struct PipelineSet {
 /// 各管线共用的绑定布局，与包和输出无关。
 #[derive(Clone)]
 pub(crate) struct Layouts {
+    /// 第 0 组：全局量、镜头和天空。
+    pub(super) globals: BindGroupLayout,
     sky: PipelineLayout,
     base: PipelineLayout,
     shadowed: PipelineLayout,
@@ -81,6 +83,7 @@ impl Layouts {
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry),
+            globals: globals.clone(),
             geometry,
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
@@ -178,7 +181,7 @@ impl Layouts {
         };
         let set = PipelineSet {
             opaque: if caps.deferred {
-                deferred::solid_pipeline(device, &module, world)
+                deferred::solid_pipeline(device, &module, world, "solid_fs")
             } else {
                 make("voxel opaque", world, "vs", "opaque", false, false)
             },
@@ -188,7 +191,7 @@ impl Layouts {
             translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
             water: caps
                 .deferred
-                .then(|| water_pipelines::pipelines(device, &module, &self.wet, output)),
+                .then(|| water_pipelines::pipelines(device, &module, [world, &self.wet], output)),
             sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
             clouds: caps
                 .cloud_sheet

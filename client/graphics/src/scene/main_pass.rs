@@ -49,7 +49,7 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
-                    v.prepare_water(&s.device, encoder, read, frame.seconds);
+                    v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
                     }
@@ -117,6 +117,7 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
+            v.draw_planar(encoder, timer);
         }
         let effects = &self.effects;
         let far = |pass: &mut RenderPass<'_>| {

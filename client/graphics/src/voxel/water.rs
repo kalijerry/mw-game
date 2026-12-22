@@ -8,13 +8,19 @@ use super::VoxelRenderer;
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::Output;
 use crate::targets;
+use crate::view::View;
+use glam::Vec3;
 use mw_scene::voxel::vertex::flags;
 use mw_scene::voxel::MeshPart;
 use pipelines::WaterPipelines;
+use planar::Planar;
 use waves::Waves;
 use wgpu::*;
 
+mod levels;
+mod looking;
 pub(super) mod pipelines;
+mod planar;
 mod waves;
 
 /// 画水之前的颜色和深度。
@@ -84,12 +90,22 @@ pub(super) struct Wet {
     /// 画面里有半透明方块时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub liquids: Liquids,
+    pub levels: levels::Levels,
+}
+
+impl Wet {
+    /// 上传区块时记下它的液体。
+    pub fn learn(&mut self, key: [i32; 3], part: &MeshPart, layers: &LayerTable) {
+        self.liquids.learn(part, layers);
+        self.levels.learn(key, part);
+    }
 }
 
 /// 水面通道的长期资源。
 pub(super) struct Water {
     waves: Waves,
     behind: Behind,
+    planar: Planar,
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
@@ -104,27 +120,31 @@ impl VoxelRenderer {
         device: &Device,
         encoder: &mut CommandEncoder,
         [color, depth]: [&Texture; 2],
-        seconds: f32,
+        view: &View,
+        eye: Vec3,
     ) {
         if self.selection.translucent.cmds.is_empty() {
             return;
         }
+        let seconds = self.globals_now.eye_time[3];
         let origins = self.origins.buffer();
         let kept = self.water.live.take();
-        let water = match kept {
+        let mut water = match kept {
             Some(w) if w.behind.fits(color) && w.origins == *origins && w.depth == *depth => w,
             old => {
-                let (waves, behind) = match old {
-                    Some(w) => (w.waves, Some(w.behind)),
+                let (waves, sized) = match old {
+                    Some(w) => (w.waves, Some((w.behind, w.planar))),
                     None => (Waves::new(device, &self.queue), None),
                 };
-                let behind = behind
-                    .filter(|b| b.fits(color))
-                    .unwrap_or_else(|| Behind::new(device, color, depth));
-                let groups = self.water_groups(device, &waves, &behind, depth);
+                let (behind, planar) = sized.filter(|(b, _)| b.fits(color)).unwrap_or_else(|| {
+                    let behind = Behind::new(device, color, depth);
+                    (behind, Planar::new(self, device, color))
+                });
+                let groups = self.water_groups(device, &waves, &behind, &planar, depth);
                 Water {
                     waves,
                     behind,
+                    planar,
                     origins: origins.clone(),
                     depth: depth.clone(),
                     groups,
@@ -134,6 +154,10 @@ impl VoxelRenderer {
         water
             .waves
             .update(&self.queue, encoder, seconds, self.water.liquids.0);
+        if water.planar.prepare(self, device, color, view, eye) {
+            water.groups =
+                self.water_groups(device, &water.waves, &water.behind, &water.planar, depth);
+        }
         self.water.live = Some(water);
     }
 
@@ -142,6 +166,7 @@ impl VoxelRenderer {
         device: &Device,
         waves: &Waves,
         behind: &Behind,
+        planar: &Planar,
         depth: &Texture,
     ) -> [BindGroup; 2] {
         let [color, below, after] =
@@ -157,7 +182,7 @@ impl VoxelRenderer {
                 BindingResource::TextureView(last),
             ];
             let entries: Vec<_> = (0..)
-                .zip(resources)
+                .zip(resources.into_iter().chain(planar.resources()))
                 .map(|(binding, resource)| BindGroupEntry { binding, resource })
                 .collect();
             device.create_bind_group(&BindGroupDescriptor {

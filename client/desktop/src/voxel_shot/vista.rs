@@ -83,7 +83,8 @@ pub fn run(path: &Path, world: &Path, compat: bool, tier: Tier) -> Result<(), St
     load(&mut game, &mut gpu, &at)?;
     let look = &mut game.player_mut().look;
     look.yaw = at.yaw.to_radians();
-    look.pitch = at.pitch.to_radians();
+    let tilt = std::env::var("MW_TILT").ok().and_then(|v| v.parse().ok());
+    look.pitch = (at.pitch + tilt.unwrap_or(0f32)).to_radians();
     let eye = Vec3::from(at.eye);
     let mut weather = view::WeatherView::default();
     for _ in 0..RAIN_WARM {
