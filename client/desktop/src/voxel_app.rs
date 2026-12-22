@@ -102,6 +102,7 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
+        self.gpu.set_peek(None);
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -189,6 +190,7 @@ impl Play {
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));
         }
+        self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
         let full = timed("ui", || {
