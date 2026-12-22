@@ -113,6 +113,7 @@ impl Shaders {
         for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
+        crate::far_view::reset(gpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(gpu, game);
         let mut got = gpu.voxels().map(|(v, _)| v.tier());
@@ -260,10 +261,7 @@ impl Play {
                 ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
             ],
         );
-        match super::framegen::line(&self.gpu) {
-            Some(sent) => format!("{line} · {sent}"),
-            None => line,
-        }
+        super::framegen::after(line, &self.gpu)
     }
 }
 

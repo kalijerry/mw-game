@@ -4,10 +4,8 @@
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。这些开关和性能测试在游戏里的实验页也能点。
 
 pub mod bench;
-mod horizon_feed;
 mod radiance_feed;
 
-pub use horizon_feed::{fog, wait as wait_far};
 pub use radiance_feed::busy;
 
 use mw_graphics::Renderer;
@@ -135,11 +133,8 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
-    let id = mw_lab_horizon::ID;
-    if let Err(why) = horizon_feed::apply(s.session.active(id), gpu, game) {
-        eprintln!("超远视距用不了：{why}");
-        s.session.fail(id, why);
-    }
+    crate::far_view::force(s.session.active(mw_horizon::ID));
+    crate::far_view::sync(gpu, game);
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
 }
@@ -147,7 +142,6 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
 /// 每帧在网格上传之前调用，给各实验送数据。
 pub fn chunks(out: &FrameOutput, game: &VoxelGame) {
     radiance_feed::chunks(out, game);
-    horizon_feed::frame(game);
 }
 
 /// 实验页要显示的各项。

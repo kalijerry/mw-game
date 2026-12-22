@@ -86,8 +86,15 @@ impl Play {
     }
 }
 
-/// F3 里的一段：每秒的真实帧和送出帧。没开插帧时为 `None`。
-pub(super) fn line(gpu: &Renderer) -> Option<String> {
+/// 在 F3 的 `line` 后面接上每秒的真实帧和送出帧。没开插帧时原样返回。
+pub(super) fn after(line: String, gpu: &Renderer) -> String {
+    match sent(gpu) {
+        Some(sent) => format!("{line} · {sent}"),
+        None => line,
+    }
+}
+
+fn sent(gpu: &Renderer) -> Option<String> {
     let count = gpu.presented()?;
     let [real, sent] = RATE.with_borrow_mut(|r| r.sample(Instant::now(), count))?;
     Some(mw_ui::i18n::tr_args(
