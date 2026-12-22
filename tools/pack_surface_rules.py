@@ -52,7 +52,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"chest(_copper)?_(front|side|top)", strapped(WOOD)),
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
      r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
-     r"|skep_(front|side)", WOOD),
+     r"|skep_(front|side)|vehicle_blade", WOOD),
     (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
@@ -61,9 +61,9 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
     (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window", GLASS),
-    (r"carpet_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
+    (r"carpet_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow|vehicle_(cloth|seat|skin|tyre)", CLOTH),
     # light
-    (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|vault_glass_lit|vault_panel_lit_(bright|dark)|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
+    (r"torch|torch_flame|vehicle_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|vault_glass_lit|vault_panel_lit_(bright|dark)|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
     (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring|vault_crystal)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
@@ -88,6 +88,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"plant_coil_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
+    (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),

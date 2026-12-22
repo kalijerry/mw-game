@@ -1,6 +1,6 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
 use mw_vehicle::{Cell, Part};
-use mw_world::{BlockId, BlockRegistry, ToolKind, AIR, UNBREAKABLE};
+use mw_world::{BlockDef, BlockId, BlockRegistry, ToolKind, AIR, UNBREAKABLE};
 
 /// 载具核心，右键它出发和驾驶。
 pub const CORE: &str = "base:vehicle_core";
@@ -47,7 +47,7 @@ pub struct Catalog {
     solid: Vec<bool>,
     liquid: Vec<bool>,
     tough: Vec<f32>,
-    core: Option<BlockId>,
+    core: Vec<bool>,
 }
 
 impl Catalog {
@@ -66,7 +66,13 @@ impl Catalog {
             solid: ids().map(|id| registry.is_solid(id)).collect(),
             liquid: ids().map(|id| registry.is_liquid(id)).collect(),
             tough: ids().map(|id| toughness(registry, id)).collect(),
-            core: registry.lookup(CORE),
+            core: ids()
+                .map(|id| {
+                    registry
+                        .def(id)
+                        .is_some_and(|d| family(registry, d) == CORE)
+                })
+                .collect(),
         }
     }
 
@@ -79,7 +85,7 @@ impl Catalog {
     /// 是不是载具核心。
     #[must_use]
     pub fn is_core(&self, id: BlockId) -> bool {
-        self.core == Some(id)
+        self.core.get(id.0 as usize).copied().unwrap_or(false)
     }
 
     pub(crate) fn solid(&self, id: BlockId) -> bool {
@@ -93,6 +99,12 @@ impl Catalog {
     pub(crate) fn toughness(&self, id: BlockId) -> f32 {
         self.tough.get(id.0 as usize).copied().unwrap_or(f32::MAX)
     }
+}
+
+/// 方块的名字；有朝向的取整族的名字。
+fn family<'a>(registry: &'a dyn BlockRegistry, d: &'a BlockDef) -> &'a str {
+    let first = d.state.and_then(|s| registry.def(s.first));
+    first.map_or(&d.name, |f| &f.name)
 }
 
 fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
@@ -111,7 +123,8 @@ fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
 
 fn cell(registry: &dyn BlockRegistry, id: BlockId) -> Option<Cell> {
     let d = registry.def(id).filter(|_| id != AIR)?;
-    if let Some((_, c)) = PARTS.iter().find(|(name, _)| *name == d.name) {
+    let name = family(registry, d);
+    if let Some((_, c)) = PARTS.iter().find(|(part, _)| *part == name) {
         return Some(*c);
     }
     // 会自己掉下来的、流动的、长在地上的和挖不动的都留在原地。
