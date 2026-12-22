@@ -43,11 +43,17 @@ impl FarTerrain {
     }
 
     /// 这一列水面以下的样子：水底地面的 `(y, 方块名)` 和水色编号。
-    pub fn bed(&self, x: i64, z: i64) -> (i64, &str, u8) {
+    pub fn under_water(&self, x: i64, z: i64) -> (i64, &str, u8) {
         let ctx = self.gen.ctx();
         let (y, id) = bed_of_column(&ctx, x, z);
         let tone = water_tone(ctx.climate.biome(ctx.seed, x, z));
         (y, self.name(id), tone)
+    }
+
+    /// 这一列的地面高度，水下是水底。
+    pub fn bed(&self, x: i64, z: i64) -> i64 {
+        let ctx = self.gen.ctx();
+        ctx.height.surface(ctx.seed, x, z)
     }
 
     /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
