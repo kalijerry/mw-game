@@ -1,6 +1,7 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
+mod join;
 mod manage;
 mod packs;
 mod pad;
@@ -208,17 +209,7 @@ impl TitleScene {
                             }
                         }
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
-                        TitleAction::ConnectServer {
-                            addr,
-                            name,
-                            password,
-                            invite,
-                            register,
-                        } => match super::remote::enter(&addr, &name, &password, &invite, register)
-                        {
-                            Ok(cfg) => launch = Some(Launch::Remote(cfg)),
-                            Err(err) => self.notice = Some(err),
-                        },
+                        join @ TitleAction::ConnectServer { .. } => launch = self.join(join),
                         TitleAction::PerfTest => {
                             self.save_title_settings();
                             launch = Some(Launch::Perf);
