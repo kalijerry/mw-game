@@ -121,7 +121,7 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.set_cruise(self.net.is_none() || creative);
         let alive = !self.game.vitals_view().dead;
-        self.game.set_dash(active && alive && held(Key::KeyG));
+        self.game.set_dash(active && alive && held(Key::KeyX));
         // 飞行中按着疾跑键滚动滚轮是换飞行档位，不换快捷栏。
         if active && raw_scroll != 0 && self.game.flying() && held(Key::ControlLeft) {
             self.game.shift_fly_gear(-raw_scroll);
