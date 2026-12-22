@@ -47,6 +47,8 @@ pub enum Field {
     ShowFps,
     /// 准星信息面板。
     LookPanel,
+    UiStyle,
+    UiBrightness,
     /// 物品高级提示。
     AdvancedTips,
     /// 开发者探针（重启生效）。
@@ -81,7 +83,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 36] = [
+pub const FIELDS: [(Field, &str); 38] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -104,6 +106,8 @@ pub const FIELDS: [(Field, &str); 36] = [
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (Field::UiStyle, "settings.field.ui_style"),
+    (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
     (Field::DevProbe, "settings.field.dev_probe"),
     (Field::ThreadAuto, "settings.field.thread_auto"),

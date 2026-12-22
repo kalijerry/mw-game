@@ -59,7 +59,7 @@ fn card_vertex(v: &RawVertex) -> ChunkVertex {
 pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
     let mut out = Vec::with_capacity(vertices.len());
     for quad in vertices.chunks(4) {
-        if quad[0].flags & flags::CARD != 0 {
+        if flags::is_card(quad[0].flags) {
             out.extend(quad.iter().map(card_vertex));
             continue;
         }
@@ -199,6 +199,15 @@ mod tests {
             .vertices
             .iter()
             .all(|v| v.flags == flags::CARD | flags::FINE_UV));
+    }
+
+    #[test]
+    fn every_water_tone_is_still_water_not_a_card() {
+        for tone in 0..4u8 {
+            assert!(!flags::is_card(tone << 4));
+            assert!(!flags::is_card((tone << 4) | flags::LIQUID));
+        }
+        assert!(flags::is_card(flags::CARD | flags::FINE_UV));
     }
 
     #[test]

@@ -84,7 +84,10 @@ fn coarse_mesh_follows_the_same_slope_rule() {
 }
 
 fn cards(m: &MeshData) -> usize {
-    let cards = m.vertices.iter().filter(|v| v.flags & FLAG_CARD != 0);
+    let cards = m
+        .vertices
+        .iter()
+        .filter(|v| v.flags & FLAG_CARD == FLAG_CARD);
     cards.inspect(|v| assert_eq!(v.texture, CLUMP)).count() / 4
 }
 
@@ -99,7 +102,10 @@ fn only_exposed_leaves_grow_clumps_and_hidden_leaf_faces_go() {
     assert_eq!(cards(&plain), 0);
     // 26 个露出的方块各 2 到 4 张，中心那块没有。
     assert!((52..=104).contains(&cards(&bushy)), "{}", cards(&bushy));
-    let shell = bushy.vertices.iter().filter(|v| v.flags & FLAG_CARD == 0);
+    let shell = bushy
+        .vertices
+        .iter()
+        .filter(|v| v.flags & FLAG_CARD != FLAG_CARD);
     let on_shell = |v: &Vertex| v.pos.iter().any(|&c| c == 4. || c == 7.);
     assert!(shell.clone().count() > 0 && shell.clone().all(on_shell));
     assert_eq!(bushy, mesh(&w, &r, true), "重建结果不变");
