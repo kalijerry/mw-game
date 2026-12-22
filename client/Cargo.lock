@@ -2450,6 +2450,7 @@ dependencies = [
  "mw-space-store",
  "mw-space-walk",
  "mw-telemetry",
+ "mw-transport",
  "mw-vault-host",
  "mw-wire",
  "mw-world",

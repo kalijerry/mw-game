@@ -241,6 +241,7 @@ impl AuthorityState {
                 p.published = true;
                 self.active_players.insert(id, now);
                 self.grants.track_position(id, pose.feet);
+                self.drag_boat(id, pose.feet);
             }
         }
         Ok(Presence {
@@ -258,6 +259,15 @@ mod tests;
 mod tests_aboard;
 #[cfg(test)]
 mod tests_walls;
+
+impl AuthorityState {
+    /// 乘船的人走了，船跟着走。
+    fn drag_boat(&mut self, id: PlayerId, feet: [f32; 3]) {
+        let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
+        let wet = super::exec_boat::afloat(self, under);
+        self.wildlife.follow_rider(id.0, feet, |_| wet);
+    }
+}
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
