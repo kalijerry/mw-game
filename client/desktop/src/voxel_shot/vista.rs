@@ -69,13 +69,15 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
             return Err("景观迟迟没有加载完".into());
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !out.meshes.is_empty();
         calm = if busy { 0 } else { calm + 1 };
         std::thread::sleep(Duration::from_millis(5));
     }
-    game.set_time_hours(at.hours);
+    // 挑光照时临时换个时刻看，不改机位。
+    let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
+    game.set_time_hours(hours.unwrap_or(at.hours));
     game.set_weather(at.weather).map(drop)
 }
 
@@ -147,7 +149,8 @@ pub fn shoot(
         if carts(&game).len() >= wanted * PER_CART {
             break;
         }
-        view::upload(&mut gpu, &mut game.frame(&FrameInput::default(), 1. / 60.));
+        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
+        view::upload(&mut gpu, &mut game, &mut out);
     }
     let cubes = carts(&game);
     let mut shoot = |quality: Quality, tag: &str| {
