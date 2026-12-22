@@ -799,6 +799,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:boat",
+      "texture": "item/boat"
+    },
+    {
       "key": "base:bog_flower",
       "texture": "item/bog_flower"
     },
@@ -3537,6 +3541,10 @@
     {
       "key": "base:honey",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:hopper",
+      "texture": "item/hopper"
     },
     {
       "key": "base:hot_copper_ingot",
