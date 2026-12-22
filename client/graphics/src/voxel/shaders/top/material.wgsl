@@ -60,7 +60,7 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         // 薄薄一层还会让光几乎不拐弯地穿过来，逆光时叶尖和花瓣特别亮。
         let ahead = max(along, 0.);
         let a4 = ahead * ahead * ahead * ahead;
-        let clump = foliage(s.albedo, through, along) + through * a4 * a4 * 1.5;
+        let clump = foliage(s.albedo, through, along) + through * a4 * a4 * 2.5;
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
         let blade = s.albedo * max(nl, 0.) + through * max(-nl, 0.);
         body = mix(blade, clump, 0.6);
@@ -84,11 +84,15 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let seen = reflectance(rough, nv);
     let lit = reflectance(rough, max(abs(nl), 1e-3));
     let gloss = fresnel * spread * shape * up * rebounds(f0, seen);
-    // 一张面片代表许多朝向不同的叶子，不会整片同时反光。
-    let shine = select(1., 0.3, s.thin > 0.);
+    // 一张面片代表许多朝向不同的叶子，不会整片同时反光；太阳低、迎着光看时，叶面都斜斜地反光，连成亮带。
+    let shine = select(1., mix(0.3, 1., e * e * e), s.thin > 0.);
+    // 布、绒毛和草皮竖着许多细丝，斜着看时细丝的侧面被照亮。
+    let nap = select(smoothstep(0.86, 0.95, s.rough), 0.6, s.thin > 0.) * (1. - s.metal);
+    let fuzz = 0.5 * (1. - nh * nh) / max(up + nv - up * nv, 0.05) * up * nap * mix(0.35, 1., e * e);
+    let nap_color = mix(vec3(0.05), s.albedo, 0.6);
     // 进来和出去时各被表面反射掉一部分，剩下的才进到里面。
     let enter = (1. - f0 * lit.x - lit.y) * (1. - f0 * seen.x - seen.y);
-    return (body * enter * (1. - s.metal) + gloss * shine) * light;
+    return (body * enter * (1. - s.metal) + gloss * shine + nap_color * fuzz) * light;
 }
 
 // 四面八方的光。`around` 是照到面上的天光与灯光，已乘遮蔽；`mirror` 是反射方向上看到的亮度，
@@ -111,7 +115,8 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
     o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, damp * porous);
-    o.rough = mix(s.rough, min(s.rough, 0.3), damp * 0.85);
+    // 叶子上的水聚成珠子，不会铺成一层，整片叶子不像镜面。
+    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), damp * 0.85);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;

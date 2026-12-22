@@ -7,7 +7,7 @@
 use mw_scene::voxel::glow::Glow;
 
 /// 高度图从 0 到 255 对应的深度（格）。
-pub const DEPTH: f32 = 0.25;
+pub const DEPTH: f32 = 0.14;
 /// 发光倍数的上限，与资源包格式一致。
 const MAX_EMISSION: f32 = 64.;
 /// 没有材质图时的光滑度。

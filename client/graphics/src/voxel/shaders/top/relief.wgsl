@@ -3,7 +3,7 @@
 @group(1) @binding(2) var surfaces: texture_2d_array<f32>; // 粗糙度、金属、发光（开方）、高度，高度 0 表示没有材质图
 @group(1) @binding(3) var details: texture_2d_array<f32>;  // 法线 xy、透光（高 5 位）和像素级别（低 3 位）、缝隙遮蔽
 
-const RELIEF_DEPTH = 0.25;   // 高度 0 到 1 对应的格数
+const RELIEF_DEPTH = 0.14;   // 高度 0 到 1 对应的格数
 const RELIEF_NEAR = 14.;      // 从这么远开始变浅
 const RELIEF_FAR = 24.;      // 到这里完全变平
 const RELIEF_STEPS = 48;     // 绝大多数视线几步就停，只有贴着面看才走这么远

@@ -61,6 +61,7 @@ const LAMP_SHINE = 16.;
 // 没有材质图、只有游戏说它在发光的方块，按这个倍数亮。
 const PLAIN_GLOW = 2.4;
 const LEAF_ROUGH = 0.7;
+const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.42;
 
@@ -127,20 +128,26 @@ const ROOT_SHADE = 0.42;
     // 叶面有一层蜡，没有材质图时也比泥土光滑。缝的侧壁没有打磨过，不映东西。
     var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
     rough = mix(rough, max(rough, 0.75), steep);
-    let lamp = facing_lamp(i.light.y, i.at, flat_n, n, to, wet_rough(rough, wet), sways);
+    // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆）只当作紧挨着火。
+    let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
+    let lamp = facing_lamp(select(i.light.y, BESIDE_FLAME, beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
     o.albedo = vec4(tex.rgb, f32(i.face) / 255.);
     var ao = i.light.z;
+    var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
     if slant && sways && (i.flags & CARD) != CARD {
         // 根部埋在草丛里，照不到天。
-        ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, 1. - fract(i.uv.y)));
+        let high = 1. - fract(i.uv.y);
+        ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, high));
+        // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
+        thin = min(thin * mix(0.35, 1.7, smoothstep(0.1, 0.9, high)), 1.);
     }
     // 缝里照不到多少天光，侧壁还要再减一半，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.5 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
-    o.light = vec4(i.light.x, lamp.block, glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
+    o.light = vec4(i.light.x, lamp.block, glow, thin);
     o.material = vec4(rough, skin.g, sqrt(lamp.shine / LAMP_SHINE), wet);
     return o;
 }
