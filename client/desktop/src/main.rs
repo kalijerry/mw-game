@@ -92,6 +92,11 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
+    // 要在实验状态布防之前分流：它自己只派子进程。
+    #[cfg(feature = "lab")]
+    if let Some(i) = args.iter().position(|v| v == "--lab-bench") {
+        return lab::bench::run(args.get(i + 1));
+    }
     #[cfg(feature = "lab")]
     if lab::start(&args)? {
         return Ok(());
@@ -116,7 +121,14 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
         let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
-        return gpu_bench::run(Path::new(dir), &args, has("--compat"), tier);
+        return gpu_bench::run(Path::new(dir), &args, has("--compat"));
+    }
+    if let Some(i) = args.iter().position(|v| v == "--gpu-compare") {
+        let (Some(old), Some(new)) = (args.get(i + 1), args.get(i + 2)) else {
+            return Err("--gpu-compare 需要旧、新两份 gpu-bench.json".into());
+        };
+        let again = args.get(i + 3).map(Path::new);
+        return gpu_bench::compare(Path::new(old), Path::new(new), again);
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), tier);

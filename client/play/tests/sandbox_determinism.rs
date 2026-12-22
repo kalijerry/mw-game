@@ -46,6 +46,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.items().len(),
         356 + 795
+            + 1 // 木船。
             + 1 // 机房产出的算力单元
             // 通用机柜与 22 种插槽部件（方块状态包，工厂开关带它）。
             + 23
@@ -53,6 +54,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
+            // 漏斗。
+            + 1
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
             + 245
@@ -83,6 +86,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
+            + 1 // 木船。
             + 251
             + (225 + 6 + 1 + 145)
             + 5
@@ -95,6 +99,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1
             + 4 // 充电垫配方（一档 1、三档 3）
             + 1 // 赤杉原木锯木板
+            + 1 // 漏斗
             + (4 * 7 * 2 + 1) // 四种组件七档的装配机与组件线配方，再加首件菌种样本
             + 1 // 线缆钳的暂定配方
             + 23 // 通用机柜与 22 种部件的暂定配方
