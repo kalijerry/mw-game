@@ -5661,6 +5661,94 @@
       },
       "render": "cutout"
     },
+    "base:car_dash_line_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_chip_teal_t4",
+        "side": "tech_hull_control_chip_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_dash_line"
+    },
+    "base:car_engine_line_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_saw_amber_t4",
+        "side": "tech_hull_machine_saw_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_engine_line"
+    },
+    "base:car_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_teal_t4",
+        "side": "tech_hull_machine_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_final"
+    },
+    "base:car_oven_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_orbit_amber_t4",
+        "side": "tech_hull_control_orbit_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_oven"
+    },
+    "base:car_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_teal_t4",
+        "side": "tech_hull_control_press_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_press"
+    },
+    "base:car_sprayer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_port_drop_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_sprayer"
+    },
+    "base:car_tyre_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_tyre_press"
+    },
+    "base:car_welder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_violet_t4",
+        "side": "tech_hull_control_crane_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "car_welder"
+    },
     "base:carpet_black": {
       "faces": {
         "all": "carpet_black"
@@ -10897,6 +10985,17 @@
       },
       "model": "faces",
       "rig": "die_bonder"
+    },
+    "base:digger_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_copper_t4",
+        "side": "tech_hull_machine_crane_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "digger_final"
     },
     "base:dining_table": {
       "faces": {
@@ -21208,6 +21307,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_car": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_pack": {
       "emission": 0.35,
       "faces": {
@@ -23082,12 +23191,32 @@
       },
       "model": "faces"
     },
+    "base:refinery_extractor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_violet_t4",
+        "side": "tech_hull_control_ore_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
     "base:refinery_flare_t4": {
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t4",
         "front": "tech_hull_control_flame_glow_t4",
         "side": "tech_hull_control_flame_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_paint_mixer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
       "model": "faces"
@@ -23108,6 +23237,16 @@
         "down": "tech_hull_top_t4",
         "front": "tech_hull_control_press_violet_t4",
         "side": "tech_hull_control_press_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_rubber_reactor_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
         "up": "tech_hull_top_t4"
       },
       "model": "faces"
@@ -43513,6 +43652,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:truck_final_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_amber_t4",
+        "side": "tech_hull_machine_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "truck_final"
     },
     "base:turbine_condensate_outlet_t3": {
       "emission": 0.35,

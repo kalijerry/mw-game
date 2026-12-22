@@ -8,7 +8,8 @@ fn footprint(s: &Sample) -> [i32; 4] {
     let cells = [[0; 3], s.print().last]
         .into_iter()
         .chain(s.parts.iter().map(|p| p.0))
-        .chain(yard);
+        .chain(yard)
+        .chain(s.parked.iter().map(|p| p.0));
     cells.fold([i32::MAX, i32::MAX, i32::MIN, i32::MIN], |a, c| {
         let (x, z) = (s.origin.x + c[0], s.origin.z + c[2]);
         [a[0].min(x), a[1].min(z), a[2].max(x), a[3].max(z)]

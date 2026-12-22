@@ -4,7 +4,7 @@ The block table names the rig, `models/rigs.json` holds the shapes. How many cel
 is the game's rule (`crates/mw-machine/src/machine_bodies.rs`); the client tests compare the two."""
 import json
 
-from gen_rigs import rigs, tidy
+from gen_rigs import dump, rigs
 from pack_rig_tiles import tiles
 
 BLOCK_RIGS = {
@@ -34,6 +34,16 @@ BLOCK_RIGS = {
     "battery_filler_t5": "battery_filler",
     "battery_formation_t5": "battery_formation",
     "battery_packer_t5": "battery_packer",
+    "car_press_t4": "car_press",
+    "car_welder_t4": "car_welder",
+    "car_sprayer_t4": "car_sprayer",
+    "car_oven_t4": "car_oven",
+    "car_engine_line_t4": "car_engine_line",
+    "car_tyre_press_t4": "car_tyre_press",
+    "car_dash_line_t4": "car_dash_line",
+    "car_final_t4": "car_final",
+    "truck_final_t4": "truck_final",
+    "digger_final_t4": "digger_final",
     "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
     "alloyer_t5": "vacuum_furnace",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
@@ -62,4 +72,4 @@ def with_rigs(table):
 
 def write_rigs(out):
     path = out / "models" / "rigs.json"
-    path.write_text(json.dumps(tidy(_shapes()), sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_text(dump(_shapes()), encoding="utf-8")
