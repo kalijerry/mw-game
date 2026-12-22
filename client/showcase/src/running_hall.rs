@@ -243,6 +243,29 @@ pub fn verify_all(game: &mut VoxelGame, reports: &mut [ZoneReport]) -> Result<()
 mod tests {
     use super::*;
 
+    /// 一座厂房连同墙外的柜、罐和管线在地面上占的范围：[西, 北, 东, 南]。
+    fn footprint(s: &Sample) -> [i32; 4] {
+        let cells = [[0; 3], s.last]
+            .into_iter()
+            .chain(s.parts.iter().map(|p| p.0));
+        cells.fold([i32::MAX, i32::MAX, i32::MIN, i32::MIN], |a, c| {
+            let (x, z) = (s.origin.x + c[0], s.origin.z + c[2]);
+            [a[0].min(x), a[1].min(z), a[2].max(x), a[3].max(z)]
+        })
+    }
+
+    /// 全量展示世界把厂房搭在一起，占地不能相碰。
+    #[test]
+    fn samples_do_not_overlap() {
+        for (i, a) in ALL.iter().enumerate() {
+            for b in &ALL[i + 1..] {
+                let (p, q) = (footprint(a), footprint(b));
+                let apart = p[2] < q[0] || q[2] < p[0] || p[3] < q[1] || q[3] < p[1];
+                assert!(apart, "{} {p:?} 与 {} {q:?} 重叠", a.id, b.id);
+            }
+        }
+    }
+
     /// 搭出来就能成形、达标、出货，路上也真有车；搬空成品后还会接着出。
     #[test]
     fn every_sample_runs_and_carts_are_on_the_move() {
