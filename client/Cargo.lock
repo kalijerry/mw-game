@@ -1570,6 +1570,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
@@ -1615,6 +1619,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -1683,6 +1688,7 @@ dependencies = [
  "mw-hudlayout",
  "mw-items",
  "mw-keymap",
+ "mw-lab",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1747,6 +1753,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -1802,6 +1809,9 @@ dependencies = [
  "egui-wgpu",
  "glam",
  "mw-scene",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
  "png",
  "pollster",
  "wgpu",
@@ -1849,6 +1859,10 @@ version = "0.2.0"
 
 [[package]]
 name = "mw-keymap"
+version = "0.2.0"
+
+[[package]]
+name = "mw-lab"
 version = "0.2.0"
 
 [[package]]
@@ -2254,6 +2268,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -2288,6 +2303,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",

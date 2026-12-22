@@ -646,6 +646,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -675,6 +679,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom 0.4.4",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -769,6 +774,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -1218,6 +1224,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-actions",
+ "mw-camera",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1253,6 +1260,7 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-telemetry",
+ "mw-vault-host",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -1363,6 +1371,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 
@@ -1452,6 +1472,23 @@ dependencies = [
  "mw-worldgen",
  "mw-zone",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-rack",
+ "mw-rack-site",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]

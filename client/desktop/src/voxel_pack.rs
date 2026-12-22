@@ -17,6 +17,17 @@ pub fn pack_dir() -> Option<PathBuf> {
         .find(|dir| dir.join("pack.json").is_file())
 }
 
+/// 材质包 `pack.json` 里 `ui_theme` 是否为 `modern`；缺省是经典界面。
+pub fn modern_ui() -> bool {
+    pack_dir()
+        .and_then(|dir| fs::read_to_string(dir.join("pack.json")).ok())
+        .is_some_and(|text| declares_modern(&text))
+}
+
+fn declares_modern(manifest: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(manifest).is_ok_and(|v| v["ui_theme"] == "modern")
+}
+
 /// 读资源包的三维模型。读不出来时用空表，方块照旧画成整格，问题写进日志。
 pub fn models() -> (Models, Vec<String>) {
     let built = pack_dir()
@@ -26,6 +37,7 @@ pub fn models() -> (Models, Vec<String>) {
             let templates = Templates::parse(&read("models/templates.json")?)?;
             let mut models =
                 Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)?;
+            models.add_finishes(&read("blocks.json")?)?;
             // Item icons are optional: without the manifest drops show the missing tile.
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;

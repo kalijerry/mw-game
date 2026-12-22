@@ -14,6 +14,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::DetailDistance),
             Cell::Field(Field::Fov),
             Cell::Field(Field::Shaders),
+            Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
             Cell::Field(Field::Sharpness),
@@ -59,6 +60,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::LookPanel),
             Cell::Field(Field::AdvancedTips),
             Cell::Field(Field::Language),
+            Cell::Field(Field::UiStyle),
+            Cell::Field(Field::UiBrightness),
         ],
     ),
     (

@@ -35,6 +35,7 @@ pub(super) struct FactoryHost {
     sync_chests: mw_factory_host::ChestSync,
     /// 拍预演快照时带给浏览器的装配信息。
     origin: rehearsal::Origin,
+    vault: Option<vault::ServerVault>,
 }
 
 impl FactoryHost {
@@ -55,6 +56,7 @@ impl FactoryHost {
         let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
         if let Some(h) = host.as_mut() {
             h.origin.plan = plan.clone();
+            h.open_vault(plan, registry, store);
             h.rev = rev;
             h.resume = match saved_chunks {
                 Some(list) => list,
@@ -109,6 +111,7 @@ impl FactoryHost {
             resume: Vec::new(),
             sync_chests: Default::default(),
             origin: rehearsal::Origin::new(registry, seed),
+            vault: None,
         };
         if let Some(store) = store {
             host.load_returns(store)?;
@@ -129,6 +132,7 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
+        self.vault_events(&events);
         // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
         let dropped =
             self.state
@@ -149,6 +153,11 @@ impl FactoryHost {
     /// 设备部件该换的外观（位置，方块编号），由服务端写进地形；每刻按镜像重算，没写成下一刻再来。
     pub(super) fn take_looks(&mut self) -> Vec<(BlockPos, mw_world::BlockId)> {
         self.state.take_block_edits(&self.mirror)
+    }
+
+    /// 工厂状态，只读。
+    pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
+        &self.state
     }
 
     /// 工厂时钟（游戏毫秒）。
@@ -177,6 +186,7 @@ impl FactoryHost {
             .advance(dt)
             .map_err(|e| anyhow!("factory advance {e}"))?;
         self.state.craft_sites(&self.mirror, &mut self.containers);
+        self.tick_vault(dt);
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
@@ -216,7 +226,8 @@ impl FactoryHost {
 
     /// 写出全部工厂域，返回失败的域与原因。
     pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        let failed = self.state.save_domains(store);
+        let mut failed = self.state.save_domains(store);
+        failed.extend(self.save_vault(store));
         domain::save_rev(self.rev, store)?;
         clock::save(self.last_ms, store)?;
         self.save_chunks(store)?;
@@ -238,6 +249,7 @@ mod rehearsal;
 mod replayed_returns;
 mod sites;
 mod vacuum;
+mod vault;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;
