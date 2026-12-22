@@ -121,6 +121,16 @@ def pick(head):
     return img
 
 
+def boat():
+    img, c = new_tile(), RAMPS["wood"]
+    for y, x0, x1, shade in ((7, 1, 15, 4), (8, 2, 14, 2), (9, 2, 14, 0), (10, 3, 13, 2), (11, 4, 12, 1)):
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[shade])
+    for i in range(3, 8):
+        img.putpixel((i + 2, i), c[3])
+    return img
+
+
 def haft():
     img = new_tile()
     for i in range(2, 12):
@@ -275,6 +285,7 @@ def item_icons(tiles):
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
         "bed": bed_icon(),
+        "boat": boat(),
     }
     icons.update(base_shape_icons(t))
     icons.update(survival_icons(t))

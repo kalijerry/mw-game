@@ -118,6 +118,7 @@ mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
 mw-vault-host = { path = "crates/mw-vault-host" }
 mw-zone = { path = "crates/mw-zone" }
+mw-ring = { path = "crates/mw-ring" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }
@@ -128,6 +129,7 @@ serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 glam = { version = "0.29", features = ["serde"] }
 mw-player = { path = "crates/mw-player" }
+mw-transport = { path = "crates/mw-transport" }
 mw-vitals = { path = "crates/mw-vitals" }
 serde_json = "1"
 sha2 = "0.10"

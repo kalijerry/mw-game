@@ -895,6 +895,13 @@
    "color": 9079434
   },
   {
+   "key": "boat",
+   "name": "木船",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11567194
+  },
+  {
    "key": "plank_slab",
    "name": "木台阶",
    "category": "block",
