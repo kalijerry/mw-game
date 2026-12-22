@@ -13,7 +13,7 @@ def check(name, conclusion, started="2026-01-01T00:00:00Z"):
 class PremergeTest(unittest.TestCase):
     def test_nothing_to_compile_when_one_side_has_no_code(self):
         self.assertEqual(premerge.workspaces([], ["crates/a/src/lib.rs"]), [])
-        self.assertEqual(premerge.workspaces(["docs/a.md"], ["crates/a/src/lib.rs"]), [])
+        self.assertEqual(premerge.workspaces(["CONTRIBUTING.md"], ["crates/a/src/lib.rs"]), [])
         self.assertEqual(premerge.workspaces(["crates/a/src/lib.rs"], ["README.md"]), [])
 
     def test_shared_crates_reach_every_workspace(self):
