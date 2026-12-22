@@ -53,8 +53,10 @@ fn leaf_light(s: Skin) -> vec3<f32> {
     let room = (1. - leaf_shown(s)) * 0.7;
     let part = room / max(rich, vec3(1e-4));
     // 三个通道一起缩小能保住颜色，各自截断则更亮，但最亮的通道截得最狠，粉花会透出绿光。各取一半。
+    // 绿叶截掉绿色就成了黄色，只用前一种。
     let kept = rich * min(min(part.r, part.g), min(part.b, 1.));
-    return mix(min(rich, room), kept, 0.5);
+    let green = smoothstep(0.05, 0.3, 1. - max(s.albedo.r, s.albedo.b) / max(s.albedo.g, 1e-3));
+    return mix(min(rich, room), kept, mix(0.5, 1., green));
 }
 
 // 粗糙的非金属表面坑洼多，斜着的反光大半又被旁边的坑洼挡住。
@@ -134,4 +136,12 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;
+}
+
+// 花草上的一点比顶端低几格；树叶和花瓣不分上下，返回 -1。
+// 草片的 u 整数部分记着从哪一档起画：1 到 3 是装饰草，一张贴图上下叠两条，每条一格高；4 是两格高的植物，整张两格高。
+fn below_tip(flags: u32, uv: vec2<f32>) -> f32 {
+    if (flags & CARD) != CARD { return fract(uv.y); }
+    if uv.x >= 4. { return uv.y * 2.; }
+    return select(-1., fract(uv.y * 2.), uv.x > 1.);
 }
