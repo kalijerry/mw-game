@@ -79,13 +79,19 @@ pub(super) fn plate_line(game: &mut VoxelGame) {
             None => eprintln!("没有方块 {name}"),
         }
     }
+    #[cfg(feature = "factory")]
+    start(game, home.offset([19, 0, 0]), end.offset([1, 0, 0]));
+}
+
+/// 给主机架放好料、选好配方，把电源调到五档。
+#[cfg(feature = "factory")]
+fn start(game: &mut VoxelGame, press: BlockPos, source: BlockPos) {
     game.frame(&Default::default(), 0.05);
     let Some(ind) = game.industry() else {
         return;
     };
     // 创造电源默认四档，点一下升到五档。
-    ind.use_block(end.offset([1, 0, 0]));
-    let press = home.offset([19, 0, 0]);
+    ind.use_block(source);
     let item = |key: &str| ind.items().id(key).map(|i| i.0);
     if let (Some(ingot), Some(plate)) = (item("iron_ingot"), item("iron_plate")) {
         let recipes = ind.shop.recipes_at(press);
