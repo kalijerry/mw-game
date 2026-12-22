@@ -5,10 +5,7 @@ none of them collides. Final art is the art owner's: replace textures, keep the 
 """
 from pack_canvas import Canvas
 
-CARPETS = {
-    "white": (222, 222, 216), "black": (44, 42, 48), "red": (168, 52, 46), "orange": (214, 122, 40),
-    "yellow": (222, 190, 60), "green": (86, 138, 58), "blue": (58, 96, 176), "purple": (128, 74, 164),
-}
+CARPETS = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
 # Leaf colors (dark, light) of each sapling; the pine grows as a cone.
 SAPLINGS = {
     "oak": ((52, 104, 40), (92, 150, 58)), "birch": ((96, 140, 54), (156, 188, 86)),
@@ -45,17 +42,6 @@ def small_models():
     return out
 
 
-def carpet_tile(rgb, size):
-    """A woven tile: alternating threads and a darker hem."""
-    c = Canvas(size, rgb + (255,))
-    for y in range(16):
-        for x in range(16):
-            edge = x in (0, 15) or y in (0, 15)
-            shade = -34 if edge else (12 if (x // 2 + y // 2) % 2 else -8)
-            c.pixel(x, y, tuple(max(0, min(255, v + shade)) for v in rgb) + (255,))
-    return c.img.resize((size, size))
-
-
 def sapling_tile(kind, size):
     dark, light = (rgb + (255,) for rgb in SAPLINGS[kind])
     c = Canvas(size)
@@ -73,6 +59,5 @@ def sapling_tile(kind, size):
 
 
 def small_tiles(size):
-    out = {f"carpet_{k}": carpet_tile(rgb, size) for k, rgb in CARPETS.items()}
-    out.update({f"sapling_{k}": sapling_tile(k, size) for k in SAPLINGS})
-    return out
+    """Sapling tiles; carpets use the woven tiles of `pack_tech_blocks`."""
+    return {f"sapling_{k}": sapling_tile(k, size) for k in SAPLINGS}
