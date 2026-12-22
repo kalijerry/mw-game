@@ -1,5 +1,5 @@
 //! 开一个小窗口插帧送画面，确认从别的线程呈现在这台机器上走得通：能送、能改大小、能撤掉再装上。
-//! 走不通时以失败退出。帧率太低时插帧按设计不启动，也算没走通。
+//! 走不通时以失败退出。游戏里真实帧不足 50 时不插帧，这里不管帧率一律插：没有显卡的机器只有十来帧。
 //! `--full` 不限帧，看显卡占满时推算的画面送不送得出去。
 //! cargo run --release --locked -p mw-desktop --example present_check
 #![deny(missing_docs, unsafe_code)]
@@ -139,7 +139,9 @@ impl Check {
 }
 
 fn install(gpu: &mut Renderer) -> Result<(), String> {
-    gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))
+    gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
+    gpu.generate_always();
+    Ok(())
 }
 
 #[derive(Default)]

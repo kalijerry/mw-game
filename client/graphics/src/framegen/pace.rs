@@ -31,14 +31,21 @@ pub struct Pace {
     since: Option<Instant>,
     /// 到这个时刻之前不再打开，以及下次失败后要等多久。
     retry: Option<(Instant, Duration)>,
+    /// 多慢都生成，见 [`Self::always`]。
+    always: bool,
 }
 
 impl Pace {
+    /// 不看帧率，画面连续就生成。只给检查用：没有显卡的机器只有十来帧。
+    pub fn always(&mut self) {
+        self.always = true;
+    }
+
     /// 记一张真实帧，返回这一帧要不要生成。`steady` 为假表示画面不连续（传送、换画质）。
     pub fn arrive(&mut self, now: Instant, steady: bool) -> bool {
         let gap = self.last.replace(now).map(|l| now - l);
         match gap {
-            Some(gap) if steady && gap < HITCH => {
+            Some(gap) if steady && (gap < HITCH || self.always) => {
                 if self.gaps.len() == KEPT {
                     self.gaps.pop_front();
                 }
@@ -51,6 +58,9 @@ impl Pace {
         // 刚断开时先不改开关，只是这几帧不生成。
         if self.gaps.len() < ENOUGH {
             return false;
+        }
+        if self.always {
+            return true;
         }
         self.switch(now, mean <= limit);
         self.on
@@ -141,6 +151,15 @@ mod tests {
             "没回到 56 帧不恢复"
         );
         assert!(last(run(&mut p, &mut now, &[12.; 20])));
+    }
+
+    #[test]
+    fn a_check_can_ask_for_every_frame_however_slow() {
+        let (mut p, mut now) = (Pace::default(), Instant::now());
+        p.always();
+        let made = run(&mut p, &mut now, &[120.; 8]);
+        assert_eq!(made[4..], [true; 4]);
+        assert!(p.half().is_some());
     }
 
     #[test]

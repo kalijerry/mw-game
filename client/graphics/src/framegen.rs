@@ -143,6 +143,13 @@ impl Renderer {
         self.generation.is_some()
     }
 
+    /// 不看真实帧率，每一帧都推算。只给检查用，游戏里太慢时推算的画面错得明显。
+    pub fn generate_always(&mut self) {
+        if let Some(g) = &mut self.generation {
+            g.pace.always();
+        }
+    }
+
     /// 撤掉生成器，回到直接呈现。
     pub fn remove_frame_generator(&mut self) {
         if let Some(surface) = self
