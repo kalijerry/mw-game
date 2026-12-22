@@ -9,7 +9,7 @@ const AIR_REACH = 1500.;
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
-    let clouds = cloud_shade(p);
+    let clouds = max(cloud_gap(p), 0.14 * day.cloud.w * under_clouds());
     if g.shadow.x < 0.5 { return clouds; }
     let l = g.light_vp * vec4(p, 1.);
     let s = vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - 0.002);
@@ -99,10 +99,10 @@ fn slit(p: vec3<f32>) -> f32 {
     let warm = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w);
     level = mix(level, day.main_light.rgb * 0.30, 0.65 * warm);
     // 厚云底下的雾不会比云亮。
-    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), vec3(0.34, 0.42, 0.52), day.cloud.w);
+    let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), 0.42 * overcast_tint(), day.cloud.w);
     let c = dot(dir, g.sun.xyz);
     // 对着光看雾最亮。
-    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(5., 14., day.cloud.w)), 0.55);
+    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(3.5, 14., day.cloud.w)), 0.55);
     let grey = day.cloud.w;
     let beam = through_grey(day.main_light.rgb) * phase;
     let jitter = air_jitter(cell);
