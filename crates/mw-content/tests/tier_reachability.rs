@@ -4,7 +4,8 @@ use std::collections::BTreeSet;
 
 /// 世界里直接挖得到、砍得到的原料。
 const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                   nickel_ore quartz ore_sulfur clay";
+                   nickel_ore quartz ore_sulfur clay grass \
+                   vault_ore_resonite vault_ore_resonite_charged";
 
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
 const REACHABLE_TIER: u8 = 5;
@@ -203,5 +204,57 @@ fn early_machines_use_linkages_instead_of_relays() {
                 r.id
             );
         }
+    }
+}
+
+/// 机器壳用自己时代的金属：早的不能要后面的料，晚的不能还用铁。
+#[test]
+fn shells_are_built_from_the_metal_of_their_era() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let plate = |out: &str| -> String {
+        let r = recipes.get(&format!("shardm_shell_{out}")).unwrap();
+        r.ingredients()
+            .iter()
+            .map(|s| items.get(s.item).key.clone())
+            .find(|k| k.contains("plate"))
+            .unwrap()
+    };
+    for (k, want) in [
+        ("smelter_controller_t3", "iron_plate"),
+        ("electrolyzer_t3", "iron_plate"),
+        ("transformer_t3", "iron_plate"),
+        ("centrifuge_t2", "plate_aluminum"),
+        ("gas_generator_t1", "plate_aluminum"),
+        ("electrolyzer_t4", "plate_aluminum"),
+        ("fission_core_controller_t3", "plate_titanium"),
+        ("culture_controller_t2", "plate_titanium"),
+        ("chem_controller_t5", "plate_titanium"),
+        ("wafer_stepper_t5", "plate_titanium"),
+    ] {
+        assert_eq!(plate(k), want, "{k}");
+    }
+}
+
+/// 库网从信息时代起：硅片只能由硅晶锭来，而且整条线从矿石开始能走通（压印机不能先要自己压的东西）。
+#[test]
+fn vault_network_waits_for_silicon_and_can_be_started() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let makers = recipes.makers(items.id("vault_silicon").unwrap());
+    assert_eq!(makers.len(), 1);
+    assert_eq!(
+        items.get(makers[0].ingredients()[0].item).key,
+        "boule_silicon"
+    );
+    let have = reachable();
+    for k in [
+        "vault_stamper",
+        "vault_proc_path",
+        "vault_proc_orch",
+        "vault_term",
+        "vault_term_craft",
+        "vault_disk_4",
+        "vault_assembler",
+    ] {
+        assert!(have.contains(k), "从原料够不到 {k}");
     }
 }

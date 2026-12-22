@@ -31,6 +31,11 @@ impl Renderer {
         crate::GpuMemory::of(&self.screen.device)
     }
 
+    /// 交给别的线程去清点显存，不占主线程。
+    pub fn memory_probe(&self) -> crate::MemoryProbe {
+        crate::MemoryProbe::new(&self.screen.device)
+    }
+
     /// 不透明和半透明区块网格页各自的占用；没有体素渲染器时为 `None`。
     pub fn chunk_pages(&self) -> Option<[crate::PageUse; 2]> {
         self.voxel.as_ref().map(|v| v.page_use())
@@ -96,6 +101,11 @@ impl Renderer {
     /// 上一帧用的超分算法；没走时域超分时为 `None`。
     pub fn upscale_method(&self) -> Option<UpscaleMethod> {
         self.stage.method()
+    }
+
+    /// 刚画的这一帧的扩张运动、可信度和上一帧深度，供插帧一类的功能读取。
+    pub fn upscale_guides(&self) -> Option<crate::Guides<'_>> {
+        self.stage.guides()
     }
 
     /// 选了厂商算法却改用通用算法的原因。

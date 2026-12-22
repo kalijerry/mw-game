@@ -25,6 +25,7 @@ mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
 mod groups;
+mod hand_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
@@ -34,6 +35,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod tool_recipes;
+mod vault_silicon;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
@@ -243,12 +245,9 @@ pub fn append_shard_items(
             }
             let prefix = if prov { PROVISIONAL_PREFIX } else { "shard_" };
             let id = format!("{prefix}{}_{}", out.0, recipes.len());
-            let ins: Vec<Value> = inputs
-                .iter()
-                .map(|(k, n)| json!({"item": k, "count": n}))
-                .collect();
-            recipes.push(json!({"id": id, "station": station,
-                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
+            recipes.push(hand_recipes::row(
+                &id, &station, &inputs, &out, time, energy,
+            ));
         }
     }
     // 机器壳放置物品的暂定配方，接在机器配方之后；引用物品以追加后的整张表为准。
@@ -259,8 +258,7 @@ pub fn append_shard_items(
     report.ore_recipes = ore.len();
     recipes.extend(ore);
     recipes.extend(source_recipes(&all_known));
-    recipes.extend(solar_recipes(&all_known));
-    recipes.extend(battery_recipes(&all_known));
+    recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);
@@ -296,5 +294,5 @@ pub fn append_shard_items(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    Ok(report)
+    vault_silicon::press_from_boules(catalog, &all_known).map(|()| report)
 }

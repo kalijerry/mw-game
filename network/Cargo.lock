@@ -705,6 +705,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -835,6 +843,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-research",
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-plant-hall",
@@ -1300,8 +1309,11 @@ dependencies = [
  "mw-actions",
  "mw-camera",
  "mw-circuit",
+ "mw-command",
  "mw-console-gateway",
+ "mw-construct",
  "mw-crashdump",
+ "mw-crew",
  "mw-factory-host",
  "mw-items",
  "mw-journal",

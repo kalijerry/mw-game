@@ -34,6 +34,7 @@
 
 pub mod apiary;
 pub mod campus;
+mod chip_hall;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
@@ -41,6 +42,7 @@ pub mod drawer_hub;
 pub mod drawers;
 pub mod endgame;
 pub mod factory;
+pub mod farm;
 pub mod fauna;
 pub mod fluid_cells;
 pub mod frequency;
@@ -64,8 +66,10 @@ pub mod reactors;
 pub mod report;
 pub mod resolver;
 pub mod routing;
+pub mod running_hall;
 pub mod smelting;
 pub mod sorting;
+mod steel_hall;
 pub mod tower;
 pub mod vacuum;
 pub mod vault;

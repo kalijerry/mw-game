@@ -80,8 +80,8 @@ pub enum AuthorityCommand {
         /// 工作犬的生物编号。
         actor_id: u64,
     },
-    /// 船：`op` 0 在 `pos_mm` 放一条（扣手持物），1 上船，2 下船，3 收回背包。
-    /// 划船由客户端算，服务端按乘坐者通过校验的位姿挪船。
+    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。
+    /// 驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
     Boat {
         /// 操作号。
         op: u8,
@@ -89,6 +89,13 @@ pub enum AuthorityCommand {
         id: u64,
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
+    },
+    /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
+    Crew {
+        /// 指挥台方块的世界坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_crew::Order,
     },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
@@ -123,6 +130,13 @@ pub enum AuthorityCommand {
     Interact {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
+    },
+    /// 给一片芯片装上框里的电路，或与另一片芯片一样的内容。规则见 `mw_circuit::Site::fill`。
+    Chip {
+        /// 芯片的世界坐标。
+        pos: [i32; 3],
+        /// 内容从哪来，坐标都在玩家所在的维度。
+        from: mw_circuit::ChipSource,
     },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
@@ -222,7 +236,9 @@ impl AuthorityCommand {
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
             | Self::Vault { pos, .. }
-            | Self::Container { pos, .. } => chunk_of_block(pos),
+            | Self::Chip { pos, .. }
+            | Self::Container { pos, .. }
+            | Self::Crew { post: pos, .. } => chunk_of_block(pos),
         }
     }
 
@@ -266,7 +282,9 @@ impl AuthorityCommand {
             | Self::Use { .. }
             | Self::Factory { .. }
             | Self::Vault { .. }
-            | Self::Container { .. } => Some(self.chunk_pos()),
+            | Self::Chip { .. }
+            | Self::Container { .. }
+            | Self::Crew { .. } => Some(self.chunk_pos()),
         }
     }
 

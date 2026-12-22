@@ -8,6 +8,7 @@ mod block_table;
 mod boundary;
 mod boundary_dims;
 mod cargo_query;
+mod cart_codec;
 mod chat;
 mod chat_hub;
 mod chest_query;
@@ -17,6 +18,7 @@ mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
 mod circuit;
+mod circuit_chip;
 #[cfg(test)]
 mod circuit_tests;
 mod client;
@@ -58,8 +60,8 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
-mod exec_boat;
 mod exec_craft;
+mod exec_crew;
 mod exec_factory;
 mod exec_intent;
 mod exec_inv;
@@ -71,6 +73,7 @@ mod exec_srv;
 mod exec_throw;
 mod exec_upgrade;
 mod exec_vault;
+mod exec_vehicle;
 mod face_codec;
 mod factory;
 mod factory_look;
@@ -107,6 +110,7 @@ mod players;
 mod players_io;
 mod treasure;
 mod vault_query;
+pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
 mod policy;
@@ -142,6 +146,7 @@ pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
 pub(crate) use cargo_query::CARGO_REQUEST;
 pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
+pub use cart_codec::{decode_carts, encode_carts, MAX_CARTS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
@@ -162,8 +167,9 @@ pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
-pub use mw_factory_host::CargoMark;
+pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::FaceMark;
+pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,

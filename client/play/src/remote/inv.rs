@@ -64,7 +64,7 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
-    /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
+    /// 载具命令：放船（`op` 0）、上（1）、下（2）、收（3）、放矿车（4）。
     Boat {
         /// 操作号。
         op: u8,
@@ -72,6 +72,13 @@ pub enum RemoteCmd {
         id: u64,
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
+    },
+    /// 指挥台上的工程命令，结论与进展由服务端用聊天栏告知。
+    Crew {
+        /// 指挥台方块坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_crew::Order,
     },
     /// 箱包互转或光标点选箱格。
     Container {
@@ -98,6 +105,13 @@ pub enum RemoteCmd {
     Interact {
         /// 方块坐标。
         pos: [i32; 3],
+    },
+    /// 给一片信号芯片装内容，由服务端裁决。
+    Chip {
+        /// 芯片坐标。
+        pos: [i32; 3],
+        /// 内容从哪来。
+        from: mw_circuit::ChipSource,
     },
     /// 睡在 `bed` 处的床上。
     Sleep {
@@ -155,12 +169,16 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } | Self::ToolUse { .. } | Self::Interact { .. } => {
-                Tell::Fail
-            }
+            Self::Eat { .. }
+            | Self::Door { .. }
+            | Self::ToolUse { .. }
+            | Self::Interact { .. }
+            | Self::Chip { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
-            Self::Boat { op: 0 | 3, .. } => Tell::Fail,
+            Self::Boat {
+                op: 0 | 3 | 4 | 5, ..
+            } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,

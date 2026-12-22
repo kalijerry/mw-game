@@ -3,12 +3,16 @@
 //! 只给稳定键和数值，文字由客户端本地化；按钮是一条站点命令（操作名与参数）。
 //! 新增一种站点时在 [`describe_site`] 里登记自己的描述函数。
 
+#[cfg(feature = "magic")]
+mod altar;
 #[cfg(feature = "blocks")]
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "research")]
+mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
 #[cfg(feature = "magic")]
@@ -98,6 +102,8 @@ pub fn has_site_page(block: &str) -> bool {
     match block {
         #[cfg(feature = "culture")]
         crate::LAB_TERMINAL_BLOCK => true,
+        #[cfg(feature = "research")]
+        crate::RESEARCH_BOARD_BLOCK => true,
         #[cfg(feature = "farm")]
         b if farm::is_block(b) => true,
         #[cfg(feature = "blocks")]
@@ -110,6 +116,8 @@ pub fn has_site_page(block: &str) -> bool {
         }
         #[cfg(feature = "magic")]
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
+        #[cfg(feature = "magic")]
+        mw_mod_magic::ALTAR_BLOCK => true,
         #[cfg(feature = "plant")]
         b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
@@ -140,6 +148,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
         return Some(page);
     }
     #[cfg(feature = "magic")]
+    if let Some(page) = altar::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
     if let Some(page) = infusion::describe(sim, pos) {
         return Some(page);
     }
@@ -149,6 +161,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = research::page(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "research")]
+    if let Some(page) = industry_research::describe(sim, pos) {
         return Some(page);
     }
     let _ = (sim, pos);

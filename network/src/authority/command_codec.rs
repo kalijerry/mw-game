@@ -114,11 +114,18 @@ impl AuthorityCommand {
                 put_pos(&mut out, pos);
                 Ok(out)
             }
+            Self::Chip { pos, from } => Ok(super::circuit_chip::encode_command(pos, from)),
             Self::Factory { .. } => self.encode_factory(),
             Self::Vault { pos, op } => {
                 let mut out = vec![20];
                 put_pos(&mut out, pos);
                 out.extend(op.encode());
+                Ok(out)
+            }
+            Self::Crew { post, order } => {
+                let mut out = vec![22];
+                put_pos(&mut out, post);
+                out.extend(order.encode());
                 Ok(out)
             }
             Self::Intent { .. } => self.encode_intent(),
@@ -250,13 +257,21 @@ impl AuthorityCommand {
                 })
             }
             21 => {
-                ensure!(input.len() == 21 && input[0] <= 3, "bad boat command");
+                ensure!(input.len() == 21 && input[0] <= 5, "bad boat command");
                 Ok(Self::Boat {
                     op: input[0],
                     id: u64::from_le_bytes(input[1..9].try_into()?),
                     pos_mm: read_pos(&input[9..])?,
                 })
             }
+            22 => {
+                ensure!(input.len() > 12, "truncated crew command");
+                Ok(Self::Crew {
+                    post: read_pos(&input[..12])?,
+                    order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
+            23 => super::circuit_chip::decode_command(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }

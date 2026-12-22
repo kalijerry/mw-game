@@ -1087,6 +1087,10 @@
       "texture": "item/carpet_yellow"
     },
     {
+      "key": "base:cart",
+      "texture": "item/cart"
+    },
+    {
       "key": "base:casing_t1",
       "texture": "item/parcel"
     },
@@ -1205,6 +1209,10 @@
     {
       "key": "base:cell_t3_empty",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:chair",
+      "texture": "item/chair"
     },
     {
       "key": "base:chalk",
@@ -1969,6 +1977,10 @@
     {
       "key": "base:culture_sample",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:curtain",
+      "texture": "item/curtain"
     },
     {
       "key": "base:cut_tool_t1",
@@ -3665,6 +3677,10 @@
     {
       "key": "base:harmony_wood_sapling",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:hatch_wood",
+      "texture": "item/hatch_wood"
     },
     {
       "key": "base:herb_bundle",
@@ -5931,6 +5947,14 @@
       "texture": "item/rack_unit_process_8"
     },
     {
+      "key": "base:rail",
+      "texture": "item/rail"
+    },
+    {
+      "key": "base:rail_booster",
+      "texture": "item/rail_booster"
+    },
+    {
       "key": "base:raw_fish",
       "texture": "item/raw_fish"
     },
@@ -6367,6 +6391,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:saddle",
+      "texture": "item/saddle"
+    },
+    {
       "key": "base:salt",
       "texture": "item/salt"
     },
@@ -6667,6 +6695,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:signal_chip",
+      "texture": "item/signal_chip"
+    },
+    {
       "key": "base:signal_compare",
       "texture": "item/signal_compare"
     },
@@ -6689,6 +6721,10 @@
     {
       "key": "base:signal_latch",
       "texture": "item/signal_latch"
+    },
+    {
+      "key": "base:signal_pin",
+      "texture": "item/signal_pin"
     },
     {
       "key": "base:signal_wire",
@@ -7125,6 +7161,10 @@
     {
       "key": "base:syrup_maple",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:table",
+      "texture": "item/table"
     },
     {
       "key": "base:tailings",
