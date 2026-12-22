@@ -2,13 +2,14 @@
 // 另一块，就是穿过了一道裂纹。换块的地方才算，所以看到的是连续的面，不是一层层错开的线。
 const CRACK_STEPS = 22;
 const CRACK_DEEP = 2.4;   // 看进去多深
-const CRACK_FAR = 40.;    // 这么远以外只留平均的发白
+const CRACK_FAR = 40.;    // 这么远以外不再往里看，只留平均的发白
+const LINE_FAR = 110.;    // 冰面上的裂口看得到多远
 const BUBBLE_CELL = 0.34;
 
 struct Block {
     id: vec2<i32>,
     next: vec2<i32>,
-    gap: f32, // 离最近那条边的远近，正比于格数
+    gap: f32, // 离最近那条边多远
 }
 
 // `p` 落在哪一小块里。
@@ -18,23 +19,29 @@ fn block_at(p: vec2<f32>) -> Block {
     var b = Block(cell, cell, 0.);
     var one = 9.;
     var two = 9.;
+    var centre = vec2(0.);
+    var other = vec2(0.);
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
             let c = cell + vec2(x, y);
             let seed = vec2(cell_hash(c), cell_hash(c + vec2(371, 113)));
-            let d = distance(vec2(f32(x), f32(y)) + 0.1 + 0.8 * seed, f);
+            let at = vec2(f32(x), f32(y)) + 0.1 + 0.8 * seed;
+            let d = distance(at, f);
             if d < one {
                 two = one;
                 b.next = b.id;
+                other = centre;
                 one = d;
+                centre = at;
                 b.id = c;
             } else if d < two {
                 two = d;
                 b.next = c;
+                other = at;
             }
         }
     }
-    b.gap = two - one;
+    b.gap = (two * two - one * one) / (2. * max(distance(centre, other), 1e-3));
     return b;
 }
 
@@ -54,27 +61,35 @@ fn crack_plan(p: vec3<f32>, size: f32) -> vec2<f32> {
     return (p.xz + bend + ragged) / size;
 }
 
-// 两块之间的裂纹有多明显：一半没裂开，其余深浅不一，往深处渐渐没了。
+// 两块之间的裂纹有多明显：有的没裂开，其余深浅不一，往深处渐渐没了。
 fn crack_shown(a: vec2<i32>, b: vec2<i32>, p: vec3<f32>, deep: f32) -> f32 {
     let pair = a + b;
-    let luck = cell_hash(pair * 3 + vec2(7, 59));
+    // 成片地裂：有的地方密，有的地方整块完好，铺满一片湖也不像渔网。
+    let luck = cell_hash(pair * 3 + vec2(7, 59)) + 1.3 * (smooth_noise(p.xz * 0.11 + 5.) - 0.55);
     let long = 0.35 + 1.9 * cell_hash(pair * 5 + vec2(211, 23));
     let streak = smooth_noise(vec2((p.x + p.z) * 5., p.y * 1.7));
-    return smoothstep(0.42, 0.75, luck) * (1. - smoothstep(0.1, 1., deep / long)) * (0.15 + 0.85 * streak);
+    return smoothstep(0.3, 0.6, luck) * (1. - smoothstep(0.1, 1., deep / long)) * (0.4 + 0.6 * streak);
 }
 
 // 冰里的花纹按贴图的像素格来画：落在同一格里的像素都从格子中心往里看，看到的是同一样东西。
 struct Texel {
     own: vec3<f32>,  // 格子中心，在冰自己的空间里
     wide: f32,       // 一格多宽
+    coarse: f32,     // 放粗了几倍
 }
 
-// `n` 是面朝哪边，`fine` 是一格方块上画几个像素。像素比屏幕还细时成倍放粗，远处才不会闪。
+// `n` 是面朝哪边，`fine` 是一格方块上画几个像素，`width` 是屏幕像素的长边盖住几格。
+// 像素比屏幕还细时成倍放粗，远处才不会闪；两档之间一格一格地换，看不到分界线。
 fn texel_of(p: vec3<f32>, n: vec3<f32>, fine: f32, width: f32) -> Texel {
-    let coarser = exp2(ceil(max(log2(width * fine * 1.4), 0.)));
-    let per = max(fine / coarser, 1.);
+    let level = min(max(log2(width * fine) + 0.5, 0.), log2(fine));
+    let low = floor(level);
+    let big = vec3<i32>(floor(p * fine / exp2(low + 1.) + 1e-3));
+    let flat_big = select(select(big.xy, big.zy, abs(n.x) > 0.5), big.xz, abs(n.y) > 0.5);
+    let up = cell_hash(flat_big + vec2(83, 47)) < smoothstep(0.1, 0.9, level - low);
+    let coarser = min(exp2(low + select(0., 1., up)), fine);
+    let per = fine / coarser;
     let snapped = (floor(p * per + 1e-3) + 0.5) / per;
-    return Texel(mix(snapped, p, abs(n)), 1. / per);
+    return Texel(mix(snapped, p, abs(n)), 1. / per, coarser);
 }
 
 // 冰面上薄薄的霜：一片一片，分几档深浅，边上带零散的像素。
@@ -82,7 +97,7 @@ fn frost_at(t: Texel, n: vec3<f32>) -> f32 {
     let q = select(select(t.own.xy, t.own.zy, abs(n.x) > 0.5), t.own.xz, abs(n.y) > 0.5);
     let patches = 0.65 * smooth_noise(q * 0.9 + 31.) + 0.35 * smooth_noise(q * 3.1);
     let loose = cell_hash(vec2<i32>(floor(q / t.wide))) - 0.5;
-    return floor(clamp((patches - 0.42) * 2.6 + loose * 0.35, 0., 0.99) * 4.) / 3.;
+    return floor(clamp((patches - 0.42) * 2.6 + loose * 0.35 / t.coarse, 0., 0.99) * 4.) / 3.;
 }
 
 struct Inner {
@@ -94,25 +109,28 @@ struct Inner {
 fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, away: f32) -> Inner {
     var o = Inner(0., 1.);
     let seen = 1. - smoothstep(CRACK_FAR * 0.5, CRACK_FAR, away);
+    let lines = 1. - smoothstep(LINE_FAR * 0.4, LINE_FAR, away);
     let reach = min(path, CRACK_DEEP);
-    if seen > 0. && reach > 0. {
+    if lines > 0. && reach > 0. {
         for (var layer = 0; layer < 2; layer++) {
             let size = select(0.85, 2.7, layer == 0);
-            let strength = select(0.05, 0.17, layer == 0) * seen;
+            let full = select(0.05, 0.17, layer == 0);
+            let strength = full * seen;
+            if seen <= 0. && layer == 1 { break; }
             var last = block_at(crack_plan(start, size));
             // 冰面上露出来的裂口是一条亮线。
-            // 正好一格像素宽，不做渐变，和方块贴图一样是一格格画出来的。
-            let line = step(last.gap * size, width * 1.1) * min(1., 0.034 / max(width, 1e-4));
-            let open = line * crack_shown(last.id, last.next, start, 0.) * strength * 4.;
+            // 大约一格像素宽，不做渐变，和方块贴图一样是一格格画出来的。
+            let line = step(last.gap * size, width * 0.55) * min(1., pow(0.05 / max(width, 1e-4), 0.6));
+            let open = line * crack_shown(last.id, last.next, start, 0.) * full * select(seen, lines, layer == 0) * 4.;
             o.white += o.left * open;
             o.left *= 1. - open;
             let across = max(length(dir.xz), 0.12);
             let steps = select(CRACK_STEPS / 2, CRACK_STEPS, layer == 0);
-            var before = 0.;
+            var before = select(reach, 0., seen > 0.);
             for (var k = 1; k <= steps; k++) {
                 if before >= reach { break; }
                 // 离边还远就大步走，走到边上再细走：既不漏掉小块，也不用抖动去遮。
-                let t = min(before + max(last.gap * size * 0.45 / across, reach / f32(steps) * 0.3), reach);
+                let t = min(before + max(last.gap * size * 0.9 / across, reach / f32(steps) * 0.3), reach);
                 let now = block_at(crack_plan(start + dir * t, size));
                 if any(now.id != last.id) {
                     // 两头离边各多远，按比例找到穿过去的地方。
@@ -126,9 +144,11 @@ fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, 
                 before = t;
             }
         }
-        let foam = bubbles(start, dir, reach, fade, width) * seen;
-        o.white += o.left * foam;
-        o.left *= 1. - foam;
+        if seen > 0. {
+            let foam = bubbles(start, dir, reach, fade, width) * seen;
+            o.white += o.left * foam;
+            o.left *= 1. - foam;
+        }
     }
     let haze = 0.05 * (1. - seen) * min(path, 1.);
     o.white += haze;

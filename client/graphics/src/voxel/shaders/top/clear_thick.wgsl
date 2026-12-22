@@ -34,7 +34,6 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let ahead = ahead_of(i.clip.z);
     let far_x = dpdx(ahead);
     let far_y = dpdy(ahead);
-    let width = sqrt(max(length(cross(x, y)), 1e-10));
     let mark = marks_at(vec2<i32>(i.clip.xy));
     let slack = 0.01 + 0.002 * ahead;
     if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
@@ -44,7 +43,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
 
     var s: Slab;
     if medium > 0u {
-        s = ice_body(i, shown, media.items[medium], mark, width, vec4(x, far_x), vec4(y, far_y));
+        s = ice_body(i, shown, media.items[medium], mark, vec4(x, far_x), vec4(y, far_y));
     } else {
         s = pane(i, shown, i.normal);
     }

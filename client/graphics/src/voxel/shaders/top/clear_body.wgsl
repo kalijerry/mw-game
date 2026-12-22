@@ -66,7 +66,7 @@ fn through_ice(i: Thick, leave: vec3<f32>, on_far: f32, dir: vec3<f32>, blur: f3
     return textureSampleLevel(behind_color, wave_sampler, uv, log2(max(blur * size.x, 1.))).rgb;
 }
 
-fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, width: f32, x: vec4<f32>, y: vec4<f32>) -> Slab {
+fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: vec4<f32>, y: vec4<f32>) -> Slab {
     let first_exit = mark.x;
     let far = length(i.near);
     let dir = i.near / far;
@@ -77,7 +77,9 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let ahead = ahead_of(i.clip.z);
     let stretch = far / ahead;
     let c = max(-dot(dir, i.normal), 0.03);
-    let texel = texel_of(i.own, own_normal, f32(textureDimensions(details).x >> u32(drawn_level(i.tile))), width / c);
+    // 只看离得多远、斜到什么程度，原地转头时不变。
+    let pixel = far * length(lens.down.xyz) / f32(textureDimensions(behind_color).y) / c;
+    let texel = texel_of(i.own, own_normal, f32(textureDimensions(details).x >> u32(drawn_level(i.tile))), pixel);
     let n = turn * ice_waves(texel.own, own_normal, far, c);
     let texel_dir = refract(normalize(i.near + turn * (texel.own - i.own)), i.normal, INTO_ICE) * turn;
 
@@ -118,13 +120,14 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
 
     // 贴图里不透明的地方是表面的霜，盖在上面。
     let rime = max(smoothstep(0.7, 0.98, shown.a) * 0.3, 0.13 * frost_at(texel, own_normal) * (1. - smoothstep(30., 70., far)));
-    let skin = albedo(shown.rgb) * (around + sun * facing);
+    // 霜是冷白的；只取贴图的明暗，带上它的颜色会显得发褐。
+    let skin = dot(albedo(shown.rgb), vec3(0.2126, 0.7152, 0.0722)) * vec3(0.90, 1.01, 1.10) * (around + sun * facing);
 
     // 反光：先在画面里找，找不到看天空；洞里没有天，按四周的光算。
     let v = -dir;
     let m = 1. - max(dot(n, v), 0.);
     // 冰块的棱角磨圆了，朝着四面八方反光，是一道亮边；薄到快没了的地方就是棱。
-    let brink = exp(-path * 16.) * step(leave_at + 0.02 * ahead, floor_at) * (1. - smoothstep(10., 50., far));
+    let brink = exp(-floor(path / texel.wide) * texel.wide * 16.) * step(leave_at + 0.02 * ahead, floor_at) * (1. - smoothstep(10., 50., far));
     let shine = max((ICE_MIRROR + (1. - ICE_MIRROR) * m * m * m * m * m) * (1. - 0.6 * rime), 0.4 * brink);
     var r = reflect(dir, n);
     r = normalize(r + i.normal * max(0.02 - dot(r, i.normal), 0.));
@@ -168,7 +171,7 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let echoed = left * back * turned;
     left *= 1. - back;
     let beyond = max(floor_at - leave_at, 0.) * stretch;
-    let blur = min(cloud * path, 1.5) * 0.06 * min(path + beyond, 6.) / max(ahead, 0.5);
+    let blur = min(cloud * path, 1.5) * 0.025 * min(path + beyond, 6.) / max(ahead, 0.5);
     let moved = through_ice(i, i.near + bent * path, min(beyond, 400.), dir, blur, smoothstep(0.05, 0.4, c));
     let old = textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb;
     var add = echoed + left * max(moved - old, vec3(0.));
