@@ -136,6 +136,7 @@ pub fn shoot(
         let [dust, heaps, veils] = at.mood;
         sky.mood = Mood { dust, heaps, veils };
     }
+    view::set_submerged(&mut gpu, &game, eye);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default());
