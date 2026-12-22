@@ -1,5 +1,8 @@
 //! 单机世界阶段钩子表：按阶段装配底座钩子、可选工厂钩子、库网钩子与自定义包钩子。
 
+#[cfg(feature = "factory")]
+pub(crate) mod beat;
+
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::pack::PACKS_ID;
 use crate::production::PlayState;
@@ -46,10 +49,11 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
-        let broken = f.physics(&mut p.actions.terrain, f.terrain_events, t);
+        // 爆炸与物理轮流推进，炸开的格子下一帧以方块事件回到其他各域。
+        let (broken, blown) = f.physics(&mut p.actions.terrain, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
-        !f.events.is_empty()
+        blown || !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
         let world = f.streamer.world();
@@ -162,32 +166,38 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         hooks.push(Hook(id, Commands, |_, _, _| false));
     }
     hooks.push(Hook(mw_mod_fluidfield::FLUIDFIELD_ID, PreSim, |p, _, t| {
+        let Some((_, first)) = p.beat.stops(t).and_then(|mut s| s.next()) else {
+            return false;
+        };
         p.factory
             .as_ref()
             .and_then(|f| f.industry.wells.as_ref())
-            .is_some_and(|w| w.settle_to(t.to))
+            .is_some_and(|w| w.settle_to(first))
     }));
     hooks.push(Hook(mw_mod_machine::MACHINE_ID, Sim, |p, f, t| {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        let phase = f.times.substeps();
-        if let Err(e) = factory.advance_scheduled(t.to - t.from, f.industry_pool, phase) {
-            eprintln!("工场推进失败：{e}");
-        }
-        let crafted = factory.craft_sites(
-            f.streamer.world(),
-            &mut crate::factory_state::ChestsAdapter {
-                chests: &mut p.base.chests,
-                ports: p.base.locks.ports().clone(),
-                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
-            },
-        );
-        // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
-        let edits = factory.take_block_edits(f.streamer.world());
-        let edited = !edits.is_empty();
-        for (pos, block) in edits {
-            f.streamer.world_mut().set_block(pos, block);
+        let mut changed = !f.events.is_empty();
+        for (ms, _) in p.beat.take(t).into_iter().flatten() {
+            let phase = f.times.substeps();
+            if let Err(e) = factory.advance_scheduled(ms, f.industry_pool, phase) {
+                eprintln!("工场推进失败：{e}");
+            }
+            let crafted = factory.craft_sites(
+                f.streamer.world(),
+                &mut crate::factory_state::ChestsAdapter {
+                    chests: &mut p.base.chests,
+                    ports: p.base.locks.ports().clone(),
+                    vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+                },
+            );
+            // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
+            let edits = factory.take_block_edits(f.streamer.world());
+            changed |= ms > 0 || crafted > 0 || !edits.is_empty();
+            for (pos, block) in edits {
+                f.streamer.world_mut().set_block(pos, block);
+            }
         }
         // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
         if let Some(models) = p.models.as_mut() {
@@ -196,6 +206,6 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");
-        edited || crafted > 0 || t.to != t.from || !f.events.is_empty()
+        changed
     }));
 }

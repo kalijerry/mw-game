@@ -56,6 +56,7 @@ mw-mod-player = { path = "../../crates/mw-mod-player" }
 mw-mod-terrain = { path = "../../crates/mw-mod-terrain" }
 mw-mod-vitals = { path = "../../crates/mw-mod-vitals" }
 mw-mod-physics = { path = "../../crates/mw-mod-physics" }
+mw-mod-blast = { path = "../../crates/mw-mod-blast" }
 mw-mod-environment = { path = "../../crates/mw-mod-environment" }
 mw-mod-actors = { path = "../../crates/mw-mod-actors" }
 mw-mod-containers = { path = "../../crates/mw-mod-containers" }
@@ -69,6 +70,11 @@ mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
+mw-motion = { path = "../../crates/mw-motion" }
+mw-ring = { path = "../../crates/mw-ring" }
+mw-space = { path = "../../crates/mw-space" }
+mw-space-store = { path = "../../crates/mw-space-store" }
+mw-space-walk = { path = "../../crates/mw-space-walk" }
 mw-transport = { path = "../../crates/mw-transport" }
 mw-player-store = { path = "../../crates/mw-player-store" }
 mw-stream = { path = "../stream" }

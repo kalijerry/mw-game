@@ -255,6 +255,21 @@
    }
   },
   {
+   "id": "shears",
+   "station": "workbench",
+   "shape": [
+    " I",
+    "I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "shears",
+    "count": 1
+   }
+  },
+  {
    "id": "furnace",
    "station": "workbench",
    "shape": [
@@ -507,6 +522,24 @@
    "output": {
     "item": "bed",
     "count": 1
+   }
+  },
+  {
+   "id": "charge",
+   "station": "workbench",
+   "shape": [
+    "SCS",
+    "CFC",
+    "SCS"
+   ],
+   "key": {
+    "S": "sulfur",
+    "C": "charcoal",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "charge",
+    "count": 4
    }
   },
   {

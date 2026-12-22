@@ -46,6 +46,7 @@ from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
 from pack_plant_parts import plant_part_tiles
 from pack_plant_plate import plate_tiles
+from pack_factory_shell import factory_tiles
 from pack_signal_blocks import signal_tiles
 from pack_small_models import small_tiles
 from pack_steam import steam_tiles
@@ -55,6 +56,7 @@ from pack_vault_icons import vault_icons
 from pack_vault_native import vault_tiles_native
 from pack_terrain import terrain_tiles, water_frames
 from pack_plants import plant_tiles
+from pack_charge import charge_tiles
 from pack_props import FLAT_ICONS, MODEL_ICONS, prop_tiles
 from pack_terrain_hd import terrain_tiles_hd
 from pack_tech_blocks import tech_tiles
@@ -94,6 +96,7 @@ def generate(out, size=16, repaint=None):
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
     legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **grove_tiles(), **fitting_tiles()}
+    legacy.update(charge_tiles())
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
     legacy.update(specialty_tiles(size))
@@ -109,6 +112,7 @@ def generate(out, size=16, repaint=None):
         **heavy_machine_tiles(size),
         **plant_part_tiles(size),
         **plate_tiles(size),
+        **factory_tiles(size),
         **steam_tiles(size),
         **camera_tiles(size),
         **command_tiles(size),
