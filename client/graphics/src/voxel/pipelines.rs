@@ -178,7 +178,7 @@ pub(crate) fn origin_layout(device: &Device) -> BindGroupLayout {
         label: Some("chunk origins"),
         entries: &[
             entry(0, BufferBindingType::Storage { read_only: true }),
-            entry(1, BufferBindingType::Uniform),
+            entry(super::spaces::PLACE_BINDING, BufferBindingType::Uniform),
         ],
     })
 }

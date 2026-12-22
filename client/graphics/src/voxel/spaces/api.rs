@@ -80,6 +80,16 @@ impl VoxelRenderer {
         }
     }
 
+    /// 最高档水面通道里的半透明方块，由远到近。`which` 选画水还是补画玻璃的那组绑定。
+    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+        for space in self.spaces.visible() {
+            if let Some(groups) = &space.water {
+                pass.set_bind_group(2, &groups[which], &[]);
+                space.record(pass, &self.translucent_arena, 1);
+            }
+        }
+    }
+
     /// 运动通道：只补画这一帧真的动了的格子，原点缓冲绑在第 1 组。
     pub(crate) fn draw_moved_spaces(&self, pass: &mut RenderPass<'_>) {
         for space in self.spaces.visible().rev() {

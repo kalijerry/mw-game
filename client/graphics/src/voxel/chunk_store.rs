@@ -98,6 +98,7 @@ impl VoxelRenderer {
 
     /// 把一个区块的网格放进大缓冲，还没有登记进任何区块表。
     pub(super) fn store(&mut self, device: &Device, m: &ChunkMesh) -> GpuChunk {
+        self.water.liquids.learn(&m.translucent, &self.layers);
         let (queue, layers) = (&self.queue, &self.layers);
         let (opaque, faces) =
             upload_opaque(&mut self.arena, device, queue, &m.opaque, layers).unzip();

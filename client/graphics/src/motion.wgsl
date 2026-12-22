@@ -16,7 +16,7 @@ struct Reprojection {
 @group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放，见 voxel/spaces.rs。静止世界的恒为单位矩阵。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
-@group(1) @binding(1) var<uniform> space: Space;
+@group(1) @binding(7) var<uniform> space: Space;
 
 // 物体一帧里移动超过这么多格，就当作前后不是同一个东西。
 const LEAP = 4.;

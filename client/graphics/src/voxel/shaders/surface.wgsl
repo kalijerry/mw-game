@@ -9,8 +9,9 @@
 // 每次绘制一个区块原点，用首实例编号取。
 @group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放：格子坐标到世界坐标，这一帧和上一帧。静止世界的恒为单位矩阵。
+// 编号让开 water.wgsl 在同一组里用的 1 到 6。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
-@group(2) @binding(1) var<uniform> space: Space;
+@group(2) @binding(7) var<uniform> space: Space;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
 @group(3) @binding(6) var far_map: texture_depth_2d;

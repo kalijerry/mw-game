@@ -129,7 +129,7 @@ impl VoxelRenderer {
         self.select_shadow_casters(device, queue, eye);
     }
 
-    fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+    pub(super) fn draw_sky(&self, pass: &mut RenderPass<'_>) {
         self.bind(pass, &self.active().sky);
         pass.draw(0..3, 0..1);
     }
@@ -149,7 +149,7 @@ impl VoxelRenderer {
         self.draw_rest(pass, timer, far);
     }
 
-    fn bind(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
+    pub(super) fn bind(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline) {
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);

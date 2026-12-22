@@ -1,5 +1,6 @@
 //! 格子来去、昼夜更替和慢慢停下时，影子不出错。每一条都曾经出过错。
-use super::scene::{cargo, load, open, place, shoot, ID};
+use super::difference;
+use super::scene::{cargo, load, open, place, pool, settled, shoot, ID};
 use glam::{DQuat, DVec3};
 use mw_graphics::voxel::{pack::Tier, ShadowPace};
 use mw_graphics::Renderer;
@@ -119,4 +120,37 @@ fn a_last_tiny_step_still_reaches_the_shadow() {
     load(&mut fresh);
     place(&mut fresh, turned(0.6007), false);
     assert!(shoot(&mut live) == shoot(&mut fresh));
+}
+
+/// 其他档的水面按格子坐标起伏，和直接放在世界里本来就差一点，不比。
+/// 最高档的水面自成一个通道，会动的格子要另外绑定；世界里一滴水都没有时也得画出来。
+#[test]
+fn water_in_a_grid_looks_the_same_as_water_in_the_world() {
+    let to = Placement {
+        at: DVec3::new(3., 21., 12.),
+        turn: DQuat::from_rotation_y(std::f64::consts::FRAC_PI_2),
+    };
+    let Some(mut gpu) = open(Tier::Top, false) else {
+        return;
+    };
+    let (voxels, device) = gpu.voxels().unwrap();
+    voxels.upload_space(device, ID, &pool());
+    place(&mut gpu, to, false);
+    shoot(&mut gpu);
+    let got = shoot(&mut gpu);
+    let mut still = open(Tier::Top, false).unwrap();
+    let (voxels, device) = still.voxels().unwrap();
+    voxels.upload(device, &settled(&pool(), to));
+    shoot(&mut still);
+    let want = shoot(&mut still);
+    let mut dry = pool();
+    dry[0].translucent = Default::default();
+    let mut bare = open(Tier::Top, false).unwrap();
+    let (voxels, device) = bare.voxels().unwrap();
+    voxels.upload(device, &settled(&dry, to));
+    shoot(&mut bare);
+    let (wet, _) = difference(&shoot(&mut bare), &want);
+    assert!(wet > 1000, "参照画面里应当看得见水：{wet}");
+    let (n, most) = difference(&got, &want);
+    assert!(n <= wet / 100, "{n} 个像素不同，最大 {most}");
 }

@@ -6,7 +6,10 @@ use mw_graphics::voxel::{
 };
 use mw_graphics::Renderer;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::{vertex::ChunkVertex, ChunkMesh, MeshPart, Placement, SpaceId};
+use mw_scene::voxel::{
+    vertex::{flags, ChunkVertex},
+    ChunkMesh, MeshPart, Placement, SpaceId,
+};
 use std::path::PathBuf;
 
 pub const ID: SpaceId = SpaceId(7);
@@ -83,6 +86,19 @@ pub fn cargo() -> Vec<ChunkMesh> {
             m
         })
         .collect()
+}
+
+/// 一池水：顶面带液体标志，侧面只有贴图和它相同。
+pub fn pool() -> Vec<ChunkMesh> {
+    let mut m = ChunkMesh {
+        revision: 1,
+        ..Default::default()
+    };
+    slab(&mut m.opaque, [1., 1., 2.], [15., 5., 13.], 1);
+    slab(&mut m.translucent, [1., 5., 2.], [15., 9., 13.], 3);
+    let tops = m.translucent.vertices.iter_mut().filter(|v| v.normal == 2);
+    tops.for_each(|v| v.flags = flags::LIQUID);
+    vec![m]
 }
 
 /// 把格子里的网格按摆放转成静止区块。顶点相对新区块的原点，可以超出 0..16。

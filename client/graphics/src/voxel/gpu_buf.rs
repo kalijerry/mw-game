@@ -163,7 +163,7 @@ pub(super) fn origin_bind_group(
                 resource: origins.as_entire_binding(),
             },
             BindGroupEntry {
-                binding: 1,
+                binding: super::spaces::PLACE_BINDING,
                 resource: place.as_entire_binding(),
             },
         ],

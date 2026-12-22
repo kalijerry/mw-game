@@ -19,7 +19,7 @@ struct Globals {
 // Where the grid these chunks belong to sits in the world, this frame and the
 // last. The identity for the still world.
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
-@group(2) @binding(1) var<uniform> space: Space;
+@group(2) @binding(7) var<uniform> space: Space;
 
 struct In {
     @location(0) pos: vec3<f32>,

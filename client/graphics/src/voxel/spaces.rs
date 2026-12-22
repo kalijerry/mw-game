@@ -27,7 +27,10 @@ pub use shadow::ShadowPace;
 /// 新格子的缓冲先按这么多个区块备，小载具不必占一大块。
 const FIRST_CHUNKS: u64 = 16;
 
-/// 第 2 组的第二项，布局与 `surface.wgsl`、`motion.wgsl` 的 `Space` 一致。
+/// 摆放在原点缓冲那一组里的绑定编号，着色器里写死同一个数。
+pub(super) const PLACE_BINDING: u32 = 7;
+
+/// [`PLACE_BINDING`] 的内容，布局与 `surface.wgsl`、`motion.wgsl` 的 `Space` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Place {
@@ -73,6 +76,8 @@ pub(super) struct Space {
     /// 缓冲里现在写着的摆放。
     written: Option<[Placement; 2]>,
     pub group: BindGroup,
+    /// 画水和补画玻璃用的两组，见 `water.rs`；原点缓冲或场景贴图换新后重建。
+    pub water: Option<[BindGroup; 2]>,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
 }
@@ -92,6 +97,7 @@ impl Space {
             selection: Selection::default(),
             casters: [(); 2].map(|()| Casters::new(mdi.then(|| args("space shadow indirect")))),
             group: gpu_buf::origin_bind_group(device, layout, origins.buffer(), &place_buffer),
+            water: None,
             origins,
             place_buffer,
             written: None,
@@ -139,6 +145,7 @@ impl Space {
         if grown {
             let origins = self.origins.buffer();
             self.group = gpu_buf::origin_bind_group(device, layout, origins, &self.place_buffer);
+            self.water = None;
         }
         let local = view_proj * place.matrix();
         let change = self
@@ -152,6 +159,11 @@ impl Space {
                 args.write_bytes(device, queue, bytemuck::cast_slice(&plan.cmds));
             }
         }
+    }
+
+    /// 着色器取顶点要的两份缓冲：区块原点和摆放。
+    pub fn buffers(&self) -> [&Buffer; 2] {
+        [self.origins.buffer(), &self.place_buffer]
     }
 
     fn record(&self, pass: &mut RenderPass<'_>, arena: &super::Arena, which: usize) {
@@ -207,6 +219,12 @@ impl Spaces {
     fn visible(&self) -> impl DoubleEndedIterator<Item = &Space> {
         let spaces = self.order.iter().filter_map(|id| self.all.get(id));
         spaces.filter(|s| s.selection.len() > 0)
+    }
+
+    /// 这一帧有没有半透明方块要画。
+    pub fn any_clear(&self) -> bool {
+        self.visible()
+            .any(|s| !s.selection.translucent.cmds.is_empty())
     }
 
     /// 看得见的区块数和绘制调用数。
