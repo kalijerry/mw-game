@@ -18028,7 +18028,6 @@
       "model": "faces"
     },
     "base:safe": {
-      "emission": 0.35,
       "faces": {
         "all": "metal_block"
       },

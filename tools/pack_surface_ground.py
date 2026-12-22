@@ -10,11 +10,13 @@ from pack_palette import vnoise_f
 from pack_surface_kinds import FACE, Art, patches
 
 
-def _glint(art, rate):
-    """Test for the few pixels that glint: mica, ice crystals, quartz grains. Never at the tile's border,
+def _glint(art, count):
+    """Test for the `count` pixels that glint: mica, ice crystals, quartz grains. Never at the tile's border,
     where a glint would repeat along the edge of every block."""
     seed, k = art.seed(), max(1, art.w // 16)
-    return lambda x, y: 0 < x // k < 15 and 0 < y // k < 15 and hash01(x // k, y // k, seed) < rate
+    inside = sorted((hash01(x, y, seed), x, y) for x in range(1, 15) for y in range(1, 15))
+    spots = {(x, y) for _, x, y in inside[:count]}
+    return lambda x, y: (x // k, y // k) in spots
 
 
 def _crumb(art, seed):
@@ -23,7 +25,7 @@ def _crumb(art, seed):
     return lambda x, y: round(2 * max(0, min(1, vnoise_f(x * k, y * k, seed, 1 if art.w > 16 else 2) * 1.4 - 0.2))) / 2
 
 
-def rock(depth, smooth, glint=0.02):
+def rock(depth, smooth, glint=4):
     """Worn rock. At 16 px the color noise is averaged and cut into broad terraces, darker ones lower.
     A larger tile is drawn with cracks: they sink a little, and the faces between them are rough."""
     def kind(tile):
@@ -40,22 +42,23 @@ def rock(depth, smooth, glint=0.02):
         flat = [[art.low if v is None else v for v in row] for row in art.light]
         soft = {(x, y): sum(flat[(y + k // 3 - 1) % h][(x + k % 3 - 1) % w] for k in range(9)) for y in range(h) for x in range(w)}
         order, level = sorted(soft.values()), dict.fromkeys(soft, 0)
-        for share in (0.55, 0.36, 0.2, 0.09):
+        for share in (0.5, 0.33, 0.17):
             cells = [at for at, v in soft.items() if v < order[int(len(order) * share)]]
             for group in patches(cells, w, h):
                 if len(group) >= 4:
                     for at in group:
-                        level[at] += 0.25
+                        level[at] += 1 / 3
 
         def pixel(x, y):
             down = level[x, y]
-            return 200 if down < 0.3 and shiny(x, y) else smooth + 44 * (1 - down), 0, 0, FACE - depth * down
+            return 200 if down < 0.4 and shiny(x, y) else smooth + 44 * (1 - down), 0, 0, FACE - depth * down
         return art.paint(pixel)
     return kind
 
 
 def soil(depth, smooth, wet=0.0):
-    """Earth: crumbs, and the drawn pits and roots a step deeper. The lowest `wet` share of it is wet."""
+    """Earth: crumbs, and the drawn pits and roots a step deeper. The lowest `wet` share of it is wet.
+    A tile finer than 16 px is a plain field with a few pebbles, so its crumbs change only the polish."""
     def kind(tile):
         art = Art(tile)
         rank, crumb = art.rank(3), _crumb(art, 937)
@@ -65,12 +68,12 @@ def soil(depth, smooth, wet=0.0):
             if art.light[y][x] < puddle:
                 return 215, 0, 0, FACE - depth
             c = crumb(x, y)
-            return smooth + 24 * (1 - c), 0, 0, FACE - depth * (0.6 * c + 0.4 * (rank[y][x] == 0))
+            return smooth + 24 * (1 - c), 0, 0, FACE - depth * (0.6 * c * (art.w <= 16) + 0.4 * (rank[y][x] == 0))
         return art.paint(pixel)
     return kind
 
 
-def ripples(depth, smooth, glint=0.03):
+def ripples(depth, smooth, glint=6):
     """Wind ripples of sand, two to a block, bent so that they do not look ruled. The slope is spread over
     many tiny steps: the renderer draws the wall of every step, and a tall one would show as a line."""
     def kind(tile):
@@ -85,7 +88,7 @@ def ripples(depth, smooth, glint=0.03):
     return kind
 
 
-def drifts(depth, smooth, glint=0.05):
+def drifts(depth, smooth, glint=9):
     """Soft mounds of snow, or the uneven cast of concrete."""
     def kind(tile):
         art, k = Art(tile), 16 / tile.width

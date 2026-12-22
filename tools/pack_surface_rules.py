@@ -5,7 +5,7 @@ import re
 from PIL import Image
 
 from pack_surface_ground import drifts, ripples, rock, soil, studded
-from pack_surface_kinds import brushed, flat, glowing, grain, hearth, jointed, lamp, paned, shell, strapped, tube
+from pack_surface_kinds import brushed, checkered, flat, glowing, grain, hearth, jointed, lamp, lit, paned, shell, strapped, tube
 from pack_tech_surfaces import tech_surface
 
 
@@ -14,16 +14,17 @@ def by_size(coarse, fine):
     return lambda tile: (coarse if tile.width <= 16 else fine)(tile)
 
 
-ROCK, CLOTH, GLASS = rock(46, 44), grain(16, 16, 3), flat(240)
+ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
+BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(46, 60, lift=8, vary=26, groove=8, fiber=7)
 NO_MAP = re.compile(r"water|lava|tag_icon_\d+")  # drawn by the water and lava passes, or an overlay of the plate below
 RULES = [(re.compile(p), kind) for p, kind in (
     # ground
-    (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|(slag|glassy)_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
-     r"|realm_ground_\d|regolith_t\d|vault_slate|coal_block|soot|biome_surface_riverbank", ROCK),
+    (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|slag_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
+     r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),
     (r"gravel|biome_surface_gravel_flat", by_size(ROCK, jointed(40, 40, joint=0.25, lift=20, vary=40))),
     (r"outcrop_.*|specialty_reef_.*|crystal_seed", studded(ROCK)),
-    (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_top|biome_surface_[a-z_]+_side", soil(20, 14)),
+    (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_(top|side)|biome_surface_[a-z_]+_side", soil(20, 14)),
     (r"silt|clay", soil(16, 60)),
     (r"biome_surface_wetland", soil(16, 40, wet=0.12)),
     (r"(red_)?sand", ripples(12, 30)),
@@ -34,24 +35,30 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
     (r"volcanic_glass|ice", flat(232)),
+    (r"glassy_rock", rock(24, 170)),
     # built
     (r"rubble|deco_aged_cobble", jointed(84, 44, joint=0.2, lift=26, vary=36, fiber=1)),
-    (r"brick|ruin_brick(_cracked)?|deco_(aged|stone|star_ceramic)_brick|vault_slate_brick|furnace_side|plant_plate_brick|deco_wall|ruin_(marker|stair)",
-     jointed(60, 56, lift=12, vary=50, fiber=1)),
+    (r"brick|ruin_brick|steam_boiler_side|deco_(aged|stone|star_ceramic)_brick|furnace_side|plant_plate_brick|deco_wall|ruin_(marker|stair)",
+     BRICK),
+    (r"ruin_brick_cracked", jointed(60, 56, joint=0.32, lift=12, vary=50, fiber=1)),
+    (r"vault_slate_brick", by_size(ROCK, BRICK)),
+    (r"kitchen_floor", checkered(44, 200)),
     (r"ruin_pillar_(side|top)|deco_dense_atlas_wall", jointed(40, 60, lift=4, vary=16, fiber=1)),
     (r"door_oak_upper", paned(WOOD)),
-    (r"sink_top", paned(flat(180))),
+    (r"sink_top", paned(flat(180), (3, 3, 13, 13))),
+    (r"door_steel_leaf", paned(brushed(48, 176), (4, 3, 12, 6))),
+    (r"tank_side", paned(shell(170), (5, 3, 13, 13))),
     (r"dark_wood", grain(40, 56, 3)),
     (r"chest(_copper)?_(front|side|top)", strapped(WOOD)),
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
-     r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|planter_bed_side|notice_board|louver"
+     r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
      r"|skep_(front|side)", WOOD),
-    (r"tile_ceramic|ceramic_tile|kitchen_floor|deco_(floor|glyph_floor)|vault_(slate_tile|floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
+    (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
-    (r"iron_block|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_steel_leaf|door_lock|ruin_door_t\d|floor_grate"
+    (r"iron_block|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
-    (r"bar_[a-z]+|iron_bar|grate_[a-z]+|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
+    (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
     (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window", GLASS),
     (r"carpet_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
@@ -75,12 +82,15 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"(fluid_)?pipe_t\d_glow|vault_line_trunk(_[a-z]+)?_glow", flat(230)),
     # machines
     (r"solar_panel_t1_top", flat(235)),
-    (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, lit=False)),
-    (r"steam_boiler_front", hearth(170, metal=255)),
-    (r"furnace_front|smelting_furnace_t1_front", hearth(80)),
-    (r"smelting_furnace_t1_(side|top)", shell(80, lit=False)),
+    (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
+    (r"plant_coil_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
+    (r"safe_front", shell(170, screens=False)),
+    (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
+    (r"steam_boiler_front", hearth(BRICK)),
+    (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
+    (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),
     (r"(assembler|battery|camera|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
-     r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1|safe)_(front|side|top)|vault_[a-z_]+|door_airlock|realm_gate_frame"
+     r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1)_(front|side|top)|vault_[a-z_]+|door_airlock|realm_gate_frame"
      r"|vault_(side|top)_[a-z]+", shell(170)),
 )]
 METAL_ORES = re.compile(r"ore_(chromium|copper|gold|iron|lead|nickel|tin|zinc)")

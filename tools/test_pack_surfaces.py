@@ -37,24 +37,33 @@ class Surfaces(unittest.TestCase):
 
     def test_lights_and_screens_glow(self):
         for name in ("industrial_lamp", "lamp_red", "torch_flame", "furnace_front", "cable_t0_glow", "cable_t7_glow", "vault_term_front",
-                     "plant_core_lit_top", "tech_stone_carved_gauge_violet", "generator_front"):
+                     "plant_core_lit_top", "ruin_door_t1", "ruin_door_t2", "ruin_door_t3", "tech_stone_carved_gauge_violet", "generator_front"):
             self.assertGreater(share(CLASSIC[name], "B", 80), 0.03, name)
             self.assertGreater(share(MODERN[name], "B", 80), 0.03, name)
 
+    def test_every_lit_block_shows_its_light(self):
+        for key, spec in BLOCKS.items():
+            if key.endswith("_lit") and "light" in spec:
+                faces = spec["faces"].values()
+                self.assertTrue(any(share(CLASSIC[t], "B", 80) > 0.02 for t in faces), key)
+                self.assertTrue(any(share(MODERN[t], "B", 80) > 0.02 for t in faces), key)
+
     def test_paint_metal_and_dark_lamps_do_not_glow(self):
         dark = ["lamp_off", "exp_lamp_off", "plant_core_top", "plant_core_front", "hazard", "gold_plaque", "chest_latch", "dye_yellow",
-                "carpet_yellow", "steam_tank_top", "tech_hull_shell_gold", "tech_hull_shell_violet", "copper_block", "ore_gold"]
+                "carpet_yellow", "steam_tank_top", "tech_hull_shell_gold", "tech_hull_shell_violet", "copper_block", "ore_gold", "safe_front"]
         for name in dark:
             self.assertEqual(share(CLASSIC[name], "B"), 0, name)
             self.assertEqual(share(MODERN[name], "B"), 0, name)
 
     def test_wood_and_stone_machines_are_not_metal(self):
-        for name in ("tech_timber_side", "tech_stone_side", "door_oak_lower", "furnace_front"):
+        for name in ("tech_timber_side", "tech_stone_side", "door_oak_lower", "furnace_front", "steam_boiler_side", "ruin_door_t1"):
             self.assertEqual(share(CLASSIC[name], "G"), 0, name)
+        for name in ("chest_front", "chest_side"):  # the modern chest has posts of wood where the classic one has straps
+            self.assertEqual(share(MODERN[name], "G"), 0, name)
 
     def test_metal_is_never_nearly_black(self):
         for name, img in CLASSIC.items():
-            if name.startswith("tech_") and share(img, "G"):
+            if share(img, "G"):
                 art = Image.open(TILES["default"] / (name + ".png")).convert("RGB")
                 bare = [p for p, m in zip(art.get_flattened_data() if hasattr(art, "get_flattened_data") else art.getdata(), img.getchannel("G").tobytes()) if m]
                 self.assertGreater(sum(max(p) for p in bare) / len(bare), 90, name)
@@ -65,6 +74,19 @@ class Surfaces(unittest.TestCase):
                 self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - 36, name)
             for name in ("sand", "red_sand", "snow", "dirt", "concrete", "stone"):  # neither blank nor ledges
                 self.assertTrue(5 <= 255 - found[name].getchannel("A").getextrema()[0] <= 50, name)
+
+    def test_plain_modern_ground_is_not_a_web_of_steps(self):
+        for name in ("dirt", "sand", "snow", "concrete"):
+            a = MODERN[name].getchannel("A")
+            size = a.width
+            steps = [abs(a.getpixel((x, y)) - a.getpixel(at)) >= 5 for y in range(size) for x in range(size) for at in ((x - 1, y), (x, y - 1)) if min(at) >= 0]
+            self.assertLess(sum(steps) / len(steps), 0.1, name)
+
+    def test_joints_are_where_they_are_drawn(self):
+        for found in (CLASSIC, MODERN):
+            for name in ("ruin_brick", "ruin_brick_cracked", "chest_front", "kitchen_floor"):
+                sunk = 1 - share(found[name], "A", 225)
+                self.assertTrue(0.08 < sunk < 0.5, (name, sunk))
 
     def test_no_tile_sits_in_a_pit(self):
         for found in (CLASSIC, MODERN):
@@ -98,10 +120,14 @@ class Surfaces(unittest.TestCase):
     def test_mixed_tiles_have_their_materials(self):
         for found in (CLASSIC, MODERN):
             self.assertGreater(share(found["door_oak_upper"], "R", 230), 0.05)  # panes
-            self.assertGreater(share(found["sink_top"], "R", 230), 0.2)  # water
-            self.assertTrue(0.1 < share(found["chest_front"], "G") < 0.5)  # straps on wood
+            self.assertTrue(0.2 < share(found["sink_top"], "R", 230) < 0.6)  # water inside a rim
+            self.assertLess(found["sink_top"].getchannel("A").getextrema()[0], 255)
+            for name in ("door_steel_leaf", "tank_side"):  # glass in metal
+                self.assertTrue(share(found[name], "R", 230) > 0.05 and share(found[name], "G") > 0.1, name)
             self.assertGreater(share(found["steam_boiler_front"], "B", 80), 0.02)  # fire in a brass case
             self.assertGreater(share(found["cable_t2_rail"], "G"), 0.1)
+
+        self.assertTrue(0.1 < share(CLASSIC["chest_front"], "G") < 0.5)  # straps on wood
 
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())

@@ -137,29 +137,62 @@ def brushed(depth, smooth, streak=26):
     return kind
 
 
-def paned(frame, glass=235, sunk=30):
-    """A frame, drawn by another kind, around clear or watery fields: panes of a door, water in a basin."""
+def paned(frame, box=None, glass=235, sunk=30):
+    """A frame, drawn by another kind, around clear or watery fields: panes of a door, water in a basin.
+    `box` is the field as x0, y0, x1, y1 on the 16 px grid; without one, the bluish pixels are the panes."""
     def kind(tile):
         base, art = frame(tile).load(), Art(tile)
 
         def pixel(x, y):
             r, _, b, _ = art.px[x, y]
-            return (glass, 0, 0, FACE - sunk) if b >= r + 8 else base[x, y]
+            u, v = x * 16 // art.w, y * 16 // art.h
+            clear = box[0] <= u < box[2] and box[1] <= v < box[3] if box else b >= r + 8
+            return (glass, 0, 0, FACE - sunk) if clear else base[x, y]
         return art.paint(pixel)
     return kind
 
 
 def strapped(body):
-    """A wooden chest: metal straps at the columns where `pack_chests` and the modern pack draw them."""
+    """A wooden chest between two straps. `pack_chests` draws them in metal at 16 px; the modern pack
+    draws darker posts of wood at the edges."""
     def kind(tile):
-        base, art = body(tile).load(), Art(tile)
-        columns = (2, 3, 12, 13) if art.w == 16 else (0, 1, 14, 15)
+        art = Art(tile)
+        metal, columns = art.w == 16, (2, 3, 12, 13) if art.w == 16 else (0, 1, 14, 15)
+        boards = tile.copy()  # without the straps, whose dark tone would hide the joints between the boards
+        inner = [x for x in range(art.w) if x * 16 // art.w not in columns]
+        for x in set(range(art.w)) - set(inner):
+            boards.paste(tile.crop((near := min(inner, key=lambda i: abs(i - x)), 0, near + 1, art.h)), (x, 0))
+        base = body(boards).load()
 
         def pixel(x, y):
-            if x * 16 // art.w in columns and art.light[y][x] > 60:
-                return 176, 255, 0, FACE
+            if x * 16 // art.w in columns:
+                return (176, 255, 0, FACE) if metal and art.light[y][x] > 60 else (70, 0, 0, FACE)
             r, g, b, a = base[x, y]
-            return r, g, b, min(a, FACE - 14)
+            return r, g, b, a - 14
+        return art.paint(pixel)
+    return kind
+
+
+def checkered(depth, smooth, cell=8):
+    """Tiles of two colors on a fixed grid, with the joint on the last pixel of each cell."""
+    def kind(tile):
+        art = Art(tile)
+
+        def pixel(x, y):
+            joint = (x * 16 // art.w) % cell == cell - 1 or (y * 16 // art.h) % cell == cell - 1
+            return (smooth * 0.45, 0, 0, FACE - depth) if joint else (smooth, 0, 0, FACE)
+        return art.paint(pixel)
+    return kind
+
+
+def lit(base, shines):
+    """Another kind with its lights on: the pixels glow whose color passes `shines`."""
+    def kind(tile):
+        under, art = base(tile).load(), Art(tile)
+
+        def pixel(x, y):
+            r, g, b, a = under[x, y]
+            return (120, 0, 255, a) if shines(art.px[x, y]) else (r, g, b, a)
         return art.paint(pixel)
     return kind
 
@@ -195,22 +228,22 @@ def lamp(smooth, share=0.5):
     return kind
 
 
-def hearth(smooth, metal=0):
-    """Masonry or metal around an open fire; only the flames glow."""
+def hearth(base):
+    """An open fire in a wall of another kind; only the flames glow, and brass trim is metal."""
     def kind(tile):
-        art = Art(tile)
-
-        def in_middle(x, y):  # a brass casing has the colors of fire
-            return not metal or 4 <= x * 16 // art.w < 12 and 7 <= y * 16 // art.h < 14
+        wall, art = base(tile).load(), Art(tile)
 
         def pixel(x, y):
             r, g, b, _ = art.px[x, y]
-            return (60, 0, r, FACE - 48) if r - b > 90 and r > 130 and in_middle(x, y) else (smooth, metal if art.light[y][x] > 85 else 0, 0, FACE)
+            fire = 3 <= x * 16 // art.w < 13 and 6 <= y * 16 // art.h < 14
+            if r - b > 90 and r > 130:
+                return (60, 0, r, FACE - 48) if fire else (170, 255, 0, FACE)
+            return wall[x, y]
         return art.paint(pixel)
     return kind
 
 
-def shell(smooth, metal=255, lit=True):
+def shell(smooth, metal=255, screens=True):
     """Machine face drawn in the shared ramps at 16 px: plates, dark recesses, and signs behind
     glass. Only a sign with dark glass on two opposite sides of it glows, so painted trim, tier
     corners and rivets stay plain."""
@@ -229,7 +262,7 @@ def shell(smooth, metal=255, lit=True):
             if dark(x, y):
                 return 220 if glass else 90, 0, 0, FACE - 32
             if glass and sign(art.px[x, y]):
-                return 220, 0, 255 if lit else 0, FACE - 32
+                return 220, 0, 255 if screens else 0, FACE - 32
             shiny = metal and art.light[y][x] > 85  # darker metal would render black
             return smooth, 255 if shiny else 0, 0, FACE
         return art.paint(pixel)
