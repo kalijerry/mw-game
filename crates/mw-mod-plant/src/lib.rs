@@ -12,6 +12,7 @@ mod catalog;
 mod factory;
 mod hall;
 mod haul;
+mod running;
 mod save;
 mod site;
 mod stall;

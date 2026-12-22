@@ -43,6 +43,11 @@ impl FactoryState {
         self.plant.site.hall_at(pos)
     }
 
+    /// 厂房里 `pos` 这台设备在不在干活；不是厂内设备为 `None`。画面用。
+    pub fn plant_device_running(&self, pos: BlockPos) -> Option<bool> {
+        self.plant.site.device_running(pos)
+    }
+
     /// 厂房缺料停工时缺的那种料：稳定键与是否流体。
     pub fn plant_short(&self, view: &HallView) -> Option<(String, bool)> {
         match view.stall? {

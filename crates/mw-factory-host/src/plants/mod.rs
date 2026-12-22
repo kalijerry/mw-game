@@ -11,7 +11,7 @@ mod steel;
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Part};
 use mw_plant_hall::{HallType, Need};
-use mw_world::BlockRegistry;
+use mw_world::{BlockId, BlockRegistry};
 
 use crate::Industry;
 
@@ -105,7 +105,12 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             let (Some(id), Some(recipe)) = (block(step.block), step.recipe(industry)) else {
                 continue;
             };
-            out.parts.insert(id, Part::Device(out.devices.len()));
+            // 占多格的整机四个朝向各有编号，都算同一种设备。
+            let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
+            for turn in 0..u32::from(turns) {
+                let part = Part::Device(out.devices.len());
+                out.parts.insert(BlockId(id.0 + turn), part);
+            }
             out.devices.push(DeviceSpec {
                 hall,
                 model: step.block.into(),
