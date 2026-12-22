@@ -17,8 +17,14 @@ def by_size(coarse, fine):
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
 WOOD = jointed(26, 60, lift=8, vary=26, groove=6, fiber=5)
-NO_MAP = re.compile(r"water|lava|tag_icon_\d+")  # drawn by the water and lava passes, or an overlay of the plate below
+NO_MAP = re.compile(r"water|lava|tag_icon_\d+|rig_(cyan|ember|fire|gauge|hot|lamp_[a-z]+|light|puff|screen|smoke|spark)")  # drawn by the water and lava passes, an overlay of the plate below, or lit by the rig itself
 RULES = [(re.compile(p), kind) for p, kind in (
+    (r"rig_(brass|bright|bronze|coil(_across)?|copper|steel|steel_rivet|thread)", flat(150, metal=255)),
+    (r"rig_(brick|stone)", BRICK),
+    (r"rig_(board|darkwood|timber)", WOOD),
+    (r"rig_ore", ROCK),
+    (r"rig_leather", CLOTH),
+    (r"rig_[a-z_]+", flat(96)),
     # ground
     (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|slag_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
      r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),
@@ -30,7 +36,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"(red_|casting_)?sand", ripples(12, 30)),
     (r"vacuum_dust", drifts(12, 24, glint=0)),
     (r"concrete|terracotta|dye_[a-z]+", drifts(8, 44, glint=0)),
-    (r"sandstone", grain(26, 36)),
+    (r"sandstone", grain(10, 36)),
     (r"sponge", grain(60, 20, 3)),
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
@@ -52,7 +58,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"chest(_copper)?_(front|side|top)", strapped(WOOD)),
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
      r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
-     r"|skep_(front|side)", WOOD),
+     r"|skep_(front|side)|vehicle_blade", WOOD),
     (r"tile_ceramic|ceramic_tile|deco_(floor|glyph_floor)|vault_(floor|floor_cracked)|ruin_floor", jointed(44, 180, lift=6, vary=36)),
     (r"marble|deco_quartz_.*|deco_star_ceramic_.*|deco_(pillar|resolver_pillar|vault_pillar)_.*|vault_(wall|ceiling)(_cracked)?"
      r"|realm_seal_stone|dam_wall_block|wax", grain(16, 170, 3)),
@@ -65,6 +71,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"factory_plant_(column|truss|siding)", brushed(48, 176)),
     (r"factory_plant_housing", grain(8, 190, 3)),
     (r"factory_(hot|cooling)_steel", glowing(120, 0.35)),
+    (r"vehicle_(cloth|seat|skin|tyre)", CLOTH),
+    (r"vehicle_flame", glowing(120, 0.35)),
     (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"charge_(side|top)", grain(40, 120)),
     # light
@@ -78,7 +86,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
     (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(56, 84)),
-    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(42, 28, 3)),
+    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(24, 28, 3)),
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
@@ -92,9 +100,10 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"signal_(case|top_[a-z0-9_]+)", shell(150, screens=False)),
     (r"solar_panel_t1_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
-    (r"plant_coil_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
+    (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
+    (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),

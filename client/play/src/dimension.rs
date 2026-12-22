@@ -41,6 +41,8 @@ pub struct DimensionInstance {
     pub(crate) spaces: crate::spaces::SpaceHost,
     /// 没做完的工程，远程局为空。
     pub(crate) works: crate::works::Works,
+    /// 有立体造型的机器，画面用。
+    pub(crate) rigs: crate::rig_stands::RigStands,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -75,15 +77,16 @@ impl DimensionInstance {
         let cut = crate::cutaway::Cut::default();
         let mesher = cut.wrap(mesher);
         let streamer =
-            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
+            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         Ok(Self {
             cut,
             chest_pages: Default::default(),
             casting: crate::casting::open(saving.as_deref()),
             village: crate::village::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
-            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
+            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
             works: crate::works::Works::open(registry, saving.as_deref()),
+            rigs: Default::default(),
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -115,6 +118,7 @@ impl DimensionInstance {
             circuit: Default::default(),
             spaces: Default::default(),
             works: Default::default(),
+            rigs: Default::default(),
             cut: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
