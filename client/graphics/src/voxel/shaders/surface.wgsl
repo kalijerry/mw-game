@@ -46,6 +46,21 @@ const NORMALS = array<vec3<f32>, 6>(
 // 天光从上方来，朝下的面最暗；东西与南北略有差别，方块的棱才看得清。
 const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 
+// 法线编号还原成方向：前六个贴着坐标轴，8 起是斜面，排布见 vertex.rs 的 turned_normal。
+fn normal_of(code: u32) -> vec3<f32> {
+    if code < 6u { return NORMALS[code]; }
+    let k = code - 8u;
+    let turn = f32(k % 30u) / 30. * 6.2831853;
+    let rise = ((f32(k / 30u) + 0.5) / 8. - 0.5) * 3.14159265;
+    return vec3(cos(turn) * cos(rise), sin(rise), sin(turn) * cos(rise));
+}
+
+// 斜面按各轴分量混合相邻两档天光。
+fn sky_side(n: vec3<f32>) -> f32 {
+    let w = n * n;
+    return w.x * SKY_SIDE[0] + w.z * SKY_SIDE[4] + w.y * select(SKY_SIDE[3], SKY_SIDE[2], n.y > 0.);
+}
+
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
@@ -108,9 +123,45 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * 0.0128);
 }
 
+// 会动的部件：形状共用，姿态按实例给，见 voxel/parts.rs。
+struct Part {
+    @location(3) x: vec4<f32>, // 变换的三行
+    @location(4) y: vec4<f32>,
+    @location(5) z: vec4<f32>,
+    @location(6) light: vec4<f32>, // 方块光、天光
+}
+
+fn part_place(p: Part, at: vec3<f32>) -> vec3<f32> {
+    let v = vec4(at, 1.);
+    return vec3(dot(p.x, v), dot(p.y, v), dot(p.z, v));
+}
+
+fn part_normal(p: Part, n: vec3<f32>) -> vec3<f32> {
+    return normalize(vec3(dot(p.x.xyz, n), dot(p.y.xyz, n), dot(p.z.xyz, n)));
+}
+
+// 顶点自带的光照换成这台机器所在处的。
+fn part_lit(i: In, p: Part) -> In {
+    var o = i;
+    o.l = vec4(i.l.xy, vec2<u32>(round(p.light.xy * 255.)));
+    return o;
+}
+
+@vertex fn part_shadow_vs(i: In, m: Part) -> @builtin(position) vec4<f32> {
+    return g.light_vp * vec4(part_place(m, i.pos), 1.);
+}
+
+@vertex fn part_vs(i: In, m: Part) -> Out {
+    return outward(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
+}
+
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+    return outward(i, placed(i, inst), normal_of(i.a.x));
+}
+
+// 顶点在 p、朝向 n 时交给片元的全部内容。
+fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     let flags = i.a.w >> 2u;
-    let p = placed(i, inst);
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
@@ -120,7 +171,6 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     o.flags = flags;
     o.water = WATER_TONE[(flags >> 4u) & 3u];
 
-    let n = NORMALS[i.a.x];
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     let sky = f32(i.l.w) / 255.;
     o.sky = sky;
@@ -130,7 +180,7 @@ fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         facing = mix(facing, 0.75, 0.5);
     }
     let ao = AO[i.a.w & 3u];
-    o.ambient = ambient_light(SKY_SIDE[i.a.x], sky, block, ao);
+    o.ambient = ambient_light(sky_side(n), sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
     o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
     // 正交投影，坐标可以在顶点上算好再插值。

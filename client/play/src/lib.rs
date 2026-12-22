@@ -47,6 +47,7 @@ mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
 mod creative;
+pub mod crew_api;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
@@ -131,6 +132,8 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+#[cfg(feature = "factory")]
+pub mod megabuild;
 mod models;
 mod openable;
 mod output;

@@ -125,9 +125,11 @@ fn chests_machines_and_bedrock_stay_while_planks_go() {
         g.set_block(at(p, dx, 0, 0), id(&g, name));
     }
     g.set_block(at(p, 0, 0, 1), id(&g, "base:furnace"));
+    g.set_block(at(p, 0, 0, -1), id(&g, "base:plank_slab"));
     g.ignite_charges(&[pos(p)], 100);
     burn(&mut g, 0.016);
     assert_eq!(g.block(at(p, 1, 0, 0)), Some(AIR), "木板炸掉");
+    assert_eq!(g.block(at(p, 0, 0, -1)), Some(AIR), "台阶炸掉");
     assert_eq!(g.block(at(p, -1, 0, 0)), Some(id(&g, "base:chest")));
     assert_eq!(g.block(at(p, 0, 0, 1)), Some(id(&g, "base:furnace")));
 }

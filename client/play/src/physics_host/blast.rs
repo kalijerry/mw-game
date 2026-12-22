@@ -73,7 +73,8 @@ fn rules(reg: &Registry) -> Rules {
     let mut plain = Registry::new();
     let known = mw_worldgen::Palette::register(&mut plain)
         .and_then(|_| mw_sandbox::blocks::register_basic_blocks(&mut plain))
-        .and_then(|_| mw_sandbox::doors::register_door_blocks(&mut plain));
+        .and_then(|_| mw_sandbox::doors::register_door_blocks(&mut plain))
+        .and_then(|_| mw_sandbox::construction::register_construction_blocks(&mut plain));
     if let Err(e) = known {
         eprintln!("爆炸查表建不全，认不出的方块按炸不坏处理：{e}");
     }
