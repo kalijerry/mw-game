@@ -1,8 +1,11 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
-//! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北），
-//! `MW_DEMO=lights` 在面前放岩浆和火把。
-//! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。
+//! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
+//! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，比较材质用。
+//! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
+//! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气。
+
+mod yard;
 
 use crate::voxel_view as view;
 use glam::Vec3;
@@ -23,6 +26,7 @@ struct Spot {
     x: f32,
     z: f32,
     yaw: f32,
+    pitch: f32,
 }
 
 fn spots() -> Result<Vec<Spot>, String> {
@@ -33,7 +37,18 @@ fn spots() -> Result<Vec<Spot>, String> {
         .map(|s| {
             let v: Vec<f32> = s.split(',').filter_map(|n| n.trim().parse().ok()).collect();
             match v[..] {
-                [x, z, yaw] => Ok(Spot { x, z, yaw }),
+                [x, z, yaw] => Ok(Spot {
+                    x,
+                    z,
+                    yaw,
+                    pitch: -0.05,
+                }),
+                [x, z, yaw, pitch] => Ok(Spot {
+                    x,
+                    z,
+                    yaw,
+                    pitch: pitch.to_radians(),
+                }),
                 _ => Err(format!("MW_AT 的机位格式应为 x,z,偏航：{s}")),
             }
         })
@@ -136,6 +151,11 @@ fn demo_lights(game: &mut VoxelGame) {
 fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
     let out = game.frame(&FrameInput::default(), 0.);
     gpu.time_of_day = time;
+    if let Ok(weather) = env::var("MW_WEATHER") {
+        game.set_time_hours(time * 24.);
+        game.set_weather(&weather)?;
+        view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
+    }
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -186,6 +206,7 @@ pub fn run(
     time_of_day: f32,
 ) -> Result<(), String> {
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
+    gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
     let radius_h = 9;
     let cfg = StreamConfig {
         radius_h,
@@ -200,6 +221,9 @@ pub fn run(
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
     let mut game = VoxelGame::open_with(&models, None, seed, cfg)?;
+    if env::var("MW_LEAVES").as_deref() != Ok("0") {
+        game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
+    }
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
@@ -211,12 +235,18 @@ pub fn run(
     }
     for (i, spot) in spots.iter().enumerate() {
         let player = game.player_mut();
-        player.body.pos = Vec3::new(spot.x, 110., spot.z);
+        player.body.pos = Vec3::new(spot.x, 200., spot.z);
         player.body.vel = Vec3::ZERO;
         player.look.yaw = spot.yaw.to_radians();
-        player.look.pitch = -0.05;
+        player.look.pitch = spot.pitch;
         settle(&mut game, &mut gpu);
-        if env::var("MW_DEMO").as_deref() == Ok("lights") {
+        if env::var("MW_DEMO").as_deref() == Ok("yard") {
+            yard::build(&mut game);
+            settle(&mut game, &mut gpu);
+        } else if env::var("MW_DEMO").as_deref() == Ok("blocks") {
+            yard::gallery(&mut game);
+            settle(&mut game, &mut gpu);
+        } else if env::var("MW_DEMO").as_deref() == Ok("lights") {
             demo_lights(&mut game);
             settle(&mut game, &mut gpu);
         } else if env::var_os("MW_DEMO").is_some()
@@ -234,10 +264,13 @@ pub fn run(
             .map_or_else(String::new, |s| s.to_string_lossy().into());
         let file: PathBuf = path.with_file_name(format!("{name}-{i}.png"));
         capture(&mut game, &mut gpu, time_of_day, &file)?;
+        let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(
-            "机位 {i}：{:?} → {}",
+            "机位 {i}：{:?} → {}，显存里 {} 个顶点、{} 个索引",
             game.player().body.pos,
-            file.display()
+            file.display(),
+            stats.arena_vertices,
+            stats.arena_indices,
         );
     }
     Ok(())

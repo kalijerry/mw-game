@@ -7,12 +7,14 @@ mod diagnostics;
 mod draw_times;
 mod geometry;
 mod gpu_timer;
+pub mod grid;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
 mod motion;
 mod pipeline;
 pub mod players;
+mod post;
 mod scene;
 mod shafts;
 mod stage;
@@ -31,6 +33,7 @@ use pipeline::Passes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
+pub use upscale::{xess_installed, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
@@ -50,6 +53,10 @@ pub struct Renderer {
     hud: egui_wgpu::Renderer,
     hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
+    /// 高档写线性亮度并走后处理。
+    glow: bool,
+    /// 装上后主通道分两遍画不透明区块。
+    culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -58,12 +65,15 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// 打开窗口。厂商超分算法要在创建设备时准备，所以 `method` 在这里就要给；
+    /// 准备不成时照常打开，原因见 [`Renderer::upscale_refused`]。
     pub fn window(
         target: impl Into<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: UpscaleMethod,
     ) -> Result<Self, String> {
-        Self::new(Screen::open(Some(target.into()), size, compat)?)
+        Self::new(Screen::open(Some(target.into()), size, compat, method)?)
     }
 
     /// Screenshots finished or failed since the last call; never waits. Call once a frame.
@@ -72,7 +82,7 @@ impl Renderer {
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
-        Self::new(Screen::open(None, size, compat)?)
+        Self::new(Screen::open(None, size, compat, UpscaleMethod::General)?)
     }
 
     fn new(screen: Screen) -> Result<Self, String> {
@@ -96,6 +106,8 @@ impl Renderer {
             hud,
             hud_cache: Default::default(),
             voxel: None,
+            glow: false,
+            culler: None,
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,
@@ -116,7 +128,16 @@ impl Renderer {
         pack: &voxel::pack::ShaderPack,
     ) -> Result<String, String> {
         let s = &self.screen;
-        let v = voxel::VoxelRenderer::new(&s.device, &s.queue, s.output(), s.mdi, tiles, pack)?;
+        let linear = self.glow && pack.linear();
+        let output = self.stage.base_output(linear);
+        let mut v = voxel::VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
+        let kept = linear && v.linear();
+        if kept != linear {
+            // 高档不可用，退回了基础档：它只会直接输出显示颜色。
+            v.set_output(&s.device, self.stage.base_output(kept))?;
+        }
+        let passes = &self.pipelines.layouts;
+        self.stage.set_linear(&s.device, &s.queue, kept, passes);
         let origin = v.pack_origin.clone();
         self.voxel = Some(v);
         self.stage.restart();
@@ -127,10 +148,52 @@ impl Renderer {
     pub fn set_shader_pack(&mut self, pack: &voxel::pack::ShaderPack) -> Result<(), String> {
         let s = &self.screen;
         if let Some(v) = &mut self.voxel {
-            v.set_pack(&s.device, s.output(), pack)?;
+            let linear = self.glow && pack.linear();
+            v.set_pack(&s.device, self.stage.base_output(linear), pack)?;
+            let passes = &self.pipelines.layouts;
+            self.stage.set_linear(&s.device, &s.queue, linear, passes);
             self.stage.restart();
         }
         Ok(())
+    }
+
+    /// 高档光影的光晕与自动曝光，默认关；其他档位和资源包自带的着色器不受影响。
+    /// 会重编管线，画面停一下。失败时返回原因，继续用原来的。
+    pub fn set_glow(&mut self, on: bool) -> Result<(), String> {
+        if self.glow == on {
+            return Ok(());
+        }
+        let s = &self.screen;
+        if let Some(v) = self.voxel.as_mut().filter(|v| v.linear()) {
+            v.set_output(&s.device, self.stage.base_output(on))?;
+            let passes = &self.pipelines.layouts;
+            self.stage.set_linear(&s.device, &s.queue, on, passes);
+        }
+        self.glow = on;
+        Ok(())
+    }
+
+    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
+    pub fn set_chunk_culler(
+        &mut self,
+        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        if !s.mdi {
+            return Err("这块显卡不支持间接多绘".into());
+        }
+        let validation = s.device.push_error_scope(ErrorFilter::Validation);
+        let culler = make(&s.device);
+        if let Some(e) = pollster::block_on(validation.pop()) {
+            return Err(e.to_string());
+        }
+        self.culler = Some(culler);
+        Ok(())
+    }
+
+    /// 撤掉剔除器，回到单遍绘制。
+    pub fn remove_chunk_culler(&mut self) {
+        self.culler = None;
     }
 
     /// Chunk renderer, once enabled. Use it to feed meshes.

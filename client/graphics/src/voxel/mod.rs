@@ -8,6 +8,7 @@ mod batch_tests;
 mod chunk_store;
 mod chunk_table;
 pub mod compose;
+pub mod cull;
 mod dynamic;
 pub mod effects;
 mod frame;
@@ -22,6 +23,7 @@ pub mod pack_load;
 mod pack_load_tests;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod rain;
 mod range_alloc;
 mod select;
 #[cfg(test)]
@@ -133,6 +135,7 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    rain: rain::Rain,
     pub pack_origin: String,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
@@ -210,6 +213,7 @@ impl VoxelRenderer {
             prepare_times: Default::default(),
             fog: [90., 150.],
             sky_override: None,
+            rain: rain::Rain::default(),
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
@@ -244,6 +248,17 @@ impl VoxelRenderer {
     /// 正在用的着色器档位；请求高档但不可用时会是基础档。
     pub fn tier(&self) -> pack::Tier {
         self.pack.tier
+    }
+
+    /// 正在用的包能否输出线性亮度。
+    pub(crate) fn linear(&self) -> bool {
+        self.pack.linear()
+    }
+
+    /// 换掉输出格式，着色器包不变。
+    pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
+        let pack = self.pack.clone();
+        self.set_pack(device, output, &pack)
     }
 
     /// 后台编译新管线要用的布局和着色器包。

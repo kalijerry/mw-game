@@ -77,6 +77,8 @@
 - 单机玩家的模式与两套背包归 `mw-play::PlayerHost`，背包、体征、饮食随世界当代写入 `host-player` 状态域，桌面界面只借用当前背包；旧侧车文件开档时一次性只读导入（#1196）。
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。内容组规则（`endgame_cls_*` 模块）测试读内容分片，因此仅测试引用 `mw-content` 与 `serde_json`。
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
+- `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
+- `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
 - `mw-research` 从数据构建研究图，计算解锁条件与能级成长，进度独立保存，不访问机器和世界。
@@ -102,8 +104,8 @@
 - `mw-crashdump` 是崩溃时的本地内存转储（minidump），默认关闭，不联网、不上传，不依赖任何项目模块。宿主把它接到 `mw-telemetry` 的 panic 钩子上，桌面客户端、无头宿主和独立服务端各自启用；Linux 靠自身的辅助副本转储，宿主 `main` 最前面须调用一次 `run_helper_if_requested`，见[开发者工具](docs/guides/devtools.md)。
 - `mw-runtime` 是无图形游戏底座：负责确定性并行调度、分类注册表、双缓冲事件、幂等命令账本、存档域与版本迁移、带修订号的只读快照，以及按唤醒时刻跳过空步；只依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与共享工作线程池，不认识具体玩法与图形接口。
 - `mw-packs` 是玩法包的宿主无关接线：`PackContent`（方块、物品配方、生物种类）与按装配计划汇总的 `PackRegistry`，`builtin()` 是内置包唯一登记处。属编排层，单机与服务端各自只做薄适配。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)。
-- `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。吸物箱的 `VacuumSite` 共用游戏时钟、区块索引和候选顺序。`workshop_vacuum` 域仅保存拍期与名单，物品留在权威容器域。两端按候选逐堆调用 `mw_actions::vacuum`，服务端将同一拍、同一只箱的变更合并为一条交接日志。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。断电记录仪（`base:outage_recorder`）也在本层：记录类型取自 `mw-gridstore`（故直接依赖它），有记录仪时推进按游戏整秒切片采样，记录进域 `workshop_outage`。
-- `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），玩家命令与查询尚未接入。
+- `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。吸物箱的 `VacuumSite` 共用游戏时钟、区块索引和候选顺序。`workshop_vacuum` 域仅保存拍期与名单，物品留在权威容器域。两端按候选逐堆调用 `mw_actions::vacuum`，服务端将同一拍、同一只箱的变更合并为一条交接日志。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步，两边都没变过的箱子不看（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。断电记录仪（`base:outage_recorder`）也在本层：记录类型取自 `mw-gridstore`（故直接依赖它），有记录仪时推进按游戏整秒切片采样，记录进域 `workshop_outage`。
+- `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），玩家的写命令尚未接入。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
 - `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
@@ -141,11 +143,13 @@
 - `mw-mod-worldext` 是世界扩展接线模块，从 `mw-machine` 和 `mw-vault` 获取方块与矿种，宿主选定生成器版本后写入存档，已保存的区块与出生地覆盖不会被回写。遗迹罗盘与档案柜命令也在此，档案标记由宿主转给勘探模块。
 - `mw-mod-waypoints` 是个人路标簿接线模块：每个玩家一本，规则取自 `mw-items` 的地图路标模块（编号、光柱、队伍可见、指南针目标），存档域 `base:waypoints`，单机与服务端共用，不读旧版 `waypoints.txt`；个人家归领地域。规则并入了管理器的维度、启用、颜色、图标与死亡点（每维度留最近 3 个），`WaypointsSnapshot` 不依赖运行时，单机桌面经 `PlayerView` 按名字读写、服务端经 `/waypoint` 命令由服务端裁决，两边都把状态写进存档域 `waypoints_state`。桌面旧的 `waypoints.txt` 与 `mw-map::Waypoints` 已删除，不迁移。
 - `mw-mod-blocks` 是方块状态与形状接线模块：门、活板、栅栏门、推拉门、卷帘、布帘的开合换编号（关状态沿用占位编号，“开”状态末尾追加），规则取自 `mw-items` 的动画门模块，形状由资源包 `parts` 给出，宝库谜题（`puzzles`）同样用编号记状态：电路板导线转向换 `_r1` 到 `_r3`、谜题灯通电换 `_lit`，裂纹墙顶地带镐凿开；数独、序列记忆、排查需要窗口，暂未接。实用方块（`utility`）接了升降台（同纵列跳跃上行、潜行下行）、弹跳垫（免坠落伤害并弹起）与门铃。无存档域。
-- `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码另见后续的 `mw-camera`。
+- `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码见 `mw-camera`。
+- `mw-camera` 是监控画面规则库：视野盒、领地裁剪、首帧与差量编码、64 KiB 单帧上限；不依赖世界，方块由调用方按坐标给出。
+- 网关的监控：宿主实现 `CameraProvider`（账户能看哪些探头）并向 `CameraHub` 送画面；同一探头每帧只编码一次，经 WebSocket 发二进制帧给网页 `#/camera`，没人看的探头不采样。打开画面记一行 `camera-audit.log`。`mw-console-server --demo-camera` 可不开游戏试页面。网页图集由 `tools/build_camera_atlas.py` 从默认材质包生成。
 - `mw-mod-gates` 是区域通行、货运门与封印区接线模块，门端点的能量、发送槽与接收空间由宿主交接。
 - `mw-mod-magic` 是成分锅与外围仪式接线模块，物品成分、配方与摆放由宿主校验，玩家不直接填写配方。
 - `mw-mod-endgame` 是终局设备接线模块，处理采集、解析、催化与塔层数，满功率只结算一次。
-- `mw-mod-automation` 是库存预警与路线查询接线模块，只执行本站通知，不以客户端身份下单或改变别处机器。
+- `mw-mod-automation` 是库存预警与路线查询接线模块，只执行本站通知，不以客户端身份下单或改变别处机器。 与真实物流绑定的调度台共用一张 `Lanes` 运输图，线路增减才重建，余量变化不影响一包能否放进时沿用上次路线；图由宿主经 `Sites::observing` 的读取函数持有，不进存档。
 - `mw-mod-chronicle` 是基地年表与只读外部通道接线模块，按基地号与投递号去重，外部身份只能做授权的只读查询。
 - `apps/mw-pack-host` 只依赖 `mw-runtime`。单机与独立服务端共用当前选择的记录键和世界配置分组。包清单不在此处：它们由 `mw-packs::builtin()` 从各 `mw-mod-*::MANIFEST` 生成，单机 `pack_manifests_for`、服务端握手清单和 `mw-headless` 按模块标识选清单都取自同一注册表。存档只记包标识与版本，沿用历史取值，所以旧档照读；清单里的 `domains` 是模块登记标识，不是写盘域名。按包标识和版本恢复装配，不要求纯底座编译选装模拟。
 - `apps/mw-headless` 是无窗口运行器，按种子或存档与命令日志推进世界并输出状态摘要与分段耗时。可选加载全套玩法、内容分片及并发对照基准。共网基准直接调用 `mw-machine` 的工厂推进与 `mw-power` 的流量分配。宿主按给定线程预算分发页任务，规则库不创建线程。
@@ -175,7 +179,7 @@
 - `mw-scene` 默认只提供场景数据结构与体素网格接口，不依赖 `mw-machine`。启用可选特性 `workshop` 后才装配旧固定工场方块、碰撞、线路、版本化存档和只读场景描述（经 `mw-machine::orders`）。场景实例使用世界坐标和颜色，不携带设备句柄。
 - `mw-scene::voxel` 定义区块网格格式（20 字节顶点：局部坐标、面、以方块为单位的贴图坐标 u 与 v（合并面按方块重复，采样器为重复寻址）、纹理层、方块光、天光、环境遮蔽、标志位，小端）、视锥剔除、昼夜与天空参数以及环境遮蔽和平滑光照函数，不含图形库类型。任何网格生成器只要产出 `ChunkMesh` 即可接入。`voxel::world_mesh` 把 `mw-world` 的区块网格逐字段转换为 `ChunkMesh`（面序、AO 方向和标志位数值一致），并从注册表列出可见方块的名称与六面纹理槽位，供材质包生成纹理数组。
 - `mw-graphics::voxel` 按修订号上传区块网格，按视锥剔除后先画不透明区块、再由远到近画半透明区块，并绘制天空与雾。着色器来自资源包目录：`voxel.wgsl` 为基础档（顶点光照、环境遮蔽、雾），`voxel_high.wgsl` 为高档入口，另需 `shadow_vs` 与第 3 组绑定。内置高档提供太阳阴影（单张 2048 贴图，随视点按纹素对齐，PCF 柔化）、沿视线步进的体积光束和水面菲涅尔天空反射。设置选择档位后，只有高档才创建阴影贴图并绘制阴影通道，基础档无额外开销。缺文件、缺入口函数或校验失败时回落到内置基础档。入口函数与绑定约定见内置 `voxel.wgsl` 开头。
-- 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的实现（运行时载入，尚未在真机验证），其他后端没有；管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
+- 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的实现（运行时载入，尚未在真机验证），其他后端没有。Windows 的 Vulkan 上还可选 XeSS-SR：库文件不随仓库和构建分发，由玩家放到程序旁边，`upscale/xess` 在运行时载入；它要的设备扩展只能在创建设备时打开，所以算法由 `Renderer::window` 的参数决定，改了要重启。库缺失、显卡不支持或中途失败时改用通用算法，原因由 `upscale_refused` 返回。管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
 - 材质包运行时加载：`mw-scene::voxel::resource` 解析 `pack.json` 与 `blocks.json`，纯数据；`mw-graphics::voxel::pack_load` 读取一个或多个包目录（后面的包覆盖前面），按注册表的纹理槽位生成纹理数组，每个槽位一层。叠加层与染色在加载时合成，染色先取固定温湿度一点。缺失的贴图显示洋红黑格并记入日志。选用纹理数组而不是打包图集，层之间天然不会串色，也无需边距；`environment.json`、动画帧选择与热重载尚未接入。
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。
 - `mw-player` 提供第一人称手感：固定步长移动与碰撞、方块射线、挖掘进度、贴面放置和快捷栏，参数集中在 `PlayerConfig`。它只读取 `VoxelView`（`WorldView` 适配 `mw-world`），只输出挖开和放置命令，由唯一写入者执行。

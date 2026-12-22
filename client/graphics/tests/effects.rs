@@ -6,6 +6,7 @@ use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
+use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 
@@ -51,6 +52,7 @@ fn open(pack: &ShaderPack) -> Option<Renderer> {
 /// `compat` 为真时不用多重采样，场景深度是另一种贴图。
 fn open_as(pack: &ShaderPack, compat: bool) -> Option<Renderer> {
     let mut r = Renderer::offscreen([240, 160], compat).ok()?;
+    r.set_glow(true).expect("后处理");
     r.enable_voxels(&TileSet::placeholder(4), pack)
         .expect("着色器包");
     let (v, device) = r.voxels().expect("区块");
@@ -104,17 +106,20 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         ("水面", Effects::WATER, 0.42, down),
         ("树叶", Effects::LEAVES, 0.32, down),
         ("光柱", Effects::SHAFTS, 0.32, down),
+        ("光晕", Effects::BLOOM, 0.0, down),
+        ("曝光", Effects::EXPOSURE, 0.0, down),
     ] {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
-        let changes = effect != Effects::SHAFTS || tier == Tier::High;
+        let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
+        let changes = !high_only.contains(&effect) || tier == Tier::High;
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
 }
 
 #[test]
-fn shafts_follow_every_sample_count_and_quality() {
+fn high_only_effects_follow_every_sample_count_and_quality() {
     let down = Vec3::new(0., -0.7, 0.8);
     for compat in [false, true] {
         let Some(mut r) = open_as(&ShaderPack::builtin_high(), compat) else {
@@ -125,25 +130,38 @@ fn shafts_follow_every_sample_count_and_quality() {
                 scale,
                 temporal,
                 sharpness: 0.3,
+                ..Quality::default()
             });
+            let mut cover = RainCover::default();
+            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(y >= 1));
+            r.voxels().expect("区块").0.set_rain(1., &cover);
             // 超分要多帧累积，每次从同样多的历史帧之后比较。
             let mut settled = |effects| {
                 r.set_quality(Quality {
                     scale,
                     temporal: false,
                     sharpness: 0.3,
+                    ..Quality::default()
                 });
                 shot(&mut r, effects, 0.32, down);
                 r.set_quality(Quality {
                     scale,
                     temporal,
                     sharpness: 0.3,
+                    ..Quality::default()
                 });
                 shot(&mut r, effects, 0.32, down)
             };
             let with = settled(Effects::ALL);
-            let without = settled(Effects::ALL.without(Effects::SHAFTS));
-            assert!(with != without, "compat {compat} {scale} {temporal}");
+            for effect in [
+                Effects::SHAFTS,
+                Effects::BLOOM,
+                Effects::EXPOSURE,
+                Effects::RAIN,
+            ] {
+                let without = settled(Effects::ALL.without(effect));
+                assert!(with != without, "{effect:?} {compat} {scale} {temporal}");
+            }
         }
     }
 }
@@ -157,4 +175,29 @@ fn effects_do_not_reach_the_baseline() {
     let all = shot(&mut r, Effects::ALL, 0.3, look);
     let none = shot(&mut r, Effects::ALL.without(Effects::ALL), 0.3, look);
     assert!(all == none);
+}
+
+/// 各档都画雨；关掉效果、雨停或整片有遮挡时，画面和没下雨一样。
+#[test]
+fn rain_falls_only_under_open_sky() {
+    for pack in [
+        ShaderPack::builtin(),
+        ShaderPack::builtin_low(),
+        ShaderPack::builtin_high(),
+    ] {
+        let Some(mut r) = open(&pack) else { return };
+        let look = Vec3::new(0., -0.5, 0.8);
+        let mut rain = |amount: f32, roof: bool, effects: Effects| {
+            let mut cover = RainCover::default();
+            cover.refresh([8., 10., -5.], 1, |[_, y, _]| Some(!roof && y >= 1));
+            r.voxels().expect("区块").0.set_rain(amount, &cover);
+            shot(&mut r, effects, 0.42, look)
+        };
+        let dry = rain(0., false, Effects::ALL);
+        let wet = rain(1., false, Effects::ALL);
+        assert!(wet != dry, "{:?} 没画出雨", pack.tier);
+        assert!(dry == rain(1., true, Effects::ALL), "屋顶下漏雨");
+        assert!(dry == rain(1., false, Effects::ALL.without(Effects::RAIN)));
+        assert!(dry == rain(0., false, Effects::ALL), "雨停后还有雨丝");
+    }
 }

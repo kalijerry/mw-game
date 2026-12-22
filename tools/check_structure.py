@@ -55,7 +55,7 @@ PACKAGES = {
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
-    "mw-keymap": ("crates/mw-keymap", set()), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
+    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-lab-occlusion": ("client/lab/occlusion", {"mw-graphics", "wgpu", "bytemuck"}), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
@@ -75,7 +75,7 @@ PACKAGES = {
     "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
-    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}), "mw-console-gateway": ("crates/mw-console-gateway", {"mw-console", "mw-console-auth", "mw-map", "mw-maptile", "serde_json", "getrandom"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}), "mw-console-gateway": ("crates/mw-console-gateway", {"mw-camera", "mw-console", "mw-console-auth", "mw-map", "mw-maptile", "serde_json", "getrandom"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}), "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
@@ -88,13 +88,13 @@ PACKAGES = {
     "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
-    "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
+    "mw-camera": ("crates/mw-camera", set()), "mw-map": ("crates/mw-map", set()), "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}), "mw-map-world": ("crates/mw-map-world", {"mw-map", "mw-world"}), "mw-maptile": ("crates/mw-maptile", {"mw-map"}),
     "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
     "mw-showcase": ("client/showcase", {"mw-fluidfield", "mw-items", "mw-runtime", "mw-play", "mw-player", "mw-stream", "mw-scene", "mw-world", "mw-worldgen", "glam"}),
-    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "objc2", "objc2-foundation", "objc2-metal", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
+    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "ash", "libloading", "objc2", "objc2-foundation", "objc2-metal", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-keymap", "mw-ui", "mw-items", "egui", "png"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
@@ -102,14 +102,14 @@ PACKAGES = {
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
-        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-ui", "mw-uipaint",
+        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-lab", "mw-lab-occlusion", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
 TEST_ONLY = {"mw-headless": {"mw-factory-host", "mw-logistics", "mw-zone"}, "mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-player-db": {"mw-items", "mw-session", "mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content", "mw-mod-research"}, "mw-rehearsal": {"mw-logistics", "mw-mod-structure"}, "mw-desktop": {"mw-rehearsal"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
+CLIENT_RUNTIME = {"mw-graphics", "mw-lab-occlusion", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。

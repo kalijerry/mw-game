@@ -83,6 +83,7 @@ impl Play {
             display: Default::default(),
             present: String::new(),
             shaders,
+            weather: Default::default(),
             start: now,
             locked: false,
             mouse: Vec2::ZERO,
@@ -240,7 +241,8 @@ impl Play {
                     }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
-                SessionEvent::Died { relic, .. } => self.on_remote_death(relic),
+                SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
+                SessionEvent::Vitals { text } => self.game.apply_remote_status(&text),
                 other => self.handle_remote_chat_event(other),
             }
         }
