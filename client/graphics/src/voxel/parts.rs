@@ -53,7 +53,7 @@ fn pack(meshes: &[MeshPart], layers: &LayerTable) -> Packed {
             base,
         });
         if usable {
-            out.vertices.extend(layers.pack(&m.vertices));
+            out.vertices.extend(layers.pack(m.vertices.iter()));
             out.indices.extend(&m.indices);
             base += m.vertices.len() as i32;
         }
