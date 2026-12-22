@@ -181,7 +181,7 @@ mod tests {
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || is_high_tier_vault(k)
-                    || k == "hopper"
+                    || matches!(k, "hopper" | "crafter")
                     || CASTING.split_whitespace().any(|t| t == k)
                     || SIGNAL.split_whitespace().any(|t| t == k)
                     || "compost sapling_oak sapling_birch sapling_pine sapling_steam"
@@ -197,7 +197,7 @@ mod tests {
                 STORAGE.len()
                     + 1 // 炸药
                     + 17
-                    + 13
+                    + 14 // 含两种铁轨、矿车、村民邀请函与自动合成器
                     + 1
                     + FISHING.len()
                     + 13
@@ -224,10 +224,8 @@ mod tests {
                     + 2
                     // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
                     + 3
-                    // 指挥台与工程仓的放置物品（方块状态包）。
-                    + 2
-                    // 监控探头的放置物品（方块状态包，工厂开关带它）。
-                    + 1
+                    // 放置物品（方块状态包）：指挥台与工程仓、载具部件、监控探头（工厂开关带它）。
+                    + (2 + 10 + 1)
                     // 通用机柜与 22 种插槽部件（同在方块状态包）。
                     + 23
                     // 空电池一至三级（充电垫配方的输入）。
@@ -236,8 +234,8 @@ mod tests {
                     + 1
                     // 玄武岩粉（终局配方登记的新物品）。
                     + 1
-                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器。
-                    + 3 + 4 + 3
+                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器；终局提量中间件三个。
+                    + 3 + 4 + 3 + 3
                     + EXTRA
                     // 晶圆厂房：厂房方块 22 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
                     + 22
@@ -283,7 +281,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 266 + 1 + 1); // 炸药与村民邀请函
+        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 3 + 3); // 炸药、村民邀请函、自动合成器，铁轨两种与矿车
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),
