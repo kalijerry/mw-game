@@ -90,7 +90,11 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
 
 #[test]
 fn each_effect_can_be_switched_off_on_its_own() {
-    for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
+    for pack in [
+        ShaderPack::builtin_low(),
+        ShaderPack::builtin_high(),
+        ShaderPack::builtin_top(),
+    ] {
         let Some(mut r) = open(&pack) else { return };
         check_switches(&mut r, pack.tier);
     }
@@ -112,7 +116,7 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
         let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
-        let changes = !high_only.contains(&effect) || tier == Tier::High;
+        let changes = !high_only.contains(&effect) || matches!(tier, Tier::High | Tier::Top);
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
@@ -121,8 +125,14 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
 #[test]
 fn high_only_effects_follow_every_sample_count_and_quality() {
     let down = Vec3::new(0., -0.7, 0.8);
-    for compat in [false, true] {
-        let Some(mut r) = open_as(&ShaderPack::builtin_high(), compat) else {
+    // 最高档自己固定单采样，窗口要不要多重采样都一样。
+    let runs = [
+        (ShaderPack::builtin_high(), false),
+        (ShaderPack::builtin_high(), true),
+        (ShaderPack::builtin_top(), false),
+    ];
+    for (pack, compat) in runs {
+        let Some(mut r) = open_as(&pack, compat) else {
             return;
         };
         for (scale, temporal) in [(1., false), (0.67, false), (0.67, true), (1., true)] {
@@ -161,7 +171,11 @@ fn high_only_effects_follow_every_sample_count_and_quality() {
             ] {
                 let with = settled(Effects::ALL, time);
                 let without = settled(Effects::ALL.without(effect), time);
-                assert!(with != without, "{effect:?} {compat} {scale} {temporal}");
+                assert!(
+                    with != without,
+                    "{:?} {effect:?} {compat} {scale} {temporal}",
+                    pack.tier
+                );
             }
         }
     }
@@ -235,4 +249,39 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
             );
         }
     }
+}
+
+/// 盖住整个画面时云图改画粗的，露出天空后换回来。
+#[test]
+fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
+    let Some(mut r) = open(&ShaderPack::builtin_high()) else {
+        return;
+    };
+    let mut floor = MeshPart::default();
+    slab(&mut floor, 2., [-200., -200., 200., 200.], 0, 0);
+    let (v, device) = r.voxels().expect("区块");
+    v.upload(
+        device,
+        &[ChunkMesh {
+            key: [0; 3],
+            revision: 2,
+            opaque: floor,
+            translucent: MeshPart::default(),
+        }],
+    );
+    let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();
+    let fine = Some([80, 54]);
+    for _ in 0..3 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+    }
+    let mut hidden = sheet(&mut r);
+    for _ in 0..12 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, -1., 0.));
+        hidden = sheet(&mut r);
+    }
+    assert_eq!(hidden, Some([20, 14]), "朝下看地面没有天空");
+    for _ in 0..6 {
+        shot(&mut r, Effects::ALL, 0.5, Vec3::new(0.2, 1., 0.));
+    }
+    assert_eq!(sheet(&mut r), fine);
 }

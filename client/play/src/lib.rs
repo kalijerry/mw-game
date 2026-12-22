@@ -23,6 +23,8 @@ mod expedition;
 mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
+/// 光影验收景观与它们的固定机位。
+pub use mw_worldgen::vista::{View as VistaView, Vista};
 mod base_state;
 pub mod bench;
 mod blocks;
@@ -59,8 +61,10 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;
+mod tile_use;
 mod tool_use;
 #[cfg(feature = "factory")]
 mod vacuum;
@@ -189,6 +193,8 @@ mod vault_disks;
 #[cfg(feature = "vault")]
 mod vault_drive;
 #[cfg(feature = "vault")]
+mod vault_online;
+#[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
 mod vault_tools;
@@ -240,9 +246,9 @@ pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
-    filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
-    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
+    GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
+    TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 #[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
