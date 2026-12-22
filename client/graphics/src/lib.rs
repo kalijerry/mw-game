@@ -16,6 +16,8 @@ mod hud_sync;
 pub mod lights;
 mod memory;
 mod motion;
+#[cfg(test)]
+mod motion_tests;
 pub mod peek;
 mod pipeline;
 pub mod players;

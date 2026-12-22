@@ -11,7 +11,7 @@ const SOURCE: &str = concat!(
     include_str!("shaders/rain.wgsl")
 );
 /// 最大的雨画多少个实例，其中五分之一是水花。
-const DROPS: f32 = 9000.;
+const DROPS: f32 = 10240.;
 /// 风把雨丝吹斜的比例，沿 x 和 z。
 const WIND: [f32; 2] = [0.09, 0.05];
 

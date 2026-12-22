@@ -129,11 +129,15 @@ struct Part {
     return Target(fraction(i.was.xy / i.was.w - i.now.xy / i.now.w), vec4(i.wary));
 }
 
+// 与 surface.wgsl 的同名常量相同。
+const SWAY_Z = 0.9004467;
+const SWAY_X = 0.800738;
+
 // 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
 fn swung(at: vec3<f32>, t: f32) -> vec3<f32> {
     var p = at;
-    p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-    p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+    p.x += sin(t * 1.7 + p.z * SWAY_Z + p.y) * 0.04;
+    p.z += cos(t * 1.3 + p.x * SWAY_X) * 0.04;
     return p;
 }
 

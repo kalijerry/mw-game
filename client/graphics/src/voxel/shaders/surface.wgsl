@@ -113,14 +113,18 @@ fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     return seen_by_sun(i, inst, g.far_vp);
 }
 
+// 摆动沿 z、沿 x 每格转多少弧度。4096 格里正好转 587 圈和 522 圈，渲染原点每次挪 4096 格的倍数，草不会跳。
+const SWAY_Z = 0.9004467;
+const SWAY_X = 0.800738;
+
 // 顶点的世界位置，带随风的摆动和水面的起伏。
 fn placed(i: In, inst: u32) -> vec3<f32> {
     let flags = i.a.w >> 2u;
     var p = i.pos + origins[inst].xyz;
     let t = g.eye_time.w;
     if (flags & SWAY) != 0u {
-        p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-        p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+        p.x += sin(t * 1.7 + p.z * SWAY_Z + p.y) * 0.04;
+        p.z += cos(t * 1.3 + p.x * SWAY_X) * 0.04;
     }
     if (flags & LIQUID) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;

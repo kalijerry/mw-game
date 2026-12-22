@@ -250,21 +250,3 @@ pub struct Movers<'a> {
     pub cubes: &'a crate::geometry::Batch,
     pub voxels: Option<&'a crate::voxel::VoxelRenderer>,
 }
-
-#[cfg(test)]
-mod tests {
-    /// 摆动的算式在主着色器和运动通道各有一份，差一点运动信息就错。
-    #[test]
-    fn plants_and_water_move_as_in_the_main_shader() {
-        let body = |source: &str| -> Vec<String> {
-            source
-                .lines()
-                .map(|l| l.trim().to_owned())
-                .filter(|l| l.contains("n(t *") || l.contains("s(t *"))
-                .collect()
-        };
-        let motion = body(include_str!("motion.wgsl"));
-        assert_eq!(motion.len(), 3);
-        assert_eq!(motion, body(include_str!("voxel/shaders/surface.wgsl")));
-    }
-}
