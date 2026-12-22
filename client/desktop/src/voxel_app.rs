@@ -1,14 +1,14 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
-
 use crate::{overlay::Overlay, probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 use shell::Shell;
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{
-    event::{ElementState, MouseScrollDelta, WindowEvent},
+    event::{ElementState, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::KeyCode as Key,
     window::Window,
@@ -149,7 +149,7 @@ impl Play {
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();
-        let notice = self.notices.current(now).map(str::to_owned);
+        let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
         let perf = (
@@ -273,20 +273,14 @@ impl Play {
                 self.mouse_button(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
+                let y = command::wheel_up(delta);
                 self.overlay.map.zoom(y.signum() as i32);
             }
             WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
                 self.command_wheel(delta)
             }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
-                let y = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y,
-                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
-                };
+                let y = command::wheel_up(delta);
                 self.scroll -= y.signum() as i32;
             }
             _ => {}
@@ -294,7 +288,5 @@ impl Play {
         Ok(())
     }
 }
-
-pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
 pub use shell::run;
 pub(crate) use status::hud_info;

@@ -30,6 +30,7 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+mod pack_tiles;
 pub(crate) mod parts;
 pub(crate) mod pipeline_set;
 mod pipelines;
@@ -47,6 +48,10 @@ mod shadow_layer;
 mod sky_probe;
 mod spaces;
 mod stats;
+pub mod surface;
+mod surface_array;
+#[cfg(test)]
+mod surface_tests;
 mod swap;
 pub mod textures;
 mod water;
@@ -113,6 +118,8 @@ pub struct VoxelRenderer {
     dynamic: DynamicRing,
     parts: parts::Parts,
     groups: [BindGroup; 3],
+    /// 材质图，只有最高档读。
+    surfaces: surface_array::Surfaces,
     chunks: ChunkTable,
     spaces: spaces::Spaces,
     arena: Arena,
@@ -179,7 +186,8 @@ impl VoxelRenderer {
         };
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
-        Ok(Self {
+        let mut made = Self {
+            surfaces: surface_array::Surfaces::new(tiles, b.tiles),
             layouts: b.layouts,
             pipelines: b.pipelines,
             wide: None,
@@ -220,6 +228,8 @@ impl VoxelRenderer {
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
-        })
+        };
+        made.load_surfaces(device);
+        Ok(made)
     }
 }
