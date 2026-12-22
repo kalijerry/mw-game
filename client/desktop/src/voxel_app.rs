@@ -43,6 +43,7 @@ mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
+mod speed_dial;
 mod status;
 mod title;
 mod touch;
