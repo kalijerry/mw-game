@@ -5,6 +5,7 @@
 //! 被找到时才从路径表里摘掉，记成一步“取走 0”，和取电一起按相反顺序撤回。
 
 use super::charge::charge;
+use super::shortfall::Shortfall;
 use super::{Paths, Terminal, Tree, EMPTY, NONE};
 use crate::shared::Pools;
 use crate::supplies::Supplies;
@@ -31,6 +32,7 @@ struct Dispatch<'a> {
     paths: Paths<'a>,
     trial: Vec<Draw>,
     pools: Pools,
+    shortfall: Shortfall,
 }
 
 impl Tree {
@@ -84,6 +86,7 @@ impl Tree {
             paths,
             trial: Vec::new(),
             pools,
+            shortfall: Shortfall::new(self.index.len(), self.groups),
         };
         let mut out = Allocation {
             source_out: vec![0; input.spec.sources.len()],
@@ -114,6 +117,16 @@ impl Dispatch<'_> {
         let Some(mut lower_bound) = first else {
             return self.active.wait(root, None);
         };
+        if self.active.single(root) {
+            let have = self.available(lower_bound);
+            if have > 0 && have < need {
+                let at = self.supplies[lower_bound].node;
+                let cut = self.shortfall.cut(&self.paths, load, lower_bound, at, have);
+                return self
+                    .active
+                    .wait(root, cut.map(|edge| (lower_bound, Wait::Link(edge))));
+            }
+        }
         while need > 0 {
             let rank = self.paths.first(load, lower_bound);
             if rank == NONE {
@@ -170,6 +183,7 @@ impl Dispatch<'_> {
                 self.active.exhaust(root, draw.rank);
             }
         }
+        self.shortfall.forget(root);
         let mut emptied = Vec::new();
         self.pools.settle(|rank, root, empty| {
             if empty {

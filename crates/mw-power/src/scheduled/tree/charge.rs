@@ -16,6 +16,9 @@ struct Charging<'a> {
     // Ranks of the sources at each node, highest first so the next one pops.
     local: Vec<[Vec<usize>; 2]>,
     best: Vec<Ranks>,
+    /// 每个连通块里还有余电的供给，按类别、排名从高到低。空了就不用再找，
+    /// 找到末尾那个就不用再往上走。
+    live: Vec<[Vec<usize>; 2]>,
 }
 
 impl Charging<'_> {
@@ -37,11 +40,15 @@ impl Charging<'_> {
 
     // Lowest rank reachable from the store over open edges.
     fn first(&self, mut at: usize, class: usize) -> usize {
+        let group = self.tree.branches[at].root;
+        let Some(&lowest) = self.live[group][class].last() else {
+            return NONE;
+        };
         let mut best = NONE;
         loop {
             best = best.min(self.best[at][class]);
             // A root has no capacity, so the walk ends there.
-            if !self.open(at) {
+            if best == lowest || !self.open(at) {
                 return best;
             }
             at = self.tree.branches[at].parent;
@@ -71,6 +78,12 @@ impl Charging<'_> {
         if room == i128::from(left) {
             for class in &mut self.local[source] {
                 if let Some(at) = class.iter().rposition(|&r| r == rank) {
+                    class.remove(at);
+                }
+            }
+            let group = self.tree.branches[source].root;
+            for class in &mut self.live[group] {
+                if let Ok(at) = class.binary_search_by(|r| rank.cmp(r)) {
                     class.remove(at);
                 }
             }
@@ -104,14 +117,18 @@ pub(super) fn charge(
         return;
     }
     let mut local: Vec<[Vec<usize>; 2]> = vec![Default::default(); used.len()];
+    let mut live: Vec<[Vec<usize>; 2]> = vec![Default::default(); tree.groups];
     for (rank, s) in supplies.iter().enumerate().rev() {
         let Terminal::Source(i) = s.terminal else {
             continue;
         };
         if s.left != 0 {
+            let group = tree.branches[s.node].root;
             local[s.node][0].push(rank);
+            live[group][0].push(rank);
             if input.spec.sources[i].kind == SourceKind::Free {
                 local[s.node][1].push(rank);
+                live[group][1].push(rank);
             }
         }
     }
@@ -120,6 +137,7 @@ pub(super) fn charge(
         best: vec![[NONE; 2]; used.len()],
         used,
         local,
+        live,
     };
     for at in (0..charging.best.len()).rev() {
         charging.refresh(at);

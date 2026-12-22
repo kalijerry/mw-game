@@ -3,6 +3,7 @@
 //! Stores discharge as ordinary ranked supplies, then charge from what is left.
 mod charge;
 mod dispatch;
+mod shortfall;
 
 use crate::components::{Components, Graph};
 use crate::{Grid, Power, TermStatus};
