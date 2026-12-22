@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_camera_blocks import camera_tiles
+from pack_expedition_blocks import expedition_tiles
 from pack_building_blocks import building_tiles
 from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
@@ -88,7 +89,7 @@ def generate(out, size=16, repaint=None):
         legacy.update(world_tiles_hd(size))
         legacy.update(site_tiles_hd(size))
         legacy.update(frontier_tiles_hd(size))
-    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks())}
+    machines = {**machine_tiles(size), **heavy_machine_tiles(size), **plant_part_tiles(size), **plate_tiles(size), **steam_tiles(size), **camera_tiles(size), **tech_tiles(size, blocks()), **expedition_tiles(size)}
     tubes, foliage = tube_tiles(size), foliage_tiles(size)
     if repaint:
         legacy = {n: upscale(i, size // i.width) for n, i in legacy.items()}

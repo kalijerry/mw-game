@@ -55,13 +55,13 @@ PACKAGES = {
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-research": ("crates/mw-research", set()),
-    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-lab-occlusion": ("client/lab/occlusion", {"mw-graphics", "wgpu", "bytemuck"}), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
+    "mw-keymap": ("crates/mw-keymap", set()), "mw-lab": ("crates/mw-lab", set()), "mw-lab-occlusion": ("client/lab/occlusion", {"mw-graphics", "wgpu", "bytemuck"}), "mw-lab-radiance": ("client/lab/radiance", {"mw-graphics", "wgpu", "bytemuck"}), "mw-ui": ("crates/mw-ui", {"mw-core", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),
-    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}),
+    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}), "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-console-auth": ("crates/mw-console-auth", {"serde", "serde_json", "sha2"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
@@ -102,14 +102,14 @@ PACKAGES = {
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-console-gateway", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
-        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-lab", "mw-lab-occlusion", "mw-ui", "mw-uipaint",
+        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-keymap", "mw-lab", "mw-lab-occlusion", "mw-lab-radiance", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
 TEST_ONLY = {"mw-headless": {"mw-factory-host", "mw-logistics", "mw-zone"}, "mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-player-db": {"mw-items", "mw-session", "mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content", "mw-mod-research"}, "mw-rehearsal": {"mw-logistics", "mw-mod-structure"}, "mw-desktop": {"mw-rehearsal"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-lab-occlusion", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
+CLIENT_RUNTIME = {"mw-graphics", "mw-lab-occlusion", "mw-lab-radiance", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
@@ -119,7 +119,7 @@ DOC_DEBT = {
     "mw-fluidfield", "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry",
     "mw-industry", "mw-items", "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic",
     "mw-migrate", "mw-oredist", "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor",
-    "mw-rites", "mw-ruins", "mw-save", "mw-session", "mw-steward", "mw-structure", "mw-survey",
+    "mw-rites", "mw-ruins", "mw-expedition", "mw-save", "mw-session", "mw-steward", "mw-structure", "mw-survey",
     "mw-telemetry", "mw-thermal", "mw-ui", "mw-vault", "mw-vault-site", "mw-wear", "mw-wire",
     "mw-world", "mw-worldgen",
 }
