@@ -53,6 +53,8 @@ fn dulled(c: vec3<f32>) -> vec3<f32> {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
     skin.albedo = dulled(skin.albedo);
+    // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
+    if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ao = shape.z;
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
