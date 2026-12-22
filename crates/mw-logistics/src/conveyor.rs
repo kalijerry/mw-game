@@ -121,10 +121,9 @@ fn downstream_first(cells: &Cells, moving: &BTreeSet<BlockPos>) -> Vec<BlockPos>
             path.push(p);
             at = feeds(cells, p);
         }
-        let mut d = at.and_then(|p| depth.get(&p)).map_or(0, |d| d + 1);
-        for p in path.into_iter().rev() {
+        let first = at.and_then(|p| depth.get(&p)).map_or(0, |d| d + 1);
+        for (d, p) in (first..).zip(path.into_iter().rev()) {
             depth.insert(p, d);
-            d += 1;
         }
     }
     let mut order: Vec<(usize, BlockPos)> = moving
