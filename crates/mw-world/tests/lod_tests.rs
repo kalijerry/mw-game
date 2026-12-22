@@ -250,8 +250,14 @@ fn crowns_get_a_pillar_instead_of_floating() {
 
 #[test]
 fn thin_trunks_still_hold_up_their_crowns() {
-    let r = registry();
-    let leaves = BlockId(3);
+    // 和世界生成里的树叶一样：镂空、不摆动。
+    let mut r = registry();
+    let leaves = r
+        .register(BlockDef {
+            opaque: false,
+            ..BlockDef::solid("base:cutout", 4)
+        })
+        .unwrap();
     let tree = |crown: bool| {
         world(move |w| {
             slab(w);

@@ -29,17 +29,18 @@ fn part(registry: &dyn BlockRegistry, id: BlockId) -> Option<Part> {
     if id == AIR {
         return None;
     }
-    if registry.def(id).is_some_and(|d| d.waving) {
-        // 会摆动又挡得住格子的是树叶；十字花草不算树冠。
-        return crate::cross_mesh::seen_far(registry, id).then_some(Part::Crown);
+    if registry.is_opaque(id) {
+        return Some(Part::Trunk(id));
     }
-    registry.is_opaque(id).then_some(Part::Trunk(id))
+    // 树叶是镂空方块：挡不住光、不是液体和玻璃，也不是十字花草。
+    let leafy = !registry.is_liquid(id) && !registry.is_translucent(id);
+    (leafy && crate::cross_mesh::seen_far(registry, id)).then_some(Part::Crown)
 }
 
 /// 粗格 `cell` 里有一根通到树冠的树干时返回树干方块。
 ///
-/// 树干指粗格里上下贯通、只由同一种实心方块和树叶组成的一列，
-/// 再沿这一列往上，在断开之前碰到树叶。石柱、栅栏这类上面没有树叶的不算。
+/// 树干指从粗格底部起不断开、往上碰到树叶的一列，紧挨树叶的同种实心方块至少两格高。
+/// 石柱、栅栏这类上面没有树叶的不算。
 pub(crate) fn under_crown(
     step: i32,
     world: &dyn BlockAccess,
@@ -49,12 +50,16 @@ pub(crate) fn under_crown(
     let base = cell.map(|c| c * step);
     (0..step * step).find_map(|k| {
         let (x, z) = (base[0] + k % step, base[2] + k / step);
-        let mut trunk = None;
+        // 列里紧挨树冠的那种实心方块和它连续的格数；下面可以是泥土等别的实心方块。
+        let mut trunk: Option<(BlockId, u32)> = None;
         for y in base[1]..base[1] + step + REACH {
             match part(registry, seen_at(world, registry, BlockPos::new(x, y, z))) {
-                Some(Part::Trunk(id)) if trunk.is_none_or(|t| t == id) => trunk = Some(id),
-                Some(Part::Crown) => return trunk,
-                _ => return None,
+                Some(Part::Trunk(id)) => {
+                    let run = trunk.filter(|t| t.0 == id).map_or(0, |t| t.1);
+                    trunk = Some((id, run + 1));
+                }
+                Some(Part::Crown) => return trunk.filter(|t| t.1 >= 2).map(|t| t.0),
+                None => return None,
             }
         }
         None
