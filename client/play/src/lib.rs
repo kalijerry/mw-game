@@ -273,6 +273,7 @@ pub use {
     pipes::{FilterError, Pipes},
     production_api::ProductionSnapshot,
     registry_setup::station_book,
+    remote::{QuickCmd, QuickReply},
     site_api::goods_name,
     structure_view::{CellState, PlanCell, PlanSheet},
 };
