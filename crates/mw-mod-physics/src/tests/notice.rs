@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::PhysicsState;
+use std::collections::BTreeMap;
 
 /// 按坐标决定内容的杂乱场景：水、沙、花散在石头与空气之间。
 fn scene() -> Host {
@@ -103,4 +104,27 @@ fn digging_plain_stone_queues_nothing() {
         ),
         (0, 0, 0)
     );
+}
+
+#[test]
+fn water_proposed_earlier_in_the_same_advance_is_noticed() {
+    let mut h = Host::new();
+    let src = h.source();
+    let mut dug = Vec::new();
+    for y in -13..-3 {
+        for x in 3..13 {
+            dug.push([x, y, 5]);
+            h.put([x, y, 5], AIR);
+        }
+    }
+    // 水只在暂存里，世界里的这个区块没有流体。
+    let over: BTreeMap<Pos, BlockId> = [([7, -8, 6], src)].into();
+    let cells = crate::cells::Cells::with_over(&h, over);
+    let changed: Vec<_> = dug.iter().map(|&p| bp(p)).collect();
+    let mut each = PhysicsState::new();
+    changed.iter().for_each(|&p| each.observe(&cells, &[p]));
+    let mut batch = PhysicsState::new();
+    batch.observe(&cells, &changed);
+    assert_eq!(each, batch);
+    assert!(batch.pending_fluid() > 0);
 }

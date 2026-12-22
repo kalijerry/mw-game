@@ -30,6 +30,11 @@ impl PhysicsRead for Host {
     fn registry(&self) -> &dyn BlockRegistry {
         &self.reg
     }
+
+    fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
+        let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.world.chunk(at).map(|c| c.palette().to_vec())
+    }
 }
 
 impl Host {

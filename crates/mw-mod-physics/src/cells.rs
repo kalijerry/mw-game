@@ -68,11 +68,22 @@ impl<'a> Cells<'a> {
         self.view.registry()
     }
 
-    /// 区块里是否可能有满足 `wanted` 的方块：视图不提供种类时按“可能有”处理。
+    /// 区块里是否可能有满足 `wanted` 的方块，含本次推进已拟议的写入：
+    /// 视图不提供种类时按“可能有”处理。
     pub(crate) fn chunk_may_have(&self, chunk: Pos, wanted: impl Fn(BlockId) -> bool) -> bool {
         self.view
             .chunk_blocks(chunk)
-            .is_none_or(|blocks| blocks.into_iter().any(wanted))
+            .is_none_or(|blocks| blocks.into_iter().any(&wanted))
+            || self.proposed_in(chunk).any(|(_, b)| wanted(b))
+    }
+
+    fn proposed_in(&self, chunk: Pos) -> impl Iterator<Item = (Pos, BlockId)> + '_ {
+        let low = chunk[0] * CHUNK_SIZE;
+        let slab = [low, i32::MIN, i32::MIN]..=[low + CHUNK_SIZE - 1, i32::MAX, i32::MAX];
+        self.over
+            .range(slab)
+            .filter(move |(p, _)| p[1] >> 4 == chunk[1] && p[2] >> 4 == chunk[2])
+            .map(|(&p, &b)| (p, b))
     }
 
     /// 按线性下标依次给出整个区块的方块，含本次推进已拟议的写入。

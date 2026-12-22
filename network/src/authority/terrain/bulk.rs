@@ -7,8 +7,8 @@ use super::*;
 
 /// 载荷首字节；文本命令以字母开头，驻留变化用 0 与 1，互不相撞。
 pub(super) const TAG: u8 = 2;
-/// 宿主内各系统（物理等）共用的写者编号，不与任何玩家或管理命令（零号写者）的操作号相撞。
-pub(in crate::authority) const HOST_WRITER: u64 = u64::MAX;
+/// 获准成批写入的写者：只有宿主内的物理。
+pub(in crate::authority) const HOST_WRITER: u64 = crate::authority::writers::PHYSICS;
 
 /// 按区块分组的改动，每项是区块内位置与存档方块编号，依次生效。
 pub(in crate::authority) type ChunkEdits = BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>;

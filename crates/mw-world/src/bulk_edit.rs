@@ -53,12 +53,17 @@ impl World {
         };
         let origin = chunk.origin();
         let at = |p: LocalPos| origin.offset([i32::from(p.x), i32::from(p.y), i32::from(p.z)]);
+        let check = self.edit_check.as_ref();
+        let refused = |p, old| old != AIR && check.is_some_and(|check| !check(at(p)));
         // 写时复制只在确有改动时发生。
-        if edits.iter().all(|&(p, id)| slot.get(p) == id) {
+        let idle = |&(p, id): &(LocalPos, BlockId)| {
+            let old = slot.get(p);
+            old == id || refused(p, old)
+        };
+        if edits.iter().all(idle) {
             return 0;
         }
         let data = Arc::make_mut(slot);
-        let check = self.edit_check.as_ref();
         // 只有存着断面的区块才需要记下改了哪些格。
         let mut uncut = self.cuts.contains_key(&chunk).then(Vec::new);
         let (mut reach, mut changed) = (Reach::default(), 0);
@@ -73,7 +78,7 @@ impl World {
         };
         for &(p, id) in edits {
             let old = data.get(p);
-            if old == id || (old != AIR && check.is_some_and(|check| !check(at(p)))) {
+            if old == id || refused(p, old) {
                 continue;
             }
             data.set(p, id);
