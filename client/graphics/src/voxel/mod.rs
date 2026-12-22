@@ -14,6 +14,9 @@ pub mod cull;
 mod deferred;
 mod dynamic;
 pub mod effects;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
 mod gpu_buf;
 pub mod layers;
@@ -205,8 +208,8 @@ impl VoxelRenderer {
             shadow: b.shadow,
             shadow_on: false,
             chunks: ChunkTable::default(),
-            arena: Arena::default(),
-            translucent_arena: Arena::default(),
+            arena: Arena::new(["opaque vertex page", "opaque index page"]),
+            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
             queue: queue.clone(),
             selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
