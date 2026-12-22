@@ -3,6 +3,11 @@ use super::VoxelRenderer;
 use crate::origin::Origin;
 
 impl VoxelRenderer {
+    /// 当前的渲染原点。自己按世界坐标算相位的画法（云）据此接续。
+    pub fn origin(&self) -> Origin {
+        self.origin
+    }
+
     pub(crate) fn rebase(&mut self, next: Origin) {
         if next == self.origin {
             return;

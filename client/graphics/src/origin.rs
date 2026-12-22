@@ -75,13 +75,6 @@ impl Origin {
     }
 }
 
-impl crate::voxel::VoxelRenderer {
-    /// 当前的渲染原点。自己按世界坐标算相位的画法（云）据此接续。
-    pub fn origin(&self) -> Origin {
-        self.origin
-    }
-}
-
 impl crate::Renderer {
     /// 让渲染原点跟上相机（世界坐标）。宿主每帧送网格、部件这些之前调用；
     /// [`Self::draw`] 也会自己调一次。
