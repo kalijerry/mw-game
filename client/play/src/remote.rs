@@ -5,10 +5,14 @@ pub(crate) mod boat;
 mod chest;
 mod dimension;
 mod edits;
+#[cfg(feature = "farm")]
+mod farm;
 mod furnace;
 mod inv;
 mod open;
 mod place;
+#[cfg(feature = "factory")]
+mod quick;
 mod respawn;
 mod spawn;
 mod uses;
@@ -29,6 +33,8 @@ use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+#[cfg(feature = "factory")]
+pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
 
 impl VoxelGame {
