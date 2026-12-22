@@ -20,7 +20,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     hooks.push(Hook(
         crate::actions::ACTIONS_ID,
         Commands,
-        crate::actions::run_hook,
+        |p, f, t| crate::actions::run_hook(p, f, t),
     ));
     #[cfg(feature = "vault")]
     hooks.push(Hook(mw_mod_vault::VAULT_ID, Commands, |p, f, _| {
