@@ -41,6 +41,7 @@ mod containers;
 mod containers_api;
 mod creative;
 pub mod crew_api;
+mod cutaway;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
@@ -191,6 +192,7 @@ mod vault_region;
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;
+pub mod village;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

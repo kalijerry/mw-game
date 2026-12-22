@@ -145,7 +145,7 @@ mod tests {
             const CHARGE: &str = "charge";
             // 底座的斧、铲、木船和篝火同样在旧表之外。
             const TOOLS: &str = "wooden_axe wooden_shovel copper_axe copper_shovel \
-                iron_axe iron_shovel boat campfire shears";
+                iron_axe iron_shovel boat campfire shears village_invite";
             // 库网五至七级组件与盘、巨库方块（共 15 项）是冻结之后新增的。
             let is_high_tier_vault = |k: &str| {
                 k.starts_with("vault_bulk_")
@@ -197,7 +197,7 @@ mod tests {
                 STORAGE.len()
                     + 1 // 炸药
                     + 17
-                    + 10 // 其中 1 是自动合成器
+                    + 11 // 含村民邀请函与自动合成器
                     + 1
                     + FISHING.len()
                     + 13
@@ -283,7 +283,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 2); // 炸药与自动合成器
+        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 3); // 炸药、村民邀请函、自动合成器
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),
