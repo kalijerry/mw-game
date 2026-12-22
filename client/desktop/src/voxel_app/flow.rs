@@ -119,7 +119,8 @@ impl Play {
         marks
     }
 
-    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方。开着窗口时不认。
+    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方；潜行时 G 转蓝图、H 翻面、J 列材料。
+    /// 开着窗口时不认。
     pub(super) fn build_key(&mut self, key: Key) {
         use mw_play::build_tool::BuildCommand as C;
         if self.vui.ui.typing() || self.vui.ui.open() {
@@ -133,9 +134,13 @@ impl Play {
             ));
             return;
         }
+        let sneak = self.keys.contains(&Key::ShiftLeft);
         let command = match key {
-            Key::KeyB if self.keys.contains(&Key::ShiftLeft) => C::Clear,
+            Key::KeyB if sneak => C::Clear,
             Key::KeyB => C::Corner,
+            Key::KeyG if sneak => C::Rotate,
+            Key::KeyH if sneak => C::Mirror,
+            Key::KeyJ if sneak => C::Materials,
             Key::KeyG => C::Copy,
             Key::KeyH => C::Paste,
             _ => C::ApplyRecipe,
@@ -153,8 +158,11 @@ impl Play {
         let has = |key: &str| items.id(key).is_some_and(|id| inv.count(id) > 0);
         #[cfg(feature = "factory")]
         let game = &mut self.game;
+        // 联机时本机没有机器状态，漏斗接走的成品到手才看得见。
         #[cfg(feature = "factory")]
-        let running = || game.line_running();
+        let online = self.net.is_some();
+        #[cfg(feature = "factory")]
+        let running = || game.line_running() || (online && has("iron_dust"));
         #[cfg(not(feature = "factory"))]
         let running = || false;
         self.overlay.update_goal(has, running);
