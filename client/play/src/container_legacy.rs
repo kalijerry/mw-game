@@ -165,6 +165,7 @@ mod tests {
             let added = |k: &str| {
                 k == "linkage"
                     || new_base(k)
+                    || matches!(k, "drive_shaft" | "gearbox")
                     || is_high_tier_vault(k)
                     || FARMING.split_whitespace().any(|t| t == k)
             };
@@ -177,7 +178,8 @@ mod tests {
                 base.iter().filter(|k| new_base(k)).count()
                     + usize::from(mask & 1 != 0) // 工厂包的联动件
                     + 15 * usize::from(mask & 2 != 0)
-                    + foods,
+                    + foods
+                    + 2 * (mask & 1),
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -210,8 +212,8 @@ mod tests {
                     // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器；终局提量中间件三个。
                     + 3 + 4 + 3 + 3
                     + EXTRA
-                    // 晶圆厂房：厂房方块 20 个，去掉旧洁净舱控制器 4 个、洁净室蓝图 1 个、五代晶片与芯片 2 个。
-                    + 20
+                    // 晶圆厂房：厂房方块 27 个，去掉旧洁净舱控制器 4 个、洁净室蓝图 1 个、五代晶片与芯片 2 个。
+                    + 27
                     - 6
                     - 1
                     // 同频箱物品在原有各包之后单独追加，不挪动旧编号。

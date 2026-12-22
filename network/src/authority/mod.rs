@@ -8,6 +8,7 @@ mod block_table;
 mod boundary;
 mod boundary_dims;
 mod cargo_query;
+mod cart_codec;
 mod chat;
 mod chat_hub;
 mod chest_query;
@@ -27,6 +28,7 @@ mod client_chest;
 mod client_death;
 mod client_factory;
 mod client_vault;
+mod client_vehicle;
 mod combat;
 mod command;
 mod command_codec;
@@ -43,6 +45,7 @@ mod command_target;
 #[cfg(test)]
 mod command_tests;
 mod command_village;
+mod core_sample;
 mod death;
 mod death_commit;
 mod death_query;
@@ -64,6 +67,7 @@ mod exec_blocks;
 mod exec_craft;
 mod exec_crew;
 mod exec_factory;
+mod exec_fleet;
 mod exec_intent;
 mod exec_inv;
 mod exec_kill;
@@ -113,6 +117,7 @@ mod players;
 mod players_io;
 mod treasure;
 mod vault_query;
+mod vehicle_query;
 pub use mw_circuit::ChipSource;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
@@ -149,6 +154,7 @@ pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
 pub(crate) use cargo_query::CARGO_REQUEST;
 pub use cargo_query::{decode_marks, encode_marks, MAX_MARKS};
+pub use cart_codec::{decode_carts, encode_carts, MAX_CARTS};
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
@@ -157,6 +163,7 @@ pub(crate) use chat::{CHAT_POLL_REQUEST, CHAT_SEND_REQUEST};
 pub(crate) use chest_query::CHEST_REQUEST;
 pub use chest_query::{ChestSnapshot, MAX_CHEST_BYTES};
 pub use client::LiveClient;
+pub use client_vehicle::VehicleClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub(crate) use death_query::DEATH_REQUEST;
@@ -170,8 +177,9 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_crew::Order as CrewOrder;
-pub use mw_factory_host::CargoMark;
 pub use mw_factory_host::FaceMark;
+pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
+pub use mw_fleet::{VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
@@ -195,3 +203,5 @@ pub use srv_cmd_admin::WhitelistOp;
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
+pub use vehicle_query::VEHICLE_RANGE;
+pub(crate) use vehicle_query::VEHICLE_REQUEST;

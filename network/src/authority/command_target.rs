@@ -1,4 +1,4 @@
-//! 命令的目标区块：服务端鉴权、订阅与回执核对都从这里取。
+//! 命令作用在哪个区块、要不要写权限。
 
 use super::command::AuthorityCommand;
 use mw_world::ChunkPos;
@@ -19,6 +19,7 @@ impl AuthorityCommand {
             | Self::Attack { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
+            | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -44,7 +45,11 @@ impl AuthorityCommand {
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
         matches!(
             self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. } | Self::Village { .. }
+            Self::Pickup { .. }
+                | Self::Attack { .. }
+                | Self::Boat { .. }
+                | Self::Vehicle { .. }
+                | Self::Village { .. }
         ) || chunk == self.chunk_pos()
     }
 
@@ -66,6 +71,7 @@ impl AuthorityCommand {
             | Self::Attack { .. }
             | Self::Boat { .. }
             | Self::Village { .. }
+            | Self::Vehicle { .. }
             | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
@@ -84,6 +90,16 @@ impl AuthorityCommand {
             | Self::Chip { .. }
             | Self::Container { .. }
             | Self::Crew { .. } => Some(self.chunk_pos()),
+        }
+    }
+
+    pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
+        match self {
+            Self::PlaceBlock { pos, block } => {
+                format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
+            }
+            // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
+            _ => Vec::new(),
         }
     }
 }

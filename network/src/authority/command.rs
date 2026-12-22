@@ -67,8 +67,7 @@ pub enum AuthorityCommand {
         /// 客户端预期的掉落域修订，0 表示不核对。
         expect_drop_rev: u64,
     },
-    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，不收客户端的数值；
-    /// 目标是否在触及范围内、是不是敌怪都由服务端核对。没有目标区块，写权限不适用。
+    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，触及与敌我都由服务端核对，不收客户端的数值。
     Attack {
         /// 被攻击生物的编号。
         actor_id: u64,
@@ -89,8 +88,7 @@ pub enum AuthorityCommand {
         /// 货单条目名，其余操作为空。
         offer: String,
     },
-    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。
-    /// 驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
+    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
     Boat {
         /// 操作号。
         op: u8,
@@ -98,6 +96,15 @@ pub enum AuthorityCommand {
         id: u64,
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
+    },
+    /// 方块载具：`op` 0 从 `pos` 的核心出发，1 坐上 `id` 的驾驶位，2 离开驾驶位，3 把 `id` 停回地上。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号，出发和离开时为 0。
+        id: u32,
+        /// 核心的世界坐标，只有出发时用。
+        pos: [i32; 3],
     },
     /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
     Crew {
@@ -214,17 +221,4 @@ pub enum AuthorityCommand {
 }
 
 pub use super::command_receipt::CommandReceipt;
-
 pub(super) use super::command_target::chunk_of_block;
-
-impl AuthorityCommand {
-    pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
-        match self {
-            Self::PlaceBlock { pos, block } => {
-                format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
-            }
-            // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
-            _ => Vec::new(),
-        }
-    }
-}
