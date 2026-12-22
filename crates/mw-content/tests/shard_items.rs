@@ -115,7 +115,9 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 旧表 355 项，加上冻结之后的底座物品（从主题文件里数），再加分片物品。
     // 库网五至七级组件与盘 12 项、巨库方块 3 项，接在库网表尾。
     let legacy = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
-    let old = 355 + new_base_items(&legacy).len() + 12 + 3;
+    let old = 355 + new_base_items(&legacy).len() + 12 + 3
+        // 机械传动：传动轴、齿轮箱。
+        + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -125,7 +127,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         old + items.len()
             + 1
             // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-            + (233 + 6 + 1 - 8 + 145 + 27 - 4 + 3)
+            + (233 + 6 + 1 - 8 + 145 + 28 - 4 + 3)
             // 与底座物品同名的占位方块改由底座登记，物流分片不再追加。
             + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base())
             + 2
@@ -174,8 +176,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.aliased, 10);
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
-    // 厂房化：加 27 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 27 - 4 + 3);
+    // 厂房化：加 28 个厂房方块，去掉 4 个旧微型洁净舱控制器。
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 28 - 4 + 3);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     // 与底座物品同名的已由底座登记，不再追加；加 2 是控制器与控制线缆。
     assert_eq!(
@@ -193,7 +195,11 @@ fn report_counts_match_independent_tallies() {
     // 冷却器 3 至 4 档 2 台（上一档是已有的二档冷却器）也走工作台升级，工作台共 40；
     // 装配机 = 231 - 40 = 191（主线 193 减去这 2 台）。
     // 合金炉 2 至 5 档 4 台（上一档是一档合金炉）也走工作台升级。
-    assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2 + 2 + 4 + 3 + 4);
+    // 两种水车和风车不经装配机，最后再加 3。
+    assert_eq!(
+        r.shell_recipes.workbench,
+        30 + 3 + 3 + 2 + 2 + 4 + 3 + 4 + 3
+    );
     // 手摇发电机是零档，没有上一档，走装配机，再加 1。
     // 后期分组的 145 个新壳全部走装配机。
     // 其中合金炉 2 至 5 档 4 台改走工作台升级，所以后期壳里走装配机的是 145 - 4。
@@ -202,11 +208,13 @@ fn report_counts_match_independent_tallies() {
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
             // 创造电源只能从创造物品栏取得，不给装配机配方
             - 1
-            // 厂房方块：终端 1、过滤单元 3、切割机与光刻机各 3 台、通用外壳与钢坯 10 种、炼钢厂房 7 种；旧微型洁净舱控制器 4 台已移除。
-            + 27
+            // 厂房方块：终端 1、反应堆厂房终端 1、过滤单元 3、切割机与光刻机各 3 台、通用外壳与钢坯 10 种、炼钢厂房 7 种；旧微型洁净舱控制器 4 台已移除。
+            + 28
             - 4
             // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
             + 3
+            // 两种水车和风车在工作台做。
+            - 3
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
