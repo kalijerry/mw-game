@@ -64,7 +64,7 @@ pub enum RemoteCmd {
         /// 按键。
         button: u8,
     },
-    /// 船的放置（`op` 0）、上（1）、下（2）、收（3）。
+    /// 载具命令：放船（`op` 0）、上（1）、下（2）、收（3）、放矿车（4）。
     Boat {
         /// 操作号。
         op: u8,
@@ -169,7 +169,7 @@ impl RemoteCmd {
             | Self::Chip { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
-            Self::Boat { op: 0 | 3, .. } => Tell::Fail,
+            Self::Boat { op: 0 | 3 | 4, .. } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,

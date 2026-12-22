@@ -123,8 +123,9 @@ fn commit(
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
     let core = snap.core(player.0).context("player missing")?;
+    let bonus = core.active().loadout(snap.registry()).reach_bonus();
     ensure!(
-        super::exec_blocks::reaches(core.pose.pos, *pos),
+        super::exec_blocks::reaches(core.pose.pos, *pos, bonus),
         "out of reach"
     );
     let chunk = chunk_of_block(pos);
