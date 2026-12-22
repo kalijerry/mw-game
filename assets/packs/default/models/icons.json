@@ -1295,10 +1295,6 @@
       "texture": "item/circuit"
     },
     {
-      "key": "base:chip_g5",
-      "texture": "item/circuit"
-    },
-    {
       "key": "base:chisel",
       "texture": "item/parcel"
     },
@@ -4357,6 +4353,10 @@
     {
       "key": "base:link_tab_item",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:linkage",
+      "texture": "item/linkage"
     },
     {
       "key": "base:locator_chip",
@@ -8380,10 +8380,6 @@
     },
     {
       "key": "base:wafer_g4",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:wafer_g5",
       "texture": "item/parcel"
     },
     {
