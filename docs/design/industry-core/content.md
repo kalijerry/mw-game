@@ -186,5 +186,12 @@
 | base:steel_converter_t3 | 转炉 | t3 | 厂房内设备，铁水吹氧炼成钢水 | circuits |
 | base:steel_strand_caster_t3 | 连铸机 | t3 | 厂房内设备，钢水连续浇成钢锭 | circuits |
 | base:steel_rolling_mill_t3 | 热轧机 | t3 | 厂房内设备，钢锭轧成钢板 | circuits |
+| base:plant_terminal_refinery | 炼化厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:refinery_atmos_tower_t4 | 常压塔 | t4 | 厂房内设备，原油分成轻气、石脑油、轻油和塔底残油 | circuits |
+| base:refinery_vacuum_tower_t4 | 减压塔 | t4 | 厂房内设备，塔底残油再分出重油和沥青 | circuits |
+| base:refinery_cracker_t4 | 裂解炉 | t4 | 厂房内设备，重油加氢裂解成轻油 | circuits |
+| base:refinery_reformer_t4 | 重整反应器 | t4 | 厂房内设备，石脑油重整成燃料油，顺带出氢 | circuits |
+| base:refinery_polymerizer_t4 | 聚合釜 | t4 | 厂房内设备，轻气加催化剂聚合成塑料板 | circuits |
+| base:refinery_flare_t4 | 火炬 | t4 | 厂房内设备，烧掉用不完的轻气 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

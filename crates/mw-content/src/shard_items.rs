@@ -26,10 +26,12 @@ mod extra_items;
 mod farm_recipes;
 mod groups;
 mod hand_recipes;
+mod late_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
+mod refinery_recipes;
 mod report;
 mod shell_recipes;
 mod solar_recipes;
@@ -286,8 +288,7 @@ pub fn append_shard_items(
     let culture = culture_supply_recipes(&all_known);
     report.culture_recipes = culture.len();
     recipes.extend(culture);
-    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
-    recipes.extend(controller_recipes::controller_recipes(&all_known));
+    recipes.extend(late_recipes::late_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

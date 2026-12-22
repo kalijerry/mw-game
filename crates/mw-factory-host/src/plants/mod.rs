@@ -4,6 +4,7 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod refinery;
 mod shared;
 mod silicon;
 mod steel;
@@ -16,7 +17,7 @@ use mw_world::BlockRegistry;
 use crate::Industry;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 2] = [&silicon::PLANT, &steel::PLANT];
+const PLANTS: [&Plant; 3] = [&silicon::PLANT, &steel::PLANT, &refinery::PLANT];
 
 /// 一座工厂。
 struct Plant {
@@ -133,7 +134,9 @@ mod tests {
                 assert!(seen.insert(step.block), "{}", step.block);
                 assert!(step.ms > 0, "{}", step.block);
                 let made = step.outputs.len() + step.fluids_out.len();
-                assert!(made > 0, "{}", step.block);
+                // 只有火炬一类的设备可以只吃不产。
+                let burns = step.block.contains("flare") && !step.fluids_in.is_empty();
+                assert!(made > 0 || burns, "{}", step.block);
                 assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
             }
         }

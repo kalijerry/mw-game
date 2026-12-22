@@ -255,7 +255,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
         rs.len(),
         // 厂房化：27 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
         // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 27 - 4 + 3 + 1
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 27 - 4 + 3 + 7 + 1
+            + 1 // 炼化催化剂。
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs

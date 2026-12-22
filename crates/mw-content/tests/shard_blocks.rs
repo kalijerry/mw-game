@@ -26,7 +26,7 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     // 再加两个整体模型的整板外观方块（`base:plate_casing`、`base:plate_brick`），只给网格当贴图。
     // 厂房化：加 27 个厂房方块，去掉 4 个旧微型洁净舱控制器。
     // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 27 - 4 + 3);
+    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 27 - 4 + 3 + 7);
     // 有造型的机器另占三个朝向的编号，都接在旧表之后。
     let turned = ids.iter().filter(|id| reg.body(**id).is_some()).count() * 3;
     assert_eq!(turned, 6 * 3);
