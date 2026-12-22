@@ -1,5 +1,5 @@
 //! 最高档的天空和主光：按 mw-scene 的大气模型算出这一刻的光，写进着色器读的数据块，
-//! 并把天空画成一张全景贴图。只在日月方向或天气变了的时候重算。着色器在 `shaders/top/`。
+//! 并把天空画成一张全景贴图。日月方向每帧跟着走；颜色和全景在方向或天气变了一点以上才重算。着色器在 `shaders/top/`。
 use super::VoxelRenderer;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -21,7 +21,7 @@ const FIRST: u32 = 2;
 /// 日月看上去的角半径，弧度。比真实的大几倍，方块世界的视野里才像样。
 const SUN_RADIUS: f32 = 0.013;
 const MOON_RADIUS: f32 = 0.018;
-/// 方向变化小于它（弧度）时沿用上次的结果。
+/// 方向变化小于它（弧度）时颜色和全景沿用上次的结果。
 const STILL: f32 = 0.0004;
 
 /// 布局与 `shaders/top/daylight.wgsl` 的 `Daylight` 一致。
@@ -84,7 +84,7 @@ pub(super) struct Heavens {
     sampler: Sampler,
     painter: Option<Painter>,
     now: Option<(SkyState, Daylight)>,
-    /// 数据块换过了，全景还没重画。
+    /// 颜色换过了，全景还没重画。
     stale: bool,
 }
 
@@ -186,10 +186,14 @@ impl Heavens {
                 && old.mood.near(&sky.mood)
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
-            let day = Daylight::of(sky);
-            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day, sky)));
-            self.now = Some((*sky, day));
+            self.now = Some((*sky, Daylight::of(sky)));
             self.stale = true;
+        }
+        // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
+        if let Some((_, day)) = &mut self.now {
+            day.turn(sky.sun_dir.into());
+            let block = Block::new(day, sky);
+            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
         let Some((_, day)) = &self.now else {
             return *sky;

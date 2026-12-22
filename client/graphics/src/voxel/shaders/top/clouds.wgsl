@@ -4,6 +4,10 @@
 // 低云的团块最高长到这里。
 const MASS_TOP = 520.;
 
+// 这条视线上的云每前进一帧在画面上挪多少，由两项算出，都按挡住了几成累加：
+// x 是距离的倒数，y 再乘上飘的快慢（低云为 1）。没有云是 0，等于无穷远。
+var<private> cloud_pace: vec2<f32>;
+
 // 光偏离原方向多少；各向同性时为 1。
 fn lobe(c: f32, forward: f32) -> f32 {
     let g2 = forward * forward;
@@ -127,6 +131,7 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     let far = exp(-up / 16000.) * smoothstep(0.01, 0.08, dir.y) * open;
     let thin = (1. - exp(-wisp * 0.8)) * far;
     var out = vec4((sun * cloud_glow(0.1, c) * 0.9 + above * 0.4) * thin, thin);
+    cloud_pace = vec2(1., 3.) * thin / up;
     // 鳞片云：成片的小团，朝着日光的一侧亮。
     let mid = (950. - at.y) / dir.y;
     let q = at.xz + dir.xz * mid + cloud_drift() * 1.7;
@@ -137,6 +142,7 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
         let cover = (1. - exp(-here * 2.2)) * exp(-mid / 11000.) * smoothstep(0.01, 0.07, dir.y) * open;
         let light = sun * cloud_glow(0.15 + toward * 1.7, c) + above * 0.45;
         out = out * (1. - cover) + vec4(light, 1.) * cover;
+        cloud_pace = mix(cloud_pace, vec2(1., 1.7) / mid, cover);
     }
     return out;
 }
@@ -156,6 +162,7 @@ fn scale_at(q: vec2<f32>, away: f32) -> f32 {
 
 // rgb 是已乘覆盖率的线性亮度，a 是覆盖率。
 fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter: f32) -> vec4<f32> {
+    cloud_pace = vec2(0.);
     if abs(dir.y) < 0.004 { return vec4(0.); }
     let c = dot(dir, g.sun.xyz);
     let above = sky_on(vec3(0., 1., 0.));
@@ -173,8 +180,10 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     let stride = (far - near) / f32(steps);
     var light = vec3(0.);
     var clear = 1.;
+    var nearness = 0.;
     for (var k = 0; k < steps; k++) {
-        let p = at + dir * (near + (f32(k) + jitter) * stride);
+        let away = near + (f32(k) + jitter) * stride;
+        let p = at + dir * away;
         let amount = mass_cover(p.xz);
         let d = mass_density(p, amount, stride);
         if d <= 0. { continue; }
@@ -185,6 +194,7 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
         let shade = lit * cloud_glow(depth, c) + mix(below, above, h) * mix(0.85, 0.45, d * (1. - h));
         let through = exp(-d * stride * CLOUD_THICK);
         light += clear * (1. - through) * shade;
+        nearness += clear * (1. - through) / max(away, 1.);
         clear *= through;
         if clear < 0.01 { clear = 0.; break; }
     }
@@ -192,15 +202,22 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     // 远处的云融进地平线的霭里。
     let seen = exp(-near / 7000.) * smoothstep(0.004, 0.035, abs(dir.y));
     let low = vec4(light, cover) * seen;
+    cloud_pace = nearness * seen + cloud_pace * (1. - low.a);
     return low + high * (1. - low.a);
 }
 
-@fragment fn lit_clouds_fs(s: Sky) -> @location(0) vec4<f32> {
+struct CloudSheet {
+    @location(0) color: vec4<f32>,
+    @location(1) pace: vec2<f32>, // 见 cloud_pace，运动信息通道读它
+}
+
+@fragment fn lit_clouds_fs(s: Sky) -> CloudSheet {
     let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
     let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
     let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;
-    return lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);
+    let color = lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);
+    return CloudSheet(color, cloud_pace);
 }
 
 fn reflected_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
