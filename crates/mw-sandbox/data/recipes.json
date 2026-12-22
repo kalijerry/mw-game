@@ -1456,6 +1456,24 @@
     "item": "village_invite",
     "count": 1
    }
+  },
+  {
+   "id": "crafter",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    "IWI",
+    " C "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "W": "workbench",
+    "C": "chest"
+   },
+   "output": {
+    "item": "crafter",
+    "count": 1
+   }
   }
   ]
 }
