@@ -32,9 +32,9 @@ test)
     ;;
 client)
     if [[ -n "${PGO_CLIENT:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_CLIENT"; fi
-    # 时间线录制只给滚动版和试打包，正式标签不带。
-    trace=(--features trace)
-    if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then trace=(); fi
+    # 时间线录制默认不编译，只有滚动版的工作流会打开。
+    trace=()
+    if [[ "${MW_TRACE:-}" == 1 ]]; then trace=(--features trace); fi
     native client mw-game client/target -p mw-desktop ${trace[@]+"${trace[@]}"}
     smoke_dir="$(mktemp -d)"
     trap 'rm -rf "$smoke_dir"' EXIT

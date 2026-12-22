@@ -104,10 +104,10 @@ class NativeRelease(unittest.TestCase):
 
     def test_recording_ships_only_with_rolling_builds(self):
         self.env["PGO_CLIENT"] = ""
-        for ref in ["refs/heads/main", "refs/tags/v1.0.0"]:
-            self.env["GITHUB_REF"] = ref
-            self.execute("native", "client")
-        rolling, formal = (self.root / "commands").read_text().splitlines()
+        self.execute("native", "client")
+        self.env["MW_TRACE"] = "1"
+        self.execute("native", "client")
+        formal, rolling = (self.root / "commands").read_text().splitlines()
         self.assertTrue(rolling.endswith("-p mw-desktop --features trace"))
         self.assertTrue(formal.endswith("-p mw-desktop"))
 
