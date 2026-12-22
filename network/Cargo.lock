@@ -650,6 +650,16 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -1265,6 +1275,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-camera",
+ "mw-circuit",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-factory-host",
@@ -1295,6 +1306,7 @@ dependencies = [
  "mw-player-db",
  "mw-player-store",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
@@ -1465,6 +1477,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-ruins"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
@@ -1491,6 +1511,10 @@ dependencies = [
 
 [[package]]
 name = "mw-session"
+version = "0.2.0"
+
+[[package]]
+name = "mw-signal"
 version = "0.2.0"
 
 [[package]]
@@ -1536,6 +1560,7 @@ dependencies = [
  "mw-factory-host",
  "mw-items",
  "mw-machine",
+ "mw-mod-containers",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",
