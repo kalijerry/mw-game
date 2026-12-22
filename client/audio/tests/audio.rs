@@ -160,6 +160,10 @@ fn every_sound_has_recorded_files_in_the_default_pack() {
         Sound::Bell,
         Sound::Blast,
         Sound::BlastFar,
+        Sound::Machine,
+        Sound::Fire,
+        Sound::Water,
+        Sound::Wind,
     ]);
     for sound in sounds {
         let key = sound.key();

@@ -170,6 +170,23 @@ def explosions():
     return {"blast.near": (near, -12), "blast.far": (far, -17)}
 
 
+def loop_piece(x, edge=0.8):
+    """首尾按等功率淡入淡出，前后两段叠着播不起伏。"""
+    n = int(edge * RATE)
+    ramp = np.sin(np.linspace(0, np.pi / 2, n))
+    x = x.copy()
+    x[:n] *= ramp
+    x[-n:] *= ramp[::-1]
+    return x
+
+
+def ambience():
+    spec = {"machine": ("hum", [1.0, 8.0], 60, 3_000, -30), "fire": ("fire", [2.0, 12.0], 120, 8_000, -28),
+            "water": ("stream", [2.0, 12.0], 150, 8_000, -29), "wind": ("wind", [3.0, 15.0], 60, 4_000, -30)}
+    return {key: ([loop_piece(band(cut(src, t, 4.0), low, high)) for t in starts], db)
+            for key, (src, starts, low, high, db) in spec.items()}
+
+
 def others(steps):
     rain = load("rain")
     bite = [speed(steps["grass"][i][: int(0.11 * RATE)], 1.3) for i in range(5)]
@@ -190,6 +207,7 @@ def others(steps):
         "horn": ([fade(band(cut("horn", 11.55, 0.75), 150, 6_000), 0.02, 0.1)], -20),
         "bell": ([one(speed(cut("bowl", 0, 5.0), 0.8), 5.5, 2.5)], -18),
         **explosions(),
+        **ambience(),
     }
 
 

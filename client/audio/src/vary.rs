@@ -26,6 +26,7 @@ pub(crate) fn voice_ms(family: &str) -> u64 {
     match family {
         "thunder" => 5_000,
         "bell" => 4_000,
+        "machine" | "fire" | "water" | "wind" => 3_000,
         "blast" => 1_500,
         "death" | "break" => 600,
         _ => 300,
@@ -43,7 +44,10 @@ pub(crate) fn cooldown_ms(family: &str) -> u32 {
 
 /// 返回 `(音量系数, 音高系数)`。旋律性的和界面的声音保持原样。
 pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
-    if matches!(family, "click" | "horn" | "bell" | "rain") {
+    if matches!(
+        family,
+        "click" | "horn" | "bell" | "rain" | "machine" | "fire" | "water" | "wind"
+    ) {
         return (1.0, 1.0);
     }
     let h = hash(seed);
@@ -58,6 +62,7 @@ pub(crate) fn default_distance(sound: Sound) -> Option<f32> {
         Sound::Step(_) => Some(16.0),
         Sound::Dig(_) | Sound::Break(_) | Sound::Place(_) | Sound::Splash => Some(24.0),
         Sound::Bell => Some(96.0),
+        Sound::Machine | Sound::Fire | Sound::Water => Some(20.0),
         Sound::Blast | Sound::BlastFar => Some(256.0),
         _ => None,
     }

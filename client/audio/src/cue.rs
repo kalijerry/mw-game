@@ -78,6 +78,14 @@ pub enum Sound {
     Blast,
     /// 远处的爆炸：只剩发闷的轰响。
     BlastFar,
+    /// 开着的机器的嗡鸣，一段段续播。
+    Machine,
+    /// 火的噼啪声。
+    Fire,
+    /// 流水声。
+    Water,
+    /// 高处的风声。
+    Wind,
 }
 
 impl Sound {
@@ -100,6 +108,10 @@ impl Sound {
             Self::Bell => "bell".into(),
             Self::Blast => "blast.near".into(),
             Self::BlastFar => "blast.far".into(),
+            Self::Machine => "machine".into(),
+            Self::Fire => "fire".into(),
+            Self::Water => "water".into(),
+            Self::Wind => "wind".into(),
         }
     }
 
@@ -118,10 +130,13 @@ impl Sound {
             | Self::Horn
             | Self::Bell
             | Self::Blast
-            | Self::BlastFar => crate::Category::Blocks,
+            | Self::BlastFar
+            | Self::Machine
+            | Self::Fire
+            | Self::Water => crate::Category::Blocks,
             Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
-            Self::Rain | Self::Thunder => crate::Category::Ambient,
+            Self::Rain | Self::Thunder | Self::Wind => crate::Category::Ambient,
         }
     }
 

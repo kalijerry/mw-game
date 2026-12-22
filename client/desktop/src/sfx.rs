@@ -11,6 +11,7 @@ use mw_play::{FrameOutput, VoxelGame};
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
+mod ambient;
 mod backend;
 mod blast;
 mod horn;
@@ -40,6 +41,7 @@ pub struct Sfx {
     weather: weather::WeatherSound,
     horn: horn::HornSound,
     blast: blast::BlastSound,
+    ambient: ambient::Ambient,
     /// 已经响过的敲钟次数。
     rung: u32,
 }
@@ -158,6 +160,7 @@ impl Sfx {
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
             blast: blast::BlastSound::default(),
+            ambient: ambient::Ambient::default(),
             rung: 0,
         }
     }
@@ -184,6 +187,9 @@ impl Sfx {
         let around: Surroundings =
             surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
         self.mixer.set_surroundings(around);
+        for cue in self.ambient.listen(game, dt, eye, !around.sheltered) {
+            self.emit(cue);
+        }
         // 雨雷是环境声，不分方位，不随位置衰减。
         let here = crate::voxel_view::precipitation_near(game, at);
         for cue in self.weather.update_at(&out.environment, here, dt) {
