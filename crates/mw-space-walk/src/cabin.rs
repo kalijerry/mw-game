@@ -139,8 +139,8 @@ impl CabinOccupant {
         let Some(n) = unit3(normal_local.map(f64::from)) else {
             return;
         };
-        for i in 0..3 {
-            self.vel_local[i] += n[i] * speed;
+        for (v, dir) in self.vel_local.iter_mut().zip(n) {
+            *v += dir * speed;
         }
         (self.on_deck, self.last_contact) = (false, None);
     }

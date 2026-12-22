@@ -31,9 +31,11 @@ fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) 
 fn wait_loaded(game: &mut VoxelGame, s: &mut Survival) {
     for _ in 0..500 {
         run(game, s, &FrameInput::default(), 1);
-        let ready = [-20, 0, 20]
-            .into_iter()
-            .all(|x| [-20, 0, 20].into_iter().all(|z| game.block(BlockPos::new(x, FLOOR, z)).is_some()));
+        let ready = [-20, 0, 20].into_iter().all(|x| {
+            [-20, 0, 20]
+                .into_iter()
+                .all(|z| game.block(BlockPos::new(x, FLOOR, z)).is_some())
+        });
         if ready {
             return;
         }
@@ -90,7 +92,8 @@ fn moving_vehicle_unseat_jump_and_reload_preserve_cabin_continuity() {
     let mut game = open(&dir);
     game.player_mut().body.can_fly = true;
     game.player_mut().body.flying = true;
-    game.player_mut().teleport(Vec3::new(0.5, FLOOR as f32 + 2.0, 0.5));
+    game.player_mut()
+        .teleport(Vec3::new(0.5, FLOOR as f32 + 2.0, 0.5));
     wait_loaded(&mut game, &mut s);
     let stone = game.registry().lookup("base:stone").unwrap();
     for x in -30..=30 {

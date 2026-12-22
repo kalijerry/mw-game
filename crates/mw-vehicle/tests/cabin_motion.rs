@@ -74,8 +74,8 @@ fn origin_velocity_and_center_of_mass_velocity_are_distinct_under_spin() {
         oc.spin[2] * dx - oc.spin[0] * dz,
         oc.spin[0] * dy - oc.spin[1] * dx,
     ];
-    for i in 0..3 {
-        let diff = (oc.origin_vel[i] - (oc.center_vel[i] + wxr[i])).abs();
+    for (i, w) in wxr.iter().enumerate() {
+        let diff = (oc.origin_vel[i] - (oc.center_vel[i] + w)).abs();
         assert!(diff < 1e-4, "axis {i}: {oc:?}");
     }
     assert!(dx.abs() > 1.0, "原点应明显偏离质心：{oc:?}");
