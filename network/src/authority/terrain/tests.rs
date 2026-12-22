@@ -66,6 +66,9 @@ fn refresh_snapshot_matches_full_snapshot_byte_for_byte() {
     sys.refresh_snapshot(&mut incremental);
 
     let full = sys.snapshot();
+    // 流水只在增量快照里，不属于地形状态。
+    assert_eq!(incremental.log.end(), 3);
+    incremental.log = Default::default();
     assert_eq!(incremental, full);
     assert!(sys.snapshot_dirty.is_empty());
 

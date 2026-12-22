@@ -51,6 +51,8 @@ pub struct Site {
     pub(crate) stood: BTreeSet<Cell>,
     /// 因信号而打开的门，按下半格记。
     pub(crate) doors: BTreeSet<Cell>,
+    /// 上次没写成、要再动一次的门，按下半格记。
+    pub(crate) retry: BTreeSet<Cell>,
     pub(crate) shown: HashMap<Cell, Shown>,
     pub(crate) queue: VecDeque<Cell>,
     receivers: usize,
@@ -85,7 +87,8 @@ impl Site {
     pub fn edit(&mut self, cell: Cell, piece: Option<Piece>) {
         if let Some(Piece::Switch(Switch::Button, on)) = piece {
             if on {
-                let until = self.done.unwrap_or(0) + BUTTON_STEPS;
+                // 从下一步起接通整 `BUTTON_STEPS` 步。
+                let until = self.done.unwrap_or(0) + 1 + BUTTON_STEPS;
                 self.buttons.entry(cell).or_insert(until);
             } else {
                 self.buttons.remove(&cell);
@@ -97,6 +100,8 @@ impl Site {
     /// 对账一个刚载入的立方体区域：`present` 是其中现有的电路方块，记录里多出来的一律拆掉。
     pub fn load_chunk(&mut self, min: Cell, side: i32, present: &[(Cell, Piece)]) {
         let now: BTreeSet<Cell> = present.iter().map(|p| p.0).collect();
+        // 刚改过、还没生效的格子也要对上。
+        self.circuit.settle();
         for cell in self.circuit.cells_in(min, side) {
             if !now.contains(&cell) {
                 self.put(cell, None);
@@ -104,12 +109,12 @@ impl Site {
         }
         for &(cell, piece) in present {
             self.put(cell, Some(piece));
-            self.enqueue(cell);
         }
     }
 
     /// 一个立方体区域卸载了。
     pub fn unload_chunk(&mut self, min: Cell, side: i32) {
+        self.circuit.settle();
         for cell in self.circuit.cells_in(min, side) {
             if let Some(s) = self.shown.get_mut(&cell) {
                 s.loaded = false;
@@ -117,15 +122,19 @@ impl Site {
         }
     }
 
+    /// 宿主漏看了变化，准备重新报告全部已载入的区块：先当作都没载入。
+    pub fn unload_all(&mut self) {
+        for s in self.shown.values_mut() {
+            s.loaded = false;
+        }
+    }
+
     /// 这几格的外观没能写进世界，下次更新时再核对。
     pub fn recheck(&mut self, cells: impl IntoIterator<Item = Cell>) {
         for cell in cells {
             if let Some(Piece::Door { upper, .. }) = self.shown.get(&cell).map(|s| s.piece) {
-                // 门按信号有无的变化动作，退回去才会再动一次。
-                let lower = lower_half(cell, upper);
-                if !self.doors.remove(&lower) {
-                    self.doors.insert(lower);
-                }
+                // 门平时只在信号变化时动作，没写成的要另外记下。
+                self.retry.insert(lower_half(cell, upper));
             }
             self.enqueue(cell);
         }
@@ -158,14 +167,15 @@ impl Site {
         }
         if let (Some(Piece::Door { upper, .. }), None) = (old, kept) {
             self.doors.remove(&lower_half(cell, upper));
+            self.retry.remove(&lower_half(cell, upper));
         }
         self.circuit.place(cell, piece.map(Piece::part));
         if let Some(Piece::Switch(..)) = piece {
             let fresh = !matches!(old, Some(Piece::Switch(..)));
             self.refresh_source(cell, fresh);
-            // 按下或踩住的外观可能是上次存档留下的，核对一次。
-            self.enqueue(cell);
         }
+        // 放下时的外观可能与强度对不上（改了设置、一步内拆了又放、上次存档留下的），核对一次。
+        self.enqueue(cell);
     }
 
     /// 让信号源的强度跟上它的状态。刚换上的件，`level` 读到的还是原来那件的强度，不能拿来比。
@@ -187,16 +197,31 @@ impl Site {
     }
 
     /// 推进到游戏时间 `now_ms`。`feet` 是各个身体脚下所在的格子。
-    /// 第一次调用只对准时间，不补算之前的步。
+    /// 第一次调用只对准时间，不补算之前的步。时间倒退时也重新对准。
     pub fn advance(&mut self, now_ms: u64, feet: &[Cell]) -> Output {
+        self.run(now_ms, feet, true)
+    }
+
+    /// 同 [`Site::advance`]，用于没有人看着的维度：电路照常运算，外观和门攒到下次 `advance` 再换。
+    pub fn advance_unseen(&mut self, now_ms: u64) -> Vec<Change> {
+        self.run(now_ms, &[], false).signals
+    }
+
+    fn run(&mut self, now_ms: u64, feet: &[Cell], seen: bool) -> Output {
         let target = now_ms / STEP_MS;
         let mut signals = Vec::new();
         // 一次推进很多步时，同一格只留最后的样子。
         let mut writes = BTreeMap::new();
         self.stand(feet);
         let mut done = self.done.unwrap_or(target);
+        if done > target {
+            for until in self.buttons.values_mut() {
+                *until = until.saturating_sub(done - target);
+            }
+            done = target;
+        }
         while done < target {
-            if self.is_quiet() {
+            if self.is_quiet(seen) {
                 done = target;
                 break;
             }
@@ -212,7 +237,10 @@ impl Site {
                 signals.extend(changes.iter().filter(receiver));
             }
             if done % LOOK_STEPS == 0 {
-                self.look(&mut writes);
+                self.note_activity();
+                if seen {
+                    self.look(&mut writes);
+                }
             }
         }
         self.done = Some(done);
@@ -223,8 +251,8 @@ impl Site {
     }
 
     /// 再推进多少步都不会有变化。
-    fn is_quiet(&self) -> bool {
-        self.queue.is_empty()
+    fn is_quiet(&self, seen: bool) -> bool {
+        (self.queue.is_empty() || !seen)
             && self.buttons.is_empty()
             && !self.circuit.has_activity()
             && self.circuit.is_idle()

@@ -1,6 +1,6 @@
 //! [`Site`] 的存档字节。方块外观不存，载入区块时从世界读。
 
-use crate::site::Site;
+use crate::site::{Site, BUTTON_STEPS, STEP_MS};
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Circuit};
 use mw_world::BlockPos;
@@ -36,7 +36,13 @@ impl Site {
             w.u64(*until);
         }
         put_cells(&mut w, self.stood.iter());
-        put_cells(&mut w, self.doors.iter());
+        // 没写成的门存成还没动过，读回后会再动一次。
+        let doors: Vec<Cell> = self
+            .doors
+            .symmetric_difference(&self.retry)
+            .copied()
+            .collect();
+        put_cells(&mut w, doors.iter());
         w.bytes(&self.circuit.save());
         Some(w.finish())
     }
@@ -49,12 +55,19 @@ impl Site {
             v => return Err(format!("不支持的信号电路版本 {v}")),
         }
         let mut site = Self::new();
-        site.done = Some(r.u64()?);
+        let done = r.u64()?;
+        if done > u64::MAX / STEP_MS {
+            return Err("信号电路的时刻超出范围".into());
+        }
+        site.done = Some(done);
         for cell in cells::<Vec<Cell>>(&mut r)? {
             site.buttons.insert(cell, 0);
         }
         for until in site.buttons.values_mut() {
             *until = r.u64()?;
+            if *until > done + 1 + BUTTON_STEPS {
+                return Err("按钮的弹起时刻超出范围".into());
+            }
         }
         site.stood = cells(&mut r)?;
         site.doors = cells(&mut r)?;

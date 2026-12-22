@@ -54,7 +54,7 @@ impl Circuit {
         // 每组只有当家的一侧在轮转里；并入的一侧留在组员名单中，它没展开完的格子接着展开。
         let mut group: Vec<Vec<usize>> = (0..sides.len()).map(|i| vec![i]).collect();
         let mut turn: VecDeque<usize> = (0..sides.len()).collect();
-        let mut done: Vec<usize> = Vec::new();
+        let mut done = vec![false; sides.len()];
         while turn.len() > 1 {
             let Some(home) = turn.pop_front() else { break };
             if sides[home].up != home {
@@ -69,7 +69,7 @@ impl Circuit {
             }
             let i = group[home][group[home].len() - 1];
             let Some(&c) = sides[i].cells.get(sides[i].next) else {
-                done.push(home);
+                done[home] = true;
                 continue;
             };
             sides[i].next += 1;
@@ -85,8 +85,15 @@ impl Circuit {
                     let j = root(&mut sides, j);
                     if j != home {
                         sides[j].up = home;
-                        let more = std::mem::take(&mut group[j]);
-                        group[home].splice(0..0, more);
+                        // 短名单并进长名单；正在展开的那一侧始终留在末尾。
+                        let mut more = std::mem::take(&mut group[j]);
+                        let mine = &mut group[home];
+                        let last = mine.pop();
+                        if more.len() > mine.len() {
+                            std::mem::swap(mine, &mut more);
+                        }
+                        mine.append(&mut more);
+                        mine.extend(last);
                     }
                 }
             }
@@ -95,11 +102,7 @@ impl Circuit {
         // 搜完的各组自立新网，其余格子还给原网。
         for i in 0..sides.len() {
             let home = root(&mut sides, i);
-            let to = if done.contains(&home) {
-                sides[home].id
-            } else {
-                net
-            };
+            let to = if done[home] { sides[home].id } else { net };
             let cells = std::mem::take(&mut sides[i].cells);
             if to != net {
                 self.nets[to as usize].cells += cells.len() as u32;

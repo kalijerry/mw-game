@@ -102,6 +102,9 @@ impl Circuit {
             now: u64::from_le_bytes(r.take()?),
             ..Self::default()
         };
+        if me.now > u64::MAX / 2 {
+            return Err("信号电路的步数超出范围".into());
+        }
         let mut levels: Vec<(Cell, u8, u8)> = Vec::new();
         for _ in 0..r.u32()? {
             let cell = r.cell()?;

@@ -89,6 +89,11 @@ impl Circuits {
         }
     }
 
+    /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
+    pub(crate) fn advance_parked(&mut self, now_ms: u64) {
+        self.site.advance_unseen(now_ms);
+    }
+
     /// 推进到 `now_ms`，把外观写回世界。
     pub(crate) fn advance(
         &mut self,
@@ -104,7 +109,7 @@ impl Circuits {
             };
             let world = streamer.world_mut();
             if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
-                // 停放的维度不派发世界事件，所以写成后立即记下，不等事件报回来。
+                // 立即记下，不等下一帧的事件报回来。
                 self.site.edit(at, Some(piece));
             } else {
                 self.site.recheck([at]);

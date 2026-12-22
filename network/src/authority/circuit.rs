@@ -89,6 +89,7 @@ impl CircuitHost {
                 }
             }
             None => {
+                self.site.unload_all();
                 for (&at, chunk) in &terrain.chunks {
                     self.mount(at, chunk);
                 }
@@ -104,6 +105,7 @@ impl AuthorityState {
         let feet: Vec<Cell> = self
             .online_positions()
             .iter()
+            .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, f)| f.map(|v| v.floor() as i32))
             .collect();
         let now = self.world.now_ms();

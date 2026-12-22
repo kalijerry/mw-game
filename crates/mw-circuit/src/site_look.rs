@@ -27,14 +27,18 @@ impl Site {
         })
     }
 
-    /// 更新外观：只看有活动的件，一次最多换 [`LOOK_BUDGET`] 格。
-    pub(crate) fn look(&mut self, writes: &mut BTreeMap<Cell, Piece>) {
+    /// 有活动的件排队等着核对外观。
+    pub(crate) fn note_activity(&mut self) {
         for a in self.circuit.take_activity() {
             if let Some(s) = self.shown.get_mut(&a.cell) {
                 s.busy = a.busy;
             }
             self.enqueue(a.cell);
         }
+    }
+
+    /// 更新外观：只看排着队的件，一次最多换 [`LOOK_BUDGET`] 格。
+    pub(crate) fn look(&mut self, writes: &mut BTreeMap<Cell, Piece>) {
         let mut left = LOOK_BUDGET;
         while left > 0 {
             let Some(cell) = self.queue.pop_front() else {
@@ -64,18 +68,27 @@ impl Site {
         }
     }
 
-    /// 门只在信号出现或消失时动作，平时仍可以用手开关。返回有没有动。
+    /// 门只在信号出现或消失时动作，平时仍可以用手开关。
+    /// 两半不一致时（另一半当时没载入）对齐到信号。返回有没有动。
     fn swing(&mut self, lower: Cell, writes: &mut BTreeMap<Cell, Piece>) -> bool {
         let halves = [(lower, false), ([lower[0], lower[1] + 1, lower[2]], true)];
         let open = halves.iter().any(|h| self.circuit.level(h.0) > 0);
-        let moved = if open {
+        let edge = if open {
             self.doors.insert(lower)
         } else {
             self.doors.remove(&lower)
         };
+        let half = |c| self.shown.get(&c).filter(|s| s.loaded).map(|s| s.piece);
+        let is_open = |p| match p {
+            Some(Piece::Door { open, .. }) => Some(open),
+            _ => None,
+        };
+        let states = halves.map(|h| is_open(half(h.0)));
+        let torn = matches!(states, [Some(a), Some(b)] if a != b);
+        let moved = self.retry.remove(&lower) || edge || torn;
         if moved {
             for (cell, upper) in halves {
-                let now = self.shown.get(&cell).filter(|s| s.loaded).map(|s| s.piece);
+                let now = half(cell);
                 if now == Some(Piece::Door { upper, open: !open }) {
                     writes.insert(cell, Piece::Door { upper, open });
                 } else {

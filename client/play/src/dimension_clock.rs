@@ -88,7 +88,7 @@ impl VoxelGame {
                 );
             });
             let now = inst.simulation.now_ms();
-            inst.circuit.advance(&mut inst.streamer, registry, &[], now);
+            inst.circuit.advance_parked(now);
         }
     }
 
