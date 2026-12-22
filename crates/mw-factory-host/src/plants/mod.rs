@@ -20,7 +20,12 @@ use crate::Industry;
 pub(crate) use nuclear::REACTOR_HALL;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 4] = [&silicon::PLANT, &steel::PLANT, &nuclear::PLANT, &refinery::PLANT];
+const PLANTS: [&Plant; 4] = [
+    &silicon::PLANT,
+    &steel::PLANT,
+    &nuclear::PLANT,
+    &refinery::PLANT,
+];
 
 /// 一座工厂。
 struct Plant {
