@@ -1,6 +1,6 @@
 use glam::{Vec2, Vec3};
 use mw_items::{ItemStack, PlayerInv};
-use mw_play::{default_items, Mode, Survival, VoxelGame, BOAT_KIND};
+use mw_play::{default_items, vehicles::BOAT_KIND, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};

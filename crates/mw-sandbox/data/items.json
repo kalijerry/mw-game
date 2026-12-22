@@ -888,6 +888,13 @@
    }
   },
   {
+   "key": "hopper",
+   "name": "漏斗",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9079434
+  },
+  {
    "key": "boat",
    "name": "木船",
    "category": "tool",

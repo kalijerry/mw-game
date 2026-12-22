@@ -59,7 +59,7 @@ impl VoxelGame {
             return (false, false);
         }
         let mut s = survival;
-        if hit.kind_name == crate::BOAT_KIND {
+        if hit.kind_name == crate::vehicles::BOAT_KIND {
             // 载具先于玩法包处理：右键上船，左键收起。
             if input.use_pressed {
                 return (false, self.board(hit.id));
