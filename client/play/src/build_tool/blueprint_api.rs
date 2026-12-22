@@ -144,7 +144,7 @@ impl VoxelGame {
         let Some(ind) = self.industry() else {
             return Vec::new();
         };
-        if let Some(faces) = ind.read_machine(at, |m| m.faces()) {
+        if let Some(faces) = ind.read_machine(at, |machine| machine.faces()) {
             let locked = ind.machine_recipe(at).map(|r| format!("recipe:{r}"));
             let sides = (faces != 0).then(|| format!("faces:{faces}"));
             return locked.into_iter().chain(sides).collect();
@@ -171,7 +171,9 @@ impl VoxelGame {
         }
         if let Some(faces) = line.strip_prefix("faces:") {
             let faces = faces.parse().unwrap_or(0);
-            return ind.with_machine(at, |m| m.set_faces(faces)).is_some();
+            return ind
+                .with_machine(at, |machine| machine.set_faces(faces))
+                .is_some();
         }
         ind.configure(at, line).is_ok()
     }
@@ -198,7 +200,10 @@ impl VoxelGame {
             for y in area.min[1]..=area.max[1] {
                 for z in area.min[2]..=area.max[2] {
                     let at = BlockPos::new(x, y, z);
-                    if ind.with_machine(at, |m| m.set_faces(faces)).is_none() {
+                    if ind
+                        .with_machine(at, |machine| machine.set_faces(faces))
+                        .is_none()
+                    {
                         continue;
                     }
                     let cannot = !ind.shop.recipes_at(at).is_empty()
