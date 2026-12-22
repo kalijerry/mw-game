@@ -53,6 +53,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         original.len()
             // 代码追加的算力单元与漏斗、另外两项，以及钓鱼 3 件。
             + 7
+            // 机械传动：传动轴、齿轮箱。
+            + 2
             + (12 - 4 - 1) // 厂房方块 12 个，减旧控制器 4 个与洁净室蓝图 1 个。
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
@@ -102,6 +104,12 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         } else {
             expected_id
         };
+        // 传动轴和齿轮箱接在机器目录末尾，排在它后面的旧物品再后移 2。
+        let expected_id = if expected_id.0 >= items.id("drive_shaft").unwrap().0 {
+            ItemId(expected_id.0 + 2)
+        } else {
+            expected_id
+        };
         assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
         let cur = items.get(expected_id);
         let is_pick = matches!(
@@ -147,7 +155,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
-                    || matches!(r.id.as_str(), "hopper" | "boat")
+                    || matches!(r.id.as_str(), "hopper" | "boat" | "drive_shaft" | "gearbox")
                     || is_dig_tool(&r.id)
                     || is_signal(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
@@ -193,7 +201,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!(
         recipes.all().len(),
         // 赤杉劈木板、铁锭制桶（夹具里去掉了旧的铁板桶配方）、漏斗、木船各 1，鱼竿与烤鱼 2。
-        1 + 1 + 1 + 1 + 2 + old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
+        // 传动轴、齿轮箱 2 条。
+        2 + 1 + 1 + 1 + 1 + 2 + old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1 + 5 + 63 + 6 + 5 - 4
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 + 1
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
@@ -238,7 +247,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.starts_with("shardm_")
                 // 储块的压制与拆回。
                 && !r.id.ends_with("_from_block")
-                && !matches!(r.id.as_str(), "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block")
+                && !matches!(
+                    r.id.as_str(),
+                    "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block" | "drive_shaft" | "gearbox"
+                )
                 && !is_dig_tool(&r.id)
                 && !is_signal(&r.id)
         })

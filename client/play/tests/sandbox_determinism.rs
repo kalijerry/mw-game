@@ -47,6 +47,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
         a.items().len(),
         356 + 795
             + 1 // 木船。
+            + 2 // 传动轴、齿轮箱。
             + 1 // 机房产出的算力单元
             // 通用机柜与 22 种插槽部件（方块状态包，工厂开关带它）。
             + 23

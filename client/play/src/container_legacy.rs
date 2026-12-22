@@ -162,6 +162,9 @@ mod tests {
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || k == "hopper"
+                    // 机械传动件，工厂包开启时才有。
+                    || k == "drive_shaft"
+                    || k == "gearbox"
                     || SIGNAL.split_whitespace().any(|t| t == k)
                     || "sapling_oak sapling_birch sapling_pine sapling_steam"
                         .split_whitespace()
@@ -173,7 +176,7 @@ mod tests {
             let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
-                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + 13 + foods,
+                STORAGE.len() + 17 + 7 + 1 + FISHING.len() + 13 + foods + 2 * (mask & 1),
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、

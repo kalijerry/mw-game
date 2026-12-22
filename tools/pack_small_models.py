@@ -49,6 +49,12 @@ def small_models():
     out["pressure_plate_steel"] = entry([box([1, 0, 1], [15, 1, 15], "plate")], "plate")
     out["wireless_lever"] = lever("glass")
     out.update(hoppers())
+    # A shaft carries rotation along whichever straight line it sits on, so it shows
+    # a bar on every axis; a gearbox is a banded box.
+    out["drive_shaft"] = entry([box([0, 6, 6], [16, 10, 10], "iron_block"), box([6, 0, 6], [10, 16, 10], "iron_block"),
+                                box([6, 6, 0], [10, 10, 16], "iron_block")], "iron_block")
+    out["gearbox"] = entry([box([2, 2, 2], [14, 14, 14], "planks"), box([0, 5, 5], [16, 11, 11], "iron_block"),
+                            box([5, 0, 5], [11, 16, 11], "iron_block"), box([5, 5, 0], [11, 11, 16], "iron_block")], "iron_block")
     return out
 
 

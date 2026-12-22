@@ -1,5 +1,6 @@
 //! Cables that do something beyond carrying power: switches, one-way valves and
-//! meters. All of them are cable blocks or sit in a cable run.
+//! meters. All of them are cable blocks or sit in a cable run. Drive shafts and
+//! gearboxes, which carry rotation rather than power, are registered here too.
 
 use crate::data::CableDef;
 use mw_machine::Factory;
@@ -10,6 +11,8 @@ pub(crate) struct LineParts {
     switches: Vec<BlockId>,
     pub(crate) diodes: Vec<BlockId>,
     meters: Vec<BlockId>,
+    pub(crate) shafts: Vec<BlockId>,
+    pub(crate) gearboxes: Vec<BlockId>,
 }
 
 impl LineParts {
@@ -32,6 +35,12 @@ impl LineParts {
         }
         for &b in &self.meters {
             factory.cables.register_meter(b);
+        }
+        for &b in &self.shafts {
+            factory.cables.register_drive_shaft(b);
+        }
+        for &b in &self.gearboxes {
+            factory.cables.register_gearbox(b);
         }
     }
 }

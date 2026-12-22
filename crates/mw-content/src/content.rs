@@ -152,6 +152,12 @@ impl Content {
         for name in &d.diodes {
             out.lines.diodes.push(block(name)?);
         }
+        for name in &d.shafts {
+            out.lines.shafts.push(block(name)?);
+        }
+        for name in &d.gearboxes {
+            out.lines.gearboxes.push(block(name)?);
+        }
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,
