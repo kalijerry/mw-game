@@ -179,5 +179,7 @@
 | base:plant_housing | 设备白壳 | — | 厂房设备的外罩 | circuits |
 | base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
 | base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
+| base:plant_terminal_reactor | 反应堆厂房终端 | — | 围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满 | circuits |
+| base:plant_vent | 厂房排风机 | — | 嵌在外壳里提供排风，一台管 5,000 格 | circuits |
 
 > **已确认取舍**：本类清单中标“待拍板”的项，按 [内容清单已确认取舍](../confirmed-decisions.md) 处理。

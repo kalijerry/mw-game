@@ -18836,6 +18836,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_atom_glow",
+        "side": "tech_hull_machine_atom_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_wafer": {
       "emission": 0.35,
       "faces": {
@@ -18852,6 +18862,16 @@
       },
       "model": "faces",
       "render": "cutout"
+    },
+    "base:plant_vent": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:plant_wall": {
       "faces": {

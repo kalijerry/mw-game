@@ -12,6 +12,7 @@ mod catalog;
 mod factory;
 mod hall;
 mod save;
+mod shelter;
 mod site;
 mod stall;
 mod survey;

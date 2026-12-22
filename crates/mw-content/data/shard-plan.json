@@ -1024,7 +1024,9 @@
 "base:chip_g2",
 "base:chip_g3",
 "base:chip_g4",
-"base:discrete_part"
+"base:discrete_part",
+"base:plant_terminal_reactor",
+"base:plant_vent"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

@@ -457,6 +457,22 @@
    "fields": {
     "role": "product"
    }
+  },
+  {
+   "id": "base:plant_terminal_reactor",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "reactor"
+   }
+  },
+  {
+   "id": "base:plant_vent",
+   "kind": "block",
+   "fields": {
+    "role": "vent",
+    "cells": 5000
+   }
   }
  ]
 }

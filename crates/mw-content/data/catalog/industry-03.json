@@ -428,6 +428,42 @@
       "existing": [
         "base:cooling_steel"
       ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_terminal_reactor",
+      "ids": [
+        "base:plant_terminal_reactor"
+      ],
+      "name": "反应堆厂房终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_reactor"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:plant_vent",
+      "ids": [
+        "base:plant_vent"
+      ],
+      "name": "厂房排风机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "嵌在外壳里提供排风，一台管 5,000 格",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_vent"
+      ]
     }
   ]
 }

@@ -229,6 +229,8 @@ pipe_direct | hull port arrow_right violet
 pipe_.*|transfer_(retriever) | hull port arrow_in violet
 transfer_node_fluid|port_(supply|fluid_multi) | hull port drop teal
 plant_terminal_wafer|wafer_stepper | hull machine wafer glow
+plant_terminal_reactor | hull machine atom glow
+plant_vent | hull port wind steel
 wafer_saw|sawmill | pearl machine saw steel
 plasma_tank | hull port tank violet
 plasma_.* | hull machine atom violet
