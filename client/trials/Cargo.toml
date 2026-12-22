@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-play = { path = "../play" }
+mw-items = { path = "../../crates/mw-items" }
 mw-scene.workspace = true
 mw-showcase = { path = "../showcase" }
 mw-stream = { path = "../stream" }
@@ -14,3 +15,6 @@ mw-voyage = { path = "../../crates/mw-voyage" }
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
+
+[dev-dependencies]
+mw-player = { path = "../../crates/mw-player" }

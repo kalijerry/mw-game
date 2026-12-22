@@ -2661,6 +2661,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-construct",
+ "mw-core",
  "mw-crashdump",
  "mw-crew",
  "mw-factory-host",
@@ -2709,6 +2710,7 @@ dependencies = [
  "mw-vault-host",
  "mw-vehicle-plan",
  "mw-village",
+ "mw-voyage",
  "mw-wire",
  "mw-world",
  "mw-worldgen",
@@ -3138,7 +3140,9 @@ name = "mw-trials"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-items",
  "mw-play",
+ "mw-player",
  "mw-scene",
  "mw-showcase",
  "mw-stream",
