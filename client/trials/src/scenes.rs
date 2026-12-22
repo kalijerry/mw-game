@@ -1,5 +1,8 @@
 //! 超平坦地面上的场景。坐标以出生点为原点，`-z` 是北，也就是进场时面朝的方向。
 
+mod voyage;
+pub(crate) use voyage::voyage;
+
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_showcase::ctx::{goto, put, settle, wait_loaded};
@@ -142,6 +145,12 @@ pub(crate) fn forge(game: &mut VoxelGame) -> Result<(), String> {
     wait_loaded(game, core)?;
     settle(game, 5);
     Ok(())
+}
+
+/// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
+pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::sky_towers::build(game)?;
+    stand(game, -52, 120)
 }
 
 /// 展示世界的核电站样板厂区，灌好料正在发电。

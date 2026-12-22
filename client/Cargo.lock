@@ -1695,6 +1695,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-accounts"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
 name = "mw-actions"
 version = "0.2.0"
 dependencies = [
@@ -2652,6 +2659,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-accounts",
  "mw-actions",
  "mw-behavior",
  "mw-camera",
@@ -2766,6 +2774,7 @@ dependencies = [
  "mw-mod-magic",
  "mw-mod-plant",
  "mw-mod-power",
+ "mw-mod-powerplant",
  "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",
@@ -3137,10 +3146,12 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-play",
+ "mw-player",
  "mw-runtime",
  "mw-scene",
  "mw-showcase",
  "mw-stream",
+ "mw-voyage",
  "mw-world",
  "mw-worldgen",
 ]
