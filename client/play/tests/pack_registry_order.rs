@@ -248,12 +248,8 @@ fn block_order_matches_direct_calls() {
     // 窗口谜题板可右键开页、生存里拆不掉。
     for (name, _) in pz::site::PUZZLE_BLOCKS {
         let id = direct.lookup(name).unwrap();
-        direct
-            .update(id, |d| {
-                d.usable = true;
-                d.break_ms = mw_world::UNBREAKABLE;
-            })
-            .unwrap();
+        let locked = |d: &mut mw_world::BlockDef| (d.usable, d.break_ms) = (true, u32::MAX);
+        direct.update(id, locked).unwrap();
     }
     for key in [pz::SOURCE, pz::LAMP, "vault_lamp_broken"] {
         let id = direct.lookup(&format!("base:{key}")).unwrap();
