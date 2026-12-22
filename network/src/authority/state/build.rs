@@ -195,6 +195,7 @@ pub(in crate::authority) fn build_state(
             circuit,
             publish_dirty: BTreeSet::new(),
             published_drops,
+            published_beams: Default::default(),
             active_players: BTreeMap::new(),
             sleepers: BTreeMap::new(),
             last_terrain_rev,
