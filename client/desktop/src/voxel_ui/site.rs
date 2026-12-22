@@ -4,39 +4,12 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
+use super::site_tone::tone;
 use super::{site_research, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
-use mw_ui::machine::Tone;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
-
-/// 状态词决定行首色块；数字和清单不标。
-fn tone(value: &SiteValue) -> Tone {
-    let SiteValue::Key(key) = value else {
-        return Tone::Quiet;
-    };
-    match key.as_ref() {
-        "stalled"
-        | "placed_bad"
-        | "plant_open"
-        | "plant_conditions"
-        | "plant_door"
-        | "plant_power"
-        | "plant_empty"
-        | "plant_shared"
-        | "plant_output"
-        | "station_steam_blocked"
-        | "station_condensate_blocked"
-        | "station_output_blocked" => Tone::Blocked,
-        "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" | "station_no_fuel"
-        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
-            Tone::Waiting
-        }
-        _ => Tone::Quiet,
-    }
-}
 
 fn gaps(page: &SitePage) -> Vec<BlockPos> {
     let rows = page.rows.iter();
@@ -48,6 +21,12 @@ fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
     mw_play::parse_take(key)
         .map(|(item, n)| ("ui.site.act.take", item, n))
         .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
+}
+
+/// 盘面格子按钮的字样；不是格子按钮返回 `None`。
+fn cell_face(key: &str) -> Option<String> {
+    let (_, face) = key.strip_prefix("cell:")?.split_once(':')?;
+    Some(face.to_owned())
 }
 
 /// 开着的站点页。
@@ -67,17 +46,14 @@ pub(super) struct OpenSite {
 const REFRESH: f32 = 1.;
 
 /// 搭建清单上一键搭建按钮的键。
-const ONE_CLICK: &str = "megabuild";
+pub(super) const ONE_CLICK: &str = "megabuild";
+/// 连厂房一起搭的按钮的键。
+pub(super) const WITH_HALL: &str = "megabuild_hall";
 
 impl OpenSite {
-    /// 搭建清单：只带一个搭建按钮。
-    pub(super) fn one_click(pos: BlockPos) -> Self {
-        Self::one_button(pos, ONE_CLICK.into())
-    }
-
-    /// 只带一个按钮的清单页，按钮的键是 `key`。
-    pub(super) fn one_button(pos: BlockPos, key: String) -> Self {
-        let action = mw_play::SiteAction {
+    /// 只带按钮的清单页，`keys` 是各按钮的键。
+    pub(super) fn buttons(pos: BlockPos, keys: impl IntoIterator<Item = String>) -> Self {
+        let action = |key: String| mw_play::SiteAction {
             key: key.into(),
             target: "".into(),
             op: "".into(),
@@ -85,7 +61,7 @@ impl OpenSite {
         };
         Self {
             pos,
-            actions: vec![action],
+            actions: keys.into_iter().map(action).collect(),
             remote: false,
             gaps: Vec::new(),
             // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
@@ -163,6 +139,7 @@ impl VoxelUi {
             .actions
             .iter()
             .map(|a| match transfer(&a.key) {
+                _ if cell_face(&a.key).is_some() => cell_face(&a.key).unwrap_or_default(),
                 Some((label, item, n)) => {
                     let name = items
                         .id(item)
@@ -184,6 +161,8 @@ impl VoxelUi {
         });
         let title = tr(&format!("ui.site.title.{}", page.kind));
         self.ui.ui.open_site(title, rows, buttons);
+        let cells = page.actions.iter().filter(|a| cell_face(&a.key).is_some());
+        self.ui.ui.set_site_grid(cells.count());
         let tones = page.rows.iter().map(|(_, value)| tone(value)).collect();
         self.ui.ui.mark_site_rows(tones);
     }
@@ -203,8 +182,9 @@ impl VoxelUi {
             ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
-        if action.key == ONE_CLICK {
-            return self.press_build(game, pos);
+        if action.key == ONE_CLICK || action.key == WITH_HALL {
+            let hall = action.key == WITH_HALL;
+            return self.press_build(game, pos, hall);
         }
         if let Some(id) = mw_play::parse_print(&action.key) {
             self.open_print(game, pos, id);

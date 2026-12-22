@@ -164,7 +164,7 @@ fn block_order_matches_direct_calls() {
         ("display_rack", true),
         ("desk_bell", false),
         ("picture_frame", false),
-        ("item_frame", false),
+        ("display_frame", false),
         ("map_frame", false),
         ("trophy_plinth", true),
         ("trophy_plaque", false),
@@ -244,6 +244,12 @@ fn block_order_matches_direct_calls() {
                 }
             })
             .unwrap();
+    }
+    // 窗口谜题板可右键开页、生存里拆不掉。
+    for (name, _) in pz::site::PUZZLE_BLOCKS {
+        let id = direct.lookup(name).unwrap();
+        let locked = |d: &mut mw_world::BlockDef| (d.usable, d.break_ms) = (true, u32::MAX);
+        direct.update(id, locked).unwrap();
     }
     for key in [pz::SOURCE, pz::LAMP, "vault_lamp_broken"] {
         let id = direct.lookup(&format!("base:{key}")).unwrap();
