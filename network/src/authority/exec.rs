@@ -93,6 +93,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Vehicle { .. } => {
             super::exec_fleet::run_fleet(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Crew { .. } => {
+            super::exec_crew::run_crew(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::FeedHound { .. } => {
             super::exec_attack::run_feed(st, ticket, (player, op, digest), cmd, now)
         }

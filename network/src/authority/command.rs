@@ -69,8 +69,7 @@ pub enum AuthorityCommand {
         /// 客户端预期的掉落域修订，0 表示不核对。
         expect_drop_rev: u64,
     },
-    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，不收客户端的数值；
-    /// 目标是否在触及范围内、是不是敌怪都由服务端核对。没有目标区块，写权限不适用。
+    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，触及与敌我都由服务端核对，不收客户端的数值。
     Attack {
         /// 被攻击生物的编号。
         actor_id: u64,
@@ -80,8 +79,7 @@ pub enum AuthorityCommand {
         /// 工作犬的生物编号。
         actor_id: u64,
     },
-    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。
-    /// 驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
+    /// 载具：`op` 0 在 `pos_mm` 放船、4 放矿车（扣手持物），1 上，2 下，3 收回背包。驾驶由客户端算，服务端按乘坐者通过校验的位姿挪动载具。
     Boat {
         /// 操作号。
         op: u8,
@@ -98,6 +96,13 @@ pub enum AuthorityCommand {
         id: u32,
         /// 核心的世界坐标，只有出发时用。
         pos: [i32; 3],
+    },
+    /// 指挥台上的工程命令：对圈出的区域挖、填、整平，或全部撤销。填方用手持的方块。
+    Crew {
+        /// 指挥台方块的世界坐标。
+        post: [i32; 3],
+        /// 具体命令。
+        order: mw_crew::Order,
     },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
@@ -232,7 +237,8 @@ impl AuthorityCommand {
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
             | Self::Vault { pos, .. }
-            | Self::Container { pos, .. } => chunk_of_block(pos),
+            | Self::Container { pos, .. }
+            | Self::Crew { post: pos, .. } => chunk_of_block(pos),
         }
     }
 
@@ -277,7 +283,8 @@ impl AuthorityCommand {
             | Self::Use { .. }
             | Self::Factory { .. }
             | Self::Vault { .. }
-            | Self::Container { .. } => Some(self.chunk_pos()),
+            | Self::Container { .. }
+            | Self::Crew { .. } => Some(self.chunk_pos()),
         }
     }
 
