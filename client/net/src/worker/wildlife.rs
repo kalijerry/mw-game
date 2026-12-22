@@ -9,6 +9,7 @@ use std::future::Future;
 impl Worker {
     pub(super) fn invalidate_scene(&mut self, pos: ChunkPos) {
         self.stop_fetching(pos);
+        self.pending_installs.remove(&pos);
         self.wildlife.forget(pos);
         self.polls.forgotten.push(pos);
         let cached = self.source.remove_cached(pos);
@@ -19,6 +20,7 @@ impl Worker {
     pub(super) fn reset_scenes(&mut self) {
         self.polls.epoch += 1;
         self.polls.forgotten.clear();
+        self.pending_installs.clear();
         self.wildlife = Default::default();
         self.decks = Default::default();
         self.source.clear_cache();

@@ -8,6 +8,9 @@ mod chat_tests;
 mod chests;
 #[cfg(test)]
 mod chests_tests;
+mod chunks;
+#[cfg(test)]
+mod chunks_tests;
 mod death;
 #[cfg(test)]
 mod death_tests;
@@ -35,7 +38,10 @@ mod writes;
 
 pub(crate) use run::{run, Channels};
 
-use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
+use crate::{
+    ActorNameTable, PlanAsk, PredictionId, RemoteChunkSource, RemoteConfig, SessionCmd,
+    SessionEvent, SessionState,
+};
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
 use mw_session::Outbox;
@@ -45,6 +51,37 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
+
+pub(crate) enum WorkerMsg {
+    SendCmd(PredictionId, SessionCmd),
+    SendChat {
+        serial: u64,
+        kind: ChatKind,
+        text: String,
+    },
+    SendServerCmd {
+        serial: u64,
+        line: String,
+    },
+    SetLoadedChunks {
+        chunks: Vec<ChunkPos>,
+        ack_seq: u64,
+    },
+    RefreshChunks(Vec<ChunkPos>),
+    QueryChest([i32; 3]),
+    QueryMachine([i32; 3]),
+    QueryVault([i32; 3], Option<PlanAsk>),
+    EnableActors(
+        usize,
+        ActorNameTable,
+        Vec<ChunkPos>,
+        crate::actors::ActorFeed,
+    ),
+    SetActorChunks(Vec<ChunkPos>),
+    DisableActors,
+    Reconnect,
+    Disconnect,
+}
 
 const INITIAL_BACKOFF_MS: u64 = 500;
 const MAX_BACKOFF_MS: u64 = 8_000;
@@ -85,7 +122,10 @@ struct Worker {
     /// 场景读取回复到了，但早于这个操作号的一律不装。
     barriers: HashMap<ChunkPos, u64>,
     views: HashMap<ChunkPos, View>,
-    cooldowns: HashMap<ChunkPos, Instant>,
+    cooldowns: HashMap<ChunkPos, (Instant, chunks::CooldownKind)>,
+    server_chunk_center: Option<ChunkPos>,
+    chunk_update_seq: u64,
+    pending_installs: HashMap<ChunkPos, u64>,
     refresh_start: usize,
     far_start: usize,
     /// 服务端开放的区块范围。
@@ -150,6 +190,9 @@ impl Worker {
             barriers: HashMap::new(),
             views: HashMap::new(),
             cooldowns: HashMap::new(),
+            server_chunk_center: None,
+            chunk_update_seq: 0,
+            pending_installs: HashMap::new(),
             refresh_start: 0,
             far_start: 0,
             view: mw_network::authority::DEFAULT_VIEW,
@@ -200,12 +243,8 @@ impl Worker {
                 self.cooldowns.clear();
                 self.emit(SessionEvent::StateChanged(SessionState::Connecting));
             }
-            WorkerMsg::SetLoadedChunks(chunks) => {
-                let next = chunks.into_iter().collect();
-                let old = std::mem::replace(&mut self.loaded, next);
-                for pos in old.difference(&self.loaded).copied().collect::<Vec<_>>() {
-                    self.invalidate_scene(pos);
-                }
+            WorkerMsg::SetLoadedChunks { chunks, ack_seq } => {
+                self.apply_loaded_chunks(chunks, ack_seq);
             }
             WorkerMsg::RefreshChunks(chunks) => self.urgent.extend(chunks),
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),

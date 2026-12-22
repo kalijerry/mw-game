@@ -1,13 +1,11 @@
 //! 装上读到的区块，以及后台下载任务与主循环之间的往来。
 use super::fetcher::{Ask, Done};
-use super::{Worker, CHUNK_COOLDOWN};
-use crate::SessionEvent;
+use super::Worker;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
 use mw_network::RequestError;
 use mw_world::{BlockPos, ChunkPos};
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 
 impl Worker {
     pub(super) async fn install(
@@ -18,16 +16,7 @@ impl Worker {
         match result {
             Ok((how, view)) => {
                 if how != Transfer::Unchanged {
-                    let scene = view.scene();
-                    self.source.set_water_tones(pos, scene.tones);
-                    self.source.insert_cached(pos, &scene.chunk);
-                    self.emit(SessionEvent::ChunkUpdated {
-                        pos,
-                        revision: scene.revision,
-                        chunk: scene.chunk.clone(),
-                        drops: view.drops().collect(),
-                        spectacles: view.spectacles().collect(),
-                    });
+                    self.emit_chunk_updated(pos, &view);
                 }
                 self.views.insert(pos, view);
             }
@@ -41,7 +30,7 @@ impl Worker {
                     self.reject_chunk(pos, &err);
                 }
                 self.invalidate_scene(pos);
-                self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
+                self.record_chunk_cooldown(pos, RequestError::of(&err));
             }
         }
     }

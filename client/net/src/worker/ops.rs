@@ -1,8 +1,10 @@
 //! 后台联机工作线程的异步操作实现：探测、重连回放、幂等命令提交、区块拉取与玩家列表轮询。
 
-use super::{Worker, CHUNK_COOLDOWN, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
+use super::chunks::feet_chunk;
+use super::{Worker, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
+use mw_network::snapshot::Transfer;
 use mw_network::RequestError;
 use mw_world::{BlockPos, ChunkPos};
 use std::sync::atomic::Ordering;
@@ -39,6 +41,8 @@ impl Worker {
         self.cooldowns.clear();
         self.reset_scenes();
         self.collision.clear();
+        let center = feet.iter().all(|f| f.is_finite()).then(|| feet_chunk(feet));
+        self.server_chunk_center = center;
         let [x, y, z] = feet;
         for xx in [x - 0.3, x + 0.3] {
             for yy in [y - 1., y + 1.8] {
@@ -163,24 +167,18 @@ impl Worker {
         }
     }
 
-    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos) {
-        if let Some(&until) = self.cooldowns.get(&pos) {
-            if Instant::now() < until {
-                return;
-            }
-            self.cooldowns.remove(&pos);
+    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos, force_emit: bool) {
+        let now = Instant::now();
+        if self.is_cooled_down(pos, now) {
+            return;
         }
+        self.cooldowns.remove(&pos);
         if !self.views.contains_key(&pos) {
             if let Err(e) = self.client.prepare_chunk(self.cfg.mode, pos).await {
                 if self.recover_dimension(RequestError::of(&e)).await {
                     return;
                 }
-                let delay = match RequestError::of(&e) {
-                    Some(RequestError::Busy | RequestError::Timeout) => Duration::from_millis(250),
-                    Some(RequestError::TerrainUnreadable) => Duration::from_secs(30),
-                    _ => CHUNK_COOLDOWN,
-                };
-                self.cooldowns.insert(pos, Instant::now() + delay);
+                self.record_chunk_cooldown(pos, RequestError::of(&e));
                 return;
             }
         }
@@ -214,8 +212,16 @@ impl Worker {
         }
         // 同一区块后台那份更早发出的回复不能盖掉这一份。
         self.stop_fetching(pos);
+        let again = result
+            .as_ref()
+            .ok()
+            .filter(|(_, how, _)| force_emit && *how == Transfer::Unchanged)
+            .map(|(_, _, view)| view.clone());
         self.install(pos, result.map(|(_, how, view)| (how, view)))
             .await;
+        if let Some(view) = again {
+            self.emit_chunk_updated(pos, &view);
+        }
     }
 
     pub(super) async fn sync_chunks(&mut self) {
@@ -227,13 +233,14 @@ impl Worker {
         }
         for pos in std::mem::take(&mut self.collision) {
             if !self.views.contains_key(&pos) && self.connected {
-                self.fetch_chunk(pos).await;
+                self.fetch_chunk(pos, true).await;
             }
             if !self.views.contains_key(&pos) {
                 self.collision.insert(pos);
             }
         }
-        self.cooldowns.retain(|_, until| *until > Instant::now());
+        self.cooldowns
+            .retain(|_, (until, _)| *until > Instant::now());
         self.install_fetched().await;
         if self.connected && self.last_sync_at.elapsed() >= SYNC_INTERVAL {
             self.last_sync_at = Instant::now();
