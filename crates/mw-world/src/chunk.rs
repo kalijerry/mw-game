@@ -170,6 +170,12 @@ impl Chunk {
         live.filter(|(_, &n)| n > 0).map(|(&b, _)| b)
     }
 
+    /// 同 [`Chunk::present`]，并给出各方块在调色板里的位置。
+    pub(crate) fn present_indexed(&self) -> impl Iterator<Item = (usize, BlockId)> + '_ {
+        let all = self.palette.iter().zip(&self.counts).enumerate();
+        all.filter(|(_, (_, &n))| n > 0).map(|(i, (&b, _))| (i, b))
+    }
+
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
     #[inline]
     pub fn palette_index(&self, i: usize) -> usize {

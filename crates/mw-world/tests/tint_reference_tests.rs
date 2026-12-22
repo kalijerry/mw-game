@@ -11,6 +11,9 @@ fn registry() -> (Registry, Vec<BlockId>) {
         (1, [3, 5, 255]),
         (9, [0, 0, 0]),
     ];
+    // 再加几种，让“种类少”和“种类多”两条路都走到。
+    let more = (0..8).map(|i| (4 + i, [40 * i, 250 - 30 * i, 90]));
+    let lamps: Vec<(u8, [u8; 3])> = lamps.into_iter().chain(more).collect();
     let ids = lamps.iter().enumerate().map(|(i, &(level, color))| {
         r.register(BlockDef {
             emission: level,
@@ -52,7 +55,7 @@ fn row_sums_match_the_per_light_definition() {
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         ((seed >> 8) % n as u32) as i32
     };
-    for (pools, singles) in [(0, 1), (0, 12), (2, 6), (6, 40)] {
+    for (pools, singles) in [(0, 1), (0, 12), (2, 6), (6, 40), (3, 900)] {
         let mut w = World::new();
         for c in home.neighbors26().into_iter().chain([home]) {
             w.insert_chunk(c, Chunk::default());

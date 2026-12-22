@@ -21,6 +21,9 @@ const FIRST: i32 = -2 * REACH;
 /// 差分数组长度，末项为区块外一格，再往右的不用算。
 const SPAN: usize = (CHUNK_SIZE + 1 - FIRST) as usize;
 
+/// 发光方块不超过这么多种时，先整行比一遍再决定要不要解开；更多时逐种比反而慢。
+const FEW: usize = 6;
+
 /// 沿 x 连续的一段同亮度、同颜色的发光方块，坐标相对区块原点，两端都包含。
 #[derive(Clone, Copy, Debug)]
 struct Run {
@@ -55,7 +58,8 @@ struct Collector<'a> {
 
 impl Collector<'_> {
     fn light(&self, id: BlockId) -> Option<(i32, [u8; 3])> {
-        let level = i32::from(self.registry.emission(id));
+        // 差分数组只留了 15 级光的余地。
+        let level = i32::from(self.registry.emission(id).min(15));
         (level > 0).then(|| (level, self.registry.emission_color(id)))
     }
 
@@ -80,11 +84,13 @@ impl Collector<'_> {
     /// 有区块引用时按调色板判断，没有发光方块的区块直接跳过。`d` 为相对中心的区块偏移。
     fn scan_chunk(&mut self, c: &Chunk, d: [i32; 3]) {
         self.lights.clear();
+        self.lights.resize(c.palette().len(), None);
         self.bright.clear();
-        for (i, &id) in c.palette().iter().enumerate() {
+        // 编辑过的区块，调色板里会残留已经不在的方块，不能算进去。
+        for (i, id) in c.present_indexed() {
             let light = self.light(id);
-            self.lights.push(light);
             if light.is_some() {
+                self.lights[i] = light;
                 self.bright.push(i);
             }
         }
@@ -100,7 +106,7 @@ impl Collector<'_> {
                     continue;
                 }
                 let r = (y * CHUNK_SIZE + z) as usize;
-                if !c.row_has(r, &self.bright) {
+                if self.bright.len() <= FEW && !c.row_has(r, &self.bright) {
                     continue;
                 }
                 let row = c.palette_row(r);
