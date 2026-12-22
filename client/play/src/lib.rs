@@ -74,6 +74,8 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+#[cfg(feature = "factory")]
+mod furnace_device;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
@@ -133,6 +135,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pockets;
 mod production;
 mod production_api;
 mod production_hooks;
@@ -161,6 +164,7 @@ pub mod stall_marks;
 mod step_times;
 #[cfg(feature = "factory")]
 mod structure_view;
+mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]
