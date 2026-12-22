@@ -42,6 +42,7 @@ mod shadow_layer;
 mod sky_probe;
 mod stats;
 pub mod textures;
+mod water;
 
 pub(crate) use pipelines::origin_layout;
 pub use stats::VoxelStats;
@@ -118,6 +119,7 @@ pub struct VoxelRenderer {
     heavens: heavens::Heavens,
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
+    water: water::Wet,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -198,6 +200,7 @@ impl VoxelRenderer {
             lens: b.lens,
             heavens: b.heavens,
             geometry: None,
+            water: water::Wet::default(),
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -251,6 +254,7 @@ impl VoxelRenderer {
         // 时域超分那套还是旧包的，等重新编译。
         self.wide = None;
         self.geometry = None;
+        self.water.live = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())

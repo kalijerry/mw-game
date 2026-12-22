@@ -1,0 +1,53 @@
+// 水面在当前画面里找倒影。绑定和 `ahead_of`、`behind_at` 在 water.wgsl。
+struct Echo { color: vec3<f32>, seen: f32 }
+
+// 沿反射方向在画面里找挡住它的东西。`from` 相对相机。
+fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
+    let none = Echo(vec3(0.), 0.);
+    let eye = g.eye_time.xyz;
+    let a = g.view_proj * vec4(start + eye, 1.);
+    // 往镜头后面去的射线截在近裁剪面之前。
+    var reach = 600.;
+    let b_dir = g.view_proj * vec4(dir, 0.);
+    if b_dir.w < 0. { reach = min(reach, (a.w - 0.1) / -b_dir.w); }
+    if reach <= 0. { return none; }
+    var b = a + b_dir * reach;
+    let size = vec2<f32>(textureDimensions(behind_depth));
+    let pa = vec2(a.x, -a.y) / a.w * 0.5 + 0.5;
+    var pb = vec2(b.x, -b.y) / b.w * 0.5 + 0.5;
+    // 截到画面边缘，步子都花在画面里。
+    let d = pb - pa;
+    let room = select(vec2(0.) - pa, vec2(1.) - pa, d > vec2(0.)) / select(d, vec2(1e-6), abs(d) < vec2(1e-6));
+    let cut = clamp(min(room.x, room.y), 0., 1.);
+    let ia = 1. / a.w;
+    let ib = 1. / b.w;
+    var before = 0.;
+    for (var k = 1; k <= STEPS; k++) {
+        // 起点附近走得细，贴着水面的东西才接得上。
+        let x = (f32(k) - 1. + jitter) / f32(STEPS);
+        let t = cut * x * mix(x, 1., 0.35);
+        let uv = pa + d * t;
+        let z = 1. / mix(ia, ib, t);
+        let there = ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0));
+        if z > there {
+            // 二分找到交点，再看是不是真的碰上，而不是从它背后穿过。
+            var lo = before;
+            var hi = t;
+            for (var m = 0; m < 6; m++) {
+                let mid = 0.5 * (lo + hi);
+                let q = vec2<i32>((pa + d * mid) * size);
+                if 1. / mix(ia, ib, mid) > ahead_of(textureLoad(behind_depth, q, 0)) { hi = mid; } else { lo = mid; }
+            }
+            let hit = pa + d * hi;
+            let zh = 1. / mix(ia, ib, hi);
+            let gap = zh - ahead_of(textureLoad(behind_depth, vec2<i32>(hit * size), 0));
+            if gap < 0.25 + 0.03 * zh {
+                let edge = min(hit, 1. - hit);
+                let seen = smoothstep(0., 0.06, edge.x) * smoothstep(0., 0.04, edge.y);
+                return Echo(behind_at(hit), seen);
+            }
+        }
+        before = t;
+    }
+    return none;
+}
