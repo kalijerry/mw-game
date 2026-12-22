@@ -1690,6 +1690,7 @@ dependencies = [
  "mw-keymap",
  "mw-lab",
  "mw-lab-occlusion",
+ "mw-lab-radiance",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1748,6 +1749,14 @@ version = "0.2.0"
 dependencies = [
  "mw-endgame",
  "mw-power",
+]
+
+[[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -1870,6 +1879,15 @@ version = "0.2.0"
 
 [[package]]
 name = "mw-lab-occlusion"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "wgpu",
+]
+
+[[package]]
+name = "mw-lab-radiance"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
@@ -2057,6 +2075,14 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
 ]
 
 [[package]]
@@ -2341,6 +2367,7 @@ name = "mw-packs"
 version = "0.2.0"
 dependencies = [
  "mw-content",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-blocks",
@@ -2349,6 +2376,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
