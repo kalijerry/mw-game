@@ -1096,6 +1096,7 @@ name = "mw-fleet"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
@@ -1626,6 +1627,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-physics",
  "mw-player-db",
  "mw-player-store",
  "mw-rehearsal",
@@ -1708,6 +1710,7 @@ dependencies = [
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
+ "mw-physics",
  "mw-runtime",
  "mw-vault",
  "mw-world",
@@ -1909,6 +1912,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-motion",
+ "mw-physics",
  "mw-player",
  "mw-ring",
  "mw-space",
@@ -1991,6 +1995,7 @@ name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "rapier3d",
 ]
 
