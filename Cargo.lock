@@ -1470,6 +1470,7 @@ dependencies = [
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-magic",
+ "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-reactor",
  "mw-mod-research",

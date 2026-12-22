@@ -266,11 +266,14 @@ pub use {
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
-    mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK},
+    mw_packs::{
+        gap_cell, parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK,
+    },
     pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS},
     pipes::{FilterError, Pipes},
     production_api::ProductionSnapshot,
     registry_setup::station_book,
+    site_api::goods_name,
     structure_view::{CellState, PlanCell, PlanSheet},
 };
 #[cfg(feature = "vault")]
