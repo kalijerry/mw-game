@@ -37,6 +37,7 @@ APPS = {
         "mw-machine-ui",
         "mw-map",
         "mw-map-world",
+        "mw-metal",
         "mw-mod-claims",
         "mw-mod-waypoints",
         "mw-net",
