@@ -3,6 +3,7 @@
 use super::{Plant, Powered, Request};
 use crate::turn::PowerClass;
 use mw_power::{LoadReq, Wait};
+use std::cmp::Reverse;
 
 pub(super) struct Starter {
     pub row: usize,
@@ -36,32 +37,32 @@ impl Plant {
         }
     }
 
-    /// 待开工的机器按（档位，开始等待的时刻，行）排队。
+    /// 待开工的机器按（档位，已等时长从长到短，行）排队。
     pub(super) fn rank_starters(&self, starters: &mut [Starter], powered: &[Powered]) {
         let plain = |s: &Starter| powered[s.row].turn == Default::default();
         if !self.fair_turns || starters.iter().all(plain) {
             return;
         }
-        let now = self.now;
         starters.sort_by_key(|s| {
             let turn = powered[s.row].turn;
-            (turn.class, turn.waiting_since.unwrap_or(now), s.row)
+            (turn.class, Reverse(turn.waited_ms.unwrap_or(0)), s.row)
         });
     }
 
-    /// 本轮结束后这台机器该记下的等待时刻。开上了一部分就排回队尾。
+    /// 本轮结束后这台机器记下的已等时长。开上了一部分就排回队尾。
     pub(super) fn next_turn(&self, state: &Powered) -> Option<u64> {
         if !state.short {
             return None;
         }
         match state.starts {
-            Some(0) => state.turn.waiting_since.or(Some(self.now)),
-            _ => Some(self.now),
+            Some(0) => state.turn.waited_ms.or(Some(0)),
+            _ => Some(0),
         }
     }
 }
 
 /// 供电侧的不足才排队；端口太小之类等不来。
 pub(super) fn shortage(wait: Wait) -> bool {
-    matches!(wait, Wait::SourceShort | Wait::Link(_))
+    // 别处的电网还有电时，本网供不上报的是 NoPath。
+    matches!(wait, Wait::SourceShort | Wait::Link(_) | Wait::NoPath)
 }

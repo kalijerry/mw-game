@@ -121,7 +121,7 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
         w.u8(2).u64(s.warm_ms);
     }
     // 排队时刻与非默认档位，标记 3、4。
-    if let Some(since) = s.turn.waiting_since {
+    if let Some(since) = s.turn.waited_ms {
         w.u8(3).u64(since);
     }
     if s.turn.class != PowerClass::Normal {
@@ -185,7 +185,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         match r.u8()? {
             1 => choice = Some(r.u32()?),
             2 => warm_ms = r.u64()?,
-            3 => turn.waiting_since = Some(r.u64()?),
+            3 => turn.waited_ms = Some(r.u64()?),
             4 => turn.class = PowerClass::from_code(r.u8()?).ok_or("供电档位非法")?,
             _ => return Err("机器配方选择标记非法".into()),
         }

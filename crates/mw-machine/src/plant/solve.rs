@@ -144,7 +144,7 @@ impl Plant {
             }
             machine.last_wait = state.wait;
             if self.fair_turns {
-                machine.turn.waiting_since = self.next_turn(state);
+                machine.turn.waited_ms = self.next_turn(state);
             }
         }
         Ok((alloc, powered))

@@ -33,7 +33,7 @@ fn a_waiting_turn_survives_the_bytes() {
     ] {
         state.turn = Turn {
             class,
-            waiting_since: Some(7),
+            waited_ms: Some(7),
         };
         let bytes = encode_machine(&state, &NoNames);
         assert_eq!(decode_machine(&bytes, &NoNames).unwrap().turn, state.turn);

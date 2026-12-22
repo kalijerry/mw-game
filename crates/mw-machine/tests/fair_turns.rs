@@ -90,3 +90,54 @@ fn a_saved_queue_resumes_in_the_same_order() {
     loaded.advance_to(90_000).unwrap();
     assert_eq!(made(&kept, 3), made(&loaded, 3));
 }
+
+#[test]
+fn power_on_another_grid_does_not_stop_the_turns() {
+    let mut spec = mw_power::GridSpec {
+        nodes: 2,
+        ..Default::default()
+    };
+    spec.sources.push(source(20));
+    let mut other = source(1_000);
+    other.port.node = 1;
+    spec.sources.push(other);
+    let mut grid = mw_power::Grid::new(spec);
+    grid.set_free_output(0, 20);
+    grid.set_free_output(1, 1_000);
+    let mut p = Plant::new(grid, Box::new(mw_power::FlowAllocator));
+    p.set_fair_turns(true);
+    for seq in 0..3 {
+        let mut m = machine(3, 1, seq, 1_000_000);
+        m.input.insert(ORE, 10_000);
+        m.set_order(stamp(), 100, 0).unwrap();
+        p.add_machine(m);
+    }
+    p.advance_to(90_000).unwrap();
+    assert_eq!(made(&p, 3), [300, 300, 300]);
+}
+
+#[test]
+fn a_reload_that_restarts_the_clock_keeps_the_waiters_ahead() {
+    let mut kept = line(20, 3);
+    kept.advance_to(1_005_000).unwrap();
+    // 新厂的时钟从零开始，机器状态照搬。
+    let mut loaded = line(20, 3);
+    for i in 0..3 {
+        let state = kept.machine_state(i);
+        loaded.machine_mut(i).restore(state);
+    }
+    let before = made(&kept, 3);
+    kept.advance_to(1_305_000).unwrap();
+    loaded.advance_to(300_000).unwrap();
+    let gained: Vec<_> = made(&kept, 3)
+        .iter()
+        .zip(&before)
+        .map(|(a, b)| a - b)
+        .collect();
+    let again: Vec<_> = made(&loaded, 3)
+        .iter()
+        .zip(&before)
+        .map(|(a, b)| a - b)
+        .collect();
+    assert_eq!(gained, again);
+}

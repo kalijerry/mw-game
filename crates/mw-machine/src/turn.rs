@@ -29,8 +29,18 @@ impl PowerClass {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Turn {
     pub class: PowerClass,
-    /// 因缺电没开上工的起始游戏时刻；没在等为 `None`。
-    pub waiting_since: Option<u64>,
+    /// 因缺电没开上工后已经等了多久；没在等为 `None`。
+    /// 记时长而不是时刻：读档后游戏时钟归零，排队先后仍然不变。
+    pub waited_ms: Option<u64>,
+}
+
+impl Turn {
+    /// 游戏时间走过 `ms`；只有在排队的机器记时。
+    pub(crate) fn wait(&mut self, ms: u64) {
+        if let Some(waited) = &mut self.waited_ms {
+            *waited = waited.saturating_add(ms);
+        }
+    }
 }
 
 impl Machine {
