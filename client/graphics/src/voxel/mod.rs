@@ -5,6 +5,7 @@ mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
 mod clouds;
@@ -32,7 +33,10 @@ mod select;
 mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+#[cfg(test)]
+mod shadow_cache_tests;
 mod shadow_layer;
+mod sky_probe;
 mod stats;
 pub mod textures;
 
@@ -131,6 +135,8 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
+    /// 天空有没有露出来，决定云图画多细。
+    sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
@@ -205,6 +211,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             sky_override: None,
             rain: rain::Rain::default(),
+            sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
@@ -241,9 +248,9 @@ impl VoxelRenderer {
         self.pack.tier
     }
 
-    /// 正在用的包能否输出线性亮度。
-    pub(crate) fn linear(&self) -> bool {
-        self.pack.linear()
+    /// 正在用的包能用哪些功能。
+    pub(crate) fn caps(&self) -> pack::Caps {
+        self.pack.caps()
     }
 
     /// 换掉输出格式，着色器包不变。
