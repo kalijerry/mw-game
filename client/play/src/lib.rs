@@ -71,9 +71,9 @@ mod valve_api;
 pub mod vehicles;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
-pub use mw_mod_structure::kiln_bricks;
+mod factory_exports;
 #[cfg(feature = "factory")]
-pub use pipe_cargo::{item_color, FaceMark, FaceMode, PipeCargo, FACE_STEPS};
+pub use factory_exports::*;
 mod dimension_clock;
 mod dimension_landing;
 mod dimension_make;
@@ -84,6 +84,8 @@ mod far_terrain;
 pub use dimension_travel::{
     parse_dimension_name, Arrival, DimensionRegistry, DimensionTransfer, Landing,
 };
+pub mod casting;
+mod circuit;
 pub mod docks;
 mod doors;
 mod drop_look;
@@ -99,14 +101,6 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
-#[cfg(feature = "factory")]
-mod hub_store;
-#[cfg(feature = "factory")]
-pub use frequency::{FrequencyWindow, POUCH};
-#[cfg(feature = "factory")]
-pub use structure_view::{CellState, PlanCell, PlanSheet};
-pub mod casting;
-mod circuit;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -117,6 +111,8 @@ mod game_stream;
 mod hopper;
 mod horn;
 mod host;
+#[cfg(feature = "factory")]
+mod hub_store;
 mod hunger;
 pub mod i18n;
 #[cfg(feature = "factory")]
@@ -174,8 +170,6 @@ pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
-#[cfg(feature = "factory")]
-pub use remote::{QuickCmd, QuickReply};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
 mod saving_meta;
