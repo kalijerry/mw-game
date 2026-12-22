@@ -125,8 +125,13 @@ impl GearOp {
                 put_pos(w, provider);
                 w.u32(u32::from(*card));
             }
+            Self::CabinetClick { socket, slot, part } => {
+                w.u32(5).u32(u32::from(*socket));
+                w.u32(slot.map_or(u32::MAX, u32::from));
+                put_carried(w, part);
+            }
             Self::BulkLock { item } => {
-                w.u32(5);
+                w.u32(6);
                 put_str(w, item.as_deref().unwrap_or(""));
             }
         }
@@ -171,7 +176,19 @@ impl GearOp {
                 provider: get_pos(r)?,
                 card: get_card(r)?,
             },
-            5 => Self::BulkLock {
+            5 => {
+                let socket = get_card(r)?;
+                let slot = match r.u32()? {
+                    u32::MAX => None,
+                    n => Some(u16::try_from(n).map_err(|_| "背包格序号超限")?),
+                };
+                Self::CabinetClick {
+                    socket,
+                    slot,
+                    part: get_carried(r)?,
+                }
+            }
+            6 => Self::BulkLock {
                 item: Some(get_str(r)?).filter(|s| !s.is_empty()),
             },
             _ => return Err("未知盘卡操作".into()),
