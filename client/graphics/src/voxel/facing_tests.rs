@@ -191,16 +191,31 @@ fn small_gaps_are_bridged() {
 }
 
 #[test]
-fn faces_looking_the_same_way_go_front_to_back() {
+fn faces_looking_the_same_way_go_front_to_back_by_block() {
     let mut part = MeshPart::default();
-    for x in [3., 9., 3., 0., 14.] {
+    // 网格会伸出区块一格。
+    for x in [3., 9., 3., -1., 16.] {
         cube(&mut part, Vec3::splat(x), 0);
     }
     let (order, _) = arrange(&part);
-    // 每个朝向五个四边形；朝正向的坐标大的在前，朝负向的反过来，同一平面保持先后。
+    // 每个朝向五个四边形；朝正向的坐标大的在前，朝负向的反过来，同一格保持先后。
     for (side, group) in order.chunks_exact(5 * 4).enumerate() {
         let first: Vec<u32> = group.iter().step_by(4).map(|&i| i / 24).collect();
         let want = [[4, 1, 0, 2, 3], [3, 0, 2, 1, 4]][side % 2];
         assert_eq!(first, want, "朝向 {side}");
+    }
+}
+
+#[test]
+fn raised_details_stay_after_the_surface_they_sit_on() {
+    // 先画底面，再画凸出 1/32 格的装饰。远处两者深度相等，后画的才留得住。
+    for (n, v, side) in [(1., Vec3::NEG_Z, 2), (-1., Vec3::Z, 3)] {
+        let mut part = MeshPart::default();
+        let outer = if n > 0. { 6. } else { 5. };
+        for y in [outer - n / 32., outer] {
+            quad(&mut part, Vec3::new(2., y, 2.), (Vec3::X, v), (side, 0));
+        }
+        let (order, _) = arrange(&part);
+        assert_eq!([order[0], order[4]], [0, 4], "朝向 {side}");
     }
 }
