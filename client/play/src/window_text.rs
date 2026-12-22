@@ -33,6 +33,19 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         10 => crate::i18n::tr("play.factory.source.no_flow"),
         11 => crate::i18n::tr("play.factory.source.no_fuel"),
         12 => crate::i18n::tr("play.factory.source.unused"),
+        13 => output(
+            "play.factory.block.tank_occupied",
+            fluid_text(&w.reason_item),
+        ),
+        14 => crate::i18n::tr("play.factory.plant.no_water"),
+        15 => crate::i18n::tr("play.factory.plant.no_steam"),
+        16 => crate::i18n::tr("play.factory.plant.no_rotor"),
+        17 => crate::i18n::tr("play.factory.plant.steam_blocked"),
+        18 => crate::i18n::tr("play.factory.plant.condensate_blocked"),
+        19 => crate::i18n::tr("play.factory.plant.output_blocked"),
+        20 => crate::i18n::tr("play.factory.plant.turned_off"),
+        21 => crate::i18n::tr("play.factory.plant.no_coolant"),
+        22 => crate::i18n::tr("play.factory.plant.standby"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }

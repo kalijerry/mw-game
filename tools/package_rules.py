@@ -49,7 +49,8 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
-        "glam", "mw-play", "mw-scene", "mw-showcase", "mw-stream", "mw-world", "mw-worldgen",
+        "glam", "mw-play", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage", "mw-world",
+        "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
@@ -59,7 +60,7 @@ PACKAGES = CRATES | WIRING | APPS
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},
-    "mw-desktop": {"mw-network", "mw-rehearsal", "pollster", "tempfile", "tokio", "wgpu"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},

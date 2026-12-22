@@ -14,8 +14,15 @@ struct Globals {
     // 远处的阴影图，只有高档有；字段含义同上，w 是露天地面的湿润 0..1。
     far_vp: mat4x4<f32>,
     far: vec4<f32>,
+    // 以视点为原点的视图投影矩阵和它的逆：离世界原点很远时深度也准，写深度的都用它。
+    eye_proj: mat4x4<f32>,
+    inv_eye_proj: mat4x4<f32>,
+    held: vec4<f32>,        // xyz 手里亮着的东西在哪里，w 亮度 0..1
 }
 @group(0) @binding(0) var<uniform> g: Globals;
+
+// 世界里的点在画面上的裁剪坐标。
+fn on_film(p: vec3<f32>) -> vec4<f32> { return g.eye_proj * vec4(p - g.eye_time.xyz, 1.); }
 
 const FX_SKY = 1u;
 const FX_CLOUDS = 2u;
@@ -34,6 +41,11 @@ const FX_RELIEF = 1024u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;
+}
+
+// 手里的光源传到 `world` 处还剩几成方块光，每格降一级。
+fn held_level(world: vec3<f32>) -> f32 {
+    return clamp(g.held.w - distance(world, g.held.xyz) / 15., 0., 1.);
 }
 
 // 太阳能透过云照下来多少。
