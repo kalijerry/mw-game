@@ -19,6 +19,7 @@ use waves::Waves;
 use wgpu::*;
 
 mod caustics;
+mod cells;
 mod far;
 mod groups;
 mod images;
@@ -81,6 +82,7 @@ pub(super) struct Wet {
     /// 画面里有半透明方块时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub liquids: Liquids,
+    cells: cells::Cells,
     pub levels: levels::Levels,
     /// 远景通道留给水面来画的海。
     pub far: Option<FarSea>,

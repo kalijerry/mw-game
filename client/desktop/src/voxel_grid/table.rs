@@ -2,7 +2,7 @@
 
 use super::lamps::lamp_look;
 use super::shapes::shape_boxes;
-use mw_graphics::grid::{cell, Material, ShapeBox, LAMP_ONLY, LEAFY, SHAPED};
+use mw_graphics::grid::{cell, Material, ShapeBox, LAMP_ONLY, LEAFY, SHAPED, SPRIG, WATER};
 use mw_graphics::voxel::textures::TileSet;
 use mw_play::VoxelGame;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Shape};
@@ -48,6 +48,16 @@ fn kind(def: &BlockDef) -> Option<u32> {
     }
 }
 
+/// 当空气的方块里，水面要认得出的那些标志。
+fn through(def: &BlockDef) -> u32 {
+    match def {
+        d if d.emission > 0 => 0,
+        d if d.liquid => WATER,
+        d if d.visible && !d.solid && !d.translucent => SPRIG,
+        _ => 0,
+    }
+}
+
 /// 每种方块在网格里的格编码，按方块编号排列。
 pub struct Table {
     cells: Vec<u32>,
@@ -77,6 +87,12 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
     let mut materials = vec![Material::default(); registry.len() + 1];
     let mut shapes = Vec::new();
     let slot = |id| game.tile_slot(id);
+    for (at, cell) in table.cells.iter_mut().enumerate() {
+        let def = u32::try_from(at)
+            .ok()
+            .and_then(|i| registry.def(BlockId(i)));
+        *cell = def.map_or(0, through);
+    }
     for (name, faces) in &blocks {
         let Some(id) = registry.lookup(name) else {
             continue;
@@ -147,5 +163,33 @@ mod tests {
             ..stone
         };
         assert_eq!(kind(&glass), None);
+    }
+
+    #[test]
+    fn water_and_plants_are_marked_but_never_block_a_ray() {
+        let water = BlockDef {
+            solid: false,
+            opaque: false,
+            liquid: true,
+            translucent: true,
+            ..BlockDef::solid("a:water", 0)
+        };
+        let weed = BlockDef {
+            solid: false,
+            opaque: false,
+            ..BlockDef::solid("a:weed", 0)
+        };
+        let glass = BlockDef {
+            opaque: false,
+            translucent: true,
+            ..BlockDef::solid("a:glass", 0)
+        };
+        let lava = BlockDef {
+            emission: 15,
+            ..water.clone()
+        };
+        let marks = [&water, &weed, &glass, &lava].map(through);
+        assert_eq!(marks, [WATER, SPRIG, 0, 0]);
+        assert!(!marks.into_iter().any(mw_graphics::grid::occupied));
     }
 }
