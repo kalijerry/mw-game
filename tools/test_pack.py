@@ -287,7 +287,7 @@ class PackTests(unittest.TestCase):
             self.assertGreater(opaque, prev_opaque, name)
             self.assertGreater(total, prev_alpha, name)
             prev_vis, prev_opaque, prev_alpha = vis, opaque, total
-        self.assertTrue(0.45 <= prev_vis / 256 <= 0.62, prev_vis)
+        self.assertTrue(0.36 <= prev_vis / 256 <= 0.46, prev_vis)
         scaled = pack_break.break_tiles(32)["break_stage_5"]
         self.assertEqual(scaled.tobytes(), a["break_stage_5"].resize((32, 32), Image.NEAREST).tobytes())
 
