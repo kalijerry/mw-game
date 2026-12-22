@@ -43,21 +43,20 @@ pub(crate) struct RemoteLife {
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
     vacuum_revision: u64,
     scenes: BTreeMap<ChunkPos, u64>,
+    /// 各区块下发的能量光束中心格。
+    pub(crate) beams: BTreeMap<ChunkPos, Vec<[i32; 3]>>,
     revision: u64,
     serial: u64,
     alpha: f32,
-    /// 服务端最近回来的管里在途货位置。
+    /// 服务端最近回来的管里在途货、机器进出面和搬运车。
     #[cfg(feature = "factory")]
-    pub(crate) cargo: Vec<mw_factory_host::CargoMark>,
-    /// 服务端最近一次回的机器进出面。
-    #[cfg(feature = "factory")]
-    pub(crate) faces: Vec<mw_factory_host::FaceMark>,
+    pub(crate) marks: mw_factory_host::WorkshopMarks,
     /// 认控制器方块用的蓝图表，第一次空手右键时建。
     #[cfg(feature = "factory")]
     pub(crate) controllers: Option<Option<mw_mod_structure::StructureSite>>,
     /// 这份在途货收到的时刻，插值用。
     #[cfg(feature = "factory")]
-    pub(crate) cargo_at: Option<std::time::Instant>,
+    pub(crate) marks_at: Option<std::time::Instant>,
 }
 impl RemoteLife {
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
@@ -255,6 +254,7 @@ impl VoxelGame {
             return;
         };
         state.scenes.remove(&pos);
+        state.beams.remove(&pos);
         if state
             .chest
             .as_ref()

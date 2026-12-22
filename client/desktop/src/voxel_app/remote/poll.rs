@@ -31,7 +31,11 @@ impl Play {
                     revision,
                     chunk,
                     drops,
-                } => self.install_scene(pos, revision, chunk, drops),
+                    beams,
+                } => {
+                    self.game.set_remote_beams(pos, beams);
+                    self.install_scene(pos, revision, chunk, drops)
+                }
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DimensionChanged { scope } => {
@@ -77,7 +81,7 @@ impl Play {
                     }
                 }
                 #[cfg(feature = "factory")]
-                SessionEvent::PipeCargo(cargo, faces) => self.game.set_remote_marks(cargo, faces),
+                SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
                     self.on_machine_contents(pos, data)
