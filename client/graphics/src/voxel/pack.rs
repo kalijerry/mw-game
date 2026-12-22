@@ -59,6 +59,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/solid.wgsl",
     "shaders/top/flame.wgsl",
     "shaders/top/lamps.wgsl",
+    "shaders/top/lamps_more.wgsl",
     "shaders/top/light.wgsl",
     "shaders/top/water.wgsl",
     "shaders/top/water_below.wgsl",
