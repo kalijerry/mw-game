@@ -21,7 +21,6 @@ pub mod endgame_recipes;
 mod endgame_scale;
 pub mod logistics_blocks;
 mod power_shard;
-pub mod press_line_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
@@ -55,6 +54,16 @@ pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
+    catalog.build()
+}
+
+/// [`default_items`] 再加终局包的机器配方与中间件，装配方式与终局玩法包一致。
+pub fn endgame_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let known = catalog_base()?.build()?.0;
+    let mut catalog = catalog_base()?;
+    shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
+    shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.build()
 }
 

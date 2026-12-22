@@ -9,7 +9,7 @@ use std::time::Instant;
 const LOOK_MS: [u64; 2] = [200, 1000];
 /// 多远算远处。
 const FAR: f32 = 64.;
-/// 区块外还可能露出多少格：整机和整条线会伸到隔壁区块。
+/// 区块外还可能露出多少格：整机会伸到隔壁区块。
 const REACH: f32 = 8.;
 
 impl VoxelGame {

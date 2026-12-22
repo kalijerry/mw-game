@@ -11,8 +11,6 @@ use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
 use std::time::Instant;
 
-#[cfg(feature = "factory")]
-mod lines;
 mod looks;
 
 /// 动作时间转满这么久归零，免得数字大了以后动作发抖。
@@ -48,8 +46,6 @@ pub(crate) struct RigStands {
     kinds: Option<HashMap<BlockId, Kind>>,
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Spot>>,
     opened: Option<Instant>,
-    #[cfg(feature = "factory")]
-    lines: Option<lines::Lines>,
 }
 
 /// 有造型的方块不再画方块本身，也不挡邻面；碰撞和点选按整格算。
@@ -174,17 +170,10 @@ impl RigStands {
                 spot.ran_ms = (spot.ran_ms + now_ms.saturating_sub(spot.seen_ms)) % WRAP_MS;
             }
             spot.seen_ms = now_ms;
-            let (rig, corner) = (spot.kind.rig, spot.kind.corner);
-            #[cfg(feature = "factory")]
-            let (rig, corner) = match self.lines.as_ref().map(|l| l.draw(*pos)) {
-                Some(lines::Draw::Hidden) => continue,
-                Some(lines::Draw::Whole(rig, corner)) => (rig, corner),
-                _ => (rig, corner),
-            };
-            let corner = pos.offset(corner);
+            let corner = pos.offset(spot.kind.corner);
             out.push(Stand {
                 id,
-                rig,
+                rig: spot.kind.rig,
                 placed: Placed {
                     at: [corner.x, corner.y, corner.z].map(|v| v as f32),
                     turns: spot.kind.turns,
@@ -228,14 +217,6 @@ impl VoxelGame {
             .rigs
             .note(self.dim.streamer.world(), &kinds, events);
         self.dim.rigs.kinds = Some(kinds);
-        #[cfg(feature = "factory")]
-        self.find_lines(events);
-    }
-
-    /// 点在 `home` 这台上时该开谁的窗口。
-    #[cfg(not(feature = "factory"))]
-    pub(crate) fn window_home(&self, home: BlockPos) -> BlockPos {
-        home
     }
 
     /// 材质包里机器造型的形状库；没有造型时为空。

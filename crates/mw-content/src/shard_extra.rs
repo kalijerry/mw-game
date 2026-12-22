@@ -106,7 +106,6 @@ pub fn register_extra_blocks(
                 ids.push(reg.register(def)?);
             }
         }
-        ids.extend(crate::press_line_items::register_press_line_blocks(reg)?);
     }
     Ok(ids)
 }
