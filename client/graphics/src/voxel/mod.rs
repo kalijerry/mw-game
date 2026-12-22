@@ -8,6 +8,7 @@ mod batch_tests;
 mod chunk_store;
 mod chunk_table;
 pub mod compose;
+pub mod cull;
 mod dynamic;
 pub mod effects;
 mod frame;
@@ -244,6 +245,17 @@ impl VoxelRenderer {
     /// 正在用的着色器档位；请求高档但不可用时会是基础档。
     pub fn tier(&self) -> pack::Tier {
         self.pack.tier
+    }
+
+    /// 正在用的包能否输出线性亮度。
+    pub(crate) fn linear(&self) -> bool {
+        self.pack.linear()
+    }
+
+    /// 换掉输出格式，着色器包不变。
+    pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
+        let pack = self.pack.clone();
+        self.set_pack(device, output, &pack)
     }
 
     /// 后台编译新管线要用的布局和着色器包。

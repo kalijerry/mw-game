@@ -30,6 +30,8 @@ struct Out {
 }
 
 const SWAY = 1u;
+// 叶簇：16 与水色共用，水不摆动，两位都在才是叶簇。
+const CARD = 17u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
@@ -45,6 +47,8 @@ const SKY_SIDE = array<f32, 6>(0.72, 0.72, 1.0, 0.42, 0.60, 0.60);
 
 @vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
+    // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
+    if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
     return g.light_vp * vec4(i.pos + origins[inst].xyz, 1.);
 }
 
@@ -130,7 +134,10 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
     if tex.a < 0.5 { discard; }
-    return encode(haze(tone(shade(i, tex)), i.world - g.eye_time.xyz));
+    let shown = encode(haze(tone(shade(i, tex)), i.world - g.eye_time.xyz));
+    // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。
+    let glows = (i.flags & EMISSIVE) != 0u && on(FX_LAMP) && linear_output();
+    return vec4(shown.rgb * select(1., 2.5, glows), 1.);
 }
 
 @fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
@@ -163,5 +170,7 @@ fn shadow_edge(s: vec3<f32>) -> f32 {
     }
     let f = smoothstep(g.range.x, g.range.y, length(to));
     c = haze(c, to);
+    // 按亮度混合时，明亮的水底会比在显示空间里透得更多；收一收，水色两边看着一致。
+    if linear_output() && (i.flags & LIQUID) != 0u { alpha = 1. - pow(1. - alpha, 1.6); }
     return vec4(encode(c).rgb, alpha * (1. - f * 0.6));
 }

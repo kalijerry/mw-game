@@ -48,6 +48,7 @@ pub mod disposal;
 mod drawer_use;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
+mod quick_machine;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
@@ -98,6 +99,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod horn;
 mod host;
 mod hunger;
 pub mod i18n;

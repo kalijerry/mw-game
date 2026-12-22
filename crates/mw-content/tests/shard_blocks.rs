@@ -24,7 +24,8 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
     // 分片目录里 industry-/power- 的方块共 233 个，加洁净车间分组的 6 个、手摇发电机分组的 1 个共 240，其中 8 个机器与熔炉已在旧表中。
     // 后期（-later）分组再加 147 个机器壳方块（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已在旧表中，新登记 145。
     // 再加两个整体模型的整板外观方块（`base:plate_casing`、`base:plate_brick`），只给网格当贴图。
-    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2);
+    // 厂房化：加 12 个厂房方块，去掉 4 个旧微型洁净舱控制器。
+    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2) + 2 + 12 - 4);
     assert_eq!(reg.len(), before.len() + ids.len());
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);
@@ -48,14 +49,18 @@ fn shell_blocks_are_placeable_by_same_named_items() {
 }
 
 #[test]
-fn looks_follow_group_and_share_four_texture_sets() {
+fn looks_follow_group_and_every_shell_has_its_own_textures() {
     let mut reg = base_registry();
     register_shell_blocks(&mut reg).unwrap();
     let get = |n: &str| reg.def(reg.lookup(n).unwrap()).unwrap().textures;
-    assert_ne!(get("base:crusher_t2"), get("base:shell_t1"));
-    assert_eq!(get("base:crusher_t2"), get("base:lathe_t3"));
-    assert_eq!(get("base:battery_t2"), get("base:pump_unit_t2"));
-    assert_ne!(get("base:generator_t2"), get("base:battery_t3"));
+    // 同一种占位外观的机器也各有贴图槽：共用一组时，资源包给其中一个换贴图会不生效。
+    for (a, b) in [
+        ("base:crusher_t2", "base:shell_t1"),
+        ("base:crusher_t2", "base:lathe_t3"),
+        ("base:battery_t2", "base:pump_unit_t2"),
+    ] {
+        assert!(get(a).iter().all(|slot| !get(b).contains(slot)), "{a} {b}");
+    }
     let looks: std::collections::BTreeSet<_> =
         shell_blocks().unwrap().iter().map(|s| s.look).collect();
     assert_eq!(looks.len(), 4);

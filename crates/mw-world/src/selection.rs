@@ -19,6 +19,7 @@ pub fn selection_boxes(
     let boxes: Vec<Aabb> = match &def.shape {
         Shape::Full => return None,
         Shape::Boxes(b) => b.to_vec(),
+        Shape::Cross(b) => vec![*b],
         Shape::Parts(_) => parts_boxes(world, registry, pos)
             .iter()
             .map(|p| p.tilt.bounds(&p.aabb))
@@ -60,7 +61,7 @@ pub fn outline_groups(
         .filter(|i| mask & (1 << i) != 0)
         .filter_map(|i| hull(arms.boxes[i].iter().map(|p| p.tilt.bounds(&p.aabb))));
     Some(
-        hull(shape.core_aabbs().iter().copied())
+        hull(shape.boxes().iter().map(|b| b.tilt.bounds(&b.aabb)))
             .into_iter()
             .chain(connected)
             .map(|b| vec![b])
