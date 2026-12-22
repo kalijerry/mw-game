@@ -37,7 +37,8 @@ fn ahead_of(depth: f32) -> f32 {
     let lit = textureLoad(light_map, p, 0);
     let mat = textureLoad(material_map, p, 0);
     let shown = textureLoad(albedo_map, p, 0);
-    let face = NORMALS[min(u32(shown.a * 255. + 0.5), 5u)];
+    let code = u32(shown.a * 255. + 0.5);
+    let face = select(normal_of(code), unfold(shape.xy), code == TURNED);
     let world = to + g.eye_time.xyz;
     let v = -normalize(to);
 

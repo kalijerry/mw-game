@@ -56,6 +56,9 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 6
             // 农耕包的四种树苗。
             + 4 * usize::from(farm)
+            // 底座建筑方块 35 个，其中 17 个原先由分片登记（见 mw-content 的 shard_items 测试）。
+            + 35
+            - 17
             // 漏斗；鱼竿、生鱼、烤鱼；篝火。
             + 5
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
@@ -95,6 +98,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 251
             // 原料来源的暂定配方 11 条，见 source_recipes。
             + 11
+            // 二、三档机壳改走浇铸（流体配方不在本表）：各少装配机与组件线两条。
+            - 2 * 2
             + (225 + 6 + 1 + 145)
             + 5
             + 4
@@ -107,6 +112,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 4 // 充电垫配方（一档 1、三档 3）
             + 1 // 赤杉原木锯木板
             + 1 // 漏斗
+            + 37 // 底座建筑方块
             + 1 // 篝火
             + (4 * 7 * 2 + 1) // 四种组件七档的装配机与组件线配方，再加首件菌种样本
             + 1 // 线缆钳的暂定配方

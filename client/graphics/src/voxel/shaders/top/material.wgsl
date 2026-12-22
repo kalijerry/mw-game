@@ -50,6 +50,12 @@ fn leaf_light(s: Skin) -> vec3<f32> {
     return min(rich * s.thin * 2.4, 1. - s.albedo);
 }
 
+// 粗糙的非金属表面坑洼多，斜着的反光大半又被旁边的坑洼挡住。
+fn unblocked(s: Skin) -> f32 { return mix(1., 1. - 0.75 * smoothstep(0.45, 0.95, s.rough), 1. - s.metal); }
+
+// 视线和表面的夹角。面片是一丛叶子的替身，侧对着看时不会真的整片掠射成镜子。
+fn facing_eye(s: Skin, v: vec3<f32>) -> f32 { return max(abs(dot(s.n, v)), select(0.02, 0.4, s.thin > 0.)); }
+
 // 一盏光照出来的亮度。`v` 指向眼睛，`l` 指向光，`light` 是光的颜色，已经乘过阴影。
 fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
     let nl = dot(s.n, l);
@@ -68,7 +74,7 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     // 正对着太阳看透光的叶子时，两个方向正好相反。
     let mid = v + l;
     let h = select(s.n, mid / max(length(mid), 1e-4), dot(mid, mid) > 1e-6);
-    let nv = max(abs(dot(s.n, v)), 1e-3);
+    let nv = facing_eye(s, v);
     let nh = max(dot(s.n, h), 0.);
     let vh = max(dot(v, h), 0.);
     let up = max(nl, 0.);
@@ -83,7 +89,7 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let shape = 0.5 / max(up * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(up * up * (1. - a2) + a2), 1e-4);
     let seen = reflectance(rough, nv);
     let lit = reflectance(rough, max(abs(nl), 1e-3));
-    let gloss = fresnel * spread * shape * up * rebounds(f0, seen);
+    let gloss = fresnel * spread * shape * up * rebounds(f0, seen) * select(unblocked(s), 1., s.thin > 0.);
     // 一张面片代表许多朝向不同的叶子，不会整片同时反光；太阳低、迎着光看时，叶面都斜斜地反光，连成亮带。
     let shine = select(1., mix(0.3, 1., e * e * e), s.thin > 0.);
     // 布、绒毛和草皮竖着许多细丝，斜着看时细丝的侧面被照亮。
@@ -99,10 +105,8 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
 // 粗糙的面应当传更模糊的颜色。
 fn material_ambient(s: Skin, v: vec3<f32>, around: vec3<f32>, mirror: vec3<f32>) -> vec3<f32> {
     let f0 = skin_f0(s);
-    let seen = reflectance(max(s.rough, LEAST_ROUGH), clamp(dot(s.n, v), 0.02, 1.));
-    // 粗糙的非金属表面坑洼多，斜着反射的天光大半又被旁边的坑洼挡住。
-    let open = mix(1., 1. - 0.75 * smoothstep(0.45, 0.95, s.rough), 1. - s.metal);
-    let gloss = (f0 * seen.x + seen.y) * rebounds(f0, seen) * open * select(1., 0.4, s.thin > 0.);
+    let seen = reflectance(max(s.rough, LEAST_ROUGH), facing_eye(s, v));
+    let gloss = (f0 * seen.x + seen.y) * rebounds(f0, seen) * unblocked(s) * select(1., 0.4, s.thin > 0.);
     let body = s.albedo + select(vec3(0.), leaf_light(s) * 0.5, s.thin > 0.);
     return body * (1. - s.metal) * (1. - gloss) * around + gloss * mirror;
 }

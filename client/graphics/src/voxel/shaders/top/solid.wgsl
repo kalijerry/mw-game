@@ -13,23 +13,27 @@ struct Solid {
 
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
-    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线在 NORMALS 里的编号除以 255
+    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线的编号（normal_of）除以 255，转过角度的模型记 TURNED
     @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽（含缝隙），a 凹凸自己投下的影子（1 照得到）
     @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
     @location(3) material: vec4<f32>,// 粗糙度、金属、灯的高光（开方，1 是 LAMP_SHINE）、湿润
 }
 
+// 面不朝着编号能表示的方向，打光时改看像素法线。
+const TURNED = 255u;
+
 // 顶点要插值的部分，不透明和半透明共用。
-fn surface_of(i: In, world: vec3<f32>) -> Solid {
+fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
     o.clip = g.view_proj * vec4(world, 1.);
     o.at = world - g.eye_time.xyz;
-    o.face = i.a.x;
+    // 会动的部件自己带着转角，编号说的是转动之前的方向。
+    o.face = select(TURNED, i.a.x, dot(normal, normal_of(i.a.x)) > 0.999);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
-    o.normal = normal_of(i.a.x);
+    o.normal = normal;
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;
@@ -37,7 +41,11 @@ fn surface_of(i: In, world: vec3<f32>) -> Solid {
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
-    return surface_of(i, placed(i, inst));
+    return surface_of(i, placed(i, inst), normal_of(i.a.x));
+}
+
+@vertex fn part_solid_vs(i: In, m: Part) -> Solid {
+    return surface_of(part_lit(i, m), part_place(m, i.pos), part_normal(m, normal_of(i.a.x)));
 }
 
 // 单位向量和正方形上一点互换：先投到八面体，再把下半边翻到四角。
@@ -132,7 +140,7 @@ const ROOT_SHADE = 0.42;
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
     let lamp = facing_lamp(select(i.light.y, BESIDE_FLAME, beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
-    o.albedo = vec4(tex.rgb, f32(i.face) / 255.);
+    o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways)) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
     if slant && sways && (i.flags & CARD) != CARD {

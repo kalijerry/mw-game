@@ -35,6 +35,11 @@ pub trait VoxelView {
         None
     }
 
+    /// 重力方向，单位向量，按格子三个轴给出。倾斜的载具由适配器改，默认正下方。
+    fn down(&self) -> Vec3 {
+        Vec3::NEG_Y
+    }
+
     /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
     fn selectable(&self, _cell: IVec3) -> bool {
         false
@@ -48,6 +53,16 @@ pub trait VoxelView {
     /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。
     fn solid_height(&self, _cell: IVec3) -> f32 {
         1.0
+    }
+
+    /// 实心格的实际碰撞盒，格内坐标（高度可超过 1）。`None` 按 [`Self::solid_height`] 的整格处理。
+    fn collision_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+        None
+    }
+
+    /// 身体在这一格里能否攀爬（梯子）。
+    fn climbable(&self, _cell: IVec3) -> bool {
+        false
     }
 
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
