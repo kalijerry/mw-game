@@ -6,6 +6,7 @@
 
 mod creatures;
 mod scenes;
+mod storage;
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
@@ -93,6 +94,21 @@ pub const TRIALS: &[Trial] = &[
         items: &[("torch", 1)],
         look: (0., -0.5),
         scene: Scene::Flat(scenes::blast_50k),
+    },
+    Trial {
+        id: "storage",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("vault_tool_pocket", 1),
+            ("vault_tool_probe", 1),
+            ("cobble", 32),
+            ("conveyor", 8),
+            ("robot_arm", 2),
+        ],
+        look: (0., -0.3),
+        scene: Scene::Flat(storage::storage),
     },
     Trial {
         id: "console",

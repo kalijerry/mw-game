@@ -21,7 +21,7 @@ pub(crate) fn at(x: i32, y: i32, z: i32) -> BlockPos {
     BlockPos::new(x, GROUND + y, z)
 }
 
-fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
+pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     let full = format!("base:{name}");
     let found = game.registry().lookup(&full);
     found.ok_or_else(|| format!("没有方块 {full}"))
