@@ -1995,6 +1995,7 @@ dependencies = [
  "glam 0.29.3",
  "libloading",
  "mw-scene",
+ "mw-trace",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "objc2-metal 0.3.2",
@@ -2726,6 +2727,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-village",
  "mw-vitals",
  "mw-world",
  "mw-worldgen",
@@ -3042,6 +3044,14 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "rapier3d",
+]
+
+[[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
