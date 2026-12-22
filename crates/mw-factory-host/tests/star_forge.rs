@@ -71,3 +71,96 @@ fn the_whole_forge_forms_and_breaks() {
     feed(&mut state, &mut world);
     assert!(!state.structures.formed(O));
 }
+
+/// 整机摆好后：燃料口放燃料、入料口放矿，熔炼舱并行四批，十秒后热锭出口有货，读档接着走。
+#[test]
+fn fuel_and_ore_become_hot_ingots() {
+    let reg = registry();
+    let forge = star_forge_blueprint(&reg).unwrap();
+    let at = |key: &str| {
+        mw_mod_structure::star_forge_parts()
+            .filter(|&(k, _)| k == key)
+            .map(|(_, a)| O.offset(a))
+            .collect::<Vec<_>>()
+    };
+    let mut cells = vec![(O, forge.controllers[0])];
+    cells.extend(forge.cells.iter().filter_map(|c| match &c.slot {
+        Slot::Shell { allowed, optional }
+        | Slot::Port {
+            allowed, optional, ..
+        } => (!optional).then(|| (O.offset(c.at), allowed[0])),
+    }));
+    let bay = reg.lookup("base:star_forge_smelt_bay").unwrap();
+    cells.push((at("@bay")[0], bay));
+    let mut world = World::new();
+    for chunk in cells
+        .iter()
+        .map(|(p, _)| p.chunk())
+        .collect::<BTreeSet<_>>()
+    {
+        world.insert_chunk(chunk, Chunk::filled(AIR));
+    }
+    world.drain_events();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let mut chests = Containers::new(&reg, 64);
+    for &(pos, block) in &cells {
+        world.set_block(pos, block);
+    }
+    let events = world.drain_events();
+    state.on_events(&world, &events, &mut chests);
+
+    let item = |k: &str| state.industry.items().id(k).unwrap().0;
+    let (fuel, ore, hot) = (
+        item("star_core_fuel"),
+        item("iron_ore"),
+        item("hot_iron_ingot"),
+    );
+    let machine = |state: &FactoryState, pos: BlockPos| {
+        let f = &state.industry.shop.factory;
+        let id = f.machines.machine_at(pos).expect("口应是机器");
+        f.plant
+            .machine_handle(id)
+            .and_then(|m| m.upgrade())
+            .unwrap()
+    };
+    let port = at("@fuel_port")[0];
+    assert_eq!(
+        machine(&state, port)
+            .write()
+            .unwrap()
+            .input
+            .insert(fuel, 500),
+        500
+    );
+    let port = at("@item_in")[0];
+    assert_eq!(
+        machine(&state, port).write().unwrap().input.insert(ore, 6),
+        6
+    );
+
+    for _ in 0..30 {
+        state.advance(1000).unwrap();
+    }
+    let out = machine(&state, at("@hot_out")[0]);
+    let got: u32 = out
+        .read()
+        .unwrap()
+        .output
+        .items()
+        .into_iter()
+        .filter(|&(i, _)| i == hot)
+        .map(|(_, n)| n)
+        .sum();
+    let reading = state.star_forges.reading(O).unwrap();
+    assert_eq!(
+        (got, reading.bays, reading.batches),
+        (6, 1, 6),
+        "{reading:?}"
+    );
+    assert!(reading.lit);
+
+    let bytes = state.star_forges.save();
+    state.star_forges.load(&bytes).unwrap();
+    assert_eq!(state.star_forges.reading(O).unwrap(), reading);
+}

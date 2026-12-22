@@ -71,6 +71,11 @@ impl FactoryState {
         self.vault_towers.apply(factory, seen, events, formed);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
+        self.star_forges
+            .apply(factory, seen, events, structures.controllers(), |pos| {
+                structures.formed_facing(pos)
+            });
+        self.star_forges.relink(factory);
     }
 
     /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。
