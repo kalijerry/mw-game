@@ -37,6 +37,7 @@ impl MachineWindow {
         out.extend(self.progress.0.to_le_bytes());
         out.extend(self.progress.1.to_le_bytes());
         out.extend(self.energy.to_le_bytes());
+        out.extend(self.faces.to_le_bytes());
         put_stacks(&mut out, &self.inputs, |o, n| o.extend(n.to_le_bytes()));
         put_stacks(&mut out, &self.outputs, |o, n| o.extend(n.to_le_bytes()));
         match &self.generator {
@@ -86,7 +87,6 @@ impl MachineWindow {
                 out.extend(v.to_le_bytes());
             }
         }
-        out.extend(self.faces.to_le_bytes());
         out
     }
 
@@ -122,6 +122,7 @@ impl MachineWindow {
         }
         let progress = (r.u64()?, r.u64()?);
         let energy = r.u64()?;
+        let faces = r.u16()?;
         let inputs = r.stacks(Reader::u32)?;
         let outputs = r.stacks(Reader::u32)?;
         let generator = match r.u8()? {
@@ -168,7 +169,6 @@ impl MachineWindow {
         };
         let outages = r.outages()?;
         let pumped = r.pumped()?;
-        let faces = r.u16()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
