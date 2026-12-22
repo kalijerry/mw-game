@@ -147,6 +147,7 @@ mod site_api;
 mod sites_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod spaces;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;
