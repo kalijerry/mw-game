@@ -34,6 +34,12 @@ impl Spaces {
         key
     }
 
+    /// 按给定的编号放进一个空间，已有的被换掉。联机时编号由服务端定。
+    pub fn put(&mut self, key: SpaceKey, space: Space) {
+        self.next = self.next.max(key.0.saturating_add(1));
+        self.all.insert(key, space);
+    }
+
     /// 删掉一个空间，连同里面的方块。
     pub fn remove(&mut self, key: SpaceKey) -> Option<Space> {
         self.all.remove(&key)

@@ -1,7 +1,7 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
-use glam::{IVec3, Vec3};
+use glam::{IVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
-use mw_net::{NetSession, PlayerPose, SessionState, VisiblePlayer};
+use mw_net::{Aboard, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::VoxelGame;
 use mw_player::{Medium, VoxelView};
 use mw_world::{BlockPos, BlockRegistry};
@@ -54,8 +54,12 @@ impl Peers {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
-            // 联机时还走不上会动的结构。
-            aboard: None,
+            aboard: game.aboard().map(|(space, feet, yaw, pitch)| Aboard {
+                space,
+                feet: feet.to_array(),
+                yaw: yaw.rem_euclid(std::f32::consts::TAU),
+                pitch,
+            }),
         }));
     }
 
@@ -70,12 +74,17 @@ impl Peers {
             return;
         }
         if let Some(pose) = correction {
-            game.player_mut().teleport(Vec3::from_array(pose.feet));
+            let kept = pose
+                .aboard
+                .is_some_and(|a| game.put_aboard(a.space, a.feet.into(), a.yaw, a.pitch));
+            if !kept {
+                game.player_mut().teleport(Vec3::from_array(pose.feet));
+            }
         }
-        self.replace(players, received);
+        self.replace(game, players, received);
     }
 
-    fn replace(&mut self, players: Vec<VisiblePlayer>, received: Instant) {
+    fn replace(&mut self, game: &VoxelGame, players: Vec<VisiblePlayer>, received: Instant) {
         let old = std::mem::take(&mut self.visible);
         for p in players {
             let mut t = Track {
@@ -87,7 +96,8 @@ impl Peers {
                 stride: 0.,
             };
             if let Some(prev) = old.get(&p.id) {
-                let delta = Vec3::from(p.pose.feet) - Vec3::from(prev.current.feet);
+                let step = Step::between(game, &prev.current, &p.pose);
+                let delta = step.to - step.from;
                 if delta.length() < 3.
                     && received.saturating_duration_since(prev.received)
                         < Duration::from_millis(400)
@@ -110,30 +120,73 @@ impl Peers {
                     return None;
                 }
                 let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
-                let feet = Vec3::from(t.previous.feet).lerp(t.current.feet.into(), alpha);
-                let head = feet + Vec3::Y * 1.6;
+                let step = Step::between(game, &t.previous, &t.current);
+                let (feet, turn) = step.at(game, alpha);
+                let head = feet + turn * Vec3::Y * 1.6;
                 let delta = head - eye;
                 let distance = delta.length();
                 let cell = feet.floor().as_ivec3();
                 if distance < 0.5
                     || distance > game.view_distance() as f32 * 16.
-                    || game.block(BlockPos::new(cell.x, cell.y, cell.z)).is_none()
+                    || (step.space.is_none()
+                        && game.block(BlockPos::new(cell.x, cell.y, cell.z)).is_none())
                 {
                     return None;
                 }
                 let show = distance <= 40.
                     && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
-                let yaw = t.current.yaw - t.previous.yaw;
+                let yaw = step.yaw[1] - step.yaw[0];
                 Some(Avatar {
                     id,
                     feet,
-                    yaw: t.previous.yaw + yaw.sin().atan2(yaw.cos()) * alpha,
-                    pitch: t.previous.pitch + (t.current.pitch - t.previous.pitch) * alpha,
+                    turn,
+                    yaw: step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha,
+                    pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swing: (t.phase - (1. - alpha) * t.stride * 3.5).sin() * t.stride.min(0.55),
                     label: show.then_some(t.name.as_str()),
                 })
             })
             .collect()
+    }
+}
+
+/// 一名玩家两次快照之间怎么走。都在同一座环上时用格子坐标，环转得再快也不会从甲板上滑开。
+struct Step {
+    space: Option<u32>,
+    from: Vec3,
+    to: Vec3,
+    yaw: [f32; 2],
+    pitch: [f32; 2],
+}
+
+impl Step {
+    fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
+        let decks = a.aboard.zip(b.aboard).filter(|(a, b)| {
+            a.space == b.space && game.deck_spot(b.space, b.feet.into()).is_some()
+        });
+        match decks {
+            Some((a, b)) => Self {
+                space: Some(b.space),
+                from: a.feet.into(),
+                to: game.deck_near(a.feet.into(), b.feet.into()),
+                yaw: [a.yaw, b.yaw],
+                pitch: [a.pitch, b.pitch],
+            },
+            None => Self {
+                space: None,
+                from: a.feet.into(),
+                to: b.feet.into(),
+                yaw: [a.yaw, b.yaw],
+                pitch: [a.pitch, b.pitch],
+            },
+        }
+    }
+
+    /// 走到 `alpha` 时在主世界的位置，以及脚下的歪斜。
+    fn at(&self, game: &VoxelGame, alpha: f32) -> (Vec3, Quat) {
+        let at = self.from.lerp(self.to, alpha);
+        let spot = self.space.and_then(|key| game.deck_spot(key, at));
+        spot.unwrap_or((at, Quat::IDENTITY))
     }
 }
 
@@ -158,19 +211,24 @@ mod tests {
 
     #[test]
     fn replacement_and_disconnect_remove_old_tracks() {
+        let cfg = mw_stream::StreamConfig::default();
+        let game = VoxelGame::open(None, 1, cfg).unwrap();
         let mut peers = Peers::default();
         let user = VisiblePlayer {
             id: 5,
             name: "林间".into(),
             pose: PlayerPose::default(),
         };
-        peers.replace(vec![user.clone()], Instant::now());
-        peers.replace(vec![user.clone()], Instant::now());
+        peers.replace(&game, vec![user.clone()], Instant::now());
+        peers.replace(&game, vec![user.clone()], Instant::now());
         assert_eq!(peers.visible.len(), 1);
-        peers.replace(Vec::new(), Instant::now());
+        peers.replace(&game, Vec::new(), Instant::now());
         assert!(peers.visible.is_empty());
-        peers.replace(vec![user], Instant::now());
+        peers.replace(&game, vec![user], Instant::now());
         peers.connection(&SessionState::Connecting);
         assert!(peers.visible.is_empty());
     }
 }
+
+#[cfg(all(test, feature = "factory"))]
+mod deck_live;

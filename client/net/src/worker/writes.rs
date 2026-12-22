@@ -20,6 +20,11 @@ pub(super) struct Pending {
 }
 
 impl Worker {
+    pub(super) fn next_scene_op(&mut self) -> OpId {
+        self.scene_op += 1;
+        OpId(self.scene_op)
+    }
+
     pub(super) fn stop_on_protocol_error(&mut self, code: Option<RequestError>) -> bool {
         let Some(reason @ (RequestError::Incompatible | RequestError::Unknown(_))) = code else {
             return false;

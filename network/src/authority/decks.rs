@@ -1,7 +1,9 @@
 //! 附着空间在服务端的样子：读存档里的大环，按模拟时间给出它们此刻的姿态和方块。
 //!
-//! 在上面挖放、新建空间、把方块和转动发给客户端都还没有接。开服期间内容不变，所以不写回存档。
+//! 熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，角度只看游戏时间，方块每次照样铺，
+//! 所以不写回存档。在环上挖放还没有接。发给客户端见 `decks_query`。
 use anyhow::{anyhow, Result};
+use mw_forge_ring::{decode_owner, Forge};
 use mw_motion::Time;
 use mw_ring::Cell;
 use mw_save::StateStore;
@@ -10,12 +12,25 @@ use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, Ring};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
+use std::sync::Arc;
+
+mod forge;
+#[cfg(test)]
+mod forge_tests;
 
 /// 一个维度里的全部附着空间。
 #[derive(Default)]
 pub(super) struct Decks {
     spaces: Spaces,
     rings: BTreeMap<SpaceKey, Ring>,
+    /// 属于某座熔星炉的大环，值是控制器位置。
+    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 成形的熔星炉，按位置排序。
+    forges: Vec<Forge>,
+    /// 上次核对时工厂结构的变化次数。
+    structures_seen: Option<u64>,
+    /// 打包好的方块，有人要时才打。
+    packed: BTreeMap<SpaceKey, Arc<Vec<u8>>>,
 }
 
 /// 某一刻的一个附着空间。
@@ -41,14 +56,20 @@ impl Decks {
         if !missing.is_empty() {
             eprintln!("mw-network: attached spaces skip unknown blocks {missing:?}");
         }
-        let mut rings = BTreeMap::new();
+        let (mut rings, mut owners) = (BTreeMap::new(), BTreeMap::new());
         // 首尾相接的才是大环；载具也存在这里，服务端还不认识，原样留在存档里。
         for (key, space) in spaces.iter().filter(|(_, s)| s.wrap().is_some()) {
             let (ring, _) = decode_ring(space.note())
                 .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
             rings.insert(key, ring);
+            owners.extend(decode_owner(space.note()).map(|at| (key, at)));
         }
-        Ok(Self { spaces, rings })
+        Ok(Self {
+            spaces,
+            rings,
+            owners,
+            ..Self::default()
+        })
     }
 
     /// 编号对应的空间在 `now_ms` 时的样子。

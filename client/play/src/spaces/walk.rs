@@ -126,8 +126,11 @@ impl VoxelGame {
             self.dim.spaces.rider = rider;
         }
         if let Some(key) = current {
-            self.dim.spaces.note_aim(key, &out);
-            self.edit_space(key, &out, input, held, survival, notices);
+            // 联机时环上还不能挖放，也就不画瞄准框。
+            if self.dim.spaces.told.is_none() {
+                self.dim.spaces.note_aim(key, &out);
+                self.edit_space(key, &out, input, held, survival, notices);
+            }
             (out.target, out.action, out.mining) = (None, None, MiningEvent::Idle);
         }
         let (eye, turn) = self.dim.spaces.rider.camera(&self.player);

@@ -3,7 +3,7 @@ use crate::{
     game::{FrameOutput, VoxelGame},
     survival::{Hand, Survival},
 };
-use mw_player::{FrameInput, MiningEvent, UseAction, WorldView};
+use mw_player::{FrameInput, MiningEvent, UseAction};
 use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
@@ -36,8 +36,10 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
-        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let mut out = self.player.update(&view, &input, dt);
+        let mut notes = Vec::new();
+        let now_ms = self.remote_space_ms();
+        let hold = (held, Hand::Main);
+        let mut out = self.walk(&input, dt, now_ms, hold, None, &mut notes);
         self.aim_at_home(&mut out);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
@@ -52,7 +54,6 @@ impl VoxelGame {
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
         // 框选与蓝图：排活儿，够得着的当场做。
-        let mut notes = Vec::new();
         self.run_build(&out, survival.as_deref_mut(), &mut notes);
         #[cfg(feature = "factory")]
         self.run_remote_jobs((dt.max(0.) * 1000.) as u32);

@@ -69,6 +69,7 @@ mw-actions = { path = "../crates/mw-actions" }
 mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
 mw-motion = { path = "../crates/mw-motion" }
+mw-forge-ring = { path = "../crates/mw-forge-ring" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }
 mw-space-store = { path = "../crates/mw-space-store" }
