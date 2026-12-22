@@ -116,6 +116,7 @@ iron_shovel
 shears
 charge
 hopper
+crafter
 boat
 fishing_rod
 raw_fish

@@ -6,6 +6,13 @@
    "category": "device",
    "max_stack": 64,
    "color": 9079434
+  },
+  {
+   "key": "crafter",
+   "name": "自动合成器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 12034958
   }
  ],
  "recipes": [
@@ -23,6 +30,24 @@
    },
    "output": {
     "item": "hopper",
+    "count": 1
+   }
+  },
+  {
+   "id": "crafter",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    "IWI",
+    " C "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "W": "workbench",
+    "C": "chest"
+   },
+   "output": {
+    "item": "crafter",
     "count": 1
    }
   }
