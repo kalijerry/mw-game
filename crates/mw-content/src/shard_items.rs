@@ -29,10 +29,12 @@ mod farm_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
+mod lab_recipes;
 mod mix_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
+mod refinery_recipes;
 mod replaced;
 mod report;
 mod shell_recipes;
@@ -205,7 +207,9 @@ pub fn append_shard_items(
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     recipes.extend(drawer_recipes::drawer_recipes(&all_known));
+    recipes.extend(lab_recipes::lab_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
+    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

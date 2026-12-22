@@ -5,9 +5,17 @@ edition.workspace = true
 rust-version = "1.92"
 publish.workspace = true
 
+[lib]
+name = "mw_desktop"
+
 [[bin]]
 name = "mw-game"
 path = "src/main.rs"
+
+# 压测要装配工业内容，纯底座构建不编它。
+[[example]]
+name = "startup_scale"
+required-features = ["factory"]
 
 [features]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
@@ -71,3 +79,6 @@ mw-network = { path = "../../network", default-features = false, features = ["fa
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 mw-rehearsal = { path = "../../crates/mw-rehearsal" }
+# 启动规模压测示例（examples/startup_scale）用。
+wgpu = "29.0.4"
+pollster = "0.4"
