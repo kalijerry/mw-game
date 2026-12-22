@@ -21,7 +21,7 @@ mod expedition;
 mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
-pub use mw_worldgen::vista::{View as VistaView, Vista}; // 光影验收景观与固定机位
+pub use mw_worldgen::vista::{View as VistaView, Vista};
 mod base_state;
 pub mod bench;
 mod blocks;
