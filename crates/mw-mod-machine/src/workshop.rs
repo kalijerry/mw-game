@@ -68,6 +68,7 @@ impl Workshop {
                 &mut power,
             ],
             &defaults,
+            &choices::manual_ids(recipes),
         );
         let choices = std::sync::Arc::new(choices);
         let picker = choices.clone();

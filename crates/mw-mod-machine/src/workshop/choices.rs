@@ -19,6 +19,22 @@ pub(super) fn default_ids(
         .collect())
 }
 
+/// 只在手动指定时才做的配方。熔星炉部件的配料是铁板、玻璃、石头这些常用料，参与自动选择
+/// 会在别的配方配料到齐之前把料吃掉。
+pub(super) fn manual_ids(recipes: &mw_items::RecipeRegistry) -> BTreeSet<u32> {
+    let forge: BTreeSet<String> = mw_content::endgame_forge_recipes::forge_recipes()
+        .iter()
+        .filter_map(|r| r["id"].as_str().map(str::to_owned))
+        .collect();
+    recipes
+        .all()
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| forge.contains(&r.id))
+        .map(|(i, _)| i as u32)
+        .collect()
+}
+
 #[derive(Default)]
 pub(super) struct Choices(BTreeMap<BlockId, Station>);
 
@@ -36,7 +52,12 @@ struct Station {
 
 impl Choices {
     /// `defaults` 是默认配方的编号：同一种首料有默认配方时，自动只做默认那条。
-    pub fn new(tables: [&mut Content; 5], defaults: &BTreeSet<u32>) -> Self {
+    /// `manual` 里的配方从不自动做。
+    pub fn new(
+        tables: [&mut Content; 5],
+        defaults: &BTreeSet<u32>,
+        manual: &BTreeSet<u32>,
+    ) -> Self {
         let mut choices = Self::default();
         for table in tables {
             for (block, recipes) in table.take_recipes() {
@@ -45,6 +66,9 @@ impl Choices {
                     let rank = station.recipes.len();
                     if defaults.contains(&recipe.id) {
                         station.defaults.insert(rank);
+                    }
+                    if manual.contains(&recipe.id) {
+                        station.shadowed.insert(rank);
                     }
                     station.push(recipe);
                 }
