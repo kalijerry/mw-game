@@ -96,6 +96,7 @@ mod game_stream;
 #[cfg(feature = "factory")]
 mod hall_print;
 mod hamlets;
+mod hand_light;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
@@ -145,6 +146,7 @@ mod placement;
 mod plates;
 mod player_host;
 mod player_record;
+mod pocket;
 mod pockets;
 #[cfg(feature = "factory")]
 mod press_line_use;
