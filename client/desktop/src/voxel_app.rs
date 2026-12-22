@@ -56,6 +56,7 @@ struct Play {
     present: String,
     shaders: shaders::Shaders,
     weather: view::WeatherView,
+    moving: crate::moving::Moving,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -69,8 +70,7 @@ struct Play {
     use_pressed: bool,
     holding: String,
     overlay: Overlay,
-    /// 叠加界面（聊天、地图）正占着鼠标。
-    free: bool,
+    free: bool, // 叠加界面（聊天、地图）正占着鼠标
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。
@@ -102,6 +102,7 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
+        self.gpu.set_peek(None);
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -132,7 +133,7 @@ impl Play {
         self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
-        view::upload(&mut self.gpu, &mut out);
+        view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
@@ -149,6 +150,7 @@ impl Play {
         let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
+        let raw = self.egui_input();
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -157,18 +159,9 @@ impl Play {
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
         let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
-        view::set_drops(&mut self.gpu, &self.game, &out.actors);
+        view::set_submerged(&mut self.gpu, &self.game, eye);
         view::set_energy(&mut self.gpu, &self.game);
         let ctx = self.gui.egui_ctx().clone();
-        let mut raw = self.gui.take_egui_input(&self.window);
-        if self.overlay.take_swallow() | self.command.take_swallow() {
-            raw.events.retain(|e| {
-                !matches!(
-                    e,
-                    egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
-                )
-            });
-        }
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
@@ -184,14 +177,19 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
+        self.moving
+            .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
+        let cut = self.game.cutaway();
+        let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, c);
+                Self::command_panel(command, cut, keeps, c);
             })
         });
         self.forward_remote_inventory(dt);

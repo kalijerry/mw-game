@@ -1,13 +1,17 @@
 //! 默认内容进世界时的贴图余量：超过门槛就让持续集成失败，而不是等玩家进不了世界。
 
-use mw_graphics::voxel::{layers::dedupe, pack_load, textures::TileSet};
+use mw_graphics::voxel::{
+    layers::{dedupe, PAGE, PAGES},
+    pack_load,
+    textures::TileSet,
+};
 use mw_play::VoxelGame;
 
-/// `graphics/src/device.rs` 向显卡要的纹理数组层数上限。
-const LAYER_LIMIT: usize = 2048;
+/// 显卡一个纹理数组给满 [`PAGE`] 层时，几页一共能放的层数。
+const LAYER_LIMIT: usize = PAGE * PAGES;
 /// 槽位号是 u16，0 留给缺失贴图。
 const SLOT_LIMIT: usize = 65_534;
-/// 用量超过上限的这个百分比就报错，留出时间做分页。
+/// 用量超过上限的这个百分比就报错，留出时间再加页。
 const MAX_USE_PERCENT: usize = 80;
 
 #[test]
@@ -33,7 +37,7 @@ fn check_headroom(set: &TileSet) {
     println!("纹理数组 {layers}/{LAYER_LIMIT} 层，贴图槽位 {slots}/{SLOT_LIMIT}");
     assert!(
         layers * 100 <= LAYER_LIMIT * MAX_USE_PERCENT,
-        "不同贴图 {layers} 张，超过 {LAYER_LIMIT} 层上限的 {MAX_USE_PERCENT}%：先做贴图分页再加内容"
+        "不同贴图 {layers} 张，超过 {LAYER_LIMIT} 层上限的 {MAX_USE_PERCENT}%：先加页再加内容"
     );
     assert!(
         slots * 100 <= SLOT_LIMIT * MAX_USE_PERCENT,
@@ -41,7 +45,7 @@ fn check_headroom(set: &TileSet) {
     );
 }
 
-/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
+/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、厂房幕墙与桁架、网格窗、栅闸）。
 const FULL_FRAMES: [&str; 13] = [
     "base:deco_glass",
     "base:deco_void_glass_block",
@@ -73,6 +77,7 @@ fn see_through_blocks_have_fitted_pick_boxes() {
             holes * 10 > t.px.len() / 4
         })
     };
+    let mut oversized = Vec::new();
     for (name, entry) in root["blocks"].as_object().unwrap() {
         if entry.get("parts").is_some() {
             continue;
@@ -88,11 +93,15 @@ fn see_through_blocks_have_fitted_pick_boxes() {
             .filter_map(|(_, f)| f.as_str().or_else(|| f["texture"].as_str()))
             .any(clear);
         // 看得穿又不是整框的方块要给出形状（parts 或 cross），否则选框比外观大。
-        assert!(
-            !see_through || FULL_FRAMES.contains(&name.as_str()) || name.starts_with("base:leaves"),
-            "{name} 外观小于整格，却按整格点选"
-        );
+        if see_through && !FULL_FRAMES.contains(&name.as_str()) && !name.starts_with("base:leaves")
+        {
+            oversized.push(name.as_str());
+        }
     }
+    assert!(
+        oversized.is_empty(),
+        "外观小于整格，却按整格点选：{oversized:?}"
+    );
 }
 
 #[test]

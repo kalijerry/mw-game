@@ -52,8 +52,14 @@ impl Site<'_> {
     }
 
     /// 一间坡顶小屋，屋脊沿 `v`；`us`、`vs` 是墙的外沿，`floor` 是地板所在格，`high` 是墙高。
-    /// 墙脚一圈石头，四角立柱，墙面开窗。
-    fn house(&mut self, us: Span, vs: Span, floor: i64, high: i64) -> Result<(), String> {
+    /// 墙脚一圈石头，四角立柱，墙面用 `wall` 砌，开窗。
+    fn house(
+        &mut self,
+        us: Span,
+        vs: Span,
+        (floor, high): (i64, i64),
+        wall: &str,
+    ) -> Result<(), String> {
         let (u0, u1, v0, v1) = (*us.start(), *us.end(), *vs.start(), *vs.end());
         let top = floor + high;
         self.fill(us.clone(), floor - 3..=floor, vs.clone(), "cobble")?;
@@ -70,7 +76,7 @@ impl Site<'_> {
                         (false, false) => "air",
                         _ if y == floor + 1 => "cobble",
                         _ if window => "glass",
-                        _ => "marble",
+                        _ => wall,
                     };
                     self.put(u, y, v, name)?;
                 }
@@ -85,7 +91,7 @@ impl Site<'_> {
                 let gable = v == v0 || v == v1;
                 if gable && step > 0 {
                     for u in a + 1..b {
-                        self.put(u, y, v, "marble")?;
+                        self.put(u, y, v, wall)?;
                     }
                 }
             }
@@ -111,15 +117,15 @@ impl Site<'_> {
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        self.put(-1, shore - 1, 9, "cobble")?;
-        self.put(-1, shore, 9, "vault_lamp_lit")?;
+        self.put(-1, shore - 1, 5, "cobble")?;
+        self.put(-1, shore, 5, "lantern")?;
         for (u, v, name) in [
-            (-7, 8, "flower_red"),
-            (-5, 10, "flower_red"),
-            (-3, 9, "flower_red"),
-            (-2, 8, "bloom_white"),
-            (2, 10, "flower_red"),
-            (4, 9, "flower_red"),
+            (-7, 7, "flower_red"),
+            (-5, 8, "flower_red"),
+            (-3, 6, "flower_red"),
+            (-2, 5, "bloom_white"),
+            (1, 7, "flower_red"),
+            (0, 9, "flower_red"),
         ] {
             self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
@@ -129,9 +135,10 @@ impl Site<'_> {
 
     fn golden_village(&mut self) -> Result<(), String> {
         let ground = self.vista.ground(0, 0);
-        self.house(-15..=-6, 5..=14, ground, 5)?;
+        // 土黄色的砂岩墙，哑光：低太阳直照也不会反光烧白。
+        self.house(-15..=-6, 5..=14, (ground, 5), "sandstone")?;
         let far = self.vista.ground(9, 26);
-        self.house(6..=12, 23..=29, far, 3)?;
+        self.house(6..=12, 23..=29, (far, 3), "sandstone")?;
         for (u, name) in [
             (-3, "flower_red"),
             (-2, "flower_yellow"),
@@ -172,12 +179,12 @@ impl Site<'_> {
 
     fn misty_river(&mut self) -> Result<(), String> {
         for (us, vs, high) in [
-            (10..=17, 36..=45, 6),
-            (22..=28, 32..=39, 4),
-            (-25..=-21, 38..=42, 3),
+            (9..=16, 24..=32, 5),
+            (20..=26, 21..=28, 4),
+            (-17..=-13, 20..=24, 3),
         ] {
             let floor = self.vista.ground((us.start() + us.end()) / 2, *vs.start());
-            self.house(us, vs, floor, high)?;
+            self.house(us, vs, (floor, high), "marble")?;
         }
         Ok(())
     }

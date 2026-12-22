@@ -42,12 +42,23 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 }
 
 /// 把一帧的网格交给渲染器。
-pub fn upload(gpu: &mut Renderer, out: &mut FrameOutput) {
+pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) {
+    let spaces = game.space_draws();
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
             voxels.remove(key);
         }
         voxels.upload(device, &out.meshes);
+        for id in spaces.gone {
+            voxels.remove_space(id);
+        }
+        for s in spaces.frames {
+            s.removed
+                .iter()
+                .for_each(|k| voxels.remove_space_chunk(s.id, *k));
+            voxels.upload_space(device, s.id, &s.meshes);
+            voxels.place_space(device, s.id, s.place, s.cut);
+        }
     }
 }
 
@@ -186,6 +197,13 @@ impl WeatherView {
     }
 }
 
+/// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
+pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.set_submerged(game.submerged_at(eye));
+    }
+}
+
 /// 把环境快照转换为天空与日光参数交给体素渲染器，天气不过渡，也不画雨。检查和测速用。
 pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
     if let Some((voxels, _)) = gpu.voxels() {
@@ -198,30 +216,4 @@ pub fn set_energy(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_energy(&game.energy_beams());
     }
-}
-
-/// 世界里的掉落物交给渲染器：方块用真实贴图的小方块，其他物品是图标做的薄片。
-/// 每帧调用，没有掉落物时清空上一帧的。
-/// 生物也走同一条动态网格通道，画成简单的盒子模型。
-pub fn set_drops(
-    gpu: &mut Renderer,
-    game: &mw_play::VoxelGame,
-    actors: &[mw_scene::voxel::actors::ActorRenderInstance],
-) {
-    use mw_scene::voxel::{actor_mesh, drops};
-    let revision = next_revision();
-    let meshes = actor_mesh::merge_dynamic(
-        drops::drop_meshes(&game.drop_instances(), revision),
-        actor_mesh::actor_meshes(&game.actor_draws(actors), revision),
-    );
-    if let Some((voxels, device)) = gpu.voxels() {
-        voxels.set_dynamic(device, &meshes);
-    }
-}
-
-/// 掉落物网格的版本号，每次调用加一，渲染器据此知道要不要重传。
-fn next_revision() -> u64 {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static REVISION: AtomicU64 = AtomicU64::new(1);
-    REVISION.fetch_add(1, Ordering::Relaxed)
 }

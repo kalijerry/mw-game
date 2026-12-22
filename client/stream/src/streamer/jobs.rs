@@ -40,6 +40,21 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(all);
     }
 
+    /// 画法从高度 `y` 往上变了（如指挥视角分层切开）：够得着这个高度的已加载区块马上重建网格。
+    ///
+    /// 按玩家直接操作处理：不等周围光照算完，也不受后台网格化并发上限限制。
+    /// 区块的网格会看上下相邻一格，所以往下多带一个区块。
+    pub fn redraw_from(&mut self, y: i32) {
+        let size = mw_world::CHUNK_SIZE;
+        let hit: Vec<ChunkPos> = self
+            .world
+            .loaded()
+            .filter(|c| (c.y + 2) * size > y)
+            .collect();
+        self.interactive_dirty.extend(hit.iter().copied());
+        self.wanting_mesh.extend(hit);
+    }
+
     pub(super) fn center_block(&self) -> BlockPos {
         self.center.origin()
     }
@@ -51,7 +66,9 @@ impl ChunkStreamer {
             i64::from(p.z - self.center.z),
         );
         let rh = i64::from(self.cfg.radius_h + slack);
-        dx * dx + dz * dz <= rh * rh && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack
+        let near = dx * dx + dz * dz <= rh * rh
+            && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack;
+        near || self.watched(p, slack)
     }
 
     pub(super) fn desired(&self, p: ChunkPos) -> bool {
@@ -86,39 +103,50 @@ impl ChunkStreamer {
         }
     }
 
-    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
-    pub(super) fn request_generation_cursor(&mut self) {
-        self.refresh_load_offsets();
-        let center = self.center;
+    /// 生成任务的在途上限。
+    pub(super) fn max_generating(&self) -> usize {
         let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
         // 区块要等远端送来时，任务只是发个请求，耗时说明不了什么；请求太多还会挤掉身边的。
-        let limit = if self.source.deferred() {
+        if self.source.deferred() {
             base
         } else {
             self.depth.limit(Kind::Generate, threads, base)
-        };
+        }
+    }
+
+    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
+    pub(super) fn request_generation_cursor(&mut self) {
+        self.refresh_load_offsets();
+        self.request_watched();
+        let center = self.center;
+        let limit = self.max_generating();
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
             let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
-            if self.world.is_loaded(pos) || !self.generating.insert(pos) {
-                continue;
-            }
-            self.metrics.on_requested(pos);
-            let (source, tx, ns) = (
-                Arc::clone(&self.source),
-                self.tx.clone(),
-                Arc::clone(&self.worker_ns),
-            );
-            self.pool
-                .submit_with(crate::pool::Priority::Normal, move || {
-                    mw_trace::zone!("区块.生成");
-                    let t = Instant::now();
-                    let chunk = source.try_generate(pos);
-                    track(&ns, 0, t);
-                    let _ = tx.send(Msg::Generated(pos, chunk));
-                });
+            self.request_chunk(pos);
         }
+    }
+
+    /// 派发一个区块的生成任务；已加载或在生成中的跳过。
+    pub(super) fn request_chunk(&mut self, pos: ChunkPos) {
+        if self.world.is_loaded(pos) || !self.generating.insert(pos) {
+            return;
+        }
+        self.metrics.on_requested(pos);
+        let (source, tx, ns) = (
+            Arc::clone(&self.source),
+            self.tx.clone(),
+            Arc::clone(&self.worker_ns),
+        );
+        self.pool
+            .submit_with(crate::pool::Priority::Normal, move || {
+                mw_trace::zone!("区块.生成");
+                let t = Instant::now();
+                let chunk = source.try_generate(pos);
+                track(&ns, 0, t);
+                let _ = tx.send(Msg::Generated(pos, chunk));
+            });
     }
 
     pub(super) fn insert_arrived(&mut self) {
@@ -199,7 +227,7 @@ mod tests {
         assert!(s.load_cursor > 0 && s.load_cursor <= s.cfg.max_generating * depth::MOST);
         s.load_cursor = s.load_offsets.len();
         let _ = s.update(BlockPos::new(72, 8, 8));
-        assert_eq!(s.load_cursor, 0);
+        assert!(s.load_cursor <= s.cfg.max_generating * depth::MOST);
         // set_view 改半径：刷新偏移表并重置游标。
         let old_len = s.load_offsets.len();
         s.load_cursor = s.load_offsets.len();

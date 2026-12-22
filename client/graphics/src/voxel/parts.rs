@@ -147,6 +147,11 @@ impl Parts {
 }
 
 impl VoxelRenderer {
+    /// 有没有上传过形状。换光影档位会重建渲染器，要重新上传。
+    pub fn has_part_shapes(&self) -> bool {
+        self.parts.stock.is_some()
+    }
+
     /// 换掉全部形状，下标就是 [`PartRun::shape`]。只在造型或贴图变化时调用。
     pub fn set_part_shapes(&mut self, device: &Device, meshes: &[MeshPart]) {
         let packed = pack(meshes, &self.layers);
@@ -202,6 +207,11 @@ impl VoxelRenderer {
             return;
         };
         self.bind_solid(pass, pipeline);
+        self.parts.draw(pass, Pick::Seen);
+    }
+
+    /// 同上，管线和绑定组由调用方设好。
+    pub(super) fn draw_posed(&self, pass: &mut RenderPass<'_>) {
         self.parts.draw(pass, Pick::Seen);
     }
 

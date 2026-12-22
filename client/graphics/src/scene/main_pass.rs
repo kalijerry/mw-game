@@ -1,5 +1,6 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
 mod begin;
+mod fixed;
 
 use crate::effect::{FrameInputs, SceneInputs};
 use crate::geometry::Lit;
@@ -7,8 +8,9 @@ use crate::pipeline::Output;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
 use crate::{Frame, Renderer};
-use begin::{begin_scene, Fixed};
+use begin::begin_scene;
 use bytemuck::bytes_of;
+use fixed::Fixed;
 use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
 
@@ -52,7 +54,7 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
-                    v.prepare_water(&s.device, encoder, read, frame.seconds);
+                    v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
                     }
@@ -82,7 +84,11 @@ impl Renderer {
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let deferred = voxels.filter(|v| v.caps().deferred);
-        let keep_depth = wide || deferred.is_some() || shafts.is_some() || !self.effects.is_empty();
+        let keep_depth = wide
+            || deferred.is_some()
+            || shafts.is_some()
+            || !self.effects.is_empty()
+            || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
@@ -121,6 +127,9 @@ impl Renderer {
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }
+            fixed.aim(&s.queue, v, frame.seconds);
+            let cubes = |pass: &mut RenderPass<'_>, k: usize| fixed.mirrored(pass, k);
+            v.draw_planar(encoder, timer, fixed.any().then_some(&cubes));
         }
         let effects = &self.effects;
         let far = |pass: &mut RenderPass<'_>| {
@@ -193,7 +202,10 @@ impl Renderer {
             v.resolve_sky(encoder);
         }
         if let Some(v) = deferred {
-            v.draw_mist(encoder, single);
+            let scene = images.scene.as_ref();
+            if !scene.is_some_and(|i| v.draw_sunk(encoder, &i.texture)) {
+                v.draw_mist(encoder, single);
+            }
         }
         if let (Some(t), true) = (timer, deferred.is_some()) {
             t.mark(encoder, "air");

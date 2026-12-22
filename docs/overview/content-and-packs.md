@@ -40,7 +40,7 @@
 
 | 装配顺序 | 物品数 | 配方数 | 数据位置（相对 `crates/`） |
 | --- | ---: | ---: | --- |
-| `mw_sandbox::append_items` | 89 | 26 | `mw-sandbox/data/{items,recipes}.json` |
+| `mw_sandbox::append_items` | 随主题文件 | 随主题文件 | `mw-sandbox/data/themes/*.json`（按主题分文件） |
 | `mw_content::append_region_items` | 41 | 0 | `mw-content/data/region_items.json` |
 | `mw_machine::append_items` | 66 | 77 | `mw-machine/data/{items,recipes}.json` |
 | `mw_vault::append_items` | 160 | 161 | `mw-vault/data/{vault_items,vault_recipes}.json` |
@@ -64,7 +64,7 @@
 | `gui.json`、`font/` | 界面与字体 |
 | `environment.json` | 环境参数；**尚未接入** |
 
-- 贴图用**纹理数组**，图像相同的槽位共用一层，层之间不串色，也不需要图集边距。
+- 贴图用**纹理数组**，图像相同的槽位共用一层，层之间不串色，也不需要图集边距。一个数组最多 2048 层，装不下的放第二页，合计 4096 层；再不够就加页（`mw-graphics` 的 `voxel::layers::PAGES`）。
 - 着色器（`voxel.wgsl`、`voxel_low.wgsl`、`voxel_high.wgsl`）也来自资源包目录，缺文件或校验失败时回落到内置基础档。
 - 默认包的贴图由 `tools/` 下的 `pack_*.py` 脚本生成并检查（`gen_default_pack.py`、`check_pack.py`）；预览图在项目文件的 `art/` 下。格式说明见 `docs/design/art/resource-pack-format.md`、`pack-tools.md`、`style-guide.md`。
 - **尚未接入**：动画帧选择、`environment.json`、热重载。

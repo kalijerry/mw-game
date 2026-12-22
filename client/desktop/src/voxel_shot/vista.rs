@@ -13,7 +13,7 @@ use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::rain::RainCover;
+use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -67,13 +67,15 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), 
             return Err("景观迟迟没有加载完".into());
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !out.meshes.is_empty();
         calm = if busy { 0 } else { calm + 1 };
         std::thread::sleep(Duration::from_millis(5));
     }
-    game.set_time_hours(at.hours);
+    // 挑光照时临时换个时刻看，不改机位。
+    let hours = std::env::var("MW_HOURS").ok().and_then(|v| v.parse().ok());
+    game.set_time_hours(hours.unwrap_or(at.hours));
     game.set_weather(at.weather).map(drop)
 }
 
@@ -130,6 +132,11 @@ pub fn shoot(
     for _ in 0..RAIN_WARM {
         weather.update(&mut gpu, &game, eye, 0.);
     }
+    if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
+        let [dust, heaps, veils] = at.mood;
+        sky.mood = Mood { dust, heaps, veils };
+    }
+    view::set_submerged(&mut gpu, &game, eye);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default());
@@ -157,6 +164,12 @@ pub fn shoot(
         Ok(one) => shoot(quality(&one)?, ""),
         Err(_) => shoot(Quality::default(), ""),
     }
+}
+
+/// `MW_TILT` 把镜头再抬高这么多度，负数是下压；不设就是机位原样。
+fn tilt() -> f32 {
+    let set = std::env::var("MW_TILT").ok().and_then(|v| v.parse().ok());
+    set.unwrap_or(0.)
 }
 
 /// 在文件名和扩展名之间插一段。
@@ -206,7 +219,7 @@ fn draw(
 ) -> Result<(), String> {
     let look = mw_player::Look {
         yaw: (at.yaw - STRIDE.1 * left).to_radians(),
-        pitch: at.pitch.to_radians(),
+        pitch: (at.pitch + tilt()).to_radians(),
     };
     let forward = look.direction();
     let side = forward.cross(Vec3::Y).normalize();

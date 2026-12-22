@@ -12,16 +12,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_villager import villager_tiles
 from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
+from pack_vehicle_blocks import vehicle_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
 from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
+from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
@@ -80,7 +83,8 @@ def registered_items():
 
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
-              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust")
+              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
+              "dense_frame", "dense_block", "dense_matrix")
 
 
 def shard_item_keys():
@@ -117,11 +121,13 @@ def generate(out, size=16, repaint=None):
         **steam_tiles(size),
         **camera_tiles(size),
         **command_tiles(size),
+        **vehicle_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
+        **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
         **lantern_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
@@ -155,6 +161,8 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
         save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in villager_tiles(size).items():
+        save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles(size).items():
         save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
@@ -163,7 +171,8 @@ def generate(out, size=16, repaint=None):
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
     surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
     write_maps(out / "textures" / "block", surfaces)
-    write_manifests(out, advance, size, templates(), with_emission(blocks(), surfaces))
+    write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
+    write_rigs(out)
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
     modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
     for name, img in modeled.items():

@@ -73,7 +73,10 @@ const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.55;
 
-@fragment fn solid_fs(i: Solid) -> Layers {
+@fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
+
+// 平面倒影也用它，入口之间不能互相调用。
+fn solid_layers(i: Solid) -> Layers {
     let ux = dpdx(i.uv);
     let uy = dpdy(i.uv);
     let f = frame_of(i.at, i.uv, i.normal);
@@ -103,10 +106,10 @@ const ROOT_SHADE = 0.55;
         steep = smoothstep(0.006, 0.022, hit.rise);
         sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
-    let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
+    let tex = tile_grad(uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
-    let skin = textureSampleGrad(surfaces, tile_sampler, uv, i.tile, ux, uy);
-    let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
+    let skin = surface_grad(uv, i.tile, ux, uy);
+    let fine = detail_grad(uv, i.tile, ux, uy);
 
     var n = i.normal;
     var flat_n = n;
@@ -122,7 +125,7 @@ const ROOT_SHADE = 0.55;
             let tilt = (fine.xy * 255. - 128.) / 127.;
             let rise = sqrt(max(1. - dot(tilt, tilt), 0.));
             n = normalize(unit_or_zero(f.u) * tilt.x + unit_or_zero(f.v) * tilt.y + n * max(rise, 0.05));
-            if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep)); }
+            if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep * 0.7)); }
         }
     }
     // 叶面有一层蜡，没有材质图时也比泥土光滑。
@@ -153,8 +156,8 @@ const ROOT_SHADE = 0.55;
         // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
         thin = min(thin * mix(0.35, 1.7, smoothstep(0.1, 0.9, high)), 1.);
     }
-    // 缝里照不到多少天光，侧壁还要再减一半，凹凸在阴影里也看得出来。
-    let gap = fine.w * fine.w * (1. - 0.5 * steep);
+    // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
+    let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
@@ -279,5 +282,5 @@ struct Plant {
 }
 
 @fragment fn plant_shadow_fs(i: Plant) {
-    if textureSampleLevel(tiles, tile_sampler, i.uv, i.tile, 0.).a < 0.5 { discard; }
+    if tile_alpha(i.uv, i.tile) < 0.5 { discard; }
 }

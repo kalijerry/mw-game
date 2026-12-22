@@ -10,8 +10,10 @@ mod bulk;
 mod cabinets;
 mod cards;
 mod disks;
+mod fluid_ports;
 mod gear;
 mod keep;
+mod machine_ports;
 mod net;
 mod op;
 mod order;
@@ -20,6 +22,7 @@ mod providers;
 mod remote;
 mod remote_page;
 mod remote_plan;
+mod stock;
 mod suspects;
 
 pub use bulk::BulkView;
@@ -29,6 +32,7 @@ pub use cards::{
     PatternError, CARD_ENTRY,
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+pub use fluid_ports::{Tanked, PORT_FLUID_ML};
 pub use gear::{BagMove, Carried, DraftNames, GearEnv, GearOp};
 pub use keep::MAX_KEEPS;
 pub use mw_mod_vault::disk_for;

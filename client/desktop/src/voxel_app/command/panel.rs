@@ -5,7 +5,12 @@ use mw_command::Area;
 
 impl Play {
     /// 画面下方的操作提示和正在框选的尺寸。
-    pub(in crate::voxel_app) fn command_panel(command: &Command, ctx: &egui::Context) {
+    pub(in crate::voxel_app) fn command_panel(
+        command: &Command,
+        cut: Option<i32>,
+        keeps: bool,
+        ctx: &egui::Context,
+    ) {
         let Some(v) = &command.view else { return };
         let size = match (v.drag, v.hover) {
             (Some(a), Some(b)) => Some(Area::drag([a[0], a[2]], [b[0], b[2]]).size()),
@@ -35,6 +40,17 @@ impl Play {
                         "desk.command.layers",
                         &[("layers", &layers)],
                     ));
+                    ui.label(mw_ui::i18n::tr(if keeps {
+                        "desk.command.keep_on"
+                    } else {
+                        "desk.command.keep_off"
+                    }));
+                    if let Some(top) = cut {
+                        ui.label(mw_ui::i18n::tr_args(
+                            "desk.command.cut",
+                            &[("y", &top.to_string())],
+                        ));
+                    }
                 });
             });
     }

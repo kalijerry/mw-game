@@ -18,12 +18,12 @@ APPS = {
         "mw-console-gateway", "mw-crashdump", "mw-crew", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-keymap", "mw-lab", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance",
         "mw-machine-ui", "mw-map", "mw-map-world", "mw-mod-claims", "mw-mod-waypoints", "mw-net", "mw-play",
-        "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-player", "mw-program", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit",
     }),
     "mw-graphics": ("client/graphics", {
         "ash", "bytemuck", "egui", "egui-wgpu", "glam", "libloading", "mw-scene", "objc2", "objc2-foundation",
-        "objc2-metal", "png", "pollster", "wgpu", "wgpu-ffx",
+        "objc2-metal", "mw-trace", "png", "pollster", "wgpu", "wgpu-ffx",
     }),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
@@ -53,9 +53,9 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-rehearsal"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
     "mw-endgame": {"mw-content", "serde_json"},
-    "mw-factory-host": {"mw-content", "mw-mod-research"},
+    "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-lab-framegen": {"egui", "glam", "mw-scene", "png"},
     "mw-machine": {"mw-industry"},
@@ -72,6 +72,7 @@ TEST_ONLY = {
     "mw-reactor": {"mw-content"},
     "mw-rehearsal": {"mw-logistics", "mw-mod-structure"},
     "mw-ruins": {"serde_json"},
+    "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
@@ -79,6 +80,7 @@ TEST_ONLY = {
     "mw-thermal": {"mw-content"},
     "mw-ui": {"mw-sandbox"},
     "mw-uipaint": {"mw-sandbox"},
+    "mw-vault-host": {"mw-content", "mw-factory-host", "mw-mod-logistics", "mw-mod-structure", "mw-power", "mw-worldgen", "serde_json"},
 }
 
 CLIENT_RUNTIME = {
