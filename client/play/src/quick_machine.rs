@@ -3,6 +3,9 @@
 //! 没复制过时扳手右键切换点到的那个面。
 //! 手持更高档的同种机器右键是原地换档（见 `upgrade`）。
 
+#[cfg(feature = "factory")]
+mod upgrade;
+
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput};
