@@ -15,7 +15,7 @@ fn every_shader_the_renderer_builds_is_valid() {
             "framegen/extrapolate",
             include_str!("framegen/extrapolate.wgsl"),
         ),
-        ("viewmodel/shader", include_str!("viewmodel/shader.wgsl")),
+        ("viewmodel/shader", crate::viewmodel::SOURCE),
         (
             "viewmodel/composite",
             include_str!("viewmodel/composite.wgsl"),
