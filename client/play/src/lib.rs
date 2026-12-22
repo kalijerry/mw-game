@@ -170,6 +170,8 @@ pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
+#[cfg(feature = "factory")]
+pub use remote::{QuickCmd, QuickReply};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
 mod saving_meta;

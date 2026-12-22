@@ -6,7 +6,7 @@ use crate::machine_window::{
 use crate::MeterReadout;
 use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 7;
+const VERSION: u8 = 8;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -86,6 +86,7 @@ impl MachineWindow {
                 out.extend(v.to_le_bytes());
             }
         }
+        out.extend(self.faces.to_le_bytes());
         out
     }
 
@@ -167,6 +168,7 @@ impl MachineWindow {
         };
         let outages = r.outages()?;
         let pumped = r.pumped()?;
+        let faces = r.u16()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -187,6 +189,7 @@ impl MachineWindow {
             meter,
             outages,
             pumped,
+            faces,
         })
     }
 }
