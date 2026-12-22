@@ -955,6 +955,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:button",
+      "texture": "item/button"
+    },
+    {
       "key": "base:cable",
       "texture": "item/cable"
     },
@@ -1001,6 +1005,10 @@
     {
       "key": "base:cactus_flower",
       "texture": "item/cactus_flower"
+    },
+    {
+      "key": "base:campfire",
+      "texture": "item/campfire"
     },
     {
       "key": "base:canister_copper",
@@ -1481,6 +1489,10 @@
     {
       "key": "base:cooked_egg",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cooked_fish",
+      "texture": "item/cooked_fish"
     },
     {
       "key": "base:cookware_board",
@@ -3055,6 +3067,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:fishing_rod",
+      "texture": "item/fishing_rod"
+    },
+    {
       "key": "base:fission_rod_fresh",
       "texture": "item/iron_rod"
     },
@@ -4121,6 +4137,10 @@
     {
       "key": "base:letter",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lever",
+      "texture": "item/lever"
     },
     {
       "key": "base:life_orb_t1",
@@ -5407,6 +5427,10 @@
       "texture": "item/press"
     },
     {
+      "key": "base:pressure_plate_wood",
+      "texture": "item/pressure_plate_wood"
+    },
+    {
       "key": "base:primal_alloy_dust",
       "texture": "item/iron_dust"
     },
@@ -5705,6 +5729,10 @@
     {
       "key": "base:rack_unit_process_8",
       "texture": "item/rack_unit_process_8"
+    },
+    {
+      "key": "base:raw_fish",
+      "texture": "item/raw_fish"
     },
     {
       "key": "base:raw_meat",
@@ -6127,6 +6155,10 @@
       "texture": "item/ruin_pillar"
     },
     {
+      "key": "base:ruin_sealed_chest",
+      "texture": "item/ruin_sealed_chest"
+    },
+    {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
     },
@@ -6429,6 +6461,46 @@
     {
       "key": "base:sigil_water",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:signal_compare",
+      "texture": "item/signal_compare"
+    },
+    {
+      "key": "base:signal_delay",
+      "texture": "item/signal_delay"
+    },
+    {
+      "key": "base:signal_gate",
+      "texture": "item/signal_gate"
+    },
+    {
+      "key": "base:signal_inverter",
+      "texture": "item/signal_inverter"
+    },
+    {
+      "key": "base:signal_lamp",
+      "texture": "item/signal_lamp"
+    },
+    {
+      "key": "base:signal_latch",
+      "texture": "item/signal_latch"
+    },
+    {
+      "key": "base:signal_wire",
+      "texture": "item/signal_wire"
+    },
+    {
+      "key": "base:signal_wire_blue",
+      "texture": "item/signal_wire_blue"
+    },
+    {
+      "key": "base:signal_wire_green",
+      "texture": "item/signal_wire_green"
+    },
+    {
+      "key": "base:signal_wire_yellow",
+      "texture": "item/signal_wire_yellow"
     },
     {
       "key": "base:silk_thread",

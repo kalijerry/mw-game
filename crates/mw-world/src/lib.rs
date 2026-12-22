@@ -9,12 +9,14 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
+mod bulk_edit;
 mod bushy;
 pub mod chunk;
 mod chunk_map;
 pub mod coords;
 mod cover;
 mod cross_mesh;
+mod cull;
 pub mod environment;
 pub mod face;
 mod face_buf;
@@ -31,7 +33,9 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_trunk;
 pub mod lod_view;
+mod look;
 mod memory;
 pub mod mesh;
 pub mod model;
@@ -46,6 +50,7 @@ mod placement_code;
 mod registry_edit;
 mod rows;
 pub mod selection;
+mod shade;
 pub mod shape_mesh;
 pub mod special;
 pub mod state;

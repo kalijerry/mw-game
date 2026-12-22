@@ -1,5 +1,4 @@
 //! 服务端库网：存档往返、终端查询、下单撤单与重放。
-
 use super::*;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::exec_vault::run_vault_cmd;
@@ -9,19 +8,18 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
 use mw_vault_host::{disk_stack, written_card, PatternDraft, RackUse};
 use mw_vault_host::{Carried, DraftNames, GearOp};
-use mw_world::NameTable;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 
 const ME: PlayerId = PlayerId(7);
 const TERM: [i32; 3] = [3, 1, 1];
 
 fn plan() -> PackPlan {
-    let ids = ["machine", "logistics", "structure", "power", "vault"];
+    let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
         .manifests()
         .into_iter()
-        .filter(|m| ids.contains(&m.id))
+        .filter(|m| ids.split(' ').any(|i| i == m.id))
         .collect();
     PackPlan { ordered }
 }
@@ -66,6 +64,7 @@ fn racks_survive_a_server_reopen() {
     chunk.set(line.local(), reg.lookup("base:vault_line_light").unwrap());
     chunk.set(term.local(), reg.lookup("base:vault_term").unwrap());
     let snap = crate::authority::terrain::TerrainSnapshot {
+        log: Default::default(),
         placements: 0,
         chunks: [(ChunkPos::new(0, 0, 0), chunk)].into(),
     };
@@ -104,6 +103,7 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
         ([2, 1, 1], "base:vault_line_light"),
         (TERM, "base:vault_term"),
         ([2, 2, 1], "base:vault_assembler"),
+        ([3, 2, 1], "base:rack_cabinet"),
     ];
     let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
     let mut world = World::new();

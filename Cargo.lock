@@ -540,6 +540,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-circuit"
+version = "0.2.0"
+dependencies = [
+ "mw-sandbox",
+ "mw-save",
+ "mw-signal",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-claims"
 version = "0.2.0"
 dependencies = [
@@ -554,6 +564,13 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -603,6 +620,14 @@ name = "mw-console-server"
 version = "0.2.0"
 dependencies = [
  "mw-console-gateway",
+]
+
+[[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -829,6 +854,7 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-save",
+ "mw-signal",
  "mw-survey",
  "mw-telemetry",
  "mw-world",
@@ -1376,6 +1402,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-motion"
+version = "0.2.0"
+
+[[package]]
 name = "mw-oredist"
 version = "0.2.0"
 dependencies = [
@@ -1396,6 +1426,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",
@@ -1641,6 +1672,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-signal"
+version = "0.2.0"
+
+[[package]]
 name = "mw-simulator"
 version = "0.2.0"
 dependencies = [
@@ -1648,6 +1683,22 @@ dependencies = [
  "mw-industry",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
+name = "mw-space-store"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
 ]
 
 [[package]]
@@ -1695,6 +1746,13 @@ name = "mw-trace"
 version = "0.2.0"
 
 [[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
+
+[[package]]
 name = "mw-transport"
 version = "0.2.0"
 dependencies = [
@@ -1733,6 +1791,7 @@ dependencies = [
  "mw-factory-host",
  "mw-items",
  "mw-machine",
+ "mw-mod-containers",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",

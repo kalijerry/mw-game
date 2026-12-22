@@ -1,6 +1,7 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
 use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
+use mw_structure::star_forge_blueprint::star_forge_blueprint;
 use mw_structure::{Blueprint, Check, Formed, Remembered, Shape, Structures};
 use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
 use std::collections::BTreeSet;
@@ -94,6 +95,18 @@ impl StructureSite {
         Ok(site)
     }
 
+    /// 装上恒星熔炉蓝图；方块表缺它用到的方块时不装。十一万格，不走 JSON。
+    pub fn add_star_forge(&mut self, blocks: &dyn BlockRegistry) {
+        if let Some(forge) = star_forge_blueprint(blocks) {
+            self.add_blueprint(forge);
+        }
+    }
+
+    /// 追加一张在代码里建好的蓝图（格数太多、不走 JSON 的巨构用）。要在读档恢复之前调。
+    pub fn add_blueprint(&mut self, blueprint: Blueprint) {
+        self.0.add_blueprint(blueprint);
+    }
+
     /// 接入本帧的编辑和区块流入流出，返回成形情况是否有变化。跨区块的端口比控制器后到时也要刷新旧结果。
     ///
     /// 事件要完整。宿主滤掉了纯地形区块的，用 [`Self::apply_filtered`]。
@@ -163,6 +176,11 @@ impl StructureSite {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
     }
 
+    /// 这种方块是不是某张蓝图的控制器。
+    pub fn is_controller(&self, block: BlockId) -> bool {
+        self.0.is_controller(block)
+    }
+
     /// 未成形控制器的逐格清单，见 [`Structures::plan`]。
     pub fn plan(&self, pos: BlockPos) -> Option<Vec<crate::PlanCell>> {
         self.0.plan(pos)
@@ -172,6 +190,19 @@ impl StructureSite {
     pub fn formed_info(&self, pos: BlockPos) -> Option<Formed> {
         match self.0.state(pos) {
             Some(Check::Formed(f)) => Some(f.clone()),
+            _ => None,
+        }
+    }
+
+    /// 跟踪着的全部控制器位置，成形与否都在内。
+    pub fn controllers(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.0.controllers()
+    }
+
+    /// 成形结构的朝向；不拷贝它的格子清单，巨构用这个。
+    pub fn formed_facing(&self, pos: BlockPos) -> Option<mw_structure::Facing> {
+        match self.0.state(pos) {
+            Some(Check::Formed(f)) => Some(f.facing),
             _ => None,
         }
     }
