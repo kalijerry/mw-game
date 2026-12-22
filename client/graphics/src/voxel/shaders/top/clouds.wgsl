@@ -145,13 +145,6 @@ fn cloud_reach(y: f32) -> f32 { return mix(1100., 5000., aloft(y)); }
 // 高处的薄云离镜头太近时淡掉，穿过去的一刻不会闪一下。
 fn sheet_near(height: f32, y: f32) -> f32 { return smoothstep(0., 80., abs(height - y)); }
 
-// 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
-fn sheet_light() -> vec3<f32> {
-    let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * day.sun_light.w;
-    let red = 1. - smoothstep(0.5, 0.95, day.blush.g);
-    return mix(vec3(1.), mix(vec3(0.6), vec3(1.25, 1.36, 1.05), red), low);
-}
-
 // 高处的薄云。`above` 是天光。
 fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<f32> {
     let open = 1. - day.cloud.w;
