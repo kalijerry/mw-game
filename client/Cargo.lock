@@ -2216,6 +2216,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-landmark"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-scene",
+ "mw-stream",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -2632,6 +2642,7 @@ version = "0.2.0"
 name = "mw-net"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
  "mw-network",
@@ -2642,6 +2653,7 @@ dependencies = [
  "mw-session",
  "mw-stream",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
  "tokio",
 ]
@@ -2788,6 +2800,15 @@ name = "mw-payload"
 version = "0.2.0"
 
 [[package]]
+name = "mw-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space",
+]
+
+[[package]]
 name = "mw-plant-hall"
 version = "0.2.0"
 dependencies = [
@@ -2827,6 +2848,7 @@ dependencies = [
  "mw-genome",
  "mw-hamlet",
  "mw-items",
+ "mw-landmark",
  "mw-logistics",
  "mw-machine",
  "mw-migrate",
@@ -2887,6 +2909,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-world",
 ]
 
