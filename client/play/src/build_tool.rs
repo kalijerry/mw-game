@@ -41,6 +41,13 @@ pub(crate) struct BuildTool {
     pub(crate) pending: Vec<(BlockPos, String, u8)>,
 }
 
+#[cfg(test)]
+impl BuildTool {
+    pub(crate) fn select(&mut self, a: BlockPos, b: BlockPos) {
+        self.corners = vec![a, b];
+    }
+}
+
 fn note(notes: &mut Vec<String>, key: &str) {
     notes.push(crate::i18n::tr(key));
 }

@@ -199,21 +199,25 @@ impl Site {
         self.chips.placed.get(&cell).map(|p| p.sheet.save())
     }
 
-    /// 按 `from` 装好 `cell` 上的芯片，返回装进去的图纸。装不成时什么都不变。
-    pub fn fill(&mut self, cell: Cell, from: ChipSource) -> Result<Vec<u8>, SheetError> {
+    /// 按 `from` 装好 `cell` 上的芯片。装不成时什么都不变。
+    pub fn fill(&mut self, cell: Cell, from: ChipSource) -> Result<(), SheetError> {
+        let sheet = self.draft(cell, from)?;
+        self.program(cell, &sheet)
+    }
+
+    /// 按 `from` 给 `cell` 上的芯片抄一份图纸，先不装。
+    pub fn draft(&mut self, cell: Cell, from: ChipSource) -> Result<Vec<u8>, SheetError> {
         let Some(Piece::Chip { front, .. }) = self.shown.get(&cell).map(|s| s.piece) else {
             return Err(SheetError::NotChip);
         };
-        let sheet = match from {
+        match from {
             ChipSource::Area(a, b) => {
                 let min = std::array::from_fn(|k| a[k].min(b[k]));
                 let max = std::array::from_fn(|k| a[k].max(b[k]));
-                self.capture(min, max, front)?
+                self.capture(min, max, front)
             }
-            ChipSource::Copy(other) => self.sheet(other).ok_or(SheetError::NoSource)?,
-        };
-        self.program(cell, &sheet)?;
-        Ok(sheet)
+            ChipSource::Copy(other) => self.sheet(other).ok_or(SheetError::NoSource),
+        }
     }
 
     /// 给 `cell` 上的芯片装进图纸，从头开始运行。

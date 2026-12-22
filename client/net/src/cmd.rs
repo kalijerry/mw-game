@@ -72,6 +72,13 @@ pub enum SessionCmd {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
     },
+    /// 给一片信号芯片装内容。见 [`AuthorityCommand::Chip`]。
+    Chip {
+        /// 芯片的世界坐标。
+        pos: [i32; 3],
+        /// 内容从哪来。
+        from: mw_network::authority::ChipSource,
+    },
     /// 切换木门，`lower` 是下半格。映射见 `cmd_life`。
     Door {
         /// 下半格的世界坐标。
@@ -184,6 +191,7 @@ impl SessionCmd {
             Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Interact { pos } => AuthorityCommand::Interact { pos },
+            Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
             Self::Inv {
                 kind,
