@@ -479,6 +479,41 @@
     "role": "component",
     "used_by": "generation 1 control board recipe"
    }
+  },
+  {
+   "id": "base:plant_wall",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_roof",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_window_band",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_column",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_truss",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
   }
  ]
 }

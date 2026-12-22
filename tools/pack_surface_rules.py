@@ -31,7 +31,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|chest_(copper|iron|t3)_.*|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", jointed(40, 188, metal=255)),
     (r"bar_[a-z]+|iron_bar|grate_[a-z]+|gold_bar|gold_plaque|chest_latch|wire_strip|tag_plate_edge|exp_sluice", flat(196, metal=255)),
     (r"hazard", flat(120)),
-    (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window", GLASS),
+    (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_window_band", GLASS),
     (r"carpet_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     # light
     (r"torch|torch_flame|furnace_fire|lamp_glow|deco_glow_stone|vault_glass_lit|vault_panel_lit_(bright|dark)|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
@@ -57,7 +57,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"furnace_front|smelting_furnace_t1_front", hearth(80)),
     (r"smelting_furnace_t1_(side|top)", shell(80, lit=False)),
     (r"(assembler|battery|camera|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
-     r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1)_(front|side|top)|vault_[a-z_]+|door_airlock|realm_gate_frame"
+     r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1)_(front|side|top)|factory_plant_[a-z]+|vault_[a-z_]+|door_airlock|realm_gate_frame"
      r"|vault_(side|top)_[a-z]+", shell(170)),
 )]
 METAL_ORES = re.compile(r"ore_(bauxite|chromium|copper|gold|iron|lead|nickel|tin|uranium|zinc)")
