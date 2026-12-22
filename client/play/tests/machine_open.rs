@@ -144,4 +144,42 @@ mod aim {
             .sum();
         assert_eq!(got, 3);
     }
+
+    /// 流向扳手潜行右键复制配方，右键别的机器粘贴。
+    #[test]
+    fn the_flow_wrench_copies_a_recipe_choice_from_one_machine_to_the_next() {
+        let (items, _) = default_items().unwrap();
+        let mut g = VoxelGame::new(7, cfg()).unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        inv.inv
+            .set(0, Some(ItemStack::new(items.id("flow_tool").unwrap(), 1)));
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let at = aim_down(&mut g, &mut s);
+        g.set_block(at, g.registry().lookup("base:press").unwrap());
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        let ind = g.industry().unwrap();
+        let id = ind.shop.recipes_at(at).remove(0).id;
+        ind.set_machine_recipe(at, Some(id)).unwrap();
+
+        let mut click = FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        };
+        click.movement.sneak = true;
+        g.frame_with(&click, 0.016, &mut s);
+        let ind = g.industry().unwrap();
+        ind.set_machine_recipe(at, None).unwrap();
+
+        click.movement.sneak = false;
+        let out = g.frame_with(&click, 0.016, &mut s);
+        assert_eq!(out.opened, None, "粘贴时不开窗口");
+        let ind = g.industry().unwrap();
+        let chosen = ind.read_machine(at, |machine| machine.recipe_choice());
+        assert_eq!(chosen.flatten(), Some(id));
+    }
 }

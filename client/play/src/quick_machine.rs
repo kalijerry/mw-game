@@ -1,13 +1,16 @@
-//! 不开窗口的机器操作：手持原料或燃料右键直接放入，空手潜行右键取出成品。
+//! 不开窗口的机器操作：手持原料或燃料右键直接放入，空手潜行右键取出成品，
+//! 流向扳手潜行右键复制配方、右键粘贴。
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use mw_player::{FrameInput, FrameOutput, UseAction};
+use mw_player::{FrameInput, FrameOutput};
 
 #[cfg(feature = "factory")]
 use crate::survival::Mode;
 #[cfg(feature = "factory")]
 use mw_items::{ItemId, ItemStack};
+#[cfg(feature = "factory")]
+use mw_player::UseAction;
 #[cfg(feature = "factory")]
 use mw_world::BlockPos;
 
@@ -18,7 +21,7 @@ fn name(survival: &Survival<'_>, id: ItemId) -> String {
 
 impl VoxelGame {
     /// 本帧右键是不是一次快速放取：是就做掉并返回 `true`，不再开窗口或放方块。
-    #[cfg_attr(not(feature = "factory"), allow(unused_variables))]
+    #[cfg_attr(not(feature = "factory"), allow(unused_variables, clippy::ptr_arg))]
     pub(crate) fn quick_machine(
         &mut self,
         input: &FrameInput,
@@ -29,10 +32,22 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         if let Some(hit) = out.target.filter(|_| input.use_pressed) {
             let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            let wrench = survival.as_deref().is_some_and(|s| {
+                let held = s.inv.held().map(|h| s.items.get(h.item));
+                held.is_some_and(|i| i.key == crate::arrow_use::ARROW_ITEM)
+            });
+            let used = matches!(out.action, Some(UseAction::Use(c)) if c == hit.cell);
             if input.movement.sneak {
-                return self.quick_take(pos, survival, notes);
+                return if wrench {
+                    self.copy_recipe(pos, notes)
+                } else {
+                    self.quick_take(pos, survival, notes)
+                };
             }
-            if matches!(out.action, Some(UseAction::Use(c)) if c == hit.cell) {
+            if used && wrench {
+                return self.paste_recipe(pos, notes);
+            }
+            if used {
                 return self.quick_insert(pos, survival, notes);
             }
         }
@@ -132,6 +147,39 @@ impl VoxelGame {
         if full {
             notes.push(crate::i18n::tr("play.quick.full"));
         }
+        true
+    }
+
+    /// 记下这台机器的配方选择。没有可选配方的机器返回 `false`。
+    fn copy_recipe(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
+        let Some(ind) = self.industry() else {
+            return false;
+        };
+        if ind.shop.recipes_at(pos).is_empty() {
+            return false;
+        }
+        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
+        self.copied_recipe = Some(choice);
+        notes.push(crate::i18n::tr("play.quick.copied"));
+        true
+    }
+
+    /// 把记下的配方选择用到这台机器上。没复制过返回 `false`，右键照旧开窗口。
+    fn paste_recipe(&mut self, pos: BlockPos, notes: &mut Vec<String>) -> bool {
+        let Some(choice) = self.copied_recipe else {
+            return false;
+        };
+        let Some(ind) = self.industry() else {
+            return false;
+        };
+        if ind.shop.recipes_at(pos).is_empty() {
+            return false;
+        }
+        let key = match ind.set_machine_recipe(pos, choice) {
+            Ok(()) => "play.quick.pasted",
+            Err(_) => "play.quick.paste_refused",
+        };
+        notes.push(crate::i18n::tr(key));
         true
     }
 }
