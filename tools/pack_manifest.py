@@ -9,6 +9,7 @@ from pack_chests import chest_blocks
 from pack_decor_blocks import decor_blocks
 from pack_groves import grove_blocks
 from pack_gui import gui_manifest
+from pack_fixture_blocks import fixture_blocks, home_blocks
 from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_foliage import add_finishes
@@ -19,11 +20,13 @@ from pack_shell_blocks import shell_blocks
 from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
 from pack_biomes import biome_blocks
+from pack_wild_plants import wild_blocks
 from pack_world import world_blocks
 from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
+from pack_tech_blocks import tech_entries
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_vault_ae import ae_blocks
@@ -80,16 +83,7 @@ def blocks():
     b.update(decor_blocks())
     b.update(prop_blocks())
     b.update(chest_blocks())
-    for half in ("lower", "upper"):
-        for state, hi in (("closed", [16, 16, 3]), ("open", [3, 16, 16])):
-            b[f"wooden_door_{half}_{state}"] = {
-                "model": "faces", "render": "cutout", "faces": {"all": "planks"},
-                "parts": {"boxes": [{"from": [0, 0, 0], "to": hi, "faces": {"all": "planks"}}]},
-            }
-    b["bed"] = {
-        "model": "faces", "render": "cutout", "faces": {"all": "planks"},
-        "parts": {"boxes": [{"from": [0, 0, 0], "to": [16, 9, 16], "faces": {"all": "planks"}}]},
-    }
+    b.update(home_blocks())
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
     for m in MACHINES:
         b[m] = {"model": "faces", "faces": {
@@ -136,6 +130,8 @@ def blocks():
     b.update(frontier_blocks())
     b.update(building_blocks())
     b.update(grove_blocks())
+    b.update(fixture_blocks())
+    b.update(wild_blocks())
     add_finishes(b)
     # storage lines share the conduit geometry; 2D faces remain the fallback
     for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
@@ -157,6 +153,7 @@ def blocks():
             # Higher tiers of a machine with its own art keep that face instead of the generic shell.
             b[key] = {"model": "faces", "faces": dict(b[family]["faces"])} if family else entry
     b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
+    b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
