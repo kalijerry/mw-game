@@ -42,12 +42,13 @@ fn check_headroom(set: &TileSet) {
 }
 
 /// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
-const FULL_FRAMES: [&str; 11] = [
+const FULL_FRAMES: [&str; 12] = [
     "base:deco_glass",
     "base:deco_void_glass_block",
     "base:exp_sluice",
     "base:glass",
     "base:glass_pigmented",
+    "base:plant_glass",
     "base:reinforced_glass_t1",
     "base:reinforced_glass_t2",
     "base:reinforced_glass_t3",
