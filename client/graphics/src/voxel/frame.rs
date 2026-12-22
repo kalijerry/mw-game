@@ -82,12 +82,9 @@ impl VoxelRenderer {
             ],
             far_vp: light[1].to_cols_array(),
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
-<<<<<<< HEAD
             held: self.hand_lamp,
-=======
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
->>>>>>> origin/main
         };
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
