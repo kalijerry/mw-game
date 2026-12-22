@@ -183,6 +183,12 @@ impl VoxelGame {
         lines
     }
 
+    pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {
+        let now = self.dim.simulation.now_ms();
+        let packs = &self.dim.simulation.state().packs;
+        packs.iter().any(|pack| pack.actor_down(actor_id, now))
+    }
+
     pub(crate) fn look_pack_actor(&self, actor_id: u64, kind_name: &str) -> Vec<LookLine> {
         let state = self.dim.simulation.state();
         if state.packs.is_empty() {
