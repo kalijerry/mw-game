@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bulk;
 mod cabinets;
 mod cards;
 mod disks;
@@ -18,6 +19,7 @@ mod providers;
 mod remote;
 mod suspects;
 
+pub use bulk::BulkView;
 pub use cabinets::{slot_items, CABINET_BLOCK};
 pub use cards::{
     assembled, card_of, card_stack, read_card, written_card, Cell, ItemNames, PatternDraft,

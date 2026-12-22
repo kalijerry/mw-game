@@ -3,86 +3,20 @@
 //! 每个操作分两步：[`VaultNet::gear_bag`] 只读地核对并给出背包要交出和收到什么，
 //! [`VaultNet::gear_apply`] 改库网。日志里记的是带上物品内容的操作，重放只靠它自己。
 
+mod carried;
 mod wire;
 
-use crate::{card_stack, disk_stack, read_card, stack_disk, written_card, PatternDraft};
+pub use carried::{Carried, DraftNames};
+
+use crate::{card_stack, disk_stack, read_card, stack_disk, written_card};
 use crate::{RackUse, VaultNet, CARD_ENTRY};
-use mw_items::{ItemData, ItemRegistry, ItemStack, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 
 const BLANK: &str = "vault_rcard_blank";
-
-/// 在背包和库网之间搬的一件物品：登记键加附加数据。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Carried {
-    /// 物品登记键。
-    pub item: String,
-    /// 附加数据，按键升序。
-    pub data: Vec<(String, Vec<u8>)>,
-}
-
-impl Carried {
-    /// 没有附加数据的物品。
-    pub fn plain(item: &str) -> Self {
-        Self {
-            item: item.into(),
-            data: Vec::new(),
-        }
-    }
-
-    /// 从运行期物品堆取出内容。
-    pub fn of(items: &ItemRegistry, stack: ItemStack) -> Self {
-        let data = stack.data.and_then(|d| items.try_item_data(d));
-        Self {
-            item: items.get(stack.item).key.clone(),
-            data: data.map_or_else(Vec::new, |m| {
-                m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
-            }),
-        }
-    }
-
-    /// 还原为一件物品；物品不存在时为 `None`。
-    pub fn stack(&self, items: &ItemRegistry) -> Option<ItemStack> {
-        let data: ItemData = self.data.iter().cloned().collect();
-        let mut out = ItemStack::new(items.id(&self.item)?, 1);
-        out.data = items.intern_data(data);
-        Some(out)
-    }
-}
-
-/// 按物品登记键描述的编码摆放。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DraftNames {
-    /// 加工模式。
-    pub processing: bool,
-    /// 九个输入格。
-    pub inputs: [Option<(String, u32)>; 9],
-    /// 加工模式的产物。
-    pub outputs: [Option<(String, u32)>; 3],
-}
-
-impl DraftNames {
-    fn resolve(&self, items: &ItemRegistry) -> Option<PatternDraft> {
-        let cell = |c: &Option<(String, u32)>| match c {
-            None => Some(None),
-            Some((name, n)) => items.id(name).map(|id| Some((id.0, *n))),
-        };
-        let mut out = PatternDraft {
-            processing: self.processing,
-            ..PatternDraft::default()
-        };
-        for (to, from) in out.inputs.iter_mut().zip(&self.inputs) {
-            *to = cell(from)?;
-        }
-        for (to, from) in out.outputs.iter_mut().zip(&self.outputs) {
-            *to = cell(from)?;
-        }
-        Some(out)
-    }
-}
 
 /// 盘和卡的操作。盘架操作作用在盘架格上，其余作用在终端格上。
 ///
@@ -98,6 +32,11 @@ pub enum GearOp {
     },
     /// 从盘架取出最后一张盘。
     RackEject,
+    /// 指定物品巨库收哪一种，空为取消。
+    BulkLock {
+        /// 物品登记键。
+        item: Option<String>,
+    },
     /// 写一张工艺卡。`blank` 是空白卡所在的背包格，没有则从网络里扣。
     CardWrite {
         /// 要写的摆放。
@@ -155,7 +94,13 @@ fn at(p: [i32; 3]) -> BlockPos {
 impl VaultNet {
     /// `pos` 处存着会随方块丢下的东西：盘架里的盘、装配台与供料口里的卡、机柜里的部件。
     pub fn holds_items(&mut self, pos: BlockPos) -> bool {
-        self.racks().disks_in(pos) > 0
+        let racks = self.racks();
+        let stored = if racks.is_bulk(pos) {
+            racks.disk(pos, 0).is_some_and(|d| d.used() > 0)
+        } else {
+            racks.disks_in(pos) > 0
+        };
+        stored
             || self
                 .providers
                 .get(pos)
@@ -174,6 +119,7 @@ impl VaultNet {
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
             GearOp::RackInsert { .. } | GearOp::RackEject => self.is_rack(pos),
+            GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
             _ => self.is_terminal(pos) && self.site().online(pos),
         }
     }
@@ -210,6 +156,11 @@ impl VaultNet {
             GearOp::RackEject => {
                 let stack = disk_stack(items, self.top_disk(pos)?)?;
                 out.give = Some(Carried::of(items, stack));
+            }
+            GearOp::BulkLock { item } => {
+                if let Some(name) = item {
+                    items.id(name)?;
+                }
             }
             GearOp::CardWrite { draft, blank } => {
                 let draft = draft.resolve(items)?;
@@ -264,6 +215,10 @@ impl VaultNet {
                 .stack(items)
                 .is_some_and(|stack| self.use_rack(pos, Some(stack), items) == RackUse::Inserted),
             GearOp::RackEject => matches!(self.use_rack(pos, None, items), RackUse::Ejected(_)),
+            GearOp::BulkLock { item } => {
+                let key = item.as_deref().map(|name| items.id(name).map(|i| i.0));
+                key != Some(None) && self.bulk_lock(pos, key.flatten())
+            }
             GearOp::CardWrite { blank: Some(_), .. } => true,
             GearOp::CardWrite { blank: None, .. } => items
                 .id(BLANK)

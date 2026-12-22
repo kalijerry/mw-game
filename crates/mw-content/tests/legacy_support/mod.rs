@@ -29,5 +29,6 @@ pub fn is_dig_tool(id: &str) -> bool {
 }
 
 pub fn is_high_tier_vault(id: &str) -> bool {
-    id.starts_with("vault_") && ["_5", "_6", "_7"].iter().any(|t| id.ends_with(t))
+    id.starts_with("vault_bulk_")
+        || id.starts_with("vault_") && ["_5", "_6", "_7"].iter().any(|t| id.ends_with(t))
 }

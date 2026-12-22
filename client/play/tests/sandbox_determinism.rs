@@ -53,8 +53,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 3
             // 斧和铲。
             + 6
-            // 库网五至七级组件与盘。
-            + 12
+            // 库网五至七级组件与盘、巨库方块。
+            + 15
             // 生态方块：七种地表、赤杉原木、四种树叶、三种花、垂藤、海草。
             + 17
             + 245
@@ -85,7 +85,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
-            + 12 // 库网五至七级组件与盘的配方。
+            + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 251
             + (225 + 6 + 1 + 145)
             + 5

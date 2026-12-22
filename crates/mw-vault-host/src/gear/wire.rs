@@ -125,6 +125,10 @@ impl GearOp {
                 put_pos(w, provider);
                 w.u32(u32::from(*card));
             }
+            Self::BulkLock { item } => {
+                w.u32(5);
+                put_str(w, item.as_deref().unwrap_or(""));
+            }
         }
     }
 
@@ -165,6 +169,9 @@ impl GearOp {
             4 => Self::CardEject {
                 provider: get_pos(r)?,
                 card: get_card(r)?,
+            },
+            5 => Self::BulkLock {
+                item: Some(get_str(r)?).filter(|s| !s.is_empty()),
             },
             _ => return Err("未知盘卡操作".into()),
         })

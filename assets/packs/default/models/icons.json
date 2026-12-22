@@ -7307,6 +7307,18 @@
       "texture": "item/vault_breach_charge"
     },
     {
+      "key": "base:vault_bulk_cell",
+      "texture": "item/vault_bulk_cell"
+    },
+    {
+      "key": "base:vault_bulk_core",
+      "texture": "item/vault_bulk_core"
+    },
+    {
+      "key": "base:vault_bulk_core_fluid",
+      "texture": "item/vault_bulk_core_fluid"
+    },
+    {
       "key": "base:vault_card_adv",
       "texture": "item/vault_card_adv"
     },

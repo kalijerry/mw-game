@@ -1203,6 +1203,27 @@
    "category": "tool",
    "max_stack": 1,
    "color": 8317680
+  },
+  {
+   "key": "vault_bulk_core",
+   "name": "单品巨库控制器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_bulk_core_fluid",
+   "name": "单液巨库控制器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_bulk_cell",
+   "name": "巨库储量块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
   }
  ]
 }

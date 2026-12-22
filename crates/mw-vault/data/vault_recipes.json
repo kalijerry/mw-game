@@ -2438,6 +2438,52 @@
     "item": "vault_proc_core_t4",
     "count": 1
    }
+  },
+  {
+   "id": "vault_bulk_cell",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "GPG",
+    "IGI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "vault_glass",
+    "P": "vault_part_cell_5"
+   },
+   "output": {
+    "item": "vault_bulk_cell",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_bulk_core",
+   "station": "workbench",
+   "shapeless": [
+    "vault_rack",
+    "vault_part_cell_6",
+    "vault_twin_core",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_bulk_core",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_bulk_core_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_rack",
+    "vault_part_tank_6",
+    "vault_twin_core",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_bulk_core_fluid",
+    "count": 1
+   }
   }
  ]
 }
