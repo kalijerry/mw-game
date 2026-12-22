@@ -102,9 +102,15 @@ impl SignalSet {
     }
 
     pub(super) fn take_changes(&mut self) -> Vec<([i32; 3], u8, u8)> {
-        let mut out: Vec<_> = std::mem::take(&mut self.changed)
-            .into_iter()
-            .map(|(p, old)| ([p.x, p.y, p.z], old, self.strength(p)))
+        // 清空但留着容量，下一批翻转不用从零长起。
+        let cells = &self.cells;
+        let mut out: Vec<_> = self
+            .changed
+            .drain()
+            .map(|(p, old)| {
+                let new = cells.get(&p).copied().unwrap_or(0);
+                ([p.x, p.y, p.z], old, new)
+            })
             .filter(|c| c.1 != c.2)
             .collect();
         out.sort_unstable();

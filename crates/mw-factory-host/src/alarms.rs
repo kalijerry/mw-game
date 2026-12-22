@@ -24,8 +24,8 @@ pub struct Alarms {
     /// 每种的（平时，报警）两个方块。
     pairs: Vec<(BlockId, BlockId)>,
     at: BTreeSet<BlockPos>,
-    /// 外观可能与信号不一致、下次要查的报警器。
-    stale: BTreeSet<BlockPos>,
+    /// 外观可能与信号不一致、下次要查的报警器。可重复，查之前排序去重；容量留着反复用。
+    stale: Vec<BlockPos>,
 }
 
 impl Alarms {
@@ -41,7 +41,7 @@ impl Alarms {
         Self {
             pairs,
             at: BTreeSet::new(),
-            stale: BTreeSet::new(),
+            stale: Vec::new(),
         }
     }
 
@@ -58,7 +58,6 @@ impl Alarms {
                         self.add(pos);
                     } else {
                         self.at.remove(&pos);
-                        self.stale.remove(&pos);
                     }
                 }
                 WorldEvent::ChunkLoaded(c) => {
@@ -83,12 +82,13 @@ impl Alarms {
 
     fn add(&mut self, pos: BlockPos) {
         self.at.insert(pos);
-        self.stale.insert(pos);
+        self.stale.push(pos);
     }
 
     /// 全部重查一遍。
     pub(crate) fn recheck_all(&mut self) {
-        self.stale.clone_from(&self.at);
+        self.stale.clear();
+        self.stale.extend(&self.at);
     }
 
     /// 这些格子的信号强度变了，挨着的报警器要重查。
@@ -98,7 +98,7 @@ impl Alarms {
             for face in STEP {
                 let near = pos.offset(face);
                 if self.at.contains(&near) {
-                    self.stale.insert(near);
+                    self.stale.push(near);
                 }
             }
         }
@@ -108,6 +108,8 @@ impl Alarms {
     pub(crate) fn edits(&mut self, world: &World, industry: &Industry) -> Vec<(BlockPos, BlockId)> {
         let pairs = &self.pairs;
         let mut out = Vec::new();
+        self.stale.sort_unstable();
+        self.stale.dedup();
         self.stale.retain(|&pos| {
             let Some(now) = world.block(pos) else {
                 return false;
