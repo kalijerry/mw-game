@@ -49,7 +49,7 @@ APPS = {
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
     "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
-        "glam", "mw-items", "mw-play", "mw-player", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage",
+        "glam", "mw-items", "mw-play", "mw-player", "mw-runtime", "mw-scene", "mw-showcase", "mw-stream", "mw-voyage",
         "mw-world", "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
@@ -68,6 +68,7 @@ TEST_ONLY = {
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
+    "mw-horizon": {"egui", "mw-scene", "png"},
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "tempfile"},
