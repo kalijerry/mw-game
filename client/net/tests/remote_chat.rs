@@ -266,6 +266,8 @@ fn teleport_keeps_presence_while_waiting_for_collision_and_disconnect_removes_it
     a.set_pose(Some(after));
     wait_for("暂停后仍使用传送位置", || {
         let mut turned = false;
+        // 宿主每帧都收事件：传送后的新校正号由它带给会话。
+        a.poll_events();
         for event in b.poll_events() {
             if let SessionEvent::Presence { players, .. } = event {
                 assert_eq!(players.len(), 1, "等待碰撞期间不能离场");

@@ -1,16 +1,18 @@
 //! 弱网走路实测：真实服务端、真实会话和真实的桌面端移动，中间夹 `mw_network::netsim`。
 //! 数出人被拉回几次、每次多远。默认忽略，手动跑：
 //! `WEAK_RTT=250 WEAK_LOSS=0.03 cargo test --release -p mw-net --test weak_walk -- --ignored --nocapture`
+//! 加 `WEAK_TCP=1` 走 TCP。
+#[allow(dead_code)] // 与其他弱网测试共用，各用其中一部分
 mod weak_yard;
 
 use glam::{Vec2, Vec3};
-use mw_net::{PlayerPose, SessionEvent};
+use mw_net::{Mode, PlayerPose, SessionEvent, SessionState};
 use mw_network::netsim;
 use mw_play::{PackConfig, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use std::time::{Duration, Instant};
-use weak_yard::{env, join_with, Yard};
+use weak_yard::{env, join_on, Yard};
 
 const FRAME: Duration = Duration::from_millis(8);
 
@@ -61,7 +63,9 @@ fn weak_walk() {
         client_up_mbps: env("WEAK_UP", 0.),
     };
     let secs: u64 = env("WEAK_SECS", 60);
-    let yard = Yard::open(line);
+    let tcp = env("WEAK_TCP", 0) == 1;
+    let mode = if tcp { Mode::Tcp } else { Mode::Quic };
+    let yard = Yard::open_with(line, tcp);
     let (source, requests) = mw_net::RemoteChunkSource::pair();
     let cfg = mw_stream::StreamConfig {
         radius_h: env("WEAK_VIEW", 6),
@@ -74,11 +78,12 @@ fn weak_walk() {
     };
     let models = Models::default();
     let mut game = VoxelGame::open_remote(&models, source.clone(), Vec3::ZERO, cfg, packs).unwrap();
-    let me = join_with(
+    let me = join_on(
         yard.proxy.addr,
         &yard.pin,
         "me",
         game.registry_arc(),
+        mode,
         (source, requests),
     );
 
@@ -100,12 +105,10 @@ fn weak_walk() {
                     game.apply_remote_chunk(pos, chunk)
                 }
                 SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
-                SessionEvent::StateChanged(state) => {
-                    if let mw_net::SessionState::Reconnecting { last_error, .. } = state {
-                        println!("掉线：{last_error}");
-                        drops += 1;
-                        game.suspend_remote();
-                    }
+                SessionEvent::StateChanged(SessionState::Reconnecting { last_error, .. }) => {
+                    println!("掉线：{last_error}");
+                    drops += 1;
+                    game.suspend_remote();
                 }
                 SessionEvent::Presence { correction, .. } => {
                     replies += 1;

@@ -69,6 +69,11 @@ fn a_teleport_stops_where_the_server_says() {
     assert_eq!(trail.hear((2, 1), at(90.), now), None);
     assert_eq!(sent(&trail), [(5, 90.), (6, 90.5)]);
     assert_eq!(trail.unconfirmed(0, false).turn, 1);
+    // 等方块时听到的校正号也算数，不必再等一次回复。
+    trail.clear();
+    assert_eq!(trail.hear((6, 2), at(120.), now), None);
+    trail.record(at(120.), now);
+    assert_eq!(trail.unconfirmed(0, false).turn, 2);
 }
 
 #[test]

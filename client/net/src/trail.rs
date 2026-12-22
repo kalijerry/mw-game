@@ -144,7 +144,12 @@ impl Trail {
         pose: PlayerPose,
         now: Instant,
     ) -> Option<Correction> {
-        if self.steps.is_empty() || turn < self.turn {
+        if turn < self.turn {
+            return None;
+        }
+        if self.steps.is_empty() {
+            // 正在等脚下的方块，没有路要改；之后从新位置走起，直接用新的校正号。
+            self.turn = turn;
             return None;
         }
         if turn == self.turn {
