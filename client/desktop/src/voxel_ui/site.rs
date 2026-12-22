@@ -67,19 +67,22 @@ const REFRESH: f32 = 1.;
 
 /// 搭建清单上一键搭建按钮的键。
 const ONE_CLICK: &str = "megabuild";
+/// 连厂房一起搭的按钮的键。
+const WITH_HALL: &str = "megabuild_hall";
 
 impl OpenSite {
-    /// 搭建清单：只带一个搭建按钮。
-    pub(super) fn one_click(pos: BlockPos) -> Self {
-        let action = mw_play::SiteAction {
-            key: ONE_CLICK.into(),
+    /// 搭建清单：带一个搭建按钮，有配套厂房的再带一个。
+    pub(super) fn one_click(pos: BlockPos, hall: bool) -> Self {
+        let action = |key: &'static str| mw_play::SiteAction {
+            key: key.into(),
             target: "".into(),
             op: "".into(),
             args: "".into(),
         };
+        let keys = std::iter::once(ONE_CLICK).chain(hall.then_some(WITH_HALL));
         Self {
             pos,
-            actions: vec![action],
+            actions: keys.map(action).collect(),
             remote: false,
             gaps: Vec::new(),
             // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
@@ -191,22 +194,9 @@ impl VoxelUi {
             ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
-        if action.key == ONE_CLICK {
-            // 联机由服务端核对权限和材料，结果从公告里来。
-            if game.request_crew([pos.x, pos.y, pos.z], mw_crew::Order::Build) {
-                return None;
-            }
-            let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-            let count = if creative {
-                game.megabuild_start(pos)
-            } else {
-                let Some(depot) = game.find_depot([pos.x, pos.y, pos.z]) else {
-                    return Some(tr("desk.vui.structure.no_depot"));
-                };
-                game.megabuild_haul(pos, depot)
-            };
-            let count = count.to_string();
-            return Some(tr_args("desk.vui.structure.building", &[("n", &count)]));
+        if action.key == ONE_CLICK || action.key == WITH_HALL {
+            let hall = action.key == WITH_HALL;
+            return self.press_build(game, pos, hall);
         }
         if let Some(failed) = self.press_station(game, &action.key, &actions, remote) {
             // 联机页面每秒重新查询；单机这里直接重读。

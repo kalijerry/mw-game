@@ -7,6 +7,8 @@ use mw_command::{Area, MAX_MARKS, MAX_SIDE};
 const FAR: i32 = 8_000_000;
 /// 搭建命令的首字节，区域数到不了这么大。
 const BUILD: u8 = u8::MAX;
+/// 连厂房一起搭的首字节。
+const BUILD_HALL: u8 = u8::MAX - 1;
 /// 一块区域编码后的字节数。
 const MARK_LEN: usize = 21;
 
@@ -19,14 +21,17 @@ pub enum Order {
     Work(Vec<(Area, Job)>),
     /// 按图补齐下令处那个控制器的多方块，顶掉没搭完的上一座。
     Build,
+    /// 同 `Build`，外面的配套厂房也一起搭；设备已经搭好时只搭厂房。
+    BuildHall,
 }
 
 impl Order {
-    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建。
+    /// 写成字节。首字节是区域数，0 表示撤销，255 表示搭建，254 表示连厂房一起搭。
     pub fn encode(&self) -> Vec<u8> {
         let marks = match self {
             Self::Cancel => return vec![0],
             Self::Build => return vec![BUILD],
+            Self::BuildHall => return vec![BUILD_HALL],
             Self::Work(marks) => marks,
         };
         let mut out = vec![marks.len() as u8];
@@ -50,6 +55,9 @@ impl Order {
         let (&count, body) = bytes.split_first().ok_or("工程命令是空的")?;
         if count == BUILD && body.is_empty() {
             return Ok(Self::Build);
+        }
+        if count == BUILD_HALL && body.is_empty() {
+            return Ok(Self::BuildHall);
         }
         let count = usize::from(count);
         if count > MAX_MARKS || body.len() != count * MARK_LEN {
@@ -103,7 +111,7 @@ mod tests {
             (area([0, 0], [0, 0]), Job::Fill(16)),
             (area([5, 5], [132, 6]), Job::Level(-12)),
         ]);
-        for order in [work, Order::Cancel, Order::Build] {
+        for order in [work, Order::Cancel, Order::Build, Order::BuildHall] {
             assert_eq!(Order::decode(&order.encode()), Ok(order));
         }
     }
@@ -122,6 +130,7 @@ mod tests {
         assert!(Order::decode(&[]).is_err());
         assert!(Order::decode(&[0, 1]).is_err());
         assert!(Order::decode(&[BUILD, 1]).is_err());
+        assert!(Order::decode(&[BUILD_HALL, 1]).is_err());
         assert!(Order::decode(&[1; 10]).is_err());
         assert!(Order::decode(&[0; 1 + MARK_LEN]).is_err());
     }
