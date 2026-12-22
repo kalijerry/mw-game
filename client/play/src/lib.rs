@@ -44,6 +44,8 @@ mod containers_api;
 mod creative;
 pub mod crew_api;
 mod cutaway;
+#[cfg(feature = "factory")]
+mod core_sample;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;

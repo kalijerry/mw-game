@@ -40,6 +40,7 @@ mod command_life_tests;
 mod command_receipt;
 #[cfg(test)]
 mod command_tests;
+mod core_sample;
 mod death;
 mod death_commit;
 mod death_query;
