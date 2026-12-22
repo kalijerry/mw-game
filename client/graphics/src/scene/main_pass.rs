@@ -41,6 +41,7 @@ impl Renderer {
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_clouds(&s.device, encoder, images.render);
             v.draw_shade(encoder);
+            v.draw_mirror(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, "clouds");
             }
@@ -105,7 +106,8 @@ impl Renderer {
                     }
                 }
             }
-            v.draw_light(encoder, single, depth);
+            let indirect = self.effects.iter().find_map(|(_, e)| e.indirect());
+            v.draw_light(&s.device, indirect, encoder, single, depth);
             if let Some(t) = timer {
                 t.mark(encoder, "light");
             }

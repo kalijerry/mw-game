@@ -1686,6 +1686,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
 name = "mw-steward"
 version = "0.2.0"
 dependencies = [
@@ -1730,6 +1738,13 @@ name = "mw-trace"
 version = "0.2.0"
 
 [[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
+
+[[package]]
 name = "mw-transport"
 version = "0.2.0"
 dependencies = [
@@ -1768,6 +1783,7 @@ dependencies = [
  "mw-factory-host",
  "mw-items",
  "mw-machine",
+ "mw-mod-containers",
  "mw-mod-vault",
  "mw-power",
  "mw-rack",
