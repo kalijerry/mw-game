@@ -5,10 +5,14 @@
 //!
 //! 载具也在这里，见 `fleet`：姿态由 `mw-fleet` 的物理给出。联机不走这里。
 
+mod draw;
 mod edit;
 mod fleet;
 mod note;
 mod walk;
+
+pub use draw::{SpaceDraws, SpaceFrame};
+pub use fleet::preset::PRESETS;
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -69,6 +73,7 @@ pub(crate) struct SpaceHost {
     ids: BTreeMap<SpaceKey, SpaceId>,
     /// 车队，远程局没有。
     yard: Option<fleet::Yard>,
+    painter: draw::Painter,
     rider: Rider,
     stash: Option<Stash>,
     /// 这一帧的镜头。
@@ -77,10 +82,15 @@ pub(crate) struct SpaceHost {
 
 impl SpaceHost {
     /// 读本维度的附着空间，没存过就是空的。读不出时拒绝开档，免得下次保存把它覆盖掉。
-    pub(crate) fn open(registry: &Arc<Registry>, saving: Option<&Saving>) -> Result<Self, String> {
+    pub(crate) fn open(
+        registry: &Arc<Registry>,
+        saving: Option<&Saving>,
+        slots: mw_stream::SlotMap,
+    ) -> Result<Self, String> {
         let mut host = Self {
             registry: Some(registry.clone()),
             yard: Some(fleet::Yard::open(registry)?),
+            painter: draw::Painter::new(slots),
             ..Self::default()
         };
         let Some(saving) = saving else {

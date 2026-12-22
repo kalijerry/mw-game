@@ -1,17 +1,21 @@
 //! 单机里的载具：右键核心出发，坐上去开，停稳后放回世界。规则在 `mw-fleet`，这里只接线。
 mod debris;
 mod drive;
+mod pieces;
+pub(crate) mod preset;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::Vec3;
-use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune};
+use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
 use mw_motion::Pose;
 use mw_player::{raycast, WorldView};
+use mw_scene::voxel::rig::craft::Pieces;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
 use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
 use mw_worldgen::Palette;
+use std::sync::OnceLock;
 
 /// 坐着时视点比核心顶面高多少。
 const SEAT_EYE: f32 = 1.2;
@@ -22,6 +26,10 @@ const AWAY: f32 = 4.0;
 pub(super) struct Yard {
     pub fleet: Fleet,
     pub catalog: Catalog,
+    /// 会转的部件，连同朝向变体。它们单独画。
+    pub hidden: Vec<BlockId>,
+    blades: pieces::Blades,
+    look: OnceLock<Pieces>,
     driving: Option<SpaceKey>,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
@@ -42,6 +50,9 @@ impl Yard {
         Ok(Self {
             fleet: Fleet::new(Tune::default()),
             catalog: Catalog::read(registry, registry.len(), natural),
+            hidden: turning(registry),
+            blades: Default::default(),
+            look: OnceLock::new(),
             driving: None,
             sneak_down: false,
             yaw: 0.0,
@@ -75,6 +86,17 @@ impl Yard {
         let [x, _, z] = pose.way_out(way);
         (x as f32).atan2(-z as f32)
     }
+}
+
+fn turning(registry: &Registry) -> Vec<BlockId> {
+    [WHEEL, PROPELLER, ROTOR]
+        .into_iter()
+        .filter_map(|n| registry.lookup(n))
+        .flat_map(|id| {
+            let turns = registry.state(id).map_or(1, |s| s.kind.variants());
+            (0..turns).map(move |i| registry.variant(id, i).unwrap_or(id))
+        })
+        .collect()
 }
 
 /// 某一格底面正中往上 `up` 格，在世界的哪里。
@@ -155,13 +177,14 @@ impl VoxelGame {
         self.dim.spaces.yard.as_ref()?.fleet.shown(key)
     }
 
-    /// 把和 `core` 相连的方块变成载具，车头朝玩家看的方向，并坐上去。
+    /// 把和 `core` 相连的方块变成载具，车头朝放核心时看的方向，并坐上去。
     pub fn launch_vehicle(&mut self, core: BlockPos) -> Result<SpaceKey, String> {
-        let look = self.player.look.direction();
         let registry = self.registry.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return Err(crate::i18n::tr("play.vehicle.offline"));
         };
+        let block = self.dim.streamer.world().block_or_air(core);
+        let heading = yard.catalog.ahead(block);
         // 能右键打开的方块多半有内容，还不会跟着走。
         let holds = |_: BlockPos, b: BlockId| {
             registry.def(b).is_some_and(|d| d.usable) && !yard.catalog.is_core(b)
@@ -172,7 +195,7 @@ impl VoxelGame {
                 self.dim.streamer.world_mut(),
                 &mut self.dim.spaces.spaces,
                 &yard.catalog,
-                (core, Heading::toward(look.x, look.z)),
+                (core, heading),
                 &holds,
             )
             .map_err(|e| e.to_string())?;
@@ -232,7 +255,7 @@ impl VoxelGame {
         let spaces = &mut self.dim.spaces.spaces;
         let at = yard
             .fleet
-            .park(world, spaces, key, &|b| free(&*registry, b))
+            .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
         self.lift_out();
         Ok(at)

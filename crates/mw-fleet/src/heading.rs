@@ -63,9 +63,14 @@ impl Heading {
         grid.carry(&rest(self.quat()))
     }
 
+    /// 物理格子摆在空间坐标里的姿态。
+    pub(crate) fn opposite_rest(self) -> Pose {
+        rest(self.opposite().quat())
+    }
+
     /// 空间的姿态换成物理的姿态。
     pub(crate) fn to_grid(self, space: &Pose) -> Pose {
-        space.carry(&rest(self.opposite().quat()))
+        space.carry(&self.opposite_rest())
     }
 }
 

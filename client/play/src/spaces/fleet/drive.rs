@@ -41,6 +41,7 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let spaces = &mut self.dim.spaces.spaces;
         let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);
+        yard.turn_blades(now_ms);
         self.settle_outcome(out, survival);
         self.clear_wrecks(survival);
         let Some(yard) = self.dim.spaces.yard.as_mut() else {

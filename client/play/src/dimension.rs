@@ -66,11 +66,11 @@ impl DimensionInstance {
         let mesher = crate::water_tone::wrap(mesher, registry.as_ref(), seed);
         let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
         let streamer =
-            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
+            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         Ok(Self {
             chest_pages: Default::default(),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
-            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
+            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,

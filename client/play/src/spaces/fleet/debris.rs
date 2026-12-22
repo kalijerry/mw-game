@@ -61,7 +61,7 @@ impl VoxelGame {
         let spaces = &mut self.dim.spaces.spaces;
         let lost = yard
             .fleet
-            .clear_wrecks(world, spaces, &|b| free(&*registry, b));
+            .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
         for l in &lost {
             self.drop_lost(l, survival);
         }

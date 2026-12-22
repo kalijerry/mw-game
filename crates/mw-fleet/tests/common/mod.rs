@@ -3,8 +3,8 @@
 use mw_fleet::{Catalog, Fleet, Heading, Outcome, SpaceKey, Spaces, Stop, Stuck, Tune};
 use mw_save::{SaveError, StateStore};
 use mw_world::{
-    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, HarvestReq, Registry, ToolKind,
-    World, AIR,
+    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, HarvestReq, Registry, StateKind,
+    ToolKind, World, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -49,6 +49,8 @@ fn registry() -> Registry {
         d.harvest = harvest;
         r.register(d).unwrap();
     }
+    let stairs = BlockDef::solid("base:stairs", 0);
+    r.register_stateful(stairs, StateKind::Facing4).unwrap();
     let mut glass = BlockDef::solid("base:glass", 0);
     glass.translucent = true;
     r.register(glass).unwrap();
@@ -155,14 +157,14 @@ impl Yard {
         let water = self.id("base:water");
         let free = |b| b == AIR || b == water;
         self.fleet
-            .park(&mut self.world, &mut self.spaces, key, &free)
+            .park(&mut self.world, &mut self.spaces, &self.catalog, key, &free)
     }
 
     /// 把停稳的残骸放回世界，返回拆成掉落物的格数。
     pub fn wrecks(&mut self) -> usize {
         let free = |b| b == AIR;
         self.fleet
-            .clear_wrecks(&mut self.world, &mut self.spaces, &free)
+            .clear_wrecks(&mut self.world, &mut self.spaces, &self.catalog, &free)
             .len()
     }
 

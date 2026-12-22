@@ -1,4 +1,5 @@
 //! 停车：摆正、对齐格子，放回世界。
+use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, Lost, State};
 use crate::ground::{cell, pos};
 use crate::heading::Heading;
@@ -49,6 +50,7 @@ impl Fleet {
         &mut self,
         world: &mut World,
         spaces: &mut Spaces,
+        catalog: &Catalog,
         key: SpaceKey,
         free: &dyn Fn(BlockId) -> bool,
     ) -> Result<BlockPos, Stuck> {
@@ -69,7 +71,7 @@ impl Fleet {
         let upright = spaces.create(None);
         if let Some(s) = spaces.get_mut(upright) {
             for (p, block) in &source {
-                s.set(pos(turn.turn(cell(*p))), *block);
+                s.set(pos(turn.turn(cell(*p))), catalog.turned(*block, turn));
             }
         }
         let mut why = Stuck::NoRoom;
@@ -101,6 +103,7 @@ impl Fleet {
         &mut self,
         world: &mut World,
         spaces: &mut Spaces,
+        catalog: &Catalog,
         free: &dyn Fn(BlockId) -> bool,
     ) -> Vec<Lost> {
         let still = |b: &Berth| match b.state {
@@ -115,7 +118,7 @@ impl Fleet {
             .collect();
         let mut lost = Vec::new();
         for key in wrecks {
-            if self.park(world, spaces, key, free) != Err(Stuck::NoRoom) {
+            if self.park(world, spaces, catalog, key, free) != Err(Stuck::NoRoom) {
                 continue;
             }
             let Some(pose) = self.pose(key) else { continue };

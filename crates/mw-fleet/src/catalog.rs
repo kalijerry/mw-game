@@ -1,6 +1,8 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
+use crate::heading::Heading;
 use mw_vehicle::{Cell, Part};
-use mw_world::{BlockDef, BlockId, BlockRegistry, ToolKind, AIR, UNBREAKABLE};
+use mw_world::{BlockDef, BlockId, BlockRegistry, StateKind, ToolKind, AIR, UNBREAKABLE};
+use std::collections::BTreeMap;
 
 /// 载具核心，右键它出发和驾驶。
 pub const CORE: &str = "base:vehicle_core";
@@ -48,6 +50,9 @@ pub struct Catalog {
     liquid: Vec<bool>,
     tough: Vec<f32>,
     core: Vec<bool>,
+    /// 有朝向的方块各转几个直角以后是哪一种，次序同 [`Heading::ALL`]。
+    turned: BTreeMap<BlockId, [BlockId; 4]>,
+    ahead: BTreeMap<BlockId, Heading>,
 }
 
 impl Catalog {
@@ -59,6 +64,11 @@ impl Catalog {
         natural: impl Fn(BlockId) -> bool,
     ) -> Self {
         let ids = || (0..blocks as u32).map(BlockId);
+        let is_core = |id| {
+            registry
+                .def(id)
+                .is_some_and(|d| family(registry, d) == CORE)
+        };
         Self {
             cells: ids()
                 .map(|id| cell(registry, id).filter(|_| !natural(id)))
@@ -66,12 +76,13 @@ impl Catalog {
             solid: ids().map(|id| registry.is_solid(id)).collect(),
             liquid: ids().map(|id| registry.is_liquid(id)).collect(),
             tough: ids().map(|id| toughness(registry, id)).collect(),
-            core: ids()
-                .map(|id| {
-                    registry
-                        .def(id)
-                        .is_some_and(|d| family(registry, d) == CORE)
-                })
+            core: ids().map(is_core).collect(),
+            turned: ids()
+                .filter_map(|id| Some((id, turned(registry, id)?)))
+                .collect(),
+            ahead: ids()
+                .filter(|id| is_core(*id))
+                .filter_map(|id| Some((id, ahead(registry, id)?)))
                 .collect(),
         }
     }
@@ -86,6 +97,19 @@ impl Catalog {
     #[must_use]
     pub fn is_core(&self, id: BlockId) -> bool {
         self.core.get(id.0 as usize).copied().unwrap_or(false)
+    }
+
+    /// 核心朝着哪边开。椅背在放它的人那一侧，所以是放下时人看的方向。
+    #[must_use]
+    pub fn ahead(&self, core: BlockId) -> Heading {
+        self.ahead.get(&core).copied().unwrap_or_default()
+    }
+
+    /// 跟着载具转过直角以后的方块，楼梯和座椅的朝向才对得上。
+    pub(crate) fn turned(&self, id: BlockId, by: Heading) -> BlockId {
+        self.turned
+            .get(&id)
+            .map_or(id, |all| all[usize::from(by.code())])
     }
 
     pub(crate) fn solid(&self, id: BlockId) -> bool {
@@ -105,6 +129,29 @@ impl Catalog {
 fn family<'a>(registry: &'a dyn BlockRegistry, d: &'a BlockDef) -> &'a str {
     let first = d.state.and_then(|s| registry.def(s.first));
     first.map_or(&d.name, |f| &f.name)
+}
+
+fn ahead(registry: &dyn BlockRegistry, id: BlockId) -> Option<Heading> {
+    let first = registry.def(id)?.state?.first;
+    let facing = id.0.checked_sub(first.0)? as usize;
+    // 正面朝着放它的人，车头在正面的反方向。
+    Heading::ALL.get((facing + 2) % 4).copied()
+}
+
+/// 编号里的朝向次序是北、东、南、西，与 [`Heading::ALL`] 相同。
+fn turned(registry: &dyn BlockRegistry, id: BlockId) -> Option<[BlockId; 4]> {
+    let state = registry.def(id)?.state?;
+    let now = u8::try_from(id.0.checked_sub(state.first.0)?).ok()?;
+    let turn = |by: u8| match state.kind {
+        StateKind::Facing4 | StateKind::Facing6 | StateKind::Mounted if now < 4 => {
+            (now + 4 - by) % 4
+        }
+        StateKind::Stairs => now / 4 * 4 + (now % 4 + 4 - by) % 4,
+        StateKind::Axis if by % 2 == 1 && now > 0 => 3 - now,
+        _ => now,
+    };
+    let all = [0, 1, 2, 3].map(|by| registry.variant(state.first, turn(by)).unwrap_or(id));
+    (all != [id; 4]).then_some(all)
 }
 
 fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {

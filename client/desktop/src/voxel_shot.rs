@@ -7,11 +7,13 @@
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
 //! `MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
-//! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
+//! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`；
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod circuit;
 mod rigs;
 mod spots;
+mod vehicles;
 mod vista;
 mod yard;
 
@@ -37,7 +39,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
     let mut calm = 0;
     while Instant::now() < deadline && calm < 30 {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
         calm = if out.meshes.is_empty() && !busy {
@@ -184,6 +186,9 @@ pub fn run(
 ) -> Result<(), String> {
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
+    }
+    if let Some(scene) = env::var_os("MW_VEHICLES") {
+        return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);

@@ -71,6 +71,8 @@ fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
         "base:vehicle_core",
     ]
     .map(id);
+    // 椅背朝南，车头朝北。
+    let middle = game.registry().variant(middle, 2).unwrap();
     let mut count = 0;
     for x in -2i32..=2 {
         for z in -2i32..=2 {

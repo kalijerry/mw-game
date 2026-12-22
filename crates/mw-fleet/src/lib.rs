@@ -21,6 +21,7 @@ mod gather;
 mod ground;
 mod heading;
 mod launch;
+mod moving;
 mod note;
 mod park;
 mod run;
@@ -31,6 +32,7 @@ pub use catalog::{
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;
+pub use moving::{Gear, Moving};
 pub use park::Stuck;
 pub use run::Outcome;
 // 宿主接线要用到的上下游类型。
