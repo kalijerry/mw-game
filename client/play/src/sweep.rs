@@ -11,6 +11,7 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 impl VoxelGame {
     /// 本帧的右键是否已经由快速放取做掉。按住扫过的帧里顺带做下一格。
+    #[cfg_attr(not(feature = "farm"), allow(clippy::needless_option_as_deref))]
     pub(crate) fn quick_or_sweep(
         &mut self,
         input: &FrameInput,
