@@ -62,6 +62,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 4 // 三档并行熔炉与机壳。
             + 3 // 终局提量的核架、核块、核阵。
             + 2 // 传动轴、齿轮箱。
+            + 6 // 六种整车。
             + 1 // 机房产出的算力单元
             // 通用机柜与 22 种插槽部件（方块状态包，工厂开关带它）。
             + 23
@@ -119,6 +120,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1
             // 熔星炉部件和区域取芯钻的生存配方，每条都装进游戏由 star_forge_recipes 逐条核对。
             + mw_content::endgame_forge_recipes::FORGE_RECIPES.len()
+            + 27 // 解析炉部件：控制器 4、壳与能量口各 5、口 4、三种环各 3
             + 4 // 充电垫配方（一档 1、三档 3）
             + 28 // 魔法生存配方（mw-packs 的 magic_recipes.json）
             + 2 // 控制器、控制线缆的暂定合成配方
