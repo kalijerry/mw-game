@@ -12,6 +12,9 @@ pub mod compose;
 pub mod cull;
 mod dynamic;
 pub mod effects;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
 mod gpu_buf;
 pub mod layers;
