@@ -25,8 +25,8 @@ impl Reach {
 
     fn add(&mut self, p: LocalPos) {
         let (x, y, z) = (Self::axis(p.x), Self::axis(p.y), Self::axis(p.z));
-        for dy in (0..3).filter(|d| y >> d & 1 == 1) {
-            for dz in (0..3).filter(|d| z >> d & 1 == 1) {
+        for dy in (0..3).filter(|d| (y >> d) & 1 == 1) {
+            for dz in (0..3).filter(|d| (z >> d) & 1 == 1) {
                 self.0 |= x << (dy * 9 + dz * 3);
             }
         }
@@ -34,7 +34,7 @@ impl Reach {
 
     fn chunks(&self, c: ChunkPos) -> impl Iterator<Item = ChunkPos> + '_ {
         (0i32..27)
-            .filter(|i| self.0 >> i & 1 == 1)
+            .filter(|i| (self.0 >> i) & 1 == 1)
             .map(move |i| ChunkPos::new(c.x + i % 3 - 1, c.y + i / 9 - 1, c.z + i / 3 % 3 - 1))
     }
 }

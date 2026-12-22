@@ -26,7 +26,7 @@ pub trait PhysicsRead {
         let o = chunk.map(|c| c * CHUNK_SIZE);
         for i in 0..CHUNK_VOLUME {
             let n = i as i32;
-            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + (n >> 4 & 15)];
+            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + ((n >> 4) & 15)];
             if let Some(b) = self.block(p) {
                 f(i, b);
             }
@@ -94,7 +94,7 @@ impl<'a> Cells<'a> {
         let o = chunk.map(|c| c * CHUNK_SIZE);
         self.view.each_block(chunk, &mut |i, b| {
             let n = i as i32;
-            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + (n >> 4 & 15)];
+            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + ((n >> 4) & 15)];
             f(i, self.over.get(&p).copied().unwrap_or(b));
         });
     }

@@ -30,9 +30,9 @@ struct Marks {
 
 fn has(bits: &Bits, q: Pos) -> bool {
     let l = q.map(|v| (v & 15) as usize);
-    let i = l[1] << 8 | l[2] << 4 | l[0];
+    let i = (l[1] << 8) | (l[2] << 4) | l[0];
     bits.as_ref()
-        .is_some_and(|b| b[i / 64] >> (i % 64) & 1 == 1)
+        .is_some_and(|b| (b[i / 64] >> (i % 64)) & 1 == 1)
 }
 
 impl Marks {
