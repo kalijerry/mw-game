@@ -7,37 +7,41 @@ use mw_machine::Machine;
 use mw_mod_plant::Stall;
 use mw_world::BlockPos;
 
-const TERMINAL: BlockPos = BlockPos::new(12, 2, 8);
+const TERMINAL: BlockPos = BlockPos::new(40, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
 const SOLVENT: BlockPos = BlockPos::new(1, 2, 5);
-const OUT: BlockPos = BlockPos::new(17, 2, 3);
+const OUT: BlockPos = BlockPos::new(1, 2, 9);
 
-/// 八台设备分两排。
-const DEVICES: [([i32; 3], &str); 8] = [
-    ([4, 2, 3], "battery_mixer_t5"),
-    ([7, 2, 3], "battery_coater_t5"),
-    ([10, 2, 3], "battery_calender_t5"),
-    ([13, 2, 3], "battery_slitter_t5"),
-    ([13, 2, 7], "battery_winder_t5"),
-    ([10, 2, 7], "battery_filler_t5"),
-    ([7, 2, 7], "battery_formation_t5"),
-    ([4, 2, 7], "battery_packer_t5"),
+/// 八台都是占多格的整机，朝北，挨个排开。
+const DEVICES: [&str; 8] = [
+    "battery_mixer_t5",
+    "battery_coater_t5",
+    "battery_calender_t5",
+    "battery_slitter_t5",
+    "battery_winder_t5",
+    "battery_filler_t5",
+    "battery_formation_t5",
+    "battery_packer_t5",
 ];
 
-/// 内部 15×4×9 共 540 格。
-fn build(hall: &mut Hall) {
-    hall.shell(BlockPos::new(17, 6, 11), &["plant_siding", "plant_truss"]);
+/// 排好设备，按占到的大小围厂房；返回排风扇和过滤单元该嵌的屋顶高度与进深。
+fn build(hall: &mut Hall) -> BlockPos {
+    let far = hall.line_up(&DEVICES);
+    let far = BlockPos::new(48, far.y + 2, far.z + 2);
+    hall.shell(far, &["plant_siding", "plant_truss"]);
     hall.put(IN, "port_item_in");
     hall.put(SOLVENT, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
-    hall.put(BlockPos::new(17, 2, 2), "port_energy_t5");
-    hall.put(BlockPos::new(18, 2, 2), "cable_t5");
-    hall.put(BlockPos::new(19, 2, 2), "creative_source");
+    hall.put(BlockPos::new(48, 2, 7), "port_energy_t5");
+    hall.put(BlockPos::new(49, 2, 7), "cable_t5");
+    hall.put(BlockPos::new(50, 2, 7), "creative_source");
+    // 满载用电比一路能送的多，再接一路。
+    hall.put(BlockPos::new(48, 2, 11), "port_energy_t5");
+    hall.put(BlockPos::new(49, 2, 11), "cable_t5");
+    hall.put(BlockPos::new(50, 2, 11), "creative_source");
     hall.put(TERMINAL, "plant_terminal_battery");
-    for ([x, y, z], device) in DEVICES {
-        hall.put(BlockPos::new(x, y, z), device);
-    }
     hall.flush();
+    far
 }
 
 /// 一个电池组的料；备两份才够化成架上一批。
@@ -70,12 +74,14 @@ fn stock(hall: &mut Hall) {
 #[test]
 fn raw_materials_become_battery_packs() {
     let mut hall = Hall::open(None);
-    build(&mut hall);
+    let far = build(&mut hall);
     hall.run(100);
     stock(&mut hall);
     stock(&mut hall);
     // 只有排风、没有过滤单元时洁净度不够，不开工。
-    hall.put(BlockPos::new(5, 6, 5), "plant_exhaust");
+    for x in 2..10 {
+        hall.put(BlockPos::new(x, far.y, 2), "plant_exhaust");
+    }
     hall.run(20_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(
@@ -84,8 +90,11 @@ fn raw_materials_become_battery_packs() {
         "{view:?}"
     );
 
-    for x in [7, 9, 11] {
-        hall.put(BlockPos::new(x, 6, 5), "plant_filter_t1");
+    // 过滤单元的风量要盖过整座厂房的格数。
+    for x in 2..far.x {
+        for z in 3..far.z {
+            hall.put(BlockPos::new(x, far.y, z), "plant_filter_t1");
+        }
     }
     hall.run(180_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
