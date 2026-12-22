@@ -32,6 +32,7 @@ fn reason(e: &SheetError) -> String {
         SheetError::ThinPin(_) => "thin_pin",
         SheetError::Nested(_) => "nested",
         SheetError::NoSource => "no_source",
+        SheetError::Unloaded(_) => "unloaded",
         SheetError::NotChip | SheetError::Bad(_) => "failed",
     };
     tr(&format!("play.chip.{key}"))
@@ -57,6 +58,11 @@ impl VoxelGame {
         let set = self.dim.circuit.site_mut().sheet(cell).is_some();
         if let Some(from) = self.chip_click(cell, set, notes) {
             let done = self.dim.circuit.site_mut().fill(cell, from);
+            let done = done.map(|piece| {
+                let dim = &mut self.dim;
+                dim.circuit
+                    .show(&mut dim.streamer, &self.registry, cell, piece);
+            });
             notes.push(outcome(&done, from));
         }
         true
@@ -100,6 +106,9 @@ impl VoxelGame {
         for x in span(0) {
             for y in span(1) {
                 for z in span(2) {
+                    if world.block(BlockPos::new(x, y, z)).is_none() {
+                        return Err(SheetError::Unloaded([x, y, z]));
+                    }
                     if let Some(piece) = see([x, y, z]) {
                         site.edit([x, y, z], Some(piece));
                     }

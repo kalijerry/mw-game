@@ -41,6 +41,19 @@ impl Links {
         self.incoming.is_empty() && self.moved.is_empty()
     }
 
+    /// 那一格不再是端口：没生效的输出和没取样的输入面都作废。
+    pub(crate) fn forget(&mut self, cell: Cell) {
+        for due in self.incoming.values_mut() {
+            for face in 0..6 {
+                due.remove(&(cell, face));
+            }
+        }
+        self.incoming.retain(|_, due| !due.is_empty());
+        for face in 0..6 {
+            self.moved.remove(&(cell, face));
+        }
+    }
+
     /// 写出还没生效的输出。取样进度不存：读档后输入面全部重报。
     pub(crate) fn save(&self, w: &mut Writer) {
         w.u32(self.incoming.values().map(BTreeMap::len).sum::<usize>() as u32);
@@ -80,6 +93,9 @@ impl Site {
             return false;
         }
         let part = (outs | ins != 0).then_some(Part::Port { outs, ins });
+        if part.is_none() {
+            self.links.forget(cell);
+        }
         self.circuit.place(cell, part);
         // 对方重新登记时手里没有旧读数，没变的输入面也要重报。
         let faces = (0..6).filter(|f| ins & (1 << f) != 0);

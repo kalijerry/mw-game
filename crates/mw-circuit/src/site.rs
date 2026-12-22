@@ -114,9 +114,7 @@ impl Site {
     /// 对账一个刚载入的立方体区域：`present` 是其中现有的电路方块，记录里多出来的一律拆掉。
     pub fn load_chunk(&mut self, min: Cell, side: i32, present: &[(Cell, Piece)]) {
         let now: BTreeSet<Cell> = present.iter().map(|p| p.0).collect();
-        // 刚改过、还没生效的格子也要对上。
-        self.circuit.settle();
-        for cell in self.circuit.cells_in(min, side) {
+        for cell in self.cells_in(min, side) {
             // 端口不是方块，由登记它的一方拆。
             if !now.contains(&cell) && !self.is_port(cell) {
                 self.put(cell, None);
@@ -129,8 +127,7 @@ impl Site {
 
     /// 一个立方体区域卸载了。
     pub fn unload_chunk(&mut self, min: Cell, side: i32) {
-        self.circuit.settle();
-        for cell in self.circuit.cells_in(min, side) {
+        for cell in self.cells_in(min, side) {
             if let Some(s) = self.shown.get_mut(&cell) {
                 s.loaded = false;
             }
@@ -186,6 +183,10 @@ impl Site {
         if let (Some(Piece::Door { upper, .. }), None) = (old, kept) {
             self.doors.remove(&lower_half(cell, upper));
             self.retry.remove(&lower_half(cell, upper));
+        }
+        if piece.is_some() {
+            // 那一格先前若是机器的端口，发给它的消息不能落到新来的件上。
+            self.links.forget(cell);
         }
         let part = self.chips.seat(cell, piece);
         self.circuit.place(cell, part);

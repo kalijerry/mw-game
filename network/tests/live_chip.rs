@@ -2,17 +2,17 @@
 
 use anyhow::{anyhow, Result};
 use mw_circuit::{ChipSource, Piece};
-use mw_network::authority::{AuthorityCommand, CommandReceipt};
+use mw_network::authority::{AuthorityCommand, CommandPerm, CommandReceipt};
 use mw_network::{identity::Identity, Mode};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_session::OpId;
+use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
 #[allow(dead_code)]
 mod support;
 use support::death::{crash, Up};
-use support::life::{block_on_disk, grants, start_with};
+use support::life::{block_on_disk, grants, start_with, P};
 
 /// 一条反相电路，两头是引脚，信号向东走：没有输入时输出是亮的。
 const BOX: ([i32; 3], [i32; 3]) = ([1, 1, 4], [3, 1, 4]);
@@ -113,6 +113,44 @@ async fn chips_are_filled_by_the_server_and_survive_a_crash() -> Result<()> {
     crash(u).await;
     let u = up().await?;
     assert_eq!(looks(&u, &dir, &blocks, SECOND)?, done);
+    u.handle.abort();
+    Ok(())
+}
+
+/// 内容在不在以方块为准：换成空白芯片后，无论直接盖上还是先拆，崩溃重启都不会把旧内容带回来。
+#[tokio::test]
+async fn a_blank_chip_stays_blank_after_a_crash() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let up = || async {
+        let mut g = grants(false)?;
+        g.grant_commands(PlayerId(P), vec![CommandPerm::SetBlock]);
+        anyhow::Ok(start_with(&dir, &id, g, |_| ()).await?.0)
+    };
+    let u = up().await?;
+    let area = ChipSource::Area(BOX.0, BOX.1);
+    fill(&u, 1, FIRST, area).await?;
+    fill(&u, 2, SECOND, area).await?;
+    let done = ["base:signal_chip_on", "base:signal_lamp_on"];
+    assert_eq!(looks(&u, &dir, &blocks, FIRST)?, done);
+    assert_eq!(looks(&u, &dir, &blocks, SECOND)?, done);
+    let lines = [
+        "/setblock 2 1 2 base:signal_chip",
+        "/setblock 2 3 2 base:air",
+        "/setblock 2 3 2 base:signal_chip",
+    ];
+    for (op, line) in (3..).zip(lines) {
+        u.client
+            .submit_server_command(Mode::Tcp, OpId(op), line)
+            .await?;
+    }
+    crash(u).await;
+    let u = up().await?;
+    let blank = ["base:signal_chip", "base:signal_lamp"];
+    assert_eq!(looks(&u, &dir, &blocks, FIRST)?, blank);
+    assert_eq!(looks(&u, &dir, &blocks, SECOND)?, blank);
     u.handle.abort();
     Ok(())
 }

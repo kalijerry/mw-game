@@ -19,6 +19,7 @@ mod blocks;
 mod piece;
 mod sheet;
 mod site;
+mod site_capture;
 mod site_chip;
 mod site_hold;
 mod site_look;

@@ -126,15 +126,17 @@ impl Circuits {
         }
     }
 
-    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住。
+    /// 告诉漏斗在这次推进越过的各个搬运时刻有没有被停住，告诉合成器何时刚收到信号。
     fn tell_hoppers(&self, simulation: &mut Host) {
         let mut held = self.site.held_every(HOPPER_PERIOD_MS);
         held.retain(|(_, cells)| !cells.is_empty());
-        if held.is_empty() && simulation.state().base.hopper_stops.is_empty() {
+        let rises = self.site.rises();
+        if held.is_empty() && rises.is_empty() && simulation.state().base.hopper_stops.is_empty() {
             return;
         }
         if let Some(state) = simulation.edit(crate::base_state::FURNACES_ID) {
             state.base.hopper_stops = held.into_iter().collect();
+            state.base.crafter_pulses.extend(rises);
         }
     }
 
@@ -177,31 +179,44 @@ impl Circuits {
     #[cfg(not(feature = "factory"))]
     fn tell_factory(&self, _: &mut Host, _: &Output) {}
 
-    /// 推进到 `now_ms`，把外观写回世界。
+    /// 把一格换成 `piece` 的样子。写不成就留到下次更新外观时再试。
+    pub(crate) fn show(
+        &mut self,
+        streamer: &mut ChunkStreamer,
+        registry: &Registry,
+        at: Cell,
+        piece: Piece,
+    ) {
+        let pos = BlockPos::new(at[0], at[1], at[2]);
+        let Some(id) = self.pieces.id(piece) else {
+            return;
+        };
+        let world = streamer.world_mut();
+        if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
+            // 立即记下，不等下一帧的事件报回来。
+            self.site.edit(at, Some(piece));
+        } else {
+            self.site.recheck([at]);
+        }
+    }
+
+    /// 推进到 `now_ms`，把外观写回世界，返回刚收到信号的受控方块。
     pub(crate) fn advance(
         &mut self,
         (streamer, simulation): (&mut ChunkStreamer, &mut Host),
         registry: &Registry,
         feet: &[Cell],
         now_ms: u64,
-    ) {
+    ) -> Vec<Cell> {
         self.hear_factory(simulation);
         let out = self.site.advance(now_ms, feet);
         self.tell_factory(simulation, &out);
         self.tell_hoppers(simulation);
         for (at, piece) in out.writes {
-            let pos = BlockPos::new(at[0], at[1], at[2]);
-            let Some(id) = self.pieces.id(piece) else {
-                continue;
-            };
-            let world = streamer.world_mut();
-            if world.block(pos).is_some() && world.set_block_with(pos, id, registry).is_some() {
-                // 立即记下，不等下一帧的事件报回来。
-                self.site.edit(at, Some(piece));
-            } else {
-                self.site.recheck([at]);
-            }
+            self.show(streamer, registry, at, piece);
         }
+        let lit = out.signals.iter().filter(|c| c.old == 0 && c.new > 0);
+        lit.map(|c| c.cell).collect()
     }
 }
 
@@ -243,6 +258,10 @@ impl VoxelGame {
         let dim = &mut self.dim;
         dim.circuit.note(dim.streamer.world(), events);
         let world = (&mut dim.streamer, &mut dim.simulation);
-        dim.circuit.advance(world, &self.registry, &[feet], now_ms);
+        let lit = dim.circuit.advance(world, &self.registry, &[feet], now_ms);
+        // 炸药从没信号变成有信号的那一刻点着。
+        if !lit.is_empty() {
+            self.ignite_charges(&lit, mw_mod_blast::CHAIN_FUSE_MS);
+        }
     }
 }

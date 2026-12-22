@@ -26,6 +26,8 @@ pub enum SheetError {
     ThinPin(Cell),
     /// 框里有别的芯片。
     Nested(Cell),
+    /// 框里有一部分所在的区块还没载入，看不清它现在的样子。
+    Unloaded(Cell),
     /// 那一格不是芯片。
     NotChip,
     /// 要拷贝的那一格没有装好的芯片。
@@ -42,6 +44,7 @@ impl std::fmt::Display for SheetError {
             Self::TwoPins(c) => write!(f, "同一侧有两只引脚：{c:?}"),
             Self::ThinPin(c) => write!(f, "引脚两头都在框外：{c:?}"),
             Self::Nested(c) => write!(f, "框里有别的芯片：{c:?}"),
+            Self::Unloaded(c) => write!(f, "框里有一部分还没载入：{c:?}"),
             Self::NotChip => write!(f, "那一格不是芯片"),
             Self::NoSource => write!(f, "要拷贝的芯片不在了"),
             Self::Bad(why) => write!(f, "图纸读不出：{why}"),

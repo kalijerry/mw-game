@@ -17,6 +17,7 @@ from pack_camera_blocks import camera_tiles
 from pack_campfire import campfire_tiles
 from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
+from pack_vehicle_blocks import vehicle_tiles
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
@@ -81,7 +82,8 @@ def registered_items():
 
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
-              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust")
+              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
+              "dense_frame", "dense_block", "dense_matrix")
 
 
 def shard_item_keys():
@@ -118,6 +120,7 @@ def generate(out, size=16, repaint=None):
         **steam_tiles(size),
         **camera_tiles(size),
         **command_tiles(size),
+        **vehicle_tiles(size),
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),

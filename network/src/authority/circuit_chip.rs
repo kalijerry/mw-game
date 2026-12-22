@@ -1,18 +1,19 @@
 //! 联机给信号芯片装内容：核对够得着、改得动、看得见，写交接日志，再装进电路。规则在 `mw-circuit`。
 //!
 //! 日志里记的是抄好的图纸，不是框：重放时框里的方块可能已经变了。电路状态自己随存档点提交，
-//! 存档点之后装的芯片靠这份日志找回来。
+//! 存档点之后装的芯片靠这份日志找回来。装好的方块写在同一条记录里，内容在不在以方块为准。
 
 use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::command_codec::{put_pos, read_pos};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
 use super::state::{qualify, split_qualified, AuthorityState};
-use super::terrain::TERRAIN_ID;
+use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_circuit::{Cell, ChipSource, SHEET_SIDE};
 use mw_journal::Handoff;
 use mw_mod_player::PlayerRead;
+use mw_runtime::RawCmd;
 use mw_save::StateStore;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::ChunkPos;
@@ -118,7 +119,7 @@ fn commit(
     let AuthorityCommand::Chip { pos, from } = cmd else {
         bail!("not a chip command");
     };
-    let (player, _, now, _) = who;
+    let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
     let core = snap.core(player.0).context("player missing")?;
@@ -136,14 +137,25 @@ fn commit(
             st.grants.authorize(ticket, at).is_some(),
             "source not visible"
         );
+        st.ensure_resident(at)?;
     }
     st.observe_circuit();
-    let sheet = st.circuit.site_mut().draft(*pos, *from)?;
+    let site = st.circuit.site_mut();
+    let sheet = site.draft(*pos, *from)?;
+    let name = site.filled(*pos).context("not a chip")?.name();
+    ensure!(st.block_names.contains(&name), "block state not in world");
+    let payload = format!("place {} {} {} {name}", pos[0], pos[1], pos[2]).into_bytes();
+    let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
+    let (_, terrain) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .context("terrain unavailable")?;
     let receipt = CommandReceipt {
         chunk,
-        revision: st.world.revision(TERRAIN_ID).unwrap_or(0),
-        placements: 0,
+        revision: expected_revision + 1,
+        placements: terrain.placements + 1,
     };
+    let block = st.world_part(TERRAIN_ID, (player.0, op.0), &payload);
     let rev = st.circuit.chips.rev;
     let mut stage = Vec::new();
     put_pos(&mut stage, pos);
@@ -155,13 +167,25 @@ fn commit(
         stage,
     };
     let receipt_bytes = receipt.encode();
-    st.log_parts(
+    let logged = st.log_parts(
         Ledger::Command,
         who,
         Handoff::None,
-        vec![part],
+        vec![block, part],
         &receipt_bytes,
     )?;
+    let sent = st.world.submit(RawCmd {
+        target: TERRAIN_ID.into(),
+        player: player.0,
+        op: op.0,
+        expected_revision,
+        payload,
+    });
+    if let Err(e) = sent {
+        st.void_logged(logged, player, op, now);
+        bail!("submit failed: {e:?}");
+    }
+    st.mark_chunk_dirty(chunk);
     // 图纸刚按同一片芯片抄好，这里不会失败；修订照样要跟上日志。
     st.circuit.chips.rev = rev + 1;
     st.circuit.site_mut().program(*pos, &sheet)?;

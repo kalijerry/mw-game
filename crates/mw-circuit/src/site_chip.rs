@@ -2,15 +2,19 @@
 //!
 //! 每步先推进外面的电路，再拿这一步的输入推进芯片，算出的输出下一步生效。
 //! 静止的芯片不推进，直到某只输入脚变化。
+//!
+//! 有没有内容以世界里的方块为准：看到空白芯片就清掉内容。所以装好之后，宿主要把
+//! [`Site::program`] 返回的方块和内容一起落进世界。
 
-use crate::piece::{Gate, Piece, Switch};
-use crate::sheet::{Pin, Sheet, SheetError, SHEET_CELLS, SHEET_SIDE};
+use crate::piece::Piece;
+use crate::sheet::{Sheet, SheetError};
 use crate::site::Site;
 use mw_save::{Reader, Writer};
 use mw_signal::{Cell, Chip, Dir, Part, FACES, MAX_LEVEL};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Arc;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::{Arc, Weak};
 
 /// 外面走一步，芯片里走多少小步。
 pub const CHIP_RATE: u32 = 20;
@@ -38,6 +42,16 @@ pub(crate) struct Chips {
     placed: BTreeMap<Cell, Placed>,
     /// 还在动、下一步要推进的。
     awake: BTreeSet<Cell>,
+    /// 空白的芯片。它们不在电路里，区块装卸时靠这里找到。
+    pub(crate) blank: BTreeSet<Cell>,
+    /// 用着的图纸，按内容的散列查。撞了散列就不共用，不影响结果。
+    sheets: HashMap<u64, Weak<Sheet>>,
+}
+
+fn hash(bytes: &[u8]) -> u64 {
+    let mut h = DefaultHasher::new();
+    bytes.hash(&mut h);
+    h.finish()
 }
 
 /// 水平方向对应的面序号。
@@ -84,14 +98,41 @@ impl Chips {
         self.awake.is_empty()
     }
 
-    /// 那一格变成了 `piece`：不再是芯片就丢掉内容。返回它在电路里该是什么件。
+    fn clear(&mut self, cell: Cell) {
+        self.placed.remove(&cell);
+        self.awake.remove(&cell);
+    }
+
+    /// 内容是 `bytes` 的图纸：已经有就共用那一份。
+    fn share(&mut self, bytes: &[u8]) -> Result<Arc<Sheet>, SheetError> {
+        let key = hash(bytes);
+        let old = self.sheets.get(&key).and_then(Weak::upgrade);
+        if let Some(old) = old.filter(|s| s.bytes() == bytes) {
+            return Ok(old);
+        }
+        let new = Arc::new(Sheet::load(bytes)?);
+        // 没人用的图纸攒到与芯片一样多时清一次。
+        if self.sheets.len() > 2 * self.placed.len() + 16 {
+            self.sheets.retain(|_, s| s.strong_count() > 0);
+        }
+        self.sheets.insert(key, Arc::downgrade(&new));
+        Ok(new)
+    }
+
+    /// 那一格变成了 `piece`：不再是芯片，或者是空白的，就丢掉内容。返回它在电路里该是什么件。
     pub(crate) fn seat(&mut self, cell: Cell, piece: Option<Piece>) -> Option<Part> {
-        let Some(Piece::Chip { front, .. }) = piece else {
-            self.placed.remove(&cell);
-            self.awake.remove(&cell);
+        let Some(Piece::Chip { front, set }) = piece else {
+            self.clear(cell);
+            self.blank.remove(&cell);
             return piece.and_then(Piece::part);
         };
-        let placed = self.placed.get_mut(&cell)?;
+        if !set {
+            self.clear(cell);
+        }
+        let Some(placed) = self.placed.get_mut(&cell) else {
+            self.blank.insert(cell);
+            return None;
+        };
         if placed.front != front {
             // 换了朝向是另放的一片，从头开始。
             *placed = Placed::new(placed.sheet.clone(), front);
@@ -123,12 +164,11 @@ impl Chips {
     }
 
     pub(crate) fn load(r: &mut Reader<'_>) -> Result<Self, String> {
+        let mut chips = Self::default();
         let mut sheets = Vec::new();
         for _ in 0..r.u32()? {
-            let sheet = Sheet::load(r.bytes()?).map_err(|e| e.to_string())?;
-            sheets.push(Arc::new(sheet));
+            sheets.push(chips.share(r.bytes()?).map_err(|e| e.to_string())?);
         }
-        let mut chips = Self::default();
         for _ in 0..r.u32()? {
             let BlockPos { x, y, z } = r.pos()?;
             let sheet = sheets.get(r.u32()? as usize).ok_or("芯片没有图纸")?.clone();
@@ -145,57 +185,13 @@ impl Chips {
 }
 
 impl Site {
-    /// 把 `min` 到 `max`（两端都算）框里的电路抄成图纸，给正面朝 `front` 的芯片用。不改动世界。
-    ///
-    /// 只抄信号线、元件和开着的拉杆，灯、门和机器略过。
-    pub fn capture(&mut self, min: Cell, max: Cell, front: u8) -> Result<Vec<u8>, SheetError> {
-        let size: [i64; 3] = std::array::from_fn(|k| i64::from(max[k]) - i64::from(min[k]) + 1);
-        let fits = size
-            .iter()
-            .all(|&n| (1..=i64::from(SHEET_SIDE)).contains(&n));
-        if !fits || size.iter().product::<i64>() > SHEET_CELLS {
-            return Err(SheetError::TooBig);
-        }
+    /// 一个立方体区域里的件，连同空白芯片，升序。刚改过、还没生效的也算上。
+    pub(crate) fn cells_in(&mut self, min: Cell, side: i32) -> BTreeSet<Cell> {
         self.circuit.settle();
-        let inside = |c: Cell| (0..3).all(|k| (min[k]..=max[k]).contains(&c[k]));
-        let local = |c: Cell| std::array::from_fn(|k| c[k].wrapping_sub(min[k]) + 1);
-        let (mut parts, mut lit, mut pins) = (Vec::new(), Vec::new(), Vec::new());
-        for x in min[0]..=max[0] {
-            for y in min[1]..=max[1] {
-                for z in min[2]..=max[2] {
-                    let cell = [x, y, z];
-                    let piece = self.shown.get(&cell).map(|s| s.piece);
-                    match piece {
-                        Some(Piece::Chip { .. }) => return Err(SheetError::Nested(cell)),
-                        Some(Piece::Switch(Switch::Lever, true)) => lit.push(local(cell)),
-                        _ => {}
-                    }
-                    let Some(part @ (Part::Wire { .. } | Part::Gate { .. })) =
-                        self.circuit.part(cell)
-                    else {
-                        continue;
-                    };
-                    parts.push((local(cell), part));
-                    let Some(Piece::Gate(Gate::Pin, _, pin)) = piece else {
-                        continue;
-                    };
-                    let ends = [(pin, false), ((pin + 2) & 3, true)]
-                        .map(|(dir, out)| (dir, out, Dir::ALL[usize::from(dir)].from(cell)));
-                    let mut outside = ends.into_iter().filter(|e| !inside(e.2));
-                    if let Some((dir, out, at)) = outside.next() {
-                        if outside.next().is_some() {
-                            return Err(SheetError::ThinPin(cell));
-                        }
-                        pins.push(Pin {
-                            side: (dir + 4 - (front & 3)) & 3,
-                            out,
-                            cell: local(at),
-                        });
-                    }
-                }
-            }
-        }
-        Ok(Sheet::new(parts, lit, pins)?.bytes().to_vec())
+        let inside = |c: &Cell| (0..3).all(|k| (0..side).contains(&c[k].wrapping_sub(min[k])));
+        let slab = [min[0], i32::MIN, i32::MIN]..=[min[0].saturating_add(side), i32::MAX, i32::MAX];
+        let blank = self.chips.blank.range(slab).copied().filter(inside);
+        blank.chain(self.circuit.cells_in(min, side)).collect()
     }
 
     /// 芯片里装的图纸，空白芯片和别的方块是 `None`。
@@ -206,8 +202,8 @@ impl Site {
             .map(|p| p.sheet.bytes().to_vec())
     }
 
-    /// 按 `from` 装好 `cell` 上的芯片。装不成时什么都不变。
-    pub fn fill(&mut self, cell: Cell, from: ChipSource) -> Result<(), SheetError> {
+    /// 按 `from` 装好 `cell` 上的芯片，返回要写进世界的方块。装不成时什么都不变。
+    pub fn fill(&mut self, cell: Cell, from: ChipSource) -> Result<Piece, SheetError> {
         let sheet = self.draft(cell, from)?;
         self.program(cell, &sheet)
     }
@@ -227,27 +223,29 @@ impl Site {
         }
     }
 
-    /// 给 `cell` 上的芯片装进图纸，从头开始运行。
-    pub fn program(&mut self, cell: Cell, sheet: &[u8]) -> Result<(), SheetError> {
-        let Some(Piece::Chip { front, .. }) = self.shown.get(&cell).map(|s| s.piece) else {
+    /// `cell` 上的芯片装好之后的方块，别的方块是 `None`。
+    pub fn filled(&self, cell: Cell) -> Option<Piece> {
+        match self.shown.get(&cell)?.piece {
+            Piece::Chip { front, .. } => Some(Piece::Chip { set: true, front }),
+            _ => None,
+        }
+    }
+
+    /// 给 `cell` 上的芯片装进图纸，从头开始运行。返回装好的方块，宿主要马上写进世界。
+    pub fn program(&mut self, cell: Cell, sheet: &[u8]) -> Result<Piece, SheetError> {
+        let Some(piece @ Piece::Chip { front, .. }) = self.filled(cell) else {
             return Err(SheetError::NotChip);
         };
-        let old = self
-            .chips
-            .placed
-            .values()
-            .find(|p| p.sheet.bytes() == sheet);
-        let sheet = match old {
-            Some(p) => p.sheet.clone(),
-            None => Arc::new(Sheet::load(sheet)?),
-        };
-        let placed = Placed::new(sheet, front);
+        let placed = Placed::new(self.chips.share(sheet)?, front);
+        if let Some(s) = self.shown.get_mut(&cell) {
+            s.piece = piece;
+        }
         self.circuit.place(cell, None);
         self.circuit.place(cell, Some(placed.part()));
         self.chips.placed.insert(cell, placed);
         self.chips.awake.insert(cell);
-        self.enqueue(cell);
-        Ok(())
+        self.chips.blank.remove(&cell);
+        Ok(piece)
     }
 
     /// 外面刚走完一步：推进醒着的芯片，输出交给下一步。
@@ -256,7 +254,7 @@ impl Site {
             return;
         }
         let changed = self.circuit.port_changes().iter().map(|c| c.cell);
-        let Chips { placed, awake } = &mut self.chips;
+        let Chips { placed, awake, .. } = &mut self.chips;
         awake.extend(changed.filter(|c| placed.contains_key(c)));
         awake.retain(|cell| {
             let Some(p) = placed.get_mut(cell) else {
