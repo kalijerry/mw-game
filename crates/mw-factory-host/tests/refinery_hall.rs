@@ -52,7 +52,10 @@ fn stock(hall: &mut Hall, crude: u32) {
     assert_eq!(hall.state.industry.with_machine(CATALYST, load), Some(2));
     let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, crude);
-    assert_eq!(hall.state.industry.with_machine(CRUDE, fill), Some(Ok(crude)));
+    assert_eq!(
+        hall.state.industry.with_machine(CRUDE, fill),
+        Some(Ok(crude))
+    );
 }
 
 /// 三个流体出料口里某种流体的总量。
@@ -91,7 +94,10 @@ fn crude_becomes_fuels_bitumen_and_plastic() {
 
     let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 6000);
-    assert_eq!(hall.state.industry.with_machine(CRUDE, fill), Some(Ok(6000)));
+    assert_eq!(
+        hall.state.industry.with_machine(CRUDE, fill),
+        Some(Ok(6000))
+    );
     hall.run(200_000);
     let made = |key: &str| hall.output(PLASTIC, key);
     assert_eq!((made("plate_plastic"), made("powder_plastic")), (5, 5));
@@ -108,7 +114,10 @@ fn flare_burns_spare_gas() {
     hall.run(100);
     let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 8000);
-    assert_eq!(hall.state.industry.with_machine(CRUDE, fill), Some(Ok(8000)));
+    assert_eq!(
+        hall.state.industry.with_machine(CRUDE, fill),
+        Some(Ok(8000))
+    );
     hall.run(300_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.devices, view.busy), (6, 0), "{view:?}");
@@ -119,14 +128,13 @@ fn flare_burns_spare_gas() {
 #[test]
 fn pump_rig_draws_crude_on_an_oil_field() {
     let field = mw_mod_fluidfield::Wells::new(1, Default::default());
-    let columns = (-3000..3000)
-        .step_by(48)
-        .map(|x| BlockPos::new(x, 2, 0));
+    let columns = (-3000..3000).step_by(48).map(|x| BlockPos::new(x, 2, 0));
     let mut oil = columns.filter(|&p| field.field_at(p).is_some_and(|f| f.fluid == "crude_oil"));
     let at = oil.next().expect("种子 1 下有油田");
     let mut hall = Hall::open(None);
     let chunk = mw_world::ChunkPos::new(at.x.div_euclid(16), 0, 0);
-    hall.world.insert_chunk(chunk, mw_world::Chunk::filled(mw_world::AIR));
+    hall.world
+        .insert_chunk(chunk, mw_world::Chunk::filled(mw_world::AIR));
     hall.put(at, "pump_rig_t1");
     let generator = BlockPos::new(at.x, 2, 2);
     hall.put(BlockPos::new(at.x, 2, 1), "cable");
@@ -134,7 +142,13 @@ fn pump_rig_draws_crude_on_an_oil_field() {
     hall.run(100);
     assert!(hall.state.industry.add_fuel(generator, "coal", 8) > 0);
     hall.run(20_000);
-    let tank = |m: &Machine| m.tanks_out[0].read().unwrap().contents().map(|c| (c.0, c.1));
+    let tank = |m: &Machine| {
+        m.tanks_out[0]
+            .read()
+            .unwrap()
+            .contents()
+            .map(|c| (c.0, c.1))
+    };
     let held = hall.state.industry.read_machine(at, tank).unwrap();
     let crude = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     assert!(

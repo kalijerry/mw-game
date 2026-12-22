@@ -66,6 +66,11 @@ pub const SAMPLE: Sample = Sample {
         ([21, 1, 2], "cable_t5"),
         ([22, 1, 2], "cable_t5"),
         ([23, 1, 2], "creative_source"),
+        // 满载用电比一路能送的多，西南角再接一路。
+        ([0, 1, 10], "port_energy_t5"),
+        ([-1, 1, 10], "cable_t5"),
+        ([-2, 1, 10], "cable_t5"),
+        ([-3, 1, 10], "creative_source"),
         (TERMINAL, "plant_terminal_refinery"),
     ],
     arrows: &[
