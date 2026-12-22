@@ -139,6 +139,7 @@ impl Masks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::*;
 
     #[test]
     fn transpose_swaps_byte_and_bit_positions() {
@@ -149,6 +150,41 @@ mod tests {
         }
         let x = 0x0123_4567_89ab_cdef;
         assert_eq!(transpose(transpose(x)), x);
+    }
+
+    #[test]
+    fn cell_lists_match_a_plain_scan_in_order() {
+        let mut r = Registry::new();
+        let mut plant = BlockDef::solid("base:plant", 1);
+        plant.opaque = false;
+        plant.shape = Shape::Cross(Aabb::FULL);
+        let mut leaves = BlockDef::solid("base:leaves", 2);
+        leaves.opaque = false;
+        leaves.finish.bushy = Some(3);
+        let mut ids = vec![AIR];
+        for def in [BlockDef::solid("base:stone", 0), plant, leaves] {
+            ids.push(r.register(def).unwrap());
+        }
+        let home = ChunkPos::new(-2, 0, 3);
+        let mut w = World::new();
+        let mut h = 9u32;
+        for c in home.neighbors26().into_iter().chain([home]) {
+            let mut chunk = Chunk::default();
+            for i in 0..CHUNK_VOLUME {
+                h = h.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                chunk.set(LocalPos::from_index(i), ids[(h >> 9) as usize % 4]);
+            }
+            w.insert_chunk(c, chunk);
+        }
+        let s = crate::face::Sampler::new(&w, &r, home);
+        for bit in 0..class::COUNT as u8 {
+            let plain = (0..CHUNK_VOLUME).map(LocalPos::from_index).filter(|&p| {
+                let id = w.chunk(home).unwrap().get(p);
+                Look::new(&r, id).has(bit)
+            });
+            let plain: Vec<_> = plain.map(|p| [p.x, p.y, p.z].map(i32::from)).collect();
+            assert_eq!(s.masks.cells(bit).collect::<Vec<_>>(), plain, "第 {bit} 种");
+        }
     }
 
     #[test]

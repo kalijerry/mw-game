@@ -28,7 +28,7 @@ fn average(sum: u16) -> (u8, u8) {
     const TIMES: [u32; 8] = [0, 12, 6, 4, 3, 0, 0, 0];
     let sum = u32::from(sum);
     let k = 17 * TIMES[(sum >> OPEN) as usize & 7];
-    let (sky, block) = (sum & 63, sum >> BLOCK & 63);
+    let (sky, block) = (sum & 63, (sum >> BLOCK) & 63);
     ((sky * k / 12) as u8, (block * k / 12) as u8)
 }
 
@@ -38,7 +38,7 @@ impl LightSums {
         let cells = buf.codes().iter().zip(buf.lights());
         for (slot, (&code, &light)) in out.iter_mut().zip(cells) {
             let light = u16::from(light);
-            let open = (light >> 4) | (light & 15) << BLOCK | 1 << OPEN;
+            let open = (light >> 4) | ((light & 15) << BLOCK) | (1 << OPEN);
             *slot = if looks[code as usize].has(class::OPAQUE) {
                 0
             } else {
@@ -97,7 +97,7 @@ mod tests {
     fn average_matches_plain_division_for_every_sum() {
         for open in 1..=4u32 {
             for total in 0..=15 * open {
-                let sum = total | (15 * open - total) << BLOCK | open << OPEN;
+                let sum = total | ((15 * open - total) << BLOCK) | (open << OPEN);
                 let want = |t: u32| (t * 17 / open) as u8;
                 assert_eq!(average(sum as u16), (want(total), want(15 * open - total)));
             }

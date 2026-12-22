@@ -27,6 +27,14 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
     leaves.finish.bushy = Some(30);
     let mut pane = boxed("pane", 9, [0; 3], [32, 32, 4]);
     pane.translucent = true;
+    let mut flower = clear("flower", 10);
+    (flower.solid, flower.waving) = (false, true);
+    flower.shape = Shape::Cross(Aabb::FULL);
+    flower.finish.petals = Some(Petals {
+        texture: 31,
+        cell: 5,
+        height: 9,
+    });
     let whole = PartBox {
         aabb: Aabb::FULL,
         textures: [11; 6],
@@ -62,12 +70,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         },
         boxed("slab", 8, [0; 3], [32, 16, 32]),
         pane,
-        BlockDef {
-            solid: false,
-            waving: true,
-            shape: Shape::Cross(Aabb::FULL),
-            ..clear("flower", 10)
-        },
+        flower,
         BlockDef {
             shape: Shape::Parts(Arc::new(parts)),
             ..solid("engine", 11)

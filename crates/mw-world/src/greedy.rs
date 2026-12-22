@@ -123,7 +123,7 @@ fn merge(rows: &mut [u16; S], cells: &Layer, mut emit: impl FnMut(usize, usize, 
             let (mut w, mut h) = (1, 1);
             if first.0.uniform() {
                 let fits = |j: usize, i: usize| cells[j][i] == *first;
-                while i + w < S && rows[j] >> (i + w) & 1 == 1 && fits(j, i + w) {
+                while i + w < S && (rows[j] >> (i + w)) & 1 == 1 && fits(j, i + w) {
                     w += 1;
                 }
                 let span = span(i, w);

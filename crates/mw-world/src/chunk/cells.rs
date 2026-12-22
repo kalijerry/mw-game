@@ -26,7 +26,9 @@ fn pick(row: &[u16], bits: usize, x: usize) -> usize {
 
 #[inline]
 fn join(a: u16, b: u16, c: u16, d: u16) -> u64 {
-    u64::from(a) | u64::from(b) << 16 | u64::from(c) << 32 | u64::from(d) << 48
+    [d, c, b, a]
+        .into_iter()
+        .fold(0, |k, w| (k << 16) | u64::from(w))
 }
 
 /// 一批格子（每项 `bits` 位，不超过一行、不超过 64 位）里有没有等于 `wanted` 之一的。
@@ -175,7 +177,7 @@ impl Cells {
         let bits = self.bits();
         match *self.row(r) {
             [a] => any_equal(u64::from(a), bits, wanted),
-            [a, b] => any_equal(u64::from(a) | u64::from(b) << 16, bits, wanted),
+            [a, b] => any_equal(u64::from(a) | (u64::from(b) << 16), bits, wanted),
             [a, b, c, d] => any_equal(join(a, b, c, d), bits, wanted),
             [a, b, c, d, e, f, g, h] => {
                 any_equal(join(a, b, c, d), bits, wanted)

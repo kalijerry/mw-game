@@ -25,8 +25,10 @@ pub(crate) mod class {
     pub(crate) const BUSHY: u8 = 5;
     /// 流体与不规则形状，由 [`crate::special`] 逐格输出。
     pub(crate) const SPECIAL: u8 = 6;
+    /// 有叶簇、花瓣这类只在近处画的面片。
+    pub(crate) const NEAR: u8 = 7;
     /// 以上性质的种数。
-    pub(crate) const COUNT: usize = 7;
+    pub(crate) const COUNT: usize = 8;
 }
 
 /// 一种方块的画法。
@@ -63,6 +65,7 @@ impl Look {
         mark(r.is_translucent(id), class::TRANSLUCENT);
         mark(def.is_some_and(|d| d.finish.bushy.is_some()), class::BUSHY);
         mark(special, class::SPECIAL);
+        mark(def.is_some_and(|d| d.finish.near_only()), class::NEAR);
         let mut flags = 0;
         if r.is_waving(id) {
             flags |= FLAG_WAVING;
@@ -87,22 +90,22 @@ impl Look {
 
     #[inline]
     pub(crate) fn has(&self, bit: u8) -> bool {
-        self.class >> bit & 1 == 1
+        (self.class >> bit) & 1 == 1
     }
 
     /// 自己不出任何网格：看不见，也没有特殊画法。
     pub(crate) fn draws_nothing(&self) -> bool {
-        !self.has(class::CUBE) && !self.has(class::SPECIAL) && !self.has(class::BUSHY)
+        !self.has(class::CUBE) && !self.has(class::SPECIAL) && !self.has(class::NEAR)
     }
 
     /// 只会出整方块面，并且六面都遮住邻格。这样的方块挨在一起时谁都不出面。
     pub(crate) fn seals(&self) -> bool {
-        !self.has(class::SPECIAL) && self.has(class::OCCLUDES)
+        !self.has(class::SPECIAL) && !self.has(class::NEAR) && self.has(class::OCCLUDES)
     }
 
     /// 是否整面遮住 `Face::ALL[face]` 方向。
     #[inline]
     pub(crate) fn covers(&self, face: usize) -> bool {
-        self.occludes >> face & 1 == 1
+        (self.occludes >> face) & 1 == 1
     }
 }
