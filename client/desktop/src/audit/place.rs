@@ -93,8 +93,11 @@ impl Audit {
         let what = format!("生存模式放置 {total} 种方块物品，失败 {}", bad.len());
         self.check(ok, &what);
         if !locked.is_empty() {
-            // 现有内容不设研究锁，所以照样算失败，只是和真放不下的分开报。
-            self.fail(&format!("另有 {} 种被研究锁挡住放不下", locked.len()));
+            // 魔法物品的研究锁是规则，只列出来；别的方块被锁仍走上面的失败。
+            self.ok(&format!(
+                "另有 {} 种魔法方块要先完成研究才能放",
+                locked.len()
+            ));
         }
         for b in bad.into_iter().chain(locked) {
             self.lines.push(format!("  - {b}"));
