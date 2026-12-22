@@ -62,6 +62,16 @@ impl FactoryHost {
         self.state.spectacles(&self.mirror)
     }
 
+    /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
+    pub(in crate::authority) fn structure_hall(
+        &self,
+        at: [i32; 3],
+        blocks: &dyn mw_world::BlockRegistry,
+    ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
+        let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
+        self.state.structures.hall_cells(at, blocks)
+    }
+
     /// 报告当前天气：集雨桶和光伏按所在地区算。
     pub(in crate::authority) fn report_weather(&mut self, raining: bool, at: PrecipitationAt) {
         self.state.report_weather(raining, at);

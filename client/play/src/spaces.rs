@@ -11,11 +11,15 @@ mod edit;
 mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
+#[cfg(feature = "factory")]
+mod landmark;
 mod look;
+mod machines;
 mod remote;
 mod ring;
 #[cfg(feature = "factory")]
 mod rotors;
+mod shell;
 mod stance;
 mod walk;
 
@@ -37,9 +41,9 @@ use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
 use mw_space_walk::{decode_ring, encode_ring, Footing, Nearby, Rider, Ring};
-use mw_world::{BlockId, BlockPos, Registry};
+use mw_world::{BlockId, BlockPos, ChunkPos, Registry};
 use ring::placed_at_rest;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 跳离载具甲板这么高以内还算在车上，格。跳起来时不会被甩在后面。
@@ -54,6 +58,14 @@ struct Stash {
     shown: Option<Carried>,
 }
 
+/// 画面从哪里看、看得到多远，每帧由渲染那一侧给出。
+#[derive(Clone, Copy, Debug, Default)]
+struct Outlook {
+    eye: glam::Vec3,
+    /// 雾在这么远处满，格。
+    sight: f32,
+}
+
 /// 一个维度里的全部附着空间，以及玩家在哪个上面。
 #[derive(Default)]
 pub(crate) struct SpaceHost {
@@ -63,8 +75,8 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
-    /// 属于某座熔星炉的大环，值是控制器位置。
-    owners: BTreeMap<SpaceKey, BlockPos>,
+    /// 属于某座熔星炉的大环。
+    owners: BTreeMap<SpaceKey, mw_forge_ring::Owner>,
     /// 控制器拆掉了、还没收走的大环。
     orphans: mw_forge_ring::Orphans,
     /// 上次核对时工厂结构的变化次数，没变就不用再核对。
@@ -75,7 +87,13 @@ pub(crate) struct SpaceHost {
     /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
+    outlook: Outlook,
+    /// 第一座巨型建筑出现时才建。
+    #[cfg(feature = "factory")]
+    landmarks: Option<mw_landmark::Landmarks>,
     looks: look::Looks,
+    /// 方块变过、有造型的机器要重数的区块。
+    restaged: BTreeSet<(SpaceKey, ChunkPos)>,
     /// 这一帧走路时的游戏时间，毫秒。
     now_ms: u64,
     #[cfg(feature = "factory")]

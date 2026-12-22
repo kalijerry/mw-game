@@ -8,6 +8,9 @@ mod chat_tests;
 mod chests;
 #[cfg(test)]
 mod chests_tests;
+mod chunks;
+#[cfg(test)]
+mod chunks_tests;
 mod death;
 #[cfg(test)]
 mod death_tests;
@@ -15,12 +18,15 @@ mod decks;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
+mod fetcher;
+mod install;
 mod inv;
 mod machines;
 #[cfg(test)]
 mod machines_tests;
 mod motions;
 mod ops;
+mod polls;
 mod presence;
 #[cfg(test)]
 mod resync_tests;
@@ -32,15 +38,50 @@ mod writes;
 
 pub(crate) use run::{run, Channels};
 
-use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
+use crate::{
+    ActorNameTable, PlanAsk, PredictionId, RemoteChunkSource, RemoteConfig, SessionCmd,
+    SessionEvent, SessionState,
+};
 use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
 use mw_session::Outbox;
 use mw_world::{BlockRegistry, ChunkPos};
 use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::sync::atomic::AtomicU64;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
+
+pub(crate) enum WorkerMsg {
+    SendCmd(PredictionId, SessionCmd),
+    SendChat {
+        serial: u64,
+        kind: ChatKind,
+        text: String,
+    },
+    SendServerCmd {
+        serial: u64,
+        line: String,
+    },
+    SetLoadedChunks {
+        chunks: Vec<ChunkPos>,
+        ack_seq: u64,
+    },
+    RefreshChunks(Vec<ChunkPos>),
+    QueryChest([i32; 3]),
+    QueryMachine([i32; 3]),
+    QueryVault([i32; 3], Option<PlanAsk>),
+    EnableActors(
+        usize,
+        ActorNameTable,
+        Vec<ChunkPos>,
+        crate::actors::ActorFeed,
+    ),
+    SetActorChunks(Vec<ChunkPos>),
+    DisableActors,
+    Reconnect,
+    Disconnect,
+}
 
 const INITIAL_BACKOFF_MS: u64 = 500;
 const MAX_BACKOFF_MS: u64 = 8_000;
@@ -53,7 +94,10 @@ const LOOP_TICK: Duration = Duration::from_millis(20);
 
 struct Worker {
     cfg: RemoteConfig,
-    client: LiveClient,
+    client: Arc<LiveClient>,
+    /// 主循环跑起来后才有；测试直接驱动时为空。
+    fetcher: Option<fetcher::Fetcher>,
+    polls: polls::Polls,
     wildlife: mw_network::authority::WildlifeClient,
     actors: Option<actors::Actors>,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
@@ -75,11 +119,18 @@ struct Worker {
     next_chat_id: u64,
     chat_cursor: u64,
     loaded: BTreeSet<ChunkPos>,
-    pending_chunks: VecDeque<ChunkPos>,
+    /// 场景读取回复到了，但早于这个操作号的一律不装。
+    barriers: HashMap<ChunkPos, u64>,
     views: HashMap<ChunkPos, View>,
-    cooldowns: HashMap<ChunkPos, Instant>,
+    cooldowns: HashMap<ChunkPos, (Instant, chunks::CooldownKind)>,
+    server_chunk_center: Option<ChunkPos>,
+    chunk_update_seq: u64,
+    pending_installs: HashMap<ChunkPos, u64>,
     refresh_start: usize,
-    scene_op: u64,
+    far_start: usize,
+    /// 服务端开放的区块范围。
+    view: [u8; 2],
+    scene_op: Arc<AtomicU64>,
     presence: presence::Updates,
     connected: bool,
     attempt: u32,
@@ -103,11 +154,13 @@ impl Worker {
         source: Arc<RemoteChunkSource>,
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
-        let client = LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
+        let client = Arc::new(LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket));
         let past = Instant::now() - Duration::from_secs(10);
         Self {
             cfg,
             client,
+            fetcher: None,
+            polls: Default::default(),
             wildlife: Default::default(),
             actors: None,
             blocks,
@@ -134,11 +187,16 @@ impl Worker {
                 | 1,
             chat_cursor: 0,
             loaded: BTreeSet::new(),
-            pending_chunks: VecDeque::new(),
+            barriers: HashMap::new(),
             views: HashMap::new(),
             cooldowns: HashMap::new(),
+            server_chunk_center: None,
+            chunk_update_seq: 0,
+            pending_installs: HashMap::new(),
             refresh_start: 0,
-            scene_op: 0,
+            far_start: 0,
+            view: mw_network::authority::DEFAULT_VIEW,
+            scene_op: Default::default(),
             presence: Default::default(),
             connected: false,
             attempt: 0,
@@ -185,12 +243,8 @@ impl Worker {
                 self.cooldowns.clear();
                 self.emit(SessionEvent::StateChanged(SessionState::Connecting));
             }
-            WorkerMsg::SetLoadedChunks(chunks) => {
-                let next = chunks.into_iter().collect();
-                let old = std::mem::replace(&mut self.loaded, next);
-                for pos in old.difference(&self.loaded).copied().collect::<Vec<_>>() {
-                    self.invalidate_scene(pos);
-                }
+            WorkerMsg::SetLoadedChunks { chunks, ack_seq } => {
+                self.apply_loaded_chunks(chunks, ack_seq);
             }
             WorkerMsg::RefreshChunks(chunks) => self.urgent.extend(chunks),
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),

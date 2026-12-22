@@ -60,6 +60,7 @@ python3 -B -m unittest discover -s tools
 | `mw-zone` | 无 |
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
+| `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-vehicle` | `mw-motion`、第三方 `rapier3d` |
@@ -104,7 +105,7 @@ python3 -B -m unittest discover -s tools
 | `mw-lab` | 无 |
 | `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
-| `mw-lab-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
+| `mw-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
@@ -189,15 +190,16 @@ python3 -B -m unittest discover -s tools
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-actions`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-physics`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-transport` | `glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，单机与服务端共用 |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
-| `mw-player` | `glam`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
+| `mw-player` | `glam`、`mw-physics`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
 | `mw-map` | 无，位于 `crates/`，客户端与服务端共用 |
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
+| `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
 | `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
+| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-landmark`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，仅示例可引用 `mw-trace-model`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`mw-trace`（时间线打点，默认编译为空）、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分，只在 `upscale/system.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（运行时载入可选的厂商超分库，只在 `upscale/xess` 内使用） |
 | `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
@@ -212,7 +214,7 @@ python3 -B -m unittest discover -s tools
 
 | 变更 | 执行范围 |
 | --- | --- |
-| 每个 PR 和主干推送 | 命名、结构及工具测试。任务、评论、评审与发布事件只检查命名 |
+| 每个 PR 和主干推送 | 命名、结构及工具测试。任务、评论、评审与发布内容不在 CI 里查，发出前自己核对 |
 | PR 修改工业工作区、样例或回放脚本 | 在 `ubuntu-24.04` 上检查工业模拟 |
 | PR 修改网络工作区 | 在 `ubuntu-24.04` 上检查加密连接 |
 | PR 修改共享工具链 | 两项快检都执行 |
@@ -229,7 +231,7 @@ PR 和主干推送只跑上面的快检，纯文档改动跳过编译。正式�
 
 含署名的草稿用 `python3 -B tools/check_names.py --event 事件文件路径` 复核，普通 `--stdin` 保持完整检查。适配新工具格式时，按脚本内注释登记完整目标摘要，并用虚构标识补正常和异常样例。不在仓库中保存真实会话地址或身份数据。
 
-规则库只记录规范化长度和摘要。用 `python3 -B tools/check_names.py --fingerprint` 从标准输入逐行生成新规则，去重后加入 `tools/name-rules.sha256`。提交前用 `python3 -B -m unittest discover -s tools` 复核。检查会跳过依赖锁、构建产物和非文本内容。线上任务、评论和发布事件只能事后提示，发布前仍要自行检查草稿。
+规则库只记录规范化长度和摘要。用 `python3 -B tools/check_names.py --fingerprint` 从标准输入逐行生成新规则，去重后加入 `tools/name-rules.sha256`。提交前用 `python3 -B -m unittest discover -s tools` 复核。检查会跳过依赖锁、构建产物和非文本内容。线上任务、评论和发布内容没有 CI 检查，发布前自行检查草稿。
 
 工作区存在时运行以下检查。只改文档时也要检查相对链接、示例及命名。
 

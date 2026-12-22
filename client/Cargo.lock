@@ -1935,7 +1935,6 @@ dependencies = [
  "mw-keymap",
  "mw-lab",
  "mw-lab-occlusion",
- "mw-lab-radiance",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -1946,6 +1945,7 @@ dependencies = [
  "mw-play",
  "mw-player",
  "mw-program",
+ "mw-radiance",
  "mw-rehearsal",
  "mw-runtime",
  "mw-save",
@@ -2216,13 +2216,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "mw-lab-radiance"
+name = "mw-landmark"
 version = "0.2.0"
 dependencies = [
- "bytemuck",
  "glam 0.29.3",
- "mw-graphics",
- "wgpu",
+ "mw-scene",
+ "mw-stream",
+ "mw-world",
 ]
 
 [[package]]
@@ -2642,6 +2642,7 @@ version = "0.2.0"
 name = "mw-net"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "glam 0.29.3",
  "mw-items",
  "mw-network",
@@ -2652,6 +2653,7 @@ dependencies = [
  "mw-session",
  "mw-stream",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
  "tokio",
 ]
@@ -2798,6 +2800,15 @@ name = "mw-payload"
 version = "0.2.0"
 
 [[package]]
+name = "mw-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space",
+]
+
+[[package]]
 name = "mw-plant-hall"
 version = "0.2.0"
 dependencies = [
@@ -2837,6 +2848,7 @@ dependencies = [
  "mw-genome",
  "mw-hamlet",
  "mw-items",
+ "mw-landmark",
  "mw-logistics",
  "mw-machine",
  "mw-migrate",
@@ -2897,6 +2909,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-world",
 ]
 
@@ -2937,6 +2950,18 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radiance"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-graphics",
+ "mw-scene",
+ "wgpu",
 ]
 
 [[package]]
