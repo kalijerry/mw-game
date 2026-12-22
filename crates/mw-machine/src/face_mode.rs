@@ -47,13 +47,13 @@ impl FaceMode {
 
 impl Machine {
     pub fn face_mode(&self, face: usize) -> FaceMode {
-        FaceMode::ALL[usize::from(self.faces >> (2 * face) & 3)]
+        FaceMode::ALL[usize::from((self.faces >> (2 * face)) & 3)]
     }
 
     pub fn set_face_mode(&mut self, face: usize, mode: FaceMode) {
         if face < FACE_STEPS.len() {
             let shift = 2 * face;
-            self.faces = self.faces & !(3 << shift) | (mode as u16) << shift;
+            self.faces = (self.faces & !(3 << shift)) | ((mode as u16) << shift);
         }
     }
 
@@ -85,7 +85,7 @@ mod tests {
             [(true, false), (false, true), (false, false), (true, true)]
         );
         faces |= (FaceMode::Closed as u16) << 4;
-        assert_eq!(FaceMode::ALL[usize::from(faces >> 4 & 3)], FaceMode::Closed);
+        assert_eq!(FaceMode::ALL[usize::from((faces >> 4) & 3)], FaceMode::Closed);
         assert_eq!(
             face_toward(BlockPos::new(0, 0, 0), BlockPos::new(0, 1, 0)),
             Some(2)
