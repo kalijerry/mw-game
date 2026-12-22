@@ -32,6 +32,7 @@
 
 mod batches;
 mod bodies;
+mod bulk;
 mod cables;
 mod cooling;
 mod diagnosis;

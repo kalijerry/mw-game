@@ -157,7 +157,8 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
-        let (marks, (eye, forward)) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        view::set_energy(&mut self.gpu, &self.game);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
@@ -165,6 +166,7 @@ impl Play {
         let frame = Frame {
             eye,
             forward,
+            up,
             seconds,
             landscape: &[],
             structures: &[],
