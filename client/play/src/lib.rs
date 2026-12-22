@@ -134,6 +134,8 @@ mod look_info;
 mod look_power;
 mod loose;
 mod loose_api;
+#[cfg(feature = "factory")]
+pub mod megabuild;
 mod models;
 mod openable;
 mod output;
@@ -207,6 +209,19 @@ mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod world_feed;
+#[cfg(feature = "factory")]
+pub use self::{
+    arrow_use::ARROW_ITEM,
+    conduits::{Conduits, LabelerAction},
+    containers::Containers,
+    fluid_pipes::FluidPipes,
+};
+#[cfg(feature = "vault")]
+pub use self::{
+    vault_cabinet::{CabinetPanel, CabinetSlot},
+    vault_craft::{CraftPreview, Pattern},
+    vault_drive::DriveSlot,
+};
 pub use actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
@@ -216,22 +231,14 @@ pub use actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
 };
-#[cfg(feature = "factory")]
-pub use arrow_use::ARROW_ITEM;
 pub use base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
-#[cfg(feature = "factory")]
-pub use conduits::{Conduits, LabelerAction};
-#[cfg(feature = "factory")]
-pub use containers::Containers;
 pub use creative::{held_mining_tool, is_weapon};
 pub use debug_probe::{unpack_light, LightLevels};
 pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds};
 pub use dropped::Dropped;
 pub use far_terrain::FarTerrain;
-#[cfg(feature = "factory")]
-pub use fluid_pipes::FluidPipes;
 pub use furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
@@ -288,12 +295,6 @@ pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]
-pub use vault_cabinet::{CabinetPanel, CabinetSlot};
-#[cfg(feature = "vault")]
-pub use vault_craft::{CraftPreview, Pattern};
-#[cfg(feature = "vault")]
 pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
-#[cfg(feature = "vault")]
-pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
