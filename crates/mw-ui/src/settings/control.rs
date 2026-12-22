@@ -58,6 +58,7 @@ impl Settings {
                 | Field::Glow
                 | Field::Upscale
                 | Field::UpscaleMethod
+                | Field::FrameGen
                 | Field::ShowFps
                 | Field::BushyLeaves
                 | Field::LookPanel
@@ -82,6 +83,7 @@ impl Settings {
             Field::Glow => self.glow = !self.glow,
             Field::Upscale => self.upscale.toggle(),
             Field::UpscaleMethod => self.upscale.toggle_method(),
+            Field::FrameGen => self.upscale.toggle_generate(),
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
@@ -170,6 +172,7 @@ impl Settings {
             | Field::RenderScale
             | Field::Upscale
             | Field::UpscaleMethod
+            | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
             | Field::UiBrightness => unreachable!("handled above"),
@@ -237,6 +240,7 @@ impl Settings {
             | Field::RenderScale
             | Field::Upscale
             | Field::UpscaleMethod
+            | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle
             | Field::UiBrightness => unreachable!("handled above"),

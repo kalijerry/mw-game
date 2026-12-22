@@ -4,10 +4,12 @@
 //! `MW_UPSCALE=own:67` 用自研的时域放大、每边按 67% 绘制，`general` 是通用的，比例 100 只抗锯齿；
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
-//! 站定后再拍 `路径.png`。
+//! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 
 use super::view;
 use glam::Vec3;
+use mw_graphics::framegen::Extrapolator;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
@@ -36,6 +38,12 @@ fn size() -> Result<[u32; 2], String> {
 
 /// 走动时每帧横移多少格、转多少度。
 const STRIDE: (f32, f32) = (0.06, 0.12);
+
+/// 走动时每帧转多少度。
+fn turn() -> f32 {
+    let set = std::env::var("MW_TURN").ok().and_then(|v| v.parse().ok());
+    set.unwrap_or(STRIDE.1)
+}
 /// 走动时最后存这么多帧。
 const KEPT: u32 = 4;
 /// 静止时先画这么多帧，历史攒满。
@@ -185,23 +193,45 @@ fn take(
     if steps > 0 {
         // 不带历史的画法只画要存的那几帧。
         let first = if temporal { steps } else { KEPT - 1 };
-        for left in (0..=first).rev() {
-            let file = tagged(path, &format!("-{left}"));
-            draw(
-                gpu,
-                at,
-                size,
-                (left as f32, SETTLED + 1 + left),
-                if left < KEPT { &file } else { path },
-            )?;
+        let generate = temporal && std::env::var_os("MW_FRAMEGEN").is_some();
+        if generate {
+            gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
+        }
+        walk(gpu, at, size, (first, 0.), path, "")?;
+        if generate {
+            gpu.remove_frame_generator();
+            walk(gpu, at, size, (first, 0.5), path, "-true")?;
         }
     }
     // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
     // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
     for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
-        draw(gpu, at, size, (0., ahead), path)?;
+        draw(gpu, at, size, (0., ahead as f32), path)?;
     }
-    draw(gpu, at, size, (0., 0), path)
+    draw(gpu, at, size, (0., 0.), path)
+}
+
+/// 走最后 `first` 帧，存下末尾几张，文件名后面加 `tag`；整条路往前挪 `shift` 帧。
+/// 装着生成器时推算的画面也存。
+fn walk(
+    gpu: &mut Renderer,
+    at: &VistaView,
+    size: [u32; 2],
+    (first, shift): (u32, f32),
+    path: &Path,
+    tag: &str,
+) -> Result<(), String> {
+    for left in (0..=first).rev() {
+        let file = tagged(path, &format!("-{left}{tag}"));
+        let kept = left < KEPT;
+        let ahead = (SETTLED + 1 + left) as f32 - shift;
+        let save = if kept { &file } else { path };
+        draw(gpu, at, size, (left as f32 - shift, ahead), save)?;
+        if kept && gpu.generating() {
+            gpu.save_generated(&tagged(path, &format!("-{left}-made")))?;
+        }
+    }
+    Ok(())
 }
 
 /// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的画面。风一直在吹，最后一张总在第 0 秒。
@@ -209,11 +239,11 @@ fn draw(
     gpu: &mut Renderer,
     at: &VistaView,
     size: [u32; 2],
-    (left, ahead): (f32, u32),
+    (left, ahead): (f32, f32),
     save: &Path,
 ) -> Result<(), String> {
     let look = mw_player::Look {
-        yaw: (at.yaw - STRIDE.1 * left).to_radians(),
+        yaw: (at.yaw - turn() * left).to_radians(),
         pitch: (at.pitch + tilt()).to_radians(),
     };
     let forward = look.direction();
@@ -228,7 +258,7 @@ fn draw(
         eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
         forward,
         up: Vec3::Y,
-        seconds: ahead as f32 / -60.,
+        seconds: ahead / -60.,
         landscape: &[],
         structures: &[],
         revision: 1,
