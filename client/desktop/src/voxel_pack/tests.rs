@@ -69,3 +69,12 @@ fn see_through_blocks_have_fitted_pick_boxes() {
         );
     }
 }
+
+#[test]
+fn only_an_explicit_modern_theme_is_modern() {
+    use super::declares_modern;
+    assert!(declares_modern(r#"{"ui_theme":"modern"}"#));
+    assert!(!declares_modern(r#"{"ui_theme":"classic"}"#));
+    assert!(!declares_modern(r#"{"id":"default"}"#));
+    assert!(!declares_modern("broken"));
+}
