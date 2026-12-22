@@ -31,6 +31,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod batches;
+mod bodies;
 mod bulk;
 mod cables;
 mod cooling;
@@ -65,6 +66,7 @@ pub mod industry_ore_later;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
+pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
 pub mod orders;
@@ -87,7 +89,8 @@ mod view;
 pub mod wind;
 
 pub use cables::{
-    BusBlock, CableKind, CableMap, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, CableKind, CableMap, GridHealth, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP,
+    TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};

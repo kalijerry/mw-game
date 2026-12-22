@@ -117,11 +117,7 @@ impl FactoryHost {
         self.state
             .tick_controllers(&self.mirror, &mut self.containers);
         let cooked = self.furnaces.write_back(server);
-        let locks = &server.locks;
-        self.tick_vault(dt, &|port, tank| {
-            let owner = locks.get(port).map_or(0, |a| a.owner());
-            locks.allows(tank, owner)
-        });
+        self.tick_vault(dt);
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
@@ -132,7 +128,9 @@ impl FactoryHost {
                 self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
             }
         }
-        Ok(back.touched | cooked)
+        // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
+        let moved = self.tick_vault_ports(dt, server);
+        Ok(back.touched || cooked || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
