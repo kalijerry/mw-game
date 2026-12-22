@@ -32,12 +32,12 @@ fn build(hall: &mut Hall) {
     hall.put(IN, "port_item_in");
     hall.put(WATER, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
-    hall.put(ENERGY, "port_energy_t3");
-    hall.put(CABLE, "cable_t3");
+    hall.put(ENERGY, "port_energy_t5");
+    hall.put(CABLE, "cable_t5");
     hall.put(SOURCE, "creative_source");
     hall.put(TERMINAL, "plant_terminal_wafer");
-    hall.put(BlockPos::new(3, 2, 3), "wafer_stepper_t3");
-    hall.put(BlockPos::new(4, 2, 3), "wafer_saw_t3");
+    hall.put(BlockPos::new(3, 2, 3), "wafer_stepper_t5");
+    hall.put(BlockPos::new(4, 2, 3), "wafer_saw_t5");
     hall.flush();
 }
 

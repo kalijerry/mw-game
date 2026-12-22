@@ -1,4 +1,6 @@
 //! 半导体厂：硅棒切成晶圆，晶圆光刻成芯片。数值都是暂定。
+//!
+//! 光刻从信息时代（5 档）起，三档设备依次做二、三、四代芯片。
 
 use super::{Plant, Step};
 
@@ -17,14 +19,12 @@ pub(super) const PLANT: Plant = Plant {
     clean: CLEAN,
     needs: &[],
     steps: &[
-        saw("wafer_saw_t3", 3, &[("wafer_g2", 1)]),
-        saw("wafer_saw_t4", 4, &[("wafer_g3", 1)]),
-        saw("wafer_saw_t5", 5, &[("wafer_g4", 1)]),
-        saw("wafer_saw_t6", 6, &[("wafer_g5", 1)]),
-        stepper("wafer_stepper_t3", 3, &[("wafer_g2", 1)], &[("chip_g2", 8)]),
-        stepper("wafer_stepper_t4", 4, &[("wafer_g3", 1)], &[("chip_g3", 8)]),
-        stepper("wafer_stepper_t5", 5, &[("wafer_g4", 1)], &[("chip_g4", 8)]),
-        stepper("wafer_stepper_t6", 6, &[("wafer_g5", 1)], &[("chip_g5", 8)]),
+        saw("wafer_saw_t5", 5, &[("wafer_g2", 1)]),
+        saw("wafer_saw_t6", 6, &[("wafer_g3", 1)]),
+        saw("wafer_saw_t7", 7, &[("wafer_g4", 1)]),
+        stepper("wafer_stepper_t5", 5, &[("wafer_g2", 1)], &[("chip_g2", 8)]),
+        stepper("wafer_stepper_t6", 6, &[("wafer_g3", 1)], &[("chip_g3", 8)]),
+        stepper("wafer_stepper_t7", 7, &[("wafer_g4", 1)], &[("chip_g4", 8)]),
     ],
 };
 
@@ -34,7 +34,7 @@ type Goods = &'static [(&'static str, u32)];
 const fn saw(block: &'static str, tier: u8, outputs: Goods) -> Step {
     Step {
         block,
-        recipe: tier as u32 - 1,
+        recipe: tier as u32 - 3,
         tier,
         inputs: &[("rod_silicon", 1)],
         fluids_in: &[],
@@ -50,7 +50,7 @@ const fn saw(block: &'static str, tier: u8, outputs: Goods) -> Step {
 const fn stepper(block: &'static str, tier: u8, inputs: Goods, outputs: Goods) -> Step {
     Step {
         block,
-        recipe: tier as u32 - 1,
+        recipe: tier as u32 - 3,
         tier,
         inputs,
         fluids_in: &[("distilled_water", 100)],
