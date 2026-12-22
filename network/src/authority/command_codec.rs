@@ -92,13 +92,48 @@ impl AuthorityCommand {
                 out.extend_from_slice(&actor_id.to_le_bytes());
                 Ok(out)
             }
+            Self::Boat { op, id, pos_mm } => {
+                let mut out = vec![21, *op];
+                out.extend_from_slice(&id.to_le_bytes());
+                put_pos(&mut out, pos_mm);
+                Ok(out)
+            }
+            Self::Vehicle { op, id, pos } => {
+                let mut out = vec![24, *op];
+                out.extend_from_slice(&id.to_le_bytes());
+                put_pos(&mut out, pos);
+                Ok(out)
+            }
+            Self::FeedHound { actor_id } => {
+                let mut out = vec![9];
+                out.extend_from_slice(&actor_id.to_le_bytes());
+                Ok(out)
+            }
             Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn => {
                 Ok(self.encode_life())
             }
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
+            Self::Interact { pos } => {
+                let mut out = vec![8];
+                put_pos(&mut out, pos);
+                Ok(out)
+            }
+            Self::Chip { pos, from } => Ok(super::circuit_chip::encode_command(pos, from)),
             Self::Factory { .. } => self.encode_factory(),
+            Self::Vault { pos, op } => {
+                let mut out = vec![20];
+                put_pos(&mut out, pos);
+                out.extend(op.encode());
+                Ok(out)
+            }
+            Self::Crew { post, order } => {
+                let mut out = vec![22];
+                put_pos(&mut out, post);
+                out.extend(order.encode());
+                Ok(out)
+            }
             Self::Intent { .. } => self.encode_intent(),
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
@@ -204,10 +239,53 @@ impl AuthorityCommand {
                     actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }
+            8 => {
+                ensure!(input.len() == 12, "bad interact command length");
+                Ok(Self::Interact {
+                    pos: read_pos(input)?,
+                })
+            }
+            9 => {
+                ensure!(input.len() == 8, "bad feed command length");
+                Ok(Self::FeedHound {
+                    actor_id: u64::from_le_bytes(input.try_into()?),
+                })
+            }
             10..=12 | 17 => Self::decode_life(tag, input),
             13..=16 => Self::decode_craft(tag, input),
             18 => Self::decode_factory(input),
             19 => Self::decode_intent(input),
+            20 => {
+                ensure!(input.len() > 12, "truncated vault command");
+                Ok(Self::Vault {
+                    pos: read_pos(&input[..12])?,
+                    op: mw_vault_host::VaultOp::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
+            21 => {
+                ensure!(input.len() == 21 && input[0] <= 5, "bad boat command");
+                Ok(Self::Boat {
+                    op: input[0],
+                    id: u64::from_le_bytes(input[1..9].try_into()?),
+                    pos_mm: read_pos(&input[9..])?,
+                })
+            }
+            22 => {
+                ensure!(input.len() > 12, "truncated crew command");
+                Ok(Self::Crew {
+                    post: read_pos(&input[..12])?,
+                    order: mw_crew::Order::decode(&input[12..]).map_err(anyhow::Error::msg)?,
+                })
+            }
+            24 => {
+                ensure!(input.len() == 17 && input[0] <= 3, "bad vehicle command");
+                Ok(Self::Vehicle {
+                    op: input[0],
+                    id: u32::from_le_bytes(input[1..5].try_into()?),
+                    pos: read_pos(&input[5..])?,
+                })
+            }
+            23 => super::circuit_chip::decode_command(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }

@@ -33,6 +33,12 @@ pub fn placeholder(key: &str) -> Clip {
 
 /// 同一个音效名的第 `variant` 个变体：噪声种子不同，听起来不单调。
 pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
+    if key == "horn" {
+        return horn();
+    }
+    if key == "bell" {
+        return bell();
+    }
     let (head, tail) = key.split_once('.').unwrap_or((key, ""));
     // 低通系数：越大越亮。
     let bright = match tail {
@@ -83,6 +89,57 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
                 0.0
             };
             (low * 1.6 + hum * 0.6) * env * 0.8
+        })
+        .collect();
+    Clip {
+        rate: RATE,
+        samples,
+    }
+}
+
+/// 蜂鸣器提示音：高低两个音各 0.25 秒，带一点奇次泛音，两头淡入淡出。
+fn horn() -> Clip {
+    let each = (0.25 * RATE as f32) as usize;
+    let samples = [660.0f32, 520.0]
+        .into_iter()
+        .flat_map(|f| {
+            (0..each).map(move |i| {
+                let t = i as f32 / each as f32;
+                let env = (t * 25.0).min(1.0) * ((1.0 - t) * 25.0).min(1.0);
+                let a = std::f32::consts::TAU * f * i as f32 / RATE as f32;
+                (a.sin() + (3.0 * a).sin() / 3.0) * env * 0.5
+            })
+        })
+        .collect();
+    Clip {
+        rate: RATE,
+        samples,
+    }
+}
+
+/// 钟声：几个不成整数倍的泛音，越高的散得越快。
+fn bell() -> Clip {
+    const PARTIALS: [(f32, f32); 6] = [
+        (0.5, 0.35),
+        (1.0, 1.0),
+        (1.2, 0.5),
+        (2.0, 0.6),
+        (2.7, 0.3),
+        (4.1, 0.2),
+    ];
+    let n = (3.2 * RATE as f32) as usize;
+    let samples = (0..n)
+        .map(|i| {
+            let t = i as f32 / RATE as f32;
+            let sum: f32 = PARTIALS
+                .iter()
+                .map(|(ratio, loud)| {
+                    let tone = (std::f32::consts::TAU * 330.0 * ratio * t).sin();
+                    tone * loud * (-t * (0.7 + 0.9 * ratio)).exp()
+                })
+                .sum();
+            let edge = (t * 400.0).min(1.0) * ((3.2 - t) * 8.0).min(1.0);
+            sum * edge * 0.3
         })
         .collect();
     Clip {

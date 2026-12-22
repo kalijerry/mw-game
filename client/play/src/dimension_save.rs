@@ -5,6 +5,8 @@
 //! 玩家所在维度写 `player.dimension`（只有不在主维度时才有，与玩家位置 `player` 记录相邻）。
 //! 只有主维度的世界不碰这些记录，字节与旧版相同。
 
+mod state_domains;
+
 use crate::dimension::DimensionInstance;
 use crate::dimension::DimensionTable;
 use crate::dimension_records::PlayerDims;
@@ -21,7 +23,7 @@ pub const PLAYER_DIMENSION: &str = "player.dimension";
 pub(crate) struct Encoded {
     disposals: Option<Vec<u8>>,
     locks: Option<Vec<u8>>,
-    chests: Vec<u8>,
+    chests: Vec<(mw_world::BlockPos, Vec<u8>)>,
     furnaces: Vec<u8>,
 }
 
@@ -33,16 +35,20 @@ impl DimensionInstance {
             disposals: (!base.disposals.is_empty())
                 .then(|| base.disposals.encode())
                 .transpose()?,
-            locks: (!base.chests.locks.is_empty())
-                .then(|| base.chests.locks.encode())
+            locks: (!base.locks.is_empty())
+                .then(|| base.locks.encode())
                 .transpose()?,
-            chests: crate::chests_save::encode(&base.chests)?,
+            chests: crate::chests_save::records(&base.chests)?,
             furnaces: crate::furnaces_save::encode(&base.furnaces, &base.items)?,
         })
     }
 
     /// 把本实例的状态域写进 `store` 当前作用域（主维度或某个额外维度），返回失败说明。
-    pub(crate) fn write_domains(&mut self, store: &mut DirStore, enc: &Encoded) -> Vec<String> {
+    pub(crate) fn write_domains(
+        &mut self,
+        store: &mut dyn StateStore,
+        enc: &Encoded,
+    ) -> Vec<String> {
         for (key, records) in [
             (mw_mod_containers::disposal::DISPOSAL_STATE, &enc.disposals),
             (mw_mod_containers::LOCKS_STATE, &enc.locks),
@@ -55,14 +61,36 @@ impl DimensionInstance {
                 return vec![format!("{key}：{e}")];
             }
         }
-        for (key, data) in [("chests", &enc.chests), ("furnaces", &enc.furnaces)] {
-            if let Err(e) = store.write_state(key, data) {
-                return vec![format!("{key}：{e}")];
-            }
+        if let Err(e) = mw_save::paged_entries::write_records(
+            store,
+            "chests",
+            crate::chests_save::VERSION,
+            &enc.chests,
+            &mut self.chest_pages,
+        ) {
+            return vec![format!("chests：{e}")];
+        }
+        if let Err(e) = store.write_state("furnaces", &enc.furnaces) {
+            return vec![format!("furnaces：{e}")];
         }
         let mut problems = self.simulation.save(store);
         if let Err(e) = self.actors.save(store) {
             problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
+        }
+        if let Err(e) = crate::casting::save(&self.casting, store) {
+            problems.push(format!("{}：{e}", mw_casting::DOMAIN));
+        }
+        if let Err(e) = crate::village::save(&self.village, store) {
+            problems.push(format!("{}：{e}", mw_village::DOMAIN));
+        }
+        if let Err(e) = self.circuit.save(store) {
+            problems.push(format!("{}：{e}", mw_circuit::DOMAIN));
+        }
+        if let Err(e) = self.spaces.save(store) {
+            problems.push(format!("{}：{e}", mw_space_store::DOMAIN));
+        }
+        if let Err(e) = self.works.save(store) {
+            problems.push(format!("works：{e}"));
         }
         if let Err(e) = self.physics.save(store) {
             problems.push(format!("{}：{e}", crate::physics_host::PHYSICS_DOMAIN));

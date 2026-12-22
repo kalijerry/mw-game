@@ -2,119 +2,96 @@
  "group": "industry-circuits",
  "entries": [
   {
-   "id": "base:cleanroom_controller_t3",
+   "id": "base:plant_terminal_wafer",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "wafer",
+    "min_cleanliness": 90
+   }
+  },
+  {
+   "id": "base:plant_filter_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "filter",
+    "purity_cap": 95,
+    "airflow": 500
+   }
+  },
+  {
+   "id": "base:plant_filter_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "filter",
+    "purity_cap": 99,
+    "airflow": 500
+   }
+  },
+  {
+   "id": "base:plant_filter_t3",
    "kind": "block",
    "tier": 3,
    "fields": {
-    "role": "controller",
-    "manages": [
-     "purity_rise_fall",
-     "yield_lock_at_start"
-    ],
-    "panel": "base:cleanroom_panel",
-    "door": "base:cleanroom_door",
-    "filter_slot": true,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ]
+    "role": "filter",
+    "purity_cap": 100,
+    "airflow": 500
    }
   },
   {
-   "id": "base:cleanroom_controller_t4",
-   "kind": "block",
-   "tier": 4,
-   "fields": {
-    "role": "controller",
-    "manages": [
-     "purity_rise_fall",
-     "yield_lock_at_start"
-    ],
-    "panel": "base:cleanroom_panel",
-    "door": "base:cleanroom_door",
-    "filter_slot": true,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ]
-   }
-  },
-  {
-   "id": "base:cleanroom_controller_t5",
+   "id": "base:wafer_saw_t5",
    "kind": "block",
    "tier": 5,
    "fields": {
-    "role": "controller",
-    "manages": [
-     "purity_rise_fall",
-     "yield_lock_at_start"
-    ],
-    "panel": "base:cleanroom_panel",
-    "door": "base:cleanroom_door",
-    "filter_slot": true,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ]
+    "role": "hall_device",
+    "cuts": "base:wafer_g2"
    }
   },
   {
-   "id": "base:cleanroom_controller_t6",
+   "id": "base:wafer_saw_t6",
    "kind": "block",
    "tier": 6,
    "fields": {
-    "role": "controller",
-    "manages": [
-     "purity_rise_fall",
-     "yield_lock_at_start"
-    ],
-    "panel": "base:cleanroom_panel",
-    "door": "base:cleanroom_door",
-    "filter_slot": true,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ]
+    "role": "hall_device",
+    "cuts": "base:wafer_g3"
+   }
+  },
+  {
+   "id": "base:wafer_saw_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "hall_device",
+    "cuts": "base:wafer_g4"
+   }
+  },
+  {
+   "id": "base:wafer_stepper_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g2"
+   }
+  },
+  {
+   "id": "base:wafer_stepper_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g3"
+   }
+  },
+  {
+   "id": "base:wafer_stepper_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:chip_g4"
    }
   },
   {
@@ -184,14 +161,14 @@
   {
    "id": "base:wafer_g2",
    "kind": "item",
-   "tier": 2,
+   "tier": 5,
    "fields": {
     "role": "component",
     "generation": 2,
     "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_saw",
       "inputs": [
        [
         "material:silicon",
@@ -211,14 +188,14 @@
   {
    "id": "base:wafer_g3",
    "kind": "item",
-   "tier": 3,
+   "tier": 6,
    "fields": {
     "role": "component",
     "generation": 3,
     "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_saw",
       "inputs": [
        [
         "material:silicon",
@@ -238,14 +215,14 @@
   {
    "id": "base:wafer_g4",
    "kind": "item",
-   "tier": 4,
+   "tier": 7,
    "fields": {
     "role": "component",
     "generation": 4,
     "cut_in": "clean room",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_saw",
       "inputs": [
        [
         "material:silicon",
@@ -263,36 +240,9 @@
    }
   },
   {
-   "id": "base:wafer_g5",
-   "kind": "item",
-   "tier": 5,
-   "fields": {
-    "role": "component",
-    "generation": 5,
-    "cut_in": "clean room",
-    "recipes": [
-     {
-      "machine": "cleanroom_controller",
-      "inputs": [
-       [
-        "material:silicon",
-        null
-       ]
-      ],
-      "outputs": [
-       [
-        "base:wafer_g5",
-        null
-       ]
-      ]
-     }
-    ]
-   }
-  },
-  {
    "id": "base:chip_g2",
    "kind": "item",
-   "tier": 2,
+   "tier": 5,
    "fields": {
     "role": "component",
     "generation": 2,
@@ -314,7 +264,7 @@
     "yield_locked": "at batch start",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_stepper",
       "inputs": [
        [
         "base:wafer_g2",
@@ -339,7 +289,7 @@
   {
    "id": "base:chip_g3",
    "kind": "item",
-   "tier": 3,
+   "tier": 6,
    "fields": {
     "role": "component",
     "generation": 3,
@@ -361,7 +311,7 @@
     "yield_locked": "at batch start",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_stepper",
       "inputs": [
        [
         "base:wafer_g3",
@@ -386,7 +336,7 @@
   {
    "id": "base:chip_g4",
    "kind": "item",
-   "tier": 4,
+   "tier": 7,
    "fields": {
     "role": "component",
     "generation": 4,
@@ -408,7 +358,7 @@
     "yield_locked": "at batch start",
     "recipes": [
      {
-      "machine": "cleanroom_controller",
+      "machine": "wafer_stepper",
       "inputs": [
        [
         "base:wafer_g4",
@@ -431,58 +381,150 @@
    }
   },
   {
-   "id": "base:chip_g5",
-   "kind": "item",
-   "tier": 5,
-   "fields": {
-    "role": "component",
-    "generation": 5,
-    "batch_chips": 8,
-    "yield_by_purity": [
-     {
-      "min_purity": 99,
-      "chips": 8
-     },
-     {
-      "min_purity": 95,
-      "chips": 7
-     },
-     {
-      "min_purity": 90,
-      "chips": 6
-     }
-    ],
-    "yield_locked": "at batch start",
-    "recipes": [
-     {
-      "machine": "cleanroom_controller",
-      "inputs": [
-       [
-        "base:wafer_g5",
-        null
-       ]
-      ],
-      "outputs": [
-       [
-        "base:chip_g5",
-        8
-       ],
-       [
-        "base:fines_silicon",
-        null
-       ]
-      ],
-      "fines_rule": "8 minus chips made"
-     }
-    ]
-   }
-  },
-  {
    "id": "base:discrete_part",
    "kind": "item",
    "fields": {
     "role": "component",
     "used_by": "generation 1 control board recipe"
+   }
+  },
+  {
+   "id": "base:plant_wall",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_roof",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_window_band",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_column",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_truss",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_siding",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_glass",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:plant_housing",
+   "kind": "block",
+   "fields": {
+    "role": "shell"
+   }
+  },
+  {
+   "id": "base:hot_steel",
+   "kind": "block",
+   "fields": {
+    "role": "product"
+   }
+  },
+  {
+   "id": "base:cooling_steel",
+   "kind": "block",
+   "fields": {
+    "role": "product"
+   }
+  },
+  {
+   "id": "base:plant_terminal_steel",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "steel"
+   }
+  },
+  {
+   "id": "base:plant_terminal_reactor",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "reactor"
+   }
+  },
+  {
+   "id": "base:plant_exhaust",
+   "kind": "block",
+   "fields": {
+    "role": "exhaust",
+    "amount": 1
+   }
+  },
+  {
+   "id": "base:steel_coke_oven_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:coke"
+   }
+  },
+  {
+   "id": "base:steel_blast_furnace_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "molten_iron"
+   }
+  },
+  {
+   "id": "base:steel_converter_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "molten_steel"
+   }
+  },
+  {
+   "id": "base:steel_strand_caster_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:ingot_steel"
+   }
+  },
+  {
+   "id": "base:steel_rolling_mill_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:plate_steel"
    }
   }
  ]

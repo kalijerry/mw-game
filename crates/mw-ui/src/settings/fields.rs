@@ -31,12 +31,34 @@ pub enum Field {
     MuteUnfocused,
     /// 垂直同步。
     Vsync,
+    /// 光影档位。
+    Shaders,
+    /// 材质包（下次进世界生效）。
+    BlockPack,
+    /// 蓬松树叶。
+    BushyLeaves,
+    /// 装饰草疏密。
+    GroundCover,
+    /// 高档光影的光晕与自动曝光。
+    Glow,
+    /// 最高档光影的景深。
+    DepthBlur,
+    /// 渲染比例。
+    RenderScale,
+    /// 时域超分开关。
+    Upscale,
+    /// 超分算法。
+    UpscaleMethod,
+    /// 超分锐化。
+    Sharpness,
     /// 帧率上限（0 为不限）。
     FpsCap,
     /// 显示帧率。
     ShowFps,
     /// 准星信息面板。
     LookPanel,
+    UiStyle,
+    UiBrightness,
     /// 物品高级提示。
     AdvancedTips,
     /// 开发者探针（重启生效）。
@@ -71,7 +93,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 31] = [
+pub const FIELDS: [(Field, &str); 43] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -86,9 +108,21 @@ pub const FIELDS: [(Field, &str); 31] = [
     (Field::AudioUi, "settings.field.audio_ui"),
     (Field::MuteUnfocused, "settings.field.mute_unfocused"),
     (Field::Vsync, "settings.field.vsync"),
+    (Field::Shaders, "settings.field.shaders"),
+    (Field::BlockPack, "settings.field.block_pack"),
+    (Field::BushyLeaves, "settings.field.bushy_leaves"),
+    (Field::GroundCover, "settings.field.ground_cover"),
+    (Field::Glow, "settings.field.glow"),
+    (Field::DepthBlur, "settings.field.depth_blur"),
+    (Field::RenderScale, "settings.field.render_scale"),
+    (Field::Upscale, "settings.field.upscale"),
+    (Field::UpscaleMethod, "settings.field.upscale_method"),
+    (Field::Sharpness, "settings.field.sharpness"),
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (Field::UiStyle, "settings.field.ui_style"),
+    (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
     (Field::DevProbe, "settings.field.dev_probe"),
     (Field::ThreadAuto, "settings.field.thread_auto"),

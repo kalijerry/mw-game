@@ -6,6 +6,7 @@ use glam::Vec3;
 fn draw_at(o: &Overlay, size: (f32, f32)) {
     let ctx = egui::Context::default();
     let info = HudInfo {
+        biome: "",
         pos: Vec3::new(0., 64., 0.),
         yaw: 0.,
         pitch: 0.,
@@ -14,6 +15,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         sprinting: false,
         speed: 0.,
         speed_scale: 1.,
+        cruise: None,
         loaded: 0,
         meshes: 0,
         notice: Some("提示"),

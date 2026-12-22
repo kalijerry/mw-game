@@ -8,7 +8,9 @@ use std::sync::Arc;
 use super::spread;
 use crate::block::BlockRegistry;
 use crate::chunk::Chunk;
-use crate::coords::{ChunkPos, CHUNK_VOLUME};
+use crate::coords::{BlockPos, ChunkPos, CHUNK_VOLUME};
+use crate::light_rows::LightRows;
+use crate::world::{BlockAccess, Light, World};
 use crate::world_share::SharedChunk;
 
 /// 一层 16×16 格的天光。
@@ -77,14 +79,47 @@ pub fn estimate_sky(
                 descend(chunk, registry, &mut sky, |_, _| {});
                 continue;
             };
-            let mut light = parts[i].light.as_deref().copied();
-            let cells = light.get_or_insert([0; CHUNK_VOLUME]);
+            let mut cells = [0u8; CHUNK_VOLUME];
+            if let Some(old) = &parts[i].light {
+                cells.iter_mut().zip(old.iter()).for_each(|(c, &v)| *c = v);
+            }
             descend(chunk, registry, &mut sky, |y, layer| {
                 for (cell, &level) in cells[y * 256..][..256].iter_mut().zip(layer) {
                     *cell = (*cell & 15) | ((*cell >> 4).max(level) << 4);
                 }
             });
-            parts[i].light = light.map(Arc::new);
+            parts[i].light = Some(Arc::new(LightRows::new(&cells)));
         }
+    }
+}
+
+impl World {
+    /// 单格光照，区块光照还没算完时天光改用直射估值（与 [`estimate_sky`] 同一套规则）。
+    ///
+    /// 生物、掉落物和按亮度判断的玩法读这个：[`BlockAccess::light`] 在算完之前给的是全黑，
+    /// 会和已经按估值画出来的地形对不上。
+    pub fn light_or_sky(&self, pos: BlockPos, registry: &dyn BlockRegistry) -> Light {
+        let mut light = self.light(pos);
+        if !self.light_settled(pos.chunk()) {
+            light.sky = light.sky.max(self.direct_sky(pos, registry));
+        }
+        light
+    }
+
+    /// 从已加载的最高处竖直照到 `pos` 的天光。缺的区块视为开阔天空。
+    fn direct_sky(&self, pos: BlockPos, registry: &dyn BlockRegistry) -> u8 {
+        let mut filters = Vec::new();
+        let mut at = pos;
+        while let Some(id) = self.block(at) {
+            if registry.is_opaque(id) {
+                return 0;
+            }
+            filters.push(registry.light_filter(id));
+            at.y += 1;
+        }
+        filters
+            .iter()
+            .rev()
+            .fold(15, |level, &f| spread(level, true, true, f))
     }
 }

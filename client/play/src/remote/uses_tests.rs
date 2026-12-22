@@ -119,10 +119,13 @@ fn only_food_counts_as_eating() {
 fn death_record_carries_position_and_relic() {
     let mut game = remote();
     game.apply_remote_spawn([2.5, 16., 3.5]);
-    let death = game.remote_death(Some([1, 2, 3]));
+    let death = game.remote_death(Some([1, 2, 3]), mw_vitals::DamageSource::Lava);
     assert_eq!(death.at, glam::Vec3::new(2.5, 16., 3.5));
     assert_eq!(death.relic, Some(BlockPos::new(1, 2, 3)));
-    assert_eq!(game.remote_death(None).relic, None);
+    assert_eq!(
+        game.remote_death(None, mw_vitals::DamageSource::Lava).relic,
+        None
+    );
 }
 
 fn hit(cell: [i32; 3], normal: [i32; 3]) -> mw_player::Hit {
@@ -203,4 +206,95 @@ fn using_a_card_only_asks_the_server_to_toggle_its_vacuum() {
         .set_vacuum_filter(at, Some(vec!["coal".into()]))
         .is_err());
     assert!(game.chest_at(at).is_none());
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn using_a_cutter_on_a_cable_only_asks_the_server() {
+    let mut game = remote();
+    let at = BlockPos::new(2, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(
+        at.local(),
+        game.registry.lookup("base:cable_t0").expect("电缆方块"),
+    );
+    game.apply_remote_chunk(at.chunk(), chunk);
+    let items = game.chests().items().clone();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let cutter = items.id("cable_cutter").unwrap();
+    inv.inv.set(0, Some(ItemStack::new(cutter, 1)));
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let hit = Some(mw_player::Hit {
+        cell: IVec3::new(2, 3, 3),
+        normal: IVec3::Y,
+        distance: 1.0,
+    });
+    assert!(!game.pick_remote_tool(false, hit, Some(&s)));
+    assert!(game.pick_remote_tool(true, hit, Some(&s)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::ToolUse { pos: [2, 3, 3] }]
+    );
+    assert_eq!(game.block(at), game.registry.lookup("base:cable_t0"));
+}
+
+#[test]
+#[cfg(feature = "factory")]
+fn right_click_on_a_state_block_asks_the_server_and_changes_nothing_locally() {
+    let mut game = remote();
+    let gate = game.registry.lookup("base:door_wood").unwrap();
+    let at = BlockPos::new(4, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), gate);
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    assert!(game.pick_remote_use(use_at(at)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::Interact { pos: [4, 3, 3] }]
+    );
+    assert_eq!(game.block(at), Some(gate), "不预测开合");
+}
+
+#[test]
+fn a_chip_asks_the_server_only_for_what_would_work() {
+    use mw_circuit::ChipSource;
+    let mut game = remote();
+    let mut chunk = Chunk::default();
+    let at = |x: i32| BlockPos::new(x, 3, 3);
+    for (x, name) in [
+        (1, "signal_pin:west"),
+        (2, "signal_inverter:west"),
+        (3, "signal_pin:west"),
+        (5, "signal_chip"),
+        (7, "signal_chip_on"),
+    ] {
+        let id = game.registry.lookup(&format!("base:{name}")).unwrap();
+        chunk.set(at(x).local(), id);
+    }
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    let mut notes = Vec::new();
+    let mut click = |game: &mut crate::VoxelGame, x| {
+        assert!(game.pick_remote_chip(at(x), &mut notes));
+        game.remote_use_cmds()
+    };
+    let ask = |from| RemoteCmd::Chip {
+        pos: [5, 3, 3],
+        from,
+    };
+    assert_eq!(click(&mut game, 5), [], "没选框也没拷贝，只提示");
+    // 没有朝外引脚的框不发给服务端。
+    game.build.select(at(2), at(2));
+    assert_eq!(click(&mut game, 5), []);
+    game.build.select(at(3), at(1));
+    let area = ChipSource::Area([3, 3, 3], [1, 3, 3]);
+    assert_eq!(click(&mut game, 5), [ask(area)]);
+    assert_eq!(click(&mut game, 7), [], "记住这片");
+    assert_eq!(click(&mut game, 5), [ask(ChipSource::Copy([7, 3, 3]))]);
+    assert_eq!(notes.len(), 5);
+    assert!(!game.pick_remote_chip(at(1), &mut notes));
 }

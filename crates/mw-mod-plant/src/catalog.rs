@@ -7,11 +7,13 @@ use mw_machine::Recipe;
 use mw_plant_hall::{Capability, HallType};
 use mw_world::BlockId;
 
-use crate::hall::PortKind;
+use crate::view::PortKind;
 
 /// 一种厂内设备。
 #[derive(Clone, Debug)]
 pub struct DeviceSpec {
+    /// 属于哪种厂房，值是 [`Catalog::halls`] 的下标；放在别种厂房里不算数。
+    pub hall: usize,
     /// 设备型号，同型号同配方合成一组。
     pub model: String,
     /// 配方；速度取第 0 档。

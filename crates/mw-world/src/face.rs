@@ -1,9 +1,12 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
 use crate::block::BlockId;
-use crate::block::BlockRegistry;
+use crate::block::{BlockRegistry, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face};
+use crate::cull::{FaceRows, Masks};
 use crate::face_buf::NeighborBuf;
+use crate::finish::{face_texture, MeshDetail};
+use crate::look::Look;
 use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 use crate::tint::TintField;
 use crate::world::{BlockAccess, Light};
@@ -36,7 +39,11 @@ pub struct Sampler<'a> {
     pub world: &'a dyn BlockAccess,
     pub registry: &'a dyn BlockRegistry,
     pub tint: TintField,
-    buf: NeighborBuf,
+    pub(crate) buf: NeighborBuf,
+    /// 邻域里各种方块的画法，下标为 `buf` 的代号。
+    pub(crate) looks: Vec<Look>,
+    pub(crate) masks: Masks,
+    detail: MeshDetail,
 }
 
 impl<'a> Sampler<'a> {
@@ -48,12 +55,23 @@ impl<'a> Sampler<'a> {
     ) -> Self {
         let tint = TintField::collect(world, registry, chunk);
         let buf = NeighborBuf::collect(world, chunk);
+        let looks: Vec<Look> = buf.ids().iter().map(|&b| Look::new(registry, b)).collect();
+        let masks = Masks::new(&buf, &looks);
         Sampler {
             world,
             registry,
             tint,
             buf,
+            looks,
+            masks,
+            detail: MeshDetail::default(),
         }
+    }
+
+    /// 换用别的细节选择。
+    pub fn with_detail(mut self, detail: MeshDetail) -> Self {
+        self.detail = detail;
+        self
     }
 }
 
@@ -75,12 +93,39 @@ impl Sampler<'_> {
         self.registry.is_opaque(self.block(p))
     }
 
+    /// 是不是开了叶簇画法的树叶。
+    #[inline]
+    pub(crate) fn is_bushy(&self, id: BlockId) -> bool {
+        self.registry
+            .def(id)
+            .is_some_and(|d| d.finish.bushy.is_some())
+    }
+
+    /// 本区块朝 `Face::ALL[fi]` 露出的全部整方块面，返回面数。
+    pub(crate) fn exposed(&self, fi: usize, out: &mut FaceRows) -> usize {
+        let hide = self.detail.bushy_leaves;
+        self.masks.exposed(&self.buf, &self.looks, fi, hide, out)
+    }
+
+    /// 邻域缓冲里下标为 `i` 的格子的光色。
+    #[inline]
+    pub(crate) fn tint_at(&self, i: usize) -> [u8; 3] {
+        if self.tint.is_plain() {
+            WHITE
+        } else {
+            self.tint.at(self.buf.pos(i))
+        }
+    }
+
     /// 方块 `pos` 的 `face` 面是否可见，可见则给出其属性。
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
         self.face_info_for(pos, self.block(pos), face)
     }
 
     /// 已知 `pos` 处方块编号 `id` 时计算 `face` 面属性，避免调用方重复查表。
+    ///
+    /// 这是逐格的参照写法。[`crate::GreedyMesher`] 批量算同样的结果，改规则时两处一起改，
+    /// `tests/greedy_reference_tests.rs` 会逐顶点核对。
     pub fn face_info_for(&self, pos: BlockPos, id: BlockId, face: Face) -> Option<FaceInfo> {
         let r = self.registry;
         if !r.is_visible(id) || r.is_partial(id) || r.fluid(id).is_some() {
@@ -88,6 +133,10 @@ impl Sampler<'_> {
         }
         let n = self.block(pos.neighbor(face));
         if r.face_occludes(n, face.opposite()) || (r.is_translucent(id) && n == id) {
+            return None;
+        }
+        // 树冠外层已被叶簇盖住，树叶之间的面看不见，不画可少填很多像素。
+        if self.detail.bushy_leaves && self.is_bushy(id) && self.is_bushy(n) {
             return None;
         }
         let mut flags = 0;
@@ -100,10 +149,9 @@ impl Sampler<'_> {
         if r.emission(id) > 0 {
             flags |= FLAG_EMISSIVE;
         }
-        let texture = r.def(id).map_or(0, |d| {
-            d.textures[Face::ALL.iter().position(|&f| f == face).unwrap()]
-        });
         let (nrm, u, v) = face.axes();
+        let below_front = || self.block(pos.offset([nrm[0], -1, nrm[2]]));
+        let texture = face_texture(r, id, face, below_front);
         let front = pos.offset(nrm);
         let front_opaque = self.opaque(front);
         let front_tint = self.tint.at(front);

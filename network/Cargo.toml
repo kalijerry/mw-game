@@ -2,7 +2,7 @@
 name = "mw-network"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.92"
 publish = false
 
 [workspace]
@@ -18,7 +18,10 @@ husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
+mw-camera = { path = "../crates/mw-camera" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
+mw-vault-host = { path = "../crates/mw-vault-host" }
+mw-rehearsal = { path = "../crates/mw-rehearsal" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }
 mw-pack-host = { path = "../apps/mw-pack-host" }
@@ -46,9 +49,12 @@ mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
+mw-ruins = { path = "../crates/mw-ruins" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
+mw-mod-blast = { path = "../crates/mw-mod-blast" }
+mw-mod-blocks = { path = "../crates/mw-mod-blocks" }
 mw-mod-drops = { path = "../crates/mw-mod-drops" }
 mw-items = { path = "../crates/mw-items" }
 mw-mod-player = { path = "../crates/mw-mod-player" }
@@ -62,6 +68,17 @@ mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
 mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
+mw-fleet = { path = "../crates/mw-fleet" }
+mw-motion = { path = "../crates/mw-motion" }
+mw-ring = { path = "../crates/mw-ring" }
+mw-space = { path = "../crates/mw-space" }
+mw-space-store = { path = "../crates/mw-space-store" }
+mw-space-walk = { path = "../crates/mw-space-walk" }
+mw-transport = { path = "../crates/mw-transport" }
+mw-command = { path = "../crates/mw-command" }
+mw-construct = { path = "../crates/mw-construct" }
+mw-crew = { path = "../crates/mw-crew" }
+mw-circuit = { path = "../crates/mw-circuit" }
 mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }

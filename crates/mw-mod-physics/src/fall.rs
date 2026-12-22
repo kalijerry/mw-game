@@ -43,12 +43,6 @@ pub(crate) struct FallQueue {
 }
 
 impl FallQueue {
-    /// 某格变了：它自己和上面一格要查重力，它自己和周围六格要查支撑。
-    pub(crate) fn notice(&mut self, pos: BlockPos) {
-        self.notice_gravity(pos);
-        self.notice_support(pos);
-    }
-
     fn notice_gravity(&mut self, pos: BlockPos) {
         self.gravity.insert(key(pos));
         self.gravity.insert(key(pos.offset([0, 1, 0])));
@@ -118,7 +112,7 @@ impl FallQueue {
                 continue;
             };
             if !supports(reg, under) {
-                cells.set(pos, AIR);
+                cells.set(pos, reg.submerged_in(block).unwrap_or(AIR));
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
                 self.notice_support(pos);

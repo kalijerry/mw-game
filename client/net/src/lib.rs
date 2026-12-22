@@ -7,12 +7,13 @@ mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
+pub use mw_network::authority::{Aboard, CargoMark, PlayerPose, VisiblePlayer};
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{CargoMark, PlayerPose, VisiblePlayer};
+pub use mw_network::authority::{VehicleAsk, VehicleFrame};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
@@ -73,10 +74,18 @@ mod cmd_life_tests;
 #[cfg(test)]
 mod cmd_tests;
 pub use cmd::SessionCmd;
+pub use mw_network::authority::{Carried, DraftNames, GearOp};
+pub use mw_network::authority::{PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp};
+pub use mw_network::authority::{
+    RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,
+};
+/// 一次存取最多的件数。
+pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 
 mod event;
 mod session_craft;
 mod session_life;
+mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {
@@ -91,8 +100,10 @@ pub(crate) enum WorkerMsg {
         line: String,
     },
     SetLoadedChunks(Vec<ChunkPos>),
+    RefreshChunks(Vec<ChunkPos>),
     QueryChest([i32; 3]),
     QueryMachine([i32; 3]),
+    QueryVault([i32; 3], Option<PlanAsk>),
     EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
     SetActorChunks(Vec<ChunkPos>),
     DisableActors,
@@ -104,6 +115,7 @@ pub(crate) enum WorkerMsg {
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
@@ -130,6 +142,7 @@ impl NetSession {
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -142,6 +155,7 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        vehicle_rx,
                     },
                 )
             })
@@ -149,6 +163,7 @@ impl NetSession {
         Self {
             source,
             pose,
+            vehicles,
             spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
@@ -212,6 +227,13 @@ impl NetSession {
     /// [`SessionEvent::MachineQueryFailed`] 回到 [`Self::poll_events`]。坐标须在已授权区块内。
     pub fn query_machine(&self, pos: [i32; 3]) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryMachine(pos));
+    }
+
+    /// 异步查询某坐标处库网终端的内容，结果以 [`SessionEvent::VaultContents`] 或
+    /// [`SessionEvent::VaultQueryFailed`] 回到 [`Self::poll_events`]。只保留最新一次请求。
+    /// `plan` 要求服务端顺带算一份下单计划。
+    pub fn query_vault(&self, pos: [i32; 3], plan: Option<PlanAsk>) {
+        let _ = self.cmd_tx.send(WorkerMsg::QueryVault(pos, plan));
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。

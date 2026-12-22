@@ -1,11 +1,13 @@
 //! 无损掉落可用前，所有逐格写入口都受同一保护。只有主动拆除能先把数据栈转入背包。
 use crate::chests::{Chest, SharedChest};
-use crate::furnaces::{Furnace, SharedFurnace, FURNACE_SLOTS};
+use crate::furnaces::FurnaceCell;
+use crate::furnaces::{SharedFurnace, FURNACE_SLOTS};
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock, Weak};
 
 /// 流送可能在分派事件之前驱逐整个区块。此时只能用本批最后一次写入来判断是否拆除了容器。
@@ -20,7 +22,7 @@ pub(crate) fn after_events(world: &World, events: &[WorldEvent], at: BlockPos) -
 
 enum Entry {
     Chest(Weak<RwLock<Chest>>),
-    Furnace(Weak<RwLock<Furnace>>),
+    Furnace(Weak<FurnaceCell>),
 }
 
 fn plain(stack: &ItemStack) -> bool {
@@ -28,7 +30,7 @@ fn plain(stack: &ItemStack) -> bool {
 }
 
 #[derive(Default, Clone)]
-pub(crate) struct Guards(Arc<RwLock<BTreeMap<BlockPos, Entry>>>);
+pub(crate) struct Guards(Arc<RwLock<BTreeMap<BlockPos, Entry>>>, Arc<AtomicBool>);
 impl Guards {
     pub fn install(&self, world: &mut World, locks: &mw_mod_containers::Locks) {
         let ports = locks.ports().clone();
@@ -36,6 +38,9 @@ impl Guards {
         world.set_edit_check(move |pos| {
             if ports.locked(pos) {
                 return false;
+            }
+            if guards.1.load(Ordering::Relaxed) {
+                return true;
             }
             let map = guards.0.read().unwrap_or_else(|e| e.into_inner());
             match map.get(&pos) {
@@ -53,6 +58,10 @@ impl Guards {
                 None => true,
             }
         });
+    }
+    /// 为真时内容会跟着方块一起搬走，不再核对箱子里有什么，只核对锁。
+    pub fn carrying(&self, on: bool) {
+        self.1.store(on, Ordering::Relaxed);
     }
     pub fn chest(&self, p: BlockPos, c: &SharedChest) {
         self.0
@@ -102,12 +111,19 @@ pub(crate) fn transfer(
     })
 }
 
+impl crate::dimension::DimensionInstance {
+    /// 让本维度的世界在写入容器格前核对锁和带数据的物品。每个维度各有一份世界，都要装。
+    pub(crate) fn install_container_guards(&mut self) {
+        let base = &self.simulation.state().base;
+        base.chests
+            .guards
+            .install(self.streamer.world_mut(), &base.locks);
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        let chests = &self.dim.simulation.state().base.chests;
-        chests
-            .guards
-            .install(self.dim.streamer.world_mut(), &chests.locks);
+        self.dim.install_container_guards();
         self
     }
 
@@ -118,7 +134,6 @@ impl VoxelGame {
     ) -> bool {
         let base = &self.dim.simulation.state().base;
         if base
-            .chests
             .locks
             .get([at.x, at.y, at.z])
             .is_some_and(|a| a.locked())

@@ -12,7 +12,7 @@ use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 /// 低于这个高度算掉出世界。基岩在 y≤0，留出余量。
-const VOID_Y: f32 = -32.0;
+pub(crate) const VOID_Y: f32 = -32.0;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
 pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {
@@ -53,6 +53,11 @@ pub(crate) struct Life {
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pub(crate) pending: Option<DamageSource>,
+    /// 戴着谐盾护符时的护盾。
+    #[cfg(feature = "factory")]
+    pub(crate) shield: Option<mw_packs::ShieldCharm>,
+    #[cfg(feature = "factory")]
+    pub(crate) nourish: Option<mw_packs::NourishCharm>,
 }
 
 impl Life {
@@ -65,6 +70,10 @@ impl Life {
             pending_notices: Vec::new(),
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
+            #[cfg(feature = "factory")]
+            shield: None,
+            #[cfg(feature = "factory")]
+            nourish: None,
         }
     }
 }

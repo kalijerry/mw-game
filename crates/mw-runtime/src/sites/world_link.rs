@@ -1,6 +1,5 @@
-//! 站点与世界之间的“请求—答复”接口：站点不碰世界，只把想读写的格子排成请求，
-//! 宿主取走执行，再用普通站点命令把结果答复回来。单机与服务端共用同一套文本命令，
-//! 服务端把写请求走自己的授权与交接日志，站点代码不变。
+//! 站点与世界之间的“请求—答复”接口：站点不碰世界，只把想读写的格子排成请求，宿主取走执行，再用普通站点命令答复。
+//! 单机与服务端共用同一套文本命令，服务端把写请求走自己的授权与交接日志，站点代码不变。
 //!
 //! 流程：站点在 `edit` 或 `advance` 里往自己的 [`Outbox`] 排请求，视图实现 [`WorldRequests`] 把它们露出来；
 //! 宿主按站点位置升序、编号升序逐条执行：
@@ -8,11 +7,12 @@
 //! - [`WorldRequest::Write`]：把相对位置的格子换成指定方块，答复命令 `done 编号 0|1`；
 //!   带 `expect` 时原方块必须与之相同才写（防止别人已改过），不符答复 `0`。
 //!
-//! 站点用 [`Outbox::take_read`] 与 [`Outbox::take_write`] 认领答复，编号不对或重复答复都报错、不改状态。
-//! 请求随站点存档（[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；
-//! 写请求可能已经执行但答复丢了，所以写请求必须带 `expect`，重复执行时原方块不符，自然答复失败，不会写两次。
+//! 站点用 [`Outbox::take_read`] 与 [`Outbox::take_write`] 认领答复，编号不对或重复答复都报错、不改状态。请求随站点存档
+//! （[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；写请求可能已执行而答复丢失，
+//! 所以必须带 `expect`：重复执行时原方块不符，答复失败，不会写两次。
 
-use crate::sites::parse;
+use crate::sites::{parse, SiteViews};
+use crate::BlockPos;
 
 /// 一条世界请求。位置都是相对站点所在格的偏移。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,10 +48,37 @@ pub trait WorldRequests {
     fn world_requests(&self) -> Vec<WorldRequest>;
 }
 
+/// 从运行时世界里取出某个站点系统挂着的请求，按站点位置升序。
+pub type CollectRequests = fn(&crate::World) -> Vec<(BlockPos, Vec<WorldRequest>)>;
+
+/// [`CollectRequests`] 的通用实现：`V` 是该站点的视图类型。
+pub fn collect<V: WorldRequests + Send + Sync + 'static>(
+    world: &crate::World,
+) -> Vec<(BlockPos, Vec<WorldRequest>)> {
+    let Some((_, views)) = world.snapshot::<SiteViews<V>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .map(|(p, v)| (*p, v.world_requests()))
+        .filter(|(_, r)| !r.is_empty())
+        .collect()
+}
+
 /// 视图实现它，宿主据此把当前是否下雨告诉关心天气的站点（只读，命令 `rain 0|1`）。
 pub trait RainAware {
     /// 站点上次听到的下雨状态；不关心天气返回 `None`。
     fn rain_seen(&self) -> Option<bool>;
+}
+
+/// 视图实现它，宿主据此把站点做出的东西搬进出货盘（命令 `unload 物品 件数`）。
+pub trait Stocked {
+    /// 现在可以交出的物品名（不带 `base:`）与件数，顺序固定。
+    fn stock(&self) -> Vec<(String, u64)>;
+    /// 还能从玩家背包收几件这种物品（命令 `store 物品 件数`）；默认不收。
+    fn accepts(&self, _item: &str) -> u64 {
+        0
+    }
 }
 
 /// 站点自己的请求箱：排请求、认领答复、随存档。

@@ -30,7 +30,15 @@ fn setup() -> (ItemRegistry, RecipeRegistry, Registry, Content) {
 #[test]
 fn every_first_tier_item_is_reachable_from_raw_resources() {
     let (items, recipes, _, _) = setup();
-    let raw = ["log", "cobble", "sand", "coal", "copper_ore", "iron_ore"];
+    let raw = [
+        "log",
+        "cobble",
+        "sand",
+        "coal",
+        "copper_ore",
+        "iron_ore",
+        "zinc_ore",
+    ];
     let mut have: BTreeSet<_> = raw.iter().map(|k| items.id(k).unwrap()).collect();
     loop {
         let before = have.len();
@@ -64,7 +72,6 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
         "iron_plate",
         "cable",
         "crusher",
-        "battery",
         "iron_rod",
         "copper_rod",
         "iron_tube",
@@ -84,8 +91,9 @@ fn machine_recipes_have_whole_power() {
     let (items, _, blocks, content) = setup();
     let crusher = blocks.lookup("base:crusher").unwrap();
     let rs = content.recipes_for(crusher);
-    // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_）。
-    assert_eq!(rs.len(), 3 + 140);
+    // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_），
+    // 以及原料来源的 4 条（煤、硫矿、石英、树脂藤出粉）。
+    assert_eq!(rs.len(), 3 + 140 + 4);
     assert!(rs.iter().all(|r| r.modes[0].power == 20));
     let copper = items.id("copper_ore").unwrap().0;
     let r = rs.iter().find(|r| r.inputs == [(copper, 2)]).unwrap();
@@ -250,10 +258,12 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     // 后期分组的 145 个新壳（147 减去已在旧表的 2 个）也走装配机。
     // 其中合金炉 2 至 5 档 4 台走工作台升级，所以减 4；混合机与离心机 3 至 4 档 4 台同样走工作台升级，再减 4。
     // 创造电源不给配方，再减 1。
-    // 四种组件七档各一条装配机配方，再加首件菌种样本 1 条。
+    // 四种组件七档各一条装配机配方（二至四档机壳改走流体配方，少 3 条），再加首件菌种样本 1 条。
     assert_eq!(
         rs.len(),
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 + 1
+        // 厂房化：28 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
+        // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。再 -3：水车和风车改在工作台做。
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 28 - 4 + 3 + 1 - 3
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs

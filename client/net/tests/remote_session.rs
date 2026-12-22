@@ -86,11 +86,13 @@ where
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
                 SessionEvent::Wildlife(_) => "Wildlife".into(),
-                SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.len()),
+                SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
+                SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.cargo.len()),
                 SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),
                 SessionEvent::Died { seq, .. } => format!("Died({seq})"),
+                SessionEvent::Vitals { .. } => "Vitals".to_owned(),
                 SessionEvent::ChestContents { pos, revision, .. } => {
                     format!("ChestContents({pos:?}, {revision})")
                 }
@@ -101,6 +103,8 @@ where
                 SessionEvent::MachineQueryFailed { pos, .. } => {
                     format!("MachineQueryFailed({pos:?})")
                 }
+                SessionEvent::VaultContents { pos, .. } => format!("VaultContents({pos:?})"),
+                SessionEvent::VaultQueryFailed { pos, .. } => format!("VaultQueryFailed({pos:?})"),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")

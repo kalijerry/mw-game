@@ -42,15 +42,22 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     pub(crate) ops: u64,
     dismantled: Vec<Dismantled>,
+    pub(crate) world: crate::world_pump::WorldState,
     /// 读档失败的原因。非空时宿主停用，存档时不写任何域，原数据原样保留。
     pub(crate) blocked: Option<String>,
     /// 绑定方块所在的状态族：按变体序号排列，只记有朝向等状态的方块。
     pub(crate) families: Vec<Vec<BlockId>>,
     pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
+    pub(crate) writers: Vec<crate::world_pump::Writer>,
     pub(crate) crafts: Vec<crate::craft_pump::CraftWatch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
+    pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
+    pub(crate) powers: Vec<crate::site_power::PowerWatch>,
+    pub(crate) supplies: Vec<crate::site_supply::SupplyWatch>,
+    pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
+    pub(crate) spilled: Vec<mw_machine::Dropped>,
 }
 
 impl SiteHost {
@@ -86,13 +93,20 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            world: crate::world_pump::WorldState::new(registry),
             blocked: None,
             families,
             resolver: None,
             watches: Vec::new(),
+            writers: Vec::new(),
             crafts: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
+            stocks: Vec::new(),
+            powers: Vec::new(),
+            supplies: Vec::new(),
+            trays: Default::default(),
+            spilled: Vec::new(),
         })
     }
 
@@ -175,6 +189,7 @@ impl SiteHost {
                     if old != new && !self.same_family(old, new) =>
                 {
                     if let Some(b) = self.binding(old) {
+                        self.spill(pos);
                         match self.command(b.target, "dismantle", pos, "") {
                             Ok(receipt) => self.dismantled.push(Dismantled {
                                 target: b.target,
@@ -249,18 +264,5 @@ impl SiteHost {
     /// 读某个站点系统的快照类型，例如各站点的视图表。
     pub fn snapshot<S: Send + Sync + 'static>(&self) -> Option<&S> {
         self.sim.snapshot::<S>().map(|(_, s)| s)
-    }
-}
-
-impl crate::FactoryState {
-    /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
-    pub fn install_sites(
-        &mut self,
-        modules: &ModuleSet,
-        bindings: &[SiteBinding],
-        registry: &Registry,
-    ) -> Result<(), String> {
-        self.sites = Some(SiteHost::new(modules, bindings, registry)?);
-        Ok(())
     }
 }

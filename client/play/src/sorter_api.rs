@@ -4,6 +4,9 @@
 //! 单机与联机共用同一套文本。
 
 use crate::game::VoxelGame;
+
+/// 面件与直插方块设置窗口的会话入口。
+pub mod cover;
 use mw_world::{BlockPos, BlockRegistry};
 
 const NEIGHBOURS: [[i32; 3]; 6] = [
@@ -52,9 +55,18 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
+    /// 这一格是不是工厂控制器：右键开程序窗口。
+    pub fn is_controller(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:controller")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
     pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
         self.is_route_node(p)
+            || self.is_controller(p)
             || self.is_filter_pipe(p)
+            || self.inline_device(p).is_some()
             || self
                 .registry()
                 .lookup("base:pipe_sorter")

@@ -18,7 +18,7 @@ use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::BlockPos;
 
-const WRITER: u64 = u64::MAX - 2;
+const WRITER: u64 = crate::authority::writers::VACUUM;
 
 fn full(chest: &Chest) -> bool {
     chest
@@ -163,6 +163,7 @@ impl AuthorityState {
                 terrain: &terrain,
                 containers: &draft,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             };
             request.drop_id = id;
             let Ok(done) = run_vacuum(&views, &request) else {

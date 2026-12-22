@@ -208,12 +208,14 @@ impl Worker {
             Ok((_transport, how, view)) => {
                 if how != Transfer::Unchanged {
                     let scene = view.scene();
+                    self.source.set_water_tones(pos, scene.tones);
                     self.source.insert_cached(pos, &scene.chunk);
                     self.emit(SessionEvent::ChunkUpdated {
                         pos,
                         revision: scene.revision,
                         chunk: scene.chunk.clone(),
                         drops: view.drops().collect(),
+                        beams: view.beam_cores().collect(),
                     });
                 }
                 self.views.insert(pos, view);

@@ -95,7 +95,7 @@ fn finish(
     })
 }
 
-type Done = (Vec<u8>, Option<mw_actions::HandoffKind>);
+pub(super) type Done = (Vec<u8>, Option<mw_actions::HandoffKind>);
 
 /// 一条请求：快照、核对、按操作表提交。通过则同时返回被改写的方块坐标。
 fn exec(
@@ -108,6 +108,9 @@ fn exec(
     now_ms: u64,
 ) -> Result<(Done, Vec<BlockPos>), Reject> {
     let action = req.action;
+    if let Some(done) = super::aboard::exec(p, f, players, specs, action, (seq, now_ms)) {
+        return done.map(|d| (d, Vec::new()));
+    }
     let eye = f.eye;
     let center = [
         eye.x.floor() as i32,
@@ -153,11 +156,10 @@ fn exec(
         Some(pos) => {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             open_boxes(
-                &mut p.base.chests,
-                &mut p.base.furnaces,
+                (&mut p.base.chests, &mut p.base.furnaces),
                 world,
                 &items,
-                at,
+                (at, pos),
                 create,
             )
         }
@@ -175,18 +177,25 @@ fn exec(
         expect: Vec::new(),
     };
     // 单机容器视图只装一个箱子。权限表在动作期间整体借出，避免复制名单。
-    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+    std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     let outcome = {
+        #[cfg(feature = "factory")]
+        let rules = super::place_rules::rules(p.factory.as_ref());
+        #[cfg(feature = "factory")]
+        let gate = rules.as_ref();
+        #[cfg(not(feature = "factory"))]
+        let gate = mw_runtime::action::OpenGate;
         let views = BaseViews {
             player: &*players,
             terrain: &snap,
             containers: &boxes,
             drops: p.base.loose.all(),
+            gate: &gate,
         };
         match run_base(&views, &request) {
             Ok(out) => out,
             Err(e) => {
-                std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+                std::mem::swap(&mut boxes.locks, &mut p.base.locks);
                 return Err(e);
             }
         }
@@ -231,7 +240,7 @@ fn exec(
     if let Some(pos) = box_pos {
         p.base.disposals.set(pos, boxes.disposals.get(pos).cloned());
     }
-    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+    std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     if writer.refused > 0 {
         eprintln!("动作钩子：世界拒绝了 {} 格已核对的写入", writer.refused);
     }

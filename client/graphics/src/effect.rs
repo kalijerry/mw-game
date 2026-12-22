@@ -1,0 +1,129 @@
+//! 附加通道接口：渲染器之外的模块在固定的几处插进自己的绘制。默认没有装任何通道。
+//!
+//! 一帧里依次经过：[`SceneEffect::prepare`]（主通道之前）、[`SceneEffect::light`]（最高档打光之前）、[`SceneEffect::draw`]（不透明之后、
+//! 天空之前，在场景通道里）、[`SceneEffect::record`]（场景全部画完之后）。用不到的不必实现。
+use crate::Renderer;
+use glam::{Mat4, Vec3};
+use mw_scene::voxel::daylight::Daylight;
+use std::ops::Deref;
+use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, RenderPass, TextureFormat, TextureView};
+
+/// 一帧里不变的相机、光照和输出格式。
+#[derive(Clone, Copy, Debug)]
+pub struct FrameInputs {
+    pub format: TextureFormat,
+    /// 颜色是线性亮度（高档泛光路径）还是显示编码。
+    pub linear: bool,
+    /// 场景通道里颜色和深度的采样数。
+    pub samples: u32,
+    pub size: [u32; 2],
+    /// 实际绘制用的视图投影矩阵。
+    pub view_proj: Mat4,
+    pub eye: Vec3,
+    /// 指向太阳的单位向量。
+    pub sun: Vec3,
+    /// 白天亮度，0 到 1。
+    pub daylight: f32,
+}
+
+/// 一帧场景通道画完后能拿到的东西。[`FrameInputs`] 的字段可以直接取。
+pub struct SceneInputs<'a> {
+    pub frame: FrameInputs,
+    /// 单采样的场景颜色，可作渲染目标叠加。
+    pub color: &'a TextureView,
+    /// 场景深度，采样数见 [`FrameInputs::samples`]。
+    pub depth: &'a TextureView,
+}
+
+impl Deref for SceneInputs<'_> {
+    type Target = FrameInputs;
+
+    fn deref(&self) -> &FrameInputs {
+        &self.frame
+    }
+}
+
+/// 最高档的几何贴图，都是绘制尺寸、单采样。格式见 `voxel/deferred.rs`。
+pub struct GeometryInputs<'a> {
+    pub frame: FrameInputs,
+    pub depth: &'a TextureView,
+    /// 显示空间的颜色，线性亮度取它的 2.2 次方。
+    pub albedo: &'a TextureView,
+    /// xy 折成正方形的法线，z 遮蔽。
+    pub shape: &'a TextureView,
+    /// 天光、方块光、发光、透光。
+    pub light: &'a TextureView,
+    /// 光滑度、金属。
+    pub material: &'a TextureView,
+    /// 太阳、月亮和天空这一刻各来多少光。打光、间接光和远景都用它，颜色才一致。
+    pub daylight: &'a Daylight,
+}
+
+/// 附加通道的实现方。
+pub trait SceneEffect {
+    /// 主通道之前：上传数据、做计算、备好 [`Self::draw`] 要的管线。
+    fn prepare(
+        &mut self,
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _frame: &FrameInputs,
+    ) {
+    }
+
+    /// 几何贴图画完、打光之前，只有最高档会调用。间接光、灯影这类当帧要用的光照在这里算。
+    fn light(
+        &mut self,
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _geometry: &GeometryInputs<'_>,
+    ) {
+    }
+
+    /// 本帧 [`Self::light`] 备好的间接受光贴图：半分辨率、`Rgba16Float`，rgb 是线性的间接受光
+    /// （不含本表面颜色），a 是那个点沿视线方向的格数，0 表示没有。打光着色器按深度放大它。
+    fn indirect(&self) -> Option<&TextureView> {
+        None
+    }
+
+    /// 画进场景通道，在不透明物体之后、天空之前。可以写深度，之后的天空、水和雾会认它。
+    /// 管线的颜色格式和采样数照 [`FrameInputs`]，深度格式是 [`DEPTH`](crate::DEPTH)，近处为 0。
+    /// 绑定组和顶点缓冲不必还原。
+    fn draw(&self, _pass: &mut RenderPass<'_>) {}
+
+    /// 场景全部画完之后，往场景颜色上叠加。
+    fn record(
+        &mut self,
+        _device: &Device,
+        _queue: &Queue,
+        _encoder: &mut CommandEncoder,
+        _scene: &SceneInputs<'_>,
+    ) {
+    }
+}
+
+impl Renderer {
+    /// 按名字装上附加通道，同名的换掉。多个通道按装上的先后顺序画。
+    /// 创建时显卡报错就返回原因，照原样画。
+    pub fn set_scene_effect(
+        &mut self,
+        name: &'static str,
+        make: impl FnOnce(&Device) -> Box<dyn SceneEffect>,
+    ) -> Result<(), String> {
+        let device = &self.screen.device;
+        let validation = device.push_error_scope(ErrorFilter::Validation);
+        let effect = make(device);
+        if let Some(e) = pollster::block_on(validation.pop()) {
+            return Err(e.to_string());
+        }
+        self.remove_scene_effect(name);
+        self.effects.push((name, effect));
+        Ok(())
+    }
+
+    /// 撤掉这个名字的附加通道。
+    pub fn remove_scene_effect(&mut self, name: &str) {
+        self.effects.retain(|(n, _)| *n != name);
+    }
+}

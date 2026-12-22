@@ -40,6 +40,8 @@ const CONNECTORS: &[Spec] = &[
     spec("cable_t0", Look::Cube, true, false, false),
     spec("pipe", Look::Cube, true, false, false),
     spec("fluid_pipe", Look::Cube, true, false, false),
+    spec("drive_shaft", Look::Cube, true, false, false),
+    spec("gearbox", Look::Cube, true, false, false),
     spec("pipe_t0", Look::Cube, true, false, false),
     spec("pipe_t1", Look::Cube, true, false, false),
     spec("pipe_t2", Look::Cube, true, false, false),
@@ -152,7 +154,7 @@ fn register_group(
         {
             (def.emission, def.emission_color) = (level, color);
         }
-        ids.push(reg.register(def)?);
+        ids.push(crate::machine_bodies::register_machine(reg, def)?);
     }
     Ok(())
 }

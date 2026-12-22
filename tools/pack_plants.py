@@ -13,8 +13,17 @@ from PIL import Image, ImageChops
 from pack_canvas import Canvas
 from pack_palette import RAMPS, h
 
-LEAF, VINE, FROST, TEAL = RAMPS["leaf"], RAMPS["vine"], RAMPS["frost"], RAMPS["teal"]
+LEAF, VINE, FROST, TEAL = RAMPS["herb"], RAMPS["vine"], RAMPS["frost"], RAMPS["teal"]
 BARK, WOOD, SAND = RAMPS["bark"], RAMPS["wood"], RAMPS["sand"]
+EMBER = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
+_GOLD, _WHITE = RAMPS["amber"], RAMPS["snow"]
+UNDER_PETALS = 1.75  # painted heads stay a little smaller than the petals set around them, see pack_petals
+# Flowers with one blossom on a stem: petal ramp, center color, seed.
+BLOOMS = {
+    "bloom_gold": (_GOLD, _GOLD[4], 520), "bloom_blue": (RAMPS["water"], _WHITE[4], 521), "bloom_white": (_WHITE, _GOLD[3], 522),
+    "bloom_violet": (RAMPS["violet"], _GOLD[4], 523), "bog_flower": (RAMPS["violet"], _WHITE[4], 527),
+    "bloom_red": (EMBER, _GOLD[4], 528),
+}
 
 
 class Cutout(Canvas):
@@ -88,13 +97,13 @@ def head(c, cx, cy, petals, center, r=2.1):
     ellipse(c, cx, cy, r * 0.38, r * 0.38, center)
 
 
-def bloom(size, petals, center, seed):
+def bloom(size, petals, center, seed, r=2.1):
     c = Cutout(size)
     tuft(c, [3, 12.5], [11, 12], LEAF, 1.2, seed, 1.4)
     tx, ty = stem(c, 8, 4 + seed % 3)
     blade(c, 8, 12, LEAF, -2.4, 1.6, 14)
     blade(c, 8, 11, LEAF, 2.6, 1.6, 13)
-    head(c, tx, ty, petals, center)
+    head(c, tx, ty, petals, center, r)
     return c.image()
 
 
@@ -243,21 +252,47 @@ def cactus_flower(size):
     return c.image()
 
 
+def spikes(size, buds, wide=1.0):
+    """Three spikes of small buds on thin stems."""
+    c = Cutout(size)
+    for x, top, lean in ((4, 4, -0.5), (8, 1.5, 0.2), (12, 5, 0.6)):
+        stem(c, x, top + 3, lean)
+        for i in range(5):
+            y = top + i * 1.5
+            ellipse(c, x + (i % 2 - 0.5) * 1.4, y, 1.3 * wide, 1.1, buds[4 if i < 2 else 3 if i < 4 else 2])
+    return c.image()
+
+
+def leaf_vine(size):
+    """Two hanging strands with small leaves."""
+    c = Cutout(size)
+    for x, sway, end in ((5, 1.2, 16), (11, -1.0, 13)):
+        c.line((x, 0), (x + sway, end * 0.5), 0.8, VINE[1])
+        c.line((x + sway, end * 0.5), (x, end), 0.8, VINE[1])
+        for i in range(int(end / 2.6)):
+            y = 1.5 + i * 2.6
+            side = 1 if i % 2 else -1
+            ellipse(c, x + side * 1.6 + sway * 0.4, y, 1.5, 0.9, VINE[3 if i % 3 else 4])
+    return c.image()
+
+
+def sea_grass(size):
+    c = Cutout(size)
+    for x, top, sway, shade in ((3, 6, 1.4, 2), (6, 2, -1.6, 3), (9, 4, 1.8, 1), (12, 1, -1.2, 2), (13, 8, 1.0, 3)):
+        c.line((x, 16), (x + sway, (16 + top) / 2), 1.1, VINE[shade])
+        c.line((x + sway, (16 + top) / 2), (x - sway * 0.5, top), 0.9, VINE[min(shade + 1, 4)])
+    return c.image()
+
+
 def plant_tiles(size):
-    gold, blue, white, violet = RAMPS["amber"], RAMPS["water"], RAMPS["snow"], RAMPS["violet"]
-    ember = [(74, 20, 24, 255), (138, 42, 40, 255), (200, 72, 60, 255), (240, 122, 90, 255), (255, 200, 168, 255)]
     ice = [(90, 136, 184, 255), (120, 168, 208, 255), (156, 202, 228, 255), (196, 228, 242, 255), (234, 248, 255, 255)]
     return {
-        "tall_grass": tall_grass(size), "grass_tuft": grass_tuft(size),
-        "bloom_gold": bloom(size, gold, gold[4], 520), "bloom_blue": bloom(size, blue, white[4], 521),
-        "bloom_white": bloom(size, white, gold[3], 522), "bloom_violet": bloom(size, violet, gold[4], 523),
-        "bog_flower": bloom(size, violet, white[4], 527),
-        "fern": fern(size), "glow_fern": fern(size, TEAL),
-        "shroom_brown": shroom(size, WOOD, SAND), "shroom_red": shroom(size, ember, SAND),
-        "shroom_pale": shroom(size, RAMPS["quartz"], SAND),
-        "needle_shrub": needle_shrub(size), "pine_sprout": pine_sprout(size),
+        **{name: bloom(size, *look, UNDER_PETALS) for name, look in BLOOMS.items()},
+        "tall_grass": tall_grass(size), "grass_tuft": grass_tuft(size), "fern": fern(size), "glow_fern": fern(size, TEAL),
+        "shroom_brown": shroom(size, WOOD, SAND), "shroom_red": shroom(size, EMBER, SAND),
+        "shroom_pale": shroom(size, RAMPS["quartz"], SAND), "needle_shrub": needle_shrub(size), "pine_sprout": pine_sprout(size),
         "snow_tuft": snow_tuft(size), "ice_bloom": ice_bloom(size, ice),
-        "reed": reed(size), "cattail": cattail(size), "spore_bulb": spore_bulb(size),
-        "dry_bush": dry_bush(size), "thorn_shrub": dry_bush(size, 506, True),
+        "reed": reed(size), "cattail": cattail(size), "spore_bulb": spore_bulb(size), "dry_bush": dry_bush(size), "thorn_shrub": dry_bush(size, 506, True),
         "dry_tuft": grass_tuft(size, SAND, 508), "cactus_flower": cactus_flower(size),
+        "lavender": spikes(size, RAMPS["violet"]), "bloom_pink": spikes(size, RAMPS["coral"], 1.1), "leaf_vine": leaf_vine(size), "sea_grass": sea_grass(size),
     }

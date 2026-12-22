@@ -33,6 +33,11 @@ pub(crate) fn check_player(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let (_, key) = held_block(views, player, hand)?;
+    if !views.creative(player) {
+        if let Some(why) = views.gate.blocked(player, &key.item) {
+            return Err(Reject::Invalid(why));
+        }
+    }
     // 创造模式放置不扣料，仍要核对手持物可放置。
     let ops = if views.creative(player) {
         Vec::new()
@@ -47,7 +52,7 @@ pub(crate) fn check_player(
 pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
     player: u64,
-    target: [i32; 3],
+    clicked: [i32; 3],
     (hand, face, look): (u8, u8, u8),
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
@@ -56,10 +61,20 @@ pub(crate) fn check_terrain(
         .terrain
         .placed_variant(block, face, look)
         .ok_or(Reject::Invalid("放置朝向无效"))?;
-    let intent = TerrainIntent::Place {
-        pos: target,
-        block,
-        expect: None,
+    // 点在同种半砖空着的那半边上就叠在原格，否则放进相邻格。
+    let intent = if views.terrain.stacked(clicked, face, block).is_some() {
+        TerrainIntent::Stack {
+            pos: clicked,
+            face,
+            block,
+            expect: None,
+        }
+    } else {
+        TerrainIntent::Place {
+            pos: offset(clicked, face)?,
+            block,
+            expect: None,
+        }
     };
     let checked = TerrainDomain::check(views.terrain, &intent)?;
     plans.terrain = Some(checked.plan.clone());

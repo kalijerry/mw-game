@@ -21,7 +21,9 @@ use mw_runtime::RawCmd;
 #[cfg(feature = "factory")]
 use mw_world::BlockPos;
 
-/// 桌面工场的同刻快照，来自正在推进的设备和库存。
+/// 桌面工场的快照，来自正在推进的设备和库存。
+///
+/// 工厂按 50 毫秒一拍推进，两拍之间 `now_ms` 是世界时刻，设备数据停在上一拍。
 #[cfg(feature = "factory")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProductionSnapshot {
@@ -107,12 +109,48 @@ impl PlayState {
         }
     }
 
-    pub fn apply_command(&mut self, cmd: &RawCmd, now: u64) -> Result<Vec<u8>, String> {
+    /// 把工厂推进到世界现在的时刻。工厂平时最多落后一拍，存档须与世界同刻。
+    pub(crate) fn settle_factory(&mut self) {
+        let owed = self.beat.settle();
+        if let Some(f) = self.factory.as_mut().filter(|_| owed > 0) {
+            if let Err(e) = f.advance(owed) {
+                eprintln!("存档前工场推进失败：{e}");
+            }
+        }
+    }
+
+    /// 把方块变化交给工厂，返回拆掉的机器、储罐与管线里掉出来的东西。
+    pub(crate) fn factory_events(
+        &mut self,
+        world: &mw_world::World,
+        registry: &dyn mw_world::BlockRegistry,
+        device: &[mw_world::WorldEvent],
+        all: &[mw_world::WorldEvent],
+    ) -> Vec<crate::dropped::Dropped> {
+        let Some(factory) = self.factory.as_mut() else {
+            return Vec::new();
+        };
+        let mut chests = crate::factory_state::ChestsAdapter {
+            chests: &mut self.base.chests,
+            ports: self.base.locks.ports().clone(),
+            vacuum: registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            furnaces: Some(&mut self.base.furnaces),
+        };
+        crate::factory_state::into_base_drops(factory.on_events_with_chests(
+            world,
+            device,
+            all,
+            &mut chests,
+        ))
+    }
+
+    pub fn apply_command(&mut self, cmd: &RawCmd) -> Result<Vec<u8>, String> {
         let f = self.factory.as_mut().ok_or("当前未启用工厂玩法包")?;
         let text = std::str::from_utf8(&cmd.payload).map_err(|_| "需要文本操作")?;
         let words: Vec<_> = text.split_ascii_whitespace().collect();
         if cmd.target == MACHINE_ID && words.first() != Some(&"insert") {
-            return f.thermal.command(now, &cmd.payload);
+            // 用工厂自己的时钟：它可能落后世界不到一拍。
+            return f.thermal.command(f.industry.now_ms(), &cmd.payload);
         }
         let [op, x, y, z, key, n] = words.as_slice() else {
             return Err("需要操作、坐标、物品名和数量".into());

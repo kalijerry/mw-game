@@ -101,6 +101,7 @@ impl AuthorityService {
                 }
             })?;
         let (budget, packs, handles) = ready_rx.recv().context("authority thread stopped")??;
+        super::players_io::adopt_player_db(&dir)?;
         let loads = if grants.regional() {
             Some(terrain::Loads::new(dir, budget)?)
         } else {
@@ -190,6 +191,15 @@ impl AuthorityService {
     pub fn save_at_boundary(&self, dir: &Path) -> Result<()> {
         let (reply, rx) = mpsc::channel();
         self.control(SimRequest::Save(dir.to_path_buf(), reply))?;
+        rx.recv().context("authority stopped")?
+    }
+
+    /// 运行中备份到 `dir/backups/b.<stamp>`，返回备份名。`keep` 为 0 时不裁剪旧备份。
+    ///
+    /// `dir` 必须是本服务打开的世界。拷贝占用模拟线程，期间不推进世界。
+    pub fn backup(&self, dir: &Path, stamp: u64, keep: usize) -> Result<String> {
+        let (reply, rx) = mpsc::channel();
+        self.control(SimRequest::Backup(dir.to_path_buf(), stamp, keep, reply))?;
         rx.recv().context("authority stopped")?
     }
 

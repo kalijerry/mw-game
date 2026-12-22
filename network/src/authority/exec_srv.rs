@@ -180,6 +180,7 @@ fn run_setblock(
     } else {
         format!("base:{block}")
     };
+    st.gate_charge_name(who.0, &block)?;
     let payload = format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes();
     // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。
     let world_op = expected_revision
@@ -268,6 +269,5 @@ fn run_dim(
     st.players.change_dimension(player, dim, leave);
     // 位姿作废：客户端按状态 7 重取作用域后，从落点规则给出的位置重新入场。
     st.leave(player);
-    st.landing.insert(player);
     Ok(receipt)
 }

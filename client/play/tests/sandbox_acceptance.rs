@@ -56,10 +56,11 @@ fn craft_once(
 }
 
 /// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
-const BASE_DOMAINS: [&str; 9] = [
+const BASE_DOMAINS: [&str; 10] = [
     "actor_clock",
     "actor_names",
     "actors",
+    "base_blast",
     "base_physics",
     "chests",
     "drops",
@@ -75,7 +76,11 @@ fn state_files(dir: &Path) -> Vec<String> {
     .unwrap();
     store
         .manifest()
-        .map(|m| m.domains.keys().cloned().collect())
+        .map(|m| {
+            // `pg--` 开头的是分页域的页，归属于它的父域。
+            let parents = m.domains.keys().filter(|k| !k.starts_with("pg--"));
+            parents.cloned().collect()
+        })
         .unwrap_or_default()
 }
 

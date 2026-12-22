@@ -1,6 +1,7 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
-use super::{title::TitleScene, Play};
+pub use super::seed::{fresh_seed, seed_from_input};
+use super::{pacer::Pacer, perf::PerfScene, title::TitleScene, Play};
 use mw_graphics::Renderer;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
@@ -16,9 +17,14 @@ pub struct Shell {
     pub window: Arc<Window>,
     pub gui: egui_winit::State,
     pub gpu: Renderer,
+    pub(super) pacer: Pacer,
 }
 
 impl Shell {
+    pub(super) fn into_parts(self) -> (Arc<Window>, egui_winit::State, Renderer, Pacer) {
+        (self.window, self.gui, self.gpu, self.pacer)
+    }
+
     fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
         Self::open_sized(events, compat, [1280., 800.])
     }
@@ -33,7 +39,10 @@ impl Shell {
             .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
-        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        let dark = window.theme() == Some(winit::window::Theme::Dark);
+        crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
+        let method = super::shaders::method(&crate::storage::load_settings().0);
+        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
@@ -46,7 +55,13 @@ impl Shell {
             None,
         );
         window.request_redraw();
-        Ok(Self { window, gui, gpu })
+        let pacer = Pacer::new();
+        Ok(Self {
+            window,
+            gui,
+            gpu,
+            pacer,
+        })
     }
 }
 
@@ -58,57 +73,33 @@ pub enum Launch {
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
+        /// 新建时选了废城探险固定地图。已有存档按存档里钉选的预设打开。
+        expedition: bool,
     },
     Continue {
         candidates: Vec<PathBuf>,
         skipped_notice: Option<String>,
     },
     Remote(mw_net::RemoteConfig),
+    /// 性能测试页，不开世界。
+    Perf,
 }
 
-/// 新世界的种子：环境变量 `MW_SEED`，否则取当前时间打散成完整的 64 位。
-pub fn fresh_seed() -> i64 {
-    std::env::var("MW_SEED")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| {
-            let nanos = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(2026, |d| d.as_nanos() as u64);
-            scramble(nanos) as i64
-        })
-}
-
-/// 把时间戳打散成均匀的 64 位（splitmix64 的终结步），相邻时刻得到差别很大的种子。
-fn scramble(mut z: u64) -> u64 {
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
-}
-
-/// 新建页输入的种子文字：留空随机，数字按整数，其他文字取哈希；数字超出 64 位范围返回 `None`。
-pub fn seed_from_input(text: &str) -> Option<i64> {
-    if text.trim().is_empty() {
-        Some(fresh_seed())
-    } else {
-        mw_play::seed_from_text(text)
-    }
-}
-
-enum Scene {
+pub(super) enum Scene {
     Title(Box<TitleScene>),
     Play(Box<Play>),
+    Perf(Box<PerfScene>),
 }
 
-struct App {
-    scene: Option<Scene>,
+pub(super) struct App {
+    pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    high: bool,
+    tier: mw_graphics::voxel::pack::Tier,
 }
 
 impl App {
-    fn fail(&mut self, events: &ActiveEventLoop, e: String) {
+    pub(super) fn fail(&mut self, events: &ActiveEventLoop, e: String) {
         self.error = Some(e);
         events.exit();
     }
@@ -122,19 +113,32 @@ impl App {
         }
     }
 
+    fn show_title(&mut self, events: &ActiveEventLoop, shell: Shell) {
+        match TitleScene::new(shell) {
+            Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+            Err(e) => self.fail(events, e),
+        }
+    }
+
     fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
         match launch {
+            Launch::Perf => {
+                self.scene = Some(Scene::Perf(Box::new(PerfScene::new(shell, self.compat))));
+            }
             Launch::Local {
                 dir,
                 seed,
                 profile,
                 packs,
                 is_new,
-            } => match Play::open(shell, dir, seed, profile, packs, self.high, is_new) {
+                expedition,
+            } => match Play::open(
+                shell, dir, seed, profile, packs, self.tier, is_new, expedition,
+            ) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
-            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.high) {
+            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
@@ -155,7 +159,8 @@ impl App {
                         fresh_seed(),
                         mw_play::WorldProfile::stable(),
                         None,
-                        self.high,
+                        self.tier,
+                        false,
                         false,
                     ) {
                         Ok(mut play) => {
@@ -219,15 +224,21 @@ impl ApplicationHandler for App {
         }
     }
 
+    fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        self.idle(events);
+    }
+
     fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        self.track_window(&event);
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
                     crate::diag::set_world_meta("none", false, Vec::new());
-                    match TitleScene::new(play.into_shell()) {
-                        Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
-                        Err(e) => self.fail(events, e),
+                    if play.perf {
+                        self.start(events, play.into_shell(), Launch::Perf);
+                    } else {
+                        self.show_title(events, play.into_shell());
                     }
                 }
                 Ok(()) => self.scene = Some(Scene::Play(play)),
@@ -236,6 +247,11 @@ impl ApplicationHandler for App {
                 Err(e) => self.fail(events, e),
                 Ok(Some(launch)) => self.start(events, title.into_shell(), launch),
                 Ok(None) => self.scene = Some(Scene::Title(title)),
+            },
+            Some(Scene::Perf(mut perf)) => match perf.event(events, event) {
+                Err(e) => self.fail(events, e),
+                Ok(true) => self.show_title(events, perf.into_shell()),
+                Ok(false) => self.scene = Some(Scene::Perf(perf)),
             },
             None => {}
         }
@@ -252,12 +268,12 @@ impl ApplicationHandler for App {
     }
 }
 
-pub fn run(compat: bool, high: bool) -> Result<(), String> {
+pub fn run(compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
     let mut app = App {
         scene: None,
         error: None,
         compat,
-        high,
+        tier,
     };
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
@@ -265,26 +281,4 @@ pub fn run(compat: bool, high: bool) -> Result<(), String> {
         eprintln!("诊断报告：{}", path.display());
     }
     app.error.map_or(Ok(()), Err)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn typed_seeds_follow_the_documented_rules() {
-        assert_eq!(seed_from_input("-17"), Some(-17));
-        assert_eq!(seed_from_input("9223372036854775807"), Some(i64::MAX));
-        assert_eq!(seed_from_input("9223372036854775808"), None);
-        assert_eq!(seed_from_input("风车"), seed_from_input(" 风车 "));
-        assert_ne!(seed_from_input("风车"), seed_from_input("磨坊"));
-        assert!(seed_from_input("  ").is_some());
-    }
-
-    #[test]
-    fn random_seeds_use_more_than_31_bits() {
-        assert_ne!(scramble(1) >> 40, scramble(2) >> 40);
-        let wide = (0u64..64).map(scramble).any(|s| s >> 31 != 0);
-        assert!(wide);
-    }
 }

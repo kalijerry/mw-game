@@ -2,9 +2,8 @@
 //! 宿主只负责把结果写回自己的世界：方块、掉落与背包。这里不碰世界的写入。
 
 use super::book::WaterBook;
-use super::data::{
-    cell_arg, crop_stage_of, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT, WHEAT_CROP_JSON, WOODEN_HOE,
-};
+use super::data::{cell_arg, PRODUCE_WHEAT, WHEAT_CROP_JSON};
+use super::sapling::Saplings;
 use super::save::{decode, encode};
 use super::site::{block_of, pos_of, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
@@ -24,30 +23,6 @@ pub struct Env<'a> {
     pub weather: &'a WeatherRegistry,
     /// 当前环境。
     pub view: &'a EnvironmentView,
-}
-
-/// 手持物与目标方块决定的交互种类。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UseKind {
-    /// 木锄点泥土或草地：开垦成耕地。
-    Till,
-    /// 小麦种子点耕地：种下，上方须为空气。
-    Plant,
-    /// 点作物方块：收获。
-    Harvest,
-}
-
-/// 按目标方块名与手持物键名分类交互，不查农田状态。
-pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
-    if matches!(block, "base:dirt" | "base:grass") && held == Some(WOODEN_HOE) {
-        Some(UseKind::Till)
-    } else if block == FARMLAND_BLOCK && held == Some(SEED_WHEAT) {
-        Some(UseKind::Plant)
-    } else if crop_stage_of(block).is_some() {
-        Some(UseKind::Harvest)
-    } else {
-        None
-    }
 }
 
 /// 拆除作物方块的掉落。
@@ -72,6 +47,8 @@ pub struct Stepped {
     pub ran: bool,
     /// 阶段变化或重采样过的植株位置，宿主按当前阶段同步作物方块。
     pub sync: Vec<(BlockPos, u8)>,
+    /// 到期的树苗位置，宿主核对后长成树。
+    pub grow: Vec<BlockPos>,
 }
 
 /// 农耕宿主：模块状态、现场读数与水源缓存放在一起，交互前可整体克隆成草稿。
@@ -80,6 +57,7 @@ pub struct FarmHost {
     farm: FarmSystem,
     site: SharedSite,
     book: WaterBook,
+    pub(super) saplings: Saplings,
 }
 
 impl Default for FarmHost {
@@ -96,19 +74,22 @@ impl FarmHost {
             farm: empty_farm(&site),
             site,
             book: WaterBook::default(),
+            saplings: Saplings::default(),
         }
     }
 
     /// 读入 `farm_plots` 域；没有该域则回到空状态。读入的地块要等下次采样才就绪。
     pub fn load(&mut self, bytes: Option<&[u8]>) -> Result<(), String> {
         self.book = WaterBook::default();
+        self.saplings = Saplings::default();
         self.site.clear();
         let fresh = empty_farm(&self.site);
         let Some(bytes) = bytes else {
             self.farm = fresh;
             return Ok(());
         };
-        let (farm, cache) = decode(bytes, &fresh)?;
+        let (farm, cache, saplings) = decode(bytes, &fresh)?;
+        self.saplings = saplings;
         self.farm = farm;
         self.book.cache = cache;
         for pos in self.farm.cells() {
@@ -119,7 +100,7 @@ impl FarmHost {
 
     /// `farm_plots` 域的字节。
     pub fn save(&self) -> Vec<u8> {
-        encode(&self.farm, &self.book.cache)
+        encode(&self.farm, &self.book.cache, &self.saplings)
     }
 
     /// 某格的耕地视图，不推进时间。
@@ -127,9 +108,14 @@ impl FarmHost {
         self.farm.cell_at(pos_of(pos))
     }
 
-    /// 是否没有任何耕地。
+    /// 是否既没有耕地也没有树苗。
     pub fn is_empty(&self) -> bool {
-        self.farm.cells().is_empty()
+        self.farm.cells().is_empty() && self.saplings.0.is_empty()
+    }
+
+    /// 记下种在 `pos` 的树苗；长成时被挡住的也用它推迟。
+    pub fn plant_sapling(&mut self, pos: BlockPos, now: u64) {
+        self.saplings.plant(pos, now);
     }
 
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
@@ -175,7 +161,14 @@ impl FarmHost {
             .map(|(pos, stage)| (block_of(pos), stage))
             .collect();
         self.book.dirty.clear();
-        Stepped { ran: true, sync }
+        let grow = self
+            .saplings
+            .take_due(time.to, |p| grid.chunk(p.chunk()).is_some());
+        Stepped {
+            ran: true,
+            sync,
+            grow,
+        }
     }
 
     /// 交互前把该格追到此刻：以空变更重采水源，再推进模块。返回 `(就绪, 该格已开始的阶段)`。
@@ -230,6 +223,14 @@ impl FarmHost {
             let _ = self.farm.run(now, &format!("take {PRODUCE_WHEAT} {stock}"));
         }
         Some((stock as u32).max(1))
+    }
+
+    /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
+    pub fn feed(&mut self, pos: BlockPos, now: u64) -> bool {
+        let hungry = self
+            .cell(pos)
+            .is_some_and(|c| c.state.is_some() && c.nutrient < 100);
+        hungry && self.run(now, format!("feed {}", cell_arg(pos)))
     }
 
     /// 拆除作物方块（阶段 `stage` 来自方块名）：清除植株，成熟时多掉。

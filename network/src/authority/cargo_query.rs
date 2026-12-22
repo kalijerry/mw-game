@@ -2,14 +2,17 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复版式：`数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
+//! 回复先是机器进出面段（见 `face_codec`）和搬运车段（见 `cart_codec`），后面是货：
+//! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
+use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::chest_query::encode_pos;
+use super::face_codec::{decode_faces, encode_faces, MAX_FACE_BYTES};
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
 use anyhow::{bail, ensure, Context, Result};
-use mw_factory_host::CargoMark;
+use mw_factory_host::{CargoMark, WorkshopMarks};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -88,14 +91,20 @@ pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
     Ok(out)
 }
 
-/// 从回复流读出在途货，长度先于分配被限制。
-pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<CargoMark>> {
+/// 从回复流读出各段，长度先于分配被限制。
+pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<WorkshopMarks> {
     let mut bytes = Vec::new();
     reader
-        .take((4 + MAX_MARKS * MAX_ENTRY + 1) as u64)
+        .take((MAX_FACE_BYTES + MAX_CART_BYTES + 4 + MAX_MARKS * MAX_ENTRY + 1) as u64)
         .read_to_end(&mut bytes)
         .await?;
-    decode_marks(&bytes)
+    let (faces, rest) = decode_faces(&bytes)?;
+    let (carts, cargo) = decode_carts(rest)?;
+    Ok(WorkshopMarks {
+        cargo: decode_marks(cargo)?,
+        faces,
+        carts,
+    })
 }
 
 /// 在模拟线程上筛出中心附近、区块已授权的货，近的在前。
@@ -103,12 +112,12 @@ pub(super) fn answer(
     st: &AuthorityState,
     ticket: &[u8; 32],
     center: [i32; 3],
-) -> Result<Vec<CargoMark>> {
+) -> Result<WorkshopMarks> {
     st.grants
         .authorize(ticket, super::command::chunk_of_block(&center))
         .context("cargo access denied")?;
     let Some(host) = &st.factory else {
-        return Ok(Vec::new());
+        return Ok(Default::default());
     };
     let near = |c: [i32; 3]| (0..3).all(|i| (c[i] - center[i]).abs() <= RADIUS);
     let dist = |c: [i32; 3]| {
@@ -128,14 +137,35 @@ pub(super) fn answer(
         .collect();
     marks.sort_by_key(|m| (dist(m.cell), m.cell, m.permille));
     marks.truncate(MAX_MARKS);
-    Ok(marks)
+    let mut faces = host.face_marks(center, RADIUS);
+    faces.retain(|m| {
+        st.grants
+            .authorize(ticket, super::command::chunk_of_block(&m.cell))
+            .is_some()
+    });
+    // 两头和现在所在的区块都要在授权范围内，路线不透露看不到的地方。
+    let mut carts = host.cart_marks(center, RADIUS);
+    carts.retain(|m| {
+        let here = m.position().map(|v| v.floor() as i32);
+        [m.from, m.to, here].iter().all(|c| {
+            let chunk = super::command::chunk_of_block(c);
+            st.grants.authorize(ticket, chunk).is_some()
+        })
+    });
+    carts.sort_by_key(|m| dist(m.position().map(|v| v.floor() as i32)));
+    carts.truncate(MAX_CARTS);
+    Ok(WorkshopMarks {
+        cargo: marks,
+        faces,
+        carts,
+    })
 }
 
 /// 排进模拟线程的一次查询。
 pub(super) struct Query {
     ticket: [u8; 32],
     center: [i32; 3],
-    reply: oneshot::Sender<Result<Vec<CargoMark>>>,
+    reply: oneshot::Sender<Result<WorkshopMarks>>,
 }
 
 impl Query {
@@ -168,7 +198,11 @@ impl AuthorityService {
             center,
             reply,
         }))?;
-        encode_marks(&rx.await.context("authority stopped")??)
+        let marks = rx.await.context("authority stopped")??;
+        let mut out = encode_faces(&marks.faces);
+        out.extend(encode_carts(&marks.carts));
+        out.extend(encode_marks(&marks.cargo)?);
+        Ok(out)
     }
 }
 

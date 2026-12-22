@@ -63,13 +63,28 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.disk_program(at(pos), source)
     }
 
+    fn machine_block(&self, pos: [i32; 3]) -> Option<u32> {
+        let block = self
+            .state
+            .industry
+            .read_machine(at(pos), |m| m.recipe_block());
+        Some(block.flatten()?.0)
+    }
+
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.pressable(at(pos), key));
         }
         if parse_valve(spec).is_some() {
-            return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
+            let kind = self.state.powerplants.kind_at(at(pos));
+            return matches!(
+                kind,
+                Some(PlantKind::Turbine | PlantKind::Pool | PlantKind::GrandTurbine)
+            );
+        }
+        if mw_mod_factory::parse_charge(spec).is_some() {
+            return self.state.storage.charges_from_any(at(pos)).is_some();
         }
         if mw_mod_camera::parse_spec(spec).is_some() {
             return self.state.camera_configurable(at(pos), spec);
@@ -78,16 +93,32 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
-        if matches!(kind, Kind::Choose | Kind::Use | Kind::Configure) {
+        if matches!(
+            kind,
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
+        ) {
             return None; // 选配方不看库存，由 `offers` 判断
         }
         let id = item_id(self.state, item)?;
         let ind = &self.state.industry;
+        if kind == Kind::Insert {
+            let key = item.strip_prefix("base:").unwrap_or(item);
+            let sites = self.state.sites.as_ref();
+            if let Some(n) = sites.and_then(|s| s.room_for(at(pos), key)) {
+                return Some(n);
+            }
+        }
+        if kind == Kind::Take {
+            let sites = self.state.sites.as_ref();
+            if let Some(n) = sites.and_then(|s| s.tray_count(at(pos), id)) {
+                return Some(n);
+            }
+        }
         match kind {
             Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
             Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
             Kind::Withdraw => ind.read_machine(at(pos), |m| m.input.count(id)),
-            Kind::Choose | Kind::Use | Kind::Configure => None,
+            Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => None,
             Kind::Fuel => {
                 let gen = ind.generator_status(at(pos))?;
                 let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;
@@ -109,6 +140,12 @@ impl FactoryState {
         let mut done = Vec::with_capacity(stage.ops().len());
         for a in stage.ops() {
             let op = &a.op;
+            if op.kind == Kind::Upgrade {
+                // 只记下“这格马上换方块”，方块由宿主写进世界。
+                self.industry.keep_on_swap(at(op.pos));
+                done.push(1);
+                continue;
+            }
             if op.kind == Kind::Use {
                 if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
@@ -132,7 +169,15 @@ impl FactoryState {
                 }
                 if let Some(ml_s) = parse_valve(&op.item) {
                     if !self.powerplants.set_valve(at(op.pos), ml_s) {
-                        return Err(format!("{:?} 处不是汽轮机", op.pos));
+                        return Err(format!("{:?} 处不是汽轮机或大堆芯", op.pos));
+                    }
+                    done.push(1);
+                    continue;
+                }
+                if let Some(any) = mw_mod_factory::parse_charge(&op.item) {
+                    let factory = &mut self.industry.shop.factory;
+                    if !self.storage.set_charge_from_any(factory, at(op.pos), any) {
+                        return Err(format!("{:?} 处不是成形的储能阵列", op.pos));
                     }
                     done.push(1);
                     continue;
@@ -153,6 +198,25 @@ impl FactoryState {
                 continue;
             }
             let id = item_id(self, &op.item).ok_or_else(|| format!("未知物品 {}", op.item))?;
+            if op.kind == Kind::Take {
+                let sites = self.sites.as_mut();
+                if let Some(n) = sites.and_then(|s| s.tray_take(at(op.pos), id, op.n)) {
+                    if n != op.n {
+                        return Err(format!("{:?} 实际 {n} 件，差量记 {}", op.pos, op.n));
+                    }
+                    done.push(n);
+                    continue;
+                }
+            }
+            if op.kind == Kind::Insert {
+                let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
+                if let Some(sites) = &mut self.sites {
+                    if sites.store(at(op.pos), key, op.n)? {
+                        done.push(op.n);
+                        continue;
+                    }
+                }
+            }
             let n = match op.kind {
                 Kind::Insert => self
                     .industry
@@ -167,7 +231,7 @@ impl FactoryState {
                     let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
                     Some(self.industry.add_fuel(at(op.pos), key, op.n))
                 }
-                Kind::Choose | Kind::Use | Kind::Configure => {
+                Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade => {
                     unreachable!("选配方、使用与设置已在上面处理")
                 }
             }

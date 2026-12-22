@@ -3,8 +3,9 @@
 use crate::body::{Body, StepReport};
 use crate::clock::FixedClock;
 use crate::config::PlayerConfig;
+use crate::cruise::{Cruise, Drive, Intent, Shape};
 use crate::hotbar::Hotbar;
-use crate::input::FrameInput;
+use crate::input::{FrameInput, MoveInput};
 use crate::interact::{right_click, RepeatTimer, UseAction};
 use crate::look::Look;
 use crate::mining::{Mining, MiningEvent};
@@ -20,6 +21,16 @@ pub struct Camera {
     pub pitch: f32,
     /// 视野放大系数，疾跑时略大于 1。
     pub fov_scale: f32,
+}
+
+/// 换坐标系以后的状态，见 [`Player::carry`]。
+#[derive(Clone, Copy, Debug)]
+pub struct Carried {
+    pub pos: Vec3,
+    /// 上一个物理步的位置，也换到新坐标里。
+    pub previous: Vec3,
+    pub vel: Vec3,
+    pub look: Look,
 }
 
 /// 一帧的结果。世界修改以命令形式交给唯一写入者。
@@ -44,6 +55,8 @@ pub struct Player {
     pub cfg: PlayerConfig,
     pub look: Look,
     pub body: Body,
+    /// 自适应飞行与冲刺。宿主设 `enabled`、冲刺键和档位。
+    pub cruise: Cruise,
     pub hotbar: Hotbar,
     clock: FixedClock,
     mining: Mining,
@@ -51,6 +64,8 @@ pub struct Player {
     use_latch: Option<HoldMode>,
     jump_tap: DoubleTap,
     sprint: Sprint,
+    /// 乘坐中的座位：脚底位置与视点高度。有座位时不做身体物理。
+    seat: Option<(Vec3, f32)>,
     prev_pos: Vec3,
     prev_eye: f32,
 }
@@ -61,12 +76,14 @@ impl Player {
         Self {
             clock: FixedClock::new(cfg.tick_hz, cfg.max_steps_per_frame),
             look: Look::default(),
+            cruise: Cruise::default(),
             hotbar: Hotbar::default(),
             mining: Mining::default(),
             place: RepeatTimer::default(),
             use_latch: None,
             jump_tap: DoubleTap::default(),
             sprint: Sprint::default(),
+            seat: None,
             prev_pos: pos,
             prev_eye: body.eye_height,
             body,
@@ -77,6 +94,7 @@ impl Player {
     /// 清空连按、疾跑锁定、连放计时、挖掘进度与右键锁存状态（用于失焦或打开面板时）。
     pub fn reset_input_state(&mut self) {
         self.jump_tap.reset();
+        self.cruise.reset();
         self.sprint.reset();
         self.place.reset();
         self.use_latch = None;
@@ -90,6 +108,35 @@ impl Player {
         self.body.apex_y = feet.y;
         self.prev_pos = feet;
         self.prev_eye = self.body.eye_height;
+        self.cruise.reset();
+        self.body.drive = Drive::default();
+    }
+
+    /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
+    pub fn previous(&self) -> Vec3 {
+        self.prev_pos
+    }
+
+    /// 换到另一套坐标里继续：位置、速度和视角一起换，插值、下落高度和按键状态接着算。
+    pub fn carry(&mut self, to: Carried) {
+        self.body.apex_y += to.pos.y - self.body.pos.y;
+        self.body.pos = to.pos;
+        self.body.vel = to.vel;
+        self.prev_pos = to.previous;
+        self.look = to.look;
+    }
+
+    /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；
+    /// 宿主每帧用新位置再设一次。
+    pub fn set_seat(&mut self, seat: Option<(Vec3, f32)>) {
+        self.seat = seat;
+        if let Some((feet, eye)) = seat {
+            self.body.eye_height = eye;
+            self.teleport(feet);
+            let b = &mut self.body;
+            (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
+            (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
+        }
     }
 
     pub fn camera(&self) -> Camera {
@@ -131,9 +178,11 @@ impl Player {
             window,
         );
 
+        self.drive_flight(v, &movement, frame_dt);
+
         let steps = self.clock.advance(frame_dt);
         let mut report = StepReport::default();
-        for _ in 0..steps {
+        for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
             report.merge(
@@ -205,5 +254,40 @@ impl Player {
             mining,
             action,
         }
+    }
+
+    /// 按本帧的周围情况决定飞行速度。冲刺键在允许飞行时顺带起飞。
+    fn drive_flight<V: VoxelView + ?Sized>(&mut self, v: &V, m: &MoveInput, dt: f32) {
+        if self.cruise.dashing() && self.body.can_fly {
+            self.body.flying = true;
+        }
+        if !(self.body.flying && self.body.can_fly) {
+            // 落地或停飞后从头加速；冲刺键状态留给宿主。
+            let held = self.cruise.dashing();
+            self.cruise.reset();
+            self.cruise.set_dash(held);
+            self.body.drive = Drive::default();
+            return;
+        }
+        let (s, c) = self.look.yaw.sin_cos();
+        let lift = f32::from(m.jump) - f32::from(m.sneak);
+        let wish =
+            Vec3::new(s, 0.0, -c) * m.forward + Vec3::new(c, 0.0, s) * m.right + Vec3::Y * lift;
+        let base = if m.sprint && !m.sneak {
+            self.cfg.fly_sprint_speed
+        } else {
+            self.cfg.fly_speed
+        };
+        let shape = Shape {
+            feet: self.body.pos,
+            radius: self.cfg.radius,
+            height: self.cfg.height,
+        };
+        let intent = Intent {
+            wish,
+            look: self.look.direction(),
+            base: base * self.cfg.speed_scale,
+        };
+        self.body.drive = self.cruise.plan(v, &self.cfg.cruise, shape, intent, dt);
     }
 }

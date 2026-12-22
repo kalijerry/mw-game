@@ -59,6 +59,10 @@ for n, (cap, par) in enumerate([(64, 1), (256, 2), (1024, 4), (4096, 8)], 1):
     TIERS.append((f"proc_buffer_t{n}", f"{cap} 件暂存块", "capped", G, False))
     TIERS.append((f"proc_core_t{n}", f"{par} 路处理核", "capped", G, False))
 LINES = [("line_light", "轻线", V), ("line_trunk", "干线", V)]
+# Dyed lines are placed with the painter and drop the undyed item: (color key, tile ramp).
+LINE_COLORS = [("red", "crystal"), ("orange", "amber"), ("yellow", "gold"), ("green", "tubegreen"),
+               ("cyan", "glow"), ("blue", "water")]
+DYED_LINES = [(f"{key}_{color}", ramp) for key, _, _ in LINES for color, ramp in LINE_COLORS]
 ORES = [("ore_resonite", "共振晶矿", Q), ("ore_resonite_charged", "充能共振晶矿", Q)]
 # Decor: cube-like families. (stem, name, accent); stairs and slab names are derived.
 FAMILIES = [
@@ -80,3 +84,10 @@ def block_keys():
     for stem, _, _ in FAMILIES:
         keys += [stem] + [f"{stem}_{s}" for s, _ in SHAPED]
     return ["vault_" + k for k in keys + [p[0] for p in PLAIN] + [g[0] for g in GLASS]]
+
+# 后加的设备单列，接在整张库网表的表尾，旧编号顺序不变。
+HIGH_DEVICES = [
+    ("bulk_core", "单品巨库控制器", "faced", V, True),
+    ("bulk_core_fluid", "单液巨库控制器", "faced", W, True),
+    ("bulk_cell", "巨库储量块", "cube", Q, False),
+]

@@ -19,7 +19,7 @@
 - 客户端工作区（`client/`）与网络工作区（`network/`）独立，根工作区不引入它们的依赖。
 - 每个手写源文件**最多 300 行、24 KiB**（空行、注释和测试都计入；说明文档、验收数据、依赖锁不计）。接近上限时按职责拆分。
 - 工业模拟只依赖游戏时间，相同输入在不同更新频率、线程数、推进方式下状态一致；整数计量，不用浮点速率。
-- 文档欠账：`tools/check_structure.py` 里 `DOC_DEBT` 名单内的包暂时允许 `allow(missing_docs)`，补完改为 `warn` 并从名单删除；名单外的包不得绕过（Issue #556）。
+- 文档欠账：`tools/package_rules.py` 里 `DOC_DEBT` 名单内的包暂时允许 `allow(missing_docs)`，补完改为 `warn` 并从名单删除；名单外的包不得绕过（Issue #556）。
 
 ## 命名规则
 
@@ -41,6 +41,7 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 改了 `Cargo.*`、`crates/`、`apps/`、`fixtures/` 等 | “工业回放快检”：`tools/check_simulator.sh`，跑 `mw-simulator` 的 gear-v1 回放 |
 | 改了 `network/` | “加密连接快检”：`network/check.sh` |
 | 改了 `client/`、`crates/`、`Cargo.*` | “客户端快检”：Linux 上客户端工作区 clippy（`client-check.yml`） |
+| 改了 `client/graphics`、`client/src`、音频输出、界面绘制或客户端依赖；其余 `client/`、`crates/` 改动在合入 main 后 | “安卓编译检查”：对渲染、界面、音频和玩法包做安卓目标的类型检查，不打包、不代表能在手机上运行（`android-check.yml`） |
 | 推 `v*` 标签或手动 | 全量：四平台回归、“正式发版”（客户端全量测试，打 Windows、Linux、macOS 包，标签触发时发布为正式 Release，`release.yml`） |
 | 每天定时（凌晨 2 点） | “滚动测试版”：有新提交就重建 Releases 里的 `nightly` 预发布，供下载试玩 |
 
@@ -55,7 +56,7 @@ cargo test --workspace --locked
 cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json   # 末行 PASS 9 cases, 57 checkpoints, 3 schedules
 ```
 
-客户端在 `client/` 目录执行同样的前三条，另加 `cargo run --locked -p mw-desktop -- --smoke`（无需图形设备）。客户端工具链固定 Rust 1.92.0，工业与网络工作区仍用 1.85.1。
+客户端在 `client/` 目录执行同样的前三条，另加 `cargo run --locked -p mw-desktop -- --smoke`（无需图形设备）。三个工作区都用 Rust 1.92.0。
 
 ## 常见坑
 
