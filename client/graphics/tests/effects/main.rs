@@ -5,7 +5,9 @@ use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
-use mw_scene::voxel::{rain::Precipitation, rain::RainCover, ChunkMesh, MeshPart};
+use mw_scene::voxel::{rain::RainCover, ChunkMesh, MeshPart};
+
+mod fall;
 
 /// 朝上的一块板：高度、范围、标志、方块光。
 fn slab(part: &mut MeshPart, y: f32, [x0, z0, x1, z1]: [f32; 4], flags: u8, block_light: u8) {
@@ -209,42 +211,6 @@ fn effects_do_not_reach_the_baseline() {
     let all = shot(&mut r, Effects::ALL, 0.3, look);
     let none = shot(&mut r, Effects::ALL.without(Effects::ALL), 0.3, look);
     assert!(all == none);
-}
-
-/// 各档都画雨；关掉效果、雨停或整片有遮挡时，画面和没下雨一样。
-#[test]
-fn rain_falls_only_under_open_sky() {
-    for pack in [
-        ShaderPack::builtin(),
-        ShaderPack::builtin_low(),
-        ShaderPack::builtin_high(),
-    ] {
-        let Some(mut r) = open(&pack) else { return };
-        let look = Vec3::new(0., -0.5, 0.8);
-        let mut fall = |amount: f32, roof: bool, effects: Effects, kind: Precipitation| {
-            let mut cover = RainCover::default();
-            cover.refresh(
-                [8., 10., -5.],
-                1,
-                |[_, y, _]| Some(!roof && y >= 1),
-                |_| 0.,
-                |_, _| kind,
-            );
-            r.voxels().expect("区块").0.set_rain(amount, &cover);
-            shot(&mut r, effects, 0.42, look)
-        };
-        let snow = fall(1., false, Effects::ALL, Precipitation::Snow);
-        let none = fall(1., false, Effects::ALL, Precipitation::None);
-        let mut rain = |amount, roof, effects| fall(amount, roof, effects, Precipitation::Rain);
-        let dry = rain(0., false, Effects::ALL);
-        let wet = rain(1., false, Effects::ALL);
-        assert!(wet != dry, "{:?} 没画出雨", pack.tier);
-        assert!(snow != dry && snow != wet, "{:?} 没画出雪", pack.tier);
-        assert!(none == dry, "干燥地区不该落东西");
-        assert!(dry == rain(1., true, Effects::ALL), "屋顶下漏雨");
-        assert!(dry == rain(1., false, Effects::ALL.without(Effects::RAIN)));
-        assert!(dry == rain(0., false, Effects::ALL), "雨停后还有雨丝");
-    }
 }
 
 /// 近处阴影图照不到的地方：高档仍有影子，低档算作全亮，不会整片误判成背光。
