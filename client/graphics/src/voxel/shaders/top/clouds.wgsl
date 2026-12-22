@@ -87,7 +87,7 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
 
 // 厚云透下来的光偏什么颜色：白天青灰，太阳低时像隔着一层奶油。与 mw-scene 的 tint.rs 同一条公式。
 fn overcast_tint() -> vec3<f32> {
-    return mix(vec3(1.05, 1., 0.74), vec3(0.71, 1.02, 1.27), smoothstep(0.25, 0.65, g.sun.y));
+    return mix(vec3(1.01, 1.02, 0.76), vec3(0.71, 1.02, 1.27), smoothstep(0.36, 0.64, g.sun.y));
 }
 
 // 厚云把日光的颜色搅匀，只留一点原来的。
@@ -160,8 +160,9 @@ fn lit_clouds(at: vec3<f32>, dir: vec3<f32>, steps: i32, sun_steps: i32, jitter:
     if far <= near || near > 16000. { return high; }
     // 阴天的云底晒不到天光，偏暗偏蓝。
     let below = (sky_on(vec3(0., -1., 0.)) * 0.7 + above * 0.3) * mix(vec3(1.), 0.40 * mix(overcast_tint(), overcast_tint() * overcast_tint(), 0.8), day.cloud.w);
-    // 阴天只有太阳附近的云透亮，离得远的沉下去。
-    let sun = cloud_sun() * mix(1., 0.14 + 1.5 * pow(smoothstep(0.5, 1., c), 1.6), day.cloud.w);
+    // 阴天只有太阳附近的云透亮，离得远的沉下去。太阳低时光从侧面钻进云底，亮的一片更宽。
+    let wide = under_clouds();
+    let sun = cloud_sun() * mix(1., 0.13 + 2.7 * pow(smoothstep(0.4 - 0.4 * wide, 1., c), 2.6), day.cloud.w);
     let stride = (far - near) / f32(steps);
     var light = vec3(0.);
     var clear = 1.;
