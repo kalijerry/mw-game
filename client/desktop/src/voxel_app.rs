@@ -24,6 +24,7 @@ mod lookat;
 mod open;
 mod pacer;
 mod pacing;
+mod perf;
 mod pick;
 mod players;
 mod quick;
@@ -87,6 +88,8 @@ struct Play {
     left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
+    /// 离开后去性能测试页而不是标题。
+    perf: bool,
     pad: gamepad::GamepadInput,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
@@ -181,6 +184,9 @@ impl Play {
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        if !self.command.active() {
+            self.gpu.add_turned(&view::space_marks(&self.game));
+        }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
