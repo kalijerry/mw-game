@@ -116,7 +116,8 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
     let start = std::time::Instant::now();
     while start.elapsed().as_secs() < 60 {
         game.frame(&FrameInput::default(), DT);
-        game.space_draws();
+        let eye = game.player().camera().eye;
+        game.space_draws(eye, 200.0);
         body = lit(&game);
         if game.on_space().is_some() && body.0 > 0 {
             break;
