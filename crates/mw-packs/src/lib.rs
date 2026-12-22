@@ -29,6 +29,8 @@ mod logistics;
 mod machine;
 #[cfg(feature = "magic")]
 mod magic;
+#[cfg(feature = "blocks")]
+pub mod rack;
 mod registry;
 mod site_page;
 mod sites;

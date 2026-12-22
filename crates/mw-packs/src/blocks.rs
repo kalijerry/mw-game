@@ -63,7 +63,8 @@ impl PackContent for Blocks {
         }
         register_utility(registry)?;
         register_puzzles(registry)?;
-        crate::camera::register_block(registry)
+        crate::camera::register_block(registry)?;
+        crate::rack::register_block(registry)
     }
 
     fn append_late_items(
@@ -71,7 +72,8 @@ impl PackContent for Blocks {
         catalog: &mut Catalog,
         _known: &ItemRegistry,
     ) -> Result<(), DataError> {
-        crate::camera::append_item(catalog)
+        crate::camera::append_item(catalog)?;
+        crate::rack::append_items(catalog)
     }
 }
 

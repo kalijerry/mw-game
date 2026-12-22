@@ -9,7 +9,7 @@ use crate::list_screen::ListScreen;
 use crate::machine::{MachineModel, MachineScreen};
 use crate::settings::Settings;
 use crate::vault_screen::VaultScreen;
-use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{cabinet_screen::CabinetScreen, draw::DrawList, drive_screen::DriveScreen};
 use crate::{menu::Menu, pack_ui::UiScope};
 use crate::{recipe_view::RecipeScreen, route_screen::RouteScreen};
 use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
@@ -40,6 +40,7 @@ pub enum Screen {
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
+    Cabinet(Box<CabinetScreen>),
     Pattern(Box<crate::pattern_screen::PatternScreen>),
     Providers(Box<crate::provider_screen::ProviderScreen>),
     Order(Box<crate::order_screen::OrderScreen>),
@@ -180,6 +181,7 @@ impl Ui {
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
+            Screen::Cabinet(s) => s.event(ev),
             Screen::Pattern(s) => s.event(ev, data.items),
             Screen::Providers(s) => s.event(ev),
             Screen::Order(s) => s.event(ev),
@@ -277,6 +279,7 @@ impl Ui {
             Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),
+            Screen::Cabinet(s) => s.draw(data.items, out),
             Screen::Pattern(s) => s.draw(data.items, out),
             Screen::Providers(s) => s.draw(data.items, out),
             Screen::Order(s) => s.draw(data.items, out),

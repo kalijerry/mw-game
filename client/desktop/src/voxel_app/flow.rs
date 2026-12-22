@@ -126,7 +126,8 @@ impl Play {
             | UiAction::OrderStart { .. }
             | UiAction::OrderCancel { .. }
             | UiAction::DriveEject { .. }
-            | UiAction::DriveInsert { .. } => {}
+            | UiAction::DriveInsert { .. }
+            | UiAction::CabinetClick { .. } => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
             // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
             // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。

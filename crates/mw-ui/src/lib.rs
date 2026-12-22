@@ -3,6 +3,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
+pub mod cabinet_screen;
 mod creative_ops;
 pub mod creative_screen;
 mod disposal_screen;
@@ -67,6 +68,7 @@ pub mod vault_screen;
 pub mod widgets;
 
 pub use action::UiAction;
+pub use cabinet_screen::{CabinetData, CabinetPart, CabinetScreen};
 pub use draw::{DrawCmd, DrawList, Painter, Rect};
 pub use drive_screen::{DriveDisk, DriveScreen};
 pub use form_screen::{FormChoice, FormField, FormValue};

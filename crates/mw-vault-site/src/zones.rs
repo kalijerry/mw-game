@@ -1,6 +1,6 @@
 //! 分区的事实：每张网由哪一格代表、区内的算力来源一共多少。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_vault::compute::Supply;
 use mw_world::BlockPos;
@@ -44,6 +44,20 @@ impl Site {
             let label = cell.and_then(|c| self.labels().get(&[c.x, c.y, c.z]));
             if let Some(zone) = label.and_then(|l| found.get_mut(l)) {
                 zone.supply = zone.supply.plus(supply);
+            }
+        }
+        // 外部来源（机柜）：任一格贴着控制核就归到那张网，同一组只算一次。
+        let mut counted = BTreeSet::new();
+        for (&pos, &(group, supply)) in &self.sources {
+            let label = mw_world::Face::ALL
+                .iter()
+                .map(|&f| pos.neighbor(f))
+                .filter(|&n| self.role_at(n) == Some(Role::Core))
+                .find_map(|c| self.labels().get(&[c.x, c.y, c.z]));
+            if let Some(zone) = label.and_then(|l| found.get_mut(l)) {
+                if counted.insert(group) {
+                    zone.supply = zone.supply.plus(supply);
+                }
             }
         }
         found.into_values().collect()

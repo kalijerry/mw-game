@@ -14,6 +14,8 @@ mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
 mod voxel_app;
+#[cfg(feature = "vault")]
+mod voxel_cabinet;
 #[cfg(all(feature = "vault", test))]
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
