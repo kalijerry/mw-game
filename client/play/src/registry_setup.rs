@@ -30,11 +30,10 @@ pub(crate) fn build_catalog(
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     if enable_factory {
-        let mut probe = Catalog::default();
-        fill_base(&mut probe, enable_factory, enable_vault, packs)?;
-        let known = probe.build()?.0;
+        let known = catalog.items_so_far()?;
         let plan = factory_plan(enable_factory, enable_vault);
         mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
+        mw_voyage::blocks::append_items(&mut catalog)?;
     }
     catalog.build()
 }
@@ -134,6 +133,11 @@ pub(crate) fn build_with(
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Tail, &mut registry)?;
     #[cfg(feature = "factory")]
     let tail_end = registry.len() as u32;
+    // 远行方块排在最后，前面的编号都不动。
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        mw_voyage::blocks::register_blocks(&mut registry)?;
+    }
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
