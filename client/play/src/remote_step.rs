@@ -59,6 +59,9 @@ impl VoxelGame {
         if boat {
             out.action = None;
         }
+        if self.pick_remote_light(out.action, out.target, held) {
+            out.action = None;
+        }
         let used = boat || self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();
