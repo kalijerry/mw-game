@@ -36,7 +36,7 @@ impl Audit {
         let (min, max) = shape
             .first()
             .and_then(|g| g.first())
-            .map_or(([0.; 3], [1.; 3]), |&(a, b)| (a.into(), b.into()));
+            .map_or(([0.; 3], [1.; 3]), |&shape| shape);
         let mid = (Vec3::from(min) + Vec3::from(max)) * 0.5;
         self.aim(Vec3::new(at.x as f32, at.y as f32, at.z as f32) + mid);
         self.frame(&FrameInput::default());
