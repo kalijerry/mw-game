@@ -1591,6 +1591,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:conveyor",
+      "texture": "item/conveyor"
+    },
+    {
       "key": "base:cooked_egg",
       "texture": "item/parcel"
     },
@@ -3237,6 +3241,10 @@
     {
       "key": "base:fishing_rod",
       "texture": "item/fishing_rod"
+    },
+    {
+      "key": "base:fission_rod_cooled",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:fission_rod_fresh",
@@ -6197,6 +6205,10 @@
     {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
+    },
+    {
+      "key": "base:robot_arm",
+      "texture": "item/robot_arm"
     },
     {
       "key": "base:rod_aluminum",

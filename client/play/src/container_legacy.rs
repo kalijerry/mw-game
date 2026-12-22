@@ -165,7 +165,7 @@ mod tests {
             let added = |k: &str| {
                 k == "linkage"
                     || new_base(k)
-                    || matches!(k, "drive_shaft" | "gearbox")
+                    || matches!(k, "drive_shaft" | "gearbox" | "conveyor" | "robot_arm")
                     || is_high_tier_vault(k)
                     || FARMING.split_whitespace().any(|t| t == k)
             };
@@ -179,7 +179,7 @@ mod tests {
                     + usize::from(mask & 1 != 0) // 工厂包的联动件
                     + 15 * usize::from(mask & 2 != 0)
                     + foods
-                    + 2 * (mask & 1),
+                    + 4 * (mask & 1),
                 "组合 {mask}"
             );
             // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
@@ -211,8 +211,8 @@ mod tests {
                     + 1
                     // 玄武岩粉（终局配方登记的新物品）。
                     + 1
-                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组的控制器；终局提量中间件三个。
-                    + 3 + 4 + 3 + 3
+                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组与水池的控制器、冷却燃料棒；终局提量中间件三个。
+                    + 3 + 4 + 5 + 3
                     // 压板线的四种部件：机架、加热炉、冷却段、卷取机；足尺寸钢铁厂的五台设备。
                     + 4 + 5
                     + EXTRA

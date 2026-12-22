@@ -116,8 +116,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 库网五至七级组件与盘 12 项、巨库方块 3 项，接在库网表尾。
     let legacy = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old = 355 + new_base_items(&legacy).len() + 12 + 3
-        // 机械传动：传动轴、齿轮箱。
-        + 2;
+        // 机械传动：传动轴、齿轮箱、传送带、机械臂。
+        + 4;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块（另有洁净车间 6 个、手摇发电机 1 个），其中 8 个已有同名物品。
     // 后期分组：145 个新机器壳放置物品（147 减 electrolyzer_t1、water_pump_t1）、44 个物流占位方块的放置物品。
     // 生物类后期分组的 54 个占位方块（场地 23、机器 31）也各有放置物品，接在工具类之后。
@@ -126,8 +126,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
         reg.len(),
         old + items.len()
             + 1
-            // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-            + (233 + 6 + 1 - 8 + 145 + 28 + 15 - 4 + 3)
+            // 最后 +4：池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
+            + (233 + 6 + 1 - 8 + 145 + 28 + 15 - 4 + 4)
             // 与底座物品同名的占位方块改由底座登记，物流分片不再追加。
             + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by_base())
             + 2
@@ -177,7 +177,7 @@ fn report_counts_match_independent_tallies() {
     // 物品条目 = 全部 item 条目 - 10 个别名 - 5 个归属玩法包的条目（milk、egg、fodder、seed_wheat、produce_wheat）。
     assert_eq!(r.items_added, wired_entries("item").len() - 10 - 5);
     // 厂房化：加 28 个厂房方块，去掉 4 个旧微型洁净舱控制器。
-    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 28 + 15 - 4 + 3);
+    assert_eq!(r.shell_items_added, 225 + 6 + 1 + 145 + 28 + 15 - 4 + 4);
     // 物流方块放置物品：51 + 44 + 49 + 91 + 54，另加生物类首期 14 个分组的 91 个占位方块。
     // 与底座物品同名的已由底座登记，不再追加；加 2 是控制器与控制线缆。
     assert_eq!(
@@ -215,15 +215,18 @@ fn report_counts_match_independent_tallies() {
             // 芯片工序：半导体厂 7 台设备，封装厂的终端与 7 台设备。
             + 15
             - 4
-            // 池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-            + 3
+            // 池式大堆芯的控制器与格架、整机汽轮机组与乏燃料水池的控制器。
+            + 4
             // 两种水车和风车在工作台做。
             - 3
     );
     // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
     assert_eq!(r.alloy_recipes, 10);
-    // 组件各七档，装配机与组件线各一条；二至五档机壳改走流体配方，少 8 条。菌种样本手工 1 条。
-    assert_eq!((r.component_recipes, r.culture_recipes), (4 * 7 * 2 - 8, 1));
+    // 组件各七档，装配机与组件线各一条；二至六档机壳改走流体配方，少 10 条。菌种样本手工 1 条。
+    assert_eq!(
+        (r.component_recipes, r.culture_recipes),
+        (4 * 7 * 2 - 10, 1)
+    );
     // 回收机拆解配方：21 种材料各板、齿轮、杆三种；回收机 3 至 5 档 3 台走工作台升级（上一档是二档回收机）。
     assert_eq!(r.recycle_recipes, 21 * 3);
     // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。
