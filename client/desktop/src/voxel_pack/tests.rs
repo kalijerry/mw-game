@@ -31,7 +31,7 @@ fn tile_layers_keep_headroom() {
     );
 }
 
-/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗）。
+/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
 const FULL_FRAMES: [&str; 11] = [
     "base:deco_glass",
     "base:deco_void_glass_block",
@@ -124,4 +124,24 @@ fn the_modern_pack_replaces_the_look_and_keeps_every_block() {
     );
     let manifest = std::fs::read_to_string(modern.join("pack.json")).unwrap();
     assert!(super::declares_modern(&manifest));
+}
+
+#[test]
+fn small_blocks_have_small_models_in_the_pack() {
+    let dir = super::pack_dir().unwrap();
+    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    for key in [
+        "sapling_oak",
+        "carpet_white",
+        "button",
+        "lever",
+        "pressure_plate_wood",
+    ] {
+        let entry = &root["blocks"][format!("base:{key}")];
+        assert!(
+            entry["model"] == "cross" || entry["parts"].is_object(),
+            "{key} 没有小模型"
+        );
+    }
 }
