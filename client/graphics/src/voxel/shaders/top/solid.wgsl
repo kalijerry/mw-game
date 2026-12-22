@@ -14,9 +14,9 @@ struct Solid {
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
     @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线在 NORMALS 里的编号除以 255
-    @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽，a 凹凸自己投下的影子（1 照得到）
+    @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽（含缝隙），a 凹凸自己投下的影子（1 照得到）
     @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
-    @location(3) material: vec4<f32>,// 粗糙度、金属、缝隙遮蔽、湿润
+    @location(3) material: vec4<f32>,// 粗糙度、金属、灯的高光（开方，1 是 LAMP_SHINE）、湿润
 }
 
 // 顶点要插值的部分，不透明和半透明共用。
@@ -56,6 +56,8 @@ fn unfold(q: vec2<f32>) -> vec3<f32> {
     return normalize(n);
 }
 
+// 灯的高光最多记到正常受光的多少倍。
+const LAMP_SHINE = 16.;
 // 没有材质图、只有游戏说它在发光的方块，按这个倍数亮。
 const PLAIN_GLOW = 2.4;
 const LEAF_ROUGH = 0.7;
@@ -77,6 +79,7 @@ const ROOT_SHADE = 0.42;
     var wall = vec3(0.);
     var sun = 1.;
     var deep = 0.;
+    var steep = 0.;
     let shrink = 1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away);
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
@@ -85,7 +88,9 @@ const ROOT_SHADE = 0.42;
         uv = hit.uv;
         deep = hit.deep;
         wall = f.u * hit.wall.x + f.v * hit.wall.y;
-        sun = relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink);
+        // 几乎看不出的起伏不画侧壁，也不投影子，只靠法线，缓坡才不会变成一条条黑线。
+        steep = smoothstep(0.006, 0.022, hit.rise);
+        sun = mix(1., relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink), smoothstep(0.004, 0.02, deep));
     }
     let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
@@ -93,19 +98,20 @@ const ROOT_SHADE = 0.42;
     let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
 
     var n = i.normal;
+    var flat_n = n;
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }
         // 交叉的面片没有真正的朝向：一半朝上，草地远看才是一片而不是一明一暗。
         n = select(out, normalize(out + vec3(0., 1.2, 0.)), sways);
+        flat_n = out;
     }
     if on(FX_RELIEF) {
-        if dot(wall, wall) > 0. {
-            n = normalize(wall);
-        } else {
+        {
             let tilt = (fine.xy * 255. - 128.) / 127.;
             let rise = sqrt(max(1. - dot(tilt, tilt), 0.));
             n = normalize(unit_or_zero(f.u) * tilt.x + unit_or_zero(f.v) * tilt.y + n * max(rise, 0.05));
+            if steep > 0. && dot(wall, wall) > 0. { n = normalize(mix(n, normalize(wall), steep)); }
         }
     }
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
@@ -118,6 +124,10 @@ const ROOT_SHADE = 0.42;
         n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away), pool));
         sun = mix(sun, 1., pool);
     }
+    // 叶面有一层蜡，没有材质图时也比泥土光滑。缝的侧壁没有打磨过，不映东西。
+    var rough = select(skin.r, LEAF_ROUGH, skin.a == 0. && sways);
+    rough = mix(rough, max(rough, 0.75), steep);
+    let lamp = facing_lamp(i.light.y, i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
     o.albedo = vec4(tex.rgb, f32(i.face) / 255.);
     var ao = i.light.z;
@@ -125,16 +135,13 @@ const ROOT_SHADE = 0.42;
         // 根部埋在草丛里，照不到天。
         ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, 1. - fract(i.uv.y)));
     }
-    o.shape = vec4(fold(n), ao, sun);
+    // 缝里照不到多少天光，侧壁还要再减一半，凹凸在阴影里也看得出来。
+    let gap = fine.w * fine.w * (1. - 0.5 * steep);
+    o.shape = vec4(fold(n), ao * gap, sun);
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
-    o.light = vec4(i.light.x, facing_lamp(i.light.y, i.at, i.normal, n), glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
-    // 叶面有一层蜡，没有材质图时也比泥土光滑。
-    let waxy = skin.a == 0. && sways;
-    var rough = select(skin.r, LEAF_ROUGH, waxy);
-    // 缝的侧壁没有打磨过，不映东西。
-    if dot(wall, wall) > 0. { rough = max(rough, 0.75); }
-    o.material = vec4(rough, skin.g, fine.w, wet);
+    o.light = vec4(i.light.x, lamp.block, glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
+    o.material = vec4(rough, skin.g, sqrt(lamp.shine / LAMP_SHINE), wet);
     return o;
 }
 
@@ -145,7 +152,7 @@ fn wetness(p: Spot, sky: f32, top: f32, deep: f32) -> f32 {
     if wet <= 0. { return 0.; }
     // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
     let low = soft_noise(lattice(p, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(p, 5, 8, vec2(17.))) * 0.3;
-    let edge = 1. - wet * 0.45;
+    let edge = 1. - wet * 0.62;
     let pool = top * wet * smoothstep(edge, edge + 0.05, low + min(deep * 5., 0.3));
     return 0.5 * wet + 0.5 * pool * (2. - wet);
 }
@@ -187,21 +194,41 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
     return Lattice((k - rest) / down + vec2<i32>(floor(q)), q - floor(q));
 }
 
+fn wet_rough(rough: f32, wet: f32) -> f32 {
+    return mix(rough, min(rough, 0.3), clamp(wet * 2., 0., 1.) * 0.85);
+}
+
+struct Lamp { block: f32, shine: f32 }
+
 // 方块光只记强弱，不记灯在哪边。看它往哪边变亮就知道：朝着灯的坡亮一些，背着的暗一些。
-// 结果仍写成方块光，等于把这一点挪得离灯近一些或远一些。
-fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>) -> f32 {
+// 结果仍写成方块光，等于把这一点挪得离灯近一些或远一些。`shine` 是灯在表面上的高光。
+fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, to: vec3<f32>, rough: f32, sways: bool) -> Lamp {
     let px = dpdx(at);
     let py = dpdy(at);
     let up = cross(px, py);
     let area = dot(up, up);
-    if block <= 0.02 || area < 1e-16 { return block; }
+    let bx = dpdx(block);
+    let by = dpdy(block);
+    // 一株花草只有一个方块光，看不出灯在哪边。
+    if sways || block <= 0.02 || area < 1e-16 { return Lamp(block, 0.); }
     // 方块光在这个面上变化最快的方向，长度是每格变多少。
-    let rise = (cross(py, up) * dpdx(block) + cross(up, px) * dpdy(block)) / area * 15.;
+    let rise = (cross(py, up) * bx + cross(up, px) * by) / area * 15.;
     let toward = normalize(rise + flat_n * max(1. - length(rise), 0.35));
-    let gain = clamp(max(dot(n, toward), 0.) / max(dot(flat_n, toward), 0.2), 0.35, 1.6);
+    // 很暗的地方方块光分不细，不再调整。
+    let sure = smoothstep(0.17, 0.33, block);
+    let nl = max(dot(n, toward), 0.);
+    let gain = mix(1., clamp(nl / max(dot(flat_n, toward), 0.05), 0.35, 1.6), sure);
     let away = (1. - block) * 15.;
     let moved = sqrt(max((1. + 0.32 * away * away) / gain - 1., 0.) / 0.32);
-    return clamp(1. - moved / 15., 0., 1.);
+    // 灯是一团火或一个方块，高光比太阳宽。
+    let a = max(rough * rough, 0.1);
+    let h = normalize(toward - to + n * 1e-3);
+    let nh = max(dot(n, h), 0.);
+    let q = nh * nh * (a * a - 1.) + 1.;
+    let nv = max(abs(dot(n, to)), 0.05);
+    let open = 0.5 / max(mix(2. * nl * nv, nl + nv, a), 1e-3);
+    let shine = min(a * a / (q * q) * open * nl, LAMP_SHINE) * sure;
+    return Lamp(clamp(1. - moved / 15., 0., 1.), shine);
 }
 
 fn unit_or_zero(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }

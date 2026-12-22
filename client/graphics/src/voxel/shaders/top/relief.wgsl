@@ -50,6 +50,8 @@ struct Relief {
     // 撞在侧壁上时朝外的方向，贴图坐标；否则为零。
     wall: vec2<f32>,
     deep: f32,
+    // 侧壁有多高，单位格。
+    rise: f32,
 }
 
 // 视线从表面进来，落在哪一格的哪个高度。`d` 是贴图坐标里的视线方向，z 为负。
@@ -67,11 +69,14 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
     var z = 0.;
     var wall = vec2(0.);
     var landed = false;
+    var above = 0.; // 上一格的底有多深
+    var rise = 0.;
     for (var k = 0; k < RELIEF_STEPS; k++) {
         let floor_at = hollow(cell, tile, side, level) * shrink;
         // 进来时已经低于这格的表面，就是撞上了它的侧壁。
-        if z > floor_at + 1e-5 { landed = true; break; }
+        if z > floor_at + 1e-5 { landed = true; rise = above - floor_at; break; }
         wall = vec2(0.);
+        above = floor_at;
         let leave = min(next.x, next.y);
         if leave >= floor_at { z = floor_at; landed = true; break; }
         z = leave;
@@ -90,7 +95,7 @@ fn sink(uv: vec2<f32>, d: vec3<f32>, tile: u32, shrink: f32) -> Relief {
     // 取这一格里的点，侧壁上的点正好在格线上，往里收一点。
     let low = vec2<f32>(cell);
     let p = clamp(start + go * z, low + 0.02, low + 0.98);
-    return Relief(p / size, wall, z);
+    return Relief(p / size, wall, z, rise);
 }
 
 // 从落点朝太阳走，看旁边的凸起挡不挡得住。`l` 是贴图坐标里指向太阳的方向，z 为正。

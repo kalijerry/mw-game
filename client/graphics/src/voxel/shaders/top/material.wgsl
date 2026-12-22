@@ -60,7 +60,7 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         // 薄薄一层还会让光几乎不拐弯地穿过来，逆光时叶尖和花瓣特别亮。
         let ahead = max(along, 0.);
         let a4 = ahead * ahead * ahead * ahead;
-        let clump = foliage(s.albedo, through, along) + through * a4 * a4 * 1.2;
+        let clump = foliage(s.albedo, through, along) + through * a4 * a4 * 1.5;
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
         let blade = s.albedo * max(nl, 0.) + through * max(-nl, 0.);
         body = mix(blade, clump, 0.6);
@@ -111,7 +111,7 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     let porous = smoothstep(0.35, 0.95, s.rough) * (1. - s.metal);
     let damp = max(wet, pool);
     o.albedo = mix(s.albedo, pow(s.albedo, vec3(1.35)) * 0.62, damp * porous);
-    o.rough = mix(s.rough, min(s.rough, 0.42), damp * 0.85);
+    o.rough = mix(s.rough, min(s.rough, 0.3), damp * 0.85);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;

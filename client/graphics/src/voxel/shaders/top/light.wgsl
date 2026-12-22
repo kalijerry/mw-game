@@ -41,15 +41,15 @@ fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     if mat.w > 0. {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
-    // 缝里照不到多少天光，比几何遮蔽再深一些，凹凸在阴影里也看得出来。
-    let ao = shape.z * mat.z * mat.z;
+    let ao = shape.z;
     let around = surrounding(skin.n, lit, ao);
-    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, around, at.xy));
+    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, around));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
-    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., shape.z, 0.35) * shape.a;
+    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, 0.25) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world));
     }
+    c += lamp_light(lit.y) * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z);
     return vec4(through_air(c, to), 1.);
 }
