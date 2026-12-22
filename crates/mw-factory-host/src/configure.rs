@@ -10,7 +10,8 @@ use crate::controllers::Control;
 use crate::industry::Industry;
 use crate::inline_host::InlineEdit;
 use mw_mod_factory::{
-    parse_cover, parse_filter, parse_inline, parse_limit, parse_list, parse_node, parse_rule,
+    parse_cover, parse_faces, parse_filter, parse_inline, parse_limit, parse_list, parse_node,
+    parse_rule,
 };
 use mw_mod_logistics::site::{CoverCfg, Covers, ENTRY_SLOT};
 use mw_world::BlockPos;
@@ -35,6 +36,8 @@ enum Parsed {
     Inline(InlineEdit),
     /// 工厂控制器的程序或起名。
     Control(Control),
+    /// 机器六个面的进出打包值。
+    Faces(u16),
 }
 
 impl Industry {
@@ -51,6 +54,9 @@ impl Industry {
     }
 
     fn parse_config(&self, spec: &str) -> Result<Parsed, String> {
+        if let Some(faces) = parse_faces(spec) {
+            return Ok(Parsed::Faces(faces));
+        }
         if let Some(route) = self.parse_route_config(spec) {
             return route.map(Parsed::Route);
         }
@@ -112,6 +118,7 @@ impl Industry {
             },
             Ok(Parsed::Inline(edit)) => self.inline_fits(cell, &edit),
             Ok(Parsed::Control(_)) => self.controllers.has(cell),
+            Ok(Parsed::Faces(_)) => self.read_machine(cell, |_| ()).is_some(),
             Err(_) => false,
         }
     }
@@ -127,6 +134,11 @@ impl Industry {
             Parsed::Route(op) => return self.configure_route(cell, op),
             Parsed::Inline(edit) => return self.configure_inline(cell, edit),
             Parsed::Control(control) => return self.configure_control(cell, control),
+            Parsed::Faces(faces) => {
+                return self
+                    .with_machine(cell, |m| m.set_faces(faces))
+                    .ok_or_else(|| format!("{cell:?} 处没有机器"));
+            }
             Parsed::Cover(face, Some(cfg)) => {
                 return self
                     .covers
