@@ -2,6 +2,7 @@
 //! meters. All of them are cable blocks or sit in a cable run. Drive shafts and
 //! gearboxes, which carry rotation rather than power, are registered here too.
 
+use crate::content::ContentError;
 use crate::data::CableDef;
 use mw_machine::Factory;
 use mw_world::BlockId;
@@ -11,8 +12,8 @@ pub(crate) struct LineParts {
     switches: Vec<BlockId>,
     pub(crate) diodes: Vec<BlockId>,
     meters: Vec<BlockId>,
-    pub(crate) shafts: Vec<BlockId>,
-    pub(crate) gearboxes: Vec<BlockId>,
+    shafts: Vec<BlockId>,
+    gearboxes: Vec<BlockId>,
 }
 
 impl LineParts {
@@ -24,6 +25,22 @@ impl LineParts {
         if def.meter {
             self.meters.push(block);
         }
+    }
+
+    /// Note the blocks that carry rotation.
+    pub(crate) fn mechanical(
+        &mut self,
+        shafts: &[String],
+        gearboxes: &[String],
+        block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
+    ) -> Result<(), ContentError> {
+        for name in shafts {
+            self.shafts.push(block(name)?);
+        }
+        for name in gearboxes {
+            self.gearboxes.push(block(name)?);
+        }
+        Ok(())
     }
 
     pub(crate) fn install(&self, factory: &mut Factory) {

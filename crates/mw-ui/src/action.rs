@@ -8,6 +8,8 @@ use crate::settings::Settings;
 use crate::vault_screen::VaultQuery;
 
 /// 界面交给游戏处理的结果。界面本身不碰世界。
+// 设置整份放在里面，比别的项大；一次点击才有一个，不值得装箱。
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiAction {
     /// 把物品丢到玩家面前。
@@ -16,7 +18,7 @@ pub enum UiAction {
     Closed,
     /// 有界面打开，客户端应释放鼠标。
     Opened,
-    SettingsChanged(Settings),
+    SettingsChanged(Box<Settings>),
     /// 实验页点了第几项，以及点完是开是关。
     ToggleLab(usize, bool),
     /// 实验页点了“跑性能测试”。

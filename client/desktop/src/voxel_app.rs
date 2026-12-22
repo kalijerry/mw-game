@@ -102,6 +102,7 @@ struct Play {
 
 impl Play {
     fn into_shell(mut self) -> Shell {
+        self.gpu.set_peek(None);
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -132,7 +133,7 @@ impl Play {
         self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
-        view::upload(&mut self.gpu, &mut out);
+        view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
@@ -186,12 +187,14 @@ impl Play {
         };
         let avatars = self.peers.avatars(&self.game, eye);
         self.gpu.set_players(&avatars);
+        self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
+        let cut = self.game.cutaway();
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, c);
+                Self::command_panel(command, cut, c);
             })
         });
         self.forward_remote_inventory(dt);

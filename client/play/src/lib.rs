@@ -41,6 +41,7 @@ mod containers;
 mod containers_api;
 mod creative;
 pub mod crew_api;
+mod cutaway;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
@@ -149,7 +150,7 @@ mod site_api;
 mod sites_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
-mod spaces;
+pub mod spaces;
 #[cfg(feature = "factory")]
 pub mod stall_marks;
 mod step_times;
@@ -189,6 +190,7 @@ mod vault_region;
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;
+pub mod village;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

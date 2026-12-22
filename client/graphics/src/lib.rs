@@ -16,9 +16,11 @@ mod hud_sync;
 pub mod lights;
 mod memory;
 mod motion;
+pub mod peek;
 mod pipeline;
 pub mod players;
 mod post;
+mod room;
 mod scene;
 mod shading;
 mod shafts;
@@ -37,6 +39,7 @@ pub use memory::{GpuMemory, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
+pub use room::top_bytes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -70,6 +73,7 @@ pub struct Renderer {
     generation: Option<framegen::Generation>,
     generation_problem: Option<String>,
     shots: capture::Shots,
+    peek: peek::Peeking,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
@@ -124,6 +128,7 @@ impl Renderer {
             generation: None,
             generation_problem: None,
             shots: Default::default(),
+            peek: Default::default(),
             scratch: None,
             time_of_day: 0.45,
             revision: None,
