@@ -5,6 +5,8 @@ use crate::{gameui::GameUi, storage};
 mod casting;
 mod chest;
 #[cfg(feature = "factory")]
+mod controller;
+#[cfg(feature = "factory")]
 mod covers;
 mod disposal;
 mod frame;
@@ -31,6 +33,7 @@ mod structure;
 #[cfg(feature = "factory")]
 mod tank;
 mod title;
+mod trade;
 mod window_commit;
 mod window_ops;
 #[cfg(feature = "factory")]
@@ -47,8 +50,11 @@ pub use window_ops::translate_each;
 
 pub struct VoxelUi {
     lock: locks::LockPanel,
+    #[cfg(feature = "factory")]
+    controller: controller::Panel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
+    trading: Option<trade::Open>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -118,7 +124,10 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             remote_machine: None,
             lock: Default::default(),
+            #[cfg(feature = "factory")]
+            controller: Default::default(),
             casting: None,
+            trading: None,
             chest: None,
             furnace: None,
             #[cfg(feature = "vault")]
@@ -162,6 +171,7 @@ impl VoxelUi {
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
         self.refresh_casting(game);
+        self.refresh_trade(game);
         self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
@@ -178,12 +188,17 @@ impl VoxelUi {
             return full;
         }
         let ui = &mut self.ui;
-        ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+        let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run(c);
             self.lock.draw(c, game, self.local.online, true);
+            #[cfg(feature = "factory")]
+            self.controller.draw(c, ui);
             extra(c);
-        })
+        });
+        #[cfg(feature = "factory")]
+        self.apply_controller(game);
+        full
     }
 
     /// 取走界面产生的动作。窗口关闭后忘掉目标位置，丢出的物品由调用方扔进世界。
@@ -196,7 +211,12 @@ impl VoxelUi {
                 self.forget_remote_machine();
             }
             self.lock = Default::default();
+            #[cfg(feature = "factory")]
+            {
+                self.controller = Default::default();
+            }
             self.casting = None;
+            self.trading = None;
             self.chest = None;
             self.furnace = None;
             #[cfg(feature = "vault")]
