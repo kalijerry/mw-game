@@ -65,6 +65,7 @@
 - `mw-migrate` 在存档边界按版本迁移数据，使用存档层提供的读写接口，具体版本的转换与文件提交分开处理。
 - `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，只依赖 `mw-world`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。
 - `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。
+- `mw-expedition` 是废城探险的规则库与第一张固定地图（工程单缺口、积水排出、维修间物资、地图坐标与生成阶段），设计见 `docs/design/world/expedition-first-map.md`。
 - `mw-fluidfield` 是地下流体田的规则（`mw-worldgen` 另有 `FluidMarkerStage`，在轻质气体田和水田的地表放气孔与泉眼标记，原油田没有标记）：`Field` 是一块田（流体名、初始储量、基础产率），`FieldMap` 说明哪里有田，`cycle` 与 `Ledger` 按周期结算产量和储量（产量随储量降到维持产量后不再枯竭，停抽后缓慢恢复），`LedgerSave` 把储量接到 `mw-save`。它只依赖 `mw-save`，机器包不依赖它；会话层把 `Ledger::draw` 的结果当作抽取设备的产出。`mw-worldgen` 的 `LatticeFields` 按种子实现 `FieldMap`（48×48 田格，边界经噪声扭曲）。 `mw-mod-fluidfield` 的 `Wells` 是接缝：实现 `mw_machine::SourceGate`，按机器所在的柱查田，每台设备每 10 秒周期结算一次，批次从中取量；储量走状态存档（域 `fluid-fields`），读档用存档里的种子。
 - `mw-gridstore` 用整数单位结算储能、抽水蓄能与输电，并提供读数。调用方负责拓扑和世界读写。
 - `mw-machine::orders` 负责有限物资、多单、加工、运输、交期和存档校验。沿用核心配方类型，以 M0 及独立数据对照结果。M1 的三维试玩与原生回放共享这一个执行器。
@@ -79,6 +80,7 @@
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
+- `client/lab/radiance`（`mw-lab-radiance`）是间接光实验，经 `mw_graphics::effect` 叠加画面、用 `mw_graphics::grid` 做射线步进；区块数据由桌面端喂入。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
 - `mw-research` 从数据构建研究图，计算解锁条件与能级成长，进度独立保存，不访问机器和世界。
@@ -105,7 +107,7 @@
 - `mw-runtime` 是无图形游戏底座：负责确定性并行调度、分类注册表、双缓冲事件、幂等命令账本、存档域与版本迁移、带修订号的只读快照，以及按唤醒时刻跳过空步；只依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与共享工作线程池，不认识具体玩法与图形接口。
 - `mw-packs` 是玩法包的宿主无关接线：`PackContent`（方块、物品配方、生物种类）与按装配计划汇总的 `PackRegistry`，`builtin()` 是内置包唯一登记处。属编排层，单机与服务端各自只做薄适配。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)。
 - `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。吸物箱的 `VacuumSite` 共用游戏时钟、区块索引和候选顺序。`workshop_vacuum` 域仅保存拍期与名单，物品留在权威容器域。两端按候选逐堆调用 `mw_actions::vacuum`，服务端将同一拍、同一只箱的变更合并为一条交接日志。窗口操作的只读视图 `FactoryView`、差量应用 `FactoryState::apply_stage` 与机器窗口内容 `MachineWindow`（联机 `MWF1` 查询的载荷，物品用稳定键）、管里在途货的画面位置 `CargoMark`（联机 `MWG1` 查询的载荷，单机直接读）也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。`chest_sync` 是服务端箱子与物品管之间的同步，两边都没变过的箱子不看（接口 `ChestSource` 由宿主实现，依赖 `mw-logistics` 的箱子存储）；仅测试依赖 `mw-content`（登记方块与物品目录，冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。断电记录仪（`base:outage_recorder`）也在本层：记录类型取自 `mw-gridstore`（故直接依赖它），有记录仪时推进按游戏整秒切片采样，记录进域 `workshop_outage`。
-- `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），下单与撤单命令已接入（`VaultOp`，经交接日志记录与重放）；存取物品与卡、盘命令尚未接入。
+- `mw-vault-host` 是库网的宿主胶水：`VaultNet`（拓扑、盘架与盘、工艺卡、订单）及其存档域，单机与服务端共用；送料收料经 `mw-factory-host` 的机器状态。界面名称由宿主传入；玩家背包、右键交互与库网工具仍在 `mw-play`。服务端已装配并存档、推进订单（`network/src/authority/factory/vault.rs`），终端内容可经 `MWN1` 查询读取（`mw_vault_host::TerminalView`），下单、撤单与背包存取命令已接入（`VaultOp`，经交接日志记录与重放）；卡、盘命令尚未接入。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
 - `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
@@ -146,6 +148,7 @@
 - `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码见 `mw-camera`。
 - `mw-camera` 是监控画面规则库：视野盒、领地裁剪、首帧与差量编码、64 KiB 单帧上限；不依赖世界，方块由调用方按坐标给出。
 - 网关的监控：宿主实现 `CameraProvider`（账户能看哪些探头）并向 `CameraHub` 送画面；同一探头每帧只编码一次，经 WebSocket 发二进制帧给网页 `#/camera`，没人看的探头不采样。打开画面记一行 `camera-audit.log`。`mw-console-server --demo-camera` 可不开游戏试页面。网页图集由 `tools/build_camera_atlas.py` 从默认材质包生成。
+- `mw-mod-expedition` 是废城地图的接线模块：安全站登记台、泵站控制台、维修间物资柜三种站点；点灯与开闸走站点的世界请求，由宿主执行。
 - `mw-mod-gates` 是区域通行、货运门与封印区接线模块，门端点的能量、发送槽与接收空间由宿主交接。
 - `mw-mod-magic` 是成分锅与外围仪式接线模块，物品成分、配方与摆放由宿主校验，玩家不直接填写配方。
 - `mw-mod-endgame` 是终局设备接线模块，处理采集、解析、催化与塔层数，满功率只结算一次。

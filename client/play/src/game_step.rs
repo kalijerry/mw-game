@@ -249,6 +249,8 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        #[cfg(feature = "factory")]
+        self.pump_site_writes();
         self.feed.publish(events);
         self.advance_parked();
         placed = self
