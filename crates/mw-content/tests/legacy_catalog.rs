@@ -117,6 +117,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| !r.id.ends_with("_from_block"))
             // 赤杉原木同样劈成木板。
             .filter(|r| r.id != "plank_from_redwood")
+            // 各种原木都能烧成木炭。
+            .filter(|r| !r.id.starts_with("smelt_charcoal_"))
             // 桶改用铁锭的底座配方；木船是底座后加的配方。
             .filter(|r| !matches!(r.id.as_str(), "bucket" | "boat"))
             .map(|r| recipe_signature(&items, r))
@@ -130,7 +132,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let uses: Vec<_> = recipes
             .uses(expected_id)
             .into_iter()
-            .filter(|r| r.id != "plank_from_redwood")
+            .filter(|r| r.id != "plank_from_redwood" && !r.id.starts_with("smelt_charcoal_"))
             // 库网五至七级组件是旧材料的新用途。
             .filter(|r| !is_high_tier_vault(&r.id))
             .filter(|r| {
@@ -190,6 +192,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             // 四种组件七档各一条装配机、一条组件线配方，再加首件菌种样本 1 条
             + 4 * 7 * 2 - 4 * 2 + 1 // 二至五档机壳改走流体配方
             + 1 // 换算抽屉的暂定合成配方
+            + 4 // 桦、松、赤杉、蒸汽原木烧木炭
             + 2 // 控制器、控制线缆的暂定合成配方
             // 蜂巢离心 17 条里产出已登记的 14 条（乳白蜂巢出鲜奶、油润蜂巢出植物油、酒香蜂巢出乙醇，三者的产出未登记，见 comb_recipes 测试）
             + 14
@@ -241,6 +244,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.starts_with("shardm_")
                 // 储块的压制与拆回。
                 && !r.id.ends_with("_from_block")
+                && !r.id.starts_with("smelt_charcoal_")
                 && !matches!(r.id.as_str(), "bucket" | "boat" | "shears" | "copper_block" | "iron_block" | "coal_block")
                 && !is_later_base(&r.id)
                 && !is_high_tier_vault(&r.id)
