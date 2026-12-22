@@ -1938,6 +1938,7 @@ dependencies = [
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
+ "mw-metal",
  "mw-mod-claims",
  "mw-mod-waypoints",
  "mw-net",
@@ -1976,6 +1977,9 @@ dependencies = [
 [[package]]
 name = "mw-drops"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-economy"
@@ -2056,6 +2060,7 @@ name = "mw-fleet"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
@@ -2284,6 +2289,25 @@ name = "mw-maptile"
 version = "0.2.0"
 dependencies = [
  "mw-map",
+]
+
+[[package]]
+name = "mw-metal"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-scene",
+ "mw-trace",
+ "naga",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "png",
+ "raw-window-handle",
+ "raw-window-metal",
 ]
 
 [[package]]
@@ -2705,6 +2729,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-physics",
  "mw-player-store",
  "mw-rehearsal",
  "mw-ring",
@@ -2786,6 +2811,7 @@ dependencies = [
  "mw-mod-structure",
  "mw-mod-vault",
  "mw-mod-waypoints",
+ "mw-physics",
  "mw-runtime",
  "mw-vault",
  "mw-world",
@@ -2876,6 +2902,7 @@ dependencies = [
  "mw-motion",
  "mw-pack-host",
  "mw-packs",
+ "mw-physics",
  "mw-player",
  "mw-player-store",
  "mw-power",
@@ -3070,7 +3097,6 @@ name = "mw-showcase"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
- "mw-fluidfield",
  "mw-items",
  "mw-play",
  "mw-player",
@@ -3121,6 +3147,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-motion",
+ "mw-physics",
  "mw-player",
  "mw-ring",
  "mw-space",
@@ -3261,6 +3288,7 @@ name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "rapier3d",
 ]
 

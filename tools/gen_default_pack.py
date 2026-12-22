@@ -27,6 +27,8 @@ from pack_chests import chest_blocks, chest_tiles
 from pack_biomes import biome_tiles
 from pack_block_icons import block_icons
 from pack_block_rigs import rig_block_tiles, with_rigs, write_rigs
+from pack_farm_blocks import farm_tiles
+from pack_break import break_tiles
 from pack_fallback import fallback_icons
 from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
@@ -48,6 +50,7 @@ from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
 from pack_mobs import mob_tiles
 from pack_player import player_tiles
+from pack_creatures import creature_tiles
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, blocks, write_manifests
 from pack_palette import TILE, save, upscale
@@ -129,6 +132,7 @@ def generate(out, size=16, repaint=None):
         **tech_tiles(size, blocks()),
         **expedition_tiles(size),
         **small_tiles(size),
+        **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
         **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
@@ -146,6 +150,8 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "block" / (name + ".png"))
     save(water_frames(size=size), out / "textures" / "block" / "water.png")
     save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
+    for name, img in break_tiles(size).items():
+        save(img, out / "textures" / "block" / (name + ".png"))
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
@@ -165,6 +171,8 @@ def generate(out, size=16, repaint=None):
     for name, img in native.items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in creature_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in player_tiles(size).items():
         save(img, out / "textures" / "item" / (name + ".png"))
