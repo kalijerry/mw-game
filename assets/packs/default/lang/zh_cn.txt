@@ -1942,6 +1942,7 @@ ui.order.action.abandon = 放弃
 ui.order.action.clear = 清除
 ui.order.action.stop = 停止
 ui.vault.make = 制作
+desk.vui.print.floor = 平面图
 desk.vui.print.no_depot = 终端附近 8 格内没有工程仓
 desk.vui.print.blocked = 有 {n} 格被挡住：先把设备要占的地方整平，把箱子和机器挪开
 desk.vui.structure.layer = 第 {n} 层

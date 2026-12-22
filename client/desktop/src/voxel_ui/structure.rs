@@ -21,7 +21,7 @@ fn block_name(game: &VoxelGame, block: BlockId) -> String {
 const HUGE_ROWS: usize = 40;
 
 /// 按高度分层；各层用同一个水平范围，上下对得齐。
-fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> Vec<Layer> {
+pub(super) fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> Vec<Layer> {
     let xs = cells.iter().map(|c| c.0.x);
     let zs = cells.iter().map(|c| c.0.z);
     let (Some(x0), Some(x1)) = (xs.clone().min(), xs.max()) else {
@@ -64,16 +64,19 @@ impl VoxelUi {
         } else {
             "desk.vui.structure.haul"
         };
-        self.show_plan(game, pos, &PlanSheet::new(&plan), button);
+        let sheet = PlanSheet::new(&plan);
+        let drawing = layers(&sheet.cells, pos);
+        self.show_plan(game, pos, &sheet, drawing, button);
         true
     }
 
-    /// 画一份搭建清单，单机和联机共用。
+    /// 画一份搭建清单，单机和联机共用。`drawing` 是清单下面的俯视图，巨构不画就给空的。
     pub(super) fn show_plan(
         &mut self,
         game: &VoxelGame,
         pos: BlockPos,
         sheet: &PlanSheet,
+        drawing: Vec<Layer>,
         button: &str,
     ) {
         let mut need: BTreeMap<String, u32> = BTreeMap::new();
@@ -103,7 +106,7 @@ impl VoxelUi {
             rows.push(tr_args("desk.vui.structure.wrong", &[("n", &n)]));
             tones.push(Tone::Waiting);
         }
-        if !huge {
+        if !drawing.is_empty() {
             rows.push(tr("desk.vui.structure.legend"));
             tones.push(Tone::Quiet);
         }
@@ -111,8 +114,8 @@ impl VoxelUi {
         self.site_at = Some(super::site::OpenSite::one_click(pos));
         self.ui.ui.open_site(name, rows, vec![tr(button)]);
         self.ui.ui.mark_site_rows(tones);
-        if !huge {
-            self.ui.ui.show_site_layers(layers(&sheet.cells, pos));
+        if !drawing.is_empty() {
+            self.ui.ui.show_site_layers(drawing);
         }
         self.ui.notify(mw_ui::UiAction::Opened);
     }

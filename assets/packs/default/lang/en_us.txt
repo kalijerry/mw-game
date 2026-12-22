@@ -1942,6 +1942,7 @@ ui.order.action.abandon = Drop
 ui.order.action.clear = Clear
 ui.order.action.stop = Stop
 ui.vault.make = Craft
+desk.vui.print.floor = Floor plan
 desk.vui.print.no_depot = No work depot within 8 blocks of the terminal
 desk.vui.print.blocked = {n} cells are in the way: level the ground where machines stand and move chests or machines
 desk.vui.structure.layer = Layer {n}

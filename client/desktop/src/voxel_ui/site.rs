@@ -172,6 +172,12 @@ impl VoxelUi {
         self.ui.ui.mark_site_rows(tones);
     }
 
+    /// 开着的页面上键为 `key` 的按钮是第几个。
+    pub(crate) fn site_button(&self, key: &str) -> Option<usize> {
+        let mut actions = self.site_at.as_ref()?.actions.iter();
+        actions.position(|a| &*a.key == key)
+    }
+
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。
     pub fn press_site(&mut self, game: &mut VoxelGame, index: usize) -> Option<String> {
         let OpenSite {
@@ -203,7 +209,7 @@ impl VoxelUi {
             return None;
         }
         if let Some(said) = self.press_raise(game, pos, &action.key) {
-            return Some(said);
+            return said;
         }
         if action.key.starts_with("specimen_") {
             if remote {

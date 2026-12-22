@@ -13,6 +13,7 @@ mod steel;
 mod works;
 
 use crate::plants::sealing_blocks;
+use crate::CellState;
 use mw_mod_structure::PlanCell;
 use mw_world::body::{cells_of, turned};
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR, UNBREAKABLE};
@@ -61,6 +62,33 @@ pub struct HallPlan {
 }
 
 impl HallPlan {
+    /// 平面图：墙、设备和出入口各占地上哪些格，不画地板和屋顶。高度一律是 0。
+    /// 同一格上下几样状态不同时，先报放错的，再报缺的。
+    pub fn floor(&self, reg: &dyn BlockRegistry) -> Vec<(BlockPos, CellState)> {
+        let ys = self.cells.iter().map(|c| c.pos.y);
+        let (low, high) = (ys.clone().min(), ys.max());
+        let mut out: BTreeMap<(i32, i32), CellState> = BTreeMap::new();
+        for c in &self.cells {
+            if Some(c.pos.y) == low || Some(c.pos.y) == high {
+                continue;
+            }
+            let state = match (c.ok, c.found) {
+                (true, _) => CellState::Present,
+                (false, Some(_)) => CellState::Wrong,
+                (false, None) => CellState::Missing,
+            };
+            let body = c.expected.first().map(|&b| cells_of(reg, c.pos, b));
+            for p in body.into_iter().flatten().chain([c.pos]) {
+                let seen = out.entry((p.x, p.z)).or_insert(state);
+                if *seen != CellState::Wrong && state != CellState::Present {
+                    *seen = state;
+                }
+            }
+        }
+        let flat = |((x, z), state)| (BlockPos::new(x, 0, z), state);
+        out.into_iter().map(flat).collect()
+    }
+
     /// 还要放的格子与方块。
     pub fn gaps(&self) -> impl Iterator<Item = (BlockPos, BlockId)> + '_ {
         let open = self.cells.iter().filter(|c| !c.ok);

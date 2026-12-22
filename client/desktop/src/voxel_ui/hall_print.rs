@@ -2,8 +2,9 @@
 //! 清单单机联机都由本机照图纸算；联机开工时服务端再算一遍。
 
 use super::site::OpenSite;
+use super::structure::layers;
 use super::VoxelUi;
-use mw_play::{PlanSheet, VoxelGame};
+use mw_play::{CellState, PlanSheet, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
@@ -31,34 +32,44 @@ impl VoxelUi {
         } else {
             "desk.vui.structure.haul"
         };
-        self.show_plan(game, pos, &PlanSheet::new(&plan.cells), button);
+        // 逐层图太长，厂房只画一张平面图：墙在哪、哪台设备占多大。
+        let mut sheet = PlanSheet::new(&plan.cells);
+        sheet.cells.clear();
+        let mut floor = plan.floor(game.registry());
+        // 终端不在清单里，补成控制器那一格。
+        floor.push((BlockPos::new(pos.x, 0, pos.z), CellState::Present));
+        let mut drawing = layers(&floor, BlockPos::new(pos.x, 0, pos.z));
+        for layer in &mut drawing {
+            layer.label = tr("desk.vui.print.floor");
+        }
+        self.show_plan(game, pos, &sheet, drawing, button);
         self.site_at = Some(OpenSite::one_button(pos, raise_key(turn, id)));
     }
 
-    /// 按下清单页的开工按钮；不是这种按钮返回 `None`，否则返回要提示玩家的话。
+    /// 按下清单页的开工按钮；不是这种按钮返回 `None`，否则返回要提示玩家的话（联机时没有）。
     pub(super) fn press_raise(
         &mut self,
         game: &mut VoxelGame,
         pos: BlockPos,
         key: &str,
-    ) -> Option<String> {
+    ) -> Option<Option<String>> {
         let (turn, id) = parse_raise(key)?;
         // 联机由服务端核对权限和材料，结果从公告里来。
         if game.request_hall(pos, id, turn) {
-            return None;
+            return Some(None);
         }
         let depot = match self.creative() {
             true => None,
             false => match game.find_depot([pos.x, pos.y, pos.z]) {
                 Some(depot) => Some(depot),
-                None => return Some(tr("desk.vui.print.no_depot")),
+                None => return Some(Some(tr("desk.vui.print.no_depot"))),
             },
         };
         let (text, n) = match game.hall_raise(pos, id, turn, depot) {
             Ok(n) => ("desk.vui.structure.building", n),
             Err(n) => ("desk.vui.print.blocked", n),
         };
-        Some(tr_args(text, &[("n", &n.to_string())]))
+        Some(Some(tr_args(text, &[("n", &n.to_string())])))
     }
 
     fn creative(&mut self) -> bool {

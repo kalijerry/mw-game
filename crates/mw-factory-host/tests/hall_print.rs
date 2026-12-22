@@ -3,7 +3,7 @@
 mod hall_kit;
 
 use hall_kit::Hall;
-use mw_factory_host::{hall_prints_of, HallPlan, HallPrint, HALL_PRINTS};
+use mw_factory_host::{hall_prints_of, CellState, HallPlan, HallPrint, HALL_PRINTS};
 use mw_mod_plant::Stall;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
 
@@ -58,6 +58,44 @@ fn every_print_forms_whichever_way_it_faces() {
             assert_eq!(plan(&hall, print, turn).gaps().count(), 0, "{}", print.id);
         }
     }
+}
+
+#[test]
+fn the_floor_plan_shows_walls_and_whole_machines() {
+    let print = HALL_PRINTS.iter().find(|p| p.id == "pack_shop").unwrap();
+    let mut hall = site(print);
+    let floor = plan(&hall, print, 0).floor(&hall.reg);
+    let [w, _, d] = print.last;
+    let local = |p: &BlockPos| (p.x + print.terminal[0], p.z + print.terminal[2]);
+    let cells: Vec<_> = floor.iter().map(|(p, _)| local(p)).collect();
+    let (walls, inside): (Vec<_>, Vec<_>) = cells
+        .into_iter()
+        .partition(|&(x, z)| x == 0 || z == 0 || x == w || z == d);
+    // 35×10 的外墙一圈。
+    assert_eq!(walls.len(), 86);
+    // 冲框机 6×4、贴片机和键合机各 4×3、塑封机 5×4、测试机 6×4，靠北排开；机身边角有缺口，占不满。
+    let rects = [
+        (4, 9, 1),
+        (11, 14, 2),
+        (16, 19, 2),
+        (21, 25, 1),
+        (27, 32, 1),
+    ];
+    for (x0, x1, z0) in rects {
+        let near = |&&(x, z): &&(i32, i32)| (x0..=x1).contains(&x) && (z0..=4).contains(&z);
+        let area = ((x1 - x0 + 1) * (5 - z0)) as usize;
+        let n = inside.iter().filter(near).count();
+        assert!(n <= area && n * 10 > area * 8, "x={x0} 占了 {n} 格");
+    }
+    let owned = |&(x, z): &(i32, i32)| {
+        let mut all = rects.iter();
+        all.any(|&(x0, x1, z0)| (x0..=x1).contains(&x) && (z0..=4).contains(&z))
+    };
+    assert!(inside.iter().all(owned));
+    assert!(floor.iter().all(|(_, s)| *s == CellState::Missing));
+    raise(&mut hall, print, 0);
+    let floor = plan(&hall, print, 0).floor(&hall.reg);
+    assert!(floor.iter().all(|(_, s)| *s == CellState::Present));
 }
 
 #[test]
