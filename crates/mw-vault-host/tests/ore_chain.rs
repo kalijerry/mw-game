@@ -1,9 +1,10 @@
-//! 1 亿档整条链（铁这一支）：一型钻机在矿根上挖矿，经库网进并行熔炉，锭再经库网进致密压缩机。
+//! 1 亿档整条链：三台一型钻机在铁、铜、锡矿根上挖矿，经库网进五台并行熔炉，锭经库网进五台致密压缩机，
+//! 致密核备齐后逐层装配成储能塔核心。
 //!
-//! 期望值手算：一型钻机每秒 1000 件，默认第 0 种矿根铁占七成，即每秒 700 块铁矿。
-//! 熔炉走二型熔炼配方，3 块矿出 2 块锭（另出 1 份炉渣）。储能塔核心要 2304 颗铁核、即 2304 万块锭，
-//! 合 3456 万块矿，单钻要 49372 秒（约 13.7 小时）。熔炉一型每批 4096、压缩机每批最多 64 万锭，
-//! 都快过钻机，只在末尾多出在制的几批时间。
+//! 期望值手算：一型钻机每秒 1000 件，矿根成分为主矿七、伴生二、痕量一。三台合计每秒铁 900、铜 900、
+//! 锡 700、锌 100、镍 100。储能塔核心要铁、铜、锡核各 2304 颗，锌、镍核各 1152 颗，每颗 1 万锭。
+//! 铁、铜走 3 矿出 2 锭的熔炼，各需 3456 万矿（38400 秒）；锡需 2304 万矿（32915 秒）；
+//! 锌、镍一比一，各需 1152 万矿（115200 秒，32 小时）。整链由锌和镍决定。
 
 use mw_factory_host::FactoryState;
 use mw_machine::{SiteKind, SiteSpec};
@@ -14,16 +15,29 @@ use mw_vault::media::Medium;
 use mw_vault::vault::Stock;
 use mw_vault_host::VaultNet;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use std::collections::BTreeMap;
 
 const fn at(x: i32, y: i32, z: i32) -> BlockPos {
     BlockPos::new(x, y, z)
 }
 
-const DRILL: BlockPos = at(4, 4, 8);
-const FURNACE: BlockPos = at(8, 4, 8);
-const PRESS: BlockPos = at(12, 4, 8);
-const SOURCES: [BlockPos; 3] = [at(2, 4, 8), at(14, 4, 8), at(8, 1, 8)];
-const TERM: BlockPos = at(4, 4, 7);
+/// `(金属, 矿石, 锭, 需要的致密核数)`。
+const METALS: [(&str, &str, &str, u64); 5] = [
+    ("iron", "iron_ore", "iron_ingot", 2304),
+    ("copper", "copper_ore", "copper_ingot", 2304),
+    ("tin", "tin_ore", "ingot_tin", 2304),
+    ("zinc", "zinc_ore", "ingot_zinc", 1152),
+    ("nickel", "nickel_ore", "ingot_nickel", 1152),
+];
+/// 铁、铜、锡的矿根。
+const ROOTS: [&str; 3] = ["ore_root_0", "ore_root_1", "ore_root_3"];
+const TERM: BlockPos = at(5, 4, 3);
+const ASSEMBLER: BlockPos = at(19, 4, 4);
+
+/// 每种金属一排熔炉和压缩机的起始纵坐标。
+fn lane(i: usize) -> i32 {
+    4 + 8 * i as i32
+}
 
 fn registry() -> Registry {
     let mut reg = Registry::new();
@@ -43,55 +57,62 @@ fn registry() -> Registry {
     reg
 }
 
-fn blocks() -> Vec<(BlockPos, &'static str)> {
-    let mut out = vec![
-        (at(4, 3, 8), "ore_root_0"),
-        (DRILL, "bulk_drill_t1"),
-        (at(3, 4, 8), "cable_t5"),
-        (at(13, 4, 8), "cable_t5"),
-        (PRESS, "dense_compressor"),
-        (FURNACE, "bulk_furnace_t1"),
-        // 钻机：导入。熔炉在角上露三面：正面导出、左侧导入、底下电缆。压缩机：正面导出、背面导入。
-        (TERM, "vault_port_in"),
-        (at(8, 4, 7), "vault_port_out"),
-        (at(7, 4, 8), "vault_port_in"),
-        (at(8, 3, 8), "cable_t5"),
-        (at(8, 2, 8), "cable_t5"),
-        (at(12, 4, 7), "vault_port_out"),
-        (at(12, 4, 9), "vault_port_in"),
-        (at(4, 5, 6), "vault_rack"),
-        (at(7, 4, 7), "vault_line_light"),
-    ];
-    out.extend((4..=12).map(|x| (at(x, 4, 6), "vault_line_light")));
-    out.extend((6..=9).map(|z| (at(12, 5, z), "vault_line_light")));
-    for (x, y, z) in
-        (8..=10).flat_map(|x| (4..=6).flat_map(move |y| (8..=10).map(move |z| (x, y, z))))
-    {
-        if at(x, y, z) != FURNACE {
-            out.push((at(x, y, z), "bulk_furnace_casing"));
-        }
+/// 全部方块与要供电的电源位置。
+fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
+    let mut out = BTreeMap::new();
+    let mut sources = Vec::new();
+    for (i, root) in ROOTS.into_iter().enumerate() {
+        let z = lane(i);
+        out.insert(at(5, 3, z), root);
+        out.insert(at(5, 4, z), "bulk_drill_t1");
+        out.insert(at(4, 4, z), "cable_t5");
+        out.insert(at(5, 4, z - 1), "vault_port_in");
+        sources.push(at(3, 4, z));
     }
-    out
+    for i in 0..METALS.len() {
+        let z = lane(i);
+        // 熔炉控制器在机壳方体的角上：正面导出、左侧导入、底下电缆。
+        for (x, y, dz) in (0..27).map(|n| (n / 9, n / 3 % 3, n % 3)) {
+            out.insert(at(8 + x, 4 + y, z + dz), "bulk_furnace_casing");
+        }
+        out.insert(at(8, 4, z), "bulk_furnace_t1");
+        out.insert(at(8, 4, z - 1), "vault_port_out");
+        out.insert(at(7, 4, z), "vault_port_in");
+        out.insert(at(8, 3, z), "cable_t5");
+        out.insert(at(7, 4, z - 1), "vault_line_trunk");
+        sources.push(at(8, 2, z));
+        // 压缩机：正面导出、背面导入、右侧电缆。
+        out.insert(at(13, 4, z), "dense_compressor");
+        out.insert(at(13, 4, z - 1), "vault_port_out");
+        out.insert(at(13, 4, z + 1), "vault_port_in");
+        out.insert(at(14, 4, z), "cable_t5");
+        sources.push(at(15, 4, z));
+        out.extend((-2..=1).map(|d| (at(13, 5, z + d), "vault_line_trunk")));
+        out.extend((2..=13).map(|x| (at(x, 4, z - 2), "vault_line_trunk")));
+    }
+    out.extend((lane(0) - 2..=lane(4) - 2).map(|z| (at(2, 4, z), "vault_line_trunk")));
+    // 没有控制核的网只带 8 台设备。
+    out.insert(at(1, 4, lane(0) - 2), "vault_hub_core");
+    out.insert(at(2, 5, lane(0) - 2), "vault_rack");
+    out.insert(ASSEMBLER, "assembler_t5");
+    out.insert(at(20, 4, 4), "cable_t5");
+    sources.push(at(21, 4, 4));
+    (out, sources)
 }
 
 #[test]
-fn iron_for_the_first_tier_flows_from_the_vein_to_dense_cores() {
+fn the_first_tier_core_is_built_from_three_drills() {
     let reg = registry();
-    let (items, mut recipes) = mw_content::default_items().unwrap();
-    let catalog = mw_content::default_items().unwrap().0;
-    let mut rows = mw_content::endgame_recipes::endgame_recipes().unwrap();
-    rows.retain(|r| r["id"] == "shardm_endgame_dense_dense_core_iron");
-    let text = serde_json::json!({ "recipes": rows }).to_string();
-    for recipe in mw_items::RecipeRegistry::from_json(&items, &text)
-        .unwrap()
-        .all()
-    {
-        recipes.add(recipe.clone()).unwrap();
-    }
+    let (items, recipes) = mw_content::endgame_items().unwrap();
+    let catalog = mw_content::endgame_items().unwrap().0;
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
 
     let mut world = World::new();
-    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    for z in 0..3 {
+        for x in 0..2 {
+            world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+        }
+    }
     world.drain_events();
     let spec = SiteSpec {
         tier: 5,
@@ -102,57 +123,128 @@ fn iron_for_the_first_tier_flows_from_the_vein_to_dense_cores() {
             max_output: 1000,
         },
     };
-    let sites = SOURCES.map(|p| (p, spec));
+    let (blocks, sources) = layout();
+    let sites: Vec<_> = sources.iter().map(|&p| (p, spec)).collect();
     state
         .industry
         .shop
         .factory
         .set_site_terminals_for("test", &sites);
-    for (pos, name) in blocks() {
+    for (&pos, name) in &blocks {
         world.set_block(pos, reg.lookup(&format!("base:{name}")).unwrap());
     }
     let events = world.drain_events();
     let mut chests = Containers::new(&reg, 64);
     state.on_events(&world, &events, &mut chests);
-    assert_eq!(state.bulk_furnaces.runs(FURNACE), Some(4096));
     let factory = &mut state.industry.shop.factory;
-    for source in SOURCES {
+    for source in sources {
         let i = factory.power.site_source(source).unwrap();
         factory.plant.grid_mut().set_free_output(i, 1000);
     }
 
     let mut net = VaultNet::new(&reg);
     net.apply(&world, &events, &events);
-    for slot in 0..6 {
+    for slot in 0..8 {
         net.racks()
-            .insert(at(4, 5, 6), slot, disk_for("vault_disk_7").unwrap())
+            .insert(
+                at(2, 5, lane(0) - 2),
+                slot,
+                disk_for("vault_disk_7").unwrap(),
+            )
             .unwrap();
     }
-    let id = |key: &str| catalog.id(key).unwrap();
-    net.use_port(at(8, 4, 7), "base:vault_port_out", Some(id("iron_ore")));
-    net.use_port(at(12, 4, 7), "base:vault_port_out", Some(id("iron_ingot")));
+    let id = |key: &str| catalog.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
+    for (i, &(_, ore, ingot, _)) in METALS.iter().enumerate() {
+        let z = lane(i) - 1;
+        assert_eq!(state.bulk_furnaces.runs(at(8, 4, z + 1)), Some(4096));
+        net.use_port(at(8, 4, z), "base:vault_port_out", Some(id(ore)));
+        net.use_port(at(13, 4, z), "base:vault_port_out", Some(id(ingot)));
+    }
 
-    let core = id("dense_core_iron").0;
+    let core = |metal: &str| id(&format!("dense_core_{metal}")).0;
     let mut seconds = 0;
-    while seconds < 52_000 {
+    let mut ready = [0_u64; 5];
+    while ready.contains(&0) && seconds < 120_000 {
         net.tick_orders(Some(&mut state), &world, &catalog, 1000);
         state.advance(1000).unwrap();
         seconds += 1;
-        if seconds % 100 == 0 && net.stock(TERM).unwrap().total(Medium::Item, core) >= 2304 {
-            break;
+        if seconds % 100 == 0 {
+            let stock = net.stock(TERM).unwrap();
+            for (at, &(metal, .., want)) in ready.iter_mut().zip(&METALS) {
+                if *at == 0 && stock.total(Medium::Item, core(metal)) >= want {
+                    *at = seconds;
+                }
+            }
         }
     }
-    let stock = net.stock(TERM).unwrap();
-    let count = |key: &str| stock.total(Medium::Item, id(key).0);
-    eprintln!(
-        "{seconds}s core {} ore {} ingot {} copper {} zinc {}",
-        count("dense_core_iron"),
-        count("iron_ore"),
-        count("iron_ingot"),
-        count("copper_ore"),
-        count("zinc_ore")
-    );
-    assert!(count("dense_core_iron") >= 2304);
-    // 手算下限 49372 秒；在制的几批最多再拖几百秒。
-    assert!((49_300..=49_900).contains(&seconds), "{seconds}");
+    eprintln!("五种致密核备齐的秒数 {ready:?}");
+    // 手算下限 38400、38400、32915、115200、115200 秒；在制的几批最多再拖几百秒。
+    for (got, low) in ready.iter().zip([38_400, 38_400, 32_900, 115_200, 115_200]) {
+        assert!((low..=low + 800).contains(got), "{ready:?}");
+    }
+
+    // 装配：12×12 个核架、12 个核块、1 个核阵、1 个核心。致密核从库里取出放进组装机。
+    let mut bag: BTreeMap<u32, u64> = METALS
+        .iter()
+        .map(|&(metal, .., want)| (core(metal), want))
+        .collect();
+    let steps: [(&str, &[(&str, u32)], u64); 4] = [
+        (
+            "dense_frame",
+            &[
+                ("dense_core_iron", 16),
+                ("dense_core_copper", 16),
+                ("dense_core_tin", 16),
+                ("dense_core_zinc", 8),
+                ("dense_core_nickel", 8),
+            ],
+            144,
+        ),
+        ("dense_block", &[("dense_frame", 12)], 12),
+        ("dense_matrix", &[("dense_block", 12)], 1),
+        ("vault_core", &[("dense_matrix", 1)], 1),
+    ];
+    let mut assembling = 0;
+    for (made, parts, count) in steps {
+        let out = id(made).0;
+        let mut done = 0;
+        // 组装机按库存自动选时会先挑别的用致密核的配方，这里和玩家一样指定配方。
+        let shop = &mut state.industry.shop;
+        let recipes = shop.recipes_at(ASSEMBLER);
+        let wanted = recipes.iter().find(|r| r.outputs[0].0 == out).unwrap().id;
+        shop.set_recipe_choice(ASSEMBLER, Some(wanted)).unwrap();
+        while done < count {
+            let factory = &mut state.industry.shop.factory;
+            let machine = factory.machines.machine_at(ASSEMBLER).unwrap();
+            for &(part, n) in parts {
+                let part = id(part).0;
+                let held = factory.plant.machine(machine).input.count(part);
+                let left = bag.entry(part).or_default();
+                let add = u64::from(n.saturating_sub(held)).min(*left);
+                let taken = factory
+                    .plant
+                    .machine_mut(machine)
+                    .input
+                    .insert(part, add as u32);
+                *left -= u64::from(taken);
+            }
+            state.advance(1000).unwrap();
+            assembling += 1;
+            assert!(assembling < 2_000, "装配停在 {made} {done}/{count}");
+            let factory = &mut state.industry.shop.factory;
+            let ready = factory.plant.machine(machine).output.count(out);
+            if ready > 0 {
+                factory
+                    .plant
+                    .machine_mut(machine)
+                    .output
+                    .extract(out, ready);
+                *bag.entry(out).or_default() += u64::from(ready);
+                done += u64::from(ready);
+            }
+        }
+    }
+    eprintln!("装配用时 {assembling} 秒");
+    assert_eq!(bag[&id("vault_core").0], 1);
+    assert!(bag.iter().all(|(&k, &n)| n == 0 || k == id("vault_core").0));
 }
