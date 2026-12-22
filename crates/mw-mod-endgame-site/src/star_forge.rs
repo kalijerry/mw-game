@@ -6,7 +6,8 @@
 //! - 燃料按游戏时间连续扣，与舱忙不忙无关；不成形时整台暂停，拆掉控制器状态丢弃；
 //! - 熔融舱、等离子舱、终局合成舱与能量口暂不参与（配方与耗电未定）。
 
-use crate::star_forge_row::{Forges, Row};
+use crate::star_forge_clock::Forges;
+use crate::star_forge_row::Row;
 use mw_machine::Factory;
 use mw_structure::star_forge_blueprint::{star_forge_parts, STAR_FORGE_CONTROLLER};
 use mw_structure::Facing;
@@ -65,6 +66,8 @@ pub struct StarForgeReading {
 pub struct StarForgeSite {
     controller: Option<BlockId>,
     bay: Option<BlockId>,
+    /// 口与舱位相对控制器的偏移；蓝图数据很大，装站点时解析一次。
+    parts: Vec<(&'static str, [i32; 3])>,
     pub(crate) forges: Forges,
     /// 暂时不成形的熔炉的存档字节。
     pub(crate) pending: BTreeMap<BlockPos, Vec<u8>>,
@@ -85,6 +88,7 @@ impl StarForgeSite {
         Self {
             controller: blocks.lookup(STAR_FORGE_CONTROLLER),
             bay: blocks.lookup("base:star_forge_smelt_bay"),
+            parts: star_forge_parts().collect(),
             forges,
             pending: BTreeMap::new(),
         }
@@ -133,7 +137,6 @@ impl StarForgeSite {
         facing: impl Fn(BlockPos) -> Option<Facing>,
     ) {
         let now = factory.plant.now_ms();
-        let ids = self.forges.ids.clone();
         let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());
         for pos in removed {
             rows.remove(pos);
@@ -145,7 +148,7 @@ impl StarForgeSite {
             keep.insert(pos);
             let mut ports = [None; 3];
             let mut bays = 0;
-            for (key, at) in star_forge_parts() {
+            for &(key, at) in &self.parts {
                 let cell = offset(pos, dir, at);
                 match key {
                     "@fuel_port" => ports[0] = Some(cell),
@@ -169,8 +172,7 @@ impl StarForgeSite {
         }
         let gone: Vec<BlockPos> = rows.keys().copied().filter(|p| !keep.contains(p)).collect();
         for pos in gone {
-            if let Some(mut row) = rows.remove(&pos) {
-                row.service(now, &ids);
+            if let Some(row) = rows.remove(&pos) {
                 self.pending.insert(pos, row.snapshot());
             }
         }

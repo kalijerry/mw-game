@@ -1,16 +1,13 @@
-//! 一台成形恒星熔炉的运转，以及把全部熔炉挂进电网时钟的客户端。
-//!
-//! 熔炉暂不耗电：挂成客户端只为按游戏时间推进。每个整秒和每批完工时刻结算一次。
+//! 一台成形恒星熔炉的运转：烧燃料、收热锭、给空舱下料，以及它的存读。
 
 use crate::star_forge::{StarForgeIds, StarForgeReading, BATCH_MS, BURN_LEVEL, SMELT_TEMP};
 use crate::star_forge_save::{Reader, Writer};
 use mw_endgame::star_core::CoreSaved;
 use mw_endgame::star_forge::{Bay, Chamber, Forge, Order, Recipe};
 use mw_machine::{Factory, Machine};
-use mw_power::{Grid, LoadReq, Power, PowerClient};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
-use std::sync::{Arc, RwLock, Weak};
+use std::sync::{RwLock, Weak};
 
 /// 核心里备到这么多份就不再从燃料口取。
 const FUEL_BUFFER: u64 = 200;
@@ -27,6 +24,11 @@ impl Port {
         let mut m = m.write().unwrap_or_else(|e| e.into_inner());
         Some(f(&mut m))
     }
+}
+
+fn idle(o: &Option<Order>) -> bool {
+    o.as_ref()
+        .is_none_or(|o| o.waiting == 0 && o.running.is_empty())
 }
 
 /// 一台成形熔炉。
@@ -60,10 +62,19 @@ impl Row {
         }
     }
 
-    /// 舱数变化：多的补空舱；拆掉的舱里在制的批次作废。
+    /// 舱数变化：多的补空舱；少了先收掉空舱，空舱不够时在制的批次作废。
     pub fn set_bays(&mut self, n: usize) {
+        while self.forge.chambers.len() > n {
+            let chambers = &self.forge.chambers;
+            let last = chambers.len() - 1;
+            let at = chambers
+                .iter()
+                .rposition(|c| idle(&c.order))
+                .unwrap_or(last);
+            self.forge.chambers.remove(at);
+            self.making.remove(at);
+        }
         self.making.resize(n, 0);
-        self.forge.chambers.truncate(n);
         while self.forge.chambers.len() < n {
             self.forge.chambers.push(Chamber {
                 bay: Bay::Smelt,
@@ -130,20 +141,17 @@ impl Row {
     }
 
     fn start(&mut self, ids: &StarForgeIds) {
-        let idle = |o: &Option<Order>| {
-            o.as_ref()
-                .is_none_or(|o| o.waiting == 0 && o.running.is_empty())
-        };
-        if !self.owed.is_empty() || !self.forge.chambers.iter().any(|c| idle(&c.order)) {
-            return;
-        }
-        let ore = self.ports[1].with(|m| {
-            let items = m.input.items();
-            items
-                .into_iter()
-                .any(|(item, _)| ids.smelt.iter().any(|&(o, _)| o == item))
-        });
-        if ore != Some(true) {
+        // 熄火时停在舱里的批次也算活：补上燃料要能接着走。
+        let resume = self.forge.chambers.iter().any(|c| !idle(&c.order));
+        let feed = self.owed.is_empty()
+            && self.forge.chambers.iter().any(|c| idle(&c.order))
+            && self.ports[1].with(|m| {
+                let items = m.input.items();
+                items
+                    .into_iter()
+                    .any(|(item, _)| ids.smelt.iter().any(|&(o, _)| o == item))
+            }) == Some(true);
+        if !resume && !feed {
             return;
         }
         if !self.forge.core.lit()
@@ -153,6 +161,9 @@ impl Row {
                 .ignite(BURN_LEVEL, &self.forge.perks)
                 .is_err()
         {
+            return;
+        }
+        if !feed {
             return;
         }
         let recipe = Recipe {
@@ -178,7 +189,7 @@ impl Row {
     }
 
     /// 下一次要结算的时刻：最早完工的批次，或下一个整秒。
-    fn next_ms(&self) -> u64 {
+    pub fn next_ms(&self) -> u64 {
         let tick = (self.last_ms / 1000 + 1) * 1000;
         let orders = self.forge.chambers.iter().filter_map(|c| c.order.as_ref());
         orders
@@ -256,35 +267,5 @@ impl Row {
         self.making = making;
         self.owed = owed;
         Ok(())
-    }
-}
-
-/// 全部恒星熔炉，宿主与电网客户端共用；按控制器位置排。
-#[derive(Clone, Default)]
-pub(crate) struct Forges {
-    pub rows: Arc<RwLock<BTreeMap<BlockPos, Row>>>,
-    pub ids: Arc<StarForgeIds>,
-}
-
-impl PowerClient for Forges {
-    fn refuel(&mut self, _grid: &mut Grid, now_ms: u64) {
-        let mut rows = self.rows.write().unwrap_or_else(|e| e.into_inner());
-        rows.values_mut()
-            .for_each(|row| row.service(now_ms, &self.ids));
-    }
-
-    fn requests(&self, _now_ms: u64) -> Vec<LoadReq> {
-        Vec::new()
-    }
-
-    fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        let rows = self.rows.read().unwrap_or_else(|e| e.into_inner());
-        rows.values().map(|r| r.next_ms().max(now_ms + 1)).min()
-    }
-
-    fn step(&mut self, now_ms: u64, _granted: &[Power]) {
-        let mut rows = self.rows.write().unwrap_or_else(|e| e.into_inner());
-        rows.values_mut()
-            .for_each(|row| row.service(now_ms, &self.ids));
     }
 }
