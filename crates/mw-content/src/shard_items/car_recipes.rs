@@ -1,7 +1,7 @@
-//! 汽车厂要的橡胶板、涂料和一级电池组从哪来（待平衡）。
+//! 汽车厂要的橡胶板、涂料和一级电池组，上游没建起来时从哪来（待平衡）。
 //!
-//! 橡胶板和涂料各有两条路：塑料粉来自炼化厂，是快的；树脂到处都有，是慢的。一级电池组可以用铅板
-//! 直接装，也可以拿电池厂的二级电池组拆分。编号带 `shardm_` 前缀。
+//! 橡胶板和白涂料大量供应靠炼化厂支线，这里是用树脂慢做的路。一级电池组可以用铅板直接装，
+//! 也可以拿电池厂的二级电池组拆分。编号带 `shardm_` 前缀。
 
 use serde_json::{json, Value};
 
@@ -18,21 +18,11 @@ type Row = (
     &'static [(&'static str, u32)],
 );
 
-const ROWS: [Row; 6] = [
-    (
-        "rubber_from_plastic",
-        ("plate_rubber", 4),
-        &[("powder_plastic", 2), ("powder_coal", 1)],
-    ),
+const ROWS: [Row; 4] = [
     (
         "rubber_from_resin",
         ("plate_rubber", 1),
         &[("resin", 2), ("powder_coal", 1)],
-    ),
-    (
-        "paint_from_plastic",
-        ("paint_white", 4),
-        &[("powder_plastic", 1), ("dye_white", 1)],
     ),
     (
         "paint_from_resin",
