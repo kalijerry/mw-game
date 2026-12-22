@@ -286,7 +286,7 @@ pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "vault")]
-pub use vault::{disk_for, order::*, pattern::*, VaultNet};
+pub use vault::{disk_for, order::*, pattern::*, DriveSlot, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]
@@ -295,7 +295,5 @@ pub use vault_cabinet::{CabinetPanel, CabinetSlot};
 pub use vault_craft::{CraftPreview, Pattern};
 #[cfg(feature = "vault")]
 pub use vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
-#[cfg(feature = "vault")]
-pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
