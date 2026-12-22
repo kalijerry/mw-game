@@ -242,6 +242,8 @@ mod scan_tests;
 #[cfg(test)]
 mod site_tests;
 #[cfg(test)]
+mod specimen_tests;
+#[cfg(test)]
 mod tank_tests;
 #[cfg(test)]
 mod tests;

@@ -61,6 +61,7 @@ mod site_host;
 mod site_power;
 mod site_prefix;
 mod site_press;
+mod site_specimen;
 mod site_stock;
 mod site_store;
 mod site_supply;
