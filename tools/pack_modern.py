@@ -18,7 +18,7 @@ def mix(a, b, t):
 # Middle tone of the blocks that set the look of the whole pack; other tiles derive theirs.
 ANCHORS = {"stone": "#a4abbb", "deep_stone": "#7c8496", "dirt": "#9c6f4e", "planks": "#dcae78", "log_side": "#805a44", "log_top": "#d2a26c",
            "grass_top": "#c6c6c6", "leaves": "#c4c4c4", "chest_side": "#dca060", "chest_top": "#dca060", "chest_front": "#dca060",
-           "chest_latch": "#f6c945", "workbench_edge": "#e2b781", "workbench_leg": "#a8744a", "ladder_wood": "#d9a066", "torch_stick": "#a8744a"}
+           "chest_latch": "#f6c945", "workbench_edge": "#e2b781", "workbench_leg": "#a8744a", "ladder_rail": "#d9a066", "torch_stick": "#a8744a"}
 
 
 def _lift(color):
@@ -205,7 +205,7 @@ def banded(size, t):
 
 PAINTERS = [(re.compile(p), fn) for p, fn in (
     (r"chest(_copper|_iron|_t3)?_(side|top|front)|freq_chest_(side|top|front)", banded),
-    (r"workbench_(edge|leg)|ladder_(wood|rail)|torch_stick|chest(_[a-z0-9]+)?_latch|table_top", panel),
+    (r"workbench_(edge|leg)|ladder_rail|torch_stick|chest(_[a-z0-9]+)?_latch|table_top", panel),
     (r"furnace_side", bricks),
     (r"leaves(_[a-z]+)?(?<!_clump)", leaves),
     (r"(log(_[a-z]+)?|harmony_wood_log)_side|dark_wood", bark),

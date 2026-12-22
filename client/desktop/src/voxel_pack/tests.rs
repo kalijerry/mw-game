@@ -1,6 +1,6 @@
 //! 默认内容进世界时的贴图余量：超过门槛就让持续集成失败，而不是等玩家进不了世界。
 
-use mw_graphics::voxel::{layers::dedupe, pack_load};
+use mw_graphics::voxel::{layers::dedupe, pack_load, textures::TileSet};
 use mw_play::VoxelGame;
 
 /// `graphics/src/device.rs` 向显卡要的纹理数组层数上限。
@@ -16,9 +16,19 @@ fn tile_layers_keep_headroom() {
     assert!(problems.is_empty(), "{problems:?}");
     let game =
         VoxelGame::open_profile(&models, None, 1, Default::default(), Default::default()).unwrap();
-    let (set, log) = super::tiles(&game.tile_blocks(), &game.tile_names());
-    assert!(log.is_empty(), "有方块没有贴图，摆出来是紫黑格：{log:?}");
-    let layers = dedupe(&set, usize::MAX).set.layers.len();
+    let base = super::default_dir().unwrap();
+    let modern = base.with_file_name("modern");
+    for dirs in [vec![base.clone()], vec![base, modern]] {
+        let stack = super::load_layers(&dirs).unwrap();
+        let (set, log) =
+            stack.build_tiles_named(&game.tile_blocks(), &game.tile_names(), (0.6, 0.5));
+        assert!(log.is_empty(), "有方块没有贴图，摆出来是紫黑格：{log:?}");
+        check_headroom(&set);
+    }
+}
+
+fn check_headroom(set: &TileSet) {
+    let layers = dedupe(set, usize::MAX).set.layers.len();
     let slots = set.layers.len();
     println!("纹理数组 {layers}/{LAYER_LIMIT} 层，贴图槽位 {slots}/{SLOT_LIMIT}");
     assert!(
@@ -102,6 +112,18 @@ fn a_texture_only_pack_sits_on_the_default_one() {
     let alone = super::layered(None, Some(base.clone()));
     assert_eq!(alone, super::layered(Some(base), None));
     assert_eq!(alone.len(), 1);
+}
+
+#[test]
+fn a_broken_layer_leaves_the_pack_below_it() {
+    let base = super::default_dir().unwrap();
+    let bad = std::env::temp_dir().join(format!("mw-bad-pack-{}", std::process::id()));
+    std::fs::create_dir_all(&bad).unwrap();
+    std::fs::write(bad.join("pack.json"), "{").unwrap();
+    let stack = super::load_layers(&[base, bad.clone()]).unwrap();
+    std::fs::remove_dir_all(&bad).unwrap();
+    assert!(stack.texture("stone").is_some());
+    assert!(super::load_layers(&[bad]).is_err());
 }
 
 #[test]

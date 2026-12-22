@@ -101,3 +101,12 @@ def tech_tiles(size, blocks):
         if look[1] in ("table", "pad", "pedestal"):
             out[side_name] = side(size, material, tier)
     return out
+
+
+def surface_looks(blocks):
+    """Texture name -> `(look, part)` for the tiles of `tech_tiles`, from which their surface maps are drawn."""
+    keys = [k.split(":")[1] for k, v in blocks.items() if any(t.startswith("tech_") for t in v.get("faces", {}).values() if isinstance(t, str))]
+    out = {"tech_hull_top": (("hull", "machine", None, None, None), "top")}
+    for look in {look_of(k) for k in keys} - {None}:
+        out.update({name: (look, part) for name, part in zip(_names(look), ("front", "side", "top"))})
+    return out

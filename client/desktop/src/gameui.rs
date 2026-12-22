@@ -216,9 +216,16 @@ impl GameUi {
             self.actions.extend(got);
         }
         if self.icons.is_none() {
-            let (icons, problems) =
+            let (mut icons, problems) =
                 PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
             problems.iter().for_each(|p| eprintln!("材质包图标：{p}"));
+            match crate::block_icons::BlockIcons::load() {
+                Ok(blocks) => icons.fill(ctx, &self.items, &|name| {
+                    let icon = blocks.draw(&format!("base:{name}"))?;
+                    Some((icon.width as usize, icon.px))
+                }),
+                Err(e) => eprintln!("方块图标：{e}"),
+            }
             self.icons = Some(Box::new(icons));
         }
         let icons = self.icons.as_deref().unwrap_or(&FlatIcons);

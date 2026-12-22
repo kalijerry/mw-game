@@ -16,6 +16,7 @@ import pack_modern as modern
 from gen_default_pack import generate
 from pack_foliage import clump
 from pack_palette import save
+from pack_surfaces import maps, write_maps
 
 SIZE = 32
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +43,12 @@ def block_tile(name, source, art):
     return paint(SIZE, modern.tones(source(name), name)) if paint else modern.polish(art)
 
 
+def painted(name):
+    """Whether this pack paints the tile itself instead of polishing the default drawing."""
+    return bool(name.endswith("_clump") or name == "grass_side_overlay" or re.fullmatch(r"biome_surface_[a-z_]+_side|ore_(?!root)[a-z]+", name)
+                or modern.painter(name))
+
+
 def write(out):
     out = Path(out)
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,10 +59,12 @@ def write(out):
         for kind in ("block", "item"):
             shutil.rmtree(out / "textures" / kind, ignore_errors=True)
             for path in sorted((Path(tmp) / "textures" / kind).glob("*.png")):
-                if path.stem in ANIMATED:
+                if path.stem in ANIMATED or path.stem.endswith("_m"):
                     continue
                 art = Image.open(path).convert("RGBA")
                 save(modern.polish(art) if kind == "item" else art, out / "textures" / kind / path.name)
+    table, tiles = json.loads((DEFAULT / "blocks.json").read_text(encoding="utf-8"))["blocks"], out / "textures/block"
+    write_maps(tiles, maps(tiles, table, DEFAULT / "textures/block", painted))
     (out / "pack.json").write_text(json.dumps(MANIFEST, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

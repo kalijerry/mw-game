@@ -227,7 +227,7 @@ def write_layers(out, k, tpls):
         save(upscale(img, k), out / "templates" / (name + ".png"))
 
 
-def write_manifests(out, advance, size=TILE, tpls=None):
+def write_manifests(out, advance, size=TILE, tpls=None, table=None):
     k = size // TILE
     write_layers(out, k, tpls or templates())
     dump(out / "pack.json", {
@@ -235,7 +235,7 @@ def write_manifests(out, advance, size=TILE, tpls=None):
         "version": "1.0.0", "tile_size": size, "authors": ["mw-game contributors"],
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
-    dump(out / "blocks.json", {"blocks": blocks()})
+    dump(out / "blocks.json", {"blocks": table or blocks()})
     dump(out / "models" / "templates.json", merged_part_templates())
     dump(out / "models" / "tags.json", tags_json())
     dump(out / "environment.json", environment())

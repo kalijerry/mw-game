@@ -50,13 +50,22 @@ pub fn modern_ui() -> bool {
         .is_some_and(|text| declares_modern(&text))
 }
 
-fn load_stack() -> Result<pack_load::PackStack, String> {
-    let dirs = stack_dirs();
-    if dirs.is_empty() {
-        return Err("找不到材质包目录".to_string());
+/// 读取全部叠起来的包。
+pub fn load_stack() -> Result<pack_load::PackStack, String> {
+    load_layers(&stack_dirs())
+}
+
+/// 最下面的包必须读得出来；上面的包坏了就跳过，画面退回下层的贴图。
+fn load_layers(dirs: &[PathBuf]) -> Result<pack_load::PackStack, String> {
+    let (base, layers) = dirs.split_first().ok_or("找不到材质包目录")?;
+    let mut packs = vec![pack_load::load_dir(base)?];
+    for dir in layers {
+        match pack_load::load_dir(dir) {
+            Ok(pack) => packs.push(pack),
+            Err(e) => eprintln!("材质包：跳过 {e}"),
+        }
     }
-    let packs: Result<_, _> = dirs.iter().map(|dir| pack_load::load_dir(dir)).collect();
-    Ok(pack_load::PackStack::new(packs?))
+    Ok(pack_load::PackStack::new(packs))
 }
 
 fn declares_modern(manifest: &str) -> bool {

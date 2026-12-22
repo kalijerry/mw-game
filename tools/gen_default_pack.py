@@ -29,6 +29,7 @@ from pack_font import build as build_font
 from pack_groves import grove_tiles
 from pack_gui import gui_tiles
 from pack_icon_kit import kit_icons
+from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
 from pack_items import item_icons
@@ -54,6 +55,7 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
+from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
 
@@ -65,6 +67,11 @@ def registered_items():
         data = json.loads(path.read_text(encoding="utf-8"))
         items += [i for i in data.get("items", []) if {"key", "category", "color"} <= set(i)]
     return items
+
+
+# Items that the content crates register in code or under another kind.
+MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
+              "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust")
 
 
 def shard_item_keys():
@@ -138,14 +145,24 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
-    write_manifests(out, advance, size, templates())
+    # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
+    shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
+    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
+    write_maps(out / "textures" / "block", surfaces)
+    write_manifests(out, advance, size, templates(), with_emission(blocks(), surfaces))
     # Block items without a hand-drawn icon, and every prop: an isometric view of the block itself.
-    for name, img in block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()]).items():
+    modeled = block_icons(out, registered_items(), hand_drawn, size, [*MODEL_ICONS, *chest_blocks()])
+    for name, img in modeled.items():
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, source in ICON_SOURCES.items():
         (out / "textures" / "item" / (name + ".png")).write_bytes(
             (out / "textures" / (source + ".png")).read_bytes())
-    write_icons(out, size)
+    # Every other item takes a shape and a material from the table.
+    done = {*drawn, *native, *modeled, *ICON_SOURCES}
+    table = table_icons([k for k in dict.fromkeys([*shard_item_keys(), *MORE_ITEMS]) if k not in done], size)
+    for name, img in table.items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    write_icons(out, size, {name: drop_icon(name) for name in table if name != "parcel"})
 
 
 if __name__ == "__main__":
