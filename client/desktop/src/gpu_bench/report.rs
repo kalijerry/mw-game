@@ -80,6 +80,7 @@ pub(super) fn label(pass: &str) -> &str {
         "clouds" => "云图",
         "opaque" => "不透明",
         "sky" => "天空",
+        "light" => "打光",
         "translucent" => "半透明",
         "shafts" => "光柱",
         "upscale" => "超分",

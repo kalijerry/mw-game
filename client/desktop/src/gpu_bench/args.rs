@@ -56,9 +56,10 @@ impl Plan {
                     .and_then(parse_size)
                     .ok_or("--size 的格式应为 宽x高，如 2560x1440")?,
             };
-            let tier = match (has("--high"), has("--low")) {
-                (true, _) => Tier::High,
-                (_, true) => Tier::Low,
+            let tier = match (has("--top"), has("--high"), has("--low")) {
+                (true, _, _) => Tier::Top,
+                (_, true, _) => Tier::High,
+                (_, _, true) => Tier::Low,
                 _ => Tier::Baseline,
             };
             let base = Case::new(size, tier, 1., has("--glow"));
@@ -89,15 +90,16 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例，再加高档的单项开关。
+/// 各尺寸、各档位、各渲染比例，再加高档和最高档的单项开关。
 fn matrix_cases() -> Vec<Case> {
     let mut cases = Vec::new();
-    for tier in [Tier::Low, Tier::Baseline, Tier::High] {
+    for tier in [Tier::Low, Tier::Baseline, Tier::High, Tier::Top] {
+        let fancy = matches!(tier, Tier::High | Tier::Top);
         for size in MATRIX_SIZES {
             for scale in MATRIX_SCALES {
-                cases.push(Case::new(size, tier, scale, tier == Tier::High));
+                cases.push(Case::new(size, tier, scale, fancy));
             }
-            if tier == Tier::High {
+            if fancy {
                 cases.extend(toggled(&Case::new(size, tier, 1., true)));
             }
         }
@@ -132,8 +134,9 @@ mod tests {
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
-        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 18);
+        assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 24);
         assert!(keys.contains(&"3840x2160/high+glow/no_msaa".to_owned()));
+        assert!(!keys.contains(&"3840x2160/top+glow/no_msaa".to_owned()));
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), p.cases.len(), "配置名不能重复，对比按它配对");

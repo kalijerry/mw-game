@@ -40,9 +40,10 @@ impl Toggle {
     /// 这一档有没有这项效果；没有就不必测。
     pub fn applies(self, tier: Tier, glow: bool) -> bool {
         match self {
-            Self::Msaa => true,
-            Self::Glow => tier == Tier::High && glow,
-            Self::Shafts => tier == Tier::High,
+            // 最高档固定单采样。
+            Self::Msaa => tier != Tier::Top,
+            Self::Glow => matches!(tier, Tier::High | Tier::Top) && glow,
+            Self::Shafts => matches!(tier, Tier::High | Tier::Top),
             Self::Shadow | Self::Clouds | Self::Leaves => tier != Tier::Baseline,
         }
     }
@@ -102,6 +103,7 @@ impl Case {
             Tier::Low => "low",
             Tier::Baseline => "standard",
             Tier::High => "high",
+            Tier::Top => "top",
         };
         let mut key = format!("{}x{}/{tier}", self.size[0], self.size[1]);
         if self.glow {

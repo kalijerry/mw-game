@@ -36,6 +36,9 @@ impl Renderer {
             if let Some(t) = &s.timer {
                 t.mark(encoder, "clouds");
             }
+            if v.caps().deferred {
+                v.fit_geometry(&s.device, images.render, &images.depth.texture);
+            }
             v.prepare_rain(&s.device, self.stage.output(), wide);
             &*v
         });
@@ -56,27 +59,68 @@ impl Renderer {
                 t.mark(encoder, name);
             }
         }
-        let effects = &self.effects;
-        let far = |pass: &mut RenderPass<'_>| {
-            for (name, effect) in effects {
-                effect.draw(pass);
-                if let Some(t) = timer {
-                    t.mark_pass(pass, name);
-                    t.open(pass);
-                }
-            }
-        };
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let keep_depth = wide || shafts.is_some() || !self.effects.is_empty();
-        let culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
+        let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
             Some((v, culler, input, first))
         });
         // 天空只画在带着查询集的通道里。
         let queries = voxels.and_then(|v| v.sky_queries());
+        let cull_depth = CullDepth {
+            view: &images.depth.view,
+            size: images.render,
+            samples: images.depth.texture.sample_count(),
+        };
+        let deferred = voxels.filter(|v| v.caps().deferred);
+        if let Some(v) = deferred {
+            // 画两遍的剔除和直接画一样，只是画进几何贴图。
+            let depth = &images.depth.view;
+            if let Some((v, culler, input, first)) = &mut culled {
+                v.draw_solid(encoder, depth, true, Some(first), false, timer);
+                let second = culler.second(&s.device, &s.queue, encoder, input, &cull_depth);
+                v.draw_solid(encoder, depth, false, Some(&second), true, timer);
+            } else {
+                v.draw_solid(encoder, depth, true, v.opaque_args(), true, timer);
+            }
+            if let Some(t) = timer {
+                t.mark(encoder, "opaque");
+            }
+            if let Some(geometry) = v.geometry_inputs(inputs, depth) {
+                for (name, effect) in &mut self.effects {
+                    effect.light(&s.device, &s.queue, encoder, &geometry);
+                    if let Some(t) = timer {
+                        t.mark(encoder, name);
+                    }
+                }
+            }
+            v.draw_light(encoder, single, depth);
+            if let Some(t) = timer {
+                t.mark(encoder, "light");
+            }
+        }
+        let effects = &self.effects;
+        let far = |pass: &mut RenderPass<'_>| {
+            for (name, effect) in effects {
+                effect.draw(pass);
+                if let Some(t) = timer {
+                    t.mark_pass(pass, name);
+                }
+            }
+        };
         let mut pass = match culled {
+            _ if deferred.is_some() => {
+                let mut pass =
+                    begin_scene(images, encoder, single, false, true, keep_depth, queries);
+                fixed.draw(&mut pass, false);
+                if let Some(t) = timer {
+                    t.mark_pass(&mut pass, "opaque");
+                }
+                far(&mut pass);
+                pass
+            }
             None => {
                 let mut pass =
                     begin_scene(images, encoder, single, true, true, keep_depth, queries);
@@ -100,12 +144,7 @@ impl Renderer {
                     t.close(&mut pass);
                 }
                 drop(pass);
-                let depth = CullDepth {
-                    view: &images.depth.view,
-                    size: images.render,
-                    samples: images.depth.texture.sample_count(),
-                };
-                let second = culler.second(&s.device, &s.queue, encoder, &input, &depth);
+                let second = culler.second(&s.device, &s.queue, encoder, &input, &cull_depth);
                 let mut pass =
                     begin_scene(images, encoder, single, false, true, keep_depth, queries);
                 if let Some(t) = timer {
@@ -116,6 +155,9 @@ impl Renderer {
                 pass
             }
         };
+        if let Some(v) = deferred {
+            v.draw_air(&mut pass, timer);
+        }
         if voxels.is_none() {
             self.landscape.draw(&mut pass);
             if let Some(t) = timer {

@@ -21,6 +21,8 @@ ui.lab.title = Experiments
 ui.lab.on = On
 ui.lab.off = Off
 ui.lab.back = Back
+ui.lab.bench = Run benchmark
+ui.lab.bench_note = The game closes and the result folder opens in a few minutes. Leave the computer alone.
 ui.lab.note = Experimental features may be unstable and turn off if the game fails.
 
 ui.creative.title = Creative
@@ -48,6 +50,8 @@ ui.inv.trinket.belt = Belt
 ui.inv.trinket.charm = Charm
 
 ui.machine.sort = Sort
+ui.machine.deposit_all = Store all
+ui.machine.deposit_same = Stack
 ui.machine.recipe_auto = Auto
 ui.machine.recipe_hint = Click to choose a recipe
 ui.machine.recipe_list = Choose Recipe
@@ -709,6 +713,7 @@ desk.probe.pass.shadow_far = far shadow
 desk.probe.pass.clouds = clouds
 desk.probe.pass.opaque = opaque
 desk.probe.pass.sky = sky
+desk.probe.pass.light = light
 desk.probe.pass.translucent = translucent
 desk.probe.pass.shafts = shafts
 desk.probe.pass.upscale = upscale

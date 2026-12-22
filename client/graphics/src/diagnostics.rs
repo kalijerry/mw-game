@@ -41,13 +41,13 @@ impl Renderer {
     pub fn set_multisample(&mut self, on: bool) -> Result<(), String> {
         let s = &self.screen;
         let samples = if on { s.samples } else { 1 };
-        if self.stage.base_output(false).samples == samples {
+        if self.stage.base_output(self.stage.mode()).samples == samples {
             return Ok(());
         }
         let passes = &self.pipelines.layouts;
         self.stage.set_samples(&s.device, samples, passes);
         if let Some(v) = &mut self.voxel {
-            v.set_output(&s.device, self.stage.base_output(self.stage.linear()))?;
+            v.set_output(&s.device, self.stage.base_output(self.stage.mode()))?;
         }
         Ok(())
     }

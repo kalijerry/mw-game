@@ -29,9 +29,8 @@ pub(super) fn group_of(label: &str) -> &'static str {
         "voxel shadow map" | "voxel far shadow map" => "shadow",
         // 没有区块时才用得上的固定 2048² 阴影图。
         "sunlight" => "fixed_shadow",
-        "scene" | "motion" | "reactive" | "upscaled" | "glow" | "shafts" | "look" | "exposure" => {
-            "effects"
-        }
+        "scene" | "geometry layer" | "motion" | "reactive" | "upscaled" | "glow" | "shafts"
+        | "look" | "exposure" => "effects",
         "tiles" => "textures",
         "chunk origins" | "voxel globals" | "camera" => "draw_lists",
         "players" | "unit cube" | "voxel instances" => "dynamic",
