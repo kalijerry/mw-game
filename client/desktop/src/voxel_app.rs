@@ -65,8 +65,7 @@ struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
-    /// 下一帧截图。
-    shot: bool,
+    shot: bool, // 下一帧截图。
     /// 中键：下一帧选取准星对着的东西。
     pick: bool,
     using: bool,
