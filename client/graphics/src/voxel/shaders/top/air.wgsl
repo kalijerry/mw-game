@@ -89,7 +89,9 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 加载范围的边缘已经融进天空，雾也跟着过渡到天空的算法，看不出接缝。
     let open = smoothstep(g.range.x, g.range.y, d / far);
     // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
-    let near = mix(1., smoothstep(0., 160., d), 0.85 * day.cloud.w);
+    // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
+    let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
+    let near = mix(1., smoothstep(0., 160., d), max(0.85 * day.cloud.w, 0.7 * dusk));
     // 天空的颜色里已含整层空气，只补低处的雾。
     return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
 }
@@ -124,16 +126,16 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     level = mix(level, day.main_light.rgb * 0.21, 0.65 * warm);
     let c = dot(dir, g.sun.xyz);
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
-    let lit = mix(0.6, 1.9, under_clouds() * smoothstep(0.3, 1., c));
+    let lit = mix(0.8, 1.9, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
-    let veil = mix(overcast_tint(), vec3(1.06, 1., 0.92), 0.6 * (1. - open));
+    let veil = mix(overcast_tint(), vec3(1.10, 1., 0.88), 0.9 * (1. - open));
     let tone = sky * mix(vec3(1.), lit * veil, day.cloud.w);
     // 山影里只剩那一侧天空的平均亮度，太阳周围最亮的那一块不算。
     let side = min(sky_on(normalize(vec3(dir.x, max(dir.y, 0.3), dir.z))), ahead);
     // 对着光看雾最亮。
     let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(mix(3.5, 2., day.haze.z), 14., day.cloud.w)), 0.55);
     return AirGlow(mix(level, ahead, 0.6) * tone, mix(level, side, 0.6) * tone,
-        through_grey(day.main_light.rgb) * phase);
+        through_grey(day.main_light.rgb) * phase * mix(0.4, 1., day.haze.w));
 }
 
 // 这条视线上的雾平均有多亮。
