@@ -9,7 +9,9 @@ use crate::region::{Direction, Region};
 use crate::session::{BrushKind, SculptSession};
 use crate::shapes;
 use crate::terrain;
-use crate::world_ops::{check_region_size, commit_edits, EditSummary, SculptError, SculptWorld};
+use crate::world_ops::{
+    check_region_size, commit_edits, EditSummary, SculptError, SculptWorld, MAX_RADIUS,
+};
 
 impl SculptSession {
     /// 复制选区至剪贴板。
@@ -177,6 +179,11 @@ impl SculptSession {
                 height,
             } => self.exec_cyl(world, center, radius, radius, height, false, &pattern),
             BrushKind::Smooth { radius, iterations } => {
+                if radius > MAX_RADIUS {
+                    return Err(SculptError::InvalidParam(format!(
+                        "smooth brush radius exceeds max {MAX_RADIUS}"
+                    )));
+                }
                 let r = radius as i32;
                 let region =
                     Region::from_corners(center.offset([-r, -r, -r]), center.offset([r, r, r]));

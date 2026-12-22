@@ -1,6 +1,8 @@
 //! 几何图形、地形雕刻（平滑、自然化、排液）与笔刷集成测试。
 
-use mw_sculpt::{BrushKind, Pattern, SculptSession, SculptWorld, WorldAdapter};
+use mw_sculpt::{
+    BrushKind, Pattern, SculptError, SculptSession, SculptWorld, WorldAdapter, MAX_RADIUS,
+};
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 struct TestWorld {
@@ -167,4 +169,15 @@ fn brush_execution_modes() {
     ad.apply_batch(&[(BlockPos::new(10, 4, 10), tw.dirt)]);
     let b3 = s.exec_brush(&mut ad, BlockPos::new(10, 2, 10)).unwrap();
     assert!(b3.changed > 0);
+
+    for bad_radius in [MAX_RADIUS + 1, u32::MAX] {
+        s.set_brush(Some(BrushKind::Smooth {
+            radius: bad_radius,
+            iterations: 1,
+        }));
+        assert!(matches!(
+            s.exec_brush(&mut ad, BlockPos::new(10, 2, 10)),
+            Err(SculptError::InvalidParam(_))
+        ));
+    }
 }

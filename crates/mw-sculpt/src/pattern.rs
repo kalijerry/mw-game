@@ -32,7 +32,7 @@ pub struct Pattern {
 }
 
 impl Pattern {
-    /// 构造单一平方块模式。
+    /// 构造单一方块模式。
     pub fn single(id: BlockId) -> Self {
         Self {
             entries: vec![(1, id)],
