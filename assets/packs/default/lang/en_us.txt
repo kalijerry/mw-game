@@ -961,6 +961,7 @@ item.copper_shovel = Copper Shovel
 item.iron_axe = Iron Axe
 item.shears = Shears
 item.iron_shovel = Iron Shovel
+item.crafter = Auto Crafter
 item.hopper = Hopper
 item.signal_wire = Signal Wire
 item.lever = Lever

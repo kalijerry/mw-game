@@ -1349,6 +1349,13 @@
     "speed_pct": 600,
     "max_durability": 240
    }
+  },
+  {
+   "key": "crafter",
+   "name": "自动合成器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 12034958
   }
   ]
 }

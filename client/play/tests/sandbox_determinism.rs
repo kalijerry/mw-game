@@ -57,6 +57,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             // 斧和铲。
             + 6
             + 1 // 剪刀。
+            + 1 // 自动合成器。
             // 库网五至七级组件与盘、巨库方块。
             + 15
             // 农耕包的堆肥和四种树苗。
@@ -119,6 +120,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1 // 赤杉原木锯木板
             + 1 // 炸药
             + 1 // 漏斗
+            + 1 // 自动合成器
             + 37 // 底座建筑方块
             + 2 // 篝火、砂床
             + (4 * 7 * 2 + 1) // 四种组件七档的装配机与组件线配方，再加首件菌种样本
