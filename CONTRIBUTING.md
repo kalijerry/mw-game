@@ -60,6 +60,7 @@ python3 -B -m unittest discover -s tools
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
 | `mw-space` | `mw-motion`、`mw-ring` |
+| `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-rack` | 无 |
 | `mw-rack-site` | `mw-rack`、`mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
@@ -137,6 +138,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-expedition` | `mw-expedition`、`mw-runtime` |
 | `mw-camera` | 无（只用 `std`） |
 | `mw-command` | `glam` |
+| `mw-crew` | `glam`、`mw-command` |
 | `mw-construct` | `mw-structure`、`mw-world` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
