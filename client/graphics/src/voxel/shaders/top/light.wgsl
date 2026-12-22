@@ -16,8 +16,12 @@ struct Lens {
 
 // 像素看到的点，相对相机。
 fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
-    let ahead = lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
-    return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead;
+    return (lens.corner.xyz + lens.right.xyz * uv.x + lens.down.xyz * uv.y) * ahead_of(depth);
+}
+
+// 深度换算成沿视线方向的格数。
+fn ahead_of(depth: f32) -> f32 {
+    return lens.planes.x * lens.planes.y / (lens.planes.y - depth * (lens.planes.y - lens.planes.x));
 }
 
 // 深度取 1：深度测试只放过画了东西的像素。
@@ -47,9 +51,9 @@ fn from_eye(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, 0.25) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world));
+        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * cloud_shade(world));
     }
     c += lamp_light(lit.y) * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;
     c += skin.albedo * shining(lit.z);
-    return vec4(through_air(c, to), 1.);
+    return vec4(into_sky(c, to), 1.);
 }
