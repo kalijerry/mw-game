@@ -24,7 +24,6 @@ pub struct VoxelGame {
     pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
-    /// 维度实例表。
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
@@ -50,7 +49,6 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
-    /// 实用方块的本机临时状态。
     pub(crate) utility: crate::utility::UtilityState,
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
