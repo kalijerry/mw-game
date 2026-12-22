@@ -19,22 +19,6 @@ case "${PWD##*/}" in
     network) name=mw-network; dst=target ;;
     *) name=mw-mcp; dst=network/target ;;
 esac
-if [[ "$RUNNER_OS" == macOS && -n "${MW_MAC_ARCH:-}" ]]; then
-    [[ " $* " == *" --target $MW_MAC_ARCH "* ]]
-    mkdir -p "$dst/$MW_MAC_ARCH/release"
-    cp "$FAKE" "$dst/$MW_MAC_ARCH/release/$name"
-    exit 0
-fi
-if [[ "$RUNNER_OS" == macOS ]]; then
-    # 通用包每个工作区只调一次，两个目标都要实际请求。
-    for arch in aarch64-apple-darwin x86_64-apple-darwin; do
-        mkdir -p "$dst/$arch/release"
-        cp "$FAKE" "$dst/$arch/release/$name"
-    done
-    [[ " $* " == *" --target aarch64-apple-darwin "* ]]
-    [[ " $* " == *" --target x86_64-apple-darwin "* ]]
-    exit 0
-fi
 if [[ "$RUNNER_OS" == Windows ]]; then name+=.exe; fi
 mkdir -p "$dst/release"
 cp "$FAKE" "$dst/release/$name"
@@ -58,16 +42,13 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
+        for script in ["native.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
         self.script("tools/verify_server.sh", 'test -x "$1"')
         self.script("bin/program", BIN)
         self.script("bin/cargo", CARGO)
-        self.script("bin/lipo", 'test -x "$4" && test -x "$5" && cp "$FAKE" "$3"')
-        self.script("bin/rustup", 'test "$2" = add')
-        self.script("bin/codesign", 'test -x "$4"')
         self.env = dict(os.environ, PATH=f"{root}/bin:{os.environ['PATH']}",
                         FAKE=str(root / "bin/program"), RUNNER_OS="Linux",
                         CALLS=str(root / "commands"), MW_OUTPUT=str(root / "env"),
@@ -126,14 +107,11 @@ class NativeRelease(unittest.TestCase):
         self.execute("native", "client", expect=1)
         self.assertFalse((self.root / "env").exists())
 
-    def test_universal_builds(self):
+    def test_macos_single_arch_archive(self):
         self.env["RUNNER_OS"] = "macOS"
         for step in ["client", "server", "mcp"]:
             self.execute("native", step)
-        self.assertEqual(len((self.root / "commands").read_text().splitlines()), 3)
-        self.assertEqual((self.root / "env").read_text().splitlines(),
-                         ["EXE=client/target/mw-game-universal", "SRV=network/target/mw-network-universal",
-                          "MCP=network/target/mw-mcp-universal"])
+        self.assertNotIn("--target ", (self.root / "commands").read_text().splitlines()[0])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
         for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
@@ -142,27 +120,21 @@ class NativeRelease(unittest.TestCase):
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")
 
-    def test_single_arch_skips_smoke(self):
-        self.env.update(RUNNER_OS="macOS", MW_MAC_ARCH="x86_64-apple-darwin", CRASH="1")
-        self.execute("native", "client")
-        self.assertEqual((self.root / "env").read_text(),
-                         "EXE=client/target/x86_64-apple-darwin/release/mw-game\n")
-
-    def test_assemble_merges_two_arches(self):
-        self.env["RUNNER_OS"] = "macOS"
-        self.script("bin/lipo", 'cp "$4" "$3" && test -f "$5"')
-        for arch in ["arm", "intel"]:
-            (self.root / "parts" / arch).mkdir(parents=True)
-            for name in ["mw-game", "mw-network", "mw-mcp", "mw-inspector"]:
-                self.script(f"parts/{arch}/{name}", BIN)
-        self.execute("assemble", "parts", "out")
+    def test_assemble_requires_each_binary_once(self):
+        for job, names in [("client", ["mw-game"]), ("server", ["mw-network", "mw-mcp"]),
+                           ("inspector", ["mw-inspector"])]:
+            (self.root / "parts" / job).mkdir(parents=True)
+            for name in names:
+                (self.root / "parts" / job / name).write_text("x")
+        self.execute("assemble", "parts")
         self.assertEqual((self.root / "env").read_text().splitlines(), [
-            "EXE=out/mw-game", "SRV=out/mw-network", "MCP=out/mw-mcp", "INSPECTOR=out/mw-inspector"])
-        (self.root / "parts/intel/mw-mcp").unlink()
-        self.execute("assemble", "parts", "out", expect=1)
+            "EXE=parts/client/mw-game", "SRV=parts/server/mw-network",
+            "MCP=parts/server/mw-mcp", "INSPECTOR=parts/inspector/mw-inspector"])
+        (self.root / "parts/server/mw-mcp").unlink()
+        self.execute("assemble", "parts", expect=1)
 
     def test_prune_keeps_external_only(self):
-        release = self.root / "target/x86_64-apple-darwin/release"
+        release = self.root / "target/aarch64-apple-darwin/release"
         for f in ["deps/libserde-1.rlib", "deps/libmw_world-1.rlib", "deps/mw_game-2",
                   ".fingerprint/mw-world-1/x", ".fingerprint/serde-1/x", "mw-game"]:
             (release / f).parent.mkdir(parents=True, exist_ok=True)
