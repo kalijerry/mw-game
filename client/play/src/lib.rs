@@ -23,6 +23,8 @@ mod expedition;
 mod farm_watch;
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
+/// 光影验收景观与它们的固定机位。
+pub use mw_worldgen::vista::{View as VistaView, Vista};
 mod base_state;
 pub mod bench;
 mod blocks;
@@ -59,6 +61,7 @@ mod quick_machine;
 mod site_api;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+mod sweep;
 #[cfg(feature = "factory")]
 mod tank_api;
 mod tile_use;
@@ -109,6 +112,7 @@ mod game_edit_finish;
 mod game_interact;
 mod game_step;
 mod game_stream;
+mod hopper;
 mod horn;
 mod host;
 mod hunger;
