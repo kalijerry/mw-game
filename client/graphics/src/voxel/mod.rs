@@ -14,6 +14,7 @@ pub mod cull;
 mod deferred;
 mod dynamic;
 pub mod effects;
+mod energy;
 mod facing;
 #[cfg(test)]
 mod facing_tests;
@@ -103,6 +104,8 @@ pub struct VoxelRenderer {
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
+    /// 这一帧写进 `globals` 的内容。
+    globals_now: Globals,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
     /// 最高档的天空和主光，第 0 组的其余几项。
@@ -140,6 +143,7 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
+    energy: energy::Energy,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -193,6 +197,7 @@ impl VoxelRenderer {
             wide: None,
             use_wide: false,
             globals: b.globals,
+            globals_now: bytemuck::Zeroable::zeroed(),
             lens: b.lens,
             heavens: b.heavens,
             geometry: None,
@@ -224,6 +229,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             sky_override: None,
             rain: rain::Rain::default(),
+            energy: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,
