@@ -72,11 +72,8 @@ impl VoxelRenderer {
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
-            if self
-                .chunks
-                .get(&m.key)
-                .is_some_and(|c| c.revision == m.revision)
-            {
+            let same = |c: &GpuChunk| c.revision == m.revision;
+            if self.chunks.get(&m.key).is_some_and(same) {
                 continue;
             }
             self.free_slices(m.key);
@@ -139,11 +136,12 @@ impl VoxelRenderer {
             self.remove(k);
         }
         self.dynamic.clear();
+        self.parts.clear();
         self.shadow_changed(ChunkChange::Cleared);
     }
 
     pub fn has_chunks(&self) -> bool {
-        !self.chunks.is_empty() || self.dynamic.has_draw()
+        !self.chunks.is_empty() || self.dynamic.has_draw() || self.parts.draws() > 0
     }
 
     /// Arena pages and vertices in use, for diagnostics.

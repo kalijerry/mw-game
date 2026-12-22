@@ -10,6 +10,8 @@ pub const FAR: (u32, f32) = (2048, 192.);
 
 pub struct Shadow {
     pub view: TextureView,
+    /// 近处那张里不动的部分。有会动的部件要投影时才建，每帧先拷回 `view` 再往上画。
+    pub still: Option<TextureView>,
     /// 远处阴影图；没有这一层时是一张 1×1 的占位贴图。
     pub far_view: TextureView,
     /// 有没有远处这一层。
@@ -69,7 +71,10 @@ fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
             sample_count: 1,
             dimension: TextureDimension::D2,
             format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            usage: TextureUsages::RENDER_ATTACHMENT
+                | TextureUsages::TEXTURE_BINDING
+                | TextureUsages::COPY_SRC
+                | TextureUsages::COPY_DST,
             view_formats: &[],
         })
         .create_view(&TextureViewDescriptor::default())
@@ -97,6 +102,7 @@ pub(super) fn create(
     let [group, cloud_group] = groups(device, layout, [&view, &far_view], &sampler, &clouds);
     Shadow {
         view,
+        still: None,
         far_view,
         has_far,
         sampler,
@@ -141,6 +147,15 @@ fn groups(
 }
 
 impl Shadow {
+    /// 备好放静止影子的那张，返回是不是刚建的。
+    pub(super) fn split(&mut self, device: &Device) -> bool {
+        let fresh = self.still.is_none();
+        if fresh {
+            self.still = Some(depth_map(device, "voxel still shadow map", self.size));
+        }
+        fresh
+    }
+
     /// 云图换了尺寸后重建绑定。
     pub(super) fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
         let views = [&self.view, &self.far_view];
@@ -154,8 +169,8 @@ pub(super) fn pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
-    entry: &str,
-    cut: Option<&str>,
+    (entry, cut): (&str, Option<&str>),
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel shadow"),
@@ -163,7 +178,7 @@ pub(super) fn pipeline(
         vertex: VertexState {
             module,
             entry_point: Some(entry),
-            buffers: &[super::pipeline_set::VERTICES],
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {
