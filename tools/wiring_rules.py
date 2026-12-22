@@ -64,7 +64,7 @@ WIRING = {
         "mw-endgame", "mw-endgame-grid", "mw-power", "mw-runtime",
     }),
     "mw-mod-endgame-site": ("crates/mw-mod-endgame-site", {
-        "mw-endgame", "mw-endgame-grid", "mw-machine", "mw-power", "mw-runtime", "mw-structure", "mw-world",
+        "mw-endgame", "mw-endgame-grid", "mw-machine", "mw-oredist", "mw-power", "mw-runtime", "mw-structure", "mw-world",
     }),
     "mw-mod-factory": ("crates/mw-mod-factory", {
         "mw-runtime",
@@ -164,7 +164,7 @@ WIRING = {
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-filter",
         "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-world",
+        "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
@@ -175,7 +175,7 @@ WIRING = {
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
-        "mw-ruins", "mw-sandbox",
+        "mw-casting", "mw-ruins", "mw-sandbox",
         "mw-save", "mw-scene", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
         "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
