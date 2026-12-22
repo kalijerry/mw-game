@@ -219,7 +219,7 @@ fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, to: v
     let nl = max(dot(n, toward), 0.);
     let gain = mix(1., clamp(nl / max(dot(flat_n, toward), 0.05), 0.35, 1.6), sure);
     let away = (1. - block) * 15.;
-    let moved = sqrt(max((1. + 0.32 * away * away) / gain - 1., 0.) / 0.32);
+    let moved = sqrt(max((1. + LAMP_FALL * away * away) / gain - 1., 0.) / LAMP_FALL);
     // 灯是一团火或一个方块，高光比太阳宽。
     let a = max(rough * rough, 0.1);
     let h = normalize(toward - to + n * 1e-3);

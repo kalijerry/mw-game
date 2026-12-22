@@ -38,6 +38,8 @@ pub(crate) struct PipelineSet {
     pub clouds: Option<RenderPipeline>,
     /// 画云影图，最高档才有。
     pub shade: Option<RenderPipeline>,
+    /// 画环境贴图最清楚的一级，最高档才有。
+    pub mirror: Option<RenderPipeline>,
     /// 雾和光柱的两步，最高档才有。
     pub air: Option<super::air::Pipelines>,
 }
@@ -190,6 +192,9 @@ impl Layouts {
             shade: caps
                 .deferred
                 .then(|| cloud_pipeline(device, &module, world, "shade_fs", SHADE)),
+            mirror: caps.deferred.then(|| {
+                cloud_pipeline(device, &module, world, "mirror_fs", super::mirror::FORMAT)
+            }),
             air: caps
                 .deferred
                 .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
