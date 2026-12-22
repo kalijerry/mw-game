@@ -132,6 +132,10 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    let hours = env::var("MW_HOURS")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok());
+    let time_of_day = hours.map_or(time_of_day, |h| h / 24.);
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
     }

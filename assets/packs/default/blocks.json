@@ -15282,7 +15282,7 @@
       },
       "inside": {
         "cloudy": 0.2,
-        "tint": "#cfeaf6"
+        "tint": "#b6dff5"
       },
       "model": "faces",
       "render": "translucent"
