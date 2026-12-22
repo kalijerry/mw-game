@@ -226,19 +226,18 @@ def circuit(size):
 
 
 def linkage(size):
-    """联动件：两根连杆在销轴处铰接，一头带小齿轮。"""
+    """联动件：两根铁连杆在顶上的铜销轴处铰接，像一只弯起的胳膊。"""
     r, w = _r("iron"), RAMPS["amber"]
     c = Canvas(size)
-    c.line((4.5, 11.5), (11, 4.5), 2.6, r[0])
-    c.line((4.5, 11.5), (11, 4.5), 1.6, r[3])
-    c.line((4.5, 4.5), (11.5, 11.5), 2.6, r[0])
-    c.line((4.5, 4.5), (11.5, 11.5), 1.6, r[2])
-    for x, y in ((4.5, 4.5), (11, 4.5), (4.5, 11.5), (11.5, 11.5)):
-        c.poly(_ring(x, y, 2.2), r[0])
-        c.poly(_ring(x, y, 1.6), w[2])
-        c.poly(_ring(x, y, 0.7), r[0])
-    c.poly(_ring(7.9, 8, 1.6), r[0])
-    c.poly(_ring(7.9, 8, 1), w[4])
+    for end, tone in (((13, 11), 2), ((3.5, 12), 3)):
+        c.line((7, 4.5), end, 3.6, r[0])
+        c.line((7, 4.5), end, 2.6, r[tone])
+        c.poly(_ring(*end, 2.2), r[0])
+        c.poly(_ring(*end, 1.7), r[tone + 1])
+        c.poly(_ring(*end, 0.7), r[0])
+    c.poly(_ring(7, 4.5, 2.7), r[0])
+    c.poly(_ring(7, 4.5, 2.1), w[2])
+    c.poly(_ring(7, 4.5, 1), w[4])
     return c.image()
 
 
