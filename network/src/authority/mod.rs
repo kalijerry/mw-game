@@ -141,7 +141,7 @@ mod policy_log;
 mod pool;
 mod presence;
 mod publish;
-pub use mw_wire::{Aboard, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub use mw_wire::{Aboard, HeldList, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
@@ -215,6 +215,7 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY,
 };
+pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
