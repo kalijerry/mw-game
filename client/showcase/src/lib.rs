@@ -47,6 +47,8 @@ pub mod fauna;
 pub mod fluid_cells;
 pub mod frequency;
 pub mod garden;
+#[cfg(test)]
+mod hall_footprints;
 pub mod kiln;
 pub mod lab;
 pub mod lines;
@@ -72,6 +74,7 @@ pub mod report;
 pub mod resolver;
 pub mod routing;
 pub mod running_hall;
+pub mod sky_towers;
 pub mod smelting;
 pub mod sorting;
 mod steel_hall;
