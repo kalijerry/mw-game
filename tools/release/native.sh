@@ -7,7 +7,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 native() {
     local workspace="$1" name="$2" target="$3"
     shift 3
-    if [[ "$RUNNER_OS" == macOS ]]; then
+    if [[ "$RUNNER_OS" == macOS && -n "${MW_MAC_ARCH:-}" ]]; then
+        # 只编一个架构；另一半在别的任务里编，由 assemble.sh 合并并验证。
+        (cd "$workspace" && cargo build --release --locked "$@" --target "$MW_MAC_ARCH")
+        binary="$target/$MW_MAC_ARCH/release/$name"
+    elif [[ "$RUNNER_OS" == macOS ]]; then
         local arm=aarch64-apple-darwin intel=x86_64-apple-darwin
         (cd "$workspace" && cargo build --release --locked "$@" --target "$arm" --target "$intel")
         binary="$target/$name-universal"
@@ -36,15 +40,7 @@ client)
     trace=()
     if [[ "${MW_TRACE:-}" == 1 ]]; then trace=(--features trace); fi
     native client mw-game client/target -p mw-desktop ${trace[@]+"${trace[@]}"}
-    smoke_dir="$(mktemp -d)"
-    trap 'rm -rf "$smoke_dir"' EXIT
-    MW_SAVE_DIR="$smoke_dir" "$binary" --smoke
-    test -s "$smoke_dir/logs/game.log"
-    if [[ -d "$smoke_dir/crashes" && -n "$(ls -A "$smoke_dir/crashes")" ]]; then
-        echo "冒烟测试产生非预期崩溃报告" >&2
-        ls -la "$smoke_dir/crashes" >&2
-        exit 1
-    fi
+    if [[ -z "${MW_MAC_ARCH:-}" ]]; then bash tools/release/smoke.sh "$binary"; fi
     echo "EXE=$binary" >> "$MW_OUTPUT"
     ;;
 inspector)
@@ -54,9 +50,9 @@ inspector)
     ;;
 server)
     if [[ -n "${PGO_SERVER:-}" ]]; then export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"; fi
-    if [[ "$RUNNER_OS" == macOS ]]; then rustup target add x86_64-apple-darwin; fi
+    if [[ "$RUNNER_OS" == macOS && -z "${MW_MAC_ARCH:-}" ]]; then rustup target add x86_64-apple-darwin; fi
     native network mw-network network/target
-    bash tools/verify_server.sh "$binary"
+    if [[ -z "${MW_MAC_ARCH:-}" ]]; then bash tools/verify_server.sh "$binary"; fi
     echo "SRV=$binary" >> "$MW_OUTPUT"
     ;;
 mcp)
