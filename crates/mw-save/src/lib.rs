@@ -14,6 +14,7 @@
 pub mod background;
 pub mod backup;
 pub use backup_link::create_backup_background;
+mod backup_dirs;
 mod backup_link;
 mod bgstore;
 mod bytes;
@@ -28,6 +29,7 @@ pub mod generation;
 mod gens;
 mod gens_fork;
 mod gens_ops;
+pub mod inspect;
 pub mod manage;
 mod meta;
 pub mod paged;

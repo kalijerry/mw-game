@@ -15,7 +15,12 @@ from pack_door_blocks import door_blocks
 from pack_furniture_blocks import furniture_blocks
 from pack_puzzle_blocks import puzzle_blocks
 from pack_camera_blocks import camera_blocks
+from pack_command_blocks import command_blocks
+from pack_vehicle_blocks import vehicle_blocks
+from pack_expedition_blocks import expedition_blocks
+from pack_rack import rack_blocks
 from pack_utility_blocks import utility_blocks
+from pack_factory_shell import factory_entry
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
 
@@ -44,6 +49,10 @@ def table(source, name):
 
 
 # `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
+DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
+              "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing",
+              "mill_stand", "mill_furnace", "mill_cooling", "mill_coiler",
+              "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
@@ -58,6 +67,9 @@ def extra_blocks():
                 if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    for key in DRILL_KEYS:  # not in the shards (`mw_content::endgame_recipes::DRILL_KEYS`)
+        out[key] = {"model": "faces", "faces": {
+            "front": "cooling_rack_front", "side": "cooling_rack_side", "up": "cooling_rack_top", "down": "cooling_rack_top"}}
     return out
 
 
@@ -99,7 +111,8 @@ def shell_blocks():
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
         tex = look_of(group)
         for e in shard["entries"]:
-            if e["kind"] != "block" or "placement" in e.get("fields", {}):
+            placeable = e["kind"] == "block" or e["id"] == "base:drawer_convert"  # an item that is also a cabinet
+            if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
@@ -107,6 +120,9 @@ def shell_blocks():
             part = plant_look(key)  # parts of the large plants get a role look of their own
             if key == "shell_window":
                 out.setdefault(key, window_entry())
+                continue
+            if factory_entry(key):
+                out.setdefault(key, factory_entry(key))
                 continue
             out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
@@ -123,4 +139,8 @@ def shell_blocks():
     out.update(puzzle_blocks())  # vault circuit wires, source and lamps get real shapes; turns and the lit lamp are appended
     out.update(utility_blocks())  # lift and bounce pads are thin slabs
     out.update(camera_blocks())  # the surveillance probe is a small housing with a lens
+    out.update(command_blocks())
+    out.update(vehicle_blocks())
+    out.update(expedition_blocks())  # consoles, street lamps and the sluice of the fixed expedition map
+    out.update(rack_blocks())
     return out

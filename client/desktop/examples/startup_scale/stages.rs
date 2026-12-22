@@ -2,7 +2,12 @@
 
 use crate::meter::stage;
 use crate::synth::{write_pack, Base, Synth};
-use mw_graphics::voxel::{layers::dedupe, pack_load, textures::TileArray, textures::TileSet};
+use mw_graphics::voxel::{
+    layers::{dedupe, PAGES},
+    pack_load,
+    textures::TileArray,
+    textures::TileSet,
+};
 use mw_items::{Catalog, PlayerInv};
 use mw_play::{PackConfig, ThreadBudget, VoxelGame, WorldProfile};
 use mw_scene::voxel::{models::Models, parts_spec::Templates, slots::TextureSlots, world_mesh};
@@ -89,8 +94,9 @@ pub fn run(mult: usize) -> Result<(), String> {
             models.textures().map(|t| t.0),
         )
     });
-    if let Err(e) = slots {
-        println!("limit\t{e}");
+    // 超出一页的编号会显示缺失贴图，不会报错，这里单独标出来：这一档往后的贴图数字偏小。
+    if slots?.len() >= usize::from(u16::MAX) {
+        println!("limit\t贴图编号超过一页槽位上限，多出来的显示缺失贴图");
     }
     let (blocks, named) = (game.tile_blocks(), game.tile_names());
     let pack = stage("贴图读盘与 PNG 解码", || pack_load::load_dir(&work))?;
@@ -135,23 +141,26 @@ fn upload(mut set: TileSet) -> Result<(), String> {
         ..Default::default()
     }))
     .map_err(|e| e.to_string())?;
-    if set.layers.len() > limit {
+    // 和游戏一样分页装；超过全部页的部分游戏装不下，这里分批传只为估算。
+    let room = limit * PAGES;
+    if set.layers.len() > room {
         println!(
-            "limit\t贴图 {} 层超过单个纹理数组的 {limit} 层上限",
+            "limit\t贴图 {} 层超过游戏能装的 {room} 层",
             set.layers.len()
         );
     }
     stage(
         "贴图上传显存（软件渲染，分页估算）",
         || {
-            let mut pages = Vec::new();
+            let mut arrays = Vec::new();
             while !set.layers.is_empty() {
-                let take = set.layers.len().min(limit);
-                let page = TileSet {
+                let take = set.layers.len().min(room);
+                let batch = TileSet {
                     size: set.size,
                     layers: set.layers.drain(..take).collect(),
+                    surfaces: Vec::new(),
                 };
-                pages.push(TileArray::new(&device, &queue, &page));
+                arrays.push(TileArray::new(&device, &queue, &batch, limit));
                 queue.submit([]);
                 let _ = device.poll(wgpu::PollType::wait_indefinitely());
             }

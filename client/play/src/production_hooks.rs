@@ -1,5 +1,8 @@
 //! 单机世界阶段钩子表：按阶段装配底座钩子、可选工厂钩子、库网钩子与自定义包钩子。
 
+#[cfg(feature = "factory")]
+pub(crate) mod beat;
+
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::pack::PACKS_ID;
 use crate::production::PlayState;
@@ -24,7 +27,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
-        vault.apply(f.streamer.world(), f.events);
+        vault.apply(f.streamer.world(), f.events, f.terrain_events);
+        vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()
     }));
@@ -32,6 +36,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.drops
             .extend(p.base.chests.on_events(f.streamer.world(), f.events));
         crate::disposal::on_events(&mut p.base.disposals, f.registry, f.events);
+        crate::hopper::on_events(&mut p.base, f.streamer.world(), f.registry, f.events);
         f.times.lap("events.containers");
         !f.events.is_empty()
     }));
@@ -44,16 +49,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
-        let broken = f.physics(&mut p.actions.terrain, f.terrain_events, t);
+        // 爆炸与物理轮流推进，炸开的格子下一帧以方块事件回到其他各域。
+        let (broken, blown) = f.physics(&mut p.actions.terrain, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
-        !f.events.is_empty()
+        blown || !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
-        let changed = p
-            .base
-            .furnaces
-            .step(&p.base.items, &p.base.recipes, t.to - t.from);
+        let world = f.streamer.world();
+        let changed = crate::hopper::advance(&mut p.base, world, f.registry, (t.from, t.to));
         f.times.lap("furnaces");
         changed
     }));
@@ -66,16 +70,32 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         dirty
     }));
     #[cfg(feature = "vault")]
-    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, _| {
+    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, t| {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
+        // 订单按游戏时间推进；创造模式也照常生产。
+        let world = f.streamer.world();
+        let factory = p.factory.as_mut();
+        vault.tick_orders(factory, world, &p.base.items, t.to - t.from);
+        f.times.lap("orders");
+        let items = p.base.items.clone();
+        let mut local = crate::hopper::Local {
+            base: &mut p.base,
+            world,
+            registry: f.registry,
+            at_ms: 0,
+        };
+        let tanks = p.factory.as_mut().map(|state| (state, world));
+        let moved = vault.tick_ports(&mut local, &items, t.to - t.from, tanks);
+        f.times.lap("ports");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
-            return false;
+            return moved;
         };
-        let notice = f.disk_round(vault, &mut s, f.action, f.target, f.pressed);
-        let changed = notice.is_some();
+        let tanks = p.factory.as_mut();
+        let notice = f.disk_round(vault, tanks, &mut s, f.action, f.target, f.pressed);
+        let changed = moved || notice.is_some();
         f.notices.extend(notice);
         f.survival = Some(s);
         f.times.lap("disks");
@@ -83,6 +103,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     }));
     hooks.push(Hook(DROPS_ID, PostSim, |p, f, _t| {
         if let Some(s) = f.survival.as_ref() {
+            p.settled.creative = s.mode == Mode::Creative;
             let drops = std::mem::take(&mut f.drops);
             f.drops = if s.mode == Mode::Creative {
                 crate::creative::discard_items(drops)
@@ -90,6 +111,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
                 p.base.loose.drop_from_machines(s.items, drops)
             };
         }
+        f.drops.extend(p.settled.take_spilled());
         let active = p.base.loose.all().iter().next().is_some();
         #[cfg(feature = "factory")]
         if f.vacuum_enabled && crate::actions::vacuum::advance(p, f, _t) {
@@ -119,20 +141,10 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
     // 世界事件一次交给工厂：管线标签、储罐、机器入账、结构成形、热力与管线重建，
     // 顺序由 `FactoryState::on_events_with_chests` 保证；箱子钩子已在前面提交。
     hooks.push(Hook(mw_mod_machine::MACHINE_ID, Commands, |p, f, _| {
-        let Some(factory) = p.factory.as_mut() else {
-            return false;
-        };
-        let back = factory.on_events_with_chests(
-            f.streamer.world(),
-            f.events,
-            f.terrain_events,
-            &mut crate::factory_state::ChestsAdapter {
-                chests: &mut p.base.chests,
-                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
-            },
-        );
+        let (device, all) = p.settled.unseen(f.events, f.terrain_events);
+        let back = p.factory_events(f.streamer.world(), f.registry, device, all);
         let changed = !back.is_empty();
-        f.drops.extend(crate::factory_state::into_base_drops(back));
+        f.drops.extend(back);
         f.times.lap("events");
         changed || !f.events.is_empty() || !f.terrain_events.is_empty()
     }));
@@ -146,39 +158,47 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         hooks.push(Hook(id, Commands, |_, _, _| false));
     }
     hooks.push(Hook(mw_mod_fluidfield::FLUIDFIELD_ID, PreSim, |p, _, t| {
+        let Some((_, first)) = p.beat.stops(t).and_then(|mut s| s.next()) else {
+            return false;
+        };
         p.factory
             .as_ref()
             .and_then(|f| f.industry.wells.as_ref())
-            .is_some_and(|w| w.settle_to(t.to))
+            .is_some_and(|w| w.settle_to(first))
     }));
     hooks.push(Hook(mw_mod_machine::MACHINE_ID, Sim, |p, f, t| {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        let phase = f.times.substeps();
-        if let Err(e) = factory.advance_scheduled(t.to - t.from, f.industry_pool, phase) {
-            eprintln!("工场推进失败：{e}");
-        }
-        let crafted = factory.craft_sites(
-            f.streamer.world(),
-            &mut crate::factory_state::ChestsAdapter {
-                chests: &mut p.base.chests,
-                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
-            },
-        );
-        // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
-        let edits = factory.take_block_edits(f.streamer.world());
-        let edited = !edits.is_empty();
-        for (pos, block) in edits {
-            f.streamer.world_mut().set_block(pos, block);
+        let mut changed = !f.events.is_empty();
+        for (ms, _) in p.beat.take(t).into_iter().flatten() {
+            let phase = f.times.substeps();
+            if let Err(e) = factory.advance_scheduled(ms, f.industry_pool, phase) {
+                eprintln!("工场推进失败：{e}");
+            }
+            let crafted = factory.craft_sites(
+                f.streamer.world(),
+                &mut crate::factory_state::ChestsAdapter {
+                    chests: &mut p.base.chests,
+                    ports: p.base.locks.ports().clone(),
+                    vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+                    furnaces: Some(&mut p.base.furnaces),
+                },
+            );
+            // 设备部件按成形与运转状态换外观，写进世界后的方块事件下一刻喂回工厂。
+            let edits = factory.take_block_edits(f.streamer.world());
+            changed |= ms > 0 || crafted > 0 || !edits.is_empty();
+            for (pos, block) in edits {
+                f.streamer.world_mut().set_block(pos, block);
+            }
         }
         // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
         if let Some(models) = p.models.as_mut() {
             let structures = &factory.structures;
-            let touched = models.sync(structures.checks_run(), || structures.formed_cells());
+            let touched = models.sync(structures.changes(), || structures.formed_cells());
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");
-        edited || crafted > 0 || t.to != t.from || !f.events.is_empty()
+        changed
     }));
 }

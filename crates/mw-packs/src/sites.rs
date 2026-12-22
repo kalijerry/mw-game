@@ -3,6 +3,7 @@
 //! 单机与服务端都经本函数取得同一份模块集合和方块绑定，再交给工厂宿主的 `SiteHost`；
 //! 本包不依赖宿主，只给描述。按特性开关编译，特性全关时集合为空。
 
+use mw_runtime::sites::world_link::CollectRequests;
 use mw_runtime::ModuleSet;
 
 /// 一种方块与站点模块的绑定描述。字段含义同工厂宿主的 `SiteBinding`。
@@ -22,11 +23,17 @@ pub struct PackSites {
     pub modules: ModuleSet,
     /// 方块绑定。
     pub sites: Vec<PackSite>,
+    /// 要读写世界的站点（目标名与取请求的函数），交给宿主的世界泵。
+    pub world_sites: Vec<(&'static str, CollectRequests)>,
 }
 
 /// 基因实验室终端：一座站点里有培养罐、实验台和基因库，窗口从这块方块打开。
 #[cfg(feature = "culture")]
 pub const LAB_TERMINAL_BLOCK: &str = "base:gene_bank_t2";
+
+/// 工业研究看板：右键看研究进度与缺的样品。
+#[cfg(feature = "research")]
+pub const RESEARCH_BOARD_BLOCK: &str = "base:compute_rack";
 
 /// 按特性开关汇总站点型模块。
 pub fn pack_sites() -> PackSites {
@@ -36,7 +43,8 @@ pub fn pack_sites() -> PackSites {
             feature = "husbandry",
             feature = "farm",
             feature = "blocks",
-            feature = "magic"
+            feature = "magic",
+            feature = "research"
         )),
         allow(unused_mut)
     )]
@@ -52,6 +60,8 @@ pub fn pack_sites() -> PackSites {
         allow(unused_mut)
     )]
     let mut sites = Vec::new();
+    #[cfg_attr(not(feature = "magic"), allow(unused_mut))]
+    let mut world_sites: Vec<(&'static str, CollectRequests)> = Vec::new();
     #[cfg(feature = "culture")]
     {
         modules.add(mw_mod_culture::CultureModule);
@@ -69,6 +79,14 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_farm::FARM_MANAGER_ID,
             place_args: "",
         });
+        modules.add(mw_mod_farm::GreenhouseStationModule);
+        for (block, tier) in mw_mod_farm::GREENHOUSE_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_farm::GREENHOUSE_STATION_ID,
+                place_args: tier,
+            });
+        }
         modules.add(mw_mod_farm::FarmDevicesModule);
         for (block, kind) in mw_mod_farm::DEVICE_BLOCKS {
             sites.push(PackSite {
@@ -84,6 +102,24 @@ pub fn pack_sites() -> PackSites {
         sites.push(PackSite {
             block: mw_mod_camera::CAMERA_BLOCK,
             target: mw_mod_camera::CAMERA_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "blocks")]
+    for (module, block) in crate::expedition::modules(&mut modules) {
+        sites.push(PackSite {
+            block,
+            target: module,
+            place_args: "",
+        });
+    }
+    // 工业研究是团队共享的系统；算力机柜是它的看板，研究台是收样品的机器。
+    #[cfg(feature = "research")]
+    {
+        modules.add(mw_mod_research::ResearchModule);
+        sites.push(PackSite {
+            block: crate::RESEARCH_BOARD_BLOCK,
+            target: mw_mod_research::RESEARCH_ID,
             place_args: "",
         });
     }
@@ -141,6 +177,10 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_magic::ALTAR_ID,
             place_args: "",
         });
+        world_sites.push((
+            mw_mod_magic::ALTAR_ID,
+            mw_runtime::sites::world_link::collect::<mw_mod_magic::AltarView>,
+        ));
     }
     #[cfg(feature = "magic")]
     {
@@ -160,5 +200,40 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
-    PackSites { modules, sites }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::SlowTransmuterModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::TRANSMUTER_BLOCK,
+            target: mw_mod_magic::TRANSMUTE_ID,
+            place_args: "",
+        });
+        world_sites.push((
+            mw_mod_magic::TRANSMUTE_ID,
+            mw_runtime::sites::world_link::collect::<mw_mod_magic::TransmuteView>,
+        ));
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::ResearchSiteModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::RESEARCH_BLOCK,
+            target: mw_mod_magic::DESK_ID,
+            place_args: "",
+        });
+    }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::FurnaceModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::FURNACE_BLOCK,
+            target: mw_mod_magic::FURNACE_ID,
+            place_args: "",
+        });
+    }
+    PackSites {
+        modules,
+        sites,
+        world_sites,
+    }
 }

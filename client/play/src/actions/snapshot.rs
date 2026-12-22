@@ -1,14 +1,14 @@
-//! 地形域的视图与写入口：窗口快照读，世界写。
+//! 地形域的视图：窗口快照。
 
 use crate::survival::Bindings;
 use mw_items::ItemRegistry;
-use mw_mod_terrain::{
-    break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState, TerrainWrite,
-};
+use mw_mod_terrain::{break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState};
+use mw_world::state::Aabb;
 use mw_world::{
-    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World, AIR,
+    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Body, Registry, StateInfo,
+    World, AIR,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// 全部方块的破坏规格与名称表，随方块表一次建好，之后只读。
@@ -18,6 +18,10 @@ pub(crate) struct SpecTable {
     names: HashMap<String, BlockId>,
     /// 各方块在状态族里的位置，放置时按环境选变体用。
     states: Vec<Option<StateInfo>>,
+    /// 含水方块对应的水方块。
+    submerged: Vec<Option<BlockId>>,
+    /// 占好几格的整机里的角色。
+    bodies: Vec<Option<Body>>,
 }
 
 impl SpecTable {
@@ -26,11 +30,15 @@ impl SpecTable {
         let mut specs = Vec::with_capacity(reg.len());
         let mut names = HashMap::new();
         let mut states = Vec::with_capacity(reg.len());
+        let mut submerged = Vec::with_capacity(reg.len());
+        let mut bodies = Vec::with_capacity(reg.len());
         for raw in 0..reg.len() as u32 {
             let id = BlockId(raw);
             let drop = |_: &str| bindings.drop_of(id).map(|i| items.get(i).key.clone());
             specs.push(break_spec_from(reg, id, drop));
             states.push(reg.state(id));
+            submerged.push(reg.submerged_in(id));
+            bodies.push(reg.body(id).cloned());
             if let Some(def) = reg.def(id) {
                 names.insert(def.name.clone(), id);
             }
@@ -39,6 +47,8 @@ impl SpecTable {
             specs,
             names,
             states,
+            submerged,
+            bodies,
         }
     }
 }
@@ -99,14 +109,14 @@ pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
     /// 每格：方块、是否参与视线、能否被放置直接替换。
     cells: HashMap<[i32; 3], (BlockId, bool, bool)>,
-    /// 放得过视线的格（线缆、门、半砖之类）。
-    open: HashSet<[i32; 3]>,
+    /// 非整格方块（线缆、门、半砖、花草之类）挡视线的盒子。
+    partial: HashMap<[i32; 3], Vec<Aabb>>,
     revs: HashMap<[i32; 3], u64>,
     aim: Aim,
 }
 
-/// 窗口半径，格。触达 5 米加视线余量。
-const RADIUS: i32 = 7;
+/// 窗口半径，格。触达 5 米加视线余量，再加小件整机伸出去的几格。
+const RADIUS: i32 = 9;
 
 impl TerrainSnap {
     /// 不含任何格的空窗口，供不碰地形的请求使用。
@@ -114,7 +124,7 @@ impl TerrainSnap {
         Self {
             specs,
             cells: HashMap::new(),
-            open: HashSet::new(),
+            partial: HashMap::new(),
             revs: HashMap::new(),
             aim: Aim::Free,
         }
@@ -127,6 +137,14 @@ impl TerrainSnap {
         if let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) {
             snap.cells.insert(pos, (id, true, false));
         }
+        snap
+    }
+
+    /// 载具上的容器：只有它自己这一格，坐标是载具的格子。
+    pub(crate) fn aboard(specs: Arc<SpecTable>, cell: [i32; 3]) -> Self {
+        let mut snap = Self::empty(specs);
+        snap.aim = Aim::Block(cell);
+        snap.cells.insert(cell, (AIR, true, false));
         snap
     }
 
@@ -146,24 +164,42 @@ impl TerrainSnap {
             for dy in -RADIUS..=RADIUS {
                 for dz in -RADIUS..=RADIUS {
                     let pos = [center[0] + dx, center[1] + dy, center[2] + dz];
-                    let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
-                        continue;
-                    };
-                    let solid = reg
-                        .def(id)
-                        .is_some_and(|d| d.solid || (d.visible && !d.liquid));
-                    let replaceable =
-                        id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
-                    snap.cells.insert(pos, (id, solid, replaceable));
-                    if !mw_world::fills_cell(reg, id) {
-                        snap.open.insert(pos);
-                    }
-                    let chunk = chunk_of(pos);
-                    snap.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
+                    snap.take(world, reg, state, pos);
                 }
             }
         }
         snap
+    }
+
+    /// 再截取主格在 `home` 的整机 `block` 要占的格子，大件会伸到窗口外。
+    pub(crate) fn add_body(
+        &mut self,
+        world: &World,
+        reg: &Registry,
+        state: &TerrainState,
+        (home, block): (BlockPos, BlockId),
+    ) {
+        let cells = mw_world::body::cells_of(reg, home, block);
+        for at in std::iter::once(home).chain(cells) {
+            self.take(world, reg, state, [at.x, at.y, at.z]);
+        }
+    }
+
+    fn take(&mut self, world: &World, reg: &Registry, state: &TerrainState, pos: [i32; 3]) {
+        let Some(id) = world.block(BlockPos::new(pos[0], pos[1], pos[2])) else {
+            return;
+        };
+        let solid = reg.def(id).is_some_and(|d| {
+            d.solid || (d.visible && (!d.liquid || reg.submerged_in(id).is_some()))
+        });
+        let replaceable = id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
+        self.cells.insert(pos, (id, solid, replaceable));
+        let boxes = mw_world::sight_boxes(reg, id);
+        if boxes != [Aabb::FULL] {
+            self.partial.insert(pos, boxes);
+        }
+        let chunk = chunk_of(pos);
+        self.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
     }
 }
 
@@ -196,36 +232,42 @@ impl TerrainRead for TerrainSnap {
         }
     }
 
-    fn occludes(&self, pos: [i32; 3]) -> bool {
+    fn sight_boxes(&self, pos: [i32; 3]) -> Vec<Aabb> {
         // 放置时的垫底格是虚拟的实心格，与它现在放着什么无关。
         let backstop = matches!(self.aim, Aim::Place { backstop, .. } if backstop == pos);
-        backstop || (self.solid(pos) && !self.open.contains(&pos))
+        if !backstop && !self.solid(pos) {
+            return Vec::new();
+        }
+        match self.partial.get(&pos) {
+            Some(b) if !backstop => b.clone(),
+            _ => vec![Aabb::FULL],
+        }
+    }
+
+    fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.specs
+            .submerged
+            .get(block.0 as usize)
+            .copied()
+            .flatten()
+    }
+
+    fn body(&self, block: BlockId) -> Option<Body> {
+        self.specs.bodies.get(block.0 as usize).cloned().flatten()
     }
 
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.specs.names.get(name).copied()
     }
 
+    fn stacked(&self, pos: [i32; 3], face: u8, block: BlockId) -> Option<BlockId> {
+        let state = |id: BlockId| self.specs.states.get(id.0 as usize).copied().flatten();
+        let face = *mw_world::Face::ALL.get(usize::from(face))?;
+        mw_world::stack_states(state(self.block(pos)?)?, face, state(block)?)
+    }
+
     fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
         let state = self.specs.states.get(block.0 as usize).copied().flatten();
         placed_variant(state, block, face, look)
-    }
-}
-
-/// 把地形域的差量写进世界，区块修改记录与事件同玩家编辑一样。
-pub(crate) struct WorldWriter<'a> {
-    pub world: &'a mut World,
-    pub reg: &'a Registry,
-    /// 世界拒绝写入的格数。核对阶段已排除，出现即是程序错误。
-    pub refused: u32,
-}
-
-impl TerrainWrite for WorldWriter<'_> {
-    fn set(&mut self, pos: [i32; 3], block: BlockId) {
-        let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.world.set_block_with(at, block, self.reg);
-        if self.world.block(at) != Some(block) {
-            self.refused += 1;
-        }
     }
 }

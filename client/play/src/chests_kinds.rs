@@ -6,8 +6,15 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 21] = [
+    ("base:crafter", 10),
     ("base:chest", CHEST_SLOTS),
+    ("base:work_depot", CHEST_SLOTS),
+    ("base:hopper", 5),
+    ("base:hopper_east", 5),
+    ("base:hopper_south", 5),
+    ("base:hopper_west", 5),
+    ("base:hopper_floor", 5),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
     // 物流分片的三档箱：36、54、72 格（分片 logistics-misc-2）。
@@ -28,12 +35,14 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 14] = [
 
 /// 抽屉柜方块名、格数与每格容量（分片 logistics-drawers 与 logistics-drawers-later）。
 /// 每格容量独立于物品堆叠上限，其余行为与箱子相同。
-pub(crate) const DRAWER_KINDS: [(&str, usize, u32); 5] = [
+pub(crate) const DRAWER_KINDS: [(&str, usize, u32); 6] = [
     ("base:drawer_1", 1, 2_048),
     ("base:drawer_2", 2, 1_024),
     ("base:drawer_4", 4, 512),
     ("base:drawer_slim_2", 2, 512),
     ("base:drawer_slim_4", 4, 256),
+    // 换算抽屉：一格，按小件计（256 个大件）。
+    ("base:drawer_convert", 1, 2_304),
 ];
 
 /// 本局方块表里已登记的型号：方块、格数、每格容量覆盖值（箱子为 `None`）。

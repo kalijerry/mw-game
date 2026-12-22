@@ -2,11 +2,15 @@
 //!
 //! 界面只交出意图，这里借游戏的终端入口执行，再把新条目换给界面。
 
+mod online;
+
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, ItemStack};
 use mw_play::{VaultFilter, VaultLine, VoxelGame};
 use mw_ui::{UiAction, VaultQuery, VaultRow, VaultSort, VaultTab};
 use mw_world::BlockPos;
+
+pub(crate) use online::OnlineTerminal;
 
 fn rows(lines: Vec<VaultLine>) -> Vec<VaultRow> {
     lines
@@ -33,14 +37,41 @@ fn filter(q: &VaultQuery) -> VaultFilter {
 
 impl VoxelUi {
     /// 本帧右键了终端就打开它的页面。
-    pub(crate) fn open_requested_terminal(&mut self, game: &mut VoxelGame, at: Option<BlockPos>) {
+    pub(crate) fn open_requested_terminal(
+        &mut self,
+        game: &mut VoxelGame,
+        at: Option<BlockPos>,
+        notices: &mut Vec<String>,
+    ) {
         if let Some(pos) = at {
-            self.open_terminal(game, pos);
+            if self.is_online() {
+                let held = self.ui.with_survival(|s| s.inv.held());
+                match game.online_bulk_lock(pos, held) {
+                    Some((item, notice)) => {
+                        if item.is_some() {
+                            self.online_terminal.bulk_lock(pos, item);
+                        }
+                        notices.push(notice);
+                    }
+                    // 导出口没有窗口：空手右键换液体，随后问一次换成了什么。
+                    None if game.online_export_port(pos) => {
+                        let item = game.online_port_item(held);
+                        self.online_terminal.use_port(pos, item);
+                    }
+                    None => self.online_terminal.ask(pos),
+                }
+            } else {
+                self.open_terminal(game, pos);
+            }
         }
+        self.refresh_orders(game);
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_drive(game, pos) {
+        if self.open_cabinet(game, pos)
+            || self.open_drive(game, pos)
+            || self.open_card_window(game, pos)
+        {
             return;
         }
         let f = VaultFilter {
@@ -88,7 +119,13 @@ impl VoxelUi {
 
     /// 处理终端页和驱动器窗口的动作。其他动作不看。
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
+        if self.online_vault_action(game, action) {
+            return;
+        }
         self.drive_action(game, action);
+        self.cabinet_action(game, action);
+        self.card_action(game, action);
+        self.order_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {
             return;
         };
@@ -118,7 +155,8 @@ impl VoxelUi {
             }
             UiAction::VaultPutHeld => {
                 let held = self.ui.with_survival(|s| s.inv.held());
-                if let Some(stack) = held {
+                // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
+                if let Some(stack) = held.filter(|s| s.data.is_none()) {
                     let put = game.vault_put_item(pos, stack.item.0, stack.count);
                     if put > 0 {
                         self.ui.with_survival(|s| {

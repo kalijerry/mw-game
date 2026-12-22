@@ -4,10 +4,11 @@ mod adapter;
 mod generator;
 mod meter;
 mod remote;
+mod storage;
 
 pub use remote::MachineCmd;
 pub(super) use remote::RemoteMachine;
-pub(super) use remote::KIND_CONFIGURE;
+pub(super) use remote::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 
 use super::{title, VoxelUi};
 use mw_items::ItemId;
@@ -19,7 +20,10 @@ use mw_world::BlockPos;
 
 impl VoxelUi {
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_generator(game, pos) || self.open_meter(game, pos) {
+        if self.open_generator(game, pos)
+            || self.open_meter(game, pos)
+            || self.open_storage(game, pos)
+        {
             return;
         }
         let name = title(game, pos);
@@ -52,10 +56,17 @@ impl VoxelUi {
         if game.industry().is_some_and(|i| i.is_generator(pos)) {
             return self.run_generator(game, ctx, raw, extra, pos);
         }
+        if game
+            .industry()
+            .is_some_and(|i| i.storage_status(pos).is_some())
+        {
+            return self.run_storage(game, ctx, raw, extra, pos);
+        }
         let name = title(game, pos);
         let valve = game
             .turbine_valve(pos)
             .map(|(now, default, max)| ValveSetting { now, default, max });
+        let status = game.machine_status(pos, self.ui.items());
         let ui = &mut self.ui;
         let mut valve_set = None;
         let ran = game.industry().and_then(|ind| {
@@ -74,7 +85,8 @@ impl VoxelUi {
             let ran = ind.with_machine(pos, |m| {
                 let mut adapter = MachineAdapter::new(m, ui.items(), &name)
                     .with_recipes(pick)
-                    .with_valve(valve);
+                    .with_valve(valve)
+                    .with_status(status);
                 let input = raw.take().unwrap_or_default();
                 let full = ctx.run_ui(input, |root| {
                     let c = root.ctx();

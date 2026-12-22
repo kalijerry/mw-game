@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mw_vault::channels::{DeviceKind, Layout, Verdict};
+use mw_vault::channels::{Allocation, DeviceKind, Layout, NetUsage, Verdict};
 use mw_vault::{Cell, DeviceId};
 use mw_world::BlockPos;
 
@@ -17,17 +17,10 @@ pub(crate) struct Topology {
     pub verdicts: BTreeMap<BlockPos, Verdict>,
     /// 在线终端能用的盘架。没有盘架的终端不列。
     pub nets: BTreeMap<BlockPos, RackList>,
-}
-
-fn around(p: BlockPos) -> [Cell; 6] {
-    [
-        [p.x - 1, p.y, p.z],
-        [p.x + 1, p.y, p.z],
-        [p.x, p.y - 1, p.z],
-        [p.x, p.y + 1, p.z],
-        [p.x, p.y, p.z - 1],
-        [p.x, p.y, p.z + 1],
-    ]
+    /// 每个导电格所属网络的序号。
+    pub labels: BTreeMap<Cell, usize>,
+    /// 按网络序号排列的通道账。
+    pub usage: Vec<NetUsage>,
 }
 
 impl Topology {
@@ -37,27 +30,36 @@ impl Topology {
         layout: &Layout,
     ) -> Self {
         let by_id: BTreeMap<DeviceId, BlockPos> = ids.iter().map(|(&p, &id)| (id, p)).collect();
-        let (allocated, labels) = layout.allocate_labelled();
+        let Allocation {
+            verdicts: allocated,
+            labels,
+            nets: usage,
+        } = layout.allocate_nets();
         let verdicts: BTreeMap<BlockPos, Verdict> = allocated
             .into_iter()
             .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
             .collect();
         let touching = |p: BlockPos| -> BTreeSet<usize> {
-            around(p)
-                .iter()
-                .filter_map(|n| labels.get(n))
+            layout
+                .around([p.x, p.y, p.z])
+                .filter_map(|n| labels.get(&n))
                 .copied()
                 .collect()
         };
-        let online = |kind: DeviceKind| {
+        let online = |kinds: &'static [DeviceKind]| {
             placed
                 .iter()
-                .filter(move |(_, &role)| role == Role::Device(kind))
+                .filter(move |(_, &role)| matches!(role, Role::Device(k) if kinds.contains(&k)))
                 .map(|(&p, _)| p)
                 .filter(|p| verdicts.get(p).is_some_and(Verdict::online))
         };
         let mut racks: BTreeMap<usize, Vec<BlockPos>> = BTreeMap::new();
-        for p in online(DeviceKind::Rack) {
+        // 巨库控制器在网络里和盘架一样是存储位置。
+        for p in online(&[
+            DeviceKind::Rack,
+            DeviceKind::BulkItem,
+            DeviceKind::BulkFluid,
+        ]) {
             for l in touching(p) {
                 racks.entry(l).or_default().push(p);
             }
@@ -65,7 +67,8 @@ impl Topology {
         // 设备可以夹在几张网之间，终端看到它挨着的每一张。
         let mut lists: BTreeMap<BTreeSet<usize>, RackList> = BTreeMap::new();
         let mut nets = BTreeMap::new();
-        for term in online(DeviceKind::Terminal) {
+        // 终端和接口都要按自己的位置取放网络库存。
+        for term in online(&[DeviceKind::Terminal, DeviceKind::ExtPort]) {
             let list = lists.entry(touching(term)).or_insert_with_key(|labels| {
                 let all: BTreeSet<BlockPos> = labels
                     .iter()
@@ -80,6 +83,11 @@ impl Topology {
             }
         }
         drop(lists);
-        Self { verdicts, nets }
+        Self {
+            verdicts,
+            nets,
+            labels,
+            usage,
+        }
     }
 }

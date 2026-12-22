@@ -1,6 +1,8 @@
 //! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
+mod auto_marks;
 mod blocks_save;
 mod choices;
+mod diagnose;
 mod regions;
 use mw_content::default_items;
 use mw_content::Content;
@@ -56,7 +58,8 @@ impl Workshop {
         let mut power = Content::load_power_shard(&items, recipes, blocks).map_err(|e| e.0)?;
         power.install(&mut factory);
         crate::glow::alias_glow_blocks(&mut factory, blocks);
-        let defaults = choices::default_ids(&items, recipes)?;
+        factory.register_bodies(blocks);
+        let defaults = auto_marks::default_ids(&items, recipes)?;
         let choices = choices::Choices::new(
             [
                 &mut content,
@@ -66,6 +69,7 @@ impl Workshop {
                 &mut power,
             ],
             &defaults,
+            &auto_marks::manual_ids(recipes),
         );
         let choices = std::sync::Arc::new(choices);
         let picker = choices.clone();

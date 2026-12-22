@@ -208,12 +208,14 @@ impl Worker {
             Ok((_transport, how, view)) => {
                 if how != Transfer::Unchanged {
                     let scene = view.scene();
+                    self.source.set_water_tones(pos, scene.tones);
                     self.source.insert_cached(pos, &scene.chunk);
                     self.emit(SessionEvent::ChunkUpdated {
                         pos,
                         revision: scene.revision,
                         chunk: scene.chunk.clone(),
                         drops: view.drops().collect(),
+                        beams: view.beam_cores().collect(),
                     });
                 }
                 self.views.insert(pos, view);
@@ -224,9 +226,22 @@ impl Worker {
                 {
                     return;
                 }
+                if RequestError::of(&err).is_none() {
+                    self.reject_chunk(pos, &err);
+                }
                 self.invalidate_scene(pos);
                 self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
             }
+        }
+    }
+
+    /// 收到却装不上的区块：计入统计，同一个原因只在日志里写一次。
+    fn reject_chunk(&mut self, pos: ChunkPos, err: &dyn std::fmt::Display) {
+        self.client.session().traffic().rejected("chunks");
+        let why = format!("{err:#}");
+        if self.rejected.as_deref() != Some(why.as_str()) {
+            eprintln!("区块 {pos:?} 装不上，会隔几秒重试：{why}");
+            self.rejected = Some(why);
         }
     }
 

@@ -9,19 +9,9 @@ use mw_world::BlockPos;
 
 /// 已登记液体的本地化名。
 pub(crate) fn fluid_name(key: &str) -> Option<String> {
-    let lang_key = match key {
-        "water" => "play.fluid.water",
-        "hydrogen" => "play.fluid.hydrogen",
-        "oxygen" => "play.fluid.oxygen",
-        "crude_oil" => "play.fluid.crude_oil",
-        "light_gas" => "play.fluid.light_gas",
-        "naphtha" => "play.fluid.naphtha",
-        "light_oil" => "play.fluid.light_oil",
-        "heavy_oil" => "play.fluid.heavy_oil",
-        "bitumen" => "play.fluid.bitumen",
-        _ => return None,
-    };
-    Some(crate::i18n::tr(lang_key))
+    let lang_key = format!("play.fluid.{key}");
+    let name = crate::i18n::tr(&lang_key);
+    (name != lang_key).then_some(name)
 }
 
 /// 机器上要显示的流体罐：标签键、序号、液体、现量、容量。
@@ -44,12 +34,28 @@ fn tank_rows(m: &Machine) -> Vec<TankRow> {
     tanks
 }
 
+pub(crate) fn item_name(items: &ItemRegistry, key: &str) -> String {
+    items
+        .id(key)
+        .and_then(|id| crate::dropped::item_def(items, id.0))
+        .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
+}
+
 impl VoxelGame {
-    /// 单机读计量表或断电记录仪的窗口内容；两者都不是为 `None`。
+    /// 机器窗口的状态行，和准星信息、联机窗口用同一套原因；那里没有机器为 `None`。
+    pub fn machine_status(&self, pos: BlockPos, items: &ItemRegistry) -> Option<String> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        let w = factory.machine_window(pos, 0)?;
+        Some(status_text(&w, &|key| item_name(items, key)))
+    }
+
+    /// 单机读计量表、断电记录仪或蓄能站的窗口内容；都不是为 `None`。
     pub fn readout_window(&self, pos: BlockPos) -> Option<crate::MachineWindow> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
-        (factory.industry.is_meter(pos) || factory.is_outage_recorder(pos))
-            .then(|| factory.machine_window(pos, 0))?
+        (factory.industry.is_meter(pos)
+            || factory.is_outage_recorder(pos)
+            || factory.pumped_at(pos).is_some())
+        .then(|| factory.machine_window(pos, 0))?
     }
 
     /// 只读读取机器的准星摘要行；工厂未启用或模块停用时返回空列表。
@@ -77,14 +83,19 @@ impl VoxelGame {
             .industry
             .read_machine(pos, tank_rows)
             .unwrap_or_default();
-        let item_name = |key: &str| {
-            items
-                .id(key)
-                .and_then(|id| crate::dropped::item_def(items, id.0))
-                .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
-        };
+        let item_name = |key: &str| item_name(items, key);
         let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
-        if w.meter.is_some() || w.outages.is_some() {
+        rows.extend(
+            crate::window_text::pumped_lines(&w)
+                .into_iter()
+                .map(LookLine::detail),
+        );
+        rows.extend(
+            crate::window_text::meter_lines(&w)
+                .into_iter()
+                .map(LookLine::detail),
+        );
+        if w.meter.is_some() || w.outages.is_some() || w.pumped.is_some() {
             return rows;
         }
         rows.extend(progress_text(&w).map(LookLine::detail));
@@ -139,7 +150,36 @@ impl VoxelGame {
                 ],
             )));
         }
+        let faces = factory
+            .industry
+            .read_machine(pos, crate::quick_machine::face_summary);
+        rows.extend(faces.flatten().map(LookLine::detail));
         rows
+    }
+
+    /// 贴了读数件的机器、储罐或箱子：现量、容量与百分比。
+    pub(crate) fn factory_readout_line(&mut self, pos: BlockPos) -> Option<LookLine> {
+        let industry = &self.dim.simulation.state().factory.as_ref()?.industry;
+        if !industry.covers.shows_readout(pos) {
+            return None;
+        }
+        let machine = industry.machine_stock(pos);
+        let (value, capacity) = machine
+            .or_else(|| {
+                let tank = self.tank_at(pos)?;
+                let tank = tank.read().unwrap_or_else(|e| e.into_inner());
+                Some((tank.amount(), tank.capacity()))
+            })
+            .or_else(|| {
+                let chest = self.chest_at(pos)?;
+                crate::factory_state::chest_fill(chest)
+            })?;
+        let shown = mw_logistics::logistics_machine_covers_later::readout(value, capacity);
+        let [value, cap, percent] = [shown.value, capacity, shown.percent].map(|n| n.to_string());
+        Some(LookLine::brief(crate::i18n::tr_args(
+            "play.factory.readout",
+            &[("value", &value), ("cap", &cap), ("percent", &percent)],
+        )))
     }
 
     /// 储罐的液体摘要：种类和量。

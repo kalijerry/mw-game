@@ -19,17 +19,22 @@
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
 //! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
+//! - [`nuclear`]：核电站样板厂区，约十二万格，大小堆芯与汽轮机按蓝图摆在厂房里真的发电。
 //! - [`endgame`]：终局分区，微粒收集器接五档电源，持续产出星际微粒。
 //! - [`lab`]：基因实验室分区，终端的供电、营养液按钮与库存读数。
 //! - [`magic`]：魔法分区，存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器经站点宿主运转，另有一张谐质存储网络。
+//! - [`resolver`]：解析炉分区，一份区域样本出一批三种产物，读档后余量续算。
 //! - [`tower`]：分层储能塔分区，三层塔成形入网，存量读档后保留。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
+//! - [`campus`]：样板厂区，各自单独一个存档。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 pub mod apiary;
+pub mod campus;
+mod chip_hall;
 pub mod coverage;
 pub mod ctx;
 pub mod disposal;
@@ -37,6 +42,7 @@ pub mod drawer_hub;
 pub mod drawers;
 pub mod endgame;
 pub mod factory;
+pub mod farm;
 pub mod fauna;
 pub mod fluid_cells;
 pub mod frequency;
@@ -51,15 +57,24 @@ pub mod magic_net;
 pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
+pub mod nuclear;
+mod nuclear_grand;
+pub mod nuclear_loop;
+mod pack_hall;
 pub mod plants;
+mod port_tanks;
 pub mod reactors;
 pub mod report;
+pub mod resolver;
 pub mod routing;
+pub mod running_hall;
 pub mod smelting;
 pub mod sorting;
+mod steel_hall;
 pub mod tower;
 pub mod vacuum;
 pub mod vault;
+pub mod vista;
 pub mod wells;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。

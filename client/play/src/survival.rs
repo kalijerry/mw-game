@@ -79,12 +79,34 @@ impl Bindings {
                 b.to_item.insert(state, item);
             }
         }
+        // 通电或按下的电路方块拆了掉本体物品。
+        for piece in mw_circuit::Piece::all() {
+            let name = piece.name();
+            let item = mw_sandbox::mapping::item_for_block(items, &name);
+            let item = item.and_then(|key| items.id(&key));
+            if let (Some(block), Some(item)) = (blocks.lookup(&name), item) {
+                b.to_item.entry(block).or_insert(item);
+            }
+        }
         for (block, item, place) in mw_sandbox::mapping::RENAMED {
             if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {
                 b.to_item.insert(block, item);
                 if place {
                     b.to_block.insert(item, block);
                 }
+            }
+        }
+        // 染色线缆不是单独的物品，拆了掉没染色的那种。
+        #[cfg(feature = "vault")]
+        for i in 0..blocks.len() {
+            let block = BlockId(i as u32);
+            let Some(def) = blocks.def(block) else {
+                continue;
+            };
+            let base = mw_vault::channels::line_color(&def.name).filter(|&(_, c)| c != 0);
+            let item = base.and_then(|(n, _)| blocks.lookup(n));
+            if let Some(&item) = item.and_then(|id| b.to_item.get(&id)) {
+                b.to_item.insert(block, item);
             }
         }
         // 状态族里的每个变体（贴墙的火把）拆了都掉同一个物品。

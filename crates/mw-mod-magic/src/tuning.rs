@@ -17,6 +17,9 @@ pub const TABLE_TANK_T2: u32 = mw_magic::magic_infusion_interface::TANK_CAP_REIN
 /// 每座祭台至多暂存的供奉物种类数（暂定，待平衡）。
 pub const MAX_OFFERING_KINDS: usize = 16;
 
+/// 析谐炉排队原料上限（件，暂定，待平衡）。
+pub const FURNACE_INPUT_CAP: u32 = 64;
+
 /// 蒸馏器自带的药草容量（束，暂定，待平衡）。
 pub const DISTILL_HERB_CAP: u32 = 16;
 /// 蒸馏器自带的水箱容量（毫升，暂定，待平衡）。
@@ -71,3 +74,8 @@ pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
     ("base:research_wand_craft", &[("rigid", 20), ("cast", 20)]),
     ("base:research_weaving", &[("silt", 16), ("flow", 16)]),
 ];
+
+/// 缓转台配方（原方块，新方块）（暂定，待平衡；设计只举了泥土转草地）。
+pub const TRANSMUTE_RECIPES: &[(&str, &str)] = &[("base:dirt", "base:grass")];
+/// 缓转台最多欠着的周期数（暂定，待平衡）。
+pub const TRANSMUTE_OWED_CAP: u32 = 64;

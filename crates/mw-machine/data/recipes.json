@@ -40,6 +40,39 @@
    }
   },
   {
+   "id": "drive_shaft",
+   "station": "workbench",
+   "shape": [
+    "PIP"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plank"
+   },
+   "output": {
+    "item": "drive_shaft",
+    "count": 4
+   }
+  },
+  {
+   "id": "gearbox",
+   "station": "workbench",
+   "shape": [
+    "PIP",
+    "ISI",
+    "PIP"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plank",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "gearbox",
+    "count": 1
+   }
+  },
+  {
    "id": "chest_iron",
    "station": "workbench",
    "shape": [
@@ -77,13 +110,12 @@
    "id": "flow_tool",
    "station": "workbench",
    "shape": [
-    "IG",
-    " P"
+    "I",
+    "S"
    ],
    "key": {
     "I": "iron_ingot",
-    "G": "gear",
-    "P": "iron_plate"
+    "S": "stick"
    },
    "output": {
     "item": "flow_tool",
@@ -355,7 +387,7 @@
    "key": {
     "I": "iron_ingot",
     "G": "gear",
-    "C": "circuit"
+    "C": "linkage"
    },
    "output": {
     "item": "press",
@@ -436,7 +468,7 @@
    ],
    "key": {
     "I": "iron_ingot",
-    "C": "circuit",
+    "C": "linkage",
     "G": "gear"
    },
    "output": {
@@ -497,7 +529,7 @@
    ],
    "key": {
     "I": "iron_ingot",
-    "C": "circuit",
+    "C": "linkage",
     "G": "gear",
     "W": "workbench"
    },
@@ -654,24 +686,6 @@
    }
   },
   {
-   "id": "battery",
-   "station": "workbench",
-   "shape": [
-    "PIP",
-    "ICI",
-    "PIP"
-   ],
-   "key": {
-    "P": "iron_plate",
-    "I": "copper_ingot",
-    "C": "circuit"
-   },
-   "output": {
-    "item": "battery",
-    "count": 1
-   }
-  },
-  {
    "id": "wire_by_hand",
    "station": "workbench",
    "shapeless": [
@@ -773,7 +787,7 @@
    "key": {
     "I": "iron_ingot",
     "G": "gear",
-    "C": "circuit"
+    "C": "linkage"
    },
    "output": {
     "item": "lathe_t1",
@@ -792,7 +806,7 @@
     "I": "iron_ingot",
     "W": "wire",
     "G": "gear",
-    "C": "circuit"
+    "C": "linkage"
    },
    "output": {
     "item": "wire_drawer_t1",
@@ -810,65 +824,11 @@
    "key": {
     "I": "iron_ingot",
     "G": "gear",
-    "C": "circuit",
+    "C": "linkage",
     "P": "iron_plate"
    },
    "output": {
     "item": "former_t1",
-    "count": 1
-   }
-  },
-  {
-   "id": "smelt_solar_slice",
-   "station": "furnace",
-   "inputs": [
-    {
-     "item": "sand",
-     "count": 2
-    },
-    {
-     "item": "coal",
-     "count": 1
-    }
-   ],
-   "time_ms": 6000,
-   "energy": 0,
-   "output": {
-    "item": "solar_crystal_slice",
-    "count": 1
-   }
-  },
-  {
-   "id": "solar_panel_t1",
-   "station": "workbench",
-   "shape": [
-    "SSS",
-    "ICI",
-    "PPP"
-   ],
-   "key": {
-    "S": "solar_crystal_slice",
-    "I": "iron_ingot",
-    "C": "cable",
-    "P": "iron_plate"
-   },
-   "output": {
-    "item": "solar_panel_t1",
-    "count": 1
-   }
-  },
-  {
-   "id": "bucket",
-   "station": "workbench",
-   "shape": [
-    "P P",
-    " P "
-   ],
-   "key": {
-    "P": "iron_plate"
-   },
-   "output": {
-    "item": "bucket",
     "count": 1
    }
   },
@@ -929,7 +889,7 @@
      "count": 2
     },
     {
-     "item": "circuit",
+     "item": "linkage",
      "count": 1
     }
    ],
@@ -953,7 +913,7 @@
      "count": 3
     },
     {
-     "item": "circuit",
+     "item": "linkage",
      "count": 1
     }
    ],
@@ -987,30 +947,6 @@
    ],
    "output": {
     "item": "generator",
-    "count": 1
-   },
-   "time_ms": 6000,
-   "energy": 120
-  },
-  {
-   "id": "asm_battery",
-   "station": "assembler",
-   "inputs": [
-    {
-     "item": "iron_plate",
-     "count": 4
-    },
-    {
-     "item": "copper_plate",
-     "count": 2
-    },
-    {
-     "item": "circuit",
-     "count": 1
-    }
-   ],
-   "output": {
-    "item": "battery",
     "count": 1
    },
    "time_ms": 6000,
@@ -1169,7 +1105,7 @@
      "count": 2
     },
     {
-     "item": "circuit",
+     "item": "linkage",
      "count": 1
     },
     {
@@ -1221,7 +1157,7 @@
      "count": 4
     },
     {
-     "item": "circuit",
+     "item": "linkage",
      "count": 1
     }
    ],
@@ -1387,7 +1323,7 @@
    ],
    "key": {
     "B": "kiln_brick",
-    "C": "circuit",
+    "C": "linkage",
     "I": "iron_plate",
     "F": "furnace",
     "W": "cable"
@@ -1414,6 +1350,43 @@
     "item": "kiln_port",
     "count": 1
    }
+  },
+  {
+   "id": "linkage",
+   "station": "workbench",
+   "shapeless": [
+    "iron_ingot",
+    "copper_ingot",
+    "stick"
+   ],
+   "output": {
+    "item": "linkage",
+    "count": 1
+   }
+  },
+  {
+   "id": "asm_linkage",
+   "station": "assembler",
+   "inputs": [
+    {
+     "item": "iron_plate",
+     "count": 1
+    },
+    {
+     "item": "copper_plate",
+     "count": 1
+    },
+    {
+     "item": "stick",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "linkage",
+    "count": 2
+   },
+   "time_ms": 3000,
+   "energy": 60
   }
  ]
 }

@@ -22,7 +22,9 @@ pub(super) struct Pre {
 #[derive(Default)]
 pub(super) struct Local {
     pre: Option<Pre>,
-    staged: Vec<mw_play::Action>,
+    pub(super) staged: Vec<mw_play::Action>,
+    /// 联机局等宿主发给服务端的补货动作。
+    pub(super) refill: Vec<mw_play::Action>,
     /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
     thrown: Vec<ItemStack>,
     /// 关窗退回已排成 `GridClear`：界面算出的放不下的那几堆 `Drop` 一律不直接丢，物品留在格里。
@@ -35,6 +37,15 @@ pub(super) struct Local {
     /// 联机局：右键机器先记下坐标，宿主向服务端查询窗口内容。
     #[cfg(feature = "factory")]
     pub(super) machine_request: Option<BlockPos>,
+    /// 面件窗口打开时读到的规则原文，转到名单页时带过去。
+    #[cfg(feature = "factory")]
+    pub(super) cover_rule: Option<String>,
+    /// 正在名单页上编规则的推送件。
+    #[cfg(feature = "factory")]
+    pub(super) cover_rules_at: Option<super::covers::CoverRules>,
+    /// 联机时等服务端给现值的面件窗口；后一项表示查询已发出。
+    #[cfg(feature = "factory")]
+    pub(super) cover_query: Option<(mw_play::sorter_api::cover::CoverTarget, bool)>,
     /// 联机机器窗口这一帧攒下的命令，宿主取走后发给服务端。
     #[cfg(feature = "factory")]
     pub(super) machine_cmds: Vec<super::machine::MachineCmd>,

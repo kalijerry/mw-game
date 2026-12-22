@@ -98,10 +98,17 @@ impl VoxelGame {
         let remainder = self.dim.simulation.remainder_ns();
         // 旧实例在渲染器上的网格撤下，新实例的区块重新出网格；未完成的传送与落点搜索作废。
         let stale = self.dim.streamer.withdraw_meshes();
+        let spaces = self.dim.spaces.withdraw();
+        let leaves = self.dim.streamer.bushy_radius();
+        let cover = self.dim.streamer.cover_rings();
         self.dims.switch_to(id, &mut self.dim)?;
+        self.dim.streamer.set_bushy(leaves);
+        self.dim.streamer.set_cover(cover);
         self.dims.travel.stale.extend(stale);
+        self.dims.travel.stale_spaces.extend(spaces);
         self.dim.streamer.remesh_all();
         self.admin.pending = None;
+        self.drop_selection();
         self.dims.travel.search = None;
         self.dim.simulation.set_remainder_ns(remainder);
         for (_, parked) in self.dims.parked_mut() {
@@ -187,7 +194,9 @@ mod tests {
         main.set_block(p, marker);
         assert_eq!(main.block(p), Some(marker));
 
+        main.build.select(p, p);
         main.switch_dimension(&nether()).unwrap();
+        assert!(main.take_selection().is_none(), "旧维度里框的角不带过来");
         for _ in 0..200 {
             main.frame(&FrameInput::default(), 0.0);
             std::thread::sleep(std::time::Duration::from_millis(2));

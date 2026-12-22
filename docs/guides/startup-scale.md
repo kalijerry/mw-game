@@ -24,10 +24,12 @@ cargo run --release -p mw-desktop --example startup_scale -- 10
 ## 限制
 
 - 显存上传在软件渲染器上量，只能看增长趋势。
-- 超过一页槽位上限的档位进不了世界装配之后的分段。
+- 贴图编号超过一页槽位上限（约 6.5 万）的档位会打印 `limit`：多出来的显示缺失贴图，
+  贴图分段的数字偏小，不能和低档直接比。
 - 标题画面不加载内容，这里量的都是进世界时的开销。
 
 ## 防退步检查
 
 - `crates/mw-items/tests/catalog_growth.rs`：内容声明份数增加到四倍，分配量不得超过八倍。
+  只能抓会分配内存的平方退化，纯比较的重扫要靠压测发现。
 - `client/desktop/src/voxel_pack/tests.rs`：默认内容的层数和槽位不超过上限的 80%。

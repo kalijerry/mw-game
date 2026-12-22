@@ -1,9 +1,12 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
+mod blast;
 mod client;
+mod crew;
 mod domain;
 #[cfg(feature = "combat")]
 mod hostile;
+mod kinds;
 mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
@@ -14,9 +17,15 @@ mod streams;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_blast;
+#[cfg(test)]
+mod tests_crew;
+#[cfg(test)]
 mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
+mod vehicles;
+pub(super) mod village;
 mod wire;
 
 use super::AuthorityGrants;
@@ -61,6 +70,11 @@ pub(super) struct Wildlife {
     streams: Streams,
     loaded: BTreeSet<ChunkPos>,
     physics: physics::PhysicsHost,
+    blast: blast::BlastHost,
+    crews: crew::CrewHost,
+    /// 正在乘载具的玩家与载具编号。只在内存里，重启后都算下了船。
+    riders: std::collections::BTreeMap<u64, u64>,
+    pub(super) village: village::Village,
 }
 
 /// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
@@ -98,9 +112,7 @@ impl Wildlife {
         limits: WildlifeLimits,
         kinds: &[(&str, ActorSpec)],
     ) -> Result<Self> {
-        let all: Vec<(&str, ActorSpec)> = std::iter::once((WANDERER, WANDERER_SPEC))
-            .chain(kinds.iter().copied())
-            .collect();
+        let all = kinds::with_base(kinds);
         let template = ActorsState::new(seed as u64, &all).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =
@@ -156,6 +168,10 @@ impl Wildlife {
             streams,
             loaded: BTreeSet::new(),
             physics: physics::PhysicsHost::open(store, now)?,
+            blast: blast::BlastHost::open(store, now)?,
+            crews: crew::CrewHost::open(store)?,
+            riders: Default::default(),
+            village: village::Village::open(store)?,
         };
         for &pos in positions {
             host.load(pos);
@@ -164,11 +180,14 @@ impl Wildlife {
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        for (name, bytes) in encode_group(&self.actors) {
+        for (name, bytes) in encode_group(&self.actors_to_save()) {
             store.write_state(name, &bytes)?;
         }
         store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
-        self.physics.save(store)
+        self.village.save(store)?;
+        self.physics.save(store)?;
+        self.blast.save(store)?;
+        self.crews.save(store)
     }
 
     /// 环境域状态，供跨域编排（睡觉跳夜）直接核对与提交；改完须调 [`Self::refresh_environment`]。
@@ -181,6 +200,12 @@ impl Wildlife {
     #[cfg_attr(not(feature = "farm"), allow(dead_code))]
     pub(in crate::authority) fn environment(&self) -> &Environment {
         self.env.env()
+    }
+
+    /// 按当前天气表判断现在是否夜里。
+    pub(in crate::authority) fn is_night(&self) -> bool {
+        use mw_mod_environment::EnvironmentRead;
+        self.env.env().view(self.env.weather()).is_night
     }
 
     /// 从环境域状态刷新同步帧镜像：修订取域修订加一。
@@ -248,6 +273,7 @@ impl Wildlife {
         for pos in outside {
             self.unload(pos);
         }
+        self.tend_villagers();
         Ok(())
     }
 
@@ -258,6 +284,9 @@ impl Wildlife {
         if query.body.is_empty() {
             return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.sync)
                 .map_err(|e| anyhow!("environment frame {e:?}"));
+        }
+        if query.body == b"V" {
+            return Ok(self.village.seen_by(player.0).encode());
         }
         self.streams.reply(player, &query.body, |pos| {
             grants

@@ -8,9 +8,9 @@ use serde_json::{json, Value};
 use super::balance::{PROVISIONAL_PREFIX, STEP_MS};
 
 /// 第 1 至 7 档组件用的金属：板、齿轮、杆的键。
-const METALS: [[&str; 3]; 7] = [
-    ["iron_plate", "gear_iron", "rod_iron"],
+pub(super) const METALS: [[&str; 3]; 7] = [
     ["plate_bronze", "gear_bronze", "rod_bronze"],
+    ["iron_plate", "gear_iron", "rod_iron"],
     ["plate_brass", "gear_brass", "rod_brass"],
     ["plate_aluminum", "gear_aluminum", "rod_aluminum"],
     ["plate_titanium", "gear_titanium", "rod_titanium"],
@@ -19,6 +19,8 @@ const METALS: [[&str; 3]; 7] = [
 ];
 /// 组件线控制器的最低档与最高档。
 pub const LINE_TIERS: std::ops::RangeInclusive<u8> = 3..=7;
+/// 改走新工艺的组件：不再用装配机和组件线，配方在化工表里（二、三档铸造机浇铸，四档电解机镀铝，五档铸造控制器在氮气里覆钛，都带下一档作底坯）。
+const RECAST: [&str; 4] = ["casing_t2", "casing_t3", "casing_t4", "casing_t5"];
 /// 装配一件与一批四件的工时（毫秒）。
 pub const PIECE_MS: u64 = 4000;
 /// 组件线一批的工时（毫秒）。
@@ -57,7 +59,10 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         let station = line_station(tier.max(*LINE_TIERS.start()));
         for (name, need) in parts(tier) {
             let piece = format!("{name}_t{tier}");
-            if !exists(&piece) || !need.iter().all(|(k, _)| exists(k)) {
+            if RECAST.contains(&piece.as_str())
+                || !exists(&piece)
+                || !need.iter().all(|(k, _)| exists(k))
+            {
                 continue;
             }
             let id = format!("{PROVISIONAL_PREFIX}part_{piece}");

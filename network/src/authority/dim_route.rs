@@ -24,8 +24,11 @@ pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
         st.in_dim(&dim, |st| {
             st.step_world()
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
-                .and_then(|_| st.step_physics())
+                .and_then(|_| st.step_nature())
+                .and_then(|_| st.step_fleet())
+                .and_then(|_| st.step_circuit())
                 .and_then(|_| st.step_factory())
+                .and_then(|_| st.step_hoppers())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
         })??;
     }

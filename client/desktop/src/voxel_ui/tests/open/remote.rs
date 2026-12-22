@@ -10,6 +10,7 @@ fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
         state: WindowState::Idle,
         reason: 1,
         reason_item: String::new(),
+        missing: Vec::new(),
         progress: (0, 0),
         energy: 0,
         inputs: own(inputs),
@@ -20,6 +21,8 @@ fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
         valve: None,
         meter: None,
         outages: None,
+        pumped: None,
+        faces: 0,
     }
 }
 

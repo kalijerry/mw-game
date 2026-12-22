@@ -13,14 +13,18 @@
 //! 本接线不能表达的情形仍走原来的直接写路径，见 `docs/design/foundation/actions-contract.md`
 //! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
 
+mod aboard;
 mod bridge;
 #[cfg(feature = "factory")]
 mod held;
 mod pickup;
+#[cfg(feature = "factory")]
+mod place_rules;
 mod run;
 mod snapshot;
 #[cfg(feature = "factory")]
 pub(crate) mod vacuum;
+mod writer;
 
 pub(crate) use bridge::{close_players, open_players};
 pub use mw_actions::{
@@ -30,7 +34,8 @@ pub use mw_actions::{
 pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
-pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap, WorldWriter};
+pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap};
+pub(crate) use writer::WorldWriter;
 
 use mw_items::ItemStack;
 use mw_mod_terrain::TerrainState;
@@ -55,8 +60,12 @@ pub(crate) enum Tag {
         /// 请求的挖掘方式（`Action::Break.face`）：0 照常，`BREAK_NO_DROP`、`BREAK_TO_GROUND`。
         face: u8,
     },
-    /// 玩家放置：目标格与是否木门。
-    Place { at: BlockPos, door: bool },
+    /// 玩家放置：目标格、放什么、是否木门。
+    Place {
+        at: BlockPos,
+        block: BlockId,
+        door: bool,
+    },
     /// 靠近的掉落自动拾取。
     Auto,
 }

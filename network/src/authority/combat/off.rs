@@ -28,6 +28,21 @@ pub(in crate::authority) mod attack {
     }
 }
 
+pub(in crate::authority) mod hound {
+    use crate::authority::command::{AuthorityCommand, CommandReceipt};
+    use crate::authority::state::AuthorityState;
+    use mw_session::{Digest, OpId, PlayerId};
+
+    pub(in crate::authority) fn feed(
+        _: &mut AuthorityState,
+        _: &[u8; 32],
+        _: (PlayerId, OpId, u64, Digest),
+        _: &AuthorityCommand,
+    ) -> anyhow::Result<CommandReceipt> {
+        anyhow::bail!("combat not wired")
+    }
+}
+
 /// 与启用战斗时同形的命中记录；没有战斗就永远取不到。
 #[derive(Clone, Copy)]
 pub(in crate::authority) struct MobHit {
@@ -40,6 +55,10 @@ pub(in crate::authority) struct MobHit {
 impl AuthorityState {
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
         Vec::new()
+    }
+
+    pub(in crate::authority) fn blast_mobs(&mut self, _: &[(u64, u32)]) -> Result<()> {
+        Ok(())
     }
 
     pub(in crate::authority) fn step_combat(&mut self) -> Result<()> {

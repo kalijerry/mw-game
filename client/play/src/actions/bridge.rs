@@ -117,17 +117,15 @@ fn burn_of(f: &Furnace) -> Burn {
     }
 }
 
-/// 把 `pos` 的箱子或熔炉装进一份只含它的域容器状态。`create` 为真时还没实例化就先建一个。
+/// 把 `pos` 的箱子或熔炉装进一份只含它的域容器状态，在里面的坐标是 `key`。`create` 为真时还没实例化就先建一个。
 pub(crate) fn open_boxes(
-    chests: &mut Chests,
-    furnaces: &mut Furnaces,
+    (chests, furnaces): (&mut Chests, &mut Furnaces),
     world: &World,
     items: &Arc<ItemRegistry>,
-    pos: BlockPos,
+    (pos, key): (BlockPos, [i32; 3]),
     create: bool,
 ) -> (Containers, Option<Shared>) {
     let mut boxes = Containers::new(items.clone());
-    let key = [pos.x, pos.y, pos.z];
     let chest = if create {
         chests.chest_at(world, pos)
     } else {
@@ -139,13 +137,19 @@ pub(crate) fn open_boxes(
     };
     if let Some(shared) = chest {
         chests.apply_cap(world, pos, &shared);
-        let (slots, cap) = {
+        let (slots, word) = {
             let c = shared.read().unwrap_or_else(|e| e.into_inner());
-            (c.slots().to_vec(), c.slot_cap())
+            let flag = if c.converting() {
+                mw_mod_containers::CONVERT_FLAG
+            } else {
+                0
+            };
+            (c.slots().to_vec(), c.slot_cap().unwrap_or(0) | flag)
         };
+        boxes.set_pairs(chests.pairs.clone());
         boxes.insert(
             key,
-            DomainChest::from_slots(slots, items.clone()).with_slot_cap(cap),
+            DomainChest::from_slots(slots, items.clone()).with_cap_word(word),
         );
         return (boxes, Some(Shared::Chest(shared)));
     }

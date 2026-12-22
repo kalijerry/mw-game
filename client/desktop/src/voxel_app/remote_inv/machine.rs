@@ -5,6 +5,7 @@ use super::RemoteInv;
 use crate::voxel_app::Play;
 use crate::voxel_ui::{MachineCmd, VoxelUi};
 use mw_net::{NetSession, SessionCmd};
+use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
@@ -64,6 +65,9 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         session.query_machine([pos.x, pos.y, pos.z]);
         inv.machine.awaiting = Some(pos);
     }
+    if let Some(pos) = vui.take_cover_query() {
+        session.query_machine([pos.x, pos.y, pos.z]);
+    }
     if let Some(pos) = inv.machine.use_at.take() {
         // 被拒（那里没有可使用的方块）时静默：命令进待落定集合，不提示。
         let cmd = SessionCmd::Factory {
@@ -75,13 +79,13 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
-            inv.tell.insert(key, mw_play::Tell::Use);
+            inv.tell.insert(key, Tell::Use);
         }
     }
     let cmds = vui.take_machine_cmds();
     if !cmds.is_empty() {
         inv.machine.dirty = true;
-        send_all(session, inv, cmds);
+        send_all(session, inv, cmds, Tell::Quiet);
     }
     if !inv.settled() {
         return;
@@ -109,7 +113,7 @@ impl MachineSync {
     }
 }
 
-fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
+fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>, tell: Tell) {
     // 放入与加燃料取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
     if cmds.iter().any(MachineCmd::takes_from_bag) {
         if let Some(key) = session.send(SessionCmd::GridClear) {
@@ -126,6 +130,7 @@ fn send_all(session: &NetSession, inv: &mut RemoteInv, cmds: Vec<MachineCmd>) {
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
+            inv.tell.insert(key, tell);
         }
     }
 }
@@ -138,7 +143,23 @@ impl Play {
         data: Option<Vec<u8>>,
     ) {
         let pos = BlockPos::new(pos[0], pos[1], pos[2]);
+        match self.vui.cover_arrived(pos, data.as_deref()) {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(e) => {
+                self.push_notice(tr_args("desk.net.machine_failed", &[("error", &e)]));
+                return;
+            }
+        }
+        // 面件设置只给面件窗口用；别的窗口看附在后面的原内容。
+        let data = data.and_then(|d| match mw_play::PipeWindow::split_covers(&d) {
+            Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
+            Err(_) => Some(d),
+        });
         let open = self.remote_inv.machine_arrived(pos);
+        if self.run_quick(pos, data.as_deref()) {
+            return;
+        }
         // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
         let refresh = self.vui.open_machine_pos() == Some(pos) && self.remote_inv.machine_settled();
         if !open && !refresh {
@@ -160,9 +181,33 @@ impl Play {
         }
     }
 
+    /// 这一格记着快速操作就发命令、给提示，返回 `true`（不再开窗）。
+    fn run_quick(&mut self, pos: BlockPos, data: Option<&[u8]>) -> bool {
+        let mw_play::QuickReply::Done { cmds, notes } = self.game.remote_quick(pos, data) else {
+            return false;
+        };
+        for note in notes {
+            self.push_notice(note);
+        }
+        let at = [pos.x, pos.y, pos.z];
+        if let Some(session) = &self.net {
+            let cmds = cmds.into_iter().map(|c| MachineCmd {
+                pos: at,
+                kind: c.kind,
+                item: c.item,
+                count: c.count,
+            });
+            send_all(session, &mut self.remote_inv, cmds.collect(), Tell::Fail);
+        }
+        true
+    }
+
     /// 机器窗口查询失败。
     pub(in crate::voxel_app) fn on_machine_failed(&mut self, pos: [i32; 3], error: &str) {
+        self.game
+            .remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.vui.close_lock_target(pos);
+        self.vui.cover_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.remote_inv
             .machine_failed(BlockPos::new(pos[0], pos[1], pos[2]));
         self.push_notice(tr_args("desk.net.machine_failed", &[("error", error)]));

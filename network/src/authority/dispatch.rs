@@ -6,7 +6,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::dim_route::{issuer_dim, tick_extra};
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
-use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
+use super::roster::{roster_snapshot, RosterSnapshot};
 use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -16,8 +16,6 @@ use mw_world::ChunkPos;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use tokio::sync::oneshot;
-
-const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) enum SimRequest {
     Mount(Box<super::state::Mount>),
@@ -58,6 +56,7 @@ pub(super) enum SimRequest {
         reply: oneshot::Sender<Result<ChatBatch>>,
     },
     Save(PathBuf, mpsc::Sender<Result<()>>),
+    Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {
@@ -71,7 +70,7 @@ pub(super) enum SimRequest {
     DeathQuery {
         ticket: [u8; 32],
         after: u64,
-        reply: oneshot::Sender<Result<super::death_query::DeathNotice>>,
+        reply: oneshot::Sender<Result<(super::death_query::DeathNotice, String)>>,
     },
     ChestQuery {
         ticket: [u8; 32],
@@ -83,7 +82,9 @@ pub(super) enum SimRequest {
         pos: [i32; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
+    VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
+    VehicleQuery(super::vehicle_query::Query),
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
@@ -99,12 +100,16 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let res = st
                 .step_world()
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
-                .and_then(|_| st.step_physics())
+                .and_then(|_| st.step_nature())
+                .and_then(|_| st.step_fleet())
+                .and_then(|_| st.step_hamlets())
+                .and_then(|_| st.step_circuit())
                 .and_then(|_| st.tick_life())
                 .and_then(|_| st.step_farm())
                 .and_then(|_| st.step_husbandry())
                 .and_then(|_| st.step_combat())
                 .and_then(|_| st.step_factory())
+                .and_then(|_| st.step_hoppers())
                 .and_then(|_| st.step_web())
                 .and_then(|_| st.beat_journal())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
@@ -175,13 +180,16 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .map(|(player, _)| {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
-                    st.chat.poll_since(since_seq, max_count)
+                    st.chat.poll_since(player, since_seq, max_count)
                 });
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
             let res = save_boundary(st, &dir);
             let _ = reply.send(res);
+        }
+        SimRequest::Backup(dir, stamp, keep, reply) => {
+            let _ = reply.send(super::backup::run(st, &dir, stamp, keep));
         }
         SimRequest::Placements(reply) => {
             let count = st
@@ -209,7 +217,9 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|r| r);
             let _ = reply.send(res);
         }
+        SimRequest::VaultQuery(q) => q.respond(st),
         SimRequest::CargoQuery(q) => q.respond(st),
+        SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,
             after,
@@ -223,7 +233,8 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                     let now = st.started.elapsed().as_millis() as u64;
                     st.active_players.insert(player, now);
                     st.ensure_player(player, &ticket, now)?;
-                    Ok(super::death_query::answer(st, player, after))
+                    use super::death_query::{answer, status};
+                    Ok((answer(st, player, after), status(st, player)))
                 });
             let _ = reply.send(res);
         }
@@ -273,20 +284,4 @@ fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Res
         None => issuer_dim(st, query.ticket()),
     };
     st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
-}
-
-pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players
-        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
-    let players = st
-        .active_players
-        .keys()
-        .copied()
-        .take(MAX_ROSTER_PLAYERS)
-        .collect();
-    RosterSnapshot {
-        revision: st.next_scene_rev.saturating_sub(1),
-        players,
-    }
 }

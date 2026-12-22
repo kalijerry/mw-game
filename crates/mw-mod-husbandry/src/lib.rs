@@ -8,8 +8,10 @@
 
 mod apiary;
 mod frames;
+mod herds;
 pub mod host;
 mod hosted;
+mod individual;
 mod io;
 mod pasture;
 mod pasture_save;
@@ -18,9 +20,12 @@ mod site;
 mod snapshot;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
+pub use herds::{herd_species, Herds};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
+pub use individual::{bee_from_item, bee_item, DRONE_ITEM, QUEEN_ITEM};
+pub use mw_husbandry::{bee_genome_bytes, bee_genome_from_hex, bee_mutations, bee_schema};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;
 mod system;
@@ -47,8 +52,7 @@ struct Rules {
 }
 impl Rules {
     fn new() -> Result<Self, BuildError> {
-        let bees =
-            BeeRules::from_json(include_str!("../data/bees.json")).map_err(BuildError::Invalid)?;
+        let bees = BeeRules::from_json(mw_husbandry::BEE_DATA).map_err(BuildError::Invalid)?;
         let animals = [
             ("dairy", 300000, "base:fodder", 120, "base:milk", 1000),
             ("fleece", 600000, "base:fodder", 120, "base:fleece", 2000),
@@ -120,6 +124,7 @@ impl HusbandryModule {
             site: Site::default(),
             apiary: Apiary::new(seed),
             frames: Frames::default(),
+            herds: Herds::default(),
         })
     }
 }

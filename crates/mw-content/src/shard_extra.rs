@@ -75,6 +75,9 @@ pub fn extra_blocks(groups: &[ShardGroup]) -> Result<Vec<ExtraBlock>, DataError>
         .collect())
 }
 
+/// 带着批量钻机方块的分组。
+const DRILL_GROUP: &str = "endgame-cls-dense-core";
+
 /// 把占位方块追加到方块表末尾，返回新登记的编号。表里已有的同名方块跳过。
 pub fn register_extra_blocks(
     reg: &mut Registry,
@@ -86,10 +89,39 @@ pub fn register_extra_blocks(
         if reg.lookup(&b.id).is_some() {
             continue;
         }
-        let def: BlockDef = slots.solid(&b.id, TextureLayout::Cube)?;
+        let mut def: BlockDef = slots.solid(&b.id, TextureLayout::Cube)?;
+        if let Some((level, color)) = glow(&b.id) {
+            def.emission = level;
+            def.emission_color = color;
+        }
         ids.push(reg.register(def)?);
     }
+    // 批量钻机不在分片里，跟着终局分组接在占位方块之后。
+    if groups.iter().any(|g| g.name == DRILL_GROUP) {
+        use crate::endgame_recipes::{BULK_FURNACE_KEYS, DRILL_KEYS};
+        for key in DRILL_KEYS.into_iter().chain(BULK_FURNACE_KEYS) {
+            let id = format!("base:{key}");
+            if reg.lookup(&id).is_none() {
+                let def = slots.solid(&id, TextureLayout::Cube)?;
+                ids.push(reg.register(def)?);
+            }
+        }
+        ids.extend(crate::press_line_items::register_press_line_blocks(reg)?);
+        ids.extend(crate::steelworks_items::register_steelworks_blocks(reg)?);
+    }
     Ok(ids)
+}
+
+/// 装饰灯的亮度与光色。
+fn glow(id: &str) -> Option<(u8, [u8; 3])> {
+    Some(match id.strip_prefix("base:deco_")? {
+        "star_lamp" => (14, [255, 190, 90]),
+        "resolver_ring_lamp" => (14, [90, 220, 255]),
+        "crystal_lamp" => (14, [190, 120, 255]),
+        "catalyst_glow_conduit" => (14, [120, 255, 140]),
+        "star_forge_sun_model" => (15, [255, 240, 200]),
+        _ => return None,
+    })
 }
 
 /// 追加 `groups` 的物品与方块放置物品。`known` 是追加前已登记的物品表，同名的跳过。

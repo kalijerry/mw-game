@@ -1,16 +1,25 @@
 //! 远程联机模式入口：跳过本地存档与地形生成，注入外部区块来源与远端权威更新。
 
 mod attack;
+pub(crate) mod boat;
+#[cfg(feature = "factory")]
+mod build;
 mod chest;
+pub(crate) mod crew;
 mod dimension;
 mod edits;
+#[cfg(feature = "farm")]
+mod farm;
 mod furnace;
 mod inv;
 mod open;
 mod place;
+#[cfg(feature = "factory")]
+mod quick;
 mod respawn;
 mod spawn;
 mod uses;
+mod village;
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -28,6 +37,8 @@ use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+#[cfg(feature = "factory")]
+pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
 
 impl VoxelGame {
@@ -65,7 +76,7 @@ impl VoxelGame {
         let hotbar = Hotbar::resolve(&*registry)?;
         let env = crate::environment::EnvState::open(None);
         let player = Player::new(spawn, PlayerConfig::default());
-        let slots = Arc::new(crate::models::slots(&registry, models)?);
+        let slots = Arc::new(crate::tile_use::slots(&registry, models)?);
         let mapper = slots.clone();
         let profile = mw_runtime::profile::WorldProfile {
             packs: mw_pack_host::profile_packs(&pack_plan),
@@ -84,6 +95,7 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
             remote_edits: Some(Edits::default()),
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims: DimensionTable::new(),
@@ -109,9 +121,15 @@ impl VoxelGame {
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
+            #[cfg(feature = "factory")]
+            copied_recipe: None,
+            swept: None,
+            build: Default::default(),
+            chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
+            feed: Default::default(),
             block_tiles: Default::default(),
         }
         .with_container_guards())

@@ -28,6 +28,10 @@ impl Meters {
             return;
         }
         self.at.retain(|p| p.chunk() != c);
+        // Almost no chunk holds a meter, so ask the palette before walking every cell.
+        if !chunk.palette().iter().any(|b| self.kinds.contains(b)) {
+            return;
+        }
         let origin = c.origin();
         self.at.extend(
             chunk
@@ -47,6 +51,11 @@ impl CableMap {
     /// Whether a grid meter stands at `pos`.
     pub fn is_meter_at(&self, pos: BlockPos) -> bool {
         self.meters.at.contains(&pos)
+    }
+
+    /// Positions of the grid meters currently known, in a stable order.
+    pub fn meter_positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.meters.at.iter().copied()
     }
 }
 

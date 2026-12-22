@@ -1,6 +1,6 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
-use mw_factory_host::{MachineWindow, WindowState};
+use mw_factory_host::{GridHealth, MachineWindow, PowerClass, WindowState};
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
 fn paused_text(reason: u8) -> String {
@@ -20,20 +20,38 @@ fn paused_text(reason: u8) -> String {
 
 /// 闲置原因的文字。`item` 把物品键换成显示名。
 fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
-    let named = |key: &str| {
-        let name = item(&w.reason_item);
-        crate::i18n::tr_args(key, &[("name", &name)])
-    };
+    let output = |key: &str, name: String| crate::i18n::tr_args(key, &[("name", &name)]);
     match w.reason {
         2 => crate::i18n::tr("play.factory.block.tier_low"),
-        3 => named("play.factory.block.missing_input"),
-        4 => named("play.factory.block.output_full"),
-        5 => crate::i18n::tr("play.factory.block.slots_busy"),
-        6 => crate::i18n::tr("play.factory.block.missing_fluid"),
-        7 => crate::i18n::tr("play.factory.block.fluid_full"),
-        8 => crate::i18n::tr("play.factory.block.switched_off"),
-        _ => crate::i18n::tr("play.factory.block.no_order"),
+        3 => missing_text(w, item),
+        4 => output("play.factory.block.output_full", item(&w.reason_item)),
+        5 => output("play.factory.block.fluid_full", fluid_text(&w.reason_item)),
+        6 => crate::i18n::tr("play.factory.block.switched_off"),
+        _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
+}
+
+fn fluid_text(key: &str) -> String {
+    crate::look_factory::fluid_name(key).unwrap_or_else(|| key.to_owned())
+}
+
+/// 缺料清单：每种写明现有量和一批需要的量。
+fn missing_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
+    let rows: Vec<String> = w
+        .missing
+        .iter()
+        .map(|m| {
+            let (name, key) = if m.fluid {
+                (fluid_text(&m.key), "play.factory.missing.fluid")
+            } else {
+                (item(&m.key), "play.factory.missing.item")
+            };
+            let (have, need) = (m.have.to_string(), m.need.to_string());
+            crate::i18n::tr_args(key, &[("name", &name), ("have", &have), ("need", &need)])
+        })
+        .collect();
+    let list = rows.join(&crate::i18n::tr("play.factory.missing.separator"));
+    crate::i18n::tr_args("play.factory.block.missing_input", &[("list", &list)])
 }
 
 /// 机器状态的一行字：运行中、暂停（原因）、空闲（原因）。
@@ -42,9 +60,22 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         let n = rows.len().to_string();
         return crate::i18n::tr_args("play.factory.outage.title", &[("count", &n)]);
     }
-    if let Some(power) = w.meter {
-        let now = power.to_string();
+    if let Some(p) = &w.pumped {
+        if !p.formed {
+            return crate::i18n::tr("play.factory.pumped.unformed");
+        }
+        let (now, max) = (p.stored_units.to_string(), p.max_units.to_string());
+        return crate::i18n::tr_args(
+            "play.factory.pumped.stored",
+            &[("now", &now), ("max", &max)],
+        );
+    }
+    if let Some(reading) = w.meter {
+        let now = reading.power.to_string();
         return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
+    }
+    if (w.state, w.reason) == (WindowState::Idle, 7) {
+        return crate::i18n::tr("play.factory.reactor_unsheltered");
     }
     match w.state {
         WindowState::Running => crate::i18n::tr("play.factory.running"),
@@ -68,6 +99,22 @@ pub fn progress_text(w: &MachineWindow) -> Option<String> {
             &[("cur", &cur), ("total", &total)],
         )
     })
+}
+
+/// 蓄能站的水头、水量与往返效率；别的设备为空。
+pub fn pumped_lines(w: &MachineWindow) -> Vec<String> {
+    let Some(p) = &w.pumped else {
+        return Vec::new();
+    };
+    let (head, water) = (p.head.to_string(), p.water.to_string());
+    let percent = (p.round_trip_permille / 10).to_string();
+    vec![
+        crate::i18n::tr_args(
+            "play.factory.pumped.water",
+            &[("head", &head), ("water", &water)],
+        ),
+        crate::i18n::tr_args("play.factory.pumped.round_trip", &[("percent", &percent)]),
+    ]
 }
 
 /// 断电记录仪的逐条文字，最新在前；没有记录时给一行说明，别的设备为空。
@@ -105,4 +152,48 @@ pub fn outage_lines(w: &MachineWindow) -> Vec<String> {
             )
         })
         .collect()
+}
+
+/// 计量表的时段累计，一段一行；别的设备为空。
+pub fn meter_lines(w: &MachineWindow) -> Vec<String> {
+    let Some(reading) = &w.meter else {
+        return Vec::new();
+    };
+    let keys = [
+        "play.factory.meter_total.s10",
+        "play.factory.meter_total.m1",
+        "play.factory.meter_total.m10",
+        "play.factory.meter_total.h1",
+    ];
+    health_lines(reading.health)
+        .into_iter()
+        .chain(
+            keys.into_iter()
+                .zip(reading.totals)
+                .map(|(key, n)| crate::i18n::tr_args(key, &[("total", &n.to_string())])),
+        )
+        .collect()
+}
+
+/// 车间频率，缺电时再写缺多少、哪一档受影响。
+fn health_lines(health: GridHealth) -> Vec<String> {
+    let hz = health.frequency();
+    let hz = format!("{}.{:02}", hz / 100, hz % 100);
+    let mut lines = vec![crate::i18n::tr_args(
+        "play.factory.meter.frequency",
+        &[("hz", &hz)],
+    )];
+    if let Some(class) = health.shed {
+        let key = match class {
+            PowerClass::Protected => "play.factory.meter.short.protected",
+            PowerClass::Normal => "play.factory.meter.short.normal",
+            PowerClass::Background => "play.factory.meter.short.background",
+        };
+        let args = [
+            ("short", &*health.short.to_string()),
+            ("demand", &*health.demand.to_string()),
+        ];
+        lines.push(crate::i18n::tr_args(key, &args));
+    }
+    lines
 }

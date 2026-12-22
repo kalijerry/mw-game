@@ -3,9 +3,9 @@
 use crate::{codec, commands, RESEARCH_ID};
 use mw_research::{BenchInput, Lab, Pause, ResearchGraph};
 use mw_runtime::{Context, Stage, System, Wake};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub use crate::model::{JobView, ResearchSnapshot, ResearchUnlocked};
+pub use crate::model::{JobView, ResearchSnapshot, ResearchUnlocked, Wanted};
 
 /// 管理研究图、实验台任务、样品库存与算力分配的运行时系统。
 pub struct ResearchSystem {
@@ -18,6 +18,10 @@ pub struct ResearchSystem {
     pub(crate) benches: BTreeMap<u32, bool>,
     pub(crate) materials: BTreeMap<String, u32>,
     pub(crate) last_pauses: Vec<(u32, Pause)>,
+    /// `compute_feed` 中完成、等下一次推进发布的解锁事件。
+    pub(crate) finished: Vec<ResearchUnlocked>,
+    /// 研究看板方块的位置。
+    pub(crate) terminals: BTreeSet<[i32; 3]>,
     pub(crate) dirty: bool,
 }
 
@@ -41,12 +45,73 @@ impl ResearchSystem {
             benches: BTreeMap::new(),
             materials: BTreeMap::new(),
             last_pauses: Vec::new(),
+            finished: Vec::new(),
+            terminals: BTreeSet::new(),
             dirty: false,
         }
     }
 
     pub(crate) fn has_active_jobs(&self) -> bool {
         self.benches.keys().any(|&b| self.lab.job(b).is_some())
+    }
+
+    /// 推进实验室 `dt_ms`，算力按 `compute_per_s` 分给各研究台。
+    fn run_lab(&mut self, dt_ms: u64, compute_per_s: u64) {
+        let inputs: Vec<BenchInput> = self
+            .benches
+            .iter()
+            .map(|(&bench, &sample_present)| BenchInput {
+                bench,
+                sample_present,
+            })
+            .collect();
+        let step = self.lab.advance(dt_ms, compute_per_s, &inputs);
+        self.last_pauses = step.pauses;
+        for research_id in step.finished {
+            let unlocks = self
+                .graph
+                .get(&research_id)
+                .map(|n| n.unlocks.clone())
+                .unwrap_or_default();
+            self.finished.push(ResearchUnlocked {
+                research_id,
+                unlocks,
+            });
+        }
+        self.benches.retain(|&b, _| self.lab.job(b).is_some());
+    }
+
+    /// 按量投入算力点（机房完成批次时给出），与游戏时间步长无关；没有任务时点数作废。
+    pub(crate) fn feed_compute(&mut self, points: u64) {
+        // 一次投入按 1000 毫秒、每秒 `points` 点结算，恰好是 `points` 点。
+        self.run_lab(1000, points);
+        self.dirty = true;
+    }
+
+    /// 现在能开题的研究。研究台编号取节点在分层序列里的下标，固定且互不相同。
+    fn wanted(&self) -> Vec<Wanted> {
+        let done = self.lab.done();
+        let queued: BTreeSet<&str> = self
+            .benches
+            .keys()
+            .filter_map(|&b| self.lab.job(b).map(|j| j.research.as_str()))
+            .collect();
+        self.graph
+            .layers()
+            .into_iter()
+            .flatten()
+            .zip(1u32..)
+            .filter(|(id, _)| self.graph.available(id, done) && !queued.contains(id))
+            .filter_map(|(id, bench)| {
+                let node = self.graph.get(id)?;
+                Some(Wanted {
+                    research: id.to_string(),
+                    name: node.name.clone(),
+                    sample: node.sample.clone()?,
+                    bench,
+                })
+            })
+            .collect()
     }
 
     fn wake(&self) -> Wake {
@@ -81,29 +146,11 @@ impl System for ResearchSystem {
         // 快照含 now_ms：dt > 0 必然改变快照；dt == 0 不改任何状态，只剩命令留下的脏标记。
         let advanced = dt > 0;
         if advanced {
-            let inputs: Vec<BenchInput> = self
-                .benches
-                .iter()
-                .map(|(&bench, &sample_present)| BenchInput {
-                    bench,
-                    sample_present,
-                })
-                .collect();
-            let step = self.lab.advance(dt, self.compute_per_s, &inputs);
-            self.last_pauses = step.pauses;
-            for research_id in step.finished {
-                let unlocks = self
-                    .graph
-                    .get(&research_id)
-                    .map(|n| n.unlocks.clone())
-                    .unwrap_or_default();
-                ctx.emit(ResearchUnlocked {
-                    research_id,
-                    unlocks,
-                });
-            }
-            self.benches.retain(|&b, _| self.lab.job(b).is_some());
+            self.run_lab(dt, self.compute_per_s);
             self.now_ms = now;
+        }
+        for event in self.finished.drain(..) {
+            ctx.emit(event);
         }
         if self.dirty || advanced {
             self.dirty = false;
@@ -144,6 +191,19 @@ impl System for ResearchSystem {
                 })
             })
             .collect();
+        let name_of = |id: &str| {
+            self.graph
+                .get(id)
+                .map_or_else(|| id.to_string(), |n| n.name.clone())
+        };
+        let active_names = active_jobs
+            .iter()
+            .map(|j| {
+                let cost = self.graph.get(&j.research).map_or(0, |n| n.cost);
+                (name_of(&j.research), cost)
+            })
+            .collect();
+        let done_names = done.iter().map(|id| name_of(id)).collect();
         let materials = self
             .materials
             .iter()
@@ -159,6 +219,16 @@ impl System for ResearchSystem {
             active_jobs,
             last_pauses: self.last_pauses.clone(),
             materials,
+            wanted: self.wanted(),
+            active_names,
+            done_names,
+            terminals: self.terminals.iter().copied().collect(),
+            locked_places: self
+                .graph
+                .locked_places(self.lab.done())
+                .into_iter()
+                .map(str::to_string)
+                .collect(),
         }
     }
 

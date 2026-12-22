@@ -2,7 +2,7 @@
 name = "mw-network"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.92"
 publish = false
 
 [workspace]
@@ -10,22 +10,28 @@ resolver = "3"
 
 [features]
 # 与单机一致，选装玩法包默认接线；关闭后服务端只保留底座。
-default = ["farm", "husbandry", "combat"]
+# player-db 是独服的玩家数据库后端；客户端只借本库连服务器，不带数据库驱动。
+default = ["farm", "husbandry", "combat", "player-db"]
+player-db = ["dep:mw-player-db"]
 farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat", "mw-packs/economy"]
 
 [dependencies]
+mw-camera = { path = "../crates/mw-camera" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
+mw-vault-host = { path = "../crates/mw-vault-host" }
+mw-rehearsal = { path = "../crates/mw-rehearsal" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }
 mw-pack-host = { path = "../apps/mw-pack-host" }
-mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture", "waypoints"] }
+mw-packs = { path = "../crates/mw-packs", features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture", "research", "waypoints"] }
 mw-mod-farm = { path = "../crates/mw-mod-farm", optional = true }
 mw-mod-husbandry = { path = "../crates/mw-mod-husbandry", optional = true }
 mw-mod-combat = { path = "../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../crates/mw-mod-economy" }
 mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
+mw-village = { path = "../crates/mw-village" }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }
@@ -39,14 +45,19 @@ mw-console-gateway = { path = "../crates/mw-console-gateway" }
 mw-map = { path = "../crates/mw-map" }
 mw-map-world = { path = "../crates/mw-map-world" }
 mw-maptile = { path = "../crates/mw-maptile" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 mw-session = { path = "../crates/mw-session" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
+mw-ruins = { path = "../crates/mw-ruins" }
+mw-hamlet = { path = "../crates/mw-hamlet" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
+mw-mod-blast = { path = "../crates/mw-mod-blast" }
+mw-mod-blocks = { path = "../crates/mw-mod-blocks" }
 mw-mod-drops = { path = "../crates/mw-mod-drops" }
 mw-items = { path = "../crates/mw-items" }
 mw-mod-player = { path = "../crates/mw-mod-player" }
@@ -58,7 +69,20 @@ mw-mod-containers = { path = "../crates/mw-mod-containers" }
 mw-mod-vitals = { path = "../crates/mw-mod-vitals" }
 mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
+mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
+mw-fleet = { path = "../crates/mw-fleet" }
+mw-vehicle-plan = { path = "../crates/mw-vehicle-plan" }
+mw-motion = { path = "../crates/mw-motion" }
+mw-ring = { path = "../crates/mw-ring" }
+mw-space = { path = "../crates/mw-space" }
+mw-space-store = { path = "../crates/mw-space-store" }
+mw-space-walk = { path = "../crates/mw-space-walk" }
+mw-transport = { path = "../crates/mw-transport" }
+mw-command = { path = "../crates/mw-command" }
+mw-construct = { path = "../crates/mw-construct" }
+mw-crew = { path = "../crates/mw-crew" }
+mw-circuit = { path = "../crates/mw-circuit" }
 mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }

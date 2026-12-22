@@ -8,15 +8,14 @@ use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
 use super::exec_life::ENV_JOURNAL_DOMAIN;
 use super::handoff::{split_output, HandoffLog, Ledger};
 use super::handoff_rev::current_rev;
-use super::state::AuthorityState;
+use super::state::{split_qualified, AuthorityState};
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_environment::EnvironmentStage;
 use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
-use mw_runtime::action::Stage;
-use mw_runtime::{Domain, RawCmd};
+use mw_runtime::{action::Stage, Domain, RawCmd};
 use mw_session::{OpId, PlayerId};
 use std::collections::BTreeSet;
 
@@ -27,9 +26,8 @@ pub(super) struct Replayed {
     pub(super) redone: usize,
     /// 已含而跳过的记录数。
     pub(super) skipped: usize,
-    /// 重建的封存数。
+    /// 重建的封存数与被作废的记录数。
     pub(super) sealed: usize,
-    /// 被作废的记录数。
     pub(super) voided: usize,
     /// 重放结束时工厂被推进到的游戏毫秒（日志里最晚的记录或心跳）；没有记录为 0。
     pub(super) factory_ms: u64,
@@ -84,6 +82,12 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
     // 日志里最后一条记录或心跳是工厂至少推进到的时刻。
     out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
     st.replay_factory_to(out.factory_ms)?;
+    if out.redone > 0 {
+        st.settle_blast_after_replay();
+        for dim in st.extra_dims() {
+            st.in_dim(&dim, |st| st.settle_blast_after_replay())?;
+        }
+    }
     Ok(out)
 }
 
@@ -152,6 +156,8 @@ fn redo(
             if st.diets.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
             }
+        } else if d.name == super::wildlife::village::DOMAIN {
+            st.wildlife.village = super::wildlife::village::Village::decode(&d.stage)?;
         } else if d.name == ENV_JOURNAL_DOMAIN {
             let stage = EnvironmentStage::decode(&d.stage)
                 .map_err(|e| anyhow!("environment stage: {e}"))?;
@@ -160,8 +166,8 @@ fn redo(
             if st.wildlife.environment_state_mut().env().solar_offset_ms() as u64 != d.post_rev {
                 bail!("domain {} redone to another offset", d.name);
             }
-        } else if super::state::split_qualified(&d.name)?.0 == CONTAINERS_ID {
-            let (_, dim) = super::state::split_qualified(&d.name)?;
+        } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {
+            let (_, dim) = split_qualified(&d.name)?;
             let stage =
                 ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
             // 记录里的时间是服务运行的墙钟毫秒，不是游戏时间；重放不补算熔炉，
@@ -174,12 +180,20 @@ fn redo(
             if rev != d.post_rev {
                 bail!("domain {} redone to revision {rev}", d.name);
             }
-        } else if super::state::split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
+        } else if split_qualified(&d.name)?.0 == super::factory::card::DOMAIN {
             super::factory::card::redo(st, &d.name, &d.stage, d.post_rev)?;
-        } else if super::state::split_qualified(&d.name)?.0 == FACTORY_ID {
+        } else if split_qualified(&d.name)?.0 == super::circuit_chip::DOMAIN {
+            super::circuit_chip::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == super::factory::link::DOMAIN {
+            super::factory::link::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == super::factory::vault::VAULT_JOURNAL {
+            super::factory::vault::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == super::decks::DECKS_DOMAIN {
+            super::decks::redo(st, &d.name, &d.stage, d.post_rev)?;
+        } else if split_qualified(&d.name)?.0 == FACTORY_ID {
             super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {
-            let (domain, dim) = super::state::split_qualified(&d.name)?;
+            let (domain, dim) = split_qualified(&d.name)?;
             let (head, payload) = d
                 .stage
                 .split_at_checked(16)
@@ -227,13 +241,15 @@ fn redo_world(
     writer_op: u64,
     payload: &[u8],
 ) -> Result<u64> {
-    let cells = if domain == super::terrain::TERRAIN_ID {
-        terrain_cells(payload)
-    } else {
-        Vec::new()
-    };
-    for (pos, _) in &cells {
-        st.ensure_resident(pos.chunk())?;
+    let (mut cells, mut bulk) = (Vec::new(), Vec::new());
+    if domain == super::terrain::TERRAIN_ID {
+        bulk = super::terrain::bulk::chunks(payload).map_err(|e| anyhow!("bulk payload: {e}"))?;
+        if bulk.is_empty() {
+            cells = terrain_cells(payload);
+        }
+    }
+    for pos in cells.iter().map(|(p, _)| p.chunk()).chain(bulk.clone()) {
+        st.ensure_resident(pos)?;
     }
     let returned =
         if domain == mw_mod_drops::DROPS_ID && writer == super::factory_step::RETURN_WRITER {
@@ -254,6 +270,9 @@ fn redo_world(
         .map_err(|e| anyhow!("redo submit: {e:?}"))?;
     if let Some(index) = returned {
         st.finish_return(index);
+    }
+    for pos in bulk {
+        st.mark_chunk_dirty(pos);
     }
     for (pos, placed) in cells {
         st.mark_chunk_dirty(pos.chunk());

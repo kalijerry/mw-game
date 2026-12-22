@@ -73,14 +73,34 @@ pub(super) fn open(
     device: BlockPos,
 ) -> Option<(usize, Shared<dyn ItemStore>)> {
     let (id, store) = chests.chest_endpoint(world, pos)?;
+    Some((id, guard(chests, store, pos, device)))
+}
+
+fn guard(
+    chests: &impl ChestAccess,
+    store: Shared<dyn ItemStore>,
+    pos: BlockPos,
+    device: BlockPos,
+) -> Shared<dyn ItemStore> {
     let Some(permit) = chests.ports().and_then(|p| p.connect(pos, device)) else {
-        return Some((id, store));
+        return store;
     };
-    Some((id, Arc::new(RwLock::new(Guarded { store, permit }))))
+    Arc::new(RwLock::new(Guarded { store, permit }))
+}
+
+/// [`ChestAccess::device_endpoint`] 加上按接入方向的授权核对。
+pub fn open_device<C: ChestAccess>(
+    chests: &mut C,
+    world: &World,
+    pos: BlockPos,
+    peer: BlockPos,
+) -> Option<Shared<dyn ItemStore>> {
+    let store = chests.device_endpoint(world, pos)?;
+    Some(guard(chests, store, pos, peer))
 }
 
 /// 一格的存储句柄：`source` 是取货端时给出物品表大小，机器据此取货；箱子按接入方向取句柄。
-pub(super) fn open_store<C: ChestAccess>(
+pub fn open_store<C: ChestAccess>(
     factory: &Factory,
     chests: &mut C,
     world: &World,
@@ -89,7 +109,8 @@ pub(super) fn open_store<C: ChestAccess>(
     source: Option<u32>,
 ) -> Option<Shared<dyn ItemStore>> {
     if let Some(id) = factory.machines.machine_at(pos) {
-        return factory.machine_face_range(id, source.unwrap_or(0));
+        let side = mw_machine::face_toward(pos, peer);
+        return factory.sided_face(id, source.unwrap_or(0), side);
     }
     open(chests, world, pos, peer).map(|(_, store)| store)
 }

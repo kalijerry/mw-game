@@ -112,6 +112,14 @@ pub(crate) fn build_with(
     let _ = enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
+    mw_sandbox::charge::register_charge_blocks(&mut registry)?;
+    mw_sandbox::hopper::register_hopper_blocks(&mut registry)?;
+    mw_sandbox::crafter::register_crafter_block(&mut registry)?;
+    mw_sandbox::construction::register_construction_blocks(&mut registry)?;
+    mw_sandbox::rail::register_rail_blocks(&mut registry)?;
+    mw_circuit::register_blocks(&mut registry)?;
+    mw_sandbox::campfire::register_campfire_blocks(&mut registry)?;
+    mw_sandbox::casting_bed::register_casting_blocks(&mut registry)?;
     #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Structures, &mut registry)?;
     for pack in packs {
@@ -133,6 +141,8 @@ pub(crate) fn build_with(
         &[foundation_start..foundation_end, tail_start..tail_end],
     )?;
     #[cfg(feature = "vault")]
+    crate::models::link_vault_lines(&mut registry)?;
+    #[cfg(feature = "vault")]
     let palette = if enable_vault {
         palette.with_rare_ores(mw_vault::vault_ores(&registry)?)
     } else {
@@ -143,7 +153,7 @@ pub(crate) fn build_with(
 
 /// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。
 #[cfg(feature = "factory")]
-fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
+pub(crate) fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
     // 终局与魔法随工厂开关一起装配：它们的分片物品与占位方块接在工业分片之后。
     const FACTORY: [&str; 8] = [
         "machine",

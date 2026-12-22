@@ -11,8 +11,10 @@
 
 mod codec;
 mod commands;
+mod compute;
 mod network;
 mod system;
+pub use compute::Compute;
 use mw_vault::vault_block_names;
 use mw_vault_site::role_of;
 pub use network::{disk_for, Network};
@@ -46,7 +48,7 @@ impl Module for VaultModule {
         reg.kind("item");
         reg.ids(
             "item",
-            (1..=4).flat_map(|i| {
+            (1..=mw_vault::media::MAX_DISK_TIER).flat_map(|i| {
                 [
                     format!("base:vault_disk_{i}"),
                     format!("base:vault_disk_fluid_{i}"),

@@ -2,16 +2,22 @@
 //! Packs are stacked: a later pack overrides an earlier one by block and by
 //! texture name; anything missing everywhere shows the error checker.
 use super::compose::{missing, Image};
-use super::textures::TileSet;
-use mw_scene::voxel::resource::{parse_blocks, parse_manifest, BlockLook, Manifest, Tint};
-use std::collections::{BTreeMap, HashMap};
+use mw_scene::voxel::resource::{
+    parse_blocks, parse_manifest, BlockLook, FaceLook, Manifest, Tint,
+};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
+
+/// Largest tile size whose layers are doubled for leaf clumps.
+const MAX_DOUBLED: u32 = 32;
 
 pub struct Pack {
     pub manifest: Manifest,
     blocks: BTreeMap<String, BlockLook>,
     textures: HashMap<String, Image>,
+    /// Surface maps by the name of their color texture.
+    surfaces: HashMap<String, Image>,
     colormaps: HashMap<String, Image>,
 }
 
@@ -69,20 +75,47 @@ fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
         .collect()
 }
 
-/// Reads one pack directory. Manifest and block table are required.
+/// Takes the surface maps out of `tiles`: `<tile>_m` next to a color tile `<tile>` of the same size.
+fn take_surfaces(tiles: &mut HashMap<String, Image>) -> HashMap<String, Image> {
+    let names: Vec<String> = tiles
+        .keys()
+        .filter_map(|name| name.strip_suffix("_m"))
+        .filter(|tile| tiles.contains_key(*tile))
+        .map(str::to_owned)
+        .collect();
+    names
+        .into_iter()
+        .filter_map(|tile| {
+            let map = tiles.remove(&format!("{tile}_m"))?;
+            let colour = &tiles[&tile];
+            if (map.width, map.height) == (colour.width, colour.height) {
+                return Some((tile, map));
+            }
+            eprintln!("材质包：{tile}_m 与颜色贴图尺寸不同，不使用");
+            None
+        })
+        .collect()
+}
+
+/// Reads one pack directory. The manifest is required. A pack without a block table is a
+/// layer: it replaces textures and leaves the blocks to the packs below it.
 pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     let text = |f: &str| {
         fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
     };
+    // Block textures by plain name, item icons as `item/<name>`.
+    let mut textures = pngs(&dir.join("textures/block"));
+    let surfaces = take_surfaces(&mut textures);
+    textures.extend(pngs_named(&dir.join("textures/item"), "item/"));
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
-        blocks: parse_blocks(&text("blocks.json")?)?,
-        textures: {
-            // Block textures by plain name, item icons as `item/<name>`.
-            let mut all = pngs(&dir.join("textures/block"));
-            all.extend(pngs_named(&dir.join("textures/item"), "item/"));
-            all
+        blocks: if dir.join("blocks.json").is_file() {
+            parse_blocks(&text("blocks.json")?)?
+        } else {
+            BTreeMap::new()
         },
+        textures,
+        surfaces,
         colormaps: pngs(&dir.join("colormaps")),
     })
 }
@@ -105,12 +138,44 @@ impl PackStack {
         self.packs.iter().rev().find_map(|p| p.textures.get(name))
     }
 
+    /// The surface map drawn for the color texture in use. A pack that replaces the color
+    /// alone does not get the map of a pack below it.
+    pub fn surface(&self, name: &str) -> Option<&Image> {
+        let owner = self
+            .packs
+            .iter()
+            .rev()
+            .find(|p| p.textures.contains_key(name));
+        owner?.surfaces.get(name)
+    }
+
+    /// Every block that is in effect.
+    pub(super) fn looks(&self) -> impl Iterator<Item = &BlockLook> {
+        let names: BTreeSet<&String> = self.packs.iter().flat_map(|p| p.blocks.keys()).collect();
+        names.into_iter().filter_map(|n| self.block(n))
+    }
+
     pub fn colormap(&self, name: &str) -> Option<&Image> {
         self.packs.iter().rev().find_map(|p| p.colormaps.get(name))
     }
 
-    /// Largest tile size in the stack; smaller packs are scaled up to it.
+    /// Layer size: the largest tile size in the stack, smaller packs are scaled
+    /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
+    /// doubles its layers and every texel keeps the same size in the world.
     pub fn tile_size(&self) -> u32 {
+        let base = self.base_size();
+        let clumps = self
+            .packs
+            .iter()
+            .any(|p| p.blocks.values().any(BlockLook::has_sheet));
+        if clumps && base <= MAX_DOUBLED {
+            base * 2
+        } else {
+            base
+        }
+    }
+
+    fn base_size(&self) -> u32 {
         self.packs
             .iter()
             .map(|p| p.manifest.tile_size)
@@ -131,7 +196,21 @@ impl PackStack {
         }
     }
 
-    fn layer(
+    /// The finished image of one block face, tint and overlay included. `None` when the block
+    /// or its texture is missing.
+    pub fn face_image(
+        &self,
+        block: &str,
+        face: usize,
+        size: u32,
+        climate: (f32, f32),
+    ) -> Option<Image> {
+        let look = self.block(block)?.face(face)?;
+        self.texture(&look.texture)?;
+        Some(self.look_layer(block, &look, size, climate, &mut vec![]))
+    }
+
+    pub(super) fn layer(
         &self,
         block: &str,
         face: usize,
@@ -143,6 +222,17 @@ impl PackStack {
             log.push(format!("{block} 第 {face} 面没有贴图定义"));
             return missing(size);
         };
+        self.look_layer(block, &look, size, climate, log)
+    }
+
+    pub(super) fn look_layer(
+        &self,
+        block: &str,
+        look: &FaceLook,
+        size: u32,
+        climate: (f32, f32),
+        log: &mut Vec<String>,
+    ) -> Image {
         let fetch = |name: &str, log: &mut Vec<String>| {
             let img = self.texture(name).map(|i| i.first_frame().resized(size));
             if img.is_none() {
@@ -164,61 +254,5 @@ impl PackStack {
             base = base.overlaid(&over);
         }
         base
-    }
-
-    /// One layer per texture slot used by `blocks` (name and six face slots).
-    /// Unclaimed slots and failures get the error checker; each problem is
-    /// returned once as a message for the log. Tints sample `climate`
-    /// (temperature, humidity), a single point until biome data reaches meshes.
-    pub fn build_tiles(
-        &self,
-        blocks: &[(String, [u16; 6])],
-        climate: (f32, f32),
-    ) -> (TileSet, Vec<String>) {
-        self.build_tiles_named(blocks, &[], climate)
-    }
-
-    /// Like [`Self::build_tiles`], plus slots that name a pack texture directly
-    /// (slot, texture name). Multi-box models use these: each box face names
-    /// its own texture and takes no tint.
-    pub fn build_tiles_named(
-        &self,
-        blocks: &[(String, [u16; 6])],
-        named: &[(u16, String)],
-        climate: (f32, f32),
-    ) -> (TileSet, Vec<String>) {
-        let size = self.tile_size();
-        let count = blocks
-            .iter()
-            .flat_map(|b| b.1)
-            .chain(named.iter().map(|n| n.0))
-            .max()
-            .map_or(1, |m| m as usize + 1);
-        let mut layers: Vec<Option<Image>> = vec![None; count];
-        let mut log = vec![];
-        for (name, slots) in blocks {
-            for (face, &slot) in slots.iter().enumerate() {
-                if layers[slot as usize].is_none() {
-                    layers[slot as usize] = Some(self.layer(name, face, size, climate, &mut log));
-                }
-            }
-        }
-        for (slot, name) in named {
-            if layers[*slot as usize].is_some() {
-                continue;
-            }
-            let found = self.texture(name).map(|i| i.first_frame().resized(size));
-            if found.is_none() {
-                log.push(format!("找不到贴图 {name}"));
-            }
-            layers[*slot as usize] = Some(found.unwrap_or_else(|| missing(size)));
-        }
-        log.sort();
-        log.dedup();
-        let layers = layers
-            .into_iter()
-            .map(|l| l.unwrap_or_else(|| missing(size)).px)
-            .collect();
-        (TileSet { size, layers }, log)
     }
 }

@@ -1,4 +1,5 @@
-//! 大型发电设备的结构蓝图（暂定布局，待设计）：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆与聚变环。
+//! 大型发电设备的结构蓝图（暂定布局，待设计）：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆与聚变环，
+//! 以及厂房尺寸的池式大堆芯与整机汽轮机组。
 //!
 //! 分片只给出控制器、外壳、端口方块的名字与数值，没有给格子布局，所以各设备的格子布局都是暂定的最小结构，
 //! 写在各设备的文件开头。共同约定：
@@ -14,23 +15,28 @@
 mod enriched;
 mod fission;
 mod fusion;
+mod grand_turbine;
 mod incinerator;
 mod plan;
+mod pool;
 mod turbine;
 
 pub use enriched::{
     enriched_blueprint_json, BOOSTER_BLOCK, COOLANT_BLOCK, ENRICHED_ID, WASTE_BLOCK,
 };
 pub use fission::{
-    fission_blueprint_json, well_cell, FISSION_ID, FISSION_ROD_BLOCK, FISSION_ROWS,
-    MODERATOR_BLOCK, PLATING_BLOCK, SINK_BLOCK,
+    fission_blueprint_json, well_cell, COOLANT_CELL_BLOCK, FISSION_ID, FISSION_ROD_BLOCK,
+    FISSION_ROWS, FISSION_STEAM_CELLS, FISSION_WATER_CELL, MODERATOR_BLOCK, PLATING_BLOCK,
+    SINK_BLOCK, STEAM_PORT_BLOCK,
 };
 pub use fusion::{
-    fusion_blueprint_json, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID, PLASMA_ID,
-    PLASMA_PORT_BLOCK,
+    fusion_blueprint_json, fusion_magnet_blocks, plasma_blueprint_json, FUEL_PORT_BLOCK, FUSION_ID,
+    FUSION_MAGNET_CELLS, PLASMA_ID, PLASMA_PORT_BLOCK, TURBINE_CASING_BLOCK,
 };
+pub use grand_turbine::{grand_turbine_blueprint_json, GRAND_TURBINE_ID};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use plan::{tiers, WINDOW};
+pub use pool::{pool_blueprint_json, FLUID_IN_PREFIX, POOL_GRID_BLOCK, POOL_ID};
 pub use turbine::{turbine_blueprint_json, INLET_BLOCK, OUTLET_BLOCK, TURBINE_ID, VALVE_BLOCK};
 
 /// 通用外壳方块名前缀，加 `_t1` 至 `_t7`。
@@ -54,7 +60,7 @@ pub struct PlantBlueprint {
     pub blocks: Vec<String>,
 }
 
-/// 五种发电设备（外加等离子涡轮）的蓝图，顺序固定。
+/// 全部发电设备的蓝图，顺序固定。
 pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
     vec![
         PlantBlueprint {
@@ -86,6 +92,16 @@ pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
             id: PLASMA_ID,
             json: plasma_blueprint_json(),
             blocks: fusion::plasma_block_names(),
+        },
+        PlantBlueprint {
+            id: POOL_ID,
+            json: pool_blueprint_json(),
+            blocks: pool::block_names(),
+        },
+        PlantBlueprint {
+            id: GRAND_TURBINE_ID,
+            json: grand_turbine_blueprint_json(),
+            blocks: grand_turbine::block_names(),
         },
     ]
 }

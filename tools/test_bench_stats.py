@@ -4,6 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
+import bench_count
 import bench_exec
 import bench_judge
 import bench_stats as stats
@@ -114,14 +115,75 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(bench_judge.regressions(rows), [])
         self.assertTrue(bench_judge.undecided(batches))
 
+    def test_small_repeatable_slowdown_is_only_a_warning(self):
+        # 代码摆放位置造成的几个百分点每批都能复现，不能让门禁失败，但要写出来。
+        rows, batches = self.merged((1, 1.07), (1, 1.07))
+        self.assertEqual(batches[0][0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "maybe-slower")
+        self.assertEqual(bench_judge.regressions(rows), [])
+
+    def test_votes_against_the_pooled_direction_do_not_settle(self):
+        rows, batches = self.merged((1, 0.8), (1, 0.8))
+        for batch in batches:
+            batch[0]["metrics"]["p50"]["verdict"] = "slower"
+        bench_judge.merge(rows, batches)
+        self.assertEqual(rows[0]["metrics"]["p50"]["verdict"], "maybe-faster")
+
     def test_unconfirmed_slowdown_is_reported(self):
-        rows, _ = self.merged((1, 1.3), (1, 1), (1, 1))
+        rows, batches = self.merged((1, 1.3), (1, 1.3), (1, 1.3))
+        for batch in batches[1:]:
+            batch[0]["metrics"]["mean"]["verdict"] = "same"
+        rows[0]["metrics"]["mean"]["verdict"] = "maybe-slower"
+        bench_judge.merge(rows, batches)
         self.assertIn("变慢但不确定", bench_judge.headline(rows))
+
+    def test_one_odd_batch_is_not_reported_when_pooled_is_flat(self):
+        rows, batches = self.merged((1, 1.3), (1, 1), (1, 1))
+        self.assertEqual(batches[0][0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "same")
 
     def test_alloc_regression_needs_no_repeat(self):
         rows = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))
         self.assertFalse(bench_judge.undecided([rows]))
         self.assertEqual(bench_judge.regressions(rows), ["x n=1 分配次数 ×2.00", "x n=1 分配字节 ×2.00"])
+
+    def recheck(self, head, build, step, count=None):
+        """基线对 head 各轮，按给定指令比核对后的档位。"""
+        rows = bench_judge.compare_case(series(rounds(5)), series(head, allocs=20.0))
+        grow = {"base": {"build": 1000, "step": 1000}, "head": {"build": 1000 * build, "step": 1000 * step}}
+        sides = [type("Side", (), {"command": lambda self, case, flags, name=name: name})() for name in grow]
+        bench_count.Recheck(count or grow.get)(rows, sides)
+        return rows[0]
+
+    def verdict_of(self, *args, metric="mean", **kwargs):
+        return self.recheck(*args, **kwargs)["metrics"][metric]["verdict"]
+
+    def test_slowdown_without_more_instructions_is_only_a_warning(self):
+        slow = rounds(5, 1.3, seed=2)
+        self.assertEqual(self.verdict_of(slow, 1.5, 1.0), "maybe-slower")
+        self.assertEqual(self.verdict_of(slow, 1.0, 1.3), "slower")
+        self.assertEqual(self.verdict_of(slow, 1.0, 1.0, metric="allocs"), "slower")
+        self.assertIn("采样刻 ×1.300", self.recheck(slow, 1.0, 1.3)["note"])
+
+    def test_tail_only_slowdown_is_not_excused_by_the_total(self):
+        self.assertEqual(self.verdict_of(rounds(5, seed=2, spike=6.5), 1.0, 1.01, metric="p99"), "slower")
+
+    def test_failed_or_oversized_count_keeps_the_verdict(self):
+        def fail(_):
+            raise bench_count.subprocess.TimeoutExpired("valgrind", 1)
+        slow = rounds(5, 1.3, seed=2)
+        self.assertEqual(self.verdict_of(slow, 1, 1, count=fail), "slower")
+        huge = [[v * 10**6 for v in one] for one in slow]
+        rows = bench_judge.compare_case(series([[v * 10**6 for v in one] for one in rounds(5)]), series(huge))
+        bench_count.Recheck(fail)(rows, [])
+        self.assertEqual(rows[0]["metrics"]["mean"]["verdict"], "slower")
+        self.assertIn("规模太大", rows[0]["note"])
+
+    def test_annotated_table_is_parsed(self):
+        table = "2,000 (100.0%)  PROGRAM TOTALS\n1,234 (61.7%)  ???:x::tick::counted_step::<A> [bin]\n"
+        self.assertEqual(bench_count.total(table, "counted_step"), 1234)
+        with self.assertRaises(ValueError):
+            bench_count.total(table, "counted_build")
 
     def test_random_stalls_leave_a_hint(self):
         stalls = rounds(5, seed=2)
@@ -157,11 +219,21 @@ class RepoTests(unittest.TestCase):
     def test_cpu_lists_compare_as_sets(self):
         self.assertEqual(bench_exec.cpu_set("2,0-1"), bench_exec.cpu_set("0-2"))
 
-    def test_naming_a_missing_case_is_an_error(self):
-        side = type("Side", (), {"cases": {"a": 1, "b": 2}})()
-        self.assertEqual(compare_bench.pick_cases(side, side, ["b"]), ["b"])
+    def test_unknown_case_is_an_error_and_unbuilt_case_is_skipped(self):
+        side = lambda *names: type("Side", (), {"cases": dict.fromkeys(names, 1)})()  # noqa: E731
+        base, head = side("a"), side("a", "b")
+        self.assertEqual(compare_bench.pick_cases(base, head, None), (["a"], ["b"]))
+        self.assertEqual(compare_bench.pick_cases(base, head, ["b"]), ([], ["b"]))
         with self.assertRaises(ValueError):
-            compare_bench.pick_cases(side, side, ["c"])
+            compare_bench.pick_cases(base, head, ["c"])
+
+    def test_unmeasured_cases_never_pass(self):
+        same = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2)))
+        worse = bench_judge.compare_case(series(rounds(5)), series(rounds(5, seed=2), allocs=20.0))
+        code = lambda rows, *skipped: compare_bench.exit_code({"rows": rows, "skipped": skipped, "empty": []})  # noqa: E731
+        self.assertEqual([code(same), code(same, "b"), code([]), code([], "b")], [0, 4, 4, 4])
+        self.assertEqual([code(worse), code(worse, "b")], [1, 1])
+        self.assertEqual(compare_bench.exit_code({"rows": same, "skipped": [], "empty": ["b"]}), 4)
 
     def test_tick_copies_are_identical(self):
         texts = {(ROOT / s / "scale_curve" / "tick.rs").read_text(encoding="utf-8") for *_, s in bench_exec.SUITES}

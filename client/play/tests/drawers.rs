@@ -147,3 +147,74 @@ fn depth_kits_add_one_base_capacity_each_up_to_three_and_survive_a_save() {
         .is_none());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn the_conversion_drawer_keeps_one_total_for_ingots_and_blocks() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 300);
+    let at = spot(&g, 2);
+    g.set_block(at, g.registry().lookup("base:drawer_convert").unwrap());
+    let (ingot, block) = (
+        g.items().id("iron_ingot").unwrap().0,
+        g.items().id("iron_block").unwrap().0,
+    );
+    let store = g.chest_at(at).unwrap();
+    let mut c = store.write().unwrap();
+    // 手算：容量 2304 个锭（256 块）。先放 5 锭，再放 10 块折成 90 锭，共 95。
+    assert_eq!(c.give(stack(ingot, 5)), 5);
+    assert_eq!(c.give(stack(block, 10)), 10);
+    assert_eq!((c.count_of(ingot), c.count_of(block)), (95, 0));
+    // 按块取：95 / 9 = 10 整块，余 5 锭。
+    assert_eq!(c.peek(&|i| i == block).map(|s| s.count), Some(10));
+    let out = c.take(64, &|i| i == block).unwrap();
+    assert_eq!((out.item.0, out.count), (block, 10));
+    assert_eq!(c.count_of(ingot), 5);
+    assert!(c.take(64, &|i| i == block).is_none(), "不足 9 锭出不了块");
+    // 只收整块：剩余容量 2304 - 5 = 2299，够 255 块，多的退回。
+    assert_eq!(c.give(stack(block, 300)), 255);
+    assert_eq!(c.count_of(ingot), 5 + 255 * 9);
+    drop(c);
+    // 手动把块放进空柜：下一次访问时折回锭。
+    c = store.write().unwrap();
+    assert!(c.restore_slots(vec![Some(stack(block, 7))]));
+    drop(c);
+    let store = g.chest_at(at).unwrap();
+    let c = store.read().unwrap();
+    assert_eq!((c.count_of(ingot), c.count_of(block)), (63, 0));
+}
+
+#[test]
+fn the_conversion_drawer_window_shows_and_gives_both_forms() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 300);
+    let at = spot(&g, 2);
+    g.set_block(at, g.registry().lookup("base:drawer_convert").unwrap());
+    let (ingot, block) = (
+        g.items().id("iron_ingot").unwrap().0,
+        g.items().id("iron_block").unwrap().0,
+    );
+    let store = g.chest_at(at).unwrap();
+    let mut c = store.write().unwrap();
+    assert_eq!(c.give(stack(ingot, 95)), 95);
+    // 95 锭：小件格 95，大件格 10 整块。
+    let view = c.window_slots();
+    assert_eq!(view, [Some(stack(ingot, 95)), Some(stack(block, 10))]);
+    // 窗口里拿走 4 块：95 - 36 = 59 锭。
+    assert!(c
+        .set_window_slots(&[view[0], Some(stack(block, 6))])
+        .is_empty());
+    assert_eq!(c.count_of(ingot), 59);
+    // 再往大件格放到 8 块（加 2 块）：59 + 18 = 77 锭。
+    let view = c.window_slots();
+    assert!(c
+        .set_window_slots(&[view[0], Some(stack(block, 8))])
+        .is_empty());
+    assert_eq!(c.count_of(ingot), 77);
+}
+
+#[test]
+fn the_conversion_drawer_has_a_recipe() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let out = items.id("drawer_convert").unwrap();
+    assert!(recipes.all().iter().any(|r| r.output.item == out));
+}

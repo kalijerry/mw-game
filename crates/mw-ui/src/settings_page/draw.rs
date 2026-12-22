@@ -40,6 +40,9 @@ impl SettingsPage {
                 Entry::Cell(Cell::PadBinds) => {
                     button(out, r, &crate::i18n::tr("settings.pad_btn"), hover, true)
                 }
+                Entry::Cell(Cell::PerfTest) => {
+                    button(out, r, &crate::i18n::tr("settings.perf_btn"), hover, true)
+                }
                 Entry::Cell(Cell::Field(f)) => {
                     if hover {
                         out.fill(r, SLOT_HOVER);
@@ -108,11 +111,11 @@ impl SettingsPage {
             out.fill(t, SLOT);
             out.fill(Rect::new(t.x, y, t.w, thumb), ACCENT_DIM);
         }
-        if let (Some(nr), Some(msg)) = (g.notice_rect, self.audio_notice.as_deref()) {
+        if let (Some(nr), Some(msg)) = (g.notice_rect, self.notice(s)) {
             out.text(
                 nr.x + nr.w / 2.0,
                 nr.y + 2.0,
-                msg,
+                &msg,
                 TEXT_SIZE,
                 WARN,
                 Align::Center,

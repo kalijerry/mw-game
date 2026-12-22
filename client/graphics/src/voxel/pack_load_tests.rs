@@ -62,7 +62,8 @@ fn default_pack_builds_a_full_tile_set() {
         .collect();
     let (set, log) = stack.build_tiles(&blocks, (0.6, 0.5));
     assert!(set.is_valid(), "layers must be square RGBA of one size");
-    assert_eq!((set.size, set.layers.len()), (16, 12));
+    // 叶簇贴图画 2×2 格，为留住它的细节，整套贴图按两倍边长装入。
+    assert_eq!((set.size, set.layers.len()), (32, 12));
     assert!(log.is_empty(), "{log:?}");
     let grass_top = &set.layers[1];
     assert!(grass_top[1] > grass_top[0], "grass top is tinted green");
@@ -127,4 +128,20 @@ fn named_slots_load_a_texture_by_name_and_report_missing_ones() {
     assert_ne!(set.layers[1], set.layers[2]);
     assert!(log.iter().any(|m| m.contains("no_such_texture")));
     assert!(!log.iter().any(|m| m.contains("cable_t3_core")));
+}
+
+#[test]
+fn cloth_soaks_up_rain_but_the_wood_of_a_bed_does_not() {
+    let stack = PackStack::new(vec![load_dir(&default_dir()).unwrap()]);
+    let names = [
+        "blanket",
+        "carpet_red",
+        "curtain_cloth",
+        "planks",
+        "workbench_leg",
+    ];
+    let named: Vec<_> = (0u16..).zip(names.map(String::from)).collect();
+    let (set, _) = stack.build_tiles_named(&[], &named, (0.5, 0.5));
+    let soaks: Vec<_> = set.surfaces.iter().map(|s| s.soaks).collect();
+    assert_eq!(soaks, [true, true, true, false, false]);
 }

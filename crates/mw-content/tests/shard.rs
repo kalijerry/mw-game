@@ -87,7 +87,8 @@ fn coverage_and_unknown_group() {
 fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
     let plan_raw = std::fs::read_to_string(Path::new(ROOT).join("data/shard-plan.json")).unwrap();
     let plan: BTreeMap<String, Vec<String>> = serde_json::from_str(&plan_raw).unwrap();
-    assert_eq!(plan.len(), 191);
+    // 192 组：手摇发电机单列为 power-hand-crank。
+    assert_eq!(plan.len(), 192);
     let mut plan_ids = BTreeSet::new();
     for group in plan.keys() {
         let ids = shard_plan(group).unwrap();
@@ -95,7 +96,11 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             assert!(plan_ids.insert(id.clone()), "shard-plan 存在重复 id: {id}");
         }
     }
-    assert_eq!(plan_ids.len(), 3720);
+    // 厂房化：加 12 个厂房方块，去掉 4 个旧控制器与 1 个洁净室蓝图。
+    // 光刻只留 5 到 7 档：少 2 个设备、五代晶片和芯片各 1 个。
+    // 再加池式大堆芯的控制器与格架、整机汽轮机组的控制器。
+    // 芯片工序：15 种设备与终端、11 种中间品与成品芯片。
+    assert_eq!(plan_ids.len(), 3740 + 3 + 1 + 15 + 11);
 
     let catalog_dir = Path::new(ROOT).join("data/catalog");
     let mut catalog_ids = BTreeSet::new();
@@ -143,6 +148,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         .chain(
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
+                // 工厂控制器与线缆由代码直接登记，不在分片计划里。
+                .filter(|b| b.key != "controller" && b.key != "control_cable")
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。
@@ -164,8 +171,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "block")
                 .map(|e| e.id),
         )
-        // 同频箱先有了方块贴图条目，目录因此记为已存在，分片计划仍列出它。
-        .chain(std::iter::once("base:freq_chest".to_owned()))
+        // 同频箱、篝火与灯笼已有方块，目录因此记为已存在，分片计划仍列出它们。
+        .chain(["base:freq_chest", "base:campfire", "base:lantern"].map(str::to_owned))
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);

@@ -11,12 +11,20 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
-use mw_mod_farm::host::{crop_stage_of, stage_block_name, use_kind, Env, UseKind};
-use mw_mod_farm::host::{FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
+use mw_mod_farm::host::{crop_stage_of, sapling_blocks, stage_block_name, use_kind, Env, UseKind};
+use mw_mod_farm::host::{COMPOST, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, ChunkPos, AIR, CHUNK_SIZE};
+
+fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [i32; 3]) -> bool {
+    let name = views
+        .terrain
+        .block(pos)
+        .and_then(|b| names.get(b.0 as usize));
+    name.is_some_and(|n| crop_stage_of(n).is_some() || sapling_blocks().any(|s| s == n))
+}
 
 /// 命令开始前清掉上一次遗留的草稿。
 pub(in crate::authority) fn begin(st: &mut AuthorityState) {
@@ -110,8 +118,10 @@ pub(in crate::authority) fn plan_use(
     let creative = core.mode == Mode::Creative;
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
-    check_aim(eye, pos, Sight::Block, &|p| views.terrain.solid(p))
-        .map_err(|r| anyhow!("rejected: {r:?}"))?;
+    // 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
+    let blocks_sight =
+        |p: [i32; 3]| views.terrain.solid(p) && (p == pos || !is_plant(views, &st.block_names, p));
+    check_aim(eye, pos, Sight::Block, &blocks_sight).map_err(|r| anyhow!("rejected: {r:?}"))?;
     let chunk = ChunkPos::new(
         pos[0].div_euclid(CHUNK_SIZE),
         pos[1].div_euclid(CHUNK_SIZE),
@@ -169,6 +179,43 @@ pub(in crate::authority) fn plan_use(
             let (_, stage) = draft.refresh(&grid, env, bp(pos), now);
             let id = farm.ids[usize::from(stage.unwrap_or(1).clamp(1, 4))];
             set(&mut stages, above, id);
+        }
+        UseKind::PlantSapling(sapling) => {
+            let above = [pos[0], pos[1] + 1, pos[2]];
+            if views.terrain.block(above) != Some(AIR) {
+                bail!("target not free");
+            }
+            let block = st.block_names.iter().position(|n| n == sapling);
+            let block = block.context("sapling block missing")?;
+            let item = sapling.strip_prefix("base:").unwrap_or(sapling);
+            let ops = if creative {
+                Vec::new()
+            } else {
+                vec![Op::Take {
+                    key: key(item),
+                    count: 1,
+                }]
+            };
+            stages.player = player_stage(views, player, ops)?;
+            draft.plant_sapling(bp(above), now);
+            set(&mut stages, above, block as u32);
+        }
+        UseKind::Feed => {
+            let down = if crop_stage_of(&name).is_some() { 1 } else { 0 };
+            let ground = bp([pos[0], pos[1] - down, pos[2]]);
+            draft.refresh(&grid, env, ground, now);
+            if !draft.feed(ground, now) {
+                return Ok(None);
+            }
+            let ops = if creative {
+                Vec::new()
+            } else {
+                vec![Op::Take {
+                    key: key(COMPOST),
+                    count: 1,
+                }]
+            };
+            stages.player = player_stage(views, player, ops)?;
         }
         UseKind::Harvest => {
             let below = [pos[0], pos[1] - 1, pos[2]];

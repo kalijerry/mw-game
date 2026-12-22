@@ -5,6 +5,10 @@ struct Camera {
     light: mat4x4<f32>,
     eye_time: vec4<f32>,
     sun: vec4<f32>,
+    // sun.w 为 3 时才有值：主光、朝上和朝下的面收到的天光，都是线性亮度。
+    direct: vec4<f32>,
+    above: vec4<f32>,
+    below: vec4<f32>,
 }
 @group(0) @binding(0) var<uniform> cam: Camera;
 @group(1) @binding(0) var shadows: texture_depth_2d;
@@ -26,6 +30,8 @@ struct Varying {
 }
 fn output(c: vec3<f32>) -> vec4<f32> {
     let srgb = clamp(c, vec3(0.), vec3(1.));
+    // 线性输出：换回亮度，与 voxel/shaders/frame.wgsl 的 untone 相同。
+    if cam.sun.w > 1.5 { return vec4(-log(1. - min(srgb * srgb, vec3(0.9975))) / 1.25, 1.); }
     return vec4(select(srgb, pow(srgb, vec3(2.2)), cam.sun.w > 0.5), 1.);
 }
 
@@ -58,11 +64,24 @@ fn visibility(p: vec3<f32>, n: vec3<f32>) -> f32 {
 }
 const horizon=vec3(0.835,0.92,0.942);
 
-@fragment fn shade(i: Varying) -> @location(0) vec4<f32> {
+@fragment fn shade(i: Varying) -> @location(0) vec4<f32> { return shaded(i); }
+
+// 画水中倒影时去掉水面这一边的部分，水面高度放在 direct.w。
+@fragment fn shade_above(i: Varying) -> @location(0) vec4<f32> {
+    if (i.world.y < cam.direct.w) != (cam.eye_time.y > cam.direct.w) { discard; }
+    return shaded(i);
+}
+
+fn shaded(i: Varying) -> vec4<f32> {
     let d = i.world-cam.eye_time.xyz;
     let dist = length(d);
     let shadow = visibility(i.world,i.normal);
     let diffuse = max(dot(i.normal,cam.sun.xyz),0.)*shadow;
+    if cam.sun.w > 2.5 {
+        let sky = mix(cam.below.rgb, cam.above.rgb, i.normal.y * 0.5 + 0.5);
+        let light = mix(cam.direct.rgb * diffuse + sky, vec3(1.), clamp(i.color.w, 0., 1.));
+        return vec4(pow(i.color.rgb, vec3(2.2)) * light, 1.);
+    }
     let ambient = vec3(0.64,0.715,0.824) + i.normal.y*0.121;
     let light = vec3(1.,0.913,0.72)*0.52*diffuse;
     var rgb = i.color.rgb * (ambient + light);

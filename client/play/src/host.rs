@@ -25,9 +25,13 @@ impl Host {
             actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
+            #[cfg(feature = "factory")]
+            beat: Default::default(),
+            settled: Default::default(),
             #[cfg(feature = "vault")]
             vault: None,
             packs: config.packs,
+            unreadable: Default::default(),
             #[cfg(feature = "factory")]
             models: crate::plates::Models::open_remote(registry),
         })))

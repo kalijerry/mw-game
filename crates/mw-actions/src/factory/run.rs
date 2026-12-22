@@ -2,7 +2,7 @@
 
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim, Sight};
+use crate::reach::{check_aim_shaped, terrain_sight, Sight};
 use crate::table::PLAYER;
 use crate::{merge_allowed, Lookup, Outcome, Part};
 use mw_mod_factory::{apply_in, check_in, FactoryDomain, FactoryOp, Intent, Kind, FACTORY_ID};
@@ -45,6 +45,9 @@ pub fn run_factory(
         return Err(Reject::Invalid("同频日志不能作为设置命令"));
     }
     guard(views, req)?;
+    if req.action.kind == Kind::Upgrade {
+        return super::upgrade::run(views, req);
+    }
     if req.action.kind == Kind::Configure && req.action.item == "remote:bind" {
         return super::held::remote(views, req);
     }
@@ -88,10 +91,9 @@ pub(super) fn run_checked(
 /// 机器方块要在玩家触达与视线内，与箱子一样。
 fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let eye = v.base.eye(req.player).ok_or(Reject::Missing)?;
-    let (terrain, pos) = (v.base.terrain, req.action.pos);
-    check_aim(eye, pos, Sight::Block, &|p| {
-        terrain.occludes(p) || (p == pos && terrain.solid(p))
-    })
+    let pos = [req.action.pos];
+    let boxes = terrain_sight(v.base.terrain, &pos);
+    check_aim_shaped(eye, req.action.pos, Sight::Block, &boxes)
 }
 
 fn check(
@@ -155,6 +157,8 @@ fn check_player(
             count: *n,
         },
         // 选配方、使用与设置不改背包，载入时仍要核对读到的手持物。
+        // 换档走 `upgrade`，不会到这里。
+        Kind::Upgrade => return Err(Reject::Invalid("换档不走窗口路径")),
         Kind::Choose | Kind::Use | Kind::Configure => {
             let mut part = player_part(&v.base, req.player, Vec::new(), &mut plans.base)?;
             part.reads.push(mw_runtime::Pin {

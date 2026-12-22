@@ -54,7 +54,7 @@ fn menu_flow_and_settings_sliders() {
     let cell_x = t.x + 10.0 - 4.0;
     ui.event(
         &UiEvent::Move {
-            x: cell_x + (520.0 - 2.0 * mw_ui::theme::PAD - 22.0) / 2.0 - 2.0,
+            x: cell_x + (520.0 - 2.0 * mw_ui::theme::PAD - 22.0) / 2.0 - 0.5,
             y: t.y + 20.0,
         },
         &d,
@@ -63,8 +63,8 @@ fn menu_flow_and_settings_sliders() {
     );
     let a = press(&mut ui, &d, &mut p, Button::Left, false);
     release(&mut ui, &d, &mut p, Button::Left);
-    assert!(matches!(a.as_slice(), [UiAction::SettingsChanged(s)] if s.render_distance == 32));
-    assert_eq!(ui.settings.render_distance, 32);
+    assert!(matches!(a.as_slice(), [UiAction::SettingsChanged(s)] if s.render_distance == 64));
+    assert_eq!(ui.settings.render_distance, 64);
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     assert_eq!(
         ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None),
@@ -196,12 +196,12 @@ fn thread_budget_settings_default_clamp_and_round_trip() {
     assert!(!back.thread_auto);
     assert_eq!(back.sim_threads, 33);
     assert_eq!(back.chunk_threads, 64);
-    let clamped = Settings::from_json(r#"{"sim_threads": 0, "chunk_threads": 999}"#).unwrap();
-    assert_eq!((clamped.sim_threads, clamped.chunk_threads), (1, 64));
+    let clamped = Settings::from_json(r#"{"sim_threads": 0, "chunk_threads": 9999}"#).unwrap();
+    assert_eq!((clamped.sim_threads, clamped.chunk_threads), (1, 1024));
 }
 
 #[test]
-fn recipe_tree_tab_shows_what_is_still_missing() {
+fn recipe_tree_tab_opens_the_flow_chart() {
     let w = world();
     let d = Data {
         items: &w.items,
@@ -209,22 +209,30 @@ fn recipe_tree_tab_shows_what_is_still_missing() {
     };
     let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
     ui.enable_recipes();
-    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
-    let Screen::Recipes(s) = &mut ui.screen else {
-        panic!("未打开配方查询")
+    ui.allow_all_stations();
+    ui.open_flow(&d, &mw_items::flow::Res::Item(w.items.id("chest").unwrap()));
+    let draw = |ui: &Ui, p: &PlayerInv| {
+        let mut list = DrawList::default();
+        ui.draw(&d, p, None, &mut list);
+        list.texts().map(str::to_owned).collect::<Vec<_>>()
     };
-    s.show(w.items.id("chest").unwrap(), mw_ui::recipe_view::Mode::Tree);
-    let mut list = DrawList::default();
-    ui.draw(&d, &p, None, &mut list);
-    let texts: Vec<&str> = list.texts().collect();
-    assert!(
-        texts.contains(&"还差：") && texts.contains(&"原木 × 2"),
-        "{texts:?}"
-    );
+    let texts = draw(&ui, &p);
+    assert!(texts.iter().any(|t| t == "还缺 ×2"), "{texts:?}");
     p.inv.set(0, Some(stack(&w, "log", 2)));
-    let mut list = DrawList::default();
-    ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "材料够了，没有缺口"));
+    assert!(draw(&ui, &p).iter().any(|t| t == "手里够了"));
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    assert!(!ui.flow_open());
+    // 背包旁的配方窗口里按 Tab 也能打开。
+    ui.open_inventory(false);
+    let chest = w.items.id("chest").unwrap();
+    ui.dock_mut()
+        .window
+        .open(mw_ui::recipe_window::Target::Item {
+            item: chest,
+            uses: false,
+        });
+    ui.event(&UiEvent::Key(Key::Tab), &d, &mut p, None);
+    assert!(ui.flow_open());
 }
 
 #[test]

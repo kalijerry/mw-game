@@ -10,7 +10,7 @@ impl VoxelUi {
         let dt = if self.ui.paused() { 0. } else { dt };
         self.submit_staged(game);
         let out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
-        self.finish_frame(game, out, input)
+        self.finish_frame(game, out, input, dt)
     }
 
     pub(crate) fn overlap<R>(
@@ -25,17 +25,23 @@ impl VoxelUi {
         let (out, result, timing) = self
             .ui
             .with_survival(|s| game.frame_with_overlapped(input, dt, s, display));
-        (self.finish_frame(game, out, input), result, timing)
+        (self.finish_frame(game, out, input, dt), result, timing)
     }
 
     fn finish_frame(
         &mut self,
         game: &mut VoxelGame,
         mut out: FrameOutput,
-        _input: &FrameInput,
+        input: &FrameInput,
+        dt: f32,
     ) -> FrameOutput {
+        self.refill_held(input, dt);
+        self.open_requested_casting(game);
+        self.open_requested_trade(game);
         #[cfg(feature = "factory")]
-        if _input.use_pressed
+        self.tick_site(game, dt);
+        #[cfg(feature = "factory")]
+        if input.use_pressed
             && out.target.is_none()
             && !out.vitals.dead
             && !self.ui.ui.wants_pointer()
@@ -48,12 +54,12 @@ impl VoxelUi {
                 self.local.machine_request = Some(pos);
             } else if pos == mw_play::POUCH || game.is_frequency_chest(pos) {
                 self.local_frequency(game, pos, true);
-            } else {
+            } else if !self.open_structure(game, pos) {
                 self.open_machine(game, pos);
             }
         }
         #[cfg(feature = "vault")]
-        self.open_requested_terminal(game, out.opened_vault.take());
+        self.open_requested_terminal(game, out.opened_vault.take(), &mut out.notices);
         self.open_chest_or_bench(game, &mut out);
         if let Some(pos) = out.furnace.take() {
             if self.local.online {
@@ -62,6 +68,10 @@ impl VoxelUi {
             } else {
                 self.open_furnace(game, pos);
             }
+        }
+        #[cfg(feature = "factory")]
+        if let Some(target) = out.cover.take() {
+            self.open_cover(game, target);
         }
         #[cfg(feature = "factory")]
         if let Some(pos) = out.sorter.take() {

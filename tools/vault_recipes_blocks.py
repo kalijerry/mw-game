@@ -28,7 +28,7 @@ def devices():
         "tunnel_fluid": ["@twin_core", "pipe", "glass", "@line_trunk"], "tunnel_power": ["@twin_core", "cable", "@line_trunk"],
         "tunnel_signal": ["@twin_core", "wire", "@line_trunk"], "tunnel_light": ["@twin_core", "glass", "@line_trunk"],
         "spatial_io": ["@core_form", "@core_break", "@part_region_1", "@proc_orch"],
-        "stamper": ["press", "@proc_path", "@resonite", "iron_ingot"], "grinder": ["gear", "gear", "iron_ingot", "@resonite"],
+        "stamper": ["press", "circuit", "@resonite", "iron_ingot"], "grinder": ["gear", "gear", "iron_ingot", "@resonite"],
         "charger": ["generator", "@resonite_charged", "@line_light"], "growth_booster": ["glass", "@resonite_charged", "@proc_path", "iron_ingot"],
         "condenser": ["@cell_screen", "pipe", "@proc_count", "iron_ingot"], "cell_bench": ["workbench", "@proc_path", "@cell_shell"],
     }
@@ -41,3 +41,8 @@ def devices():
                                       ("part_cell_3", "proc_count"), ("part_cell_4", "proc_orch")], 1):
         free(f"proc_buffer_t{n}", ["@proc_shell", "@" + part])
         free(f"proc_core_t{n}", ["@proc_shell", "@" + chip] + (["@proc_core_t%d" % (n - 1)] if n > 1 else []))
+
+    # Bulk storage: one controller and up to 500 storage blocks on top of it.
+    shaped("bulk_cell", ["IGI", "GPG", "IGI"], {"I": "iron_ingot", "G": "@glass", "P": "@part_cell_5"})
+    free("bulk_core", ["@rack", "@part_cell_6", "@twin_core", "@proc_orch"])
+    free("bulk_core_fluid", ["@rack", "@part_tank_6", "@twin_core", "@proc_orch"])

@@ -124,7 +124,9 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     };
     crate::storage::save_settings(&custom).unwrap();
     assert_eq!(crate::storage::load_settings(), (custom, None));
-    std::fs::write(dir.join("settings.json"), "{").unwrap();
+    // 实验版的设置放在子目录里，按实际存档目录写坏文件。
+    let broken = crate::storage::directory().unwrap().join("settings.json");
+    std::fs::write(broken, "{").unwrap();
     let (fallback, problem) = crate::storage::load_settings();
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(fallback, Settings::default());
@@ -198,4 +200,19 @@ fn the_look_card_is_painted_by_the_window_path() {
     );
     // 打开界面时不画。
     ui.ui.set_look(None);
+}
+
+#[test]
+fn death_closes_the_open_window_but_leaves_the_pause_menu() {
+    let mut ui = GameUi::new(mw_ui::Settings::default()).unwrap();
+    ui.ui.resize((960., 540.));
+    ui.ui.open_inventory(false);
+    ui.close_for_death();
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Hud));
+    assert!(ui.take_actions().contains(&mw_ui::UiAction::Closed));
+    // Esc 在游戏里开的是暂停菜单，死亡不收它。
+    frame(&mut ui, vec![key(Key::Escape)]);
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Menu(_)));
+    ui.close_for_death();
+    assert!(matches!(ui.ui.screen, mw_ui::Screen::Menu(_)));
 }

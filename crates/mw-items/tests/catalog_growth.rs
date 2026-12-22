@@ -56,3 +56,15 @@ fn registering_many_declarations_stays_linear() {
         "份数四倍，分配量从 {small} 到 {large} 字节，超过八倍：登记里有重扫全表的步骤"
     );
 }
+
+#[test]
+fn recipes_cannot_refer_to_items_appended_later() {
+    let mut catalog = Catalog::default();
+    catalog
+        .append(
+            r#"{"items":[{"key":"a","name":"n","category":"material"}]}"#,
+            r#"{"recipes":[{"id":"r","output":{"item":"a"},"shapeless":["later"]}]}"#,
+        )
+        .unwrap();
+    assert!(catalog.items_so_far().is_err());
+}

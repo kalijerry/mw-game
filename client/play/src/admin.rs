@@ -82,6 +82,29 @@ impl VoxelGame {
         true
     }
 
+    /// 自适应飞行的开关。联机生存身份要关掉，服务端按普通速度核对。
+    pub fn set_cruise(&mut self, on: bool) {
+        self.player.cruise.enabled = on;
+    }
+
+    /// 冲刺键是否按着。
+    pub fn set_dash(&mut self, held: bool) {
+        self.player.cruise.set_dash(held);
+    }
+
+    /// 滚轮换飞行档位，返回新倍率。
+    pub fn shift_fly_gear(&mut self, steps: i32) -> f32 {
+        self.player
+            .cruise
+            .shift_gear(&self.player.cfg.cruise, steps)
+    }
+
+    /// 自适应飞行中的目标速度与档位倍率；没在飞或没启用时为 `None`。
+    pub fn cruise_view(&self) -> Option<(f32, f32)> {
+        let c = &self.player.cruise;
+        (self.player.body.flying && c.enabled).then(|| (c.speed(), c.gear(&self.player.cfg.cruise)))
+    }
+
     /// 移动速度倍率，1 为默认。
     pub fn set_speed_scale(&mut self, k: f32) {
         self.player.cfg.speed_scale = k;
@@ -105,6 +128,12 @@ impl VoxelGame {
         let Some(at) = self.admin.pending else {
             return;
         };
+        // 世界以下是虚空：不能把人抬回地面，否则能否摔死取决于区块加载得快不快。
+        if at.y < crate::life::VOID_Y {
+            self.admin.pending = None;
+            self.player.teleport(at);
+            return;
+        }
         let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
         let mut y = at.y.floor() as i32;
         if self.block(BlockPos::new(x, y, z)).is_none() {

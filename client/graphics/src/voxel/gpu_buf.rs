@@ -117,6 +117,26 @@ impl GrowBuffer {
         grown
     }
 
+    /// 只重写 `all` 里 `range` 这段字节（两端须按 4 字节对齐）；发生扩容时整份重写并返回 `true`。
+    pub fn write_range(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        all: &[u8],
+        range: std::ops::Range<usize>,
+    ) -> bool {
+        if self.ensure(device, all.len() as u64) {
+            let len = clamped_write_len(all.len(), self.capacity);
+            queue.write_buffer(&self.buffer, 0, &all[..len]);
+            return true;
+        }
+        let end = clamped_write_len(range.end, self.capacity);
+        if range.start < end {
+            queue.write_buffer(&self.buffer, range.start as u64, &all[range.start..end]);
+        }
+        false
+    }
+
     pub fn buffer(&self) -> &Buffer {
         &self.buffer
     }
@@ -127,19 +147,26 @@ impl GrowBuffer {
     }
 }
 
-/// 用给定布局为单个存储缓冲创建绑定组。
+/// 第 2 组：区块原点，和这些区块所在格子的摆放。
 pub(super) fn origin_bind_group(
     device: &Device,
     layout: &BindGroupLayout,
-    buffer: &Buffer,
+    origins: &Buffer,
+    place: &Buffer,
 ) -> BindGroup {
     device.create_bind_group(&BindGroupDescriptor {
         label: None,
         layout,
-        entries: &[BindGroupEntry {
-            binding: 0,
-            resource: buffer.as_entire_binding(),
-        }],
+        entries: &[
+            BindGroupEntry {
+                binding: 0,
+                resource: origins.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: super::spaces::PLACE_BINDING,
+                resource: place.as_entire_binding(),
+            },
+        ],
     })
 }
 

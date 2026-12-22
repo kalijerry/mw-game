@@ -1,10 +1,12 @@
 //! 按方块位置托管的蜂场站点：每个木蜂箱或工业蜂场各有一份独立的 [`HusbandrySystem`] 状态。
 //! 由工厂宿主的站点宿主（`mw-factory-host::SiteHost`）按坐标登记；放置参数 `wood` 或 `industrial` 决定可用命令。
-//! 木蜂箱接 `queen`、`breed`、`frame`；工业蜂场接 `apiary ...`；两者都接 `site`、`tank`、`take`、`capacity`。
+//! 木蜂箱接 `queen`、`breed`、`frame`；工业蜂场接 `apiary ...`；两者都接 `bees`（后代与个体物品存取）、`site`、`tank`、`take`、`capacity`。
 //! 蜂箱的随机种子取宿主给的世界种子，第一次推进时按种子重建（此前不得已有蜂王）。
 use crate::HusbandrySystem;
 use crate::{HusbandryModule, HusbandrySnapshot};
 use mw_husbandry::Hive;
+use mw_runtime::sites::power_link::Powered;
+use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, Module, System, Wake};
 use std::num::NonZeroU64;
@@ -41,10 +43,10 @@ pub struct ApiarySite {
     at: u64,
 }
 
-const WOOD_OPS: [&str; 7] = [
-    "queen", "breed", "frame", "site", "tank", "take", "capacity",
+const WOOD_OPS: [&str; 8] = [
+    "queen", "breed", "bees", "frame", "site", "tank", "take", "capacity",
 ];
-const INDUSTRIAL_OPS: [&str; 5] = ["apiary", "site", "tank", "take", "capacity"];
+const INDUSTRIAL_OPS: [&str; 6] = ["apiary", "bees", "site", "tank", "take", "capacity"];
 
 impl Site for ApiarySite {
     const ID: &'static str = APIARY_SITES_ID;
@@ -68,10 +70,24 @@ impl Site for ApiarySite {
         } else {
             &WOOD_OPS
         };
+        // 宿主喂电与出货盘取货，两种箱型里前者只对工业蜂场有意义。
+        if let ("unload", [item, n]) = (op, args) {
+            let line = format!("take base:{item} {n}");
+            return self.sys.command(self.at, line.as_bytes());
+        }
+        if let ("power", [on @ ("0" | "1")], true) = (op, args, self.industrial) {
+            let need = self.sys.snapshot().apiary.need_w;
+            let line = format!("apiary power {}", if *on == "1" { need } else { 0 });
+            return self.sys.command(self.at, line.as_bytes());
+        }
         if !ops.contains(&op) {
             return Err("该蜂箱不支持此操作".into());
         }
-        let line = std::iter::once(op)
+        // 两种箱型的个体存取同名，工业蜂场走它自己的后代列表。
+        let prefix = (self.industrial && op == "bees").then_some("apiary");
+        let line = prefix
+            .into_iter()
+            .chain(std::iter::once(op))
             .chain(args.iter().copied())
             .collect::<Vec<_>>()
             .join(" ");
@@ -92,7 +108,10 @@ impl Site for ApiarySite {
             .and_then(|t| NonZeroU64::new(t.saturating_sub(self.at).max(1)))
     }
     fn view(&self) -> HusbandrySnapshot {
-        self.sys.snapshot()
+        HusbandrySnapshot {
+            industrial: self.industrial,
+            ..self.sys.snapshot()
+        }
     }
     fn encode(&self) -> Vec<u8> {
         let mut out = vec![u8::from(self.industrial), u8::from(self.seeded)];
@@ -109,11 +128,34 @@ impl Site for ApiarySite {
         };
         let fresh = Self::place(&[])?;
         Ok(Self {
-            sys: fresh.sys.restore(5, body)?,
+            sys: fresh.sys.restore(6, body)?,
             industrial: flag(head[0])?,
             seeded: flag(head[1])?,
             at: u64::from_le_bytes(head[2..10].try_into().map_err(|_| "蜂场站点时钟错误")?),
         })
+    }
+}
+
+impl Stocked for HusbandrySnapshot {
+    fn stock(&self) -> Vec<(String, u64)> {
+        self.outputs
+            .iter()
+            .filter_map(|(id, n)| Some((id.strip_prefix("base:")?.into(), u64::from(*n))))
+            .collect()
+    }
+}
+
+/// 只有蜂王在世的工业蜂场要电。
+impl Powered for HusbandrySnapshot {
+    fn demand_per_s(&self) -> u64 {
+        if self.industrial && self.apiary.life > 0 {
+            u64::from(self.apiary.need_w)
+        } else {
+            0
+        }
+    }
+    fn powered(&self) -> bool {
+        self.apiary.power >= self.apiary.need_w
     }
 }
 

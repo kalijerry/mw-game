@@ -17,25 +17,25 @@ fn every_listed_row_is_covered() {
         "industry",
         "industry-core",
         Counts {
-            rows: 208,
-            first: 109,
+            rows: 253,
+            first: 154,
             later: 63,
             skip: 3,
             refs: 33,
-            entries: 208,
+            entries: 253,
         },
     );
     let batches = files("industry");
     assert_eq!(
         batches.iter().map(|f| f.entries.len()).collect::<Vec<_>>(),
-        [100, 100, 8]
+        [99, 64, 90]
     );
     let mut totals = BTreeMap::new();
     for r in rows_of("industry-core") {
         *totals.entry(r.file).or_insert(0) += 1;
     }
-    assert_eq!(totals["content"], 76);
-    assert_eq!(totals["content-materials"], 111);
+    assert_eq!(totals["content"], 97 + 15);
+    assert_eq!(totals["content-materials"], 111 + 9);
     assert_eq!(totals["content-supplement"], 21);
 }
 
@@ -43,7 +43,9 @@ fn every_listed_row_is_covered() {
 fn files_parse_and_fit() {
     let mut f = files("industry").remove(0);
     assert!(matches!(parse("{}"), Err(CatalogError::Parse(_))));
-    f.entries.push(f.entries[0].clone());
+    while f.entries.len() <= MAX_BATCH {
+        f.entries.push(f.entries[0].clone());
+    }
     assert_eq!(
         parse(&serde_json::to_string(&f).unwrap()),
         Err(CatalogError::TooMany {
@@ -98,10 +100,10 @@ fn ids_match_listed_as() {
     );
     for (key, n) in [
         ("base:molten_<材料>", 24),
-        ("base:blueprint_<结构>", 12),
+        ("base:blueprint_<结构>", 11),
         ("base:outcrop_<矿石>", 16),
         ("base:residue_oil_k1", 4),
-        ("base:wafer_g2", 4),
+        ("base:wafer_g2", 3),
     ] {
         assert_eq!(find(&files, key).ids.len(), n);
     }
@@ -116,7 +118,9 @@ fn ids_match_listed_as() {
     );
     assert_eq!(
         entries.iter().map(|e| e.ids.len()).sum::<usize>(),
-        635 + 31 + 17
+        // 厂房化：去掉洁净室蓝图 1 个与控制器 4 个，加厂房方块 28 个；五代晶片和芯片 2 个不做。
+        // 芯片工序：再加 15 种设备与终端、11 种中间品与成品芯片。
+        656 + 31 + 17 + 15 + 11
     );
 }
 

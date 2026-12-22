@@ -1,5 +1,5 @@
 //! 远端玩家的身体与头顶姓名。模型使用世界坐标和场景深度，姓名与模型共用相机矩阵。
-use crate::{geometry::Camera, Frame, Renderer};
+use crate::{view::Lens, Frame, Renderer};
 use egui::{Color32, FontId, Rect};
 use glam::{Quat, Vec3};
 use mw_scene::scene::Cube;
@@ -27,6 +27,11 @@ impl Renderer {
         for player in players {
             player.append(&mut self.avatars);
         }
+    }
+
+    /// 给即将提交的这一帧再加一些转过的小方块，尺寸是转之前的。要在 [`Self::set_players`] 之后调用。
+    pub fn add_turned(&mut self, cubes: &[(Cube, Quat)]) {
+        self.avatars.extend_from_slice(cubes);
     }
 }
 
@@ -115,7 +120,7 @@ pub fn draw_names(ctx: &egui::Context, frame: &Frame<'_>, players: &[Avatar<'_>]
         return;
     }
     let screen = ctx.viewport_rect();
-    let camera = Camera::view_proj(frame, [screen.width() as u32, screen.height() as u32]);
+    let camera = Lens::new(frame, [screen.width() as u32, screen.height() as u32]).view_proj();
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Background,
         "players".into(),

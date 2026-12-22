@@ -1,11 +1,21 @@
 #![allow(dead_code)]
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::{BlockPos, FaceCullMesher, Registry};
+use mw_world::{
+    BlockFinish, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, ChunkSource, FaceCullMesher,
+    Registry,
+};
 use mw_worldgen::{Palette, WorldGen};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+/// 只登记地形方块的注册表。
+pub fn registry() -> Registry {
+    let mut reg = Registry::new();
+    Palette::register(&mut reg).unwrap();
+    reg
+}
 
 pub fn streamer(seed: i64, threads: usize, radius_h: i32, radius_v: i32) -> ChunkStreamer {
     streamer_lod(seed, threads, radius_h, radius_v, Vec::new())
@@ -87,4 +97,42 @@ pub fn settle(s: &mut ChunkStreamer, at: BlockPos, shown: &mut Shown) {
 
 pub fn key_parts(m: &ChunkMesh) -> (&MeshPart, &MeshPart) {
     (&m.opaque, &m.translucent)
+}
+
+/// 每个 `y = 0` 区块中间有一块树叶、别处全空的流式加载，树叶带叶簇贴图。
+pub fn streamer_with_bushy_leaves(radius_h: i32, threads: usize) -> ChunkStreamer {
+    streamer_with_near_details(radius_h, threads, |f| f.bushy = Some(1))
+}
+
+/// 同上，方块带的近处画法由 `finish` 决定。
+pub fn streamer_with_near_details(
+    radius_h: i32,
+    threads: usize,
+    finish: impl Fn(&mut BlockFinish),
+) -> ChunkStreamer {
+    struct OneLeaf(BlockId);
+    impl ChunkSource for OneLeaf {
+        fn generate(&self, pos: ChunkPos) -> Chunk {
+            let mut c = Chunk::filled(BlockId(0));
+            if pos.y == 0 {
+                c.set(BlockPos::new(8, 8, 8).local(), self.0);
+            }
+            c
+        }
+    }
+    let mut reg = registry();
+    let leaves = reg.lookup("base:leaves").unwrap();
+    reg.update(leaves, |d| finish(&mut d.finish)).unwrap();
+    let cfg = StreamConfig {
+        radius_h,
+        radius_v: 1,
+        threads,
+        ..StreamConfig::default()
+    };
+    ChunkStreamer::new(
+        Arc::new(OneLeaf(leaves)),
+        Arc::new(reg),
+        Arc::new(FaceCullMesher),
+        cfg,
+    )
 }

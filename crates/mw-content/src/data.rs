@@ -24,6 +24,11 @@ pub struct Tier1 {
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
+    /// Blocks that carry rotation from a water wheel or wind hub.
+    #[serde(default)]
+    pub shafts: Vec<String>,
+    #[serde(default)]
+    pub gearboxes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
     #[serde(default)]
@@ -153,6 +158,9 @@ pub struct MachineDef {
     /// 冷启动要多烧的毫秒数（小锅炉升温），没写就没有升温。
     #[serde(default)]
     pub warmup_ms: u64,
+    /// 一批并几份配方（`Machine::set_bulk`），没写就是一份。
+    #[serde(default)]
+    pub bulk: u32,
 }
 
 /// A recipe on fluids. Millilitres in and out; the machine's station key picks the

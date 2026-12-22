@@ -60,6 +60,13 @@ impl Catalog {
         Ok(())
     }
 
+    /// 去掉一条已追加的配方，返回它是否存在。后装的内容要改掉前面一条来源时用。
+    pub fn drop_recipe(&mut self, id: &str) -> bool {
+        let before = self.recipes.len();
+        self.recipes.retain(|r| r.id != id);
+        self.recipes.len() != before
+    }
+
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
     ///
     /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。
@@ -71,10 +78,14 @@ impl Catalog {
     /// 按目前已收的声明生成物品表，编号与别名和 [`Self::build`] 一致。
     ///
     /// 给“后追加的内容要先知道有哪些物品”的装配步骤用，省得把声明重新解析一遍。
+    /// 已收的配方也在这里校验：它们只能引用目前已有的物品，不能指望后追加的内容。
     pub fn items_so_far(&self) -> Result<ItemRegistry, DataError> {
         let mut items = ItemRegistry::from_defs(self.items.clone())?;
         for (alias, target) in &self.aliases {
             items.add_alias(alias, target)?;
+        }
+        for entry in &self.recipes {
+            recipe_data::build(&items, entry.clone())?;
         }
         Ok(items)
     }

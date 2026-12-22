@@ -51,18 +51,21 @@ fn fluid_cargo_keeps_partial_tick_then_is_returned_exactly_once() {
 
 #[test]
 fn pump_reserve_cooldown_and_machine_output_resume_from_the_same_instant() {
-    let (dir, mut g) = Save::create("well");
+    // 抽水机要架在水田上，出生点随地形变化，种子现找。
+    let (_, seed) = crate::common::game_where(|f| f == Some("water"));
+    let (dir, mut g) = Save::create_seeded("well", seed);
     let p = place_pump(&mut g);
     for _ in 0..200 {
         g.frame(&Default::default(), 0.05);
     }
+    // 工厂按拍推进，存档把它补齐到世界时刻，之后读到的才是盘上那一刻。
+    g.save().unwrap();
     let before = g.production_snapshot();
     let water = water_in_tank(&mut g, p);
     assert!(water > 0);
     assert_eq!(before.fields.pumps.len(), 1);
     assert_eq!(before.fields.now_ms, before.now_ms);
     assert!(before.fields.pumps[0].reserve < before.fields.pumps[0].field.reserve);
-    g.save().unwrap();
     let copy_path = dir.0.with_file_name(format!(
         "{}-copy",
         dir.0.file_name().unwrap().to_string_lossy()
@@ -76,7 +79,7 @@ fn pump_reserve_cooldown_and_machine_output_resume_from_the_same_instant() {
         }
         std::fs::copy(entry.path(), copy_path.join(entry.file_name())).unwrap();
     }
-    let copy_dir = Save(copy_path);
+    let copy_dir = Save(copy_path, dir.1);
     let mut resumed = copy_dir.reopen(p);
     assert_eq!(resumed.production_snapshot().fields, before.fields);
     assert_eq!(water_in_tank(&mut resumed, p), water);

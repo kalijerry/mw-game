@@ -1,24 +1,49 @@
 //! 流式加载的网格后台任务：粗细层级切换与网格任务派发。
 
 use super::budget::Budget;
+use super::depth::Kind;
 use super::jobs::{neighbours, track, SNAPSHOT_BUDGET};
 use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::Snapshot;
-use mw_world::{CoarseView, LodMesher};
+use mw_scene::voxel::lamps::lamps_in;
+use mw_world::{estimate_sky, BlockAccess, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
+    /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
+    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
+    /// 创建时没有开粗网格的流式加载保持关闭。
+    pub fn set_view(&mut self, radius_h: i32, detail: i32) {
+        let radius_h = radius_h.max(2);
+        self.cfg.radius_h = radius_h;
+        self.cfg.lod = if self.lod_enabled {
+            crate::lod::rings_for(radius_h, detail)
+        } else {
+            Vec::new()
+        };
+        self.loader.radius_h = radius_h;
+        self.refresh_load_offsets();
+        self.load_cursor = 0;
+        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        // 视距变了要马上重新规划，不等节流的间隔。
+        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+    }
+
     /// 玩家换了区块后，步长变了的区块重新网格化。
     pub(super) fn retier(&mut self) {
-        if self.cfg.lod.is_empty() || self.center == self.tiered_at {
+        if self.center == self.tiered_at {
             return;
         }
         self.tiered_at = self.center;
+        self.retier_finishes();
+        if self.cfg.lod.is_empty() {
+            return;
+        }
         let stale: Vec<ChunkPos> = self
             .mesh_step
             .iter()
-            .filter(|(p, s)| step_for(&self.cfg.lod, self.center, **p, **s) != **s)
+            .filter(|(p, s)| step_for(&self.cfg.lod, self.detail_center(**p), **p, **s) != **s)
             .map(|(p, _)| *p)
             .collect();
         // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
@@ -71,17 +96,39 @@ impl ChunkStreamer {
         }
     }
 
+    /// 已经在屏上，而周围光照还没算完：等算完一次重建，不用中间结果反复重建。
+    /// 还没上过屏的不等，先用估值画出来。
+    fn shown_and_unsettled(&self, pos: ChunkPos) -> bool {
+        let unsettled = |p| self.world.is_loaded(p) && !self.world.light_settled(p);
+        self.live.contains(&pos) && (unsettled(pos) || neighbours(pos).any(unsettled))
+    }
+
+    /// `pos` 周围还有光照没算完的区块时，取它们上方直到加载顶端的区块，供网格任务估算直射天光。
+    fn unlit_cover(&self, pos: ChunkPos, around: &[SharedChunk]) -> Vec<SharedChunk> {
+        if around.iter().all(|p| p.lit.is_some()) {
+            return Vec::new();
+        }
+        let top = self.center.y + self.cfg.radius_v + self.loader.hysteresis;
+        (pos.y + 3..=top + 1)
+            .step_by(3)
+            .flat_map(|y| self.world.share_around(ChunkPos::new(pos.x, y, pos.z), 1))
+            .collect()
+    }
+
     /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
     pub(super) fn max_meshing(&self) -> usize {
-        (self.cfg.threads * 4).clamp(4, 32)
+        let threads = self.cfg.threads;
+        self.depth
+            .limit(Kind::Mesh, threads, (threads * 4).clamp(4, 32))
     }
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
-        self.wanting_mesh.ensure_center(self.center);
+        self.wanting_mesh.ensure_center(self.focus());
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));
-        let mut budget = self.cfg.max_snapshots;
+        let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
+        let mut budget = snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
         let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
@@ -96,12 +143,15 @@ impl ChunkStreamer {
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
                 if self.live.remove(&pos) {
-                    out.removed.push([pos.x, pos.y, pos.z]);
+                    let key = [pos.x, pos.y, pos.z];
+                    // 这一帧刚收到的旧网格不能再上屏。
+                    out.meshes.retain(|m| m.key != key);
+                    out.removed.push(key);
                 }
                 continue;
             }
             let interactive = self.interactive_dirty.contains(&pos);
-            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
+            if budget == 0 || (budget < snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }
@@ -112,7 +162,7 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            if !self.ready(pos) {
+            if !self.ready(pos) || (!interactive && self.shown_and_unsettled(pos)) {
                 deferred.push(pos);
                 continue;
             }
@@ -122,14 +172,16 @@ impl ChunkStreamer {
             let serial = self.serial;
             self.latest.insert(pos, serial);
             self.meshing += 1;
-            let shared = self.world.share_around(pos, 1);
+            let mut shared = self.world.share_around(pos, 1);
+            let above = self.unlit_cover(pos, &shared);
             let step = step_for(
                 &self.cfg.lod,
-                self.center,
+                self.detail_center(pos),
                 pos,
                 self.mesh_step.get(&pos).copied().unwrap_or(1),
             );
             self.mesh_step.insert(pos, step);
+            let detail = self.finishes.settle(self.center, pos, step);
             let (mesher, registry, slots, tx, ns) = (
                 if step > 1 {
                     Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>
@@ -141,6 +193,7 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
+            let decorator = Arc::clone(&self.mesher);
             let skirt = (step > 1).then_some(step as f32);
             // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
             let coarse = if step == 1 {
@@ -154,20 +207,27 @@ impl ChunkStreamer {
                 crate::pool::Priority::Urgent
             };
             self.pool.submit_with(prio, move || {
+                mw_trace::zone!("区块.网格");
                 let t = Instant::now();
+                estimate_sky(&mut shared, &above, &*registry);
                 let snap = Snapshot::from_shared(shared);
                 let is_coarse = |c: ChunkPos| coarse.contains(&c);
-                let m = if coarse.is_empty() {
-                    mesher.mesh(&snap, &*registry, pos)
+                let mut m = if coarse.is_empty() {
+                    mesher.mesh_detail(&snap, &*registry, pos, detail)
                 } else {
-                    mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
+                    mesher.mesh_detail(&CoarseView::new(&snap, &is_coarse), &*registry, pos, detail)
                 };
+                decorator.decorate(pos, &mut m);
                 track(&ns, 2, t);
                 let _ = tx.send(Msg::Meshed {
                     pos,
                     serial,
                     opaque: part(&m.opaque, &*slots, skirt),
                     translucent: part(&m.translucent, &*slots, None),
+                    lamps: snap
+                        .chunk_ref(pos)
+                        .map(|c| lamps_in(c, pos, &*registry))
+                        .unwrap_or_default(),
                 });
             });
         }

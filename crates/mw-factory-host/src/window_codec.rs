@@ -1,8 +1,12 @@
 //! 机器窗口的规范小端编码：版本字节在前，解码拒绝截断与多余字节。
 
-use crate::machine_window::{GeneratorWindow, MachineWindow, OutageRow, RecipeRow, WindowState};
+use crate::machine_window::{
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+};
+use crate::{GridHealth, MeterReadout};
+use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 5;
+const VERSION: u8 = 9;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -23,9 +27,17 @@ impl MachineWindow {
         let mut out = vec![VERSION, self.state as u8, self.reason];
         out.extend(self.rev.to_le_bytes());
         put_str(&mut out, &self.reason_item);
+        out.extend((self.missing.len() as u16).to_le_bytes());
+        for m in &self.missing {
+            put_str(&mut out, &m.key);
+            out.push(u8::from(m.fluid));
+            out.extend(m.have.to_le_bytes());
+            out.extend(m.need.to_le_bytes());
+        }
         out.extend(self.progress.0.to_le_bytes());
         out.extend(self.progress.1.to_le_bytes());
         out.extend(self.energy.to_le_bytes());
+        out.extend(self.faces.to_le_bytes());
         put_stacks(&mut out, &self.inputs, |o, n| o.extend(n.to_le_bytes()));
         put_stacks(&mut out, &self.outputs, |o, n| o.extend(n.to_le_bytes()));
         match &self.generator {
@@ -52,7 +64,14 @@ impl MachineWindow {
             out.extend(v.to_le_bytes());
         }
         out.push(u8::from(self.meter.is_some()));
-        out.extend(self.meter.unwrap_or(0).to_le_bytes());
+        let reading = self.meter.unwrap_or_default();
+        out.extend(reading.power.to_le_bytes());
+        for v in reading.totals {
+            out.extend(v.to_le_bytes());
+        }
+        out.extend(reading.health.demand.to_le_bytes());
+        out.extend(reading.health.short.to_le_bytes());
+        out.push(reading.health.shed.map_or(0, |c| c as u8 + 1));
         let rows = self.outages.as_deref().unwrap_or_default();
         out.push(u8::from(self.outages.is_some()));
         out.push(rows.len() as u8);
@@ -62,6 +81,14 @@ impl MachineWindow {
                 out.extend(v.to_le_bytes());
             }
             out.push(u8::from(row.blackout));
+        }
+        out.push(u8::from(self.pumped.is_some()));
+        if let Some(p) = &self.pumped {
+            out.push(u8::from(p.formed));
+            out.extend(p.head.to_le_bytes());
+            for v in [p.water, p.stored_units, p.max_units, p.round_trip_permille] {
+                out.extend(v.to_le_bytes());
+            }
         }
         out
     }
@@ -81,8 +108,24 @@ impl MachineWindow {
         let reason = r.u8()?;
         let rev = r.u64()?;
         let reason_item = r.str()?;
+        let mut missing = Vec::new();
+        for _ in 0..r.u16()? {
+            let key = r.str()?;
+            let fluid = match r.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err("未知的缺料种类".into()),
+            };
+            missing.push(MissingRow {
+                key,
+                fluid,
+                have: r.u32()?,
+                need: r.u32()?,
+            });
+        }
         let progress = (r.u64()?, r.u64()?);
         let energy = r.u64()?;
+        let faces = r.u16()?;
         let inputs = r.stacks(Reader::u32)?;
         let outputs = r.stacks(Reader::u32)?;
         let generator = match r.u8()? {
@@ -118,13 +161,22 @@ impl MachineWindow {
             _ => return Err("阀门标记不对".into()),
         };
         let has_meter = r.u8()?;
-        let power = r.u64()?;
+        let reading = MeterReadout {
+            power: r.u64()?,
+            totals: [r.u64()?, r.u64()?, r.u64()?, r.u64()?],
+            health: GridHealth {
+                demand: r.u64()?,
+                short: r.u64()?,
+                shed: crate::meter_log::shed_class(r.u8()?)?,
+            },
+        };
         let meter = match has_meter {
             0 => None,
-            1 => Some(power),
+            1 => Some(reading),
             _ => return Err("计量表标记不对".into()),
         };
         let outages = r.outages()?;
+        let pumped = r.pumped()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -133,6 +185,7 @@ impl MachineWindow {
             state,
             reason,
             reason_item,
+            missing,
             progress,
             energy,
             inputs,
@@ -143,6 +196,8 @@ impl MachineWindow {
             valve,
             meter,
             outages,
+            pumped,
+            faces,
         })
     }
 }
@@ -198,6 +253,26 @@ impl Reader<'_> {
             });
         }
         Ok((flag == 1).then_some(rows))
+    }
+    fn flag(&mut self) -> Result<bool, String> {
+        match self.u8()? {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err("蓄能站标记不对".into()),
+        }
+    }
+    fn pumped(&mut self) -> Result<Option<PumpedReadout>, String> {
+        if !self.flag()? {
+            return Ok(None);
+        }
+        Ok(Some(PumpedReadout {
+            formed: self.flag()?,
+            head: self.u32()?,
+            water: self.u64()?,
+            stored_units: self.u64()?,
+            max_units: self.u64()?,
+            round_trip_permille: self.u64()?,
+        }))
     }
     fn str(&mut self) -> Result<String, String> {
         let n = usize::from(self.u16()?);

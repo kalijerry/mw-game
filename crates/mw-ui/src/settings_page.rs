@@ -5,7 +5,7 @@ use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::keybinds::gamepad::{GridFocus, NavDir};
 use crate::scale::SETTINGS_WIDTH;
-use crate::settings::{Field, Settings};
+use crate::settings::{Field, Settings, HEAVY_VIEW_CHUNKS};
 use crate::theme::PAD;
 
 mod draw;
@@ -36,6 +36,8 @@ pub enum Outcome {
     OpenKeys,
     /// 点了“手柄按键…”。
     OpenPadBinds,
+    /// 点了“性能测试…”。
+    OpenPerf,
 }
 
 /// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点与音频设备状态。
@@ -69,9 +71,24 @@ impl SettingsPage {
         } else {
             1
         };
-        let has_notice = is_audio_tab(self.tab) && self.audio_notice.is_some();
+        let has_notice = self.notice(s).is_some();
         let rows_needed = max_rows(cols).max(self.entries(s).len().div_ceil(cols));
         geometry(size, rows_needed, has_notice)
+    }
+
+    /// 页脚提示：声音页是设备错误，画面页在视距过大或画面会发糊时说明原因。
+    fn notice(&self, s: &Settings) -> Option<String> {
+        if is_audio_tab(self.tab) {
+            return self.audio_notice.clone();
+        }
+        let has_view = self.cells().contains(&Cell::Field(Field::RenderDistance));
+        let key = match () {
+            () if !has_view => return None,
+            () if s.render_distance > HEAVY_VIEW_CHUNKS => "settings.view.heavy",
+            () if s.upscale.blurry() => "settings.view.blurry",
+            () => return None,
+        };
+        Some(crate::i18n::tr(key))
     }
 
     fn cells(&self) -> &'static [Cell] {
@@ -230,6 +247,7 @@ impl SettingsPage {
         match hit.map(|i| &entries[i]) {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
+            Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
             Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
                 apply_toggle(*f, s);
                 Outcome::Changed
