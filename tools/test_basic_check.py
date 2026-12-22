@@ -23,7 +23,7 @@ class BasicCheckTest(unittest.TestCase):
         self.assertEqual(basic.affected(changed, KNOWN, "network"), [])
 
     def test_documents_and_data_compile_nothing(self):
-        changed = ["crates/core/README.md", "crates/core/data/items.json", "docs/a.md"]
+        changed = ["crates/core/README.md", "crates/core/data/items.json", "docs/guides/collaboration.md"]
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])
 
     def test_toolchain_change_checks_the_whole_workspace(self):
