@@ -36,6 +36,18 @@ BLOCK_RIGS = {
     "battery_packer_t5": "battery_packer",
     "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
     "alloyer_t5": "vacuum_furnace",
+    "refinery_atmos_tower_t4": "refinery_atmos",
+    "refinery_vacuum_tower_t4": "refinery_vacuum",
+    "refinery_cracker_t4": "refinery_cracker",
+    "refinery_reformer_t4": "refinery_reformer",
+    "refinery_polymerizer_t4": "refinery_polymerizer",
+    "refinery_flare_t4": "refinery_flare",
+    "refinery_rubber_reactor_t4": "refinery_rubber",
+    "refinery_extractor_t4": "refinery_extractor",
+    "refinery_paint_mixer_t4": "refinery_paint",
+    "pump_rig_t1": "pump_rig_1",
+    "pump_rig_t2": "pump_rig_2",
+    "pump_rig_t3": "pump_rig_3",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }

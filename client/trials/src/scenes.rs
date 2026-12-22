@@ -167,6 +167,22 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 展示世界的炼化厂房，备好料正在出塑料。进场飞在两排设备之间的走道上。
+pub(crate) fn refinery(game: &mut VoxelGame) -> Result<(), String> {
+    let mut halls = mw_showcase::running_hall::ALL.iter();
+    let sample = halls.find(|s| s.id == "refinery-hall");
+    let sample = sample.ok_or("没有炼化厂房样板")?;
+    let report = sample.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let aisle = sample.origin.offset([3, 6, 11]);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    settle(game, 5);
+    Ok(())
+}
+
 /// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
 ///
 /// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。

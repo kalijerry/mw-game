@@ -177,6 +177,15 @@ pub const TRIALS: &[Trial] = &[
         scene: Scene::Sweep(scenes::framegen),
     },
     Trial {
+        id: "refinery",
+        creative: true,
+        flying: true,
+        top_tier: false,
+        items: &[],
+        look: (1.31, -0.2),
+        scene: Scene::Flat(scenes::refinery),
+    },
+    Trial {
         id: "dawn_meadow",
         creative: true,
         flying: false,

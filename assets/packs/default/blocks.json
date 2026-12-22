@@ -22016,7 +22016,8 @@
         "side": "tech_pearl_machine_pump_water_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_1"
     },
     "base:pump_rig_t2": {
       "emission": 0.35,
@@ -22026,7 +22027,8 @@
         "side": "tech_pearl_machine_pump_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_2"
     },
     "base:pump_rig_t3": {
       "emission": 0.35,
@@ -22036,7 +22038,8 @@
         "side": "tech_pearl_machine_pump_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_3"
     },
     "base:pump_unit_large_t4": {
       "emission": 0.35,
@@ -23070,7 +23073,8 @@
         "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_atmos"
     },
     "base:refinery_cracker_t4": {
       "emission": 0.35,
@@ -23080,7 +23084,8 @@
         "side": "tech_hull_control_flame_copper_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_cracker"
     },
     "base:refinery_extractor_t4": {
       "emission": 0.35,
@@ -23090,7 +23095,8 @@
         "side": "tech_hull_control_ore_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_extractor"
     },
     "base:refinery_flare_t4": {
       "emission": 0.35,
@@ -23100,7 +23106,8 @@
         "side": "tech_hull_control_flame_glow_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_flare"
     },
     "base:refinery_paint_mixer_t4": {
       "emission": 0.35,
@@ -23110,7 +23117,8 @@
         "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_paint"
     },
     "base:refinery_polymerizer_t4": {
       "emission": 0.35,
@@ -23120,7 +23128,8 @@
         "side": "tech_hull_control_caster_steel_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_polymerizer"
     },
     "base:refinery_reformer_t4": {
       "emission": 0.35,
@@ -23130,7 +23139,8 @@
         "side": "tech_hull_control_press_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_reformer"
     },
     "base:refinery_rubber_reactor_t4": {
       "emission": 0.35,
@@ -23140,7 +23150,8 @@
         "side": "tech_hull_control_press_copper_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_rubber"
     },
     "base:refinery_vacuum_tower_t4": {
       "emission": 0.35,
@@ -23150,7 +23161,8 @@
         "side": "tech_hull_control_ore_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_vacuum"
     },
     "base:regolith_t1": {
       "faces": {
