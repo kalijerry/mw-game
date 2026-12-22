@@ -47,7 +47,7 @@ pub fn select_rule(items: &ItemRegistry, text: &str) -> Result<Vec<u32>, String>
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn run_script<'a>(
     source: &str,
     items: impl Iterator<Item = (u32, ItemFacts<'a>)>,
@@ -55,8 +55,8 @@ fn run_script<'a>(
     mw_script::select(source, items).map_err(|e| e.to_string())
 }
 
-/// 脚本虚拟机编不进浏览器目标。
-#[cfg(target_arch = "wasm32")]
+/// 浏览器目标编不进脚本虚拟机；安卓还没接原生工具链。
+#[cfg(any(target_arch = "wasm32", target_os = "android"))]
 fn run_script<'a>(
     _: &str,
     _: impl Iterator<Item = (u32, ItemFacts<'a>)>,
