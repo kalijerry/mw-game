@@ -1,5 +1,7 @@
 //! 工厂域的服务端一侧：修订、日志部分、提交、存档域与崩溃重放。
 
+mod controller;
+
 use super::*;
 use crate::authority::pack_wire;
 use crate::authority::state::AuthorityState;
@@ -7,6 +9,8 @@ use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
 use mw_runtime::action::{Reject, Stage};
 use mw_runtime::{ModuleSet, PackPlan, WorldConfig};
 use mw_save::ChunkStore;
+use mw_save::DirStore;
+use mw_world::Registry;
 use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 
