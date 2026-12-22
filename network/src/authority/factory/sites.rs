@@ -24,6 +24,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         sites.set_resolver(super::domain::site_button);
+        sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
         sites.watch_world::<mw_packs::FarmDeviceView>(
             mw_packs::FARM_DEVICES_ID,
             &mw_packs::DEVICE_PROBES,
@@ -60,6 +61,16 @@ impl FactoryHost {
         &self,
     ) -> Vec<(mw_world::BlockPos, mw_world::spectacle::Spectacle)> {
         self.state.spectacles(&self.mirror)
+    }
+
+    /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
+    pub(in crate::authority) fn structure_hall(
+        &self,
+        at: [i32; 3],
+        blocks: &dyn mw_world::BlockRegistry,
+    ) -> Option<Vec<(mw_world::BlockPos, mw_world::BlockId)>> {
+        let at = mw_world::BlockPos::new(at[0], at[1], at[2]);
+        self.state.structures.hall_cells(at, blocks)
     }
 
     /// 报告当前是否下雨（集雨桶用）。
