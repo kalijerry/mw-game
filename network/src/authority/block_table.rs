@@ -14,7 +14,10 @@ use std::sync::LazyLock;
 mod sight;
 use sight::unregistered_sight;
 
-static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
+static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
+
+/// 参考注册表的一份可改副本：新建世界时在它上面补齐各玩法包的方块。
+pub(super) fn build_reference() -> Result<Registry, String> {
     let mut reg = Registry::new();
     mw_worldgen::Palette::register(&mut reg)?;
     mw_sandbox::blocks::register_basic_blocks(&mut reg)?;
@@ -39,7 +42,7 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_packs::register_machine_bodies(&mut reg)?;
     mw_packs::command_post::register_block(&mut reg)?;
     Ok(reg)
-});
+}
 
 /// 名称到完整定义的参考注册表，物理按它给出下落、流体与需支撑属性。
 pub(super) fn reference() -> Result<&'static Registry> {

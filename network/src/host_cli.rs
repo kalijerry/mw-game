@@ -93,7 +93,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
             "--listen" => listen.clone_from(value),
             "--invite" => open.invite = Some(value.clone()),
             "--admin" => open.admins.push(value.clone()),
-            "--stop-file" => pass.extend([flag.clone(), value.clone()]),
+            "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),
             _ => bail!("{USAGE}"),
         }
     }
@@ -103,7 +103,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
     pass.extend(["--world".to_owned(), world.clone()]);
     println!("账号文件 {}", open.accounts.display());
     if open.invite.is_none() {
-        println!("没有设邀请码：能连到这个地址的人都可以注册。用 --invite 限制。");
+        println!("没有设邀请码：能连到这个地址的人都可以注册。");
     }
     live_cli::serve_live(addr, Mode::Auto, &pass, Some(Access::Accounts(open))).await
 }

@@ -13,6 +13,9 @@ ASSETS = [
     "mw-nightly-windows-x64.zip",
     "mw-nightly-linux-x64.tar.gz",
     "mw-nightly-macos-universal.zip",
+    "mw-server-windows-x64.zip",
+    "mw-server-linux-x64.tar.gz",
+    "mw-server-macos-universal.zip",
     "mw-showcase-world.zip",
     "mw-wiki.zip",
 ]
