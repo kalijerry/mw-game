@@ -29,6 +29,7 @@ mod looking;
 pub(super) mod pipelines;
 mod planar;
 mod seas;
+mod shift;
 mod sunk;
 mod turned;
 mod waves;
@@ -278,6 +279,7 @@ impl VoxelRenderer {
             if let Some((water, p)) = wet {
                 self.draw_translucent(pass, &p.last, water, 1);
             }
+            self.draw_plumes(pass);
             self.draw_energy(pass);
             self.draw_rain(pass);
         });
