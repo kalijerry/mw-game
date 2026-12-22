@@ -8077,7 +8077,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "stamp_mill"
     },
     "base:crusher_t3": {
       "emission": 0.35,
@@ -8087,7 +8088,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jaw_crusher"
     },
     "base:crusher_t4": {
       "emission": 0.35,
@@ -8097,7 +8099,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "ball_mill"
     },
     "base:crusher_t5": {
       "emission": 0.35,
@@ -8107,7 +8110,8 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "grinding_mill"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -13214,7 +13218,8 @@
           "top": "former_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "screw_press_bronze"
     },
     "base:former_t2": {
       "emission": 0.35,
@@ -13224,7 +13229,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "screw_press_iron"
     },
     "base:former_t3": {
       "emission": 0.35,
@@ -13234,7 +13240,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cam_press"
     },
     "base:former_t4": {
       "emission": 0.35,
@@ -13244,7 +13251,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "roll_former"
     },
     "base:former_t5": {
       "emission": 0.35,
@@ -13254,7 +13262,8 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tube_mill"
     },
     "base:forming_controller_t2": {
       "emission": 0.35,
@@ -16442,7 +16451,8 @@
           "top": "lathe_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "small_lathe_bronze"
     },
     "base:lathe_t2": {
       "emission": 0.35,
@@ -16452,7 +16462,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "small_lathe_iron"
     },
     "base:lathe_t3": {
       "emission": 0.35,
@@ -16473,7 +16484,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "turning_centre"
     },
     "base:lathe_t5": {
       "emission": 0.35,
@@ -16483,7 +16495,8 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "vertical_lathe"
     },
     "base:lathe_wand": {
       "emission": 0.35,
@@ -46043,7 +46056,8 @@
           "top": "wire_drawer_t1_top"
         },
         "template": "machine"
-      }
+      },
+      "rig": "wire_bench_bronze"
     },
     "base:wire_drawer_t2": {
       "emission": 0.35,
@@ -46053,7 +46067,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_bench_iron"
     },
     "base:wire_drawer_t3": {
       "emission": 0.35,
@@ -46063,7 +46078,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "bull_block"
     },
     "base:wire_drawer_t4": {
       "emission": 0.35,
@@ -46073,7 +46089,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "multi_block"
     },
     "base:wire_drawer_t5": {
       "emission": 0.35,
@@ -46083,7 +46100,8 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_line"
     },
     "base:wireless_lever": {
       "faces": {

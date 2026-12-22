@@ -28,6 +28,11 @@ BLOCK_RIGS = {
     "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
     "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
     "alloyer_t5": "vacuum_furnace",
+    "crusher_t2": "stamp_mill", "crusher_t3": "jaw_crusher", "crusher_t4": "ball_mill", "crusher_t5": "grinding_mill",
+    "lathe_t1": "small_lathe_bronze", "lathe_t2": "small_lathe_iron", "lathe_t4": "turning_centre", "lathe_t5": "vertical_lathe",
+    "wire_drawer_t1": "wire_bench_bronze", "wire_drawer_t2": "wire_bench_iron", "wire_drawer_t3": "bull_block", "wire_drawer_t4": "multi_block",
+    "wire_drawer_t5": "wire_line", "former_t1": "screw_press_bronze", "former_t2": "screw_press_iron", "former_t3": "cam_press",
+    "former_t4": "roll_former", "former_t5": "tube_mill",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
