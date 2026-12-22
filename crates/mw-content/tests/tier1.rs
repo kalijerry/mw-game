@@ -64,7 +64,6 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
         "iron_plate",
         "cable",
         "crusher",
-        "battery",
         "iron_rod",
         "copper_rod",
         "iron_tube",
@@ -255,8 +254,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     assert_eq!(
         rs.len(),
         // 厂房化：20 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
-        // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 3 + 1 + 20 - 4 + 3
+        // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。再 +1：联动件。
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 3 + 1 + 20 - 4 + 3 + 1
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs

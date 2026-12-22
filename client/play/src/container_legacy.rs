@@ -181,7 +181,7 @@ mod tests {
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || is_high_tier_vault(k)
-                    || k == "hopper"
+                    || matches!(k, "hopper" | "linkage")
                     || CASTING.split_whitespace().any(|t| t == k)
                     || SIGNAL.split_whitespace().any(|t| t == k)
                     || "compost sapling_oak sapling_birch sapling_pine sapling_steam"
@@ -195,7 +195,7 @@ mod tests {
             assert_eq!(
                 all.len() - keys.len(),
                 STORAGE.len()
-                    + 1 // 炸药
+                    + 1 + usize::from(mask & 1 != 0) // 炸药、工厂包的联动件
                     + 17
                     + 9
                     + 1

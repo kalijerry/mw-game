@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod balance;
+mod battery_recipes;
 mod charge_recipes;
 mod comb_recipes;
 mod component_recipes;
@@ -38,6 +39,7 @@ pub use balance::{
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
     PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
+pub use battery_recipes::battery_recipes;
 pub use charge_recipes::charge_recipes;
 pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
 pub use component_recipes::{component_recipes, culture_supply_recipes, line_station};
@@ -257,6 +259,7 @@ pub fn append_shard_items(
     recipes.extend(ore);
     recipes.extend(source_recipes(&all_known));
     recipes.extend(solar_recipes(&all_known));
+    recipes.extend(battery_recipes(&all_known));
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);

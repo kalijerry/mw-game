@@ -4331,6 +4331,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:linkage",
+      "texture": "item/linkage"
+    },
+    {
       "key": "base:locator_chip",
       "texture": "item/circuit"
     },

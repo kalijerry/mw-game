@@ -211,7 +211,9 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
         assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
         if !key.starts_with("solar_panel") {
-            let circuit = items.id("circuit").unwrap();
+            // 二、三档加工机用联动件，电气时代起和储能用继电器。
+            let early = tier < 4 && !key.starts_with("battery");
+            let circuit = items.id(if early { "linkage" } else { "circuit" }).unwrap();
             let &(_, _, _, circuits) = UPGRADE_PARTS.iter().find(|p| p.0 == tier).unwrap();
             assert_eq!(
                 cells.iter().flatten().filter(|&&c| c == circuit).count() as u32,

@@ -206,23 +206,39 @@ def wire(size):
 
 
 def circuit(size):
-    g, t, a, k = RAMPS["vine"], RAMPS["teal"], RAMPS["amber"], RAMPS["coal"]
+    """继电器：木底座上一卷铜线圈，右边是衔铁和触点。"""
+    b, w, r, k = RAMPS["bark"], RAMPS["amber"], _r("iron"), RAMPS["coal"]
     c = Canvas(size)
-    c.rect(2.5, 2.5, 13.5, 13.5, g[0])
-    c.rect(3, 3, 13, 13, g[2])
-    c.rect(3, 3, 13, 4, g[3])
-    c.rect(3, 3, 4, 13, g[3])
-    c.rect(3, 12, 13, 13, g[1])
-    c.rect(12, 3, 13, 13, g[1])
-    for y in (5, 7.5, 10):
-        c.rect(4, y, 6.5, y + 0.5, t[3])
-        c.rect(9.5, y, 12, y + 0.5, t[3])
-    c.rect(6.5, 6, 9.5, 10, k[1])
-    c.rect(6.5, 6, 9.5, 6.5, k[3])
-    c.rect(7, 7, 7.5, 7.5, a[4])
-    for y in (4.5, 11.5):
-        c.rect(5, y, 5.5, y + 1, a[3])
-        c.rect(10.5, y, 11, y + 1, a[3])
+    c.rect(2, 11, 14, 14, b[0])
+    c.rect(2.5, 11, 13.5, 13.5, b[2])
+    c.rect(2.5, 11, 13.5, 11.5, b[3])
+    c.rect(3, 4, 9, 11, k[0])
+    for i in range(6):  # 一圈圈铜线
+        y = 4.5 + i
+        c.rect(3.5, y, 8.5, y + 0.5, w[4])
+        c.rect(3.5, y + 0.5, 8.5, y + 1, w[1])
+    c.rect(5, 2.5, 7, 4, r[2])
+    c.rect(5, 2.5, 13, 3.5, r[3])
+    c.rect(11.5, 3, 13, 11, r[1])
+    c.rect(11.5, 3, 12, 11, r[3])
+    c.rect(10, 6.5, 11.5, 7.5, w[3])
+    return c.image()
+
+
+def linkage(size):
+    """联动件：两根连杆在销轴处铰接，一头带小齿轮。"""
+    r, w = _r("iron"), RAMPS["amber"]
+    c = Canvas(size)
+    c.line((4.5, 11.5), (11, 4.5), 2.6, r[0])
+    c.line((4.5, 11.5), (11, 4.5), 1.6, r[3])
+    c.line((4.5, 4.5), (11.5, 11.5), 2.6, r[0])
+    c.line((4.5, 4.5), (11.5, 11.5), 1.6, r[2])
+    for x, y in ((4.5, 4.5), (11, 4.5), (4.5, 11.5), (11.5, 11.5)):
+        c.poly(_ring(x, y, 2.2), r[0])
+        c.poly(_ring(x, y, 1.6), w[2])
+        c.poly(_ring(x, y, 0.7), r[0])
+    c.poly(_ring(7.9, 8, 1.6), r[0])
+    c.poly(_ring(7.9, 8, 1), w[4])
     return c.image()
 
 
@@ -245,6 +261,7 @@ def lump(size, base, flecks=(), seed=0):
 
 def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
+             "linkage": linkage(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
              "bucket": bucket(size), "boat": boat(size), "shears": shears(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
