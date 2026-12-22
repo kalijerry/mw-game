@@ -1,4 +1,5 @@
 //! 单机控制器接基础熔炉：矿进原料格，煤进燃料格，锭从成品格取回箱子。
+#![cfg(feature = "factory")]
 
 use mw_play::{default_items, ChestStack, VoxelGame};
 use mw_player::FrameInput;

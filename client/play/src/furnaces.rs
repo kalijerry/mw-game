@@ -120,6 +120,7 @@ pub struct Furnaces {
     active: Vec<SharedFurnace>,
     /// 上一步看到的堆叠倍数。它变了，被输出槽卡住的熔炉可能又放得下。
     stack_factor: u32,
+    #[cfg(feature = "factory")]
     pub(crate) device_rules: crate::furnace_device::DeviceRules,
 }
 
@@ -132,6 +133,7 @@ impl Furnaces {
             wakes: WakeList::default(),
             active: Vec::new(),
             stack_factor: 0,
+            #[cfg(feature = "factory")]
             device_rules: None,
             guards: Default::default(),
         }
