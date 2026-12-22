@@ -35,6 +35,7 @@ fn parse_size(text: &str) -> Option<[u32; 2]> {
 pub fn run(dir: &Path, args: &[OsString], compat: bool, tier: Tier) -> Result<(), String> {
     let size = size(args)?;
     let mut gpu = Renderer::offscreen(size, compat)?;
+    gpu.keep_offscreen_target();
     let cfg = StreamConfig {
         radius_h: RADIUS,
         radius_v: 3,

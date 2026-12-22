@@ -127,7 +127,8 @@ fn draw(
     let start = Instant::now();
     gpu.draw(&frame, &ctx, full, shot)?;
     let cpu_ms = start.elapsed().as_secs_f32() * 1000.;
-    gpu.wait_gpu()?;
+    // 做完这一帧再画下一帧；时间戳在下一次 `draw` 里取回，所以读数晚一帧。
+    gpu.wait_idle()?;
     Ok(cpu_ms)
 }
 
