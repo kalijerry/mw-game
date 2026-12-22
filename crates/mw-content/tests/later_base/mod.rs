@@ -1,7 +1,8 @@
-//! 后加的底座配方（斧、铲与建筑方块）只给旧物品增加用途，核对旧表时略过。
+//! 后加的底座配方（斧、铲、钓竿与建筑方块）只给旧物品增加用途，核对旧表时略过。
 
 const DIG_TOOLS: [&str; 2] = ["_axe", "_shovel"];
-const BUILDING: [&str; 11] = [
+const BUILDING: [&str; 12] = [
+    "fishing_rod",
     "plank_slab",
     "plank_stairs",
     "cobble_slab",

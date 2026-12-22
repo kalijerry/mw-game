@@ -56,8 +56,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 6
             // 农耕包的四种树苗。
             + 4 * usize::from(farm)
-            // 漏斗。
-            + 1
+            // 漏斗；鱼竿、生鱼、烤鱼。
+            + 4
             // 底座建筑方块 35 个，其中 17 个原先由分片登记（见 mw-content 的 shard_items 测试）。
             + 35
             - 17
@@ -91,8 +91,10 @@ fn default_features_preserve_deterministic_seed_behavior() {
     assert_eq!(
         a.recipes().all().len(),
         264 + 30
-            + 1 // 木船。
+            + 3 // 木船、鱼竿与烤鱼。
             + 251
+            // 原料来源的暂定配方 11 条，见 source_recipes。
+            + 11
             + (225 + 6 + 1 + 145)
             + 5
             + 4
