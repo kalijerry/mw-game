@@ -150,6 +150,8 @@ impl AuthorityState {
             })
             .collect::<Result<Vec<_>>>()?;
         let op = now.max(host.last_op + 1);
+        let payload = lines.join("\n").into_bytes();
+        self.note_circuit(&payload);
         let expected_revision = self.world.revision(TERRAIN_ID).unwrap_or(0);
         // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
         if let Err(e) = self.world.submit(RawCmd {
@@ -157,7 +159,7 @@ impl AuthorityState {
             player: WRITER,
             op,
             expected_revision,
-            payload: lines.join("\n").into_bytes(),
+            payload,
         }) {
             eprintln!("physics write rejected: {e:?}");
             return Ok(());
