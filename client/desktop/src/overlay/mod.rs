@@ -22,6 +22,7 @@ mod goal;
 mod home;
 mod hud;
 mod keys;
+mod map_docks;
 mod map_draw;
 mod map_full;
 mod map_source;
@@ -33,6 +34,7 @@ mod probe_panel;
 mod say;
 mod stage;
 mod status_draw;
+mod time_hold;
 mod vitals_draw;
 mod vitals_icons;
 mod web_console;
@@ -61,6 +63,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+H 停住时间、F3+N 走一步。
+    pub time_hold: time_hold::TimeHold,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -79,6 +83,8 @@ pub struct Overlay {
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
     pub map: map_draw::MapState,
+    /// 全屏地图上显示的停靠点，地图打开时由窗口循环填。
+    pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
     map_store: map_store::MapStore,
@@ -107,6 +113,7 @@ impl Overlay {
         let mut map_store = map_store::MapStore::new(world.clone());
         let mut out = Self {
             gpu_export: Default::default(),
+            time_hold: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
@@ -126,6 +133,7 @@ impl Overlay {
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
             map: map_draw::MapState::default(),
+            docks: Vec::new(),
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
             map_store,
@@ -247,6 +255,8 @@ impl Overlay {
 mod tests;
 #[cfg(test)]
 mod tests_cmds;
+#[cfg(test)]
+mod tests_docks;
 #[cfg(test)]
 mod tests_g3;
 #[cfg(test)]
