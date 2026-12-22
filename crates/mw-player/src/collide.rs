@@ -1,38 +1,39 @@
 //! 轴对齐盒与体素的碰撞。每个实心格是 `[格, 格 + (1, 高度, 1)]` 的盒子。
 
 use crate::voxel::{Medium, VoxelView};
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3};
 
-const EPS: f32 = 1e-4;
+const EPS: f64 = 1e-4;
 /// 碰撞后与障碍保留的间隙，避免浮点误差使盒子嵌入方块。
-const SKIN: f32 = 1e-4;
+const SKIN: f64 = 1e-4;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Aabb {
-    pub min: Vec3,
-    pub max: Vec3,
+    pub min: DVec3,
+    pub max: DVec3,
 }
 
 impl Aabb {
     /// 以脚底中心、半宽和高度构造。
-    pub fn from_feet(pos: Vec3, radius: f32, height: f32) -> Self {
+    pub fn from_feet(pos: DVec3, radius: f32, height: f32) -> Self {
+        let (radius, height) = (f64::from(radius), f64::from(height));
         Self {
-            min: pos - Vec3::new(radius, 0.0, radius),
-            max: pos + Vec3::new(radius, height, radius),
+            min: pos - DVec3::new(radius, 0.0, radius),
+            max: pos + DVec3::new(radius, height, radius),
         }
     }
 
     pub fn overlaps_cell(&self, cell: IVec3) -> bool {
-        let lo = cell.as_vec3();
-        self.min.cmplt(lo + Vec3::ONE).all() && self.max.cmpgt(lo).all()
+        let lo = cell.as_dvec3();
+        self.min.cmplt(lo + DVec3::ONE).all() && self.max.cmpgt(lo).all()
     }
 }
 
-fn span(lo: f32, hi: f32) -> (i32, i32) {
+fn span(lo: f64, hi: f64) -> (i32, i32) {
     ((lo + EPS).floor() as i32, (hi - EPS).floor() as i32)
 }
 
-fn cells(lo: Vec3, hi: Vec3, exact: Option<usize>, b: &Aabb) -> impl Iterator<Item = IVec3> {
+fn cells(lo: DVec3, hi: DVec3, exact: Option<usize>, b: &Aabb) -> impl Iterator<Item = IVec3> {
     let r = |a: usize| {
         if exact == Some(a) {
             (lo[a].floor() as i32, hi[a].floor() as i32)
@@ -51,21 +52,21 @@ fn solids<V: VoxelView + ?Sized>(v: &V, c: IVec3) -> impl Iterator<Item = Aabb> 
     let boxes = (v.medium(c) == Medium::Solid).then(|| {
         v.collision_boxes(c).unwrap_or_else(|| {
             vec![Aabb {
-                min: Vec3::ZERO,
-                max: Vec3::new(1.0, v.solid_height(c), 1.0),
+                min: DVec3::ZERO,
+                max: DVec3::new(1.0, f64::from(v.solid_height(c)), 1.0),
             }]
         })
     });
     boxes
         .into_iter()
         .flatten()
-        .map(move |b| b.translated(c.as_vec3()))
+        .map(move |b| b.translated(c.as_dvec3()))
 }
 
 /// 下方一格的高方块（栅栏）也会伸进盒子，查格子时多看一层。
 fn reaching(b: &Aabb) -> Aabb {
     Aabb {
-        min: b.min - Vec3::Y * 0.5,
+        min: b.min - DVec3::Y * 0.5,
         max: b.max,
     }
 }
@@ -78,12 +79,12 @@ pub fn any_solid<V: VoxelView + ?Sized>(v: &V, b: &Aabb) -> bool {
 }
 
 /// 盒子内是否有液体格（取盒子中心点所在格以外的整体判断由调用方负责）。
-pub fn liquid_at<V: VoxelView + ?Sized>(v: &V, p: Vec3) -> bool {
+pub fn liquid_at<V: VoxelView + ?Sized>(v: &V, p: DVec3) -> bool {
     v.medium(p.floor().as_ivec3()) == Medium::Liquid
 }
 
 /// 沿一个轴移动 `delta`，返回不穿过实心格的最大位移。
-pub fn sweep<V: VoxelView + ?Sized>(v: &V, b: &Aabb, axis: usize, delta: f32) -> f32 {
+pub fn sweep<V: VoxelView + ?Sized>(v: &V, b: &Aabb, axis: usize, delta: f64) -> f64 {
     if delta == 0.0 {
         return 0.0;
     }
@@ -124,12 +125,12 @@ pub fn sweep<V: VoxelView + ?Sized>(v: &V, b: &Aabb, axis: usize, delta: f32) ->
 }
 
 /// 盒子正下方 `depth` 内是否有支撑。
-pub fn supported<V: VoxelView + ?Sized>(v: &V, b: &Aabb, depth: f32) -> bool {
+pub fn supported<V: VoxelView + ?Sized>(v: &V, b: &Aabb, depth: f64) -> bool {
     sweep(v, b, 1, -depth) > -depth
 }
 
 impl Aabb {
-    pub fn translated(&self, d: Vec3) -> Self {
+    pub fn translated(&self, d: DVec3) -> Self {
         Self {
             min: self.min + d,
             max: self.max + d,
