@@ -34,6 +34,8 @@ BLOCK_RIGS = {
     "battery_filler_t5": "battery_filler",
     "battery_formation_t5": "battery_formation",
     "battery_packer_t5": "battery_packer",
+    "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
+    "alloyer_t5": "vacuum_furnace",
     **{f"voyage_{part}": f"voyage_{part}" for part in (
         "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }

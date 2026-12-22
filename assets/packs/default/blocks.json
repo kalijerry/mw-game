@@ -311,7 +311,8 @@
         "side": "tech_pearl_machine_merge_copper_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "vacuum_furnace"
     },
     "base:apiary_industrial_t3": {
       "emission": 0.35,
@@ -664,7 +665,8 @@
         "side": "tech_pearl_machine_gear_glow_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembly_line"
     },
     "base:assembler_t6": {
       "emission": 0.35,
@@ -674,7 +676,8 @@
         "side": "tech_pearl_machine_gear_glow_t6",
         "up": "tech_pearl_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembly_line"
     },
     "base:assembler_t7": {
       "emission": 0.35,
@@ -684,7 +687,8 @@
         "side": "tech_pearl_machine_gear_glow_t7",
         "up": "tech_pearl_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "assembly_line"
     },
     "base:assembly_line_controller_t3": {
       "emission": 0.35,
@@ -15435,12 +15439,37 @@
       "model": "faces"
     },
     "base:info_screen": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_screen_glow",
-        "side": "tech_hull_machine_screen_glow",
-        "up": "tech_hull_top"
+        "down": "plant_screen_top",
+        "front": "plant_screen_front",
+        "side": "plant_screen_side",
+        "up": "plant_screen_top"
+      },
+      "model": "faces"
+    },
+    "base:info_screen_lit": {
+      "faces": {
+        "down": "plant_screen_lit_top",
+        "front": "plant_screen_lit_front",
+        "side": "plant_screen_lit_side",
+        "up": "plant_screen_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:info_screen_ready": {
+      "faces": {
+        "down": "plant_screen_ready_top",
+        "front": "plant_screen_ready_front",
+        "side": "plant_screen_ready_side",
+        "up": "plant_screen_ready_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 4
       },
       "model": "faces"
     },
