@@ -47,6 +47,11 @@ pub trait GameplayPack: Send + 'static {
         Vec::new()
     }
 
+    /// 可选：声明本包新增的物理材质、方块材质绑定与配对覆盖。
+    fn physics(&self) -> mw_packs::PackPhysics {
+        mw_packs::PackPhysics::default()
+    }
+
     /// 读档或时钟对齐时恢复本包自有域。
     fn load(&mut self, _now_ms: u64, _store: &mut dyn StateStore) -> Result<(), String> {
         Ok(())
@@ -120,6 +125,11 @@ pub trait GameplayPack: Send + 'static {
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
         Vec::new()
+    }
+
+    /// 这只生物是不是倒下了，画面据此让它趴着。
+    fn actor_down(&self, _actor_id: u64, _now_ms: u64) -> bool {
+        false
     }
 
     /// 准星看着生物时的只读附加信息行。

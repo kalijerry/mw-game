@@ -66,12 +66,14 @@ mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
+mw-sculpt = { path = "../../crates/mw-sculpt" }
 mw-ruins = { path = "../../crates/mw-ruins" }
 mw-hamlet = { path = "../../crates/mw-hamlet" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
+mw-physics = { path = "../../crates/mw-physics" }
 mw-motion = { path = "../../crates/mw-motion" }
 mw-forge-ring = { path = "../../crates/mw-forge-ring" }
 mw-ring = { path = "../../crates/mw-ring" }
