@@ -19,7 +19,7 @@ use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use take::{tagged, take};
+use take::{camera, tagged, take};
 
 mod take;
 
@@ -157,6 +157,9 @@ pub fn shoot(
         view::upload(&mut gpu, &mut game, &mut out);
     }
     let cubes = carts(&game);
+    // 机器造型、掉落物和生物也定格在这一刻。
+    let last = camera(at, &cubes, (0., 0.));
+    crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &last);
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
         take(
