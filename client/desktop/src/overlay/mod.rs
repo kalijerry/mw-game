@@ -25,6 +25,7 @@ mod goal;
 mod home;
 mod hud;
 mod keys;
+mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
