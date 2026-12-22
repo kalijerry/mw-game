@@ -60,6 +60,8 @@ pub struct BlockEntities {
     /// 机器方块冷启动的升温毫秒数；没登记的机器没有升温。
     warmups: BTreeMap<BlockId, u64>,
     pub(crate) bodies: crate::bodies::Bodies,
+    /// 机器方块一批并几份配方；没登记的是一份。
+    bulks: BTreeMap<BlockId, u32>,
 }
 
 impl BlockEntities {
@@ -79,6 +81,11 @@ impl BlockEntities {
     /// 给机器方块设冷启动升温时间（毫秒），新放下的机器按它升温。
     pub fn set_warmup(&mut self, block: BlockId, ms: u64) {
         self.warmups.insert(block, ms);
+    }
+
+    /// 给机器方块设一批并几份配方，新放下和读回的机器都按它开工。
+    pub fn set_bulk(&mut self, block: BlockId, runs: u32) {
+        self.bulks.insert(block, runs);
     }
 
     /// Let `variant` (a different look of `base`) be the same kind of machine. A machine at a variant
@@ -213,6 +220,7 @@ impl BlockEntities {
                 .with_tanks(&kind.tanks_in, &kind.tanks_out)
                 .with_warmup(self.warmups.get(&self.base(new)).copied().unwrap_or(0));
                 machine.recipe_block = Some(self.base(new));
+                machine.set_bulk(self.bulks.get(&self.base(new)).copied().unwrap_or(1));
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }
