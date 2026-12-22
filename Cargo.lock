@@ -1563,6 +1563,10 @@ name = "mw-research"
 version = "0.2.0"
 
 [[package]]
+name = "mw-ring"
+version = "0.2.0"
+
+[[package]]
 name = "mw-rites"
 version = "0.2.0"
 dependencies = [
@@ -1689,6 +1693,14 @@ dependencies = [
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
 
 [[package]]
 name = "mw-ui"
