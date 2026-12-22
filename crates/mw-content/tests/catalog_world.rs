@@ -56,7 +56,8 @@ fn sample_2_home_and_frontier_roots() {
     assert_eq!(home.ids.len(), 5);
     assert_eq!(home.existing, home.ids);
     let frontier = find(&f, "base:ore_root_{5,6,7,8,9,10,11}");
-    assert!(frontier.existing.is_empty());
+    // 远外域的两种矿根已登记。
+    assert_eq!(frontier.existing, ["base:ore_root_7", "base:ore_root_8"]);
     assert_eq!(frontier.ids.len(), 2 + 2 + 2 + 1);
     assert!(frontier
         .role

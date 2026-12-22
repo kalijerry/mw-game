@@ -55,6 +55,11 @@ impl CircuitHost {
         self.site.held_every(period_ms).into_iter().collect()
     }
 
+    /// 最近一次推进里各时刻刚收到信号的方块。
+    pub(super) fn rises(&self) -> Vec<(u64, Cell)> {
+        self.site.rises()
+    }
+
     pub(super) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
     }
@@ -132,7 +137,17 @@ impl AuthorityState {
         let host = &mut self.circuit;
         let out = host.site.advance(now, &feet);
         self.tell_factory(&out.ports)?;
+        // 炸药从没信号变成有信号的那一刻点着。
+        let lit: Vec<Cell> = out
+            .signals
+            .iter()
+            .filter(|c| c.old == 0 && c.new > 0)
+            .map(|c| c.cell)
+            .collect();
         let writes = out.writes;
+        if !lit.is_empty() {
+            self.ignite_by_signal(&lit, mw_mod_blast::CHAIN_FUSE_MS)?;
+        }
         if writes.is_empty() {
             return Ok(());
         }
