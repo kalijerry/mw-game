@@ -9,6 +9,7 @@ from pathlib import Path
 import pack_rigs_ages
 import pack_rigs_large
 import pack_rigs_medium
+import pack_rigs_mill
 import pack_rigs_small
 import pack_rigs_vast
 import pack_rigs_works
@@ -19,7 +20,7 @@ MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "
 
 
 def rigs():
-    makers = {**pack_rigs_small.RIGS, **pack_rigs_medium.RIGS, **pack_rigs_large.RIGS, **pack_rigs_ages.RIGS, **pack_rigs_vast.RIGS, **pack_rigs_works.RIGS}
+    makers = {**pack_rigs_small.RIGS, **pack_rigs_medium.RIGS, **pack_rigs_large.RIGS, **pack_rigs_ages.RIGS, **pack_rigs_vast.RIGS, **pack_rigs_works.RIGS, **pack_rigs_mill.RIGS}
     return {name: make() for name, make in makers.items()}
 
 
