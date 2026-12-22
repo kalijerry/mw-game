@@ -154,10 +154,14 @@ mod tests {
                     || FOODS.contains(&k)
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
+                    || "sapling_oak sapling_birch sapling_pine sapling_steam"
+                        .split_whitespace()
+                        .any(|t| t == k)
             };
             let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
             let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
-            let foods = usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
+            // 农耕包另有面包和四种树苗。
+            let foods = 5 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
             assert_eq!(
                 all.len() - keys.len(),
                 STORAGE.len() + 17 + 6 + foods,
