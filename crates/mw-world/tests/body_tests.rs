@@ -23,7 +23,7 @@ fn kit() -> Kit {
 
 fn world() -> World {
     let mut w = World::new();
-    for (x, y, z) in (0..8).map(|i| (-(i & 1), -(i >> 1 & 1), -(i >> 2))) {
+    for (x, y, z) in (0..8).map(|i| (-(i & 1), -((i >> 1) & 1), -(i >> 2))) {
         w.insert_chunk(ChunkPos::new(x, y, z), Chunk::default());
     }
     w.drain_events();
