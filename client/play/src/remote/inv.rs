@@ -73,6 +73,15 @@ pub enum RemoteCmd {
         /// 放置点（毫米），其余操作为零。
         pos_mm: [i32; 3],
     },
+    /// 载具的出发（`op` 0）、坐上（1）、下来（2）、停车（3）。
+    Vehicle {
+        /// 操作号。
+        op: u8,
+        /// 载具编号，出发和下来时为 0。
+        id: u32,
+        /// 出发时核心的坐标，其余操作为零。
+        pos: [i32; 3],
+    },
     /// 指挥台上的工程命令，结论与进展由服务端用聊天栏告知。
     Crew {
         /// 指挥台方块坐标。
@@ -176,7 +185,9 @@ impl RemoteCmd {
             | Self::Chip { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
             Self::Boat { op: 1, .. } => Tell::Board,
-            Self::Boat { op: 0 | 3 | 4, .. } => Tell::Fail,
+            Self::Boat {
+                op: 0 | 3 | 4 | 5, ..
+            } => Tell::Fail,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,

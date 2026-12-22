@@ -31,7 +31,11 @@ impl Play {
                     revision,
                     chunk,
                     drops,
-                } => self.install_scene(pos, revision, chunk, drops),
+                    beams,
+                } => {
+                    self.game.set_remote_beams(pos, beams);
+                    self.install_scene(pos, revision, chunk, drops)
+                }
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DimensionChanged { scope } => {
@@ -47,6 +51,7 @@ impl Play {
                     self.peers
                         .apply(&mut self.game, correction, players, received);
                 }
+                SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
                 SessionEvent::Roster { revision, players } => {
                     self.remote_inv.chest_dirty |= self
                         .game
@@ -77,7 +82,7 @@ impl Play {
                     }
                 }
                 #[cfg(feature = "factory")]
-                SessionEvent::PipeCargo(cargo, faces) => self.game.set_remote_marks(cargo, faces),
+                SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
                     self.on_machine_contents(pos, data)
@@ -131,6 +136,7 @@ impl Play {
             }
         }
         self.peers.send(&self.game, self.net.as_ref());
+        self.ask_vehicles();
         if self.last_loaded_sync.elapsed() >= LOADED_SYNC_INTERVAL {
             self.last_loaded_sync = Instant::now();
             let loaded = self.game.loaded_chunks();
