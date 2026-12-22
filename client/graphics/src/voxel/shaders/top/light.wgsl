@@ -46,7 +46,8 @@ fn ahead_of(depth: f32) -> f32 {
         skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
     }
     let ao = shape.z;
-    let around = surrounding(skin.n, lit, ao);
+    let around = surrounding(skin.n, lit, ao)
+        + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
     var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, around));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, 0.25) * shape.a;
