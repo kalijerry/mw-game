@@ -1935,6 +1935,7 @@ name = "mw-lab-horizon"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
+ "glam",
  "mw-graphics",
  "wgpu",
 ]
@@ -2400,6 +2401,7 @@ dependencies = [
  "mw-packs",
  "mw-player-store",
  "mw-rehearsal",
+ "mw-ruins",
  "mw-runtime",
  "mw-sandbox",
  "mw-save",
