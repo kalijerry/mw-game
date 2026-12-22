@@ -55,7 +55,7 @@ fn disabled_cruise_changes_nothing() {
 }
 
 #[test]
-fn open_air_is_fast_and_near_blocks_is_normal_speed() {
+fn empty_sky_is_fast_and_near_blocks_is_normal_speed() {
     let mut c = on();
     run(&Wall(i32::MAX), &mut c, Vec3::X, 1);
     assert!(c.speed() < BASE * 1.1, "按下的瞬间不猛冲");
