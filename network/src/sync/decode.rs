@@ -1,15 +1,16 @@
-//! 场景回复帧序列的解码、只追加名称表校验与掉落物载荷本地重映射。
+//! 场景回复帧序列的解码与只追加名称表校验；掉落物解码见 `decode_drops`。
 use super::{take, wire, Entity, Scene};
 use crate::snapshot::Transfer;
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
-    apply_delta, decode_delta, decode_drop_payload, decode_entities, decode_full,
-    decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
-    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, DROP_ENTITY_KIND,
-    MAX_FRAME, SPECTACLE_ENTITY_KIND,
+    apply_delta, decode_delta, decode_entities, decode_full, decode_item_table, decode_table, open,
+    EntityOp, ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, MAX_FRAME,
+    SPECTACLE_ENTITY_KIND,
 };
 use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
 use std::collections::BTreeMap;
+
+use super::decode_drops::remap_drop;
 
 /// 一块地形装不上的原因。只列前几个名称，存档里可能有很多。
 fn unknown_blocks(mapping: &IdRemap) -> String {
@@ -29,37 +30,7 @@ pub struct View {
     pub(super) local_items: Option<Vec<String>>,
 }
 
-/// 已校验的地面物品。物品以稳定键传给应用层。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SceneDrop {
-    /// 掉落物编号。
-    pub id: u64,
-    /// 毫米坐标。
-    pub pos_mm: [i32; 3],
-    /// 物品键。
-    pub item: String,
-    /// 数量。
-    pub count: u32,
-}
 impl View {
-    /// 当前场景中与地形同版的地面物品。
-    pub fn drops(&self) -> impl Iterator<Item = SceneDrop> + '_ {
-        self.scene.entities.iter().filter_map(|(&id, entity)| {
-            let item = self.drop_item_name(entity)?;
-            let len = self
-                .local_items
-                .as_ref()
-                .map_or(self.item_table.len(), |v| v.len() as u32);
-            let data = decode_drop_payload(&entity.data, len).ok()?;
-            Some(SceneDrop {
-                id,
-                pos_mm: entity.pos,
-                item: item.to_owned(),
-                count: data.count,
-            })
-        })
-    }
-
     /// 当前场景里的大型设备景象，认不出的略过。
     pub fn spectacles(&self) -> impl Iterator<Item = mw_world::spectacle::Spectacle> + '_ {
         self.scene
@@ -82,22 +53,6 @@ impl View {
     /// 读取已同步的只追加物品名称表。
     pub fn item_table(&self) -> &ItemTable {
         &self.item_table
-    }
-
-    /// 按当前视图解析掉落物实体的稳定物品名称；非掉落物或载荷非法时返回 `None`。
-    pub fn drop_item_name(&self, entity: &Entity) -> Option<&str> {
-        if entity.kind != DROP_ENTITY_KIND {
-            return None;
-        }
-        let table_len = match &self.local_items {
-            Some(local) => u32::try_from(local.len()).ok()?,
-            None => self.item_table.len(),
-        };
-        let drop = decode_drop_payload(&entity.data, table_len).ok()?;
-        match &self.local_items {
-            Some(local) => local.get(drop.item_slot as usize).map(String::as_str),
-            None => self.item_table.name(drop.item_slot),
-        }
     }
 }
 
@@ -147,28 +102,6 @@ fn read_header_tables<'a>(bytes: &mut &'a [u8]) -> Result<Header<'a>> {
                 });
             }
         }
-    }
-}
-
-fn remap_drop(
-    kind: u16,
-    data: Vec<u8>,
-    item_table: &ItemTable,
-    item_remap: Option<&ItemRemap>,
-) -> Result<Vec<u8>> {
-    if kind != DROP_ENTITY_KIND {
-        return Ok(data);
-    }
-    let drop = wire(decode_drop_payload(&data, item_table.len()))?;
-    if let Some(remap) = item_remap {
-        let local_slot = remap.apply(drop.item_slot).context("unknown server item")?;
-        Ok(encode_drop_payload(DropPayload {
-            item_slot: local_slot,
-            count: drop.count,
-        })
-        .to_vec())
-    } else {
-        Ok(data)
     }
 }
 

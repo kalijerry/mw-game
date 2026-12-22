@@ -3,8 +3,8 @@ use super::wire;
 use anyhow::{ensure, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_wire::{
-    decode_drop_payload, encode_delta, encode_entities, encode_full, encode_item_table,
-    encode_table, try_seal, ChunkDelta, EntityDelta, EntityOp, ItemTableUpdate, Kind, TableUpdate,
+    decode_drop_any, encode_delta, encode_entities, encode_full, encode_item_table, encode_table,
+    try_seal, ChunkDelta, EntityDelta, EntityOp, ItemTableUpdate, Kind, TableUpdate,
     DROP_ENTITY_KIND, WIRE_VERSION,
 };
 use mw_world::{BlockId, Chunk, ChunkPos, NameTable, WaterTones};
@@ -157,7 +157,7 @@ fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Resu
     let item_len = u32::try_from(items.names().len())?;
     for entity in current.entities.values() {
         if entity.kind == DROP_ENTITY_KIND {
-            wire(decode_drop_payload(&entity.data, item_len))?;
+            wire(decode_drop_any(&entity.data, item_len))?;
         }
     }
     Ok(())

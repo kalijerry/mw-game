@@ -43,6 +43,14 @@ impl DropsSystem {
             delay_ms: (d.delay * 1000.0).ceil() as u32,
         })
     }
+    /// 仅当掉落物属于指定空间/参考系时返回只读视图，隔离相同局部坐标的不同空间。
+    pub fn get_in(&self, loc: &DropLocation, id: u64) -> Option<DropStack> {
+        let d = self.drops.get(id)?;
+        if !self.drops.is_in(id, loc) {
+            return None;
+        }
+        self.stack_view(d)
+    }
     /// 球心 `pos`、半径 `r` 米内且属于指定空间/参考系的全部堆，按编号升序。
     pub fn near_in(&self, loc: &DropLocation, pos: [f32; 3], r: f32) -> Vec<DropStack> {
         let r2 = r * r;
