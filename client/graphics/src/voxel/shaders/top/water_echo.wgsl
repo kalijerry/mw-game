@@ -1,6 +1,11 @@
 // 水面在当前画面里找倒影。绑定和 `ahead_of`、`behind_at` 在 water.wgsl。
 struct Echo { color: vec3<f32>, seen: f32 }
 
+fn found(uv: vec2<f32>) -> Echo {
+    let edge = min(uv, 1. - uv);
+    return Echo(behind_at(uv), smoothstep(0., 0.02, edge.x) * smoothstep(0., 0.04, edge.y));
+}
+
 // 沿反射方向在画面里找挡住它的东西。`from` 相对相机。
 fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
     let none = Echo(vec3(0.), 0.);
@@ -22,14 +27,20 @@ fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
     let ia = 1. / a.w;
     let ib = 1. / b.w;
     var before = 0.;
-    for (var k = 1; k <= STEPS; k++) {
+    var z_before = a.w;
+    var hidden = false;
+    for (var k = 1; k <= STEPS + 1; k++) {
         // 起点附近走得细，贴着水面的东西才接得上。
-        let x = (f32(k) - 1. + jitter) / f32(STEPS);
+        // 最后一步正好落在尽头，远处的东西都挤在那里。
+        let x = min((f32(k) - 1. + jitter) / f32(STEPS), 1.);
         let t = cut * x * mix(x, 1., 0.35);
         let uv = pa + d * t;
         let z = 1. / mix(ia, ib, t);
         let there = ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0));
-        if z > there {
+        if hidden && z > there {
+            // 刚从近处的东西背后穿过来，已经落在更远的东西表面附近，也算碰上。
+            if z - there < 0.25 + 0.03 * z + 2. * abs(z - z_before) { return found(uv); }
+        } else if z > there {
             // 二分找到交点，再看是不是真的碰上，而不是从它背后穿过。
             var lo = before;
             var hi = t;
@@ -42,12 +53,12 @@ fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
             let zh = 1. / mix(ia, ib, hi);
             let gap = zh - ahead_of(textureLoad(behind_depth, vec2<i32>(hit * size), 0));
             if gap < 0.25 + 0.03 * zh {
-                let edge = min(hit, 1. - hit);
-                let seen = smoothstep(0., 0.06, edge.x) * smoothstep(0., 0.04, edge.y);
-                return Echo(behind_at(hit), seen);
+                return found(hit);
             }
         }
+        hidden = z > there;
         before = t;
+        z_before = z;
     }
     return none;
 }

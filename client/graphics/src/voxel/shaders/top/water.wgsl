@@ -15,9 +15,9 @@ struct WaveTable {
 @group(2) @binding(6) var water_depth: texture_depth_2d;
 
 // 清水每米吸收多少，近岸水里的溶解物多吸走一些蓝。
-const ABSORB = vec3(0.36, 0.090, 0.050);
+const ABSORB = vec3(0.32, 0.105, 0.080);
 // 每米向回散射多少，决定深水自己的颜色。
-const SCATTER = vec3(0.0030, 0.0058, 0.0066);
+const SCATTER = vec3(0.0045, 0.0075, 0.0075);
 // 折射率之比与正对水面时的反光。
 const INTO_WATER = 0.75;
 const MIRROR = 0.02;
@@ -114,6 +114,13 @@ fn grain(at: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715))));
 }
 
+// 一段 `path` 格长的水自己有多亮。
+fn water_body(i: Water, path: f32) -> vec3<f32> {
+    let down = (ABSORB / i.tone + SCATTER) * 1.7;
+    let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
+    return SCATTER * i.tone * lit / down * (1. - exp(-down * path));
+}
+
 struct WaterSeen {
     @location(0) color: vec4<f32>,
     @location(1) light: vec4<f32>, // 几何贴图的受光那一层，雾要用
@@ -125,7 +132,7 @@ struct WaterSeen {
     let side = select(vec3(1., 0., 0.), vec3(up.z, 0., -up.x), abs(up.y) < 0.5);
     let frame = mat3x3<f32>(side, up, cross(side, up));
     // 侧面的波纹往下流。
-    let slide = select(vec2(0., g.eye_time.w * 0.9), vec2(0.), i.wet == 1u);
+    let slide = select(vec2(0., -g.eye_time.w * 0.9), vec2(0.), i.wet == 1u);
     let place = vec2(dot(i.world, frame[0]), dot(i.world, frame[2])) + slide;
     let dx = dpdx(place);
     let dy = dpdy(place);
@@ -133,10 +140,15 @@ struct WaterSeen {
     let to = i.world - g.eye_time.xyz;
     let far = length(to);
     let v = (-to / far) * frame;
+    if v.y <= 0. {
+        let c = water_from_below(i, frame, to, vec4(place, dx + dy));
+        return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
+    }
     let sun = g.sun.xyz * frame;
     let size = vec2<f32>(textureDimensions(behind_depth));
     let here = i.clip.xy / size;
-    let z = i.clip.w;
+    // 片元的 clip.w 在各图形接口里含义不同，距离一律从深度换算。
+    let z = ahead_of(i.clip.z);
 
     // 一个像素盖住的水面是个细长条：沿长边分段取波形，每段单独算反光。
     let long_x = dot(dx, dx) > dot(dy, dy);
@@ -218,12 +230,10 @@ struct WaterSeen {
     let path = min(distance(floor_at, to), deep / max(-flat_way.y, 0.1) + 0.3);
     let seen = without_sky(behind_at(uv), to);
 
-    // 水体：吸收，加上被散射回来的天光和阳光。光从水面下来也要走一段。
+    // 水体：吸收，加上被散射回来的天光和阳光。照到水底的光从水面下来也要走一段。
     let extinct = ABSORB / i.tone + SCATTER;
-    let clear = exp(-extinct * path);
-    let down = extinct * 1.7;
-    let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    let body = SCATTER * i.tone * lit / down * (1. - exp(-down * path));
+    let clear = exp(-extinct * (path + 0.8 * deep));
+    let body = water_body(i, path);
 
     var c = mix(seen * clear + body, mirrored, shine);
     if sparkle > 0. {
