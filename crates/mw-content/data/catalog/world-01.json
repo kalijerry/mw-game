@@ -1486,7 +1486,10 @@
       "tier": "2",
       "role": "远外域特产金属矿，三级远行舱的组件原料。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_tungsten"
+      ]
     },
     {
       "file": "content",

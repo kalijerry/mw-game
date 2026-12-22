@@ -74,10 +74,10 @@ fn sample_2_home_and_frontier_roots() {
 fn sample_3_resources_owned_by_world() {
     let f = files("world");
     assert!(f.iter().flat_map(|f| &f.entries).all(|e| e.owner.is_none()));
-    for key in ["base:ore_iron", "base:clay"] {
+    for key in ["base:ore_iron", "base:clay", "base:ore_tungsten"] {
         assert_eq!(find(&f, key).existing, [key]);
     }
-    for key in ["base:ore_silver", "base:ore_titanium", "base:ore_tungsten"] {
+    for key in ["base:ore_silver", "base:ore_titanium"] {
         assert!(find(&f, key).existing.is_empty());
     }
     let ind = files("industry");

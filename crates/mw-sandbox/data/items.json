@@ -1356,6 +1356,13 @@
    "category": "material",
    "max_stack": 64,
    "color": 15255690
+  },
+  {
+   "key": "ore_tungsten",
+   "name": "钨矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5922414
   }
   ]
 }

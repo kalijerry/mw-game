@@ -60,6 +60,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 6
             + 1 // 剪刀。
             + 1 // 村民邀请函。
+            + 1 // 钨矿。
             // 库网五至七级组件与盘、巨库方块。
             + 15
             // 农耕包的堆肥和四种树苗。
@@ -106,8 +107,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 15 // 库网五至七级组件与盘、巨库方块的配方。
             + 3 // 木船、鱼竿与烤鱼。
             + 251
-            // 原料来源的暂定配方 11 条，见 source_recipes。
-            + 11
+            // 原料来源的暂定配方 12 条，见 source_recipes。
+            + 12
             // 二至五档机壳改走流体配方（不在本表）：各少装配机与组件线两条。
             - 4 * 2
             + (225 + 6 + 1 + 145)

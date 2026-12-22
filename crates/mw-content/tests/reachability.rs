@@ -38,6 +38,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "coal",
         "copper_ore",
         "iron_ore",
+        // 钨矿在远外域开采。
+        "ore_tungsten",
         "grass",
         "dirt",
         "leaves",
