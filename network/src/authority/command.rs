@@ -1,7 +1,5 @@
 //! 实时权威命令与回执的规范编码与解码。所有内容标识均为稳定名称。
 
-use mw_world::ChunkPos;
-
 pub(crate) const CMD_REQUEST: &[u8; 4] = b"MWC1";
 pub(crate) const MAX_CMD_LEN: usize = 4096;
 /// `Use` 的放置环境编码取它表示“不带环境”：按手持方块原样放，线上用旧的定长编码。
@@ -138,6 +136,13 @@ pub enum AuthorityCommand {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
     },
+    /// 给一片芯片装上框里的电路，或与另一片芯片一样的内容。规则见 `mw_circuit::Site::fill`。
+    Chip {
+        /// 芯片的世界坐标。
+        pos: [i32; 3],
+        /// 内容从哪来，坐标都在玩家所在的维度。
+        from: mw_circuit::ChipSource,
+    },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
         /// 床的世界坐标。
@@ -205,96 +210,4 @@ pub enum AuthorityCommand {
 }
 
 pub use super::command_receipt::CommandReceipt;
-
-pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
-    ChunkPos::new(x, y, z)
-}
-
-impl AuthorityCommand {
-    /// 返回该命令作用的目标区块坐标，供服务端鉴权校验。
-    pub fn chunk_pos(&self) -> ChunkPos {
-        match self {
-            // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
-            Self::Inv { .. }
-            | Self::Pickup { .. }
-            | Self::Eat { .. }
-            | Self::Attack { .. }
-            | Self::Boat { .. }
-            | Self::Vehicle { .. }
-            | Self::FeedHound { .. }
-            | Self::Craft { .. }
-            | Self::GridClear
-            | Self::Throw { .. }
-            | Self::Palette { .. }
-            | Self::Respawn
-            | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
-            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
-                chunk_of_block(pos)
-            }
-            Self::PlaceBlock { pos, .. }
-            | Self::Break { pos, .. }
-            | Self::Use { pos, .. }
-            | Self::Factory { pos, .. }
-            | Self::Vault { pos, .. }
-            | Self::Container { pos, .. }
-            | Self::Crew { post: pos, .. } => chunk_of_block(pos),
-        }
-    }
-
-    /// 回执里的目标区块是否与本命令相符。拾取的区块只有服务端知道，客户端不核对。
-    pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
-        matches!(
-            self,
-            Self::Pickup { .. } | Self::Attack { .. } | Self::Boat { .. } | Self::Vehicle { .. }
-        ) || chunk == self.chunk_pos()
-    }
-
-    /// 需要区块写权限的目标区块；只改自己背包的命令没有。
-    pub fn grant_chunk(&self) -> Option<ChunkPos> {
-        match self {
-            // 手持同频入口既不读写目标格，也不要求订阅远端箱区块。实体箱命令仍核对区块。
-            Self::Factory {
-                pos, kind, item, ..
-            } if *pos == mw_mod_factory::frequency::HAND
-                && *kind == mw_mod_factory::Kind::Configure.code()
-                && mw_mod_factory::frequency::Command::parse(item).is_some() =>
-            {
-                None
-            }
-            Self::Inv { .. }
-            | Self::Pickup { .. }
-            | Self::Eat { .. }
-            | Self::Attack { .. }
-            | Self::Boat { .. }
-            | Self::Vehicle { .. }
-            | Self::FeedHound { .. }
-            | Self::Craft { .. }
-            | Self::GridClear
-            | Self::Throw { .. }
-            | Self::Palette { .. }
-            | Self::Respawn
-            | Self::Intent { .. } => None,
-            Self::Door { .. }
-            | Self::Sleep { .. }
-            | Self::Interact { .. }
-            | Self::PlaceBlock { .. }
-            | Self::Break { .. }
-            | Self::Use { .. }
-            | Self::Factory { .. }
-            | Self::Vault { .. }
-            | Self::Container { .. }
-            | Self::Crew { .. } => Some(self.chunk_pos()),
-        }
-    }
-
-    pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
-        match self {
-            Self::PlaceBlock { pos, block } => {
-                format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
-            }
-            // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
-            _ => Vec::new(),
-        }
-    }
-}
+pub(super) use super::command_target::chunk_of_block;
