@@ -54,6 +54,8 @@ pub struct Renderer {
     voxel: Option<voxel::VoxelRenderer>,
     /// 高档写线性亮度并走后处理。
     glow: bool,
+    /// 装上后主通道分两遍画不透明区块。
+    culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -104,6 +106,7 @@ impl Renderer {
             hud_cache: Default::default(),
             voxel: None,
             glow: false,
+            culler: None,
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,
@@ -166,6 +169,24 @@ impl Renderer {
             self.stage.set_linear(&s.device, &s.queue, on, passes);
         }
         self.glow = on;
+        Ok(())
+    }
+
+    /// 装上不透明区块剔除器。设备不支持间接多绘，或创建时显卡报错，都返回原因并照原样画。
+    pub fn set_chunk_culler(
+        &mut self,
+        make: impl FnOnce(&Device) -> Box<dyn voxel::cull::ChunkCuller>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        if !s.mdi {
+            return Err("这块显卡不支持间接多绘".into());
+        }
+        let validation = s.device.push_error_scope(ErrorFilter::Validation);
+        let culler = make(&s.device);
+        if let Some(e) = pollster::block_on(validation.pop()) {
+            return Err(e.to_string());
+        }
+        self.culler = Some(culler);
         Ok(())
     }
 
