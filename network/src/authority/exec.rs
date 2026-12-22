@@ -90,6 +90,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Boat { .. } => {
             super::exec_vehicle::run_vehicle(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Vehicle { .. } => {
+            super::exec_fleet::run_fleet(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Crew { .. } => {
             super::exec_crew::run_crew(st, ticket, (player, op, digest), cmd, now)
         }
@@ -121,6 +124,9 @@ pub(super) fn execute_command(
         }
         AuthorityCommand::Interact { .. } => {
             super::exec_blocks::run_interact(st, ticket, (player, op, digest), cmd, now)
+        }
+        AuthorityCommand::Chip { .. } => {
+            super::circuit_chip::run_chip(st, ticket, (player, op, digest), cmd, now)
         }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }

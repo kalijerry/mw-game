@@ -3,6 +3,7 @@
 mod ack;
 mod connect;
 mod poll;
+mod vehicles;
 
 pub(super) use connect::parse_connect;
 
@@ -105,6 +106,7 @@ impl Play {
             cursor: (0., 0.),
             left_down: false,
             leave: false,
+            perf: false,
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: Some(session),

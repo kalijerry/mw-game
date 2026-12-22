@@ -29,6 +29,7 @@ mod chests_drawer;
 mod chests_kinds;
 mod chests_save;
 mod chests_stack;
+mod chip;
 mod circuit;
 #[cfg(feature = "factory")]
 mod conduits;
@@ -41,6 +42,8 @@ mod container_migration;
 mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
+#[cfg(feature = "factory")]
+mod core_sample;
 mod creative;
 pub mod crew_api;
 mod cutaway;

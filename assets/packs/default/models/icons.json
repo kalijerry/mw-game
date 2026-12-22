@@ -1211,6 +1211,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:chair",
+      "texture": "item/chair"
+    },
+    {
       "key": "base:chalk",
       "texture": "item/parcel"
     },
@@ -1973,6 +1977,10 @@
     {
       "key": "base:culture_sample",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:curtain",
+      "texture": "item/curtain"
     },
     {
       "key": "base:cut_tool_t1",
@@ -2807,6 +2815,10 @@
       "texture": "item/dried_grape"
     },
     {
+      "key": "base:drive_shaft",
+      "texture": "item/drive_shaft"
+    },
+    {
       "key": "base:drive_t1",
       "texture": "item/parcel"
     },
@@ -3455,6 +3467,10 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:gearbox",
+      "texture": "item/gearbox"
+    },
+    {
       "key": "base:generator",
       "texture": "item/generator"
     },
@@ -3669,6 +3685,10 @@
     {
       "key": "base:harmony_wood_sapling",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:hatch_wood",
+      "texture": "item/hatch_wood"
     },
     {
       "key": "base:herb_bundle",
@@ -6379,6 +6399,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:saddle",
+      "texture": "item/saddle"
+    },
+    {
       "key": "base:salt",
       "texture": "item/salt"
     },
@@ -6679,6 +6703,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:signal_chip",
+      "texture": "item/signal_chip"
+    },
+    {
       "key": "base:signal_compare",
       "texture": "item/signal_compare"
     },
@@ -6701,6 +6729,10 @@
     {
       "key": "base:signal_latch",
       "texture": "item/signal_latch"
+    },
+    {
+      "key": "base:signal_pin",
+      "texture": "item/signal_pin"
     },
     {
       "key": "base:signal_wire",
@@ -7137,6 +7169,10 @@
     {
       "key": "base:syrup_maple",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:table",
+      "texture": "item/table"
     },
     {
       "key": "base:tailings",

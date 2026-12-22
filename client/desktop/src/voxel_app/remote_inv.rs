@@ -90,6 +90,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
         RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
+        RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
         RemoteCmd::Crew { post, order } => SessionCmd::Crew { post, order },
         RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
         RemoteCmd::Inv {
@@ -130,6 +131,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
         RemoteCmd::Interact { pos } => SessionCmd::Interact { pos },
+        RemoteCmd::Chip { pos, from } => SessionCmd::Chip { pos, from },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
         RemoteCmd::Respawn => SessionCmd::Respawn,
         RemoteCmd::Intent { system, verb, arg } => SessionCmd::Intent { system, verb, arg },
