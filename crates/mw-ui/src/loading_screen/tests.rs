@@ -28,9 +28,10 @@ fn determinate_progress_is_monotonic_and_never_reaches_full_before_ready() {
     let first = state.displayed_fraction().unwrap();
     assert!((first - 5.0 / 9.0).abs() < 1e-4);
 
-    // 同一阶段内回退值不能让进度条倒退。
+    // 同一阶段内回退值不能让进度条或计数文案倒退。
     state.set_progress(2, 9);
     assert_eq!(state.displayed_fraction(), Some(first));
+    assert_eq!(state.phase_text(), "准备附近区块 5/9");
 
     // 即使完成数等于总数，未交还控制权前也不能显示 100%。
     state.set_progress(9, 9);

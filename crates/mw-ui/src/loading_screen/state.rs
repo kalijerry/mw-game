@@ -108,11 +108,26 @@ impl LoadingState {
         }
         let clamped_done = done.min(total);
         let raw = (clamped_done as f32 / total as f32).clamp(0.0, MAX_LOADING_FRACTION);
-        self.monotonic_fraction = self.monotonic_fraction.max(raw);
-        self.progress = LoadingProgress::Determinate {
-            done: clamped_done,
-            total,
-        };
+        let prev_less_or_eq = matches!(
+            self.progress,
+            LoadingProgress::Determinate {
+                done: prev_done,
+                total: prev_total,
+            } if prev_total == total && clamped_done < prev_done
+        );
+        if raw >= self.monotonic_fraction && !prev_less_or_eq {
+            self.monotonic_fraction = raw;
+            self.progress = LoadingProgress::Determinate {
+                done: clamped_done,
+                total,
+            };
+        } else if matches!(self.progress, LoadingProgress::Indeterminate) {
+            self.monotonic_fraction = self.monotonic_fraction.max(raw);
+            self.progress = LoadingProgress::Determinate {
+                done: clamped_done,
+                total,
+            };
+        }
     }
 
     /// 切回不确定动画模式（不编造百分比）。

@@ -39,13 +39,16 @@ pub(in crate::voxel_app) enum WorkerJob {
 }
 
 /// 后台装配完成、等待窗口线程收尾界面/音频/着色器/首批区块的世界对象。
+///
+/// 字段顺序重要：`game` 必须排在 `created_guard` 之前，确保释放时先关闭存档句柄，
+/// 再由 `NewDirGuard::drop` 清理本次新建但尚未交接的半成品目录。
 pub(super) struct PreparedWorld {
     pub world: Option<PathBuf>,
-    pub created_dir: Option<PathBuf>,
     pub settings: mw_ui::Settings,
     pub radius_h: i32,
     pub game: VoxelGame,
     pub notes: Vec<String>,
+    pub created_guard: Option<NewDirGuard>,
 }
 
 /// 后台向窗口线程发送的消息，每条都带 `job_id` 以丢弃过期结果。
@@ -99,26 +102,29 @@ pub(super) fn is_cancelled(cancel: &AtomicBool) -> bool {
     cancel.load(Ordering::Acquire)
 }
 
-fn finish_single(
+pub(super) fn finish_single(
     job_id: u64,
     cancel: &AtomicBool,
     tx: &Sender<WorkerMsg>,
-    guard: Option<&mut NewDirGuard>,
+    guard: Option<NewDirGuard>,
     res: Result<Option<PreparedWorld>, String>,
 ) {
     match res {
         Ok(Some(mut prepared)) => {
+            // 将守卫直接移入 `prepared`：无论是此处取消、`tx.send` 因接收端已释放返回 `Err`，
+            // 还是消息进入通道缓冲区后被 `rx` 丢弃，都会先 drop `game` 再删掉新建半成品目录。
+            prepared.created_guard = guard;
             if is_cancelled(cancel) {
                 drop(prepared);
                 return;
             }
-            if let Some(g) = guard {
-                prepared.created_dir = g.disarm();
-            }
-            let _ = tx.send(WorkerMsg::Prepared {
+            if let Err(err) = tx.send(WorkerMsg::Prepared {
                 job_id,
                 prepared: Box::new(prepared),
-            });
+            }) {
+                // 显式释放被拒收的消息（内部 `NewDirGuard` 负责删除新建目录）。
+                drop(err);
+            }
         }
         Ok(None) => {}
         Err(err) => send_failed(tx, job_id, err),
@@ -156,9 +162,9 @@ fn run_worker(
                 });
             }
             let res = prepare_one(
-                job_id, target, seed, profile, packs, preset, &cancel, &mut emit,
+                job_id, target, seed, profile, packs, preset, true, &cancel, &mut emit,
             );
-            finish_single(job_id, &cancel, &tx, Some(&mut guard), res);
+            finish_single(job_id, &cancel, &tx, Some(guard), res);
         }
         WorkerJob::OpenWorld { slug } => {
             if is_cancelled(&cancel) {
@@ -183,6 +189,7 @@ fn run_worker(
                 mw_play::WorldProfile::stable(),
                 None,
                 None,
+                false,
                 &cancel,
                 &mut emit,
             );
@@ -202,6 +209,7 @@ fn run_worker(
                 profile,
                 packs,
                 preset,
+                false,
                 &cancel,
                 &mut emit,
             );
@@ -219,6 +227,7 @@ pub(super) fn prepare_one(
     profile: mw_play::WorldProfile,
     packs: Option<mw_ui::PackSelection>,
     preset: Option<&'static str>,
+    is_create: bool,
     cancel: &AtomicBool,
     on_phase: &mut dyn FnMut(LoadingPhase),
 ) -> Result<Option<PreparedWorld>, String> {
@@ -245,7 +254,8 @@ pub(super) fn prepare_one(
         preset,
         &mut |stage| {
             on_phase(match stage {
-                OpenStage::SavePrepare => LoadingPhase::PrepareDir,
+                OpenStage::SavePrepare if is_create => LoadingPhase::PrepareDir,
+                OpenStage::SavePrepare => LoadingPhase::ValidateSave,
                 OpenStage::PackRegistry => LoadingPhase::RegisterBlocks,
                 OpenStage::WorldLoad => LoadingPhase::LoadWorld,
             });
@@ -258,10 +268,10 @@ pub(super) fn prepare_one(
     game.set_background_save()?;
     Ok(Some(PreparedWorld {
         world,
-        created_dir: None,
         settings,
         radius_h,
         game,
         notes: Vec::new(),
+        created_guard: None,
     }))
 }

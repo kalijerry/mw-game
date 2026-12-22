@@ -17,7 +17,7 @@ use mw_ui::{
     DrawList, Settings,
 };
 use mw_uipaint::{paint, FlatIcons, Translator};
-use state::{remove_incomplete_dir, LoadStep, LoadingCoordinator};
+use state::{LoadStep, LoadingCoordinator};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
@@ -127,23 +127,15 @@ impl LoadingScene {
         }
         self.aborted = true;
         self.cancel.store(true, Ordering::Release);
-        let worker_active = self.rx.is_some() && self.prepared.is_none();
-        self.rx = None;
         self.pending_job = None;
         self.overlay = None;
         self.vui = None;
         self.shaders = None;
-        let created = self
-            .prepared
-            .take()
-            .and_then(|p| p.created_dir)
-            .or_else(|| self.coord.abort());
-        if !worker_active {
-            remove_incomplete_dir(created.as_deref());
-            if let Ok(mut slot) = self.created_slot.lock() {
-                *slot = None;
-            }
-        }
+        // 若 `Prepared` 已到达窗口线程，先 drop `self.prepared`（内含 `NewDirGuard` 自动清理）；
+        // 若 `Prepared` 仍在通道中或刚准备发送，丢弃 `self.rx` 后双方都由 `NewDirGuard::drop` 清理。
+        let _ = self.rx.take();
+        let _ = self.prepared.take();
+        let _ = self.coord.abort();
     }
 
     pub(super) fn event(
@@ -168,10 +160,14 @@ impl LoadingScene {
 
     /// 消费已准备完毕的世界并转移 `Shell` 到 `Play`，重置局内计时。
     pub(super) fn finish_ready(mut self) -> Play {
-        let p = self.prepared.take().expect("prepared world ready");
+        let mut p = self.prepared.take().expect("prepared world ready");
         let overlay = self.overlay.take().expect("overlay ready");
         let vui = self.vui.take().expect("vui ready");
         let shaders = self.shaders.take().expect("shaders ready");
+        // 世界已达可操作状态，此时才解除新建目录的清理守卫。
+        if let Some(mut guard) = p.created_guard.take() {
+            let _ = guard.disarm();
+        }
         if let Ok(mut slot) = self.created_slot.lock() {
             *slot = None;
         }

@@ -64,14 +64,15 @@ impl LoadingScene {
             }
         }
         if let Some(err) = failed {
-            self.rx = None;
+            let _ = self.rx.take();
+            let _ = self.prepared.take();
             remove_incomplete_dir(self.coord.fail(coord_id).as_deref());
             return Some(err);
         }
         if let Some(world) = prepared {
             self.apply_prepared(coord_id, world);
         } else if disconnected && self.prepared.is_none() {
-            self.rx = None;
+            let _ = self.rx.take();
             remove_incomplete_dir(self.coord.fail(coord_id).as_deref());
             return Some(mw_ui::i18n::tr("desk.title.no_continue"));
         }

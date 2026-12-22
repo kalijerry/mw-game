@@ -6,7 +6,7 @@ use super::state::{remove_incomplete_dir, LoadStep, LoadingCoordinator, NewDirGu
 use super::worker::continue_flow::{
     build_continue_failure, build_continue_notes, run_continue_with, ContinueHooks,
 };
-use super::worker::{PreparedWorld, WorkerMsg};
+use super::worker::{finish_single, PreparedWorld, WorkerMsg};
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_ui::loading_screen::{LoadingKind, LoadingPhase};
@@ -33,11 +33,11 @@ pub(super) fn memory_prepared() -> PreparedWorld {
     let game = VoxelGame::new(7, cfg).unwrap();
     PreparedWorld {
         world: None,
-        created_dir: None,
         settings: mw_ui::Settings::default(),
         radius_h: 2,
         game,
         notes: Vec::new(),
+        created_guard: None,
     }
 }
 
@@ -160,6 +160,68 @@ fn new_dir_guard_removes_only_incomplete_new_directory() {
     assert_eq!(
         std::fs::read_to_string(old_dir.join("world.txt")).unwrap(),
         "intact"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn cancel_race_cleans_up_new_dir_when_prepared_is_buffered_or_send_fails() {
+    let root = temp_dir("cancel-race");
+    let old_dir = root.join("existing");
+    std::fs::create_dir_all(&old_dir).unwrap();
+    std::fs::write(old_dir.join("world.txt"), "safe").unwrap();
+
+    // 交错 1：Prepared 已写入通道缓冲区，窗口线程未轮询就取消并释放 rx。
+    let buffered_dir = root.join("new-buffered");
+    std::fs::create_dir_all(&buffered_dir).unwrap();
+    std::fs::write(buffered_dir.join("partial"), "p").unwrap();
+    let slot1 = Arc::new(Mutex::new(None));
+    let mut g1 = NewDirGuard::new(slot1.clone());
+    g1.arm(buffered_dir.clone());
+    let (tx1, rx1) = mpsc::channel();
+    let cancel1 = AtomicBool::new(false);
+    finish_single(1, &cancel1, &tx1, Some(g1), Ok(Some(memory_prepared())));
+    assert!(buffered_dir.exists(), "must stay alive while queued in rx");
+    drop(rx1);
+    assert!(!buffered_dir.exists(), "dropping rx must clean up new dir");
+    assert!(slot1.lock().unwrap().is_none());
+
+    // 交错 2：取消已释放 rx，后台线程随后在 finish_single 中执行 tx.send 返回 Err。
+    let rejected_dir = root.join("new-rejected");
+    std::fs::create_dir_all(&rejected_dir).unwrap();
+    std::fs::write(rejected_dir.join("partial"), "p").unwrap();
+    let slot2 = Arc::new(Mutex::new(None));
+    let mut g2 = NewDirGuard::new(slot2.clone());
+    g2.arm(rejected_dir.clone());
+    let (tx2, rx2) = mpsc::channel();
+    drop(rx2);
+    let cancel2 = AtomicBool::new(false);
+    finish_single(2, &cancel2, &tx2, Some(g2), Ok(Some(memory_prepared())));
+    assert!(
+        !rejected_dir.exists(),
+        "rejected send must clean up new dir"
+    );
+    assert!(slot2.lock().unwrap().is_none());
+
+    // 交错 3：正常进入 Play 解除守卫后，新世界目录必须完整保留。
+    let ready_dir = root.join("new-ready");
+    std::fs::create_dir_all(&ready_dir).unwrap();
+    std::fs::write(ready_dir.join("world.txt"), "done").unwrap();
+    let slot3 = Arc::new(Mutex::new(None));
+    let mut g3 = NewDirGuard::new(slot3.clone());
+    g3.arm(ready_dir.clone());
+    let (tx3, rx3) = mpsc::channel();
+    finish_single(3, &cancel2, &tx3, Some(g3), Ok(Some(memory_prepared())));
+    if let Ok(WorkerMsg::Prepared { mut prepared, .. }) = rx3.try_recv() {
+        let _ = prepared.created_guard.as_mut().unwrap().disarm();
+        drop(prepared);
+    } else {
+        panic!("expected Prepared message");
+    }
+    assert!(ready_dir.join("world.txt").exists());
+    assert_eq!(
+        std::fs::read_to_string(old_dir.join("world.txt")).unwrap(),
+        "safe"
     );
     let _ = std::fs::remove_dir_all(&root);
 }
