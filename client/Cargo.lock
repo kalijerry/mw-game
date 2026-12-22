@@ -2129,8 +2129,11 @@ name = "mw-horizon"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
+ "egui",
  "glam 0.29.3",
  "mw-graphics",
+ "mw-scene",
+ "png",
  "wgpu",
 ]
 

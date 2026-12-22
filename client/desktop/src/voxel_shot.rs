@@ -9,10 +9,12 @@
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，见 `forge`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
+//! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod campus;
 mod circuit;
+mod climb;
 #[cfg(feature = "factory")]
 mod forge;
 mod machines;
@@ -114,24 +116,6 @@ fn demo_row(game: &mut VoxelGame) {
     }
 }
 
-/// `MW_DEMO=lights`：在玩家面前围出一小块岩浆，两边放火把，看灯火的颜色和范围。
-fn demo_lights(game: &mut VoxelGame) {
-    use mw_world::{BlockPos, BlockRegistry};
-    let at = game.player().body.pos.floor().as_ivec3();
-    for (name, spots) in [
-        ("base:lava", &[(-1, -1, -6), (0, -1, -6), (0, -1, -7)][..]),
-        ("base:torch_floor", &[(-5, 0, -5), (5, 0, -8)][..]),
-    ] {
-        let Some(id) = game.registry().lookup(name) else {
-            eprintln!("没有方块 {name}");
-            continue;
-        };
-        for (x, y, z) in spots {
-            game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
-        }
-    }
-}
-
 fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
     let out = game.frame(&FrameInput::default(), 0.);
     gpu.time_of_day = time;
@@ -206,6 +190,9 @@ pub fn run(
     if let Some(scene) = env::var_os("MW_FORGE") {
         return forge::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
     }
+    if let Some(heights) = env::var_os("MW_CLIMB") {
+        return climb::run(path, &heights.to_string_lossy(), compat, tier, time_of_day);
+    }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
     }
@@ -272,7 +259,7 @@ pub fn run(
                     "steelworks" => machines::steelworks(&mut game),
                     "early" => machines::early(&mut game),
                     "circuit" => circuit::build(&mut game),
-                    "lights" => demo_lights(&mut game),
+                    "lights" => yard::lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
