@@ -16,6 +16,7 @@ mod debug_hud;
 mod events;
 mod flow;
 mod flow_pad;
+mod framegen;
 mod gamepad;
 mod input;
 mod keymap_file;
@@ -135,8 +136,6 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        #[cfg(feature = "lab")]
-        crate::lab::chunks(&out, &self.game);
         crate::far_view::sync(&mut self.gpu, &self.game);
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
@@ -227,7 +226,7 @@ impl Play {
         {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
-            crate::lab::frame(&mut self.vui.ui.ui, &self.gpu);
+            crate::lab::frame(&mut self.vui.ui.ui);
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {
