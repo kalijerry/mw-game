@@ -4,6 +4,7 @@ use super::clouds::{Clouds, SHEET};
 use super::deferred;
 use super::pack::ShaderPack;
 use super::shadow::Shadow;
+use super::surface_array;
 use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -44,6 +45,9 @@ pub(crate) struct Layouts {
     shadow: BindGroupLayout,
     lighting: PipelineLayout,
     pub(super) geometry: BindGroupLayout,
+    /// 写几何贴图的管线，第 1 组多两张材质数组。
+    solid: PipelineLayout,
+    pub(super) surfaced: BindGroupLayout,
 }
 
 impl Layouts {
@@ -63,9 +67,12 @@ impl Layouts {
         };
         let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
         let geometry = deferred::layout(device);
+        let surfaced = surface_array::layout(device);
         Self {
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             geometry,
+            solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
+            surfaced,
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
             shadowed: layout(&all),
@@ -153,7 +160,7 @@ impl Layouts {
         };
         let set = PipelineSet {
             opaque: if caps.deferred {
-                deferred::solid_pipeline(device, &module, world)
+                deferred::solid_pipeline(device, &module, &self.solid)
             } else {
                 make("voxel opaque", world, "vs", "opaque", false, false)
             },

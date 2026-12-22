@@ -7,20 +7,25 @@ struct Solid {
     @location(2) @interpolate(flat) normal: vec3<f32>,
     @location(3) light: vec3<f32>,   // 天光、方块光、遮蔽
     @location(4) @interpolate(flat) flags: u32,
+    @location(5) at: vec3<f32>,      // 相对相机的位置
+    @location(6) @interpolate(flat) face: u32,
 }
 
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
-    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 留空
-    @location(1) shape: vec4<f32>,   // xy 折成正方形的法线，z 遮蔽；a 留空
-    @location(2) light: vec4<f32>,   // 天光、方块光、发光、透光
-    @location(3) material: vec4<f32>,// 光滑度、金属、其余留空
+    @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线在 NORMALS 里的编号除以 255
+    @location(1) shape: vec4<f32>,   // xy 折成正方形的像素法线，z 遮蔽，a 凹凸自己投下的影子（1 照得到）
+    @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
+    @location(3) material: vec4<f32>,// 粗糙度、金属、缝隙遮蔽、湿润
 }
 
 @vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
-    o.clip = g.view_proj * vec4(placed(i, inst), 1.);
+    let p = placed(i, inst);
+    o.clip = g.view_proj * vec4(p, 1.);
+    o.at = p - g.eye_time.xyz;
+    o.face = i.a.x;
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
@@ -47,15 +52,137 @@ fn unfold(q: vec2<f32>) -> vec3<f32> {
     return normalize(n);
 }
 
+// 没有材质图、只有游戏说它在发光的方块，按这个倍数亮。
+const PLAIN_GLOW = 4.;
+// 一株花草最底下比顶端暗这么多。
+const ROOT_SHADE = 0.42;
+
 @fragment fn solid_fs(i: Solid) -> Layers {
-    let tex = textureSampleBias(tiles, tile_sampler, i.uv, i.tile, g.range.w);
+    let ux = dpdx(i.uv);
+    let uy = dpdy(i.uv);
+    let f = frame_of(i.at, i.uv, i.normal);
+    // 花草、叶簇和转过角度的模型，面不朝着 NORMALS 里的任何一个方向。
+    let sways = (i.flags & SWAY) != 0u;
+    let flat_out = cross(f.u, f.v);
+    let slant = abs(dot(flat_out, i.normal)) < select(0.995, 0.95, sways) * length(flat_out);
+    let away = length(i.at);
+    let to = i.at / max(away, 1e-4);
+
+    var uv = i.uv;
+    var wall = vec3(0.);
+    var sun = 1.;
+    var deep = 0.;
+    let shrink = 1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away);
+    // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
+    let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
+    if shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
+        let hit = sink(uv, to_tile(f, to), i.tile, shrink);
+        uv = hit.uv;
+        deep = hit.deep;
+        wall = f.u * hit.wall.x + f.v * hit.wall.y;
+        sun = relief_sun(hit, to_tile(f, g.sun.xyz), i.tile, shrink);
+    }
+    let tex = textureSampleGrad(tiles, tile_sampler, uv, i.tile, ux * exp2(g.range.w), uy * exp2(g.range.w));
     if tex.a < 0.5 { discard; }
+    let skin = textureSampleGrad(surfaces, tile_sampler, uv, i.tile, ux, uy);
+    let fine = textureSampleGrad(details, tile_sampler, uv, i.tile, ux, uy);
+
+    var n = i.normal;
+    if slant {
+        var out = normalize(flat_out);
+        if dot(out, to) > 0. { out = -out; }
+        // 交叉的面片没有真正的朝向：一半朝上，草地远看才是一片而不是一明一暗。
+        n = select(out, normalize(out + vec3(0., 1.2, 0.)), sways);
+    }
+    if on(FX_RELIEF) {
+        if dot(wall, wall) > 0. {
+            n = normalize(wall);
+        } else {
+            let tilt = (fine.xy * 255. - 128.) / 127.;
+            let rise = sqrt(max(1. - dot(tilt, tilt), 0.));
+            n = normalize(unit_or_zero(f.u) * tilt.x + unit_or_zero(f.v) * tilt.y + n * max(rise, 0.05));
+        }
+    }
+    // 相机的整格和零头分开算，走到几十万格外水面也不碎。
+    let eye = floor(g.eye_time.xz);
+    let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
+    let wet = wetness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), deep);
+    let pool = clamp(wet * 2. - 1., 0., 1.);
+    if pool > 0. {
+        // 积水把凹凸填平，只剩水面自己的波纹。
+        n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away), pool));
+        sun = mix(sun, 1., pool);
+    }
     var o: Layers;
-    o.albedo = vec4(tex.rgb, 0.);
-    o.shape = vec4(fold(i.normal), i.light.z, 0.);
-    let glows = select(0., 1., (i.flags & EMISSIVE) != 0u);
-    let thin = select(0., 1., (i.flags & SWAY) != 0u);
-    o.light = vec4(i.light.xy, glows, thin);
-    o.material = vec4(0.);
+    o.albedo = vec4(tex.rgb, f32(i.face) / 255.);
+    var ao = i.light.z;
+    if slant && sways && (i.flags & CARD) != CARD {
+        // 根部埋在草丛里，照不到天。
+        ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, 1. - fract(i.uv.y)));
+    }
+    o.shape = vec4(fold(n), ao, sun);
+    let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
+    let glow = select(skin.b, told, skin.a == 0.);
+    o.light = vec4(i.light.xy, glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
+    o.material = vec4(skin.rg, fine.w, wet);
     return o;
+}
+
+// 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
+// 水先积在缝里（`deep` 是凹下去多少格），再漫上来。
+fn wetness(p: Spot, sky: f32, top: f32, deep: f32) -> f32 {
+    let wet = g.far.w * smoothstep(0.93, 0.99, sky);
+    if wet <= 0. { return 0.; }
+    // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
+    let low = soft_noise(lattice(p, 1, 5, vec2(0.))) * 0.7 + soft_noise(lattice(p, 5, 8, vec2(17.))) * 0.3;
+    let edge = 1. - wet * 0.45;
+    let pool = top * wet * smoothstep(edge, edge + 0.05, low + min(deep * 5., 0.3));
+    return 0.5 * wet + 0.5 * pool * (2. - wet);
+}
+
+// 雨点在积水上砸出的一圈圈涟漪，给出法线的偏移。雨停了就平静下来。
+fn drops(p: Spot, away: f32) -> vec3<f32> {
+    let rain = smoothstep(0.5, 0.9, g.shadow.w) * (1. - smoothstep(12., 30., away));
+    if rain <= 0. { return vec3(0.); }
+    var bend = vec2(0.);
+    for (var k = 0; k < 3; k++) {
+        // 三层网格错开，每格每隔一阵落一滴，位置每次都换。
+        let q = lattice(p, 9, 4, f32(k) * vec2(3.7, 9.1));
+        let cell = q.cell;
+        let clock = g.eye_time.w * 1.3 + cell_hash(cell + k * 57) * 8.;
+        let turn = i32(floor(clock));
+        let age = clock - floor(clock);
+        let seed = cell + turn * vec2(31, 17);
+        let spot = vec2(cell_hash(seed), cell_hash(seed + 91)) * 0.5 + 0.25;
+        let out = q.at - spot;
+        let r = length(out);
+        let front = r - age * 0.5;
+        let ring = sin(front * 55.) * exp(-front * front * 180.) * (1. - age) * (1. - smoothstep(0.2, 0.25, r));
+        bend += out / max(r, 1e-3) * ring;
+    }
+    return vec3(bend.x, 0., bend.y) * 0.07 * rain;
+}
+
+// 地面上的一点：离相机最近的整格，加上离它多远。
+struct Spot { base: vec2<i32>, local: vec2<f32> }
+
+// 落在哪个网格里、在格里的什么位置。
+struct Lattice { cell: vec2<i32>, at: vec2<f32> }
+
+// 每 `down` 格方块分成 `up` 个网格。大坐标全用整数算，不丢精度。
+fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
+    let k = p.base * up;
+    let rest = ((k % down) + down) % down;
+    let q = (vec2<f32>(rest) + p.local * f32(up)) / f32(down) + shift;
+    return Lattice((k - rest) / down + vec2<i32>(floor(q)), q - floor(q));
+}
+
+fn unit_or_zero(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }
+
+fn soft_noise(p: Lattice) -> f32 {
+    let t = p.at;
+    let s = t * t * (3. - 2. * t);
+    let k = p.cell;
+    return mix(mix(cell_hash(k), cell_hash(k + vec2(1, 0)), s.x),
+        mix(cell_hash(k + vec2(0, 1)), cell_hash(k + vec2(1, 1)), s.x), s.y);
 }

@@ -25,6 +25,7 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+mod pack_tiles;
 pub(crate) mod pipeline_set;
 mod pipelines;
 mod rain;
@@ -39,7 +40,12 @@ mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
 mod stats;
+pub mod surface;
+mod surface_array;
+#[cfg(test)]
+mod surface_tests;
 pub mod textures;
+mod wide;
 
 pub(crate) use pipelines::origin_layout;
 pub use stats::VoxelStats;
@@ -121,6 +127,8 @@ pub struct VoxelRenderer {
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
     groups: [BindGroup; 3],
+    /// 材质图，只有最高档读。
+    surfaces: surface_array::Surfaces,
     chunks: ChunkTable,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
@@ -185,7 +193,8 @@ impl VoxelRenderer {
         };
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
-        Ok(Self {
+        let mut made = Self {
+            surfaces: surface_array::Surfaces::new(tiles, b.tiles),
             layouts: b.layouts,
             pipelines: b.pipelines,
             wide: None,
@@ -222,7 +231,9 @@ impl VoxelRenderer {
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,
-        })
+        };
+        made.load_surfaces(device);
+        Ok(made)
     }
 
     /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错时返回原因，继续用原来的。
@@ -246,6 +257,7 @@ impl VoxelRenderer {
         // 时域超分那套还是旧包的，等重新编译。
         self.wide = None;
         self.geometry = None;
+        self.load_surfaces(device);
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());
         Ok(())
@@ -265,27 +277,5 @@ impl VoxelRenderer {
     pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
         let pack = self.pack.clone();
         self.set_pack(device, output, &pack)
-    }
-
-    /// 后台编译新管线要用的布局和着色器包。
-    pub(crate) fn recipe(&self) -> (pipeline_set::Layouts, ShaderPack) {
-        (self.layouts.clone(), self.pack.clone())
-    }
-
-    /// 装上时域超分用的管线。区块网格、贴图和阴影图都保留。
-    pub(crate) fn set_wide_pipelines(&mut self, set: pipeline_set::PipelineSet) {
-        self.wide = Some(set);
-    }
-
-    /// 选定这一帧用的管线，在 `prepare` 之前调用。
-    pub(crate) fn use_wide_pipelines(&mut self, on: bool) {
-        self.use_wide = on && self.wide.is_some();
-    }
-
-    fn active(&self) -> &pipeline_set::PipelineSet {
-        match &self.wide {
-            Some(wide) if self.use_wide => wide,
-            _ => &self.pipelines,
-        }
     }
 }

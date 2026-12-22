@@ -36,19 +36,32 @@ fn sky_side(n: vec3<f32>) -> f32 {
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
     let to = from_eye(uv, textureLoad(depth_map, p, 0));
     let world = to + g.eye_time.xyz;
-    let base = textureLoad(albedo_map, p, 0).rgb;
+    let albedo = textureLoad(albedo_map, p, 0);
     let shape = textureLoad(shape_map, p, 0);
     let n = unfold(shape.xy);
-    let ao = shape.z;
     let lit = textureLoad(light_map, p, 0);
+    let mat = textureLoad(material_map, p, 0);
+    let face = NORMALS[min(u32(albedo.a * 255. + 0.5), 5u)];
+    let ao = shape.z * mat.z;
+    let v = -normalize(to);
 
-    var facing = max(dot(n, g.sun.xyz), 0.);
-    if on(FX_LEAVES) { facing = mix(facing, 0.75, 0.5 * lit.w); }
-    var light = ambient_light(sky_side(n), lit.x, lit.y, ao);
-    let sun = direct_sun(facing, lit.x) * mix(1., ao, 0.35);
-    if sun.r > 0. { light += sun * sunlit(shadow_place(world, n), world); }
-    // 岩浆、灯这类自己发光的方块比周围亮一截。
-    let glow = select(1., 1.6, lit.z > 0.5 && on(FX_LAMP));
-    let shown = encode(haze(tone(to_linear(base) * light * glow), to));
-    return vec4(shown.rgb * select(1., 2.5, lit.z > 0.5 && on(FX_LAMP)), 1.);
+    var skin = Skin(to_linear(albedo.rgb), n, mat.x, mat.y, lit.w);
+    if mat.w > 0. {
+        skin = soaked(skin, min(mat.w * 2., 1.), clamp(mat.w * 2. - 1., 0., 1.));
+    }
+    let around = ambient_light(sky_side(skin.n), lit.x, lit.y, ao);
+    // 镜面朝向的天空；看不到天的地方按受光压暗。粗糙的面看到的是周围的平均。
+    let r = reflect(-v, skin.n);
+    let up = normalize(vec3(r.x, max(r.y, 0.02), r.z));
+    let open_sky = lit.x * lit.x * ao * smoothstep(-0.35, 0.15, r.y);
+    let sharp = to_linear(sky_glow(up)) * 1.35;
+    let mirror = mix(mix(sharp, around, smoothstep(0.2, 0.9, skin.rough)) * 1., around, 1. - open_sky);
+    var c = material_ambient(skin, v, around, mirror);
+    let sun = direct_sun(1., lit.x) * mix(1., ao, 0.35) * shape.a;
+    if sun.r > 0. && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
+        c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world));
+    }
+    let glow = lit.z * lit.z * 64.;
+    c += skin.albedo * glow;
+    return vec4(encode(haze(tone(c), to)).rgb, 1.);
 }

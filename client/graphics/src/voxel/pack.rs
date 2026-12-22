@@ -35,6 +35,8 @@ pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.w
 pub const BUILTIN_TOP: &str = shared_with!(
     "voxel_high.wgsl",
     "shaders/clouds.wgsl",
+    "shaders/top/material.wgsl",
+    "shaders/top/relief.wgsl",
     "shaders/top/solid.wgsl",
     "shaders/top/light.wgsl"
 );
