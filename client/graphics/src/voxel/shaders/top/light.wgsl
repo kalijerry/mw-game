@@ -10,7 +10,7 @@ struct Lens {
     corner: vec4<f32>, // 画面左上角方向，沿视线前进一格时的位移
     right: vec4<f32>,  // 横穿整幅画面的位移
     down: vec4<f32>,
-    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面
+    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面；画水中倒影时 z 是真的视点高出多少，平时为 0
 }
 @group(0) @binding(1) var<uniform> lens: Lens;
 
@@ -52,9 +52,9 @@ fn ahead_of(depth: f32) -> f32 {
     let room = surrounding(skin.n, lit, ao)
         + indirect_light(at.xy, ahead_of(textureLoad(depth_map, p, 0)));
     let around = room - lamp_light(lit.y) * (1. - lamps.rest) * ao;
-    var c = material_ambient(skin, v, around, mirrored(skin, to, v, lit, ao, room));
+    var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
-    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.8, lit.w > 0.)) * shape.a;
+    let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         c += material_direct(skin, v, g.sun.xyz, sun * sunlit(shadow_place(world, face), world) * cloud_shade(world));
     }

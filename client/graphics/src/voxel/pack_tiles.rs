@@ -14,6 +14,7 @@ const SHEET_BLOCKS: u32 = 2;
 const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
+    soaks: true,
 };
 
 impl PackStack {
@@ -107,12 +108,15 @@ impl PackStack {
     }
 
     /// Model textures are shared between blocks, so each takes the strongest numbers of its users.
+    /// Only a block's own face textures soak: the wooden frame of a bed must not dry out every plank.
     fn model_glows(&self) -> HashMap<&str, Glow> {
         let mut out: HashMap<&str, Glow> = HashMap::new();
         for look in self.looks() {
             for name in &look.model_textures {
+                let own = |f| look.face(f).is_some_and(|l| l.texture == *name);
+                let soaks = look.glow.soaks && (0..6).any(own);
                 let glow = out.entry(name).or_default();
-                *glow = glow.max(look.glow);
+                *glow = glow.max(Glow { soaks, ..look.glow });
             }
         }
         out
