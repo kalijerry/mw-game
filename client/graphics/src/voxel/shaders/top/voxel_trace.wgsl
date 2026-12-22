@@ -1,6 +1,6 @@
 // 画面里找不到倒影时，在体素网格里沿反射方向找。空区块和区块里空的 4×4×4 小块一步跨过。
 // 网格布局见 grid.rs；没有网格时绑的是全零的小缓冲，步数为 0，不进循环。
-struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> }
+struct GridSlot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> } // mask.z 为 1：内容还没写进来
 struct Tracing {
     steps: f32,
     reach: f32,
@@ -30,7 +30,7 @@ fn grid_cell(v: vec3<i32>) -> u32 {
     let chunk = v >> vec3<u32>(4u);
     let slot = grid_slot(chunk);
     // 网格边上还没读到的区块按露天的空气算。
-    if any(grid_slots[slot].chunk != chunk) { return 15u << 16u; }
+    if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].mask.z != 0u { return 15u << 16u; }
     let l = v & vec3<i32>(15);
     return grid_cells[slot * 4096 + l.x + l.z * 16 + l.y * 256];
 }
@@ -83,7 +83,7 @@ struct Met {
 }
 const MET_NOTHING = 0u; // 走到头也没有挡住
 const MET_BLOCK = 1u;
-const MET_LIMIT = 2u;   // 步数用完了
+const MET_LIMIT = 2u;   // 步数用完了，或者穿过了还没写进来的区块，不知道外面有没有东西
 // 不找灯时的 `lamp`，走不到的一格。
 const NO_LAMP = vec3<i32>(2147483647);
 
@@ -99,6 +99,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
     let ahead = vec3<f32>(d > vec3(0.));
     var t = 0.;
     var side = vec3(0.);
+    var unsure = false;
     for (var i = 0; i < i32(tracing.steps); i++) {
         let p = o + d * (t + 0.0015);
         let v = base + vec3<i32>(floor(p));
@@ -108,6 +109,7 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
         var size = 1;
         if any(grid_slots[slot].chunk != chunk) || grid_slots[slot].filled == 0 {
             size = 16;
+            unsure = unsure || (all(grid_slots[slot].chunk == chunk) && grid_slots[slot].mask.z != 0u);
         } else {
             let b = vec3<u32>(v & vec3<i32>(15)) >> vec3<u32>(2u);
             let bit = b.x + b.z * 4u + b.y * 16u;
@@ -138,9 +140,9 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
         side = -sign(d) * vec3<f32>(each <= vec3(t));
         // 正好穿过棱时只认一个面。
         if side.y != 0. { side = vec3(0., side.y, 0.); } else if side.x != 0. { side = vec3(side.x, 0., 0.); }
-        if t > reach { return met; }
+        if t > reach { break; }
     }
-    met.end = MET_LIMIT;
+    if unsure || t <= reach { met.end = MET_LIMIT; }
     return met;
 }
 

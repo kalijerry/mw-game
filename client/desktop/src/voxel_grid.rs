@@ -32,15 +32,22 @@ struct State {
 }
 
 impl State {
-    fn queue(&mut self, key: [i32; 3]) {
-        if in_window(self.center, key) && self.queued.insert(key) {
+    /// 排队等读。网格里已有的区块是刚改过的，插到最前，免得倒影里还是旧样子。
+    fn queue(&mut self, grid: &mut GridWriter<'_>, key: [i32; 3]) {
+        if !in_window(self.center, key) || !self.queued.insert(key) {
+            return;
+        }
+        if self.resident.contains(&key) {
+            self.pending.push_front(key);
+        } else {
+            grid.expect(key);
             self.pending.push_back(key);
         }
     }
 
     fn drop_chunk(&mut self, grid: &mut GridWriter<'_>, key: [i32; 3]) {
-        self.queued.remove(&key);
-        if self.resident.remove(&key) {
+        let waiting = self.queued.remove(&key);
+        if self.resident.remove(&key) || waiting {
             grid.remove(key);
         }
     }
@@ -52,20 +59,26 @@ impl State {
             return;
         }
         self.center = center;
-        let gone: Vec<_> = self
-            .resident
-            .iter()
+        let gone: Vec<_> = (self.resident.iter().chain(&self.queued))
             .filter(|&&k| !in_window(center, k))
             .copied()
             .collect();
         for key in gone {
             self.drop_chunk(grid, key);
         }
-        for c in game.loaded_chunks() {
-            let key = [c.x, c.y, c.z];
-            if !self.resident.contains(&key) {
-                self.queue(key);
-            }
+        self.queue_loaded(grid, game);
+    }
+
+    /// 已加载但还没进网格的都排上队，离相机近的先读。
+    fn queue_loaded(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame) {
+        let center = self.center;
+        let mut keys: Vec<_> = (game.loaded_chunks().into_iter())
+            .map(|c| [c.x, c.y, c.z])
+            .filter(|k| in_window(center, *k) && !self.resident.contains(k))
+            .collect();
+        keys.sort_by_key(|k| (0..3).map(|i| (k[i] - center[i]).pow(2)).sum::<i32>());
+        for key in keys {
+            self.queue(grid, key);
         }
     }
 }
@@ -159,9 +172,7 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
         center: chunk_of(game),
         resident: BTreeSet::new(),
     };
-    for c in game.loaded_chunks() {
-        new.queue([c.x, c.y, c.z]);
-    }
+    new.queue_loaded(grid, game);
     new
 }
 
@@ -190,7 +201,7 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         }
         state.recenter(&mut grid, game);
         for mesh in &out.meshes {
-            state.queue(mesh.key);
+            state.queue(&mut grid, mesh.key);
         }
         let start = Instant::now();
         while let Some(key) = state.pending.pop_front() {
@@ -200,6 +211,8 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
             if let Some(cells) = read(game, &state.table, key) {
                 grid.set(key, &cells);
                 state.resident.insert(key);
+            } else {
+                state.drop_chunk(&mut grid, key);
             }
             if start.elapsed() >= PER_FRAME {
                 break;

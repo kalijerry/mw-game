@@ -33,6 +33,11 @@ impl GridWriter<'_> {
         self.grid.set(self.queue, chunk, cells);
     }
 
+    /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
+    pub fn expect(&mut self, chunk: [i32; 3]) {
+        self.grid.expect(self.queue, chunk);
+    }
+
     /// 区块卸载。
     pub fn remove(&mut self, chunk: [i32; 3]) {
         self.grid.remove(self.queue, chunk);
