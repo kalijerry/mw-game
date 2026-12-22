@@ -127,7 +127,8 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));
-        let mut budget = self.cfg.max_snapshots;
+        let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
+        let mut budget = snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
         let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
@@ -150,7 +151,7 @@ impl ChunkStreamer {
                 continue;
             }
             let interactive = self.interactive_dirty.contains(&pos);
-            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
+            if budget == 0 || (budget < snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }

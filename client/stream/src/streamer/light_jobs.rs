@@ -104,7 +104,7 @@ impl ChunkStreamer {
         }
         let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
         list.sort_by_cached_key(|p| self.light_order(*p));
-        let mut budget = self.cfg.max_snapshots;
+        let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(SNAPSHOT_BUDGET);
         let scan = Budget::new(MISS_BUDGET);

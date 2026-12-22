@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 /// 一帧里把新区块放入世界的时间预算。
 const INSERT_BUDGET: Duration = Duration::from_micros(500);
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
-pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
+pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1000);
 
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
@@ -91,7 +91,12 @@ impl ChunkStreamer {
         self.refresh_load_offsets();
         let center = self.center;
         let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
-        let limit = self.depth.limit(Kind::Generate, threads, base);
+        // 区块要等远端送来时，任务只是发个请求，耗时说明不了什么；请求太多还会挤掉身边的。
+        let limit = if self.source.deferred() {
+            base
+        } else {
+            self.depth.limit(Kind::Generate, threads, base)
+        };
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
@@ -118,7 +123,7 @@ impl ChunkStreamer {
 
     pub(super) fn insert_arrived(&mut self) {
         let time = Budget::new(INSERT_BUDGET);
-        for n in 0..self.cfg.max_inserts {
+        for n in 0..self.depth.per_frame(self.cfg.max_inserts) {
             if n > 0 && time.spent() {
                 break;
             }
@@ -191,7 +196,7 @@ mod tests {
         s.generating.clear();
         s.load_cursor = s.load_offsets.len();
         let _ = s.update(BlockPos::new(40, 8, 8));
-        assert!(s.load_cursor > 0 && s.load_cursor <= s.cfg.max_generating);
+        assert!(s.load_cursor > 0 && s.load_cursor <= s.cfg.max_generating * depth::MOST);
         s.load_cursor = s.load_offsets.len();
         let _ = s.update(BlockPos::new(72, 8, 8));
         assert_eq!(s.load_cursor, 0);
@@ -236,5 +241,37 @@ mod tests {
         s.mark_interactive(p_inter);
         s.request_meshes(&mut out);
         assert_eq!(s.meshing, max_m + 1);
+    }
+
+    /// 只发请求、结果以后才到的来源，仿联机。
+    struct Remote(Arc<std::sync::atomic::AtomicUsize>);
+    impl ChunkSource for Remote {
+        fn generate(&self, _pos: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+        fn try_generate(&self, _pos: ChunkPos) -> Option<Chunk> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            None
+        }
+        fn deferred(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn slow_frames_do_not_flood_a_remote_source_with_requests() {
+        let asked = Arc::default();
+        let mut s = test_streamer(1, 8, 6);
+        s.source = Arc::new(Remote(Arc::clone(&asked)));
+        for _ in 0..20 {
+            s.update(BlockPos::new(8, 8, 8));
+            assert!(s.generating.len() <= s.cfg.max_generating);
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        let sent = asked.load(Ordering::Relaxed);
+        assert!(
+            (1..=20 * s.cfg.max_generating).contains(&sent),
+            "发了 {sent} 个请求"
+        );
     }
 }

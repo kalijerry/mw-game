@@ -7,11 +7,11 @@ pub struct StreamConfig {
     /// 垂直加载半径（区块）。
     pub radius_v: i32,
     pub threads: usize,
-    /// 每次 `update` 最多放入世界的新区块数；另有时间预算，先到的为准。
+    /// 每次 `update` 最多放入世界的新区块数，按 8 毫秒一帧算，帧更长时按比例增加；另有时间预算。
     pub max_inserts: usize,
     /// 同时在生成中的区块数的基数。帧间隔长、生成快时自动增加，让工作线程够做一帧。
     pub max_generating: usize,
-    /// 每次 `update` 最多为光照、网格各复制多少份世界快照；另有时间预算，先到的为准。
+    /// 每次 `update` 最多为光照、网格各复制多少份世界快照，按 8 毫秒一帧算，帧更长时按比例增加；另有时间预算。
     pub max_snapshots: usize,
     /// 远处区块的粗网格环，按 `from` 升序。空表示全部用细网格。
     pub lod: Vec<crate::LodRing>,
@@ -30,9 +30,9 @@ impl Default for StreamConfig {
             radius_h: 8,
             radius_v: 6,
             threads,
-            max_inserts: 96,
+            max_inserts: 24,
             max_generating: threads * 4,
-            max_snapshots: 96,
+            max_snapshots: 24,
             lod: Vec::new(),
         }
     }
