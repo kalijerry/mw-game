@@ -60,6 +60,7 @@ impl Renderer {
                 v.fit_geometry(&s.device, images.render, &images.depth.texture);
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
+                    v.prepare_clear(&s.device, read);
                     v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
@@ -69,6 +70,7 @@ impl Renderer {
             v.prepare_rain(&s.device, self.stage.output(), wide);
             v.prepare_energy(&s.device, self.stage.output());
             v.prepare_plumes(&s.device, self.stage.output());
+            v.prepare_crack(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();
@@ -208,7 +210,7 @@ impl Renderer {
             }
         };
         if let Some(v) = deferred {
-            v.draw_sky_and_glass(&mut pass, timer);
+            v.draw_heavens(&mut pass, timer);
         }
         if voxels.is_none() {
             self.landscape.draw(&mut pass);

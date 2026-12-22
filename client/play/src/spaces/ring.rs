@@ -1,5 +1,8 @@
 //! 单机里的大环：怎么摆、怎么转，放下、拆掉和传送上去。
 mod garden;
+mod lab;
+
+pub use lab::{RingReadout, RingSpinMode};
 
 use super::look::ring_sight;
 use super::SpaceHost;
@@ -7,9 +10,8 @@ use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
 use mw_forge_ring::pave;
 use mw_landmark::detail;
-use mw_motion::{Act, Drive, Pose, Quat, Seat};
+use mw_motion::{Act, Drive, Quat, Seat};
 use mw_ring::RingShape;
-use mw_space::{Grid, Placed};
 use mw_space_store::{Space, SpaceKey};
 use mw_space_walk::Ring;
 use mw_world::{BlockId, BlockRegistry};
@@ -92,6 +94,7 @@ impl SpaceHost {
         self.spaces.remove(key);
         self.ids.remove(&key);
         self.owners.remove(&key);
+        self.extensions.remove(&key);
         self.rings.remove(&key);
         self.strays = true;
     }
@@ -102,18 +105,6 @@ impl SpaceHost {
         let free: Vec<SpaceKey> = self.rings.keys().filter(|k| !owned(k)).copied().collect();
         free.iter().for_each(|&key| self.remove_ring(key));
         free.len()
-    }
-}
-
-/// 读档时先按零时刻摆放，第一帧就会换成当时的姿态。
-pub(super) fn placed_at_rest(ring: Ring) -> Placed {
-    Placed {
-        grid: Grid::Ring(RingShape::standard()),
-        pose: Pose {
-            at: ring.seat.at,
-            turn: ring.seat.turn,
-            ..Pose::REST
-        },
     }
 }
 

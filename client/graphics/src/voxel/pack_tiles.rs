@@ -15,6 +15,7 @@ const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
     soaks: true,
+    inside: None,
 };
 
 impl PackStack {
@@ -117,6 +118,14 @@ impl PackStack {
                 let soaks = look.glow.soaks && (0..6).any(own);
                 let glow = out.entry(name).or_default();
                 *glow = glow.max(Glow { soaks, ..look.glow });
+            }
+            // 花瓣和花是同一种薄片，一样透光。
+            if let Some(petals) = &look.petals {
+                let glow = out.entry(&petals.texture).or_default();
+                *glow = glow.max(Glow {
+                    soaks: false,
+                    ..look.glow
+                });
             }
         }
         out

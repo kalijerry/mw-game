@@ -23,6 +23,7 @@ mod circuit_chip;
 #[cfg(test)]
 mod circuit_tests;
 mod client;
+mod client_batch;
 mod client_cargo;
 mod client_chat;
 mod client_chest;
@@ -122,10 +123,12 @@ mod mob_hits;
 #[cfg(test)]
 mod mob_hits_tests;
 mod motion_query;
+mod new_world;
 mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod sculpt;
 mod treasure;
 mod vault_query;
 mod vault_reach;
@@ -141,7 +144,7 @@ mod policy_log;
 mod pool;
 mod presence;
 mod publish;
-pub use mw_wire::{Aboard, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub use mw_wire::{Aboard, HeldList, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
@@ -167,9 +170,11 @@ mod web_step;
 mod wildlife;
 mod writers;
 
-pub(crate) use accounts::ACCOUNT_REQUEST;
+pub use accounts::BUILD;
+pub(crate) use accounts::{ACCOUNT_REQUEST, BUILD_REQUEST};
 /// 账号认证接口与文件实现，供开服程序与客户端组装。
 pub use mw_accounts::{self as accounts_api};
+pub use new_world::create_world;
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
@@ -215,6 +220,7 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY,
 };
+pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
 pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};

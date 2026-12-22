@@ -149,6 +149,7 @@ mod placement;
 #[cfg(feature = "factory")]
 mod plates;
 mod player_host;
+mod player_motion;
 mod player_record;
 mod pocket;
 mod pockets;
@@ -169,12 +170,14 @@ mod save_settle;
 mod saving;
 mod saving_meta;
 mod saving_packs;
+mod sculpt;
 mod session_save;
 mod set_block;
 #[cfg(feature = "factory")]
 mod site_api;
 #[cfg(feature = "factory")]
 mod sites_api;
+pub mod sky_towers;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
 pub mod spaces;

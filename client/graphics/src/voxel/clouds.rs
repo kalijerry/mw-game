@@ -7,7 +7,10 @@ use std::sync::OnceLock;
 use wgpu::*;
 
 mod grains;
+pub(super) use grains::Clock;
 mod noise;
+mod pipeline;
+pub(super) use pipeline::cloud_pipeline;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
@@ -151,8 +154,8 @@ impl Clouds {
         }
     }
 
-    /// 每帧调用：云飘到了哪里。`origin` 是渲染原点，单位 4096 格。
-    pub fn drift(&self, queue: &Queue, origin: [i32; 2], seconds: f32) {
+    /// 每帧调用：云从世界开始飘了 `seconds` 秒。`origin` 是渲染原点，单位 4096 格。
+    pub fn drift(&self, queue: &Queue, origin: [i32; 2], seconds: f64) {
         self.grains.write(queue, origin, seconds);
     }
 

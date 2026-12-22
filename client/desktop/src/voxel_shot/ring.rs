@@ -148,9 +148,10 @@ impl Reel {
         self.moving.people = crate::moving::People {
             seen,
             unseen,
-            holding: None,
+            holding: Default::default(),
         };
         gpu.add_turned(&view::space_marks(game));
+        view::set_crack(gpu, &out, game);
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);

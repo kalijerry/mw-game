@@ -1,5 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
 mod aboard;
+mod held;
 mod lift;
 mod logout;
 mod motion;
@@ -52,6 +53,7 @@ struct Entry {
     pose: PlayerPose,
     published: bool,
     budget: Budget,
+    told: held::Told,
 }
 
 impl Players {
@@ -76,6 +78,12 @@ impl AuthorityState {
     pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
         let entry = self.presence.0.get(&id)?;
         (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry).feet)
+    }
+
+    /// 仅使用通过服务端校验的完整位姿（含朝向 `yaw` / `pitch`）。
+    pub(super) fn player_pose(&self, id: PlayerId) -> Option<PlayerPose> {
+        let entry = self.presence.0.get(&id)?;
+        (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry))
     }
 
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
@@ -174,6 +182,7 @@ impl AuthorityState {
                     pose,
                     published: false,
                     budget: Budget::new(ms),
+                    told: Default::default(),
                 },
             );
             self.presence.1.remove(&id);
@@ -183,6 +192,7 @@ impl AuthorityState {
                 sequence: 0,
                 pose,
                 players: Vec::new(),
+                held: None,
             });
         }
         let p = self.presence.0.get(&id).context("expired presence")?;
@@ -205,6 +215,7 @@ impl AuthorityState {
                 sequence,
                 pose,
                 players: Vec::new(),
+                held: None,
             });
         };
         if input != p.last_input {
@@ -243,11 +254,13 @@ impl AuthorityState {
                 self.drag_vehicle(id, pose.feet);
             }
         }
+        let players = self.visible(id, ticket);
         Ok(Presence {
             lease,
             sequence,
             pose: self.pose_now(id, &self.presence.0[&id]),
-            players: self.visible(id, ticket),
+            held: self.held_news(id, &players),
+            players,
         })
     }
 }
@@ -260,16 +273,6 @@ mod tests_aboard;
 mod tests_deck;
 #[cfg(test)]
 mod tests_walls;
-
-impl AuthorityState {
-    /// 乘载具的人走了，载具跟着走。
-    fn drag_vehicle(&mut self, id: PlayerId, feet: [f32; 3]) {
-        let under = [feet[0], feet[1] - mw_transport::BOAT_SEAT_UP, feet[2]];
-        let wet = super::exec_vehicle::afloat(self, under);
-        let railed = super::exec_vehicle::on_rail(self, under);
-        self.wildlife.follow_rider(id.0, feet, |_| wet, |_| railed);
-    }
-}
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
