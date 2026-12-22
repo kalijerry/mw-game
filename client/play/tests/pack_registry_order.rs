@@ -233,6 +233,7 @@ fn block_order_matches_direct_calls() {
         direct.register(def).unwrap();
     }
     mw_packs::camera::register_block(&mut direct).unwrap();
+    mw_packs::expedition::register_blocks(&mut direct).unwrap();
     mw_packs::rack::register_block(&mut direct).unwrap();
 
     use mw_packs::BlockStage::*;

@@ -64,6 +64,7 @@ impl PackContent for Blocks {
         register_utility(registry)?;
         register_puzzles(registry)?;
         crate::camera::register_block(registry)?;
+        crate::expedition::register_blocks(registry)?;
         crate::rack::register_block(registry)
     }
 
