@@ -122,21 +122,3 @@ pub(super) fn gallery(game: &mut VoxelGame) {
         game.set_block(BlockPos::new(x, y, z), id);
     }
 }
-
-/// `MW_DEMO=lights`：在玩家面前围出一小块岩浆，两边放火把，看灯火的颜色和范围。
-pub fn lights(game: &mut VoxelGame) {
-    use mw_world::{BlockPos, BlockRegistry};
-    let at = game.player().body.pos.floor().as_ivec3();
-    for (name, spots) in [
-        ("base:lava", &[(-1, -1, -6), (0, -1, -6), (0, -1, -7)][..]),
-        ("base:torch_floor", &[(-5, 0, -5), (5, 0, -8)][..]),
-    ] {
-        let Some(id) = game.registry().lookup(name) else {
-            eprintln!("没有方块 {name}");
-            continue;
-        };
-        for (x, y, z) in spots {
-            game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
-        }
-    }
-}

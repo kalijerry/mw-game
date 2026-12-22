@@ -10,13 +10,16 @@
 //! `MW_RING=6` 放一座大环，跑上去六秒连拍，见 `ring`；`MW_FORGE=8,30` 搭一座熔星炉再从楼梯塔走上环，见 `forge`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
+//! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
 //! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod campus;
 mod circuit;
 mod climb;
+mod demos;
 #[cfg(feature = "factory")]
 mod forge;
+mod hand;
 mod machines;
 mod mirror;
 mod rigs;
@@ -27,6 +30,7 @@ mod vista;
 mod yard;
 
 use crate::voxel_view as view;
+use demos::{demo_drops, demo_lights, demo_row};
 use glam::Vec3;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -57,62 +61,6 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
             0
         };
         std::thread::sleep(Duration::from_millis(5));
-    }
-}
-
-/// `MW_DEMO=1`：在玩家面前落下几件真实物品（方块、平面物品、一摞），看掉落物的绘制。
-fn demo_drops(game: &mut VoxelGame) {
-    let (feet, look) = (game.player().body.pos, game.player().look.direction());
-    let fwd = Vec3::new(look.x, 0., look.z).normalize_or_zero();
-    let right = Vec3::new(-fwd.z, 0., fwd.x);
-    let list = [
-        ("stone", 1),
-        ("grass", 1),
-        ("planks", 1),
-        ("charcoal", 1),
-        ("iron_plate", 1),
-        ("sand", 40),
-    ];
-    for (i, (key, count)) in list.iter().enumerate() {
-        let at = feet + fwd * 2.5 + right * (i as f32 - 2.5) * 0.7 + Vec3::Y * 0.5;
-        game.drop_by_key(at.to_array(), key, *count);
-    }
-    for _ in 0..90 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
-    // 掉落物后面站一只被动生物，验证生物也被画出来。
-    let spot = feet + fwd * 5.0;
-    game.spawn_wanderer_at([spot.x, feet.y, spot.z]);
-    // 低头看地面，掉落物才在画面里。
-    game.player_mut().look.pitch = -0.55;
-}
-
-/// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
-fn demo_row(game: &mut VoxelGame) {
-    use mw_world::{BlockPos, BlockRegistry};
-    let feet = game.player().body.pos;
-    let (x, y, z) = (
-        feet.x.floor() as i32,
-        feet.y.floor() as i32,
-        feet.z.floor() as i32 - 4,
-    );
-    let row = [
-        "base:generator",
-        "base:cable_t1",
-        "base:cable_t3",
-        "base:cable_t5",
-        "base:press",
-        "base:pipe_t2",
-        "base:assembler",
-        "base:steam_engine_t0",
-        "base:steam_engine_t1",
-        "base:boiler_small_t0",
-        "base:steam_tank_t0",
-    ];
-    for (i, name) in row.iter().enumerate() {
-        if let Some(id) = game.registry().lookup(name) {
-            game.set_block(BlockPos::new(x - 6 + i as i32, y, z), id);
-        }
     }
 }
 
@@ -168,6 +116,13 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     let full = ctx.run_ui(raw, |ui| {
         mw_graphics::players::draw_names(ui.ctx(), &frame, &players)
     });
+    if let Some(dir) = env::var_os("MW_HAND_FILM") {
+        return hand::film(gpu, game, &frame, Path::new(&dir), |gpu, file| {
+            let empty = ctx.run_ui(Default::default(), |_| {});
+            gpu.draw(&frame, &ctx, empty, Some(file))
+        });
+    }
+    hand::still(gpu, game, &frame)?;
     gpu.draw(&frame, &ctx, full, Some(path))
 }
 
@@ -241,7 +196,7 @@ pub fn run(
     }
     for (i, spot) in spots.iter().enumerate() {
         let player = game.player_mut();
-        player.body.pos = Vec3::new(spot.x, 200., spot.z);
+        player.body.pos = Vec3::new(spot.x, spot.y, spot.z);
         player.body.vel = Vec3::ZERO;
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = spot.pitch;
@@ -259,7 +214,7 @@ pub fn run(
                     "steelworks" => machines::steelworks(&mut game),
                     "early" => machines::early(&mut game),
                     "circuit" => circuit::build(&mut game),
-                    "lights" => yard::lights(&mut game),
+                    "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
