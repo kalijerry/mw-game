@@ -19,7 +19,6 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
         }
         let look = match piece {
             Piece::Switch(s, _) => Piece::Switch(s, false),
-            Piece::Lamp(_) => Piece::Lamp(Look::Off),
             Piece::Gate(..) => Piece::Gate(Gate::Inverter, Look::Off, 0),
             Piece::Chip { .. } => Piece::Chip {
                 set: false,
@@ -27,7 +26,7 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
             },
             other => other,
         };
-        // 同一种方块的各种外观共用一组贴图槽，真正的外形由资源包给出。
+        // 小件的外形和贴图由资源包的模型给出，各种外观共用一组贴图槽；灯是整格方块，每种外观要有自己的槽。
         let textures = match reg.lookup(&look.name()).and_then(|id| reg.def(id)) {
             Some(def) => def.textures,
             None => {
