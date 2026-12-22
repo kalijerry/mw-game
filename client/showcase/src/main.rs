@@ -12,9 +12,9 @@ mod opts;
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, farm, fauna, fluid_cells, garden,
-    kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting, vacuum,
-    vault, wells,
+    apiary, coverage, ctx, disposal, drawer_hub, drawers, factory, farm, fauna, fluid_cells,
+    garden, kiln, lines, mega, nuclear, plants, reactors, report, routing, smelting, sorting,
+    vacuum, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
