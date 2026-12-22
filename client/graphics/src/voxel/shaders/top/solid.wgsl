@@ -166,7 +166,8 @@ fn solid_layers(i: Solid) -> Layers {
         sun *= exp(-TUFT_DENSE * max(sunk - 0.1, 0.) / max(g.sun.y, 0.1));
     }
     // 树叶方块的一整面是许多朝向杂乱的叶子，不会整块反光。
-    if thin > 0. && !slant { rough = 1.; }
+    // 光要穿过一整格枝叶，透过来的也少。
+    if thin > 0. && !slant { rough = 1.; thin *= 0.35; }
     // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);
