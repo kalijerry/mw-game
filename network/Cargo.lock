@@ -845,6 +845,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-accounts"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
 name = "mw-actions"
 version = "0.2.0"
 dependencies = [
@@ -1283,6 +1290,7 @@ dependencies = [
  "mw-culture",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
  "mw-runtime",
 ]
 
@@ -1568,6 +1576,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-accounts",
  "mw-actions",
  "mw-camera",
  "mw-circuit",
@@ -1682,6 +1691,7 @@ dependencies = [
  "mw-mod-magic",
  "mw-mod-plant",
  "mw-mod-power",
+ "mw-mod-powerplant",
  "mw-mod-research",
  "mw-mod-structure",
  "mw-mod-vault",

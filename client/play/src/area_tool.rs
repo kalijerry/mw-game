@@ -100,6 +100,11 @@ impl AreaWorld for Reach<'_> {
     }
 }
 
+/// `key` 是不是区域建造器：登记成方块，右键却是对框选的区域施工，不会放下自己。
+pub fn is_area_builder(key: &str) -> bool {
+    builder_tier(key).is_some()
+}
+
 fn refusal(e: AreaError) -> String {
     match e {
         AreaError::Busy(ms) => say("play.area.busy", &[("s", &ms.div_ceil(1000).to_string())]),
@@ -182,9 +187,11 @@ impl VoxelGame {
         let corners = [[a.x, a.y, a.z], [b.x, b.y, b.z]];
         if let AreaJob::Fill(item) | AreaJob::Replace(item) = job {
             let body = self.player.body.aabb(&self.player.cfg);
+            // 火把之类不挡身体，框里有人也能铺。
+            let solid = self.bindings.block_of(item);
             let inside = corners_cells(corners)
                 .any(|[x, y, z]| body.overlaps_cell(glam::IVec3::new(x, y, z)));
-            if inside {
+            if inside && solid.is_none_or(|b| self.registry.is_solid(b)) {
                 return say("play.area.inside", &[]);
             }
             #[cfg(feature = "factory")]

@@ -5,9 +5,10 @@
 
 use mw_audio::{Cue, Sound};
 use mw_world::environment::EnvironmentView;
+use mw_world::Precipitation;
 
-/// 雨点片段长度（毫秒），与合成的雨点音等长，首尾淡入淡出后接上不断档。
-const RAIN_CLIP_MS: f32 = 450.0;
+/// 两段雨声的间隔（毫秒）：默认包的雨声长 3.5 秒，首尾各淡 0.5 秒，叠着接上不断档。
+const RAIN_CLIP_MS: f32 = 3_000.0;
 /// 打雷窗口（毫秒）：每个雷暴窗口至多一声雷。
 const THUNDER_WINDOW_MS: u64 = 20_000;
 /// 窗口内雷声的最早时刻（毫秒）。
@@ -38,6 +39,15 @@ pub struct WeatherSound {
 }
 
 impl WeatherSound {
+    /// 同 [`Self::update`]，但听者所在处下雪或什么都不下时没有雨点声；雷声照旧。
+    pub fn update_at(&mut self, env: &EnvironmentView, here: Precipitation, dt: f32) -> Vec<Cue> {
+        let mut heard = env.clone();
+        if here != Precipitation::Rain {
+            heard.precipitation = 0;
+        }
+        self.update(&heard, dt)
+    }
+
     /// 推进一帧，返回这一帧该播的声音。`dt` 为帧时间（秒）。
     pub fn update(&mut self, env: &EnvironmentView, dt: f32) -> Vec<Cue> {
         let mut cues = Vec::new();
@@ -101,7 +111,7 @@ mod tests {
                 quiet = quiet.min(c.volume);
             }
         }
-        assert!((21..=23).contains(&n), "10 秒约 22 次雨点，实际 {n}");
+        assert_eq!(n, 4, "10 秒接 4 段雨声");
         let mut w = WeatherSound::default();
         for c in w.update(&env(0, 100, false), 0.016) {
             loud = loud.max(c.volume);

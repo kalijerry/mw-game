@@ -4,6 +4,7 @@ use crate::{
     survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, MiningEvent, UseAction};
+use mw_world::BlockRegistry as _;
 use mw_world::{BlockPos, AIR};
 
 impl VoxelGame {
@@ -36,6 +37,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
+        input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
         let now_ms = self.remote_space_ms();
@@ -109,6 +111,10 @@ impl VoxelGame {
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
         if !used {
             ask = self.pick_remote_window(out.action);
+            #[cfg(feature = "vault")]
+            if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
+                self.ask_pocket(&mut ask);
+            }
             let ms = (dt.max(0.) * 1000.) as u32;
             self.tick_remote_eating(&input, survival.as_deref(), ms);
         }

@@ -53,6 +53,19 @@ pub const HULLS: &[Hull] = &[
     hull("crusher", [1, 1, 1], &[]),
     hull("smelting_furnace_t1", [1, 1, 1], &[]),
     hull("assembler_t4", [2, 2, 2], &[]),
+    // 叶片转过的地方都占着，立柱两侧下面两层空着，好让人和机器挨上来。
+    hull(
+        "wind_hub",
+        [3, 5, 1],
+        &[[0, 0, 0], [2, 0, 0], [0, 1, 0], [2, 1, 0]],
+    ),
+    hull("assembler", [1, 1, 1], &[]),
+    hull("assembler_t2", [1, 1, 1], &[]),
+    hull("assembler_t3", [2, 2, 2], &[]),
+    hull("alloyer_t1", [1, 1, 1], &[]),
+    hull("alloyer_t2", [1, 1, 1], &[]),
+    hull("alloyer_t3", [2, 3, 2], &[]),
+    hull("alloyer_t4", [3, 3, 3], &[]),
     hull("lathe_t3", [3, 2, 1], &[]),
     hull("steam_engine_t2", [3, 2, 2], &[]),
     hull("steel_coke_oven_t3", [5, 3, 2], &[]),
@@ -105,6 +118,10 @@ pub const HULLS: &[Hull] = &[
     drawn("trim_tester_t5", [6, 4, 4], "trim_tester"),
     drawn("flip_bonder_t6", [5, 4, 3], "flip_bonder"),
     drawn("stack_bonder_t7", [5, 5, 4], "stack_bonder"),
+    drawn("assembler_t5", [15, 6, 7], "assembly_line"),
+    drawn("assembler_t6", [15, 6, 7], "assembly_line"),
+    drawn("assembler_t7", [15, 6, 7], "assembly_line"),
+    drawn("alloyer_t5", [9, 9, 7], "vacuum_furnace"),
 ];
 
 impl Hull {

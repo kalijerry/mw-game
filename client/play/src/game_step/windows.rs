@@ -35,6 +35,17 @@ pub(super) struct Windows {
     pub notes: Vec<String>,
 }
 
+#[cfg(feature = "vault")]
+impl Windows {
+    fn opens_something(&self) -> bool {
+        let blocks = [self.opened, self.opened_vault, self.chest, self.furnace];
+        blocks.iter().any(Option::is_some)
+            || self.sorter.is_some()
+            || self.tank.is_some()
+            || self.bench
+    }
+}
+
 impl VoxelGame {
     /// 处理本步右键，返回要打开的窗口。
     pub(super) fn use_target(
@@ -51,6 +62,8 @@ impl VoxelGame {
             ..
         } = click;
         let mut w = Windows::default();
+        #[cfg(feature = "vault")]
+        let pocket = crate::vault_pocket::holds_pocket(survival.as_deref());
         let quick = !used_actor
             && self.quick_or_sweep(input, out, survival.as_deref_mut(), fx, &mut w.notes);
         w.used = used_actor || quick;
@@ -120,7 +133,8 @@ impl VoxelGame {
                     {
                         let normal = out.target.map_or(IVec3::Y, |h| h.normal);
                         let mut io = fx.io(survival.as_deref_mut());
-                        w.used = self.dispatch_use_block(p, normal, &mut io);
+                        w.used = self.use_ruin_compass(io.survival.as_deref(), &mut w.notes)
+                            || self.dispatch_use_block(p, normal, &mut io);
                     }
                 }
             } else if input.use_pressed && out.action.is_none() && empty_hand {
@@ -129,6 +143,11 @@ impl VoxelGame {
                     w.used = self.dispatch_use_block(pos(hit.cell), hit.normal, &mut io);
                 }
             }
+        }
+        // 手持随身终端右键，没有别的东西接走时打开附近接入点的终端。
+        #[cfg(feature = "vault")]
+        if pocket && input.use_pressed && !w.used && !used_actor && !w.opens_something() {
+            w.opened_vault = self.pocket_window(&mut w.notes);
         }
         #[cfg(feature = "factory")]
         {

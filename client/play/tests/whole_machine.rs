@@ -62,7 +62,12 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .map(|h| (format!("base:{}", h.block), h.size))
         .collect();
     let hulls: BTreeMap<&str, [i32; 3]> = hulls.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-    assert_eq!(rigs, hulls);
+    // 远行的部件不是机器：一格一件，靠摆放拼出整体。
+    let (parts, machines): (BTreeMap<&str, [i32; 3]>, BTreeMap<_, _>) = rigs
+        .into_iter()
+        .partition(|(block, _)| block.starts_with("base:voyage_"));
+    assert!(parts.values().all(|size| *size == [1, 1, 1]), "{parts:?}");
+    assert_eq!(machines, hulls);
 }
 
 #[test]
@@ -117,6 +122,48 @@ fn the_rig_moves_while_the_machine_works_and_stops_with_it() {
     let later = g.rig_stands()[0].placed;
     assert_eq!((stopped.look, later.look), (Look::Idle, Look::Idle));
     assert_eq!(stopped.seconds, later.seconds, "没料了就停在原地");
+}
+
+#[test]
+fn a_windmill_turns_in_the_open_and_drives_the_machine_at_its_foot() {
+    let (mut g, at) = game();
+    // 世界里可能有树，先把头顶清空。
+    for y in 0..40 {
+        for x in -1..=1 {
+            g.set_block(at.offset([x, y, 0]), AIR);
+        }
+    }
+    put(&mut g, at, "base:wind_hub");
+    let mill = at.offset([1, 0, 0]);
+    put(&mut g, mill, "base:crusher");
+    run(&mut g, 40);
+    assert_eq!(
+        g.machine_home(at.offset([1, 3, 0])),
+        at,
+        "叶片那一格也是风机"
+    );
+    assert_eq!(g.machine_home(mill), mill, "立柱脚边放得下机器");
+    let look = |g: &mut VoxelGame| {
+        // 造型从占地的西北角算起，风机的在粉碎机西边。
+        let stands = g.rig_stands();
+        let west = |a: &f32, b: &f32| a.total_cmp(b);
+        let hub = stands
+            .iter()
+            .min_by(|a, b| west(&a.placed.at[0], &b.placed.at[0]));
+        hub.expect("风机有造型").placed.look
+    };
+    assert_eq!(look(&mut g), Look::Run, "没人用它的力，叶片照样转");
+    let ind = g.industry().unwrap();
+    let id = |key: &str| ind.items().id(key).unwrap();
+    let (ore, dust) = (id("copper_ore").0, id("copper_dust").0);
+    ind.with_machine(mill, |m| m.input.insert(ore, 2));
+    run(&mut g, 1200);
+    let made = g.industry().unwrap();
+    let made = made.read_machine(mill, |m| m.output.count(dust));
+    assert!(made.unwrap() > 0, "风机直接带动旁边的粉碎机");
+    put(&mut g, at.offset([0, 6, 0]), "base:stone");
+    run(&mut g, 60);
+    assert_eq!(look(&mut g), Look::Idle, "盖上顶就停");
 }
 
 #[test]

@@ -10,7 +10,9 @@ from pack_rig_tiles import tiles
 BLOCK_RIGS = {
     "press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric",
     "crusher": "crusher", "smelting_furnace_t1": "kiln", "assembler_t4": "assembler", "lathe_t3": "lathe_1",
-    "steam_engine_t2": "steam_generator",
+    "steam_engine_t2": "steam_generator", "wind_hub": "windmill",
+    "assembler": "assembly_bench", "assembler_t2": "assembly_bench_iron", "assembler_t3": "assembly_turret",
+    "alloyer_t1": "alloy_hearth", "alloyer_t2": "alloy_hearth_iron", "alloyer_t3": "alloy_foundry", "alloyer_t4": "arc_furnace",
     "steel_coke_oven_t3": "coke_oven", "steel_blast_furnace_t3": "blast_furnace", "steel_converter_t3": "converter",
     "steel_strand_caster_t3": "strand_caster", "steel_rolling_mill_t3": "rolling_mill",
     "press_t5": "mill_stand", "mill_stand": "mill_stand",
@@ -24,6 +26,10 @@ BLOCK_RIGS = {
     "wafer_etcher_t7": "etch_cluster", "frame_stamper_t5": "frame_stamper", "die_bonder_t5": "die_bonder",
     "wire_bonder_t5": "wire_bonder", "mold_press_t5": "mold_press", "trim_tester_t5": "trim_tester",
     "flip_bonder_t6": "flip_bonder", "stack_bonder_t7": "stack_bonder",
+    "assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line",
+    "alloyer_t5": "vacuum_furnace",
+    **{f"voyage_{part}": f"voyage_{part}" for part in (
+        "console", "hull", "nose", "tank", "pad", "drill", "mast", "strut", "cargo_console", "rail", "pod", "beacon")},
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
 STRIPS = ("mill_strip_1", "mill_strip_2", "mill_strip_3")
