@@ -39,6 +39,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_supplies::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);
         sites.watch_stock::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::TableView>(mw_packs::TABLE_ID);
+        sites.watch_stock::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_world::<mw_packs::FarmManagerView>(
             mw_packs::FARM_MANAGER_ID,
@@ -49,6 +50,11 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
 }
 
 impl FactoryHost {
+    /// 点着的熔星炉：控制器位置和炉心位置。
+    pub(in crate::authority) fn lit_beams(&self) -> Vec<(mw_world::BlockPos, mw_world::BlockPos)> {
+        self.state.star_forges.lit()
+    }
+
     /// 报告当前是否下雨（集雨桶用）。
     pub(in crate::authority) fn set_raining(&mut self, raining: bool) {
         if let Some(sites) = &mut self.state.sites {

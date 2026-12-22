@@ -5,25 +5,30 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 
 use super::view;
 use glam::Vec3;
-use mw_graphics::framegen::Extrapolator;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer, UpscaleMethod};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
-use mw_scene::scene::Frame;
-use mw_scene::voxel::rain::RainCover;
+use mw_scene::scene::Cube;
+use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
+use take::{tagged, take};
+
+mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
 /// 连续这么多帧没有新网格才算加载完。
 const CALM: u32 = 30;
+/// 一辆搬运车画成几块。
+const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 
@@ -35,19 +40,6 @@ fn size() -> Result<[u32; 2], String> {
         .and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))
         .ok_or_else(|| format!("MW_SIZE 的格式应为 宽x高：{text}"))
 }
-
-/// 走动时每帧横移多少格、转多少度。
-const STRIDE: (f32, f32) = (0.06, 0.12);
-
-/// 走动时每帧转多少度。
-fn turn() -> f32 {
-    let set = std::env::var("MW_TURN").ok().and_then(|v| v.parse().ok());
-    set.unwrap_or(STRIDE.1)
-}
-/// 走动时最后存这么多帧。
-const KEPT: u32 = 4;
-/// 静止时先画这么多帧，历史攒满。
-const SETTLED: u32 = 64;
 
 /// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
 fn quality(text: &str) -> Result<Quality, String> {
@@ -111,6 +103,7 @@ pub fn shoot(
     let size = size()?;
     let mut gpu = Renderer::offscreen(size, compat)?;
     gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
+    gpu.set_depth_blur(std::env::var_os("MW_BLUR").is_some());
     let cfg = StreamConfig {
         radius_h: at.chunks.0,
         radius_v: at.chunks.1,
@@ -140,6 +133,10 @@ pub fn shoot(
     for _ in 0..RAIN_WARM {
         weather.update(&mut gpu, &game, eye, 0.);
     }
+    if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
+        let [dust, heaps, veils] = at.mood;
+        sky.mood = Mood { dust, heaps, veils };
+    }
     view::set_submerged(&mut gpu, &game, eye);
     if at.dry {
         if let Some((voxels, _)) = gpu.voxels() {
@@ -150,11 +147,21 @@ pub fn shoot(
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
+    let wanted = std::env::var("MW_CARTS").ok();
+    let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
+    for _ in 0..3_600 {
+        if carts(&game).len() >= wanted * PER_CART {
+            break;
+        }
+        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
+        view::upload(&mut gpu, &mut game, &mut out);
+    }
+    let cubes = carts(&game);
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
         take(
             &mut gpu,
-            at,
+            (at, &cubes),
             size,
             steps,
             quality.temporal,
@@ -170,104 +177,13 @@ pub fn shoot(
     }
 }
 
-/// `MW_TILT` 把镜头再抬高这么多度，负数是下压；不设就是机位原样。
-fn tilt() -> f32 {
-    let set = std::env::var("MW_TILT").ok().and_then(|v| v.parse().ok());
-    set.unwrap_or(0.)
+/// 厂房里正在跑的搬运车，照定格那一刻的位置画。
+#[cfg(feature = "factory")]
+fn carts(game: &VoxelGame) -> Vec<Cube> {
+    crate::cart_cubes::cart_cubes(&game.carts())
 }
 
-/// 在文件名和扩展名之间插一段。
-fn tagged(path: &Path, tag: &str) -> PathBuf {
-    let name = path.file_stem().unwrap_or_default().to_string_lossy();
-    path.with_file_name(format!("{name}{tag}.png"))
-}
-
-/// 用一种画质拍完：先走动（可选），再站定拍一张。
-fn take(
-    gpu: &mut Renderer,
-    at: &VistaView,
-    size: [u32; 2],
-    steps: u32,
-    temporal: bool,
-    path: &Path,
-) -> Result<(), String> {
-    if steps > 0 {
-        // 不带历史的画法只画要存的那几帧。
-        let first = if temporal { steps } else { KEPT - 1 };
-        let generate = temporal && std::env::var_os("MW_FRAMEGEN").is_some();
-        if generate {
-            gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
-        }
-        walk(gpu, at, size, (first, 0.), path, "")?;
-        if generate {
-            gpu.remove_frame_generator();
-            walk(gpu, at, size, (first, 0.5), path, "-true")?;
-        }
-    }
-    // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
-    // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
-    for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
-        draw(gpu, at, size, (0., ahead as f32), path)?;
-    }
-    draw(gpu, at, size, (0., 0.), path)
-}
-
-/// 走最后 `first` 帧，存下末尾几张，文件名后面加 `tag`；整条路往前挪 `shift` 帧。
-/// 装着生成器时推算的画面也存。
-fn walk(
-    gpu: &mut Renderer,
-    at: &VistaView,
-    size: [u32; 2],
-    (first, shift): (u32, f32),
-    path: &Path,
-    tag: &str,
-) -> Result<(), String> {
-    for left in (0..=first).rev() {
-        let file = tagged(path, &format!("-{left}{tag}"));
-        let kept = left < KEPT;
-        let ahead = (SETTLED + 1 + left) as f32 - shift;
-        let save = if kept { &file } else { path };
-        draw(gpu, at, size, (left as f32 - shift, ahead), save)?;
-        if kept && gpu.generating() {
-            gpu.save_generated(&tagged(path, &format!("-{left}-made")))?;
-        }
-    }
-    Ok(())
-}
-
-/// 离机位还有 `left` 帧、离最后一张还有 `ahead` 帧时的画面。风一直在吹，最后一张总在第 0 秒。
-fn draw(
-    gpu: &mut Renderer,
-    at: &VistaView,
-    size: [u32; 2],
-    (left, ahead): (f32, f32),
-    save: &Path,
-) -> Result<(), String> {
-    let look = mw_player::Look {
-        yaw: (at.yaw - turn() * left).to_radians(),
-        pitch: (at.pitch + tilt()).to_radians(),
-    };
-    let forward = look.direction();
-    let side = forward.cross(Vec3::Y).normalize();
-    let ctx = egui::Context::default();
-    let points = egui::vec2(size[0] as f32, size[1] as f32);
-    let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
-        ..Default::default()
-    };
-    let frame = Frame {
-        eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
-        forward,
-        up: Vec3::Y,
-        seconds: ahead / -60.,
-        landscape: &[],
-        structures: &[],
-        revision: 1,
-        moving: &[],
-        fov: 0.,
-        // 远裁剪面放到视距四角之外，远山才画得出来。
-        far: at.chunks.0 as f32 * 16. * 1.5,
-    };
-    let full = ctx.run_ui(raw, |_| {});
-    gpu.draw(&frame, &ctx, full, Some(save))
+#[cfg(not(feature = "factory"))]
+fn carts(_: &VoxelGame) -> Vec<Cube> {
+    Vec::new()
 }

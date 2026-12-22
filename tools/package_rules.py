@@ -54,7 +54,7 @@ PACKAGES = CRATES | WIRING | APPS
 TEST_ONLY = {
     "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
     "mw-endgame": {"mw-content", "serde_json"},
-    "mw-factory-host": {"mw-content", "mw-mod-research"},
+    "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-machine": {"mw-industry"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},

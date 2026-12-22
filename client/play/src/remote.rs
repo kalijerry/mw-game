@@ -5,6 +5,7 @@ pub(crate) mod boat;
 #[cfg(feature = "factory")]
 mod build;
 mod chest;
+pub(crate) mod crew;
 mod dimension;
 mod edits;
 #[cfg(feature = "farm")]
@@ -123,6 +124,7 @@ impl VoxelGame {
             copied_recipe: None,
             swept: None,
             build: Default::default(),
+            chip_clip: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,

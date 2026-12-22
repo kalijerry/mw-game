@@ -122,7 +122,8 @@ impl Play {
         if self.vui.ui.typing() || self.vui.ui.open() {
             return;
         }
-        if self.net.is_some() {
+        // 联机时能框选（封装信号芯片用），蓝图和套配方还不能。
+        if self.net.is_some() && key != Key::KeyB {
             self.push_notice(mw_ui::i18n::tr_args(
                 "desk.net.cmd_unsupported",
                 &[("cmd", "blueprint")],
@@ -174,6 +175,7 @@ impl Play {
             .collect();
         let mut cubes = mw_scene::scene::cargo_cubes(&marks);
         cubes.extend(super::view::face_cubes(&self.game.face_marks()));
+        cubes.extend(crate::cart_cubes::cart_cubes(&self.game.carts()));
         cubes
     }
 

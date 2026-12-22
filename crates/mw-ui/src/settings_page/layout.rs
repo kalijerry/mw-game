@@ -18,6 +18,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::GroundCover),
             Cell::Field(Field::Glow),
+            Cell::Field(Field::DepthBlur),
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
             Cell::Field(Field::UpscaleMethod),
@@ -26,6 +27,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Vsync),
             Cell::Field(Field::FpsCap),
             Cell::Field(Field::ShowFps),
+            Cell::PerfTest,
         ],
     ),
     (
@@ -89,6 +91,8 @@ pub enum Cell {
     Keys,
     /// 打开手柄按键设置。
     PadBinds,
+    /// 打开性能测试页。
+    PerfTest,
 }
 
 pub(super) const CELL_H: f32 = 34.0;
