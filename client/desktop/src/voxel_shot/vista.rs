@@ -219,6 +219,7 @@ fn draw(
     let frame = Frame {
         eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
         forward,
+        up: Vec3::Y,
         seconds: ahead as f32 / -60.,
         landscape: &[],
         structures: &[],

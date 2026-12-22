@@ -1,6 +1,5 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
-#[doc(hidden)]
 mod air;
 mod arena;
 pub mod batch;
@@ -23,6 +22,7 @@ mod geometry_group;
 mod gpu_buf;
 mod heavens;
 mod indirect;
+mod lamp_maps;
 pub mod layers;
 mod mirror;
 mod motion;
@@ -229,7 +229,11 @@ impl VoxelRenderer {
             pack: used,
             effects: effects::Effects::ALL,
         };
-        made.load_surfaces(device);
+        let pack = made.pack.clone();
+        if let Err(e) = made.load_surfaces(device, &pack) {
+            eprintln!("显存装不下材质图，改用内置基础档：{e}");
+            made.set_pack(device, output, &ShaderPack::builtin())?;
+        }
         Ok(made)
     }
 }

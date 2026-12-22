@@ -1,13 +1,11 @@
-//! 低档和高档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
-//! 没有能离屏渲染的设备时自动跳过。
+//! 光影的每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。没有离屏设备时跳过。
 use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::{effects::Effects, surface::Surface, textures::TileSet};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
-use mw_scene::voxel::rain::RainCover;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::{rain::RainCover, ChunkMesh, MeshPart};
 
 /// 朝上的一块板：高度、范围、标志、方块光。
 fn slab(part: &mut MeshPart, y: f32, [x0, z0, x1, z1]: [f32; 4], flags: u8, block_light: u8) {
@@ -41,6 +39,7 @@ fn scene() -> ChunkMesh {
         revision: 1,
         opaque,
         translucent,
+        ..Default::default()
     }
 }
 
@@ -78,6 +77,7 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
     let frame = Frame {
         eye: Vec3::new(8., 10., -5.),
         forward: forward.normalize(),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],
@@ -241,7 +241,7 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
             key: [x, 0, 0],
             revision: 1,
             opaque,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }
     };
     for pack in [ShaderPack::builtin_low(), ShaderPack::builtin_high()] {
@@ -279,7 +279,7 @@ fn cloud_sheet_coarsens_while_no_sky_is_on_screen() {
             key: [0; 3],
             revision: 2,
             opaque: floor,
-            translucent: MeshPart::default(),
+            ..Default::default()
         }],
     );
     let sheet = |r: &mut Renderer| r.voxels().expect("区块").0.cloud_sheet_size();

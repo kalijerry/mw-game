@@ -102,7 +102,7 @@ fn ground() -> ChunkMesh {
             vertices: vertices.into(),
             indices: vec![0, 1, 2, 0, 2, 3],
         },
-        translucent: MeshPart::default(),
+        ..Default::default()
     }
 }
 
@@ -112,6 +112,7 @@ fn shot(r: &mut Renderer, name: &str) -> Vec<u8> {
     let frame = Frame {
         eye: Vec3::new(8., 4., -3.),
         forward: Vec3::new(0., -0.2, 1.).normalize(),
+        up: Vec3::Y,
         seconds: 1.,
         landscape: &[],
         structures: &[],
