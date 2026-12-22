@@ -94,7 +94,11 @@ impl StorageSite {
     /// 一座成形阵列的电网描述：每个能量口一个端子，首项是记存量的主口，其余共用它的存量。
     /// 主口取功率上限最大的口（并列取位置靠前者），整座阵列的充放上限就是它的上限。
     /// 没有真口或没有够档的单元时不入网。
-    fn describe(&self, world: &dyn BlockAccess, info: &Formed) -> Option<Vec<(BlockPos, SiteSpec)>> {
+    fn describe(
+        &self,
+        world: &dyn BlockAccess,
+        info: &Formed,
+    ) -> Option<Vec<(BlockPos, SiteSpec)>> {
         let parts: Vec<(BlockPos, Part)> = info
             .cells
             .iter()
