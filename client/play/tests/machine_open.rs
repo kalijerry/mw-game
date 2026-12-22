@@ -120,26 +120,26 @@ mod aim {
         g.frame_with(&FrameInput::default(), 0.016, &mut s);
         let ind = g.industry().unwrap();
         let recipe = ind.shop.recipes_at(at).remove(0);
-        let (need, made) = (recipe.inputs[0].0, recipe.outputs[0].0);
+        let (need, product) = (recipe.inputs[0].0, recipe.outputs[0].0);
         let need = mw_items::ItemId(need);
         s.inv.inv.set(0, Some(ItemStack::new(need, 5)));
 
-        let mut use_it = FrameInput {
+        let mut click = FrameInput {
             use_pressed: true,
             ..FrameInput::default()
         };
-        let out = g.frame_with(&use_it, 0.016, &mut s);
+        let out = g.frame_with(&click, 0.016, &mut s);
         assert_eq!(out.opened, None, "放料时不开窗口");
         assert_eq!(s.inv.held(), None);
 
         let ind = g.industry().unwrap();
-        ind.with_machine(at, |m| m.output.insert(made, 3));
-        use_it.movement.sneak = true;
-        let out = g.frame_with(&use_it, 0.016, &mut s);
+        ind.with_machine(at, |m| m.output.insert(product, 3));
+        click.movement.sneak = true;
+        let out = g.frame_with(&click, 0.016, &mut s);
         assert_eq!(out.opened, None);
         let got: u32 = (0..s.inv.inv.len())
             .filter_map(|i| s.inv.inv.get(i))
-            .filter(|x| x.item.0 == made)
+            .filter(|x| x.item.0 == product)
             .map(|x| x.count)
             .sum();
         assert_eq!(got, 3);
