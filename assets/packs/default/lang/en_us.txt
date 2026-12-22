@@ -1548,3 +1548,5 @@ play.face.in = in only
 play.face.out = out only
 play.face.closed = closed
 play.face.line = {side}: {mode}
+play.quick.upgraded = Upgraded in place, contents and settings kept
+play.arrow.preview = Wrench click: flow {side}

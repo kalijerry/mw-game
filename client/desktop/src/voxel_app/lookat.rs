@@ -44,10 +44,27 @@ impl Play {
             .game
             .look_drop(eye, dir, reach, expand)
             .or_else(|| self.game.look_info_held(out.target, expand, held))?;
+        let mut lines = info.lines;
+        if self.holding_flow_tool() {
+            // 放在标题下面，先看到这一下会怎样。
+            if let Some(hint) = self.game.arrow_preview(out.target) {
+                lines.insert(1.min(lines.len()), hint);
+            }
+        }
         Some(LookCard {
             icon: info.icon.map(ItemId),
-            lines: info.lines,
+            lines,
         })
+    }
+
+    fn holding_flow_tool(&mut self) -> bool {
+        #[cfg(feature = "factory")]
+        return self.vui.ui.with_survival(|s| {
+            let held = s.inv.held().map(|h| s.items.get(h.item));
+            held.is_some_and(|i| i.key == mw_play::ARROW_ITEM)
+        });
+        #[cfg(not(feature = "factory"))]
+        false
     }
 
     /// F7：开关准星信息面板，并记进设置。

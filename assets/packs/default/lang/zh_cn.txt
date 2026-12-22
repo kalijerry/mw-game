@@ -1548,3 +1548,5 @@ play.face.in = 只进
 play.face.out = 只出
 play.face.closed = 关闭
 play.face.line = {side}面{mode}
+play.quick.upgraded = 已原地换档，库存和设置保留
+play.arrow.preview = 扳手右键：流向{side}

@@ -177,6 +177,8 @@ mod structure_view;
 mod survival;
 #[cfg(feature = "factory")]
 mod tanks;
+#[cfg(feature = "factory")]
+mod upgrade;
 #[cfg(feature = "vault")]
 mod vault;
 #[cfg(feature = "vault")]
