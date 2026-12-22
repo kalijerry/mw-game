@@ -14,8 +14,6 @@ MW 正式版
 把同目录的 mw-mcp（Windows 为 mw-mcp.exe）登记为 MCP 服务，配置示例和工具清单见“开发者工具说明.md”。
 
 独立服务端：同目录附带 mw-network（Windows 为 mw-network.exe）。
-  联机开服：先在游戏里建一个世界并退出，再运行 mw-network host <世界目录> [--invite 邀请码] [--admin 账号名]，
-  朋友在标题页联机页填你的地址（端口默认 28080）、账号和密码，第一次点“注册”。
   快速自检：mw-network init-demo <目录> 生成最小演示存档与自签证书；
     使用 live 子命令并指定 --stop-file <停机标记路径> 可优雅停机并在安全边界落盘。
   运行日志写入 MW_LOG_DIR/logs/server.log（客户端为存档目录 logs/game.log），
