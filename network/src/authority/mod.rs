@@ -45,6 +45,7 @@ mod command_receipt;
 mod command_target;
 #[cfg(test)]
 mod command_tests;
+mod command_village;
 mod core_sample;
 mod death;
 mod death_commit;
@@ -80,6 +81,7 @@ mod exec_throw;
 mod exec_upgrade;
 mod exec_vault;
 mod exec_vehicle;
+mod exec_village;
 mod face_codec;
 mod factory;
 mod factory_look;
@@ -90,6 +92,7 @@ mod fishing;
 mod gate;
 mod grants;
 mod grants_policy;
+mod hamlets;
 mod handoff;
 #[cfg(test)]
 mod handoff_beat_tests;
