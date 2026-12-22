@@ -207,7 +207,7 @@ def pack_line():
         box(0, 3, 60, 192, 18, 82, "gray"), box(0, 18, 60, 192, 20, 62, "steel"), box(0, 18, 80, 192, 20, 82, "steel"),
         *cabinet(40, 3, 14, 112, 20, 52), *cabinet(128, 3, 14, 184, 20, 52),
         *[box(x, 3, z, x + 6, 84, z + 6, "white") for x in (20, 166) for z in (6, 84)],
-        box(20, 84, 6, 172, 90, 12, "white"), box(20, 84, 84, 172, 90, 90, "white"), box(22, 90, 8, 170, 92, 10, "cyan", glow=True),
+        box(20, 84, 6, 172, 92, 12, "white"), box(20, 84, 84, 172, 92, 90, "white"), box(22, 92, 8, 170, 94, 10, "cyan", glow=True),
         *console(4, 30, 14), box(2, 3, 14, 18, 26, 24, "gray"),
     ]
     for x, full in ((76, 3), (156, 5)):
@@ -219,7 +219,7 @@ def pack_line():
     reach = slide((0, 0, 1), curve(6, [(0, 38), (1, 38), (2.4, 0), (4, 0), (5.4, 38), (6, 38)], ease=True))
     along = slide((1, 0, 0), curve(6, [(0, 0), (1, 0), (2.4, 42), (4, 42), (5.4, 0), (6, 0)], ease=True))
     dip = slide((0, 1, 0), curve(6, [(0, 0), (.4, -26), (1, 0), (2.8, 0), (3.4, -24), (4, 0), (6, 0)], ease=True))
-    bridge = group([box(54, 90, 6, 66, 96, 90, "lamp_amber")], along)
+    bridge = group([box(54, 92, 6, 66, 96, 90, "lamp_amber")], along)
     head = group([box(52, 82, 26, 68, 90, 40, "graphite"), drum("y", (60, 0, 33), 2.4, (60, 82), "bright", sides=10),
                   box(54, 56, 27, 66, 60, 39, "gray"), box(56, 45, 28, 64, 56, 38, "steel", up="copper")], dip, along, reach)
     return rig((12, 6, 6), group(solids), belt, cells, bridge, head, lamp(186, 20, 20))
