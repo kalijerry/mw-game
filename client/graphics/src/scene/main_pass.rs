@@ -78,6 +78,7 @@ impl Renderer {
             size: images.render,
             eye_proj: view.eye_proj,
             eye: frame.eye,
+            origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
         };

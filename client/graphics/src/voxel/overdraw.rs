@@ -4,7 +4,6 @@
 //! 能量光束、远景和界面。镂空像素只数最前面那层实心面之前的，更靠后但画得更早的会漏掉，
 //! 所以树叶处是下限。最高档的冰实际分三遍画，这里只算一遍。开着遮挡剔除时仍按没剔除的数。
 use super::batch;
-use super::clear::pipelines::source;
 use super::pack::{ShaderPack, Tier};
 use super::parts::INSTANCES;
 use super::pipeline_set::{Layouts, VERTICES};
@@ -27,6 +26,12 @@ pub(crate) struct Counter {
     clear: RenderPipeline,
 }
 
+/// 计数管线的着色器：当前这套包后面接计数的片元。`dual` 见 [`ShaderPack::compiled`]。
+pub(super) fn source(pack: &ShaderPack, varying: &str, dual: bool) -> String {
+    let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
+    pack.compiled(dual) + &tail
+}
+
 /// 一条计数管线怎么画。
 struct Way<'a> {
     entries: (&'a str, &'a str),
@@ -44,10 +49,10 @@ impl Counter {
         } else {
             ("Out", "vs", "part_vs", "vs")
         };
-        let tail = include_str!("shaders/count.wgsl").replace("VARYING", varying);
+        let dual = device.features().contains(Features::DUAL_SOURCE_BLENDING);
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("peek count"),
-            source: ShaderSource::Wgsl((source(device, &pack.source) + &tail).into()),
+            source: ShaderSource::Wgsl(source(pack, varying, dual).into()),
         });
         let make = |way: Way<'_>| {
             let constants = [("holes", f64::from(u8::from(way.holes)))];

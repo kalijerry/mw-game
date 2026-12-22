@@ -3,6 +3,7 @@ const INTO_ICE = 0.7634; // 1 / 1.31
 const ICE_MIRROR = 0.018;
 const MOST_SHIFT = 0.045;  // 折射最多把后面的东西挪开画面的几成
 const ICE_DEEP = 3.5;      // 冰再厚，颜色也只深到这么多格
+const ICE_STEPS = 96;     // 在画面里找倒影走几步
 const ICE_ROUGH = 0.075; // 冰面反出的太阳有多散，α
 
 // 透过后剩下的，和自己发出的，都是线性亮度。
@@ -128,8 +129,9 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
     let open = smoothstep(0.1, 0.8, i.light.x);
     var mirrored_light = mix(around * 0.4, sky_mirror(r, 0.05), open * open);
     if shine > 0.03 && far < 160. {
-        let echo = screen_echo(i.near + i.normal * 0.02, r, 1.);
-        mirrored_light = mix(mirrored_light, echo.color, echo.seen);
+        // 几乎贴着面看时，一个像素里挤着好几格的倒影，找到的只是碎片。
+        let echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS);
+        mirrored_light = mix(mirrored_light, echo.color, echo.seen * smoothstep(0.03, 0.09, c));
     }
 
     // 光从背后那一面出去时，斜得厉害就全反射回来，看到的是冰里映着的四周。
@@ -152,7 +154,11 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, widt
         let side = select(select(vec3(0., 0., 1.), vec3(0., 1., 0.), off.y <= off.z), vec3(1., 0., 0.), off.x <= min(off.y, off.z));
         let square = 1. - dot(ray * side, ray * side);
         back = 0.65 * smoothstep(0.45, 0.75, square) * (1. - smoothstep(30., 90., far));
-        turned = mix(around * 0.4, sky_mirror(turn * (ray * (1. - 2. * side)), 0.15), open * open);
+        // 从底下看上去，顶面映的是水里或地上，没有天；底面挨着水，中间没有空气，几乎不反光。
+        let below = i.normal.y < -0.5;
+        let wet = side.y > 0.5 && ray.y < 0. && floor_at < leave_at + 0.3 / (max(-dir.y, 0.05) * stretch) + 0.02 * ahead;
+        back *= select(1., 0.3, below || wet);
+        turned = mix(around * 0.4, sky_mirror(turn * (ray * (1. - 2. * side)), 0.15), select(open * open, 0., below));
     }
 
     // 折射：拿挪过位置的后面换掉原来的后面。画面里原来的已经在那里，只能乘和加。

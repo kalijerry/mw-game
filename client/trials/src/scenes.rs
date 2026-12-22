@@ -27,7 +27,7 @@ pub(crate) fn id(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
     found.ok_or_else(|| format!("没有方块 {full}"))
 }
 
-fn fill(
+pub(crate) fn fill(
     game: &mut VoxelGame,
     xs: RangeInclusive<i32>,
     ys: RangeInclusive<i32>,
@@ -167,6 +167,29 @@ pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
     Ok(())
 }
 
+/// 展示世界的电池厂房，备好料正在出电池包。进场站在过道西头朝东看。
+pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
+    let hall = mw_showcase::running_hall::ALL
+        .into_iter()
+        .find(|s| s.id == "battery-hall")
+        .ok_or("缺少电池厂房样板")?;
+    let report = hall.build(game)?;
+    if report.failed() {
+        return Err(report.lines.join("\n"));
+    }
+    let o = hall.origin;
+    let aisle = BlockPos::new(o.x + 4, o.y + 1, o.z + 12);
+    mw_showcase::ctx::revive(game);
+    goto(game, aisle)?;
+    game.teleport(Vec3::new(
+        aisle.x as f32 + 0.5,
+        aisle.y as f32 + 0.05,
+        aisle.z as f32 + 0.5,
+    ));
+    settle(game, 5);
+    Ok(())
+}
+
 /// 正北 `gap` 格起摆一整块 `w`×`h`×`d` 的炸药，一根信号线接到玩家面前的拉杆，隔远处点燃。
 ///
 /// `gap` 按实测的坑半径留足，炸完玩家脚下还是实地。
@@ -194,4 +217,21 @@ pub(crate) fn blast_10k(game: &mut VoxelGame) -> Result<(), String> {
 /// 正好五万个炸药。
 pub(crate) fn blast_50k(game: &mut VoxelGame) -> Result<(), String> {
     pile(game, [50, 20, 50], 70)
+}
+
+/// 看插帧的陈列：由近到远几排东西，平移时近的移得快、远的移得慢，细栏杆最容易看出错。
+pub(crate) fn framegen(game: &mut VoxelGame) -> Result<(), String> {
+    const COLORS: [&str; 4] = ["brick", "planks", "stone", "glass"];
+    for (i, x) in (-32..=32).step_by(4).enumerate() {
+        let name = COLORS[i % COLORS.len()];
+        fill(game, x..=x, 1..=3 + (i as i32 % 3), -8..=-8, name)?;
+        fill(game, x + 1..=x + 2, 1..=8 + (i as i32 % 4), -20..=-19, name)?;
+    }
+    fill(game, -32..=32, 1..=1, -4..=-4, "fence_wood")?;
+    fill(game, -32..=32, 1..=12, -32..=-32, "stone")?;
+    stand(game, 0, 2)?;
+    let feet = Vec3::new(0.5, GROUND as f32 + 3., 2.5);
+    game.teleport(feet);
+    settle(game, 10);
+    Ok(())
 }
