@@ -252,12 +252,6 @@ pub use mw_actions::base::locks as lock_ops;
 pub use mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY};
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
-pub use mw_factory_host::{
-    filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
-    GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
-    TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
-};
-#[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
