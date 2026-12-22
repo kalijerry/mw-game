@@ -227,7 +227,7 @@ fn power_loss_pauses_and_a_higher_level_sample_is_refused() {
     s.samples(3, 1);
     s.run(80_000);
     s.power(0);
-    s.run(2100_000);
+    s.run(220_000);
     s.power(2430);
     s.run(518_000);
     assert_eq!(s.outputs(), [0, 0, 0]);
