@@ -1,0 +1,55 @@
+// 冰和玻璃上色的入口。次序见 voxel/clear.rs：水后面的一遍、水前面的一遍，每遍先远后近。
+// 透过去的光按颜色各留几成，要用双源混合；带记号的行在不支持的显卡上由 clear/pipelines.rs 去掉。
+struct Seen {
+    @location(0) @blend_src(0) add: vec4<f32>,
+    @location(0) @blend_src(1) left: vec4<f32>, // 双源
+}
+
+// 没有厚度的一片：贴图有多不透明就盖住多少。
+fn pane(i: Thick, shown: vec4<f32>, n: vec3<f32>) -> Slab {
+    let glows = (i.flags & EMISSIVE) != 0u;
+    let light = received(i.near + g.eye_time.xyz, n, vec4(i.light.xy, 0., 0.), i.light.z);
+    let c = albedo(shown.rgb) * max(light, vec3(select(0., 2.4, glows && on(FX_LAMP))));
+    return Slab(c * shown.a, vec3(1. - shown.a));
+}
+
+fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen {
+    let shown = tile_color(i.uv, i.tile);
+    let x = dpdx(i.near);
+    let y = dpdy(i.near);
+    let width = sqrt(max(length(cross(x, y)), 1e-10));
+    let mark = textureLoad(marks, vec2<i32>(i.clip.xy), 0);
+    let ahead = ahead_of(i.clip.z);
+    let slack = 0.01 + 0.002 * ahead;
+    if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
+    if (ahead < mark.r) != nearest { discard; }
+    let medium = medium_of(i.tile);
+    if medium > 0u && !front { discard; }
+
+    var s: Slab;
+    if medium > 0u {
+        s = ice_body(i, shown, media.items[medium], mark.r, width);
+    } else {
+        s = pane(i, shown, i.normal);
+    }
+    // 加载范围的边缘融进天空；后面的东西自己已经融过了。大环比地形融得晚，见 spaces.rs 的 CLEAR。
+    let hazy = i.near / max(space.ring.z, 1.);
+    let veil = into_sky(vec3(0.), hazy);
+    let kept = 1. - smoothstep(g.range.x, g.range.y, length(hazy));
+    let add = s.add * kept + veil * (1. - s.left);
+    var o: Seen;
+    o.add = vec4(add, 1. - dot(s.left, vec3(0.2126, 0.7152, 0.0722)));
+    o.left = vec4(s.left, 1.); // 双源
+    return o;
+}
+
+@fragment fn thick_beyond_far(i: Thick, @builtin(front_facing) front: bool) -> Seen { return thick_seen(i, front, false, false); }
+@fragment fn thick_beyond_near(i: Thick, @builtin(front_facing) front: bool) -> Seen { return thick_seen(i, front, false, true); }
+@fragment fn thick_before_far(i: Thick, @builtin(front_facing) front: bool) -> Seen { return thick_seen(i, front, true, false); }
+@fragment fn thick_before_near(i: Thick, @builtin(front_facing) front: bool) -> Seen { return thick_seen(i, front, true, true); }
+
+// 冰面的天光和方块光，雾要用；深度由管线一起写。
+@fragment fn settle_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    if !front || medium_of(i.tile) == 0u { discard; }
+    return vec4(i.light.xy, 0., 0.);
+}

@@ -257,3 +257,34 @@ impl VoxelRenderer {
         pass.draw(0..3, 0..1);
     }
 }
+
+/// 全屏画一张云图或环境贴图。
+pub(super) fn cloud_pipeline(
+    device: &Device,
+    module: &ShaderModule,
+    layout: &PipelineLayout,
+    entry: &str,
+    format: TextureFormat,
+) -> RenderPipeline {
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("clouds"),
+        layout: Some(layout),
+        vertex: VertexState {
+            module,
+            entry_point: Some("sky_vs"),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(FragmentState {
+            module,
+            entry_point: Some(entry),
+            targets: &[Some(format.into())],
+            compilation_options: Default::default(),
+        }),
+        cache: None,
+        multiview_mask: None,
+    })
+}

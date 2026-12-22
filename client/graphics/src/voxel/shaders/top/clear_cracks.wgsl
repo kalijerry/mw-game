@@ -1,0 +1,140 @@
+// 冰里面的裂纹和气泡。裂纹是立在冰里的一片片薄面：地面划成不规则的小块，视线从一块走进
+// 另一块，就是穿过了一道裂纹。换块的地方才算，所以看到的是连续的面，不是一层层错开的线。
+const CRACK_STEPS = 14;
+const CRACK_DEEP = 2.4;   // 看进去多深
+const CRACK_FAR = 40.;    // 这么远以外只留平均的发白
+const BUBBLE_CELL = 0.34;
+
+struct Block {
+    id: vec2<i32>,
+    next: vec2<i32>,
+    gap: f32, // 离最近那条边的远近，正比于格数
+}
+
+// `p` 落在哪一小块里。
+fn block_at(p: vec2<f32>) -> Block {
+    let cell = vec2<i32>(floor(p));
+    let f = fract(p);
+    var b = Block(cell, cell, 0.);
+    var one = 9.;
+    var two = 9.;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let c = cell + vec2(x, y);
+            let seed = vec2(cell_hash(c), cell_hash(c + vec2(371, 113)));
+            let d = distance(vec2(f32(x), f32(y)) + 0.1 + 0.8 * seed, f);
+            if d < one {
+                two = one;
+                b.next = b.id;
+                one = d;
+                b.id = c;
+            } else if d < two {
+                two = d;
+                b.next = c;
+            }
+        }
+    }
+    b.gap = two - one;
+    return b;
+}
+
+// 连续的随机起伏，0 到 1。
+fn smooth_noise(p: vec2<f32>) -> f32 {
+    let c = vec2<i32>(floor(p));
+    let f = fract(p);
+    let s = f * f * (3. - 2. * f);
+    return mix(mix(cell_hash(c), cell_hash(c + vec2(1, 0)), s.x),
+        mix(cell_hash(c + vec2(0, 1)), cell_hash(c + vec2(1, 1)), s.x), s.y);
+}
+
+// 裂纹面微微弯着往下走。
+fn crack_plan(p: vec3<f32>, size: f32) -> vec2<f32> {
+    let bend = vec2(sin(p.y * 1.3 + p.z * 0.7), cos(p.y * 1.1 + p.x * 0.8)) * 0.05;
+    let ragged = vec2(smooth_noise(p.xz * 2.3), smooth_noise(p.zx * 2.3 + 17.)) * 0.07;
+    return (p.xz + bend + ragged) / size;
+}
+
+// 两块之间的裂纹有多明显：一半没裂开，其余深浅不一，往深处渐渐没了。
+fn crack_shown(a: vec2<i32>, b: vec2<i32>, p: vec3<f32>, deep: f32) -> f32 {
+    let pair = a + b;
+    let luck = cell_hash(pair * 3 + vec2(7, 59));
+    let long = 0.35 + 1.9 * cell_hash(pair * 5 + vec2(211, 23));
+    let streak = smooth_noise(vec2((p.x + p.z) * 5., p.y * 1.7));
+    return smoothstep(0.42, 0.75, luck) * (1. - smoothstep(0.1, 1., deep / long)) * (0.15 + 0.85 * streak);
+}
+
+struct Inner {
+    white: f32, // 裂纹和气泡朝眼睛散出来的份额，已扣掉路上的损失
+    left: f32,  // 后面的光还剩几成
+}
+
+// 从冰面 `start` 沿 `dir` 往里看 `path` 格。`fade` 是冰每格损失多少，`width` 是像素宽几格。
+fn inner_of(start: vec3<f32>, dir: vec3<f32>, path: f32, fade: f32, width: f32, away: f32, jitter: f32) -> Inner {
+    var o = Inner(0., 1.);
+    let seen = 1. - smoothstep(CRACK_FAR * 0.5, CRACK_FAR, away);
+    let reach = min(path, CRACK_DEEP);
+    if seen > 0. && reach > 0. {
+        for (var layer = 0; layer < 2; layer++) {
+            let size = select(0.85, 2.7, layer == 0);
+            let strength = select(0.05, 0.17, layer == 0) * seen;
+            var last = block_at(crack_plan(start, size));
+            // 冰面上露出来的裂口是一条亮线。
+            let line = (1. - smoothstep(0., 0.012 / size + width / size, last.gap)) * min(1., 0.02 / max(width, 1e-4));
+            let open = line * crack_shown(last.id, last.next, start, 0.) * strength * 4.;
+            o.white += o.left * open;
+            o.left *= 1. - open;
+            let steps = select(CRACK_STEPS / 2, CRACK_STEPS, layer == 0);
+            var before = 0.;
+            for (var k = 1; k <= steps + 1; k++) {
+                // 每个像素错开半步，相邻两步之间漏掉的小块才不会连成锯齿。
+                let x = min((f32(k) - 0.5 + jitter) / f32(steps), 1.);
+                let t = reach * x * mix(x, 1., 0.5);
+                let now = block_at(crack_plan(start + dir * t, size));
+                if any(now.id != last.id) {
+                    // 两头离边各多远，按比例找到穿过去的地方。
+                    let at = mix(before, t, last.gap / max(last.gap + now.gap, 1e-4));
+                    let p = start + dir * at;
+                    let veil = crack_shown(last.id, now.id, p, at) * strength;
+                    o.white += o.left * veil * exp(-fade * at);
+                    o.left *= 1. - veil;
+                }
+                last = now;
+                before = t;
+            }
+        }
+        let foam = bubbles(start, dir, reach, fade, width) * seen;
+        o.white += o.left * foam;
+        o.left *= 1. - foam;
+    }
+    let haze = 0.05 * (1. - seen) * min(path, 1.);
+    o.white += haze;
+    o.left *= 1. - haze;
+    return o;
+}
+
+// 一串串小气泡：每个小格子里最多一个，看视线从它旁边多近擦过。
+fn bubbles(start: vec3<f32>, dir: vec3<f32>, reach: f32, fade: f32, width: f32) -> f32 {
+    var sum = 0.;
+    for (var k = 0; k < 6; k++) {
+        let t = (f32(k) + 0.5) * BUBBLE_CELL * 0.8;
+        if t > reach { break; }
+        let cell = floor((start + dir * t) / BUBBLE_CELL);
+        let c = vec2<i32>(cell.xz);
+        // 气泡往上冒时冻住，同一列里常常连着好几个。
+        if cell_hash(c + vec2(19, 401)) < 0.88 { continue; }
+        let id = c * 7 + vec2(i32(cell.y) * 13, i32(cell.y) * 29);
+        let luck = cell_hash(id);
+        if luck < 0.3 { continue; }
+        let size = 0.010 + 0.026 * luck * luck;
+        let centre = (cell + 0.25 + 0.5 * vec3(cell_hash(c), cell_hash(id + vec2(3, 5)), cell_hash(c + vec2(41, 7)))) * BUBBLE_CELL;
+        let to = centre - start;
+        let along = dot(to, dir);
+        let miss = length(to - dir * along);
+        // 气泡边上全反射，中间透亮。
+        let edge = max(width, 0.002);
+        let disc = 1. - smoothstep(size - edge, size + edge, miss);
+        let rim = 0.35 + 0.65 * smoothstep(0.4, 0.95, miss / size);
+        sum += disc * rim * step(0., along) * step(along, reach) * exp(-fade * along) * min(1., size / edge);
+    }
+    return min(sum * 0.7, 0.8);
+}

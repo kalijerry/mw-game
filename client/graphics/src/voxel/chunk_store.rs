@@ -111,6 +111,7 @@ impl VoxelRenderer {
                 &m.translucent,
                 layers,
             ),
+            sheets: self.water.liquids.sort(&m.translucent, layers),
             lamps: m.lamps.clone(),
         }
     }

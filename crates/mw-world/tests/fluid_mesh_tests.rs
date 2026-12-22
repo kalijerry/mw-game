@@ -162,3 +162,35 @@ fn water_beside_a_coarse_chunk_has_no_wall_unless_it_really_ends_there() {
     assert_eq!(walls(stone), [0; 2]);
     assert_eq!(walls(AIR), [16 * 4; 2]);
 }
+
+#[test]
+fn water_under_a_clear_block_reaches_it_and_leaves_no_gap_beside_open_water() {
+    let (mut r, src, _) = reg();
+    let ice = BlockDef {
+        translucent: true,
+        opaque: false,
+        ..BlockDef::solid("base:ice", 2)
+    };
+    let ice = r.register(ice).unwrap();
+    let mut w = world();
+    w.set_block(BlockPos::new(3, 3, 3), src);
+    w.set_block(BlockPos::new(4, 3, 3), src);
+    w.set_block(BlockPos::new(3, 4, 3), ice);
+    for m in [&FaceCullMesher as &dyn ChunkMesher, &GreedyMesher] {
+        let out = mesh(m, &w, &r).translucent;
+        let water = || out.vertices.iter().filter(|v| v.texture == 10);
+        // 压着的顶面贴着冰，不当液面画；露天那格照旧。
+        let covered =
+            |v: &&Vertex| v.face == 2 && v.pos[0] <= 4. && v.flags & FLAG_LIQUID_SURFACE == 0;
+        let tops: Vec<_> = water().filter(covered).filter(|v| v.pos[1] == 4.).collect();
+        // 顶面四个角，加上那一小条的上沿两个。
+        assert_eq!(tops.len(), 6);
+        let open = water().filter(|v| v.flags & FLAG_LIQUID_SURFACE != 0);
+        assert_eq!(open.count(), 4);
+        // 两格之间只补露出来的一小条。
+        let step: Vec<_> = water()
+            .filter(|v| v.pos[0] == 4. && v.pos[1] > 3. && v.pos[1] < 3.8)
+            .collect();
+        assert_eq!(step.len(), 2);
+    }
+}

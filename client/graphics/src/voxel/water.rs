@@ -1,8 +1,9 @@
 //! 最高档的水面通道：画水之前把颜色和深度各复制一份，水读着它们算折射、吸收和倒影，
 //! 合成好再写回去，并写下水面自己的深度。着色器在 `shaders/top/water.wgsl`。
 //!
-//! 玻璃画两遍：水之前画全部，折射里才看得到水下的玻璃；水之后只补画挡在水前面的。
+//! 冰和玻璃分两次画，水后面的在水之前，水前面的在水之后，见 `clear.rs`。
 use super::batch;
+use super::clear::Side;
 use super::effects::Effects;
 use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
@@ -32,13 +33,13 @@ mod turned;
 mod waves;
 
 /// 画水之前的颜色和深度。
-struct Behind {
-    color: Texture,
-    depth: Texture,
+pub(super) struct Behind {
+    pub color: Texture,
+    pub depth: Texture,
 }
 
 impl Behind {
-    fn new(device: &Device, color: &Texture, depth: &Texture) -> Self {
+    pub fn new(device: &Device, color: &Texture, depth: &Texture) -> Self {
         let like = |label, of: &Texture| {
             let output = Output {
                 format: of.format(),
@@ -53,11 +54,11 @@ impl Behind {
         }
     }
 
-    fn fits(&self, color: &Texture) -> bool {
+    pub fn fits(&self, color: &Texture) -> bool {
         self.color.size() == color.size() && self.color.format() == color.format()
     }
 
-    fn copy(&self, encoder: &mut CommandEncoder, color: &Texture, depth: &Texture) {
+    pub fn copy(&self, encoder: &mut CommandEncoder, color: &Texture, depth: &Texture) {
         for (from, to) in [(color, &self.color), (depth, &self.depth)] {
             encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), from.size());
         }
@@ -87,7 +88,7 @@ pub(super) struct Water {
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
-    /// 画水时、补画玻璃时各用一组；画水时不能读正在写的深度。
+    /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
 }
 
@@ -154,22 +155,16 @@ impl VoxelRenderer {
         self.water.live = Some(water);
     }
 
-    fn draw_translucent(
-        &self,
-        pass: &mut RenderPass<'_>,
-        pipeline: &RenderPipeline,
-        water: &Water,
-        which: usize,
-    ) {
+    fn draw_surface(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline, water: &Water) {
         self.bind(pass, pipeline);
-        pass.set_bind_group(2, &water.groups[which], &[]);
+        pass.set_bind_group(2, &water.groups[0], &[]);
         batch::record_plan(
             pass,
             &self.translucent_arena,
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
-        self.record_wet_spaces(pass, which);
+        self.record_wet_spaces(pass);
     }
 
     fn any_translucent(&self) -> bool {
@@ -185,8 +180,8 @@ impl VoxelRenderer {
         ready.filter(|_| any)
     }
 
-    /// 天空，以及水面之前的那遍玻璃。画在带天空查询的通道里。
-    pub(crate) fn draw_sky_and_glass(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+    /// 天空，画在带天空查询的通道里。
+    pub(crate) fn draw_heavens(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
         }
@@ -194,18 +189,9 @@ impl VoxelRenderer {
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
         }
-        if let Some((water, p)) = self.wet() {
-            if let Some(t) = timer {
-                t.open(pass);
-            }
-            self.draw_translucent(pass, &p.first, water, 0);
-            if let Some(t) = timer {
-                t.mark_pass(pass, "glass");
-            }
-        }
     }
 
-    /// 水面、水前面的玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
+    /// 水面和它前后的冰与玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn draw_water(
         &self,
         encoder: &mut CommandEncoder,
@@ -256,11 +242,12 @@ impl VoxelRenderer {
                     t.close(&mut pass);
                 }
             };
+        self.draw_clear(encoder, [color, depth], Side::BehindWater, timer);
         if let Some((water, p)) = wet {
             water.behind.copy(encoder, color, depth);
             begin(encoder, true, &|pass| {
                 water.probe.around(pass, |pass| {
-                    self.draw_translucent(pass, &p.surface, water, 0);
+                    self.draw_surface(pass, &p.surface, water);
                 });
             });
             water.probe.resolve(encoder);
@@ -268,10 +255,11 @@ impl VoxelRenderer {
                 t.mark(encoder, "water");
             }
         }
+        if self.sheets().wet {
+            self.draw_clear(encoder, [color, depth], Side::BeforeWater, timer);
+        }
+        self.settle_clear(encoder, depth);
         begin(encoder, false, &|pass| {
-            if let Some((water, p)) = wet {
-                self.draw_translucent(pass, &p.last, water, 1);
-            }
             self.draw_energy(pass);
             self.draw_rain(pass);
         });

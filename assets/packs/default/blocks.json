@@ -15280,6 +15280,10 @@
       "faces": {
         "all": "ice"
       },
+      "inside": {
+        "cloudy": 0.2,
+        "tint": "#cfeaf6"
+      },
       "model": "faces",
       "render": "translucent"
     },
