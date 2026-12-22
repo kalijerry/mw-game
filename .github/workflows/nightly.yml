@@ -70,6 +70,34 @@ jobs:
             git log -n 15 --pretty='- %h %s' -- client crates apps assets network
           } > notes.md
           bash tools/nightly/release.sh stage "$STAGING_TAG" "$GITHUB_SHA"
+  wiki:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    name: 物品与配方百科
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          rustup default 1.92.0
+      - name: 生成静态百科（纯静态，浏览器直接打开 index.html）
+        run: |
+          d=mw-wiki
+          cargo run --release --locked -p mw-wiki -- "$d"
+          zip -qr "$d.zip" "$d"
+          echo "asset=$d.zip" >> "$GITHUB_ENV"
+      - name: 上传到本次草稿（独立文件）
+        if: needs.prepare.outputs.publish == 'true'
+        run: gh release upload "$STAGING_TAG" "$asset" --clobber
+
   build:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
