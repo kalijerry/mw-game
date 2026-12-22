@@ -35,7 +35,7 @@ use device::Screen;
 pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
-pub use memory::{GpuMemory, MemoryUse, PageUse};
+pub use memory::{GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
@@ -43,7 +43,7 @@ pub use room::top_bytes;
 pub use stage::Quality;
 use std::path::Path;
 use std::time::{Duration, Instant};
-pub use upscale::{xess_installed, Method as UpscaleMethod};
+pub use upscale::{xess_installed, Guides, Method as UpscaleMethod};
 pub use voxel::VoxelStats;
 use wgpu::*;
 
