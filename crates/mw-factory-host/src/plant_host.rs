@@ -5,6 +5,7 @@ use mw_mod_plant::{HallView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
+use crate::plants::REACTOR_HALL;
 use crate::FactoryState;
 
 impl FactoryState {
@@ -13,6 +14,9 @@ impl FactoryState {
         let gone = self
             .plant
             .on_events(&mut self.industry.shop.factory, world, events);
+        let halls = &self.plant.site;
+        self.powerplants
+            .update_shelter(|pos| halls.qualifies(pos, REACTOR_HALL));
         gone.into_iter()
             .map(|(pos, stock)| {
                 let mut out = Dropped {
@@ -43,16 +47,23 @@ impl FactoryState {
         self.plant.site.hall_at(pos)
     }
 
-    /// 厂房缺料停工时缺的那种料：稳定键与是否流体。
+    /// 厂房里 `pos` 这台设备在不在干活；不是厂内设备为 `None`。画面用。
+    pub fn plant_device_running(&self, pos: BlockPos) -> Option<bool> {
+        self.plant.site.device_running(pos)
+    }
+
+    /// 厂房缺料或堵货停工时是哪种料：稳定键与是否流体。
     pub fn plant_short(&self, view: &HallView) -> Option<(String, bool)> {
-        match view.stall? {
-            Stall::Input(Res::Item(id)) => {
+        let (Stall::Input(res) | Stall::Output(res)) = view.stall? else {
+            return None;
+        };
+        match res {
+            Res::Item(id) => {
                 let items = self.industry.items();
                 let known = (id as usize) < items.len();
                 known.then(|| (items.get(mw_items::ItemId(id)).key.clone(), false))
             }
-            Stall::Input(Res::Fluid(id)) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
-            _ => None,
+            Res::Fluid(id) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
         }
     }
 }

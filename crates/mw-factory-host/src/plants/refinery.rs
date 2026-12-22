@@ -14,16 +14,8 @@ const CELLS_PER_FAN: u64 = 300;
 
 /// 各行共有的部分：四档设备，一种方块一种配方。
 const STEP: Step = Step {
-    block: "",
-    recipe: 1,
     tier: 4,
-    inputs: &[],
-    fluids_in: &[],
-    outputs: &[],
-    fluids_out: &[],
-    ms: 0,
-    power: 0,
-    graded: false,
+    ..Step::EMPTY
 };
 
 pub(super) const PLANT: Plant = Plant {
