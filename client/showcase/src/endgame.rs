@@ -98,7 +98,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         stock(ind, &cell(), at);
         // 别的分区推进很久时缓冲会堆满 64 而停产，先取空再看有没有新出的。
         if let Some(item) = ind.items().id(ITEM) {
-            ind.with_machine(at, |m| m.output.extract(item.0, u32::MAX));
+            ind.with_machine(at, |mach| mach.output.extract(item.0, u32::MAX));
         }
     }
     advance_ms(game, ONE_PARTICLE_MS);
