@@ -35,6 +35,8 @@ pub struct ShardReport {
     pub farm_recipes: usize,
     /// 充电垫的暂定配方数（空电池充成满电池），见 `charge_recipes`。
     pub charge_recipes: usize,
+    /// 手持工具的暂定配方数，见 `tool_recipes`。
+    pub tool_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。

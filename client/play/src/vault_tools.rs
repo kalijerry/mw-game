@@ -1,12 +1,12 @@
-//! 库网工具在世界里的用法：线路扳手、网络检测仪、矿脉罗盘、晶体切割刀。
+//! 库网工具在世界里的用法：线路扳手、染色器、网络检测仪、矿脉罗盘、晶体切割刀。
 //!
-//! 都是手持工具右键方块触发，返回要给玩家的提示。染色器、记忆卡、熵变臂、压缩炮和充能手杖
+//! 都是手持工具右键方块触发，返回要给玩家的提示。记忆卡、熵变臂、压缩炮和充能手杖
 //! 的行为还没做。
 
 use crate::production::Frame;
 use crate::survival::{Mode, Survival};
 use mw_vault::channels::Verdict;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, AIR};
 
 /// 矿脉罗盘的搜索半径。
 const COMPASS_RADIUS: i32 = 24;
@@ -17,6 +17,28 @@ const CRYSTALS: [&str; 3] = [
     "base:vault_crystal_ribbed",
     "base:vault_crystal_chiseled",
 ];
+
+/// 点中处相对方块中心偏得最多的方向。点在连接臂的侧面时也能认出是哪一臂。
+fn side_of(d: glam::Vec3) -> Face {
+    let a = d.abs();
+    if a.x >= a.y && a.x >= a.z {
+        if d.x >= 0.0 {
+            Face::PosX
+        } else {
+            Face::NegX
+        }
+    } else if a.y >= a.z {
+        if d.y >= 0.0 {
+            Face::PosY
+        } else {
+            Face::NegY
+        }
+    } else if d.z >= 0.0 {
+        Face::PosZ
+    } else {
+        Face::NegZ
+    }
+}
 
 fn verdict_text(v: &Verdict) -> String {
     match v {
@@ -34,15 +56,16 @@ impl Frame<'_> {
     /// 手持库网工具右键 `at`。不相干时返回 `None`。
     pub(crate) fn tool_round(
         &mut self,
-        vault: &crate::VaultNet,
+        vault: &mut crate::VaultNet,
         s: &mut Survival<'_>,
         at: BlockPos,
     ) -> Option<String> {
         let key = s.items.get(s.inv.held()?.item).key.clone();
         match key.as_str() {
             "vault_tool_probe" => Some(Self::probe(vault, at)),
-            "vault_tool_wrench" => self.wrench(s, at),
+            "vault_tool_wrench" => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
             "vault_tool_cutter" => self.cut(at),
+            "vault_tool_painter" => self.paint(at),
             "vault_tool_compass" => Some(self.compass()),
             _ => None,
         }
@@ -88,6 +111,25 @@ impl Frame<'_> {
         ))
     }
 
+    /// 扳手右键线缆：断开或接回点到的那一面。潜行时不处理，照常拆下。
+    fn toggle_face(&mut self, vault: &mut crate::VaultNet, at: BlockPos) -> Option<String> {
+        if self.player.body.crouching {
+            return None;
+        }
+        let hit = self.target?;
+        let point = self.eye + self.player.look.direction() * hit.distance;
+        let centre = glam::Vec3::new(at.x as f32, at.y as f32, at.z as f32) + 0.5;
+        let cut = vault.toggle_cut(at, side_of(point - centre))?;
+        vault.sync_cuts(self.streamer.world_mut());
+        self.streamer.mark_interactive(at);
+        let key = if cut {
+            "play.vault.wrench.cut"
+        } else {
+            "play.vault.wrench.joined"
+        };
+        Some(crate::i18n::tr(key))
+    }
+
     /// 拆下库网方块收进背包。背包放不下就不拆。
     fn wrench(&mut self, s: &mut Survival<'_>, at: BlockPos) -> Option<String> {
         let name = self.name_at(at)?;
@@ -119,6 +161,24 @@ impl Frame<'_> {
             .set_block_with(at, next, self.registry);
         self.streamer.mark_interactive(at);
         Some(crate::i18n::tr("play.vault.cutter.done"))
+    }
+
+    /// 染色器右键线缆：换成下一种颜色，最后一种之后回到没染色。
+    fn paint(&mut self, at: BlockPos) -> Option<String> {
+        use mw_vault::channels::{line_color, LINE_COLORS};
+        let name = self.name_at(at)?;
+        let (base, color) = line_color(&name)?;
+        let next = usize::from(color + 1) % (LINE_COLORS.len() + 1);
+        let (block, shade) = match next.checked_sub(1) {
+            Some(i) => (format!("{base}_{}", LINE_COLORS[i]), LINE_COLORS[i]),
+            None => (base.to_owned(), "none"),
+        };
+        let block = self.registry.lookup(&block)?;
+        self.streamer
+            .world_mut()
+            .set_block_with(at, block, self.registry);
+        self.streamer.mark_interactive(at);
+        Some(crate::i18n::tr(&format!("play.vault.paint.{shade}")))
     }
 
     /// 在玩家周围找最近的共鸣矿，只看已加载的区块。

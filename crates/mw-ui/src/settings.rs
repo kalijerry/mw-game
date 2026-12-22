@@ -3,8 +3,12 @@
 pub mod audio;
 mod control;
 mod fields;
+mod shaders;
+mod upscale;
 
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use shaders::ShaderTier;
+pub use upscale::UpscaleSettings;
 
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +52,10 @@ pub struct Settings {
     pub master_volume: f32,
     /// 是否开启垂直同步。
     pub vsync: bool,
+    /// 光影档位。
+    pub shaders: ShaderTier,
+    /// 渲染比例与超分。
+    pub upscale: UpscaleSettings,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     /// 是否在左上角显示帧率。
@@ -69,6 +77,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 轮盘各格的动作 id，空串为空格。
+    #[serde(default = "crate::quick::default_wheel")]
+    pub wheel: Vec<String>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -96,6 +107,8 @@ impl Default for Settings {
             gui_scale: 0.0,
             master_volume: 0.8,
             vsync: true,
+            shaders: ShaderTier::default(),
+            upscale: UpscaleSettings::default(),
             fps_cap: 0,
             show_fps: false,
             look_panel: true,
@@ -105,6 +118,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
+            wheel: crate::quick::default_wheel(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
@@ -133,6 +147,7 @@ impl Settings {
         self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
+        self.upscale = self.upscale.clamped();
         self.output_device = self
             .output_device
             .map(|d| d.trim().to_owned())

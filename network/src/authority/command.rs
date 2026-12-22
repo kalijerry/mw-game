@@ -76,6 +76,11 @@ pub enum AuthorityCommand {
         /// 被攻击生物的编号。
         actor_id: u64,
     },
+    /// 用手持物喂工作犬（选装战斗包）。手持物、触达与进度都由服务端判定。
+    FeedHound {
+        /// 工作犬的生物编号。
+        actor_id: u64,
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -104,6 +109,11 @@ pub enum AuthorityCommand {
         lower: [i32; 3],
         /// 客户端预期的目标区块修订，0 表示不核对。
         expect_chunk_rev: u64,
+    },
+    /// 右键状态方块（开合、转导线、凿裂纹面）：钥匙、镐与门洞内的人都取服务端权威状态。
+    Interact {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
     },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
@@ -178,13 +188,16 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
-            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
+            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
+                chunk_of_block(pos)
+            }
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::Use { pos, .. }
@@ -214,14 +227,17 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Intent { .. } => None,
-            Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
-            Self::PlaceBlock { .. }
+            Self::Door { .. }
+            | Self::Sleep { .. }
+            | Self::Interact { .. }
+            | Self::PlaceBlock { .. }
             | Self::Break { .. }
             | Self::Use { .. }
             | Self::Factory { .. }

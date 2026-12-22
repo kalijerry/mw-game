@@ -204,3 +204,55 @@ fn using_a_card_only_asks_the_server_to_toggle_its_vacuum() {
         .is_err());
     assert!(game.chest_at(at).is_none());
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn using_a_cutter_on_a_cable_only_asks_the_server() {
+    let mut game = remote();
+    let at = BlockPos::new(2, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(
+        at.local(),
+        game.registry.lookup("base:cable_t0").expect("电缆方块"),
+    );
+    game.apply_remote_chunk(at.chunk(), chunk);
+    let items = game.chests().items().clone();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let cutter = items.id("cable_cutter").unwrap();
+    inv.inv.set(0, Some(ItemStack::new(cutter, 1)));
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let hit = Some(mw_player::Hit {
+        cell: IVec3::new(2, 3, 3),
+        normal: IVec3::Y,
+        distance: 1.0,
+    });
+    assert!(!game.pick_remote_tool(false, hit, Some(&s)));
+    assert!(game.pick_remote_tool(true, hit, Some(&s)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::ToolUse { pos: [2, 3, 3] }]
+    );
+    assert_eq!(game.block(at), game.registry.lookup("base:cable_t0"));
+}
+
+#[test]
+#[cfg(feature = "factory")]
+fn right_click_on_a_state_block_asks_the_server_and_changes_nothing_locally() {
+    let mut game = remote();
+    let gate = game.registry.lookup("base:door_wood").unwrap();
+    let at = BlockPos::new(4, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), gate);
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    assert!(game.pick_remote_use(use_at(at)));
+    assert_eq!(
+        game.remote_use_cmds(),
+        [RemoteCmd::Interact { pos: [4, 3, 3] }]
+    );
+    assert_eq!(game.block(at), Some(gate), "不预测开合");
+}

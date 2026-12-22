@@ -67,6 +67,20 @@ pub enum LineKind {
     Trunk,
 }
 
+/// 染色线缆的颜色，方块名后缀。颜色编号是下标加一，0 表示没染色。
+pub const LINE_COLORS: [&str; 6] = ["red", "orange", "yellow", "green", "cyan", "blue"];
+
+/// 把线缆方块名（可带 `base:`）拆成没染色的本名和颜色编号。不是线缆返回 `None`。
+pub fn line_color(name: &str) -> Option<(&str, u8)> {
+    let dyed = LINE_COLORS.iter().zip(1u8..).find_map(|(c, i)| {
+        let base = name.strip_suffix(c)?.strip_suffix('_')?;
+        Some((base, i))
+    });
+    let (base, color) = dyed.unwrap_or((name, 0));
+    let short = base.strip_prefix("base:").unwrap_or(base);
+    matches!(short, "vault_line_light" | "vault_line_trunk").then_some((base, color))
+}
+
 /// 占 1 条通道的设备种类：终端、驱动器、外部存储接口、供料口、隔离口。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeviceKind {
@@ -83,6 +97,10 @@ pub struct Layout {
     pub lines: BTreeMap<Cell, LineKind>,
     pub cores: BTreeSet<Cell>,
     pub devices: BTreeMap<DeviceId, (DeviceKind, Cell)>,
+    /// 扳手断开的面：第 i 位依次为 +x、-x、+y、-y、+z、-z。任一侧断开就不通。
+    pub cuts: BTreeMap<Cell, u8>,
+    /// 染过色的线缆及颜色编号。两格颜色不同就不通；没染色的和什么都通。
+    pub colors: BTreeMap<Cell, u8>,
     pub rules: Rules,
 }
 
@@ -127,6 +145,23 @@ pub struct Allocation {
 }
 
 impl Layout {
+    /// `at` 周围接得通的格子。
+    pub fn around(&self, at: Cell) -> impl Iterator<Item = Cell> + '_ {
+        let cut = |c: &Cell| self.cuts.get(c).copied().unwrap_or(0);
+        let own = cut(&at);
+        let color = self.colors.get(&at).copied();
+        // `neighbors` 的第 i 个方向对应断面位 `i ^ 1`，对面那一侧对应位 `i`。
+        neighbors(at)
+            .into_iter()
+            .enumerate()
+            .filter(move |(i, n)| own & (1 << (i ^ 1)) == 0 && cut(n) & (1 << i) == 0)
+            .filter(move |(_, n)| match (color, self.colors.get(n)) {
+                (Some(a), Some(&b)) => a == b,
+                _ => true,
+            })
+            .map(|(_, n)| n)
+    }
+
     fn conducts(&self, c: &Cell) -> bool {
         self.lines.contains_key(c) || self.cores.contains(c)
     }
@@ -143,7 +178,7 @@ impl Layout {
             let mut comp = BTreeSet::from([start]);
             let mut stack = vec![start];
             while let Some(c) = stack.pop() {
-                for n in neighbors(c) {
+                for n in self.around(c) {
                     if self.conducts(&n) && comp.insert(n) {
                         label.insert(n, out.len());
                         stack.push(n);
@@ -170,11 +205,15 @@ impl Layout {
         let mut verdicts = BTreeMap::new();
         let (comps, labels) = self.components();
         // 设备夹在几张网之间时归先发现的那张。
-        let owner = |at: Cell| neighbors(at).iter().filter_map(|n| labels.get(n)).min();
+        let owner = |at: Cell| {
+            self.around(at)
+                .filter_map(|n| labels.get(&n).copied())
+                .min()
+        };
         let mut members: Vec<Vec<DeviceId>> = vec![Vec::new(); comps.len()];
         for (&id, &(_, at)) in &self.devices {
             match owner(at) {
-                Some(&i) => members[i].push(id),
+                Some(i) => members[i].push(id),
                 None => {
                     verdicts.insert(id, Verdict::Unreachable);
                 }
@@ -210,8 +249,7 @@ impl Layout {
         let (sources, full) = if small {
             // 小网以编号最小的设备为起点。
             let start = ids.first().map_or_else(BTreeSet::new, |id| {
-                neighbors(self.devices[id].1)
-                    .into_iter()
+                self.around(self.devices[id].1)
                     .filter(|n| comp.contains(n))
                     .collect()
             });
@@ -219,16 +257,15 @@ impl Layout {
         } else {
             (cores, Verdict::NoChannel)
         };
-        let dist = distances(comp, &sources);
+        let dist = distances(comp, &sources, |c| self.around(c));
         // 夹在两张网之间的小网起点可能连不上本网的某些格，按不可达处理。
         let mut order: Vec<(u32, DeviceId)> = ids
             .iter()
             .filter_map(|&id| {
-                let near = neighbors(self.devices[&id].1)
-                    .iter()
-                    .filter_map(|n| dist.get(n))
-                    .min()
-                    .copied();
+                let near = self
+                    .around(self.devices[&id].1)
+                    .filter_map(|n| dist.get(&n).copied())
+                    .min();
                 if near.is_none() {
                     out.insert(id, Verdict::Unreachable);
                 }

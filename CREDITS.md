@@ -8,6 +8,10 @@ mw-game 是独立项目，与这些项目及其作者没有隶属、授权或合
 
 作者名取自各项目自带的模组说明或项目页，查不到的不写。链接指向我们参考时用的仓库或项目页，其中不少是整合包团队维护的分支。如有错漏，请开 Issue 告诉我们。
 
+## 独立声明
+
+mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraft 没有关联，也未获其认可或授权。我们借鉴的是方块沙盒这类玩法，没有使用 Minecraft、其他模组或光影包的代码、贴图、模型、音效和字体。贴图和音效由本项目的脚本生成；第三方开源库和字体按各自的许可证使用。
+
 ## 整合包
 
 - [GT New Horizons](https://github.com/GTNewHorizons/GT-New-Horizons-Modpack)（GTNH 团队）：整体的长线进度、工业阶段划分和内容范围的主要参照
@@ -147,4 +151,5 @@ mw-game 是独立项目，与这些项目及其作者没有隶属、授权或合
 ## 随游戏分发的第三方内容
 
 - 中文字体是 Noto Sans SC 的子集，按 SIL 开放字体许可证 1.1 分发，说明与许可证全文见仓库的 `assets/fonts/`。
-- 程序用到的 Rust 开源库及其版本记录在仓库的 `Cargo.lock`，各库按自己的许可证发布。
+- 画面的时域超分使用 AMD FidelityFX Super Resolution 3 的算法与着色器，经 [wgpu-ffx](https://github.com/cwfitzgerald/wgpu-ffx) 库接入，按 MIT 许可证使用（wgpu-ffx 开发者；Advanced Micro Devices, Inc.）。
+- 程序用到的 Rust 开源库按各自的许可证发布，名单与许可证全文见游戏里本页的「开源许可证」，仓库里是 `THIRD_PARTY_LICENSES.txt`。

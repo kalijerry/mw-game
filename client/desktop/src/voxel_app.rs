@@ -15,21 +15,25 @@ use winit::{
 };
 
 mod binds;
+mod debug_hud;
 mod flow;
 mod flow_pad;
 mod gamepad;
 mod input;
+mod keymap_file;
 mod life;
 mod lookat;
 mod open;
 mod pacing;
 mod pick;
 mod players;
+mod quick;
 mod remote;
 mod remote_chat;
 mod remote_inv;
 mod remote_life;
 mod save;
+mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
@@ -50,6 +54,7 @@ struct Play {
     next_frame: Instant,
     display: snapshot::Display,
     present: String,
+    shaders: shaders::Shaders,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -68,8 +73,14 @@ struct Play {
     free: bool,
     ime: bool,
     sprint_tap: bool,
-    /// 物理左右 Ctrl 是否按下，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
-    ctrl: [bool; 2],
+    /// 准星指着的东西，交互菜单用。
+    looked_at: Option<quick::Looked>,
+    /// 扩展登记的动作与订阅。
+    extensions: mw_keymap::Extensions,
+    /// 交互菜单打开时指着的物品。
+    interact_item: Option<mw_items::ItemId>,
+    /// 按着的修饰键与按下时的翻译结果，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
+    input: binds::InputState,
     /// 输入法正在组字：这时的回车、方向键属于输入法，不能提交命令。
     preedit: bool,
     cursor: (f32, f32),
@@ -187,7 +198,7 @@ impl Play {
             })?;
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
         let priming = deferred && !displayed;
         if self
             .display
@@ -199,10 +210,12 @@ impl Play {
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
+        self.serve_keymap_request();
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);
         }
         // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
+        self.watch_quality();
         if !priming {
             timed("pace", || self.limit_rate());
         }
@@ -263,3 +276,4 @@ impl Play {
 }
 
 pub use shell::run;
+pub(crate) use status::hud_info;
