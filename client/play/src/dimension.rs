@@ -42,6 +42,8 @@ pub struct DimensionInstance {
     pub(crate) works: crate::works::Works,
     /// 有立体造型的机器，画面用。
     pub(crate) rigs: crate::rig_stands::RigStands,
+    /// 指挥视角的切面。
+    pub(crate) cut: crate::cutaway::Cut,
 }
 
 impl DimensionInstance {
@@ -71,9 +73,12 @@ impl DimensionInstance {
         let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
         let mesher = crate::water_tone::wrap(mesher, registry.as_ref(), seed);
         let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
+        let cut = crate::cutaway::Cut::default();
+        let mesher = cut.wrap(mesher);
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
+            cut,
             chest_pages: Default::default(),
             casting: crate::casting::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
@@ -111,6 +116,7 @@ impl DimensionInstance {
             spaces: Default::default(),
             works: Default::default(),
             rigs: Default::default(),
+            cut: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
