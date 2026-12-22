@@ -3243,6 +3243,10 @@
       "texture": "item/fishing_rod"
     },
     {
+      "key": "base:fission_rod_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:fission_rod_fresh",
       "texture": "item/iron_rod"
     },
@@ -4977,6 +4981,10 @@
     {
       "key": "base:ore_sulfur",
       "texture": "item/ore_sulfur"
+    },
+    {
+      "key": "base:ore_tungsten",
+      "texture": "item/ore_tungsten"
     },
     {
       "key": "base:organic_waste",
@@ -8417,6 +8425,30 @@
     {
       "key": "base:vehicle_hopper",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:vehicle_kit_airship",
+      "texture": "item/vehicle_kit_airship"
+    },
+    {
+      "key": "base:vehicle_kit_boat",
+      "texture": "item/vehicle_kit_boat"
+    },
+    {
+      "key": "base:vehicle_kit_car",
+      "texture": "item/vehicle_kit_car"
+    },
+    {
+      "key": "base:vehicle_kit_digger",
+      "texture": "item/vehicle_kit_digger"
+    },
+    {
+      "key": "base:vehicle_kit_plane",
+      "texture": "item/vehicle_kit_plane"
+    },
+    {
+      "key": "base:vehicle_kit_truck",
+      "texture": "item/vehicle_kit_truck"
     },
     {
       "key": "base:vehicle_rover_t2",

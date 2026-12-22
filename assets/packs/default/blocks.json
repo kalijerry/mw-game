@@ -13545,6 +13545,41 @@
       },
       "model": "faces"
     },
+    "base:fuel_basin_controller_t6": {
+      "faces": {
+        "down": "plant_controller_top",
+        "front": "plant_controller_front",
+        "side": "plant_controller_side",
+        "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:fuel_cell_controller_t3": {
       "emission": 0.35,
       "faces": {
@@ -18234,6 +18269,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_7": {
+      "faces": {
+        "all": "ore_root_7"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_8": {
+      "faces": {
+        "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_sulfur": {
       "faces": {
         "all": "ore_sulfur"
@@ -18243,6 +18298,12 @@
     "base:ore_tin": {
       "faces": {
         "all": "ore_tin"
+      },
+      "model": "faces"
+    },
+    "base:ore_tungsten": {
+      "faces": {
+        "all": "ore_tungsten"
       },
       "model": "faces"
     },
@@ -19748,6 +19809,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_refinery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_heat_copper",
+        "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_steel": {
       "emission": 0.35,
       "faces": {
@@ -20981,6 +21052,66 @@
     "base:reef_tundra_soil": {
       "faces": {
         "all": "reef_tundra_soil"
+      },
+      "model": "faces"
+    },
+    "base:refinery_atmos_tower_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_cracker_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_copper_t4",
+        "side": "tech_hull_control_flame_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_flare_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_glow_t4",
+        "side": "tech_hull_control_flame_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_polymerizer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_caster_steel_t4",
+        "side": "tech_hull_control_caster_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_reformer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_violet_t4",
+        "side": "tech_hull_control_press_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_vacuum_tower_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_violet_t4",
+        "side": "tech_hull_control_ore_violet_t4",
+        "up": "tech_hull_top_t4"
       },
       "model": "faces"
     },

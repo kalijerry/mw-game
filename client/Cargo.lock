@@ -1924,9 +1924,11 @@ dependencies = [
  "mw-ui",
  "mw-uipaint",
  "mw-world",
+ "pollster",
  "serde_json",
  "tempfile",
  "tokio",
+ "wgpu",
  "winit",
 ]
 
@@ -2837,6 +2839,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
+ "mw-voyage",
  "mw-world",
  "mw-worldgen",
 ]
@@ -2993,6 +2996,7 @@ dependencies = [
  "mw-runtime",
  "mw-scene",
  "mw-stream",
+ "mw-trace-model",
  "mw-world",
  "mw-worldgen",
 ]
@@ -3190,6 +3194,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-voyage"
+version = "0.2.0"
+dependencies = [
+ "mw-oredist",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-wear"

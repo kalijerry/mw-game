@@ -3,6 +3,7 @@
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::Way;
+use mw_items::{ItemId, ItemStack};
 use mw_player::FrameInput;
 use mw_world::BlockPos;
 
@@ -19,18 +20,68 @@ impl Bot {
         depth: u32,
     ) -> Result<(), Stuck> {
         let at = self.powered(station, depth)?;
-        self.choose(at, w)?;
+        // 上一批留下的成品和余料会占住格子，也会让这台机器做成别的东西。
+        self.collect(at)?;
+        self.unload(at)?;
+        self.choose(at, w, &w.inputs)?;
+        let mut fits = lots;
         for (k, c) in &w.inputs {
-            self.feed(at, k, c * lots)?;
+            fits = fits.min(self.feed(at, k, c * lots)? / c);
+        }
+        if fits == 0 {
+            self.unload(at)?;
+            return Err(format!("{} 放不下一份 {:?} 的料", self.name(at), w.how));
         }
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
-        let made = self.await_batch(at, w, lots, depth);
+        let made = self.await_batch(at, w, fits, depth);
         self.diary.doing = was;
         self.collect(at)?;
+        self.unload(at)?;
         made
     }
 
-    fn await_batch(&mut self, at: BlockPos, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
+    /// 开窗口把原料格里剩下的料拿回背包，每种算点一下。背包放不下的留在机器里。
+    pub(crate) fn unload(&mut self, at: BlockPos) -> Result<(), Stuck> {
+        let rest = self
+            .game
+            .industry()
+            .and_then(|i| i.read_machine(at, |unit| unit.input.items()))
+            .unwrap_or_default();
+        if rest.iter().all(|(_, n)| *n == 0) {
+            return Ok(());
+        }
+        self.tidy()?;
+        for (id, n) in rest {
+            let Some(ind) = self.game.industry() else {
+                return Err("没有工业".into());
+            };
+            let took = ind
+                .with_machine(at, |unit| unit.input.extract(id, n))
+                .unwrap_or(0);
+            if took == 0 {
+                continue;
+            }
+            let stack = ItemStack::new(ItemId(id), took);
+            if let Some(over) = self.inv.give(&self.items, stack) {
+                ind.with_machine(at, |unit| unit.input.insert(id, over.count));
+            }
+            self.diary.all.clicks += 1;
+        }
+        self.wait(0.5);
+        Ok(())
+    }
+
+    pub(crate) fn await_batch(
+        &mut self,
+        at: BlockPos,
+        w: &Way,
+        lots: u32,
+        depth: u32,
+    ) -> Result<(), Stuck> {
+        let product = self
+            .book
+            .product(w)
+            .and_then(|k| Some(self.items.id(&k)?.0));
         let most = w.secs * f64::from(lots) * PATIENCE + 30.0;
         let mut spent = 0.0;
         while spent < most {
@@ -40,7 +91,11 @@ impl Bot {
                 return Err("没有工业".into());
             };
             let made: u32 = ind
-                .read_machine(at, |unit| unit.output.items().iter().map(|(_, n)| *n).sum())
+                .read_machine(at, |unit| {
+                    let items = unit.output.items();
+                    let ours = items.iter().filter(|(id, _)| Some(*id) == product);
+                    ours.map(|(_, n)| *n).sum()
+                })
                 .unwrap_or(0);
             if made >= w.out * lots {
                 return Ok(());
@@ -57,9 +112,13 @@ impl Bot {
     }
 
     /// 把要做的配方点上。默认配方就对的不用点。
-    fn choose(&mut self, at: BlockPos, w: &Way) -> Result<(), Stuck> {
-        let ids: Vec<u32> = w
-            .inputs
+    pub(crate) fn choose(
+        &mut self,
+        at: BlockPos,
+        w: &Way,
+        inputs: &[(String, u32)],
+    ) -> Result<(), Stuck> {
+        let ids: Vec<u32> = inputs
             .iter()
             .filter_map(|(k, _)| Some(self.items.id(k)?.0))
             .collect();
@@ -86,15 +145,15 @@ impl Bot {
         Ok(())
     }
 
-    /// 手持原料右键放进去。
-    pub(crate) fn feed(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
+    /// 手持原料右键放进去，返回放进了几件。背包没有空格分不开时整叠放入，可能比 `n` 多。
+    pub(crate) fn feed(&mut self, at: BlockPos, key: &str, n: u32) -> Result<u32, Stuck> {
         let before = self.have(key);
         for _ in 0..12 {
-            if before - self.have(key) >= n {
-                return Ok(());
+            if before - self.have(key) >= n || self.have(key) == 0 {
+                break;
             }
             self.face(at)?;
-            self.hold(key)?;
+            self.hold_some(key, n - (before - self.have(key)))?;
             let had = self.have(key);
             self.tap(at, false)?;
             if self.have(key) == had {
@@ -103,12 +162,27 @@ impl Bot {
         }
         match before - self.have(key) {
             0 => Err(format!("{} 不收 {key}", self.name(at))),
-            _ => Ok(()),
+            put => Ok(put),
+        }
+    }
+
+    /// 手上恰好拿 `n` 件：整叠比这多就先分出一叠来，没有空格就拿整叠。
+    fn hold_some(&mut self, key: &str, n: u32) -> Result<(), Stuck> {
+        let slot = self.slot_of(key).ok_or_else(|| format!("手上没有 {key}"))?;
+        let has = self.inv.inv.get(slot).map_or(0, |s| s.count);
+        match self.empty_slot() {
+            Some(to) if has > n => {
+                self.click_slot(slot)?;
+                self.put(to, 5, n)?;
+                self.click_slot(slot)?;
+                self.hold_slot(to)
+            }
+            _ => self.hold_slot(slot),
         }
     }
 
     /// 空手潜行右键取成品，直到成品格空了。
-    fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn collect(&mut self, at: BlockPos) -> Result<(), Stuck> {
         self.tidy()?;
         for _ in 0..3 {
             self.face(at)?;
