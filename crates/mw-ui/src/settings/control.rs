@@ -62,6 +62,7 @@ impl Settings {
             Field::Vsync
                 | Field::Upscale
                 | Field::ShowFps
+                | Field::BushyLeaves
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevProbe
@@ -83,6 +84,7 @@ impl Settings {
             Field::Vsync => self.vsync = !self.vsync,
             Field::Upscale => self.upscale.temporal = !self.upscale.temporal,
             Field::ShowFps => self.show_fps = !self.show_fps,
+            Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
@@ -135,6 +137,7 @@ impl Settings {
                 i as f32 / (FPS_CAPS.len() - 1) as f32
             }
             Field::ShowFps => self.show_fps as u8 as f32,
+            Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
@@ -197,6 +200,7 @@ impl Settings {
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
             | Field::ShowFps
+            | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
@@ -258,6 +262,7 @@ impl Settings {
             Field::Vsync => on_off(self.vsync),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::ShowFps => on_off(self.show_fps),
+            Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
             Field::DevProbe => on_off(self.dev_probe),

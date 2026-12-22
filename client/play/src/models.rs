@@ -22,6 +22,11 @@ pub fn apply(
             _ => unknown.push(name.clone()),
         }
     }
+    for (name, finish) in &models.finishes {
+        if let Some(id) = registry.lookup(name) {
+            registry.update(id, |def| def.finish = *finish)?;
+        }
+    }
     Ok(unknown)
 }
 

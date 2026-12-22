@@ -1,8 +1,10 @@
 //! 网格化：把区块变成纯顶点数据，不含任何图形库类型。
 
 use crate::block::BlockRegistry;
+use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, Sampler};
+use crate::finish::MeshDetail;
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
@@ -12,6 +14,8 @@ pub const FLAG_WAVING: u8 = 1;
 pub const FLAG_LIQUID_SURFACE: u8 = 2;
 /// 顶点标志：自发光方块，不受环境明暗影响。
 pub const FLAG_EMISSIVE: u8 = 4;
+/// 顶点标志：叶簇这类不贴着方块面的贴片。`uv` 以整张贴图为 1，渲染器直接用，不按位置推算。
+pub const FLAG_CARD: u8 = 16;
 
 /// 顶点。位置为相对区块原点的局部坐标，渲染器用区块原点平移。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,13 +61,24 @@ pub struct ChunkMesh {
 
 /// 网格生成器接口，可换成合并面等实现而不影响调用方。
 pub trait ChunkMesher {
-    /// 生成 `chunk` 的网格。邻接区块未加载时按空气处理，加载后应重建。
+    /// 生成 `chunk` 的网格，附加画法按 `detail`。邻接区块未加载时按空气处理，加载后应重建。
+    fn mesh_detail(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+    ) -> ChunkMesh;
+
+    /// 不带附加画法的网格。
     fn mesh(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
-    ) -> ChunkMesh;
+    ) -> ChunkMesh {
+        self.mesh_detail(world, registry, chunk, MeshDetail::default())
+    }
 }
 
 /// 逐面剔除加环境遮蔽与平滑光照。只生成与透明方块或空气相邻的面，每格一个四边形。
@@ -71,14 +86,15 @@ pub trait ChunkMesher {
 pub struct FaceCullMesher;
 
 impl ChunkMesher for FaceCullMesher {
-    fn mesh(
+    fn mesh_detail(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
+        detail: MeshDetail,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler::new(world, registry, chunk);
+        let s = Sampler::new(world, registry, chunk).with_detail(detail);
         let origin = chunk.origin();
         for y in 0..CHUNK_SIZE {
             for z in 0..CHUNK_SIZE {
@@ -106,6 +122,9 @@ impl ChunkMesher for FaceCullMesher {
             }
         }
         mesh_special(&s, chunk, &mut out);
+        if detail.bushy_leaves {
+            mesh_bushy(&s, chunk, &mut out.opaque);
+        }
         out
     }
 }

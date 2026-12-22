@@ -21,6 +21,9 @@ pub mod flags {
     /// `u`/`v` are 1/32 block steps inside the cell (sub-block model boxes),
     /// not whole blocks; shaders divide by [`FINE_UV_STEPS`].
     pub const FINE_UV: u8 = 8;
+    /// A leaf card that does not lie on a block face. Lit as if facing up;
+    /// shaders may treat it as foliage (sway, light passing through).
+    pub const CARD: u8 = 16;
 }
 
 /// Steps per block of `u`/`v` when [`flags::FINE_UV`] is set.
