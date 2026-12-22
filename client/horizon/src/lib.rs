@@ -53,6 +53,8 @@ pub struct Inbox {
     pub near: f32,
     /// 海面高度，与近处画出来的水面相同。
     pub sea: f32,
+    /// 近处地形往下覆盖到的高度，再低的地面由远景画；没有值表示一直到底。
+    pub floor: Option<f32>,
     /// 雾起和雾满的距离，和近处地形一致。
     pub fog: [f32; 2],
     /// 画多远、多细。
@@ -140,7 +142,8 @@ impl Horizon {
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;
-                [reach, d.coarse.min(6) as f32, d.steps as f32, 0.]
+                let floor = inbox.floor.unwrap_or(-1e6);
+                [reach, d.coarse.min(6) as f32, d.steps as f32, floor]
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
