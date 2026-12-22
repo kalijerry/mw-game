@@ -81,7 +81,7 @@ pub(crate) fn fishing(
         .is_some_and(|h| survival.items.get(h.item).key == ROD_ITEM);
     let now = game.dim.simulation.now_ms();
     let feet = game.player().body.pos;
-    let cast = game.cast.take().filter(|c| {
+    let cast = game.utility.cast.take().filter(|c| {
         let at = glam::Vec3::new(c.water.x as f32, c.water.y as f32, c.water.z as f32);
         holding && is_water(game, c.water) && feet.distance(at) <= LINE_REACH
     });
@@ -99,7 +99,7 @@ pub(crate) fn fishing(
         let dir = game.player().look.direction().to_array();
         if let Some((water, true)) = first_fluid(game, eye, dir) {
             if is_water(game, water) {
-                game.cast = Some(Cast::new(game.seed(), water, now));
+                game.utility.cast = Some(Cast::new(game.seed(), water, now));
                 say(out, "play.fishing.cast");
             }
         }
@@ -119,7 +119,7 @@ pub(crate) fn fishing(
         cast.told = true;
         say(out, "play.fishing.bite");
     }
-    game.cast = Some(cast);
+    game.utility.cast = Some(cast);
 }
 
 fn reel_in(game: &mut VoxelGame, survival: &mut Survival<'_>, out: &mut FrameOutput) {

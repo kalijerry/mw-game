@@ -96,7 +96,7 @@ pub(super) fn open(
         let gen = catalog.create(&pin, meta.seed)?;
         #[cfg(feature = "factory")]
         let gen = crate::expedition::dress(gen, &pin.preset, registry)?;
-        let gen = crate::ruins::dress(gen, &pin.preset);
+        let gen = crate::openable::ruins::dress(gen, &pin.preset);
         let source = Arc::new(SavedSource::new(gen, store));
         let saving = Some(Saving {
             source: source.clone(),
@@ -158,7 +158,7 @@ pub(super) fn open(
                 .write(&mut meta);
                 let store =
                     DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
-                let gen = crate::ruins::dress(world.gen, preset);
+                let gen = crate::openable::ruins::dress(world.gen, preset);
                 let source = Arc::new(SavedSource::new(gen, store));
                 Ok((
                     source.clone() as Arc<dyn ChunkSource + Send + Sync>,
@@ -184,7 +184,10 @@ pub(super) fn open(
                 }
             }
         }
-        None => (Arc::new(crate::ruins::dress(world.gen, preset)), None),
+        None => (
+            Arc::new(crate::openable::ruins::dress(world.gen, preset)),
+            None,
+        ),
     };
     Ok(Opened {
         seed,

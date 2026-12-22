@@ -84,6 +84,7 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
             remote_edits: Some(Edits::default()),
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims: DimensionTable::new(),
@@ -103,7 +104,6 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             industry_pool: None,
             workers,
-            cast: None,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),
             life: Life::new(),
@@ -113,6 +113,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,

@@ -21,6 +21,7 @@ use std::sync::Arc;
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
     pub(crate) remote_edits: Option<crate::remote::Edits>,
+    pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
     /// 维度实例表。
@@ -46,7 +47,6 @@ pub struct VoxelGame {
     pub(crate) industry_pool: Option<mw_runtime::SimPool>,
     pub(crate) workers: mw_runtime::WorldWorkers,
     /// 存档钉选的生成器版本与预设。
-    pub(crate) cast: Option<crate::fishing::Cast>,
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
@@ -59,6 +59,7 @@ pub struct VoxelGame {
     #[cfg(feature = "factory")]
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>,
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
+    pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。
@@ -195,8 +196,8 @@ impl VoxelGame {
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         Self {
-            cast: None,
             remote_edits: None,
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims,
@@ -225,6 +226,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             copied_recipe: None,
             swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
@@ -293,8 +295,8 @@ impl VoxelGame {
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
+            crate::vehicles::boat_use(self, input, survival, &mut out);
         }
-        crate::fishing::fishing(self, input, survival, &mut out);
         out
     }
 }
