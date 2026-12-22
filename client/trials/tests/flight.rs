@@ -25,11 +25,24 @@ fn dbg_flight() {
     for (wait, hold) in [(0u32, 60u32), (3, 60), (5, 60), (8, 60), (99, 0), (5, 3)] {
         let copy = dir.with_extension("run");
         let _ = std::fs::remove_dir_all(&copy);
-        std::process::Command::new("cp").arg("-r").arg(&dir).arg(&copy).status().unwrap();
-        let cfg = StreamConfig { radius_h: 6, radius_v: 2, threads: 4, ..StreamConfig::default() };
+        std::process::Command::new("cp")
+            .arg("-r")
+            .arg(&dir)
+            .arg(&copy)
+            .status()
+            .unwrap();
+        let cfg = StreamConfig {
+            radius_h: 6,
+            radius_v: 2,
+            threads: 4,
+            ..StreamConfig::default()
+        };
         let mut game = VoxelGame::open_with(&Models::default(), Some(copy), 1, cfg).unwrap();
         mw_showcase::ctx::goto(&mut game, BlockPos::new(24, FLAT_SURFACE as i32 + 4, -18)).unwrap();
-        for _ in 0..200 { game.frame(&FrameInput::default(), 1.0 / 60.0); std::thread::sleep(std::time::Duration::from_millis(3)); }
+        for _ in 0..200 {
+            game.frame(&FrameInput::default(), 1.0 / 60.0);
+            std::thread::sleep(std::time::Duration::from_millis(3));
+        }
         let core = find_core(&game, 24, -18).expect("core");
         let key = game.launch_vehicle(core).unwrap();
         println!("== wait {wait}s hold {hold}s driving {:?}", game.driving());
@@ -42,10 +55,23 @@ fn dbg_flight() {
             game.frame(&i, 1.0 / 60.0);
             std::thread::sleep(std::time::Duration::from_millis(1));
             if f % 60 == 59 {
-                let Some(p) = game.vehicle_pose(key) else { println!("gone"); break };
-                let d = |a: [f64; 3], b: [f64; 3]| { (((a[0]-b[0]).powi(2)+(a[2]-b[2]).powi(2)).sqrt(), a[1]-b[1]) };
-                let (run, up) = d(p.at, start.at); let (v, _) = d(p.at, last.at);
-                println!("{}s 速度{v:.1} 距离{run:.0} 高{up:.1} 坐着{}", f / 60 + 1, game.driving().is_some());
+                let Some(p) = game.vehicle_pose(key) else {
+                    println!("gone");
+                    break;
+                };
+                let d = |a: [f64; 3], b: [f64; 3]| {
+                    (
+                        ((a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)).sqrt(),
+                        a[1] - b[1],
+                    )
+                };
+                let (run, up) = d(p.at, start.at);
+                let (v, _) = d(p.at, last.at);
+                println!(
+                    "{}s 速度{v:.1} 距离{run:.0} 高{up:.1} 坐着{}",
+                    f / 60 + 1,
+                    game.driving().is_some()
+                );
                 last = p;
             }
         }

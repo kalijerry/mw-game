@@ -8,6 +8,7 @@ use crate::pockets::{self, pocket, pocketed};
 use crate::survival::Survival;
 use mw_fleet::{Moved, Outcome, Place, PINNED};
 use mw_items::ItemStack;
+use mw_mod_drops::DROPS_ID;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 
@@ -57,16 +58,38 @@ fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item =
     })
 }
 
+fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
+    game.dim.spaces.yard.as_ref()?.fleet.core(key)
+}
+
 impl VoxelGame {
     /// 方块搬了家，里面的东西跟着搬。`turn` 是摆正时转过几个直角。
-    pub(super) fn move_cargo(&mut self, moved: &[Moved], turn: u8) {
+    ///
+    /// `idle` 是地上那些在车上要停工的方块：它们里面的东西拆出来放进口袋，停车时还给玩家。
+    pub(super) fn move_cargo(&mut self, moved: &[Moved], turn: u8, idle: &[BlockPos]) {
         let spot = |p: Place| match p {
             Place::World(p) => p,
             Place::Space(key, p) => pocket(key, p),
         };
-        let moves: Vec<_> = moved.iter().map(|m| (spot(m.from), spot(m.to))).collect();
+        let all: Vec<_> = moved.iter().map(|m| (spot(m.from), spot(m.to))).collect();
+        if let Some(state) = self.dim.simulation.edit(DROPS_ID) {
+            let boards = |m: &&(BlockPos, BlockPos)| pocketed(m.1).is_some();
+            state.settled.board(all.iter().filter(boards).copied());
+        }
+        // 停工的方块落地时已是一台空的，替它保管的东西留在口袋里，由 `return_strays` 归还。
+        let stays = |game: &Self, &(from, to): &(BlockPos, BlockPos)| {
+            let kept = pocketed(from).is_some() && !game.works_at(from);
+            idle.contains(&from) || kept && !game.window_block(to).is_some_and(|b| game.holds(b))
+        };
+        let moves: Vec<_> = all.into_iter().filter(|m| !stays(self, m)).collect();
+        self.dim.spaces.strays = true;
         self.rehome(&moves);
         self.haul_works(&moves, turn);
+    }
+
+    fn holds(&self, block: BlockId) -> bool {
+        let yard = self.dim.spaces.yard.as_ref();
+        yard.is_some_and(|y| y.cargo.holds(block))
     }
 
     fn rehome(&mut self, moves: &[(BlockPos, BlockPos)]) {
@@ -104,6 +127,11 @@ impl VoxelGame {
         } else if self.works_at(at) && self.registry.def(block).is_some_and(|d| d.usable) {
             Some(Opened::Machine(at))
         } else {
+            let idle = self.registry.def(block).is_some_and(|d| d.usable);
+            if idle && yard_core(self, key) != Some(cell) {
+                let note = crate::i18n::tr("play.vehicle.idle");
+                self.life.pending_notices.push(note);
+            }
             None
         };
         self.dim.spaces.opened = opened;
@@ -285,9 +313,9 @@ impl VoxelGame {
         let base = &self.dim.simulation.state().base;
         let feet = self.player.body.pos.to_array();
         for at in pockets::all(&base.chests, &base.furnaces) {
-            let block = self.window_block(at);
-            let yard = self.dim.spaces.yard.as_ref();
-            if !block.is_some_and(|b| yard.is_some_and(|y| y.cargo.holds(b))) {
+            // 方块还在车上的，东西归它保管；自己有窗口的机器例外，放在下面拿不到。
+            let kept = |b: BlockId| self.holds(b) || b != AIR && !self.works_at(at);
+            if !self.window_block(at).is_some_and(kept) {
                 self.spill(at, feet, Some(&mut *s));
             }
         }

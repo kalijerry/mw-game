@@ -4,7 +4,7 @@
 use crate::chests::{Chest, Chests, SharedChest};
 use crate::furnaces::{Furnace, Furnaces, SharedFurnace, FURNACE_SLOTS};
 pub(crate) use mw_fleet::{pocket, pocketed};
-use mw_items::ItemStack;
+use mw_items::{ItemId, ItemStack};
 use mw_world::{BlockId, BlockPos};
 use std::sync::{Arc, RwLock};
 
@@ -102,6 +102,23 @@ pub(crate) fn peek(chests: &Chests, furnaces: &Furnaces, at: BlockPos) -> Vec<It
     }
     out.retain(|s| s.count > 0);
     out
+}
+
+/// 往口袋里再放一些，按编号给出，一组放不下就分几组。
+pub(crate) fn stow(chests: &mut Chests, at: BlockPos, items: Vec<(u32, u32)>) {
+    let mut all = match chests.detach(at) {
+        Some(c) => std::mem::take(&mut c.write().unwrap_or_else(|e| e.into_inner()).slots),
+        None => Vec::new(),
+    };
+    for (item, mut left) in items {
+        let most = crate::dropped::max_stack_or(&chests.items, item).max(1);
+        while left > 0 {
+            let part = left.min(most);
+            all.push(Some(ItemStack::new(ItemId(item), part)));
+            left -= part;
+        }
+    }
+    keep(chests, at, all.into_iter().flatten().collect());
 }
 
 /// 把暂时没处放的东西留在口袋里。

@@ -20,7 +20,7 @@ impl VoxelGame {
             .fleet
             .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
-        self.move_cargo(&parked.moved, parked.turn);
+        self.move_cargo(&parked.moved, parked.turn, &[]);
         self.touch_works(key);
         self.lift_out();
         Ok(parked.core)

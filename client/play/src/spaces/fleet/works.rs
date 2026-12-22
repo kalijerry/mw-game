@@ -35,11 +35,6 @@ impl Works {
         }
     }
 
-    /// 能不能在载具上运转。
-    pub fn takes(&self, block: BlockId) -> bool {
-        self.rides.get(block.0 as usize).copied().unwrap_or(false)
-    }
-
     /// 这辆载具的方块可能变了。
     pub fn touch(&mut self, key: SpaceKey) {
         self.dirty.insert(key);

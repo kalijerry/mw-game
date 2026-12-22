@@ -1,6 +1,7 @@
 //! 载具的接线：右键核心出发，坐上去开，停稳后放回世界。规则在 `mw-fleet`。
 //! 联机时物理在服务端，见 `online`。
 mod aboard;
+mod bodies;
 mod cargo;
 mod debris;
 mod drive;
@@ -35,6 +36,7 @@ use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::Rider;
 use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
 use mw_worldgen::Palette;
+use std::cell::RefCell;
 use std::sync::OnceLock;
 
 /// 坐着时视点比核心顶面高多少。
@@ -96,12 +98,9 @@ impl Yard {
         unread
     }
 
-    /// 能不能在载具上放这种方块。
+    /// 能不能在载具上放这种方块。占好几格的整机要先停车再放。
     pub fn takes(&self, registry: &dyn BlockRegistry, block: BlockId) -> bool {
-        self.catalog.cell(block).is_some()
-            && (self.cargo.takes(block)
-                || self.works.takes(block)
-                || registry.def(block).is_some_and(|d| !d.usable))
+        self.catalog.cell(block).is_some() && registry.body(block).is_none()
     }
 
     fn seat(&self, key: SpaceKey) -> Option<(Vec3, f32)> {
@@ -199,12 +198,14 @@ impl VoxelGame {
         let block = self.dim.streamer.world().block_or_air(core);
         let heading = yard.catalog.ahead(block);
         let factory = works::boarding(&self.dim.simulation, &*registry);
-        // 其余能右键打开的方块多半要后台运转，还不会跟着走。
+        // 其余能右键打开的方块也跟着走，只是在车上先停工。
+        let idle = RefCell::new(Vec::new());
         let holds = |p: BlockPos, b: BlockId| {
-            registry.def(b).is_some_and(|d| d.usable)
-                && !yard.catalog.is_core(b)
-                && !yard.cargo.takes(b)
-                && !factory.takes(p, b)
+            let usable = registry.def(b).is_some_and(|d| d.usable);
+            if usable && !yard.catalog.is_core(b) && !yard.cargo.takes(b) && !factory.takes(p, b) {
+                idle.borrow_mut().push(p);
+            }
+            false
         };
         guards.carrying(true);
         let lifted = yard
@@ -219,7 +220,12 @@ impl VoxelGame {
             .map_err(|e| e.to_string());
         guards.carrying(false);
         let (key, moved) = lifted?;
-        self.move_cargo(&moved, 0);
+        let idle = idle.into_inner();
+        self.move_cargo(&moved, 0, &idle);
+        if !idle.is_empty() {
+            let note = crate::i18n::tr("play.vehicle.asleep");
+            self.life.pending_notices.push(note);
+        }
         self.touch_works(key);
         self.drive_vehicle(key);
         Ok(key)

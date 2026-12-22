@@ -13,10 +13,6 @@ impl Works {
         Self
     }
 
-    pub fn takes(&self, _: BlockId) -> bool {
-        false
-    }
-
     pub fn touch(&mut self, _: SpaceKey) {}
 
     pub fn pockets(&self) -> impl Iterator<Item = BlockPos> + '_ {
