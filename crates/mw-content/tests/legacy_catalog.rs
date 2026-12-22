@@ -62,8 +62,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
-            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项。
-            + 10
+            // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项，剪刀 1 项。
+            + 11
             // 信号电路：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件共 13 项。
             // 拉杆、按钮、木压力板原是物流分片的占位方块，底座先登记后分片不再追加，减 3。
             + SIGNAL
@@ -91,8 +91,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 - 17 {
             id
         } else {
-            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品、信号电路、篝火与 35 项建筑方块。
-            ItemId(id.0 + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35)
+            // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品、信号电路、篝火、35 项建筑方块与剪刀。
+            ItemId(id.0 + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 1)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -145,7 +145,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
-                    || matches!(r.id.as_str(), "hopper" | "boat" | "campfire")
+                    || matches!(r.id.as_str(), "hopper" | "boat" | "campfire" | "shears")
                     || is_later_base(&r.id)
                     || is_signal(&r.id)
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
@@ -203,8 +203,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 4
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
-            // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条。
-            + 12
+            // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条，剪刀 1 条。
+            + 13
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
             // 厂房方块 12 条装配机配方；去掉旧控制器的 4 条壳配方与 4 条单方块切片配方
@@ -237,7 +237,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 && !r.id.starts_with("shardm_")
                 // 储块的压制与拆回。
                 && !r.id.ends_with("_from_block")
-                && !matches!(r.id.as_str(), "bucket" | "boat" | "copper_block" | "iron_block" | "coal_block")
+                && !matches!(r.id.as_str(), "bucket" | "boat" | "shears" | "copper_block" | "iron_block" | "coal_block")
                 && !is_later_base(&r.id)
                 && !is_signal(&r.id)
         })
