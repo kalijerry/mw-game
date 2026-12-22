@@ -1661,6 +1661,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
+]
+
+[[package]]
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
@@ -1692,6 +1700,7 @@ dependencies = [
  "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
+ "mw-crew",
  "mw-graphics",
  "mw-hudlayout",
  "mw-items",
@@ -2405,6 +2414,7 @@ version = "0.2.0"
 dependencies = [
  "mw-command",
  "mw-content",
+ "mw-crew",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -2464,6 +2474,7 @@ dependencies = [
  "mw-command",
  "mw-content",
  "mw-core",
+ "mw-crew",
  "mw-crops",
  "mw-diet",
  "mw-factory-host",
