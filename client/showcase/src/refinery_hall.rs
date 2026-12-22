@@ -18,7 +18,7 @@ pub const SAMPLE: Sample = Sample {
     id: "refinery-hall",
     name: "炼化厂房",
     title: "炼化厂房，原油进，轻油、燃料油、沥青和塑料出，多余的轻气上火炬",
-    origin: BlockPos::new(520, 64, 130),
+    origin: BlockPos::new(560, 64, 130),
     print: "refinery_hall",
     parts: &[
         (CRUDE, "mass_tank_t0"),
@@ -58,5 +58,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[(CRUDE, "crude_oil", 160_000)],
     product: (PLASTIC, "plate_plastic"),
     warm_ms: 120_000,
-    views: "inside 524 4 141 62 -8 11\noutside 530 7 160 0 -10 17\ncorner 510 9 152 48 -20 10\n",
+    views: "inside 564 4 141 62 -8 11\noutside 570 7 160 0 -10 17\ncorner 550 9 152 48 -20 10\n",
 };

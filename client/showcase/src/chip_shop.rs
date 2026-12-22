@@ -16,7 +16,7 @@ pub const SAMPLE: Sample = Sample {
     id: "chip-shop",
     name: "芯片车间",
     title: "芯片车间，每道工序一台，芯片厂从这里起步",
-    origin: BlockPos::new(560, 64, 130),
+    origin: BlockPos::new(612, 64, 130),
     print: "chip_shop",
     parts: &[
         (SAND, "drawer_1"),
@@ -58,5 +58,5 @@ pub const SAMPLE: Sample = Sample {
     ],
     product: (CHIPS, "chip_g2"),
     warm_ms: 300_000,
-    views: "inside 562 4 139.5 90 -5 11\nlitho 580 3 137.5 150 -2 11\noutside 612 12 162 -45 -14 15.5\n",
+    views: "inside 614 4 139.5 90 -5 11\nlitho 632 3 137.5 150 -2 11\noutside 664 12 162 -45 -14 15.5\n",
 };
