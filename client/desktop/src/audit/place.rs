@@ -80,7 +80,6 @@ impl Audit {
             let placed = self.game.block(above).is_some_and(|b| b != AIR);
             let gate = out.notices.iter().find(|n| n.starts_with(LOCKED));
             if let Some(why) = gate.filter(|_| !placed && self.held_count() == 1) {
-                // 研究没做完放不下是规则，东西也还在手里。
                 locked.push(format!("{key}（{why}）"));
             } else if !placed {
                 bad.push(format!("{key}（没有放下 {}）", out.notices.join("；")));
@@ -94,7 +93,8 @@ impl Audit {
         let what = format!("生存模式放置 {total} 种方块物品，失败 {}", bad.len());
         self.check(ok, &what);
         if !locked.is_empty() {
-            self.ok(&format!("另有 {} 种要先完成研究才能放", locked.len()));
+            // 现有内容不设研究锁，所以照样算失败，只是和真放不下的分开报。
+            self.fail(&format!("另有 {} 种被研究锁挡住放不下", locked.len()));
         }
         for b in bad.into_iter().chain(locked) {
             self.lines.push(format!("  - {b}"));
