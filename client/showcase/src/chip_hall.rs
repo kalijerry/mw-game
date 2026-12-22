@@ -52,7 +52,7 @@ pub const SAMPLE: Sample = Sample {
         ([66, 1, 8], "cable_t5"),
         ([67, 1, 8], "creative_source"),
     ],
-    yard: &[],
+    yard: crate::chip_yard::YARD,
     arrows: &[([-3, 1, 2], [-2, 1, 2]), ([65, 1, 12], [66, 1, 12])],
     goods: &[(SAND, "sand", 2_048)],
     fluids: &[
@@ -62,5 +62,5 @@ pub const SAMPLE: Sample = Sample {
     ],
     product: (CHIPS, "chip_g2"),
     warm_ms: 300_000,
-    views: "inside 472 4.6 112.5 90 -5 11\npullers 479 2.6 115 0 14 11\nlitho 505 3 108.5 180 -2 11\nline 533 4.6 112.5 -90 -5 11\noutside 548 16 137 -58 -12 15.5\n",
+    views: "inside 472 4.6 112.5 90 -5 11\npullers 479 2.6 115 0 14 11\nlitho 505 3 108.5 180 -2 11\nline 533 4.6 112.5 -90 -5 11\noutside 548 16 137 -58 -12 15.5\nyard 549 22 76 -128 -14 15.5\n",
 };

@@ -56,7 +56,7 @@ pub const SAMPLE: Sample = Sample {
         ([52, 1, 5], "cable_t5"),
         ([53, 1, 5], "creative_source"),
     ],
-    yard: &[],
+    yard: crate::pack_yard::YARD,
     arrows: &[
         ([-3, 1, 1], [-2, 1, 1]),
         ([-3, 1, 3], [-2, 1, 3]),
@@ -73,5 +73,5 @@ pub const SAMPLE: Sample = Sample {
     fluids: &[(TIN, "molten_tin", 40_000), (NAPHTHA, "naphtha", 40_000)],
     product: (PARTS, "ic_g2"),
     warm_ms: 180_000,
-    views: "inside 552 4 109.5 90 -5 11\nbonders 573 3 111.5 -25 -4 11\npress 588 3 110.5 20 -2 11\noutside 610 12 134 -45 -12 15.5\n",
+    views: "inside 552 4 109.5 90 -5 11\nbonders 573 3 111.5 -25 -4 11\npress 588 3 110.5 20 -2 11\noutside 610 12 134 -45 -12 15.5\nyard 611 14 82 -138 -14 15.5\n",
 };
