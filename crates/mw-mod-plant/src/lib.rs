@@ -8,7 +8,9 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod aisle;
 mod catalog;
+mod crew;
 mod factory;
 mod hall;
 mod haul;
@@ -21,6 +23,7 @@ mod survey;
 mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
+pub use crew::Crew;
 pub use factory::PlantFactory;
 pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};

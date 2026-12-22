@@ -5,13 +5,16 @@ use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
     sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Compass, Ground, Target, HOUND_KIND,
-    MOB_KINDS,
+    MOB_KINDS, MOB_STEP_MS,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
 use std::collections::BTreeSet;
+
+// 画面按这个步长补间，两边必须相同。
+const _: () = assert!(MOB_STEP_MS == crate::actor_glide::STEP_MS);
 
 /// 单机只有一名玩家，玩家键恒为 0。
 const PLAYER_KEY: u64 = 0;
@@ -95,6 +98,27 @@ pub(crate) fn active_mobs(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
         .collect()
 }
 
+/// 让玩家身边 `blocks` 格内的敌怪消失，不掉东西、不算击倒；停放着还没醒的也算。工作犬不动。
+pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
+    let me = ctx.player_pos;
+    let near = |pose: &ActorPose| {
+        let [x, y, z] = pose.pos_mm.map(|v| v as f32 / 1_000.0);
+        (glam::Vec3::new(x, y, z) - me).length() < blocks
+    };
+    let all = ctx.actors.active().chain(ctx.actors.parked());
+    let gone: Vec<u64> = all
+        .filter(|r| near(&r.pose))
+        .filter(|r| {
+            let kind = ctx.actors.kind_name(r.kind);
+            kind.is_some_and(|k| MOB_KINDS.contains(&k))
+        })
+        .map(|r| r.id)
+        .collect();
+    for id in gone {
+        ctx.actors.remove(id);
+    }
+}
+
 /// 在世的工作犬（活跃的，带位姿）。
 fn active_hounds(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
     ctx.actors
@@ -160,6 +184,11 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let spawned = ctx
         .actors
         .spawn_kind(plan.kind, pos_mm, Some(plan.residency));
+    if let Some(id) = spawned {
+        // 台账的时钟已走到帧末，不能拿它当出生时刻。定在下一步过后转第一次身，不与行动时刻相撞。
+        let turn = ctx.now_ms + MOB_STEP_MS * 3 / 2;
+        ctx.actors.set_next_turn_ms(id, turn);
+    }
     host.finish_spawn(&plan, spawned, ctx.now_ms);
 }
 

@@ -38,6 +38,7 @@ from pack_tech_blocks import tech_entries
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_vault_ae import ae_blocks
+from pack_voyage import voyage_blocks
 from pack_templates import templates
 from pack_palette import RAMPS, TILE, rgb, save, upscale
 
@@ -85,7 +86,7 @@ def blocks():
     }
     for ore in ("coal", "copper", "tin", "iron", "lead", "gold", "zinc", "nickel", "sulfur", "quartz"):
         b["ore_" + ore] = cube("ore_" + ore)
-    for i in range(5):
+    for i in (*range(5), 7, 8):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
     b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": True}, "panel": cube("plate"),
               "glass": {"model": "faces", "render": "cutout", "faces": {"all": "glass"}}})
@@ -146,6 +147,7 @@ def blocks():
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())
+    b.update(voyage_blocks())
     b.update(building_blocks())
     b.update(grove_blocks())
     b.update(fixture_blocks())

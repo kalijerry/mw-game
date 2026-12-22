@@ -37,6 +37,8 @@ pub struct DimensionInstance {
     /// 砂床与手艺簿，远程局为空。
     pub(crate) casting: mw_casting::Beds,
     pub(crate) village: mw_village::VillageState,
+    /// 远行舱在本维度这一端的位置，远程局为空。
+    pub(crate) voyage: mw_voyage::station::Station,
     /// 信号电路，远程局为空。
     pub(crate) circuit: crate::circuit::Circuits,
     /// 附着空间（大环等），远程局为空。
@@ -86,6 +88,7 @@ impl DimensionInstance {
             area: crate::area_tool::open(saving.as_deref()),
             casting: crate::casting::open(saving.as_deref()),
             village: crate::village::open(saving.as_deref()),
+            voyage: crate::voyage::open(saving.as_deref()),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
             spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref(), slot_of)?,
             works: crate::works::Works::open(registry, saving.as_deref()),
@@ -120,6 +123,7 @@ impl DimensionInstance {
             area: Default::default(),
             casting: Default::default(),
             village: Default::default(),
+            voyage: Default::default(),
             circuit: Default::default(),
             spaces,
             works: Default::default(),
@@ -168,10 +172,12 @@ impl DimensionTable {
         let slots = slots.clone();
         let slot_of: SlotMap = Arc::new(move |id| slots.slot(id));
         let packs = PackFactory::flags_of(config);
-        Self {
+        let mut table = Self {
             maker: Some(DimMaker::new(palette, packs, seed, cfg.clone(), slot_of)),
             ..Self::new()
-        }
+        };
+        table.travel.registry = crate::voyage::dimensions();
+        table
     }
 
     pub(crate) fn maker(&self) -> Option<&DimMaker> {

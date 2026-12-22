@@ -7,7 +7,9 @@ use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
 use mw_plant_line::{Conditions, Line, Port, Stock, TICK_MS};
 use mw_world::BlockPos;
 
+use crate::aisle::Aisles;
 use crate::catalog::{Catalog, Part};
+use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
@@ -34,6 +36,10 @@ pub(crate) struct Hall {
     pub line: Line,
     /// 厂内在路上的货。
     pub haul: Haul,
+    /// 地面机器人走的过道。
+    pub aisles: Aisles,
+    /// 岗位上有谁。
+    pub crew: Crew,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
     /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
@@ -68,6 +74,8 @@ impl Hall {
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
             haul: Haul::default(),
+            aisles: Aisles::default(),
+            crew: Crew::default(),
             saved_line: None,
             power: None,
             stale: false,
@@ -155,6 +163,7 @@ impl Hall {
     fn conditions(&self, catalog: &Catalog, checking: bool, power: u64) -> Conditions {
         let mut out = Conditions {
             power: power.saturating_sub(self.filter_draw()),
+            extra_ms: self.crew.extra_ms(),
             ..Conditions::default()
         };
         let ready = !checking
@@ -174,7 +183,7 @@ impl Hall {
                 .any(|d| d.model == id.model && d.recipe.id == id.recipe && d.graded);
             let mut outputs = Vec::new();
             if graded {
-                let Some(chips) = chips_per_batch(percent) else {
+                let Some(chips) = chips_per_batch(self.crew.graded_at(percent)) else {
                     continue;
                 };
                 outputs = group.nominal_outputs();
@@ -200,9 +209,11 @@ impl Hall {
             catalog,
             ports: &self.ports,
             devices: &self.devices,
+            speed: self.crew.cart_speed(),
+            interior: self.formed.as_ref().map(|f| &f.interior),
         };
         self.haul
-            .arrive(&floor, self.formed.is_some(), &mut self.line, io);
+            .arrive(&floor, &mut self.aisles, &mut self.line, io);
         // 哪种产物在口外堵住，就只把哪种留在厂内的出库缓冲里，满了才停掉做它的设备。
         let outlets = floor.ports(PortKind::Out).count() as u64;
         self.line.output.per_second = outlets * PORT_RATE;
@@ -215,7 +226,10 @@ impl Hall {
             catalog,
             ports: &self.ports,
             devices: &self.devices,
+            speed: self.crew.cart_speed(),
+            interior: self.formed.as_ref().map(|f| &f.interior),
         };
-        self.haul.dispatch(&floor, &mut self.line, io);
+        self.haul
+            .dispatch(&floor, &mut self.aisles, &mut self.line, io);
     }
 }

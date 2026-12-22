@@ -27,6 +27,8 @@ pub struct Sample {
     pub shell: fn(Cell) -> &'static str,
     /// 设备、墙上的口、厂外的管线和电源。
     pub parts: &'static [(Cell, &'static str)],
+    /// 墙外的造型，依次铺满的长方体（两个对角，含）；不参与生产。
+    pub yard: &'static [(Cell, Cell, &'static str)],
     /// 两头都能进出货的管线，用箭头定下往哪边流。
     pub arrows: &'static [(Cell, Cell)],
     /// 开工前往哪个柜子放什么、放多少件。
@@ -44,11 +46,12 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 4] = [
+pub const ALL: [&Sample; 5] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
     &crate::works_hall::SAMPLE,
+    &crate::refinery_hall::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
@@ -67,7 +70,11 @@ impl Sample {
     /// 站到厂房正中，把视距放到装得下整座厂房；返回原来的视距。
     fn enter(&self, game: &mut VoxelGame) -> Result<i32, String> {
         let old = game.view_distance();
-        let half = self.last[0].max(self.last[2]) / 2 / 16;
+        // 从正中到最远一格有多少个区块，墙外的造型也算上。
+        let ends = self.yard.iter().flat_map(|&(a, b, _)| [a, b]);
+        let far = |c: Cell| [0, 2].map(|i| (c[i] - self.last[i] / 2).abs());
+        let reach = ends.chain([self.last]).flat_map(far).max();
+        let half = reach.unwrap_or(0) / 16;
         game.set_view_distance(old.max(half + 2), 1);
         goto(game, self.at(self.last.map(|v| v / 2)))?;
         Ok(old)
@@ -88,6 +95,16 @@ impl Sample {
         for &(at, name) in self.parts {
             let id = block(game, name)?;
             put(game, self.at(at), id)?;
+        }
+        for &(from, to, name) in self.yard {
+            let id = block(game, name)?;
+            for x in from[0]..=to[0] {
+                for y in from[1]..=to[1] {
+                    for z in from[2]..=to[2] {
+                        put(game, self.at([x, y, z]), id)?;
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -112,6 +129,46 @@ impl Sample {
             if filled != ml {
                 return Err(format!("{key} 只灌进 {filled} 毫升"));
             }
+        }
+        Ok(())
+    }
+
+    /// 等整座厂房和墙外的柜、罐、电源所在的区块都载入。只等正中的话，机器慢时厂房还缺着角，读档后不开工。
+    fn wait_whole(&self, game: &mut VoxelGame) -> Result<(), String> {
+        const CHUNK: usize = mw_world::CHUNK_SIZE as usize;
+        let steps = |axis: usize| (0..self.last[axis]).step_by(CHUNK).chain([self.last[axis]]);
+        for x in steps(0) {
+            for y in steps(1) {
+                for z in steps(2) {
+                    wait_loaded(game, self.at([x, y, z]))?;
+                }
+            }
+        }
+        for &(at, _) in self.parts {
+            wait_loaded(game, self.at(at))?;
+        }
+        Ok(())
+    }
+
+    /// 把供料补到开头那么多；罐和柜里剩着的不动。
+    fn refill(&self, game: &mut VoxelGame) -> Result<(), String> {
+        for &(at, key, n) in self.goods {
+            let goods = item(game, key)?;
+            let shelf = game.chest_at(self.at(at));
+            let shelf = shelf.ok_or(format!("{key} 柜不见了"))?;
+            let mut shelf = shelf.write().map_err(|_| "柜子被占用")?;
+            let gap = n.saturating_sub(shelf.count_of(goods.0));
+            if gap > 0 {
+                shelf.give(ChestStack::new(goods, gap));
+            }
+        }
+        for &(at, key, ml) in self.fluids {
+            let ind = game.industry().ok_or("工业未装配")?;
+            let fluid = ind.shop.fluid_id(key).ok_or(format!("缺少流体 {key}"))?;
+            let tank = game.tank_at(self.at(at)).ok_or(format!("{key} 罐不见了"))?;
+            let mut tank = tank.write().map_err(|_| "罐被占用")?;
+            let gap = ml.saturating_sub(tank.amount());
+            tank.fill(fluid, gap).map_err(|e| format!("{e:?}"))?;
         }
         Ok(())
     }
@@ -168,12 +225,13 @@ impl Sample {
     /// 读档后接着推进，还要继续出成品。
     pub fn verify(&self, game: &mut VoxelGame) -> Result<Vec<String>, String> {
         let view = self.enter(game)?;
-        wait_loaded(game, self.at([0; 3]))?;
-        wait_loaded(game, self.at(self.last))?;
+        self.wait_whole(game)?;
         settle(game, 30);
-        // 柜子可能早就满了，先搬空再看还出不出货。
+        // 世界搭得久，料可能早就用完、柜子可能早就满了：补料、搬空，再看还出不出货。
+        self.refill(game)?;
         let kept = self.take_all(game)?;
-        advance_ms(game, 30_000);
+        // 流水线可能已经走空，要从头道工序重新走一遍。
+        advance_ms(game, self.warm_ms);
         let made = self.made(game)?;
         game.set_view_distance(view, 1);
         let mark = if kept > 0 && made > 0 { "ok" } else { "FAIL" };

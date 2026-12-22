@@ -5,11 +5,13 @@ use mw_plant_hall::Air;
 use mw_plant_line::Res;
 use mw_world::{BlockAccess, BlockPos};
 
+use crate::aisle::MAX_STOPS;
+use crate::crew::Crew;
 use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 4;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -18,6 +20,7 @@ pub(crate) struct Saved {
     formed: Option<(Vec<Run>, Vec<BlockPos>, u64)>,
     line: Vec<u8>,
     haul: Haul,
+    crew: Crew,
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -76,6 +79,7 @@ impl Reader<'_> {
             formed,
             line,
             haul: self.haul()?,
+            crew: Crew::from_byte(self.take::<1>()?[0])?,
         })
     }
 
@@ -91,7 +95,10 @@ impl Reader<'_> {
             let (from, to) = (self.pos()?, self.pos()?);
             let (total_ms, left_ms) = (self.u64()?, self.u64()?);
             let [outbound] = self.take()?;
-            if n == 0 || left_ms > total_ms || outbound > 1 {
+            let [stops] = self.take()?;
+            let route = (0..stops).map(|_| self.pos()).collect::<Option<Vec<_>>>()?;
+            let fits = route.len() <= MAX_STOPS;
+            if n == 0 || left_ms > total_ms || outbound > 1 || !fits {
                 return None;
             }
             out.trips.push(Trip {
@@ -102,6 +109,7 @@ impl Reader<'_> {
                 total_ms,
                 left_ms,
                 outbound: outbound == 1,
+                route,
             });
         }
         Some(out)
@@ -153,7 +161,13 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
         out.extend(t.total_ms.to_le_bytes());
         out.extend(t.left_ms.to_le_bytes());
         out.push(u8::from(t.outbound));
+        // 路线不超过 [`MAX_STOPS`] 个点，一个字节够记。
+        out.push(t.route.len() as u8);
+        for &p in &t.route {
+            put_pos(out, p);
+        }
     }
+    out.push(saved.crew.to_byte());
 }
 
 impl Hall {
@@ -167,6 +181,7 @@ impl Hall {
             }),
             line: self.saved_line.clone().unwrap_or_else(|| self.line.save()),
             haul: self.haul.clone(),
+            crew: self.crew,
         }
     }
 }
@@ -229,6 +244,7 @@ impl PlantSite {
         hall.air = Air::from_units(saved.air);
         hall.saved_line = Some(saved.line);
         hall.haul = saved.haul;
+        hall.crew = saved.crew;
         hall.formed = formed;
         hall.stale = hall.formed.is_some();
         hall

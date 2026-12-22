@@ -8,6 +8,7 @@ from wiring_rules import WIRING
 
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
+    "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),
@@ -57,7 +58,8 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
+    "mw-android": {"tempfile"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
@@ -66,6 +68,7 @@ TEST_ONLY = {
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
     "mw-mod-worldext": {"serde_json"},
+    "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "tempfile"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
@@ -78,6 +81,7 @@ TEST_ONLY = {
     "mw-ruins": {"serde_json"},
     "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},
+    "mw-showcase": {"mw-trace-model"},
     "mw-space-mesh": {"egui", "mw-graphics"},
     "mw-stream": {"mw-worldgen"},
     "mw-structure": {"mw-content"},
@@ -88,6 +92,7 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
+    "mw-android",
     "mw-autoplay",
     "mw-desktop",
     "mw-graphics",
