@@ -33,6 +33,8 @@ struct Pipelines {
 pub(crate) struct Shafts {
     sampler: Sampler,
     pipelines: Option<Pipelines>,
+    /// 这组格式和采样数建不出管线，不再重试。
+    unsupported: Option<(TextureFormat, u32)>,
     half: Option<([u32; 2], Image)>,
 }
 
@@ -55,6 +57,7 @@ impl Shafts {
                 ..Default::default()
             }),
             pipelines: None,
+            unsupported: None,
             half: None,
         }
     }
@@ -67,8 +70,20 @@ impl Shafts {
         frame: Frame<'_>,
     ) {
         let key = (frame.output.format, frame.output.samples);
+        if self.unsupported == Some(key) {
+            return;
+        }
         if self.pipelines.as_ref().is_none_or(|p| p.key != key) {
-            self.pipelines = Some(build(device, key.0, key.1));
+            // 有的设备读不了多重采样深度；那时只是没有光柱，不能让游戏退出。
+            let validation = device.push_error_scope(ErrorFilter::Validation);
+            let built = build(device, key.0, key.1);
+            if let Some(e) = pollster::block_on(validation.pop()) {
+                eprintln!("这台设备画不了光柱，已跳过：{e}");
+                self.unsupported = Some(key);
+                self.pipelines = None;
+                return;
+            }
+            self.pipelines = Some(built);
         }
         let size = frame.size.map(|v| v.div_ceil(2));
         if self.half.as_ref().is_none_or(|h| h.0 != size) {
