@@ -32,6 +32,7 @@ pub(super) struct CursorState {
     focused: bool,
     last_want: bool,
     drop_first_motion: bool,
+    os_grabbed: bool,
     retry_left: u8,
 }
 
@@ -42,6 +43,7 @@ impl CursorState {
             focused,
             last_want: false,
             drop_first_motion: false,
+            os_grabbed: false,
             retry_left: if focused { MAX_GRAB_RETRIES } else { 0 },
         }
     }
@@ -85,14 +87,16 @@ impl CursorState {
     /// 系统捕获成功后更新状态：仅在从未锁定进入锁定时跳过下一条原始鼠标位移。
     pub(super) fn on_grab_success(&mut self, was_locked: bool) {
         self.retry_left = 0;
+        self.os_grabbed = true;
         if !was_locked {
             self.drop_first_motion = true;
         }
     }
 
-    /// 释放捕获时清除首帧位移抑制。
-    pub(super) fn on_release(&mut self) {
+    /// 释放捕获时清除首帧位移抑制，并返回是否需要撤销此前的桌面 OS 捕获。
+    pub(super) fn take_os_release(&mut self) -> bool {
         self.drop_first_motion = false;
+        std::mem::take(&mut self.os_grabbed)
     }
 }
 
@@ -129,13 +133,18 @@ impl Play {
     pub(super) fn sync_cursor(&mut self) {
         let want = should_capture_cursor(&self.cursor_context());
         let was_locked = self.locked;
-        // 触屏只维护逻辑锁定状态，不调用桌面 OS 的捕获与光标隐藏接口。
+        // 触屏只维护逻辑锁定状态，不主动发起桌面 OS 捕获；
+        // 但若此前由鼠标发起过 OS 捕获，释放时仍须归还光标，避免键鼠触屏混用卡死。
         if self.touch.seen() {
             self.cursor_state.update_want(want);
             self.locked = want;
             if was_locked != want {
                 self.clear_held_actions();
                 if !want {
+                    if self.cursor_state.take_os_release() {
+                        let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+                        self.window.set_cursor_visible(true);
+                    }
                     self.clear_released_inputs();
                 }
             }
@@ -164,9 +173,10 @@ impl Play {
             self.cursor_state.update_want(false);
             if was_locked {
                 self.locked = false;
-                self.cursor_state.on_release();
-                let _ = self.window.set_cursor_grab(CursorGrabMode::None);
-                self.window.set_cursor_visible(true);
+                if self.cursor_state.take_os_release() {
+                    let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+                    self.window.set_cursor_visible(true);
+                }
                 self.clear_held_actions();
                 self.clear_released_inputs();
             }
@@ -240,6 +250,7 @@ mod tests {
     fn drop_first_motion_triggers_once_per_lock_transition() {
         let mut st = CursorState::new(true);
         assert!(!st.take_drop_first_motion());
+        assert!(!st.take_os_release());
 
         st.on_grab_success(false);
         assert!(st.take_drop_first_motion());
@@ -248,14 +259,18 @@ mod tests {
         // 已锁定状态重复成功不重新置位
         st.on_grab_success(true);
         assert!(!st.take_drop_first_motion());
+        assert!(st.take_os_release());
+        assert!(!st.take_os_release());
 
-        // 释放与失焦均清除标志
+        // 释放与失焦均清除标志；仅此前真实捕获过 OS 光标时才需调用系统释放。
         st.on_grab_success(false);
-        st.on_release();
+        assert!(st.take_os_release());
         assert!(!st.take_drop_first_motion());
+        assert!(!st.take_os_release());
 
         st.on_grab_success(false);
         st.note_focus(false);
         assert!(!st.take_drop_first_motion());
+        assert!(st.take_os_release());
     }
 }
