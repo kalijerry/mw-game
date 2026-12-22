@@ -222,7 +222,7 @@ impl Play {
 
     /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方。开着窗口时不认。
     pub(super) fn build_key(&mut self, key: Key) {
-        use mw_play::BuildCommand as C;
+        use mw_play::build_tool::BuildCommand as C;
         if self.vui.ui.typing() || self.vui.ui.open() {
             return;
         }

@@ -20,7 +20,6 @@ mod arrow_use;
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm_watch;
-pub use build_tool::{BuildCommand, PasteReport, MAX_BLUEPRINT_CELLS};
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
 /// 光影验收景观与它们的固定机位。
@@ -29,7 +28,7 @@ mod base_state;
 pub mod bench;
 mod blocks;
 mod bucket_use;
-mod build_tool;
+pub mod build_tool;
 mod camera_view;
 mod chests;
 mod chests_api;
