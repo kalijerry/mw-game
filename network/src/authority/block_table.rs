@@ -85,6 +85,7 @@ pub(super) struct BlockTable {
     solid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
     sight: Vec<Vec<Aabb>>,
+    submerged: Vec<Option<BlockId>>,
 }
 
 impl BlockTable {
@@ -100,6 +101,7 @@ impl BlockTable {
             solid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
             sight: Vec::with_capacity(names.len()),
+            submerged: Vec::new(),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
@@ -110,14 +112,15 @@ impl BlockTable {
                 })
             });
             table.specs.push(spec);
+            let small = mw_mod_blocks::is_small(name);
             table.sight.push(match known {
-                _ if i == AIR.0 as usize => Vec::new(),
+                _ if i == AIR.0 as usize || small => Vec::new(),
                 Some(id) => mw_world::sight_boxes(reference, id),
                 None => vec![unregistered_sight(name)],
             });
-            table
-                .solid
-                .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+            table.solid.push(
+                i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
+            );
             table.boxes.push(match known {
                 _ if i == AIR.0 as usize => Vec::new(),
                 Some(id) if reference.is_solid(id) => reference.collision_boxes(id).to_vec(),
@@ -125,7 +128,19 @@ impl BlockTable {
                 None => vec![Aabb::FULL],
             });
         }
+        // 水方块可能排在含水方块后面，名称表收齐后再对编号。
+        table.submerged = names
+            .iter()
+            .map(|name| {
+                let water = reference.submerged_in(reference.lookup(name)?)?;
+                table.ids.get(&reference.def(water)?.name).copied()
+            })
+            .collect();
         Ok(table)
+    }
+
+    pub(super) fn submerged_in(&self, block: BlockId) -> Option<BlockId> {
+        self.submerged.get(block.0 as usize).copied().flatten()
     }
 
     /// 用宿主已知的规则覆盖某个名称的破坏规格与实心属性，名称不在存档方块表里则忽略。
