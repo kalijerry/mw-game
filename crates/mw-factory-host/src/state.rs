@@ -8,7 +8,7 @@ use crate::outage::OutageSite;
 use crate::source::Source;
 use crate::{residency, structure_shapes};
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_mod_endgame_site::{EndgameSite, ResolverSite, VaultSite};
+use mw_mod_endgame_site::{DrillSite, EndgameSite, ResolverSite, VaultSite};
 use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
@@ -52,6 +52,8 @@ pub struct FactoryState {
     pub vault_towers: VaultSite,
     /// 天体解析炉。
     pub resolvers: ResolverSite,
+    /// 批量钻机。
+    pub drills: DrillSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -148,6 +150,7 @@ impl FactoryState {
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
+        let drills = crate::endgame_state::install_drills(&mut industry, registry);
         Ok((
             Self {
                 industry,
@@ -166,6 +169,7 @@ impl FactoryState {
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
                 resolvers,
+                drills,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

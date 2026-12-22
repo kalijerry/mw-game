@@ -29,12 +29,17 @@
 //! 80,000 毫升空位；产物出口放不下的留在炉里，出清前不开下一批。样本产出表暂定（[`SAMPLE_YIELDS`]，
 //! 各级样本共用）。控制器被拆掉时炉内状态一并丢弃，其余方块缺失时按控制器位置保留（域 `workshop_resolver`）。
 //!
-//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
+//! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
+//!
+//! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
 //! 不引用宿主与别的接线模块。催化熔炉、恒星熔炉尚未接线，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod client;
+mod drill;
+mod drill_save;
+mod drill_unit;
 mod resolver;
 mod resolver_client;
 mod resolver_parts;
@@ -47,6 +52,8 @@ mod vault_parts;
 mod vault_save;
 
 pub use client::HOLD_MAX;
+pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
+pub use drill_unit::DRILL_HOLD_MAX;
 pub use mw_endgame::resolver::Blocked;
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
@@ -66,5 +73,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_endgame_site",
         "workshop_vault_tower",
         "workshop_resolver",
+        "workshop_bulk_drill",
     ],
 };
