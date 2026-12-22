@@ -3,6 +3,7 @@ use crate::geometry::{INSTANCE, MESH};
 use crate::pipeline::DEPTH;
 use crate::targets::{TemporalImages, MOTION, REACTIVE};
 use crate::view::Reprojection;
+use crate::voxel::parts::{INSTANCES, INSTANCES_WAS};
 use crate::voxel::pipeline_set::VERTICES;
 use wgpu::*;
 
@@ -42,6 +43,7 @@ pub struct Motion {
     cubes: RenderPipeline,
     models: RenderPipeline,
     spaces: RenderPipeline,
+    parts: RenderPipeline,
     sheets: RenderPipeline,
 }
 
@@ -136,6 +138,13 @@ impl Motion {
             cubes: make("cube", "shifted", &own, &[MESH, INSTANCE, PREVIOUS], false),
             models: make("model", "shifted", &own, &[POSITION, POSITION_WAS], false),
             spaces: make("carried", "shifted", &with_origins, &[VERTICES], false),
+            parts: make(
+                "part",
+                "shifted",
+                &own,
+                &[POSITION, INSTANCES, INSTANCES_WAS],
+                false,
+            ),
             sheets: make("sheet", "wary", &with_origins, &[VERTICES], true),
             globals: device.create_buffer(&BufferDescriptor {
                 label: Some("reprojection"),
@@ -205,6 +214,8 @@ impl Motion {
             v.draw_moved_models(&mut pass);
             pass.set_pipeline(&self.spaces);
             v.draw_moved_spaces(&mut pass);
+            pass.set_pipeline(&self.parts);
+            v.draw_moved_parts(&mut pass);
             pass.set_pipeline(&self.sheets);
             v.draw_translucent_shapes(&mut pass);
             v.draw_rain_mask(&mut pass);

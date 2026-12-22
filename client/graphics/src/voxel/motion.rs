@@ -24,5 +24,7 @@ impl VoxelRenderer {
     pub(crate) fn finish_frame(&mut self) {
         self.dynamic.finish_frame();
         self.spaces.finish_frame();
+        let cast = self.casting_parts();
+        self.parts.finish_frame(cast);
     }
 }

@@ -144,11 +144,13 @@ impl VoxelRenderer {
         }
         self.clear_spaces();
         self.dynamic.clear();
+        self.parts.clear();
         self.shadow_changed(ChunkChange::Cleared);
     }
 
     pub fn has_chunks(&self) -> bool {
-        !self.chunks.is_empty() || self.dynamic.has_draw() || !self.spaces.all.is_empty()
+        let still = self.chunks.is_empty() && self.spaces.all.is_empty();
+        !still || self.dynamic.has_draw() || self.parts.draws() > 0
     }
 
     /// Arena pages and vertices in use, for diagnostics.

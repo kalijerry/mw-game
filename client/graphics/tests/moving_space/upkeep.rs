@@ -4,6 +4,7 @@ use super::scene::{cargo, load, open, place, pool, settled, shoot, ID};
 use glam::{DQuat, DVec3};
 use mw_graphics::voxel::{pack::Tier, ShadowPace};
 use mw_graphics::Renderer;
+use mw_scene::voxel::parts::{PartFrame, PartInstance, PartRun};
 use mw_scene::voxel::{sky::DayCycle, ChunkMesh, MeshPart, Placement};
 
 fn at(x: f64, y: f64) -> Placement {
@@ -153,4 +154,59 @@ fn water_in_a_grid_looks_the_same_as_water_in_the_world() {
     assert!(wet > 1000, "参照画面里应当看得见水：{wet}");
     let (n, most) = difference(&got, &want);
     assert!(n <= wet / 100, "{n} 个像素不同，最大 {most}");
+}
+
+fn put_part(gpu: &mut Renderer, x: Option<f32>) {
+    let row = |axis: usize, at: f32| {
+        std::array::from_fn(|i| if i == 3 { at } else { f32::from(i == axis) })
+    };
+    let instances: Vec<_> = x
+        .map(|x| PartInstance {
+            rows: [row(0, x), row(1, 18.), row(2, 10.)],
+            light: [0, 255],
+        })
+        .into_iter()
+        .collect();
+    let count = instances.len() as u32;
+    let run = PartRun {
+        shape: 0,
+        first: 0,
+        hidden: 0,
+        casts: count,
+        count,
+    };
+    let frame = PartFrame {
+        runs: vec![run; instances.len()],
+        instances,
+        order: 1,
+    };
+    let (voxels, device) = gpu.voxels().unwrap();
+    voxels.set_parts(device, &frame);
+}
+
+/// 机器部件的影子画在静止那张上；格子停着不动时，部件动了、没了，影子也要跟上。
+#[test]
+fn a_parked_grid_does_not_freeze_the_shadows_of_machine_parts() {
+    let ready = |tier, x| {
+        let mut gpu = open(tier, false)?;
+        let (voxels, device) = gpu.voxels().unwrap();
+        voxels.set_part_shapes(device, &[cargo()[0].opaque.clone()]);
+        load(&mut gpu);
+        place(&mut gpu, at(-20., 20.), false);
+        put_part(&mut gpu, x);
+        (0..4).for_each(|_| drop(shoot(&mut gpu)));
+        Some(gpu)
+    };
+    for tier in [Tier::Low, Tier::High, Tier::Top] {
+        let Some(mut live) = ready(tier, Some(0.)) else {
+            return;
+        };
+        for x in [Some(9.), None] {
+            put_part(&mut live, x);
+            shoot(&mut live);
+            let got = shoot(&mut live);
+            let want = shoot(&mut ready(tier, x).unwrap());
+            assert_eq!(difference(&got, &want).0, 0, "{tier:?} 部件在 {x:?}");
+        }
+    }
 }
