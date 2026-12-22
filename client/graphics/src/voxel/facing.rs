@@ -4,6 +4,10 @@
 //! 正反两面都画的面片。
 //! 背对观察者的面本来就会被显卡剔掉，但那时顶点已经算过；整组不提交就省下了这部分，
 //! 画面不变。
+//!
+//! 朝向相同的面还按平面由前到后排好：看得见它们的观察者总在这一侧，所以平面越靠前的
+//! 离得越近，与观察者具体在哪无关。只在上传时排一次，被挡住的面多半后画，显卡不用给
+//! 它们着色。
 use super::quads::{is_back_of, quads, Sides};
 use glam::Vec3;
 use mw_scene::voxel::vertex::flags;
@@ -42,6 +46,15 @@ pub(super) struct FaceGroups {
     sway: u8,
 }
 
+/// 朝向 `side` 指着所在轴的正向还是负向。
+fn sign(side: usize) -> f32 {
+    if side.is_multiple_of(2) {
+        1.
+    } else {
+        -1.
+    }
+}
+
 /// 三角形的朝向。斜面和没有面积的返回 `None`。
 fn side(corners: [Vec3; 3]) -> Option<usize> {
     let n = (corners[1] - corners[0]).cross(corners[2] - corners[0]);
@@ -54,8 +67,8 @@ fn side(corners: [Vec3; 3]) -> Option<usize> {
     Some(axis * 2 + usize::from(n[axis] < 0.))
 }
 
-/// 把 `part` 的四边形按组排好，组内保持原来的先后；返回重排后的顶点号，每四个是一个
-/// 四边形。`part` 须是有效网格。
+/// 把 `part` 的四边形按组排好，朝向相同的由前到后，同一平面和其余的保持原来的
+/// 先后；返回重排后的顶点号，每四个是一个四边形。`part` 须是有效网格。
 pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
     let mut out = FaceGroups::default();
     for (g, plane) in out.planes.iter_mut().enumerate() {
@@ -108,6 +121,15 @@ pub(super) fn arrange(part: &MeshPart) -> (Vec<u32>, FaceGroups) {
         order[*head as usize] = quad;
         *head += 1;
     }
+    let mut start = 0;
+    for (side, &end) in out.ends[..SIDES].iter().enumerate() {
+        let depth = |quad: &[u32; 4]| {
+            let at = part.vertices[quad[0] as usize].pos[side / 2];
+            -at * sign(side)
+        };
+        order[start..end as usize].sort_by(|a, b| depth(a).total_cmp(&depth(b)));
+        start = end as usize;
+    }
     (order.into_flattened(), out)
 }
 
@@ -115,7 +137,7 @@ impl FaceGroups {
     /// 第 `side` 组里是否可能有朝着观察者的面。拿不准时一律算有。
     fn faces(&self, side: usize, origin: Vec3, facing: Facing) -> bool {
         let axis = side / 2;
-        let sign = if side.is_multiple_of(2) { 1. } else { -1. };
+        let sign = sign(side);
         match facing {
             Facing::Light(dir) => dir[axis] * sign > -1e-4,
             Facing::Eye(eye) => {
