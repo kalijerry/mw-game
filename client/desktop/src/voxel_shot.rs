@@ -14,6 +14,7 @@
 
 mod campus;
 mod circuit;
+#[cfg(feature = "factory")]
 mod forge;
 mod machines;
 mod rigs;
@@ -196,6 +197,7 @@ pub fn run(
     if let Some(scene) = env::var_os("MW_VEHICLES") {
         return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
     }
+    #[cfg(feature = "factory")]
     if let Some(scene) = env::var_os("MW_FORGE") {
         return forge::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
     }
