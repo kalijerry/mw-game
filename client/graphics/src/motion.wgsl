@@ -1,5 +1,7 @@
 // 像素运动信息：每个像素的内容上一帧在哪。单位是整幅画面的宽高，指向上一帧，不含抖动。
 // 静态世界由深度反推，移动方块、动态模型和会动的格子按上一帧的位置补画，半透明表面写进反应遮罩。
+// 草叶和液面摆动的空间频率：约 0.9、0.8、0.7、0.5，取成每 4096 格整数个周期，换渲染原点时不跳。
+const WAVES = vec4(587., 521., 456., 326.) * (6.28318530718 / 4096.);
 struct Reprojection {
     world: mat4x4<f32>,   // 本帧裁剪坐标（深度先减一）→ 上一帧裁剪坐标
     sky: mat4x4<f32>,     // 同上，忽略视点平移
@@ -10,9 +12,12 @@ struct Reprojection {
     eye_was: vec4<f32>,
     size_jitter: vec4<f32>, // 绘制尺寸，抖动（裁剪坐标）
     planes: vec4<f32>,      // 近、远裁剪面
+    aim: mat4x4<f32>,       // 本帧裁剪坐标（含抖动）→ 以视点为原点的位置
 }
 @group(0) @binding(0) var<uniform> r: Reprojection;
 @group(0) @binding(1) var depths: texture_depth_2d;
+// 云有多远（倒数）、飘多快，见 voxel/shaders/top/clouds.wgsl 的 cloud_pace。没有时是一个 0。
+@group(0) @binding(2) var clouds: texture_2d<f32>;
 @group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放，见 voxel/spaces.rs。静止世界的恒为单位矩阵。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
@@ -51,12 +56,27 @@ fn fraction(d: vec2<f32>) -> vec2<f32> {
     return vec4(p, 0., 1.);
 }
 
+// 云每秒飘多远，与 clouds.wgsl 的 cloud_drift 一致，motion.rs 的测试核对。
+fn cloud_drift(t: f32) -> vec2<f32> { return vec2(t * 1.6, t * 0.5); }
+
+// 天空像素上一帧在哪。日月和星星只随转头动，云还要算上人的移动和自己的飘动。
+fn heavens(at: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
+    let size = textureDimensions(clouds);
+    let pace = textureLoad(clouds, min(vec2<u32>(at / r.size_jitter.xy * vec2<f32>(size)), size - 1u), 0).xy;
+    if pace.x <= 0. { return r.sky * vec4(ndc, 0., 1.); }
+    let far = r.aim * vec4(ndc, 0.5, 1.);
+    // 各项都除以距离，远到无穷时就只剩方向。
+    let drift = cloud_drift(r.eye.w - r.eye_was.w) * pace.y;
+    let was = normalize(far.xyz / far.w) + (r.eye.xyz - r.eye_was.xyz) * pace.x + vec3(drift.x, 0., drift.y);
+    return r.was * vec4(was, pace.x);
+}
+
 @fragment fn still(@builtin(position) at: vec4<f32>) -> Target {
     let d = textureLoad(depths, vec2<i32>(at.xy), 0);
     let ndc = (at.xy / r.size_jitter.xy * 2. - 1.) * vec2(1., -1.);
     let clip = vec4(ndc, d - 1., 1.);
     var back: vec4<f32>;
-    if d >= 1. { back = r.sky * clip; } else { back = r.world * clip; }
+    if d >= 1. { back = heavens(at.xy, ndc); } else { back = r.world * clip; }
     var motion = vec2(0.);
     if back.w > 0. { motion = fraction(back.xy / back.w - (ndc - r.size_jitter.zw)); }
     return Target(motion, vec4(0.));
@@ -132,8 +152,8 @@ struct Part {
 // 随风摆动后的位置。算式须与主着色器 surface.wgsl 的 placed 一致，motion.rs 的测试核对。
 fn swung(at: vec3<f32>, t: f32) -> vec3<f32> {
     var p = at;
-    p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
-    p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
+    p.x += sin(t * 1.7 + p.z * WAVES.x + p.y) * 0.04;
+    p.z += cos(t * 1.3 + p.x * WAVES.y) * 0.04;
     return p;
 }
 
@@ -167,7 +187,7 @@ const FLAME = 0.8;
     // 液面比方块顶低一些，还会起伏，与主着色器一致；水位差一点，水边那条线就漏标。
     let t = r.eye.w;
     if liquid {
-        p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
+        p.y += sin(t * 1.1 + p.x * WAVES.z + p.z * WAVES.w) * 0.03 - 0.1;
     }
     return Sheet(r.raster * vec4((space.now * vec4(p, 1.)).xyz - r.eye.xyz, 1.), select(TRANSLUCENT, LIQUID, liquid));
 }

@@ -43,6 +43,7 @@ mod shaders;
 pub(crate) mod shell;
 mod shot;
 mod snapshot;
+mod speed_dial;
 mod status;
 mod title;
 mod touch;
@@ -63,6 +64,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    generation: framegen::Control,
     weather: view::WeatherView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
@@ -115,6 +117,9 @@ struct Play {
 impl Play {
     fn into_shell(mut self) -> Shell {
         self.gpu.set_peek(None);
+        // 插帧测试不带出这个世界。
+        self.overlay.gen_test.stop();
+        self.apply_quality();
         self.invalidate_snapshot();
         Shell {
             window: self.window,
@@ -131,9 +136,11 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
+        crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
         self.poll_remote();
         let input = self.sample(dt);
+        self.sweep(&input, dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);
@@ -174,7 +181,7 @@ impl Play {
         self.finish_hud(&mut hud, &out);
         let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
         view::set_submerged(&mut self.gpu, &self.game, eye);
-        view::set_energy(&mut self.gpu, &self.game);
+        view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));

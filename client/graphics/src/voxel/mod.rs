@@ -5,6 +5,10 @@ mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+#[cfg(test)]
+mod catalog;
+#[cfg(test)]
+pub(crate) use catalog::shader_sources;
 pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
@@ -37,9 +41,11 @@ pub(crate) mod parts;
 mod peeks;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
+mod rebase;
 mod select;
 #[cfg(test)]
 mod select_tests;
@@ -99,6 +105,8 @@ struct Globals {
     inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
+    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
+    origin: [i32; 4],
 }
 
 pub struct VoxelRenderer {
@@ -155,13 +163,18 @@ pub struct VoxelRenderer {
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
     energy: energy::Energy,
+    plumes: plume::Plumes,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
+    /// 渲染原点。区块表、水面这些按减过它的坐标记。
+    origin: crate::origin::Origin,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,
+    /// 建渲染器时请求的包没能用上的原因。
+    fallback: Option<String>,
 }
 
 impl VoxelRenderer {
@@ -186,12 +199,16 @@ impl VoxelRenderer {
         }
         let tiles = &layers.set;
         let indices = quads::index_buffer(device);
+        let mut fallback = None;
         let built = match pipelines::build(device, queue, output, (tiles, per_page), pack) {
             Err(e)
                 if pack.tier != pack::Tier::Baseline
                     || pack.origin != ShaderPack::builtin().origin =>
             {
-                eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
+                fallback = Some(format!(
+                    "着色器包 {} 不可用，改用内置基础档：{e}",
+                    pack.origin
+                ));
                 let builtin = ShaderPack::builtin();
                 (
                     pipelines::build(device, queue, output, (tiles, per_page), &builtin)?,
@@ -244,14 +261,17 @@ impl VoxelRenderer {
             sky_override: None,
             rain: rain::Rain::default(),
             energy: Default::default(),
+            plumes: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
+            origin: Default::default(),
             pack: used,
             effects: effects::Effects::ALL,
+            fallback,
         };
         let pack = made.pack.clone();
         if let Err(e) = made.load_surfaces(device, &pack) {
-            eprintln!("显存装不下材质图，改用内置基础档：{e}");
+            made.fallback = Some(format!("显存装不下材质图，改用内置基础档：{e}"));
             made.set_pack(device, output, &ShaderPack::builtin())?;
         }
         Ok(made)

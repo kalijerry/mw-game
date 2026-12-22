@@ -6,6 +6,7 @@
 
 mod creatures;
 mod scenes;
+mod storage;
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
@@ -34,6 +35,8 @@ pub struct Trial {
 enum Scene {
     /// 在超平坦地面上搭。
     Flat(fn(&mut VoxelGame) -> Result<(), String>),
+    /// 在超平坦地面上搭，进场后让玩家匀速左右平移，用来看插帧。
+    Sweep(fn(&mut VoxelGame) -> Result<(), String>),
     /// 用光影验收景观。
     Vista(Vista),
 }
@@ -95,6 +98,21 @@ pub const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::blast_50k),
     },
     Trial {
+        id: "storage",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("vault_tool_pocket", 1),
+            ("vault_tool_probe", 1),
+            ("cobble", 32),
+            ("conveyor", 8),
+            ("robot_arm", 2),
+        ],
+        look: (0., -0.3),
+        scene: Scene::Flat(storage::storage),
+    },
+    Trial {
         id: "console",
         creative: true,
         flying: false,
@@ -148,6 +166,15 @@ pub const TRIALS: &[Trial] = &[
         items: &[],
         look: (0., -0.2),
         scene: Scene::Flat(scenes::nuclear),
+    },
+    Trial {
+        id: "framegen",
+        creative: true,
+        flying: true,
+        top_tier: true,
+        items: &[],
+        look: (0., -0.12),
+        scene: Scene::Sweep(scenes::framegen),
     },
     Trial {
         id: "dawn_meadow",
@@ -206,8 +233,13 @@ impl Trial {
     pub fn view(&self) -> Option<View> {
         match self.scene {
             Scene::Vista(vista) => Some(vista.view()),
-            Scene::Flat(_) => None,
+            Scene::Flat(_) | Scene::Sweep(_) => None,
         }
+    }
+
+    /// 进场后要不要让玩家匀速平移，并开着插帧。
+    pub fn sweeps(&self) -> bool {
+        matches!(self.scene, Scene::Sweep(_))
     }
 }
 
@@ -225,7 +257,7 @@ pub fn build(id: &str, dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let setup = match trial.scene {
         Scene::Vista(vista) => return mw_showcase::vista::build(vista, dir),
-        Scene::Flat(setup) => setup,
+        Scene::Flat(setup) | Scene::Sweep(setup) => setup,
     };
     let cfg = StreamConfig {
         radius_h: 3,
