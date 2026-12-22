@@ -10,11 +10,14 @@
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
 
 mod campus;
 mod circuit;
+mod machines;
 mod rigs;
 mod spots;
+mod vehicles;
 mod vista;
 mod yard;
 
@@ -40,7 +43,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
     let mut calm = 0;
     while Instant::now() < deadline && calm < 30 {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
         calm = if out.meshes.is_empty() && !busy {
@@ -53,7 +56,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
 }
 
 /// `MW_DEMO=1`：在玩家面前落下几件真实物品（方块、平面物品、一摞），看掉落物的绘制。
-fn demo_drops(game: &mut VoxelGame, gpu: &mut Renderer) {
+fn demo_drops(game: &mut VoxelGame) {
     let (feet, look) = (game.player().body.pos, game.player().look.direction());
     let fwd = Vec3::new(look.x, 0., look.z).normalize_or_zero();
     let right = Vec3::new(-fwd.z, 0., fwd.x);
@@ -77,7 +80,6 @@ fn demo_drops(game: &mut VoxelGame, gpu: &mut Renderer) {
     game.spawn_wanderer_at([spot.x, feet.y, spot.z]);
     // 低头看地面，掉落物才在画面里。
     game.player_mut().look.pitch = -0.55;
-    view::set_drops(gpu, game, &game.actor_instances(1.0));
 }
 
 /// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
@@ -174,6 +176,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         }
         gpu.set_players(&players);
     }
+    crate::moving::Moving::default().draw(gpu, game, &out.actors, &frame);
     let full = ctx.run_ui(raw, |ui| {
         mw_graphics::players::draw_names(ui.ctx(), &frame, &players)
     });
@@ -188,6 +191,9 @@ pub fn run(
 ) -> Result<(), String> {
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
+    }
+    if let Some(scene) = env::var_os("MW_VEHICLES") {
+        return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
@@ -249,14 +255,19 @@ pub fn run(
                     "yard" => yard::build(&mut game),
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
+                    "machines" => machines::build(&mut game),
                     "circuit" => circuit::build(&mut game),
                     "lights" => demo_lights(&mut game),
                     _ => demo_row(&mut game),
                 }
                 settle(&mut game, &mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-                if !["yard", "blocks", "surfaces", "circuit", "lights", "row"].contains(&kind) {
-                    demo_drops(&mut game, &mut gpu);
+                if ![
+                    "yard", "blocks", "surfaces", "machines", "circuit", "lights", "row",
+                ]
+                .contains(&kind)
+                {
+                    demo_drops(&mut game);
                 }
             }
         }

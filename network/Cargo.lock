@@ -976,6 +976,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blast"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blocks"
 version = "0.2.0"
 dependencies = [
@@ -1298,6 +1306,7 @@ dependencies = [
  "mw-map-world",
  "mw-maptile",
  "mw-mod-actors",
+ "mw-mod-blast",
  "mw-mod-blocks",
  "mw-mod-combat",
  "mw-mod-containers",
@@ -1367,6 +1376,7 @@ dependencies = [
  "mw-expedition",
  "mw-items",
  "mw-machine",
+ "mw-magic",
  "mw-mod-blocks",
  "mw-mod-camera",
  "mw-mod-combat",

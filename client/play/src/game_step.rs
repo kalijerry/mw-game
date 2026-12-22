@@ -39,6 +39,7 @@ impl VoxelGame {
         self.settle_teleport();
         let mut input = self.ride(self.gate_input(*input), dt);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
+        input = self.drive(input, time.to, survival.as_deref(), &mut notices);
         let mut pack_drops = Vec::new();
         let mut pending_damage = Vec::new();
         let mut hand = Hand::Main;
@@ -65,7 +66,8 @@ impl VoxelGame {
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
         let own = survival.as_deref_mut();
-        let out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
+        let mut out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
+        self.aim_at_home(&mut out);
         self.times.lap("player");
         let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms);
         self.times.lap("life");
@@ -123,9 +125,11 @@ impl VoxelGame {
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
+        self.dim.spaces.on_world_events(&events);
         self.dim.actors.step_frame(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
+        self.note_rigs(&events);
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);
