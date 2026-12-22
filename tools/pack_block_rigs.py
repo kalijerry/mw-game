@@ -10,7 +10,10 @@ from pack_rig_tiles import tiles
 BLOCK_RIGS = {
     "press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric",
     "crusher": "crusher", "smelting_furnace_t1": "kiln", "assembler_t4": "assembler", "lathe_t3": "lathe_1",
-    "steam_engine_t2": "steam_generator", "press_t5": "mill_stand", "mill_stand": "mill_stand",
+    "steam_engine_t2": "steam_generator",
+    "steel_coke_oven_t3": "coke_oven", "steel_blast_furnace_t3": "blast_furnace", "steel_converter_t3": "converter",
+    "steel_strand_caster_t3": "strand_caster", "steel_rolling_mill_t3": "rolling_mill",
+    "press_t5": "mill_stand", "mill_stand": "mill_stand",
     "mill_furnace": "mill_furnace", "mill_cooling": "mill_cooling", "mill_coiler": "mill_coiler",
 }
 # The steel running along a finished plate line; `client/play/src/rig_stands/lines.rs` picks by length.
