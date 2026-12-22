@@ -86,6 +86,8 @@ pub enum Sound {
     Water,
     /// 高处的风声。
     Wind,
+    /// 矿车在轨上滚动，一段段续播。
+    Cart,
 }
 
 impl Sound {
@@ -112,6 +114,7 @@ impl Sound {
             Self::Fire => "fire".into(),
             Self::Water => "water".into(),
             Self::Wind => "wind".into(),
+            Self::Cart => "cart".into(),
         }
     }
 
@@ -123,7 +126,7 @@ impl Sound {
     /// 混音分类，分别有自己的音量。
     pub fn category(self) -> crate::Category {
         match self {
-            Self::Step(_) | Self::Land | Self::Splash => crate::Category::Movement,
+            Self::Step(_) | Self::Land | Self::Splash | Self::Cart => crate::Category::Movement,
             Self::Dig(_)
             | Self::Break(_)
             | Self::Place(_)

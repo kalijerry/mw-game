@@ -46,6 +46,7 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan, Stance};
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
+pub use crate::vehicles::Ride;
 pub use mw_actions::base::locks as lock_ops;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]

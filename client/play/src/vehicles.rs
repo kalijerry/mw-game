@@ -18,8 +18,10 @@ use mw_transport::{
 };
 use std::collections::BTreeMap;
 
+mod kind;
 pub(crate) mod motion;
 mod place;
+pub use kind::Ride;
 pub use mw_transport::{
     BOAT_ITEM, BOAT_KIND, CART_ITEM, CART_KIND, MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM,
 };

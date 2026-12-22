@@ -27,6 +27,7 @@ pub(crate) fn voice_ms(family: &str) -> u64 {
         "thunder" => 5_000,
         "bell" => 4_000,
         "machine" | "fire" | "water" | "wind" => 3_000,
+        "cart" => 500,
         "blast" => 1_500,
         "death" | "break" => 600,
         _ => 300,
@@ -46,7 +47,7 @@ pub(crate) fn cooldown_ms(family: &str) -> u32 {
 pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
     if matches!(
         family,
-        "click" | "horn" | "bell" | "rain" | "machine" | "fire" | "water" | "wind"
+        "click" | "horn" | "bell" | "rain" | "machine" | "fire" | "water" | "wind" | "cart"
     ) {
         return (1.0, 1.0);
     }

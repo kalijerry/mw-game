@@ -179,6 +179,7 @@ mw-game 是独立开发的游戏，与 Mojang Studios、微软公司及 Minecraf
 - [Freesound #508110](https://freesound.org/people/ahriik/sounds/508110/)（ahriik）：火焰噼啪（`fire`）
 - [Freesound #548373](https://freesound.org/people/Nox_Sound/sounds/548373/)（Nox_Sound）：溪流（`stream`）
 - [Freesound #181801](https://freesound.org/people/keweldog/sounds/181801/)（keweldog）：风（`wind`）
+- [Freesound #455045](https://freesound.org/people/ProductionNow/sounds/455045/)（ProductionNow）：列车滚动，用于矿车（`rails`）
 - [Impact Sounds](https://kenney.nl/assets/impact-sounds)（Kenney）：硬地与木头脚步、敲木头、闷响、拳击、玻璃（`step_hard_*`、`step_wood_*`、`knock_wood_*`、`soft_*`、`punch_*`、`glass_hit_*`、`glass_tap_*`）
 - [UI Audio](https://kenney.nl/assets/ui-audio)（Kenney）：点击（`click_a`）
 - [BB_Retail Therapy Sample Pack](https://abstractionmusic.com)（Ben Burnes）：重击闷声（`thunk_a`、`thunk_b`）

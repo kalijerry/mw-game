@@ -208,6 +208,7 @@ def others(steps):
         "bell": ([one(speed(cut("bowl", 0, 5.0), 0.8), 5.5, 2.5)], -18),
         **explosions(),
         **ambience(),
+        "cart": ([loop_piece(band(cut("rails", t, 1.0), 50, 5_000), 0.25) for t in [3.0, 9.0]], -24),
     }
 
 
