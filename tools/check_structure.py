@@ -28,7 +28,7 @@ PACKAGES = {
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
     "mw-reactor": ("crates/mw-reactor", set()),
-    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-zone": ("crates/mw-zone", set()), "mw-ring": ("crates/mw-ring", set()), "mw-motion": ("crates/mw-motion", set()), "mw-rack": ("crates/mw-rack", set()), "mw-rack-site": ("crates/mw-rack-site", {"mw-rack", "mw-world"}), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}), "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
+    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-zone": ("crates/mw-zone", set()), "mw-ring": ("crates/mw-ring", set()), "mw-motion": ("crates/mw-motion", set()), "mw-space": ("crates/mw-space", {"mw-motion", "mw-ring"}), "mw-rack": ("crates/mw-rack", set()), "mw-rack-site": ("crates/mw-rack-site", {"mw-rack", "mw-world"}), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}), "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
     "mw-machine": ("crates/mw-machine", {"mw-items", "mw-sandbox", "mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
@@ -71,7 +71,7 @@ PACKAGES = {
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
-    "mw-telemetry": ("crates/mw-telemetry", {"serde_json", "mw-trace"}), "mw-trace": ("crates/mw-trace", set()),
+    "mw-telemetry": ("crates/mw-telemetry", {"serde_json", "mw-trace"}), "mw-trace": ("crates/mw-trace", set()), "mw-trace-model": ("crates/mw-trace-model", {"mw-trace"}),
     "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
@@ -96,7 +96,7 @@ PACKAGES = {
     "mw-showcase": ("client/showcase", {"mw-fluidfield", "mw-items", "mw-runtime", "mw-play", "mw-player", "mw-stream", "mw-scene", "mw-world", "mw-worldgen", "glam"}),
     "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "wgpu-ffx", "ash", "libloading", "objc2", "objc2-foundation", "objc2-metal", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-keymap", "mw-ui", "mw-items", "egui", "png"}),
-    "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
+    "mw-inspector": ("client/inspector", {"egui", "egui-winit", "glam", "mw-graphics", "mw-scene", "mw-telemetry", "mw-trace-model", "serde_json", "winit"}), "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
         "egui", "egui-winit", "glam", "mw-audio",
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
@@ -109,7 +109,7 @@ PACKAGES = {
 TEST_ONLY = {"mw-lab-framegen": {"mw-scene", "egui", "glam", "png"}, "mw-headless": {"mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"}, "mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-player-db": {"mw-items", "mw-session", "mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content", "mw-mod-research"}, "mw-rehearsal": {"mw-logistics", "mw-mod-structure"}, "mw-desktop": {"mw-rehearsal"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
+CLIENT_RUNTIME = {"mw-graphics", "mw-inspector", "mw-lab-framegen", "mw-lab-horizon", "mw-lab-occlusion", "mw-lab-radiance", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
