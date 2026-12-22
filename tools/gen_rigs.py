@@ -9,6 +9,8 @@ from pathlib import Path
 import pack_rigs_ages
 import pack_rigs_assembly
 import pack_rigs_battery
+import pack_rigs_car
+import pack_rigs_car_final
 import pack_rigs_chip
 import pack_rigs_early
 import pack_rigs_iron
@@ -32,7 +34,7 @@ def rigs():
     packs = (pack_rigs_small, pack_rigs_medium, pack_rigs_large, pack_rigs_ages, pack_rigs_vast, pack_rigs_works,
              pack_rigs_steel, pack_rigs_mill, pack_rigs_iron, pack_rigs_steelworks,
              pack_rigs_chip, pack_rigs_package, pack_rigs_early, pack_rigs_voyage,
-             pack_rigs_assembly, pack_rigs_battery)
+             pack_rigs_assembly, pack_rigs_battery, pack_rigs_car, pack_rigs_car_final)
     makers = {name: make for pack in packs for name, make in pack.RIGS.items()}
     if len(makers) != sum(len(pack.RIGS) for pack in packs):
         raise ValueError("two rigs share a name")
