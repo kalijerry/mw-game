@@ -10,8 +10,12 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trace"]
+# 时间线录制，随开发者探针开启。不带它时打点编译为空。
+trace = ["mw-telemetry/trace", "mw-play/trace"]
 gamepad = ["dep:gilrs"]
+# 实验版：单独的存档根和实验开关。默认不编译。
+lab = ["dep:mw-lab", "dep:mw-lab-framegen", "dep:mw-lab-horizon", "dep:mw-lab-occlusion", "dep:mw-lab-radiance"]
 factory = ["mw-play/factory", "dep:mw-machine-ui"]
 vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
@@ -22,6 +26,7 @@ claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 [dependencies]
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }
+mw-command = { path = "../../crates/mw-command" }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
@@ -35,6 +40,12 @@ mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
 mw-uipaint = { path = "../uipaint" }
+mw-keymap = { path = "../../crates/mw-keymap" }
+mw-lab = { path = "../../crates/mw-lab", optional = true }
+mw-lab-framegen = { path = "../lab/framegen", optional = true }
+mw-lab-horizon = { path = "../lab/horizon", optional = true }
+mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
+mw-lab-radiance = { path = "../lab/radiance", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
@@ -50,3 +61,6 @@ mw-mod-waypoints = { path = "../../crates/mw-mod-waypoints" }
 mw-save = { path = "../../crates/mw-save" }
 gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }
+
+[dev-dependencies]
+mw-rehearsal = { path = "../../crates/mw-rehearsal" }

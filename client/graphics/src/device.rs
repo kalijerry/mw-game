@@ -1,6 +1,10 @@
 use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
-use crate::pipeline::{attachment, DEPTH};
+use crate::pipeline::{Output, DEPTH};
+use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
+use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
+
+mod window;
 
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
 #[derive(Clone, Debug, Default)]
@@ -12,6 +16,8 @@ pub struct GpuReport {
     pub backend: String,
     pub driver: String,
     pub driver_info: String,
+    /// 只在通道内用的画面（多重采样颜色、深度）能不占显存，常见于手机和核显。
+    pub transient_saves_memory: bool,
     /// 设备上限与实际选择，如最大纹理边长、多重采样数、表面格式。
     pub details: Vec<(String, String)>,
 }
@@ -25,9 +31,12 @@ pub struct Screen {
     pub size: [u32; 2],
     pub format: TextureFormat,
     pub samples: u32,
-    pub color: Option<TextureView>,
-    pub depth: TextureView,
-    surface: Option<(Surface<'static>, SurfaceConfiguration)>,
+    /// 这台设备能用的超分算法。
+    pub upscalers: Source,
+    /// 窗口画面和它的配置。画面借给呈现线程时只留配置。
+    surface: Option<(Option<Surface<'static>>, SurfaceConfiguration)>,
+    /// 画面借出期间，配置改动发给这里。
+    borrower: Option<window::Configure>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
 }
@@ -37,6 +46,7 @@ impl Screen {
         target: Option<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
+        method: Method,
     ) -> Result<Self, String> {
         let backends = if cfg!(target_os = "macos") {
             Backends::METAL
@@ -65,13 +75,13 @@ impl Screen {
                 info.device_type != DeviceType::DiscreteGpu,
             )
         });
-        let (adapter, device, queue) = choices
+        let (adapter, device, queue, upscalers) = choices
             .into_iter()
             .find_map(|adapter| {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
-                    required_features: adapter.features() & OPTIONAL_FEATURES,
+                    required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -82,12 +92,17 @@ impl Screen {
                         max_storage_buffer_binding_size: adapter
                             .limits()
                             .max_storage_buffer_binding_size,
+                        // 时域超分的一步要同时写很多张贴图，默认只许 4 张。
+                        max_storage_textures_per_shader_stage: adapter
+                            .limits()
+                            .max_storage_textures_per_shader_stage
+                            .min(STORAGE_TEXTURES),
                         ..Limits::default()
                     },
                     ..DeviceDescriptor::default()
                 };
-                match pollster::block_on(adapter.request_device(&desc)) {
-                    Ok((device, queue)) => Some((adapter, device, queue)),
+                match open_device(&adapter, &desc, method) {
+                    Ok((device, queue, source)) => Some((adapter, device, queue, source)),
                     Err(e) => {
                         eprintln!("设备初始化失败 {e}");
                         None
@@ -117,7 +132,7 @@ impl Screen {
             modes = caps.present_modes;
             config.present_mode = pick_mode(true, &modes);
             s.configure(&device, &config);
-            Some((s, config))
+            Some((Some(s), config))
         } else {
             None
         };
@@ -134,8 +149,6 @@ impl Screen {
             "{} {:?} · {} · {}×{} · MSAA {samples}",
             info.name, info.backend, info.driver_info, size[0], size[1]
         );
-        let color = multisample.then(|| attachment(&device, size, format, samples, false));
-        let depth = attachment(&device, size, DEPTH, samples, false);
         let l = device.limits();
         let gpu = GpuReport {
             name: info.name.clone(),
@@ -145,6 +158,7 @@ impl Screen {
             backend: format!("{:?}", info.backend).to_lowercase(),
             driver: info.driver.clone(),
             driver_info: info.driver_info.clone(),
+            transient_saves_memory: info.transient_saves_memory,
             details: vec![
                 ("surface_format".into(), format!("{format:?}")),
                 ("msaa_samples".into(), samples.to_string()),
@@ -168,7 +182,7 @@ impl Screen {
                 ),
             ],
         };
-        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue, info.backend);
         let mdi = supports_mdi(
             device.features(),
             adapter.get_downlevel_capabilities().flags,
@@ -189,67 +203,18 @@ impl Screen {
             size,
             format,
             samples,
-            color,
-            depth,
+            upscalers,
             surface,
+            borrower: None,
             modes,
         })
     }
 
-    /// Whether the window frame can be copied out for a screenshot.
-    pub fn can_copy_surface(&self) -> bool {
-        self.surface
-            .as_ref()
-            .is_some_and(|(_, c)| c.usage.contains(TextureUsages::COPY_SRC))
-    }
-
-    /// Switches between synchronised presentation and the fastest unsynchronised
-    /// mode the surface offers. Returns the mode now in use.
-    pub fn set_vsync(&mut self, on: bool) -> PresentMode {
-        let mode = pick_mode(on, &self.modes);
-        if let Some((surface, config)) = &mut self.surface {
-            if config.present_mode != mode {
-                config.present_mode = mode;
-                surface.configure(&self.device, config);
-            }
-            return config.present_mode;
-        }
-        mode
-    }
-
-    pub fn present_mode(&self) -> Option<PresentMode> {
-        self.surface.as_ref().map(|(_, c)| c.present_mode)
-    }
-
-    pub fn resize(&mut self, size: [u32; 2]) {
-        let size = size.map(|v| v.clamp(1, self.device.limits().max_texture_dimension_2d));
-        if size == self.size {
-            return;
-        }
-        self.size = size;
-        self.depth = attachment(&self.device, size, DEPTH, self.samples, false);
-        self.color = (self.samples > 1)
-            .then(|| attachment(&self.device, size, self.format, self.samples, false));
-        if let Some((surface, config)) = &mut self.surface {
-            config.width = size[0];
-            config.height = size[1];
-            surface.configure(&self.device, config);
-        }
-    }
-
-    pub fn acquire(&self) -> Result<Option<SurfaceTexture>, String> {
-        let Some((surface, config)) = &self.surface else {
-            return Ok(None);
-        };
-        use CurrentSurfaceTexture as Frame;
-        match surface.get_current_texture() {
-            Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
-            Frame::Lost | Frame::Outdated => {
-                surface.configure(&self.device, config);
-                Ok(None)
-            }
-            Frame::Timeout | Frame::Occluded => Ok(None),
-            Frame::Validation => Err("获取窗口帧时图形校验失败".into()),
+    /// 直接画到窗口时的颜色格式和采样数。
+    pub fn output(&self) -> Output {
+        Output {
+            format: self.format,
+            samples: self.samples,
         }
     }
 }

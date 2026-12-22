@@ -4,12 +4,12 @@ use std::collections::HashMap;
 mod link;
 
 use crate::coords::Face;
+use crate::finish::BlockFinish;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
 
-/// 方块编号，0 恒为空气。32 位，足够容纳几十万种方块加上它们的状态变体。
-/// 编号只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
+/// 方块编号，0 恒为空气，32 位。只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockId(pub u32);
 
@@ -61,6 +61,8 @@ pub struct BlockDef {
     pub needs_support: bool,
     /// 采集门槛：需要对应工具与最低等级才能按正常速度挖掘并掉落。
     pub harvest: Option<HarvestReq>,
+    /// 坡面连草、蓬松树叶等附加画法，由资源包填。
+    pub finish: BlockFinish,
 }
 
 /// 不可破坏的挖掘时间。
@@ -90,6 +92,7 @@ impl BlockDef {
             falling: false,
             needs_support: false,
             harvest: None,
+            finish: BlockFinish::default(),
         }
     }
 }
@@ -149,14 +152,15 @@ pub trait BlockRegistry {
                 Shape::Full => &FULL,
                 Shape::Boxes(b) => b,
                 Shape::Parts(p) => p.core_aabbs(),
+                Shape::Cross(_) => &[],
             },
             _ => &[],
         }
     }
-    /// 是否由盒子拼成（半砖、楼梯），这类方块由专门的网格路径输出。
+    /// 是否非整格（半砖、楼梯、花草面片），这类方块由专门的网格路径输出。
     fn is_partial(&self, id: BlockId) -> bool {
         self.def(id)
-            .is_some_and(|d| d.visible && matches!(d.shape, Shape::Boxes(_) | Shape::Parts(_)))
+            .is_some_and(|d| d.visible && !matches!(d.shape, Shape::Full))
     }
     /// 方块的 `face` 面是否整面遮住格子的这一面，相邻方块据此决定要不要画贴着它的面。
     fn face_occludes(&self, id: BlockId, face: Face) -> bool {
@@ -165,7 +169,7 @@ pub trait BlockRegistry {
             Some(d) if d.solid && !d.translucent => match &d.shape {
                 Shape::Boxes(b) => b.iter().any(|x| x.covers_face(face)),
                 Shape::Parts(p) => p.core_aabbs().iter().any(|x| x.covers_face(face)),
-                Shape::Full => false,
+                Shape::Full | Shape::Cross(_) => false,
             },
             _ => false,
         }
@@ -202,6 +206,12 @@ pub trait BlockRegistry {
     fn fluid_block(&self, _kind: u8, _level: u8) -> Option<BlockId> {
         None
     }
+    /// 含水方块（水草等）所在的流体方块：它自己带流体信息，却不是那类流体本身。
+    /// 放置时原格须是这个方块，拆掉后原格变回它。
+    fn submerged_in(&self, id: BlockId) -> Option<BlockId> {
+        let f = self.fluid(id)?;
+        self.fluid_block(f.kind, f.level).filter(|&w| w != id)
+    }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }
@@ -213,7 +223,7 @@ pub struct Registry {
     names: HashMap<String, BlockId>,
     pub(crate) fluid_kinds: Vec<FluidKindDef>,
     pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
-    shapes: HashMap<Vec<Aabb>, Shape>,
+    pub(crate) shapes: HashMap<Vec<Aabb>, Shape>,
     coloured: bool,
 }
 
@@ -243,24 +253,6 @@ impl Registry {
         };
         r.register(air).expect("空气必须能登记");
         r
-    }
-
-    /// 相同的盒子组合只存一份，几十万个变体共用少数几种形状。
-    pub fn intern_shape(&mut self, boxes: Vec<Aabb>) -> Shape {
-        self.shapes
-            .entry(boxes.clone())
-            .or_insert_with(|| Shape::Boxes(boxes.into()))
-            .clone()
-    }
-
-    /// 换掉已登记方块的形状。资源包的三维模型在方块登记之后载入，用它填进来。
-    pub fn set_shape(&mut self, id: BlockId, shape: Shape) -> Result<(), String> {
-        let def = self
-            .defs
-            .get_mut(id.0 as usize)
-            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
-        def.shape = shape;
-        Ok(())
     }
 
     /// 登记新方块。名称重复或编号用尽时返回错误。

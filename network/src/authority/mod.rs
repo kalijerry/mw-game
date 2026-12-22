@@ -22,6 +22,7 @@ mod client_chat;
 mod client_chest;
 mod client_death;
 mod client_factory;
+mod client_vault;
 mod combat;
 mod command;
 mod command_codec;
@@ -33,6 +34,7 @@ mod command_intent;
 mod command_life;
 #[cfg(test)]
 mod command_life_tests;
+mod command_receipt;
 #[cfg(test)]
 mod command_tests;
 mod death;
@@ -51,6 +53,7 @@ mod exec;
 mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
+mod exec_blocks;
 mod exec_craft;
 mod exec_factory;
 mod exec_intent;
@@ -61,11 +64,14 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod exec_vault;
+mod face_codec;
 mod factory;
 mod factory_look;
 mod factory_query;
 mod factory_step;
 mod farm;
+mod gate;
 mod grants;
 mod grants_policy;
 mod handoff;
@@ -75,10 +81,12 @@ mod handoff_hook;
 mod handoff_replay;
 mod handoff_rev;
 mod handshake;
+mod hopper;
 mod husbandry;
 mod inv_query;
 mod life_env;
 mod life_plan;
+mod life_sleep;
 mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
@@ -89,7 +97,9 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
-pub use players_io::enable_player_db;
+mod vault_query;
+pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
+mod backup;
 mod policy;
 mod policy_log;
 mod pool;
@@ -108,12 +118,15 @@ mod srv_cmd_admin;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod tool_use;
 mod vitals;
 mod vitals_io;
 mod waypoints;
 mod web_exec;
+mod web_snapshot;
 mod web_step;
 mod wildlife;
+mod writers;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
@@ -132,6 +145,7 @@ pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
+pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
@@ -140,8 +154,14 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_factory_host::CargoMark;
+pub use mw_factory_host::FaceMark;
+pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
+};
+pub use mw_vault_host::{
+    Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCard, RemoteDisk, RemoteLine,
+    RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView, VaultOp, MAX_MOVE_QTY,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
@@ -155,3 +175,5 @@ pub use srv_cmd::{
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
+pub use vault_query::VaultSnapshot;
+pub(crate) use vault_query::VAULT_REQUEST;

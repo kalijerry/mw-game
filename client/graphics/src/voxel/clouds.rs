@@ -1,0 +1,221 @@
+//! 高档的立体云：三维噪声贴图、三分之一分辨率云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
+//! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
+use super::effects::Effects;
+use super::VoxelRenderer;
+use std::sync::OnceLock;
+use wgpu::*;
+
+mod noise;
+
+/// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
+pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
+/// 云图比画面缩小几倍：平时，与看不到天空时。
+const SCALE: u32 = 3;
+const HIDDEN_SCALE: u32 = 12;
+/// 云影图的格式和边长。
+pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
+const SHADE_EDGE: u32 = 256;
+/// 第 3 组里云占的编号：噪声、噪声取样、云图、云图取样、云影。
+const BINDINGS: [u32; 5] = [2, 3, 4, 5, 7];
+
+pub(super) struct Clouds {
+    noise: TextureView,
+    repeat: Sampler,
+    clamp: Sampler,
+    /// 画云图时云图本身不能又被绑着读，用它顶替。
+    blank: TextureView,
+    sheet: Option<([u32; 2], TextureView)>,
+    /// 云影图，最高档才有。
+    shade: Option<TextureView>,
+}
+
+/// 第 3 组布局里云的部分。
+pub(super) fn layout_entries() -> [BindGroupLayoutEntry; 5] {
+    let entry = |i: usize, ty| BindGroupLayoutEntry {
+        binding: BINDINGS[i],
+        visibility: ShaderStages::FRAGMENT,
+        ty,
+        count: None,
+    };
+    let texture = |view_dimension| BindingType::Texture {
+        sample_type: TextureSampleType::Float { filterable: true },
+        view_dimension,
+        multisampled: false,
+    };
+    let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
+    [
+        entry(0, texture(TextureViewDimension::D3)),
+        entry(1, sampler),
+        entry(2, texture(TextureViewDimension::D2)),
+        entry(3, sampler),
+        entry(4, texture(TextureViewDimension::D2)),
+    ]
+}
+
+fn sheet(device: &Device, size: [u32; 2], format: TextureFormat) -> TextureView {
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("cloud sheet"),
+        size: Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+    });
+    texture.create_view(&Default::default())
+}
+
+fn noise_texture(device: &Device, queue: &Queue, edge: u32, data: &[u8]) -> TextureView {
+    let size = Extent3d {
+        width: edge,
+        height: edge,
+        depth_or_array_layers: edge,
+    };
+    let texture = device.create_texture(&TextureDescriptor {
+        label: Some("cloud noise"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D3,
+        format: TextureFormat::Rg8Unorm,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(
+        texture.as_image_copy(),
+        data,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(edge * 2),
+            rows_per_image: Some(edge),
+        },
+        size,
+    );
+    texture.create_view(&Default::default())
+}
+
+impl Clouds {
+    /// `real` 为假时只备占位图，`shades` 表示另要云影图。噪声每个进程只算一次。
+    pub fn new(device: &Device, queue: &Queue, real: bool, shades: bool) -> Self {
+        static NOISE: OnceLock<Vec<u8>> = OnceLock::new();
+        let noise = if real {
+            noise_texture(device, queue, noise::EDGE, NOISE.get_or_init(noise::bake))
+        } else {
+            noise_texture(device, queue, 1, &[0, 0])
+        };
+        let sampler = |mode| {
+            device.create_sampler(&SamplerDescriptor {
+                label: Some("clouds"),
+                address_mode_u: mode,
+                address_mode_v: mode,
+                address_mode_w: mode,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                ..Default::default()
+            })
+        };
+        Self {
+            noise,
+            repeat: sampler(AddressMode::Repeat),
+            clamp: sampler(AddressMode::ClampToEdge),
+            blank: sheet(device, [1, 1], SHEET),
+            sheet: None,
+            shade: shades.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
+        }
+    }
+
+    pub fn shade(&self) -> Option<&TextureView> {
+        self.shade.as_ref()
+    }
+
+    /// 第 3 组里云的绑定。`drawing` 为真时给画云图的通道用。
+    pub fn entries(&self, drawing: bool) -> [BindGroupEntry<'_>; 5] {
+        let sheet = match &self.sheet {
+            Some((_, view)) if !drawing => view,
+            _ => &self.blank,
+        };
+        let shade = self.shade.as_ref().filter(|_| !drawing);
+        [
+            BindingResource::TextureView(&self.noise),
+            BindingResource::Sampler(&self.repeat),
+            BindingResource::TextureView(sheet),
+            BindingResource::Sampler(&self.clamp),
+            BindingResource::TextureView(shade.unwrap_or(&self.blank)),
+        ]
+        .into_iter()
+        .zip(BINDINGS)
+        .map(|(resource, binding)| BindGroupEntry { binding, resource })
+        .collect::<Vec<_>>()
+        .try_into()
+        .expect("五项绑定")
+    }
+}
+
+impl VoxelRenderer {
+    /// 当前云图的尺寸；没画过云时为 `None`。供诊断和测试。
+    pub fn cloud_sheet_size(&self) -> Option<[u32; 2]> {
+        let sheet = self.shadow.as_ref()?.clouds.sheet.as_ref()?;
+        Some(sheet.0)
+    }
+
+    /// 天空查询所在的渲染通道要带的查询集。
+    pub(crate) fn sky_queries(&self) -> Option<&QuerySet> {
+        self.sky_probe.set()
+    }
+
+    /// 主通道结束后调用。
+    pub(crate) fn resolve_sky(&self, encoder: &mut CommandEncoder) {
+        self.sky_probe.resolve(encoder);
+    }
+
+    /// 画这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。
+    pub(crate) fn draw_clouds(
+        &mut self,
+        device: &Device,
+        encoder: &mut CommandEncoder,
+        size: [u32; 2],
+    ) {
+        self.sky_probe.disarm();
+        if !self.effects.has(Effects::CLOUDS) || self.pipelines.clouds.is_none() {
+            return;
+        }
+        let Some(shadow) = &mut self.shadow else {
+            return;
+        };
+        // 画面里一直没露出天空时只画很粗的云图；刚露出来的那几帧也有云可取。
+        let hidden = self.sky_probe.begin_frame(device);
+        let small = size.map(|v| v.div_ceil(if hidden { HIDDEN_SCALE } else { SCALE }));
+        if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
+            shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
+            self.layouts.bind_shadow(device, shadow);
+        }
+        let (Some((_, view)), Some(pipeline)) = (&shadow.clouds.sheet, &self.pipelines.clouds)
+        else {
+            return;
+        };
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("clouds"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
+                view,
+                resolve_target: None,
+                ops: Operations {
+                    load: LoadOp::Clear(Color::TRANSPARENT),
+                    store: StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(pipeline);
+        for (i, group) in self.groups.iter().enumerate() {
+            pass.set_bind_group(i as u32, group, &[]);
+        }
+        pass.set_bind_group(3, &shadow.cloud_group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+}

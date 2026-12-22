@@ -9,12 +9,35 @@ use crate::snapshot::Snapshot;
 use mw_world::{estimate_sky, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
+    /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
+    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
+    /// 创建时没有开粗网格的流式加载保持关闭。
+    pub fn set_view(&mut self, radius_h: i32, detail: i32) {
+        let radius_h = radius_h.max(2);
+        self.cfg.radius_h = radius_h;
+        self.cfg.lod = if self.lod_enabled {
+            crate::lod::rings_for(radius_h, detail)
+        } else {
+            Vec::new()
+        };
+        self.loader.radius_h = radius_h;
+        self.refresh_load_offsets();
+        self.load_cursor = 0;
+        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        // 视距变了要马上重新规划，不等节流的间隔。
+        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+    }
+
     /// 玩家换了区块后，步长变了的区块重新网格化。
     pub(super) fn retier(&mut self) {
-        if self.cfg.lod.is_empty() || self.center == self.tiered_at {
+        if self.center == self.tiered_at {
             return;
         }
         self.tiered_at = self.center;
+        self.retier_finishes();
+        if self.cfg.lod.is_empty() {
+            return;
+        }
         let stale: Vec<ChunkPos> = self
             .mesh_step
             .iter()
@@ -153,6 +176,7 @@ impl ChunkStreamer {
                 self.mesh_step.get(&pos).copied().unwrap_or(1),
             );
             self.mesh_step.insert(pos, step);
+            let detail = self.finishes.settle(self.center, pos, step);
             let (mesher, registry, slots, tx, ns) = (
                 if step > 1 {
                     Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>
@@ -164,6 +188,7 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
+            let decorator = Arc::clone(&self.mesher);
             let skirt = (step > 1).then_some(step as f32);
             // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
             let coarse = if step == 1 {
@@ -177,15 +202,17 @@ impl ChunkStreamer {
                 crate::pool::Priority::Urgent
             };
             self.pool.submit_with(prio, move || {
+                mw_trace::zone!("区块.网格");
                 let t = Instant::now();
                 estimate_sky(&mut shared, &above, &*registry);
                 let snap = Snapshot::from_shared(shared);
                 let is_coarse = |c: ChunkPos| coarse.contains(&c);
-                let m = if coarse.is_empty() {
-                    mesher.mesh(&snap, &*registry, pos)
+                let mut m = if coarse.is_empty() {
+                    mesher.mesh_detail(&snap, &*registry, pos, detail)
                 } else {
-                    mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
+                    mesher.mesh_detail(&CoarseView::new(&snap, &is_coarse), &*registry, pos, detail)
                 };
+                decorator.decorate(pos, &mut m);
                 track(&ns, 2, t);
                 let _ = tx.send(Msg::Meshed {
                     pos,

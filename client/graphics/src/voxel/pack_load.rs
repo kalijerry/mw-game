@@ -3,10 +3,16 @@
 //! texture name; anything missing everywhere shows the error checker.
 use super::compose::{missing, Image};
 use super::textures::TileSet;
-use mw_scene::voxel::resource::{parse_blocks, parse_manifest, BlockLook, Manifest, Tint};
-use std::collections::{BTreeMap, HashMap};
+use mw_scene::voxel::finishes::SHEET_PREFIXES;
+use mw_scene::voxel::resource::{
+    parse_blocks, parse_manifest, BlockLook, FaceLook, Manifest, Tint,
+};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+
+/// Largest tile size whose layers are doubled for leaf clumps.
+const MAX_DOUBLED: u32 = 32;
 
 pub struct Pack {
     pub manifest: Manifest,
@@ -69,17 +75,37 @@ fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
         .collect()
 }
 
-/// Reads one pack directory. Manifest and block table are required.
+/// Names of the surface maps: `<tile>_m` next to a color tile `<tile>`.
+fn surface_maps(tiles: &HashMap<String, Image>) -> HashSet<String> {
+    tiles
+        .keys()
+        .filter(|name| {
+            name.strip_suffix("_m")
+                .is_some_and(|tile| tiles.contains_key(tile))
+        })
+        .cloned()
+        .collect()
+}
+
+/// Reads one pack directory. The manifest is required. A pack without a block table is a
+/// layer: it replaces textures and leaves the blocks to the packs below it.
 pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     let text = |f: &str| {
         fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
     };
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
-        blocks: parse_blocks(&text("blocks.json")?)?,
+        blocks: if dir.join("blocks.json").is_file() {
+            parse_blocks(&text("blocks.json")?)?
+        } else {
+            BTreeMap::new()
+        },
         textures: {
             // Block textures by plain name, item icons as `item/<name>`.
             let mut all = pngs(&dir.join("textures/block"));
+            // Surface maps are not color tiles; the renderer does not read them yet.
+            let maps = surface_maps(&all);
+            all.retain(|name, _| !maps.contains(name));
             all.extend(pngs_named(&dir.join("textures/item"), "item/"));
             all
         },
@@ -109,8 +135,23 @@ impl PackStack {
         self.packs.iter().rev().find_map(|p| p.colormaps.get(name))
     }
 
-    /// Largest tile size in the stack; smaller packs are scaled up to it.
+    /// Layer size: the largest tile size in the stack, smaller packs are scaled
+    /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
+    /// doubles its layers and every texel keeps the same size in the world.
     pub fn tile_size(&self) -> u32 {
+        let base = self.base_size();
+        let clumps = self
+            .packs
+            .iter()
+            .any(|p| p.blocks.values().any(BlockLook::has_sheet));
+        if clumps && base <= MAX_DOUBLED {
+            base * 2
+        } else {
+            base
+        }
+    }
+
+    fn base_size(&self) -> u32 {
         self.packs
             .iter()
             .map(|p| p.manifest.tile_size)
@@ -131,6 +172,20 @@ impl PackStack {
         }
     }
 
+    /// The finished image of one block face, tint and overlay included. `None` when the block
+    /// or its texture is missing.
+    pub fn face_image(
+        &self,
+        block: &str,
+        face: usize,
+        size: u32,
+        climate: (f32, f32),
+    ) -> Option<Image> {
+        let look = self.block(block)?.face(face)?;
+        self.texture(&look.texture)?;
+        Some(self.look_layer(block, &look, size, climate, &mut vec![]))
+    }
+
     fn layer(
         &self,
         block: &str,
@@ -143,6 +198,17 @@ impl PackStack {
             log.push(format!("{block} 第 {face} 面没有贴图定义"));
             return missing(size);
         };
+        self.look_layer(block, &look, size, climate, log)
+    }
+
+    fn look_layer(
+        &self,
+        block: &str,
+        look: &FaceLook,
+        size: u32,
+        climate: (f32, f32),
+        log: &mut Vec<String>,
+    ) -> Image {
         let fetch = |name: &str, log: &mut Vec<String>| {
             let img = self.texture(name).map(|i| i.first_frame().resized(size));
             if img.is_none() {
@@ -205,6 +271,15 @@ impl PackStack {
         }
         for (slot, name) in named {
             if layers[*slot as usize].is_some() {
+                continue;
+            }
+            let sheet = SHEET_PREFIXES.into_iter().find_map(|p| {
+                let block = name.strip_prefix(p)?;
+                Some((block, self.block(block)?.sheet(p)?))
+            });
+            if let Some((block, look)) = sheet {
+                layers[*slot as usize] =
+                    Some(self.look_layer(block, look, size, climate, &mut log));
                 continue;
             }
             let found = self.texture(name).map(|i| i.first_frame().resized(size));

@@ -1,0 +1,224 @@
+//! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
+//! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
+use super::clouds::{Clouds, SHADE, SHEET};
+use super::deferred;
+use super::pack::ShaderPack;
+use super::shadow::Shadow;
+use crate::pipeline::{Output, DEPTH};
+use mw_scene::voxel::vertex::VERTEX_BYTES;
+use wgpu::*;
+
+/// 区块顶点的字段：位置、法线与贴图坐标、贴图编号与光照。
+const ATTRIBUTES: [VertexAttribute; 3] =
+    vertex_attr_array![0 => Float32x3, 1 => Uint8x4, 2 => Uint8x4];
+
+/// 区块顶点缓冲的布局。
+pub(crate) const VERTICES: VertexBufferLayout<'static> = VertexBufferLayout {
+    array_stride: VERTEX_BYTES as u64,
+    step_mode: VertexStepMode::Vertex,
+    attributes: &ATTRIBUTES,
+};
+
+/// 一套着色器包在一种输出上的全部管线。
+pub(crate) struct PipelineSet {
+    /// 不透明区块。最高档写几何贴图，其余直接写颜色。
+    pub opaque: RenderPipeline,
+    /// 按几何贴图全屏打光，最高档才有。
+    pub light: Option<RenderPipeline>,
+    pub translucent: RenderPipeline,
+    pub sky: RenderPipeline,
+    /// 只写深度的阴影管线，低档和高档才有。
+    pub shadow: Option<RenderPipeline>,
+    /// 同上，画远处那张，内置高档才有。
+    pub far_shadow: Option<RenderPipeline>,
+    /// 画云图，内置高档才有。
+    pub clouds: Option<RenderPipeline>,
+    /// 画云影图，最高档才有。
+    pub shade: Option<RenderPipeline>,
+    /// 雾和光柱的两步，最高档才有。
+    pub air: Option<super::air::Pipelines>,
+}
+
+/// 各管线共用的绑定布局，与包和输出无关。
+#[derive(Clone)]
+pub(crate) struct Layouts {
+    sky: PipelineLayout,
+    base: PipelineLayout,
+    shadowed: PipelineLayout,
+    shadow: BindGroupLayout,
+    lighting: PipelineLayout,
+    pub(super) geometry: BindGroupLayout,
+    pub(super) air: super::air::Layout,
+}
+
+impl Layouts {
+    pub fn new(
+        device: &Device,
+        globals: &BindGroupLayout,
+        tiles: &BindGroupLayout,
+        origins: &BindGroupLayout,
+        shadow: BindGroupLayout,
+    ) -> Self {
+        let layout = |groups: &[Option<&BindGroupLayout>]| {
+            device.create_pipeline_layout(&PipelineLayoutDescriptor {
+                label: None,
+                bind_group_layouts: groups,
+                immediate_size: 0,
+            })
+        };
+        let all = [Some(globals), Some(tiles), Some(origins), Some(&shadow)];
+        let geometry = deferred::layout(device);
+        Self {
+            lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
+            air: super::air::Layout::new(device, globals, &geometry),
+            geometry,
+            sky: layout(&all[..1]),
+            base: layout(&all[..3]),
+            shadowed: layout(&all),
+            shadow,
+        }
+    }
+
+    /// 低档和高档要用的阴影图，基础档没有。
+    pub fn shadow_map(&self, device: &Device, queue: &Queue, pack: &ShaderPack) -> Option<Shadow> {
+        let area = pack.tier.shadow_map()?;
+        let caps = pack.caps();
+        let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
+        Some(super::shadow::create(
+            device,
+            &self.shadow,
+            area,
+            caps.far_shadow,
+            clouds,
+        ))
+    }
+
+    /// 云图换了尺寸后重建第 3 组。
+    pub fn bind_shadow(&self, device: &Device, shadow: &mut Shadow) {
+        shadow.rebind(device, &self.shadow);
+    }
+
+    /// 编译整组管线。着色器有错时返回原因，不影响正在用的那组。
+    pub fn build(
+        &self,
+        device: &Device,
+        pack: &ShaderPack,
+        output: Output,
+    ) -> Result<PipelineSet, String> {
+        let validation = device.push_error_scope(ErrorFilter::Validation);
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("voxel"),
+            source: ShaderSource::Wgsl(pack.source.as_str().into()),
+        });
+        let shadowed = pack.tier.shadow_map().is_some();
+        let world = if shadowed { &self.shadowed } else { &self.base };
+        // 立体云的天空要读云图，它在第 3 组。
+        let caps = pack.caps();
+        let sky = if caps.cloud_sheet { world } else { &self.sky };
+        // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
+        let (clear, heavens, clouds) = if caps.deferred {
+            (["clear_vs", "clear_fs"], "heavens_fs", "lit_clouds_fs")
+        } else {
+            (["vs", "translucent"], "sky_fs", "clouds_fs")
+        };
+        let depth_only = |entry| super::shadow::pipeline(device, &module, &self.base, entry);
+        let make = |label, layout, vs, fs, blend: bool, sky: bool| {
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(layout),
+                vertex: VertexState {
+                    module: &module,
+                    entry_point: Some(vs),
+                    buffers: if sky { &[] } else { &[VERTICES] },
+                    compilation_options: Default::default(),
+                },
+                primitive: PrimitiveState {
+                    cull_mode: (!blend && !sky).then_some(Face::Back),
+                    ..Default::default()
+                },
+                depth_stencil: Some(DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(!blend && !sky),
+                    // The sky sits at depth 1, so this keeps it behind
+                    // everything already drawn.
+                    depth_compare: Some(CompareFunction::LessEqual),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: MultisampleState {
+                    count: output.samples,
+                    ..Default::default()
+                },
+                fragment: Some(FragmentState {
+                    module: &module,
+                    entry_point: Some(fs),
+                    targets: &[Some(ColorTargetState {
+                        format: output.format,
+                        blend: blend.then_some(BlendState::ALPHA_BLENDING),
+                        write_mask: ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                cache: None,
+                multiview_mask: None,
+            })
+        };
+        let set = PipelineSet {
+            opaque: if caps.deferred {
+                deferred::solid_pipeline(device, &module, world)
+            } else {
+                make("voxel opaque", world, "vs", "opaque", false, false)
+            },
+            light: caps
+                .deferred
+                .then(|| deferred::light_pipeline(device, &module, &self.lighting, output)),
+            translucent: make("voxel translucent", world, clear[0], clear[1], true, false),
+            sky: make("voxel sky", sky, "sky_vs", heavens, false, true),
+            clouds: caps
+                .cloud_sheet
+                .then(|| cloud_pipeline(device, &module, world, clouds, SHEET)),
+            shade: caps
+                .deferred
+                .then(|| cloud_pipeline(device, &module, world, "shade_fs", SHADE)),
+            air: caps
+                .deferred
+                .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
+            shadow: shadowed.then(|| depth_only("shadow_vs")),
+            far_shadow: caps.far_shadow.then(|| depth_only("far_shadow_vs")),
+        };
+        match pollster::block_on(validation.pop()) {
+            Some(e) => Err(e.to_string()),
+            None => Ok(set),
+        }
+    }
+}
+
+fn cloud_pipeline(
+    device: &Device,
+    module: &ShaderModule,
+    layout: &PipelineLayout,
+    entry: &str,
+    format: TextureFormat,
+) -> RenderPipeline {
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("clouds"),
+        layout: Some(layout),
+        vertex: VertexState {
+            module,
+            entry_point: Some("sky_vs"),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(FragmentState {
+            module,
+            entry_point: Some(entry),
+            targets: &[Some(format.into())],
+            compilation_options: Default::default(),
+        }),
+        cache: None,
+        multiview_mask: None,
+    })
+}

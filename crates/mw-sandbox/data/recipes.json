@@ -23,6 +23,17 @@
    }
   },
   {
+   "id": "plank_from_redwood",
+   "station": "hand",
+   "shapeless": [
+    "log_redwood"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
    "id": "plank_from_pine",
    "station": "hand",
    "shapeless": [
@@ -138,6 +149,108 @@
    },
    "output": {
     "item": "iron_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "wooden_axe",
+   "station": "workbench",
+   "shape": [
+    "PP ",
+    "PS ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "wooden_shovel",
+   "station": "workbench",
+   "shape": [
+    " P ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_shovel",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_axe",
+   "station": "workbench",
+   "shape": [
+    "II ",
+    "IS ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_shovel",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_shovel",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_axe",
+   "station": "workbench",
+   "shape": [
+    "II ",
+    "IS ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_shovel",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_shovel",
     "count": 1
    }
   },
@@ -475,6 +588,86 @@
    "output": {
     "item": "coal",
     "count": 9
+   }
+  },
+  {
+   "id": "boat",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "boat",
+    "count": 1
+   }
+  },
+  {
+   "id": "bucket",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "bucket",
+    "count": 1
+   }
+  },
+  {
+   "id": "hopper",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "ICI",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "chest"
+   },
+   "output": {
+    "item": "hopper",
+    "count": 1
+   }
+  },
+  {
+   "id": "fishing_rod",
+   "station": "workbench",
+   "shape": [
+    "  S",
+    " SF",
+    "S F"
+   ],
+   "key": {
+    "S": "stick",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "fishing_rod",
+    "count": 1
+   }
+  },
+  {
+   "id": "cooked_fish",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "raw_fish",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "cooked_fish",
+    "count": 1
    }
   }
  ]

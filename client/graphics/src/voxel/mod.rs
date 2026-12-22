@@ -1,43 +1,64 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
-mod arena;
 #[doc(hidden)]
+mod air;
+mod arena;
 pub mod batch;
 #[cfg(test)]
 mod batch_tests;
+pub mod block_icon;
 mod chunk_store;
+mod chunk_table;
+mod clouds;
 pub mod compose;
+pub mod cull;
+mod deferred;
 mod dynamic;
+pub mod effects;
+mod facing;
+#[cfg(test)]
+mod facing_tests;
 mod frame;
 mod gpu_buf;
+mod heavens;
 pub mod layers;
+mod motion;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+pub(crate) mod pipeline_set;
 mod pipelines;
+mod rain;
 mod range_alloc;
+mod select;
+#[cfg(test)]
+mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+#[cfg(test)]
+mod shadow_cache_tests;
+mod shadow_layer;
+mod sky_probe;
 mod stats;
 pub mod textures;
 
+pub(crate) use pipelines::origin_layout;
 pub use stats::VoxelStats;
 
-use arena::{Arena, Slice};
-use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use crate::pipeline::Output;
+use arena::Arena;
+use batch::DrawIndexedIndirectArgs;
+use chunk_table::ChunkTable;
 use dynamic::DynamicRing;
 use gpu_buf::GrowBuffer;
 use mw_scene::voxel::sky::SkyState;
 use pack::ShaderPack;
-use std::collections::{HashMap, HashSet};
 use textures::TileSet;
 use wgpu::*;
 
 /// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
 pub const INITIAL_DRAWN_CAP: usize = 4096;
-/// Initial capacity hint and caster limit for the dedicated shadow origins buffer.
-pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
 /// Byte size of one indirect indexed draw command.
@@ -56,75 +77,78 @@ struct Globals {
     horizon: [f32; 4],
     light_vp: [f32; 16],
     shadow: [f32; 4],
-}
-
-#[derive(Default)]
-struct GpuChunk {
-    revision: u64,
-    opaque: Option<Slice>,
-    translucent: Option<Slice>,
+    far_vp: [f32; 16],
+    far: [f32; 4],
 }
 
 // 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
 struct IndirectBuffers {
-    shadow: GrowBuffer,
     opaque: GrowBuffer,
     translucent: GrowBuffer,
 }
 
+/// 能放下 `count` 条绘制命令的间接参数缓冲，不够时自己变大。
+fn indirect_buffer(device: &Device, label: &'static str, count: u64) -> GrowBuffer {
+    let usage = BufferUsages::INDIRECT | BufferUsages::COPY_DST;
+    GrowBuffer::new(device, label, INDIRECT_BYTES * count, usage)
+}
+
 impl IndirectBuffers {
     fn new(device: &Device) -> Self {
-        let buffer = |label, count| {
-            GrowBuffer::new(
-                device,
-                label,
-                INDIRECT_BYTES * count,
-                BufferUsages::INDIRECT | BufferUsages::COPY_DST,
-            )
-        };
         Self {
-            shadow: buffer("shadow indirect", MAX_SHADOW as u64),
-            opaque: buffer("opaque indirect", INITIAL_DRAWN_CAP as u64),
-            translucent: buffer("translucent indirect", 1024),
+            opaque: indirect_buffer(device, "opaque indirect", INITIAL_DRAWN_CAP as u64),
+            translucent: indirect_buffer(device, "translucent indirect", 1024),
         }
     }
 }
 
 pub struct VoxelRenderer {
-    opaque: RenderPipeline,
-    translucent: RenderPipeline,
-    sky: RenderPipeline,
+    layouts: pipeline_set::Layouts,
+    pipelines: pipeline_set::PipelineSet,
+    /// 时域超分用的另一套管线，输出格式不同。
+    wide: Option<pipeline_set::PipelineSet>,
+    /// 这一帧用哪一套。
+    use_wide: bool,
+    /// 正在用的着色器包，换输出格式时按它重编管线。
+    pack: ShaderPack,
     globals: Buffer,
+    /// 镜头参数，第 0 组的第二项。
+    lens: Buffer,
+    /// 最高档的天空和主光，第 0 组的其余几项。
+    heavens: heavens::Heavens,
+    /// 最高档的几何贴图，按需建。
+    geometry: Option<deferred::Geometry>,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
-    shadow_origins: GrowBuffer,
-    shadow_origin_group: BindGroup,
-    shadow_plan: BatchPlan,
-    shadow_cache: shadow_cache::ShadowCache,
-    shadow_dirty: bool,
+    /// 近处、远处两张阴影图各自的投射体。
+    casters: [shadow_layer::ShadowLayer; 2],
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
     groups: [BindGroup; 3],
-    chunks: HashMap<[i32; 3], GpuChunk>,
+    chunks: ChunkTable,
     arena: Arena,
     /// Independent pool for translucent parts so strict back-to-front order stays batched.
     translucent_arena: Arena,
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
-    opaque_draw: Vec<[i32; 3]>,
-    opaque_draw_set: HashSet<[i32; 3]>,
-    opaque_plan: BatchPlan,
-    translucent_plan: BatchPlan,
+    /// 主画面的可见区块与批计划，跨帧沿用。
+    selection: select::Selection,
     indirect: Option<IndirectBuffers>,
     last_stats: VoxelStats,
+    /// 上一次 `prepare` 的剔除、排序、批计划、写缓冲耗时。
+    prepare_times: [std::time::Duration; 4],
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
-    srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    rain: rain::Rain,
+    /// 天空有没有露出来，决定云图画多细。
+    sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
+    /// 开着的效果，低档和高档的着色器会看。
+    pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,
 }
@@ -135,8 +159,7 @@ impl VoxelRenderer {
     pub fn new(
         device: &Device,
         queue: &Queue,
-        format: TextureFormat,
-        samples: u32,
+        output: Output,
         mdi: bool,
         tiles: &TileSet,
         pack: &ShaderPack,
@@ -150,14 +173,15 @@ impl VoxelRenderer {
             );
         }
         let tiles = &layers.set;
-        let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
+        let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
-                if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
+                if pack.tier != pack::Tier::Baseline
+                    || pack.origin != ShaderPack::builtin().origin =>
             {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
-                    pipelines::build(device, queue, format, samples, tiles, &builtin)?,
+                    pipelines::build(device, queue, output, tiles, &builtin)?,
                     builtin,
                 )
             }
@@ -166,10 +190,14 @@ impl VoxelRenderer {
         let (b, used) = built;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         Ok(Self {
-            opaque: b.opaque,
-            translucent: b.translucent,
-            sky: b.sky,
+            layouts: b.layouts,
+            pipelines: b.pipelines,
+            wide: None,
+            use_wide: false,
             globals: b.globals,
+            lens: b.lens,
+            heavens: b.heavens,
+            geometry: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -177,36 +205,92 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             origin_layout: b.origin_layout,
-            shadow_origins: GrowBuffer::from_existing(
-                b.shadow_origins,
-                ORIGIN_BYTES * MAX_SHADOW as u64,
-                "shadow chunk origins",
-                origin_usage,
-            ),
-            shadow_origin_group: b.shadow_origin_group,
-            shadow_plan: BatchPlan::default(),
-            shadow_cache: shadow_cache::ShadowCache::default(),
-            shadow_dirty: false,
+            casters: shadow_layer::ShadowLayer::pair(device, mdi),
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
             layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,
-            chunks: HashMap::new(),
-            arena: Arena::default(),
-            translucent_arena: Arena::default(),
+            chunks: ChunkTable::default(),
+            arena: Arena::new(["opaque vertex page", "opaque index page"]),
+            translucent_arena: Arena::new(["translucent vertex page", "translucent index page"]),
             queue: queue.clone(),
-            opaque_draw: vec![],
-            opaque_draw_set: HashSet::new(),
-            opaque_plan: BatchPlan::default(),
-            translucent_plan: BatchPlan::default(),
+            selection: select::Selection::default(),
             indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
-            srgb: format.is_srgb(),
+            prepare_times: Default::default(),
             fog: [90., 150.],
             sky_override: None,
-            pack_origin: used.origin,
+            rain: rain::Rain::default(),
+            sky_probe: sky_probe::SkyProbe::new(device),
+            pack_origin: used.origin.clone(),
+            pack: used,
+            effects: effects::Effects::ALL,
         })
+    }
+
+    /// 换着色器包，区块网格和贴图都保留。先建好新的再替换；出错时返回原因，继续用原来的。
+    /// 编译在当前线程进行，期间画面会停一下。
+    pub(crate) fn set_pack(
+        &mut self,
+        device: &Device,
+        output: Output,
+        pack: &ShaderPack,
+    ) -> Result<(), String> {
+        let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+        let built = self.layouts.build(device, pack, output);
+        let shadow = self.layouts.shadow_map(device, &self.queue, pack);
+        if let Some(e) = pollster::block_on(memory.pop()) {
+            return Err(e.to_string());
+        }
+        self.pipelines = built?;
+        self.shadow = shadow;
+        self.pack_origin = pack.origin.clone();
+        self.pack = pack.clone();
+        // 时域超分那套还是旧包的，等重新编译。
+        self.wide = None;
+        self.geometry = None;
+        // 新的阴影图是空的，下一帧重画。
+        self.casters.iter_mut().for_each(|c| c.cache.reset());
+        Ok(())
+    }
+
+    /// 正在用的着色器档位；请求高档但不可用时会是基础档。
+    pub fn tier(&self) -> pack::Tier {
+        self.pack.tier
+    }
+
+    /// 正在用的包能用哪些功能。
+    pub(crate) fn caps(&self) -> pack::Caps {
+        self.pack.caps()
+    }
+
+    /// 换掉输出格式，着色器包不变。
+    pub(crate) fn set_output(&mut self, device: &Device, output: Output) -> Result<(), String> {
+        let pack = self.pack.clone();
+        self.set_pack(device, output, &pack)
+    }
+
+    /// 后台编译新管线要用的布局和着色器包。
+    pub(crate) fn recipe(&self) -> (pipeline_set::Layouts, ShaderPack) {
+        (self.layouts.clone(), self.pack.clone())
+    }
+
+    /// 装上时域超分用的管线。区块网格、贴图和阴影图都保留。
+    pub(crate) fn set_wide_pipelines(&mut self, set: pipeline_set::PipelineSet) {
+        self.wide = Some(set);
+    }
+
+    /// 选定这一帧用的管线，在 `prepare` 之前调用。
+    pub(crate) fn use_wide_pipelines(&mut self, on: bool) {
+        self.use_wide = on && self.wide.is_some();
+    }
+
+    fn active(&self) -> &pipeline_set::PipelineSet {
+        match &self.wide {
+            Some(wide) if self.use_wide => wide,
+            _ => &self.pipelines,
+        }
     }
 }

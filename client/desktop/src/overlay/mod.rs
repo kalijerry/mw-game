@@ -25,6 +25,7 @@ mod keys;
 mod map_draw;
 mod map_full;
 mod map_source;
+mod map_store;
 mod net_draw;
 mod persist;
 mod points_io;
@@ -77,6 +78,8 @@ pub struct Overlay {
     pub cheats: bool,
     pub map: map_draw::MapState,
     cache: MapCache,
+    map_feed: map_source::MapFeed,
+    map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
     gfx: RefCell<map_draw::Gfx>,
@@ -99,6 +102,7 @@ pub struct Overlay {
 impl Overlay {
     pub fn new(world: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
+        let mut map_store = map_store::MapStore::new(world.clone());
         let mut out = Self {
             chat: Chat::default(),
             clock: DayClock::default(),
@@ -119,7 +123,9 @@ impl Overlay {
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
             map: map_draw::MapState::default(),
-            cache: persist::load_map(world.as_deref(), &main_slug),
+            cache: map_store.load(&main_slug),
+            map_feed: Default::default(),
+            map_store,
             gfx: RefCell::default(),
             dim: main_slug,
             world,
@@ -162,18 +168,20 @@ impl Overlay {
             .with(modal, Layer::Modal, "net")
     }
 
+    /// 让本帧的按键和文字不进物品界面（用按键弹出带搜索框的页面时）。
+    pub fn swallow_keys(&mut self) {
+        self.swallow = true;
+    }
+
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
     pub fn take_swallow(&mut self) -> bool {
         std::mem::take(&mut self.swallow) || self.captures()
     }
 
-    /// 存地图缓存。路标在路标域里，由 [`Overlay::flush_waypoints`] 随存档批次写出。
-    pub fn save(&self) -> Vec<String> {
-        let mut errs = Vec::new();
-        if let Some(e) = persist::save_map(self.world.as_deref(), &self.dim, &self.cache) {
-            errs.push(e);
-        }
-        errs
+    /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
+    /// [`Overlay::flush_waypoints`] 随存档批次写出。
+    pub fn save(&mut self, durable: bool) -> Vec<String> {
+        self.map_store.save(&self.dim, &mut self.cache, durable)
     }
 
     /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
@@ -224,14 +232,10 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        if self.minimap || self.map.open {
-            let p = game.player().body.pos;
-            let src = map_source::WorldColumns(game);
-            let at = (p.x.floor() as i32, p.z.floor() as i32);
-            let changed = self.cache.scan(&src, at, p.y.floor() as i32, 80, 1600);
-            if changed > 0 {
-                self.gfx.borrow_mut().mark_dirty();
-            }
+        let visible = self.minimap || self.map.open;
+        if visible {
+            let changed = self.map_feed.step(game, &mut self.cache);
+            self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
         }
     }
 }
@@ -244,6 +248,8 @@ mod tests_cmds;
 mod tests_g3;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
 #[cfg(test)]

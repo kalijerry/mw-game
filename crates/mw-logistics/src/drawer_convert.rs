@@ -35,6 +35,23 @@ impl Chest {
         (count > 0).then_some(Stack { item: large, count })
     }
 
+    /// Takes up to `max` of `large`, as [`Chest::large_view`] offered it.
+    pub(crate) fn take_large(&mut self, large: Stack, max: u32) -> Option<Stack> {
+        let count = large.count.min(max);
+        let held = self.slots.first_mut()?.as_mut()?;
+        held.count -= count * RATIO;
+        if held.count == 0 {
+            self.slots[0] = None;
+        }
+        if count > 0 {
+            self.mark.touch();
+        }
+        (count > 0).then_some(Stack {
+            item: large.item,
+            count,
+        })
+    }
+
     /// Takes a large item into a conversion drawer as small units. `None` when
     /// the ordinary path applies.
     pub(crate) fn give_large(&mut self, stack: Stack) -> Option<u32> {
@@ -52,6 +69,7 @@ impl Chest {
                 item: small,
                 count: have + units * RATIO,
             });
+            self.mark.touch();
         }
         Some(units)
     }

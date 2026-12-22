@@ -9,6 +9,7 @@
 //! | module | role | needs from outside |
 //! | --- | --- | --- |
 //! | [`store`] | chests, tanks, the [`store::ItemStore`] trait | nothing |
+//! | [`changes`] | which chests changed since a host last asked | nothing |
 //! | [`belt`] | item line with per-segment service time | an `ItemStore` at each end |
 //! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
 //! | [`pump`] | hand, clockwork and motor extraction | [`pump::Power`] for motors |
@@ -40,6 +41,7 @@
 
 pub mod arrow;
 pub mod belt;
+pub mod changes;
 pub mod client;
 pub mod conduit;
 pub mod drawer_convert;
@@ -73,6 +75,7 @@ pub mod tag;
 pub mod tag_codec;
 pub mod tag_look;
 pub mod tag_machine;
+mod tank;
 pub mod tier;
 pub mod tree_link;
 pub mod tree_set;

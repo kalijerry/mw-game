@@ -24,7 +24,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
-        vault.apply(f.streamer.world(), f.events);
+        vault.apply(f.streamer.world(), f.events, f.terrain_events);
+        vault.sync_cuts(f.streamer.world_mut());
         f.times.lap("events.vault");
         !f.events.is_empty()
     }));
@@ -32,6 +33,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.drops
             .extend(p.base.chests.on_events(f.streamer.world(), f.events));
         crate::disposal::on_events(&mut p.base.disposals, f.registry, f.events);
+        crate::hopper::on_events(&mut p.base, f.streamer.world(), f.registry, f.events);
         f.times.lap("events.containers");
         !f.events.is_empty()
     }));
@@ -50,10 +52,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
-        let changed = p
-            .base
-            .furnaces
-            .step(&p.base.items, &p.base.recipes, t.to - t.from);
+        let world = f.streamer.world();
+        let changed = crate::hopper::advance(&mut p.base, world, f.registry, (t.from, t.to));
         f.times.lap("furnaces");
         changed
     }));
@@ -66,10 +66,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         dirty
     }));
     #[cfg(feature = "vault")]
-    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, _| {
+    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, t| {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
+        // 订单按游戏时间推进；创造模式也照常生产。
+        let world = f.streamer.world();
+        let factory = p.factory.as_mut();
+        vault.tick_orders(factory, world, &p.base.items, t.to - t.from);
+        f.times.lap("orders");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
             return false;
@@ -128,6 +133,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.terrain_events,
             &mut crate::factory_state::ChestsAdapter {
                 chests: &mut p.base.chests,
+                ports: p.base.locks.ports().clone(),
                 vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
             },
         );
@@ -163,6 +169,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.streamer.world(),
             &mut crate::factory_state::ChestsAdapter {
                 chests: &mut p.base.chests,
+                ports: p.base.locks.ports().clone(),
                 vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
             },
         );
@@ -175,7 +182,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         // 成形结构的外壳合并成整板画；结构散了就撤回逐格画法。
         if let Some(models) = p.models.as_mut() {
             let structures = &factory.structures;
-            let touched = models.sync(structures.checks_run(), || structures.formed_cells());
+            let touched = models.sync(structures.changes(), || structures.formed_cells());
             f.streamer.remesh(touched);
         }
         f.times.lap("industry");

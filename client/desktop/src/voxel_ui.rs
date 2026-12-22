@@ -3,6 +3,8 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+#[cfg(feature = "factory")]
+mod covers;
 mod disposal;
 mod frame;
 #[cfg(feature = "factory")]
@@ -13,13 +15,18 @@ mod label;
 mod locks;
 #[cfg(feature = "factory")]
 mod machine;
+mod refill;
 mod restore;
 #[cfg(feature = "factory")]
 mod route;
 #[cfg(feature = "factory")]
 mod site;
 #[cfg(feature = "factory")]
+mod site_research;
+#[cfg(feature = "factory")]
 mod sorter;
+#[cfg(feature = "factory")]
+mod structure;
 #[cfg(feature = "factory")]
 mod tank;
 mod title;
@@ -48,20 +55,29 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    refill: refill::Refill,
     /// 正在显示的底座熔炉窗口对应的位置。
     furnace: Option<BlockPos>,
     /// 正在显示的库网终端页对应的位置，和当前的查询条件。
     #[cfg(feature = "vault")]
     pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
+    #[cfg(feature = "vault")]
+    pub(crate) online_terminal: crate::voxel_vault::OnlineTerminal,
     /// 正在显示的磁盘驱动器窗口对应的盘架位置。
     #[cfg(feature = "vault")]
     pub(crate) drive: Option<BlockPos>,
+    #[cfg(feature = "vault")]
+    pub(crate) cabinet: Option<BlockPos>,
+    #[cfg(feature = "vault")]
+    pub(crate) cards: Option<crate::voxel_pattern::CardWindow>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
     /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
     #[cfg(feature = "factory")]
     sorter_at: Option<(BlockPos, usize)>,
+    #[cfg(feature = "factory")]
+    form_at: Option<covers::FormTarget>,
     #[cfg(feature = "factory")]
     site_at: Option<site::OpenSite>,
     /// 调度节点页对应的节点位置；应用时写回这一格。
@@ -104,16 +120,25 @@ impl VoxelUi {
             #[cfg(feature = "vault")]
             terminal: None,
             #[cfg(feature = "vault")]
+            online_terminal: Default::default(),
+            #[cfg(feature = "vault")]
             drive: None,
+            #[cfg(feature = "vault")]
+            cabinet: None,
+            #[cfg(feature = "vault")]
+            cards: None,
             #[cfg(feature = "factory")]
             label_at: None,
             #[cfg(feature = "factory")]
             sorter_at: None,
             #[cfg(feature = "factory")]
+            form_at: None,
+            #[cfg(feature = "factory")]
             site_at: None,
             #[cfg(feature = "factory")]
             route_at: None,
             local: window_commit::Local::default(),
+            refill: Default::default(),
             startup_notices,
         })
     }
@@ -172,6 +197,8 @@ impl VoxelUi {
             {
                 self.terminal = None;
                 self.drive = None;
+                self.cabinet = None;
+                self.cards = None;
             }
         }
         actions

@@ -20,6 +20,14 @@ fn area(place: Placement, size: (f32, f32)) -> Rect {
 impl Ui {
     /// 背包界面里这页每张卡的“摆进合成格”状态。
     fn fill_states(&self, data: &Data, player: &PlayerInv, page: &Page) -> Vec<Option<FillState>> {
+        // 编码终端里任何查得到的配方都能填成工艺卡。
+        if matches!(self.screen, Screen::Pattern(_)) {
+            let ready = |c: &crate::recipe_window::Card| {
+                let known = data.recipes.get(c.recipe.as_ref()?);
+                known.map(|_| FillState::Ready)
+            };
+            return page.cards.iter().map(ready).collect();
+        }
         let Screen::Inventory(s) = &self.screen else {
             return Vec::new();
         };
@@ -44,6 +52,10 @@ impl Ui {
             return None;
         }
         let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
+        if *ev == UiEvent::Key(Key::Tab) && !self.dock.focus {
+            self.open_flow_from_window(data);
+            return Some(vec![]);
+        }
         let area = area(place, self.size);
         let at = self.dock.pointer;
         let hit = self.dock.window.hit(area, &page, at);
@@ -79,6 +91,7 @@ impl Ui {
                 let uses = button == Button::Right;
                 match hit {
                     Some(Hit::Plus(i)) => return Some(self.fill_card(&page, i, data, player)),
+                    Some(Hit::Flow) => self.open_flow_from_window(data),
                     Some(hit) => self.dock.window.act(&hit, uses, &page),
                     None => self.dock.window.close(),
                 }
@@ -98,6 +111,10 @@ impl Ui {
     ) -> Vec<UiAction> {
         let recipe = page.cards.get(i).and_then(|c| c.recipe.as_ref());
         let recipe = recipe.and_then(|id| data.recipes.get(id));
+        if let (Screen::Pattern(s), Some(recipe)) = (&mut self.screen, recipe) {
+            self.dock.window.close();
+            return s.fill_recipe(recipe);
+        }
         let (Screen::Inventory(s), Some(recipe)) = (&mut self.screen, recipe) else {
             return vec![];
         };
@@ -117,6 +134,12 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        if let Some(flow) = self.flow.as_mut() {
+            if flow.event(ev, &player.inv) {
+                self.flow = None;
+            }
+            return vec![];
+        }
         let Some(place) = self.placement() else {
             self.dock.focus = false;
             self.dock.window.close();
@@ -176,6 +199,11 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
+        // 流程图盖住整屏。
+        if let Some(flow) = &self.flow {
+            flow.draw(data.items, &player.inv, out);
+            return;
+        }
         self.shifted_screen(data, player, machine, out);
         let Some(place) = self.placement() else {
             return;
@@ -186,6 +214,7 @@ impl Ui {
             recipes: &scoped,
         };
         let marks = &self.settings.bookmarks;
+        let outer = std::mem::replace(&mut out.look, self.settings.look());
         let page = self.dock.window.page(&data, &player.inv, &self.dock.book);
         if page.is_some() {
             out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
@@ -218,5 +247,6 @@ impl Ui {
             );
         }
         self.dock.draw_tip(place, data.items, marks, self.size, out);
+        out.look = outer;
     }
 }

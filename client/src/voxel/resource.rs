@@ -1,5 +1,6 @@
 //! Resource-pack metadata (format v1): manifest and block looks.
 //! Pure parsing; reading files and decoding images happens in the backend.
+use crate::voxel::finishes::{CoverLook, PetalLook, TallLook};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -68,6 +69,15 @@ struct RawBlock {
     #[serde(default)]
     render: Render,
     core: Option<String>,
+    /// 2x2-block leaf clump drawn near the player on exposed leaves.
+    bushy: Option<FaceLook>,
+    cover: Option<CoverLook>,
+    /// Two-block sheet of a `cross` plant.
+    tall: Option<TallLook>,
+    /// Tilted petals drawn near the player on `cross` flowers.
+    petals: Option<PetalLook>,
+    #[serde(default)]
+    joins_slope: bool,
     /// Single texture of `cross` blocks (plants, torches).
     texture: Option<String>,
 }
@@ -82,12 +92,40 @@ pub struct BlockLook {
     pub render: Render,
     faces: BTreeMap<String, FaceLook>,
     core: Option<String>,
+    /// Leaf clump texture, see the pack format's `bushy`.
+    pub bushy: Option<FaceLook>,
+    /// Render-only grass on top of the block, see the pack format's `cover`.
+    pub cover: Option<CoverLook>,
+    /// Sheet of a plant drawn two blocks high, see the pack format's `tall`.
+    pub tall: Option<TallLook>,
+    pub petals: Option<PetalLook>,
+    /// Sides turn into the top texture where the next block down the slope
+    /// also has this set.
+    pub joins_slope: bool,
 }
 
 /// Names of the six faces in [`crate::voxel::vertex::NORMALS`] order.
 const FACE_KEYS: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
 
 impl BlockLook {
+    /// The look behind a sheet name made by [`crate::voxel::models::Models::add_finishes`],
+    /// with its prefix (`bushy:`, `cover:`, `high:` or `tall:`).
+    pub fn sheet(&self, prefix: &str) -> Option<&FaceLook> {
+        use crate::voxel::finishes::{BUSHY_PREFIX, COVER_PREFIX, HIGH_PREFIX, TALL_PREFIX};
+        match prefix {
+            BUSHY_PREFIX => self.bushy.as_ref(),
+            COVER_PREFIX => self.cover.as_ref().map(|c| &c.look),
+            HIGH_PREFIX => self.cover.as_ref()?.high.as_ref(),
+            TALL_PREFIX => self.tall.as_ref().map(|t| &t.look),
+            _ => None,
+        }
+    }
+
+    /// Whether the block has any sheet covering 2x2 blocks.
+    pub fn has_sheet(&self) -> bool {
+        self.bushy.is_some() || self.cover.is_some() || self.tall.is_some()
+    }
+
     /// Look of face `face` (index into `NORMALS`). Specific face wins over
     /// `front` (south, +Z: the face a `Faced` block reserves a slot for) over `side` (horizontal faces) over `all`.
     /// Connector blocks show their core texture on every face, and `cross`
@@ -142,6 +180,11 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                     render: b.render,
                     faces,
                     core: b.core.or(b.texture),
+                    bushy: b.bushy,
+                    cover: b.cover,
+                    tall: b.tall,
+                    petals: b.petals,
+                    joins_slope: b.joins_slope,
                 },
             )
         })
@@ -151,6 +194,25 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flower_reads_its_petals() {
+        let json = r#"{"blocks":{"base:rose":{"model":"cross","render":"cutout","texture":"rose",
+            "petals":{"texture":"petals_clump","cell":6,"height":10}}}}"#;
+        let look = parse_blocks(json).unwrap()["base:rose"]
+            .petals
+            .clone()
+            .unwrap();
+        let petals = look.petals(9);
+        assert_eq!((petals.texture, petals.cell, petals.height), (9, 6, 10));
+        let wild = PetalLook {
+            cell: 99,
+            height: 200,
+            ..look
+        };
+        let petals = wild.petals(9);
+        assert_eq!((petals.cell, petals.height), (15, 15), "越界的值收回范围内");
+    }
 
     const BLOCKS: &str = r##"{"blocks":{
         "base:grass":{"model":"faces","faces":{"down":"dirt",

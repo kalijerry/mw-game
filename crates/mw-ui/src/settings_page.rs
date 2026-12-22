@@ -74,14 +74,19 @@ impl SettingsPage {
         geometry(size, rows_needed, has_notice)
     }
 
-    /// 页脚提示：声音页是设备错误，有视距滑块的页在视距过大时说明代价。
+    /// 页脚提示：声音页是设备错误，画面页在视距过大或画面会发糊时说明原因。
     fn notice(&self, s: &Settings) -> Option<String> {
         if is_audio_tab(self.tab) {
             return self.audio_notice.clone();
         }
         let has_view = self.cells().contains(&Cell::Field(Field::RenderDistance));
-        (has_view && s.render_distance > HEAVY_VIEW_CHUNKS)
-            .then(|| crate::i18n::tr("settings.view.heavy"))
+        let key = match () {
+            () if !has_view => return None,
+            () if s.render_distance > HEAVY_VIEW_CHUNKS => "settings.view.heavy",
+            () if s.upscale.blurry() => "settings.view.blurry",
+            () => return None,
+        };
+        Some(crate::i18n::tr(key))
     }
 
     fn cells(&self) -> &'static [Cell] {
@@ -89,7 +94,9 @@ impl SettingsPage {
     }
 
     fn entries(&self, s: &Settings) -> Vec<Entry> {
-        let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        let listed = |c: &Cell| !matches!(c, Cell::Field(f) if !s.upscale.lists(*f));
+        let cells = self.cells().iter().copied().filter(listed);
+        let mut out: Vec<Entry> = cells.map(Entry::Cell).collect();
         if is_audio_tab(self.tab) {
             out.push(Entry::Device(None));
             for name in &self.audio_devices {

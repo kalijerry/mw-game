@@ -27,10 +27,12 @@ impl PartialEq for Machine {
             && self.gate == other.gate
             && self.order == other.order
             && self.choice == other.choice
+            && self.faces == other.faces
             && self.batches == other.batches
             && self.next_seq == other.next_seq
             && self.energy_used == other.energy_used
             && self.last_wait == other.last_wait
+            && self.turn == other.turn
             && self.warm_ms == other.warm_ms
             && self.paused == other.paused
     }

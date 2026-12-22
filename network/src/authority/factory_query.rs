@@ -51,7 +51,7 @@ impl MachineSnapshot {
 }
 
 // 实体箱只能在近处查看。直接借用地形快照做短射线检查，无需复制区块或玩家背包。
-fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
+pub(super) fn in_reach(st: &AuthorityState, player: mw_session::PlayerId, pos: [i32; 3]) -> bool {
     use super::terrain::{TerrainSnapshot, TERRAIN_ID};
     let feet = st.player_position(player).or_else(|| {
         st.players
@@ -113,14 +113,16 @@ pub(super) fn answer(
                     None
                 }
             } else {
-                host.window_for(pos, |p| locks.allows(p, player.0))
+                let data = host
+                    .window_for(pos, |p| locks.allows(p, player.0))
                     .map(|data| {
                         if let Some(row) = locks.get(pos) {
                             row.owner_window(data, player.0)
                         } else {
                             data
                         }
-                    })
+                    });
+                host.with_covers(pos, data)
             },
         },
         None => MachineSnapshot {

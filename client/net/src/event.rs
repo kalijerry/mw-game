@@ -81,7 +81,10 @@ pub enum SessionEvent {
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),
     /// 玩家附近管里在途货的位置，每次都是完整的一份。
-    PipeCargo(Vec<mw_network::authority::CargoMark>),
+    PipeCargo(
+        Vec<mw_network::authority::CargoMark>,
+        Vec<mw_network::authority::FaceMark>,
+    ),
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。
@@ -126,6 +129,13 @@ pub enum SessionEvent {
         relic: Option<[i32; 3]>,
         /// 移入遗物箱或散落的物品总数。
         moved: u32,
+        /// 致死来源。
+        cause: mw_network::authority::DeathCause,
+    },
+    /// 本玩家的体征与饮食，变化时发。首行 `生命 氧气毫秒`，其余是饮食记录。
+    Vitals {
+        /// 文本。
+        text: String,
     },
     /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
     ChestContents {
@@ -155,6 +165,20 @@ pub enum SessionEvent {
     /// 机器窗口查询失败：被拒、超时或连接中断。可稍后重新查询。
     MachineQueryFailed {
         /// 查询的机器方块坐标。
+        pos: [i32; 3],
+        /// 错误说明。
+        error: String,
+    },
+    /// 库网终端查询的结果；那里不是能用的终端时内容为空。
+    VaultContents {
+        /// 查询的终端坐标。
+        pos: [i32; 3],
+        /// 终端内容。
+        view: Option<mw_network::authority::TerminalView>,
+    },
+    /// 库网终端查询失败。
+    VaultQueryFailed {
+        /// 查询的终端坐标。
         pos: [i32; 3],
         /// 错误说明。
         error: String,

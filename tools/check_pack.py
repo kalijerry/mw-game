@@ -7,14 +7,26 @@ from pathlib import Path
 
 from PIL import Image
 from check_icons import check_icons
+from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
 TINTS = {"grass", "foliage", "water"}
+# Sheets drawn over 2x2 blocks (leaf clumps, ground cover, two-block plants) and the model each needs.
+SHEETS = {"bushy": "faces", "cover": "faces", "tall": "cross"}
 RENDER = {"opaque", "cutout", "translucent"}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+TWO_WIDE = re.compile(r"_(clump|sward)$")  # how a layer without blocks.json names its 2x2-block sheets
 KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+
+
+def sheets_of(spec):
+    """The 2x2-block sheets of a block by field; `high` is the one inside `cover`."""
+    drawn = {field: spec[field] for field in SHEETS if field in spec}
+    if isinstance(spec.get("cover"), dict) and "high" in spec["cover"]:
+        drawn["high"] = spec["cover"]["high"]
+    return drawn
 
 
 def load(path, errors):
@@ -50,6 +62,7 @@ def check_block(pack, key, spec, tile, errors, templates=None):
         errors.append(f"{key}: bad render mode")
     if "feature" in spec and spec["feature"] not in ("factory", "vault"):
         errors.append(f"{key}: feature must be factory or vault")
+    check_surface_fields(key, spec, errors)
     names = []
     if model == "faces":
         faces = spec.get("faces", {})
@@ -73,6 +86,23 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    if not isinstance(spec.get("joins_slope", False), bool):
+        errors.append(f"{key}: joins_slope must be true or false")
+    for field, sheet in sheets_of(spec).items():  # one texture over 2x2 blocks
+        wants = SHEETS.get(field, "faces")
+        sheet = sheet if isinstance(sheet, dict) else {}
+        size = tex_size(pack, "block", sheet["texture"]) if "texture" in sheet else None
+        if model != wants or size != (tile * 2, tile * 2) or sheet.get("tint", "foliage") not in TINTS:
+            errors.append(f"{key}: {field} needs a {wants} model, a texture of {tile * 2} px square and an optional known tint")
+        if field == "tall" and not 0 < sheet.get("height", 2) <= 2:
+            errors.append(f"{key}: tall height must be above 0 and at most 2")
+        if field == "cover" and not 0 < sheet.get("amount", 0) <= 1:
+            errors.append(f"{key}: cover amount must be above 0 and at most 1")
+    if "petals" in spec:  # blossom: one of 4x4 cells of a clump-sized sheet
+        p = spec["petals"] if isinstance(spec["petals"], dict) else {}
+        size = tex_size(pack, "block", p["texture"]) if "texture" in p else None
+        if model != "cross" or size != (tile * 2, tile * 2) or p.get("cell") not in range(16) or p.get("height") not in range(1, 16):
+            errors.append(f"{key}: petals needs a cross model, a texture of {tile * 2} px square, cell 0-15 and height 1-15")
     if "tag_overlay" in spec:  # the icon is chosen per instance; check it with the first one
         check_parts(pack, key, spec["tag_overlay"], tile, errors, templates, {"icon": "tag_icon_0"})
     if "parts" in spec:
@@ -88,14 +118,18 @@ def check_block(pack, key, spec, tile, errors, templates=None):
 def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
     """Optional 3D geometry: boxes in 1/16 units with per-face textures."""
     parts = expand(key, parts, templates, errors, fill) if isinstance(parts, dict) else parts
-    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS) - {"rotate_y"}:
-        errors.append(f"{key}: parts must use only {sorted(LIMITS)} and rotate_y")
+    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS) - {"rotate_y", "fence"}:
+        errors.append(f"{key}: parts must use only {sorted(LIMITS)}, rotate_y and fence")
         return
     turns = parts.get("rotate_y", 0)
     if isinstance(turns, bool) or turns not in (0, 1, 2, 3):
         errors.append(f"{key}: parts.rotate_y must be 0 to 3 quarter turns")
     for group, boxes in parts.items():
         if group == "rotate_y":
+            continue
+        if group == "fence":
+            if boxes is not True or "arm" not in parts:
+                errors.append(f"{key}: parts.fence is only for shapes with arms and must be true")
             continue
         if not isinstance(boxes, list) or not 1 <= len(boxes) <= LIMITS[group]:
             errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes after expansion")
@@ -157,7 +191,8 @@ def check_pack(pack):
     for field in ("id", "name", "version"):
         if not meta.get(field):
             errors.append(f"pack.json: missing {field}")
-    data = load(pack / "blocks.json", errors)
+    layer = not (pack / "blocks.json").is_file()  # textures only, on top of the default pack
+    data = {} if layer else load(pack / "blocks.json", errors)
     tpl_file = pack / "models" / "templates.json"
     templates = (load(tpl_file, errors) or {}).get("templates", {}) if tpl_file.is_file() else {}
     for key, spec in (data or {}).get("blocks", {}).items():
@@ -166,11 +201,13 @@ def check_pack(pack):
         check_tags(pack, errors)
     if (pack / "models" / "icons.json").is_file():
         check_icons(pack, errors, tile)
+    clumps = {sheet.get("texture") for b in ((data or {}).get("blocks") or {}).values() for sheet in [*sheets_of(b).values(), b.get("petals")] if isinstance(sheet, dict)}
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":
                 errors.append(f"{sub.name}: PNG must be RGBA")
-            if im.size[0] != tile and sub.parent.name in ("block", "item"):
+            clump = bool(TWO_WIDE.search(sub.stem.removesuffix("_m"))) if layer else sub.stem.removesuffix("_m") in clumps
+            if im.size[0] != (2 * tile if clump else tile) and sub.parent.name in ("block", "item"):
                 errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
     for anim in (pack / "textures" / "block").glob("*.anim.json"):
         info = load(anim, errors) or {}
@@ -183,6 +220,7 @@ def check_pack(pack):
             with Image.open(path) as im:
                 if im.size != (32, 32):
                     errors.append(f"colormaps/{cmap}.png must be 32x32")
+    check_surfaces(pack, errors)
     check_gui(pack, errors)
     check_layers(pack, errors)
     check_fonts(pack, errors)

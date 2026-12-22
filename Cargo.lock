@@ -40,6 +40,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bstr"
+version = "1.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a680398c10c7bc0488067c4612226ea905a85f607134b69f3068d505d58c4214"
+dependencies = [
+ "memchr",
+ "serde_core",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -58,6 +68,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
+ "jobserver",
+ "libc",
  "shlex",
 ]
 
@@ -300,6 +312,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jobserver"
+version = "0.1.36"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
+dependencies = [
+ "getrandom",
+ "libc",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -334,10 +356,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
+name = "lock_api"
+version = "0.4.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "luau0-src"
+version = "0.18.3+luau709"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e73f7d752fe2ef0a41f132b83d0be154c6ae0ed84967b4df80a16901866be075"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "mach2"
@@ -416,6 +456,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "mlua"
+version = "0.11.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccd36acfa49ce6ee56d1307a061dd302c564eee757e6e4cd67eb4f7204846fab"
+dependencies = [
+ "bstr",
+ "either",
+ "libc",
+ "mlua-sys",
+ "num-traits",
+ "parking_lot",
+ "rustc-hash",
+ "rustversion",
+]
+
+[[package]]
+name = "mlua-sys"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f1c3a7fc7580227ece249fd90aa2fa3b39eb2b49d3aec5e103b3e85f2c3dfc8"
+dependencies = [
+ "cc",
+ "cfg-if",
+ "libc",
+ "luau0-src",
+ "pkg-config",
+]
+
+[[package]]
 name = "mw-actions"
 version = "0.2.0"
 dependencies = [
@@ -460,6 +529,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-camera"
+version = "0.2.0"
+
+[[package]]
 name = "mw-chronicle"
 version = "0.2.0"
 dependencies = [
@@ -481,6 +554,13 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
 ]
 
 [[package]]
@@ -513,6 +593,7 @@ name = "mw-console-gateway"
 version = "0.2.0"
 dependencies = [
  "getrandom",
+ "mw-camera",
  "mw-console",
  "mw-console-auth",
  "mw-map",
@@ -532,6 +613,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -543,6 +632,16 @@ dependencies = [
  "mw-world",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
 ]
 
 [[package]]
@@ -628,10 +727,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-camera",
  "mw-content",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -655,6 +764,10 @@ dependencies = [
  "mw-save",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"
@@ -735,6 +848,7 @@ dependencies = [
  "mw-telemetry",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "rayon",
  "serde_json",
 ]
@@ -775,6 +889,14 @@ dependencies = [
 
 [[package]]
 name = "mw-journal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-keymap"
+version = "0.2.0"
+
+[[package]]
+name = "mw-lab"
 version = "0.2.0"
 
 [[package]]
@@ -992,6 +1114,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-expedition"
+version = "0.2.0"
+dependencies = [
+ "mw-expedition",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-factory"
 version = "0.2.0"
 dependencies = [
@@ -1052,6 +1182,8 @@ dependencies = [
  "mw-crops",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
+ "mw-items",
  "mw-runtime",
  "mw-world",
 ]
@@ -1225,6 +1357,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "mw-zone",
 ]
 
 [[package]]
@@ -1258,6 +1391,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-motion"
+version = "0.2.0"
+
+[[package]]
 name = "mw-oredist"
 version = "0.2.0"
 dependencies = [
@@ -1278,7 +1415,9 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
+ "mw-expedition",
  "mw-items",
  "mw-machine",
  "mw-mod-automation",
@@ -1292,6 +1431,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gates",
@@ -1387,6 +1527,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-program"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+]
+
+[[package]]
+name = "mw-rack"
+version = "0.2.0"
+
+[[package]]
+name = "mw-rack-site"
+version = "0.2.0"
+dependencies = [
+ "mw-rack",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-reactor"
 version = "0.2.0"
 dependencies = [
@@ -1394,7 +1553,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-logistics",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-mod-structure",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-rehearsal-web"
+version = "0.2.0"
+dependencies = [
+ "mw-rehearsal",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-research"
+version = "0.2.0"
+
+[[package]]
+name = "mw-ring"
 version = "0.2.0"
 
 [[package]]
@@ -1438,6 +1627,14 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-script"
+version = "0.2.0"
+dependencies = [
+ "mlua",
+ "mw-filter",
 ]
 
 [[package]]
@@ -1502,6 +1699,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-trace",
  "serde_json",
 ]
 
@@ -1513,11 +1711,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-trace"
+version = "0.2.0"
+
+[[package]]
+name = "mw-transport"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-filter",
  "mw-items",
+ "mw-keymap",
  "mw-sandbox",
  "serde",
  "serde_json",
@@ -1530,7 +1742,25 @@ dependencies = [
  "mw-items",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-rack",
+ "mw-rack-site",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]
@@ -1584,6 +1814,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-zone"
+version = "0.2.0"
+
+[[package]]
 name = "nix"
 version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1620,6 +1854,29 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "parking_lot"
+version = "0.12.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
+dependencies = [
+ "lock_api",
+ "parking_lot_core",
+]
+
+[[package]]
+name = "parking_lot_core"
+version = "0.9.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "redox_syscall",
+ "smallvec",
+ "windows-link",
+]
 
 [[package]]
 name = "pin-project-lite"
@@ -1704,6 +1961,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redox_syscall"
+version = "0.5.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
+dependencies = [
+ "bitflags",
+]
+
+[[package]]
 name = "rusqlite"
 version = "0.32.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1716,6 +1982,12 @@ dependencies = [
  "libsqlite3-sys",
  "smallvec",
 ]
+
+[[package]]
+name = "rustc-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustix"
@@ -1735,6 +2007,12 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "scopeguard"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scroll"

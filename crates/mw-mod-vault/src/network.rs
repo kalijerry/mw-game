@@ -2,11 +2,13 @@
 
 use mw_vault::access::Perm;
 use mw_vault::channels::{DeviceKind, Verdict};
+use mw_vault::compute::Supply;
 use mw_vault::media::{Medium, Store};
 use mw_vault::terminal::{Denied, Entry, Terminal};
 use mw_vault::Key;
 use mw_vault_site::{NetStock, Racks, Role, Site};
-use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, Face, World, WorldEvent};
+use std::collections::BTreeMap;
 
 /// 一份库网布局和所有盘位，物品编号由装配方映射到稳定名称。
 pub struct Network {
@@ -53,6 +55,31 @@ impl Network {
         )
     }
 
+    /// 扳手断开或接回线缆的一面，见 [`Site::toggle_cut`]。
+    pub fn toggle_cut(&mut self, pos: BlockPos, face: Face) -> Option<bool> {
+        self.site.toggle_cut(pos, face)
+    }
+
+    /// 把断面变化写给世界，连接臂随之增减。
+    pub fn sync_cuts(&mut self, world: &mut World) {
+        self.site.sync_cuts(world);
+    }
+
+    /// 断面表的字节，供存档。
+    pub fn save_cuts(&self) -> Vec<u8> {
+        self.site.save_cuts()
+    }
+
+    /// 读回断面表，替换现有内容。
+    pub fn load_cuts(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.site.load_cuts(bytes)
+    }
+
+    /// 换掉外部算力来源（通用机柜），见 [`Site::set_sources`]。
+    pub fn set_sources(&mut self, sources: BTreeMap<BlockPos, (BlockPos, Supply)>) {
+        self.site.set_sources(sources);
+    }
+
     /// 当前布局，用于显示通道和设备诊断。
     pub fn site(&self) -> &Site {
         &self.site
@@ -63,13 +90,18 @@ impl Network {
         &mut self.racks
     }
 
+    /// 只读地看盘架里的盘。
+    pub fn stored(&self) -> &Racks {
+        &self.racks
+    }
+
     /// 一台设备当前的通道结果。
     pub fn verdict(&self, pos: BlockPos) -> Option<Verdict> {
         self.site.verdicts().get(&pos).cloned()
     }
 
     /// 终端所在网络的合并库存，改动直接落在盘架里的盘上。终端不在线返回 `None`。
-    pub(crate) fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
+    pub fn stock(&mut self, term: BlockPos) -> Option<NetStock<'_>> {
         if self.synced != self.site.revision() {
             self.synced = self.site.revision();
             self.racks.retarget(self.site.nets());

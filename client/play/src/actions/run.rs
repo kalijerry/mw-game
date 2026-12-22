@@ -175,18 +175,23 @@ fn exec(
         expect: Vec::new(),
     };
     // 单机容器视图只装一个箱子。权限表在动作期间整体借出，避免复制名单。
-    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+    std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     let outcome = {
+        #[cfg(feature = "factory")]
+        let gate = super::place_rules::rules(p.factory.as_ref());
+        #[cfg(not(feature = "factory"))]
+        let gate = mw_runtime::action::OpenGate;
         let views = BaseViews {
             player: &*players,
             terrain: &snap,
             containers: &boxes,
             drops: p.base.loose.all(),
+            gate: &gate,
         };
         match run_base(&views, &request) {
             Ok(out) => out,
             Err(e) => {
-                std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+                std::mem::swap(&mut boxes.locks, &mut p.base.locks);
                 return Err(e);
             }
         }
@@ -231,7 +236,7 @@ fn exec(
     if let Some(pos) = box_pos {
         p.base.disposals.set(pos, boxes.disposals.get(pos).cloned());
     }
-    std::mem::swap(&mut boxes.locks, &mut p.base.chests.locks);
+    std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     if writer.refused > 0 {
         eprintln!("动作钩子：世界拒绝了 {} 格已核对的写入", writer.refused);
     }

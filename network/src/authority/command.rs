@@ -1,6 +1,5 @@
 //! 实时权威命令与回执的规范编码与解码。所有内容标识均为稳定名称。
 
-use anyhow::{Context, Result};
 use mw_world::ChunkPos;
 
 pub(crate) const CMD_REQUEST: &[u8; 4] = b"MWC1";
@@ -76,6 +75,11 @@ pub enum AuthorityCommand {
         /// 被攻击生物的编号。
         actor_id: u64,
     },
+    /// 用手持物喂工作犬（选装战斗包）。手持物、触达与进度都由服务端判定。
+    FeedHound {
+        /// 工作犬的生物编号。
+        actor_id: u64,
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -104,6 +108,11 @@ pub enum AuthorityCommand {
         lower: [i32; 3],
         /// 客户端预期的目标区块修订，0 表示不核对。
         expect_chunk_rev: u64,
+    },
+    /// 右键状态方块（开合、转导线、凿裂纹面）：钥匙、镐与门洞内的人都取服务端权威状态。
+    Interact {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
     },
     /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
     Sleep {
@@ -151,6 +160,13 @@ pub enum AuthorityCommand {
         /// 客户端预期的工厂域修订。
         expect_rev: u64,
     },
+    /// 库网终端上的操作（下单、撤单）。订单只在库网与机器之间搬运，不经过玩家背包。
+    Vault {
+        /// 终端方块的世界坐标。
+        pos: [i32; 3],
+        /// 具体操作。
+        op: mw_vault_host::VaultOp,
+    },
     /// 死后重生：体征与饱腹恢复，回到绑定且仍在的床边，否则回到出生点。只有死亡中的发令玩家能用。
     Respawn,
     /// 玩家意图：只说要做什么，数值由服务端从权威状态推出（见 `mw_packs::translate_intent`）。
@@ -163,6 +179,8 @@ pub enum AuthorityCommand {
         arg: String,
     },
 }
+
+pub use super::command_receipt::CommandReceipt;
 
 pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
@@ -178,17 +196,21 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
-            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
+            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
+                chunk_of_block(pos)
+            }
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::Use { pos, .. }
             | Self::Factory { pos, .. }
+            | Self::Vault { pos, .. }
             | Self::Container { pos, .. } => chunk_of_block(pos),
         }
     }
@@ -214,17 +236,21 @@ impl AuthorityCommand {
             | Self::Pickup { .. }
             | Self::Eat { .. }
             | Self::Attack { .. }
+            | Self::FeedHound { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Intent { .. } => None,
-            Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
-            Self::PlaceBlock { .. }
+            Self::Door { .. }
+            | Self::Sleep { .. }
+            | Self::Interact { .. }
+            | Self::PlaceBlock { .. }
             | Self::Break { .. }
             | Self::Use { .. }
             | Self::Factory { .. }
+            | Self::Vault { .. }
             | Self::Container { .. } => Some(self.chunk_pos()),
         }
     }
@@ -237,46 +263,5 @@ impl AuthorityCommand {
             // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
             _ => Vec::new(),
         }
-    }
-}
-
-/// 实时权威服务端提交命令后返回的幂等回执。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CommandReceipt {
-    /// 命令作用的目标区块坐标。
-    pub chunk: ChunkPos,
-    /// 命令生效时的地形系统修订号。
-    pub revision: u64,
-    /// 命令生效后的累计放置次数。
-    pub placements: u64,
-}
-
-impl CommandReceipt {
-    /// 编码为 28 字节规范小端序列。
-    pub fn encode(self) -> [u8; 28] {
-        let mut out = [0u8; 28];
-        out[0..4].copy_from_slice(&self.chunk.x.to_le_bytes());
-        out[4..8].copy_from_slice(&self.chunk.y.to_le_bytes());
-        out[8..12].copy_from_slice(&self.chunk.z.to_le_bytes());
-        out[12..20].copy_from_slice(&self.revision.to_le_bytes());
-        out[20..28].copy_from_slice(&self.placements.to_le_bytes());
-        out
-    }
-
-    /// 从 28 字节小端序列解码回执。
-    pub fn decode(bytes: &[u8]) -> Result<Self> {
-        let raw: &[u8; 28] = bytes.try_into().context("invalid command receipt length")?;
-        let chunk = ChunkPos::new(
-            i32::from_le_bytes(raw[0..4].try_into()?),
-            i32::from_le_bytes(raw[4..8].try_into()?),
-            i32::from_le_bytes(raw[8..12].try_into()?),
-        );
-        let revision = u64::from_le_bytes(raw[12..20].try_into()?);
-        let placements = u64::from_le_bytes(raw[20..28].try_into()?);
-        Ok(Self {
-            chunk,
-            revision,
-            placements,
-        })
     }
 }

@@ -1,4 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
+mod lift;
+mod logout;
 mod motion;
 mod transport;
 
@@ -97,6 +99,7 @@ impl AuthorityState {
             .filter_map(|(&id, p)| (!self.live(id, p)).then_some(id))
             .collect();
         for id in expired {
+            self.note_logout(id);
             self.leave(id);
         }
     }
@@ -176,7 +179,6 @@ impl AuthorityState {
                     budget: Budget::new(ms),
                 },
             );
-            self.landing.remove(&id);
             return Ok(Presence {
                 lease,
                 sequence: 0,
@@ -197,6 +199,7 @@ impl AuthorityState {
         );
         let Some(proposed) = input.pose else {
             let pose = p.pose;
+            self.note_logout(id);
             self.leave(id);
             return Ok(Presence {
                 lease,
@@ -210,7 +213,13 @@ impl AuthorityState {
             let budget = p
                 .budget
                 .consume(ms, from, proposed.feet)
-                .filter(|_| clear(self, ticket, from, proposed.feet));
+                .filter(|_| clear(self, ticket, from, proposed.feet))
+                .or_else(|| {
+                    // 升降台穿层：不沿途查碰撞，只核对两端与落点。
+                    let hop = lift::lift_hop(self, from, proposed.feet)
+                        && clear(self, ticket, proposed.feet, proposed.feet);
+                    hop.then(|| Budget::new(ms))
+                });
             let p = self.presence.0.get_mut(&id).unwrap();
             p.last_input = input;
             p.last_ms = now;

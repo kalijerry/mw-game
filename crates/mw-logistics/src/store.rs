@@ -1,8 +1,8 @@
 //! Chests and tanks, with the receive/give traits used by machine faces.
 
-use crate::drawer_convert::RATIO;
-use crate::watch::Watchers;
-use crate::{Blocked, FluidId, ItemId, Stack};
+use crate::changes::Mark;
+pub use crate::tank::Tank;
+use crate::{ItemId, Stack};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -10,7 +10,9 @@ use std::sync::Arc;
 /// were accepted; the caller keeps the rest.
 pub trait ItemStore: Send + Sync {
     fn give(&mut self, stack: Stack) -> u32;
-    /// Removes up to `max` items from the first slot passing `filter`.
+    /// Removes up to `max` items from the first slot passing `filter`. A `take`
+    /// that returns nothing must leave the store as it was: how often an idle line
+    /// asks within one instant is not fixed.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
     /// Equivalent to `take(max, &|_| true)`. Stores may skip empty ranges.
     fn take_any(&mut self, max: u32) -> Option<Stack> {
@@ -33,6 +35,10 @@ pub trait ItemStore: Send + Sync {
     }
 }
 
+/// Reserved item number for a slot that is occupied by something this crate
+/// cannot carry. It takes up its slot, but `take` and `peek` pass it by.
+pub const SEALED: ItemId = ItemId::MAX;
+
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chest {
@@ -43,6 +49,8 @@ pub struct Chest {
     /// Large item to small item, set only for conversion drawers: they hold
     /// the small kind and trade whole large items at [`RATIO`].
     pub(crate) conversion: Option<Arc<BTreeMap<ItemId, ItemId>>>,
+    /// Reports changes of contents to a [`crate::changes::ChangeList`].
+    pub(crate) mark: Mark,
 }
 
 impl Chest {
@@ -52,6 +60,7 @@ impl Chest {
             stack_limit,
             unique: false,
             conversion: None,
+            mark: Mark::default(),
         }
     }
 
@@ -59,6 +68,13 @@ impl Chest {
     pub fn with_unique_kind(mut self, unique: bool) -> Self {
         self.unique = unique;
         self
+    }
+
+    /// Takes over everything from `other` except its place on a change list, and
+    /// does not report the change: whoever replaces the contents knows about it.
+    pub fn replace(&mut self, other: Chest) {
+        let mark = std::mem::take(&mut self.mark);
+        *self = Chest { mark, ..other };
     }
 
     /// Whether one kind may occupy only one slot.
@@ -97,7 +113,9 @@ impl Chest {
             return stack;
         };
         let Some(s) = stack.filter(|s| s.count > 0) else {
-            *slot = None;
+            if slot.take().is_some() {
+                self.mark.touch();
+            }
             return None;
         };
         let kept = s.count.min(limit);
@@ -105,6 +123,7 @@ impl Chest {
             item: s.item,
             count: kept,
         });
+        self.mark.touch();
         (s.count > kept).then_some(Stack {
             item: s.item,
             count: s.count - kept,
@@ -162,26 +181,20 @@ impl ItemStore for Chest {
                 break;
             }
         }
+        if left < stack.count {
+            self.mark.touch();
+        }
         stack.count - left
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         if let Some(large) = self.large_view(filter) {
-            let count = large.count.min(max);
-            let held = self.slots[0].as_mut()?;
-            held.count -= count * RATIO;
-            if held.count == 0 {
-                self.slots[0] = None;
-            }
-            return (count > 0).then_some(Stack {
-                item: large.item,
-                count,
-            });
+            return self.take_large(large, max);
         }
         let slot = self
             .slots
             .iter_mut()
-            .find(|s| s.is_some_and(|s| filter(s.item)))?;
+            .find(|s| s.is_some_and(|s| s.item != SEALED && filter(s.item)))?;
         let s = slot.as_mut()?;
         let n = max.min(s.count);
         let out = Stack {
@@ -191,6 +204,9 @@ impl ItemStore for Chest {
         s.count -= n;
         if s.count == 0 {
             *slot = None;
+        }
+        if n > 0 {
+            self.mark.touch();
         }
         (n > 0).then_some(out)
     }
@@ -202,84 +218,8 @@ impl ItemStore for Chest {
         self.slots
             .iter()
             .flatten()
-            .find(|s| filter(s.item))
+            .find(|s| s.item != SEALED && filter(s.item))
             .copied()
-    }
-}
-
-/// Single fluid tank in millilitres. An emptied tank forgets its fluid.
-///
-/// Every change of contents wakes the lines asleep on the tank, so change a tank
-/// that is already wired through its methods. Assigning a new value over it would
-/// drop the listeners; a clone starts without any.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Tank {
-    capacity: u32,
-    fluid: Option<(FluidId, u32)>,
-    watchers: Watchers,
-}
-
-impl Tank {
-    pub fn new(capacity: u32) -> Self {
-        Self {
-            capacity,
-            fluid: None,
-            watchers: Watchers::default(),
-        }
-    }
-
-    /// The list a line puts itself on to sleep until this tank changes.
-    pub(crate) fn watchers(&self) -> &Watchers {
-        &self.watchers
-    }
-
-    pub fn contents(&self) -> Option<(FluidId, u32)> {
-        self.fluid
-    }
-
-    /// Most this tank can hold, in millilitres.
-    pub fn capacity(&self) -> u32 {
-        self.capacity
-    }
-
-    /// Puts the tank back to a saved state; anything over capacity is cut off.
-    pub fn restore(&mut self, contents: Option<(FluidId, u32)>) {
-        self.fluid = contents
-            .map(|(f, a)| (f, a.min(self.capacity)))
-            .filter(|c| c.1 > 0);
-        self.watchers.ring();
-    }
-
-    pub fn amount(&self) -> u32 {
-        self.fluid.map_or(0, |f| f.1)
-    }
-
-    pub fn space(&self) -> u32 {
-        self.capacity - self.amount()
-    }
-
-    /// Accepts as much as fits. A different fluid is refused outright.
-    pub fn fill(&mut self, fluid: FluidId, ml: u32) -> Result<u32, Blocked> {
-        if self.fluid.is_some_and(|(f, _)| f != fluid) {
-            return Err(Blocked::FluidMismatch);
-        }
-        let n = ml.min(self.space());
-        if n > 0 {
-            self.fluid = Some((fluid, self.amount() + n));
-            self.watchers.ring();
-        }
-        Ok(n)
-    }
-
-    pub fn drain(&mut self, max: u32) -> Option<(FluidId, u32)> {
-        let (f, a) = self.fluid?;
-        let n = max.min(a);
-        if n == 0 {
-            return None;
-        }
-        self.fluid = (a > n).then_some((f, a - n));
-        self.watchers.ring();
-        Some((f, n))
     }
 }
 

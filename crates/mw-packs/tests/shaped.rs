@@ -14,13 +14,14 @@ fn registry() -> Registry {
 }
 
 /// 按设计逐个写出的不挡路方块：贴墙件、小摆件与吸顶灯。其余换形方块仍挡路。
-const WALK_THROUGH: [&str; 8] = [
+const WALK_THROUGH: [&str; 9] = [
     "desk_bell",
     "picture_frame",
     "item_frame",
     "map_frame",
     "trophy_plaque",
     "ceiling_lamp",
+    "strip_light",
     "grow_lamp",
     "uv_lamp",
 ];
@@ -44,7 +45,7 @@ fn shaped_blocks_keep_ids_and_only_walk_through_pieces_stop_blocking() {
         out
     };
     let after = registry();
-    assert_eq!(mw_mod_blocks::SHAPED.len(), 30);
+    assert_eq!(mw_mod_blocks::SHAPED.len(), 32);
     for sh in mw_mod_blocks::SHAPED {
         let name = format!("base:{}", sh.key);
         let id = after.lookup(&name).unwrap_or_else(|| panic!("缺少 {name}"));
@@ -75,4 +76,19 @@ fn every_shaped_block_has_parts_in_the_default_pack() {
         let end = rest.find("\n    \"base:").unwrap_or(rest.len());
         assert!(rest[..end].contains("\"parts\""), "{} 没有 parts", sh.key);
     }
+}
+
+#[test]
+fn small_blocks_are_walk_through() {
+    let after = registry();
+    let mut found = 0;
+    for key in mw_mod_blocks::SMALL {
+        // 树苗目前只是物品名单里的名字，方块表里还没有。
+        let Some(id) = after.lookup(&format!("base:{key}")) else {
+            continue;
+        };
+        assert!(!after.is_solid(id) && !after.is_opaque(id), "{key}");
+        found += 1;
+    }
+    assert!(found > 0);
 }

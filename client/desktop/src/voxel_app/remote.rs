@@ -27,7 +27,7 @@ impl Play {
     pub(super) fn open_remote(
         mut shell: Shell,
         mut cfg: RemoteConfig,
-        high: bool,
+        tier: mw_graphics::voxel::pack::Tier,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
         let (budget, view_cfg) = pacing::requested_view(&settings);
@@ -56,23 +56,17 @@ impl Play {
             overlay.start_audio(crate::voxel_pack::pack_dir());
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
-            for line in view::enable(
-                &mut shell.gpu,
-                &game.tile_blocks(),
-                &game.tile_names(),
-                high,
-            )? {
-                eprintln!("{line}");
-            }
+            let shaders =
+                super::shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
-            Ok((game, overlay, vui, session))
+            Ok((game, overlay, vui, shaders, session))
         })();
-        let (game, overlay, vui, session) = match setup {
+        let (game, overlay, vui, shaders, session) = match setup {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
         view::fit_fog(&mut shell.gpu, radius_h);
-        let Shell { window, gui, gpu } = shell;
+        let (window, gui, gpu, pacer) = shell.into_parts();
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -85,9 +79,11 @@ impl Play {
             notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: now,
-            next_frame: now,
+            pacer,
             display: Default::default(),
             present: String::new(),
+            shaders,
+            weather: Default::default(),
             start: now,
             locked: false,
             mouse: Vec2::ZERO,
@@ -103,7 +99,10 @@ impl Play {
             free: false,
             ime: false,
             sprint_tap: false,
-            ctrl: [false; 2],
+            input: Default::default(),
+            looked_at: None,
+            extensions: crate::extensions::build(),
+            interact_item: None,
             preedit: false,
             cursor: (0., 0.),
             left_down: false,
@@ -117,6 +116,7 @@ impl Play {
             thread_auto: settings.thread_auto,
             ready: None,
             immediate: true,
+            command: Default::default(),
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
@@ -152,8 +152,7 @@ impl Play {
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DimensionChanged { scope } => {
-                    // 流式加载、网格、远端生物与预测随旧维度作废；其他玩家的可见集合属于旧维度。
-                    // 活动维度标识更新后，叠加层下一帧换到新维度的小地图与路标。
+                    // 流式加载、网格、远端生物与预测随旧维度作废；其他玩家的可见集合属于旧维度。活动维度标识更新后，叠加层下一帧换到新维度的小地图与路标。
                     self.game.enter_remote_dimension(&scope.dim);
                     self.peers.dimension_changed();
                 }
@@ -195,7 +194,7 @@ impl Play {
                     }
                 }
                 #[cfg(feature = "factory")]
-                SessionEvent::PipeCargo(marks) => self.game.set_remote_pipe_cargo(marks),
+                SessionEvent::PipeCargo(cargo, faces) => self.game.set_remote_marks(cargo, faces),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
                     self.on_machine_contents(pos, data)
@@ -204,6 +203,9 @@ impl Play {
                 SessionEvent::MachineQueryFailed { pos, error } => {
                     self.on_machine_failed(pos, &error)
                 }
+                #[cfg(feature = "vault")]
+                ev @ (SessionEvent::VaultContents { .. }
+                | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
                 SessionEvent::ChestQueryFailed { pos, error } => {
                     self.vui.close_lock_target(pos);
                     self.remote_inv
@@ -242,7 +244,8 @@ impl Play {
                     }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
-                SessionEvent::Died { relic, .. } => self.on_remote_death(relic),
+                SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
+                SessionEvent::Vitals { text } => self.game.apply_remote_status(&text),
                 other => self.handle_remote_chat_event(other),
             }
         }

@@ -182,7 +182,13 @@ pub fn register_where(
                 | LogisticsLook::Sorter
         ) || matches!(
             b.key.as_str(),
-            "pipe_filter" | "pipe_limiter" | "disposal_bin" | "disposal_sink"
+            "pipe_filter"
+                | "pipe_limiter"
+                | "disposal_bin"
+                | "disposal_sink"
+                | "inline_filter"
+                | "inline_regulator"
+                | "inline_splitter"
         );
         ids.push(if b.look == LogisticsLook::Inline {
             reg.register_stateful(def, StateKind::Facing6)?

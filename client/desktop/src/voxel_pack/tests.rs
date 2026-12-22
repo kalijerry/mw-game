@@ -1,6 +1,6 @@
 //! 默认内容进世界时的贴图余量：超过门槛就让持续集成失败，而不是等玩家进不了世界。
 
-use mw_graphics::voxel::layers::dedupe;
+use mw_graphics::voxel::{layers::dedupe, pack_load, textures::TileSet};
 use mw_play::VoxelGame;
 
 /// `graphics/src/device.rs` 向显卡要的纹理数组层数上限。
@@ -16,8 +16,19 @@ fn tile_layers_keep_headroom() {
     assert!(problems.is_empty(), "{problems:?}");
     let game =
         VoxelGame::open_profile(&models, None, 1, Default::default(), Default::default()).unwrap();
-    let (set, _) = super::tiles(&game.tile_blocks(), &game.tile_names());
-    let layers = dedupe(&set, usize::MAX).set.layers.len();
+    let base = super::default_dir().unwrap();
+    let modern = base.with_file_name("modern");
+    for dirs in [vec![base.clone()], vec![base, modern]] {
+        let stack = super::load_layers(&dirs).unwrap();
+        let (set, log) =
+            stack.build_tiles_named(&game.tile_blocks(), &game.tile_names(), (0.6, 0.5));
+        assert!(log.is_empty(), "有方块没有贴图，摆出来是紫黑格：{log:?}");
+        check_headroom(&set);
+    }
+}
+
+fn check_headroom(set: &TileSet) {
+    let layers = dedupe(set, usize::MAX).set.layers.len();
     let slots = set.layers.len();
     println!("纹理数组 {layers}/{LAYER_LIMIT} 层，贴图槽位 {slots}/{SLOT_LIMIT}");
     assert!(
@@ -28,4 +39,131 @@ fn tile_layers_keep_headroom() {
         slots * 100 <= SLOT_LIMIT * MAX_USE_PERCENT,
         "贴图槽位 {slots} 个，超过 {SLOT_LIMIT} 的 {MAX_USE_PERCENT}%"
     );
+}
+
+/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
+const FULL_FRAMES: [&str; 11] = [
+    "base:deco_glass",
+    "base:deco_void_glass_block",
+    "base:exp_sluice",
+    "base:glass",
+    "base:glass_pigmented",
+    "base:reinforced_glass_t1",
+    "base:reinforced_glass_t2",
+    "base:reinforced_glass_t3",
+    "base:reinforced_glass_t4",
+    "base:shell_window",
+    "base:vault_glass",
+];
+
+#[test]
+fn see_through_blocks_have_fitted_pick_boxes() {
+    let (models, problems) = super::models();
+    assert!(problems.is_empty(), "{problems:?}");
+    let dir = super::pack_dir().unwrap();
+    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    let stack = pack_load::PackStack::new(vec![pack_load::load_dir(&dir).unwrap()]);
+    let clear = |name: &str| {
+        stack.texture(name).is_some_and(|t| {
+            let t = t.first_frame();
+            let holes = t.px.chunks_exact(4).filter(|p| p[3] < 128).count();
+            holes * 10 > t.px.len() / 4
+        })
+    };
+    for (name, entry) in root["blocks"].as_object().unwrap() {
+        if entry.get("parts").is_some() {
+            continue;
+        }
+        if entry["model"] == "cross" {
+            let found = models.crosses.iter().find(|(n, _)| n == name);
+            let (_, b) = found.unwrap_or_else(|| panic!("{name} 没有点选范围"));
+            assert_ne!(*b, mw_world::Aabb::FULL, "{name} 的点选范围仍是整格");
+            continue;
+        }
+        let textures = entry["faces"].as_object().into_iter().flatten();
+        let see_through = textures
+            .filter_map(|(_, f)| f.as_str().or_else(|| f["texture"].as_str()))
+            .any(clear);
+        // 看得穿又不是整框的方块要给出形状（parts 或 cross），否则选框比外观大。
+        assert!(
+            !see_through || FULL_FRAMES.contains(&name.as_str()) || name.starts_with("base:leaves"),
+            "{name} 外观小于整格，却按整格点选"
+        );
+    }
+}
+
+#[test]
+fn only_an_explicit_modern_theme_is_modern() {
+    use super::declares_modern;
+    assert!(declares_modern(r#"{"ui_theme":"modern"}"#));
+    assert!(!declares_modern(r#"{"ui_theme":"classic"}"#));
+    assert!(!declares_modern(r#"{"id":"default"}"#));
+    assert!(!declares_modern("broken"));
+}
+
+#[test]
+fn a_texture_only_pack_sits_on_the_default_one() {
+    let base = super::default_dir().unwrap();
+    let modern = base.with_file_name("modern");
+    let both = super::layered(Some(base.clone()), Some(modern.clone()));
+    assert_eq!(both, [base.clone(), modern]);
+    // 自带方块表的包不需要垫底。
+    let alone = super::layered(None, Some(base.clone()));
+    assert_eq!(alone, super::layered(Some(base), None));
+    assert_eq!(alone.len(), 1);
+}
+
+#[test]
+fn a_broken_layer_leaves_the_pack_below_it() {
+    let base = super::default_dir().unwrap();
+    let bad = std::env::temp_dir().join(format!("mw-bad-pack-{}", std::process::id()));
+    std::fs::create_dir_all(&bad).unwrap();
+    std::fs::write(bad.join("pack.json"), "{").unwrap();
+    let stack = super::load_layers(&[base, bad.clone()]).unwrap();
+    std::fs::remove_dir_all(&bad).unwrap();
+    assert!(stack.texture("stone").is_some());
+    assert!(super::load_layers(&[bad]).is_err());
+}
+
+#[test]
+fn the_modern_pack_replaces_the_look_and_keeps_every_block() {
+    let base = super::default_dir().unwrap();
+    let modern = base.with_file_name("modern");
+    let load = |dir: &std::path::Path| pack_load::load_dir(dir).unwrap();
+    let old = pack_load::PackStack::new(vec![load(&base)]);
+    let new = pack_load::PackStack::new(vec![load(&base), load(&modern)]);
+    assert_eq!(new.tile_size(), 2 * old.tile_size());
+    assert_ne!(
+        new.texture("stone").unwrap().px,
+        old.texture("stone").unwrap().px
+    );
+    assert!(new.block("base:stone").is_some());
+    // 流动动画的贴图条沿用默认包。
+    assert_eq!(
+        new.texture("water").unwrap().px,
+        old.texture("water").unwrap().px
+    );
+    let manifest = std::fs::read_to_string(modern.join("pack.json")).unwrap();
+    assert!(super::declares_modern(&manifest));
+}
+
+#[test]
+fn small_blocks_have_small_models_in_the_pack() {
+    let dir = super::pack_dir().unwrap();
+    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
+    for key in [
+        "sapling_oak",
+        "carpet_white",
+        "button",
+        "lever",
+        "pressure_plate_wood",
+    ] {
+        let entry = &root["blocks"][format!("base:{key}")];
+        assert!(
+            entry["model"] == "cross" || entry["parts"].is_object(),
+            "{key} 没有小模型"
+        );
+    }
 }

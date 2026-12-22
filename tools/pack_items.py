@@ -2,6 +2,7 @@
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_buckets import bucket_icons
+from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
@@ -120,6 +121,39 @@ def pick(head):
     return img
 
 
+def boat():
+    img, c = new_tile(), RAMPS["wood"]
+    for y, x0, x1, shade in ((7, 1, 15, 4), (8, 2, 14, 2), (9, 2, 14, 0), (10, 3, 13, 2), (11, 4, 12, 1)):
+        for x in range(x0, x1):
+            img.putpixel((x, y), c[shade])
+    for i in range(3, 8):
+        img.putpixel((i + 2, i), c[3])
+    return img
+
+
+def haft():
+    img = new_tile()
+    for i in range(2, 12):
+        img.putpixel((i, 15 - i), RAMPS["wood"][3])
+    return img
+
+
+def axe(head):
+    img, c = haft(), RAMPS[head]
+    for y, xs in ((2, range(10, 12)), (3, range(9, 14)), (4, range(9, 14)), (5, range(11, 14)), (6, range(11, 13))):
+        for x in xs:
+            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 5 else c[1])
+    return img
+
+
+def shovel(head):
+    img, c = haft(), RAMPS[head]
+    for y, xs in ((1, range(12, 14)), (2, range(11, 15)), (3, range(10, 15)), (4, range(10, 14)), (5, range(11, 13))):
+        for x in xs:
+            img.putpixel((x, y), c[4] if y < 3 else c[3] if y < 4 else c[1])
+    return img
+
+
 def wooden_door():
     """Hand-drawn 16x16 wooden door with recessed panels, hinges and dark handle."""
     w, b, k = RAMPS["wood"], RAMPS["bark"], RAMPS["coal"]
@@ -198,11 +232,6 @@ def item_icons(tiles):
         "sulfur": lump("sulfur", ((6, 6), (9, 8))), "quartz": lump("quartz", ((6, 6), (9, 8))),
         "glass": iso_cube(t["glass"], t["glass"]),
         "torch": t["torch"],
-        "furnace": iso_cube(t["furnace_side"], t["furnace_front"], t["furnace_side"]),
-        "workbench": iso_cube(t["workbench_top"], t["workbench_side"]),
-        "chest": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
-        "chest_copper": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
-        "chest_iron": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
         "stick": stick(), "coal": lump("coal", ((6, 6), (9, 8))),
@@ -215,11 +244,16 @@ def item_icons(tiles):
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
         "wooden_door": wooden_door(),
+        "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
+        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
+        "iron_shovel": shovel("iron"),
         "bed": bed_icon(),
+        "boat": boat(),
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
     icons.update(bucket_icons())
+    icons.update(fishing_icons())
     icons.update(survey_icons())
     icons.update(solar_icons())
     return icons

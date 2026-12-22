@@ -21,9 +21,9 @@ use std::sync::Arc;
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
     pub(crate) remote_edits: Option<crate::remote::Edits>,
+    pub(crate) vehicles: crate::vehicles::Vehicles,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
-    /// 维度实例表。
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
@@ -49,11 +49,14 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
-    /// 实用方块的本机临时状态。
-    pub(crate) utility: crate::utility::UtilityState,
+    pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) attack_cooldown_ms: u64,
+    #[cfg(feature = "factory")]
+    pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
+    pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
+    pub(crate) build: crate::build_tool::BuildTool,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
     /// 当前会话持久化用的玩法包版本记录（含休眠包）。
@@ -61,11 +64,12 @@ pub struct VoxelGame {
     /// 从当前生效装配计划导出的权威必需玩法包清单。
     pub(crate) pack_requirements: mw_runtime::PackRequirements,
     /// Tile slots by block name, built the first time a drop is drawn.
+    pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
 
 impl VoxelGame {
-    /// 新开一局，不存档。
+    /// 新开一局不存档。
     pub fn new(seed: i64, cfg: StreamConfig) -> Result<Self, String> {
         Self::open(None, seed, cfg)
     }
@@ -159,7 +163,7 @@ impl VoxelGame {
         let hotbar = Hotbar::resolve(&*registry)?;
         let env =
             crate::environment::EnvState::open_seeded(opened.saving.as_ref(), opened.seed as u64);
-        let slots = Arc::new(crate::models::slots(&registry, models)?);
+        let slots = Arc::new(crate::tile_use::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;
         // 稳定世界不切分世界状态，但可对独立设备页并行。已有分区池时共享同一预算。
@@ -190,6 +194,7 @@ impl VoxelGame {
         life.respawn_bed = opened.respawn_bed;
         Self {
             remote_edits: None,
+            vehicles: Default::default(),
             utility: Default::default(),
             dim,
             dims,
@@ -215,9 +220,14 @@ impl VoxelGame {
             env,
             times: Default::default(),
             attack_cooldown_ms: 0,
+            #[cfg(feature = "factory")]
+            copied_recipe: None,
+            swept: None,
+            build: Default::default(),
             pack_plan,
             saved_packs,
             pack_requirements,
+            feed: Default::default(),
             block_tiles: Default::default(),
         }
         .with_container_guards()
@@ -243,9 +253,9 @@ impl VoxelGame {
             .set_block_with(p, id, &*self.registry)?;
         // 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
         let pos = [p.x, p.y, p.z];
-        if old != id && self.chests().locks.get(pos).is_some() {
+        if old != id && self.locks().get(pos).is_some() {
             if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
-                state.base.chests.locks.set(pos, None);
+                state.base.locks.set(pos, None);
             }
         }
         Some(old)
@@ -282,6 +292,7 @@ impl VoxelGame {
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
+            crate::vehicles::boat_use(self, input, survival, &mut out);
         }
         out
     }

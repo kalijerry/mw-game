@@ -1,5 +1,6 @@
 //! 沙盒区块与工厂之间的机器端点、管网扫描、标签和箱罐存储。
 mod buffers;
+mod chest_access;
 mod conduits;
 mod conduits_save;
 pub(crate) mod containers;
@@ -35,8 +36,8 @@ pub use mw_pathfind::logistics_routed_pipes_later::{
 };
 pub use nets::Scope;
 pub use pipes::{
-    CargoPlace, FilterError, NodeCargo, Pipes, RouteError, RouteReport, MAX_EXITS, MAX_ITEMS,
-    MAX_ORDERS, ROUTE_INTERVAL_MS,
+    CargoPlace, FilterError, NodeCargo, Pipes, RouteError, RouteReport, ENTRY_SLOT, MAX_EXITS,
+    MAX_ITEMS, MAX_ORDERS, ROUTE_INTERVAL_MS,
 };
 /// 传输节点最多装的提速件数。
 pub const MAX_KITS: u8 = mw_logistics::logistics_transfer_nodes::BOOST_MAX;

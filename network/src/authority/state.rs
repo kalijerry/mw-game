@@ -62,13 +62,12 @@ pub(super) struct AuthorityState {
     parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
     /// 额外维度定义里的出生点。
     dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
-    /// 刚换维、等着按落点规则入场的玩家；只在内存里，入场后清除。
-    pub(super) landing: BTreeSet<PlayerId>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
+    pub(super) sleepers: BTreeMap<PlayerId, super::life_sleep::Sleeper>,
     last_terrain_rev: u64,
     last_drops_rev: u64,
     pub(super) next_scene_rev: u64,
@@ -202,7 +201,7 @@ pub(super) fn build_state(
     }
     let (pubs, published_drops) = build_publications(
         &positions,
-        cfg.initial_revision,
+        (cfg.initial_revision, save.meta.seed),
         &terrain_snap.chunks,
         drops_snap,
         &blocks,
@@ -251,12 +250,12 @@ pub(super) fn build_state(
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: BTreeMap::new(),
             dim_spawns: BTreeMap::new(),
-            landing: BTreeSet::new(),
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
             active_players: BTreeMap::new(),
+            sleepers: BTreeMap::new(),
             last_terrain_rev,
             last_drops_rev,
             next_scene_rev: cfg.initial_revision.saturating_add(1),

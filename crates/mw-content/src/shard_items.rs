@@ -16,7 +16,6 @@ use serde_json::{json, Value};
 mod alloy_recipes;
 mod balance;
 mod charge_recipes;
-pub mod cleanroom_recipes;
 mod comb_recipes;
 mod component_recipes;
 mod cooler;
@@ -30,6 +29,8 @@ mod pack_owned;
 mod recycle_recipes;
 mod report;
 mod shell_recipes;
+mod source_recipes;
+mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, smelter as smelter_balance,
@@ -51,6 +52,8 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
+pub use source_recipes::source_recipes;
+pub use tool_recipes::tool_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
@@ -247,13 +250,10 @@ pub fn append_shard_items(
     let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
-    // 洁净车间的暂定配方：原料与产出都已登记才接入。
-    let clean = cleanroom_recipes::cleanroom_recipes(&all_known);
-    report.cleanroom_recipes = clean.len();
-    recipes.extend(clean);
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);
+    recipes.extend(source_recipes(&all_known));
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);
@@ -272,6 +272,9 @@ pub fn append_shard_items(
     let charged = charge_recipes(&all_known);
     report.charge_recipes = charged.len();
     recipes.extend(charged);
+    let tools = tool_recipes(&all_known);
+    report.tool_recipes = tools.len();
+    recipes.extend(tools);
     let parts = component_recipes(&all_known);
     report.component_recipes = parts.len();
     recipes.extend(parts);
