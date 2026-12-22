@@ -90,7 +90,7 @@ struct Water {
     @location(2) @interpolate(flat) facing: vec3<f32>,
     @location(3) @interpolate(flat) wet: u32,
     @location(4) near: vec3<f32>, // 相对相机，走到几十万格外也准
-    @location(5) fall: vec2<f32>, // 水面往 x、z 方向每格低下去多少，静水为 0
+    @location(5) flow: vec2<f32>, // 水往 x、z 方向每秒流几格，静水为 0
 }
 
 // 液体的面：0 不是，1 顶面，2 其余的面。
@@ -113,7 +113,7 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     // 侧面的上沿跟着水面走；整格高的上沿是水柱中间，上面还有水。
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
     p = settled(p);
-    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz, fall_of(i.a.yz, wet));
+    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz, flow_of(i.a.yz, wet));
 }
 
 // 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
@@ -171,7 +171,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     }
     // 关掉水面效果时只剩平的、不反光的水体。
     let lively = on(FX_WATER);
-    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, select(TAPS_WAVE, TAPS_RUN, any(i.fall != vec2(0.)))), lively);
+    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.)))), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
@@ -197,7 +197,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
-        var s = running(at, width, calm, i.fall);
+        var s = running(at, width, calm, i.flow);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread); }
@@ -280,7 +280,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     under /= f32(max(looks, 1));
 
     var c = mix(under, mirrored, shine);
-    let foam = select(0., froth(mean, width, i.fall), lively);
+    let foam = select(0., froth(mean, width, i.flow), lively);
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);

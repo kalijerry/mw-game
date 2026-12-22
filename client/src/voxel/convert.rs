@@ -6,7 +6,7 @@
 //! [`RawVertex`] lives in the client session layer, so this crate stays free
 //! of world types.
 use crate::voxel::mesh::MeshPart;
-use crate::voxel::vertex::{flags, ChunkVertex, FINE_UV_STEPS, STEEPEST};
+use crate::voxel::vertex::{flags, ChunkVertex, FASTEST_FLOW, FINE_UV_STEPS};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RawVertex {
@@ -52,9 +52,9 @@ fn card_vertex(v: &RawVertex) -> ChunkVertex {
     }
 }
 
-/// A drop of `drop` blocks per block as a signed byte, full at [`STEEPEST`].
-fn flow_step(drop: f32) -> u8 {
-    (drop / STEEPEST * 127.).round().clamp(-127., 127.) as i8 as u8
+/// A flow of `speed` blocks per second as a signed byte, full at [`FASTEST_FLOW`].
+fn flow_step(speed: f32) -> u8 {
+    (speed / FASTEST_FLOW * 127.).round().clamp(-127., 127.) as i8 as u8
 }
 
 /// The cover level from which on a grass card is drawn, 1 to 3. Tall plants are
@@ -219,7 +219,7 @@ mod tests {
     fn a_water_surface_carries_its_flow_instead_of_texture_corners() {
         let mut q = quad(2, [[0., 1., 0.], [0., 1., 1.], [1., 1., 1.], [1., 1., 0.]]);
         for v in &mut q {
-            (v.flags, v.uv) = (flags::LIQUID, [STEEPEST, -9.]);
+            (v.flags, v.uv) = (flags::LIQUID, [FASTEST_FLOW, -9.]);
         }
         assert_eq!(uvs(&to_part(&q, &[]))[0], [127, -127i8 as u8]);
         q.iter_mut().for_each(|v| v.uv = [0.; 2]);

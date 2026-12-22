@@ -10,7 +10,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropsSystem, Field};
 use mw_save::{load_all, save_all, Persist, StateStore};
-use mw_world::fluid::flow_vector;
+use mw_world::fluid::drift;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 use std::sync::Arc;
 /// 脚下的世界：没加载的区块当作实心，物品不会掉进虚空。
@@ -36,13 +36,7 @@ impl Field for Ground<'_> {
     }
 
     fn flow(&self, c: [i32; 3]) -> [f32; 2] {
-        let f = flow_vector(self.world, self.reg, BlockPos::new(c[0], c[1], c[2]));
-        let len = (f[0] * f[0] + f[1] * f[1]).sqrt();
-        if len < 1e-3 {
-            return [0.0; 2];
-        }
-        let speed = (len * 0.4).min(1.6);
-        [f[0] / len * speed, f[1] / len * speed]
+        drift(self.world, self.reg, BlockPos::new(c[0], c[1], c[2]))
     }
 }
 

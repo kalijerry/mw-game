@@ -4,9 +4,10 @@
 use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::face::Sampler;
-use crate::fluid::level_height;
+use crate::fluid::{drift, level_height};
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
+use crate::world::BlockAccess;
 
 /// `home` 这个区块看到的 `pos`，还没载入时为 `None`。邻区块按 [`crate::CoarseView`] 读作空气时，
 /// 这里仍读真实方块。
@@ -40,25 +41,28 @@ fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) 
     sum / n.max(1) as f32
 }
 
-/// 顶面在 (cx, cz) 角往哪边流：x、z 两个方向每格低下去多少。共用这个角的格子算出来都一样，
-/// 流向因此连续。没有同类流体的格子不算，静水为零。
+/// 按 [`seen`] 回答的世界：粗细交接处照样看见对面真实的水，流向才不会在边界上乱指。
+struct Seen<'a, 'b>(&'a Sampler<'b>, ChunkPos);
+
+impl BlockAccess for Seen<'_, '_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        seen(self.0, pos, self.1)
+    }
+}
+
+/// 顶面在 (cx, cz) 角往哪边流、多快：共用这个角的同类流体格的 [`drift`] 取平均，流向因此连续。
 fn corner_flow(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) -> [f32; 2] {
     let home = pos.chunk();
-    let height = |dx: i32, dz: i32| {
-        let p = pos.offset([cx - 1 + dx, 0, cz - 1 + dz]);
-        let level = same(s, p, home, info.kind)?.level;
-        // 上面有水落下来的是水柱，整格高。上面是静水的不算，否则玻璃压着的水池也会流。
-        let full =
-            same(s, p.offset([0, 1, 0]), home, info.kind).is_some_and(|above| !above.is_source());
-        Some(if full { 1. } else { level_height(level) })
-    };
-    let side = |a: Option<f32>, b: Option<f32>| match (a, b) {
-        (Some(a), Some(b)) => Some((a + b) / 2.),
-        (a, b) => a.or(b),
-    };
-    let [[a, b], [c, d]] = [0, 1].map(|dz| [0, 1].map(|dx| height(dx, dz)));
-    let fall = |from: Option<f32>, to: Option<f32>| from.zip(to).map_or(0., |(f, t)| f - t);
-    [fall(side(a, c), side(b, d)), fall(side(a, b), side(c, d))]
+    let (mut sum, mut n) = ([0.; 2], 0);
+    for (dx, dz) in [(-1, -1), (0, -1), (-1, 0), (0, 0)] {
+        let p = pos.offset([cx + dx, 0, cz + dz]);
+        if same(s, p, home, info.kind).is_some() {
+            let [x, z] = drift(&Seen(s, home), s.registry, p);
+            sum = [sum[0] + x, sum[1] + z];
+            n += 1;
+        }
+    }
+    sum.map(|v| v / n.max(1) as f32)
 }
 
 pub(crate) fn mesh_cell(

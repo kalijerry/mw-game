@@ -103,6 +103,49 @@ pub fn demo_stream(game: &mut VoxelGame, gpu: &mut Renderer) {
         }
     }
     game.set_block(BlockPos::new(at.x, at.y + 2, at.z - 17), water);
+    run(game, gpu);
+}
+
+/// `MW_DEMO=bend`：面前一条平渠，先往玩家流，再往右拐，中途分一股出来，尽头落进低一级的池子，
+/// 看转弯、分叉和落水口的流向。
+pub fn demo_bend(game: &mut VoxelGame, gpu: &mut Renderer) {
+    use mw_world::{BlockPos, BlockRegistry, AIR};
+    let at = game.player().body.pos.floor().as_ivec3();
+    let [stone, water] = ["base:stone", "base:water"].map(|n| game.registry().lookup(n));
+    let (Some(stone), Some(water)) = (stone, water) else {
+        eprintln!("没有石头或水");
+        return;
+    };
+    let lane = |x: i32, z: i32| {
+        let first = (-4..=-3).contains(&x) && (-9..=-7).contains(&z);
+        let across = (-4..=1).contains(&x) && (-8..=-7).contains(&z);
+        let branch = (-1..=0).contains(&x) && (-7..=-3).contains(&z);
+        first || across || branch
+    };
+    let pool = |x: i32, z: i32| (2..=5).contains(&x) && (-10..=-4).contains(&z);
+    for z in -12..=-1 {
+        for x in -6..=8i32 {
+            for y in -2..=4 {
+                let top = if pool(x, z) {
+                    -2
+                } else if lane(x, z) {
+                    -1
+                } else {
+                    0
+                };
+                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                game.set_block(pos, if y <= top { stone } else { AIR });
+            }
+        }
+    }
+    for x in [-4, -3] {
+        game.set_block(BlockPos::new(at.x + x, at.y, at.z - 9), water);
+    }
+    run(game, gpu);
+}
+
+/// 让水流一会儿，到铺稳为止。
+fn run(game: &mut VoxelGame, gpu: &mut Renderer) {
     for _ in 0..900 {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         crate::voxel_view::upload(gpu, game, &mut out);

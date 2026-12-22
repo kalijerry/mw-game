@@ -227,33 +227,44 @@ fn a_sloping_surface_says_which_way_it_flows() {
         let tops = out.translucent.vertices.iter().filter(on_top);
         tops.map(|v| (v.pos, v.uv)).collect::<Vec<_>>()
     };
-    // 单格和一样高的水都是静的。
-    for still in [&[(3, 3, 3, src)][..], &[(3, 3, 3, src), (4, 3, 3, src)]] {
-        assert!(tops(still).iter().all(|(_, uv)| *uv == [0.; 2]));
-    }
-    // 东边低：只有两格共用的那条边往东流，两格算出来一样。
-    let east = tops(&[(3, 3, 3, src), (4, 3, 3, flow)]);
-    for (pos, uv) in &east {
-        let shared = pos[0] == 4.;
-        assert_eq!(uv[0] > 0.2, shared, "{pos:?} {uv:?}");
-        assert_eq!(uv[1], 0.);
-    }
-    let drops: Vec<_> = east.iter().filter(|(p, _)| p[0] == 4.).collect();
-    assert_eq!(drops.len(), 4);
-    assert!(drops.iter().all(|(_, uv)| *uv == drops[0].1));
-    // 北边低就往北，上面压着水的一格按整格高算，落差更大。
-    let north = tops(&[(3, 3, 3, src), (3, 3, 2, flow)]);
-    let fall = north.iter().map(|(_, uv)| uv[1]).fold(0., f32::min);
-    assert!(fall < -0.2);
-    let below_column = tops(&[(3, 3, 3, src), (3, 4, 3, flow), (3, 3, 2, flow)]);
-    assert!(below_column
+    // 石头围着的水是静的，上面压着水的也一样。
+    let mut pool: Vec<_> = (0..5)
+        .flat_map(|x| (0..5).map(move |z| (x + 2, 3, z + 2)))
+        .map(|(x, y, z)| {
+            let inside = (3..6).contains(&x) && (3..6).contains(&z);
+            (x, y, z, if inside { src } else { BlockId(1) })
+        })
+        .collect();
+    assert!(tops(&pool).iter().all(|(_, uv)| *uv == [0.; 2]));
+    pool.push((4, 4, 4, src));
+    assert!(tops(&pool)
         .iter()
-        .any(|(p, uv)| p[1] <= 4. && uv[1] < fall));
-    // 深水里盖着东西的一格旁边是更高的静水，不是流水。
-    let capped = tops(&[(3, 3, 3, src), (4, 3, 3, src), (4, 4, 3, src)]);
-    assert!(capped.iter().all(|(_, uv)| *uv == [0.; 2]));
+        .filter(|(p, _)| p[1] <= 4.)
+        .all(|(_, uv)| *uv == [0.; 2]));
+    // 水面画的流向就是推动人和物品的那一份：每个角是共用它的几格的平均。
+    let cells = [(3, 3, 3, src), (4, 3, 3, flow), (4, 3, 4, flow)];
+    let mut w = world();
+    for (x, y, z, id) in cells {
+        w.set_block(BlockPos::new(x, y, z), id);
+    }
+    let all = tops(&cells);
+    assert!(all.iter().any(|(_, uv)| uv[0].hypot(uv[1]) > 0.5));
+    for (pos, uv) in &all {
+        let touches = |c: i32, p: f32| c as f32 == p || (c + 1) as f32 == p;
+        let round = cells
+            .iter()
+            .filter(|c| touches(c.0, pos[0]) && touches(c.2, pos[2]));
+        let each: Vec<_> = round
+            .map(|c| mw_world::drift(&w, &r, BlockPos::new(c.0, c.1, c.2)))
+            .collect();
+        for a in 0..2 {
+            let mean = each.iter().map(|v| v[a]).sum::<f32>() / each.len() as f32;
+            assert!((uv[a] - mean).abs() < 1e-5, "{pos:?} {uv:?}");
+        }
+    }
     // 跨区块也连着：两个区块在共用的边上算出同样的流向。
     let mut w = world();
+    w.set_block(BlockPos::new(CHUNK_SIZE - 2, 3, 3), BlockId(1));
     w.set_block(BlockPos::new(CHUNK_SIZE - 1, 3, 3), src);
     w.set_block(BlockPos::new(CHUNK_SIZE, 3, 3), flow);
     let along = |chunk: i32| {
@@ -265,5 +276,5 @@ fn a_sloping_surface_says_which_way_it_flows() {
     };
     let (west, east) = (along(0), along(1));
     assert_eq!((west.len(), east.len()), (2, 2));
-    assert!(west.iter().chain(&east).all(|uv| *uv == west[0]) && west[0][0] > 0.2);
+    assert!(west.iter().chain(&east).all(|uv| *uv == west[0]) && west[0] != [0.; 2]);
 }
