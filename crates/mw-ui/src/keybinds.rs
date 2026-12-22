@@ -63,10 +63,12 @@ pub enum Action {
     Wheel,
     /// 动作搜索，默认 P。
     Palette,
+    /// 飞行时按住朝准星冲刺，默认 G。
+    Dash,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 38] = [
+pub const ACTIONS: [(Action, &str, &str); 39] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -105,6 +107,7 @@ pub const ACTIONS: [(Action, &str, &str); 38] = [
     (Action::Interact, "key.action.interact", "KeyR"),
     (Action::Wheel, "key.action.wheel", "KeyV"),
     (Action::Palette, "key.action.palette", "KeyP"),
+    (Action::Dash, "key.action.dash", "KeyG"),
 ];
 
 /// 当前键位。

@@ -143,6 +143,7 @@ fn action_id(action: Action) -> String {
         Action::Interact => "interact",
         Action::Wheel => "wheel",
         Action::Palette => "palette",
+        Action::Dash => "dash",
     };
     static_name.to_string()
 }

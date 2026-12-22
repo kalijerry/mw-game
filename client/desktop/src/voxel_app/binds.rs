@@ -48,6 +48,7 @@ pub(super) fn canonical(a: Action) -> Option<KeyCode> {
         Action::Interact => KeyCode::KeyR,
         Action::Wheel => KeyCode::KeyV,
         Action::Palette => KeyCode::KeyP,
+        Action::Dash => KeyCode::KeyG,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })
 }
