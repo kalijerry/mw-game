@@ -13,6 +13,7 @@ pub mod daylight;
 pub mod drops;
 pub mod finishes;
 pub mod frustum;
+pub mod glow;
 pub mod light;
 pub mod mesh;
 pub mod mist;
@@ -27,12 +28,14 @@ pub mod shadow;
 pub mod skirt;
 pub mod sky;
 pub mod slots;
+pub mod space;
 pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;
 
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};
+pub use space::{Bounds, Placement, SpaceId};
 pub use vertex::ChunkVertex;
 
 /// Edge length of a chunk in blocks.

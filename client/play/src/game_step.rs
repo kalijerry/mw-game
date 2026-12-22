@@ -5,7 +5,7 @@ use crate::game_interact::StepFrameEnv;
 use crate::production::Frame;
 use crate::survival::{Hand, Survival};
 use glam::IVec3;
-use mw_player::{FrameInput, UseAction, WorldView};
+use mw_player::{FrameInput, UseAction};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 use std::time::Duration;
 
@@ -61,10 +61,8 @@ impl VoxelGame {
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         self.wear_effects(survival.as_deref());
-        let out = {
-            let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-            self.player.update(&view, &input, dt)
-        };
+        let own = survival.as_deref_mut();
+        let out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
         self.times.lap("player");
         let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms);
         self.times.lap("life");
@@ -212,6 +210,7 @@ impl VoxelGame {
         self.dim.actors.on_world_events(&events);
         self.dim.actors.step_frame(time);
         self.step_circuit(&events, time.to);
+        crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);

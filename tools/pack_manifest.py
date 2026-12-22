@@ -14,10 +14,11 @@ from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_foliage import add_finishes
 from pack_petals import add_petals
+from pack_charge import charge_blocks
 from pack_grass import add_cover
 from pack_frontier import frontier_blocks
 from pack_campfire import campfire_blocks
-from pack_charge import charge_blocks
+from pack_casting import casting_blocks
 from pack_props import prop_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
@@ -89,10 +90,11 @@ def blocks():
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
+    b.update(charge_blocks())
     b.update(decor_blocks())
     b.update(prop_blocks())
     b.update(campfire_blocks())
-    b.update(charge_blocks())
+    b.update(casting_blocks())
     b.update(chest_blocks())
     b.update(home_blocks())
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
