@@ -65,14 +65,10 @@ where
 
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
         let grouped = if st.drops_enabled {
-            let now = st.world.now_ms();
-            let place = |space, at| st.decks.drop_place((space, at), now);
             match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-                Some((_, snap)) => {
-                    group_drops_in(snap, &st.items, st.explicit_items, &place, |pos| {
-                        terrain.chunks.contains_key(pos)
-                    })?
-                }
+                Some((_, snap)) => group_drops_in(snap, &st.items, st.explicit_items, |pos| {
+                    terrain.chunks.contains_key(pos)
+                })?,
                 None => BTreeMap::new(),
             }
         } else {

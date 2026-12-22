@@ -70,7 +70,6 @@ impl VoxelGame {
                     dt: 0.0,
                     eye: glam::Vec3::ZERO,
                     decks: Vec::new(),
-                    rings: Vec::new(),
                     action: None,
                     target: None,
                     pressed: false,

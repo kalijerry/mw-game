@@ -229,7 +229,6 @@ impl System for DropsSystem {
             .iter()
             .map(|d| DropView {
                 id: d.id,
-                space: d.space,
                 pos: d.pos,
                 vel: d.vel,
                 item: d.item,

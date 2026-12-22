@@ -100,8 +100,7 @@ fn entities(
     has_explicit_table: bool,
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut entities = BTreeMap::<_, BTreeMap<_, _>>::new();
-    // 离线场景里没有会转的环，环上的掉落物不发。
-    for d in snapshot.drops.into_iter().filter(|d| d.space.is_none()) {
+    for d in snapshot.drops {
         let mm = d.pos.map(|p| (f64::from(p) * 1000.).floor());
         ensure!(
             mm.iter()
@@ -128,8 +127,8 @@ fn entities(
         let data = encode_drop_payload(DropPayload {
             item_slot,
             count: d.count,
-            seat: None,
-        });
+        })
+        .to_vec();
         let e = Entity {
             kind: DROP_ENTITY_KIND,
             pos,

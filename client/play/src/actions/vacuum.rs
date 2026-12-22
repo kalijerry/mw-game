@@ -45,7 +45,13 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
         let due = site.next_due_ms().filter(|&t| t <= time.to);
         let to = due.unwrap_or(time.to);
         for _ in tick(from)..tick(to) {
-            f.step_loose(&mut p.base.loose, 1. / 64.);
+            p.base.loose.step(
+                f.streamer.world(),
+                f.registry,
+                1. / 64.,
+                f.eye,
+                f.survival.as_mut(),
+            );
         }
         if due.is_some() {
             let drops = p
@@ -53,7 +59,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
                 .loose
                 .all()
                 .iter()
-                .filter(|d| d.space.is_none() && d.delay <= 0.)
+                .filter(|d| d.delay <= 0.)
                 .map(|d| (d.id, d.pos));
             let requests = site.candidates(to, drops);
             if !requests.is_empty() {

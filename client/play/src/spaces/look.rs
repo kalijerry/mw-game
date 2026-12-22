@@ -6,7 +6,7 @@ use mw_ring::RingShape;
 use mw_scene::voxel::{RingBend, SpaceId};
 use mw_space_mesh::RingMesher;
 use mw_space_store::{Change, SpaceKey};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Light, Registry};
+use mw_world::{BlockId, BlockRegistry, Registry};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -37,14 +37,6 @@ struct Look {
 pub(super) struct Looks(BTreeMap<SpaceKey, Look>);
 
 impl Looks {
-    /// 环上一格的光照，坐标须已归到一圈以内。网格还没建好时为 `None`。
-    pub fn light(&self, key: SpaceKey, at: BlockPos) -> Option<Light> {
-        match &self.0.get(&key)?.progress {
-            Progress::Ready(mesher) => Some(mesher.light(at)),
-            _ => None,
-        }
-    }
-
     /// 渲染器要撤下全部环，例如换了维度。网格留着，换回来时整座重发，不重建。
     pub fn withdraw(&mut self) -> Vec<SpaceId> {
         let mut out = Vec::new();
@@ -149,7 +141,7 @@ mod tests {
     use super::*;
     use crate::spaces::RingPlan;
     use mw_scene::voxel::ChunkMesh;
-    use mw_world::{BlockDef, AIR};
+    use mw_world::{BlockDef, BlockPos, AIR};
     use std::time::{Duration, Instant};
 
     #[test]

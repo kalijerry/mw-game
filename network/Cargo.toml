@@ -81,7 +81,6 @@ mw-forge-ring = { path = "../crates/mw-forge-ring" }
 mw-ring = { path = "../crates/mw-ring" }
 mw-space = { path = "../crates/mw-space" }
 mw-space-store = { path = "../crates/mw-space-store" }
-mw-space-drops = { path = "../crates/mw-space-drops" }
 mw-space-walk = { path = "../crates/mw-space-walk" }
 mw-transport = { path = "../crates/mw-transport" }
 mw-command = { path = "../crates/mw-command" }

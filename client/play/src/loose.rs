@@ -8,11 +8,43 @@ use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack};
-use mw_mod_drops::{DropsSystem, ItemDrop};
+use mw_mod_drops::{DropsSystem, Field};
 use mw_save::{load_all, save_all, Persist, StateStore};
-use mw_space_drops::Ground;
-use mw_world::BlockPos;
+use mw_world::fluid::flow_vector;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 use std::sync::Arc;
+/// 脚下的世界：没加载的区块当作实心，物品不会掉进虚空。
+struct Ground<'a> {
+    world: &'a World,
+    reg: &'a dyn BlockRegistry,
+}
+
+impl Ground<'_> {
+    fn block(&self, c: [i32; 3]) -> Option<mw_world::BlockId> {
+        self.world.block(BlockPos::new(c[0], c[1], c[2]))
+    }
+}
+
+impl Field for Ground<'_> {
+    fn solid(&self, c: [i32; 3]) -> bool {
+        self.block(c)
+            .is_none_or(|b| self.reg.is_solid(b) && !self.reg.is_liquid(b))
+    }
+
+    fn wet(&self, c: [i32; 3]) -> bool {
+        self.block(c).is_some_and(|b| self.reg.is_liquid(b))
+    }
+
+    fn flow(&self, c: [i32; 3]) -> [f32; 2] {
+        let f = flow_vector(self.world, self.reg, BlockPos::new(c[0], c[1], c[2]));
+        let len = (f[0] * f[0] + f[1] * f[1]).sqrt();
+        if len < 1e-3 {
+            return [0.0; 2];
+        }
+        let speed = (len * 0.4).min(1.6);
+        [f[0] / len * speed, f[1] / len * speed]
+    }
+}
 
 /// 世界里全部的掉落物，及其存档。
 pub(crate) struct Loose {
@@ -98,22 +130,24 @@ impl Loose {
         );
     }
 
-    /// 每帧：推进物理，近处的掉落被吸向玩家。`body` 给出玩家身体中心在某一堆所在坐标里的位置。
+    /// 每帧：推进物理，近处的掉落被吸向玩家。`eye` 是玩家眼睛位置，身体中心在它下面一点。
     ///
     /// 真正的拾取不在这里：够近的掉落由动作钩子按编号发 `Pickup` 请求，经 `mw-actions` 入包。
     /// 这里的回调一件也不收，所以只会吸附，不会改变任何一堆的件数。
     pub(crate) fn step(
         &mut self,
-        ground: &Ground<'_>,
+        world: &World,
+        reg: &dyn BlockRegistry,
         dt: f32,
-        body: &dyn Fn(&ItemDrop) -> Option<[f32; 3]>,
+        eye: Vec3,
         survival: Option<&mut Survival<'_>>,
     ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
-        self.drops.step(dt, ground, &limit);
+        self.drops.step(dt, &Ground { world, reg }, &limit);
         if survival.is_some() {
-            self.drops.collect_from(body, dt, &mut |_, n| n);
+            let body = crate::actions::body(eye);
+            self.drops.collect(body.to_array(), dt, &mut |_, n| n);
         }
     }
 }

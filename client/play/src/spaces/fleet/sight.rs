@@ -30,12 +30,8 @@ pub(crate) struct DeckFeet {
 impl DeckFeet {
     /// 同一位置离 `cell` 最近的写法。大环绕一圈回到原处，直接相减会差出整圈。
     pub fn near(&self, cell: BlockPos) -> [f64; 3] {
-        self.near_point([cell.x, cell.y, cell.z].map(|v| f64::from(v) + 0.5))
-    }
-
-    /// 同一位置离 `at` 最近的写法。
-    pub fn near_point(&self, at: [f64; 3]) -> [f64; 3] {
-        self.grid.near(self.feet, at)
+        let mid = [cell.x, cell.y, cell.z].map(|v| f64::from(v) + 0.5);
+        self.grid.near(self.feet, mid)
     }
 }
 

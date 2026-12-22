@@ -2,8 +2,8 @@
 
 use crate::sync::{Entity, Publication, Scene};
 use anyhow::{ensure, Context, Result};
-use mw_mod_drops::{DropView, DropsSnapshot};
-use mw_wire::{encode_drop_payload, DropPayload, DropSeat, DROP_ENTITY_KIND};
+use mw_mod_drops::DropsSnapshot;
+use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
 use mw_world::{Chunk, ChunkPos, NameTable, CHUNK_SIZE};
 use mw_worldgen::water_tone::chunk_water_tones;
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,45 +29,20 @@ pub(super) fn build_items(explicit: &[String], snapshot: Option<&DropsSnapshot>)
     )
 }
 
-/// 大环上的一点（空间编号和格子坐标）此刻在主世界哪里；没有这座环时为 `None`。
-pub(super) type Place<'a> = &'a dyn Fn(u32, [f32; 3]) -> Option<[f64; 3]>;
-
-/// 毫米坐标。
-fn mm(at: [f64; 3]) -> Result<[i32; 3]> {
-    let mm = at.map(|p| (p * 1000.).floor());
-    ensure!(
-        mm.iter()
-            .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX)),
-        "drop outside scene range"
-    );
-    Ok(mm.map(|n| n as i32))
-}
-
-/// 一堆发在哪、另附的环上位置。环上的只在换区块时改主世界坐标，免得环一转就每刻重发。
-fn seat(d: &DropView, place: Place<'_>) -> Result<Option<([i32; 3], Option<DropSeat>)>> {
-    let Some(space) = d.space else {
-        return Ok(Some((mm(d.pos.map(f64::from))?, None)));
-    };
-    let Some(at) = place(space, d.pos) else {
-        return Ok(None);
-    };
-    let size = CHUNK_SIZE * 1000;
-    let middle = mm(at)?.map(|n| n.div_euclid(size) * size + size / 2);
-    let pos_mm = mm(d.pos.map(f64::from))?;
-    Ok(Some((middle, Some(DropSeat { space, pos_mm }))))
-}
-
 pub(super) fn group_drops(
     snapshot: &DropsSnapshot,
     items: &NameTable,
     explicit: bool,
-    place: Place<'_>,
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut out = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in &snapshot.drops {
-        let Some((pos, seat)) = seat(d, place)? else {
-            continue;
-        };
+        let mm = d.pos.map(|p| (f64::from(p) * 1000.).floor());
+        ensure!(
+            mm.iter()
+                .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX)),
+            "drop outside scene range"
+        );
+        let pos = mm.map(|n| n as i32);
         let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
         let slot = if explicit {
             ensure!(
@@ -87,8 +62,8 @@ pub(super) fn group_drops(
         let data = encode_drop_payload(DropPayload {
             item_slot: slot,
             count: d.count,
-            seat,
-        });
+        })
+        .to_vec();
         ensure!(
             out.entry(ChunkPos::new(x, y, z))
                 .or_default()
@@ -111,13 +86,12 @@ pub(super) fn group_drops_in<F>(
     snapshot: &DropsSnapshot,
     items: &NameTable,
     explicit: bool,
-    place: Place<'_>,
     mut keep: F,
 ) -> Result<PublishedDrops>
 where
     F: FnMut(&ChunkPos) -> bool,
 {
-    let mut out = group_drops(snapshot, items, explicit, place)?;
+    let mut out = group_drops(snapshot, items, explicit)?;
     out.retain(|pos, _| keep(pos));
     Ok(out)
 }
@@ -132,8 +106,7 @@ pub(super) fn build_publications(
     explicit_items: bool,
 ) -> Result<(PublicationMap, PublishedDrops)> {
     let by_chunk = match drops {
-        // 开服时环还没摆好，环上的留给第一刻的刷新。
-        Some(snapshot) => group_drops_in(snapshot, items, explicit_items, &|_, _| None, |pos| {
+        Some(snapshot) => group_drops_in(snapshot, items, explicit_items, |pos| {
             positions.contains(pos)
         })?,
         None => BTreeMap::new(),

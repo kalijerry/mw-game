@@ -92,10 +92,6 @@ flowchart LR
 - **依赖 / 被依赖**：无依赖；被 `mw-mod-drops` 使用（进而接入 `mw-play` 与 `mw-network`）。
 - **负责方**：本方。**完成度**：已接入桌面与权威服务端（含停用掉落物保护，#1015）。
 
-### mw-space-drops　掉落物落在大环上（`crates/mw-space-drops`）
-- **做什么**：告诉 `mw-drops` 脚下的地是什么：主世界的方块，加上各座大环。东西进了环的重力范围就归那座环，此后坐标记在环的格子里，环一转自然跟着走；环没了落回主世界。`Ground` 直接借用地形（单机），`Gathered` 先抄下每堆周围的几格（服务端的掉落域借不到地形）。
-- **边界**：依赖 `mw-drops`、`mw-ring`、`mw-space`、`mw-space-store`、`mw-world`；不管怎么画、怎么捡、怎么发。单机接在 `client/play/src/spaces/drops.rs`，服务端接在 `network/src/authority/decks/drops.rs`，两边同一份规则。
-
 ### mw-payload　方块实体载荷 codec（`crates/mw-payload`）
 - **做什么**：方块实体与物品堆之间搬运内容的通用协议：带域名与版本号的字节载荷（`Payload`，上限 64 KiB）、`BlockEntityPayload` 导入导出 trait、`ItemKeys` 稳定键名映射，以及 `Writer`/`Reader` 编解码原语。载荷内一律写键名不写运行期编号。
 - **依赖 / 被依赖**：无依赖；被 `mw-items`、`mw-logistics`、`mw-machine` 使用。

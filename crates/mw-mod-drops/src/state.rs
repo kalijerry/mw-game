@@ -30,28 +30,11 @@ impl DropsSystem {
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
-        self.collect_from(&|d| d.space.is_none().then_some(body), dt, accept)
-    }
-    /// 同 [`Self::collect`]，`body` 给出玩家中心在某一堆所在坐标里的位置，够不着那里时为 `None`。
-    pub fn collect_from(
-        &mut self,
-        body: &dyn Fn(&ItemDrop) -> Option<[f32; 3]>,
-        dt: f32,
-        accept: &mut dyn FnMut(u32, u32) -> u32,
-    ) -> Vec<(u32, u32)> {
-        let taken = self.drops.collect_from(body, dt, accept);
+        let taken = self.drops.collect(body, dt, accept);
         self.total_picked = self
             .total_picked
             .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
         taken
-    }
-    /// 附着空间没了，躺在那里的换回主世界的位置，见 [`Drops::disembark`]。
-    pub fn disembark(&mut self, out: &dyn Fn(u32, [f32; 3]) -> Option<[f32; 3]>) {
-        self.drops.disembark(out);
-    }
-    /// 按编号查一堆。
-    pub fn find(&self, id: u64) -> Option<&ItemDrop> {
-        self.drops.get(id)
     }
     /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
     pub fn legacy_bytes(&self) -> Vec<u8> {
@@ -61,8 +44,8 @@ impl DropsSystem {
     pub fn load_legacy(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut drops = Drops::new();
         let cap = drops.params.cap;
-        // 规则库 v1 前缀为版本、条数、下一编号，每堆 48 字节；之后至多两张附表，每条 12 字节。
-        if bytes.len() > 16 + cap * 48 + 2 * (4 + cap * 12) {
+        // 规则库 v1 前缀为版本、条数、下一编号，每堆 48 字节。
+        if bytes.len() > 16 + cap * 48 {
             return Err("掉落数量超限".into());
         }
         drops.restore(bytes).map_err(|e| e.to_string())?;

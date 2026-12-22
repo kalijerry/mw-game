@@ -88,11 +88,7 @@ fn plan(
         _ => bail!("not a craft command"),
     };
     st.ensure_player(player, ticket, now)?;
-    let stance = match action {
-        Action::Throw { .. } => st.throw_stance(player),
-        _ => st.player_position(player),
-    };
-    let snap = st.players.snap(player, stance);
+    let snap = st.players.snap(player, st.player_position(player));
     if matches!(action, Action::Throw { .. }) {
         // 掉落堆落在玩家眼前：脚下的区块要有写权限。
         let feet = mw_mod_player::PlayerRead::core(&snap, player.0)

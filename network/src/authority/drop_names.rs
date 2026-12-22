@@ -37,7 +37,8 @@ pub(super) fn scoped(
         *data = encode_drop_payload(DropPayload {
             item_slot: slot as u32,
             ..drop
-        });
+        })
+        .to_vec();
     }
     if names.len() == old.names().len() {
         return Ok(old);

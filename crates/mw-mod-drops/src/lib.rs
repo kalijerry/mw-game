@@ -35,7 +35,7 @@ use mw_runtime::{BuildError, Builder, Module};
 pub use commit::commit;
 pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
-pub use mw_drops::{Boarding, Field, ItemDrop};
+pub use mw_drops::{Field, ItemDrop};
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
 pub use stage::{DropsStage, Spawned};
 pub use system::DropsSystem;

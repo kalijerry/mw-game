@@ -1630,7 +1630,6 @@ dependencies = [
  "mw-save",
  "mw-session",
  "mw-space",
- "mw-space-drops",
  "mw-space-store",
  "mw-space-walk",
  "mw-telemetry",
@@ -1878,17 +1877,6 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
-]
-
-[[package]]
-name = "mw-space-drops"
-version = "0.2.0"
-dependencies = [
- "mw-drops",
- "mw-ring",
- "mw-space",
- "mw-space-store",
- "mw-world",
 ]
 
 [[package]]

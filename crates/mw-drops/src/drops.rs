@@ -9,9 +9,6 @@ use std::collections::BTreeMap;
 pub struct ItemDrop {
     /// 本存档内唯一的编号，渲染可用来区分上下浮动的相位。
     pub id: u64,
-    /// 躺在哪个附着空间（例如大环）里，主世界为 `None`。位置和速度都按那里的格子坐标算，
-    /// 所以空间转动时掉落物跟着走，不用改它。
-    pub space: Option<u32>,
     pub pos: [f32; 3],
     pub vel: [f32; 3],
     /// 物品编号，含义由物品表定义。
@@ -142,21 +139,11 @@ impl Drops {
         self.prune();
     }
 
-    /// 玩家身体中心在主世界的 `player`：近处的被吸过来，够近且冷却过了的交给 `accept(物品, 件数)`，
+    /// 玩家身体中心在 `player`：近处的被吸过来，够近且冷却过了的交给 `accept(物品, 件数)`，
     /// 它返回没收下的件数。返回本次拾取的 `(物品, 件数)` 列表，供提示和统计。
     pub fn collect(
         &mut self,
         player: [f32; 3],
-        dt: f32,
-        accept: &mut dyn FnMut(u32, u32) -> u32,
-    ) -> Vec<(u32, u32)> {
-        self.collect_from(&|d| d.space.is_none().then_some(player), dt, accept)
-    }
-
-    /// 同 [`Drops::collect`]，`body` 给出玩家身体中心在某一堆所在坐标里的位置，够不着那里时为 `None`。
-    pub fn collect_from(
-        &mut self,
-        body: &dyn Fn(&ItemDrop) -> Option<[f32; 3]>,
         dt: f32,
         accept: &mut dyn FnMut(u32, u32) -> u32,
     ) -> Vec<(u32, u32)> {
@@ -166,9 +153,6 @@ impl Drops {
             if d.delay > 0.0 {
                 return true;
             }
-            let Some(player) = body(d) else {
-                return true;
-            };
             let to = [
                 player[0] - d.pos[0],
                 player[1] - d.pos[1],

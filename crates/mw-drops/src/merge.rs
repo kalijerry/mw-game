@@ -93,7 +93,7 @@ impl Drops {
     #[inline]
     fn combine(&mut self, i: usize, j: usize, radius2: f32, room: &mut u32) -> bool {
         let (a, b) = (self.list[i], self.list[j]);
-        if a.item != b.item || a.space != b.space {
+        if a.item != b.item {
             return false;
         }
         let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= radius2;

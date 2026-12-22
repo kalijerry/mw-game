@@ -115,7 +115,6 @@ fn different_item_registration_order_maps_to_same_item() {
         let payload = encode_drop_payload(DropPayload {
             item_slot: remote_slot as u32,
             count: 12,
-            seat: None,
         });
         let drop = decode_drop_payload(&payload, client_table.len()).unwrap();
         assert_eq!(drop.count, 12);
@@ -139,7 +138,6 @@ fn different_item_registration_order_maps_to_same_item() {
     let bad_slot = encode_drop_payload(DropPayload {
         item_slot: 4,
         count: 1,
-        seat: None,
     });
     assert_eq!(
         decode_drop_payload(&bad_slot, client_table.len()),
@@ -148,7 +146,6 @@ fn different_item_registration_order_maps_to_same_item() {
     let zero_count = encode_drop_payload(DropPayload {
         item_slot: 0,
         count: 0,
-        seat: None,
     });
     assert_eq!(
         decode_drop_payload(&zero_count, client_table.len()),
@@ -199,22 +196,4 @@ fn session_table_slice_and_chunk_roundtrip() {
     let full = decode_full(body, blocks.len(), &remap).unwrap();
     assert_eq!(full.rev, 5);
     assert_eq!(full.chunk.get(LocalPos::from_index(4)), BlockId(1));
-}
-
-#[test]
-fn a_drop_on_a_ring_keeps_its_seat() {
-    let drop = DropPayload {
-        item_slot: 1,
-        count: 5,
-        seat: Some(mw_wire::DropSeat {
-            space: 0,
-            pos_mm: [479_500, 125, -3],
-        }),
-    };
-    let bytes = encode_drop_payload(drop);
-    assert_eq!(decode_drop_payload(&bytes, 2).unwrap(), drop);
-    assert_eq!(
-        decode_drop_payload(&bytes[..20], 2),
-        Err(WireError::Truncated)
-    );
 }

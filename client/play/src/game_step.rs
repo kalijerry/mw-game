@@ -149,7 +149,6 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
         let decks = self.dim.spaces.decks(out.camera.eye);
-        let rings = self.dim.spaces.drop_decks();
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,
@@ -162,7 +161,6 @@ impl VoxelGame {
             dt,
             eye: out.camera.eye,
             decks,
-            rings,
             action: out.action,
             target: out.target,
             pressed: input.use_pressed,

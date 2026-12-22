@@ -101,11 +101,9 @@ impl Client {
     ) -> Self {
         let (source, requests) = RemoteChunkSource::pair();
         let need = auth.requirements().clone();
-        // 第二个人留在原地看，视距要够得着被环带远的第一个人。
-        let (radius_h, radius_v) = if me == 2 { (5, 4) } else { (2, 2) };
         let cfg = StreamConfig {
-            radius_h,
-            radius_v,
+            radius_h: 2,
+            radius_v: 2,
             threads: 1,
             ..Default::default()
         };
@@ -155,7 +153,6 @@ impl Client {
                         id: d.id,
                         item: d.item,
                         pos_mm: d.pos_mm,
-                        seat: d.seat.map(|s| (s.space, s.pos_mm)),
                         count: d.count,
                     });
                     self.game.apply_remote_scene(pos, revision, chunk, drops)

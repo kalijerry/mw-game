@@ -14,8 +14,6 @@ pub struct DropCollected {
 pub struct DropView {
     /// 掉落物稳定编号。
     pub id: u64,
-    /// 躺在哪个附着空间里，主世界为 `None`。位置和速度按那里的格子坐标算。
-    pub space: Option<u32>,
     /// 当前位置，单位米。
     pub pos: [f32; 3],
     /// 当前速度，单位米每秒。

@@ -5,7 +5,7 @@
 
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, PlayerInv};
-use std::collections::{btree_map::Entry, BTreeMap};
+use std::collections::BTreeMap;
 
 /// 一次拾取请求在多久内不重复发出。
 const ASK_AGAIN_MS: u32 = 1_000;
@@ -276,7 +276,7 @@ impl VoxelGame {
 
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
-        let near = self.remote_near(NEAR_M);
+        let center = self.player.body.pos + glam::Vec3::new(0., 0.9, 0.);
         let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
             return Vec::new();
         };
@@ -286,10 +286,11 @@ impl VoxelGame {
             *left > 0 && life.drops.contains_key(id)
         });
         let mut out = Vec::new();
-        for id in near {
-            if let Entry::Vacant(slot) = asked.entry(id) {
-                slot.insert(ASK_AGAIN_MS);
-                out.push(RemoteCmd::Pickup { drop_id: id });
+        for (id, (_, _, drop)) in &life.drops {
+            let at = glam::Vec3::from_array(drop.pos);
+            if at.distance(center) <= NEAR_M && !asked.contains_key(id) {
+                asked.insert(*id, ASK_AGAIN_MS);
+                out.push(RemoteCmd::Pickup { drop_id: *id });
             }
         }
         out

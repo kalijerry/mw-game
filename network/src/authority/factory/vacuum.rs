@@ -89,13 +89,7 @@ impl AuthorityState {
             site.skip_to(now);
             return Ok(());
         };
-        let requests = site.candidates(
-            now,
-            snap.drops
-                .iter()
-                .filter(|d| d.space.is_none())
-                .map(|d| (d.id, d.pos)),
-        );
+        let requests = site.candidates(now, snap.drops.iter().map(|d| (d.id, d.pos)));
         for group in requests.chunk_by(|a, b| a.chest == b.chest && a.now_ms == b.now_ms) {
             let stages = self.plan_vacuum(group)?;
             if !stages.drops.is_empty() {

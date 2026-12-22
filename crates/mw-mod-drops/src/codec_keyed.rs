@@ -1,7 +1,7 @@
 //! `base:drops` v2：掉落物按稳定键加完整附加数据编码，不依赖运行期物品编号。
 //!
 //! 布局：游戏毫秒 u64、地面高度 u32、默认堆叠上限 u32、累计生成 u64、累计拾取 u64、脏标记 u32、
-//! 下一编号 u64、堆数 u32，每堆（位置 3×f32、速度 3×f32、物品键、件数 u32、年龄 f32、冷却 f32、编号 u64、附着空间编号加一 u64，主世界为 0），
+//! 下一编号 u64、堆数 u32，每堆（位置 3×f32、速度 3×f32、物品键、件数 u32、年龄 f32、冷却 f32、编号 u64），
 //! 待发事件数 u32，每个（物品名文本、件数 u32）。数据不同的堆各自成堆，读档不会合并。
 
 use crate::wire::{floats, key, len, text, Reader};
@@ -34,7 +34,6 @@ fn encode(sys: &DropsSystem) -> Result<Vec<u8>, String> {
         o.extend(d.age.to_le_bytes());
         o.extend(d.delay.to_le_bytes());
         o.extend(d.id.to_le_bytes());
-        o.extend(d.space.map_or(0, |s| u64::from(s) + 1).to_le_bytes());
     }
     o.extend(len(sys.queued.len())?);
     for ev in &sys.queued {
@@ -70,7 +69,7 @@ pub(crate) fn restore(template: &DropsSystem, bytes: &[u8]) -> Result<DropsSyste
     };
     let next = r.u64()?;
     let n = r.u32()? as usize;
-    if n > sys.drops.params.cap || n > r.0.len() / 58 {
+    if n > sys.drops.params.cap || n > r.0.len() / 50 {
         return Err("掉落物堆数超限或数据被截断".into());
     }
     let mut entries = Vec::with_capacity(n);
@@ -78,10 +77,6 @@ pub(crate) fn restore(template: &DropsSystem, bytes: &[u8]) -> Result<DropsSyste
         let (pos, vel) = (r.vec3()?, r.vec3()?);
         let k: ResKey = r.key()?;
         let (count, age, delay, id) = (r.u32()?, r.f32()?, r.f32()?, r.u64()?);
-        let space = match r.u64()? {
-            0 => None,
-            n => Some(u32::try_from(n - 1).map_err(|_| "附着空间编号非法")?),
-        };
         let (item, data) = sys
             .stack_of(&k)
             .ok_or_else(|| format!("物品 {} 未在物品表登记", k.item))?;
@@ -90,7 +85,6 @@ pub(crate) fn restore(template: &DropsSystem, bytes: &[u8]) -> Result<DropsSyste
         }
         let d = ItemDrop {
             id,
-            space,
             pos,
             vel,
             item,

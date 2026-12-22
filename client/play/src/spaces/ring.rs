@@ -94,15 +94,10 @@ impl SpaceHost {
         self.strays = true;
     }
 
-    /// 不属于哪座熔星炉的大环。
-    fn free_rings(&self) -> Vec<SpaceKey> {
-        let owned = |k: &&SpaceKey| self.owners.contains_key(k);
-        self.rings.keys().filter(|k| !owned(k)).copied().collect()
-    }
-
     /// 拆掉全部独立的大环，返回拆了几座。熔星炉的环跟着熔星炉走，不在此列。
     pub(super) fn clear_rings(&mut self) -> usize {
-        let free = self.free_rings();
+        let owned = |k: &&SpaceKey| self.owners.contains_key(k);
+        let free: Vec<SpaceKey> = self.rings.keys().filter(|k| !owned(k)).copied().collect();
         free.iter().for_each(|&key| self.remove_ring(key));
         free.len()
     }
@@ -162,7 +157,6 @@ impl VoxelGame {
 
     /// 拆掉当前维度的全部大环，上面的方块一起消失。返回拆了几座。
     pub fn clear_rings(&mut self) -> usize {
-        self.shed_drops(&self.dim.spaces.free_rings());
         self.dim.spaces.clear_rings()
     }
 

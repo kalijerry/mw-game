@@ -62,7 +62,6 @@ fn pile(i: usize, x: f32, item: u32) -> ItemDrop {
     ItemDrop {
         id: i as u64 + 1,
         pos: [x, 1., 0.],
-        space: None,
         vel: [0.; 3],
         age: (i % 7) as f32,
         delay: (i % 9) as f32 * 0.125,

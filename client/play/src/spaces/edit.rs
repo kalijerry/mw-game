@@ -6,9 +6,6 @@ use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
 use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
-/// 挖下来的东西多久以后才能捡，秒，和地上一样。
-const FRESH: f32 = 0.4;
-
 impl SpaceHost {
     /// 能不能把这种方块放在 `key` 上。
     pub(super) fn accepts(
@@ -105,17 +102,8 @@ impl VoxelGame {
             .as_deref_mut()
             .filter(|s| gives && s.mode == Mode::Survival)
         {
+            // 掉落物还不会跟着环走，先直接进背包，放不下的落在主世界里玩家的位置。
             let item = self.bindings.drop_of(old);
-            let mid = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
-            let ring = self.dim.spaces.rings.contains_key(&key);
-            if let (true, Some(item), Some(mid)) = (ring, item, self.deck_point(key.0, mid)) {
-                // 和地上一样掉在坑里，下一步就归这座环。
-                let stack = mw_items::ItemStack::new(item, 1);
-                self.drop_item(mid.to_array(), stack, s.items.max_stack(item), FRESH);
-                self.direct_finish(at, Some(old), tool, survival, notices, false);
-                return;
-            }
-            // 载具上的直接进背包，放不下的落在主世界里玩家的位置。
             let rest = s.give_all(item.map(|i| mw_items::ItemStack::new(i, 1)));
             if !rest.is_empty() {
                 let feet = self.dim.spaces.rider.outer_feet(&self.player);

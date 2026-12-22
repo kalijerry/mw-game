@@ -179,8 +179,8 @@ async fn item_table_remaps_across_order_and_appends_incrementally() -> Result<()
         data: mw_wire::encode_drop_payload(mw_wire::DropPayload {
             item_slot: slot,
             count,
-            seat: None,
-        }),
+        })
+        .to_vec(),
     };
     let mut scene = Scene {
         pos: POS,

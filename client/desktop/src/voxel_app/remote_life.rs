@@ -86,7 +86,6 @@ impl Play {
                 id: d.id,
                 item: d.item,
                 pos_mm: d.pos_mm,
-                seat: d.seat.map(|s| (s.space, s.pos_mm)),
                 count: d.count,
             }),
             self.vui.open_box_pos(),

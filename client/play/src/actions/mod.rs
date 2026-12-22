@@ -32,7 +32,7 @@ pub use mw_actions::{
     FROM_CURSOR, FROM_HELD,
 };
 pub use mw_runtime::action::Reject;
-pub(crate) use pickup::Reach;
+pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
 pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap};
 pub(crate) use writer::WorldWriter;

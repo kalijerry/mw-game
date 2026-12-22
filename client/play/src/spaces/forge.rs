@@ -1,5 +1,5 @@
 //! 熔星炉的外环：整机成形就放上一座能走的大环，控制器拆掉、上面又没有玩家盖的
-//! 东西、也没有人和掉落物时收走。
+//! 东西时收走。
 //!
 //! 环心、朝向由控制器的位置和朝向算出。只是缺了几块、暂时不成形时环留着，免得上面盖的东西丢掉。
 use super::SpaceHost;
@@ -8,7 +8,6 @@ use mw_forge_ring::{furnish, Forge};
 use mw_mod_structure::STAR_FORGE_ID;
 use mw_space_store::SpaceKey;
 use mw_world::BlockAccess;
-use std::collections::BTreeSet;
 
 impl VoxelGame {
     /// 熔星炉成形或拆掉以后，放上或收走它的环。结构没有变化时不做事。每帧在工厂推进以后调用。
@@ -21,7 +20,7 @@ impl VoxelGame {
         };
         let changes = factory.structures.changes();
         if self.dim.spaces.structures_seen == Some(changes) {
-            self.drop_orphans();
+            self.dim.spaces.drop_orphans();
             return;
         }
         self.dim.spaces.structures_seen = Some(changes);
@@ -34,7 +33,7 @@ impl VoxelGame {
             .map(|(&key, _)| key)
             .collect();
         self.dim.spaces.orphans.set(orphans);
-        self.drop_orphans();
+        self.dim.spaces.drop_orphans();
         for (controller, facing, formed) in tracked {
             let forge = Forge { controller, facing };
             let mut owned = self.dim.spaces.owners.iter();
@@ -53,13 +52,6 @@ impl VoxelGame {
         }
     }
 
-    fn drop_orphans(&mut self) {
-        if !self.dim.spaces.orphans.is_empty() {
-            let littered = self.littered();
-            self.dim.spaces.drop_orphans(&littered);
-        }
-    }
-
     fn raise_forge_ring(&mut self, forge: Forge) -> Result<(), String> {
         let registry = self.registry.clone();
         let host = &mut self.dim.spaces;
@@ -70,14 +62,14 @@ impl VoxelGame {
 }
 
 impl SpaceHost {
-    fn drop_orphans(&mut self, littered: &BTreeSet<SpaceKey>) {
+    fn drop_orphans(&mut self) {
         let Some(registry) = self.registry.clone() else {
             return;
         };
         let riding = self.rider.current();
-        let due = self.orphans.take_due(&self.spaces, &*registry, |key| {
-            riding == Some(key) || littered.contains(&key)
-        });
+        let due = self
+            .orphans
+            .take_due(&self.spaces, &*registry, |key| riding == Some(key));
         due.into_iter().for_each(|key| self.remove_ring(key));
     }
 }

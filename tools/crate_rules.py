@@ -99,7 +99,6 @@ CRATES = {
     "mw-vehicle": ("crates/mw-vehicle", {"mw-motion", "rapier3d"}),
     "mw-vehicle-plan": ("crates/mw-vehicle-plan", set()),
     "mw-fleet": ("crates/mw-fleet", {"mw-motion", "mw-save", "mw-space-store", "mw-vehicle", "mw-vehicle-plan", "mw-world"}),
-    "mw-space-drops": ("crates/mw-space-drops", {"mw-drops", "mw-ring", "mw-space", "mw-space-store", "mw-world"}),
     "mw-space-store": ("crates/mw-space-store", {"mw-save", "mw-world"}),
     "mw-space-walk": ("crates/mw-space-walk", {"glam", "mw-motion", "mw-player", "mw-ring", "mw-space", "mw-space-store", "mw-world"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),

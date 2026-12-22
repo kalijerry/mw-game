@@ -4,9 +4,9 @@ use crate::snapshot::Transfer;
 use anyhow::{bail, ensure, Context, Result};
 use mw_wire::{
     apply_delta, decode_delta, decode_drop_payload, decode_entities, decode_full,
-    decode_item_table, decode_table, encode_drop_payload, open, DropPayload, DropSeat, EntityOp,
-    ItemRemap, ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError,
-    DROP_ENTITY_KIND, MAX_FRAME, SPECTACLE_ENTITY_KIND,
+    decode_item_table, decode_table, encode_drop_payload, open, DropPayload, EntityOp, ItemRemap,
+    ItemTable, ItemTableUpdate, Kind, SessionTable, TableUpdate, WireError, DROP_ENTITY_KIND,
+    MAX_FRAME, SPECTACLE_ENTITY_KIND,
 };
 use mw_world::{BlockId, BlockRegistry, ChunkPos, IdRemap, WaterTones};
 use std::collections::BTreeMap;
@@ -36,8 +36,6 @@ pub struct SceneDrop {
     pub id: u64,
     /// 毫米坐标。
     pub pos_mm: [i32; 3],
-    /// 躺在大环上时，哪座环和那里的格子坐标；此时 `pos_mm` 只说明在哪个区块。
-    pub seat: Option<DropSeat>,
     /// 物品键。
     pub item: String,
     /// 数量。
@@ -56,7 +54,6 @@ impl View {
             Some(SceneDrop {
                 id,
                 pos_mm: entity.pos,
-                seat: data.seat,
                 item: item.to_owned(),
                 count: data.count,
             })
@@ -168,8 +165,8 @@ fn remap_drop(
         Ok(encode_drop_payload(DropPayload {
             item_slot: local_slot,
             count: drop.count,
-            seat: drop.seat,
-        }))
+        })
+        .to_vec())
     } else {
         Ok(data)
     }

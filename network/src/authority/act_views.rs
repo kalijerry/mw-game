@@ -155,7 +155,6 @@ mod tests {
         let names = NameTable::from_names(vec!["base:sand".into(), "base:no_such".into()]);
         let view = |item| DropView {
             id: 4,
-            space: None,
             pos: [1.0, 2.0, 3.0],
             vel: [0.0; 3],
             item,
