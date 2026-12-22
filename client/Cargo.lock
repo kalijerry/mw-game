@@ -1608,6 +1608,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-command"
+version = "0.2.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "mw-console"
 version = "0.2.0"
 dependencies = [
@@ -1692,6 +1699,7 @@ dependencies = [
  "mw-audio",
  "mw-audio-out",
  "mw-chat",
+ "mw-command",
  "mw-console-gateway",
  "mw-crashdump",
  "mw-graphics",
@@ -2406,6 +2414,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-command",
  "mw-content",
  "mw-expedition",
  "mw-items",
@@ -2464,6 +2473,7 @@ dependencies = [
  "mw-actions",
  "mw-circuit",
  "mw-combat",
+ "mw-command",
  "mw-content",
  "mw-core",
  "mw-crops",
