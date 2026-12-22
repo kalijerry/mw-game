@@ -132,6 +132,8 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    #[cfg(feature = "reconstruction")]
+    vista::check_dispatch(env::var_os)?;
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
     }

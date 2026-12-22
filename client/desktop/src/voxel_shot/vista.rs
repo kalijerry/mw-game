@@ -9,6 +9,7 @@
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
+//! 启用 `reconstruction` 后，`MW_VISTA_PAIRS=目录` 改为导出验收序列，要求高档、光晕和至少两帧。
 
 use super::view;
 use glam::Vec3;
@@ -24,6 +25,10 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use take::{camera, tagged, take};
 
+#[cfg(feature = "reconstruction")]
+mod pairs;
+#[cfg(feature = "reconstruction")]
+pub(super) use pairs::check_dispatch;
 mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
@@ -119,6 +124,12 @@ pub fn shoot(
     tier: Tier,
 ) -> Result<(), String> {
     let size = size()?;
+    let steps = std::env::var("MW_STEPS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    #[cfg(feature = "reconstruction")]
+    let export = pairs::request(world, at, fly, tier, steps)?;
     let mut gpu = Renderer::offscreen(size, compat)?;
     if let Some(tracing) = tracing() {
         gpu.set_tracing(tracing);
@@ -132,6 +143,10 @@ pub fn shoot(
         ..StreamConfig::default()
     };
     let (models, problems) = crate::voxel_pack::models();
+    #[cfg(feature = "reconstruction")]
+    if export.is_some() && !problems.is_empty() {
+        return Err(problems.join("\n"));
+    }
     problems.iter().for_each(|p| eprintln!("{p}"));
     let mut game = VoxelGame::open_with(&models, Some(world.to_path_buf()), 1, cfg)?;
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
@@ -144,7 +159,14 @@ pub fn shoot(
         game.set_flying(true);
         game.teleport(Vec3::from(at.eye));
     }
-    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
+    let enable = view::enable;
+    #[cfg(feature = "reconstruction")]
+    let enable = if export.is_some() {
+        pairs::enable
+    } else {
+        enable
+    };
+    for line in enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, at.chunks.0);
@@ -169,10 +191,6 @@ pub fn shoot(
             voxels.set_rain(0., &RainCover::default());
         }
     }
-    let steps = std::env::var("MW_STEPS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
     let wanted = std::env::var("MW_CARTS").ok();
     let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
     for _ in 0..3_600 {
@@ -186,6 +204,10 @@ pub fn shoot(
     // 机器造型、掉落物和生物也定格在这一刻。
     let last = camera(at, &cubes, (0., 0.));
     crate::moving::Moving::default().draw(&mut gpu, &mut game, &[], &last);
+    #[cfg(feature = "reconstruction")]
+    if let Some(export) = export {
+        return export.run(&mut gpu, &cubes, size);
+    }
     let mut shoot = |quality: Quality, tag: &str| {
         gpu.set_quality(quality);
         take(
