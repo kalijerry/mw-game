@@ -1024,6 +1024,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-controller"
+version = "0.2.0"
+dependencies = [
+ "mw-filter",
+ "mw-logistics",
+ "mw-program",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-culture"
 version = "0.2.0"
 dependencies = [
