@@ -98,7 +98,8 @@
 - `mw-diet` 管理饮食记录、营养、多样性、菜品和厨房加工规则，库存与玩家状态通过输入和结果传递。
 - `mw-machine-ui` 把 `mw-machine` 的机器接成 `mw-ui` 的机器界面：打开时把按物品计数的库存摆成格子，界面操作后把差额写回机器，机器放不下的退还给玩家。物品编号与物品注册表的 `ItemId` 数值一致。
 - `mw-combat` 加载生物定义，用整数规则处理战斗、掉落和生物行为，世界状态由调用方提供。
-- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和只读探针（回环地址，令牌认证）。不依赖任何项目模块；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针转成 MCP 工具供 AI 动态分析，见 [开发者工具](docs/guides/devtools.md)。
+- `mw-telemetry` 是运行时遥测：帧时间环、分段耗时、计数器、日志环、CPU 与显卡等系统参数、卡顿检测和只读探针（回环地址，令牌认证）。只依赖 `mw-trace`；桌面客户端用 `--probe` 接入，`mw-mcp` 把探针转成 MCP 工具供 AI 动态分析，见 [开发者工具](docs/guides/devtools.md)。
+- `mw-trace` 是时间线录制：每线程一条无锁环形缓冲，记下每段的起止、数值和帧，卡顿时自动存成带版本号的录制文件。没打开编译特性 `record` 时打点为空。不依赖任何项目模块，由 `mw-telemetry` 重导出，见[引擎调试器](docs/design/foundation/engine-debugger.md)。
 - `mw-console-alerts` 对告警做防抖、合并和免打扰处理，只返回通知计划，不连接外部渠道。
 - `mw-wear` 计算背包、睡袋、夜间暗度和泛光灯的数值，物品管理、光照渲染和世界交互留给调用者。
 - `mw-bench` 向调用方提供确定性回放、状态对照和性能统计。具体模拟与计时采样通过接口传入，避免绑定单一模拟器。
@@ -118,6 +119,8 @@
 - `mw-filter` 是规则卡片筛选：卡片规则的文本编码，以及按调用方给出的物品属性判定放行集合。不依赖其他包。工厂宿主在设置和读档时判定，管线只查集合。设计见[可编程筛选与控制](docs/design/logistics/programmable-filters.md)。
 - `mw-signal` 是信号电路的推进核心：信号线合成网、元件按 50 毫秒一步推进、忙时改为整体推进、改线只重算断开的较小一侧。只认格子和元件参数，不知道方块、世界和时间来源，无依赖。
 - `mw-circuit` 是信号电路的共享规则：方块名与元件设置、右键换挡、维度站点（载入与改动、外观取样、存档域 `signal-circuit`）。单机客户端和服务端各接一份薄宿主，共用这里的全部规则。设计见[信号电路](docs/design/logistics/signal-circuit.md)。
+- `mw-script` 是脚本筛选：在限量沙盒里用 Luau 对物品逐种判定，得到同样的放行集合。只依赖 `mw-filter` 和脚本库，只由权威端使用；脚本库编不成 `wasm32-unknown-unknown`，模拟侧的包不依赖它。
+- `mw-program` 是工厂控制器的程序结构：规则卡片、句式语言和固定写法 Luau 三者互转，只做文本与结构，不读世界。只依赖 `mw-filter`。设计见[工厂控制器](docs/design/logistics/factory-controller.md)。
 - `mw-mod-logistics` 是物流管网、箱罐与标签接线模块，在 `mw-runtime` 中运行 `mw-logistics` 的物品与流体传输线、箱罐存储与方块标签表，并提供完整在途持久化。
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。宿主可选按绝对游戏时间划分的 64 Hz 物理步，支持在世界刻之间按吸取时刻取样。规则库 `mw-drops` 对大量掉落按连续 64 堆的位图粗筛，再按原数组顺序核对距离和完整物品数据。

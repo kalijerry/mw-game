@@ -59,6 +59,7 @@
 | `inventory-programs.md` | 流程图式的库存搬运程序 |
 | `programmable-filters.md` | 规则卡片与脚本两层的可编程筛选和控制，代替调度台 |
 | `signal-circuit.md` | 信号线、开关和逻辑元件搭的电路，按活动量推进 |
+| `factory-controller.md` | 控制器的三种写法、互转和执行 |
 | `adjacent-transfer.md` | 相邻容器之间的面对面搬运 |
 | `bundled-conduits.md` | 一格多介质线槽、线号与轮询 |
 | `transfer-nodes.md` | 抽送节点与管网搜索 |

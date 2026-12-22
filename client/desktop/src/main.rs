@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod audit;
 mod bench;
+mod block_icons;
 mod debug_marks;
 mod diag;
 mod extensions;
@@ -16,6 +17,7 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+mod trace;
 mod voxel_app;
 #[cfg(feature = "vault")]
 mod voxel_cabinet;
@@ -95,7 +97,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     // 只决定开局的光影档位，不改已保存的设置。
-    let tier = if has("--high") {
+    let tier = if has("--top") {
+        Tier::Top
+    } else if has("--high") {
         Tier::High
     } else if has("--low") {
         Tier::Low
