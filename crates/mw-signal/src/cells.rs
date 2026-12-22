@@ -130,17 +130,37 @@ impl Cells {
         }
     }
 
+    /// 立方体里的非空格，升序。
+    pub fn within(&self, min: Cell, side: i32) -> Vec<Cell> {
+        let max = min.map(|v| v.saturating_add(side - 1));
+        let inside = |c: &Cell| (0..3).all(|k| (min[k]..=max[k]).contains(&c[k]));
+        let mut out = Vec::new();
+        for x in min[0] >> 4..=max[0] >> 4 {
+            for y in min[1] >> 4..=max[1] >> 4 {
+                for z in min[2] >> 4..=max[2] >> 4 {
+                    if let Some(b) = self.blocks.get(&(x, y, z)) {
+                        out.extend(filled((x, y, z), b).filter(inside));
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out
+    }
+
     /// 全部非空格，顺序不定。
     pub fn iter(&self) -> impl Iterator<Item = Cell> + '_ {
-        self.blocks.iter().flat_map(|(at, b)| {
-            let used = b.slots.iter().enumerate().filter(|(_, &v)| v != 0);
-            used.map(move |(i, _)| {
-                [
-                    at.0 << 4 | (i % SIDE) as i32,
-                    at.1 << 4 | (i / (SIDE * SIDE)) as i32,
-                    at.2 << 4 | (i / SIDE % SIDE) as i32,
-                ]
-            })
-        })
+        self.blocks.iter().flat_map(|(at, b)| filled(*at, b))
     }
+}
+
+fn filled(at: (i32, i32, i32), b: &Block) -> impl Iterator<Item = Cell> + '_ {
+    let used = b.slots.iter().enumerate().filter(|(_, &v)| v != 0);
+    used.map(move |(i, _)| {
+        [
+            at.0 << 4 | (i % SIDE) as i32,
+            at.1 << 4 | (i / (SIDE * SIDE)) as i32,
+            at.2 << 4 | (i / SIDE % SIDE) as i32,
+        ]
+    })
 }

@@ -7,4 +7,6 @@ publish.workspace = true
 
 [dependencies]
 mw-sandbox.workspace = true
+mw-save.workspace = true
+mw-signal.workspace = true
 mw-world.workspace = true

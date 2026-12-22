@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod activity;
 mod cells;
 mod part;
 mod save;
@@ -21,6 +22,7 @@ mod step;
 mod sweep;
 mod topology;
 
+pub use activity::Activity;
 pub use part::{Dir, Op, Part, MAX_DELAY};
 
 use cells::Cells;
@@ -110,6 +112,10 @@ pub(crate) struct Drivers {
     pub feeds: Vec<[u32; 6]>,
     pub readers: Vec<Readers>,
     pub marked: Vec<bool>,
+    /// 上次取走活动记录以来输出变过几次，封顶。
+    pub flips: Vec<u8>,
+    /// 上次取活动记录时算不算频繁。
+    pub busy: Vec<bool>,
     pub free: Vec<u32>,
 }
 
@@ -121,6 +127,9 @@ pub(crate) struct Sinks {
     pub input: Vec<[u32; 6]>,
     pub used: Vec<bool>,
     pub marked: Vec<bool>,
+    pub flips: Vec<u8>,
+    /// 上次取活动记录时算不算频繁。
+    pub busy: Vec<bool>,
     pub free: Vec<u32>,
 }
 
@@ -153,6 +162,10 @@ pub struct Circuit {
     pub(crate) now: u64,
     pub(crate) edits: CellMap<Option<Part>>,
     pub(crate) changes: Vec<Change>,
+    /// 有活动记录的件：驱动件编号乘二，受控端编号乘二加一。
+    pub(crate) flipped: Vec<u32>,
+    /// 上次取活动记录时算频繁的件，编码同上。
+    pub(crate) busy: Vec<u32>,
     pub(crate) sweeping: bool,
     pub(crate) busy_steps: u8,
     pub(crate) evaluated: usize,

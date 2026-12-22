@@ -1,6 +1,6 @@
 //! 与逐步从头重算的朴素模型对照：随机摆拆、换设置、改信号源，两边每一步都要一致。
 
-use mw_signal::{Cell, Change, Circuit, Dir, Op, Part};
+use mw_signal::{Activity, Cell, Change, Circuit, Dir, Op, Part};
 use std::collections::{BTreeMap, BTreeSet};
 
 const FACES: [Cell; 6] = [
@@ -196,6 +196,8 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
         } else {
             rng.below(edits + 1)
         };
+        let edited_before: BTreeMap<Cell, u8> =
+            model.parts.keys().map(|&c| (c, model.level(c))).collect();
         let mut batch = BTreeMap::new();
         for _ in 0..burst {
             batch.insert(rng.cell(side), rng.part());
@@ -222,7 +224,9 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
                 model.out.insert(c, level);
             }
         }
-        if rng.below(9) == 0 {
+        // 活动记录不进存档：读档后宿主本来就要重画。
+        let reloaded = rng.below(9) == 0;
+        if reloaded {
             let bytes = real.save();
             real = Circuit::load(&bytes).unwrap();
             assert_eq!(real.save(), bytes, "种子 {seed} 第 {step} 步存档往返");
@@ -232,6 +236,15 @@ fn run(seed: u64, side: u64, steps: u32, edits: u64) {
             model.step(),
             "种子 {seed} 第 {step} 步变化清单"
         );
+        // 没被改过、强度变了的件必须出现在活动记录里。
+        let seen: BTreeSet<Cell> = real.take_activity().iter().map(|a| a.cell).collect();
+        for (c, p) in &model.parts {
+            let moved = edited_before.get(c).is_some_and(|&v| v != model.level(*c));
+            let wire = matches!(p, Part::Wire { .. });
+            if moved && !wire && !reloaded && !batch.contains_key(c) {
+                assert!(seen.contains(c), "种子 {seed} 第 {step} 步漏报 {c:?}");
+            }
+        }
         swept |= real.stats().sweeping;
         for (&c, &p) in &model.parts {
             assert_eq!(real.part(c), Some(p));
@@ -259,4 +272,28 @@ fn random_large_circuits_match_the_model_in_both_modes() {
     for seed in 1..=6 {
         run(seed * 104_729, 16, 45, 30);
     }
+}
+
+#[test]
+fn steady_flipping_is_reported_once_and_again_when_it_stops() {
+    let mut c = Circuit::new();
+    for (at, p) in oscillator([0, 0, 0]) {
+        c.place(at, Some(p));
+    }
+    let run = |c: &mut Circuit| {
+        for _ in 0..5 {
+            c.step();
+        }
+        c.take_activity()
+    };
+    let gate = Activity {
+        cell: [0, 0, 0],
+        busy: true,
+    };
+    assert_eq!(run(&mut c), [gate]);
+    assert_eq!(run(&mut c), []);
+    c.place([-1, 0, 0], None);
+    run(&mut c);
+    let rest = run(&mut c);
+    assert!(rest.iter().all(|a| !a.busy) && c.is_idle() && !c.has_activity());
 }

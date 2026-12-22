@@ -921,6 +921,62 @@
    "category": "block",
    "max_stack": 64,
    "color": 15261352
+  },
+  {
+   "key": "signal_wire_blue",
+   "name": "蓝色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4026320
+  },
+  {
+   "key": "signal_wire_green",
+   "name": "绿色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4170586
+  },
+  {
+   "key": "signal_wire_yellow",
+   "name": "黄色信号线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14201404
+  },
+  {
+   "key": "signal_inverter",
+   "name": "反相元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11556426
+  },
+  {
+   "key": "signal_delay",
+   "name": "延时元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9278371
+  },
+  {
+   "key": "signal_gate",
+   "name": "逻辑元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6262720
+  },
+  {
+   "key": "signal_compare",
+   "name": "比较元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10124224
+  },
+  {
+   "key": "signal_latch",
+   "name": "锁存元件",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6989690
   }
  ]
 }

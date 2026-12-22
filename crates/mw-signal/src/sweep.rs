@@ -89,7 +89,13 @@ impl Circuit {
                 continue;
             }
             let level = t.pipe[i] as u8 & 15;
-            self.value[at] = level;
+            if self.value[at] != level {
+                self.value[at] = level;
+                if t.flips[i] == 0 {
+                    self.flipped.push((i as u32) << 1);
+                }
+                t.flips[i] = t.flips[i].saturating_add(1);
+            }
             let v = &mut self.value[net_ref(t.feeds[i][0]) as usize];
             *v = level.max(*v);
         }

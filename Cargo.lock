@@ -475,6 +475,8 @@ name = "mw-circuit"
 version = "0.2.0"
 dependencies = [
  "mw-sandbox",
+ "mw-save",
+ "mw-signal",
  "mw-world",
 ]
 

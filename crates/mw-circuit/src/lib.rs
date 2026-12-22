@@ -1,48 +1,24 @@
-//! 底座信号电路：信号线、拉杆、按钮、压力板、信号灯与木门联动的纯规则。
+//! 信号电路的方块与规则：把世界里的方块接到 [`mw_signal`] 的电路核心上，单机与服务端共用。
 //!
-//! 状态全部写在方块名里（`_on` 后缀与门的开关名），没有额外存档域。宿主只做三件事：
-//! - 开局用 [`blocks::register_blocks`] 登记方块；
-//! - 某格的电路部件变化后（[`relevant`]），把 [`settle`] 返回的改动写回世界；
-//! - 右键用 [`activate`]，按钮与压力板的回弹交给 [`Holds`]。
+//! - [`Piece`]：电路方块的种类与外观，和方块全名一一对应；[`Pieces`] 是按方块编号查的表；
+//! - [`register_blocks`]：登记方块；[`activate`]：右键后换成哪一种；
+//! - [`Site`]：一个维度的全部电路。宿主把方块变化告诉它，每帧或每刻推进一次，
+//!   再把返回的外观改动写回世界。
 //!
-//! 本包只按方块全名读世界，不认识任何宿主，单机与服务端给出的结果一致。
+//! 强度、延时和锁存状态都在 [`Site`] 里，随它自己的存档域保存；方块名只记设置和外观。
+//! 外观限量更新，所以电路翻得再快，换方块、重算光照和联网的开销也有上限。
+//! 本包不认识任何宿主，也不读墙钟。
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-pub mod blocks;
-mod holds;
-pub mod names;
-mod settle;
+mod blocks;
+mod piece;
+mod site;
+mod site_look;
+mod site_save;
 
-pub use holds::{Holds, BUTTON_MS};
-pub use settle::{settle, Write, SIGNAL_RANGE};
-
-use names::{BUTTON, BUTTON_ON, LAMP, LAMP_ON, LEVER, LEVER_ON};
-
-/// 右键一次的结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Activation {
-    /// 右键后应换成的方块全名。
-    pub next: &'static str,
-    /// 是否要交给 [`Holds`] 到时弹回。
-    pub momentary: bool,
-}
-
-/// 右键 `name`：拉杆换挡，按钮按下（按住时再点会立刻弹起）。其他方块返回 `None`。
-pub fn activate(name: &str) -> Option<Activation> {
-    let (next, momentary) = match name {
-        LEVER => (LEVER_ON, false),
-        LEVER_ON => (LEVER, false),
-        BUTTON => (BUTTON_ON, true),
-        BUTTON_ON => (BUTTON, false),
-        _ => return None,
-    };
-    Some(Activation { next, momentary })
-}
-
-/// 一格从 `old` 变成 `new` 后是否要重算电路：线与信号源的出现、消失，或新放下一盏灯。
-pub fn relevant(old: &str, new: &str) -> bool {
-    names::is_conductor(old)
-        || names::is_conductor(new)
-        || (matches!(new, LAMP | LAMP_ON) && !matches!(old, LAMP | LAMP_ON))
-}
+pub use blocks::{register_blocks, Pieces};
+pub use mw_signal::{Cell, Change};
+pub use piece::{activate, Gate, Look, Piece, Switch, COLORS, RECEIVERS};
+pub use site::{Output, Site, BUTTON_STEPS, LOOK_BUDGET, LOOK_STEPS, STEP_MS};
+pub use site_save::DOMAIN;

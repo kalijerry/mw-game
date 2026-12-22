@@ -49,7 +49,15 @@ impl Circuit {
     pub(crate) fn drive(&mut self, d: u32, level: u8) {
         let i = d as usize;
         let old = std::mem::replace(&mut self.value[driver_ref(d) as usize], level);
-        if old == level || self.sweeping {
+        if old == level {
+            return;
+        }
+        let flips = &mut self.drivers.flips[i];
+        if *flips == 0 {
+            self.flipped.push(d << 1);
+        }
+        *flips = flips.saturating_add(1);
+        if self.sweeping {
             return;
         }
         for net in self.drivers.feeds[i] {
@@ -159,6 +167,11 @@ impl Circuit {
         let new = levels.into_iter().fold(0, u8::max);
         let old = std::mem::replace(&mut self.sinks.level[i], new);
         if old != new {
+            let flips = &mut self.sinks.flips[i];
+            if *flips == 0 {
+                self.flipped.push((i as u32) << 1 | 1);
+            }
+            *flips = flips.saturating_add(1);
             let cell = self.sinks.cell[i];
             self.changes.push(Change { cell, old, new });
         }

@@ -117,11 +117,14 @@ impl Circuit {
             t.feeds.push([NONE; 6]);
             t.readers.push(Default::default());
             t.marked.push(false);
+            t.flips.push(0);
+            t.busy.push(false);
             t.cell.len() as u32 - 1
         });
         let i = d as usize;
         let level = kept.unwrap_or(0);
         t.cell[i] = cell;
+        t.busy[i] = false;
         t.part[i] = part;
         t.goal[i] = level;
         // 延时为 0 表示信号源，不参与求值。
@@ -142,10 +145,13 @@ impl Circuit {
             t.input.push([NONE; 6]);
             t.used.push(true);
             t.marked.push(false);
+            t.flips.push(0);
+            t.busy.push(false);
             t.cell.len() as u32 - 1
         });
         let i = s as usize;
         t.cell[i] = cell;
+        t.busy[i] = false;
         t.level[i] = 0;
         t.input[i] = [NONE; 6];
         t.used[i] = true;

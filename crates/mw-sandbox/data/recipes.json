@@ -677,6 +677,144 @@
     "item": "signal_lamp",
     "count": 1
    }
+  },
+  {
+   "id": "signal_inverter",
+   "station": "workbench",
+   "shape": [
+    "WCW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_inverter",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_delay",
+   "station": "workbench",
+   "shape": [
+    "WWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_delay",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_gate",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_gate",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_compare",
+   "station": "workbench",
+   "shape": [
+    " W ",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_compare",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_latch",
+   "station": "workbench",
+   "shape": [
+    "CWC",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "signal_latch",
+    "count": 1
+   }
+  },
+  {
+   "id": "signal_wire_blue",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_blue"
+   },
+   "output": {
+    "item": "signal_wire_blue",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_green",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "fiber"
+   },
+   "output": {
+    "item": "signal_wire_green",
+    "count": 8
+   }
+  },
+  {
+   "id": "signal_wire_yellow",
+   "station": "workbench",
+   "shape": [
+    "WWW",
+    "WDW",
+    "WWW"
+   ],
+   "key": {
+    "W": "signal_wire",
+    "D": "bloom_gold"
+   },
+   "output": {
+    "item": "signal_wire_yellow",
+    "count": 8
+   }
   }
  ]
 }
