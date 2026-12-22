@@ -1,6 +1,8 @@
 //! 池式大堆芯的运转：物料入口收新燃料棒，水换成蒸汽，烧完的燃料棒从出料口退回。
 //!
 //! 燃烧、升降功率与自动停堆的规则全在 `mw_reactor::pool::Pool`，这里只做口与存档。
+//! 每一拍按池水攒的热跟着用汽量升降功率，窗口里设的功率是上限。电网富余时汽轮机停下、蒸汽堵住，堆芯自己降；
+//! 缺电时汽轮机多要汽，堆芯自己升。
 //! 设备按固定的节拍（[`BEAT_MS`]）和口打交道，所以推进的步长不影响结果；一拍的蒸汽远小于一个口的罐容。
 
 use crate::balance::{RODS_PER_ASSEMBLY, STEAM_ML_PER_HEAT, UNSHELTERED_PERMILLE};
@@ -116,6 +118,7 @@ impl PoolCore {
                 .min(r.ports.fluid_in(Role::FluidIn, water))
         });
         let budget = (u64::from(ml) * ML_SHARES).saturating_sub(self.carry);
+        self.pool.follow();
         let step = self.pool.advance(BEAT_MS, budget);
         self.spent_rods += step.spent * RODS_PER_ASSEMBLY;
         let heat = self.carry + step.taken;
@@ -182,7 +185,7 @@ impl Device for PoolCore {
             return Some(Stall::TurnedOff);
         }
         let dry = ports.fluid_in(Role::FluidIn, ids.fluid("water")?) == 0;
-        match (self.pool.is_tripped(), dry) {
+        match (self.pool.is_tripped() || self.pool.is_idle(), dry) {
             (_, true) => Some(Stall::NoWater),
             (true, false) => Some(Stall::SteamBlocked),
             (false, false) => None,
