@@ -19,12 +19,12 @@ struct Layers {
     @location(3) material: vec4<f32>,// 粗糙度、金属、缝隙遮蔽、湿润
 }
 
-@vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
+// 顶点要插值的部分，不透明和半透明共用。
+fn surface_of(i: In, world: vec3<f32>) -> Solid {
     let flags = i.a.w >> 2u;
     var o: Solid;
-    let p = placed(i, inst);
-    o.clip = g.view_proj * vec4(p, 1.);
-    o.at = p - g.eye_time.xyz;
+    o.clip = g.view_proj * vec4(world, 1.);
+    o.at = world - g.eye_time.xyz;
     o.face = i.a.x;
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
@@ -34,6 +34,10 @@ struct Layers {
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;
     return o;
+}
+
+@vertex fn solid_vs(i: In, @builtin(instance_index) inst: u32) -> Solid {
+    return surface_of(i, placed(i, inst));
 }
 
 // 单位向量和正方形上一点互换：先投到八面体，再把下半边翻到四角。
@@ -53,7 +57,8 @@ fn unfold(q: vec2<f32>) -> vec3<f32> {
 }
 
 // 没有材质图、只有游戏说它在发光的方块，按这个倍数亮。
-const PLAIN_GLOW = 4.;
+const PLAIN_GLOW = 2.4;
+const LEAF_ROUGH = 0.7;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.42;
 
@@ -123,8 +128,13 @@ const ROOT_SHADE = 0.42;
     o.shape = vec4(fold(n), ao, sun);
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
-    o.light = vec4(i.light.xy, glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
-    o.material = vec4(skin.rg, fine.w, wet);
+    o.light = vec4(i.light.x, facing_lamp(i.light.y, i.at, i.normal, n), glow, thinness(fine.z) * select(0., 1., on(FX_LEAVES)));
+    // 叶面有一层蜡，没有材质图时也比泥土光滑。
+    let waxy = skin.a == 0. && sways;
+    var rough = select(skin.r, LEAF_ROUGH, waxy);
+    // 缝的侧壁没有打磨过，不映东西。
+    if dot(wall, wall) > 0. { rough = max(rough, 0.75); }
+    o.material = vec4(rough, skin.g, fine.w, wet);
     return o;
 }
 
@@ -175,6 +185,23 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
     let rest = ((k % down) + down) % down;
     let q = (vec2<f32>(rest) + p.local * f32(up)) / f32(down) + shift;
     return Lattice((k - rest) / down + vec2<i32>(floor(q)), q - floor(q));
+}
+
+// 方块光只记强弱，不记灯在哪边。看它往哪边变亮就知道：朝着灯的坡亮一些，背着的暗一些。
+// 结果仍写成方块光，等于把这一点挪得离灯近一些或远一些。
+fn facing_lamp(block: f32, at: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>) -> f32 {
+    let px = dpdx(at);
+    let py = dpdy(at);
+    let up = cross(px, py);
+    let area = dot(up, up);
+    if block <= 0.02 || area < 1e-16 { return block; }
+    // 方块光在这个面上变化最快的方向，长度是每格变多少。
+    let rise = (cross(py, up) * dpdx(block) + cross(up, px) * dpdy(block)) / area * 15.;
+    let toward = normalize(rise + flat_n * max(1. - length(rise), 0.35));
+    let gain = clamp(max(dot(n, toward), 0.) / max(dot(flat_n, toward), 0.2), 0.35, 1.6);
+    let away = (1. - block) * 15.;
+    let moved = sqrt(max((1. + 0.32 * away * away) / gain - 1., 0.) / 0.32);
+    return clamp(1. - moved / 15., 0., 1.);
 }
 
 fn unit_or_zero(v: vec3<f32>) -> vec3<f32> { return v / max(length(v), 1e-6); }

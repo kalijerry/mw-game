@@ -84,9 +84,11 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let seen = reflectance(rough, nv);
     let lit = reflectance(rough, max(abs(nl), 1e-3));
     let gloss = fresnel * spread * shape * up * rebounds(f0, seen);
+    // 一张面片代表许多朝向不同的叶子，不会整片同时反光。
+    let shine = select(1., 0.3, s.thin > 0.);
     // 进来和出去时各被表面反射掉一部分，剩下的才进到里面。
     let enter = (1. - f0 * lit.x - lit.y) * (1. - f0 * seen.x - seen.y);
-    return (body * enter * (1. - s.metal) + gloss) * light;
+    return (body * enter * (1. - s.metal) + gloss * shine) * light;
 }
 
 // 四面八方的光。`around` 是照到面上的天光与灯光，已乘遮蔽；`mirror` 是反射方向上看到的亮度，
