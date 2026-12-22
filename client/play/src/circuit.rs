@@ -132,7 +132,8 @@ impl Circuits {
     /// 收下工厂那边的变化。要在推进电路之前调用。
     #[cfg(feature = "factory")]
     fn hear_factory(&mut self, simulation: &mut Host) {
-        let now = simulation.now_ms();
+        // 工厂按拍推进，可能落后世界不到一拍，对时要用它自己停在的时刻。
+        let now = simulation.now_ms() - simulation.state().beat.owed_ms();
         let factory = simulation.state().factory.as_ref();
         if !factory.is_some_and(|f| !self.joined || f.has_circuit_links()) {
             return;
