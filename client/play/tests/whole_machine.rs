@@ -4,7 +4,7 @@
 mod common;
 
 use common::cfg;
-use mw_machine::machine_bodies::HULLS;
+use mw_machine::machine_bodies::hulls;
 use mw_play::{conduit_group, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates, rig::Look};
@@ -18,7 +18,8 @@ fn models() -> Models {
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
     let blocks = read("blocks.json");
     let mut models = Models::from_pack(&templates, &blocks, &conduit_group).unwrap();
-    models.add_rigs(&blocks, &read("models/rigs.json")).unwrap();
+    let rigs = mw_scene::voxel::rig::book::topics(dir.as_ref()).unwrap();
+    models.add_rigs(&blocks, &rigs).unwrap();
     models
 }
 
@@ -57,7 +58,7 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
         .blocks()
         .map(|(block, _, rig)| (block, rig.size.map(|n| n as i32)))
         .collect();
-    let hulls: BTreeMap<String, [i32; 3]> = HULLS
+    let hulls: BTreeMap<String, [i32; 3]> = hulls()
         .iter()
         .map(|h| (format!("base:{}", h.block), h.size))
         .collect();
@@ -250,7 +251,8 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
     let mut leaned: f32 = 0.;
     for _ in 0..60 {
         run(&mut g, 2);
-        g.space_draws();
+        let eye = g.player().body.pos;
+        g.space_draws(eye, 1000.);
         let stands = g.rig_stands();
         let [stand] = stands[..] else {
             panic!("车上那台应当还画着，而且只画一台：{stands:?}");

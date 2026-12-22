@@ -19,8 +19,7 @@ mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
 mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
-mw-runtime = { path = "../../crates/mw-runtime" }
-mw-fluidfield = { path = "../../crates/mw-fluidfield" }
 
 [dev-dependencies]
+mw-runtime = { path = "../../crates/mw-runtime" }
 mw-trace-model = { path = "../../crates/mw-trace-model" }

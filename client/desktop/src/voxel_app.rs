@@ -24,6 +24,7 @@ mod input;
 mod keymap_file;
 mod life;
 mod lifecycle;
+mod loading;
 mod lookat;
 mod open;
 mod pacer;
@@ -36,7 +37,6 @@ mod remote;
 mod remote_chat;
 mod remote_inv;
 mod remote_life;
-mod resume;
 mod save;
 mod seed;
 mod shaders;
@@ -208,6 +208,9 @@ impl Play {
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         if !self.command.active() {
             self.gpu.add_turned(&view::space_marks(&self.game));
+            view::set_crack(&mut self.gpu, &out, &self.game);
+        } else {
+            view::clear_crack(&mut self.gpu);
         }
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);

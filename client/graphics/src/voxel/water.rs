@@ -1,17 +1,17 @@
 //! 最高档的水面通道：画水之前把颜色和深度各复制一份，水读着它们算折射、吸收和倒影，
 //! 合成好再写回去，并写下水面自己的深度。着色器在 `shaders/top/water.wgsl`。
 //!
-//! 玻璃画两遍：水之前画全部，折射里才看得到水下的玻璃；水之后只补画挡在水前面的。
+//! 冰和玻璃分两次画，水后面的在水之前，水前面的在水之后，见 `clear.rs`。
 use super::batch;
+use super::clear::Side;
 use super::effects::Effects;
 use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
+use crate::effect::FarSea;
 use crate::gpu_timer::GpuTimer;
-use crate::pipeline::Output;
-use crate::targets;
 use crate::view::View;
 use glam::Vec3;
-use liquids::Liquids;
+pub(super) use liquids::Liquids;
 use mw_scene::voxel::submerged::Submerged;
 use pipelines::WaterPipelines;
 use planar::Planar;
@@ -19,6 +19,7 @@ use waves::Waves;
 use wgpu::*;
 
 mod caustics;
+mod far;
 mod groups;
 mod images;
 mod levels;
@@ -33,32 +34,40 @@ mod turned;
 mod waves;
 
 /// 画水之前的颜色和深度。
-struct Behind {
-    color: Texture,
-    depth: Texture,
+pub(super) struct Behind {
+    pub color: Texture,
+    pub depth: Texture,
 }
 
 impl Behind {
-    fn new(device: &Device, color: &Texture, depth: &Texture) -> Self {
-        let like = |label, of: &Texture| {
-            let output = Output {
+    /// `levels` 是颜色那张一共几级，只有第 0 级由 [`Self::copy`] 填。
+    pub fn new(device: &Device, color: &Texture, depth: &Texture, levels: u32) -> Self {
+        let like = |label, of: &Texture, levels| {
+            let largest = of.size().max_mips(TextureDimension::D2);
+            device.create_texture(&TextureDescriptor {
+                label: Some(label),
+                size: of.size(),
+                mip_level_count: largest.min(levels),
+                sample_count: 1,
+                dimension: TextureDimension::D2,
                 format: of.format(),
-                samples: 1,
-            };
-            let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
-            targets::texture(device, label, [of.width(), of.height()], output, usage)
+                usage: TextureUsages::TEXTURE_BINDING
+                    | TextureUsages::COPY_DST
+                    | TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
         };
         Self {
-            color: like("behind water", color),
-            depth: like("depth behind water", depth),
+            color: like("behind water", color, levels),
+            depth: like("depth behind water", depth, 1),
         }
     }
 
-    fn fits(&self, color: &Texture) -> bool {
+    pub fn fits(&self, color: &Texture) -> bool {
         self.color.size() == color.size() && self.color.format() == color.format()
     }
 
-    fn copy(&self, encoder: &mut CommandEncoder, color: &Texture, depth: &Texture) {
+    pub fn copy(&self, encoder: &mut CommandEncoder, color: &Texture, depth: &Texture) {
         for (from, to) in [(color, &self.color), (depth, &self.depth)] {
             encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), from.size());
         }
@@ -72,6 +81,8 @@ pub(super) struct Wet {
     pub live: Option<Water>,
     pub liquids: Liquids,
     pub levels: levels::Levels,
+    /// 远景通道留给水面来画的海。
+    pub far: Option<FarSea>,
     /// 调用方说镜头在水里。
     pub over: Option<Submerged>,
     /// 镜头头顶的水，见 `planar::Block::sunk`；不在水里为 `None`。
@@ -88,7 +99,7 @@ pub(super) struct Water {
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
-    /// 画水时、补画玻璃时各用一组；画水时不能读正在写的深度。
+    /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
 }
 
@@ -123,7 +134,7 @@ impl VoxelRenderer {
                 };
                 let (behind, planar, probe) =
                     sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {
-                        let behind = Behind::new(device, color, depth);
+                        let behind = Behind::new(device, color, depth, 1);
                         (behind, Planar::new(self, device), SkyProbe::new(device))
                     });
                 let groups =
@@ -155,26 +166,21 @@ impl VoxelRenderer {
         self.water.live = Some(water);
     }
 
-    fn draw_translucent(
-        &self,
-        pass: &mut RenderPass<'_>,
-        pipeline: &RenderPipeline,
-        water: &Water,
-        which: usize,
-    ) {
+    fn draw_surface(&self, pass: &mut RenderPass<'_>, pipeline: &RenderPipeline, water: &Water) {
         self.bind(pass, pipeline);
-        pass.set_bind_group(2, &water.groups[which], &[]);
+        pass.set_bind_group(2, &water.groups[0], &[]);
         batch::record_plan(
             pass,
             &self.translucent_arena,
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
-        self.record_wet_spaces(pass, which);
+        self.record_wet_spaces(pass);
     }
 
     fn any_translucent(&self) -> bool {
         self.water.sunk.is_some()
+            || self.water.far.is_some()
             || !self.selection.translucent.cmds.is_empty()
             || self.spaces.any_clear()
     }
@@ -186,8 +192,8 @@ impl VoxelRenderer {
         ready.filter(|_| any)
     }
 
-    /// 天空，以及水面之前的那遍玻璃。画在带天空查询的通道里。
-    pub(crate) fn draw_sky_and_glass(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+    /// 天空，画在带天空查询的通道里。
+    pub(crate) fn draw_heavens(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
         }
@@ -195,18 +201,10 @@ impl VoxelRenderer {
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
         }
-        if let Some((water, p)) = self.wet() {
-            if let Some(t) = timer {
-                t.open(pass);
-            }
-            self.draw_translucent(pass, &p.first, water, 0);
-            if let Some(t) = timer {
-                t.mark_pass(pass, "glass");
-            }
-        }
+        self.draw_crack(pass);
     }
 
-    /// 水面、水前面的玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
+    /// 水面和它前后的冰与玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn draw_water(
         &self,
         encoder: &mut CommandEncoder,
@@ -257,26 +255,30 @@ impl VoxelRenderer {
                     t.close(&mut pass);
                 }
             };
+        self.draw_clear(encoder, [color, depth], Side::BehindWater, timer);
         if let Some((water, p)) = wet {
             water.behind.copy(encoder, color, depth);
             begin(encoder, true, &|pass| {
                 water.probe.around(pass, |pass| {
-                    self.draw_translucent(pass, &p.surface, water, 0);
+                    self.draw_surface(pass, &p.surface, water);
                 });
+                self.draw_far_sea(pass, &p.far, water);
             });
             water.probe.resolve(encoder);
             if let Some(t) = timer {
                 t.mark(encoder, "water");
             }
         }
+        if self.sheets().wet || self.water.far.is_some() {
+            self.draw_clear(encoder, [color, depth], Side::BeforeWater, timer);
+        }
         begin(encoder, false, &|pass| {
-            if let Some((water, p)) = wet {
-                self.draw_translucent(pass, &p.last, water, 1);
-            }
             self.draw_plumes(pass);
             self.draw_energy(pass);
             self.draw_rain(pass);
         });
+        // 光束、水汽和雨要按冰后面的深度画，冰的深度最后才写。
+        self.settle_clear(encoder, depth);
         if let Some(t) = timer {
             t.mark(encoder, "translucent");
         }

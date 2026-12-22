@@ -148,9 +148,10 @@ impl Reel {
         self.moving.people = crate::moving::People {
             seen,
             unseen,
-            holding: None,
+            holding: Default::default(),
         };
         gpu.add_turned(&view::space_marks(game));
+        view::set_crack(gpu, &out, game);
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);
@@ -176,7 +177,7 @@ impl Reel {
             revision: 1,
             moving: marks,
             fov: 0.0,
-            far: game.ring_reach(eye).unwrap_or(0.0),
+            far: game.giant_reach(eye),
         };
         self.moving.draw(gpu, game, &[], &frame);
         let ctx = egui::Context::default();

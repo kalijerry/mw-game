@@ -12,8 +12,10 @@ pub(crate) use catalog::shader_sources;
 pub mod block_icon;
 mod chunk_store;
 mod chunk_table;
+mod clear;
 mod clouds;
 pub mod compose;
+mod crack;
 pub mod cull;
 mod deferred;
 mod dynamic;
@@ -36,6 +38,8 @@ pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
+#[cfg(test)]
+mod pack_tests;
 mod pack_tiles;
 pub(crate) mod parts;
 mod peeks;
@@ -128,6 +132,8 @@ pub struct VoxelRenderer {
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     water: water::Wet,
+    /// 冰和玻璃的贴图，画面里有时才建。
+    clear: Option<clear::Clear>,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
@@ -161,9 +167,11 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    cloud_clock: clouds::Clock,
     rain: rain::Rain,
     energy: energy::Energy,
     plumes: plume::Plumes,
+    crack: crack::Crack,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -231,6 +239,7 @@ impl VoxelRenderer {
             heavens: b.heavens,
             geometry: None,
             water: water::Wet::default(),
+            clear: None,
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
@@ -259,9 +268,11 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             sky_override: None,
+            cloud_clock: Default::default(),
             rain: rain::Rain::default(),
             energy: Default::default(),
             plumes: Default::default(),
+            crack: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             origin: Default::default(),

@@ -19,6 +19,9 @@ pub const FRESH: [i32; 3] = [-2, 0, 18];
 /// 进汽口、冷凝水出口与能量口，也都相对大堆芯的控制器。
 pub const INLETS: [[i32; 3]; 4] = [[-12, 0, 6], [-12, 0, 10], [-12, -2, 8], [-12, 2, 8]];
 pub const OUTLETS: [i32; 6] = [-47, -43, -37, -33, -27, -23];
+/// 三级低压缸的冷水入口，与对面的温水出口。
+pub const COLD: [[i32; 3]; 3] = [[-45, 0, 12], [-35, 0, 12], [-25, 0, 12]];
+pub const WARM: [[i32; 3]; 3] = [[-45, 0, 4], [-35, 0, 4], [-25, 0, 4]];
 
 pub struct Site {
     pub reg: Registry,
@@ -40,6 +43,18 @@ impl Site {
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        // 厂房图里由别的包登记的方块，这里只当普通实心块。
+        for name in [
+            "concrete",
+            "fence_steel",
+            "vault_panel_lit_bright",
+            "door_shutter",
+        ] {
+            let name = format!("base:{name}");
+            if reg.lookup(&name).is_none() {
+                reg.register(mw_world::BlockDef::solid(&name, 0)).unwrap();
+            }
         }
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();

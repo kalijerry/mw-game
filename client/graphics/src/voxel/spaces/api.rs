@@ -20,6 +20,13 @@ impl VoxelRenderer {
         }
     }
 
+    /// 这一帧起不画这个格子，也不投影子，网格留着；再 [`Self::place_space`] 就回来，算作断开。
+    pub fn hide_space(&mut self, id: SpaceId) {
+        if let Some(space) = self.spaces.all.get_mut(&id) {
+            (space.place, space.was) = (None, None);
+        }
+    }
+
     /// 说明这个格子的网格弯成了大环，给一次就够。没说明时，环面编号的法线没有意义。
     pub fn bend_space(&mut self, device: &Device, id: SpaceId, ring: RingBend) {
         let space = self.space(device, id);
@@ -91,10 +98,20 @@ impl VoxelRenderer {
         }
     }
 
-    /// 最高档水面通道里的半透明方块，由远到近。`which` 选画水还是补画玻璃的那组绑定。
-    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+    /// 最高档的水面，由远到近。
+    pub(in crate::voxel) fn record_wet_spaces(&self, pass: &mut RenderPass<'_>) {
         for space in self.spaces.visible() {
             if let Some(groups) = &space.water {
+                pass.set_bind_group(2, &groups[0], &[]);
+                space.record(pass, &self.translucent_arena, 1);
+            }
+        }
+    }
+
+    /// 最高档的冰和玻璃，由远到近。`which` 选记距离还是上色的那组绑定。
+    pub(in crate::voxel) fn record_thick_spaces(&self, pass: &mut RenderPass<'_>, which: usize) {
+        for space in self.spaces.visible() {
+            if let Some(groups) = &space.clear {
                 pass.set_bind_group(2, &groups[which], &[]);
                 space.record(pass, &self.translucent_arena, 1);
             }

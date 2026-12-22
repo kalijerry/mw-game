@@ -7,7 +7,7 @@
 //! 目前的限制：半透明方块按格子整体从远到近画在静止世界的之后，水面后方的玻璃会叠错先后；
 //! 不参与两遍剔除。
 use super::batch::{self, BatchPlan};
-use super::chunk_table::ChunkTable;
+use super::chunk_table::{ChunkTable, Sheets};
 use super::gpu_buf::{self, GrowBuffer};
 use super::select::{Change, Selection};
 use super::shadow_layer::Casters;
@@ -30,17 +30,13 @@ const FIRST_CHUNKS: u64 = 16;
 /// 摆放在原点缓冲那一组里的绑定编号，着色器里写死同一个数。
 pub(super) const PLACE_BINDING: u32 = 7;
 
-/// 大环在多少倍远的地方才和地形一样融进天色。地形的雾用来遮住加载边缘，环是整座都在的，
-/// 站在一头要看得清另一头。
-const CLEAR: f32 = 4.;
-
 /// [`PLACE_BINDING`] 的内容，布局与 `surface.wgsl`、`motion.wgsl` 的 `Space` 一致。
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Place {
     now: [f32; 16],
     was: [f32; 16],
-    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`CLEAR`]），最后补零；不是环时全为零。
+    /// 大环的半径、甲板半宽、几倍远才融进天色（1 或 [`RingBend::CLEAR`]），最后补零；不是环时全为零。
     ring: [f32; 4],
 }
 
@@ -50,7 +46,12 @@ impl Place {
             now: now.matrix().to_cols_array(),
             was: was.matrix().to_cols_array(),
             ring: ring.map_or([0.; 4], |r| {
-                [r.radius, r.deck_half, if r.lofty { CLEAR } else { 1. }, 0.]
+                [
+                    r.radius,
+                    r.deck_half,
+                    if r.lofty { RingBend::CLEAR } else { 1. },
+                    0.,
+                ]
             }),
         }
     }
@@ -71,7 +72,7 @@ pub(super) fn place_buffer(device: &Device, queue: &Queue) -> Buffer {
 
 pub(super) struct Space {
     pub table: ChunkTable,
-    /// 还没摆放过的格子不画。
+    /// 还没摆放过、或藏起来的格子不画。
     pub place: Option<Placement>,
     /// 弯成大环的格子才有。
     ring: Option<RingBend>,
@@ -89,6 +90,8 @@ pub(super) struct Space {
     pub group: BindGroup,
     /// 画水和补画玻璃用的两组，见 `water.rs`；原点缓冲或场景贴图换新后重建。
     pub water: Option<[BindGroup; 2]>,
+    /// 画冰和玻璃用的两组，见 `clear.rs`，重建的时机同上。
+    pub clear: Option<[BindGroup; 2]>,
     /// 不透明、半透明的间接参数。
     indirect: Option<[GrowBuffer; 2]>,
 }
@@ -110,6 +113,7 @@ impl Space {
             casters: [(); 2].map(|()| Casters::new(mdi.then(|| args("space shadow indirect")))),
             group: gpu_buf::origin_bind_group(device, layout, origins.buffer(), &place_buffer),
             water: None,
+            clear: None,
             origins,
             place_buffer,
             written: None,
@@ -166,6 +170,7 @@ impl Space {
             let origins = self.origins.buffer();
             self.group = gpu_buf::origin_bind_group(device, layout, origins, &self.place_buffer);
             self.water = None;
+            self.clear = None;
         }
         let local = view_proj * place.matrix();
         let change = self
@@ -239,6 +244,13 @@ impl Spaces {
     fn visible(&self) -> impl DoubleEndedIterator<Item = &Space> {
         let spaces = self.order.iter().filter_map(|id| self.all.get(id));
         spaces.filter(|s| s.selection.len() > 0)
+    }
+
+    /// 看得见的格子里有哪些半透明方块。
+    pub fn sheets(&self) -> Sheets {
+        self.visible().fold(Sheets::default(), |seen, s| {
+            seen.or(s.selection.sheets(&s.table))
+        })
     }
 
     /// 这一帧有没有半透明方块要画。

@@ -9409,6 +9409,30 @@
       },
       "model": "faces"
     },
+    "base:crop_wheat_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s1"
+    },
+    "base:crop_wheat_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s2"
+    },
+    "base:crop_wheat_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s3"
+    },
+    "base:crop_wheat_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_wheat_s4"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -16661,6 +16685,10 @@
       "faces": {
         "all": "ice"
       },
+      "inside": {
+        "cloudy": 0.2,
+        "tint": "#b6dff5"
+      },
       "model": "faces",
       "render": "translucent"
     },
@@ -19950,6 +19978,81 @@
       },
       "model": "faces"
     },
+    "base:pen_fence": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "arm": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              5,
+              7
+            ],
+            "to": [
+              16,
+              8,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              10,
+              11,
+              7
+            ],
+            "to": [
+              16,
+              14,
+              9
+            ]
+          }
+        ],
+        "core": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              15,
+              10
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              5.5,
+              15,
+              5.5
+            ],
+            "to": [
+              10.5,
+              16,
+              10.5
+            ]
+          }
+        ],
+        "fence": true
+      },
+      "render": "cutout"
+    },
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
@@ -22116,7 +22219,8 @@
         "side": "tech_pearl_machine_pump_water_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_1"
     },
     "base:pump_rig_t2": {
       "emission": 0.35,
@@ -22126,7 +22230,8 @@
         "side": "tech_pearl_machine_pump_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_2"
     },
     "base:pump_rig_t3": {
       "emission": 0.35,
@@ -22136,7 +22241,8 @@
         "side": "tech_pearl_machine_pump_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pump_rig_3"
     },
     "base:pump_unit_large_t4": {
       "emission": 0.35,
@@ -23174,7 +23280,8 @@
         "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_atmos"
     },
     "base:refinery_cracker_t4": {
       "emission": 0.35,
@@ -23184,7 +23291,8 @@
         "side": "tech_hull_control_flame_copper_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_cracker"
     },
     "base:refinery_extractor_t4": {
       "emission": 0.35,
@@ -23194,7 +23302,8 @@
         "side": "tech_hull_control_ore_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_extractor"
     },
     "base:refinery_flare_t4": {
       "emission": 0.35,
@@ -23204,7 +23313,8 @@
         "side": "tech_hull_control_flame_glow_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_flare"
     },
     "base:refinery_paint_mixer_t4": {
       "emission": 0.35,
@@ -23214,7 +23324,8 @@
         "side": "tech_hull_control_flame_amber_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_paint"
     },
     "base:refinery_polymerizer_t4": {
       "emission": 0.35,
@@ -23224,7 +23335,8 @@
         "side": "tech_hull_control_caster_steel_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_polymerizer"
     },
     "base:refinery_reformer_t4": {
       "emission": 0.35,
@@ -23234,7 +23346,8 @@
         "side": "tech_hull_control_press_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_reformer"
     },
     "base:refinery_rubber_reactor_t4": {
       "emission": 0.35,
@@ -23244,7 +23357,8 @@
         "side": "tech_hull_control_press_copper_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_rubber"
     },
     "base:refinery_vacuum_tower_t4": {
       "emission": 0.35,
@@ -23254,7 +23368,8 @@
         "side": "tech_hull_control_ore_violet_t4",
         "up": "tech_hull_top_t4"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "refinery_vacuum"
     },
     "base:regolith_t1": {
       "faces": {
@@ -43658,6 +43773,154 @@
       },
       "render": "cutout"
     },
+    "base:trough": {
+      "faces": {
+        "all": "planks"
+      },
+      "feature": "husbandry",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              3
+            ],
+            "to": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              1,
+              0,
+              11
+            ],
+            "to": [
+              3,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              3
+            ],
+            "to": [
+              15,
+              4,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "dark_wood"
+            },
+            "from": [
+              13,
+              0,
+              11
+            ],
+            "to": [
+              15,
+              4,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              2
+            ],
+            "to": [
+              16,
+              11,
+              4
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              12
+            ],
+            "to": [
+              16,
+              11,
+              14
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              4,
+              4
+            ],
+            "to": [
+              2,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              14,
+              4,
+              4
+            ],
+            "to": [
+              16,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "planks",
+              "up": "hay_bale_top"
+            },
+            "from": [
+              2,
+              4,
+              4
+            ],
+            "to": [
+              14,
+              9,
+              12
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:truck_final_t4": {
       "emission": 0.35,
       "faces": {
@@ -43855,6 +44118,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_lines_violet",
         "side": "tech_hull_machine_lines_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:vault_board_sudoku": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_grid_violet",
+        "side": "tech_hull_machine_grid_violet",
         "up": "tech_hull_top"
       },
       "model": "faces"

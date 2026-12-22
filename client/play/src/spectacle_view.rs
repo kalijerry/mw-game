@@ -33,12 +33,14 @@ impl VoxelGame {
                     radius,
                     strength,
                 }),
+                // 这两种是立体造型，见 `rig_stands/spectacles.rs`。
+                SpectacleKind::Rotor { .. } | SpectacleKind::RefuelBridge { .. } => {}
             }
         }
         (beams, plumes)
     }
 
-    fn seen_spectacles(&self) -> Vec<Spectacle> {
+    pub(crate) fn seen_spectacles(&self) -> Vec<Spectacle> {
         if let Some(state) = &self.remote_life {
             return state.spectacles.values().flatten().copied().collect();
         }
@@ -47,7 +49,11 @@ impl VoxelGame {
             let state = self.dim.simulation.state();
             if let Some(factory) = state.factory.as_ref() {
                 let seen = factory.spectacles(self.dim.streamer.world()).into_iter();
-                return seen.map(|(_, s)| s).collect();
+                // 读档时就在远处的熔星炉，工厂还没认出它。
+                let was_lit = |at| factory.star_forges.was_lit(at);
+                let away = self.dim.spaces.lit_afar(was_lit).into_iter();
+                let away = away.map(Spectacle::star_forge);
+                return seen.map(|(_, s)| s).chain(away).collect();
             }
         }
         Vec::new()

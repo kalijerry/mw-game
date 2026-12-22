@@ -127,3 +127,8 @@ def final_line(parts, size, pitch, tall):
 RIGS = {"car_engine_line": engine_line, "car_tyre_press": tyre_press, "car_dash_line": dash_line,
         "car_final": lambda: final_line(car_parts, (26, 6, 8), 68, 24), "truck_final": lambda: final_line(truck_parts, (36, 7, 8), 95, 26),
         "digger_final": lambda: final_line(digger_parts, (36, 7, 8), 95, 24)}
+BLOCKS = {
+    "car_engine_line_t4": "car_engine_line", "car_tyre_press_t4": "car_tyre_press", "car_dash_line_t4": "car_dash_line",
+    "car_final_t4": "car_final", "truck_final_t4": "truck_final", "digger_final_t4": "digger_final",
+}
+CELLS = "shape"

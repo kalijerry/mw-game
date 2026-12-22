@@ -156,3 +156,5 @@ def drying_oven():
 
 
 RIGS = {"car_press": press_line, "car_welder": weld_line, "car_sprayer": spray_booth, "car_oven": drying_oven}
+BLOCKS = {"car_press_t4": "car_press", "car_welder_t4": "car_welder", "car_sprayer_t4": "car_sprayer", "car_oven_t4": "car_oven"}
+CELLS = "shape"

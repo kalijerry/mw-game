@@ -94,7 +94,10 @@ impl VoxelRenderer {
         self.globals_now = globals;
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         if let Some(shadow) = &self.shadow {
-            shadow.clouds.drift(queue, self.origin.units(), seconds);
+            let local = f64::from(seconds);
+            let since = self.cloud_clock.start(local);
+            let units = self.origin.units();
+            shadow.clouds.drift(queue, units, since + local);
         }
         queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
         let mut times = [Duration::ZERO; 4];
@@ -240,6 +243,7 @@ impl VoxelRenderer {
             t.mark_pass(pass, "sky");
             t.open(pass);
         }
+        self.draw_crack(pass);
         self.bind(pass, &self.active().translucent);
         batch::record_plan(
             pass,

@@ -153,7 +153,7 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
     o.shade = face_shade(n) * AO_SHADE[i.a.w & 3u];
-    // 大环比地形融得晚，见 spaces.rs 的 CLEAR。
+    // 大环比地形融得晚，见 `RingBend::CLEAR`。
     o.dist = distance(p, g.eye_time.xyz) / max(space.ring.z, 1.);
     return o;
 }
@@ -185,7 +185,9 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
     return encode(shade(i, tex));
 }
 
-@fragment fn translucent(i: Out) -> @location(0) vec4<f32> {
+@fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    // 冰和玻璃的背面不画，缘由见 shaders/surface.wgsl。
+    if !front && (i.flags & 2u) == 0u { discard; }
     let tex = tile_color(i.uv, i.tile);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     let c = encode(shade(i, vec4(tex.rgb * i.water, tex.a)));
