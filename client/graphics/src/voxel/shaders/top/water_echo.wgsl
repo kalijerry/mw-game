@@ -38,8 +38,8 @@ fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32) -> Echo {
         let z = 1. / mix(ia, ib, t);
         let there = ahead_of(textureLoad(behind_depth, vec2<i32>(uv * size), 0));
         if hidden && z > there {
-            // 刚从近处的东西背后穿过来，已经落在更远的东西表面附近，也算碰上。
-            if z - there < 0.25 + 0.03 * z + 2. * abs(z - z_before) { return found(uv); }
+            // 从近处的东西背后穿出来时已经越过了更远的那个面，也算碰上；仍在背后的不算。
+            if z_before < there + 0.25 + 0.03 * z { return found(uv); }
         } else if z > there {
             // 二分找到交点，再看是不是真的碰上，而不是从它背后穿过。
             var lo = before;
