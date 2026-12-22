@@ -43,6 +43,8 @@
 - `mw-plant-hall` 是厂房条件与洁净度模型（见 #1531）：在 `mw-enclosure` 给出的内部上汇总能力点、按类型条件表列缺项、按游戏时间整数推进洁净度、判定嵌套层数。条件表由内容层声明，不认识设备与配方。
 - `mw-plant-line` 是整厂聚合运算（见 #1531）：同型号同配方设备合成工位组按 50 毫秒游戏刻推进，在制批次按进度合批记数，物料账分在途、库存、预留、待发与已交付。只用 `mw-machine` 的配方类型，不读世界与厂房条件；逐台参考实现只在测试里。
 - `mw-zone` 是网络的分区排队与借用（见 `docs/design/foundation/breathing-network.md`）：按 50 毫秒游戏刻做排队请求，本区先做、余力借相邻分区一跳，整数确定、可存读。无任何依赖，不认识世界、物品和电；分区划分、花费和缓存由库网一侧决定。尚未接入游戏。
+- `mw-ring` 是巨构大环的环面坐标：把环的表皮摊平成 480×80、两个方向首尾相接的方格地，与世界坐标互换，并给出朝上方向、长度拉伸、哪些格能盖和重力范围。无任何依赖，不认识方块、玩家、存档和图形。甲板能盖能挖，圆弧边缘只能走。尚未接入游戏。
+- `mw-motion` 是会动的空间的姿态：给定游戏时间，直接算出一套方块格子的位置、朝向、线速度和角速度，支持平滑变速、停到整数分度、一个空间挂在另一个空间上。姿态不逐帧累加，存档和联机只需几个数。无任何依赖，不认识方块、玩家、存档和图形。尚未接入游戏。
 - `mw-rack` 是通用机柜的换算规则（见 `docs/design/foundation/rack.md`）：定制机和服务器软件的目录、机柜插槽、汇总成算力等几个数字。无任何依赖，不认识世界、物品和电。经 `mw-rack-site` 接入单机。
 - `mw-rack-site` 是机柜在世界里的落点：方块位置、每格插槽内容、叠放分组、插拔与拆除返还、存档字节，以及部件和物品名的对应。只依赖 `mw-rack` 与 `mw-world`。单机经 `mw-vault-host` 接入：它跟随世界事件、退还部件、存 `rack-cabinets` 域，并把贴着控制核的机柜算力交给库网分区。
 - `mw-oredist` 加载区域矿表并计算矿团、流体田分布，复用地形与流体田类型，不创建世界或加载区块。轨道位的虚拟坐标与矿床区间查询也由它给出。
@@ -64,7 +66,7 @@
 - `mw-console-auth` 管理一次性配对码、设备令牌摘要及撤销记录。随机值和时间由外部传入，不建立网络连接。
 - `mw-migrate` 在存档边界按版本迁移数据，使用存档层提供的读写接口，具体版本的转换与文件提交分开处理。
 - `mw-worldgen` 从种子按区块生成地形、群系、洞穴（隧道、深处空腔、很深的裂谷）、洞穴植物、矿床、稀有矿团（别的包登记的矿块，经 `Palette::with_rare_ores` 交给生成器）、树木、地表花草、深层岩与随地貌带变化的岩层（石灰岩、砂岩、冻土、淤泥、苔石），并搜索出生点。只用整数运算，只依赖 `mw-world`，经 `ChunkSource` 接入。高度、气候、矿床来源和各生成阶段都在 trait 之后，可单独替换。
-- `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。
+- `mw-ruins` 根据种子与环境计算遗迹、浮礁布局，生成规则独立于客户端及实际区块写入。遗迹档案柜位置、遗迹锚点查询和试验地块的格布局也在此（见 `docs/design/world/late-placement.md`）。`home` 子模块给出底座版遗迹阶段与宝箱内容，客户端 `mw-play` 在默认预设上接入（`client/play/src/openable/ruins.rs`）。
 - `mw-expedition` 是废城探险的规则库与第一张固定地图（工程单缺口、积水排出、维修间物资、地图坐标与生成阶段），设计见 `docs/design/world/expedition-first-map.md`。
 - `mw-fluidfield` 是地下流体田的规则（`mw-worldgen` 另有 `FluidMarkerStage`，在轻质气体田和水田的地表放气孔与泉眼标记，原油田没有标记）：`Field` 是一块田（流体名、初始储量、基础产率），`FieldMap` 说明哪里有田，`cycle` 与 `Ledger` 按周期结算产量和储量（产量随储量降到维持产量后不再枯竭，停抽后缓慢恢复），`LedgerSave` 把储量接到 `mw-save`。它只依赖 `mw-save`，机器包不依赖它；会话层把 `Ledger::draw` 的结果当作抽取设备的产出。`mw-worldgen` 的 `LatticeFields` 按种子实现 `FieldMap`（48×48 田格，边界经噪声扭曲）。 `mw-mod-fluidfield` 的 `Wells` 是接缝：实现 `mw_machine::SourceGate`，按机器所在的柱查田，每台设备每 10 秒周期结算一次，批次从中取量；储量走状态存档（域 `fluid-fields`），读档用存档里的种子。
 - `mw-gridstore` 用整数单位结算储能、抽水蓄能与输电，并提供读数。调用方负责拓扑和世界读写。
@@ -80,6 +82,7 @@
 - `mw-keymap` 登记可绑键的动作（id、场景、建议键）并判定冲突；扩展只登记动作，物理键由玩家决定。界面与存盘由 `mw-ui` 和客户端完成。
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
+- `client/lab/framegen`（`mw-lab-framegen`）是插帧实验，只经 `mw_graphics::framegen` 接入渲染器，呈现线程和节奏归渲染器。
 - `client/lab/horizon`（`mw-lab-horizon`）是超远视距实验，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/lab/radiance`（`mw-lab-radiance`）是间接光实验，经 `mw_graphics::effect` 叠加画面、用 `mw_graphics::grid` 做射线步进；区块数据由桌面端喂入。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
@@ -152,6 +155,7 @@
 - `mw-mod-waypoints` 是个人路标簿接线模块：每个玩家一本，规则取自 `mw-items` 的地图路标模块（编号、光柱、队伍可见、指南针目标），存档域 `base:waypoints`，单机与服务端共用，不读旧版 `waypoints.txt`；个人家归领地域。规则并入了管理器的维度、启用、颜色、图标与死亡点（每维度留最近 3 个），`WaypointsSnapshot` 不依赖运行时，单机桌面经 `PlayerView` 按名字读写、服务端经 `/waypoint` 命令由服务端裁决，两边都把状态写进存档域 `waypoints_state`。桌面旧的 `waypoints.txt` 与 `mw-map::Waypoints` 已删除，不迁移。
 - `mw-mod-blocks` 是方块状态与形状接线模块：门、活板、栅栏门、推拉门、卷帘、布帘的开合换编号（关状态沿用占位编号，“开”状态末尾追加），规则取自 `mw-items` 的动画门模块，形状由资源包 `parts` 给出，宝库谜题（`puzzles`）同样用编号记状态：电路板导线转向换 `_r1` 到 `_r3`、谜题灯通电换 `_lit`，裂纹墙顶地带镐凿开；数独、序列记忆、排查需要窗口，暂未接。实用方块（`utility`）接了升降台（同纵列跳跃上行、潜行下行）、弹跳垫（免坠落伤害并弹起）与门铃。无存档域。
 - `mw-mod-camera` 是监控探头站点模块（设计见 `docs/design/web/cctv.md`）：朝向、8/16/32 格三档视距、名称、通电与最后画面时刻、被破坏时的拆除回执；设置文本 `camera:` 走统一的设置命令，由 `mw-factory-host` 的站点宿主托管（单机与服务端同一份）。只管探头自己的状态，不读世界、不渲染；视体内容的帧编码见 `mw-camera`。
+- `mw-command` 是指挥台的俯视指挥规则库：镜头（平移、旋转、缩放、正俯视）、屏幕射线、框选区域与标记；不读世界、不画画面、不认按键，桌面客户端负责输入和绘制。指挥台方块随方块状态包装配。
 - `mw-camera` 是监控画面规则库：视野盒、领地裁剪、首帧与差量编码、64 KiB 单帧上限；不依赖世界，方块由调用方按坐标给出。
 - 网关的监控：宿主实现 `CameraProvider`（账户能看哪些探头）并向 `CameraHub` 送画面；同一探头每帧只编码一次，经 WebSocket 发二进制帧给网页 `#/camera`，没人看的探头不采样。打开画面记一行 `camera-audit.log`。`mw-console-server --demo-camera` 可不开游戏试页面。网页图集由 `tools/build_camera_atlas.py` 从默认材质包生成。
 - `mw-mod-expedition` 是废城地图的接线模块：安全站登记台、泵站控制台、维修间物资柜三种站点；点灯与开闸走站点的世界请求，由宿主执行。
@@ -191,6 +195,7 @@
 - 场景与界面分开定分辨率：`Renderer::set_quality` 接收 `Quality`（渲染比例、时域超分、锐化），场景画进 `targets` 的贴图再放大到窗口，界面最后按原生分辨率叠加。默认画质直接画到窗口，没有中间画面。`view` 提供抖动相机和上一帧的重投影，`motion` 写每像素运动信息（单位是整幅画面的宽高，指向上一帧，不含抖动），`upscale` 的 `Upscaler` 接口收这些输入产出窗口尺寸的画面，换别的超分实现只需实现它。时域超分在 Vulkan 上用 `wgpu-ffx`，在 macOS 13 及以上用系统自带的实现（运行时载入，尚未在真机验证），其他后端没有。Windows 的 Vulkan 上还可选 XeSS-SR：库文件不随仓库和构建分发，由玩家放到程序旁边，`upscale/xess` 在运行时载入；它要的设备扩展只能在创建设备时打开，所以算法由 `Renderer::window` 的参数决定，改了要重启。库缺失、显卡不支持或中途失败时改用通用算法，原因由 `upscale_refused` 返回。管线在后台编译，编好前和启用失败时用普通放大，原因由 `render_size` 返回。通道顺序与后处理插入点见 `scene.rs` 开头。
 - 材质包运行时加载：`mw-scene::voxel::resource` 解析 `pack.json` 与 `blocks.json`，纯数据；`mw-graphics::voxel::pack_load` 读取一个或多个包目录（后面的包覆盖前面），按注册表的纹理槽位生成纹理数组，每个槽位一层。叠加层与染色在加载时合成，染色先取固定温湿度一点。缺失的贴图显示洋红黑格并记入日志。选用纹理数组而不是打包图集，层之间天然不会串色，也无需边距；`environment.json`、动画帧选择与热重载尚未接入。
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。
+- `mw-transport` 放载具的运动规则（现有小船：浮力、划行、转向、碰撞）。只读 `mw-player` 的 `VoxelView`，不认识物品、实体、联机和渲染；未加载区块按实心，载具在加载边界停住。载具在世界里是底座生物台账的常驻个体（`base:boat`），放置、上下船和收回由宿主接线（`client/play/src/vehicles.rs`），乘坐中玩家身体跟随座位（`Player::set_seat`）。
 - `mw-player` 提供第一人称手感：固定步长移动与碰撞、方块射线、挖掘进度、贴面放置和快捷栏，参数集中在 `PlayerConfig`。它只读取 `VoxelView`（`WorldView` 适配 `mw-world`），只输出挖开和放置命令，由唯一写入者执行。
 - `mw-player` 另管创造飞行（`Body::flying`，只有 `can_fly` 为真才能进入；双击空格开关，向下飞到地面自动结束）和疾跑锁定（按一下 Ctrl 或双击前进键，直到停止前进、潜行或撞停）。移速倍率 `PlayerConfig::speed_scale` 由 `/speed` 调。
 - `mw-chat` 是聊天框与斜杠命令的纯逻辑：消息记录、输入行编辑、命令解析与补全，不碰窗口、世界和玩家；命令表在 `spec`，解析在 `parse`，结果是 `Command` 枚举。`mw-map` 是俯视地图的纯逻辑：`MapSource` 一列一列读世界、`MapCache` 分区域记住已探索的列、`Sweep` 排着内容可能变了、待重读的列、`render` 画成 RGBA 像素、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影，零依赖。桌面客户端的 `overlay` 把两者接到游戏上：`exec` 执行命令（位置与时间走 `VoxelGame`，背包与模式走 `GameUi`），`map_source` 按 `VoxelGame::frame_events` 的世界事件标记并重读列（哪些列受影响由 `mw-map-world` 判断），`map_store` 在后台线程按区域写 `map.<rx>.<rz>.bin`，`hud`、`chat_draw`、`map_draw`、`map_full` 用 egui 画 HUD、聊天和地图，`keys` 分流键盘。`VoxelGame` 的传送执行、世界出生点、种子、飞行许可在 `play/src/admin.rs`。

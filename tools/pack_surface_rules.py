@@ -47,7 +47,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
     (r"wild_.*|flora_.*|flower_.*|bloom_.*|bog_flower|cattail|dry_(bush|tuft)|fern|grass_tuft|ice_bloom|lavender|leaf_vine|needle_shrub|pine_sprout|reed|sapling_.*"
-     r"|sea_grass|shroom_.*|shrub|snow_tuft|specialty_.*|tall_grass|thorn_shrub|cactus_flower|gas_vent|spring", flat(64)),
+     r"|sea_grass|shroom_.*|shrub|snow_tuft|specialty_.*|tall_grass|thorn_shrub|cactus_flower|gas_vent|spring|[a-z_]+_sward", flat(64)),
     # tubes
     (r"(cable|pipe|fluid_pipe)_t\d_(rail|cube|core|arm)|tube_ring_t\d|vault_line_(light|trunk)(_[a-z]+)?_(rail|arm|core|cube)", flat(180)),
     (r"(fluid_)?pipe_t\d_glow|vault_line_trunk(_[a-z]+)?_glow", flat(230)),
@@ -56,7 +56,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, lit=False)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(80)),
     (r"smelting_furnace_t1_(side|top)", shell(80, lit=False)),
-    (r"(assembler|battery|camera|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
+    (r"(assembler|battery|camera|command_post|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
      r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1)_(front|side|top)|vault_[a-z_]+|door_airlock|realm_gate_frame"
      r"|vault_(side|top)_[a-z]+", shell(170)),
 )]

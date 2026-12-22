@@ -113,10 +113,17 @@ fn check_switches(r: &mut Renderer, tier: Tier) {
         ("光晕", Effects::BLOOM, 0.0, down),
         ("曝光", Effects::EXPOSURE, 0.0, down),
     ] {
+        // 时刻跳变后远处的阴影图晚一帧才重画，先空跑一帧。
+        shot(r, Effects::ALL, time, look);
         let with = shot(r, Effects::ALL, time, look);
         let without = shot(r, Effects::ALL.without(effect), time, look);
-        let high_only = [Effects::SHAFTS, Effects::BLOOM, Effects::EXPOSURE];
-        let changes = !high_only.contains(&effect) || matches!(tier, Tier::High | Tier::Top);
+        let changes = match effect {
+            // 最高档的光柱连着雾一起算，见 `voxel/air.rs`。
+            Effects::SHAFTS | Effects::BLOOM | Effects::EXPOSURE => {
+                matches!(tier, Tier::High | Tier::Top)
+            }
+            _ => true,
+        };
         assert_eq!(with != without, changes, "{tier:?} 关掉{name}");
         assert!(with == shot(r, Effects::ALL, time, look), "{name}重开");
     }
