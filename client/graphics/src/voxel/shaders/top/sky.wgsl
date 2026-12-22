@@ -65,6 +65,18 @@ fn stars(dir: vec3<f32>) -> vec3<f32> {
     return tint * bright * twinkle * spot;
 }
 
+// 画面上 `uv` 处的云叠在 `back` 上。同 `cloud_layer`，但位置由调用者给：从世界坐标反推，
+// 离原点几百格就会差出好几个像素。
+fn cloud_over(uv: vec2<f32>, back: vec3<f32>) -> vec3<f32> {
+    if !on(FX_CLOUDS) { return back; }
+    let texel = 0.5 / vec2<f32>(textureDimensions(cloud_sheet));
+    let s = 0.25 * (textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel, 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel * vec2(-1., 1.), 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv + texel * vec2(1., -1.), 0.)
+        + textureSampleLevel(cloud_sheet, cloud_clamp, uv - texel, 0.));
+    return back * (1. - s.a) + s.rgb;
+}
+
 // 加载范围的边缘融进天空。眼睛和物体之间的雾在最后统一加，见 air.wgsl。
 fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let d = length(to);
@@ -76,12 +88,12 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
     // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。
     let bare = sky_toward(dir);
-    return mix(c, mix(bare, cloud_layer(g.eye_time.xyz, dir, bare), smoothstep(0.65, 1., amount)), amount);
+    return mix(c, mix(bare, cloud_over(on_screen(to).xy, bare), smoothstep(0.65, 1., amount)), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {
-    let far = g.inv_view_proj * vec4(s.ndc, 1., 1.);
-    let dir = normalize(far.xyz / far.w - g.eye_time.xyz);
+    let far = g.inv_eye_proj * vec4(s.ndc, 1., 1.);
+    let dir = normalize(far.xyz / far.w);
     var c = sky_toward(dir);
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
@@ -100,5 +112,5 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let near_sun = length(dir - day.sun.xyz);
     let aureole = 2.6 * exp(-near_sun / 0.02) + 0.5 * exp(-near_sun / 0.10);
     c += tint * aureole * shown * day.sun_light.w * (1. - smoothstep(0.1, 0.45, day.sun.y));
-    return vec4(cloud_layer(g.eye_time.xyz, dir, c), 1.);
+    return vec4(cloud_over(s.ndc * vec2(0.5, -0.5) + 0.5, c), 1.);
 }
