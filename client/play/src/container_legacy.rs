@@ -181,7 +181,7 @@ mod tests {
                     || BIOME.split_whitespace().any(|b| b == k)
                     || TOOLS.split_whitespace().any(|t| t == k)
                     || is_high_tier_vault(k)
-                    || matches!(k, "hopper" | "linkage")
+                    || matches!(k, "hopper" | "crafter" | "linkage")
                     || CASTING.split_whitespace().any(|t| t == k)
                     || SIGNAL.split_whitespace().any(|t| t == k)
                     || "compost sapling_oak sapling_birch sapling_pine sapling_steam"
@@ -197,7 +197,7 @@ mod tests {
                 STORAGE.len()
                     + 1 + usize::from(mask & 1 != 0) // 炸药、工厂包的联动件
                     + 17
-                    + 10
+                    + 11 // 含村民邀请函与自动合成器
                     + 1
                     + FISHING.len()
                     + 13
@@ -281,7 +281,7 @@ mod tests {
             mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
         let mut old = Legacy::new(&meta);
         assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 1 + 1); // 炸药与村民邀请函
+        assert_eq!(old.resolve(175, &items).unwrap().0, 263 + 3); // 炸药、村民邀请函、自动合成器
         meta.names = mw_world::NameTable::from_names(vec![
             "base:chest_iron".into(),
             mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),

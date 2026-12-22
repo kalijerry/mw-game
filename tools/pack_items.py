@@ -87,17 +87,6 @@ def circuit():
     return img
 
 
-def linkage():
-    img, r, w = new_tile(), RAMPS["coal"], RAMPS["amber"]
-    for i in range(4, 12):
-        for d in (0, 1):
-            img.putpixel((i, i + d), r[4])
-            img.putpixel((i, 15 - i - d), r[3])
-    for x, y in ((4, 4), (11, 4), (4, 11), (11, 11), (7, 7)):
-        img.putpixel((x, y), w[4])
-    return img
-
-
 def dust(metal):
     """A small heap of grains."""
     c = RAMPS[metal]
@@ -281,7 +270,7 @@ def item_icons(tiles):
         "copper_plate": plate("copper"), "iron_plate": plate("iron"),
         "crusher": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
         "battery": iso_cube(t["tank_top"], t["tank_side"], t["tank_side"]),
-        "gear": gear(), "wire": wire(), "circuit": circuit(), "linkage": linkage(),
+        "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
         "bronze_pick": pick("bronze"), "bronze_axe": axe("bronze"), "bronze_shovel": shovel("bronze"),
         "casting_bed": iso_cube(t["casting_sand"], t["planks"]), "bronze_bell": bell_icon(), "wooden_door": wooden_door(),

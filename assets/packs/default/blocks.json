@@ -7313,6 +7313,14 @@
         ]
       }
     },
+    "base:crafter": {
+      "faces": {
+        "down": "iron_block",
+        "side": "iron_block",
+        "up": "workbench_top"
+      },
+      "model": "faces"
+    },
     "base:crafting_crate": {
       "emission": 0.35,
       "faces": {
@@ -19837,7 +19845,8 @@
       "faces": {
         "all": "red_sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:reed": {
       "model": "cross",
@@ -21217,7 +21226,8 @@
       "faces": {
         "all": "sand"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:sandstone": {
       "faces": {
