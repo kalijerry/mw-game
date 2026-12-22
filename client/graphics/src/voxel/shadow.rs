@@ -9,9 +9,14 @@ pub const RADIUS: f32 = 64.;
 pub const FAR: (u32, f32) = (2048, 192.);
 
 pub struct Shadow {
+    /// 只有静止世界的阴影图。
     pub view: TextureView,
+    /// 近处那张里不动的部分。有会动的部件要投影时才建，每帧先拷回 `view` 再往上画。
+    pub still: Option<TextureView>,
     /// 远处阴影图；没有这一层时是一张 1×1 的占位贴图。
     pub far_view: TextureView,
+    /// 有会动的格子时着色器改读这两张：静止世界的影子复制过来，再画上会动的部分。
+    pub(super) mixed: Option<[TextureView; 2]>,
     /// 有没有远处这一层。
     pub has_far: bool,
     sampler: Sampler,
@@ -67,7 +72,10 @@ fn depth_map(device: &Device, label: &str, size: u32) -> TextureView {
             sample_count: 1,
             dimension: TextureDimension::D2,
             format: DEPTH,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            usage: TextureUsages::RENDER_ATTACHMENT
+                | TextureUsages::TEXTURE_BINDING
+                | TextureUsages::COPY_SRC
+                | TextureUsages::COPY_DST,
             view_formats: &[],
         })
         .create_view(&TextureViewDescriptor::default())
@@ -95,7 +103,9 @@ pub(super) fn create(
     let [group, cloud_group] = groups(device, layout, [&view, &far_view], &sampler, &clouds);
     Shadow {
         view,
+        still: None,
         far_view,
+        mixed: None,
         has_far,
         sampler,
         clouds,
@@ -138,9 +148,40 @@ fn groups(
 }
 
 impl Shadow {
+    /// 着色器读的近处、远处两张。
+    pub fn shown(&self) -> [&TextureView; 2] {
+        match &self.mixed {
+            Some(mixed) => mixed.each_ref(),
+            None => [&self.view, &self.far_view],
+        }
+    }
+
+    /// 开关会动部分的两张图。返回是否变了；变了要重建绑定，新图还是空的。
+    pub(super) fn mix(&mut self, device: &Device, on: bool) -> bool {
+        if on == self.mixed.is_some() {
+            return false;
+        }
+        self.mixed = on.then(|| {
+            [&self.view, &self.far_view].map(|still| {
+                let size = still.texture().width();
+                depth_map(device, "mixed shadow map", size)
+            })
+        });
+        true
+    }
+
+    /// 备好放静止影子的那张，返回是不是刚建的。
+    pub(super) fn split(&mut self, device: &Device) -> bool {
+        let fresh = self.still.is_none();
+        if fresh {
+            self.still = Some(depth_map(device, "voxel still shadow map", self.size));
+        }
+        fresh
+    }
+
     /// 云图换了尺寸后重建绑定。
     pub(super) fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
-        let views = [&self.view, &self.far_view];
+        let views = self.shown();
         [self.group, self.cloud_group] = groups(device, layout, views, &self.sampler, &self.clouds);
     }
 }
@@ -151,8 +192,8 @@ pub(super) fn pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
-    entry: &str,
-    cut: Option<&str>,
+    (entry, cut): (&str, Option<&str>),
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     device.create_render_pipeline(&RenderPipelineDescriptor {
         label: Some("voxel shadow"),
@@ -160,7 +201,7 @@ pub(super) fn pipeline(
         vertex: VertexState {
             module,
             entry_point: Some(entry),
-            buffers: &[super::pipeline_set::VERTICES],
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {
@@ -201,7 +242,7 @@ impl super::VoxelRenderer {
             .filter(|_| able && wanted && self.shadow_on)?;
         Some(crate::shafts::Source {
             globals: &self.globals,
-            shadow: &shadow.view,
+            shadow: shadow.shown()[0],
         })
     }
 }

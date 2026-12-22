@@ -11,8 +11,8 @@ use wgpu::*;
 
 /// 四张贴图的格式，各四字节。
 ///
-/// 0 显示空间的颜色；1 折成正方形的法线（xy）和遮蔽（z）；
-/// 2 天光、方块光、发光、透光；3 光滑度、金属，其余留空。
+/// 0 显示空间的颜色，a 是面法线编号除以 255（255 表示转过角度，看像素法线）；1 折成正方形的像素法线（xy）、遮蔽（z，含缝隙）和凹凸的自阴影（a）；
+/// 2 天光、方块光、发光（开方，1 是 64 倍）、透光；3 粗糙度、金属、灯的高光（开方，1 是 16 倍）、湿润（0.5 湿透，1 积水）。
 pub(super) const LAYERS: [TextureFormat; 4] = [
     TextureFormat::Rgba8Unorm,
     TextureFormat::Rgb10a2Unorm,
@@ -37,6 +37,8 @@ pub(super) fn solid_pipeline(
     device: &Device,
     module: &ShaderModule,
     layout: &PipelineLayout,
+    entry: &str,
+    buffers: &[VertexBufferLayout],
 ) -> RenderPipeline {
     let targets = LAYERS.map(|format| Some(format.into()));
     device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -44,8 +46,8 @@ pub(super) fn solid_pipeline(
         layout: Some(layout),
         vertex: VertexState {
             module,
-            entry_point: Some("solid_vs"),
-            buffers: &[super::pipeline_set::VERTICES],
+            entry_point: Some(entry),
+            buffers,
             compilation_options: Default::default(),
         },
         primitive: PrimitiveState {

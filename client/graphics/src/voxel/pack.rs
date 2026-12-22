@@ -6,10 +6,15 @@
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
 //! (`array<vec4<f32>>`), indexed by the vertex stage's `instance_index`; every
 //! chunk is drawn with its own first instance. 动态模型的原点恒为 0，世界坐标已预烘焙进顶点。
+//! `@group(2) @binding(1)` 是这些区块所在格子的摆放（`Space { now, was }` 两个 `mat4x4<f32>`，
+//! 格子坐标到世界坐标，这一帧和上一帧）。静止世界恒为单位矩阵；会转动的结构不是，所以包要
+//! 用 `now` 换算顶点和法线，包括 `shadow_vs`，不换算时会动的结构会画在错误的地方。
 //! `shadow_vs` 不保证每帧执行（阴影图按滞回与脏标志缓存复用），高阶着色器包不应在
 //! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
 //! 背对相机或太阳的整组方块面不会提交。除了草叶摆动（见 `facing.rs` 的余量）和液面起伏，
 //! 着色器包不能再移动顶点，否则会缺面。
+//! `part_vs` 与 `part_shadow_vs` 画会动的机器部件，姿态从第 3 到 6 号顶点属性来；
+//! 包可以不提供，那样机器照常显示，只是缺会动的部件。
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
@@ -35,12 +40,15 @@ pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.w
 pub const BUILTIN_TOP: &str = shared_with!(
     "voxel_high.wgsl",
     "shaders/clouds.wgsl",
+    "shaders/top/material.wgsl",
+    "shaders/top/relief.wgsl",
     "shaders/top/daylight.wgsl",
     "shaders/top/sky.wgsl",
     "shaders/top/clouds.wgsl",
     "shaders/top/shade.wgsl",
     "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",
+    "shaders/top/reflection.wgsl",
     "shaders/top/indirect.wgsl",
     "shaders/top/clear.wgsl",
     "shaders/top/solid.wgsl",

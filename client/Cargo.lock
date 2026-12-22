@@ -1574,6 +1574,13 @@ name = "mw-camera"
 version = "0.2.0"
 
 [[package]]
+name = "mw-casting"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
@@ -1642,6 +1649,14 @@ dependencies = [
  "mw-map",
  "mw-maptile",
  "serde_json",
+]
+
+[[package]]
+name = "mw-construct"
+version = "0.2.0"
+dependencies = [
+ "mw-structure",
+ "mw-world",
 ]
 
 [[package]]
@@ -1815,6 +1830,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]
@@ -2136,6 +2152,7 @@ dependencies = [
  "mw-endgame",
  "mw-endgame-grid",
  "mw-machine",
+ "mw-oredist",
  "mw-power",
  "mw-runtime",
  "mw-structure",
@@ -2432,6 +2449,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-oredist"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
@@ -2500,9 +2527,11 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-actions",
+ "mw-casting",
  "mw-circuit",
  "mw-combat",
  "mw-command",
+ "mw-construct",
  "mw-content",
  "mw-core",
  "mw-crew",
