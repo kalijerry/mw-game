@@ -44,6 +44,16 @@ fn a_ring_comes_and_goes_with_its_controller() {
     assert!(want.len() > 100_000 && want == got);
     assert!(decks.packed(sent + 1, &names).is_err());
 
+    // 存盘重开：认得出是谁的环，不会再建一座。
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = mw_save::DirStore::create(dir.path(), &blocks, Default::default()).unwrap();
+    decks.save(&mut store, &blocks).unwrap();
+    let mut again = Decks::open(&mut store, &blocks).unwrap();
+    again.forges = vec![forge];
+    assert_eq!(again.owners.get(&key), Some(&forge.controller));
+    assert!(again.ringless().is_empty());
+    assert!(again.take_deltas().is_empty(), "环不进载具的日志");
+
     // 还在、只是暂时不成形，或者区块没载入：都留着。
     decks.drop_ownerless(&[(forge.controller, forge.facing, false)], |_| true);
     decks.drop_ownerless(&[], |_| false);

@@ -3,8 +3,7 @@
 //! 规则在 `mw-space-walk`，方块存放在 `mw-space-store`，姿态在 `mw-motion`。玩家在空间里时，
 //! 走路用格子坐标；一帧的其余部分（区块流、拾取、界面）看到的是换回主世界的坐标。
 //!
-//! 载具也在这里，见 `fleet`：姿态由 `mw-fleet` 的物理给出。联机时环由服务端给出，见 `remote`；
-//! 载具还不联机。
+//! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。联机的大环见 `remote`。
 
 mod aim;
 mod draw;
@@ -21,7 +20,7 @@ mod walk;
 
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
-pub use fleet::preset::PRESETS;
+pub use fleet::{preset::PRESETS, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::RingPlan;
 
@@ -67,7 +66,7 @@ pub(crate) struct SpaceHost {
     structures_seen: Option<u64>,
     /// 服务端说有的东西，只有远程局才有。
     told: Option<remote::Told>,
-    /// 车队，远程局没有。
+    /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
     looks: look::Looks,

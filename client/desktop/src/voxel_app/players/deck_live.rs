@@ -171,7 +171,7 @@ fn run(
     while !done(pair) {
         let state = pair.each_ref().map(|c| {
             let me = c.game.player();
-            (me.body.pos, c.game.aboard(), c.corrections)
+            (me.body.pos, c.game.deck_pose(), c.corrections)
         });
         assert!(Instant::now() < end, "等不到：{what}；{state:?}");
         let next = Instant::now() + Duration::from_secs_f32(DT);
@@ -229,7 +229,7 @@ fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
         }
     };
     run(&mut pair, "走上环", 60, north, |pair| {
-        pair[0].game.aboard().is_some()
+        pair[0].game.deck_pose().is_some()
     });
 
     // 站着不动十秒：一直在环上，环带着人走，服务端没有往回拉。
@@ -239,9 +239,9 @@ fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
     let mut worst = 0.0f32;
     let mut seen = 0;
     run(&mut pair, "站着", 30, still, |pair| {
-        assert!(pair[0].game.aboard().is_some(), "从环上掉下来了");
-        let (space, feet, ..) = pair[0].game.aboard().unwrap();
-        let there = pair[0].game.deck_spot(space, feet).unwrap().0;
+        assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
+        let on = pair[0].game.deck_pose().unwrap();
+        let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
         let eye = pair[1].game.player().camera().eye;
         let shown = pair[1].peers.avatars(&pair[1].game, eye);
         if let Some(him) = shown.iter().find(|a| a.id == 1) {

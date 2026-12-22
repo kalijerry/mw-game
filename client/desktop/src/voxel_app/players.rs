@@ -54,11 +54,11 @@ impl Peers {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
-            aboard: game.aboard().map(|(space, feet, yaw, pitch)| Aboard {
-                space,
-                feet: feet.to_array(),
-                yaw: yaw.rem_euclid(std::f32::consts::TAU),
-                pitch,
+            aboard: game.deck_pose().map(|d| Aboard {
+                space: d.space,
+                feet: d.feet,
+                yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
+                pitch: d.pitch,
             }),
         }));
     }
@@ -74,12 +74,7 @@ impl Peers {
             return;
         }
         if let Some(pose) = correction {
-            let kept = pose
-                .aboard
-                .is_some_and(|a| game.put_aboard(a.space, a.feet.into(), a.yaw, a.pitch));
-            if !kept {
-                game.player_mut().teleport(Vec3::from_array(pose.feet));
-            }
+            game.correct_position(pose.feet, pose.aboard.map(|a| (a.space, a.feet)));
         }
         self.replace(game, players, received);
     }
@@ -128,7 +123,7 @@ impl Peers {
                 let cell = feet.floor().as_ivec3();
                 if distance < 0.5
                     || distance > game.view_distance() as f32 * 16.
-                    || (step.space.is_none()
+                    || (step.deck.is_none()
                         && game.block(BlockPos::new(cell.x, cell.y, cell.z)).is_none())
                 {
                     return None;
@@ -150,9 +145,10 @@ impl Peers {
     }
 }
 
-/// 一名玩家两次快照之间怎么走。都在同一座环上时用格子坐标，环转得再快也不会从甲板上滑开。
+/// 一名玩家两次快照之间怎么走。站在同一个会动的结构上时用格子坐标，跟着画面里的环或车走，
+/// 不然结构一快人就滑到外面。
 struct Step {
-    space: Option<u32>,
+    deck: Option<u32>,
     from: Vec3,
     to: Vec3,
     yaw: [f32; 2],
@@ -161,32 +157,48 @@ struct Step {
 
 impl Step {
     fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
-        let decks = a.aboard.zip(b.aboard).filter(|(a, b)| {
-            a.space == b.space && game.deck_spot(b.space, b.feet.into()).is_some()
-        });
-        match decks {
-            Some((a, b)) => Self {
-                space: Some(b.space),
-                from: a.feet.into(),
-                to: game.deck_near(a.feet.into(), b.feet.into()),
-                yaw: [a.yaw, b.yaw],
-                pitch: [a.pitch, b.pitch],
+        let world = Self {
+            deck: None,
+            from: a.feet.into(),
+            to: b.feet.into(),
+            yaw: [a.yaw, b.yaw],
+            pitch: [a.pitch, b.pitch],
+        };
+        let shown = |b: &Aboard| game.deck_point(b.space, b.feet).is_some();
+        let Some(on) = b.aboard.filter(shown) else {
+            return world;
+        };
+        let was = a.aboard.filter(|a| a.space == on.space).unwrap_or(on);
+        let (from, to) = (Vec3::from(was.feet), Vec3::from(on.feet));
+        let step = Self {
+            deck: Some(on.space),
+            from,
+            to,
+            ..world
+        };
+        // 环上的人随脚下的地面歪；车上的人始终站直，朝向仍用主世界的。
+        match game.deck_tilt(on.space, on.feet) {
+            Some(_) => Self {
+                to: game.deck_near(from, to),
+                yaw: [was.yaw, on.yaw],
+                pitch: [was.pitch, on.pitch],
+                ..step
             },
-            None => Self {
-                space: None,
-                from: a.feet.into(),
-                to: b.feet.into(),
-                yaw: [a.yaw, b.yaw],
-                pitch: [a.pitch, b.pitch],
-            },
+            None => step,
         }
     }
 
     /// 走到 `alpha` 时在主世界的位置，以及脚下的歪斜。
     fn at(&self, game: &VoxelGame, alpha: f32) -> (Vec3, Quat) {
         let at = self.from.lerp(self.to, alpha);
-        let spot = self.space.and_then(|key| game.deck_spot(key, at));
-        spot.unwrap_or((at, Quat::IDENTITY))
+        let on = |key| {
+            Some((
+                game.deck_point(key, at.into())?,
+                game.deck_tilt(key, at.into()),
+            ))
+        };
+        let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
+        (feet, turn.unwrap_or(Quat::IDENTITY))
     }
 }
 

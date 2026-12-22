@@ -61,7 +61,7 @@ impl Decks {
     }
 
     /// 成形了还没有环的。
-    fn ringless(&self) -> Vec<Forge> {
+    pub(super) fn ringless(&self) -> Vec<Forge> {
         let has = |f: &&Forge| self.owners.values().any(|at| *at == f.controller);
         self.forges.iter().filter(|f| !has(f)).copied().collect()
     }
@@ -74,7 +74,13 @@ impl Decks {
             self.spaces.remove(key);
             return Err(anyhow!(e));
         }
-        self.rings.insert(key, forge.ring());
+        let ring = forge.ring();
+        // 载具和环共用一份存档，读档要靠附加数据认出这是谁的环。
+        let mut note = encode_ring(&ring, None);
+        note.extend(encode_owner(forge.controller));
+        space.set_note(note);
+        space.take_changes();
+        self.rings.insert(key, ring);
         self.owners.insert(key, forge.controller);
         Ok(key)
     }

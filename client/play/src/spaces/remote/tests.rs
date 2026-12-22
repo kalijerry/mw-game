@@ -33,7 +33,7 @@ fn rings_follow_the_list() {
     let mut registry = Registry::new();
     let [a, b] = ["t:a", "t:b"].map(|n| registry.register(BlockDef::solid(n, 1)).unwrap());
     let registry = Arc::new(registry);
-    let mut host = SpaceHost::remote(&registry, Arc::new(|t| t as u16));
+    let mut host = SpaceHost::remote(&registry, Arc::new(|t| t as u16)).unwrap();
     let pack = |skin: [BlockId; 3], extra: Option<BlockPos>| {
         let mut spaces = Spaces::new();
         let key = spaces.create(wrap());
@@ -79,8 +79,13 @@ fn rings_follow_the_list() {
     host.fill(key, &pack([a; 3], None)).unwrap();
     assert_eq!(host.spaces.get(key).unwrap().get(on), AIR);
 
+    // 清单里没有的环收走，同一张表里的载具不动。
+    let car = SpaceKey(9);
+    let cells = [(BlockPos::new(0, 0, 0), a)];
+    host.spaces.restore(car, &cells, Vec::new());
     decks.rings.clear();
     host.list(&decks).unwrap();
     assert!(host.rings.is_empty() && host.spaces.get(key).is_none());
+    assert!(host.spaces.get(car).is_some());
     assert!(host.fill(key, b"bad").is_err());
 }
