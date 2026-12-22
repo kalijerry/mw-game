@@ -667,6 +667,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-command",
+]
+
+[[package]]
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
@@ -1430,6 +1438,7 @@ version = "0.2.0"
 dependencies = [
  "mw-command",
  "mw-content",
+ "mw-crew",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -1688,6 +1697,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-space"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+]
+
+[[package]]
+name = "mw-space-store"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-steward"
 version = "0.2.0"
 dependencies = [
@@ -1730,6 +1755,13 @@ dependencies = [
 [[package]]
 name = "mw-trace"
 version = "0.2.0"
+
+[[package]]
+name = "mw-trace-model"
+version = "0.2.0"
+dependencies = [
+ "mw-trace",
+]
 
 [[package]]
 name = "mw-transport"
