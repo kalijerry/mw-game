@@ -34,6 +34,8 @@ pub struct DimensionInstance {
     pub(crate) chest_pages: mw_save::paged::PageLedger,
     /// 信号电路，远程局为空。
     pub(crate) circuit: crate::circuit::Circuits,
+    /// 附着空间（大环等），远程局为空。
+    pub(crate) spaces: crate::spaces::SpaceHost,
 }
 
 impl DimensionInstance {
@@ -68,6 +70,7 @@ impl DimensionInstance {
         Ok(Self {
             chest_pages: Default::default(),
             circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
+            spaces: crate::spaces::SpaceHost::open(registry, saving.as_deref())?,
             streamer,
             simulation: Host::Local(Box::new(simulation)),
             physics,
@@ -95,6 +98,7 @@ impl DimensionInstance {
         Ok(Self {
             chest_pages: Default::default(),
             circuit: Default::default(),
+            spaces: Default::default(),
             streamer,
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
