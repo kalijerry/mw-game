@@ -55,6 +55,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    weather: view::WeatherView,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -124,6 +125,8 @@ impl Play {
         let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.do_pick(&out);
+        #[cfg(feature = "lab")]
+        crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
@@ -133,7 +136,8 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
-        view::set_environment(&mut self.gpu, &out.environment);
+        self.weather
+            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();
