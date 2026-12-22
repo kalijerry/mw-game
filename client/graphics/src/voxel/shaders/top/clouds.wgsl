@@ -85,9 +85,9 @@ fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     return sum * CLOUD_THICK;
 }
 
-// 厚云透下来的光偏什么颜色：白天冷灰，太阳低时像隔着一层奶油。与 mw-scene 的 tint.rs 同一条公式。
+// 厚云透下来的光偏什么颜色：白天青灰，太阳低时像隔着一层奶油。与 mw-scene 的 tint.rs 同一条公式。
 fn overcast_tint() -> vec3<f32> {
-    return mix(vec3(1.05, 1., 0.74), vec3(0.84, 1., 1.18), smoothstep(0.25, 0.65, g.sun.y));
+    return mix(vec3(1.05, 1., 0.74), vec3(0.71, 1.02, 1.27), smoothstep(0.25, 0.65, g.sun.y));
 }
 
 // 厚云把日光的颜色搅匀，只留一点原来的。

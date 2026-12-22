@@ -61,7 +61,7 @@ impl Block {
             night: with(Daylight::night(), 0.),
             mist: [mist.even, mist.low, mist.floor, mist.depth],
             weather: [sky.storm, sky.mood.heaps, sky.mood.veils, day.rich],
-            haze: [mist.haze, mist.haze_depth, 0., 0.],
+            haze: [mist.haze, mist.haze_depth, sky.mood.dust, 0.],
             blush: with(day.blush, 0.),
             sky: day.sky.map(|c| with(c, 0.)),
         }
