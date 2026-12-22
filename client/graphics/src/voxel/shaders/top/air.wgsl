@@ -40,10 +40,11 @@ fn air_jitter(c: vec2<i32>) -> f32 {
 }
 
 // 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
-// 没有网格时用 `there`，视线尽头那个面的天光。
+// 没有网格或还没写进来时用 `there`，视线尽头那个面的天光。
 fn air_open(p: vec3<f32>, there: f32) -> f32 {
     var sky = there;
-    if tracing.steps > 0. { sky = f32((grid_cell(vec3<i32>(floor(p))) >> 16u) & 15u) / 15.; }
+    let v = vec3<i32>(floor(p));
+    if tracing.steps > 0. && !grid_waiting(v) { sky = f32((grid_cell(v) >> 16u) & 15u) / 15.; }
     return sky * sky * sky * sky;
 }
 
@@ -91,7 +92,7 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 雨雾近处薄、远处厚：脚边的草坡颜色干净，几十格外才一层层淡下去。
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
-    let near = mix(1., smoothstep(0., 160., d), max(0.85 * day.cloud.w, 0.7 * dusk));
+    let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk));
     // 天空的颜色里已含整层空气，只补低处的雾。
     return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open), open, near);
 }
