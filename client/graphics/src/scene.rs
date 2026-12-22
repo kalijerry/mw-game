@@ -2,18 +2,18 @@
 //!
 //! 1. 阴影图；
 //! 2. 主通道：方块、不透明区块、天空、半透明区块，写进 [`crate::targets::Targets`]；
-//! 3. 绘制分辨率上的后处理（光柱、雾、反射这类要读深度的放这里）；
+//! 3. 绘制分辨率上的后处理：高档的光柱（雾、反射这类要读深度的也放这里）；
 //! 4. 走时域超分时：运动信息，然后放大；
 //! 5. 窗口分辨率上的后处理（泛光、曝光、色调映射放这里）；
 //! 6. 铺到窗口。界面由调用方随后叠加，始终是原生分辨率。
 //!
-//! 3 和 5 目前是空的，插入位置见 [`Renderer::scene`]。没有缩放和超分时，
+//! 5 目前是空的，插入位置见 [`Renderer::scene`]。没有缩放和超分时，
 //! 场景直接画到窗口，没有中间画面；要加后处理的档位须先放宽
 //! [`crate::targets::Targets::new`] 里建 `scene` 的条件。
 use crate::geometry::Camera;
 use crate::gpu_timer;
 use crate::motion::Movers;
-use crate::pipeline::depth_attachment;
+use crate::pipeline::{depth_attachment, Output};
 use crate::stage::Recipe;
 use crate::upscale::Inputs;
 use crate::view::{Lens, Step, View, NEAR};
@@ -23,12 +23,14 @@ use wgpu::*;
 
 impl Renderer {
     /// 把场景画到 `target`。界面随后叠加在上面，不经过放大。
+    /// 返回要在 `encoder` 之前按顺序提交的命令缓冲。
     pub(crate) fn scene(
         &mut self,
         encoder: &mut CommandEncoder,
         frame: &Frame<'_>,
         target: &TextureView,
-    ) {
+    ) -> Vec<CommandBuffer> {
+        let mut earlier = Vec::new();
         let step = self.begin_view(frame);
         let lens = Lens::new(frame, self.screen.size);
         let steady = lens.view_proj();
@@ -41,7 +43,7 @@ impl Renderer {
         self.main_pass(encoder, frame, &view, step.is_some(), target);
         // 绘制分辨率上的后处理插在这里，读写 `targets.scene`。
         let wide = step.is_some();
-        let upscaled = step.is_some_and(|s| self.upscale(encoder, &lens, &s));
+        let upscaled = step.is_some_and(|s| self.upscale(encoder, &mut earlier, &lens, &s));
         // 窗口分辨率上的后处理插在这里，读 `finished`。
         let t = &self.stage.targets;
         let finished = match &t.temporal {
@@ -57,6 +59,7 @@ impl Renderer {
         if let Some(v) = &mut self.voxel {
             v.finish_frame();
         }
+        earlier
     }
 
     /// 推进画质切换并备好贴图；走时域超分时返回这一帧的抖动与重投影。
@@ -148,6 +151,7 @@ impl Renderer {
         if let Some(t) = timer {
             t.mark(encoder, gpu_timer::SHADOW_END);
         }
+        let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let keep = |kept: bool| {
             if kept {
@@ -167,8 +171,11 @@ impl Renderer {
                     store: keep(images.color.is_none()),
                 },
             })],
-            // 运动通道要读深度。
-            depth_stencil_attachment: depth_attachment(&images.depth.view, keep(wide)),
+            // 运动通道和光柱要读深度，其余时候不写回显存。
+            depth_stencil_attachment: depth_attachment(
+                &images.depth.view,
+                keep(wide || shafts.is_some()),
+            ),
             ..Default::default()
         });
         // 区块渲染器自己在不透明之后画天空。
@@ -192,10 +199,32 @@ impl Renderer {
                 }
             }
         }
+        drop(pass);
+        if let Some(source) = shafts {
+            let at = crate::shafts::Frame {
+                depth: &images.depth.view,
+                color: single,
+                output: Output {
+                    samples: images.depth.texture.sample_count(),
+                    ..self.stage.output()
+                },
+                size: images.render,
+            };
+            self.shafts.record(&s.device, encoder, source, at);
+        }
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHAFTS_END);
+        }
     }
 
     /// 写运动信息并放大。返回结果是否可用；不可用时这一帧直接拉伸，之后改用普通放大。
-    fn upscale(&mut self, encoder: &mut CommandEncoder, lens: &Lens, step: &Step) -> bool {
+    fn upscale(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        earlier: &mut Vec<CommandBuffer>,
+        lens: &Lens,
+        step: &Step,
+    ) -> bool {
         let s = &self.screen;
         let delta_ms = self.stage.frame_ms();
         let sharpness = self.stage.quality().sharpness;
@@ -233,7 +262,14 @@ impl Renderer {
             reset: step.reset,
         };
         match kit.upscaler.record(encoder, &inputs) {
-            Ok(()) => true,
+            Ok(None) => true,
+            Ok(Some(own)) => {
+                // 已录的部分先收尾，后面的内容录进新的编码器。
+                let rest = s.device.create_command_encoder(&Default::default());
+                earlier.push(std::mem::replace(encoder, rest).finish());
+                earlier.push(own);
+                true
+            }
             Err(why) => {
                 self.stage.fail(why);
                 false
@@ -241,3 +277,6 @@ impl Renderer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1802,6 +1802,9 @@ dependencies = [
  "egui-wgpu",
  "glam",
  "mw-scene",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
  "png",
  "pollster",
  "wgpu",
@@ -2410,6 +2413,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-vault",
+ "mw-vault-host",
  "mw-vault-site",
  "mw-vitals",
  "mw-world",
@@ -2594,6 +2598,21 @@ dependencies = [
  "mw-worldgen",
  "mw-zone",
  "serde_json",
+]
+
+[[package]]
+name = "mw-vault-host"
+version = "0.2.0"
+dependencies = [
+ "mw-factory-host",
+ "mw-items",
+ "mw-machine",
+ "mw-mod-vault",
+ "mw-power",
+ "mw-save",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
 ]
 
 [[package]]
