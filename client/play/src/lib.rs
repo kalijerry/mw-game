@@ -1,5 +1,4 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
-//!
 //! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
@@ -21,6 +20,7 @@ mod arrow_use;
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm_watch;
+pub use build_tool::{BuildCommand, PasteReport, MAX_BLUEPRINT_CELLS};
 #[cfg(feature = "factory")]
 pub use expedition::EXPEDITION_PRESET;
 /// 光影验收景观与它们的固定机位。
@@ -29,6 +29,7 @@ mod base_state;
 pub mod bench;
 mod blocks;
 mod bucket_use;
+mod build_tool;
 mod camera_view;
 mod chests;
 mod chests_api;
