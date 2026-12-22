@@ -126,7 +126,7 @@ fn a_guess_shows_at_once_and_gives_way_to_the_server() {
     let (at, old) = y.spaces.get(key).unwrap().cells()[0];
     let shown = |spaces: &Spaces| spaces.get(key).unwrap().get(at);
 
-    // 先画出来；同一格没结果前不重复猜。
+    // 先画出来；已经是那样就不用再猜。
     assert!(playback.guess(&mut spaces, key, at, AIR));
     assert!(!playback.guess(&mut spaces, key, at, AIR));
     assert_eq!(shown(&spaces), AIR);
@@ -175,24 +175,33 @@ fn cells_from_the_server_go_under_a_pending_guess() {
 }
 
 #[test]
-fn a_cell_still_waiting_can_be_changed_again() {
+fn filling_a_hole_the_server_has_not_answered_yet_is_not_lost() {
     let mut spaces = Spaces::new();
     let key = spaces.create(None);
     let at = BlockPos::new(0, 0, 0);
     let [old, new] = [1, 2].map(mw_world::BlockId);
     let mut playback = Playback::default();
-    spaces.get_mut(key).unwrap().set(at, old);
-    // 刚挖开还没有回话就补上别的：接着画，不吞掉这一下。
+    let write = |playback: &mut Playback, spaces: &mut Spaces, block| {
+        playback.withdraw(spaces, key);
+        spaces.get_mut(key).unwrap().set(at, block);
+        playback.recheck(spaces, key);
+    };
+    let shown = |spaces: &Spaces| spaces.get(key).unwrap().get(at);
+    write(&mut playback, &mut spaces, old);
+    // 挖开，没等回话就补上另一种。
     assert!(playback.guess(&mut spaces, key, at, AIR));
     assert!(playback.guess(&mut spaces, key, at, new));
-    let shown = |spaces: &Spaces| spaces.get(key).unwrap().get(at);
     assert_eq!(shown(&spaces), new);
-    // 先到的是“挖开了”，补上的还在路上，照样画着。
-    playback.withdraw(&mut spaces, key);
-    spaces.get_mut(key).unwrap().set(at, AIR);
-    playback.recheck(&mut spaces, key);
+    // 服务端先告知挖开了：补的还在路上，不闪出缺口。
+    write(&mut playback, &mut spaces, AIR);
     assert_eq!(shown(&spaces), new);
-    // 补上被拒绝：退回服务端最后给的。
+    write(&mut playback, &mut spaces, new);
     playback.unguess(&mut spaces);
-    assert_eq!(shown(&spaces), AIR);
+    assert_eq!(shown(&spaces), new, "已有结果，不再换回去");
+
+    // 两下都被拒绝：退回最初的，不是中间那个缺口。
+    assert!(playback.guess(&mut spaces, key, at, AIR));
+    assert!(playback.guess(&mut spaces, key, at, old));
+    playback.unguess(&mut spaces);
+    assert_eq!(shown(&spaces), new);
 }
