@@ -60,7 +60,7 @@ mod tests {
     fn registry(names: &[&str]) -> Registry {
         let mut out = Registry::new();
         for name in names {
-            out.register(BlockDef::solid(*name, 1)).unwrap();
+            out.register(BlockDef::solid(name, 1)).unwrap();
         }
         out
     }

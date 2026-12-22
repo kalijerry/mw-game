@@ -206,7 +206,10 @@ fn one_walks_onto_the_turning_ring_and_the_other_sees_it() {
     let server = rt.block_on(bind).unwrap().with_authority(auth.clone());
     let addr = server.local_addr();
     rt.spawn(server.run());
-    let clock = rt.block_on(async { auth.spawn_ticker(Duration::from_millis(50)) });
+    let clock = {
+        let _inside = rt.enter();
+        auth.spawn_ticker(Duration::from_millis(50))
+    };
 
     let mut pair = [1, 2].map(|me| Client::join(&auth, addr, &id, me));
     run(&mut pair, "两边都看到环", 120, still, |pair| {

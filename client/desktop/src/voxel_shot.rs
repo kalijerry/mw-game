@@ -168,11 +168,10 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     if env::var("MW_DEMO").as_deref() == Ok("players") {
         let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
         for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
-            let feet = game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx;
             players.push(mw_graphics::players::Avatar {
                 id,
-                feet,
-                turn: glam::Quat::IDENTITY,
+                feet: game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx,
+                turn: Default::default(),
                 yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
                 pitch: dx * 0.18,
                 swing: dx * 0.24,

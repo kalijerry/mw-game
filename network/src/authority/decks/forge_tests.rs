@@ -39,7 +39,8 @@ fn a_ring_comes_and_goes_with_its_controller() {
     assert!(missing.is_empty());
     let mut want = decks.spaces.get(key).unwrap().cells();
     let mut got = back.cells();
-    (want.sort_unstable(), got.sort_unstable());
+    want.sort_unstable();
+    got.sort_unstable();
     assert!(want.len() > 100_000 && want == got);
     assert!(decks.packed(sent + 1, &names).is_err());
 
