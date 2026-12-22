@@ -1,7 +1,7 @@
 //! 单机里的大环：从下面被吸上环顶、跟着转、挖放、存档后还站在原处、传送离开。
 use glam::Vec3;
 use mw_items::{ItemStack, PlayerInv};
-use mw_play::{default_items, spaces::RingPlan, Mode, Survival, VoxelGame};
+use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
