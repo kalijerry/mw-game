@@ -85,8 +85,8 @@ fn machine_recipes_have_whole_power() {
     let crusher = blocks.lookup("base:crusher").unwrap();
     let rs = content.recipes_for(crusher);
     // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_），
-    // 以及原料来源的 4 条（煤、硫矿、石英、树脂藤出粉）。
-    assert_eq!(rs.len(), 3 + 140 + 4);
+    // 以及原料来源的 5 条（煤、硫矿、石英、树脂藤、钨锭出粉）。
+    assert_eq!(rs.len(), 3 + 140 + 5);
     assert!(rs.iter().all(|r| r.modes[0].power == 20));
     let copper = items.id("copper_ore").unwrap().0;
     let r = rs.iter().find(|r| r.inputs == [(copper, 2)]).unwrap();
@@ -256,7 +256,7 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
         rs.len(),
         // 厂房化：22 个厂房方块走装配机，4 个旧微型洁净舱控制器移除。
         // 最后 +3：池式大堆芯的控制器与格架、整机汽轮机组的控制器。
-        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 4 + 1 + 22 - 4 + 3
+        6 + 7 + 7 + 185 + 6 + 1 + 145 - 4 - 3 - 4 - 1 + 4 * 7 - 5 + 1 + 22 - 4 + 3
     );
     let circuit = items.id("circuit").unwrap();
     let r = rs

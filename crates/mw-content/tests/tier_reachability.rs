@@ -11,10 +11,16 @@ const REACHABLE_TIER: u8 = 5;
 
 /// 连同流体配方一起推到不动点，返回拿得到的物品键。
 fn reachable() -> BTreeSet<String> {
+    reachable_with(&[])
+}
+
+/// 另外白给 `extra` 里的原料，用来核对还没接上来源的那几档。
+fn reachable_with(extra: &[&str]) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     let book = mw_content::station_book().unwrap();
     let mut have: BTreeSet<_> = RAW
         .split_whitespace()
+        .chain(extra.iter().copied())
         .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
         .collect();
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
@@ -115,4 +121,10 @@ fn aluminum_titanium_and_silicon_have_a_survival_source() {
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }
+}
+
+#[test]
+fn the_sixth_tier_only_waits_for_tungsten() {
+    assert!(!reachable().contains("casing_t6"));
+    assert!(reachable_with(&["ingot_tungsten"]).contains("casing_t6"));
 }
