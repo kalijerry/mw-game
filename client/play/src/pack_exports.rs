@@ -32,9 +32,3 @@ pub use crate::packs::{
 pub use crate::tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use crate::tanks::{Cell, Tanks, COLUMN_MAX};
-#[cfg(feature = "factory")]
-pub use mw_factory_host::{
-    filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_key, valve_item,
-    GeneratorFuel, GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow,
-    TankCell, TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
-};
