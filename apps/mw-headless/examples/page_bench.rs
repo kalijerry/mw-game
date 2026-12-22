@@ -32,7 +32,7 @@ fn files(dir: &Path) -> BTreeMap<String, u64> {
         .filter_map(|e| {
             let meta = e.metadata().ok()?;
             let name = e.file_name().to_string_lossy().into_owned();
-            meta.is_file().then(|| (name, meta.len()))
+            meta.is_file().then_some((name, meta.len()))
         })
         .collect()
 }
