@@ -37,11 +37,12 @@ impl VoxelRenderer {
         ];
         let mut light = [Mat4::IDENTITY; 2];
         for (i, (on, radius, size)) in maps.into_iter().enumerate() {
+            let busy = i > 0 && self.casters[0].dirty;
             let layer = &mut self.casters[i];
             (layer.dirty, light[i]) =
                 layer
                     .cache
-                    .update(on, eye, Vec3::from(sky.sun_dir), |e, s| {
+                    .update(on, busy, eye, Vec3::from(sky.sun_dir), |e, s| {
                         shadow_matrix(e, s, radius, size)
                     });
         }

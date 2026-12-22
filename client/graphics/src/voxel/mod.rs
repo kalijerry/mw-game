@@ -29,6 +29,8 @@ mod select;
 mod select_tests;
 pub mod shadow;
 mod shadow_cache;
+#[cfg(test)]
+mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
 mod stats;
