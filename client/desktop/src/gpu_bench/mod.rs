@@ -1,4 +1,4 @@
-//! `--gpu-bench 目录`：离屏跑一组固定机位，导出每个画面步骤的显卡耗时。
+//! `--gpu-bench 目录`：离屏跑一组固定机位，导出每个画面步骤的显卡耗时。`MW_COVER` 换装饰草档位。
 //!
 //! 世界用固定种子现生成，机位固定、游戏时间冻结，同一台机器上两次结果可直接对比。
 //! `--size 2560x1440` 指定画面尺寸；`--high`、`--low` 指定光影档位，`--glow` 加上高档的光晕与自动曝光。
@@ -46,6 +46,7 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool, tier: Tier) -> Result<()
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
     let mut game = VoxelGame::open_with(&models, None, SEED, cfg)?;
+    game.set_ground_cover(crate::voxel_app::cover_from_env());
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
