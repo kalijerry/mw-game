@@ -20,6 +20,7 @@ pub fn pump_non_play(
     }
     let size = window.inner_size();
     agent::set_window_size(size.width, size.height);
+    agent::poll_shot_timeout();
 
     let mut quit = false;
     agent::drain_mailbox(|req| {

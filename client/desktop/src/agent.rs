@@ -15,16 +15,21 @@ pub mod play;
 pub mod play_tasks;
 pub mod queue;
 pub mod schema;
+pub mod shot;
 pub mod ui_scan;
 pub mod world;
 
 pub use events::EventLog;
 pub use ext::{active, drain_mailbox, enabled, extension, init, pop_deferred, DeferredReq};
+pub use shot::{
+    after_shot_draw, finish_shot, poll_shot_timeout, request_screenshot, set_window_size,
+    stamp_shot, take_shot_for_draw,
+};
 
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::{mpsc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 
 #[derive(Default)]
 pub(crate) struct AgentShared {
@@ -33,9 +38,7 @@ pub(crate) struct AgentShared {
     pending_actions: Vec<mw_play::ActionResult>,
     deferred: VecDeque<DeferredReq>,
     egui_events: Vec<egui::Event>,
-    shot_inflight: Option<(PathBuf, mpsc::Sender<Value>)>,
-    shot_waiting: VecDeque<(PathBuf, mpsc::Sender<Value>)>,
-    window_size: (u32, u32),
+    shots: shot::ShotState,
 }
 
 /// 进程级代理共享状态（仅 `--agent` / `MW_AGENT=1` 时初始化）。
@@ -142,62 +145,6 @@ pub fn events_since(since: u64) -> Vec<Value> {
 pub fn next_event_seq() -> u64 {
     let Some(hub) = HUB.get() else { return 0 };
     hub.inner.lock().map(|s| s.events.next_seq()).unwrap_or(0)
-}
-
-/// 登记截图请求，等待下一帧 `gpu.draw` 执行并在写盘完成后应答。
-pub fn request_screenshot(path: PathBuf, reply: mpsc::Sender<Value>) {
-    let Some(hub) = HUB.get() else {
-        let _ = reply.send(err_json("代理未启用"));
-        return;
-    };
-    if let Ok(mut s) = hub.inner.lock() {
-        s.shot_waiting.push_back((path, reply));
-    }
-}
-
-/// 取出当前帧需要传递给 `gpu.draw` 的代理截图路径。
-pub fn take_shot_for_draw() -> Option<PathBuf> {
-    let hub = HUB.get()?;
-    let mut s = hub.inner.lock().ok()?;
-    if s.shot_inflight.is_some() {
-        return None;
-    }
-    let (path, reply) = s.shot_waiting.pop_front()?;
-    s.shot_inflight = Some((path.clone(), reply));
-    Some(path)
-}
-
-/// 记录窗口物理尺寸，供截图返回宽高。
-pub fn set_window_size(width: u32, height: u32) {
-    let Some(hub) = HUB.get() else { return };
-    if let Ok(mut s) = hub.inner.lock() {
-        s.window_size = (width, height);
-    }
-}
-
-/// 尝试将完成的截图结果交给代理应答；若匹配代理截图则返回 `true`。
-pub fn finish_shot(path: &std::path::Path, result: &Result<(), String>) -> bool {
-    let Some(hub) = HUB.get() else { return false };
-    let Ok(mut s) = hub.inner.lock() else {
-        return false;
-    };
-    let matches = s.shot_inflight.as_ref().is_some_and(|(p, _)| p == path);
-    if !matches {
-        return false;
-    }
-    let (path, reply) = s.shot_inflight.take().expect("checked");
-    let (w, h) = s.window_size;
-    let resp = match result {
-        Ok(()) => json!({
-            "ok": true,
-            "path": path.to_string_lossy(),
-            "width": w,
-            "height": h,
-        }),
-        Err(e) => err_json(format!("截图失败：{e}")),
-    };
-    let _ = reply.send(resp);
-    true
 }
 
 /// 构造失败 JSON 应答。

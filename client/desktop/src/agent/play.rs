@@ -22,6 +22,7 @@ impl Play {
         }
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
+        agent::poll_shot_timeout();
         let recent = self.overlay.chat.log.recent(self.overlay.chat.log.len(), 0);
         agent::sync_chat(self.game.global_time_ms(), &recent);
 
