@@ -5,7 +5,11 @@ use crate::render::{Image, Painter};
 use crate::view::Viewport;
 use std::ops::Range;
 
-/// 边走边更新的地图图像，内容始终等于在同一位置用 [`crate::render()`] 整张重画。
+/// 边走边更新的地图图像，内容等于在同一位置用 [`crate::render()`] 整张重画。
+///
+/// 只有左上角的列由中心坐标取整得到，其余像素从它起逐列递增。`render` 则逐像素取整，
+/// 所以 `f32` 精度不够时（坐标约 838 万以外，或小数部分离半格只差一个最小刻度）它可能
+/// 重复或跳过一列，两者会有差别。
 ///
 /// 它不监视缓存：[`MapCache::refresh`] 报出的列要交给 [`Self::patch`]，换了一份缓存要调
 /// [`Self::invalidate`]。
@@ -16,6 +20,8 @@ pub struct FollowMap {
     origin: Option<(i32, i32)>,
     /// 图像在上次 [`Self::follow`] 交出之后又变过。
     fresh: bool,
+    /// 上次 [`Self::patch`] 之后又画过。
+    drawn: bool,
 }
 
 impl FollowMap {
@@ -29,6 +35,7 @@ impl FollowMap {
             },
             origin: None,
             fresh: false,
+            drawn: false,
         }
     }
 
@@ -38,10 +45,17 @@ impl FollowMap {
     }
 
     /// `cache` 里 `changed` 这些列变了：重画它们，以及明暗受它们影响的东南侧邻居。
+    /// 上次改动之后一直没画过，说明地图没在显示：不再逐次补，留到下次整张重画。
     pub fn patch(&mut self, cache: &MapCache, changed: &[(i32, i32)]) {
         let Some(origin) = self.origin else {
             return;
         };
+        if changed.is_empty() {
+            return;
+        }
+        if !std::mem::take(&mut self.drawn) {
+            return self.invalidate();
+        }
         let mut painter = Painter::new(cache);
         for &(x, z) in changed {
             for (x, z) in [(x, z), (x + 1, z + 1)] {
@@ -68,6 +82,7 @@ impl FollowMap {
         let corner = Viewport::new(center, 1.0, size).to_world(0.5, 0.5);
         let new = (corner.0.floor() as i32, corner.1.floor() as i32);
         let old = self.origin.replace(new);
+        self.drawn = true;
         if old != Some(new) {
             self.slide(cache, old, new);
             self.fresh = true;
