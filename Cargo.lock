@@ -950,6 +950,17 @@ name = "mw-filter"
 version = "0.2.0"
 
 [[package]]
+name = "mw-fleet"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-save",
+ "mw-space-store",
+ "mw-vehicle",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [

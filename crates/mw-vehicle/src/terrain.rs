@@ -16,8 +16,8 @@ pub trait Ground {
     fn solid(&self, at: Cell3) -> bool;
     /// 这一格实心方块多耐撞，见 [`crate::Cell::toughness`]。
     fn toughness(&self, at: Cell3) -> f32;
-    /// 这一列的水面高度；没有水返回 `None`。
-    fn water(&self, x: i32, z: i32) -> Option<f32>;
+    /// 这一格所在的水面高度；这一格不在水里时，往下 `reach` 格以内最近的水面。没有就返回 `None`。
+    fn water(&self, at: Cell3, reach: i32) -> Option<f32>;
     /// 从 `lo` 到 `hi`（都包含）是不是肯定全空。答不上来就返回 `false`，只影响快慢。
     fn empty(&self, lo: Cell3, hi: Cell3) -> bool {
         let _ = (lo, hi);

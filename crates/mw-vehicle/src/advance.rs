@@ -27,7 +27,10 @@ fn cover(lo: Vector, hi: Vector, out: &mut BTreeSet<Cell3>) {
 }
 
 fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
-    let level = ground.water(p.x.floor() as i32, p.z.floor() as i32);
+    let level = ground.water(
+        [p.x, p.y, p.z].map(|v| v.floor() as i32),
+        c.reach.ceil() as i32 + 1,
+    );
     Water {
         level: level.unwrap_or(f32::MIN),
         near: level.is_some_and(|l| p.y - c.reach < l + 1.0),

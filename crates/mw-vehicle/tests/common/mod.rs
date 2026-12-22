@@ -44,7 +44,7 @@ impl Ground for Land {
     fn toughness(&self, _: Cell3) -> f32 {
         self.toughness
     }
-    fn water(&self, _: i32, _: i32) -> Option<f32> {
+    fn water(&self, _: Cell3, _: i32) -> Option<f32> {
         self.sea
     }
 }
