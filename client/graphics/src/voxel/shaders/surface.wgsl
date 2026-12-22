@@ -100,7 +100,8 @@ fn sky_side(n: vec3<f32>) -> f32 {
 fn seen_by_sun(i: In, inst: u32, light: mat4x4<f32>) -> vec4<f32> {
     // 阴影图不是每帧重画，这里不加随风摆动，免得影子和树叶错开。
     // 叶簇不进阴影图：这一步没有透明测试，画进去会投出整块方形影子。
-    if ((i.a.w >> 2u) & CARD) == CARD { return vec4(2., 2., 2., 1.); }
+    // 火苗自己发光，不投影子。
+    if ((i.a.w >> 2u) & CARD) == CARD || is_flame(i.a.w >> 2u) { return vec4(2., 2., 2., 1.); }
     return light * vec4(settled(i.pos + origins[inst].xyz), 1.);
 }
 
@@ -135,6 +136,16 @@ fn direct_sun(facing: f32, sky: f32) -> vec3<f32> {
     return sun_colour * facing * height * g.sun.w * sun_through() * smoothstep(0.35, 0.95, sky);
 }
 
+// 方块光 `block`（0..1）是什么颜色、多亮。
+fn lamp_colour(block: f32) -> vec3<f32> {
+    if on(FX_LAMP) {
+        // 离灯越远越红，近处偏黄白。
+        let b2 = block * block;
+        return vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
+    }
+    return vec3(1.0, 0.86, 0.68) * block * block;
+}
+
 // 天光与灯光。`side` 是面朝天空的程度，`block` 是方块光 0..1，`ao` 是遮蔽。
 fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
     let sky_colour = mix(mix(g.horizon.rgb, g.zenith.rgb, 0.45), vec3(0.62, 0.48, 0.66), g.zenith.w * 0.6);
@@ -143,13 +154,7 @@ fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
         + vec3(0.24, 0.26, 0.29) * g.shadow.w;
     let night = vec3(0.042, 0.058, 0.105);
     let sky_light = (day_sky * g.sun.w + night) * sky * sky * side;
-    var lamp = vec3(1.0, 0.86, 0.68) * block * block;
-    if on(FX_LAMP) {
-        // 离灯越远越红，近处偏黄白。
-        let b2 = block * block;
-        lamp = vec3(1.55, 0.95, 0.42) * vec3(b2, b2 * mix(1., block, 0.65), b2 * block);
-    }
-    return (sky_light + lamp + vec3(0.006, 0.007, 0.010)) * ao;
+    return (sky_light + lamp_colour(block) + vec3(0.006, 0.007, 0.010)) * ao;
 }
 
 // 阴影图坐标。沿法线推开一个纹素，避免自己挡自己。
@@ -231,8 +236,17 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = tile_color(i.uv, i.tile);
-    if tex.a < 0.5 { discard; }
-    let shown = encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz)));
+    let flame = is_flame(i.flags);
+    var lit: vec3<f32>;
+    if flame {
+        let f = flame_color(i.uv, i.tile, i.world);
+        if f.a <= 0. { discard; }
+        lit = to_linear(f.rgb) * (0.75 + 0.7 * f.a);
+    } else {
+        if tex.a < 0.5 { discard; }
+        lit = shade(i, tex);
+    }
+    let shown = encode(haze(tone(lit), hazy(i.world - g.eye_time.xyz)));
     // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。
     let glows = (i.flags & EMISSIVE) != 0u && on(FX_LAMP) && linear_output();
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);

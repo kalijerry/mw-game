@@ -4,8 +4,10 @@
 use super::data::climate_at;
 use crate::{FarmSite, Pos};
 use mw_genome::Climate;
-use mw_world::environment::{EnvironmentView, WeatherRegistry, WEATHER_WINDOW_MS};
+use mw_world::environment::{natural_span, EnvironmentView, WeatherRegistry};
 use mw_world::BlockPos;
+use mw_world::Precipitation;
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
@@ -113,31 +115,35 @@ impl FarmSite for SharedSite {
             (r.cur, u64::MAX)
         }
     }
-    fn raining(&self, at: u64) -> (bool, u64) {
+    fn raining(&self, pos: Pos, at: u64) -> (bool, u64) {
         let r = self.lock();
+        let block = block_of(pos);
+        let kind = precipitation_at(r.seed, i64::from(block.x), i64::from(block.z));
+        if kind.at_height(block.y) != Precipitation::Rain {
+            return (false, u64::MAX);
+        }
         r.view.as_ref().map_or((false, u64::MAX), |v| {
             rain_window(&r.weather, r.seed, v, at)
         })
     }
 }
 
-/// 天气边界归新窗口。帧起点的实际天气可能由指令设置，不能把它倒推到过去。
+/// 天气边界归新区间。帧起点的实际天气可能由指令或睡觉设置，不能把它倒推到过去。
+/// 返回 `at` 时是否足量降雨，以及这个结论仍有效的最后一毫秒。
 pub fn rain_window(
     reg: &WeatherRegistry,
     seed: i64,
     view: &EnvironmentView,
     at: u64,
 ) -> (bool, u64) {
-    let start = at / WEATHER_WINDOW_MS * WEATHER_WINDOW_MS;
-    let mut through = start.saturating_add(WEATHER_WINDOW_MS - 1);
-    if (start..=at).contains(&view.sim_ms) {
+    let span = natural_span(seed as u64, at);
+    let mut through = span.until_ms.saturating_sub(1).max(at);
+    if (span.from_ms..=at).contains(&view.sim_ms) {
         return (view.precipitation >= 50, through);
     }
     if at < view.sim_ms {
         through = through.min(view.sim_ms - 1);
     }
-    let wet = reg
-        .natural_at(seed as u64, at)
-        .is_some_and(|s| s.precipitation >= 50);
+    let wet = reg.get(span.id).is_some_and(|s| s.precipitation >= 50);
     (wet, through)
 }

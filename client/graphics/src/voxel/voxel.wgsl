@@ -18,6 +18,7 @@ struct Globals {
     // exact thousands of blocks from the world origin.
     eye_proj: mat4x4<f32>,
     inv_eye_proj: mat4x4<f32>,
+    held: vec4<f32>,  // xyz 手里亮着的东西，w 亮度 0..1
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
@@ -50,6 +51,8 @@ struct Out {
     @location(3) shade: f32,
     @location(4) dist: f32,
     @location(5) water: vec3<f32>,
+    @location(6) world: vec3<f32>,
+    @location(7) @interpolate(flat) flags: u32,
 }
 
 const FACE_SHADE = array<f32, 6>(0.78, 0.78, 1.0, 0.55, 0.66, 0.66);
@@ -138,6 +141,8 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     var o: Out;
     o.water = WATER_TONE[(i.a.w >> 6u) & 3u];
     o.clip = g.eye_proj * vec4(p - g.eye_time.xyz, 1.);
+    o.world = p;
+    o.flags = flags;
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     // Flag 8: sub-block model box, uv counted in 1/32 block steps.
     if ((i.a.w >> 2u) & 8u) != 0u { o.uv = o.uv / 32.; }
@@ -157,9 +162,11 @@ fn encode(c: vec3<f32>) -> vec4<f32> {
 }
 
 fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
-    let level = max(i.light.y, i.light.x * 0.92);
+    // 手里的光源离眼睛很近，用到眼睛的距离算。
+    let block = max(i.light.x, g.held.w - i.dist / 15.);
+    let level = max(i.light.y, block * 0.92);
     let lit = mix(0.07, 1., pow(level, 1.35));
-    let warm = vec3(1., 0.93, 0.82) * i.light.x + vec3(1.) * (1. - i.light.x);
+    let warm = vec3(1., 0.93, 0.82) * block + vec3(1.) * (1. - block);
     let colour = tex.rgb * lit * i.shade * mix(vec3(1.), warm, 0.5);
     let f = smoothstep(g.range.x, g.range.y, i.dist);
     return mix(colour, g.fog.rgb, f);
@@ -167,6 +174,11 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
 
 @fragment fn opaque(i: Out) -> @location(0) vec4<f32> {
     let tex = tile_color(i.uv, i.tile);
+    if is_flame(i.flags) {
+        let f = flame_color(i.uv, i.tile, i.world);
+        if f.a <= 0. { discard; }
+        return encode(mix(f.rgb, g.fog.rgb, smoothstep(g.range.x, g.range.y, i.dist)));
+    }
     if tex.a < 0.5 { discard; }
     return encode(shade(i, tex));
 }
