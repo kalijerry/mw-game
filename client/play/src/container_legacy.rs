@@ -154,11 +154,10 @@ mod tests {
             };
             // 砂床和它铸出的东西也是冻结之后新增的。
             const CASTING: &str = "casting_bed bronze_pick bronze_axe bronze_shovel bronze_bell";
-            // 信号电路的物品也是冻结之后新增的。
+            // 信号电路的物品和钓鱼三件也是冻结之后新增的。
             const SIGNAL: &str = "signal_wire signal_wire_blue signal_wire_green \
                 signal_wire_yellow lever button pressure_plate_wood signal_lamp signal_inverter \
                 signal_delay signal_gate signal_compare signal_latch";
-            // 钓鱼三件同样在旧表之外。
             const FISHING: [&str; 3] = ["fishing_rod", "raw_fish", "cooked_fish"];
             // 生态方块同样是冻结之后新增的。
             const BIOME: &str = "biome_surface_lavender biome_surface_blossom \
@@ -237,8 +236,9 @@ mod tests {
                     + 1
                     // 玄武岩粉（终局配方登记的新物品）。
                     + 1
-                    // 三档批量钻机。
+                    // 三档批量钻机；三档并行熔炉与机壳。
                     + 3
+                    + 4
                     + EXTRA
                     // 晶圆厂房：厂房方块 22 个，去掉旧洁净舱控制器 4 个与洁净室蓝图 1 个。
                     + 22
