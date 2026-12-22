@@ -12,7 +12,7 @@ use crate::pipeline::Output;
 use crate::targets;
 use crate::view::View;
 use glam::Vec3;
-use liquids::Liquids;
+pub(super) use liquids::Liquids;
 use mw_scene::voxel::submerged::Submerged;
 use pipelines::WaterPipelines;
 use planar::Planar;

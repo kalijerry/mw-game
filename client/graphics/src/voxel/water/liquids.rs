@@ -1,7 +1,7 @@
 //! 认出哪些贴图层是液体。
 use crate::voxel::chunk_table::Sheets;
 use crate::voxel::layers::LayerTable;
-use mw_scene::voxel::vertex::flags;
+use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::MeshPart;
 
 /// 见过的液体各用哪一层贴图。水的侧面没有标志，靠贴图认出来。
@@ -15,12 +15,17 @@ impl Default for Liquids {
 }
 
 impl Liquids {
-    /// 这块网格里有没有水、有没有别的半透明方块。与着色器里的 `wetness` 用同一套办法认。
+    /// 是不是水的顶点。与着色器里的 `wetness` 用同一套办法认。
+    pub fn is_wet(&self, v: &ChunkVertex, layers: &LayerTable) -> bool {
+        let liquid =
+            || v.flags & flags::LIQUID != 0 || self.0.contains(&u32::from(layers.layer(v.tile)));
+        v.flags & flags::EMISSIVE == 0 && liquid()
+    }
+
+    /// 这块网格里有没有水、有没有别的半透明方块。
     pub fn sort(&self, part: &MeshPart, layers: &LayerTable) -> Sheets {
         part.vertices.iter().fold(Sheets::default(), |seen, v| {
-            let wet = v.flags & flags::EMISSIVE == 0
-                && (v.flags & flags::LIQUID != 0
-                    || self.0.contains(&u32::from(layers.layer(v.tile))));
+            let wet = self.is_wet(v, layers);
             seen.or(Sheets { clear: !wet, wet })
         })
     }
