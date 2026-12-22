@@ -829,6 +829,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-crew"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-command",
+]
+
+[[package]]
 name = "mw-crops"
 version = "0.2.0"
 dependencies = [
@@ -1590,6 +1598,7 @@ version = "0.2.0"
 dependencies = [
  "mw-command",
  "mw-content",
+ "mw-crew",
  "mw-expedition",
  "mw-items",
  "mw-machine",
@@ -1660,6 +1669,8 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-ring",
+ "mw-space",
  "mw-world",
 ]
 

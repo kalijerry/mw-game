@@ -65,8 +65,7 @@ struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
-    /// 下一帧截图。
-    shot: bool,
+    shot: bool, // 下一帧截图
     /// 中键：下一帧选取准星对着的东西。
     pick: bool,
     using: bool,
@@ -133,6 +132,7 @@ impl Play {
         self.do_pick(&out);
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
+        self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
         view::upload(&mut self.gpu, &mut out);
