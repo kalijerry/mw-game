@@ -93,6 +93,8 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
+#[cfg(test)]
+mod game_edit_tests;
 mod game_interact;
 mod game_step;
 mod game_stream;
@@ -149,6 +151,7 @@ mod placement;
 #[cfg(feature = "factory")]
 mod plates;
 mod player_host;
+mod player_motion;
 mod player_record;
 mod pocket;
 mod pockets;

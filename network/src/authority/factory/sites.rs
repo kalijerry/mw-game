@@ -1,7 +1,7 @@
 //! 站点宿主的装配与天气通知。
 use super::FactoryHost;
 use mw_factory_host::{FactoryState, SiteBinding};
-use mw_world::Registry;
+use mw_world::{PrecipitationAt, Registry};
 
 /// 装配站点型玩法模块，与单机同一份汇总；装不上只记日志。
 pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
@@ -37,6 +37,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
         sites.watch_stock::<mw_packs::FarmManagerView>(mw_packs::FARM_MANAGER_ID);
         sites.watch_stock::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
+        sites.watch_fluid::<mw_packs::GreenhouseView>(mw_packs::GREENHOUSE_STATION_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
@@ -73,10 +74,8 @@ impl FactoryHost {
         self.state.structures.hall_cells(at, blocks)
     }
 
-    /// 报告当前是否下雨（集雨桶用）。
-    pub(in crate::authority) fn set_raining(&mut self, raining: bool) {
-        if let Some(sites) = &mut self.state.sites {
-            sites.set_raining(raining);
-        }
+    /// 报告当前天气：集雨桶和光伏按所在地区算。
+    pub(in crate::authority) fn report_weather(&mut self, raining: bool, at: PrecipitationAt) {
+        self.state.report_weather(raining, at);
     }
 }

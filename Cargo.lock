@@ -1824,6 +1824,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-portmap"
+version = "0.2.0"
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 dependencies = [
@@ -1887,6 +1891,20 @@ version = "0.2.0"
 dependencies = [
  "mw-rehearsal",
  "serde_json",
+]
+
+[[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
+]
+
+[[package]]
+name = "mw-relayd"
+version = "0.2.0"
+dependencies = [
+ "mw-relay",
 ]
 
 [[package]]

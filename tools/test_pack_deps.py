@@ -16,6 +16,8 @@ ALLOWED = {
     "pack_rigs_mill": {"pack_rig_kit", "pack_rigs_works"}, "pack_rigs_iron": {"pack_rig_kit", "pack_rigs_works"},
     "pack_rigs_steelworks": {"pack_rig_kit", "pack_rigs_works", "pack_rigs_iron"}, "pack_block_rigs": {"pack_rig_tiles"},
     "pack_rigs_package": {"pack_rig_kit", "pack_rigs_chip"},
+    "pack_rigs_refinery": {"pack_rig_kit", "pack_rigs_chip"},
+    "pack_rigs_oil": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_refinery"},
     "pack_rigs_bench": {"pack_rig_kit"}, "pack_rigs_shop": {"pack_rig_kit"}, "pack_rigs_heavy": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_works"},
     "pack_rigs_yard": {"pack_rig_kit"}, "pack_rigs_process": {"pack_rig_kit", "pack_rigs_yard"}, "pack_rigs_salvage": {"pack_rig_kit", "pack_rigs_process"},
     "pack_rigs_sorting": {"pack_rig_kit", "pack_rigs_chip", "pack_rigs_heavy", "pack_rigs_process", "pack_rigs_works", "pack_rigs_yard"},
@@ -87,7 +89,7 @@ ALLOWED = {
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
     "pack_plant_parts": {"pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"}, "pack_factory_shell": {"pack_canvas"},
-    "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
+    "pack_farm_blocks": {"pack_fixture_blocks", "pack_palette", "pack_plants"}, "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
     "pack_shell_blocks": {
         "pack_factory_shell",
         "pack_plant_parts",
@@ -213,7 +215,7 @@ ALLOWED = {
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette"},
 }
 for user in ("pack_manifest", "gen_default_pack"):
-    ALLOWED[user].add("pack_charge")
+    ALLOWED[user] |= {"pack_charge", "pack_farm_blocks"}
 
 
 class BoundaryTests(unittest.TestCase):

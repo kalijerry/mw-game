@@ -180,7 +180,7 @@ WIRING = {
         "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),
     "mw-network": ("network", {
-        "anyhow", "mw-accounts", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
+        "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
         "mw-voyage", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
@@ -189,8 +189,8 @@ WIRING = {
         "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
-        "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
+        "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
-        "tokio", "tokio-rustls", "webpki-roots",
+        "tokio", "tokio-rustls", "webpki-roots", "miniz_oxide",
     }),
 }
