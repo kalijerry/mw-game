@@ -35,8 +35,7 @@ pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
 pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
     let reach = radius_chunks as f32 * 16.;
     let near = [reach * 0.55, reach * 0.9];
-    #[cfg(feature = "lab")]
-    let near = crate::lab::fog(radius_chunks).unwrap_or(near);
+    let near = crate::far_view::fog(radius_chunks).unwrap_or(near);
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.fog = near;
     }
@@ -204,6 +203,10 @@ const LIQUID_DROP: f32 = 0.1;
 /// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
 #[derive(Default)]
 pub struct WeatherView {
+    /// 非空时天气钉在这一种上：自然换天气会把景观场景换没。
+    pub held: Option<&'static str>,
+    /// 只要雨天的云和湿气，不画雨丝（光影景观对比图的画法）。
+    pub dry: bool,
     now: Option<Weather>,
     cover: RainCover,
 }
@@ -230,7 +233,8 @@ impl WeatherView {
         }
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.sky_override = Some(SkyState::with_weather(&env, now));
-            voxels.set_rain(now.rain, &self.cover);
+            let rain = if self.dry { 0. } else { now.rain };
+            voxels.set_rain(rain, &self.cover);
         }
     }
 }

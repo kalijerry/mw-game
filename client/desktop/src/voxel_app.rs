@@ -40,6 +40,7 @@ mod shot;
 mod snapshot;
 mod status;
 mod title;
+mod trial;
 mod ui_actions;
 
 struct Play {
@@ -136,6 +137,7 @@ impl Play {
         self.tick_crew(dt);
         #[cfg(feature = "lab")]
         crate::lab::chunks(&out, &self.game);
+        crate::far_view::sync(&mut self.gpu, &self.game);
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
@@ -145,6 +147,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.hold_weather();
         self.weather
             .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
@@ -215,7 +218,8 @@ impl Play {
             self.export_gpu();
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
+        let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;
         if self
             .display

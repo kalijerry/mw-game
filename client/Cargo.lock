@@ -1897,12 +1897,12 @@ dependencies = [
  "mw-crashdump",
  "mw-crew",
  "mw-graphics",
+ "mw-horizon",
  "mw-hudlayout",
  "mw-items",
  "mw-keymap",
  "mw-lab",
  "mw-lab-framegen",
- "mw-lab-horizon",
  "mw-lab-occlusion",
  "mw-lab-radiance",
  "mw-machine-ui",
@@ -1921,6 +1921,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
+ "mw-trials",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -2024,6 +2025,7 @@ dependencies = [
  "mw-save",
  "mw-space-store",
  "mw-vehicle",
+ "mw-vehicle-plan",
  "mw-world",
 ]
 
@@ -2081,6 +2083,16 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-horizon"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "glam 0.29.3",
+ "mw-graphics",
+ "wgpu",
 ]
 
 [[package]]
@@ -2151,16 +2163,6 @@ dependencies = [
  "mw-graphics",
  "mw-scene",
  "png",
- "wgpu",
-]
-
-[[package]]
-name = "mw-lab-horizon"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "glam 0.29.3",
- "mw-graphics",
  "wgpu",
 ]
 
@@ -2314,6 +2316,7 @@ version = "0.2.0"
 dependencies = [
  "mw-culture",
  "mw-genome",
+ "mw-husbandry",
  "mw-runtime",
 ]
 
@@ -2409,6 +2412,15 @@ dependencies = [
  "mw-runtime",
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-mod-gear"
+version = "0.2.0"
+dependencies = [
+ "mw-gear",
+ "mw-runtime",
+ "mw-wear",
 ]
 
 [[package]]
@@ -2589,6 +2601,7 @@ name = "mw-net"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-items",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2658,6 +2671,7 @@ dependencies = [
  "mw-telemetry",
  "mw-transport",
  "mw-vault-host",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-wire",
  "mw-world",
@@ -2707,9 +2721,11 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-economy",
  "mw-mod-endgame",
+ "mw-mod-endgame-site",
  "mw-mod-expedition",
  "mw-mod-farm",
  "mw-mod-fluidfield",
+ "mw-mod-gear",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -2818,6 +2834,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-host",
  "mw-vault-site",
+ "mw-vehicle-plan",
  "mw-village",
  "mw-vitals",
  "mw-world",
@@ -3077,6 +3094,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-trials"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-play",
+ "mw-scene",
+ "mw-showcase",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
@@ -3146,6 +3176,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-vehicle-plan"
+version = "0.2.0"
+
+[[package]]
 name = "mw-village"
 version = "0.2.0"
 dependencies = [
@@ -3156,6 +3190,14 @@ dependencies = [
 [[package]]
 name = "mw-vitals"
 version = "0.2.0"
+
+[[package]]
+name = "mw-wear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mw-wire"
