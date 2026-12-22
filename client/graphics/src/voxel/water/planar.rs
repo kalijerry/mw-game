@@ -209,7 +209,7 @@ impl VoxelRenderer {
         for (k, image) in water.planar.used() {
             let more = cubes.map(|draw| move |pass: &mut RenderPass<'_>| draw(pass, k));
             let more = more.as_ref().map(|f| f as &dyn Fn(&mut RenderPass<'_>));
-            image.paint(self, encoder, [solid, parts, light], &shadow.group, more);
+            image.paint(self, encoder, [solid, parts, light], shadow, more);
         }
         if let Some(t) = timer {
             t.mark(encoder, "planar");

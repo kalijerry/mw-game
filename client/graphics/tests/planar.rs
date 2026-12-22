@@ -69,6 +69,7 @@ fn things_outside_the_picture_show_in_the_water() {
             revision: 1,
             opaque: sheet(1., 0),
             translucent: sheet(1.5, flags::LIQUID),
+            lamps: Vec::new(),
         }],
     );
     let cube = |y: f32, z: f32, size: f32| Cube {

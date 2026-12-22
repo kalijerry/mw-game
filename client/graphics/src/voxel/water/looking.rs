@@ -4,6 +4,7 @@ use crate::view::{Lens, Rays};
 use crate::voxel::deferred::Geometry;
 use crate::voxel::gpu_buf::GrowBuffer;
 use crate::voxel::select::{Change, Selection};
+use crate::voxel::shadow::Shadow;
 use crate::voxel::{batch, indirect_buffer, Globals, VoxelRenderer};
 use glam::{Mat4, Vec2, Vec3};
 use wgpu::*;
@@ -138,7 +139,7 @@ impl Looking {
         v: &VoxelRenderer,
         encoder: &mut CommandEncoder,
         [solid, parts, light]: [&RenderPipeline; 3],
-        shadow: &BindGroup,
+        shadow: &Shadow,
         cubes: Option<&dyn Fn(&mut RenderPass<'_>)>,
     ) {
         let depth = |ops| {
@@ -180,7 +181,10 @@ impl Looking {
         pass.set_pipeline(light);
         pass.set_bind_group(0, &self.group, &[]);
         pass.set_bind_group(1, &self.geometry.group, &[]);
-        pass.set_bind_group(3, shadow, &[]);
+        if let Some(lamps) = &shadow.lamps {
+            pass.set_bind_group(2, &lamps.group, &[]);
+        }
+        pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
         drop(pass);
         let Some(cubes) = cubes else { return };
