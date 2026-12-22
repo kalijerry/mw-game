@@ -29,7 +29,7 @@ fn surface_of(i: In, world: vec3<f32>) -> Solid {
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);
-    o.normal = NORMALS[i.a.x];
+    o.normal = normal_of(i.a.x);
     let block = select(f32(i.l.z) / 255., 1., (flags & EMISSIVE) != 0u);
     o.light = vec3(f32(i.l.w) / 255., block, AO[i.a.w & 3u]);
     o.flags = flags;
@@ -118,7 +118,7 @@ const ROOT_SHADE = 0.42;
     // 相机的整格和零头分开算，走到几十万格外水面也不碎。
     let eye = floor(g.eye_time.xz);
     let spot = Spot(vec2<i32>(eye), i.at.xz + (g.eye_time.xz - eye));
-    let wet = wetness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), deep);
+    let wet = dampness(spot, i.light.x, f32(i.face == 2u && !slant && !sways), deep);
     let pool = clamp(wet * 2. - 1., 0., 1.);
     if pool > 0. {
         // 积水把凹凸填平，只剩水面自己的波纹。
@@ -154,7 +154,7 @@ const ROOT_SHADE = 0.42;
 
 // 雨后有多湿：0 干，0.5 湿透，再往上是积水，1 时完全是水面。露天才湿，屋檐下和洞里是干的。
 // 水先积在缝里（`deep` 是凹下去多少格），再漫上来。
-fn wetness(p: Spot, sky: f32, top: f32, deep: f32) -> f32 {
+fn dampness(p: Spot, sky: f32, top: f32, deep: f32) -> f32 {
     let wet = g.far.w * smoothstep(0.93, 0.99, sky);
     if wet <= 0. { return 0.; }
     // 积水连成片，边缘由两层大小不同的起伏决定，越湿漫得越开。
