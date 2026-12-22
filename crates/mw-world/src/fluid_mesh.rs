@@ -40,6 +40,27 @@ fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) 
     sum / n.max(1) as f32
 }
 
+/// 顶面在 (cx, cz) 角往哪边流：x、z 两个方向每格低下去多少。共用这个角的格子算出来都一样，
+/// 流向因此连续。没有同类流体的格子不算，静水为零。
+fn corner_flow(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) -> [f32; 2] {
+    let home = pos.chunk();
+    let height = |dx: i32, dz: i32| {
+        let p = pos.offset([cx - 1 + dx, 0, cz - 1 + dz]);
+        let level = same(s, p, home, info.kind)?.level;
+        // 上面有水落下来的是水柱，整格高。上面是静水的不算，否则玻璃压着的水池也会流。
+        let full =
+            same(s, p.offset([0, 1, 0]), home, info.kind).is_some_and(|above| !above.is_source());
+        Some(if full { 1. } else { level_height(level) })
+    };
+    let side = |a: Option<f32>, b: Option<f32>| match (a, b) {
+        (Some(a), Some(b)) => Some((a + b) / 2.),
+        (a, b) => a.or(b),
+    };
+    let [[a, b], [c, d]] = [0, 1].map(|dz| [0, 1].map(|dx| height(dx, dz)));
+    let fall = |from: Option<f32>, to: Option<f32>| from.zip(to).map_or(0., |(f, t)| f - t);
+    [fall(side(a, c), side(b, d)), fall(side(a, b), side(c, d))]
+}
+
 pub(crate) fn mesh_cell(
     s: &Sampler,
     pos: BlockPos,
@@ -101,14 +122,11 @@ pub(crate) fn mesh_cell(
                     local[1] as f32 + top,
                     (local[2] + c[2]) as f32,
                 ],
-                uv: [
-                    du as f32,
-                    if face == Face::PosY || face == Face::NegY {
-                        dv as f32
-                    } else {
-                        top
-                    },
-                ],
+                uv: match face {
+                    Face::PosY => corner_flow(s, pos, info, c[0], c[2]),
+                    Face::NegY => [du as f32, dv as f32],
+                    _ => [du as f32, top],
+                },
                 face: fi as u8,
                 texture: kind.texture,
                 ao: 0,

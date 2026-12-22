@@ -76,6 +76,10 @@ pub mod flags {
     }
 }
 
+/// The steepest water surface a vertex can carry, in blocks per block. The top
+/// water shader has the same number.
+pub const STEEPEST: f32 = 0.5;
+
 /// Steps per block of `u`/`v` when [`flags::FINE_UV`] is set.
 pub const FINE_UV_STEPS: f32 = 32.;
 
@@ -91,6 +95,8 @@ pub struct ChunkVertex {
     /// Texture coordinate in blocks, origin at the upper left of the face as
     /// seen from outside. A quad covering several blocks counts up, and the
     /// backend samples with repeat addressing so every block shows one tile.
+    /// On a water surface the two are signed and say how steeply it drops along
+    /// +X and +Z, 127 being [`STEEPEST`]; its texture follows the position.
     pub u: u8,
     pub v: u8,
     /// Resident texture slot; the renderer maps it to an array layer on upload.

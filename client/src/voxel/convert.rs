@@ -6,7 +6,7 @@
 //! [`RawVertex`] lives in the client session layer, so this crate stays free
 //! of world types.
 use crate::voxel::mesh::MeshPart;
-use crate::voxel::vertex::{flags, ChunkVertex, FINE_UV_STEPS};
+use crate::voxel::vertex::{flags, ChunkVertex, FINE_UV_STEPS, STEEPEST};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RawVertex {
@@ -20,6 +20,7 @@ pub struct RawVertex {
     pub flags: u8,
     /// Texture coordinates over the whole tile, read only for
     /// [`flags::CARD`] quads; all others derive theirs from the position.
+    /// On a water surface: how far it drops per block along +X and +Z.
     pub uv: [f32; 2],
 }
 
@@ -49,6 +50,11 @@ fn card_vertex(v: &RawVertex) -> ChunkVertex {
         ao: v.ao.min(3),
         flags: v.flags | flags::FINE_UV,
     }
+}
+
+/// A drop of `drop` blocks per block as a signed byte, full at [`STEEPEST`].
+fn flow_step(drop: f32) -> u8 {
+    (drop / STEEPEST * 127.).round().clamp(-127., 127.) as i8 as u8
 }
 
 /// The cover level from which on a grass card is drawn, 1 to 3. Tall plants are
@@ -105,13 +111,22 @@ pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
                 0
             }
         };
+        let flows = quad[0].flags & (flags::LIQUID | flags::EMISSIVE) == flags::LIQUID;
         let extra = if fine { flags::FINE_UV } else { 0 };
         for v in quad {
+            let [u, v_down] = if flows {
+                v.uv.map(flow_step)
+            } else {
+                [
+                    coord(v, u_axis, u_sign, min_u),
+                    coord(v, v_axis, v_sign, min_v),
+                ]
+            };
             out.push(ChunkVertex {
                 pos: v.pos,
                 normal: v.face,
-                u: coord(v, u_axis, u_sign, min_u),
-                v: coord(v, v_axis, v_sign, min_v),
+                u,
+                v: v_down,
                 tile: v.texture,
                 block_light: v.block_light,
                 sky_light: v.sky_light,
@@ -198,6 +213,20 @@ mod tests {
             (7, 3, 200, 5, 1, 5)
         );
         assert!(part.is_valid());
+    }
+
+    #[test]
+    fn a_water_surface_carries_its_flow_instead_of_texture_corners() {
+        let mut q = quad(2, [[0., 1., 0.], [0., 1., 1.], [1., 1., 1.], [1., 1., 0.]]);
+        for v in &mut q {
+            (v.flags, v.uv) = (flags::LIQUID, [STEEPEST, -9.]);
+        }
+        assert_eq!(uvs(&to_part(&q, &[]))[0], [127, -127i8 as u8]);
+        q.iter_mut().for_each(|v| v.uv = [0.; 2]);
+        assert!(uvs(&to_part(&q, &[])).iter().all(|uv| *uv == [0, 0]));
+        // Lava keeps its texture corners.
+        q.iter_mut().for_each(|v| v.flags |= flags::EMISSIVE);
+        assert_eq!(uvs(&to_part(&q, &[]))[2], [1, 1]);
     }
 
     #[test]
