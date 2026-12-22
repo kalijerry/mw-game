@@ -1,9 +1,11 @@
 // 体积光（光柱）：半分辨率沿视线步进高档阴影图，再按深度放大、加法叠到场景上。
-// 调浓度和颜色只改下面三个常量与 `tint`。
+// 调浓度和颜色只改下面几个常量。
 // 场景深度是多重采样时，`scene_depth` 那一行换成多重采样类型（见 shafts.rs）。
 const STEPS = 14;
 const STRENGTH = 0.011;
-const COLOUR = vec3<f32>(1.0, 0.9, 0.7);
+// 白天淡金，晨昏偏橙。
+const DAY = vec3<f32>(1.0, 0.9, 0.7);
+const DUSK = vec3<f32>(1.0, 0.62, 0.34);
 // 天空与没有东西的像素记成这么远，放大时不会和近处混在一起。
 const NOWHERE = 10000.0;
 
@@ -91,9 +93,10 @@ fn sunlit(p: vec3<f32>) -> f32 {
             weight += w;
         }
     }
-    // 雾里的光柱跟着地表一起淡掉，雾尽头之外没有。
-    let f = smoothstep(g.range.x, g.range.y, d);
-    let c = COLOUR * (sum / weight) * (1. - f * f * (3. - 2. * f));
+    // 雾和薄霭里的光柱跟着地表一起淡掉（与 surface.wgsl 的 `haze` 同一条曲线），
+    // 雾尽头之外没有，远处地形不会被剪出白边。
+    let faded = max(smoothstep(g.range.x, g.range.y, d), 0.22 * smoothstep(0.15, 1., d / g.range.y));
+    let c = mix(DAY, DUSK, g.zenith.w) * (sum / weight) * (1. - faded);
     let v = clamp(c, vec3(0.), vec3(1.));
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 0.);
 }

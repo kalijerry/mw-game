@@ -1,7 +1,7 @@
 //! 高档光影的光柱：主通道之后在半分辨率步进一次阴影图，再按场景深度放大叠回画面。
 //! 读场景深度和区块渲染器的阴影图，写进场景颜色；不改区块着色器。
-use crate::targets::{texture, Image};
 use crate::pipeline::Output;
+use crate::targets::{texture, Image};
 use wgpu::*;
 
 /// 半分辨率结果：亮度和到视点的距离。
@@ -75,7 +75,13 @@ impl Shafts {
                 format: HALF,
                 samples: 1,
             };
-            let t = texture(device, "shafts", size, single, TextureUsages::TEXTURE_BINDING);
+            let t = texture(
+                device,
+                "shafts",
+                size,
+                single,
+                TextureUsages::TEXTURE_BINDING,
+            );
             let view = t.create_view(&Default::default());
             self.half = Some((size, Image { texture: t, view }));
         }
@@ -90,10 +96,7 @@ impl Shafts {
             })
         };
         let entry = |binding, resource| BindGroupEntry { binding, resource };
-        let globals = group(
-            &p.globals,
-            &[entry(0, source.globals.as_entire_binding())],
-        );
+        let globals = group(&p.globals, &[entry(0, source.globals.as_entire_binding())]);
         let march = group(
             &p.march_inputs,
             &[
@@ -178,7 +181,10 @@ fn build(device: &Device, format: TextureFormat, samples: u32) -> Pipelines {
     ]);
     let add_inputs = layout(&[
         depth,
-        entry(3, sampled(TextureSampleType::Float { filterable: false }, false)),
+        entry(
+            3,
+            sampled(TextureSampleType::Float { filterable: false }, false),
+        ),
     ]);
     let make = |inputs, fs, format: TextureFormat, blend| {
         let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
