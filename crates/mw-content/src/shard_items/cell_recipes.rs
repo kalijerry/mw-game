@@ -7,9 +7,9 @@ use serde_json::{json, Value};
 
 use super::balance::PROVISIONAL_PREFIX;
 
-/// 工时（毫秒）与能耗。
+/// 工时（毫秒）与能耗；一档压碎机固定每秒 20，所以是 80。
 const TIME_MS: u64 = 4000;
-const ENERGY: u64 = 120;
+const ENERGY: u64 = 80;
 
 /// 编号后缀、工位、产物与件数、配料。
 type Row = (
@@ -20,11 +20,36 @@ type Row = (
 );
 
 const ROWS: [Row; 6] = [
-    ("lithium_salt", "centrifuge_t2", ("lithium_salt", 1), &[("clay", 4)]),
-    ("graphite_coke", "crusher", ("graphite_powder", 2), &[("coke", 1)]),
-    ("graphite_coal", "assembler", ("graphite_powder", 1), &[("powder_coal", 4)]),
-    ("separator_plastic", "assembler", ("separator_film", 4), &[("plate_plastic", 1)]),
-    ("separator_cloth", "assembler", ("separator_film", 1), &[("cloth", 2)]),
+    (
+        "lithium_salt",
+        "centrifuge_t2",
+        ("lithium_salt", 1),
+        &[("clay", 4)],
+    ),
+    (
+        "graphite_coke",
+        "crusher",
+        ("graphite_powder", 2),
+        &[("coke", 1)],
+    ),
+    (
+        "graphite_coal",
+        "assembler",
+        ("graphite_powder", 1),
+        &[("powder_coal", 4)],
+    ),
+    (
+        "separator_plastic",
+        "assembler",
+        ("separator_film", 4),
+        &[("plate_plastic", 1)],
+    ),
+    (
+        "separator_cloth",
+        "assembler",
+        ("separator_film", 1),
+        &[("cloth", 2)],
+    ),
     (
         "cabinet_from_packs",
         "assembler",

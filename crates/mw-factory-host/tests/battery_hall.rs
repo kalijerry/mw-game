@@ -58,7 +58,10 @@ fn stock(hall: &mut Hall) {
     }
     let naphtha = hall.state.industry.shop.fluid_id("naphtha").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(naphtha, 400);
-    assert_eq!(hall.state.industry.with_machine(SOLVENT, fill), Some(Ok(400)));
+    assert_eq!(
+        hall.state.industry.with_machine(SOLVENT, fill),
+        Some(Ok(400))
+    );
 }
 
 /// 4 镍粉、2 锂盐、4 石墨粉搅 2 批成 8 浆料；涂 2 批成 4 极卷，用铝板铜板各 2；
@@ -75,7 +78,11 @@ fn raw_materials_become_battery_packs() {
     hall.put(BlockPos::new(5, 6, 5), "plant_exhaust");
     hall.run(20_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.busy, view.stall), (0, Some(Stall::Conditions)), "{view:?}");
+    assert_eq!(
+        (view.busy, view.stall),
+        (0, Some(Stall::Conditions)),
+        "{view:?}"
+    );
 
     for x in [7, 9, 11] {
         hall.put(BlockPos::new(x, 6, 5), "plant_filter_t1");
