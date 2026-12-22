@@ -1,11 +1,12 @@
 //! 主通道。装了剔除器时拆成两个渲染通道，中间让它读第一遍的深度；否则只有一个。
 use crate::effect::{FrameInputs, SceneInputs};
-use crate::geometry::Batch;
+use crate::geometry::{Batch, Lit};
 use crate::pipeline::{depth_attachment, Output, PassSet, Passes};
 use crate::targets::Targets;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
 use crate::{Frame, Renderer};
+use bytemuck::bytes_of;
 use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
 
@@ -31,8 +32,15 @@ impl Renderer {
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
+            v.paint_heavens(&s.device, encoder);
+            if let Some(day) = v.daylight() {
+                let lit = Lit::by_day(day);
+                s.queue
+                    .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
+            }
             v.draw_shadow(encoder, s.timer.as_ref());
             v.draw_clouds(&s.device, encoder, images.render);
+            v.draw_shade(encoder);
             if let Some(t) = &s.timer {
                 t.mark(encoder, "clouds");
             }
@@ -61,7 +69,8 @@ impl Renderer {
         }
         let shafts = voxels.and_then(|v| v.shaft_source());
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
-        let keep_depth = wide || shafts.is_some() || !self.effects.is_empty();
+        let misty = voxels.is_some_and(|v| v.caps().deferred);
+        let keep_depth = wide || misty || shafts.is_some() || !self.effects.is_empty();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
             let input = v.cull_frame(view.raster, frame.eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
@@ -167,6 +176,12 @@ impl Renderer {
         drop(pass);
         if let Some(v) = voxels {
             v.resolve_sky(encoder);
+        }
+        if let Some(v) = deferred {
+            v.draw_mist(encoder, single);
+        }
+        if let (Some(t), true) = (timer, deferred.is_some()) {
+            t.mark(encoder, "air");
         }
         for (name, effect) in &mut self.effects {
             let inputs = SceneInputs {
