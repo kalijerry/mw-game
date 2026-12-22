@@ -3,12 +3,13 @@ mod chain;
 mod codec;
 mod crowd;
 mod entity;
+mod loading;
 mod shape;
 
 use crate::cell::{BlastRead, Cell, CellKind, ChunkCells};
 use crate::page::local;
 use crate::{BlastState, Blown, Pos, STEP_MS};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const DIRT: Cell = Cell::new(14, CellKind::Breakable);
 const STONE: Cell = Cell::new(22, CellKind::Breakable);
@@ -17,6 +18,8 @@ const STONE: Cell = Cell::new(22, CellKind::Breakable);
 struct Land {
     half: i32,
     over: BTreeMap<Pos, Cell>,
+    /// 暂时没加载的区块。
+    away: BTreeSet<Pos>,
 }
 
 impl Land {
@@ -24,6 +27,7 @@ impl Land {
         Self {
             half,
             over: BTreeMap::new(),
+            away: BTreeSet::new(),
         }
     }
 
@@ -33,7 +37,10 @@ impl Land {
 
     fn write(&mut self, blown: &Blown) {
         for &p in blown.fired.iter().chain(&blown.broken) {
-            self.over.insert(p, Cell::AIR);
+            // 没加载的地方写不进去。
+            if self.cell(p).is_some() {
+                self.over.insert(p, Cell::AIR);
+            }
         }
     }
 
@@ -48,11 +55,17 @@ impl Land {
         all
     }
 
+    /// 再往前推进 `ms` 毫秒。
+    fn tick(&mut self, s: &mut BlastState, ms: u64) -> Blown {
+        let now = s.now_ms() + ms;
+        self.step(s, now)
+    }
+
     /// 推进到全部炸完，返回炸掉的格子数、起爆数和用掉的步数。
     fn run(&mut self, s: &mut BlastState, ms: u64) -> (usize, usize, u32) {
         let (mut broken, mut fired, mut calls) = (0, 0, 0);
         while !s.is_idle() {
-            let out = self.step(s, s.now_ms() + ms);
+            let out = self.tick(s, ms);
             broken += out.broken.len();
             fired += out.fired.len();
             calls += 1;
@@ -65,6 +78,9 @@ impl Land {
 impl BlastRead for Land {
     fn cell(&self, p: Pos) -> Option<Cell> {
         if p.iter().any(|v| *v < -self.half || *v >= self.half) {
+            return None;
+        }
+        if self.away.contains(&p.map(|v| v >> 4)) {
             return None;
         }
         let ground = if p[1] < 0 { STONE } else { Cell::AIR };

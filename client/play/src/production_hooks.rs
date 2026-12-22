@@ -46,16 +46,11 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
-        let broken = f.physics(&mut p.actions.terrain, f.terrain_events, t);
+        // 爆炸与物理轮流推进，炸开的格子下一帧以方块事件回到其他各域。
+        let (broken, blown) = f.physics(&mut p.actions.terrain, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
-        !f.events.is_empty()
-    }));
-    // 爆炸接在物理后面：这一帧炸开的格子下一帧以方块事件回到各域。
-    hooks.push(Hook(mw_mod_blast::BLAST_ID, PreSim, |_, f, t| {
-        let blown = f.blast(t);
-        f.times.lap("blast");
-        blown
+        blown || !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
         let world = f.streamer.world();
@@ -81,12 +76,20 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         let factory = p.factory.as_mut();
         vault.tick_orders(factory, world, &p.base.items, t.to - t.from);
         f.times.lap("orders");
+        let items = p.base.items.clone();
+        let mut local = crate::hopper::Local {
+            base: &mut p.base,
+            world,
+            registry: f.registry,
+        };
+        let moved = vault.tick_ports(&mut local, &items, t.to - t.from);
+        f.times.lap("ports");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
-            return false;
+            return moved;
         };
         let notice = f.disk_round(vault, &mut s, f.action, f.target, f.pressed);
-        let changed = notice.is_some();
+        let changed = moved || notice.is_some();
         f.notices.extend(notice);
         f.survival = Some(s);
         f.times.lap("disks");

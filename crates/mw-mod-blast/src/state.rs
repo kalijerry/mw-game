@@ -2,11 +2,21 @@
 
 use crate::cell::{BlastRead, Cell, CellKind, ChunkCells};
 use crate::crowd::{neighbours, strength};
+use crate::hold::Hold;
 use crate::page::index;
 use crate::wave::Wave;
-use crate::{Pos, CELLS_PER_STEP, CHAIN_FUSE_MS, CHARGES_PER_STEP, MAX_STEPS, STEP_MS};
+use crate::{
+    Pos, CELLS_PER_STEP, CHAIN_FUSE_MS, CHARGES_PER_STEP, MAX_FUSE_MS, MAX_STEPS, STEP_MS,
+};
 use mw_world::CHUNK_VOLUME;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// 炸药所在的区块没加载时，隔这么多步再看一次。
+const RETRY_STEPS: u64 = 10;
+/// 每步至多查看的到期引信条数，多数引信作废时也不会一步查完全部。
+const LOOKS_PER_STEP: usize = 4 * CHARGES_PER_STEP;
+/// 每步至多为起爆新铺开的区块数。铺一个区块要抄下整区块的格子，散得很开的炸药分几步起爆。
+const FRESH_CHUNKS_PER_STEP: usize = 256;
 
 /// 一步的产出。宿主按当下的方块核对后写进世界。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -65,23 +75,6 @@ impl BlastRead for Fresh<'_> {
     }
 }
 
-/// 一个实体对冲击波的感受进度，由宿主替每个实体保管，不必存档。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Exposure {
-    wave: u64,
-    seen: u16,
-    felt: u16,
-}
-
-/// 实体挨到的一下。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Hit {
-    /// 这一下比同一片波此前最重的一下多出来的强度。
-    pub force: u16,
-    /// 被推开的方向：从强处指向弱处，未归一化。
-    pub push: [i32; 3],
-}
-
 /// 爆炸域状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BlastState {
@@ -93,8 +86,10 @@ pub struct BlastState {
     pub(crate) due: BTreeSet<(u64, Pos)>,
     pub(crate) waves: u64,
     pub(crate) wave: Option<Wave>,
-    /// 本次推进里传完的波，留到下一次推进，供宿主结算伤害。不存档。
+    /// 上次结算伤害以来传完的波，见 [`Self::close_round`]。不存档。
     pub(crate) faded: Vec<Wave>,
+    /// 等区块载入的进度，见 `hold.rs`。不存档。
+    pub(crate) hold: Hold,
 }
 
 impl BlastState {
@@ -114,7 +109,11 @@ impl BlastState {
             return;
         }
         self.now_ms = now_ms;
-        let gap = steps.saturating_sub(self.steps);
+        self.delay(steps.saturating_sub(self.steps));
+    }
+
+    /// 时钟往前走 `gap` 步而什么都不发生，引信跟着顺延。
+    pub(crate) fn delay(&mut self, gap: u64) {
         self.steps += gap;
         if gap > 0 {
             self.lit.values_mut().for_each(|t| *t += gap);
@@ -147,9 +146,10 @@ impl BlastState {
     /// 不是炸药的位置忽略；已经点着的保留较早的到期时刻，重复点燃没有副作用。
     pub fn ignite(&mut self, view: &dyn BlastRead, sites: &[Pos], fuse_ms: u64) -> usize {
         let before = self.lit.len();
+        let fuse = fuse_ms.min(MAX_FUSE_MS).div_ceil(STEP_MS).max(1);
         for &p in sites {
             if view.cell(p).is_some_and(|c| c.kind == CellKind::Charge) {
-                self.light(p, self.steps + fuse_ms.div_ceil(STEP_MS).max(1));
+                self.light(p, self.steps + fuse);
             }
         }
         self.lit.len() - before
@@ -169,10 +169,14 @@ impl BlastState {
 
     /// 推进到 `now_ms`，一次至多 [`MAX_STEPS`] 步，欠下的留给下一次。
     /// 每个有动静的步各给一份，次序就是先后，宿主按步结算才与推进的切法无关。
+    ///
+    /// 波经过的区块没加载时整个停下来等，见 `hold.rs`。
     pub fn advance(&mut self, view: &dyn BlastRead, now_ms: u64) -> Vec<Blown> {
         self.now_ms = self.now_ms.max(now_ms);
         let mut out = Vec::new();
-        self.faded.clear();
+        if self.waiting(view) {
+            return out;
+        }
         let mut fresh = Fresh {
             view,
             gone: BTreeMap::new(),
@@ -218,6 +222,7 @@ impl BlastState {
         };
         let reached = wave.spread(view, CELLS_PER_STEP);
         out.broken = reached.broken;
+        wave.drain();
         let at = self.steps + CHAIN_FUSE_MS / STEP_MS;
         for p in reached.charges {
             self.light(p, at);
@@ -225,58 +230,41 @@ impl BlastState {
         out
     }
 
-    /// 取出到期的炸药。引信烧着时被挖走或换掉的不算。
+    /// 取出到期的炸药。引信烧着时被挖走或换掉的不算；所在区块没加载的留着，过一会儿再看。
     fn expired(&mut self, view: &dyn BlastRead) -> Vec<Pos> {
         let mut sites = Vec::new();
-        while let Some(&(at, p)) = self.due.first() {
-            if at > self.steps || sites.len() >= CHARGES_PER_STEP {
+        if self.wave.as_ref().is_some_and(Wave::is_full) {
+            return sites;
+        }
+        let mut fresh = BTreeSet::new();
+        for _ in 0..LOOKS_PER_STEP {
+            let Some(&(at, p)) = self.due.first() else {
+                break;
+            };
+            if at > self.steps
+                || sites.len() >= CHARGES_PER_STEP
+                || fresh.len() >= FRESH_CHUNKS_PER_STEP
+            {
                 break;
             }
             self.due.pop_first();
+            let cell = view.cell(p);
+            if cell.is_none() {
+                let later = self.steps + RETRY_STEPS;
+                self.lit.insert(p, later);
+                self.due.insert((later, p));
+                continue;
+            }
             self.lit.remove(&p);
-            let charge = view.cell(p).is_some_and(|c| c.kind == CellKind::Charge);
-            if charge {
+            if cell.is_some_and(|c| c.kind == CellKind::Charge) {
+                let chunk = p.map(|v| v >> 4);
+                if !self.wave.as_ref().is_some_and(|w| w.covers(chunk)) {
+                    fresh.insert(chunk);
+                }
                 sites.push(p);
             }
         }
         sites.sort_unstable();
         sites
-    }
-
-    /// 实体在 `pos` 是否又挨了一下。每次推进后对每个实体调用一次。
-    ///
-    /// 只算上次查看以来波新到达的格子，事后走进弹坑不会受伤；
-    /// 同一片波里更强的后续只补差额，不会把每一小步都算成一次完整伤害。
-    pub fn expose(&self, entity: &mut Exposure, pos: Pos) -> Option<Hit> {
-        let hits = self.faded.iter().chain(&self.wave);
-        hits.filter_map(|wave| wave.strike(entity, pos))
-            .max_by_key(|hit| hit.force)
-    }
-}
-
-impl Wave {
-    fn strike(&self, entity: &mut Exposure, pos: Pos) -> Option<Hit> {
-        if entity.wave != self.id {
-            *entity = Exposure {
-                wave: self.id,
-                ..Exposure::default()
-            };
-        }
-        let since = std::mem::replace(&mut entity.seen, self.age + 1);
-        let (best, when) = self.felt(pos)?;
-        if when < since || best <= entity.felt {
-            return None;
-        }
-        let force = best - std::mem::replace(&mut entity.felt, best);
-        let level = |d: [i32; 3]| {
-            let p = [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]];
-            self.felt(p).map_or(0, |f| i32::from(f.0))
-        };
-        let push = [
-            level([-1, 0, 0]) - level([1, 0, 0]),
-            level([0, -1, 0]) - level([0, 1, 0]),
-            level([0, 0, -1]) - level([0, 0, 1]),
-        ];
-        Some(Hit { force, push })
     }
 }

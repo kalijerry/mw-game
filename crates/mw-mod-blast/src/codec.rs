@@ -9,12 +9,17 @@
 use crate::cell::{Cell, CellKind};
 use crate::page::{Page, ABSENT};
 use crate::wave::{Wave, LEVELS};
-use crate::{BlastState, Pos, STEP_MS};
+use crate::{BlastState, Pos, MAX_FUSE_MS, MAX_PAGES, STEP_MS};
 use mw_runtime::{Reader, Writer};
 use mw_world::CHUNK_VOLUME;
 
 /// 状态域版本号。
 pub const STATE_VERSION: u32 = 1;
+
+/// 时钟与波序号的上限，留足余量，读回后怎么累加都不溢出。
+const MAX_CLOCK: u64 = u64::MAX >> 8;
+/// 区块坐标的绝对值上限；方块坐标按它的十六倍算，加减相邻格不溢出。
+const MAX_CHUNK: i32 = 1 << 26;
 
 fn put(w: &mut Writer, p: Pos) {
     w.i32(p[0]).i32(p[1]).i32(p[2]);
@@ -22,6 +27,15 @@ fn put(w: &mut Writer, p: Pos) {
 
 fn get(r: &mut Reader) -> Result<Pos, String> {
     Ok([r.i32()?, r.i32()?, r.i32()?])
+}
+
+/// 读一个坐标，绝对值不得超过 `limit`。
+fn get_within(r: &mut Reader, limit: i32) -> Result<Pos, String> {
+    let p = get(r)?;
+    if p.iter().any(|v| !(-limit..limit).contains(v)) {
+        return Err("爆炸存档坐标越界".into());
+    }
+    Ok(p)
 }
 
 fn put_runs(w: &mut Writer, values: impl Iterator<Item = u16>) {
@@ -106,8 +120,14 @@ fn put_wave(w: &mut Writer, wave: &Wave) {
 fn get_wave(r: &mut Reader, id: u64) -> Result<Wave, String> {
     let mut wave = Wave::new(id);
     wave.age = u16::try_from(r.u32()?).map_err(|_| "冲击波步龄过大")?;
-    for n in 0..r.u32()? {
-        let chunk = get(r)?;
+    // 读回以前的到达都结算过伤害了。
+    wave.fresh_from = wave.age.saturating_add(1);
+    let pages = r.u32()?;
+    if pages as usize > MAX_PAGES {
+        return Err("冲击波区块过多".into());
+    }
+    for n in 0..pages {
+        let chunk = get_within(r, MAX_CHUNK)?;
         let mut cells = Box::new([Cell::AIR; CHUNK_VOLUME]);
         get_runs(r, |i, v| {
             let kind = match v >> 8 {
@@ -129,7 +149,9 @@ fn get_wave(r: &mut Reader, id: u64) -> Result<Wave, String> {
         })?;
         get_runs(r, |i, v| {
             page.when[i] = v;
-            Ok(())
+            (v <= wave.age)
+                .then_some(())
+                .ok_or_else(|| "冲击波到达时刻晚于步龄".into())
         })?;
         wave.pages.push(page);
         if wave.index.insert(chunk, n).is_some() {
@@ -137,7 +159,11 @@ fn get_wave(r: &mut Reader, id: u64) -> Result<Wave, String> {
         }
     }
     for _ in 0..r.u32()? {
-        if wave.index.insert(get(r)?, ABSENT).is_some() {
+        if wave
+            .index
+            .insert(get_within(r, MAX_CHUNK)?, ABSENT)
+            .is_some()
+        {
             return Err("冲击波区块重复".into());
         }
     }
@@ -148,6 +174,9 @@ fn get_wave(r: &mut Reader, id: u64) -> Result<Wave, String> {
         let level = level.filter(|&v| v > 0).ok_or("冲击波待处理格无效")?;
         wave.queue[level].push(entry);
         wave.top = wave.top.max(level);
+    }
+    if wave.settled() {
+        return Err("传完的冲击波不应存档".into());
     }
     Ok(wave)
 }
@@ -161,19 +190,30 @@ pub fn decode_v1(bytes: &[u8]) -> Result<BlastState, String> {
         waves: r.u64()?,
         ..BlastState::default()
     };
+    if s.now_ms > MAX_CLOCK || s.waves > MAX_CLOCK {
+        return Err("爆炸时钟过大".into());
+    }
     if s.steps > s.now_ms / STEP_MS {
         return Err("爆炸步数超过现时毫秒".into());
     }
     for _ in 0..r.u32()? {
-        let (p, at) = (get(&mut r)?, r.u64()?);
+        let (p, at) = (get_within(&mut r, MAX_CHUNK * 16)?, r.u64()?);
+        if at > s.steps + MAX_FUSE_MS / STEP_MS {
+            return Err("引信过长".into());
+        }
         if s.lit.last_key_value().is_some_and(|(&q, _)| q >= p) {
             return Err("引信未严格升序".into());
         }
         s.lit.insert(p, at);
         s.due.insert((at, p));
     }
-    if r.u8()? == 1 {
-        s.wave = Some(get_wave(&mut r, s.waves)?);
+    match r.u8()? {
+        0 => {}
+        1 => {
+            s.wave = Some(get_wave(&mut r, s.waves)?);
+            s.hold.resume();
+        }
+        _ => return Err("爆炸存档的波标记无效".into()),
     }
     if !r.is_empty() {
         return Err("爆炸存档存在多余字节".into());

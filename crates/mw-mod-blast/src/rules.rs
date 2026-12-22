@@ -1,20 +1,8 @@
 //! 单机与服务端共用的落地规则：方块表怎样换算成阻力，一步炸完要清掉哪些格、留下什么。
 
 use crate::cell::classify;
-use crate::{Blown, Cell, CellKind, Hit, Pos, Spoils};
+use crate::{Blown, Cell, CellKind, Pos, Spoils};
 use mw_world::{BlockId, BlockRegistry};
-
-/// 这么强的波才伤人，更弱的只是一阵风。
-const HARMLESS: u16 = 10;
-/// 每多少强度算一点伤害：单个炸药旁边足以致命，八格外无伤。
-const FORCE_PER_DAMAGE: u16 = 3;
-
-impl Hit {
-    /// 换算成的伤害点数，0 表示不受伤。
-    pub fn damage(&self) -> u32 {
-        u32::from(self.force.saturating_sub(HARMLESS) / FORCE_PER_DAMAGE)
-    }
-}
 
 /// 一张方块表的爆炸规则，按方块编号查。
 #[derive(Clone, Debug, Default)]
@@ -87,13 +75,18 @@ impl Rules {
             let Some(id) = still(p, CellKind::Breakable) else {
                 continue;
             };
-            air.push(p);
             let half = self.half[id.0 as usize];
             if half != 0 {
                 let other = [p[0], p[1] + i32::from(half), p[2]];
-                let pair = block(other).filter(|b| self.half.get(b.0 as usize) == Some(&-half));
-                air.extend(pair.map(|_| other));
+                // 另一半所在的区块没加载：整扇留着，不留半扇门。
+                let Some(pair) = block(other) else {
+                    continue;
+                };
+                if self.half.get(pair.0 as usize) == Some(&-half) {
+                    air.push(other);
+                }
             }
+            air.push(p);
             if half >= 0 {
                 if let Some(item) = loot(id) {
                     spoils.add(p, item);
@@ -133,11 +126,12 @@ mod tests {
             ([0, 1, 0], upper),
             ([5, 0, 0], chest),
             ([6, 0, 0], AIR),
+            ([7, 15, 0], lower),
         ]
         .into();
         let blown = Blown {
             fired: vec![],
-            broken: vec![[0, 1, 0], [5, 0, 0], [6, 0, 0], [9, 9, 9]],
+            broken: vec![[0, 1, 0], [5, 0, 0], [6, 0, 0], [7, 15, 0], [9, 9, 9]],
         };
         let (air, spoils) = rules.wreck(&blown, |p| world.get(&p).copied(), |b| Some(b.0));
         assert_eq!(air, [[0, 0, 0], [0, 1, 0]]);

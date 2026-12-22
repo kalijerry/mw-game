@@ -1,12 +1,18 @@
 //! 单机的爆炸宿主：引信、连锁与冲击波由 `mw-mod-blast` 独占，本文件只做接线。
 //!
-//! - 时间：与物理同一个钩子，整数游戏毫秒交给 [`BlastState::advance`]，结果与帧率无关。
+//! - 时间：整数游戏毫秒交给 [`BlastState::advance`]。有东西在炸时与物理按爆炸的步长轮流推进，
+//!   见 [`Frame::nature`]：沙子落到哪、炸到哪都只看游戏时间，与帧率无关。
 //! - 写格子：每步炸掉的格子按当下的方块核对一遍（有状态的、刚换成别的方块的都不动），
 //!   再按区块成批写进世界，光照与网格各区块只重建一次。
 //! - 掉落：只留一部分并合成几堆，见 [`Spoils`]；创造模式不掉落。
+//! - 载入：波经过的区块没载入时整个爆炸停下等，见 `mw-mod-blast` 的 `hold.rs`。
 //! - 伤害：推进之后按玩家和生物所在格子的波强度结算一次，墙后绕不到的地方不受伤。
 //! - 存档：状态域 [`BLAST_DOMAIN`] 每个维度各一份，炸到一半存档也接得上。停放的维度不推进。
 
+mod torch;
+
+use super::{Cells, Physics};
+use crate::dropped::Dropped;
 use crate::pack_ctx::PackEvent;
 use crate::production::Frame;
 use crate::survival::Mode;
@@ -15,9 +21,9 @@ use glam::Vec3;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{
     decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Hit, Pos, Rules,
-    CHARGE_BLOCK, CHARGE_LIT_BLOCK, HAND_FUSE_MS,
+    MAX_STEPS, STEP_MS,
 };
-use mw_player::{Hit as Target, UseAction};
+use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_vitals::DamageSource;
@@ -120,17 +126,49 @@ impl Blast {
 }
 
 impl Frame<'_> {
-    /// 把爆炸推进到 `time.to`，写进世界并留下掉落。返回这一帧有没有炸到东西。
-    pub(crate) fn blast(&mut self, time: Interval) -> bool {
-        let blast = &mut self.physics.blast;
-        blast.state.skip_to(time.from);
+    /// 把物理和爆炸一起推进到 `time.to`，返回碎掉的方块变成的物品和有没有炸到东西。
+    ///
+    /// 有东西在炸时在每个爆炸步的边界上停一下：物理先走到边界，再走一步爆炸，
+    /// 炸开的格子当场交给物理。一帧横跨几步与分几帧走完，两边看到的先后相同。
+    pub(crate) fn nature(
+        &mut self,
+        terrain: &mut TerrainState,
+        time: Interval,
+    ) -> (Vec<Dropped>, bool) {
+        self.physics.blast.state.skip_to(time.from);
+        let (mut drops, mut any) = (Vec::new(), false);
+        let mut edge = time.from;
+        while !self.physics.blast.state.is_idle() {
+            edge = (edge / STEP_MS + 1) * STEP_MS;
+            // 一帧太长（卡顿补算）时最后一段并作一次，欠下的步数由爆炸域自己分摊。
+            let last = edge >= time.from + u64::from(MAX_STEPS) * STEP_MS;
+            let stop = if last { time.to } else { edge.min(time.to) };
+            drops.extend(self.physics_to(terrain, stop));
+            any |= self.blast_to(stop);
+            if stop == time.to {
+                return (drops, any);
+            }
+        }
+        drops.extend(self.physics_to(terrain, time.to));
+        self.blast_to(time.to);
+        (drops, any)
+    }
+
+    /// 把爆炸推进到 `to`，写进世界并留下掉落。返回有没有炸到东西。
+    fn blast_to(&mut self, to: u64) -> bool {
+        let Physics {
+            state: physics,
+            own,
+            blast,
+            ..
+        } = &mut *self.physics;
         blast.prepare(self.registry);
         let mut any = false;
         let ground = Ground {
             world: self.streamer.world(),
             rules: &blast.rules,
         };
-        let steps = blast.state.advance(&ground, time.to);
+        let steps = blast.state.advance(&ground, to);
         self.times.lap("blast.wave");
         let survival = self.survival.as_ref();
         let drops = survival.is_some_and(|s| s.mode == Mode::Survival);
@@ -143,17 +181,23 @@ impl Frame<'_> {
                 |b| self.bindings.drop_of(b).filter(|_| drops).map(|i| i.0),
             );
             let mut edits: BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>> = BTreeMap::new();
-            for p in air {
+            for &p in &air {
                 let at = BlockPos::new(p[0], p[1], p[2]);
                 edits.entry(at.chunk()).or_default().push((at.local(), AIR));
             }
             for (chunk, cells) in edits {
                 world.edit_chunk(chunk, &cells, self.registry);
             }
+            own.extend(air.iter().map(|&p| (p, AIR)));
+            let cells = Cells {
+                world,
+                reg: self.registry,
+            };
+            physics.notify_changed_many(&cells, &air);
             if let Some(s) = survival.filter(|_| drops) {
                 let max = |item| crate::dropped::max_stack_or(s.items, item);
                 for (p, item, count) in spoils.piles(max) {
-                    self.drops.push(crate::dropped::Dropped {
+                    self.drops.push(Dropped {
                         pos: BlockPos::new(p[0], p[1], p[2]),
                         items: vec![(item, count)],
                         fluids: Vec::new(),
@@ -173,49 +217,6 @@ fn shove(hit: Hit) -> Vec3 {
 }
 
 impl VoxelGame {
-    /// 手持火把对着炸药时给出那一格，不论引信是否已经在烧。
-    fn torched_charge(&self, target: Option<Target>, held: Option<BlockId>) -> Option<BlockPos> {
-        let name = |id| self.registry.def(id).map(|d| d.name.as_str());
-        let torch = held.and_then(name)?.starts_with("base:torch");
-        let [x, y, z] = target.filter(|_| torch)?.cell.to_array();
-        let at = BlockPos::new(x, y, z);
-        let block = name(self.dim.streamer.world().block(at)?)?;
-        [CHARGE_BLOCK, CHARGE_LIT_BLOCK]
-            .contains(&block)
-            .then_some(at)
-    }
-
-    /// 手持火把点在炸药上：点着引信，炸药换成发光的样子。返回这次右键是否用掉了；
-    /// 已经点着的再点一次没有作用，也不把火把插上去。
-    pub(crate) fn light_charge(&mut self, target: Option<Target>, held: Option<BlockId>) -> bool {
-        let Some(at) = self.torched_charge(target, held) else {
-            return false;
-        };
-        if self.ignite_charges(&[[at.x, at.y, at.z]], HAND_FUSE_MS) > 0 {
-            if let Some(lit) = self.registry.lookup(CHARGE_LIT_BLOCK) {
-                self.dim.streamer.world_mut().set_block(at, lit);
-            }
-        }
-        true
-    }
-
-    /// 联机时的同一个动作：请服务端点燃，本机不预测。
-    pub(crate) fn pick_remote_light(
-        &mut self,
-        action: Option<UseAction>,
-        target: Option<Target>,
-        held: Option<BlockId>,
-    ) -> bool {
-        let place = matches!(action, Some(UseAction::Place(_)));
-        let Some(at) = self.torched_charge(target, held).filter(|_| place) else {
-            return false;
-        };
-        self.push_remote_use(crate::remote::RemoteCmd::Interact {
-            pos: [at.x, at.y, at.z],
-        });
-        true
-    }
-
     /// 点燃这些位置上的炸药，`fuse_ms` 游戏毫秒后起爆，返回新点着的个数。
     /// 不是炸药或已经点着的位置忽略。信号电路与管理工具走这里，一次可以传上万个。
     pub fn ignite_charges(&mut self, sites: &[[i32; 3]], fuse_ms: u64) -> usize {
@@ -238,24 +239,25 @@ impl VoxelGame {
         let body = self.player.body.pos + Vec3::Y * 0.9;
         let cell = body.floor().as_ivec3().to_array();
         let hit = blast.state.expose(&mut blast.player, cell);
-        if blast.state.is_idle() {
-            blast.actors.clear();
-        }
         blast.struck.clear();
         for rec in self.dim.actors.domain.book().active() {
             let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
             let seen = blast.actors.entry(rec.id).or_default();
-            if let Some(hit) = blast.state.expose(seen, at).filter(|h| h.damage() > 0) {
+            if let Some(hit) = blast.state.expose(seen, at).filter(|h| h.damage > 0) {
                 blast.struck.push(PackEvent::Blasted {
                     actor_id: rec.id,
-                    damage: hit.damage(),
+                    damage: hit.damage,
                 });
             }
         }
+        blast.state.close_round();
+        if blast.state.is_idle() {
+            blast.actors.clear();
+        }
         if let Some(hit) = hit {
             self.player.body.vel += shove(hit);
-            if hit.damage() > 0 {
-                self.apply_damage(DamageSource::Explosion, hit.damage());
+            if hit.damage > 0 {
+                self.apply_damage(DamageSource::Explosion, hit.damage);
             }
         }
     }

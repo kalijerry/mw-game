@@ -13,6 +13,8 @@
 mod cell;
 mod codec;
 mod crowd;
+mod entity;
+mod hold;
 mod page;
 mod rules;
 mod spoils;
@@ -24,9 +26,10 @@ mod tests;
 
 pub use cell::{classify, is_plain_building, BlastRead, Cell, CellKind, ChunkCells};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
+pub use entity::{Exposure, Hit};
 pub use rules::Rules;
 pub use spoils::Spoils;
-pub use state::{BlastState, Blown, Exposure, Hit};
+pub use state::{BlastState, Blown};
 
 /// 方块世界坐标。
 pub type Pos = [i32; 3];
@@ -49,3 +52,18 @@ pub const CHARGES_PER_STEP: usize = 8192;
 pub const HAND_FUSE_MS: u64 = 4000;
 /// 被冲击波点着的炸药隔多久起爆。
 pub const CHAIN_FUSE_MS: u64 = 100;
+/// 引信至多这么长，更长的按它算。
+pub const MAX_FUSE_MS: u64 = 24 * 60 * 60 * 1000;
+/// 一片波至多铺开的区块数。铺满后不再向外，新到期的炸药等它传完再另起一片。
+pub const MAX_PAGES: usize = 8192;
+
+/// 本模块的包清单。只描述包自己；方块名在底座命名空间里登记，由宿主装配。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "blast",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["blast"],
+    domains: &[BLAST_ID],
+};

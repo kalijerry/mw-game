@@ -6,16 +6,21 @@ use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-fn open(dir: Option<PathBuf>) -> VoxelGame {
-    let cfg = StreamConfig {
+fn config() -> StreamConfig {
+    StreamConfig {
         radius_h: 3,
         radius_v: 2,
         threads: 2,
         ..StreamConfig::default()
-    };
+    }
+}
+
+fn open(dir: Option<PathBuf>) -> VoxelGame {
+    let cfg = config();
     let (profile, packs) = (WorldProfile::stable(), PackConfig::default());
     let models = Models::default();
     let mut g =
@@ -58,6 +63,18 @@ fn burn(g: &mut VoxelGame, dt: f32) {
     panic!("一直没炸完");
 }
 
+fn cells(
+    x: RangeInclusive<i32>,
+    y: RangeInclusive<i32>,
+    z: RangeInclusive<i32>,
+) -> impl Iterator<Item = (i32, i32, i32)> {
+    x.flat_map(move |x| {
+        let z = z.clone();
+        y.clone()
+            .flat_map(move |y| z.clone().map(move |z| (x, y, z)))
+    })
+}
+
 fn holes(g: &VoxelGame, p: BlockPos) -> Vec<[i32; 3]> {
     let mut out = Vec::new();
     for y in -14..=14 {
@@ -76,11 +93,17 @@ fn holes(g: &VoxelGame, p: BlockPos) -> Vec<[i32; 3]> {
 #[test]
 fn a_lit_charge_digs_a_crater_and_the_same_one_at_any_frame_rate() {
     let mut seen = Vec::new();
-    for dt in [0.004, 0.016, 0.05] {
+    for dt in [0.004, 0.016, 0.07] {
         let mut g = open(None);
         let p = site(3);
         for dx in 0..3 {
             g.set_block(at(p, dx, 0, 0), id(&g, "base:charge"));
+        }
+        // 旁边一片会塌的沙子，里面隔几格埋着接力的炸药：沙子落到哪会影响后面炸到哪。
+        for (dx, dy, dz) in cells(-9..=9, -2..=2, -9..=-3) {
+            let relay = dy == 0 && dx % 3 == 0 && dz % 3 == 0;
+            let block = if relay { "base:charge" } else { "base:sand" };
+            g.set_block(at(p, dx, dy, dz), id(&g, block));
         }
         assert_eq!(g.ignite_charges(&[pos(p), pos(p), [0, 0, 0]], 500), 1);
         burn(&mut g, dt);
@@ -143,5 +166,53 @@ fn a_save_made_while_the_fuse_burns_blows_up_after_loading() {
     burn(&mut g, 0.016);
     assert_eq!(g.block(p), Some(AIR));
     assert_eq!(g.block(at(p, 1, 0, 0)), Some(AIR), "续炸也炸出坑");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// 炸到一半退出，再进来时世界还在载入：接着炸完，坑和没退出过的一样。
+#[test]
+fn quitting_mid_blast_and_coming_back_digs_the_same_crater() {
+    let p = site(6);
+    let lay = |g: &mut VoxelGame| {
+        let charge = id(g, "base:charge");
+        let mut sites = Vec::new();
+        for (dx, dy, dz) in cells(-3..=3, -3..=3, -3..=3) {
+            g.set_block(at(p, dx, dy, dz), charge);
+            sites.push(pos(at(p, dx, dy, dz)));
+        }
+        g.ignite_charges(&sites, 100);
+    };
+    let crater = |g: &mut VoxelGame| {
+        burn(g, 0.016);
+        for _ in 0..200 {
+            g.frame(&FrameInput::default(), 0.016);
+        }
+        holes(g, p)
+    };
+    let mut whole = open(None);
+    lay(&mut whole);
+    let whole = crater(&mut whole);
+    let dir: &Path = &std::env::temp_dir().join(format!("mw-blast-half-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(dir);
+    {
+        let mut g = open(Some(dir.to_path_buf()));
+        lay(&mut g);
+        while g.block(p) != Some(AIR) {
+            g.frame(&FrameInput::default(), 0.016);
+        }
+        assert!(g.blast_active(), "还没炸完就存档");
+        g.save().unwrap();
+    }
+    let mut g = VoxelGame::open_with_preset(
+        &Models::default(),
+        Some(dir.to_path_buf()),
+        5,
+        config(),
+        WorldProfile::stable(),
+        PackConfig::default(),
+        FLAT_PRESET,
+    )
+    .unwrap();
+    assert!(crater(&mut g) == whole);
     let _ = std::fs::remove_dir_all(dir);
 }

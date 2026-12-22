@@ -74,6 +74,7 @@ mod factory_look;
 mod factory_query;
 mod factory_step;
 mod farm;
+mod fishing;
 mod gate;
 mod grants;
 mod grants_policy;
@@ -100,6 +101,7 @@ mod pack_wire;
 mod packs;
 mod players;
 mod players_io;
+mod treasure;
 mod vault_query;
 pub use players_io::{enable_player_db, load_saved_player, stage_saved_player};
 mod backup;
@@ -163,8 +165,9 @@ pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
 pub use mw_vault_host::{
-    Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCard, RemoteDisk, RemoteLine,
-    RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView, VaultOp, MAX_MOVE_QTY,
+    Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
+    RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
+    VaultOp, MAX_MOVE_QTY,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};
