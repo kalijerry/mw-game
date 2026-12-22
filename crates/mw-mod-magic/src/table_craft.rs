@@ -135,7 +135,7 @@ impl Bench {
         let mut want: Vec<&str> = r
             .sides
             .iter()
-            .flat_map(|&(i, n)| std::iter::repeat(i).take(n))
+            .flat_map(|&(i, n)| std::iter::repeat_n(i, n))
             .collect();
         want.sort_unstable();
         if self.items.first().map(String::as_str) != Some(r.main) || sides != want {
