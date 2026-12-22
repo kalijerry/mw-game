@@ -11,12 +11,14 @@
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
 
 mod campus;
 mod circuit;
 mod climb;
 mod demos;
+mod figures;
+mod fly;
 #[cfg(feature = "factory")]
 mod forge;
 #[cfg(feature = "factory")]
@@ -26,6 +28,7 @@ mod machines;
 mod mirror;
 mod rigs;
 mod ring;
+mod rooms;
 mod spots;
 mod vehicles;
 mod vista;
@@ -42,7 +45,7 @@ use mw_stream::{LodRing, StreamConfig};
 use spots::spots;
 use std::{
     env,
-    path::{Path, PathBuf},
+    path::Path,
     time::{Duration, Instant},
 };
 
@@ -76,7 +79,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         game.set_weather(&weather)?;
         view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
     }
-    crate::far_view::ready(gpu, game);
+    crate::top_effects::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
     let ctx = egui::Context::default();
     let raw = egui::RawInput {
@@ -100,25 +103,17 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     };
     view::set_submerged(gpu, game, frame.eye);
     // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
-    let mut players = Vec::new();
+    let (mut moving, mut names) = (crate::moving::Moving::default(), Vec::new());
     if env::var("MW_DEMO").as_deref() == Ok("players") {
-        let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
-        for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
-            players.push(mw_graphics::players::Avatar {
-                id,
-                feet: game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx,
-                turn: Default::default(),
-                yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
-                pitch: dx * 0.18,
-                swing: dx * 0.24,
-                label: Some(name),
-            });
-        }
-        gpu.set_players(&players);
+        (moving.people.seen, names) = figures::pair(game, frame.forward);
     }
-    crate::moving::Moving::default().draw(gpu, game, &out.actors, &frame);
+    moving.people.unseen = Some(game.own_person(false));
+    moving.draw(gpu, game, &out.actors, &frame);
+    if env::var("MW_DEMO").as_deref() == Ok("figures") {
+        figures::lineup(gpu, game);
+    }
     let full = ctx.run_ui(raw, |ui| {
-        mw_graphics::players::draw_names(ui.ctx(), &frame, &players)
+        mw_graphics::players::draw_names(ui.ctx(), &frame, &names)
     });
     if let Some(dir) = env::var_os("MW_HAND_FILM") {
         return hand::film(gpu, game, &frame, Path::new(&dir), |gpu, file| {
@@ -139,8 +134,9 @@ pub fn run(
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
     }
-    if let Some(scene) = env::var_os("MW_VEHICLES") {
-        return vehicles::run(path, &scene.to_string_lossy(), compat, tier);
+    let text = |name| env::var_os(name).map(|v| v.to_string_lossy().into_owned());
+    if let Some(scene) = text("MW_VEHICLES") {
+        return vehicles::run(path, &scene, compat, tier);
     }
     if let Some(scene) = env::var_os("MW_RING") {
         return ring::run(path, &scene.to_string_lossy(), compat, tier, time_of_day);
@@ -154,6 +150,9 @@ pub fn run(
     }
     if let Some(dir) = env::var_os("MW_VISTA") {
         return vista::run(path, Path::new(&dir), compat, tier);
+    }
+    if let Some(scene) = text("MW_FLY") {
+        return fly::run(path, &scene, compat, tier);
     }
     if let Some(dir) = env::var_os("MW_CAMPUS") {
         return campus::run(path, Path::new(&dir), compat, tier);
@@ -211,6 +210,7 @@ pub fn run(
             Some(kind) => {
                 match kind {
                     "yard" => yard::build(&mut game),
+                    "figures" => figures::stage(&mut game),
                     "blocks" => yard::gallery(&mut game),
                     "surfaces" => yard::surfaces(&mut game),
                     "machines" => machines::build(&mut game),
@@ -231,10 +231,7 @@ pub fn run(
                 }
             }
         }
-        let name = path
-            .file_stem()
-            .map_or_else(String::new, |s| s.to_string_lossy().into());
-        let file: PathBuf = path.with_file_name(format!("{name}-{i}.png"));
+        let file = vista::tagged(path, &format!("-{i}"));
         capture(&mut game, &mut gpu, time_of_day, &file)?;
         let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(

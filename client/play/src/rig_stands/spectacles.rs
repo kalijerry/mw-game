@@ -41,6 +41,7 @@ pub(super) fn stand(
             look: Look::Run,
             seconds,
             clock: seconds,
+            tilt: glam::Quat::IDENTITY,
             light,
         },
     }
