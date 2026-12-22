@@ -1943,6 +1943,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-scene",
+ "mw-space-store",
  "mw-stream",
  "mw-telemetry",
  "mw-trials",
@@ -2347,6 +2348,7 @@ dependencies = [
  "mw-culture",
  "mw-genome",
  "mw-husbandry",
+ "mw-individual",
  "mw-runtime",
 ]
 

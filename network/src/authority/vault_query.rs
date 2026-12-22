@@ -73,10 +73,14 @@ fn answer(
         st.chests.containers.locks.allows(pos, player.0),
         "容器已上锁"
     );
-    if !super::factory_query::in_reach(st, player, pos) {
+    if !super::vault_reach::reaches(st, player, pos) {
         return Ok(VaultSnapshot { view: None });
     }
-    let view = st.factory.as_mut().and_then(|f| f.vault_view(pos, plan));
+    let chests = &mut st.chests.containers;
+    let view = st.factory.as_mut().and_then(|f| {
+        let external = f.vault_external(pos, chests).1;
+        f.vault_view_with(pos, plan, &external)
+    });
     Ok(VaultSnapshot { view })
 }
 
