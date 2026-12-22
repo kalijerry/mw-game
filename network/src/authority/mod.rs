@@ -16,6 +16,9 @@ mod chests_furnace;
 mod chests_legacy;
 mod chests_migrate;
 mod chests_view;
+mod circuit;
+#[cfg(test)]
+mod circuit_tests;
 mod client;
 mod client_cargo;
 mod client_chat;
@@ -65,6 +68,7 @@ mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
 mod exec_vault;
+mod face_codec;
 mod factory;
 mod factory_look;
 mod factory_query;
@@ -125,6 +129,7 @@ mod web_exec;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
+mod writers;
 
 pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
 pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
@@ -143,6 +148,7 @@ pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
 pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
+pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
@@ -151,6 +157,7 @@ pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
 pub use mw_factory_host::CargoMark;
+pub use mw_factory_host::FaceMark;
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
