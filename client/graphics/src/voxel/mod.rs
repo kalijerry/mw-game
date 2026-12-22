@@ -225,7 +225,8 @@ impl VoxelRenderer {
             pack: used,
             effects: effects::Effects::ALL,
         };
-        made.load_surfaces(device);
+        let pack = made.pack.clone();
+        made.load_surfaces(device, &pack)?;
         Ok(made)
     }
 }

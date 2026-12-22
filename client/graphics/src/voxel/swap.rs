@@ -19,13 +19,14 @@ impl VoxelRenderer {
         if let Some(e) = pollster::block_on(memory.pop()) {
             return Err(e.to_string());
         }
-        self.pipelines = built?;
+        let built = built?;
+        self.load_surfaces(device, pack)?;
+        self.pipelines = built;
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
         self.pack = pack.clone();
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
-        self.load_surfaces(device);
         self.water.live = None;
         // 新的阴影图是空的，下一帧重画。
         self.casters.iter_mut().for_each(|c| c.cache.reset());

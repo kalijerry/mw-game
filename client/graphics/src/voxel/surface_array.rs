@@ -1,4 +1,5 @@
 //! 材质图在显存里的两张纹理数组，层号与颜色数组相同，只有最高档建。
+use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{TileArray, TileSet};
 use wgpu::*;
@@ -28,11 +29,23 @@ impl Surfaces {
         }
     }
 
-    /// 还没上传时上传。
-    pub fn load(&mut self, device: &Device, queue: &Queue, layout: &BindGroupLayout) {
-        if self.group.is_none() {
-            self.group = Some(self.store.bind(device, queue, layout, &self.tiles));
+    /// 还没上传时上传。显存不够时返回原因，什么都不留。
+    fn load(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        layout: &BindGroupLayout,
+    ) -> Result<(), String> {
+        if self.group.is_some() {
+            return Ok(());
         }
+        let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+        let made = self.store.bind(device, queue, layout, &self.tiles);
+        if let Some(e) = pollster::block_on(memory.pop()) {
+            return Err(e.to_string());
+        }
+        self.group = Some(made);
+        Ok(())
     }
 
     pub fn group(&self) -> Option<&BindGroup> {
@@ -41,12 +54,17 @@ impl Surfaces {
 }
 
 impl super::VoxelRenderer {
-    /// 正在用的包要读材质图时，确保已经上传。
-    pub(super) fn load_surfaces(&mut self, device: &Device) {
-        if self.caps().deferred {
-            let layout = &self.layouts.surfaced;
-            self.surfaces.load(device, &self.queue, layout);
+    /// `pack` 要读材质图时，确保已经上传。
+    pub(super) fn load_surfaces(
+        &mut self,
+        device: &Device,
+        pack: &ShaderPack,
+    ) -> Result<(), String> {
+        if !pack.caps().deferred {
+            return Ok(());
         }
+        let layout = &self.layouts.surfaced;
+        self.surfaces.load(device, &self.queue, layout)
     }
 }
 
