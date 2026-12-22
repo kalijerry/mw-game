@@ -30,10 +30,11 @@ fn tile_layers_keep_headroom() {
     );
 }
 
-/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗）。
-const FULL_FRAMES: [&str; 10] = [
+/// 贴图大片透明、画出来本来就占满整格的方块（玻璃、网格窗、栅闸）。
+const FULL_FRAMES: [&str; 11] = [
     "base:deco_glass",
     "base:deco_void_glass_block",
+    "base:exp_sluice",
     "base:glass",
     "base:glass_pigmented",
     "base:reinforced_glass_t1",
