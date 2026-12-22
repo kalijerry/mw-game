@@ -88,6 +88,7 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 20], "creative_source"),
         (TERMINAL, "plant_terminal_battery"),
     ],
+    yard: &[],
     arrows: &[
         ([-3, 1, 2], [-2, 1, 2]),
         ([-3, 1, 4], [-2, 1, 4]),
