@@ -117,14 +117,14 @@ pub(crate) fn step_with_env(
             bounce = bounce.max(c.effective.restitution);
             let vn = dot3(new_vel, c.normal);
             if vn < 0.0 {
-                for k in 0..3 {
-                    new_vel[k] -= c.normal[k] * vn;
+                for (v, n) in new_vel.iter_mut().zip(c.normal) {
+                    *v -= n * vn;
                 }
             }
             let an = dot3(constrained, c.normal);
             if an < 0.0 {
-                for k in 0..3 {
-                    constrained[k] -= c.normal[k] * an;
+                for (a, n) in constrained.iter_mut().zip(c.normal) {
+                    *a -= n * an;
                 }
             }
         }
@@ -163,15 +163,15 @@ pub(crate) fn step_with_env(
         }
 
         let inv_m = 1.0 / f64::from(mass);
-        for k in 0..3 {
-            new_vel[k] += constrained[k] * dt64 + j_fric_total[k] * inv_m;
+        for ((v, a), jf) in new_vel.iter_mut().zip(constrained).zip(j_fric_total) {
+            *v += a * dt64 + jf * inv_m;
         }
         // 多面同时受压时再清掉任何由摩擦累加产生的法向微分量。
         for c in &contacts {
             let vn = dot3(new_vel, c.normal);
             if vn < 0.0 {
-                for k in 0..3 {
-                    new_vel[k] -= c.normal[k] * vn;
+                for (v, n) in new_vel.iter_mut().zip(c.normal) {
+                    *v -= n * vn;
                 }
             }
         }

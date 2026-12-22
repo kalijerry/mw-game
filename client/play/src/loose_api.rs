@@ -82,7 +82,13 @@ impl VoxelGame {
     }
 
     /// 在指定附着空间/参考系内抛出一堆物品。
-    pub fn throw_stack_in(&mut self, loc: DropLocation, eye: Vec3, forward: Vec3, stack: ItemStack) {
+    pub fn throw_stack_in(
+        &mut self,
+        loc: DropLocation,
+        eye: Vec3,
+        forward: Vec3,
+        stack: ItemStack,
+    ) {
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state.base.loose.throw_in(loc, eye, forward, stack);
         }
@@ -111,11 +117,14 @@ impl VoxelGame {
         delay: f32,
     ) {
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-            state
-                .base
-                .loose
-                .drops_mut()
-                .scatter_in(loc, pos, stack.item.0, stack.count, max_stack, delay);
+            state.base.loose.drops_mut().scatter_in(
+                loc,
+                pos,
+                stack.item.0,
+                stack.count,
+                max_stack,
+                delay,
+            );
         }
     }
 
@@ -151,7 +160,10 @@ impl VoxelGame {
     }
 
     /// 仅迭代属于指定空间/参考系的本地掉落物。
-    pub fn loose_items_in<'a>(&'a self, loc: &'a DropLocation) -> impl Iterator<Item = &'a ItemDrop> {
+    pub fn loose_items_in<'a>(
+        &'a self,
+        loc: &'a DropLocation,
+    ) -> impl Iterator<Item = &'a ItemDrop> {
         let drops = self.dim.simulation.state().base.loose.all();
         drops.iter().filter(move |d| drops.is_in(d.id, loc))
     }

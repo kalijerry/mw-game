@@ -51,8 +51,20 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
     let overworld = DropLocation::overworld();
 
     // 在两个相距很远的空间的相同局部坐标分别放置 3 件和 4 件同类物品。
-    game.drop_item_in(loc1.clone(), [0.5, 1.0, 0.5], ItemStack::new(dirt, 3), 64, 0.0);
-    game.drop_item_in(loc2.clone(), [0.5, 1.0, 0.5], ItemStack::new(dirt, 4), 64, 0.0);
+    game.drop_item_in(
+        loc1.clone(),
+        [0.5, 1.0, 0.5],
+        ItemStack::new(dirt, 3),
+        64,
+        0.0,
+    );
+    game.drop_item_in(
+        loc2.clone(),
+        [0.5, 1.0, 0.5],
+        ItemStack::new(dirt, 4),
+        64,
+        0.0,
+    );
 
     let env = DropEnv::vacuum(FrameSample::stationary(0, [0.0; 3]));
     game.step_space_drops(s1_key, &env, 1.0 / 120.0);
@@ -76,7 +88,13 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
     assert_eq!(game.loose_items_in(&loc2).map(|d| d.count).sum::<u32>(), 4);
 
     // 放回同一空间并靠近时合并为 7 件。
-    game.drop_item_in(loc2.clone(), [0.5, 1.0, 0.5], ItemStack::new(dirt, 3), 64, 0.0);
+    game.drop_item_in(
+        loc2.clone(),
+        [0.5, 1.0, 0.5],
+        ItemStack::new(dirt, 3),
+        64,
+        0.0,
+    );
     game.step_space_drops(s2_key, &env, 1.0 / 120.0);
     let counts: Vec<u32> = game.loose_items_in(&loc2).map(|d| d.count).collect();
     assert_eq!(counts, vec![7]);
@@ -138,7 +156,10 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
 
     let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
     assert_eq!(total(s.inv), full_before, "满背包挖掘不塞入背包");
-    let in_cabin: Vec<_> = game.loose_items_in(&loc).map(|d| (d.id, d.pos, d.count)).collect();
+    let in_cabin: Vec<_> = game
+        .loose_items_in(&loc)
+        .map(|d| (d.id, d.pos, d.count))
+        .collect();
     assert!(!in_cabin.is_empty(), "满背包挖掘产物必须留在舱内");
     assert_eq!(
         game.loose_items_in(&DropLocation::overworld()).count(),
@@ -155,5 +176,9 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
     let target_pos = game.loose_items_in(&loc).next().unwrap().pos;
     let picked = game.collect_in_space(key, target_pos, 0.05, &mut s);
     assert!(!picked.is_empty(), "腾出空位后应能取回舱内掉落");
-    assert_eq!(game.loose_items_in(&loc).count(), 0, "取回后舱内不应残留副本");
+    assert_eq!(
+        game.loose_items_in(&loc).count(),
+        0,
+        "取回后舱内不应残留副本"
+    );
 }

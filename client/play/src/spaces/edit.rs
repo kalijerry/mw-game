@@ -25,12 +25,7 @@ impl SpaceHost {
 
 impl VoxelGame {
     /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。
-    pub fn step_space_drops(
-        &mut self,
-        key: SpaceKey,
-        env: &mw_mod_drops::DropEnv,
-        dt: f32,
-    ) {
+    pub fn step_space_drops(&mut self, key: SpaceKey, env: &mw_mod_drops::DropEnv, dt: f32) {
         struct SpaceField<'a> {
             space: &'a mw_space_store::Space,
             reg: &'a dyn BlockRegistry,

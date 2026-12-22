@@ -133,6 +133,7 @@ pub(crate) fn restore(
         sys.queued.push(DropCollected { item, count });
     }
     if has_locs {
+        let mut seen = std::collections::BTreeSet::new();
         let m = r.u32()? as usize;
         for _ in 0..m {
             let id = r.u64()?;
@@ -143,7 +144,8 @@ pub(crate) fn restore(
                 t => return Err(format!("非法空间标记 {t}")),
             };
             let frame = r.text()?.to_owned();
-            if dim.is_empty() || frame.is_empty() || sys.drops.get(id).is_none() {
+            if dim.is_empty() || frame.is_empty() || sys.drops.get(id).is_none() || !seen.insert(id)
+            {
                 return Err("掉落物位置表条目非法".into());
             }
             sys.drops
