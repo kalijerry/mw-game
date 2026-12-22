@@ -29,7 +29,8 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let Some(id) = self.aimed_actor(out, |k| TARGET_KINDS.contains(&k) || k == HOUND_KIND) else {
+        let Some(id) = self.aimed_actor(out, |k| TARGET_KINDS.contains(&k) || k == HOUND_KIND)
+        else {
             return;
         };
         let Some(edits) = self.remote_edits.as_mut() else {
