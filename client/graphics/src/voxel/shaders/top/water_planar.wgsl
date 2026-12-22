@@ -23,8 +23,16 @@ struct Planar {
 // 没有东西挡着的反射光线当作在这么远处碰上。
 const OPEN_SKY = 2000.;
 
+// 灯在水里的倒影按多亮的灯算（开方后的倍数）。画面上的灯为了看清花纹压得不刺眼，
+// 照这个亮度倒映、再被波纹打散，就淹没在天光里了。
+const LAMP_LIFT = 1.7;
+
 // 画倒影用的几何：和 solid_fs 一样，只是去掉水面这一边的部分。
-@fragment fn planar_fs(i: Solid) -> Layers { return above_water(i, solid_layers(i)); }
+@fragment fn planar_fs(i: Solid) -> Layers {
+    var seen = solid_layers(i);
+    seen.light.z = min(seen.light.z * LAMP_LIFT, 1.);
+    return above_water(i, seen);
+}
 @fragment fn planar_frame_fs(i: Solid) -> Layers { return above_water(i, frame_layers(i)); }
 
 fn above_water(i: Solid, seen: Layers) -> Layers {
