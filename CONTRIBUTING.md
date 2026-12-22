@@ -199,7 +199,7 @@ python3 -B -m unittest discover -s tools
 | `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
 | `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-landmark`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
+| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-landmark`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-sculpt`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-fluidfield`、`mw-items`、`mw-runtime`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，仅示例可引用 `mw-trace-model`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`mw-trace`（时间线打点，默认编译为空）、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分，只在 `upscale/system.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（运行时载入可选的厂商超分库，只在 `upscale/xess` 内使用） |
 | `mw-uipaint` | `mw-keymap`、`mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
@@ -215,13 +215,10 @@ python3 -B -m unittest discover -s tools
 | 变更 | 执行范围 |
 | --- | --- |
 | 每个 PR 和主干推送 | 命名、结构及工具测试。任务、评论、评审与发布内容不在 CI 里查，发出前自己核对 |
-| PR 修改工业工作区、样例或回放脚本 | 在 `ubuntu-24.04` 上检查工业模拟 |
-| PR 修改网络工作区 | 在 `ubuntu-24.04` 上检查加密连接 |
-| PR 修改共享工具链 | 两项快检都执行 |
-| 推送 `v*` 版本标签，或手动启动 | 全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
-| 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版与 PR 快检不做。手动启动勾选 `pgo`，或 PR 修改发版文件，会演练一遍训练与优化构建 |
+| 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、展示世界、安卓、性能基准、自动代玩）和全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
+| 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版不做。手动启动勾选 `pgo` 会演练一遍训练与优化构建 |
 
-PR 和主干推送只跑上面的快检，纯文档改动跳过编译。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
+PR 和主干推送不编译、不跑 Rust 测试：改了代码的，合并前在本机跑受影响包的测试和 clippy。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 
 ### 命名与回放
 
