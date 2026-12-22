@@ -127,6 +127,7 @@ mod tests {
         for own in [
             include_str!("../shaders/top/clouds.wgsl"),
             include_str!("../shaders/top/air.wgsl"),
+            include_str!("../shaders/top/air_clouds.wgsl"),
         ] {
             assert!(!own.contains("(cloud_noise,"), "改用 cloud_grain");
         }

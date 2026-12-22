@@ -263,7 +263,7 @@ struct CloudSheet {
 fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     // 站在云底以下往下看，没有云。
     if g.eye_time.y < CLOUD_LOW && dir.y < -0.004 { return false; }
-    // 镜头升高以后云会挡在地面前面，每一格都用得上，见 air.wgsl 的 cloud_between。
+    // 镜头升高以后云会挡在地面前面，每一格都用得上，见 air_clouds.wgsl 的 cloud_between。
     if aloft(g.eye_time.y) > 0. { return true; }
     let size = vec2<f32>(textureDimensions(depth_map));
     // 雾的起点按直线距离算，深度按沿视线方向算，换算后再近一点，宁可多画。

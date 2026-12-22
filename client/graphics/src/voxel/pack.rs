@@ -80,6 +80,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/clear_body.wgsl",
     "shaders/top/clear_thick.wgsl",
     "shaders/top/air.wgsl",
+    "shaders/top/air_clouds.wgsl",
     "shaders/top/water_caustic.wgsl",
     "shaders/top/water_sunk.wgsl"
 );

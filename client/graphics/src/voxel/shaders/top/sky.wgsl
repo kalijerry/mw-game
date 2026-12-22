@@ -114,7 +114,7 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 画水中倒影时方向对不上，改取环境贴图。
     if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
     // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。镜头在云里
-    // 或云上时，地面前面的云最后统一盖上，见 air.wgsl 的 cloud_between，这里不能再算一遍。
+    // 或云上时，地面前面的云最后统一盖上，见 air_clouds.wgsl 的 cloud_between，这里不能再算一遍。
     let bare = sky_behind(dir);
     return mix(c, mix(bare, cloud_over(on_screen(to).xy, bare), smoothstep(0.65, 1., amount) * (1. - aloft(g.eye_time.y))), amount);
 }
