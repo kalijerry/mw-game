@@ -15,6 +15,7 @@ mod chunk_table;
 mod clear;
 mod clouds;
 pub mod compose;
+mod crack;
 pub mod cull;
 mod deferred;
 mod dynamic;
@@ -169,6 +170,7 @@ pub struct VoxelRenderer {
     rain: rain::Rain,
     energy: energy::Energy,
     plumes: plume::Plumes,
+    crack: crack::Crack,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -268,6 +270,7 @@ impl VoxelRenderer {
             rain: rain::Rain::default(),
             energy: Default::default(),
             plumes: Default::default(),
+            crack: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             origin: Default::default(),
