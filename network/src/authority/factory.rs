@@ -117,7 +117,11 @@ impl FactoryHost {
         self.state
             .tick_controllers(&self.mirror, &mut self.containers);
         let cooked = self.furnaces.write_back(server);
-        self.tick_vault(dt);
+        let locks = &server.locks;
+        self.tick_vault(dt, &|port, tank| {
+            let owner = locks.get(port).map_or(0, |a| a.owner());
+            locks.allows(tank, owner)
+        });
         let back = self
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
