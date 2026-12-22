@@ -106,7 +106,9 @@ impl<S: Site> Entry<S> {
 mod bucket;
 mod command;
 pub mod craft_link;
+pub mod power_link;
 mod shard;
+pub mod supply_link;
 mod views;
 pub mod world_link;
 

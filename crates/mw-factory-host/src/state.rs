@@ -66,6 +66,9 @@ pub struct FactoryState {
     pub sites: Option<crate::SiteHost>,
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
+    pub(crate) site_loads: crate::camera_power::CameraLoads,
+    /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
+    pub(crate) circuit_ahead: i64,
     pending: Option<residency::Pending>,
     /// 读档时按存下的形状接回来的结构，等设备状态读回后接手。
     pub(crate) recalled: Vec<(BlockPos, BlockId)>,
@@ -109,6 +112,7 @@ impl FactoryState {
         industry.register_remote_use();
         industry.register_switch_use();
         industry.register_diode_use();
+        industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.inline.bind_blocks(registry);
         industry.controllers.bind_blocks(registry);
@@ -182,6 +186,8 @@ impl FactoryState {
                 meter_log: MeterLog::default(),
                 sites: None,
                 camera_loads: Default::default(),
+                site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
+                circuit_ahead: 0,
                 pending,
                 recalled,
             },

@@ -58,7 +58,10 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/water_below.wgsl",
     "shaders/top/water_echo.wgsl",
     "shaders/top/water_glint.wgsl",
-    "shaders/top/air.wgsl"
+    "shaders/top/water_planar.wgsl",
+    "shaders/top/air.wgsl",
+    "shaders/top/water_caustic.wgsl",
+    "shaders/top/water_sunk.wgsl"
 );
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
@@ -153,6 +156,11 @@ impl ShaderPack {
             origin: "内置高档".into(),
             builtin: true,
         }
+    }
+
+    /// 是不是随程序带的。
+    pub fn is_builtin(&self) -> bool {
+        self.builtin
     }
 
     /// 渲染器能为这个包做哪些事。

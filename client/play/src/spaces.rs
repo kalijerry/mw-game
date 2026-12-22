@@ -3,11 +3,15 @@
 //! 规则在 `mw-space-walk`，方块存放在 `mw-space-store`，姿态在 `mw-motion`。玩家在空间里时，
 //! 走路用格子坐标；一帧的其余部分（区块流、拾取、界面）看到的是换回主世界的坐标。
 //!
-//! 联机不走这里。画面还没接上，方块变化先只记脏区块。
+//! 载具也在这里，见 `fleet`：姿态由 `mw-fleet` 的物理给出。联机不走这里。
 
+mod draw;
 mod edit;
-mod note;
+mod fleet;
 mod walk;
+
+pub use draw::{SpaceDraws, SpaceFrame};
+pub use fleet::preset::PRESETS;
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -17,13 +21,13 @@ use mw_ring::RingShape;
 use mw_save::StateStore;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces, Wrap};
-use mw_space_walk::{Nearby, Rider};
+use mw_space_walk::{decode_ring, encode_ring, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// 大环绕自己的轴转，轴在空间里朝 z。
-const AXIS: [f64; 3] = [0.0, 0.0, 1.0];
+/// 跳离载具甲板这么高以内还算在车上，格。跳起来时不会被甩在后面。
+const DECK: f64 = 3.0;
 
 /// 要放下的大环。
 #[derive(Clone, Copy, Debug)]
@@ -36,13 +40,6 @@ pub struct RingPlan {
     pub lap_seconds: f64,
     /// 表皮三层的方块，从最上面一层起。
     pub skin: [BlockId; 3],
-}
-
-/// 一座大环怎么摆、怎么转。
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Ring {
-    seat: Seat,
-    drive: Drive,
 }
 
 /// 玩家在空间里时的两份坐标。
@@ -63,6 +60,9 @@ pub(crate) struct SpaceHost {
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,
     ids: BTreeMap<SpaceKey, SpaceId>,
+    /// 车队，远程局没有。
+    yard: Option<fleet::Yard>,
+    painter: draw::Painter,
     rider: Rider,
     stash: Option<Stash>,
     /// 这一帧的镜头。
@@ -71,9 +71,15 @@ pub(crate) struct SpaceHost {
 
 impl SpaceHost {
     /// 读本维度的附着空间，没存过就是空的。读不出时拒绝开档，免得下次保存把它覆盖掉。
-    pub(crate) fn open(registry: &Arc<Registry>, saving: Option<&Saving>) -> Result<Self, String> {
+    pub(crate) fn open(
+        registry: &Arc<Registry>,
+        saving: Option<&Saving>,
+        slots: mw_stream::SlotMap,
+    ) -> Result<Self, String> {
         let mut host = Self {
             registry: Some(registry.clone()),
+            yard: Some(fleet::Yard::open(registry)?),
+            painter: draw::Painter::new(slots),
             ..Self::default()
         };
         let Some(saving) = saving else {
@@ -87,8 +93,13 @@ impl SpaceHost {
                 missing.join("、")
             );
         }
-        for (key, space) in spaces.iter() {
-            let (ring, inside) = note::decode(space.note())
+        let yard = host.yard.as_mut().ok_or("车队没有建好")?;
+        if let Some(key) = yard.restore(&spaces).first() {
+            return Err(format!("存档里 {} 号载具的状态读不出", key.0));
+        }
+        let vehicles: Vec<SpaceKey> = yard.fleet.keys().collect();
+        for (key, space) in spaces.iter().filter(|(k, _)| !vehicles.contains(k)) {
+            let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
             if let Some(inner) = inside {
@@ -105,11 +116,14 @@ impl SpaceHost {
         let Some(registry) = self.registry.clone() else {
             return Ok(());
         };
+        if let Some(yard) = &self.yard {
+            yard.fleet.write_notes(&mut self.spaces);
+        }
         let current = self.rider.current();
         for (&key, ring) in &self.rings {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
-                space.set_note(note::encode(ring, inside.map(|s| s.inner).as_ref()));
+                space.set_note(encode_ring(ring, inside.map(|s| s.inner).as_ref()));
             }
         }
         self.spaces
@@ -119,7 +133,9 @@ impl SpaceHost {
     }
 
     fn attach(&mut self, key: SpaceKey, ring: Ring) -> Result<(), String> {
-        let id = self.rig.add(None, ring.seat, Act::Spin(AXIS), ring.drive);
+        let id = self
+            .rig
+            .add(None, ring.seat, Act::Spin(Ring::AXIS), ring.drive);
         self.ids.insert(key, id.map_err(|e| e.to_string())?);
         self.rings.insert(key, ring);
         Ok(())
@@ -162,24 +178,40 @@ impl SpaceHost {
     /// 全部空间在某一刻的样子。
     fn nearby(&self, now_ms: u64) -> Vec<Nearby<'_>> {
         let now = Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
-        self.ids
-            .iter()
-            .filter_map(|(&key, &id)| {
+        let rings = self.ids.iter().filter_map(|(&key, &id)| {
+            Some(Nearby {
+                key,
+                space: self.spaces.get(key)?,
+                placed: Placed {
+                    grid: Grid::Ring(RingShape::standard()),
+                    pose: self.rig.pose(id, now)?,
+                },
+                hold: Ring::HOLD,
+                priority: 0,
+            })
+        });
+        let fleet = self.yard.as_ref().map(|y| &y.fleet);
+        let vehicles = fleet.into_iter().flat_map(|f| {
+            f.keys().filter_map(|key| {
                 Some(Nearby {
                     key,
                     space: self.spaces.get(key)?,
                     placed: Placed {
-                        grid: Grid::Ring(RingShape::standard()),
-                        pose: self.rig.pose(id, now)?,
+                        grid: Grid::Straight,
+                        pose: f.shown(key)?,
                     },
-                    hold: Hold::Field {
-                        enter: mw_ring::FIELD_ENTER,
-                        leave: mw_ring::FIELD_LEAVE,
-                    },
-                    priority: 0,
+                    hold: Hold::Touch { leave: DECK },
+                    priority: 1,
                 })
             })
-            .collect()
+        });
+        rings.chain(vehicles).collect()
+    }
+
+    /// 这个维度里一个附着空间也没有，玩家也不在哪个上面。
+    fn quiet(&self) -> bool {
+        let parked = self.yard.as_ref().is_none_or(|y| y.fleet.is_empty());
+        self.ids.is_empty() && parked && self.stash.is_none() && self.rider.current().is_none()
     }
 }
 

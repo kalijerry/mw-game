@@ -46,7 +46,7 @@ impl VoxelGame {
         let under = self.dim.streamer.world().block(at)?;
         mw_world::merge_slab(&*self.registry, under, face, block).map(|full| (at, full))
     }
-    /// 放置实际改动的格：半砖叠整格时是被点的格，否则是 `at`；叠的那格被身体占着时返回 `None`。
+    /// 放置实际改动的格：半砖叠整格时是被点的格，否则是 `at`；要占的格子碰到身体时返回 `None`。
     pub(crate) fn placed_cell(
         &self,
         hit: Option<Hit>,
@@ -54,10 +54,8 @@ impl VoxelGame {
         at: BlockPos,
         overlap: impl Fn(BlockPos) -> bool,
     ) -> Option<BlockPos> {
-        match self.stack_slab(hit, block) {
-            Some((cell, _)) => (!overlap(cell)).then_some(cell),
-            None => Some(at),
-        }
+        let cell = self.stack_slab(hit, block).map_or(at, |(cell, _)| cell);
+        (!self.body_hits(cell, block, overlap)).then_some(cell)
     }
     /// 这次放置的环境：玩家朝向、命中面和点击高度，已量化到动作请求能带的精度，
     /// 这样界面选变体和 `mw-actions` 按编码选变体得到同一个方块。

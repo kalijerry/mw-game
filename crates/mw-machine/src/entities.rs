@@ -59,6 +59,9 @@ pub struct BlockEntities {
     gate: Option<Gate>,
     /// 机器方块冷启动的升温毫秒数；没登记的机器没有升温。
     warmups: BTreeMap<BlockId, u64>,
+    pub(crate) bodies: crate::bodies::Bodies,
+    /// 机器方块一批并几份配方；没登记的是一份。
+    bulks: BTreeMap<BlockId, u32>,
 }
 
 impl BlockEntities {
@@ -80,6 +83,11 @@ impl BlockEntities {
         self.warmups.insert(block, ms);
     }
 
+    /// 给机器方块设一批并几份配方，新放下和读回的机器都按它开工。
+    pub fn set_bulk(&mut self, block: BlockId, runs: u32) {
+        self.bulks.insert(block, runs);
+    }
+
     /// Let `variant` (a different look of `base`) be the same kind of machine. A machine at a variant
     /// block recipes as `base`, so swapping the look in place leaves the machine alone.
     pub fn alias(&mut self, base: BlockId, variant: BlockId) {
@@ -98,12 +106,18 @@ impl BlockEntities {
         self.gate = Some(gate);
     }
 
+    fn base(&self, block: BlockId) -> BlockId {
+        self.bases.get(&block).copied().unwrap_or(block)
+    }
+
     pub fn is_machine(&self, block: BlockId) -> bool {
         self.kinds.contains_key(&block)
     }
 
+    /// 占好几格的机器从任意一格都查得到。
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
-        self.at.get(&pos).copied()
+        let at = |p: BlockPos| self.at.get(&p).copied();
+        at(pos).or_else(|| at(self.bodies.home(pos)?))
     }
 
     /// Saved state for positions whose machine does not exist yet.
@@ -165,7 +179,10 @@ impl BlockEntities {
                 continue;
             };
             let mut saved = self.parked.remove(&pos);
-            let keep = self.swapping.remove(&pos) && self.kinds.contains_key(&new);
+            // 同一台机器转了向，里面的东西留着。
+            let turned = old != new && self.base(old) == self.base(new);
+            let keep = (self.swapping.remove(&pos) || turned) && self.kinds.contains_key(&new);
+            self.bodies.set(pos, new);
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
@@ -201,13 +218,9 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out)
-                .with_warmup(
-                    self.warmups
-                        .get(&self.bases.get(&new).copied().unwrap_or(new))
-                        .copied()
-                        .unwrap_or(0),
-                );
-                machine.recipe_block = Some(self.bases.get(&new).copied().unwrap_or(new));
+                .with_warmup(self.warmups.get(&self.base(new)).copied().unwrap_or(0));
+                machine.recipe_block = Some(self.base(new));
+                machine.set_bulk(self.bulks.get(&self.base(new)).copied().unwrap_or(1));
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }

@@ -38,6 +38,7 @@ impl VoxelGame {
         self.wear_effects(survival.as_deref());
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         let mut out = self.player.update(&view, &input, dt);
+        self.aim_at_home(&mut out);
         if let MiningEvent::Break(cell) = out.mining {
             if !self.predict_remote_edit(BlockPos::new(cell.x, cell.y, cell.z), AIR) {
                 out.mining = MiningEvent::Idle;
@@ -50,6 +51,11 @@ impl VoxelGame {
         }
         self.pick_remote_attack(&input, &out, dt);
         let mut ask = Default::default();
+        // 框选与蓝图：排活儿，够得着的当场做。
+        let mut notes = Vec::new();
+        self.run_build(&out, survival.as_deref_mut(), &mut notes);
+        #[cfg(feature = "factory")]
+        self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
         // 喂到工作犬上的这次按键不再开门、开窗或放方块。
         let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
         if self.pick_remote_feed(&input, &out, holding) {
@@ -64,7 +70,6 @@ impl VoxelGame {
         }
         let used = boat || self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
-        let mut notes = Vec::new();
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
@@ -124,6 +129,7 @@ impl VoxelGame {
             let touched = models.on_remote_events(self.dim.streamer.world(), &events);
             self.dim.streamer.remesh(touched);
         }
+        self.note_rigs(&events);
         self.feed.publish(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self

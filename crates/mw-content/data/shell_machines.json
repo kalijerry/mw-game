@@ -782,8 +782,9 @@
    "tier": 5,
    "slots": 1,
    "width": 1,
-   "input_cap": 20000,
-   "output_cap": 64
+   "input_cap": 2000000,
+   "output_cap": 10000000,
+   "bulk": 64
   },
   {
    "block": "base:star_fuel_synthesizer",
@@ -955,7 +956,8 @@
    "slots": 1,
    "width": 1,
    "input_cap": 0,
-   "output_cap": 10000000
+   "output_cap": 10000000,
+   "bulk": 2
   },
   {
    "block": "base:bulk_drill_t2",
@@ -964,7 +966,8 @@
    "slots": 1,
    "width": 1,
    "input_cap": 0,
-   "output_cap": 10000000
+   "output_cap": 10000000,
+   "bulk": 2
   },
   {
    "block": "base:bulk_drill_t3",
@@ -973,7 +976,8 @@
    "slots": 1,
    "width": 1,
    "input_cap": 0,
-   "output_cap": 10000000
+   "output_cap": 10000000,
+   "bulk": 2
   },
   {
    "block": "base:bulk_furnace_t1",
@@ -1172,6 +1176,43 @@
    "width": 1,
    "input_cap": 0,
    "output_cap": 4096
+  },
+  {
+   "block": "base:star_forge_fluid_in",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    80000
+   ]
+  },
+  {
+   "block": "base:star_forge_molten_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    80000,
+    80000
+   ]
+  },
+  {
+   "block": "base:star_forge_plasma_out",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    80000
+   ]
   },
   {
    "block": "base:resolver_sample_port",

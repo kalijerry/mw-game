@@ -125,6 +125,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 frustum: frustum(scene.size, eye, target, shot.fov),
             };
             crowd.pose(&stands, &view, &mut parts);
+            view::set_submerged(&mut gpu, &game, eye);
             if i == 0 {
                 eprintln!(
                     "{}：会动的部件 {} 个，{} 种形状",
@@ -225,7 +226,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[i32; 3]
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         out.removed.iter().for_each(|k| drop(keep.remove(k)));
         keep.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
-        view::upload(gpu, &mut out);
+        view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
         calm = if out.meshes.is_empty() && !busy {

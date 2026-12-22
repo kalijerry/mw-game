@@ -3,8 +3,9 @@
 //! 导入口把邻格容器里的物品收进网络（熔炉只收输出槽）。导出口只送指定的那一种物品：
 //! 手持物品右键指定，再用同一种右键取消。容器的认法、熔炉进哪个槽和容器锁都沿用漏斗的规则。
 //! 按游戏时间每 [`PORT_PERIOD_MS`] 毫秒一拍，一个口一拍最多搬 [`PORT_BATCH`] 件（暂定值）。
-//! 带耐久或附加数据的物品不搬，网络只按种类记数。
+//! 带耐久或附加数据的物品不搬，网络只按种类记数。液体部分见 `fluid_ports`。
 
+use crate::fluid_ports::Tanked;
 use crate::VaultNet;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, room, HopperWorld, Port};
@@ -22,10 +23,10 @@ pub const PORT_PERIOD_MS: u64 = 500;
 pub const PORT_BATCH: u32 = 4;
 /// 一次调用最多补跑的拍数，停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 20;
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const IMPORT: &str = "base:vault_port_in";
-const EXPORT: &str = "base:vault_port_out";
-const SIDES: [[i32; 3]; 6] = [
+pub(crate) const EXPORT: &str = "base:vault_port_out";
+pub(crate) const SIDES: [[i32; 3]; 6] = [
     [0, -1, 0],
     [0, 1, 0],
     [-1, 0, 0],
@@ -53,17 +54,28 @@ pub enum PortUse {
 pub(crate) struct Ports {
     /// 导出口指定的物品。
     filters: BTreeMap<BlockPos, ItemId>,
+    /// 导出口指定的液体编号。
+    pub(crate) fluids: BTreeMap<BlockPos, u32>,
     carry_ms: u64,
     /// 网络里的接口位置，按拓扑版本缓存。
     at: (u64, Vec<BlockPos>),
 }
 
 impl Ports {
+    /// 走过 `dt_ms` 后该跑的拍数。
+    pub(crate) fn beats(&mut self, dt_ms: u64) -> u64 {
+        self.carry_ms += dt_ms;
+        let beats = self.carry_ms / PORT_PERIOD_MS;
+        self.carry_ms %= PORT_PERIOD_MS;
+        beats.min(MAX_CATCH_UP)
+    }
+
     /// 方块换掉后丢掉它的设置。
     pub(crate) fn forget(&mut self, events: &[WorldEvent]) {
         for event in events {
             if let WorldEvent::BlockChanged { pos, .. } = *event {
                 self.filters.remove(&pos);
+                self.fluids.remove(&pos);
             }
         }
     }
@@ -74,6 +86,10 @@ impl Ports {
         w.u32(self.filters.len() as u32);
         for (pos, &item) in &self.filters {
             w.pos(*pos).str(&items.get(item).key);
+        }
+        w.u32(self.fluids.len() as u32);
+        for (pos, &fluid) in &self.fluids {
+            w.pos(*pos).u32(fluid);
         }
         w.finish()
     }
@@ -92,11 +108,20 @@ impl Ports {
                 out.filters.insert(pos, item);
             }
         }
+        for _ in 0..r.u32()? {
+            let pos = r.pos()?;
+            out.fluids.insert(pos, r.u32()?);
+        }
         Ok(out)
     }
 }
 
 impl VaultNet {
+    /// `pos` 处的导出口现在指定的物品。
+    pub fn port_item(&self, pos: BlockPos) -> Option<ItemId> {
+        self.ports.filters.get(&pos).copied()
+    }
+
     /// 右键 `pos`。`name` 是该格方块名，`held` 是手上的物品种类。
     pub fn use_port(&mut self, pos: BlockPos, name: &str, held: Option<ItemId>) -> PortUse {
         match name {
@@ -116,27 +141,41 @@ impl VaultNet {
         }
     }
 
+    /// 记下的摆放里 `pos` 是不是库网接口。联机命令用它认导出口。
+    pub(crate) fn is_port(&mut self, pos: BlockPos) -> bool {
+        self.port_positions().contains(&pos)
+    }
+
     /// 导入导出口按游戏时间走 `dt_ms`，返回是否搬动过东西。
     pub fn tick_ports(
         &mut self,
         world: &mut dyn HopperWorld,
         items: &ItemRegistry,
         dt_ms: u64,
+        mut tanks: Option<Tanked<'_>>,
     ) -> bool {
-        self.ports.carry_ms += dt_ms;
-        let beats = self.ports.carry_ms / PORT_PERIOD_MS;
+        let beats = self.ports.beats(dt_ms);
         if beats == 0 {
             return false;
         }
-        self.ports.carry_ms %= PORT_PERIOD_MS;
         let at = self.port_positions();
         let mut moved = false;
-        for _ in 0..beats.min(MAX_CATCH_UP) {
+        for _ in 0..beats {
             for &pos in &at {
                 let here = [pos.x, pos.y, pos.z];
                 match world.block_name(here) {
-                    Some(IMPORT) => moved |= self.import(pos, world, items),
-                    Some(EXPORT) => moved |= self.export(pos, world, items),
+                    Some(IMPORT) => {
+                        moved |= self.import(pos, world, items);
+                        if let Some(t) = tanks.as_mut() {
+                            moved |= self.import_fluid(pos, &|a, b| world.allows(a, b), t);
+                        }
+                    }
+                    Some(EXPORT) => {
+                        moved |= self.export(pos, world, items);
+                        if let Some(t) = tanks.as_mut() {
+                            moved |= self.export_fluid(pos, &|a, b| world.allows(a, b), t);
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -144,7 +183,8 @@ impl VaultNet {
         moved
     }
 
-    fn port_positions(&mut self) -> Vec<BlockPos> {
+    /// 网络里全部导入导出口的位置。
+    pub fn port_positions(&mut self) -> Vec<BlockPos> {
         let site = self.network.site();
         if self.ports.at.0 != site.revision() {
             let at = site

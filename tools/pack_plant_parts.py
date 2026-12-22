@@ -17,16 +17,17 @@ CRIT = RAMPS["crystal"][3]
 PORT_RING = {"energy": AMBER, "fluid_in": TEAL, "fluid_out": COPPER, "item": VIOLET}
 
 # `light` entries (level 0..15) of the emissive roles.
-LIGHT = {"coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color": "#ff9a3c"},
+LIGHT = {"lattice": {"level": 14, "color": "#58c8ff"}, "coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color": "#ff9a3c"},
          "controller": {"level": 4, "color": "#7ef0ff"}}
 # Standby (formed, idle) variants glow faintly; the running ones use the full level above.
-READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"},
+READY_LIGHT = {"lattice": {"level": 2, "color": "#58c8ff"}, "coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"},
                "core": {"level": 2, "color": "#ff9a3c"}}
 # Blocks with `_ready` / `_lit` twins; mirrors `mw_content::shard_blocks::GLOW_PARTS`.
 GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enriched_reactor_controller_t4",
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
-              "fusion_ring_segment_t6", "fusion_ring_segment_t7", "kiln_ctrl", "smelter_chamber",
+              "fusion_ring_segment_t6", "fusion_ring_segment_t7", "pool_core_controller_t6", "pool_core_grid_t6",
+              "grand_turbine_controller_t6", "kiln_ctrl", "smelter_chamber",
               *(f"smelter_controller_t{t}" for t in range(1, 8)),
               "alarm_lamp", "alarm_horn")
 
@@ -117,6 +118,31 @@ def core(size, kind, state="off"):
     return c
 
 
+def lattice(size, kind, state="off"):
+    """The fuel grid of the pool reactor: steel spacers around slim rods, grey when cold. A running grid
+    glows blue between the rods, so the whole pool lights up from below."""
+    c = Canvas(size)
+    lit = state == "lit"
+    gap = {"off": GLOW[0], "ready": GLOW[1], "lit": GLOW[3]}[state]
+    c.rect(0, 0, 16, 16, HULL[1])
+    c.rect(1, 1, 15, 15, gap)
+    if kind == "top":  # rod ends seen from above
+        for x in range(2, 14, 3):
+            for y in range(2, 14, 3):
+                c.rect(x, y, x + 2, y + 2, GLOW[4] if lit else STEEL[2])
+                c.rect(x + 1, y + 1, x + 2, y + 2, GLOW[3] if lit else STEEL[1])
+    else:
+        for x in range(2, 14, 3):
+            c.rect(x, 1, x + 2, 15, STEEL[2])
+            c.rect(x, 1, x + 1, 15, GLOW[4] if lit else STEEL[3])
+        for y in (4, 11):  # spacer bands
+            c.rect(1, y, 15, y + 1, STEEL[3])
+            c.rect(1, y + 1, 15, y + 2, HULL[1])
+    if lit:
+        c.bloom(0.8)
+    return c
+
+
 def port(size, kind, ring):
     c = _plate(size)
     if kind == "front" or kind == "side":
@@ -159,7 +185,9 @@ def plant_part_tiles(size=16):
         out[f"plant_coil_{k}"] = coil(size, k).image()
         for state in ("ready", "lit"):
             out[f"plant_controller_{state}_{k}"] = controller(size, k, state).image()
+            out[f"plant_lattice_{state}_{k}"] = lattice(size, k, state).image()
             out[f"plant_coil_{state}_{k}"] = coil(size, k, state).image()
+        out[f"plant_lattice_{k}"] = lattice(size, k).image()
         out[f"plant_core_{k}"] = core(size, k).image()
         for state in ("ready", "lit"):
             out[f"plant_core_{state}_{k}"] = core(size, k, state).image()
@@ -170,7 +198,7 @@ def plant_part_tiles(size=16):
 
 CONTROLLER_PREFIXES = ("fusion_ring_controller", "fission_core_controller", "enriched_reactor_controller",
                        "turbine_controller", "incinerator_large_controller", "plasma_turbine_controller",
-                       "smelter_controller")
+                       "smelter_controller", "pool_core_controller", "grand_turbine_controller")
 CASING_PREFIXES = ("shell_t", "fission_core_casing", "enriched_reactor_casing", "incinerator_large_liner")
 
 
@@ -182,6 +210,8 @@ def plant_look(key):
         return "plant_casing"
     if key.startswith("fusion_ring_segment"):
         return "plant_coil"
+    if key.startswith("pool_core_grid"):
+        return "plant_lattice"
     if key in ("fission_fuel_rod", "smelter_chamber"):
         return "plant_core"
     if key.startswith("port_energy"):

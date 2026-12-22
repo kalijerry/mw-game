@@ -27,12 +27,14 @@ mod lamp_maps;
 pub mod layers;
 mod mirror;
 mod motion;
+pub(crate) mod overdraw;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
 mod pack_tiles;
 pub(crate) mod parts;
+mod peeks;
 pub(crate) mod pipeline_set;
 mod pipelines;
 mod quads;
@@ -50,7 +52,7 @@ mod sky_probe;
 mod spaces;
 mod stats;
 pub mod surface;
-mod surface_array;
+pub(crate) mod surface_array;
 #[cfg(test)]
 mod surface_tests;
 mod swap;
@@ -104,6 +106,8 @@ pub struct VoxelRenderer {
     /// 正在用的着色器包，换输出格式时按它重编管线。
     pack: ShaderPack,
     globals: Buffer,
+    /// 这一帧写进 `globals` 的内容。
+    globals_now: Globals,
     /// 镜头参数，第 0 组的第二项。
     lens: Buffer,
     /// 最高档的天空和主光，第 0 组的其余几项。
@@ -195,6 +199,7 @@ impl VoxelRenderer {
             wide: None,
             use_wide: false,
             globals: b.globals,
+            globals_now: bytemuck::Zeroable::zeroed(),
             lens: b.lens,
             heavens: b.heavens,
             geometry: None,

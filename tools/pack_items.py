@@ -11,6 +11,8 @@ from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
 from pack_iso_parts import iso_parts
 from pack_solar import solar_icons
+from pack_lantern import lantern_blocks
+from pack_villager import invite_icon
 from pack_palette import RAMPS, TILE, new_tile
 
 def lump(ramp_name, specks=None):
@@ -213,14 +215,18 @@ def base_shape_icons(t):
     def shape(tex, *boxes):
         return iso_parts([{"from": lo, "to": hi, "faces": {"all": tex}} for lo, hi in boxes], t.__getitem__, t[tex].width)
 
-    slab = ((0, 0, 0), (16, 8, 16))
+    slab, props = ((0, 0, 0), (16, 8, 16)), lantern_blocks()
     out = {}
     for material, tex in (("plank", "planks"), ("cobble", "rubble"), ("stone", "stone")):
         out[material + "_slab"] = shape(tex, slab)
         out[material + "_stairs"] = shape(tex, slab, ((0, 8, 8), (16, 16, 16)))
-    out["stool"] = shape("planks", ((3, 8, 3), (13, 10, 13)), *(((x, 0, z), (x + 2, 8, z + 2)) for x in (4, 10) for z in (4, 10)))
-    out["lantern"] = shape("bar_iron", ((5, 0, 5), (11, 1, 11)), ((5, 7, 5), (11, 8, 11)), ((6.5, 8, 6.5), (9.5, 10, 9.5)),
-                           *(((x, 1, z), (x + 1, 7, z + 1)) for x in (5, 10) for z in (5, 10)))
+    for name in ("stool", "lantern"):
+        out[name] = iso_parts(props[name]["parts"]["boxes"], t.__getitem__, t["planks"].width)
+    ties = tuple(((2, 0, z), (14, 1, z + 2)) for z in (2, 7, 12))
+    for key, metal in (("rail", "bar_iron"), ("rail_booster", "carpet_orange")):
+        out[key] = shape(metal, ((4, 1, 0), (6, 3, 16)), ((10, 1, 0), (12, 3, 16)), *ties)
+    out["cart"] = shape("bar_iron", ((2, 2, 3), (14, 4, 13)), ((2, 4, 3), (14, 10, 5)), ((2, 4, 11), (14, 10, 13)),
+                        ((2, 4, 5), (4, 10, 11)), ((12, 4, 5), (14, 10, 11)))
     out["fence_wood"] = shape("ladder_rail", ((2, 0, 6), (5, 16, 10)), ((11, 0, 6), (14, 16, 10)),
                               ((0, 4, 7), (16, 7, 9)), ((0, 10, 7), (16, 13, 9)))
     out["fence_gate_wood"] = shape("ladder_rail", ((0, 0, 6), (2, 16, 10)), ((14, 0, 6), (16, 16, 10)),
@@ -228,7 +234,7 @@ def base_shape_icons(t):
     for color in ("white", "black", "red", "orange", "yellow", "green", "blue", "purple"):
         dye = "violet" if color == "purple" else color
         out["dye_" + dye] = _dye(t["carpet_" + color])
-        out["cloth_" + color] = iso_cube(t["carpet_" + color], t["carpet_" + color])
+        out["cloth_" + color] = iso_cube(t["cloth_" + color], t["cloth_" + color])
         out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
     return out
 
@@ -276,7 +282,7 @@ def item_icons(tiles):
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
         "iron_shovel": shovel("iron"),
-        "shears": shears(), "compost": compost(),
+        "shears": shears(), "compost": compost(), "village_invite": invite_icon(),
         "bed": bed_icon(),
         "boat": boat(),
     }

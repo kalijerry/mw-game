@@ -1087,6 +1087,10 @@
       "texture": "item/carpet_yellow"
     },
     {
+      "key": "base:cart",
+      "texture": "item/cart"
+    },
+    {
       "key": "base:casing_t1",
       "texture": "item/parcel"
     },
@@ -1296,10 +1300,6 @@
     },
     {
       "key": "base:chip_g4",
-      "texture": "item/circuit"
-    },
-    {
-      "key": "base:chip_g5",
       "texture": "item/circuit"
     },
     {
@@ -1775,6 +1775,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crafter",
+      "texture": "item/crafter"
+    },
+    {
       "key": "base:cream",
       "texture": "item/parcel"
     },
@@ -2063,6 +2067,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dense_block",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dense_core_basalt",
       "texture": "item/parcel"
     },
@@ -2115,12 +2123,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dense_frame",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dense_lattice_ingot",
       "texture": "item/copper_ingot"
     },
     {
       "key": "base:dense_lattice_plate",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:dense_matrix",
+      "texture": "item/parcel"
     },
     {
       "key": "base:descaling_brush",
@@ -4347,6 +4363,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:linkage",
+      "texture": "item/linkage"
+    },
+    {
       "key": "base:locator_chip",
       "texture": "item/circuit"
     },
@@ -4633,6 +4653,38 @@
     {
       "key": "base:mob_cap_top",
       "texture": "item/mob_cap_top"
+    },
+    {
+      "key": "base:mob_villager_arm",
+      "texture": "item/mob_villager_arm"
+    },
+    {
+      "key": "base:mob_villager_face",
+      "texture": "item/mob_villager_face"
+    },
+    {
+      "key": "base:mob_villager_hat_front",
+      "texture": "item/mob_villager_hat_front"
+    },
+    {
+      "key": "base:mob_villager_hat_top",
+      "texture": "item/mob_villager_hat_top"
+    },
+    {
+      "key": "base:mob_villager_head",
+      "texture": "item/mob_villager_head"
+    },
+    {
+      "key": "base:mob_villager_leg",
+      "texture": "item/mob_villager_leg"
+    },
+    {
+      "key": "base:mob_villager_torso_front",
+      "texture": "item/mob_villager_torso_front"
+    },
+    {
+      "key": "base:mob_villager_torso_side",
+      "texture": "item/mob_villager_torso_side"
     },
     {
       "key": "base:mob_walker_arm",
@@ -5893,6 +5945,14 @@
     {
       "key": "base:rack_unit_process_8",
       "texture": "item/rack_unit_process_8"
+    },
+    {
+      "key": "base:rail",
+      "texture": "item/rail"
+    },
+    {
+      "key": "base:rail_booster",
+      "texture": "item/rail_booster"
     },
     {
       "key": "base:raw_fish",
@@ -8315,6 +8375,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:village_invite",
+      "texture": "item/village_invite"
+    },
+    {
       "key": "base:vinegar",
       "texture": "item/parcel"
     },
@@ -8336,10 +8400,6 @@
     },
     {
       "key": "base:wafer_g4",
-      "texture": "item/parcel"
-    },
-    {
-      "key": "base:wafer_g5",
       "texture": "item/parcel"
     },
     {

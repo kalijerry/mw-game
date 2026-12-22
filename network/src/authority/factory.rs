@@ -119,7 +119,9 @@ impl FactoryHost {
                 self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
             }
         }
-        Ok(back.touched)
+        // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
+        let moved = self.tick_vault_ports(dt, server);
+        Ok(back.touched || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
@@ -167,6 +169,7 @@ pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+pub(super) mod link;
 mod open;
 mod rehearsal;
 mod replayed_returns;
@@ -185,6 +188,8 @@ mod cutter_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod link_tests;
 #[cfg(test)]
 mod locked_tank_tests;
 #[cfg(test)]
@@ -213,6 +218,5 @@ mod tank_tests;
 mod tests;
 #[cfg(test)]
 mod vacuum_tests;
-
 #[cfg(test)]
 mod vacuum_use_tests;

@@ -14,6 +14,7 @@ mod camera_view;
 mod cargo_mark;
 mod chest_sync;
 mod chunks;
+mod circuit_link;
 mod compute;
 mod configure;
 mod configure_route;
@@ -42,6 +43,7 @@ mod plan_sheet;
 mod plant_catalog;
 mod plant_host;
 mod power_view;
+mod priority_use;
 mod pump_drive;
 mod pumped_store;
 mod recipe_api;
@@ -51,10 +53,12 @@ mod rules;
 mod save;
 mod site_family;
 mod site_host;
+mod site_power;
 mod site_prefix;
 mod site_press;
 mod site_stock;
 mod site_store;
+mod site_supply;
 mod slices;
 mod source;
 mod state;
@@ -72,6 +76,7 @@ pub use blueprints::structure_blueprints;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
+pub use circuit_link::CircuitLinks;
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
@@ -80,12 +85,13 @@ pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
 };
 pub use meter_log::MeterReadout;
+pub use mw_machine::{GridHealth, PowerClass};
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
 };
 pub use mw_mod_factory::{
-    faces_item, filter_item, list_item, parse_rule, recipe_item, rule_item, use_notice_code,
-    use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
+    faces_item, filter_item, list_item, parse_recipe, parse_rule, recipe_item, rule_item,
+    use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;

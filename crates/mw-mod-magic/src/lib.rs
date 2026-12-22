@@ -9,9 +9,11 @@
 #![forbid(unsafe_code)]
 mod base_spectra;
 mod brew;
+mod charm;
 mod codec;
 mod desk;
 mod distill;
+mod furnace;
 mod gate_rules;
 mod gates;
 mod gear;
@@ -37,12 +39,15 @@ mod store;
 mod store_codec;
 mod table;
 mod table_codec;
+mod table_craft;
 mod transmute;
 mod tuning;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
+pub use furnace::{EssenceFurnace, FurnaceView, FURNACE_ID};
 pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
 pub use intent::{base_material_items, translate_intent};
@@ -57,14 +62,15 @@ pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
-    ResearchSiteModule, RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, BENCH_BLOCK,
-    BREW_BLOCK, DISTILL_BLOCK, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
-    TANK_BLOCKS, TRANSMUTER_BLOCK,
+    BrewCauldronModule, DistillModule, EssenceStoreModule, FurnaceModule, InfusionTableModule,
+    ResearchDeskModule, ResearchSiteModule, RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK,
+    BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK, FURNACE_BLOCK, PIPE_BLOCKS, PORT_BLOCKS,
+    RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};
+pub use table_craft::{recipe_ingredients, stability_of, INFUSION_RECIPES};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
     DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES,

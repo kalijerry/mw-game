@@ -11,7 +11,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
-use mw_actions::reach::{block_reach, check_reach};
+use mw_actions::reach::check_reach;
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
@@ -66,6 +66,9 @@ fn check(
     if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {
         return Err(anyhow!("place not allowed"));
     }
+    if let Some(id) = st.block_table.id(block) {
+        st.gate_charges(player, &[(*pos, id)])?;
+    }
     if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
         return Err(anyhow!("container occupied"));
     }
@@ -96,7 +99,7 @@ fn check(
         gate: &mw_runtime::action::OpenGate,
     };
     let eye = views.eye(player.0).context("player missing")?;
-    check_reach(eye, *pos, block_reach()).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    check_reach(eye, *pos, views.reach(player.0)).map_err(|r| anyhow!("rejected: {r:?}"))?;
     let creative = views
         .player
         .core(player.0)
