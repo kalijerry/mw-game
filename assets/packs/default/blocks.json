@@ -1094,7 +1094,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:bedrock": {
       "faces": {
@@ -4352,7 +4353,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_blue": {
       "faces": {
@@ -4378,7 +4380,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_green": {
       "faces": {
@@ -4404,7 +4407,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_orange": {
       "faces": {
@@ -4430,7 +4434,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_purple": {
       "faces": {
@@ -4456,7 +4461,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_red": {
       "faces": {
@@ -4482,7 +4488,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_white": {
       "faces": {
@@ -4508,7 +4515,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:carpet_yellow": {
       "faces": {
@@ -4534,7 +4542,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:caster_t2": {
       "emission": 0.35,
@@ -6736,51 +6745,59 @@
     },
     "base:cloth_black": {
       "faces": {
-        "all": "carpet_black"
+        "all": "cloth_black"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_blue": {
       "faces": {
-        "all": "carpet_blue"
+        "all": "cloth_blue"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_green": {
       "faces": {
-        "all": "carpet_green"
+        "all": "cloth_green"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_orange": {
       "faces": {
-        "all": "carpet_orange"
+        "all": "cloth_orange"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_purple": {
       "faces": {
-        "all": "carpet_purple"
+        "all": "cloth_purple"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_red": {
       "faces": {
-        "all": "carpet_red"
+        "all": "cloth_red"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_white": {
       "faces": {
-        "all": "carpet_white"
+        "all": "cloth_white"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:cloth_yellow": {
       "faces": {
-        "all": "carpet_yellow"
+        "all": "cloth_yellow"
       },
-      "model": "faces"
+      "model": "faces",
+      "soaks": true
     },
     "base:clump_crust": {
       "faces": {
@@ -7537,7 +7554,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:curtain_open": {
       "faces": {
@@ -7579,7 +7597,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "soaks": true
     },
     "base:dam_wall_block": {
       "faces": {
@@ -14945,16 +14964,19 @@
       "model": "faces"
     },
     "base:lantern": {
-      "emission": 0.35,
       "faces": {
-        "all": "bar_iron"
+        "all": "lantern_iron"
+      },
+      "light": {
+        "color": "#ffc070",
+        "level": 14
       },
       "model": "faces",
       "parts": {
         "boxes": [
           {
             "faces": {
-              "all": "bar_iron"
+              "all": "lantern_iron"
             },
             "from": [
               4,
@@ -14969,92 +14991,17 @@
           },
           {
             "faces": {
-              "all": "bar_iron"
+              "all": "lantern_iron"
             },
             "from": [
-              4,
-              10,
-              4
-            ],
-            "to": [
-              12,
-              11,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              6,
-              11,
-              6
-            ],
-            "to": [
-              10,
-              13,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              4,
-              1,
-              4
-            ],
-            "to": [
               5,
-              10,
+              1,
               5
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              4,
-              1,
-              11
             ],
             "to": [
-              5,
-              10,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
               11,
-              1,
-              4
-            ],
-            "to": [
-              12,
-              10,
-              5
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              11,
-              1,
+              2,
               11
-            ],
-            "to": [
-              12,
-              10,
-              12
             ]
           },
           {
@@ -15062,14 +15009,188 @@
               "all": "lamp_glow"
             },
             "from": [
-              6,
-              1,
-              6
+              5.5,
+              2,
+              5.5
+            ],
+            "glow": true,
+            "to": [
+              10.5,
+              11,
+              10.5
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              2,
+              4
             ],
             "to": [
-              10,
-              6,
-              10
+              12,
+              11,
+              4.5
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              2,
+              11.5
+            ],
+            "to": [
+              12,
+              11,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              2,
+              4.5
+            ],
+            "to": [
+              4.5,
+              11,
+              11.5
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side",
+              "up": "lantern_iron"
+            },
+            "from": [
+              11.5,
+              2,
+              4.5
+            ],
+            "to": [
+              12,
+              11,
+              11.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              11,
+              4
+            ],
+            "to": [
+              12,
+              11.5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              5,
+              11.5,
+              5
+            ],
+            "to": [
+              11,
+              12,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              7,
+              12,
+              7
+            ],
+            "to": [
+              9,
+              13,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              11.5,
+              4
+            ],
+            "to": [
+              5,
+              12.5,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              11.5,
+              11
+            ],
+            "to": [
+              5,
+              12.5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              11,
+              11.5,
+              4
+            ],
+            "to": [
+              12,
+              12.5,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              11,
+              11.5,
+              11
+            ],
+            "to": [
+              12,
+              12.5,
+              12
             ]
           }
         ]
@@ -15077,16 +15198,19 @@
       "render": "cutout"
     },
     "base:lantern_hanging": {
-      "emission": 0.35,
       "faces": {
-        "all": "bar_iron"
+        "all": "lantern_iron"
+      },
+      "light": {
+        "color": "#ffc070",
+        "level": 14
       },
       "model": "faces",
       "parts": {
         "boxes": [
           {
             "faces": {
-              "all": "bar_iron"
+              "all": "lantern_iron"
             },
             "from": [
               4,
@@ -15101,92 +15225,17 @@
           },
           {
             "faces": {
-              "all": "bar_iron"
+              "all": "lantern_iron"
             },
             "from": [
-              4,
-              12,
-              4
-            ],
-            "to": [
-              12,
-              13,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              6,
-              13,
-              6
-            ],
-            "to": [
-              10,
-              15,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              4,
-              3,
-              4
-            ],
-            "to": [
               5,
-              12,
+              3,
               5
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
+            ],
+            "to": [
+              11,
               4,
-              3,
               11
-            ],
-            "to": [
-              5,
-              12,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              11,
-              3,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              5
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              11,
-              3,
-              11
-            ],
-            "to": [
-              12,
-              12,
-              12
             ]
           },
           {
@@ -15194,19 +15243,193 @@
               "all": "lamp_glow"
             },
             "from": [
-              6,
-              3,
-              6
+              5.5,
+              4,
+              5.5
             ],
+            "glow": true,
             "to": [
-              10,
-              8,
-              10
+              10.5,
+              13,
+              10.5
             ]
           },
           {
             "faces": {
-              "all": "bar_iron"
+              "down": "lantern_iron",
+              "side": "lantern_side_hung",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              4,
+              4
+            ],
+            "to": [
+              12,
+              13,
+              4.5
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side_hung",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              4,
+              11.5
+            ],
+            "to": [
+              12,
+              13,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side_hung",
+              "up": "lantern_iron"
+            },
+            "from": [
+              4,
+              4,
+              4.5
+            ],
+            "to": [
+              4.5,
+              13,
+              11.5
+            ]
+          },
+          {
+            "faces": {
+              "down": "lantern_iron",
+              "side": "lantern_side_hung",
+              "up": "lantern_iron"
+            },
+            "from": [
+              11.5,
+              4,
+              4.5
+            ],
+            "to": [
+              12,
+              13,
+              11.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              13,
+              4
+            ],
+            "to": [
+              12,
+              13.5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              5,
+              13.5,
+              5
+            ],
+            "to": [
+              11,
+              14,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              7,
+              14,
+              7
+            ],
+            "to": [
+              9,
+              15,
+              9
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              13.5,
+              4
+            ],
+            "to": [
+              5,
+              14.5,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              4,
+              13.5,
+              11
+            ],
+            "to": [
+              5,
+              14.5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              11,
+              13.5,
+              4
+            ],
+            "to": [
+              12,
+              14.5,
+              5
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
+            },
+            "from": [
+              11,
+              13.5,
+              11
+            ],
+            "to": [
+              12,
+              14.5,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "lantern_iron"
             },
             "from": [
               7.5,
@@ -35602,62 +35825,122 @@
           },
           {
             "faces": {
-              "all": "dark_wood"
+              "all": "workbench_leg"
             },
             "from": [
-              3,
+              3.5,
               0,
-              3
+              3.5
             ],
             "to": [
-              5,
+              5.0,
               7,
+              5.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              3.5,
+              0,
+              11.0
+            ],
+            "to": [
+              5.0,
+              7,
+              12.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              11.0,
+              0,
+              3.5
+            ],
+            "to": [
+              12.5,
+              7,
+              5.0
+            ]
+          },
+          {
+            "faces": {
+              "all": "workbench_leg"
+            },
+            "from": [
+              11.0,
+              0,
+              11.0
+            ],
+            "to": [
+              12.5,
+              7,
+              12.5
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              5,
+              3,
+              4
+            ],
+            "to": [
+              11,
+              4,
               5
             ]
           },
           {
             "faces": {
-              "all": "dark_wood"
+              "all": "ladder_rail"
             },
             "from": [
+              5,
               3,
-              0,
               11
+            ],
+            "to": [
+              11,
+              4,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              4,
+              3,
+              5
             ],
             "to": [
               5,
-              7,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              11,
-              0,
-              3
-            ],
-            "to": [
-              13,
-              7,
-              5
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              11,
-              0,
+              4,
               11
+            ]
+          },
+          {
+            "faces": {
+              "all": "ladder_rail"
+            },
+            "from": [
+              11,
+              3,
+              5
             ],
             "to": [
-              13,
-              7,
-              13
+              12,
+              4,
+              11
             ]
           }
         ]

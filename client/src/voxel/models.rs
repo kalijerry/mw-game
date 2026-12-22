@@ -53,6 +53,7 @@ impl Models {
                 pivot: t.pivot,
                 shift: t.shift,
             }),
+            glow: b.glow,
         }
     }
 
