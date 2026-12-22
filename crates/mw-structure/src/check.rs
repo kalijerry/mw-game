@@ -11,11 +11,19 @@ pub struct Issue {
     pub found: Option<BlockId>,
 }
 
-/// Every mismatch of the closest attempt, in position order.
+/// A report lists at most this many mismatches, so a huge half-built structure
+/// stays cheap to follow. Blueprints smaller than this are never cut short, and
+/// [`Structures::plan`](crate::Structures::plan) is complete for large ones.
+pub const MAX_ISSUES: usize = 4096;
+
+/// The mismatches of the closest attempt: the first [`MAX_ISSUES`] in blueprint
+/// order, listed in position order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Report {
     pub facing: Facing,
     pub segments: u32,
+    /// How many cells mismatch in all.
+    pub total: usize,
     pub issues: Vec<Issue>,
 }
 
@@ -37,7 +45,21 @@ pub enum Check {
     Broken(Report),
 }
 
-fn at(origin: BlockPos, facing: Facing, v: [i32; 3]) -> BlockPos {
+/// Does `found` (`None` where not loaded) satisfy `slot`?
+/// 可空的外壳格是装饰（烟囱）：放了允许的方块就成为结构的一部分，别的方块（山坡里的石头、
+/// 邻近的建筑）不碍事，只是不算它的一部分。可空的口位仍只认空气或口方块。
+pub(crate) fn accepts(slot: &Slot, found: Option<BlockId>) -> bool {
+    let (Slot::Shell { allowed, .. } | Slot::Port { allowed, .. }) = slot;
+    found.is_some_and(|b| {
+        allowed.contains(&b)
+            || match slot {
+                Slot::Shell { optional, .. } => *optional,
+                Slot::Port { optional, .. } => *optional && b == AIR,
+            }
+    })
+}
+
+pub(crate) fn at(origin: BlockPos, facing: Facing, v: [i32; 3]) -> BlockPos {
     let [x, y, z] = facing.rotate(v);
     BlockPos::new(origin.x + x, origin.y + y, origin.z + z)
 }
@@ -86,33 +108,28 @@ impl<'a> Attempt<'a> {
             let pos = at(origin, self.facing, offset);
             let found = self.world.block(pos);
             let (Slot::Shell { allowed, .. } | Slot::Port { allowed, .. }) = slot;
-            // 可空的外壳格是装饰（烟囱）：放了允许的方块就成为结构的一部分，别的方块（山坡里的石头、
-            // 邻近的建筑）不碍事，只是不算它的一部分。可空的口位仍只认空气或口方块。
-            let ok = found.is_some_and(|b| {
-                allowed.contains(&b)
-                    || match slot {
-                        Slot::Shell { optional, .. } => *optional,
-                        Slot::Port { optional, .. } => *optional && b == AIR,
-                    }
-            });
-            (!ok).then_some((pos, allowed.as_slice(), found))
+            (!accepts(slot, found)).then_some((pos, allowed.as_slice(), found))
         });
         controller.into_iter().chain(cells)
     }
 
     fn report(self) -> Report {
-        let mut issues: Vec<Issue> = self
-            .mismatches()
+        let mut all = self.mismatches();
+        let mut issues: Vec<Issue> = all
+            .by_ref()
+            .take(MAX_ISSUES)
             .map(|(pos, expected, found)| Issue {
                 pos,
                 expected: expected.to_vec(),
                 found,
             })
             .collect();
+        let total = issues.len() + all.count();
         issues.sort_by_key(|i| i.pos);
         Report {
             facing: self.facing,
             segments: self.segments,
+            total,
             issues,
         }
     }
@@ -170,6 +187,23 @@ pub(crate) fn required(
         (!optional).then(|| (at(origin, facing, offset), allowed.as_slice()))
     });
     std::iter::once((origin, bp.controllers.as_slice())).chain(cells)
+}
+
+/// The description of a structure already known to be complete.
+pub(crate) fn formed_at(
+    bp: &Blueprint,
+    origin: BlockPos,
+    facing: Facing,
+    world: &dyn BlockAccess,
+) -> Formed {
+    let attempt = Attempt {
+        bp,
+        origin,
+        facing,
+        segments: 0,
+        world,
+    };
+    attempt.formed()
 }
 
 /// Is the structure of `bp` built around the controller at `origin`? Tries the
