@@ -174,7 +174,7 @@ fn commit(
     let moved = st.teleport_player(player, ticket, feet);
     debug_assert!(moved, "presence moved during respawn");
     if let Some(combat) = st.combat.as_mut() {
-        combat.player_revived(at, player);
+        combat.player_revived(at, player, feet, &mut st.wildlife);
     }
     Ok(expected)
 }

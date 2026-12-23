@@ -7,7 +7,7 @@ use crate::{
     frame::{self, CLOSE, CLOSE_NORMAL, CLOSE_OVERLOAD, CLOSE_SHUTDOWN, PING, PONG, REQ},
     limiter::{ConnPermit, Limiter},
     limits::MAX_REQUEST,
-    serve::{intake_closed, is_parked, ticket_of, Handlers},
+    serve::{intake_closed, is_parked, is_push, ticket_of, Handlers},
     ALPN,
 };
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -61,6 +61,10 @@ pub(crate) async fn serve_tcp(
             REQ if len <= MAX_REQUEST => {
                 let read = timeout(limits.read, frame::read_payload(&mut stream, len)).await;
                 let Ok(Ok(request)) = read else { return };
+                if is_push(&request) {
+                    serve_push_tcp(stream, &request, ip, &handlers, &limiter, &mut closed).await;
+                    return;
+                }
                 if !answer(&mut stream, &request, ip, &handlers, &limiter).await {
                     return;
                 }
@@ -77,6 +81,106 @@ pub(crate) async fn serve_tcp(
             }
             // 带载荷的 PING、对端的其他帧和未知帧都结束连接。
             _ => return,
+        }
+    }
+}
+
+/// TCP 持续推送连接：首帧回空 `RESP(STATUS_OK)`，之后每有变化写一帧 `RESP(STATUS_OK, frame)`。
+async fn serve_push_tcp(
+    mut stream: tokio_rustls::server::TlsStream<TcpStream>,
+    request: &[u8],
+    ip: IpAddr,
+    handlers: &Handlers,
+    limiter: &Arc<Limiter>,
+    closed: &mut std::pin::Pin<&mut impl std::future::Future<Output = ()>>,
+) {
+    let limits = limiter.limits();
+    let Some(_permit) = limiter.request(ip, ticket_of(request), true) else {
+        let _ = timeout(
+            limits.handle,
+            frame::write_reply(&mut stream, RequestError::Busy.status(), &[]),
+        )
+        .await;
+        return;
+    };
+    let mut rx = match timeout(limits.handle, handlers.open_push(request)).await {
+        Ok(Ok(rx)) => rx,
+        Ok(Err(error)) => {
+            let err = RequestError::of(&error).unwrap_or(RequestError::Rejected);
+            let _ = timeout(
+                limits.handle,
+                frame::write_reply(&mut stream, err.status(), &[]),
+            )
+            .await;
+            return;
+        }
+        Err(_) => {
+            let _ = timeout(
+                limits.handle,
+                frame::write_reply(&mut stream, RequestError::Timeout.status(), &[]),
+            )
+            .await;
+            return;
+        }
+    };
+    if !matches!(
+        timeout(
+            limits.handle,
+            frame::write_reply(&mut stream, RequestError::STATUS_OK, &[]),
+        )
+        .await,
+        Ok(Ok(()))
+    ) {
+        return;
+    }
+    let (mut reader, mut writer) = tokio::io::split(stream);
+    let first = rx.borrow_and_update().1.clone();
+    if let Some(first) = first {
+        if !matches!(
+            timeout(
+                limits.handle,
+                frame::write_reply(&mut writer, RequestError::STATUS_OK, &first),
+            )
+            .await,
+            Ok(Ok(()))
+        ) {
+            return;
+        }
+    }
+    loop {
+        tokio::select! {
+            changed = rx.changed() => {
+                if changed.is_err() {
+                    let _ = frame::write(&mut writer, CLOSE, &[CLOSE_NORMAL]).await;
+                    break;
+                }
+                let frame = rx.borrow_and_update().1.clone();
+                let Some(frame) = frame else {
+                    continue;
+                };
+                let sent = timeout(
+                    limits.handle,
+                    frame::write_reply(&mut writer, RequestError::STATUS_OK, &frame),
+                )
+                .await;
+                if !matches!(sent, Ok(Ok(()))) {
+                    break;
+                }
+            }
+            peer = frame::read_header(&mut reader) => {
+                match peer {
+                    Ok((PING, 0)) => {
+                        if frame::write(&mut writer, PONG, &[]).await.is_err() {
+                            break;
+                        }
+                    }
+                    _ => break,
+                }
+            }
+            _ = &mut *closed => {
+                let _ = frame::write(&mut writer, CLOSE, &[CLOSE_SHUTDOWN]).await;
+                break;
+            }
         }
     }
 }

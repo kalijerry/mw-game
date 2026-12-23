@@ -1,18 +1,19 @@
-//! 致谢页：显示仓库根目录 `CREDITS.md` 的内容，可切到开源许可证全文
-//! `THIRD_PARTY_LICENSES.txt`。两份内容都只维护仓库里那一份，这里只做排版和滚动。
+//! 致谢页：基于 [`TextMeasure`] 真实测宽折行、顶部分段切换「致谢名单 / 开源许可」与裁切滚动。
 
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::{FontStyle, Rect};
 use crate::input::{Button, Key, UiEvent};
-use crate::theme::*;
+use crate::measure::{FallbackMeasure, TextMeasure};
+use crate::theme::PAD;
+use crate::tokens::FONT_BODY;
 use crate::ui_audio::UiSound;
-use crate::widgets::{button, draw_focus_ring, panel, scrollbar};
 
+mod draw;
 #[cfg(test)]
 mod tests;
 
 const SOURCE: &str = include_str!("../../../../CREDITS.md");
 const LICENSES: &str = include_str!("../../../../THIRD_PARTY_LICENSES.txt");
-const LINE: f32 = 16.0;
+const LINE: f32 = 17.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -39,30 +40,24 @@ fn plain(s: &str) -> String {
     out.replace('`', "")
 }
 
-fn char_width(c: char) -> f32 {
-    if c.is_ascii() {
-        7.0
-    } else {
-        12.5
-    }
-}
-
-/// 按估算宽度折行；英文尽量在空格处断开。
-fn wrap(text: &str, width: f32) -> Vec<String> {
+/// 经 [`TextMeasure`] 真实测宽折行；英文尽量在空格处断开。
+fn wrap_measured(text: &str, width: f32, measure: &dyn TextMeasure) -> Vec<String> {
     let mut lines = Vec::new();
     let (mut line, mut used) = (String::new(), 0.0);
+    let mut buf = [0u8; 4];
     for c in text.chars() {
-        if used + char_width(c) > width && !line.is_empty() {
+        let cw = measure.width(c.encode_utf8(&mut buf), FontStyle::Regular, FONT_BODY);
+        if used + cw > width && !line.is_empty() {
             let cut = match line.rfind(' ') {
                 Some(i) if c.is_ascii() && c != ' ' && i > 0 => i + 1,
                 _ => line.len(),
             };
             let tail = line.split_off(cut);
-            used = tail.chars().map(char_width).sum();
+            used = measure.width(&tail, FontStyle::Regular, FONT_BODY);
             lines.push(std::mem::replace(&mut line, tail));
         }
         line.push(c);
-        used += char_width(c);
+        used += cw;
     }
     lines.push(line);
     lines
@@ -70,6 +65,7 @@ fn wrap(text: &str, width: f32) -> Vec<String> {
 
 /// 文档转成排好版的行。一级标题由面板标题代替。
 pub(super) fn layout(source: &str, width: f32) -> Vec<(Kind, String)> {
+    let measure = FallbackMeasure;
     let mut out = Vec::new();
     for raw in source.lines().filter(|l| !l.starts_with("# ")) {
         if let Some(h) = raw.strip_prefix("## ") {
@@ -86,7 +82,11 @@ pub(super) fn layout(source: &str, width: f32) -> Vec<(Kind, String)> {
                 Some(item) => format!("· {}", plain(item)),
                 None => plain(raw),
             };
-            out.extend(wrap(&text, width).into_iter().map(|l| (Kind::Body, l)));
+            out.extend(
+                wrap_measured(&text, width, &measure)
+                    .into_iter()
+                    .map(|l| (Kind::Body, l)),
+            );
         }
     }
     out
@@ -94,13 +94,14 @@ pub(super) fn layout(source: &str, width: f32) -> Vec<(Kind, String)> {
 
 /// 许可证全文原样折行。界面字体缺的几个字符换成可显示的写法，文件本身不改。
 fn license_layout(source: &str, width: f32) -> Vec<(Kind, String)> {
+    let measure = FallbackMeasure;
     let shown = source
         .replace('©', "(C)")
         .replace('ł', "l")
         .replace('ń', "n");
     shown
         .lines()
-        .flat_map(|l| wrap(&l.replace('\t', "    "), width))
+        .flat_map(|l| wrap_measured(&l.replace('\t', "    "), width, &measure))
         .map(|l| (Kind::Body, l))
         .collect()
 }
@@ -136,7 +137,7 @@ impl CreditsPage {
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
-        let width = self.panel_rect().w - 2.0 * PAD - 8.0;
+        let width = (self.body_rect().w - 14.0).max(80.0);
         self.lines = if self.licenses {
             license_layout(LICENSES, width)
         } else {
@@ -152,7 +153,6 @@ impl CreditsPage {
         self.scroll = 0;
     }
 
-    /// 在致谢名单和许可证全文之间切换。
     fn toggle(&mut self) {
         self.licenses = !self.licenses;
         self.scroll = 0;
@@ -162,8 +162,8 @@ impl CreditsPage {
     fn panel_rect(&self) -> Rect {
         let max_w = self.size.0.max(120.0);
         let max_h = self.size.1.max(200.0);
-        let w = (self.size.0 - 24.0).clamp(240.0, 720.0).min(max_w);
-        let h = (self.size.1 - 24.0).max(200.0).min(max_h);
+        let w = (self.size.0 - 20.0).clamp(240.0, 720.0).min(max_w);
+        let h = (self.size.1 - 20.0).max(200.0).min(max_h);
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -172,18 +172,30 @@ impl CreditsPage {
         )
     }
 
-    fn back_rect(&self) -> Rect {
+    /// 顶部分段切换器矩形（致谢名单 / 开源许可证）。
+    fn toggle_rect(&self) -> Rect {
         let p = self.panel_rect();
-        Rect::new(p.right() - PAD - 88.0, p.bottom() - PAD - 26.0, 88.0, 26.0)
+        let w = (p.w - 2.0 * PAD).min(280.0);
+        Rect::new(p.right() - PAD - w, p.y + 8.0, w, 26.0)
     }
 
-    fn toggle_rect(&self) -> Rect {
-        let b = self.back_rect();
-        Rect::new(b.x - 96.0, b.y, 88.0, b.h)
+    fn body_rect(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(
+            p.x + PAD,
+            p.y + 42.0,
+            (p.w - 2.0 * PAD).max(100.0),
+            (p.h - 90.0).max(40.0),
+        )
+    }
+
+    fn back_rect(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(p.right() - PAD - 92.0, p.bottom() - PAD - 30.0, 92.0, 30.0)
     }
 
     fn visible(&self) -> usize {
-        ((self.panel_rect().h - 28.0 - 26.0 - 2.0 * PAD) / LINE).max(1.0) as usize
+        (self.body_rect().h / LINE).max(1.0) as usize
     }
 
     fn max_scroll(&self) -> usize {
@@ -231,9 +243,13 @@ impl CreditsPage {
                 ..
             } => {
                 let (x, y) = self.pointer;
-                if self.toggle_rect().contains(x, y) {
-                    self.toggle();
-                    self.sounds.push(UiSound::Tab);
+                let seg = self.toggle_rect();
+                if seg.contains(x, y) {
+                    let want_lic = x >= seg.x + seg.w * 0.5;
+                    if want_lic != self.licenses || x < seg.x + 4.0 {
+                        self.toggle();
+                        self.sounds.push(UiSound::Tab);
+                    }
                 }
                 if self.back_rect().contains(x, y) {
                     self.sounds.push(UiSound::Back);
@@ -243,49 +259,5 @@ impl CreditsPage {
             _ => {}
         }
         false
-    }
-
-    pub(super) fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        let p = self.panel_rect();
-        let (title, other) = if self.licenses {
-            ("ui.title.licenses", "ui.title.credits")
-        } else {
-            ("ui.title.credits", "ui.title.licenses")
-        };
-        panel(out, p, &crate::i18n::tr(title));
-        let top = p.y + 28.0;
-        let shown = self.lines.iter().skip(self.scroll).take(self.visible());
-        for (i, (kind, line)) in shown.enumerate() {
-            let (size, color) = match kind {
-                Kind::Heading => (TITLE_SIZE, ACCENT),
-                Kind::Body => (TEXT_SIZE, TEXT),
-            };
-            let y = top + i as f32 * LINE;
-            out.text(p.x + PAD, y, line.clone(), size, color, Align::Left);
-        }
-        if self.max_scroll() > 0 {
-            let track = Rect::new(p.right() - 10.0, top, 6.0, self.visible() as f32 * LINE);
-            scrollbar(
-                out,
-                track,
-                self.scroll,
-                self.lines.len(),
-                self.visible(),
-                false,
-            );
-        }
-        let r = self.toggle_rect();
-        let over = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(0);
-        button(out, r, &crate::i18n::tr(other), over, true);
-        if self.focus == Some(0) {
-            draw_focus_ring(out, r);
-        }
-        let back = self.back_rect();
-        let hover = back.contains(self.pointer.0, self.pointer.1) || self.focus == Some(1);
-        button(out, back, &crate::i18n::tr("ui.manage.back"), hover, true);
-        if self.focus == Some(1) {
-            draw_focus_ring(out, back);
-        }
     }
 }

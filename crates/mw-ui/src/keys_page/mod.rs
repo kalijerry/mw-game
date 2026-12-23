@@ -4,6 +4,7 @@
 //! 列表可按场景、搜索词、只看冲突筛选。点键位后按下新键，Esc 取消，Delete 解绑。
 
 mod board;
+mod board_draw;
 mod draw;
 mod events;
 mod layout;

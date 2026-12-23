@@ -1,12 +1,10 @@
-//! 联机登录页：服务器地址、账号、密码与可选邀请码。记住过的账号可留空密码直接进入。
-//! “高级设置”里可以指定协议，按服务器记住。
+//! 联机登录页：完整焦点闭环（4 输入框 ↔ 高级协议分段器 ↔ 登录/注册/返回）与记住登录状态。
 
 use super::action::{ConnectMode, TitleAction};
 use super::Title;
-use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::theme::*;
 use crate::ui_audio::UiSound;
+use crate::widgets::segment_rects;
 
 /// 各栏的字符上限：地址、账号、密码、邀请码。
 const LIMITS: [usize; 4] = [64, 16, 64, 32];
@@ -14,6 +12,12 @@ const ADDR: usize = 0;
 const NAME: usize = 1;
 pub(super) const PASSWORD: usize = 2;
 const INVITE: usize = 3;
+pub(super) const FOCUS_ADVANCED: usize = 4;
+pub(super) const FOCUS_MODE: usize = 5;
+pub(super) const FOCUS_LOGIN: usize = 6;
+pub(super) const FOCUS_REGISTER: usize = 7;
+pub(super) const FOCUS_BACK: usize = 8;
+
 pub(super) const LABELS: [&str; 4] = [
     "ui.title.connect_addr",
     "ui.title.connect_name",
@@ -26,6 +30,7 @@ pub(super) const HINTS: [&str; 4] = [
     "ui.title.connect_password_hint",
     "ui.title.connect_invite_hint",
 ];
+pub(super) const MODES: [ConnectMode; 3] = [ConnectMode::Auto, ConnectMode::Quic, ConnectMode::Tcp];
 
 impl Title {
     /// 预填上次进过的服务器和账号；这台电脑记着它的登录时，密码留空即可进入。
@@ -45,9 +50,8 @@ pub(super) struct ConnectPage {
     pub(super) fields: [String; 4],
     remembered: Option<(String, String)>,
     pub(super) modes: Vec<(String, ConnectMode)>,
-    /// 这次手动选的协议；没选过就按服务器记住的。
     chosen: Option<ConnectMode>,
-    advanced: bool,
+    pub(super) advanced: bool,
     pub(super) focus: usize,
     pub(super) error_key: Option<&'static str>,
     pub(super) size: (f32, f32),
@@ -98,68 +102,40 @@ impl ConnectPage {
         };
     }
 
-    /// 当前填的正是记住登录的那个账号。
     pub(super) fn is_remembered(&self) -> bool {
         self.remembered.as_ref().is_some_and(|(addr, name)| {
             addr == self.fields[ADDR].trim() && name == self.fields[NAME].trim()
         })
     }
 
-    /// 当前会用的协议。
     pub(super) fn mode(&self) -> ConnectMode {
         let addr = self.fields[ADDR].trim();
         let saved = self.modes.iter().find(|(a, _)| a == addr);
         self.chosen.or(saved.map(|(_, m)| *m)).unwrap_or_default()
     }
 
-    /// 协议不是默认值时一直显示，免得看不见自己在用什么。
     pub(super) fn shows_mode(&self) -> bool {
         self.advanced || self.mode() != ConnectMode::Auto
     }
 
-    /// “高级设置”开关和它右边的协议按钮。
-    pub(super) fn advanced_buttons(&self) -> [Rect; 2] {
-        let p = self.panel_rect();
-        let y = p.y + 260.0;
-        let toggle = Rect::new(p.x + PAD, y, 112.0, 26.0);
-        let mode = Rect::new(toggle.right() + 8.0, y, 200.0, 26.0);
-        [toggle, mode]
+    fn focus_order(&self) -> Vec<usize> {
+        let mut order = vec![0, 1, 2, 3, FOCUS_ADVANCED];
+        if self.shows_mode() {
+            order.push(FOCUS_MODE);
+        }
+        order.extend([FOCUS_LOGIN, FOCUS_REGISTER, FOCUS_BACK]);
+        order
     }
 
-    pub(super) fn panel_rect(&self) -> Rect {
-        let max_w = self.size.0.max(120.0);
-        let w = (self.size.0 - 24.0).clamp(240.0, 540.0).min(max_w);
-        let h = 376.0f32.min(self.size.1.max(240.0));
-        Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    pub(super) fn field_rect(&self, idx: usize) -> Rect {
-        let p = self.panel_rect();
-        Rect::new(
-            p.x + PAD,
-            p.y + 54.0 + idx as f32 * 56.0,
-            p.w - 2.0 * PAD,
-            26.0,
-        )
-    }
-
-    /// 登录、注册、返回。
-    pub(super) fn buttons(&self) -> [Rect; 3] {
-        let p = self.panel_rect();
-        let y = p.bottom() - PAD - 28.0;
-        let back = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
-        let register = Rect::new(back.x - 112.0, y, 104.0, 28.0);
-        let login = Rect::new(register.x - 112.0, y, 104.0, 28.0);
-        [login, register, back]
+    fn step_focus(&mut self, delta: isize) {
+        let order = self.focus_order();
+        let pos = order.iter().position(|&i| i == self.focus).unwrap_or(0) as isize;
+        let next = (pos + delta).rem_euclid(order.len() as isize) as usize;
+        self.focus = order[next];
     }
 
     fn push_char(&mut self, c: char) {
-        if c.is_control() {
+        if c.is_control() || self.focus >= self.fields.len() {
             return;
         }
         let buf = &mut self.fields[self.focus];
@@ -207,9 +183,48 @@ impl ConnectPage {
                 self.sounds.push(UiSound::Back);
                 return (vec![], true);
             }
-            UiEvent::Key(Key::Tab) => self.focus = (self.focus + 1) % self.fields.len(),
-            UiEvent::Key(Key::Enter) => return (self.submit(false), false),
-            UiEvent::Key(Key::Backspace) => {
+            UiEvent::Key(Key::Tab) => {
+                if self.focus < self.fields.len() {
+                    self.focus = (self.focus + 1) % self.fields.len();
+                } else {
+                    self.step_focus(1);
+                }
+            }
+            UiEvent::Key(Key::Up) => self.step_focus(-1),
+            UiEvent::Key(Key::Down) => self.step_focus(1),
+            UiEvent::Key(Key::Left | Key::Right) => {
+                let delta: isize = if *ev == UiEvent::Key(Key::Left) {
+                    -1
+                } else {
+                    1
+                };
+                if self.focus == FOCUS_MODE && self.shows_mode() {
+                    let cur = MODES.iter().position(|&m| m == self.mode()).unwrap_or(0) as isize;
+                    let next = (cur + delta).rem_euclid(MODES.len() as isize) as usize;
+                    self.chosen = Some(MODES[next]);
+                    self.sounds.push(UiSound::Tab);
+                } else if self.focus >= FOCUS_ADVANCED {
+                    self.step_focus(delta);
+                }
+            }
+            UiEvent::Key(Key::Enter) => match self.focus {
+                FOCUS_ADVANCED => {
+                    self.advanced = !self.advanced;
+                    self.sounds.push(UiSound::Toggle(self.advanced));
+                }
+                FOCUS_MODE => {
+                    self.chosen = Some(self.mode().next());
+                    self.error_key = None;
+                    self.sounds.push(UiSound::Tab);
+                }
+                FOCUS_REGISTER => return (self.submit(true), false),
+                FOCUS_BACK => {
+                    self.sounds.push(UiSound::Back);
+                    return (vec![], true);
+                }
+                _ => return (self.submit(false), false),
+            },
+            UiEvent::Key(Key::Backspace) if self.focus < self.fields.len() => {
                 self.fields[self.focus].pop();
                 self.error_key = None;
             }
@@ -225,7 +240,16 @@ impl ConnectPage {
                     self.advanced = !self.advanced;
                     self.sounds.push(UiSound::Toggle(self.advanced));
                 } else if self.shows_mode() && mode.contains(x, y) {
-                    self.chosen = Some(self.mode().next());
+                    let rects = segment_rects(mode, MODES.len());
+                    let clicked = rects
+                        .iter()
+                        .position(|r| x >= r.x && x < r.right())
+                        .map(|i| MODES[i]);
+                    let next = match clicked {
+                        Some(m) if m != self.mode() => m,
+                        _ => self.mode().next(),
+                    };
+                    self.chosen = Some(next);
                     self.error_key = None;
                     self.sounds.push(UiSound::Click);
                 } else if let Some(i) = (0..4).find(|&i| self.field_rect(i).contains(x, y)) {

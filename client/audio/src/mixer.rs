@@ -1,7 +1,8 @@
 //! 混音规则：六通道音量、失焦静音、距离衰减、冷却与发声数上限。只做决定，不出声。
 
 use crate::registry::{attenuation, clamp_unit};
-use crate::space::{place, Surroundings};
+use crate::space::{place_spatial, Surroundings};
+use crate::spatial::{ListenerPose, SpatialState};
 use crate::vary::{cooldown_ms, default_distance, family, hash, jitter, voice_ms, MAX_PER_FAMILY};
 use crate::{Backend, Category, Channel, Cue, Play, Sound, SoundRegistry, SoundTable};
 use std::collections::HashMap;
@@ -18,9 +19,7 @@ pub struct Mixer {
     channels: [f32; 6],
     mute_unfocused: bool,
     focused: bool,
-    listener: Option<[f32; 3]>,
-    right: [f32; 2],
-    surroundings: Surroundings,
+    pub(crate) spatial: SpatialState,
     now_ms: u64,
     last: HashMap<String, u64>,
     last_file: HashMap<String, String>,
@@ -39,9 +38,7 @@ impl Mixer {
             channels: [1.0; 6],
             mute_unfocused: false,
             focused: true,
-            listener: None,
-            right: [1.0, 0.0],
-            surroundings: Surroundings::default(),
+            spatial: SpatialState::default(),
             now_ms: 0,
             last: HashMap::new(),
             last_file: HashMap::new(),
@@ -94,22 +91,22 @@ impl Mixer {
 
     /// 设置听者世界坐标（`None` 表示不做距离衰减）。
     pub fn set_listener(&mut self, pos: Option<[f32; 3]>) {
-        self.listener = pos;
+        self.spatial.listener = pos;
     }
 
     /// 设置听者右手方向的水平单位向量 `(x, z)`，决定左右声像。
     pub fn set_right(&mut self, right: [f32; 2]) {
-        self.right = right;
+        self.spatial.pose = ListenerPose::from_right_xz(right);
     }
 
     /// 设置听者所在环境（水下、室内）。
     pub fn set_surroundings(&mut self, surroundings: Surroundings) {
-        self.surroundings = surroundings;
+        self.spatial.surroundings = surroundings;
     }
 
     /// 读取当前听者世界坐标。
     pub fn listener(&self) -> Option<[f32; 3]> {
-        self.listener
+        self.spatial.listener
     }
 
     /// 计算总音量、通道音量与失焦状态叠加后的最终增益（`0.0..=1.0`，`NaN` 安全）。
@@ -213,8 +210,8 @@ impl Mixer {
         let distance = def
             .and_then(|d| d.max_distance)
             .or_else(|| sound.and_then(default_distance));
-        let dist_gain = attenuation(at, self.listener, distance);
-        let (space, space_gain) = place(self.surroundings, channel, at, self.listener, self.right);
+        let dist_gain = attenuation(at, self.spatial.listener, distance);
+        let (space, space_gain) = place_spatial(&self.spatial, channel, at);
         let family = family(&key);
         let same = self.voices.iter().filter(|(_, f)| f == family).count();
         // 同类叠得越多，新加的越轻，连成一片也不会越来越响。

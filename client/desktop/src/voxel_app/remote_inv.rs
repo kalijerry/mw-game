@@ -124,10 +124,11 @@ impl Play {
                 self.remote_inv.machine.dirty = true;
             }
         }
-        if cmds
-            .iter()
-            .any(|c| matches!(c, RemoteCmd::Container { .. }))
-        {
+        if cmds.iter().any(|c| match c {
+            RemoteCmd::Container { .. } => true,
+            RemoteCmd::FillGrid { containers, .. } => !containers.is_empty(),
+            _ => false,
+        }) {
             self.remote_inv.chest_dirty = true;
         }
         // 蓝图和批量套配方排着的机器查询，不占开窗那一路。

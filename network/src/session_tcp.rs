@@ -229,6 +229,11 @@ mod tests {
     #[test]
     fn four_players_behind_one_address_fit_the_peer_limit() {
         let most = crate::limits::Limits::default().peer_connections;
-        assert!(most >= 4 * LANES, "每人 {LANES} 条，上限 {most}");
+        // 每人 LANES 条请求通道，另加 1 条远端玩家位姿主动推送长连接。
+        assert!(
+            most >= 4 * (LANES + 1),
+            "每人 {} 条，上限 {most}",
+            LANES + 1
+        );
     }
 }

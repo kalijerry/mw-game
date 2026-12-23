@@ -15,6 +15,9 @@ impl VoxelGame {
             .get([pos.x, pos.y, pos.z])
             .ok_or_else(|| "该处没有容器".to_string())?;
         let slots = remote.slots().to_vec();
+        // 加深件改过的容量和换算标记跟着服务端走，窗口靠它们画格子。
+        let (cap, converting) = (remote.slot_cap(), remote.converting());
+        let pairs = converting.then(|| self.chests().pairs.clone());
         // 远程局没有可编辑的模拟器。只在收到本次权威内容时实例化窗口副本。
         let shared = if let Some(shared) = self.chest_at(pos) {
             shared
@@ -33,6 +36,8 @@ impl VoxelGame {
         };
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         if chest.restore_slots(slots) {
+            chest.cap = cap.or(chest.cap);
+            chest.convert = pairs;
             Ok(())
         } else {
             Err("箱子格数不符".into())
@@ -78,5 +83,31 @@ mod tests {
         chunk.set(at.local(), game.registry.lookup("base:chest").unwrap());
         game.apply_remote_chunk(at.chunk(), chunk);
         assert!(game.chest_at(at).is_none(), "撤权后不能读到旧副本");
+    }
+
+    #[test]
+    fn a_conversion_drawer_shows_both_forms_and_the_deepened_capacity() {
+        let mut game = super::super::tests::remote();
+        let items = game.chests().items().clone();
+        let at = BlockPos::new(1, 2, 3);
+        let mut chunk = Chunk::default();
+        let block = game.registry.lookup("base:drawer_convert").unwrap();
+        chunk.set(at.local(), block);
+        game.apply_remote_chunk(at.chunk(), chunk);
+        let id = |k| items.id(k).unwrap();
+        // 手算：95 锭折 10 整块（95 / 9）；装过一个加深件，容量 2304 × 2。
+        let mut chest = mw_mod_containers::Chest::new(1, items.clone())
+            .with_cap_word(4_608 | mw_mod_containers::CONVERT_FLAG);
+        chest.set_slot(0, Some(mw_items::ItemStack::new(id("iron_ingot"), 95)));
+        let mut boxes = Containers::new(items.clone());
+        boxes.insert([1, 2, 3], chest);
+        game.install_remote_chest(at, &boxes.encode().unwrap())
+            .unwrap();
+        let opened = game.chest_at(at).unwrap();
+        let opened = opened.read().unwrap();
+        let view: Vec<_> = opened.window_slots().into_iter().flatten().collect();
+        let view: Vec<_> = view.iter().map(|s| (s.item, s.count)).collect();
+        assert_eq!(view, [(id("iron_ingot"), 95), (id("iron_block"), 10)]);
+        assert_eq!(opened.slot_cap(), Some(4_608));
     }
 }
