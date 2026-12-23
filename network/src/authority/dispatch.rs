@@ -110,6 +110,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.step_hamlets())
                 .and_then(|_| st.step_circuit())
                 .and_then(|_| st.tick_life())
+                .and_then(|_| st.step_campfires())
                 .and_then(|_| st.step_farm())
                 .and_then(|_| st.step_husbandry())
                 .and_then(|_| st.step_combat())
@@ -191,7 +192,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
-            let res = save_boundary(st, &dir);
+            let res = st.settle_campfires().and_then(|_| save_boundary(st, &dir));
             let _ = reply.send(res);
         }
         SimRequest::Backup(dir, stamp, keep, reply) => {
