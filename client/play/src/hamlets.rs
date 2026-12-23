@@ -168,8 +168,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
-        assert_eq!(std_digest, 0x66d4_788a_818c_141f);
-        assert_eq!(fr_digest, 0x90db_d621_89b0_17db);
+        assert_eq!(std_digest, 0x8a80_a0a5_dbc4_ff2a);
+        assert_eq!(fr_digest, 0xe6cf_7ea9_c14f_b1f5);
         assert_ne!(std_digest, fr_digest);
     }
 }

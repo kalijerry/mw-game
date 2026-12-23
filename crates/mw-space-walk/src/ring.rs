@@ -104,6 +104,43 @@ impl Ring {
     }
 }
 
+/// 显式真空/轨道大环在附加数据扩展行里的持久化标记。
+pub const RING_VACUUM_TAG: &str = "ring_gravity vacuum";
+
+/// 环上掉落物受的重力：外层重力（世界坐标）与朝甲板的环面重力（格/秒²）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RingDropGravity {
+    /// 传入参考系样本的外层重力加速度（世界坐标，格/秒²）。
+    pub outer: [f64; 3],
+    /// 朝环甲板（格子 `-y`）的恒定环面重力（格/秒²）；`0.0` 表示无。
+    pub deck_pull: f64,
+}
+
+/// 统一计算环上掉落物的重力来源：
+///
+/// 1. 熔星炉等自带环面重力的环（`forge_owned`）：仅受朝甲板的 `g_surface`，外层重力归零；
+/// 2. 显式真空/轨道环（`vacuum`）：两项均为零，完全靠自转离心产生重力；
+/// 3. 其余无归属的非真空环：保持原主世界外层重力 `[0, -g_surface, 0]`。
+#[must_use]
+pub fn ring_drop_gravity(forge_owned: bool, vacuum: bool, g_surface: f64) -> RingDropGravity {
+    if forge_owned {
+        RingDropGravity {
+            outer: [0.0; 3],
+            deck_pull: g_surface,
+        }
+    } else if vacuum {
+        RingDropGravity {
+            outer: [0.0; 3],
+            deck_pull: 0.0,
+        }
+    } else {
+        RingDropGravity {
+            outer: [0.0, -g_surface, 0.0],
+            deck_pull: 0.0,
+        }
+    }
+}
+
 /// 从附着空间存档的 `wrap` 推导大环形状；无 `wrap` 或尺寸无效时回退标准尺寸。
 #[must_use]
 pub fn ring_shape_of(space: &Space) -> RingShape {
@@ -177,5 +214,25 @@ mod tests {
         assert!(decode_ring(text.replace("2.5", "inf").as_bytes()).is_none());
         assert!(decode_ring(text.replace("version 2", "version 99").as_bytes()).is_none());
         assert!(decode_ring(b"").is_none());
+    }
+
+    #[test]
+    fn ring_drop_gravity_distinguishes_forge_vacuum_and_plain() {
+        let g = 20.0;
+        let forge = ring_drop_gravity(true, false, g);
+        assert_eq!(forge.outer, [0.0; 3]);
+        assert_eq!(forge.deck_pull, g);
+
+        let forge_even_with_vacuum = ring_drop_gravity(true, true, g);
+        assert_eq!(forge_even_with_vacuum.outer, [0.0; 3]);
+        assert_eq!(forge_even_with_vacuum.deck_pull, g);
+
+        let vac = ring_drop_gravity(false, true, g);
+        assert_eq!(vac.outer, [0.0; 3]);
+        assert_eq!(vac.deck_pull, 0.0);
+
+        let plain = ring_drop_gravity(false, false, g);
+        assert_eq!(plain.outer, [0.0, -g, 0.0]);
+        assert_eq!(plain.deck_pull, 0.0);
     }
 }
