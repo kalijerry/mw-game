@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from pathlib import Path
 
 try:
     import numpy  # noqa: F401
@@ -14,18 +15,24 @@ from check_pack import check_pack
 from pack_digest import pillow_hint, tree_digest
 
 PACK = gen_modern_pack.ROOT / "assets/packs/modern"
+RELIEF = PACK.parent / "relief"
 
 
 class ModernPack(unittest.TestCase):
     def test_committed_pack_matches_the_generator(self):
         with tempfile.TemporaryDirectory() as tmp:
-            gen_modern_pack.write(tmp)
-            made, kept = tree_digest(tmp), tree_digest(PACK)
+            modern, relief = Path(tmp) / "modern", Path(tmp) / "relief"
+            gen_modern_pack.write(modern, relief)
+            for pack, fresh in ((PACK, modern), (RELIEF, relief)):
+                self.same(tree_digest(fresh), tree_digest(pack))
+
+    def same(self, made, kept):
         self.assertEqual(sorted(kept.keys() - made.keys()), [], "files that no default texture has any more")
         self.assertEqual([name for name in sorted(kept) if made[name] != kept[name]], [], pillow_hint() or None)
 
     def test_it_is_a_valid_layer_that_names_its_interface(self):
         self.assertEqual(check_pack(PACK), [])
+        self.assertEqual(check_pack(RELIEF), [])
         self.assertFalse((PACK / "blocks.json").exists())
         self.assertEqual(json.loads((PACK / "pack.json").read_text(encoding="utf-8"))["ui_theme"], "modern")
 

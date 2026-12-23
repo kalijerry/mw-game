@@ -2,7 +2,7 @@
   "authors": [
     "mw-game contributors"
   ],
-  "description": "Flat bright surfaces with soft shapes.",
+  "description": "Pixel colors with fine relief and polished metal.",
   "format_version": 1,
   "id": "modern",
   "license": "Project asset, produced by tools/gen_modern_pack.py",
