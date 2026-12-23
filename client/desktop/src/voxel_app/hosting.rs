@@ -1,7 +1,7 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
 //! 设置里的开关（或环境变量 `MW_LOCAL_HOST=1`）决定单机世界用不用它，默认不用。开着时打开旧单机的世界，
-//! 会先复制一份再进，原来的不动。交给过本地宿主的世界不管开关如何都由它打开，
+//! 会先复制一份再进，原来的不动；下次再打开原来的，接着玩那份副本。交给过本地宿主的世界不管开关如何都由它打开，
 //! 因为两边各存一份玩家数据，轮流打开会对不上。
 
 use super::Play;
@@ -90,11 +90,27 @@ pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
     );
     mw_save::manage::copy_world(root, slug, &twin, Some(&name)).map_err(|e| e.to_string())?;
     let to = root.join(twin);
-    if let Err(e) = mw_local_host::mark_hosted(&to) {
+    if let Err(e) =
+        mw_local_host::mark_hosted(&to).and_then(|()| mw_local_host::remember_origin(&to, dir))
+    {
         let _ = std::fs::remove_dir_all(&to);
         return Err(e);
     }
     Ok((to, tr_args("desk.host.copied", &[("name", &name)])))
+}
+
+/// 复制过就接着用那一份，没有（或已被删掉）才复制。第三项表示这次是新复制的。
+pub(super) fn copy_or_resume(dir: &Path) -> Result<(PathBuf, String, bool), String> {
+    let Some(twin) = mw_local_host::copy_of(dir) else {
+        let (twin, note) = copy(dir)?;
+        return Ok((twin, note, true));
+    };
+    let meta = mw_save::read_world_meta(&twin).map_err(|e| e.to_string())?;
+    let shown = meta.records.get(mw_save::manage::RECORD_DISPLAY_NAME);
+    let slug = twin.file_name().and_then(|n| n.to_str());
+    let name = shown.map(String::as_str).or(slug).unwrap_or_default();
+    let note = tr_args("desk.host.resumed", &[("name", name)]);
+    Ok((twin, note, false))
 }
 
 /// 画面这边的世界、宿主和会话，以及要告诉玩家的话。
@@ -111,9 +127,12 @@ pub(super) fn open_existing(
         Route::Classic | Route::Create(_) => Ok(None),
         Route::Hosted(dir) => open(dir.clone(), models, view.clone(), budget).map(Some),
         Route::Copy(from) => {
-            let (dir, note) = copy(from)?;
+            let (dir, note, fresh) = copy_or_resume(from)?;
             let mut opened = open(dir.clone(), models, view.clone(), budget).inspect_err(|_| {
-                let _ = std::fs::remove_dir_all(&dir);
+                // 刚复制的打不开就收掉；之前玩过的那份里有进度，不能动。
+                if fresh {
+                    let _ = std::fs::remove_dir_all(&dir);
+                }
             })?;
             opened.2.push(note);
             Ok(Some(opened))

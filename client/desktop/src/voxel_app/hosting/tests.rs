@@ -166,3 +166,24 @@ fn trial_entry_commands_land_in_the_local_host() {
         assert_eq!(entry_commands_land(id), Vec::<String>::new(), "{id}");
     }
 }
+
+#[test]
+fn opening_the_old_world_again_resumes_the_same_copy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("w");
+    classic(&dir).save().unwrap();
+    let worlds = || std::fs::read_dir(tmp.path()).unwrap().count();
+    let (first, _, fresh) = copy_or_resume(&dir).unwrap();
+    assert!(fresh);
+    let (Hosted { session, host }, _) = enter(&first);
+    assert_eq!(host.close(Some(session), None), []);
+    // 第一次玩的进度在副本里，第二次还是它。
+    std::fs::write(first.join("progress"), "1").unwrap();
+    let (again, _, fresh) = copy_or_resume(&dir).unwrap();
+    assert_eq!((again.clone(), fresh, worlds()), (first.clone(), false, 2));
+    assert!(again.join("progress").exists());
+    // 副本删掉以后重新复制。
+    std::fs::remove_dir_all(&first).unwrap();
+    assert!(copy_or_resume(&dir).unwrap().2);
+    assert_eq!(worlds(), 2);
+}
