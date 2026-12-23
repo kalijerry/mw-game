@@ -944,6 +944,42 @@
   {
    "file": "content-plants",
    "section": "21",
+   "listed_as": "base:alum_foil_mill_t4",
+   "ids": [
+    "base:alum_foil_mill_t4"
+   ],
+   "name": "铝箔轧机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝锭轧成铝箔",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_foil_mill_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:alum_profile_press_t4",
+   "ids": [
+    "base:alum_profile_press_t4"
+   ],
+   "name": "铝型材挤压机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铝锭挤成铝型材",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:alum_profile_press_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
    "listed_as": "base:lye",
    "ids": [
     "base:lye"
@@ -1011,6 +1047,42 @@
    "phase": "first",
    "existing": [
     "base:alumina"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:foil_aluminum",
+   "ids": [
+    "base:foil_aluminum"
+   ],
+   "name": "铝箔",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "电池极片涂布用的薄铝箔",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:foil_aluminum"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "21",
+   "listed_as": "base:profile_aluminum",
+   "ids": [
+    "base:profile_aluminum"
+   ],
+   "name": "铝型材",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "截面带筋的结构用铝材",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:profile_aluminum"
    ]
   },
   {

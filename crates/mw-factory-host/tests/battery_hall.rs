@@ -49,7 +49,7 @@ fn stock(hall: &mut Hall) {
         ("powder_nickel", 4),
         ("lithium_salt", 6),
         ("graphite_powder", 4),
-        ("plate_aluminum", 2),
+        ("foil_aluminum", 2),
         ("copper_plate", 2),
         ("separator_film", 16),
         ("plate_steel", 8),
@@ -67,7 +67,7 @@ fn stock(hall: &mut Hall) {
     );
 }
 
-/// 4 镍粉、2 锂盐、4 石墨粉搅 2 批成 8 浆料；涂 2 批成 4 极卷，用铝板铜板各 2；
+/// 4 镍粉、2 锂盐、4 石墨粉搅 2 批成 8 浆料；涂 2 批成 4 极卷，用铝箔铜板各 2；
 /// 压实后切成 16 极片，夹 8 张隔膜卷 8 个芯；注液 2 批用 2 钢板、2 锂盐、400 毫升石脑油；
 /// 四个化成架各上 4 只，最后装成 2 个电池组。
 #[test]

@@ -37,3 +37,25 @@ pub(super) fn view(dir: &Path) -> PerfView {
         Err(why) => PerfView::Failed(why),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gpu_bench::case::tier_key;
+    use mw_graphics::voxel::pack::Tier;
+
+    /// 每一档在结果表里都有叫法，不会把内部名字露给玩家。
+    #[test]
+    fn every_tier_has_a_name_on_the_page() {
+        use Tier::{Baseline, High, Low, Medium, Top};
+        for tier in [Baseline, Low, Medium, High, Top].map(tier_key) {
+            let row = Row {
+                tier: tier.into(),
+                scale: 100,
+                own: false,
+                fps: vec![],
+            };
+            assert!(!label(&row).contains("desk.perf"), "{tier}");
+        }
+    }
+}
