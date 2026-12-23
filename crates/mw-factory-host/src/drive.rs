@@ -156,9 +156,6 @@ impl FactoryState {
         self.resolvers.relink(&self.industry.shop.factory);
         self.catalyst_forges.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
-        if let Some(wells) = &self.industry.wells {
-            wells.settle_to(target);
-        }
         self.sync_camera_loads();
         self.sync_site_loads();
         self.sync_site_generation();
@@ -168,6 +165,10 @@ impl FactoryState {
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
+        // 抽水机开工时账本自己结到那一刻；这里只把剩下的时间补齐。
+        if let Some(wells) = &self.industry.wells {
+            wells.settle_to(target);
+        }
         self.apply_site_generation(self.industry.now_ms() - before)?;
         self.plant.advance(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);

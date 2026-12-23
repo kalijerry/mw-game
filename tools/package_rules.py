@@ -179,7 +179,7 @@ TEST_ONLY = {
     "mw-blastfx": {"egui", "mw-scene", "png"},
     "mw-desktop": {"mw-network", "mw-rehearsal", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
-    "mw-factory-host": {"mw-content"},
+    "mw-factory-host": {"mw-content", "mw-fluidfield"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
     "mw-local-host": {"tempfile"},
     "mw-machine": {"glam", "mw-industry", "mw-player"},
