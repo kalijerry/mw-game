@@ -61,7 +61,8 @@ pub(super) struct Queue {
     pub(super) recent: HashMap<ChunkPos, Instant>,
     pub(super) center: Option<ChunkPos>,
     pub(super) server_center: Option<ChunkPos>,
-    view: [u8; 2],
+    /// 服务端开放的水平、上下半径。
+    pub(super) view: [u8; 2],
 }
 
 impl Queue {
@@ -251,11 +252,10 @@ impl Queue {
 
     pub(super) fn handle(&mut self, ask: Ask) -> bool {
         match ask {
-            Ask::Spawn { at, view, .. } => {
+            Ask::Spawn { at, .. } => {
                 self.online = true;
                 self.center = Some(at);
                 self.server_center = Some(at);
-                self.view = view;
                 self.cooling.clear();
             }
             Ask::ServerCenter(at) => {

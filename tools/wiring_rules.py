@@ -190,7 +190,7 @@ WIRING = {
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior",
         "mw-pack-host", "mw-packs", "mw-physics",
-        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk",
+        "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-fall", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",
         "mw-village", "mw-voyage", "serde", "mw-console-gateway", "mw-map", "mw-map-world", "mw-maptile", "serde_json",
         "mw-save", "mw-sculpt", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

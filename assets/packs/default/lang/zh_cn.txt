@@ -1028,6 +1028,7 @@ desk.save.backup_failed = 自动备份失败：{error}
 desk.host.copied = 已复制这个世界并打开副本“{name}”，副本里角色从头开始，原来的没有改动。
 desk.host.copy_name = {name}（本地宿主）
 desk.host.no_dir = 找不到能写的存档目录，建不了新世界。
+desk.host.view_limited = 本地服务器最多载入 {n} 区块，更远处由远景显示
 desk.host.stopped = 世界停住了，不再推进：{error}
 desk.save.migrated = 存档已升级，备份保存在 {backup}
 desk.save.migrated_no_backup = 存档已升级
