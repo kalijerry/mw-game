@@ -2,23 +2,21 @@
 
 use crate::diary::Diary;
 use crate::know::Book;
+use crate::link::Link;
 use crate::sense::Sense;
-use glam::{Vec2, Vec3};
+use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_play::{Bindings, FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
-use std::f32::consts::{PI, TAU};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 /// 每次推进的游戏时间，秒。玩家物理每帧最多补十步（每步 1/120 秒），再长就会丢步。
 pub const DT: f32 = 0.05;
-/// 转头的最快速度，弧度每秒。
-const TURN: f32 = 8.0;
 
 /// 自动玩家。
 pub struct Bot {
@@ -72,6 +70,8 @@ pub struct Bot {
     pub(crate) truce: f64,
     /// 上一帧的血量。
     pub(crate) health: u32,
+    /// 接着的进程内服务；直接跑游戏时为空。
+    pub(crate) link: Option<Box<Link>>,
 }
 
 /// 做不下去的原因。
@@ -82,6 +82,10 @@ impl Bot {
     /// 一定要给目录：不存档的局走远了会忘掉改过的方块，摆下的机器就没了。
     pub fn spawn(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
         let game = VoxelGame::open(Some(dir.to_owned()), seed, cfg)?;
+        Ok(Self::start(game, None))
+    }
+
+    pub(crate) fn start(game: VoxelGame, link: Option<Box<Link>>) -> Self {
         let (items, recipes) = game.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -114,10 +118,13 @@ impl Bot {
             in_fight: false,
             truce: 0.0,
             health: 0,
+            link,
         };
-        bot.wait(1.0);
-        bot.diary = Diary::default();
-        Ok(bot)
+        if bot.link.is_none() {
+            bot.wait(1.0);
+            bot.diary = Diary::default();
+        }
+        bot
     }
 
     /// 方块与物品的对应。
@@ -172,7 +179,11 @@ impl Bot {
         for n in &out.notices {
             self.diary.note(format!("提示：{n}"));
         }
-        let (hp, died) = (out.vitals.health, out.died.is_some() || out.vitals.dead);
+        let died = match &self.link {
+            Some(link) => link.net.died.is_some(),
+            None => out.died.is_some() || out.vitals.dead,
+        };
+        let hp = out.vitals.health;
         let hurt = hp < self.health;
         if hurt {
             let near = self.threat(12.0).map_or("环境".to_owned(), |a| a.kind_name);
@@ -208,12 +219,15 @@ impl Bot {
     }
 
     pub(crate) fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        self.receive();
         let mut s = Survival {
             inv: &mut self.inv,
             items: &self.items,
             mode: Mode::Survival,
         };
-        self.game.frame_with(input, dt, &mut s)
+        let out = self.game.frame_with(input, dt, &mut s);
+        self.send(&out, dt);
+        out
     }
 
     /// 借出背包，给机器窗口之类要背包的入口用。
@@ -255,37 +269,6 @@ impl Bot {
     pub fn wait(&mut self, secs: f32) {
         for _ in 0..(secs / DT).ceil() as u32 {
             self.tick(FrameInput::default());
-        }
-    }
-
-    /// 朝 `at` 转一帧要用的鼠标位移，以及转完是否已经对准。
-    pub fn turn_to(&self, at: Vec3) -> (Vec2, bool) {
-        let p = self.game.player();
-        let d = at - self.eye();
-        let yaw = d.x.atan2(-d.z);
-        let pitch = (d.y / d.length().max(1e-4)).clamp(-1.0, 1.0).asin();
-        let dyaw = (yaw - p.look.yaw + PI).rem_euclid(TAU) - PI;
-        let dpitch = pitch.clamp(-p.cfg.pitch_limit, p.cfg.pitch_limit) - p.look.pitch;
-        let most = TURN * DT;
-        let done = dyaw.abs() <= most && dpitch.abs() <= most;
-        let k = p.cfg.sensitivity;
-        (
-            Vec2::new(dyaw.clamp(-most, most) / k, -dpitch.clamp(-most, most) / k),
-            done,
-        )
-    }
-
-    /// 转头直到对准 `at`。
-    pub fn aim(&mut self, at: Vec3) {
-        for _ in 0..40 {
-            let (mouse_delta, done) = self.turn_to(at);
-            self.tick(FrameInput {
-                mouse_delta,
-                ..FrameInput::default()
-            });
-            if done {
-                return;
-            }
         }
     }
 }

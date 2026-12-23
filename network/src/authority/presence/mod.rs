@@ -14,6 +14,7 @@ mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;
+mod stuck;
 mod transport;
 mod way;
 

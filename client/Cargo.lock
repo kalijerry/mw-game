@@ -1769,6 +1769,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-items",
+ "mw-net-glue",
  "mw-play",
  "mw-player",
  "mw-stream",
@@ -2849,9 +2850,14 @@ dependencies = [
 name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
+ "glam 0.29.3",
+ "mw-items",
  "mw-net",
  "mw-network",
  "mw-play",
+ "mw-save",
+ "mw-scene",
+ "mw-stream",
  "mw-ui",
  "mw-world",
 ]
