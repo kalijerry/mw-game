@@ -211,6 +211,8 @@ mod cover_tests;
 #[cfg(test)]
 mod far_tests;
 #[cfg(test)]
+mod hunger_tests;
+#[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
 mod look_tests;
