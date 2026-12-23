@@ -43,7 +43,7 @@ symbols_check() {
     fi
     local reports=("$work"/crashes/crash-*.txt)
     # 系统库没有归档符号，还原工具会以 2 退出，这里只看自己的帧。
-    stack="$("$tool" --symbols "$MW_SYMBOLS" --source . --all "${reports[0]}" || true)"
+    stack="$("$tool" --symbols "$MW_SYMBOLS" --source . --all "${reports[0]}" 2>&1 || true)"
     rm -rf "$work"
     printf '%s\n' "$stack"
     grep -E 'function=.*crash_test_if_requested.* file=crates/mw-telemetry/src/panic_report\.rs line=[0-9]+' <<<"$stack" >/dev/null ||
