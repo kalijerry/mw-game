@@ -13,8 +13,11 @@ const NEAR: i64 = 48;
 /// 查一次的间隔（游戏毫秒）。
 const EVERY_MS: u64 = 1_000;
 
-/// 默认预设的生成器接上遗迹和小村。
+/// 默认预设接入遗迹和小村；`"frontier"` 预设接入两阶段站点生成，不挂小村和旧遗迹。
 pub(crate) fn dress(gen: WorldGen, preset: &str, registry: &Registry) -> WorldGen {
+    if preset == mw_sites::FRONTIER_PRESET {
+        return mw_sites::dress_frontier(gen, preset, |n| registry.lookup(n));
+    }
     let gen = mw_ruins::dress_home(gen, preset);
     mw_hamlet::dress(gen, preset, |n| registry.lookup(n))
 }
@@ -57,5 +60,82 @@ impl VoxelGame {
                 self.dim.village.found(site.cell);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, ChunkPos};
+    use mw_worldgen::versioning::DEFAULT_PRESET;
+    use mw_worldgen::{digest, restore_world, Palette};
+
+    fn test_registry() -> (Registry, Palette) {
+        let mut reg = Registry::new();
+        let palette = Palette::register(&mut reg).unwrap();
+        for name in mw_sites::EXTRA_BLOCKS
+            .iter()
+            .copied()
+            .chain(mw_hamlet::BLOCKS.into_iter().skip(1))
+        {
+            if reg.lookup(name).is_none() {
+                reg.register(BlockDef::solid(name, 1)).unwrap();
+            }
+        }
+        (reg, palette)
+    }
+
+    fn site_chunk_digest(gen: &WorldGen, pos: ChunkPos) -> u64 {
+        digest(&gen.chunk(pos))
+    }
+
+    #[test]
+    fn frontier_stage_order_and_standard_unchanged() {
+        let (reg, palette) = test_registry();
+        let std_gen = dress(
+            restore_world(2026, palette.clone(), Vec::new()),
+            DEFAULT_PRESET,
+            &reg,
+        );
+        let std_names = std_gen.stage_names();
+        assert!(!std_names.contains(&"sites"));
+        assert!(std_names.contains(&"hamlets"));
+
+        let fr_gen = dress(
+            restore_world(2026, palette, Vec::new()),
+            mw_sites::FRONTIER_PRESET,
+            &reg,
+        );
+        let fr_names = fr_gen.stage_names();
+        let spec = fr_names.iter().position(|&n| n == "specialty").unwrap();
+        let sites = fr_names.iter().position(|&n| n == "sites").unwrap();
+        let sup = fr_names.iter().position(|&n| n == "support").unwrap();
+        assert_eq!(sites, spec + 1);
+        assert_eq!(sup, sites + 1);
+        assert!(!fr_names.contains(&"hamlets"));
+
+        let probe = mw_sites::sites_in_rect(
+            2026,
+            &LayeredTerrain::default(),
+            &mw_worldgen::climate::LatticeClimate::default(),
+            &mw_sites::ExclusionSet::empty(),
+            [-2048, -2048, 2048, 2048],
+            3,
+        )
+        .into_iter()
+        .next()
+        .map(|s| {
+            ChunkPos::new(
+                s.anchor[0].div_euclid(16) as i32,
+                s.anchor[1].div_euclid(16) as i32,
+                s.anchor[2].div_euclid(16) as i32,
+            )
+        })
+        .expect("at least one frontier site in [-2048, 2048]");
+        let std_digest = site_chunk_digest(&std_gen, probe);
+        let fr_digest = site_chunk_digest(&fr_gen, probe);
+        eprintln!("PROBE={probe:?} STD={std_digest:#018x} FR={fr_digest:#018x}");
+        assert_eq!(std_digest, site_chunk_digest(&std_gen, probe));
+        assert_eq!(fr_digest, site_chunk_digest(&fr_gen, probe));
     }
 }
