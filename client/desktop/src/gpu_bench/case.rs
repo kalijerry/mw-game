@@ -40,8 +40,8 @@ impl Toggle {
     /// 这一档有没有这项效果；没有就不必测。
     pub fn applies(self, tier: Tier, glow: bool) -> bool {
         match self {
-            // 低档和最高档固定单采样。
-            Self::Msaa => !matches!(tier, Tier::Low | Tier::Top),
+            // 其余各档固定单采样。
+            Self::Msaa => tier == Tier::Baseline,
             Self::Glow => matches!(tier, Tier::High | Tier::Top) && glow,
             Self::Shafts => matches!(tier, Tier::High | Tier::Top),
             Self::Shadow | Self::Clouds | Self::Leaves => tier != Tier::Baseline,
@@ -74,6 +74,11 @@ pub(super) struct Case {
 }
 
 impl Case {
+    /// 带全局光照和远景的两档。
+    pub fn layered(&self) -> bool {
+        matches!(self.tier, Tier::High | Tier::Top)
+    }
+
     pub fn new(size: [u32; 2], tier: Tier, scale: f32, glow: bool) -> Self {
         Self {
             size,
@@ -169,9 +174,9 @@ impl Case {
         })
     }
 
-    /// 基准世界有远景。附加通道安装失败时档位名仍是最高，有分段计时便能核对。
+    /// 基准世界有远景。附加通道安装失败时档位名不变，有分段计时便能核对。
     fn missing_effect(&self, passes: &[PassTime]) -> Option<&'static str> {
-        if self.tier != Tier::Top || passes.is_empty() {
+        if !self.layered() || passes.is_empty() {
             return None;
         }
         if !passes.iter().any(|p| p.name == mw_radiance::ID) {

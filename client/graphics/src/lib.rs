@@ -29,7 +29,6 @@ mod scene;
 mod shader_catalog_tests;
 pub mod shader_check;
 mod shading;
-mod shafts;
 mod stage;
 mod targets;
 #[cfg(feature = "training-capture")]
@@ -65,7 +64,6 @@ pub struct Renderer {
     screen: Screen,
     pipelines: Passes,
     stage: stage::Stage,
-    shafts: shafts::Shafts,
     mesh: Buffer,
     revision: Option<u64>,
     landscape: Batch,
@@ -86,7 +84,8 @@ pub struct Renderer {
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
     /// 相机周围的体素网格，有人要读时才建，见 [`grid::GridWriter`]。
     grid: Option<grid::VoxelGrid>,
-    tracing: grid::Tracing,
+    /// 没有指定时按光影档位。
+    tracing: Option<grid::Tracing>,
     /// 装上后两张真实帧之间多送一张生成的画面。
     generation: Option<framegen::Generation>,
     generation_problem: Option<String>,
@@ -128,7 +127,7 @@ impl Renderer {
 
     fn new(screen: Screen) -> Result<Self, String> {
         let device = &screen.device;
-        let (pipelines, stage, mesh, shafts, hud) = guarded(device, || {
+        let (pipelines, stage, mesh, hud) = guarded(device, || {
             let pipelines = Passes::new(device);
             let stage = stage::Stage::new(
                 device,
@@ -138,16 +137,14 @@ impl Renderer {
                 screen.gpu.transient_saves_memory,
             );
             let mesh = cube_mesh(device);
-            let shafts = shafts::Shafts::new(device);
             let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
-            (pipelines, stage, mesh, shafts, hud)
+            (pipelines, stage, mesh, hud)
         })?;
         Ok(Self {
             times: DrawTimes::default(),
             screen,
             pipelines,
             stage,
-            shafts,
             mesh,
             hud,
             hud_cache: Default::default(),
@@ -157,7 +154,7 @@ impl Renderer {
             culler: None,
             effects: Vec::new(),
             grid: None,
-            tracing: grid::Tracing::default(),
+            tracing: None,
             generation: None,
             generation_problem: None,
             shots: Default::default(),
