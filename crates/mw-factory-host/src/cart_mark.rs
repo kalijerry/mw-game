@@ -105,8 +105,12 @@ pub struct WorkshopMarks {
     pub faces: Vec<FaceMark>,
     /// 厂房里的搬运车。
     pub carts: Vec<CartMark>,
+    /// 本维度的巨构停靠点，不限远近；顺序就是 `/dock` 的序号。
+    pub docks: Vec<crate::DockSpot>,
     /// 航线上的货船。
     pub ships: Vec<ShipMark>,
+    /// 打标器要用的附近标签。
+    pub labels: crate::LabelMarks,
 }
 
 impl FactoryState {
