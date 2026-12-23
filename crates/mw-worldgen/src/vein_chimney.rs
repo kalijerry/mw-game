@@ -18,8 +18,8 @@ use crate::vein_types::{
     Vec3i, VeinAabb, VeinArchetype, VeinCapsule, VeinDescriptor, VEIN_VERSION,
 };
 
-/// 深部热液烟囱盐值（落于 `0xE70..=0xE7F`，复用 `SALT_VEIN_PINCH` 区分版本域与节点类型）。
-pub const SALT_VEIN_CHIMNEY: u32 = 0xE79;
+/// 深部热液烟囱盐值（落于 ADR-0014 D2 扩展预留段 `0xEF0..=0xEFF`，避免与 `0xE79` 冲突）。
+pub const SALT_VEIN_CHIMNEY: u32 = 0xEF0;
 
 fn seg(a: Vec3i, b: Vec3i, ra: i64, rb: i64) -> VeinCapsule {
     VeinCapsule {
@@ -88,8 +88,8 @@ pub fn chimney_for_node(seed: i64, node: &CaveNode, p: &Palette) -> Option<VeinD
 /// 枚举与 `bounds` 相交的全部活跃 A9 热液烟囱母脉。
 pub fn chimneys_in_aabb(seed: i64, bounds: VeinAabb, palette: &Palette) -> Vec<VeinDescriptor> {
     let (cx, cz) = (
-        ((bounds.min.x + bounds.max.x) / 2).div_euclid(REGION),
-        ((bounds.min.z + bounds.max.z) / 2).div_euclid(REGION),
+        (bounds.min.x + (bounds.max.x - bounds.min.x) / 2).div_euclid(REGION),
+        (bounds.min.z + (bounds.max.z - bounds.min.z) / 2).div_euclid(REGION),
     );
     (-1..=1)
         .flat_map(|dz| (-1..=1).map(move |dx| (cx + dx, cz + dz)))

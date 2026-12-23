@@ -98,8 +98,8 @@ pub fn pocket_for_node(seed: i64, node: &CaveNode, p: &Palette) -> Option<VeinDe
 /// 枚举包围盒内全部活跃 A1/A2/A7/A8 耦合矿囊。
 pub fn pockets_in_aabb(seed: i64, bounds: VeinAabb, palette: &Palette) -> Vec<VeinDescriptor> {
     let (cx, cz) = (
-        ((bounds.min.x + bounds.max.x) / 2).div_euclid(REGION),
-        ((bounds.min.z + bounds.max.z) / 2).div_euclid(REGION),
+        (bounds.min.x + (bounds.max.x - bounds.min.x) / 2).div_euclid(REGION),
+        (bounds.min.z + (bounds.max.z - bounds.min.z) / 2).div_euclid(REGION),
     );
     (-1..=1)
         .flat_map(|dz| (-1..=1).map(move |dx| (cx + dx, cz + dz)))
