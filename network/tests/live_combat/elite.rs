@@ -168,6 +168,9 @@ async fn killing_an_elite_issues_its_bag_into_the_saved_ledger() -> Result<()> {
     // 账本域已写出，且这只怪的签发键已记入：再结算同一只怪不会再发袋。
     let mut ledger = r.economy()?.context("账本域应已落盘")?;
     let again = ledger.elite_kill(1_000_000, (id, 7), (2, 0));
-    assert!(!matches!(&again, Ok(items) if !items.is_empty()), "{again:?}");
+    assert!(
+        !matches!(&again, Ok(items) if !items.is_empty()),
+        "{again:?}"
+    );
     Ok(())
 }
