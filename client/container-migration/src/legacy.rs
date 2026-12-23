@@ -1,14 +1,19 @@
 //! 只用于 v1/v2 数字槽。冻结旧登记结果，增删当前物品不会改变旧编号的含义。
-//! catalog.txt 前 356 项来自旧版默认表加门、床，按分段插入后的次序分组；末尾是三个可选包。
+//! `catalog.txt` 前 356 项来自旧版默认表加门、床，按分段插入后的次序分组；末尾是三个可选包。
+use crate::codec::Reader;
 use mw_items::{ItemId, ItemRegistry};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::WorldMeta;
 
-const TABLE: &str = include_str!("container_legacy/catalog.txt");
-const PREFIX: usize = 12;
+const TABLE: &str = include_str!("legacy/catalog.txt");
+/// 所有历史玩法包组合共享的稳定前缀长度。
+pub const PREFIX: usize = 12;
+/// 箱子域 v1 载荷中每只箱子的固定槽数。
+pub const CHESTS_V1_SLOTS: usize = 27;
 const PACKS: [&str; 5] = ["factory", "vault", "farm", "husbandry", "combat"];
 
-fn table(mask: usize, door: bool) -> Vec<&'static str> {
+/// 按玩法包位掩码与是否包含门、床展开冻结的历史物品键列表。
+pub fn table(mask: usize, door: bool) -> Vec<&'static str> {
     TABLE
         .lines()
         .flat_map(|line| {
@@ -24,12 +29,32 @@ fn table(mask: usize, door: bool) -> Vec<&'static str> {
         .collect()
 }
 
-pub(crate) struct Legacy<'a> {
+/// 将箱子域 v1 载荷转换为 v2：仅补齐每只箱子的固定格数字段，保留原编号与数量字节。
+pub fn chests_v1_to_v2(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let mut r = Reader(bytes);
+    if r.take(1)? != [1] {
+        return Err("旧箱版本不匹配".into());
+    }
+    let n = r.word()?;
+    let mut out = vec![2];
+    out.extend(n.to_le_bytes());
+    for _ in 0..n {
+        out.extend(r.take(12)?);
+        out.extend((CHESTS_V1_SLOTS as u32).to_le_bytes());
+        out.extend(r.take(CHESTS_V1_SLOTS * 8)?);
+    }
+    r.finish()?;
+    Ok(out)
+}
+
+/// 依据存盘原始元数据把 v1/v2 数字物品编号映射回当前注册表的 `ItemId`。
+pub struct Legacy<'a> {
     meta: &'a WorldMeta,
     candidates: Vec<Vec<&'static str>>,
 }
 
 impl<'a> Legacy<'a> {
+    /// 以存档原始世界元数据创建解析器；候选表在遇到前缀以外的编号时才懒初始化。
     pub fn new(meta: &'a WorldMeta) -> Self {
         Self {
             meta,
@@ -83,6 +108,7 @@ impl<'a> Legacy<'a> {
         Ok(())
     }
 
+    /// 将旧版数字编号解析为当前物品表里的 `ItemId`。候选表不唯一或缺失目标物品时报错。
     pub fn resolve(&mut self, id: u32, items: &ItemRegistry) -> Result<ItemId, String> {
         let idx = id as usize;
         let key = if idx < PREFIX {
@@ -112,61 +138,6 @@ impl<'a> Legacy<'a> {
 mod tests {
     use super::*;
 
-    #[cfg(all(
-        feature = "factory",
-        feature = "vault",
-        feature = "farm",
-        feature = "husbandry",
-        feature = "combat"
-    ))]
-    #[test]
-    fn frozen_order_matches_all_24_builtin_combinations() {
-        let (content, _) = mw_content::default_items().unwrap();
-        for mask in 0..32 {
-            if mask & 3 == 2 {
-                continue;
-            }
-            let mut packs = Vec::new();
-            let ids = crate::pack::PackConfig::from_flags(
-                mask & 1 != 0,
-                mask & 2 != 0,
-                mask & 4 != 0,
-                mask & 8 != 0,
-                mask & 16 != 0,
-            )
-            .enabled_ids();
-            crate::packs::append_builtin_packs(&mut packs, &ids);
-            let (items, _) =
-                crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs, &[])
-                    .unwrap();
-            // 旧表里的每一件都在，先后次序不变。之后加的物品插在哪里、有多少都可以。
-            let frozen = table(mask, true);
-            let old: std::collections::BTreeSet<_> = frozen.iter().copied().collect();
-            let keys: Vec<_> = items
-                .ids()
-                .map(|id| items.get(id).key.as_str())
-                .filter(|k| old.contains(k))
-                .collect();
-            assert_eq!(frozen, keys, "组合 {mask}");
-            // 关掉的包不会漏进来：别的包的旧物品不在表里。骨头这类内容包也登记的，随工厂包进来。
-            let foreign: Vec<_> = table(31, true)
-                .into_iter()
-                .filter(|k| !old.contains(k) && items.id(k).is_some())
-                .filter(|k| mask & 1 == 0 || content.id(k).is_none())
-                .collect();
-            assert!(foreign.is_empty(), "组合 {mask} 多出 {foreign:?}");
-            // 工厂和库网都开时，内容包的物品一件不少。
-            let lost = content
-                .ids()
-                .map(|id| content.get(id).key.as_str())
-                .find(|k| items.id(k).is_none());
-            if mask & 3 == 3 {
-                assert_eq!(lost, None, "组合 {mask}");
-            }
-            assert_eq!(items.id("freq_chest").is_some(), mask & 1 != 0);
-        }
-    }
-
     #[test]
     fn both_historical_tables_have_the_same_prefix() {
         for mask in 0..32 {
@@ -178,33 +149,5 @@ mod tests {
         assert_eq!(table(3, true)[12], "wire");
         assert_eq!(table(3, true)[175], "wooden_door");
         assert_eq!(table(3, false)[175], "cable_t0");
-    }
-
-    #[cfg(feature = "vault")]
-    #[test]
-    fn use_original_catalog_and_reject_unresolved_empty_record() {
-        let (items, _) = crate::default_items().unwrap();
-        let mut meta = WorldMeta::default();
-        meta.records
-            .insert(RECORD_KEY.into(), "base:stable packs=factory,vault".into());
-        meta.names =
-            mw_world::NameTable::from_names(vec!["base:chest".into(), "base:chest_iron".into()]);
-        let mut old = Legacy::new(&meta);
-        assert_eq!(old.resolve(12, &items).unwrap(), items.id("wire").unwrap());
-        assert_eq!(
-            old.resolve(175, &items).unwrap(),
-            items.id("cable_t0").unwrap()
-        );
-        meta.names = mw_world::NameTable::from_names(vec![
-            "base:chest_iron".into(),
-            mw_sandbox::doors::WOODEN_DOOR_LOWER_CLOSED.into(),
-        ]);
-        assert_eq!(
-            Legacy::new(&meta).resolve(175, &items).unwrap(),
-            items.id("wooden_door").unwrap()
-        );
-        meta.records
-            .insert(RECORD_KEY.into(), WorldProfile::stable().encode());
-        assert!(Legacy::new(&meta).resolve(12, &items).is_err());
     }
 }

@@ -20,6 +20,9 @@ APPS = {
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
+    "mw-container-migration": ("client/container-migration", {
+        "mw-items", "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
+    }),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-desktop": ("client/desktop", {
@@ -213,6 +216,7 @@ CLIENT_RUNTIME = {
     "mw-android",
     "mw-autoplay",
     "mw-blastfx",
+    "mw-container-migration",
     "mw-desktop",
     "mw-graphics",
     "mw-horizon",
