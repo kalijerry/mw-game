@@ -1,0 +1,7 @@
+mw-diag/1 build=abc123 os=linux gpu=unknown mode=remote start_utc=2026-12-23T23:00:00.000Z span=0.590s
+== summary ==
+finding severity=high code=attack_refused count=1 total=1 rule=out_of_reach basis=measured see=ev:4
+stat ops=2 rtt_p50=252ms basis=measured
+== ops ==
+op ev=1 t=0.001s pred=1 op=7 cmd=attack result=refused queue=40ms rtt=250ms to_main=5.8ms own=(10.50,64.00,-3.50) target=(14.50,64.00,-3.50) feet_dist=4.00m rule=out_of_reach actual=4.70m limit=4.00m see=ev:4
+op ev=6 t=0.300s pred=2 op=8 cmd=place result=applied queue=0.9ms rtt=252ms to_main=7.1ms to_screen=30ms own=(10.50,64.00,-3.50) target=(14.50,64.00,-3.50) feet_dist=4.00m see=ev:9

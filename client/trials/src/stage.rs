@@ -17,6 +17,7 @@ pub fn build(id: &str, dir: &Path) -> Result<(), String> {
     let setup = match trial.scene {
         Scene::Vista(vista) => return mw_showcase::vista::build(vista, dir),
         Scene::Hosted(hosted) => return crate::hosted::build(hosted, dir),
+        Scene::Hall(id, _) => return crate::hosted::build_hall(id, dir),
         Scene::Flat(setup) => setup,
     };
     let cfg = StreamConfig {
