@@ -196,7 +196,7 @@ fn run_setblock(
     if st.chests.containers.disposals.get(pos).is_some() {
         bail!("先拆除原弃置点");
     }
-    if st.chests.containers.locks.get(pos).is_some() {
+    if st.chests.containers.locks.get(pos).is_some() || st.chests.holds_items(pos) {
         bail!("请先拆除原有箱罐");
     }
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
