@@ -232,6 +232,7 @@ impl super::Play {
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
+            sfx: self.overlay.sfx,
             backdrop: Some(backdrop),
         }
     }
