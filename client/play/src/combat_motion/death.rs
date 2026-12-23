@@ -51,7 +51,7 @@ pub(crate) fn render_instance(
     ActorRenderInstance {
         id: rec.id,
         kind_name,
-        pos: rec.pose.pos_mm.map(|v| v as f32 / 1_000.0),
+        pos: rec.pose.pos_mm.map(|v| v as f64 / 1_000.0),
         yaw: (rec.pose.yaw_mdeg as f32 / 1_000.0).to_radians(),
         tilt: [0.0; 2],
         half_width: spec.half_width_mm as f32 / 1_000.0,
@@ -86,12 +86,16 @@ impl DyingMap {
     }
 
     /// 清理已播完 1.0 s 的残影，并返回其身体中心坐标供烟团事件发射。
-    pub(crate) fn prune_finished(&mut self, now: Instant) -> Vec<[f32; 3]> {
+    pub(crate) fn prune_finished(&mut self, now: Instant) -> Vec<[f64; 3]> {
         let mut done = Vec::new();
         let total = Duration::from_millis(DEATH_TOTAL_MS);
         self.entries.retain(|_, (at, seen)| {
             if now.saturating_duration_since(*at) >= total {
-                done.push([seen.pos[0], seen.pos[1] + seen.height * 0.4, seen.pos[2]]);
+                done.push([
+                    seen.pos[0],
+                    seen.pos[1] + f64::from(seen.height) * 0.4,
+                    seen.pos[2],
+                ]);
                 false
             } else {
                 true

@@ -191,7 +191,7 @@ impl VoxelGame {
             .sync_remote_hurt(&prev_hurt, next_hurt, |id| {
                 records
                     .get(&id)
-                    .map(|r| r.pose.pos_mm.map(|v| v as f32 / 1_000.0))
+                    .map(|r| r.pose.pos_mm.map(|v| v as f64 / 1_000.0))
             });
         state
             .deaths

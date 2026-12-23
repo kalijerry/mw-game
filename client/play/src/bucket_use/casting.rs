@@ -17,13 +17,13 @@ pub(crate) fn casting(game: &mut VoxelGame, input: &FrameInput, out: &FrameOutpu
         game.utility.casting = Some(at);
     } else if game.block(at).is_some() && game.block(at) == game.registry().lookup(BRONZE_BELL) {
         let (n, _) = game.utility.rung;
-        game.utility.rung = (n + 1, [at.x, at.y, at.z].map(|v| v as f32 + 0.5));
+        game.utility.rung = (n + 1, [at.x, at.y, at.z].map(|v| v as f64 + 0.5));
     }
 }
 
 impl VoxelGame {
     /// 这一局敲过几次钟，以及最近敲的那口的位置。
-    pub fn bell_rung(&self) -> (u32, [f32; 3]) {
+    pub fn bell_rung(&self) -> (u32, [f64; 3]) {
         self.utility.rung
     }
 }

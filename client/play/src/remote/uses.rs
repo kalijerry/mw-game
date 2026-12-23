@@ -264,7 +264,7 @@ struct RemoteHurt<'a> {
     source: &'a str,
     amount: u32,
     knockback_mm_s: [i32; 3],
-    from: Option<[f32; 3]>,
+    from: Option<[f64; 3]>,
 }
 
 /// 解析 `hurt <seq> <source> <amount> <vx> <vy> <vz> <has_from> <fx> <fy> <fz>`。
@@ -284,9 +284,9 @@ fn parse_remote_hurt(line: &str) -> Option<RemoteHurt<'_>> {
     let fy = it.next()?.parse::<i64>().ok()?;
     let fz = it.next()?.parse::<i64>().ok()?;
     let from = (has_from != 0).then_some([
-        fx as f32 / 1_000.0,
-        fy as f32 / 1_000.0,
-        fz as f32 / 1_000.0,
+        fx as f64 / 1_000.0,
+        fy as f64 / 1_000.0,
+        fz as f64 / 1_000.0,
     ]);
     Some(RemoteHurt {
         seq,

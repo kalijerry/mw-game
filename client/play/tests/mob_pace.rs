@@ -103,7 +103,7 @@ fn run(fps: u64) -> Run {
     let shown = |g: &VoxelGame| {
         let all = g.actor_instances(1.);
         let me = all.iter().find(|a| a.id == id).expect("敌怪还在");
-        glam::Vec3::from(me.pos)
+        glam::DVec3::from(me.pos).as_vec3()
     };
     let start = play.g.global_time_ms();
     let begin = shown(&play.g);

@@ -21,13 +21,13 @@ fn parse_radius(req: &Value) -> f32 {
 pub fn actors_json(game: &VoxelGame, req: &Value) -> Value {
     let radius = parse_radius(req);
     let kind_filter = req.get("kind").and_then(Value::as_str);
-    let me = game.player().body.pos.as_vec3();
+    let me = game.player().body.pos;
     let alive: Vec<Value> = game
         .actor_instances(1.0)
         .into_iter()
         .filter(|a| kind_filter.is_none_or(|k| a.kind_name == k))
         .filter_map(|a| {
-            let d = (glam::Vec3::from(a.pos) - me).length();
+            let d = (glam::DVec3::from(a.pos) - me).length() as f32;
             (d <= radius).then(|| {
                 json!({
                     "id": a.id, "kind": a.kind_name, "pos": a.pos,
@@ -41,7 +41,7 @@ pub fn actors_json(game: &VoxelGame, req: &Value) -> Value {
         .into_iter()
         .filter(|d| kind_filter.is_none_or(|k| d.actor.kind_name == k))
         .filter_map(|d| {
-            let dist = (glam::Vec3::from(d.actor.pos) - me).length();
+            let dist = (glam::DVec3::from(d.actor.pos) - me).length() as f32;
             (dist <= radius).then(|| {
                 json!({
                     "id": d.actor.id, "kind": d.actor.kind_name, "pos": d.actor.pos,

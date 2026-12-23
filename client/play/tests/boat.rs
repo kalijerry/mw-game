@@ -1,5 +1,5 @@
 mod kit;
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, vehicles::BOAT_KIND, Mode, Survival, VoxelGame};
@@ -83,7 +83,7 @@ fn place_board_row_leave_and_take_back() {
     // 准星对着船右键上船。
     frames(&mut game, &mut s, FrameInput::default(), 60);
     let eye = game.player().camera().eye.as_vec3();
-    let to = Vec3::from(b.pos) + Vec3::Y * 0.2 - eye;
+    let to = Vec3::from(b.pos.map(|v| v as f32)) + Vec3::Y * 0.2 - eye;
     game.player_mut().look.yaw = to.x.atan2(-to.z);
     game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));
     frames(&mut game, &mut s, click, 1);
@@ -96,7 +96,7 @@ fn place_board_row_leave_and_take_back() {
     let now = game.player().body.pos;
     assert!(start.distance(now) > 5.0, "{start} -> {now}");
     let actor = game.actor_instances(1.0);
-    let at = Vec3::from(actor.iter().find(|a| a.id == b.id).unwrap().pos);
+    let at = DVec3::from(actor.iter().find(|a| a.id == b.id).unwrap().pos).as_vec3();
     assert!(at.distance(now.as_vec3()) < 0.5, "人在船上 {at} {now}");
 
     // 按潜行下船，船留在原地。
@@ -106,7 +106,7 @@ fn place_board_row_leave_and_take_back() {
 
     // 左键收回背包。
     let at = game.actor_instances(1.0);
-    let at = Vec3::from(at.iter().find(|a| a.id == b.id).unwrap().pos);
+    let at = DVec3::from(at.iter().find(|a| a.id == b.id).unwrap().pos).as_vec3();
     let eye = game.player().camera().eye.as_vec3();
     let to = at + Vec3::Y * 0.2 - eye;
     game.player_mut().look.yaw = to.x.atan2(-to.z);

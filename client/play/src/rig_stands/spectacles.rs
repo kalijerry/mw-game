@@ -98,7 +98,7 @@ impl VoxelGame {
     }
 
     /// `radius` 格内最近一台在转的整机汽轮机组：机身上离 `at` 最近的一点，和转速 0..=1。
-    pub fn turbine_near(&self, at: [f32; 3], radius: f32) -> Option<([f32; 3], f32)> {
+    pub fn turbine_near(&self, at: [f64; 3], radius: f32) -> Option<([f64; 3], f32)> {
         self.dim.rigs.moving.rotors.near(at, radius)
     }
 }

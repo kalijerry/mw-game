@@ -6,7 +6,7 @@ use crate::feel::{self, Feel};
 use crate::show::{Show, Source, Step, Work, BURSTS, FUSES, HOLES, SOURCES};
 use crate::Dice;
 use embers::Embers;
-use glam::{I64Vec3, Vec3};
+use glam::{DVec3, I64Vec3, Vec3};
 use place::Place;
 
 /// 推演每秒走几步。帧率再高也不多算。
@@ -21,7 +21,7 @@ const THIN_FROM: f32 = 10.;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Blast {
     /// 世界坐标。
-    pub at: Vec3,
+    pub at: DVec3,
     /// 这里同时起爆了几个。
     pub charges: f32,
 }
@@ -30,7 +30,7 @@ pub struct Blast {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pile {
     /// 还没炸的那一堆的正中，世界坐标。
-    pub middle: Vec3,
+    pub middle: DVec3,
     /// 一共大约多少个。
     pub charges: f32,
 }
@@ -98,7 +98,7 @@ impl Stage {
         }
         let total: f32 = blasts.iter().map(|b| b.charges).sum();
         let pile = Pile {
-            middle: pile.middle - self.base.as_vec3(),
+            middle: pile.middle - self.base.as_dvec3(),
             charges: pile.charges.max(total),
         };
         // 几处分一把火星，同时炸得再多也不多撒。
@@ -116,7 +116,7 @@ impl Stage {
     }
 
     fn one(&mut self, b: &Blast, pile: Pile, sparks: usize, solid: &dyn Fn(I64Vec3) -> bool) {
-        let at = b.at - self.base.as_vec3();
+        let at = (b.at - self.base.as_dvec3()).as_vec3();
         let big = b.charges.max(1.).cbrt();
         let reach = 4.6 * big;
         let moved = Place::fit(self.place, at, pile);

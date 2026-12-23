@@ -160,7 +160,7 @@ impl VoxelGame {
     pub(in crate::spaces) fn hand_out(
         &mut self,
         mut stacks: Vec<ItemStack>,
-        (space, at): (Option<SpaceKey>, [f32; 3]),
+        (space, at): (Option<SpaceKey>, [f64; 3]),
         bag: bool,
         mut survival: Option<&mut Survival<'_>>,
     ) -> Vec<ItemStack> {
@@ -240,7 +240,7 @@ impl VoxelGame {
             let (key, cell) = lost.from;
             let at = elders(&out.split, key).map(|k| pocket(k, cell));
             for at in at.filter(|p| had.contains(p)).collect::<Vec<_>>() {
-                self.spill(at, lost.at.map(|v| v as f32), survival.as_deref_mut());
+                self.spill(at, lost.at, survival.as_deref_mut());
             }
         }
         self.sync_works();
@@ -252,7 +252,7 @@ impl VoxelGame {
     pub(super) fn spill(
         &mut self,
         at: BlockPos,
-        to: [f32; 3],
+        to: [f64; 3],
         survival: Option<&mut Survival<'_>>,
     ) {
         let stacks = self.take_pocket(at);
@@ -276,7 +276,7 @@ impl VoxelGame {
         }
         self.dim.spaces.strays = false;
         let base = &self.dim.simulation.state().base;
-        let feet = self.player.body.pos.as_vec3().to_array();
+        let feet = self.player.body.pos.to_array();
         for at in pockets::all(&base.chests, &base.furnaces) {
             // 方块还在车上的，东西归它保管；自己有窗口的机器例外，放在下面拿不到。
             let kept = |b: BlockId| self.holds(b) || b != AIR && !self.works_at(at);

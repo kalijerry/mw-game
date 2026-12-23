@@ -198,7 +198,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .expect("在载具上放置木头应播放木质放置音效");
     let place_at = place_play.at.expect("放置音效须带三维声源位置");
     assert!(
-        (glam::Vec3::from_array(place_at) - center).length() < 1.8,
+        (glam::DVec3::from_array(place_at).as_vec3() - center).length() < 1.8,
         "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
     );
     log.borrow_mut().clear();
@@ -234,7 +234,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .cloned()
         .expect("瞬破载具木板应播放木质破坏音效");
     let at = break_play.at.expect("破坏音效须带三维声源位置");
-    let dist = (glam::Vec3::from_array(at) - center).length();
+    let dist = (glam::DVec3::from_array(at).as_vec3() - center).length();
     assert!(
         dist < 1.5,
         "声源应位于载具方块主世界位置附近: at={at:?}, center={center:?}"
@@ -258,7 +258,7 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     g.player_mut().body.head_in_lava = false;
     let mut enter_out = out;
     enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
-        at: at.as_vec3().to_array(),
+        at: at.to_array(),
         speed: 1.0,
     });
     sfx.update(&g, &enter_out, 1. / 60.);
@@ -274,7 +274,7 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     let mut drown_out = enter_out;
     drown_out.vitals.air_ms = 0;
     drown_out.fx_events.push(mw_play::FxEvent::Hurt {
-        at: at.as_vec3().to_array(),
+        at: at.to_array(),
         amount: 2,
         from: None,
     });

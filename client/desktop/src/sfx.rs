@@ -174,7 +174,7 @@ impl Sfx {
         self.mixer.tick((dt * 1000.0) as u32);
         let body = &game.player().body;
         let at = body.pos;
-        let eye = (at + DVec3::Y).as_vec3().to_array();
+        let eye = (at + DVec3::Y).to_array();
         self.mixer.set_listener(Some(eye));
         let (sin, cos) = out.camera.yaw.sin_cos();
         self.mixer.set_right([cos, sin]);
@@ -234,7 +234,7 @@ impl Sfx {
                 body.crouching,
                 ground,
             ) {
-                self.emit(cue.at(at.as_vec3().to_array()));
+                self.emit(cue.at(at.to_array()));
             }
         }
         if !body.on_ground {

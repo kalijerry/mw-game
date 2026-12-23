@@ -41,7 +41,7 @@ fn setup_stone() -> (
     crate::VoxelGame,
     std::sync::Arc<ItemRegistry>,
     Hit,
-    [f32; 3],
+    [f64; 3],
     [f32; 3],
 ) {
     let mut game = remote();

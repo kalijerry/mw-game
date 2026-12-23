@@ -90,7 +90,7 @@ impl VoxelGame {
             {
                 let dir = Vec3::from_array(hit.push.map(|v| v as f32)).normalize_or_zero();
                 if dir.length_squared() > 1e-6 {
-                    let src = (body.as_vec3() - dir * 2.0).to_array();
+                    let src = (body - (dir * 2.0).as_dvec3()).to_array();
                     self.fx.last_hurt_from = Some(src);
                 }
             }

@@ -110,9 +110,9 @@ impl Frame<'_> {
             return None;
         }
         let hit = self.target?;
-        let point = self.eye + self.player.look.direction() * hit.distance;
-        let centre = glam::Vec3::new(at.x as f32, at.y as f32, at.z as f32) + 0.5;
-        let cut = vault.toggle_cut(at, side_of(point - centre))?;
+        let point = self.eye + (self.player.look.direction() * hit.distance).as_dvec3();
+        let centre = glam::DVec3::new(at.x as f64, at.y as f64, at.z as f64) + 0.5;
+        let cut = vault.toggle_cut(at, side_of((point - centre).as_vec3()))?;
         vault.sync_cuts(self.streamer.world_mut());
         self.streamer.mark_interactive(at);
         let key = if cut {

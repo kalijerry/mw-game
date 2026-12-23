@@ -1,6 +1,6 @@
 //! 矿车：放到铁轨上、上车、推到头、下车、收回。
 
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, vehicles::CART_KIND, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
@@ -106,7 +106,7 @@ fn place_ride_to_the_end_of_the_track_and_take_back() {
     assert_eq!(game.riding(), None);
     frames(&mut game, &mut s, FrameInput::default(), 20);
     let actor = game.actor_instances(1.0);
-    let pos = Vec3::from(actor.iter().find(|a| a.id == id).unwrap().pos);
+    let pos = DVec3::from(actor.iter().find(|a| a.id == id).unwrap().pos).as_vec3();
     aim(&mut game, pos + Vec3::Y * 0.3);
     let hit = FrameInput {
         attack_held: true,

@@ -81,7 +81,7 @@ pub struct Surroundings {
 pub(crate) fn place_spatial(
     state: &SpatialState,
     channel: Channel,
-    at: Option<[f32; 3]>,
+    at: Option<[f64; 3]>,
 ) -> (Space, f32) {
     let mut space = Space {
         mode: state.mode,
@@ -104,8 +104,9 @@ pub(crate) fn place_spatial(
     (space, gain)
 }
 
-fn apply_position(space: &mut Space, a: [f32; 3], l: [f32; 3], pose: ListenerPose) {
-    let (dx, dy, dz) = (a[0] - l[0], a[1] - l[1], a[2] - l[2]);
+fn apply_position(space: &mut Space, a: [f64; 3], l: [f64; 3], pose: ListenerPose) {
+    // 先用双精度相减，离世界原点再远方位也准。
+    let [dx, dy, dz]: [f32; 3] = std::array::from_fn(|i| (a[i] - l[i]) as f32);
     if !dx.is_finite() || !dy.is_finite() || !dz.is_finite() {
         return;
     }

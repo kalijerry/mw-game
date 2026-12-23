@@ -124,7 +124,7 @@ fn a_blast_fills_the_view_and_leaves_nothing_behind() {
     };
     let before = lab.play(6, 1. / 60.);
     let blast = Blast {
-        at: Vec3::new(8.5, 1.5, 8.5),
+        at: glam::DVec3::new(8.5, 1.5, 8.5),
         charges: 1.,
     };
     let pile = Pile {

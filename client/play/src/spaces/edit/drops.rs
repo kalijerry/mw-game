@@ -1,7 +1,7 @@
 //! 附着空间（大环与载具）内的掉落物物理步进：按有理 120 Hz 固定步推进，参考系样本与服务端同源。
 
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_mod_drops::{
     outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
     MaterialDef, MaterialId, DEFAULT_DIM, DROPS_ID,
@@ -128,11 +128,11 @@ impl VoxelGame {
         &mut self,
         dt: f32,
         s: Option<&crate::survival::Survival<'_>>,
-    ) -> Option<(DropLocation, Vec3)> {
+    ) -> Option<(DropLocation, DVec3)> {
         let (s, (key, inner)) = (s?, self.on_space_motion()?);
         let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-        let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
-        let body = crate::actions::body(eye).as_dvec3().to_array();
+        let eye = inner.pos + DVec3::Y * f64::from(self.player().body.eye_height);
+        let body = crate::actions::body(eye).to_array();
         let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
         let drop_items = drops.items().cloned();
         drops.attract_in(&loc, body, dt, &|it, d, n| {

@@ -40,8 +40,7 @@ impl VoxelGame {
                 );
                 let light = world.light_or_sky(at, self.registry());
                 Some(DropInstance {
-                    // 画面层的实例还是单精度（#2476）。
-                    pos: d.pos.map(|v| v as f32),
+                    pos: d.pos,
                     yaw: spin(age),
                     lift: bob(age),
                     shape,

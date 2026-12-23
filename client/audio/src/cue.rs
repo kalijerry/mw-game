@@ -265,7 +265,7 @@ impl Sound {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cue {
     pub sound: Sound,
-    pub at: Option<[f32; 3]>,
+    pub at: Option<[f64; 3]>,
     pub volume: f32,
     pub pitch: f32,
 }
@@ -280,7 +280,7 @@ impl Cue {
         }
     }
 
-    pub fn at(mut self, at: [f32; 3]) -> Self {
+    pub fn at(mut self, at: [f64; 3]) -> Self {
         self.at = Some(at);
         self
     }

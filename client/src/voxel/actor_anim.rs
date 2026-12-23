@@ -41,7 +41,7 @@ pub struct ActorAnim {
 
 #[derive(Clone, Copy)]
 struct State {
-    pos: [f32; 3],
+    pos: [f64; 3],
     yaw: f32,
     speed: f32,
     phase: f32,
@@ -66,11 +66,11 @@ fn ease(dt: f32, tau: f32) -> f32 {
 }
 
 /// 观察者在近处且不在背后时，头该扭到的角度。
-fn look_at(a: &ActorRenderInstance, yaw: f32, viewer: [f32; 3]) -> Option<[f32; 2]> {
+fn look_at(a: &ActorRenderInstance, yaw: f32, viewer: [f64; 3]) -> Option<[f32; 2]> {
     let d = [
-        viewer[0] - a.pos[0],
-        viewer[1] - (a.pos[1] + a.height * 0.85),
-        viewer[2] - a.pos[2],
+        (viewer[0] - a.pos[0]) as f32,
+        (viewer[1] - a.pos[1]) as f32 - a.height * 0.85,
+        (viewer[2] - a.pos[2]) as f32,
     ];
     let flat = d[0].hypot(d[2]);
     let side = turn(yaw, d[0].atan2(d[2]));
@@ -89,7 +89,7 @@ impl Animator {
         &mut self,
         dt: f32,
         actors: &[ActorRenderInstance],
-        viewer: Option<[f32; 3]>,
+        viewer: Option<[f64; 3]>,
     ) -> Vec<ActorAnim> {
         let dt = dt.clamp(0.0, 0.25);
         self.seconds += dt;
@@ -104,7 +104,7 @@ impl Animator {
                     phase: 0.0,
                     head: [0.0; 2],
                 });
-                let moved = (a.pos[0] - s.pos[0]).hypot(a.pos[2] - s.pos[2]);
+                let moved = (a.pos[0] - s.pos[0]).hypot(a.pos[2] - s.pos[2]) as f32;
                 let moved = if moved > JUMP { 0.0 } else { moved };
                 if dt > 0.0 {
                     s.speed += (moved / dt - s.speed) * ease(dt, 0.12);
@@ -142,7 +142,7 @@ impl Animator {
 mod tests {
     use super::*;
 
-    fn at(x: f32) -> ActorRenderInstance {
+    fn at(x: f64) -> ActorRenderInstance {
         ActorRenderInstance {
             id: 1,
             kind_name: "base:mob_wanderer".into(),
@@ -159,7 +159,7 @@ mod tests {
         let mut anim = Animator::default();
         let mut widest = 0.0_f32;
         for n in 0..120 {
-            let pose = anim.update(1.0 / 60.0, &[at(n as f32 * 0.025)], None)[0];
+            let pose = anim.update(1.0 / 60.0, &[at(f64::from(n) * 0.025)], None)[0];
             widest = widest.max(pose.leg.abs());
         }
         assert!(widest > 0.5, "走动时迈步，最大 {widest}");

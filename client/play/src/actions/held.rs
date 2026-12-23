@@ -17,7 +17,7 @@ use std::collections::HashMap;
 struct SightCells(HashMap<[Coord; 3], BlockId>);
 
 impl SightCells {
-    fn capture(game: &VoxelGame, eye: [f32; 3], target: [Coord; 3]) -> Self {
+    fn capture(game: &VoxelGame, eye: [f64; 3], target: [Coord; 3]) -> Self {
         let mut cells = Self::default();
         let start = eye.map(|v| v.floor() as Coord);
         if mw_actions::reach::check_reach(eye, target, mw_actions::reach::block_reach()).is_err() {
@@ -125,7 +125,7 @@ impl VoxelGame {
         let terrain = if mw_actions::factory::without_terrain(kind, pos, spec) {
             SightCells::default()
         } else {
-            SightCells::capture(self, eye.as_vec3().to_array(), pos)
+            SightCells::capture(self, eye.to_array(), pos)
         };
         let views = FactoryViews {
             base: BaseViews {

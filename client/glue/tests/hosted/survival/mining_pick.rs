@@ -22,16 +22,16 @@ pub(super) fn frame_out(b: &mut Stepper) -> FrameOutput {
 }
 
 /// 本帧的（准星目标，眼睛，视线）。
-fn sight(b: &mut Stepper) -> (Option<Hit>, [f32; 3], [f32; 3]) {
+fn sight(b: &mut Stepper) -> (Option<Hit>, [f64; 3], [f32; 3]) {
     let out = frame_out(b);
-    let eye = out.camera.eye.as_vec3().to_array();
+    let eye = out.camera.eye.to_array();
     (out.target, eye, b.game.player().look.direction().to_array())
 }
 
 /// 中键一次，并等服务端认账。
 fn middle_click(
     b: &mut Stepper,
-    (hit, eye, dir): (Option<Hit>, [f32; 3], [f32; 3]),
+    (hit, eye, dir): (Option<Hit>, [f64; 3], [f32; 3]),
 ) -> Option<String> {
     let mut s = Survival {
         inv: &mut b.inv,

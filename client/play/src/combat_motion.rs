@@ -64,7 +64,7 @@ impl Motions {
     pub(crate) fn record_hurt(
         &mut self,
         id: u64,
-        pos: Option<[f32; 3]>,
+        pos: Option<[f64; 3]>,
         predicted: bool,
         now: Instant,
     ) {
@@ -90,7 +90,7 @@ impl Motions {
     }
 
     /// 单机玩法包结算伤害的便捷入口。
-    pub(crate) fn hurt(&mut self, id: u64, pos: Option<[f32; 3]>) {
+    pub(crate) fn hurt(&mut self, id: u64, pos: Option<[f64; 3]>) {
         self.record_hurt(id, pos, false, Instant::now());
     }
 
@@ -99,7 +99,7 @@ impl Motions {
         &mut self,
         id: u64,
         delta: u16,
-        pos: Option<[f32; 3]>,
+        pos: Option<[f64; 3]>,
         now: Instant,
     ) {
         if delta == 0 {
@@ -130,7 +130,7 @@ impl Motions {
         &mut self,
         prev: &BTreeMap<u64, u16>,
         next: &BTreeMap<u64, u16>,
-        pos_of: impl Fn(u64) -> Option<[f32; 3]>,
+        pos_of: impl Fn(u64) -> Option<[f64; 3]>,
     ) {
         let now = Instant::now();
         self.retain_predicted(|id| next.contains_key(id));
@@ -162,7 +162,7 @@ impl Motions {
     }
 
     /// 清理所有已过期的红闪、预测、倒下和前扑条目；返回刚结束死亡动画的烟团坐标。
-    pub(crate) fn prune_at(&mut self, now: Instant) -> Vec<[f32; 3]> {
+    pub(crate) fn prune_at(&mut self, now: Instant) -> Vec<[f64; 3]> {
         self.hurt
             .retain(|_, h| now.saturating_duration_since(h.started_at) < HURT_DURATION);
         self.predicted
@@ -189,8 +189,8 @@ impl Motions {
 impl VoxelGame {
     /// 联机只知道自己掉了血：让身边最近的敌怪做出手的动作。
     pub(crate) fn nearest_mob_strikes(&mut self) {
-        let me = self.player.body.pos.as_vec3().to_array();
-        let gap = |a: &ActorRenderInstance| (a.pos[0] - me[0]).hypot(a.pos[2] - me[2]);
+        let me = self.player.body.pos;
+        let gap = |a: &ActorRenderInstance| (a.pos[0] - me.x).hypot(a.pos[2] - me.z) as f32;
         let nearest = self
             .actor_instances(1.0)
             .into_iter()

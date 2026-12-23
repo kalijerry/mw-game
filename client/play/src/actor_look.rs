@@ -42,7 +42,7 @@ impl VoxelGame {
                 let eye_tile = blocks.get(ACTOR_EYE_BLOCK).map_or(tile, |t| t[0]);
                 let at = BlockPos::new(
                     a.pos[0].floor() as Coord,
-                    (a.pos[1] + a.height * 0.5).floor() as Coord,
+                    (a.pos[1] + f64::from(a.height) * 0.5).floor() as Coord,
                     a.pos[2].floor() as Coord,
                 );
                 let light = world.light_or_sky(at, self.registry());

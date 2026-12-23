@@ -76,7 +76,7 @@ pub enum EmitterShape {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EmitterSpec {
     /// 世界坐标中心（格）。
-    pub origin: [f32; 3],
+    pub origin: [f64; 3],
     /// 发射形状。
     pub shape: EmitterShape,
     /// 基础发射数量。
@@ -122,7 +122,7 @@ impl EmitterSpec {
     }
 
     pub(super) fn spawn(&self, rng: &mut ParticleRng) -> Particle {
-        let offset = match self.shape {
+        let offset: [f32; 3] = match self.shape {
             EmitterShape::Point => [0.0; 3],
             EmitterShape::Box(half) => std::array::from_fn(|i| rng.range(-half[i], half[i])),
             EmitterShape::Sphere(r) => {
@@ -133,7 +133,7 @@ impl EmitterSpec {
                 [rad * s * theta.cos(), rad * z, rad * s * theta.sin()]
             }
         };
-        let pos = std::array::from_fn(|i| self.origin[i] + offset[i]);
+        let pos = std::array::from_fn(|i| self.origin[i] + f64::from(offset[i]));
         let vel = std::array::from_fn(|i| rng.range(self.vel_min[i], self.vel_max[i]));
         let max_life = rng.range(self.life_min.max(0.01), self.life_max.max(self.life_min));
         let size = rng.range(self.size_min.max(0.005), self.size_max.max(self.size_min));
@@ -183,7 +183,7 @@ pub(super) fn advance_particle(
         let cell = next_pos.map(|v| v.floor() as Coord);
         if solid(cell) {
             let landed_y = if p.vel[1] <= 0.0 && next_pos[1] < p.pos[1] {
-                (cell[1] + 1) as f32 + 0.02
+                (cell[1] + 1) as f64 + 0.02
             } else {
                 p.pos[1]
             };
@@ -204,12 +204,12 @@ pub(super) fn advance_particle(
 }
 
 fn integrate(
-    pos: [f32; 3],
+    pos: [f64; 3],
     vel: [f32; 3],
     gravity: f32,
     drag: f32,
     dt: f32,
-) -> ([f32; 3], [f32; 3]) {
+) -> ([f64; 3], [f32; 3]) {
     let g = [0.0, -super::BASE_GRAVITY * gravity, 0.0];
     let d = drag.max(0.0);
     if d > 1e-4 {
@@ -217,7 +217,7 @@ fn integrate(
         let k = (1.0 - e) / d;
         let next_pos = std::array::from_fn(|i| {
             let v_inf = g[i] / d;
-            pos[i] + v_inf * dt + (vel[i] - v_inf) * k
+            pos[i] + f64::from(v_inf * dt + (vel[i] - v_inf) * k)
         });
         let next_vel = std::array::from_fn(|i| {
             let v_inf = g[i] / d;
@@ -226,7 +226,7 @@ fn integrate(
         (next_pos, next_vel)
     } else {
         let half_dt2 = 0.5 * dt * dt;
-        let next_pos = std::array::from_fn(|i| pos[i] + vel[i] * dt + g[i] * half_dt2);
+        let next_pos = std::array::from_fn(|i| pos[i] + f64::from(vel[i] * dt + g[i] * half_dt2));
         let next_vel = std::array::from_fn(|i| vel[i] + g[i] * dt);
         (next_pos, next_vel)
     }

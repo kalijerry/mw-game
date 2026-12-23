@@ -1,6 +1,6 @@
 use super::*;
 
-fn cube(pos: [f32; 3]) -> DropInstance {
+fn cube(pos: [f64; 3]) -> DropInstance {
     DropInstance {
         pos,
         yaw: 0.,
@@ -136,4 +136,15 @@ fn sprites_are_thin_and_drops_group_by_chunk() {
 fn spin_and_bob_are_periodic_and_stay_small() {
     assert!(spin(1000.) < std::f32::consts::TAU);
     assert!((0.0..0.2).contains(&bob(0.)) && (0.0..0.2).contains(&bob(7.3)));
+}
+
+/// 世界尽头的掉落物画在自己的区块里，形状和原点处一样。
+#[test]
+fn a_drop_far_away_has_the_same_shape() {
+    const FAR: f64 = 99_999_989_760.0;
+    let near = &drop_meshes(&[cube([3.25, 64.5, 7.75])], 1)[0];
+    let far = &drop_meshes(&[cube([3.25 - FAR, 64.5, FAR + 7.75])], 1)[0];
+    let k = FAR as i64 / i64::from(CHUNK);
+    assert_eq!(far.key, [near.key[0] - k, near.key[1], near.key[2] + k]);
+    assert_eq!(far.opaque.vertices, near.opaque.vertices);
 }

@@ -38,7 +38,7 @@ pub struct ActorRenderInstance {
     /// Stable kind name (e.g. `"base:wanderer"`).
     pub kind_name: String,
     /// Interpolated feet-center world position in meters `(x, y, z)`.
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// Interpolated yaw angle in radians within `[0, TAU)`.
     pub yaw: f32,
     /// Lean forward then roll about the facing direction, in radians: zero
@@ -60,7 +60,7 @@ pub struct ActorHit {
     /// Distance from ray origin to the intersection point in meters.
     pub distance: f32,
     /// World-space intersection point in meters.
-    pub point: [f32; 3],
+    pub point: [f64; 3],
 }
 
 fn lerp_yaw_radians(prev_mdeg: i32, curr_mdeg: i32, alpha: f32) -> f32 {
@@ -79,7 +79,7 @@ pub fn interpolate_actors(actors: &[ActorMotion], alpha: f32) -> Vec<ActorRender
             let pos = std::array::from_fn(|i| {
                 let p0 = a.prev_pos_mm[i] as f64;
                 let p1 = a.curr_pos_mm[i] as f64;
-                ((p0 + (p1 - p0) * f64::from(t)) / 1_000.0) as f32
+                (p0 + (p1 - p0) * f64::from(t)) / 1_000.0
             });
             ActorRenderInstance {
                 id: a.id,
@@ -99,7 +99,8 @@ pub fn interpolate_actors(actors: &[ActorMotion], alpha: f32) -> Vec<ActorRender
 }
 
 impl ActorRenderInstance {
-    /// The ray as seen by an actor that stands upright: turned back about its feet.
+    /// The ray, with `eye` measured from the feet, as seen by an actor that
+    /// stands upright: turned back about its feet.
     fn upright(&self, eye: [f32; 3], dir: [f32; 3]) -> ([f32; 3], [f32; 3]) {
         if self.tilt == [0.0; 2] {
             return (eye, dir);
@@ -108,8 +109,7 @@ impl ActorRenderInstance {
         let [lean, roll] = self.tilt;
         let tilt = Quat::from_rotation_x(lean) * Quat::from_rotation_z(roll);
         let back = (face * tilt * face.inverse()).inverse();
-        let feet = Vec3::from(self.pos);
-        let eye = feet + back * (Vec3::from(eye) - feet);
+        let eye = back * Vec3::from(eye);
         (eye.to_array(), (back * Vec3::from(dir)).to_array())
     }
 }
@@ -140,8 +140,11 @@ fn slab_hit(eye: [f32; 3], dir: [f32; 3], min: [f32; 3], max: [f32; 3]) -> Optio
 }
 
 /// Cast a ray against actor AABBs using the slab method, returning the nearest hit within `max_dist`.
+///
+/// Each actor is tested relative to its own feet, so the answer is the same
+/// however far from the world origin the ray starts.
 pub fn raycast_actors(
-    eye: [f32; 3],
+    eye: [f64; 3],
     dir: [f32; 3],
     max_dist: f32,
     instances: &[ActorRenderInstance],
@@ -157,17 +160,10 @@ pub fn raycast_actors(
     let unit = [dir[0] * inv_len, dir[1] * inv_len, dir[2] * inv_len];
     let mut best: Option<(f32, u64, &str)> = None;
     for inst in instances {
-        let min = [
-            inst.pos[0] - inst.half_width,
-            inst.pos[1],
-            inst.pos[2] - inst.half_width,
-        ];
-        let max = [
-            inst.pos[0] + inst.half_width,
-            inst.pos[1] + inst.height,
-            inst.pos[2] + inst.half_width,
-        ];
-        let (eye, unit) = inst.upright(eye, unit);
+        let min = [-inst.half_width, 0.0, -inst.half_width];
+        let max = [inst.half_width, inst.height, inst.half_width];
+        let from_feet = std::array::from_fn(|i| (eye[i] - inst.pos[i]) as f32);
+        let (eye, unit) = inst.upright(from_feet, unit);
         let Some(dist) = slab_hit(eye, unit, min, max) else {
             continue;
         };
@@ -188,7 +184,7 @@ pub fn raycast_actors(
         id,
         kind_name: kind_name.to_owned(),
         distance,
-        point: std::array::from_fn(|i| eye[i] + unit[i] * distance),
+        point: std::array::from_fn(|i| eye[i] + f64::from(unit[i] * distance)),
     })
 }
 
@@ -272,5 +268,24 @@ mod tests {
         let down = |z| raycast_actors([0.0, 9.0, z], [0.0, -1.0, 0.0], 9.0, &lying);
         assert!(down(1.5).is_some());
         assert!(down(-1.5).is_none());
+    }
+
+    /// 准星打生物在世界尽头和原点一样准。
+    #[test]
+    fn a_ray_hits_the_same_far_from_the_origin() {
+        let shot = |far: f64| {
+            let mut a = at_three(1);
+            a.pos = a.pos.map(|v| v + far);
+            a.tilt = [0.3, 0.2];
+            let eye = [far + 0.25, far + 0.75, far + 0.125];
+            let hit = raycast_actors(eye, [1.0, 0.0, 0.0], 5.0, &[a]).expect("打得中");
+            (hit.distance, hit.point.map(|v| v - far))
+        };
+        let (near, spot) = shot(0.0);
+        for far in [99_999_990_000.0, -99_999_990_000.0] {
+            let (distance, at) = shot(far);
+            assert!((distance - near).abs() < 1e-3, "{distance} {near}");
+            assert!((0..3).all(|i| (at[i] - spot[i]).abs() < 1e-3), "{at:?}");
+        }
     }
 }

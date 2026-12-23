@@ -137,7 +137,7 @@ impl ListenerPose {
 /// 混音器内部维护的空间上下文状态。
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct SpatialState {
-    pub(crate) listener: Option<[f32; 3]>,
+    pub(crate) listener: Option<[f64; 3]>,
     pub(crate) pose: ListenerPose,
     pub(crate) surroundings: Surroundings,
     pub(crate) enclosure: f32,

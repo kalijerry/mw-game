@@ -36,7 +36,7 @@ fn ring_buffer_overwrites_oldest_without_growing() {
     let base_cap = sys.capacity();
     for i in 0..6 {
         sys.push(Particle {
-            pos: [i as f32, 1.0, 0.0],
+            pos: [f64::from(i), 1.0, 0.0],
             max_life: 2.0,
             ..Particle::empty()
         });
@@ -141,4 +141,26 @@ fn off_level_emits_zero_and_reduced_emits_fewer() {
     assert!(reduced_n > 0 && reduced_n < all_n);
     assert_eq!(sys.active_count(), 0);
     assert!(drawn.is_empty());
+}
+
+/// 世界尽头的碎屑照样散开、下落，不会卡在一格里。
+#[test]
+fn debris_flies_the_same_far_from_the_origin() {
+    let fly = |far: f64| {
+        let mut sys = ParticleSystem::new(64, 3);
+        sys.emit(&block_break([far + 0.5, 4.5, 0.5 - far], 1, 24));
+        for _ in 0..20 {
+            sys.step(1.0 / 60.0, |c| c[1] < 4, |_| (0, 15));
+        }
+        let at = sys
+            .active()
+            .map(|p| [p.pos[0] - far, p.pos[1], p.pos[2] + far]);
+        at.collect::<Vec<_>>()
+    };
+    let near = fly(0.0);
+    let far = fly(99_999_990_000.0);
+    assert_eq!(near.len(), far.len());
+    for (a, b) in near.iter().zip(&far) {
+        assert!((0..3).all(|i| (a[i] - b[i]).abs() < 1e-2), "{a:?} {b:?}");
+    }
 }

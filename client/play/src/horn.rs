@@ -7,13 +7,13 @@ use mw_world::{ChunkPos, Coord, World};
 const LIT: &str = "base:alarm_horn_lit";
 
 /// `radius` 格内离 `at` 最近的 `lit` 方块中心。
-fn nearest(world: &World, lit: mw_world::BlockId, at: [f32; 3], radius: f32) -> Option<[f32; 3]> {
+fn nearest(world: &World, lit: mw_world::BlockId, at: [f64; 3], radius: f32) -> Option<[f64; 3]> {
     let corner = |sign: f32| {
-        let [x, y, z] = at.map(|v| (v + sign * radius).floor() as Coord);
+        let [x, y, z] = at.map(|v| (v + f64::from(sign * radius)).floor() as Coord);
         mw_world::BlockPos::new(x, y, z).chunk()
     };
     let (lo, hi) = (corner(-1.0), corner(1.0));
-    let mut best: Option<(f32, [f32; 3])> = None;
+    let mut best: Option<(f32, [f64; 3])> = None;
     for x in lo.x..=hi.x {
         for y in lo.y..=hi.y {
             for z in lo.z..=hi.z {
@@ -28,8 +28,8 @@ fn nearest(world: &World, lit: mw_world::BlockId, at: [f32; 3], radius: f32) -> 
                 let origin = pos.origin();
                 for (l, _) in chunk.iter().filter(|(_, b)| *b == lit) {
                     let p = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
-                    let centre = [p.x, p.y, p.z].map(|v| v as f32 + 0.5);
-                    let d: f32 = (0..3).map(|i| (centre[i] - at[i]).powi(2)).sum();
+                    let centre = [p.x, p.y, p.z].map(|v| v as f64 + 0.5);
+                    let d = (0..3).map(|i| (centre[i] - at[i]).powi(2)).sum::<f64>() as f32;
                     if d < radius * radius && best.is_none_or(|(b, _)| d < b) {
                         best = Some((d, centre));
                     }
@@ -42,7 +42,7 @@ fn nearest(world: &World, lit: mw_world::BlockId, at: [f32; 3], radius: f32) -> 
 
 impl VoxelGame {
     /// `radius` 格内最近的鸣响中蜂鸣器的方块中心；没有为 `None`。
-    pub fn sounding_horn_near(&self, at: [f32; 3], radius: f32) -> Option<[f32; 3]> {
+    pub fn sounding_horn_near(&self, at: [f64; 3], radius: f32) -> Option<[f64; 3]> {
         let lit = mw_world::BlockRegistry::lookup(self.registry(), LIT)?;
         nearest(self.dim.streamer.world(), lit, at, radius)
     }

@@ -53,9 +53,9 @@ impl HurtView {
     /// - `forward` / `up`: 玩家当前视角朝向与上方。
     pub(crate) fn trigger(
         &mut self,
-        at: [f32; 3],
+        at: [f64; 3],
         amount: u32,
-        from: Option<[f32; 3]>,
+        from: Option<[f64; 3]>,
         forward: Vec3,
         up: Vec3,
     ) {
@@ -66,7 +66,8 @@ impl HurtView {
         self.timer = HURT_DURATION;
         let right = forward.cross(up).normalize_or_zero();
         let dir_sign = from.and_then(|src| {
-            let horiz = Vec3::new(src[0] - at[0], 0.0, src[2] - at[2]).normalize_or_zero();
+            let horiz = Vec3::new((src[0] - at[0]) as f32, 0.0, (src[2] - at[2]) as f32)
+                .normalize_or_zero();
             if horiz.length_squared() < 1e-6 || right.length_squared() < 1e-6 {
                 return None;
             }

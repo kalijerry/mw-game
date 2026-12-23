@@ -118,7 +118,7 @@ fn vehicle_dig_and_break_emit_world_positioned_cues() {
     assert_eq!(cue.block, planks);
     let pose_now = game.vehicle_pose(key).unwrap();
     let edge_now = Vec3::from(pose_now.point_out([2.5, 0.5, 0.5]).map(|v| v as f32));
-    assert_near(cue.at, edge_now);
+    assert_near(cue.at.map(|v| v as f32), edge_now);
 
     // 站在车上以创造瞬破拆另一块木板（无前置 Progress 帧）：也应发出 Break 提示。
     s.mode = Mode::Creative;
@@ -159,7 +159,7 @@ fn vehicle_dig_and_break_emit_world_positioned_cues() {
             ])
             .map(|v| v as f32),
     );
-    assert_near(cue.at, deck_now);
+    assert_near(cue.at.map(|v| v as f32), deck_now);
 
     // 再次对着空处点击（目标已变空气），不应误播 Break 提示。
     let out = game.frame_with(&instant, DT, &mut s);

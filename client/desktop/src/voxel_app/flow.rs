@@ -84,13 +84,8 @@ impl Play {
                 }
             }
         }
-        self.blasts.update(
-            &self.game,
-            &out.fx_events,
-            settings,
-            [eye.as_vec3(), forward],
-            dt,
-        );
+        self.blasts
+            .update(&self.game, &out.fx_events, settings, eye, forward, dt);
         self.particles.skip_booms = self.blasts.active();
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);

@@ -24,7 +24,7 @@ pub enum DropShape {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DropInstance {
     /// Where the drop rests: the middle of its underside, in world blocks.
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// Rotation around the Y axis, radians. See [`spin`].
     pub yaw: f32,
     /// Extra height above `pos`, blocks. See [`bob`].
@@ -144,12 +144,13 @@ pub(crate) fn push_box(
 /// Meshes for every drop, one [`ChunkMesh`] per chunk that holds any. Give
 /// each call a larger `revision` than the last so the backend replaces them.
 pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
-    let mut by_chunk: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
+    let mut by_chunk: BTreeMap<[i64; 3], ChunkMesh> = BTreeMap::new();
     for d in drops {
-        let key = d.pos.map(|v| (v / CHUNK as f32).floor() as i32);
-        let origin = key.map(|k| (k * CHUNK) as f32);
+        let key = d.pos.map(|v| (v / f64::from(CHUNK)).floor() as i64);
+        let at: [f32; 3] =
+            std::array::from_fn(|i| (d.pos[i] - (key[i] * i64::from(CHUNK)) as f64) as f32);
         let mesh = by_chunk.entry(key).or_insert_with(|| ChunkMesh {
-            key: key.map(i64::from),
+            key,
             revision,
             ..ChunkMesh::default()
         });
@@ -162,9 +163,9 @@ pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
         };
         for off in STACK.iter().take(usize::from(d.copies.clamp(1, 5))) {
             let centre = [
-                d.pos[0] - origin[0] + off[0],
-                d.pos[1] - origin[1] + d.lift + half[1] + off[1],
-                d.pos[2] - origin[2] + off[2],
+                at[0] + off[0],
+                at[1] + d.lift + half[1] + off[1],
+                at[2] + off[2],
             ];
             push_box(
                 &mut mesh.opaque,

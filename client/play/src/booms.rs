@@ -16,11 +16,11 @@ pub const SAMPLES: usize = 24;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Boom {
     /// 起爆位置的平均点。
-    pub at: [f32; 3],
+    pub at: [f64; 3],
     /// 起爆了几个。
     pub charges: u32,
     /// 从起爆位置里匀着挑的几处，前 `spots` 个有效。画面按它们分开画，火球跟着波前走。
-    pub samples: [[f32; 3]; SAMPLES],
+    pub samples: [[f64; 3]; SAMPLES],
     pub spots: u8,
 }
 
@@ -36,15 +36,13 @@ impl Booms {
             return;
         }
         let n = cells.len() as f64;
-        let at = std::array::from_fn(|i| {
-            (cells.iter().map(|c| c[i] as f64).sum::<f64>() / n + 0.5) as f32
-        });
+        let at = std::array::from_fn(|i| cells.iter().map(|c| c[i] as f64).sum::<f64>() / n + 0.5);
         let spots = cells.len().min(SAMPLES);
         let samples = std::array::from_fn(|k| {
             // 不到上限时每个都给到，多出来的空位重复最后一个。
             let i = (2 * k + 1) * cells.len() / (2 * spots);
             let cell = cells[i.min(cells.len() - 1)];
-            std::array::from_fn(|i| cell[i] as f32 + 0.5)
+            std::array::from_fn(|i| cell[i] as f64 + 0.5)
         });
         self.last += 1;
         self.recent.push_back((

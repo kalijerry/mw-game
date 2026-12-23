@@ -3,7 +3,7 @@
 use super::{EmitterShape, EmitterSpec, ParticleSource, ParticleSprite};
 
 /// 破坏方块时的碎屑爆发（16–32 片）。
-pub fn block_break(origin: [f32; 3], tile: u16, count: u32) -> EmitterSpec {
+pub fn block_break(origin: [f64; 3], tile: u16, count: u32) -> EmitterSpec {
     EmitterSpec {
         origin,
         shape: EmitterShape::Box([0.38, 0.38, 0.38]),
@@ -25,7 +25,7 @@ pub fn block_break(origin: [f32; 3], tile: u16, count: u32) -> EmitterSpec {
 }
 
 /// 挖掘过程中掉落的零星碎屑。
-pub fn block_dig(origin: [f32; 3], tile: u16) -> EmitterSpec {
+pub fn block_dig(origin: [f64; 3], tile: u16) -> EmitterSpec {
     EmitterSpec {
         count: 2,
         vel_min: [-1.4, 0.4, -1.4],
@@ -39,7 +39,7 @@ pub fn block_dig(origin: [f32; 3], tile: u16) -> EmitterSpec {
 }
 
 /// 放置方块时的轻微尘屑。
-pub fn block_place(origin: [f32; 3], tile: u16) -> EmitterSpec {
+pub fn block_place(origin: [f64; 3], tile: u16) -> EmitterSpec {
     EmitterSpec {
         shape: EmitterShape::Box([0.45, 0.12, 0.45]),
         count: 6,
@@ -54,7 +54,7 @@ pub fn block_place(origin: [f32; 3], tile: u16) -> EmitterSpec {
 }
 
 /// 爆炸烟团。
-pub fn explosion_smoke(origin: [f32; 3], scale: f32) -> EmitterSpec {
+pub fn explosion_smoke(origin: [f64; 3], scale: f32) -> EmitterSpec {
     let s = scale.clamp(0.6, 3.0);
     EmitterSpec {
         origin,
@@ -77,7 +77,7 @@ pub fn explosion_smoke(origin: [f32; 3], scale: f32) -> EmitterSpec {
 }
 
 /// 爆炸碎屑。
-pub fn explosion_debris(origin: [f32; 3], scale: f32) -> EmitterSpec {
+pub fn explosion_debris(origin: [f64; 3], scale: f32) -> EmitterSpec {
     let s = scale.clamp(0.6, 3.0);
     EmitterSpec {
         origin,
@@ -100,7 +100,7 @@ pub fn explosion_debris(origin: [f32; 3], scale: f32) -> EmitterSpec {
 }
 
 /// 入水溅起的水花。
-pub fn water_splash(origin: [f32; 3], speed: f32) -> EmitterSpec {
+pub fn water_splash(origin: [f64; 3], speed: f32) -> EmitterSpec {
     let s = speed.clamp(1.0, 10.0) / 4.0;
     EmitterSpec {
         origin,
@@ -123,7 +123,7 @@ pub fn water_splash(origin: [f32; 3], speed: f32) -> EmitterSpec {
 }
 
 /// 水下口鼻处冒出的气泡。
-pub fn underwater_bubble(origin: [f32; 3]) -> EmitterSpec {
+pub fn underwater_bubble(origin: [f64; 3]) -> EmitterSpec {
     EmitterSpec {
         origin,
         shape: EmitterShape::Sphere(0.12),
@@ -145,7 +145,7 @@ pub fn underwater_bubble(origin: [f32; 3]) -> EmitterSpec {
 }
 
 /// 进食时从嘴前掉落的食物碎屑。
-pub fn eating_crumb(origin: [f32; 3], tile: u16) -> EmitterSpec {
+pub fn eating_crumb(origin: [f64; 3], tile: u16) -> EmitterSpec {
     EmitterSpec {
         origin,
         shape: EmitterShape::Box([0.08, 0.06, 0.08]),
@@ -167,7 +167,7 @@ pub fn eating_crumb(origin: [f32; 3], tile: u16) -> EmitterSpec {
 }
 
 /// 生物受击红色小火花（供受击同步系统复用）。
-pub fn hit_spark(origin: [f32; 3]) -> EmitterSpec {
+pub fn hit_spark(origin: [f64; 3]) -> EmitterSpec {
     EmitterSpec {
         origin,
         shape: EmitterShape::Sphere(0.25),
@@ -189,7 +189,7 @@ pub fn hit_spark(origin: [f32; 3]) -> EmitterSpec {
 }
 
 /// 生物死亡烟团（供死亡同步系统复用）。
-pub fn death_smoke(origin: [f32; 3]) -> EmitterSpec {
+pub fn death_smoke(origin: [f64; 3]) -> EmitterSpec {
     EmitterSpec {
         origin,
         shape: EmitterShape::Sphere(0.42),

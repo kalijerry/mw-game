@@ -28,8 +28,8 @@ impl VoxelGame {
     }
 
     /// 在世界坐标（米）生成一个常驻被动生物，给演示和截图用。
-    pub fn spawn_wanderer_at(&mut self, pos: [f32; 3]) -> u64 {
-        let mm = pos.map(|v| (v * 1000.0) as Coord);
+    pub fn spawn_wanderer_at<P: Into<f64>>(&mut self, pos: [P; 3]) -> u64 {
+        let mm = pos.map(|v| (v.into() * 1000.0) as Coord);
         self.spawn_passive_actor(mm, Residency::Persistent)
     }
 
@@ -55,11 +55,16 @@ impl VoxelGame {
     }
 
     /// 对当前活跃生物执行 AABB 射线命中检测。
-    pub fn hit_actor(&self, eye: [f32; 3], dir: [f32; 3], reach: f32) -> Option<ActorHit> {
+    pub fn hit_actor<P: Into<f64>>(
+        &self,
+        eye: [P; 3],
+        dir: [f32; 3],
+        reach: f32,
+    ) -> Option<ActorHit> {
         let mut instances = self.actor_instances(1.0);
         // 坐着的那条船不挡自己的准星。
         instances.retain(|a| Some(a.id) != self.riding());
-        raycast_actors(eye, dir, reach, &instances)
+        raycast_actors(eye.map(Into::into), dir, reach, &instances)
     }
 
     /// 查询活跃生物记录。

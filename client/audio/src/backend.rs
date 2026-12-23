@@ -40,7 +40,7 @@ pub struct Play {
     /// 解析出的资源包文件名。
     pub file: Option<String>,
     /// 可选世界空间位置。
-    pub at: Option<[f32; 3]>,
+    pub at: Option<[f64; 3]>,
     /// 已乘过总音量、通道音量、失焦静音与距离衰减，范围 `0.0..=1.0`。
     pub volume: f32,
     /// 播放音高倍率，范围 `0.25..=4.0`。

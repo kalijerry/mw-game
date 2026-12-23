@@ -74,10 +74,10 @@ pub(crate) enum Aim {
 
 impl Aim {
     /// 放置的瞄准：从 `eye` 朝 `at` 中心打射线，取射线离开 `at` 后进入的格。
-    pub(crate) fn place(eye: [f32; 3], at: [Coord; 3]) -> Self {
-        let center = at.map(|c| c as f32 + 0.5);
+    pub(crate) fn place(eye: [f64; 3], at: [Coord; 3]) -> Self {
+        let center = at.map(|c| c as f64 + 0.5);
         let dir = [0, 1, 2].map(|k| center[k] - eye[k]);
-        let len = dir.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+        let len = dir.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-6);
         let mut backstop = at;
         let mut t = 0.0;
         while backstop == at && t < 2.0 {

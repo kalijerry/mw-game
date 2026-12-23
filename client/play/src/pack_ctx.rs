@@ -89,7 +89,7 @@ pub struct PendingDamage {
     /// 护甲击退抗性减免前的速度冲量（毫米/秒）。
     pub knockback_mm_s: [i32; 3],
     /// 攻击来源世界坐标（米），用于定向受击反馈。
-    pub attacker_pos: Option<[f32; 3]>,
+    pub attacker_pos: Option<[f64; 3]>,
 }
 
 impl PendingDamage {
@@ -208,7 +208,7 @@ impl PackContext<'_> {
         source: DamageSource,
         amount: u32,
         knockback_mm_s: [i32; 3],
-        attacker_pos: Option<[f32; 3]>,
+        attacker_pos: Option<[f64; 3]>,
     ) {
         if amount > 0 {
             self.pending_damage.push(PendingDamage {

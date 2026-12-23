@@ -23,19 +23,19 @@ pub struct SpaceBlockCue {
     /// 对应方块，供客户端解析材质音效。
     pub block: BlockId,
     /// 方块中心在主世界中的三维坐标。
-    pub at: [f32; 3],
+    pub at: [f64; 3],
 }
 
 impl SpaceHost {
     /// 计算附着空间内 `at` 格中心在主世界中的三维坐标。
-    pub(super) fn world_center(&self, key: SpaceKey, at: BlockPos) -> Option<[f32; 3]> {
+    pub(super) fn world_center(&self, key: SpaceKey, at: BlockPos) -> Option<[f64; 3]> {
         let placed = self
             .nearby(self.now_ms)
             .into_iter()
             .find(|n| n.key == key)?
             .placed;
         let local = [at.x as f64 + 0.5, at.y as f64 + 0.5, at.z as f64 + 0.5];
-        Some(placed.point_out(local).map(|v| v as f32))
+        Some(placed.point_out(local))
     }
 
     /// 记录正在挖掘的附着空间方块及其主世界坐标。
@@ -58,7 +58,7 @@ impl SpaceHost {
     }
 
     /// 记录已破坏的附着空间方块及其主世界坐标。
-    pub(super) fn note_break(&mut self, block: BlockId, at: [f32; 3]) {
+    pub(super) fn note_break(&mut self, block: BlockId, at: [f64; 3]) {
         if block != AIR {
             self.block_cue = Some(SpaceBlockCue {
                 action: SpaceBlockAction::Break,

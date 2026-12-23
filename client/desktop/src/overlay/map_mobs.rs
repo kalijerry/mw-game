@@ -62,8 +62,8 @@ impl Dots {
         self.creatures.extend(
             game.actor_instances(1.0)
                 .iter()
-                .filter(|a| (a.pos[1] - y).abs() <= BAND)
-                .filter_map(|a| Some(([a.pos[0], a.pos[2]], kind_of(&a.kind_name)?))),
+                .filter(|a| (a.pos[1] as f32 - y).abs() <= BAND)
+                .filter_map(|a| Some(([a.pos[0] as f32, a.pos[2] as f32], kind_of(&a.kind_name)?))),
         );
     }
 

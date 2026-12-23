@@ -37,7 +37,7 @@ fn new_mixer() -> Mixer {
     m
 }
 
-fn emit_stone(mixer: &mut Mixer, pos: [f32; 3]) -> Play {
+fn emit_stone(mixer: &mut Mixer, pos: [f64; 3]) -> Play {
     mixer.tick(200);
     mixer
         .submit(Cue::new(Sound::Break(Surface::Stone)).at(pos))
@@ -225,14 +225,14 @@ fn enclosure_surroundings_and_nan_safety() {
     // 非有限坐标：有距离上限的音效被衰减拦截，无距离上限的音效也不污染 Space。
     m.tick(200);
     assert!(m
-        .submit(Cue::new(Sound::Break(Surface::Stone)).at([f32::NAN, 0.0, f32::INFINITY]))
+        .submit(Cue::new(Sound::Break(Surface::Stone)).at([f64::NAN, 0.0, f64::INFINITY]))
         .is_none());
     m.tick(200);
     let nan_pos = m
         .submit_id(
             "pack:global",
             Channel::Blocks,
-            Some([f32::NAN, 0.0, f32::INFINITY]),
+            Some([f64::NAN, 0.0, f64::INFINITY]),
             1.0,
             1.0,
         )
@@ -274,4 +274,17 @@ fn mode_propagates_ui_bypasses_and_set_right_stays_compatible() {
     assert!(sfx.space.pan > 0.5);
     assert_vec_close(sfx.space.dir, [1.0, 0.0, 0.0], 1e-5, "set_right compat");
     assert_eq!(Space::default().mode, SpatialMode::Auto);
+}
+
+/// 离世界原点再远，声音的方位和大小都一样。
+#[test]
+fn sounds_are_placed_the_same_far_from_the_origin() {
+    let near = emit_stone(&mut new_mixer(), [3.5, 1.0, -2.0]);
+    for far in [99_999_990_000.0, -99_999_990_000.0] {
+        let mut m = new_mixer();
+        m.set_listener(Some([far, 0.0, far]));
+        let heard = emit_stone(&mut m, [far + 3.5, 1.0, far - 2.0]);
+        assert_eq!(heard.volume, near.volume);
+        assert_eq!(heard.space, near.space);
+    }
 }

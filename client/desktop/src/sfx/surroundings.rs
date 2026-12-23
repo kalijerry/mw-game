@@ -7,7 +7,7 @@ use mw_world::{coord, BlockPos, Coord};
 const ROOF_REACH: i32 = 12;
 
 /// `surface` 返回某格的材质，空气为 `None`。树叶和草不算屋顶。
-pub(super) fn around(eye: [f32; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> Surroundings {
+pub(super) fn around(eye: [f64; 3], surface: impl Fn(BlockPos) -> Option<Surface>) -> Surroundings {
     let [x, y, z] = eye.map(|v| v.floor() as Coord);
     let underwater = surface(BlockPos::new(x, y, z)) == Some(Surface::Water);
     let sheltered = (1..=ROOF_REACH).any(|up| {

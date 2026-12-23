@@ -61,7 +61,7 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
             .find(|a| a.id == pid)
             .expect("current persistent actor");
         assert_eq!(p_end.kind_name, WANDERER_KIND);
-        let start_x = base_mm[0] as f32 / 1_000.0;
+        let start_x = base_mm[0] as f64 / 1_000.0;
         let mid_expected = (start_x + p_end.pos[0]) * 0.5;
         assert!(
             (p_mid.pos[0] - mid_expected).abs() < 1e-3,

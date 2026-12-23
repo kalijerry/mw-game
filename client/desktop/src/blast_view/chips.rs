@@ -67,7 +67,7 @@ impl Chips {
     /// 从爆炸四周的方块上掀起一批，贴图照那些方块。`cell` 是烟的格子边长，越大飞得越猛。
     pub fn fling(&mut self, game: &VoxelGame, blasts: &[Blast], cell: f32) {
         if self.all.is_empty() {
-            self.base = mw_player::cell_at(blasts[0].at.as_dvec3());
+            self.base = mw_player::cell_at(blasts[0].at);
         }
         let tiles = self
             .tiles
@@ -79,7 +79,7 @@ impl Chips {
         let each = if cell < 0.5 { EACH } else { EACH / 2 };
         let each = each.div_ceil(blasts.len());
         for b in blasts {
-            let at = b.at - self.base.as_vec3();
+            let at = (b.at - self.base.as_dvec3()).as_vec3();
             let reach = 3. + 3.2 * b.charges.max(1.).cbrt();
             for _ in 0..each {
                 if self.all.len() >= MOST {

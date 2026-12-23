@@ -99,7 +99,9 @@ fn two_players_share_one_car() {
     s.all[0].cues.clear();
     s.run("挖掉一块", dig, |all| all[0].cells() < whole);
     // 先有挖掘提示，挖掉时有破坏提示，落在那一格的中心。
-    let near = |cue: &SpaceBlockCue| Vec3::from(cue.at).distance(at + turn * plank) < 0.1;
+    let near = |cue: &SpaceBlockCue| {
+        Vec3::from(cue.at.map(|v| v as f32)).distance(at + turn * plank) < 0.1
+    };
     let cues = &s.all[0].cues;
     assert!(cues
         .iter()
@@ -127,7 +129,7 @@ fn two_players_share_one_car() {
         .iter()
         .find(|c| c.action == SpaceBlockAction::Place);
     let put = put.expect("放置提示");
-    let off = Vec3::from(put.at).distance(at + turn * plank);
+    let off = Vec3::from(put.at.map(|v| v as f32)).distance(at + turn * plank);
     assert!(put.block == planks && off < 0.1, "{put:?}");
     s.wait(idle, 2.5);
     let planks = s.all[0].game.registry().lookup("base:planks");
