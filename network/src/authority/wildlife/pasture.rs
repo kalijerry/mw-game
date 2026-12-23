@@ -79,10 +79,24 @@ impl Wildlife {
         kind: &str,
         pos_mm: [Coord; 3],
     ) -> Option<u64> {
-        let op = ActorOp::SpawnWith {
-            kind: kind.to_owned(),
-            pos_mm,
-            residency: Residency::Persistent,
+        self.summon(kind, pos_mm, Some(Residency::Persistent))
+    }
+
+    /// 生成一个个体；`residency` 不给就按种类的规定。种类没登记返回 `None`。
+    pub(in crate::authority) fn summon(
+        &mut self,
+        kind: &str,
+        pos_mm: [Coord; 3],
+        residency: Option<Residency>,
+    ) -> Option<u64> {
+        let kind = kind.to_owned();
+        let op = match residency {
+            Some(residency) => ActorOp::SpawnWith {
+                kind,
+                pos_mm,
+                residency,
+            },
+            None => ActorOp::Spawn { kind, pos_mm },
         };
         self.run_actor_op(op).into_iter().find_map(|d| match d {
             ActorDelta::Spawned(rec) => Some(rec.id),

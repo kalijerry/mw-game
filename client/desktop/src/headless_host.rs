@@ -25,11 +25,11 @@ pub(crate) struct HeadlessWorld {
     _dir: TempDir,
 }
 
-struct TempDir(PathBuf);
+pub(crate) struct TempDir(pub(crate) PathBuf);
 
 impl TempDir {
     /// 系统临时目录下一个本进程独有的空位置，目录由建世界时创建。
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let name = format!("mw-headless-{}-{n}", std::process::id());
