@@ -20,6 +20,8 @@ fn placed_yaw(b: &mut Stepper, item: &str, kind: &str, aim: [f32; 3]) -> f32 {
     b.aim(aim);
     // 摆放朝向看服务端收到的视线，等转身先报上去。
     b.beats(20).unwrap();
+    // 等的这会儿人在水里会浮沉，重新对准。
+    b.aim(aim);
     b.click().unwrap();
     b.until("放下了", |b| {
         yaw_of(b, kind).is_some() && b.count(item) == 0
