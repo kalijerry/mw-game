@@ -134,6 +134,11 @@ impl Faces {
 }
 
 impl super::VoxelRenderer {
+    /// 这一帧的倒影里有没有会动的模型。有的话，打光结果里透明度小于 1 的像素不该信历史。
+    pub(crate) fn mirrors_movers(&self) -> bool {
+        self.caps().deferred && self.movers.filled
+    }
+
     /// 备好这一帧倒影里会动的模型。`eye` 是减过渲染原点的相机位置，`traced` 是倒影找不找画面外的东西。
     pub(crate) fn prepare_movers(&mut self, eye: Vec3, traced: bool) {
         let mut riding = Vec::new();

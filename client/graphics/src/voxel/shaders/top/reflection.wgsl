@@ -6,6 +6,13 @@ const SEEK_FAR = 48.;     // 最远找多少格
 const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
 const BRUSHED = 0.18;     // 粗糙面的倒影散开多少。1 是按材质算足，那样几格外就认不出映的是什么
+// 会动的模型再收到几成：它们每帧都在换地方，时域累积平均不掉颗粒，散得和墙一样开就成了一团噪点，看不清动作。
+const MOVER_SPREAD = 0.12;
+// 墙没动，运动信息说历史可信，映像里的人却在动：映着人和人边上的像素只留最近两三帧，
+// 不然挥动的胳膊会被抹掉、走过的地方留影子。数值按 upscale/own/resolve.wgsl 的 RIPPLE 那一档定。
+const MIRROR_FRESH = 0.54;
+// 这个像素对历史的不信任程度，记在打光结果的透明度里，由 motion.wgsl 写进反应遮罩。
+var<private> mirror_wary: f32;
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -108,6 +115,13 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     return mix(EARTH * floor_light, sky, smoothstep(-wide, wide, dir.y));
 }
 
+// 平面反出来的方向不能钻进面里。
+fn above(ray: vec3<f32>, face: vec3<f32>, flat_side: bool) -> vec3<f32> {
+    let sunk = 0.03 - dot(ray, face);
+    if sunk > 0. && flat_side { return normalize(ray + face * sunk); }
+    return ray;
+}
+
 // 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。
 fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool) -> Traced {
     // 画面里找到的倒影不散开，光滑的面这边也不散，不然同一盏灯一半清楚一半是光斑。
@@ -119,10 +133,9 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let rays = select(1., tracing.rays, alpha > 0.004);
     var sum = Traced(vec3(0.), 0., 0.);
     for (var k = 0.; k < rays; k += 1.) {
-        var ray = reflect(-v, scattered(s.n, alpha, pixel, k));
-        let sunk = 0.03 - dot(ray, face);
-        if sunk > 0. && flat_side { ray = normalize(ray + face * sunk); }
+        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k)), face, flat_side);
         let seen = mover_ahead(start, ray, wide, tracing.reach);
+        if seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k)), face, flat_side); }
         let one = trace_grid(start, ray, wide, seen);
         sum.light += one.light / rays;
         sum.found += one.found / rays;
@@ -168,6 +181,11 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
         let known = trust * (traced.found + traced.open);
         seen = seen * (1. - known) + (traced.light + far * traced.open) * trust;
+    }
+    // 反光弱到看不出映着什么的面照常累积。
+    if mover_brushed {
+        let gloss = glossiness(s, v);
+        mirror_wary = MIRROR_FRESH * smoothstep(0.03, 0.12, max(gloss.r, max(gloss.g, gloss.b)));
     }
     return mix(seen, hit.rgb, hit.a * sure);
 }

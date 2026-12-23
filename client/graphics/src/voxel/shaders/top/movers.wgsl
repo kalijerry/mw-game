@@ -7,6 +7,10 @@
 const MOVER_NODES = 384;   // 一条射线最多看几个节点，正常几十个就走完
 const MOVER_NEAR = 0.002;  // 比这还近的是射线出发的那个面
 const MOVER_HOLES = 3;     // 最多穿过几层贴图上的洞
+const MOVER_WAKE = 0.12;   // 离模型的盒子这么近也算擦过：它上一帧可能就在这里，单位格
+
+// 这个像素的射线有没有擦过会动的模型。
+var<private> mover_brushed: bool;
 
 fn any_movers() -> bool { return movers[0].x > 0u; }
 
@@ -69,13 +73,15 @@ fn meet_mover(start: vec3<f32>, dir: vec3<f32>, low: f32, high: f32) -> Body {
         let enter = min(a, b);
         let leave = max(a, b);
         // 平平的一片盒子没有厚度，留一点余量。
-        let t = max(enter.x, max(enter.y, enter.z)) - 1e-3;
-        let out = min(leave.x, min(leave.y, leave.z)) + 1e-3;
+        let slack = MOVER_WAKE * abs(inv);
+        let t = max(enter.x - slack.x, max(enter.y - slack.y, enter.z - slack.z));
+        let out = min(leave.x + slack.x, min(leave.y + slack.y, leave.z + slack.z));
         if t > min(far, out) || out < low {
             i = lo.w;
             continue;
         }
         let held = hi.w >> 24u;
+        mover_brushed = mover_brushed || held > 0u;
         for (var q = 0u; q < 4u; q++) {
             if q >= held { break; }
             let one = meet_quad((hi.w & 0xffffffu) + q, o, d, low, far);
