@@ -214,6 +214,16 @@ pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "car-hall", [86, 1, 60])
 }
 
+/// 整座汽车厂区：五栋车间互相供料，正在出整车。进场站在停车场北边的路上，面朝总装车间的玻璃南墙。
+pub(crate) fn car_campus(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::campus::raise(game, "car")?;
+    mw_showcase::ctx::revive(game);
+    goto(game, at(-10, 1, 50))?;
+    game.teleport(Vec3::new(-9.5, GROUND as f32 + 1.05, 50.5));
+    settle(game, 5);
+    Ok(())
+}
+
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
 pub(crate) fn glass(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "glass-hall", [3, 1, 14])
