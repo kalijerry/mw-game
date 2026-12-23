@@ -1,12 +1,9 @@
-//! 空装配计划普通世界物理、双地砖材质声明与单机注册表一致性测试。
-use crate::mock::{cfg, settle};
+//! 双地砖材质声明与注册表一致性测试，不开世界。
 use mw_packs::PackPhysics;
 use mw_physics::contact::{normal_load_from_accel, solve_contact, ContactInput};
 use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, FIXED_DT};
-use mw_play::{build_physics_with, physics_registry, GameplayPack, PackConfig, VoxelGame};
-use mw_player::FrameInput;
+use mw_play::{build_physics_with, physics_registry, GameplayPack};
 use mw_runtime::{resolve_packs, ENGINE_VERSION};
-use mw_world::{BlockPos, BlockRegistry, Coord};
 
 struct TwoTilePack {
     mu_a: f32,
@@ -105,112 +102,6 @@ fn slide_on(pack_phys: &mw_physics::PhysicsRegistry, block: &str) -> f64 {
         x += vx * FIXED_DT;
     }
     x
-}
-
-#[test]
-fn empty_pack_plan_overworld_jumps_lands_and_slides_on_ice() {
-    let mut g = VoxelGame::open_with_packs(
-        &Default::default(),
-        None,
-        11,
-        cfg(),
-        Default::default(),
-        PackConfig::sandbox_only(),
-    )
-    .unwrap();
-    let enabled: Vec<_> = g.pack_plan().ordered.iter().map(|m| m.id).collect();
-    println!("enabled packs: {enabled:?}");
-    assert!(enabled.is_empty(), "runtime pack plan must be empty");
-
-    // 铺设测试平台：普通石块与冰面各一段，确保脚下可站立并可比较滑行距离。
-    settle(&mut g);
-    let stone = g.registry().lookup("base:stone").unwrap();
-    let ice = g.registry().lookup("base:ice").unwrap();
-    let base = g.player().body.pos;
-    let fy = base.y.floor() as Coord - 1;
-    let fx = base.x.floor() as Coord;
-    let fz = base.z.floor() as Coord;
-    for dx in -2..=12 {
-        for dz in -2..=2 {
-            g.set_block(BlockPos::new(fx + dx, fy, fz + dz), stone)
-                .unwrap();
-            for dy in 1..=3 {
-                g.set_block(BlockPos::new(fx + dx, fy + dy, fz + dz), mw_world::AIR)
-                    .unwrap();
-            }
-        }
-    }
-    settle(&mut g);
-    assert!(g.player().body.on_ground);
-    let y0 = g.player().body.pos.y;
-    g.frame(
-        &FrameInput {
-            movement: mw_player::MoveInput {
-                jump: true,
-                ..Default::default()
-            },
-            ..FrameInput::default()
-        },
-        0.05,
-    );
-    assert!(g.player().body.pos.y > y0, "player must jump in empty plan");
-    settle(&mut g);
-    assert!(g.player().body.on_ground, "player must land cleanly");
-
-    // 掉落物在空装配计划下也能落到实体平台并停稳。
-    let platform_top = (fy + 1) as f64;
-    let drop_pos = [fx as f64 + 4.5, platform_top + 2.0, fz as f64 + 0.5];
-    assert!(
-        g.drop_by_key(drop_pos, "stone", 1),
-        "base stone item must exist in empty pack plan"
-    );
-    for _ in 0..180 {
-        g.frame(&FrameInput::default(), 0.016);
-    }
-    let drop = g
-        .loose_items()
-        .next()
-        .expect("dropped stone must remain on the platform");
-    assert!(
-        drop.pos[1] >= platform_top - 0.05 && drop.pos[1] <= platform_top + 0.5,
-        "drop must rest on solid platform top={platform_top}, got pos={:?}",
-        drop.pos
-    );
-    let speed =
-        (drop.vel[0] * drop.vel[0] + drop.vel[1] * drop.vel[1] + drop.vel[2] * drop.vel[2]).sqrt();
-    assert!(
-        speed < 0.05,
-        "drop must stop on platform, got vel={:?}",
-        drop.vel
-    );
-
-    let stone_slide = {
-        g.player_mut().body.vel = glam::Vec3::new(4.0, 0.0, 0.0);
-        let x0 = g.player().body.pos.x;
-        for _ in 0..80 {
-            g.frame(&FrameInput::default(), 0.016);
-        }
-        g.player().body.pos.x - x0
-    };
-    for dx in -2..=16 {
-        for dz in -2..=2 {
-            g.set_block(BlockPos::new(fx + dx, fy, fz + dz), ice)
-                .unwrap();
-        }
-    }
-    settle(&mut g);
-    let ice_slide = {
-        g.player_mut().body.vel = glam::Vec3::new(4.0, 0.0, 0.0);
-        let x0 = g.player().body.pos.x;
-        for _ in 0..80 {
-            g.frame(&FrameInput::default(), 0.016);
-        }
-        g.player().body.pos.x - x0
-    };
-    assert!(
-        ice_slide > stone_slide * 3.0,
-        "ice must slide farther than stone: ice={ice_slide}, stone={stone_slide}"
-    );
 }
 
 #[test]

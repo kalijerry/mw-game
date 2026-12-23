@@ -161,3 +161,27 @@ async fn dormant_combat_domain_survives_a_server_without_the_pack() -> Result<()
     assert_eq!(after.as_deref(), Some(&before[..]));
     Ok(())
 }
+
+#[tokio::test]
+async fn a_full_bag_kill_leaves_the_bones_on_the_ground() -> Result<()> {
+    let r = rig(Some(struck_state()), true).await?;
+    let id = mob_next_to_player(&r).await?;
+    r.give("iron_sword", 36).await?;
+    r.select(0).await?;
+    while r.mobs().await?.iter().any(|m| m.id == id) {
+        r.attack(id).await?;
+        r.tick(2)?;
+    }
+    let (_, count) = r.saved()?;
+    assert_eq!(count("bone"), 0, "背包是满的");
+    let mut store = mw_save::DirStore::open_readonly(&r.dir, &r.blocks)?;
+    let mut modules = mw_runtime::ModuleSet::new();
+    modules.add(mw_mod_drops::DropsModule);
+    let mut world = modules.build(Default::default()).unwrap();
+    world.load(&mut store).unwrap();
+    let (_, drops) = world
+        .snapshot_of::<mw_mod_drops::DropsSnapshot>(mw_mod_drops::DROPS_ID)
+        .unwrap();
+    assert!(!drops.drops.is_empty(), "放不下的战利品应落在地上");
+    Ok(())
+}

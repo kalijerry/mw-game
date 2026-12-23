@@ -62,4 +62,20 @@ impl Ui {
             m.set_keymap_note(note);
         }
     }
+
+    /// 切换触屏模式，并在暂停菜单打开时立即同步。
+    pub fn set_touch(&mut self, touch: bool) {
+        self.touch = touch;
+        if let Screen::Menu(m) = &mut self.screen {
+            m.set_touch(touch);
+        }
+    }
+
+    /// 同步当前界面缩放，供触屏模式把暂停菜单按钮换算到屏幕最小触控尺寸。
+    pub fn set_scale(&mut self, scale: f32) {
+        self.scale = scale.max(0.5);
+        if let Screen::Menu(m) = &mut self.screen {
+            m.set_scale(self.scale);
+        }
+    }
 }

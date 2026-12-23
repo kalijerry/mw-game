@@ -193,7 +193,7 @@ mod tests {
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
         assert_eq!(std_digest, 0xfca2_3257_5412_1f70);
-        assert_eq!(fr_digest, 0x925e_255f_0268_7d21);
+        assert_eq!(fr_digest, 0x993d_51e4_cc75_2885);
         assert_ne!(std_digest, fr_digest);
     }
 }

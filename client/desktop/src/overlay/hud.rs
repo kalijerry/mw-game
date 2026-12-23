@@ -37,7 +37,7 @@ pub struct HudInfo<'a> {
     pub fps_line: Option<String>,
     pub fps: f32,
     pub prompt_hint: Option<String>,
-    pub dash: Vec<String>,
+    pub dash: Vec<super::dash_draw::DashLine>,
     pub in_lava: bool,
     pub hurt_flash: f32,
     pub extra: Vec<String>,

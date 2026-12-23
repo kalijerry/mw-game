@@ -130,6 +130,35 @@ fn roomy(grid: &Grid, rng: &mut Rng) -> Grid {
     next
 }
 
+/// 主干上每段都挂很多分支，电缆不断充满，电网一块块断开：断开的先后不能影响结果。
+#[test]
+fn crowded_trunks_split_as_cables_fill() {
+    let mut full = 0;
+    for seed in 1..=40 {
+        let mut rng = Rng(0x2545_f491_4f6c_dd1d_u64.wrapping_mul(seed));
+        let (trunk, twigs) = [(6, 25), (40, 9), (150, 2)][rng.pick(3)];
+        let nodes = trunk * (twigs + 1);
+        let mut spec = field(&mut rng, nodes, trunk, 300, 20).spec().clone();
+        for (at, link) in spec.links.iter_mut().enumerate().skip(trunk - 1) {
+            link.a = (at + 1 - trunk) / twigs;
+        }
+        // 主干各段粗细不一，好让它分几次断。
+        for link in &mut spec.links[..trunk - 1] {
+            link.capacity = [60, 150, 400][rng.pick(3)];
+        }
+        let mut grid = roomy(&Grid::new(spec), &mut rng);
+        let (mut kept, by) = (SteadyFlow::default(), Counted::default());
+        for _ in 0..6 {
+            let result = check(&mut kept, &grid, &by);
+            let used = grid.spec().links.iter().zip(&result.link_used);
+            full += used.filter(|(l, &u)| u > 0 && u == l.capacity).count();
+            refill(&mut rng, &mut grid);
+        }
+        assert_eq!(by.calls(), 0);
+    }
+    assert!(full > 1000, "要有很多电缆充满：{full}");
+}
+
 /// 几千块光伏板给上百台电池充电，逐台逐块去问要两三秒，所以不许落回完整求解。
 #[test]
 fn a_solar_field_never_asks_the_full_solver() {
