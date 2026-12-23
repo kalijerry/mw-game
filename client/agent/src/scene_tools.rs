@@ -65,11 +65,11 @@ pub fn actors(s: &Session, req: &Value) -> Value {
 /// 列出半径内的地面掉落物。
 pub fn drops(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
-    let me = s.game.player().body.pos.as_vec3();
+    let me = s.game.player().body.pos;
     let mut out = Vec::new();
     for d in s.game.loose_items() {
-        let dist = (glam::Vec3::from(d.pos) - me).length();
-        if dist > radius {
+        let dist = (glam::DVec3::from(d.pos) - me).length();
+        if dist > f64::from(radius) {
             continue;
         }
         let item = s.items.get(mw_items::ItemId(d.item)).key.clone();

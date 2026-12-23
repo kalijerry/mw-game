@@ -82,7 +82,7 @@ fn linear_cabin_hold_lag_thrust_off_and_wall_no_tunneling() {
             d.tick_with_env(FIXED_DT as f32, &env, &cabin, &stack_64);
         }
         let it = d.get(id).unwrap();
-        (f64::from(it.pos[0]), f64::from(it.vel[0]))
+        (it.pos[0], f64::from(it.vel[0]))
     };
 
     let (hold_x, hold_v) = run_accel(4.0);

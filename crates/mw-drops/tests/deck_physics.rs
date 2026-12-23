@@ -165,7 +165,7 @@ fn stationary_and_uniform_deck_slide_match_2482_and_material_swap() {
         for _ in 0..steps {
             d.tick_with_env(dt, &env, &field, &stack_64);
         }
-        let s_rel = f64::from(d.get(id).unwrap().pos[0]);
+        let s_rel = d.get(id).unwrap().pos[0];
         let s_outer = s_rel + deck_vx * (steps as f64 * FIXED_DT);
         (s_rel, s_outer)
     };
