@@ -158,6 +158,10 @@ impl Ai {
 }
 
 impl Upscaler for Ai {
+    fn release(&mut self, _: &Queue) {
+        self.images = Err("实验超分尺寸变化".into());
+    }
+
     fn resize(&mut self, _: &Queue, render: [u32; 2], display: [u32; 2]) {
         self.images = Err("实验超分尺寸变化".into());
         self.globals = Globals {

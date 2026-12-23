@@ -87,10 +87,14 @@ impl VoxelGame {
     }
 
     /// 联机：没有别的窗口要开时，取最近的接入点交给服务端核对（本机不知道在不在线）。
-    pub(crate) fn ask_pocket(&self, ask: &mut WindowAsk) {
+    /// 够得着的范围里一个接入点都没有时直接提示。
+    pub(crate) fn ask_pocket(&self, ask: &mut WindowAsk, notes: &mut Vec<String>) {
         let others = [ask.chest, ask.furnace, ask.opened, ask.tank, ask.vault];
         if !ask.bench && others.iter().all(Option::is_none) {
             ask.vault = self.points_near().into_iter().next();
+            if ask.vault.is_none() {
+                notes.push(crate::i18n::tr("play.vault.pocket.no_point"));
+            }
         }
     }
 }

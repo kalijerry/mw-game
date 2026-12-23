@@ -137,9 +137,10 @@ pub struct Settings {
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
-    /// 单机世界经本地服务器打开（下次进世界生效），两种跑法对比期用。
-    #[serde(default)]
-    pub local_host: bool,
+    /// 单机世界经本地服务器打开（下次进世界生效），默认开，关掉走旧单机。只在对比期留着。
+    /// 换默认时改了字段名：旧字段 `local_host` 不再读，存过设置的玩家也一起换过来。
+    #[serde(default = "default_true")]
+    pub solo_server: bool,
     /// 线程预算是否自动分配（下次进世界生效）。
     #[serde(default = "default_true")]
     pub thread_auto: bool,
@@ -200,7 +201,7 @@ impl Default for Settings {
             map_marks: MapMarks::default(),
             advanced_tips: false,
             dev_probe: false,
-            local_host: false,
+            solo_server: true,
             thread_auto: true,
             sim_threads: 1,
             chunk_threads: 1,

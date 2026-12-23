@@ -39,4 +39,12 @@ impl Side {
         let hp = self.lowest.to_string();
         self.seen.push(("生命".into(), hp));
     }
+
+    /// 背包里一共有几件。
+    pub fn count(&self, key: &str) -> u32 {
+        let item = self.items.id(key).expect(key);
+        let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
+        let held = slots.flatten().filter(|s| s.item == item);
+        held.map(|s| s.count).sum()
+    }
 }

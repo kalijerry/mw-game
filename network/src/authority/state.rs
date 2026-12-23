@@ -110,6 +110,15 @@ pub(super) struct AuthorityState {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
+impl AuthorityState {
+    /// 区域模式下让主维度的加载队列共用这份生成器和按列缓存的水色。
+    pub(super) fn main_loader(&self) -> Option<Arc<super::service::loader::Loader>> {
+        self.loaders
+            .get(&mw_worldgen::dimension::DimensionId::main())
+            .cloned()
+    }
+}
+
 mod beams;
 mod build;
 mod build_post;

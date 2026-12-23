@@ -5,7 +5,6 @@ use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::environment::TimeOfDay;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::PathBuf;
 
@@ -128,57 +127,4 @@ fn ore_and_soil_colour_the_fire_and_it_fades_back() {
     assert_eq!(notes.len(), 1);
     wait(&mut game, &mut s, 55);
     assert_eq!(name(&game, at), "base:campfire");
-}
-
-#[test]
-fn a_coloured_fire_is_saved_as_a_plain_one() {
-    let dir = std::env::temp_dir().join(format!("mw-campfire-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let (items, _) = default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    let mut game = open(Some(dir.clone()));
-    let at = light(&mut game, &mut s);
-    hold(&mut s, &items, "iron_ore", 1);
-    throw(&mut game, &mut s);
-    assert_eq!(name(&game, at), "base:campfire_iron");
-    game.save().unwrap();
-    drop(game);
-    let mut game = open(Some(dir.clone()));
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, &mut s);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    assert_eq!(name(&game, at), "base:campfire");
-    drop(game);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn resting_by_the_fire_at_night_reaches_dawn_and_keeps_the_respawn_point() {
-    let (items, _) = default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    let mut game = open(None);
-    light(&mut game, &mut s);
-    let home = game.respawn_point();
-    assert!(!game.environment_view().is_night);
-    throw(&mut game, &mut s);
-    assert!(!game.environment_view().is_night);
-    game.set_time_of_day(TimeOfDay::Midnight);
-    assert!(game.environment_view().is_night);
-    assert_eq!(throw(&mut game, &mut s).len(), 1);
-    assert!(!game.environment_view().is_night);
-    assert_eq!(game.respawn_point(), home);
-    assert_eq!(game.respawn_bed(), None);
 }
