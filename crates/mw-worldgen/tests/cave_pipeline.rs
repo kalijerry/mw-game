@@ -1,6 +1,6 @@
 //! `#2803` 次级隧道保护、跨区块底面重力托底、封顶门控与固定槽位顺序测试。
 
-use mw_world::{coord, ChunkPos, Registry};
+use mw_world::{coord, ChunkPos, Coord, Registry};
 use std::sync::{Arc, Mutex};
 
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
@@ -47,9 +47,9 @@ fn minor_tunnels_respect_deep_floor_and_protection_flags() {
     }
     let (fx, fy, fz) = found.expect("minor tunnel voxel");
     let pos = ChunkPos::new(
-        coord((fx / SIZE) as i32),
-        coord((fy / SIZE) as i32),
-        coord((fz / SIZE) as i32),
+        (fx / SIZE) as Coord,
+        (fy / SIZE) as Coord,
+        (fz / SIZE) as Coord,
     );
     let mut slab = Slab::new(pos, pal.stone);
     let (ox, oy, oz) = slab.origin();
@@ -98,9 +98,9 @@ fn bottom_gravity_blocks_are_hardened_above_theoretical_openings() {
         panic!("expected chunk-boundary opening");
     });
     let pos = ChunkPos::new(
-        coord(tx.div_euclid(SIZE) as i32),
-        coord(oy.div_euclid(SIZE) as i32),
-        coord(tz.div_euclid(SIZE) as i32),
+        tx.div_euclid(SIZE) as Coord,
+        oy.div_euclid(SIZE) as Coord,
+        tz.div_euclid(SIZE) as Coord,
     );
     let mut slab = Slab::new(pos, pal.stone);
     let zone = ZoneParams::sample(
