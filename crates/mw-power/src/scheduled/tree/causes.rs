@@ -7,9 +7,12 @@
 //! 与用电处是谁无关，全树扫两遍就都知道。再从那个电源出发往外传一遍，
 //! 每处记下路上最近的满载电缆。把它拿光了的那些地方，去掉这个电源再来一轮。
 
+mod hunt;
+
 use super::compact::{Branch, Compact};
 use super::dispatch::Supply;
 use super::NONE;
+use hunt::{hunt, Query, Spare};
 
 /// 一段电缆背后能汇来的电，与它还能走多少。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -64,7 +67,18 @@ struct Scan<'a> {
     path: Vec<Path>,
 }
 
-impl Scan<'_> {
+impl<'a> Scan<'a> {
+    fn new(branches: &'a [Branch], flow: &'a [i64]) -> Self {
+        Self {
+            branches,
+            flow,
+            left: vec![0; branches.len()],
+            inside: vec![0; branches.len()],
+            outside: vec![0; branches.len()],
+            path: vec![CLEAR; branches.len()],
+        }
+    }
+
     fn down(&self, at: usize) -> i64 {
         self.branches[at].capacity + self.flow[at]
     }
@@ -120,97 +134,6 @@ impl Scan<'_> {
     }
 }
 
-/// 逐个电源试这么多轮还没查完，就改用二分。通常两三轮就够。
-const ROUNDS: usize = 6;
-
-/// 一棵树上的查询。
-struct Hunt<'a, 'b> {
-    scan: Scan<'a>,
-    supplies: &'b [Supply],
-    asked: &'b [usize],
-    out: Vec<Option<(usize, u32)>>,
-}
-
-impl Hunt<'_, '_> {
-    /// `ranks` 是这棵树上还有剩的电源，都已记在 `left` 里；`open` 是要查的那几处。
-    fn tree(&mut self, start: usize, end: usize, ranks: &[usize], mut open: Vec<usize>) {
-        let mut count = ranks.len();
-        let mut total = self.total(ranks);
-        for _ in 0..ROUNDS {
-            if open.is_empty() || count == 0 {
-                return;
-            }
-            self.scan.gather(start, end);
-            open.retain(|&i| self.scan.reach(self.asked[i]) < total);
-            self.scan
-                .spread(start, end, self.supplies[ranks[count - 1]].node);
-            open.retain(|&i| !self.name(i, ranks[count - 1]));
-            count -= 1;
-            total -= self.fill(&ranks[count..count + 1], -1);
-        }
-        if open.is_empty() || count == 0 {
-            return;
-        }
-        // 前几个电源留下拿不到的电，只会随电源变多而变多。
-        // 所以“最后没拿光的”就是让它涨到最终数目的那个，可以二分。
-        self.scan.gather(start, end);
-        let lost = |hunt: &Self, i: usize, total: i64| total - hunt.scan.reach(hunt.asked[i]);
-        let mut all: Vec<_> = open.iter().map(|&i| (i, lost(self, i, total))).collect();
-        all.retain(|&(_, lost)| lost > 0);
-        let mut filled = count;
-        let mut stack = vec![(0, count, all)];
-        while let Some((low, high, group)) = stack.pop() {
-            if group.is_empty() {
-                continue;
-            }
-            let single = high - low == 1;
-            let want = if single { high } else { (low + high) / 2 };
-            if want > filled {
-                self.fill(&ranks[filled..want], 1);
-            } else {
-                self.fill(&ranks[want..filled], -1);
-            }
-            filled = want;
-            self.scan.gather(start, end);
-            if single {
-                self.scan.spread(start, end, self.supplies[ranks[low]].node);
-                for (i, _) in group {
-                    self.name(i, ranks[low]);
-                }
-                continue;
-            }
-            let total = self.total(&ranks[..want]);
-            let (early, late) = group
-                .into_iter()
-                .partition(|&(i, all)| lost(self, i, total) == all);
-            stack.push((low, want, early));
-            stack.push((want, high, late));
-        }
-    }
-
-    fn total(&self, ranks: &[usize]) -> i64 {
-        ranks.iter().map(|&r| self.supplies[r].left as i64).sum()
-    }
-
-    /// 把这几个电源剩下的电记上（`sign` 为 1）或去掉（为 -1），返回总数。
-    fn fill(&mut self, ranks: &[usize], sign: i64) -> i64 {
-        for &rank in ranks {
-            let s = &self.supplies[rank];
-            self.scan.left[s.node] += sign * s.left as i64;
-        }
-        self.total(ranks)
-    }
-
-    /// 刚查过次序为 `rank` 的电源：第 `i` 处拿不光它就记下原因。
-    fn name(&mut self, i: usize, rank: usize) -> bool {
-        let path = self.scan.path[self.asked[i]];
-        if path.over {
-            self.out[i] = Some((rank, path.cut));
-        }
-        path.over
-    }
-}
-
 /// 对 `asked` 里的每个节点，给出最后没拿光的电源次序和卡住它的电缆；都拿光了为 `None`。
 /// `flow` 是每段电缆现在的流量，送进子树为正。`supplies` 按次序排列。
 pub(super) fn causes(
@@ -221,31 +144,23 @@ pub(super) fn causes(
 ) -> Vec<Option<(usize, u32)>> {
     let branches = compact.branches.as_slice();
     let root = |node: usize| branches[node].root as usize;
-    let mut hunt = Hunt {
-        scan: Scan {
-            branches,
-            flow,
-            left: vec![0; branches.len()],
-            inside: vec![0; branches.len()],
-            outside: vec![0; branches.len()],
-            path: vec![CLEAR; branches.len()],
-        },
-        supplies,
-        asked,
-        out: vec![None; asked.len()],
-    };
-    let mut ranks = vec![Vec::new(); compact.roots.len()];
+    let mut scan = Scan::new(branches, flow);
+    let mut spares = vec![Vec::new(); compact.roots.len()];
     for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
-        hunt.scan.left[s.node] += s.left as i64;
-        ranks[root(s.node)].push(rank);
+        spares[root(s.node)].push(Spare {
+            rank,
+            node: s.node,
+            left: s.left as i64,
+        });
     }
     let mut open = vec![Vec::new(); compact.roots.len()];
-    for (i, &node) in asked.iter().enumerate() {
-        open[root(node)].push(i);
+    for (id, &node) in asked.iter().enumerate() {
+        open[root(node)].push(Query { id, node });
     }
-    for ((&start, ranks), open) in compact.roots.iter().zip(ranks).zip(open) {
+    let mut out = vec![None; asked.len()];
+    for ((&start, spares), open) in compact.roots.iter().zip(spares).zip(open) {
         let end = branches[start as usize].end as usize;
-        hunt.tree(start as usize, end, &ranks, open);
+        hunt(&mut scan, start as usize, end, &spares, open, &mut out);
     }
-    hunt.out
+    out
 }
