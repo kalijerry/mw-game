@@ -225,6 +225,7 @@ impl AuthorityState {
     }
 
     /// 自然枯萎的树叶按坐标只结算一次树苗概率掉落；剪刀专属植物失去支撑时只给常规与概率产物。
+    /// 经 `writers::LEAVES` 与 `land_spoil_as` 入交接日志并核对容量，避免与 `player: 0` 冲突。
     fn spawn_leaf_decay_drops(
         &mut self,
         decayed: &[(Pos, BlockId)],
@@ -233,9 +234,9 @@ impl AuthorityState {
         if decayed.is_empty() && broke.is_empty() {
             return Ok(());
         }
-        let Some(mut expected_revision) = self.world.revision(mw_mod_drops::DROPS_ID) else {
+        if self.world.revision(mw_mod_drops::DROPS_ID).is_none() {
             return Ok(());
-        };
+        }
         let mut to_spawn: Vec<(Pos, &'static str)> = Vec::new();
         {
             let items = self.players.registry();
@@ -266,20 +267,7 @@ impl AuthorityState {
             ) else {
                 continue;
             };
-            let mm = p.map(|v| v * 1000 + 500);
-            let payload =
-                format!("spawn {} {} {} 0 1000 0 {item} 1 400", mm[0], mm[1], mm[2]).into_bytes();
-            let receipt = self.world.submit(mw_runtime::RawCmd {
-                target: mw_mod_drops::DROPS_ID.into(),
-                player: 0,
-                op: expected_revision + 1,
-                expected_revision,
-                payload,
-            });
-            match receipt {
-                Ok(r) => expected_revision = r.revision,
-                Err(_) => break,
-            }
+            self.land_spoil_as(crate::authority::writers::LEAVES, p, (item, 1))?;
         }
         Ok(())
     }
