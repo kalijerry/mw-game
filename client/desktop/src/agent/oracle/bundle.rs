@@ -7,8 +7,8 @@ use std::fs;
 use std::path::Path;
 
 #[cfg(test)]
-pub(crate) use super::redact::is_sensitive_key;
-pub use super::redact::{redact_json, redact_text, REDACTED_TOKEN};
+pub(crate) use super::redact::{is_sensitive_key, REDACTED_TOKEN};
+pub use super::redact::{redact_json, redact_text};
 
 /// 证据目录容量与文件数上限。
 #[derive(Clone, Copy, Debug)]
