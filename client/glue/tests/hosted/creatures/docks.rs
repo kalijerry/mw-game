@@ -59,7 +59,7 @@ fn an_unfinished_forge_lists_its_dock_but_only_creative_may_travel() {
     let (ok, message) = reply(b, "/dock 1");
     assert!(ok, "{message}");
     let target = [platform[0] as f64 + 0.5, platform[2] as f64 + 0.5];
-    b.until("到停靠点", |b| {
+    b.beats_until("到停靠点", 200, |b| {
         let p = across(b);
         (p[0] - target[0]).abs() < 0.1 && (p[1] - target[1]).abs() < 0.1
     })
