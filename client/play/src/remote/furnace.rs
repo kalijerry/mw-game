@@ -49,7 +49,7 @@ impl VoxelGame {
         }
         // 联机局没有可编辑的模拟器，收到权威内容时才建窗口副本。
         if let Some(life) = &mut self.remote_life {
-            if !life.furnace.as_ref().is_some_and(|(at, _)| *at == pos) {
+            if life.furnace.as_ref().is_none_or(|(at, _)| *at != pos) {
                 let cell = crate::furnaces::FurnaceCell::new(Furnace::new(), &Default::default());
                 life.furnace = Some((pos, cell));
             }
