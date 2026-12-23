@@ -68,14 +68,14 @@ def ice():
 
 # Cracks as open polylines in 16 px design units; they leave one edge where they enter the opposite one.
 ICE_CRACKS = (((0, 5), (3, 6), (6, 9), (10, 10), (13, 8), (16, 5)), ((6, 9), (7, 5), (9, 2), (9, 0)), ((9, 16), (11, 13), (10, 10)))
-# Body, frost, crack, then how much of the face the frost takes: sea ice is packed and white, old ice deep blue and clean.
-ICES = {"ice": ((168, 208, 232), (206, 230, 243), (236, 248, 255), 0.7),
-        "pack_ice": ((190, 214, 230), (232, 242, 248), (250, 253, 255), -0.5),
-        "blue_ice": ((84, 150, 222), (124, 180, 236), (196, 226, 252), 1.0)}
+# Body, frost, crack, then how little of the face the frost takes and how solid the body is: sea ice is packed and white, old ice deep blue and clean.
+ICES = {"ice": ((168, 208, 232), (206, 230, 243), (236, 248, 255), 0.7, 118),
+        "pack_ice": ((214, 230, 240), (232, 242, 248), (250, 253, 255), -0.5, 200),
+        "blue_ice": ((84, 150, 222), (124, 180, 236), (196, 226, 252), 1.0, 160)}
 
 
 def clear_ice(size, scale, kind="ice"):
-    body, rime, crack, bare = ICES[kind]
+    body, rime, crack, bare, solid = ICES[kind]
     img = Image.new("RGBA", (size, size))
     px = img.load()
     unit = TILE / size
@@ -87,10 +87,10 @@ def clear_ice(size, scale, kind="ice"):
             share = min(max((wave - bare) / 1.1, 0), 1)
             share = round(share * 3) / 3
             color = [round(a + (b - a) * share) for a, b in zip(body, rime)]
-            px[x, y] = (*color, round(118 + 34 * share))
+            px[x, y] = (*color, round(solid + 34 * share))
     draw = ImageDraw.Draw(img)
     for line in ICE_CRACKS:
-        draw.line([(min(x / unit, size - 1), min(y / unit, size - 1)) for x, y in line], fill=(*crack, 168), width=scale)
+        draw.line([(min(x / unit, size - 1), min(y / unit, size - 1)) for x, y in line], fill=(*crack, max(solid, 168)), width=scale)
     return img
 
 
