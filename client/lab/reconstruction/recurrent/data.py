@@ -1,38 +1,56 @@
-"""把 v1 样本序列读进内存（半精度），按时间切小段并做镜像增广。"""
+"""读压缩样本（每段一个 .npy 目录或一个 npz），与修正路线用同一套格式和色调映射。
+
+每段含 color、depth（视距）、motion、reactive、reference、jitter、exposure。
+读进内存时转成 `step.step` 用的半精度张量。
+"""
 
 from pathlib import Path
-import sys
 
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "offline"))
-from dataset import clips  # noqa: E402
+# 引擎近裁剪面，用来把视距换成近 0 远 1 的深度。
+NEAR = 0.035
 
 
-def load(root, split="train"):
-    """每段返回一组张量，颜色已按各帧输入曝光映射到显示空间。"""
-    result = []
-    for clip in clips(Path(root), split):
-        frames = [(clip.inputs(i), clip.target(i)) for i in range(len(clip.meta["frames"]))]
-        exposure = np.array([f.info["exposure"] for f, _ in frames], np.float32)
-        stack = lambda xs: torch.from_numpy(np.stack(xs).astype("f2"))
-        chw = lambda xs: stack(xs).permute(0, 3, 1, 2).contiguous()
-        result.append(
-            dict(
-                label=clip.label,
-                path=clip.meta["path"],
-                clip=clip,
-                rgb=chw([f.rgb for f, _ in frames]),
-                depth=stack([f.depth[None] for f, _ in frames]),
-                motion=chw([f.motion for f, _ in frames]),
-                reactive=stack([f.reactive[None] for f, _ in frames]),
-                target=chw([t for _, t in frames]),
-                jitter=torch.tensor([f.info["jitter"] for f, _ in frames], dtype=torch.float32),
-                ratio=torch.from_numpy(exposure / np.concatenate([exposure[:1], exposure[:-1]])),
-            )
-        )
-    return result
+def shown(rgb, exposure):
+    """线性亮度按输入曝光映射到 [0,1]，与离线评测一致。"""
+    x = np.maximum(rgb.astype(np.float32), 0) * exposure[:, None, None, None]
+    return (x / (1 + x)) ** (1 / 2.2)
+
+
+def clip(path, reference=True):
+    """读一段。reference 为假时不读监督目标，推理用。"""
+    path = Path(path)
+    if path.is_dir():
+        get = lambda k: np.load(path / f"{k}.npy", mmap_mode="r")
+    else:
+        get = np.load(path).__getitem__
+    exposure = np.asarray(get("exposure"), np.float32)
+    half = lambda x: torch.from_numpy(np.ascontiguousarray(x, dtype=np.float16))
+    chw = lambda x: half(x).permute(0, 3, 1, 2).contiguous()
+    ratio = exposure / np.concatenate([exposure[:1], exposure[:-1]])
+    seq = dict(
+        rgb=chw(shown(get("color"), exposure)),
+        depth=half(1 - NEAR / np.maximum(get("depth"), NEAR))[:, None],
+        motion=chw(get("motion")),
+        reactive=half(get("reactive") / 255)[:, None],
+        jitter=torch.from_numpy(np.array(get("jitter"), np.float32)),
+        ratio=torch.from_numpy(ratio),
+    )
+    if reference:
+        seq["target"] = chw(shown(get("reference"), exposure))
+    return seq
+
+
+def paths(root):
+    """目录下所有序列，按名字排序。"""
+    found = sorted(
+        p for p in Path(root).iterdir() if p.suffix == ".npz" or (p.is_dir() and not p.suffix)
+    )
+    if not found:
+        raise ValueError(f"{root} 没有序列")
+    return found
 
 
 def batch(data, rng, count, length, crop):

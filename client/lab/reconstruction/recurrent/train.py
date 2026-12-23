@@ -7,7 +7,7 @@ import time
 import numpy as np
 import torch
 
-from data import batch, load
+from data import batch, clip, paths
 from net import Net
 from step import step
 
@@ -37,12 +37,14 @@ def loss_of(net, frames):
 def main(a):
     torch.manual_seed(SEED)
     torch.set_num_threads(a.threads)
-    data = [seq for root in a.data for seq in load(root)]
+    data = [clip(path) for root in a.data for path in paths(root)]
     print("序列", len(data), flush=True)
     net = Net()
     opt = torch.optim.AdamW(net.parameters(), lr=a.rate, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, a.steps, eta_min=a.rate / 20)
     start = 0
+    if a.init and not a.out.exists():
+        net.load_state_dict(torch.load(a.init, weights_only=True)["net"])
     if a.out.exists():
         saved = torch.load(a.out, weights_only=True)
         net.load_state_dict(saved["net"])
@@ -72,8 +74,9 @@ def main(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("data", type=Path, nargs="+")
+    p.add_argument("data", type=Path, nargs="+", help="序列所在目录")
     p.add_argument("out", type=Path)
+    p.add_argument("--init", type=Path, help="只取网络权重作起点")
     p.add_argument("--steps", type=int, default=30000)
     p.add_argument("--batch", type=int, default=6)
     p.add_argument("--length", type=int, default=8)
