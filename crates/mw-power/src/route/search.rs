@@ -3,6 +3,7 @@
 /// A breadth-first search from one node that stops at its target and can go on to
 /// further ones. The order of discovery does not depend on the target, so the paths
 /// are those a fresh search would find, as long as the same links can be crossed.
+#[derive(Default)]
 pub(super) struct Search {
     from: Option<usize>,
     head: usize,
@@ -12,16 +13,6 @@ pub(super) struct Search {
 }
 
 impl Search {
-    pub(super) fn new(nodes: usize) -> Self {
-        Self {
-            from: None,
-            head: 0,
-            seen: vec![false; nodes],
-            parent: vec![(0, 0); nodes],
-            queue: Vec::new(),
-        }
-    }
-
     /// Whether `to` can be reached from `from`, and the nodes visited to find out.
     pub(super) fn reach(
         &mut self,
@@ -30,6 +21,11 @@ impl Search {
         to: usize,
         crosses: impl Fn(usize, usize) -> bool,
     ) -> (bool, u64) {
+        // Trees never search, so the buffers wait for the first question.
+        if self.seen.is_empty() {
+            self.seen = vec![false; adj.len()];
+            self.parent = vec![(0, 0); adj.len()];
+        }
         if self.from != Some(from) {
             // Clear only vertices visited last time.
             for n in self.queue.drain(..) {

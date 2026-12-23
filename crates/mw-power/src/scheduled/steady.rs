@@ -53,6 +53,7 @@ struct Last {
 
 impl SteadyFlow {
     /// 分一次电。`loads` 按先后排列，前面的先得。
+    /// 同一个实例须一直传同一种 `allocator`：沿用上次结果时不再问它。
     pub fn allocate(
         &mut self,
         grid: &Grid,

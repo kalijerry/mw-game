@@ -80,8 +80,8 @@ impl<'a> Routes<'a> {
             changed: vec![false; spec.links.len()],
             undo: Vec::new(),
             parent: vec![(0, 0); nodes],
-            open: Search::new(nodes),
-            wired: Search::new(nodes),
+            open: Search::default(),
+            wired: Search::default(),
             asked: None,
             reason: None,
         }
@@ -166,7 +166,7 @@ impl<'a> Routes<'a> {
             self.wired.restart();
         }
         // Borrowed apart from the rest, which decides what can be crossed.
-        let mut open = std::mem::replace(&mut self.open, Search::new(0));
+        let mut open = std::mem::take(&mut self.open);
         let (found, visited) =
             open.reach(&self.graph.adj, from, to, |edge, n| self.room(edge, n) != 0);
         self.open = open;

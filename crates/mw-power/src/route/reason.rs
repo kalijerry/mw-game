@@ -1,13 +1,13 @@
 //! Why a batch cannot be filled: the full link in the way, looked up only when asked.
 
-use super::{Cut, Method, Routes, Search};
+use super::{Cut, Method, Routes};
 use crate::{Power, Wait};
 
 impl Routes<'_> {
     // Called after a failed search. A physically connected supply can
     // explain its bottleneck even if no power can cross it at this instant.
     fn blocked(&mut self, from: usize, to: usize) -> Option<usize> {
-        let mut wired = std::mem::replace(&mut self.wired, Search::new(0));
+        let mut wired = std::mem::take(&mut self.wired);
         let (found, visited) = wired.reach(&self.graph.adj, from, to, |edge, n| {
             !self.against_valve(edge, n)
         });
