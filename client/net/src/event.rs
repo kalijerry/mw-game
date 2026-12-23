@@ -145,6 +145,8 @@ pub enum SessionEvent {
         revision: u64,
         /// 当前活跃玩家列表。
         players: Vec<PlayerInfo>,
+        /// 和 `players` 对应的玩家名，没有名字的是空串。
+        names: Vec<String>,
     },
     /// 服务端权威背包。只在玩家修订变化时发出，字节用 `mw_player_store::decode_inv` 解码。
     Inventory {

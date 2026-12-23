@@ -94,7 +94,7 @@ impl Play {
         );
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
-        let carpet = s.block_pack == mw_ui::settings::BlockPack::Modern;
+        let carpet = s.block_pack != mw_ui::settings::BlockPack::Classic;
         self.game.set_ground_carpet(carpet);
         self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);

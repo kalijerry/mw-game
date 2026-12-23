@@ -73,10 +73,6 @@ impl Pocket {
         self.order.clear();
     }
 
-    pub fn bound_net(&self) -> Option<NetId> {
-        self.bound.map(|b| b.0)
-    }
-
     fn net_and_perm(&self, ctx: &Ctx, need: Perm) -> Result<NetId, PocketError> {
         let (net, by) = self.bound.ok_or(PocketError::Unbound)?;
         if !ctx.acl.shared(by, ctx.holder).has(need) {

@@ -45,7 +45,7 @@ pub use fleet::{
     FleetEntryView, Gauge, VehicleCenterMarks,
 };
 pub use remote::RemoteDecks;
-pub use ring::{RingPlan, RingReadout, RingSpinMode};
+pub use ring::{RingPlan, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
 pub use stance::Stance;
 pub(crate) use walk::Loaded;

@@ -204,15 +204,15 @@ impl InventoryScreen {
     }
 }
 
-/// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端与背包合成界面）。
+/// 为当前界面计算配方页每张卡片的填料预览（兼容编码终端、库网终端与背包合成界面）。
 pub(crate) fn fill_previews_for(
     screen: &crate::ui::Screen,
     data: &Data,
     player: &PlayerInv,
     page: &crate::recipe_window::Page,
 ) -> Vec<Option<FillPreview>> {
-    if matches!(screen, crate::ui::Screen::Pattern(_)) {
-        return page
+    match screen {
+        crate::ui::Screen::Pattern(_) => page
             .cards
             .iter()
             .map(|c| {
@@ -220,15 +220,19 @@ pub(crate) fn fill_previews_for(
                     .get(c.recipe.as_ref()?)
                     .map(|_| FillPreview::ready())
             })
-            .collect();
+            .collect(),
+        crate::ui::Screen::Vault(s) => page
+            .cards
+            .iter()
+            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
+            .collect(),
+        crate::ui::Screen::Inventory(s) => page
+            .cards
+            .iter()
+            .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
+            .collect(),
+        _ => Vec::new(),
     }
-    let crate::ui::Screen::Inventory(s) = screen else {
-        return Vec::new();
-    };
-    page.cards
-        .iter()
-        .map(|c| s.fill_preview(data, player, data.recipes.get(c.recipe.as_ref()?)?))
-        .collect()
 }
 
 /// 处理配方卡片 `+` 按钮点击：返回 `(是否关闭配方窗口, 产生的界面动作)`。
@@ -240,17 +244,24 @@ pub(crate) fn fill_card_action(
     data: &Data,
     player: &PlayerInv,
 ) -> (bool, Vec<UiAction>) {
-    let recipe = page
+    let Some(recipe) = page
         .cards
         .get(i)
         .and_then(|c| c.recipe.as_ref())
-        .and_then(|id| data.recipes.get(id));
-    if let (crate::ui::Screen::Pattern(s), Some(recipe)) = (&mut *screen, recipe) {
-        return (true, s.fill_recipe(recipe));
-    }
-    let (crate::ui::Screen::Inventory(s), Some(recipe)) = (screen, recipe) else {
+        .and_then(|id| data.recipes.get(id))
+    else {
         return (false, Vec::new());
     };
-    let actions = s.fill(data, player, recipe, mode);
-    (!actions.is_empty() || s.ghost_recipe().is_some(), actions)
+    match screen {
+        crate::ui::Screen::Pattern(s) => (true, s.fill_recipe(recipe)),
+        crate::ui::Screen::Vault(s) => {
+            let actions = s.fill_recipe(data, player, recipe, mode);
+            (!actions.is_empty(), actions)
+        }
+        crate::ui::Screen::Inventory(s) => {
+            let actions = s.fill(data, player, recipe, mode);
+            (!actions.is_empty() || s.ghost_recipe().is_some(), actions)
+        }
+        _ => (false, Vec::new()),
+    }
 }

@@ -21,7 +21,7 @@ pub use edit::edit_cmd;
 #[cfg(feature = "headless")]
 pub use headless::{Died, Headless, Outcome, VaultReply};
 /// 服务端肯开放的最大范围（水平、上下，区块）。
-pub use mw_network::authority::MAX_VIEW;
+pub use mw_network::authority::MAX_OWNER_VIEW;
 pub use scene::{remote_actor, scene_drop};
 #[cfg(feature = "headless")]
 pub use stepper::Stepper;
@@ -30,4 +30,4 @@ pub use window::chain::{
 };
 pub use window::fill::{fill_action, fill_authority_cmd, fill_from_ui_action, fill_remote_cmd};
 pub use window::{translate, translate_each, window_cmd, Window};
-pub use world::{apply_world, correct, Applied};
+pub use world::{apply_world, correct, note_edits, Applied};

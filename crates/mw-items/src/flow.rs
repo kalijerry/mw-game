@@ -213,10 +213,4 @@ impl FlowBook {
     pub fn default_way(&self, id: usize) -> Option<usize> {
         self.default[id]
     }
-
-    /// 换到下一种做法；最后一种之后是“直接备料”。
-    pub fn next_way(&self, id: usize, now: Option<usize>) -> Option<usize> {
-        let next = now.map_or(0, |w| w + 1);
-        (next < self.ways[id].len()).then_some(next)
-    }
 }

@@ -1,8 +1,8 @@
 //! 单机里的大环：怎么摆、怎么转，放下、拆掉和传送上去。
 mod lab;
 
+pub use lab::RingSpinMode;
 pub(super) use lab::VACUUM_TAG;
-pub use lab::{RingReadout, RingSpinMode};
 use mw_world::{delta, BlockId, BlockPos};
 
 use super::look::ring_sight;
@@ -247,15 +247,6 @@ impl VoxelGame {
         let deck = shape.radius() - shape.rim();
         let at = DVec3::from(near.seat.at) - DVec3::Y * (deck - 1.0);
         Some(at)
-    }
-
-    /// 放下一座旧版 480×80 大环（用于兼容性测试与旧档回归）。
-    pub fn spawn_legacy_ring(&mut self, plan: &RingPlan) -> Result<SpaceKey, String> {
-        if self.remote_life.is_some() {
-            return Err("联机时还不能放大环".into());
-        }
-        let now = i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX);
-        self.dim.spaces.build_with(RingShape::legacy(), plan, now)
     }
 
     /// 指定大环的几何尺寸。

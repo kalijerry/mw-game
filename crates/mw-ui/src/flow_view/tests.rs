@@ -9,7 +9,7 @@ use mw_items::{
 };
 
 use super::bom_tip::{expand_chain_group, format_bom_tooltip, TipTone};
-use super::events::{buttons, Control};
+use super::chain::{buttons, Control};
 use super::{FlowView, ViewMode};
 use crate::draw::{DrawCmd, DrawList};
 use crate::input::{Button, UiEvent};
@@ -82,7 +82,7 @@ fn toggles_between_tree_and_flat_bom_view_and_reuse_held() {
     let inv = Inventory::new(36);
 
     assert_eq!(view.view_mode(), ViewMode::Tree);
-    let (_, mode_btn) = buttons(size, false, ViewMode::Tree)
+    let (_, mode_btn) = buttons(size, false, ViewMode::Tree, 0)
         .into_iter()
         .find(|(c, _)| *c == Control::ViewMode)
         .unwrap();
@@ -107,7 +107,7 @@ fn toggles_between_tree_and_flat_bom_view_and_reuse_held() {
     view.draw(&items, &inv, &mut out);
     assert!(out.cmds.iter().any(|c| matches!(c, DrawCmd::Text { .. })));
 
-    let (_, reuse_btn) = buttons(size, false, ViewMode::FlatBom)
+    let (_, reuse_btn) = buttons(size, false, ViewMode::FlatBom, 0)
         .into_iter()
         .find(|(c, _)| *c == Control::ReuseHeld)
         .unwrap();

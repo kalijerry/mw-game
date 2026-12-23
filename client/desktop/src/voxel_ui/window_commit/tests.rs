@@ -4,32 +4,9 @@ use super::*;
 use crate::test_world;
 use mw_items::ItemStack;
 use mw_play::{Action, ContainerOp, InvOp};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_OTHER, KIND_QUICK};
 use mw_ui::slots::Region;
-use mw_world::{BlockRegistry, Coord};
-
-/// 旧单机局：只剩 `tests_extra` 里依赖本地动作提交的用例在用。
-pub(super) fn setup() -> (VoxelGame, VoxelUi, BlockPos) {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-    for _ in 0..300 {
-        g.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    g.set_block(at, g.registry().lookup("base:chest").unwrap());
-    g.frame(&FrameInput::default(), 0.016);
-    let vui = VoxelUi::new(&g).unwrap();
-    (g, vui, at)
-}
+use mw_world::Coord;
 
 /// 联机局里脚边的一格。
 fn beside(g: &VoxelGame) -> BlockPos {

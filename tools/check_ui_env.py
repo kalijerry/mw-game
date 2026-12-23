@@ -1,15 +1,122 @@
-"""Validates gui.json tokens, vector fonts (.ttf/.otf), and environment.json."""
+"""Validates gui.json tokens/assets/icons/variants, vector fonts, and environment.json."""
 import json
 import re
+import struct
 from pathlib import Path
 
 HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 HEX6_OR_8 = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 SFNT_MAGICS = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1", b"ttcf")
+PNG_SIG = b"\x89PNG\r\n\x1a\n"
+PNG_MODES = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}
+GUI_VARIANTS = {"dark", "light", "classic"}
 
 
 def _is_num(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_nonneg_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _gui_tex_info(pack, name):
+    if not isinstance(name, str) or not name or name.startswith("/") or ".." in Path(name).parts:
+        return None
+    path = Path(pack) / "textures" / "gui" / (name + ".png")
+    if not path.is_file():
+        return None
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(29)
+    except OSError:
+        return None
+    if len(head) < 26 or head[:8] != PNG_SIG or head[12:16] != b"IHDR":
+        return None
+    width, height, _depth, color_type = struct.unpack(">IIBB", head[16:26])
+    if width <= 0 or height <= 0:
+        return None
+    return (width, height), PNG_MODES.get(color_type, f"type-{color_type}")
+
+
+def _check_slice(label, cut, size, errors):
+    w, h = size
+    if not isinstance(cut, list) or len(cut) != 4 or not all(_is_nonneg_int(c) for c in cut):
+        errors.append(f"{label} slice {cut!r} must be 4 non-negative ints")
+        return
+    top, right, bottom, left = cut
+    if top + bottom >= h or left + right >= w:
+        errors.append(f"{label} slice {cut} does not fit {size}")
+
+
+def _check_elements_map(pack, prefix, elems, errors):
+    if not isinstance(elems, dict):
+        errors.append(f"{prefix}: elements must be an object")
+        return
+    for name, el in elems.items():
+        if not isinstance(el, dict):
+            errors.append(f"{prefix}: {name} must be an object")
+            continue
+        tex = el.get("texture", "")
+        info = _gui_tex_info(pack, tex)
+        if info is None:
+            errors.append(f"{prefix}: {name} has no texture gui/{tex}")
+            continue
+        size, mode = info
+        if mode not in ("RGBA", "P"):
+            errors.append(f"{prefix}: gui/{tex}.png must be RGBA or P (got {mode})")
+        cut = el.get("slice")
+        if cut is not None:
+            _check_slice(f"{prefix}: {name}", cut, size, errors)
+
+
+def _check_icons_map(pack, prefix, icons, errors):
+    if not isinstance(icons, dict):
+        errors.append(f"{prefix}: icons must be an object")
+        return
+    for name, spec in icons.items():
+        if isinstance(spec, str):
+            tex = spec
+        elif isinstance(spec, dict):
+            tex = spec.get("texture", "")
+            if "tint" in spec and not isinstance(spec["tint"], bool):
+                errors.append(f"{prefix}: {name}.tint must be true or false")
+        else:
+            errors.append(f"{prefix}: {name} must be a texture string or object")
+            continue
+        info = _gui_tex_info(pack, tex)
+        if info is None:
+            errors.append(f"{prefix}: {name} has no texture gui/{tex}")
+            continue
+        _size, mode = info
+        if mode not in ("RGBA", "P"):
+            errors.append(f"{prefix}: gui/{tex}.png must be RGBA or P (got {mode})")
+
+
+def check_gui_assets(pack, data, errors):
+    """Validates gui.json elements, 9-slices (top+bottom<h, left+right<w), icons, and variants."""
+    if not isinstance(data, dict):
+        return
+    if "elements" in data:
+        _check_elements_map(pack, "gui.json", data["elements"], errors)
+    if "icons" in data:
+        _check_icons_map(pack, "gui.json.icons", data["icons"], errors)
+    if "variants" in data:
+        variants = data["variants"]
+        if not isinstance(variants, dict):
+            errors.append("gui.json: variants must be an object")
+            return
+        for vname, vobj in variants.items():
+            if vname not in GUI_VARIANTS:
+                errors.append(f"gui.json: unknown variant '{vname}'")
+                continue
+            if not isinstance(vobj, dict):
+                errors.append(f"gui.json: variants.{vname} must be an object")
+                continue
+            if "elements" in vobj:
+                _check_elements_map(pack, f"gui.json.variants.{vname}", vobj["elements"], errors)
+            if "icons" in vobj:
+                _check_icons_map(pack, f"gui.json.variants.{vname}.icons", vobj["icons"], errors)
 
 
 def check_gui_tokens(data, errors):

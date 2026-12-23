@@ -52,3 +52,28 @@ fn the_first_click_after_switching_dimension_works_without_moving() {
         b.net.outcomes, b.notices
     );
 }
+
+#[test]
+fn dying_elsewhere_without_a_bed_respawns_at_the_world_spawn() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    let home = b.game.player().body.pos;
+    b.command("/dim base:far".into(), |b| {
+        b.game.active_dimension().as_str() == "base:far" && b.game.remote_ready()
+    })
+    .unwrap();
+    b.beats(20).unwrap();
+    b.command("/kill".into(), |b| b.net.died.is_some()).unwrap();
+    assert!(b.game.request_remote_respawn());
+    b.until("回到主世界", |b| {
+        b.game.active_dimension().is_main() && b.game.remote_ready() && !b.game.vitals_view().dead
+    })
+    .unwrap();
+    b.beats(40).unwrap();
+    let back = b.game.player().body.pos;
+    assert!(
+        (back - home).length() < 3.0,
+        "出生点 {home:?}，重生在 {back:?}"
+    );
+}

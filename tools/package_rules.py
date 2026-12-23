@@ -9,14 +9,15 @@ from wiring_rules import WIRING
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-playtest", "mw-scene", "mw-stream",
+        "glam", "mw-chat", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-playtest",
+        "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {
-        "glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+        "glam", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
@@ -37,6 +38,7 @@ APPS = {
         "mw-command",
         "mw-console-gateway",
         "mw-crashdump",
+        "mw-stack",
         "mw-crew",
         "mw-graphics",
         "mw-horizon",
@@ -129,7 +131,7 @@ APPS = {
         "raw-window-metal",
     }),
     "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-accounts", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world", "tokio"}),
-    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
+    "mw-net": ("client/net", {"anyhow", "mw-network", "mw-optrace", "mw-session", "mw-world", "tokio"}),
     "mw-net-glue": ("client/glue", {
         "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
         "mw-stream", "mw-ui", "mw-world",
@@ -137,10 +139,12 @@ APPS = {
     "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}),
     "mw-scene": ("client", {"glam", "mw-machine", "mw-player", "mw-world", "serde", "serde_json"}),
     "mw-relayd": ("apps/mw-relayd", {"mw-relay"}),
-    "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}),
+    "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}),
     "mw-showcase": ("client/showcase", {
+        "anyhow",
         "glam",
         "mw-items",
+        "mw-network",
         "mw-play",
         "mw-player",
         "mw-scene",
@@ -160,7 +164,6 @@ APPS = {
         "mw-network",
         "mw-play",
         "mw-player",
-        "mw-runtime",
         "mw-scene",
         "mw-showcase",
         "mw-stream",
@@ -169,6 +172,7 @@ APPS = {
         "mw-worldgen",
     }),
     "mw-uipaint": ("client/uipaint", {"egui", "mw-items", "mw-keymap", "mw-ui", "png"}),
+    "mw-symbolize": ("apps/mw-symbolize", {"mw-symbols"}),
     "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
 }
 PACKAGES = CRATES | WIRING | APPS
@@ -177,7 +181,7 @@ PACKAGES = CRATES | WIRING | APPS
 TEST_ONLY = {
     "mw-android": {"tempfile"},
     "mw-blastfx": {"egui", "mw-scene", "png"},
-    "mw-desktop": {"mw-network", "mw-rehearsal", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
+    "mw-desktop": {"mw-network", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content", "mw-fluidfield"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
@@ -191,6 +195,7 @@ TEST_ONLY = {
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
+        "mw-net",
         "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
         "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
         "mw-vitals", "mw-worldgen", "tempfile",
@@ -205,7 +210,7 @@ TEST_ONLY = {
     "mw-power": {"mw-content"},
     "mw-radiance": {"egui", "mw-scene"},
     "mw-reactor": {"mw-content"},
-    "mw-rehearsal": {"mw-logistics", "mw-mod-structure"},
+    "mw-rehearsal": {"mw-mod-structure"},
     "mw-ruins": {"serde_json"},
     "mw-sandbox": {"serde_json"},
     "mw-save": {"mw-worldgen"},

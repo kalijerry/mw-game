@@ -43,6 +43,14 @@ fn zero_gravity_dimension_does_not_drop_floating_sand() {
     let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
     let top = f.y.floor() as Coord + 8;
     let ground = ground_y(&g, x, z, top);
+    // 地面上可能长着草丛：沙子落在上面会碎成掉落物，不是这里要看的事，先清掉。
+    let tuft = g.registry().lookup("base:grass_tuft").expect("草丛已登记");
+    let ground = if g.block(BlockPos::new(x, ground, z)) == Some(tuft) {
+        g.set_block(BlockPos::new(x, ground, z), AIR);
+        ground - 1
+    } else {
+        ground
+    };
     let start = BlockPos::new(x, top, z);
     let rest = BlockPos::new(x, ground + 1, z);
     g.set_block(start, sand);

@@ -51,8 +51,13 @@ pub fn check_reach<P: Into<f64>>(
 
 /// 拾取：权威位置到掉落位置的距离不超过 [`PICKUP_REACH`]。
 pub fn check_pickup(player: [f64; 3], drop: [f64; 3]) -> Result<(), Reject> {
+    check_within(player, drop, PICKUP_REACH)
+}
+
+/// 同 [`check_pickup`]，半径另给。
+pub(crate) fn check_within(player: [f64; 3], drop: [f64; 3], reach: f32) -> Result<(), Reject> {
     let d = (DVec3::from_array(drop) - DVec3::from_array(player)).length();
-    if d.is_finite() && d <= f64::from(PICKUP_REACH) {
+    if d.is_finite() && d <= f64::from(reach) {
         Ok(())
     } else {
         Err(Reject::OutOfReach)

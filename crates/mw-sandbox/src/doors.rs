@@ -14,16 +14,6 @@ pub const WOODEN_DOOR_LOWER_OPEN: &str = "base:wooden_door_lower_open";
 /// 木门上半格（打开）。
 pub const WOODEN_DOOR_UPPER_OPEN: &str = "base:wooden_door_upper_open";
 
-/// 按固定顺序返回木门四个状态的方块名。
-pub fn door_block_names() -> [&'static str; 4] {
-    [
-        WOODEN_DOOR_LOWER_CLOSED,
-        WOODEN_DOOR_UPPER_CLOSED,
-        WOODEN_DOOR_LOWER_OPEN,
-        WOODEN_DOOR_UPPER_OPEN,
-    ]
-}
-
 /// 在注册表末尾登记木门四个方块，复用 `base:planks` 的纹理槽位（若缺失则分配一个新槽）。
 pub fn register_door_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     let textures = match reg.lookup("base:planks").and_then(|id| reg.def(id)) {

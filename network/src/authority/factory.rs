@@ -32,6 +32,8 @@ pub(super) struct FactoryHost {
     return_skip: usize,
     /// 没法落成掉落物的流体条目数，仅供诊断。
     pub(super) lost_fluids: u64,
+    /// 等着宿主取走的洒出液体（有界队列）。
+    spilled_fluids: VecDeque<SpilledFluid>,
     /// 开服时从存档读到的含工厂方块的区块，开服后先登记为常驻（见 `chunks.rs`）。
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
@@ -78,7 +80,7 @@ impl FactoryHost {
     /// 没处放的货物排队等着落地；在载具上的地面接不住，另记一份（见 `aboard.rs`）。
     fn queue_returns(&mut self, dropped: &[mw_factory_host::Dropped]) {
         for d in dropped {
-            self.lost_fluids += d.fluids.len() as u64;
+            self.record_spilled_fluids(d.pos, &d.fluids);
             for &(id, count) in &d.items {
                 self.queue_return(d.pos, id, count);
             }
@@ -225,10 +227,13 @@ mod rehearsal;
 mod replayed_returns;
 mod rules;
 mod sites;
+mod spilled;
 mod vacuum;
 pub(super) mod vault;
 pub(super) mod wand;
 pub(super) use domain::{current_rev, redo};
+pub(in crate::authority) use spilled::take_all_spilled_fluids;
+pub use spilled::SpilledFluid;
 #[cfg(test)]
 mod cargo_codec_tests;
 #[cfg(test)]

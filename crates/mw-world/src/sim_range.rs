@@ -5,6 +5,7 @@
 use crate::ChunkPos;
 use mw_coord::{delta, Coord};
 use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
 
 /// 有效局部模拟范围：`各玩家水平模拟半径之并集 ∪ 外部强制加载区块集合`。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -84,6 +85,36 @@ impl SimRange {
         self.contains(ChunkPos::new(pos[0], pos[1], pos[2]))
     }
 
+    /// 有序集合里落在有效模拟范围内的区块，升序。`span` 取集合里一段坐标，如
+    /// `|r| set.range(r).copied()`。只看范围附近的几段，不把整个集合扫一遍；
+    /// 结果和逐个用 [`Self::contains`] 筛一样。
+    pub fn pick<I: Iterator<Item = ChunkPos>>(
+        &self,
+        span: impl Fn(RangeInclusive<ChunkPos>) -> I,
+    ) -> Vec<ChunkPos> {
+        let r = Coord::from(self.radius_h);
+        let near = self.centers.iter();
+        let mut strips: Vec<_> = near
+            .map(|c| (c.x.saturating_sub(r), c.x.saturating_add(r)))
+            .chain(self.forced.iter().map(|c| (c.x, c.x)))
+            .collect();
+        strips.sort_unstable();
+        let mut out = Vec::new();
+        let mut done: Option<Coord> = None;
+        for (from, to) in strips {
+            // 几段重叠时只取还没取过的部分。
+            let from = done.map_or(from, |d| from.max(d.saturating_add(1)));
+            if from > to {
+                continue;
+            }
+            let low = ChunkPos::new(from, Coord::MIN, Coord::MIN);
+            let high = ChunkPos::new(to, Coord::MAX, Coord::MAX);
+            out.extend(span(low..=high).filter(|&c| self.contains(c)));
+            done = Some(to);
+        }
+        out
+    }
+
     /// 从已加载区块集合中筛出有效模拟区块，并叠加全部强制加载区块。
     pub fn active_chunks(&self, loaded: impl IntoIterator<Item = ChunkPos>) -> BTreeSet<ChunkPos> {
         let mut out = self.forced.clone();
@@ -134,6 +165,30 @@ mod tests {
         assert!(active.contains(&ChunkPos::new(2, 0, 2)));
         assert!(!active.contains(&ChunkPos::new(10, 0, 0)));
         assert!(active.contains(&ChunkPos::new(50, -2, -50)));
+    }
+
+    #[test]
+    fn picking_from_strips_equals_checking_every_chunk() {
+        let mut set = BTreeSet::new();
+        for x in -12..=12 {
+            for y in -1..=1 {
+                set.extend((-12..=12).map(|z| ChunkPos::new(x, y, z)));
+            }
+        }
+        let at = ChunkPos::new;
+        // 两人范围重叠、分开、没有人，强制加载在范围里外和集合外都有。
+        for centers in [
+            vec![at(3, 0, 0), at(-1, 5, 6)],
+            vec![at(-9, 0, 0), at(9, 0, 2)],
+            vec![],
+        ] {
+            let forced = BTreeSet::from([at(3, 0, 1), at(11, 1, -12), at(50, 0, 0)]);
+            for radius in [0, 2, 30] {
+                let range = SimRange::new(centers.clone(), radius, forced.clone());
+                let all: Vec<_> = set.iter().copied().filter(|&c| range.contains(c)).collect();
+                assert_eq!(range.pick(|r| set.range(r).copied()), all);
+            }
+        }
     }
 
     #[test]

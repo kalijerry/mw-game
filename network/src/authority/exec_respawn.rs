@@ -120,10 +120,17 @@ fn respawn_feet(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) ->
             return Ok(feet);
         }
     }
-    let at = find_spawn(st, ticket)?;
-    let feet = [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5];
-    ensure!(clear(st, ticket, feet, feet), "respawn point unavailable");
-    Ok(feet)
+    let spawn = find_spawn(st, ticket)
+        .map(super::spawn::standing)
+        .and_then(|feet| {
+            ensure!(clear(st, ticket, feet, feet), "respawn point unavailable");
+            Ok(feet)
+        });
+    match st.joined_feet(player) {
+        // 额外维度里没地方落脚也要能重生：先原地起来，接着换回主维度。
+        Some(here) if !st.cur_dim.is_main() => Ok(spawn.unwrap_or(here)),
+        _ => spawn,
+    }
 }
 
 /// 绑定的床位和床顶落点。
@@ -161,41 +168,49 @@ pub(super) fn then_home<R>(
     let out = run(st)?;
     if let Some(player) = dead {
         // 换不过去时人已经在本维度的出生点复活，不算命令失败。
-        if let Err(e) = bed_home(st, player) {
-            eprintln!("mw-network: 重生后回床边失败：{e:#}");
+        if let Err(e) = go_home(st, ticket, player) {
+            eprintln!("mw-network: 重生后换回原来的维度失败：{e:#}");
         }
     }
     Ok(out)
 }
 
-/// 当前维度那一格不是床时，到别的维度找；找到就换过去并把落点记成床顶。
-fn bed_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
-    let Some((bed, feet)) = bound_bed(st, player) else {
-        return Ok(());
-    };
+/// 重生后该在哪个维度：绑定的床还在就是床所在的维度，没绑床或床没了就是主维度。
+/// 不在当前维度时换过去，并把落点记成床顶或主维度出生点。
+fn go_home(st: &mut AuthorityState, ticket: &[u8; 32], player: PlayerId) -> Result<()> {
     let stored = st.players.dimension(player).to_owned();
     let here = DimensionId::parse(&stored).unwrap_or_else(|_| DimensionId::main());
-    let mut dims = st.extra_dims();
-    dims.insert(0, DimensionId::main());
-    dims.retain(|d| *d != here);
-    let found = |st: &mut AuthorityState| {
-        load(st, bed);
-        bed_stands(st, bed)
-    };
-    if st.in_dim(&here, found)? {
-        return Ok(());
-    }
     let mut home = None;
-    for dim in dims {
-        if st.in_dim(&dim, found)? {
-            home = Some(dim);
-            break;
+    if let Some((bed, feet)) = bound_bed(st, player) {
+        let mut dims = st.extra_dims();
+        dims.insert(0, DimensionId::main());
+        dims.retain(|d| *d != here);
+        let found = |st: &mut AuthorityState| {
+            load(st, bed);
+            bed_stands(st, bed)
+        };
+        if st.in_dim(&here, found)? {
+            return Ok(());
+        }
+        for dim in dims {
+            if st.in_dim(&dim, found)? {
+                home = Some((dim, feet));
+                break;
+            }
+        }
+        if home.is_none() {
+            let gone = "绑定的床铺已损坏或移除，已回到世界出生点";
+            st.chat.tell(player, gone.into())?;
         }
     }
-    let Some(home) = home else {
-        let gone = "绑定的床铺已损坏或移除，已回到世界出生点";
-        st.chat.tell(player, gone.into())?;
-        return Ok(());
+    let (home, feet) = match home {
+        Some(found) => found,
+        None if here.is_main() => return Ok(()),
+        None => {
+            let main = DimensionId::main();
+            let feet = st.in_dim(&main, |st| super::spawn::main_spawn(st, ticket, player))??;
+            (main, feet)
+        }
     };
     let now = st.started.elapsed().as_millis() as u64;
     let who = (player, OpId(0), now, Digest(0));
@@ -211,6 +226,8 @@ fn bed_home(st: &mut AuthorityState, player: PlayerId) -> Result<()> {
         .change_dimension(player, home.as_str(), Some(feet));
     st.ensure_factory_in(&home)?;
     st.leave(player);
+    // 以前离开目的维度时记下的位姿作废，不然会从那里入场。
+    st.decks.saved_players.remove(&player);
     st.grants.track_position(player, feet);
     st.in_dim(&home, |st| {
         st.reconcile_residency();

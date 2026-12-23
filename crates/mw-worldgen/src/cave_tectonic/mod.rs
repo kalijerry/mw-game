@@ -44,12 +44,6 @@ impl TectonicFungalPass {
         Self { banded: None }
     }
 
-    /// 显式指定 A4 错层壁中段条带岩方块。
-    pub const fn with_banded(mut self, banded: BlockId) -> Self {
-        self.banded = Some(banded);
-        self
-    }
-
     fn apply_dome(
         &self,
         ctx: &GenCtx,

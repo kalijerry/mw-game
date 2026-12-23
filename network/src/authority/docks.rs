@@ -8,7 +8,6 @@ use mw_session::PlayerId;
 pub(super) fn run(
     st: &mut AuthorityState,
     player: PlayerId,
-    ticket: &[u8; 32],
     pick: Option<u32>,
 ) -> Result<ServerCommandReceipt> {
     st.sync_factory()?;
@@ -47,7 +46,7 @@ pub(super) fn run(
                 .teleport_revision
                 .checked_add(1)
                 .context("teleport revision exhausted")?;
-            super::presence::arrive(st, player, ticket, feet)?;
+            super::presence::arrive(st, player, feet)?;
             st.srv_world.teleport_revision = revision;
             (
                 revision,

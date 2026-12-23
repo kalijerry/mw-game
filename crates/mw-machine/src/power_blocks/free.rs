@@ -45,13 +45,6 @@ pub(super) fn spec(set: &BTreeMap<BlockPos, u8>, pos: BlockPos, g: &GeneratorKin
 }
 
 impl PowerBlocks {
-    /// Set every sun-driven source's output for game time `ms`.
-    pub fn apply_free(&self, grid: &mut Grid, ms: u64) {
-        for (source, power) in self.free_changes(grid, ms) {
-            grid.set_free_output(source, power);
-        }
-    }
-
     /// Sun-driven sources whose output at game time `ms` differs from what the
     /// grid holds. Empty through the night and most of the day, so the caller
     /// need not borrow the grid for writing, which revokes settled power grants.

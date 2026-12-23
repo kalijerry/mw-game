@@ -81,6 +81,7 @@ impl AuthorityState {
             now,
             sim.as_ref(),
         );
+        combat.trail.record(now, &self.wildlife);
         let circuit = &self.circuit;
         let signal = |c| circuit.level(c) > 0;
         let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, &signal, now);
@@ -158,6 +159,7 @@ pub(super) fn advance_in(
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
             wildlife.stride(id, pose);
         }
+        super::hound::sync_down(&combat.host, wildlife, now);
         return suffocate::settle(&mut combat.host, wildlife, &ground, now, dt, sim);
     }
     let ground = ServerGround {

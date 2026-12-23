@@ -32,16 +32,13 @@ impl VoxelGame {
 
     fn dig_deck(&mut self, key: SpaceKey, at: BlockPos, input: &FrameInput) {
         let old = self.dim.spaces.spaces.get(key).map_or(AIR, |s| s.get(at));
-        let world_at = self.dim.spaces.world_center(key, at);
         if old == AIR {
             return;
         }
         for cell in self.whole(key, at) {
             self.guess(key, cell, AIR);
         }
-        if let Some(world_at) = world_at {
-            self.dim.spaces.note_break(old, world_at);
-        }
+        self.sound_dug(key, at, old);
         let gives = can_harvest(self.registry.harvest(old), input.held_tool);
         self.push_remote_use(RemoteCmd::Deck(DeckEdit {
             space: key.0,

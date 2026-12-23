@@ -6,7 +6,6 @@ use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
 use mw_forge_ring::GardenRing;
 use mw_motion::Time;
-use mw_player::cell_at;
 use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_space_store::SpaceKey;
@@ -54,29 +53,6 @@ impl RingSpinMode {
             Self::Reverse { lap_seconds } => -lap_seconds.abs(),
         }
     }
-}
-
-/// 旋转居住舱实时状态读数（供试验场景与玩家界面核对）。
-#[derive(Clone, Debug, PartialEq)]
-pub struct RingReadout {
-    /// 空间编号。
-    pub key: SpaceKey,
-    /// 玩家是否位于居住舱体积内。
-    pub in_volume: bool,
-    /// 脚底是否几何接触表面。
-    pub feet_touching: bool,
-    /// 法向支持载荷除以质量（格/秒²）。
-    pub normal_load_per_mass: f64,
-    /// 当前角速度（绕环轴，rad/s）。
-    pub spin_rad_s: f64,
-    /// 当前角加速度（绕环轴，rad/s²）。
-    pub spin_accel_rad_s2: f64,
-    /// 脚下材质标识。
-    pub surface_material: String,
-    /// 是否处于显式附着约束（磁力靴/安全绳）下。
-    pub constrained: bool,
-    /// 入口/落点标记沿环坐标 `u`。
-    pub marker_u: f64,
 }
 
 impl VoxelGame {
@@ -183,6 +159,33 @@ impl VoxelGame {
         self.dim.spaces.rider.constraint()
     }
 
+    /// 读取玩家在指定大环上的法向支持载荷（格/秒²）与是否受磁力靴约束（供星航 HUD 使用）。
+    #[must_use]
+    pub(crate) fn ring_hud_load(&self, key: SpaceKey) -> (f64, bool) {
+        let on_this = self.dim.spaces.rider.current() == Some(key);
+        let contact = self.dim.spaces.rider.contact();
+        let constrained = on_this && (contact.constrained || self.ring_constraint().is_some());
+        if on_this && contact.normal_load_per_mass.abs() > 1e-4 {
+            return (contact.normal_load_per_mass, constrained);
+        }
+        let spin_load = self
+            .dim
+            .spaces
+            .rings
+            .get(&key)
+            .and_then(|ring| {
+                let shape = ring_shape_of(self.dim.spaces.spaces.get(key)?);
+                let now =
+                    Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
+                let ext_g = self.dim.spaces.ring_external_gravity(key);
+                let (_, sample) = ring.frame_sample_for(shape, now, ext_g)?;
+                let omega = sample.spin_local[2];
+                Some(omega * omega * shape.inner_deck_radius())
+            })
+            .unwrap_or(0.0);
+        (spin_load, constrained)
+    }
+
     /// 从失重区或任意位置把玩家送回指定大环内甲板入口（共转、清掉路径历史）。
     pub fn return_to_ring_entrance(&mut self, key: SpaceKey) -> Result<(), String> {
         let ring = self
@@ -219,49 +222,6 @@ impl VoxelGame {
             crouching: false,
         });
         Ok(())
-    }
-
-    /// 读取指定大环的实时受力、转速、脚下材质与落点标记状态。
-    #[must_use]
-    pub fn ring_readout(&self, key: SpaceKey) -> Option<RingReadout> {
-        let ring = self.dim.spaces.rings.get(&key)?;
-        let space = self.dim.spaces.spaces.get(key)?;
-        let shape = ring_shape_of(space);
-        let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let ext_g = self.dim.spaces.ring_external_gravity(key);
-        let (_placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
-        let contact = self.dim.spaces.rider.contact();
-        let on_this = self.dim.spaces.rider.current() == Some(key);
-        let mat = if on_this {
-            let feet = self
-                .dim
-                .spaces
-                .stash
-                .map_or(self.player.body.pos, |s| s.inner.pos);
-            let under = cell_at(feet - DVec3::Y * 0.05);
-            let space = self.dim.spaces.spaces.get(key)?;
-            let id = space.get(BlockPos::new(under.x, under.y, under.z));
-            self.registry
-                .def(id)
-                .map_or_else(|| "base:plain".to_owned(), |d| d.name.clone())
-        } else {
-            "none".to_owned()
-        };
-        Some(RingReadout {
-            key,
-            in_volume: on_this && contact.in_volume,
-            feet_touching: on_this && contact.feet_touching,
-            normal_load_per_mass: if on_this {
-                contact.normal_load_per_mass
-            } else {
-                0.0
-            },
-            spin_rad_s: sample.spin_local[2],
-            spin_accel_rad_s2: sample.spin_accel_local[2],
-            surface_material: mat,
-            constrained: on_this && contact.constrained,
-            marker_u: 0.5,
-        })
     }
 
     fn ring_entrance_world(&self, key: SpaceKey) -> Option<DVec3> {

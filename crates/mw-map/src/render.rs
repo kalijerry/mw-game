@@ -1,6 +1,7 @@
 //! 把已探索的列画成像素：地势明暗、水深着色，没探索的地方是暗色。
 
 use crate::cache::{MapCache, Reader};
+use crate::column::Column;
 use crate::view::Viewport;
 use mw_coord::Coord;
 
@@ -17,6 +18,8 @@ pub struct Image {
 
 const UNKNOWN: [u8; 3] = [20, 24, 30];
 const DEEP: [f32; 3] = [20.0, 48.0, 120.0];
+/// 浅水处和水色掺在一起的浅沙色，所有水面都用它，不看这一列实际的水底。
+const SHOAL: [u8; 3] = [170, 165, 130];
 
 fn shade(c: [u8; 3], k: f32) -> [u8; 3] {
     c.map(|v| (v as f32 * k).clamp(0.0, 255.0) as u8)
@@ -26,11 +29,34 @@ fn mix(a: [u8; 3], b: [f32; 3], t: f32) -> [u8; 3] {
     [0, 1, 2].map(|i| (a[i] as f32 * (1.0 - t) + b[i] * t) as u8)
 }
 
+/// 高度深浅的基准高度。
+const LEVEL: i32 = 64;
+
+/// 地形的立体感画哪几样。默认两项都开。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Relief {
+    /// 按坡度画明暗。
+    pub slope: bool,
+    /// 按高度画深浅。
+    pub depth: bool,
+}
+
+impl Default for Relief {
+    fn default() -> Self {
+        Self {
+            slope: true,
+            depth: true,
+        }
+    }
+}
+
 /// 逐列上色。相邻的列连着问时很快。
 pub(crate) struct Painter<'a> {
     here: Reader<'a>,
-    /// 西北侧邻居另用一个游标，跨区域边界时两边不来回换。
-    north_west: Reader<'a>,
+    /// 北、西两个邻居各用一个游标，跨区域边界时不来回换。
+    north: Reader<'a>,
+    west: Reader<'a>,
+    relief: Relief,
     water: Option<[u8; 3]>,
 }
 
@@ -38,34 +64,45 @@ impl<'a> Painter<'a> {
     pub fn new(cache: &'a MapCache) -> Self {
         Self {
             here: cache.reader(),
-            north_west: cache.reader(),
+            north: cache.reader(),
+            west: cache.reader(),
+            relief: cache.relief(),
             water: cache.water_color(),
         }
     }
 
-    /// 列 `(x, z)` 的像素。只取决于这一列和西北侧的 `(x - 1, z - 1)`。
+    /// 陆地一列的亮度：朝北、朝西的坡亮，背面暗；高处浅、低处深。
+    fn light(&mut self, x: Coord, z: Coord, height: i32) -> f32 {
+        let mut k = 1.0;
+        if self.relief.slope {
+            let step = |n: Option<Column>| n.map_or(0, |n| (height - n.height).clamp(-3, 3));
+            let rise = step(self.north.get(x, z - 1)) + step(self.west.get(x - 1, z));
+            k += rise.clamp(-4, 4) as f32 * 0.09;
+        }
+        if self.relief.depth {
+            k *= 1.0 + ((height - LEVEL) as f32 / 90.0).clamp(-0.25, 0.3);
+        }
+        k
+    }
+
+    /// 列 `(x, z)` 的像素。只取决于这一列、北邻 `(x, z - 1)` 和西邻 `(x - 1, z)`。
     pub fn pixel(&mut self, x: Coord, z: Coord) -> [u8; 4] {
         let rgb = match self.here.get(x, z) {
             None => UNKNOWN,
             Some(col) => {
-                // 与西北侧邻居比高度，高处亮、低处暗。
-                let slope = self
-                    .north_west
-                    .get(x - 1, z - 1)
-                    .map_or(0, |n| (col.height - n.height).clamp(-4, 4));
-                let lit = shade(col.color, 1.0 + slope as f32 * 0.07);
                 if col.water > 0 {
+                    // 水面只看水深。水底是沙是黏土都不透上来，否则浅水里会出现一块块别的颜色。
                     let depth = col.water.min(12) as f32 / 12.0;
                     match self.water {
-                        None => mix(lit, DEEP, 0.35 + 0.5 * depth),
-                        // 材质包水色：最浅处按水面贴图的不透明度盖住水底，越深越暗。
+                        None => mix(SHOAL, DEEP, 0.35 + 0.5 * depth),
+                        // 材质包水色：越深越暗。
                         Some(w) => {
                             let deep = w.map(|v| f32::from(v) * (1.0 - 0.4 * depth));
-                            mix(lit, deep, 0.6 + 0.35 * depth)
+                            mix(SHOAL, deep, 0.6 + 0.35 * depth)
                         }
                     }
                 } else {
-                    lit
+                    shade(col.color, self.light(x, z, col.height))
                 }
             }
         };

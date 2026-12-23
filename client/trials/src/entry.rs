@@ -7,6 +7,18 @@ use crate::{Scene, Trial};
 const EYE: f32 = 1.62;
 
 impl Trial {
+    /// 服务端布景的场景进场时脚的位置。
+    fn feet(&self) -> Option<[f32; 3]> {
+        match self.scene {
+            Scene::Hosted(hosted) => Some(hosted.feet),
+            Scene::Hall(id, spot) => {
+                let at = crate::hosted::hall(id).ok()?.origin.offset(spot);
+                Some([at.x as f32 + 0.5, at.y as f32 + 0.05, at.z as f32 + 0.5])
+            }
+            Scene::Flat(_) | Scene::Vista(_) => None,
+        }
+    }
+
     /// 进场后按顺序发给服务端的指令。要求房主开着作弊。
     pub fn commands(&self) -> Vec<String> {
         let mode = if self.creative {
@@ -23,8 +35,7 @@ impl Trial {
                 .iter()
                 .map(|(item, count)| format!("/give {item} {count}")),
         );
-        if let Scene::Hosted(hosted) = self.scene {
-            let [x, y, z] = hosted.feet;
+        if let Some([x, y, z]) = self.feet() {
             out.push(format!("/tp {x} {y} {z}"));
             out.push("/time set 10".into());
         }

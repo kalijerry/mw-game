@@ -83,6 +83,13 @@ impl CombatHost {
         }
     }
 
+    /// 把台账里已有编号的工作犬登记进战斗宿主；已存在时不覆盖。
+    pub fn track_hound(&mut self, now_ms: u64, id: u64) {
+        if !self.view().later.hounds.contains_key(&id) {
+            self.send(now_ms, &format!("hound_add {id}"));
+        }
+    }
+
     /// 工作犬受到伤害：不死亡，倒下一分钟。台账里没有则返回 `false`。
     pub fn hurt_hound(&mut self, now_ms: u64, id: u64) -> bool {
         if !self.view().later.hounds.contains_key(&id) {
@@ -114,9 +121,7 @@ impl CombatHost {
             .saturating_sub(now_ms.saturating_sub(dt_ms) / HOUND_STEP_MS)
             .min(4);
         for &(id, pose) in hounds {
-            if !self.view().later.hounds.contains_key(&id) {
-                self.send(now_ms, &format!("hound_add {id}"));
-            }
+            self.track_hound(now_ms, id);
             let Some(hound) = self.view().later.hounds.get(&id).cloned() else {
                 continue;
             };

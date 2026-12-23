@@ -73,14 +73,20 @@ pub enum Action {
     BlueprintPaste,
     /// 把复制的配方套给选区里的机器，默认 J。
     ApplyRecipe,
-    /// 飞行时按住朝准星冲刺，默认 Z。
+    /// 飞行时按住朝准星冲刺，默认左 Alt。
     Dash,
     /// 按住弹出飞行速度条，默认 X。
     FlySpeed,
+    /// 按住临时放大小地图，默认 Z。
+    MapEnlarge,
+    /// 小地图看得更近，默认 I。
+    MapZoomIn,
+    /// 小地图看得更远，默认 O。
+    MapZoomOut,
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 44] = [
+pub const ACTIONS: [(Action, &str, &str); 47] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -123,8 +129,11 @@ pub const ACTIONS: [(Action, &str, &str); 44] = [
     (Action::BlueprintCopy, "key.action.blueprint_copy", "KeyG"),
     (Action::BlueprintPaste, "key.action.blueprint_paste", "KeyH"),
     (Action::ApplyRecipe, "key.action.apply_recipe", "KeyJ"),
-    (Action::Dash, "key.action.dash", "KeyZ"),
+    (Action::Dash, "key.action.dash", "AltLeft"),
     (Action::FlySpeed, "key.action.fly_speed", "KeyX"),
+    (Action::MapEnlarge, "key.action.map_enlarge", "KeyZ"),
+    (Action::MapZoomIn, "key.action.map_zoom_in", "KeyI"),
+    (Action::MapZoomOut, "key.action.map_zoom_out", "KeyO"),
 ];
 
 /// 当前键位。
@@ -267,18 +276,6 @@ impl Action {
             }
             _ => Scene::Play,
         }
-    }
-
-    /// 功能键一类的动作：界面上单独成组，窗口层把它们转回固定的功能键处理。
-    pub fn is_function(self) -> bool {
-        matches!(
-            self,
-            Action::HideHud
-                | Action::DebugInfo
-                | Action::ProbePanel
-                | Action::LookPanel
-                | Action::Screenshot
-        )
     }
 
     /// 动作的默认键名。

@@ -3,7 +3,7 @@
 use super::*;
 use mw_play::{GeneratorWindow, MachineWindow, WindowState};
 
-fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
+pub(super) fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
     let own = |v: &[(&str, u32)]| v.iter().map(|(k, n)| (k.to_string(), *n)).collect();
     MachineWindow {
         rev: 4,
@@ -36,7 +36,7 @@ fn opened(vui: &mut VoxelUi, g: &VoxelGame, win: &MachineWindow) -> BlockPos {
 
 #[test]
 fn server_contents_open_a_window_that_escape_closes() {
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
@@ -56,7 +56,7 @@ fn server_contents_open_a_window_that_escape_closes() {
 
 #[test]
 fn bad_bytes_open_nothing() {
-    let g = game();
+    let g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     let at = BlockPos::new(3, 70, 3);
     assert!(vui.adopt_remote_machine(&g, at, &[9, 9], true).is_err());
@@ -65,7 +65,7 @@ fn bad_bytes_open_nothing() {
 
 #[test]
 fn a_refresh_replaces_the_content_without_reopening() {
-    let g = game();
+    let g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     let at = opened(&mut vui, &g, &window(&[("iron_ingot", 1)], &[]));
     let newer = window(&[("iron_ingot", 9)], &[("gear", 1)]);
@@ -77,7 +77,7 @@ fn a_refresh_replaces_the_content_without_reopening() {
 
 #[test]
 fn a_free_generator_window_has_no_slots_to_command() {
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     let mut win = window(&[], &[]);
     win.generator = Some(GeneratorWindow {

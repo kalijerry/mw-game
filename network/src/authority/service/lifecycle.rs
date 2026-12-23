@@ -40,6 +40,13 @@ impl AuthorityService {
         rx.recv().context("authority stopped")?
     }
 
+    /// 取走服务端记下的洒出液体（拆掉有液体的储罐或断掉的流体管退不回去的部分）。
+    pub fn take_spilled_fluids(&self) -> Result<Vec<super::super::factory::SpilledFluid>> {
+        let (reply, rx) = mpsc::channel();
+        self.control(SimRequest::TakeSpilledFluids(reply))?;
+        rx.recv().context("authority stopped")?
+    }
+
     /// 停住或继续按真实时间算的规则（在场租约、限速窗口）。
     ///
     /// 世界推进由宿主调用 [`Self::tick`] 决定，暂停时宿主自己不要再调；请求照常受理。

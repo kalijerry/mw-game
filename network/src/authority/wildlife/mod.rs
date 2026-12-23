@@ -8,6 +8,7 @@ mod client;
 mod crew;
 mod deaths;
 mod domain;
+mod down;
 mod fall;
 mod feet;
 mod fetch;
@@ -89,6 +90,8 @@ pub(super) struct Wildlife {
     riders: std::collections::BTreeMap<u64, vehicles::Ride>,
     /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
     hurt_seqs: std::collections::BTreeMap<u64, u16>,
+    /// 当前处于倒地状态的生物编号（例如被打倒下的工作犬），销毁时清理。
+    down_actors: BTreeSet<u64>,
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
     deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
@@ -180,6 +183,7 @@ impl Wildlife {
             crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
             hurt_seqs: Default::default(),
+            down_actors: BTreeSet::new(),
             deaths: Default::default(),
             village: village::Village::open(store)?,
             passengers: mw_passengers::Passengers::new(seed as u64),
@@ -238,4 +242,27 @@ impl Wildlife {
         self.streams.publish(self.actors.book(), &changes);
         changes
     }
+}
+
+/// 生物读取在模拟线程上再核对一次作用域：入队之后才发生的换维也使旧请求作废。
+pub(super) fn reply_for(
+    st: &mut crate::authority::state::AuthorityState,
+    query: Query,
+) -> anyhow::Result<Vec<u8>> {
+    use anyhow::Context;
+    if let Some(scope) = query.scope() {
+        let (player, _) = st
+            .grants
+            .authorize_any(query.ticket())
+            .context("invalid ticket")?;
+        st.dims
+            .admit(player, scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
+    }
+    // 生物、环境与物理按请求作用域的维度读，没有作用域的读主维度；环境请求按发起人所在维度。
+    let dim = match query.scope() {
+        Some(scope) => scope.dim.clone(),
+        None => crate::authority::dim_route::issuer_dim(st, query.ticket()),
+    };
+    st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
 }

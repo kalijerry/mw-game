@@ -4,7 +4,7 @@ use crate::World;
 use mw_net_glue::Stepper;
 
 /// 对着 `aim` 右键放下手里的整车，等它落稳。
-fn put_down(b: &mut Stepper, kit: &str, aim: [f32; 3]) {
+pub(super) fn put_down(b: &mut Stepper, kit: &str, aim: [f32; 3]) {
     b.hold(kit, 1).unwrap();
     b.aim(aim);
     b.click().unwrap();
@@ -23,7 +23,7 @@ fn place(b: &Stepper) -> [f64; 3] {
 }
 
 /// 站到场上唯一那一辆的驾驶座旁边，对准它右键坐上去。
-fn board(b: &mut Stepper) {
+pub(super) fn board(b: &mut Stepper) {
     let key = b.game.vehicles()[0];
     let near = |b: &Stepper, at| b.game.deck_point(key.0, at).unwrap().as_vec3();
     let [x, y, z] = near(b, [1.5, 0.05, 0.5]).to_array();

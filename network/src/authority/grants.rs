@@ -15,7 +15,7 @@ use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub use permissions::CommandPerm;
-pub use region::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_VIEW};
+pub use region::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_OWNER_VIEW, MAX_VIEW};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -232,7 +232,7 @@ impl AuthorityGrants {
         self.permits(player, pos, false)
     }
 
-    fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
+    pub(in crate::authority) fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
         self.subscription(player, pos).is_some()
     }
 

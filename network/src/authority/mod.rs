@@ -245,11 +245,12 @@ pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
 pub(crate) use decks_query::DECKS_REQUEST;
 pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES};
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
-pub use factory_query::MachineSnapshot;
+mod exports;
+pub use exports::*;
 pub(crate) use factory_query::FACTORY_REQUEST;
 pub use grants::{
     hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
-    MAX_VIEW, OWNER,
+    MAX_OWNER_VIEW, MAX_VIEW, OWNER,
 };
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
@@ -258,7 +259,6 @@ pub use inv_query::{EnchantProgress, InvSnapshot};
 pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
-/// 账号认证接口与文件实现，供开服程序与客户端组装。
 pub use mw_accounts::{self as accounts_api};
 pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::{CargoMark, CartMark, FaceMark, Motion, WorkshopMarks};
@@ -286,13 +286,13 @@ pub use service::{AuthorityConfig, AuthorityService};
 pub use ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
-    ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
+    Destination, ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, Target,
+    MAX_SERVER_CMD_LEN,
 };
 pub use srv_cmd_admin::WhitelistOp;
 pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use stage::{FactoryState, Scene};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
-pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
 pub use vehicle_query::VEHICLE_RANGE;
 pub(crate) use vehicle_query::{helm::HELM_REQUEST, VEHICLE_REQUEST};

@@ -51,7 +51,7 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
+        for script in ["native.sh", "symbols.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -86,7 +86,7 @@ class NativeRelease(unittest.TestCase):
         self.assertIn("none build --release --locked -p mw-mcp --target-dir network/target", calls)
         self.assertIn("none build --release --locked -p mw-relayd --target-dir network/target", calls)
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")
@@ -95,7 +95,7 @@ class NativeRelease(unittest.TestCase):
             for name in ["mw-game", "mw-network", "mw-mcp", "mw-relayd", "mw-inspector", "mw-agent"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
-            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+            for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                          "README.txt", "开发者工具说明.md", "第三方许可证.txt"]:
                 self.assertIn(f"bundle/{name}", archive.getnames())
         with tarfile.open(self.root / "mw-server-bundle.tar.gz") as archive:
@@ -113,6 +113,14 @@ class NativeRelease(unittest.TestCase):
         self.assertTrue(rolling.endswith("-p mw-desktop --features trace"))
         self.assertTrue(formal.endswith("-p mw-desktop"))
 
+    def test_symbols_are_split_from_the_shipped_binary(self):
+        self.env["MW_SYMBOLS"] = str(self.root / "symbols")
+        self.script("bin/objcopy", 'if [[ "$1" == --only-keep-debug ]]; then cp "$2" "$3"; else echo stripped >> "$2"; fi')
+        self.execute("native", "server")
+        self.assertTrue((self.root / "symbols/mw-network.debug").is_file())
+        self.assertNotIn("stripped", (self.root / "symbols/mw-network.debug").read_text().splitlines())
+        self.assertIn("stripped", (self.root / "network/target/release/mw-network").read_text().splitlines())
+
     def test_crash_aborts_before_exporting_executable(self):
         self.env["CRASH"] = "1"
         self.execute("native", "client", expect=1)
@@ -125,7 +133,7 @@ class NativeRelease(unittest.TestCase):
         self.assertNotIn("--target ", (self.root / "commands").read_text().splitlines()[0])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
                   "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             (self.root / f).write_text("fixture")

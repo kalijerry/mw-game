@@ -108,7 +108,7 @@ pub fn ego_state_json(
     };
 
     let mut state = EgocentricState {
-        sim_tick: game.global_time_ms() / 50,
+        sim_tick: super::effective_time_ms(game.global_time_ms()) / 50,
         position: [body.pos.x, body.pos.y, body.pos.z],
         block_pos: [head.x, head.y, head.z],
         yaw_deg: p.look.yaw.to_degrees(),

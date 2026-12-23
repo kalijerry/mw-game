@@ -75,16 +75,18 @@ pub fn draw_modal(
     cancel_r.y += offset_y;
     confirm_r.y += offset_y;
 
-    if out.look != Look::Classic {
-        if let Some(sh) = Elevation::E4.shadow(radius) {
-            out.shadow(card, sh);
+    out.skin("panel_modal", card, |out| {
+        if out.look != Look::Classic {
+            if let Some(sh) = Elevation::E4.shadow(radius) {
+                out.shadow(card, sh);
+            }
         }
-    }
-    out.fill_rounded(card, radius, tokens.surface_elevated);
-    if out.look != Look::Classic {
-        out.highlight_edge(card, radius, tokens.border_highlight);
-    }
-    out.frame_rounded(card, radius, tokens.border_default, 1.0);
+        out.fill_rounded(card, radius, tokens.surface_elevated);
+        if out.look != Look::Classic {
+            out.highlight_edge(card, radius, tokens.border_highlight);
+        }
+        out.frame_rounded(card, radius, tokens.border_default, 1.0);
+    });
 
     // 顶部强调条（暖铜或绯红）。
     let stripe_color = match spec.tone {

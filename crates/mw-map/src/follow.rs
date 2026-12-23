@@ -44,7 +44,7 @@ impl FollowMap {
         self.origin = None;
     }
 
-    /// `cache` 里 `changed` 这些列变了：重画它们，以及明暗受它们影响的东南侧邻居。
+    /// `cache` 里 `changed` 这些列变了：重画它们，以及明暗受它们影响的南侧和东侧邻居。
     /// 上次改动之后一直没画过，说明地图没在显示：不再逐次补，留到下次整张重画。
     pub fn patch(&mut self, cache: &MapCache, changed: &[(Coord, Coord)]) {
         let Some(origin) = self.origin else {
@@ -58,7 +58,7 @@ impl FollowMap {
         }
         let mut painter = Painter::new(cache);
         for &(x, z) in changed {
-            for (x, z) in [(x, z), (x + 1, z + 1)] {
+            for (x, z) in [(x, z), (x + 1, z), (x, z + 1)] {
                 let (px, py) = (x - origin.0, z - origin.1);
                 let inside = (0..self.image.width as i64).contains(&px)
                     && (0..self.image.height as i64).contains(&py);

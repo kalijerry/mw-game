@@ -116,7 +116,7 @@ fn aliases_and_cursor_positions_track_current_arg() {
     assert_highlight(&arg_hint("/give stone ", 12, true).unwrap(), "[count]");
     assert_highlight(&arg_hint("/give @s ", 9, true).unwrap(), "<item>");
     assert_highlight(&arg_hint("/give @s stone ", 15, true).unwrap(), "[count]");
-    assert_highlight(&arg_hint("/give @s stone", 7, true).unwrap(), "[@s]");
+    assert_highlight(&arg_hint("/give @s stone", 7, true).unwrap(), "[player]");
 
     // 多字节中文输入不发生字符/字节错位。
     let cjk = "/me 你好 世界";

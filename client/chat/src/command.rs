@@ -28,6 +28,15 @@ pub enum TpTarget {
     Waypoint(String),
 }
 
+/// `/tp 玩家 …` 的去处。
+#[derive(Clone, Debug, PartialEq)]
+pub enum TpOther {
+    /// 另一名玩家（或发令人的路标）。
+    Named(String),
+    /// 坐标，`~` 相对发令人。
+    Coords([Coord; 3]),
+}
+
 /// 时间用 24 小时制：0 点午夜，6 点日出，12 点正午，18 点日落。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimeValue(pub f32);
@@ -122,6 +131,16 @@ pub enum Command {
     },
     /// 强制加载票据管理命令（`/forceload add|remove|list|query`）。
     Forceload(crate::forceload::ForceloadOp),
+    /// 对指定玩家执行 `cmd`；只在联机（含单机的本地服务）里可用。
+    For {
+        who: String,
+        cmd: Box<Command>,
+    },
+    /// 把指定玩家传走。
+    TpOther {
+        who: String,
+        to: TpOther,
+    },
 }
 
 /// `/ring` 要做什么。
@@ -173,6 +192,8 @@ impl Command {
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+            Self::For { cmd, .. } => cmd.name(),
+            Self::TpOther { .. } => "tp",
         }
     }
 

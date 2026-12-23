@@ -75,7 +75,9 @@ impl AuthorityState {
             let reg = self.players.registry();
             let worn = core.active().loadout(reg);
             amount = worn.fall_damage(amount);
-            let ench = core.active().armor_enchant_summary(reg, [false; 4]);
+            let ench = core
+                .active()
+                .armor_enchant_summary(reg, self.suspended_armor(id));
             amount = mw_items::enchant::apply_feather_drop_damage(
                 amount,
                 ench.fall_reduction_permille,

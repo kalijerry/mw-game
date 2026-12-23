@@ -44,11 +44,6 @@ impl VoxelGame {
         self.dwell.threshold_ms()
     }
 
-    /// 设置当前会话的停留留存阈值（毫秒），随下次存档写入世界元数据。`0` 表示禁用。
-    pub fn set_dwell_retain_ms(&mut self, threshold_ms: u64) {
-        self.dwell.set_threshold_ms(threshold_ms);
-    }
-
     /// 推进单机停留留存计时（仅接受整数游戏时间增量，暂停时 `dt_ms == 0` 不累计）。
     pub(crate) fn step_dwell(&mut self, dt_ms: u64) {
         if dt_ms == 0 || self.dwell.threshold_ms() == 0 {

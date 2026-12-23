@@ -65,11 +65,11 @@ fn held(gpu: &mut Renderer) -> u64 {
 fn settle(
     gpu: &mut Renderer,
     want: ShaderTier,
-    room: impl Fn(&Renderer) -> Result<(), String>,
+    room: impl Fn(&Renderer, Tier) -> Result<(), String>,
 ) -> ShaderTier {
     for step in steps(want) {
         let fits = match step {
-            step if step.needs_smoothing() => room(gpu),
+            step if step.needs_smoothing() => room(gpu, tier(step)),
             _ => Ok(()),
         };
         match fits.and_then(|()| view::set_shaders(gpu, tier(step))) {
@@ -117,7 +117,7 @@ impl Shaders {
         let asked = want;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
-            tier if tier.layered() => gpu.room_for_layered(),
+            tier if tier.layered() => gpu.room_for_layered(tier),
             _ => Ok(()),
         };
         if let Err(e) = room {
@@ -193,9 +193,9 @@ impl Play {
         let (settled, persist) = self
             .shaders
             .sync_tier(&mut self.vui.ui.ui.settings, |want| {
-                let got = settle(gpu, want, |gpu| match taken {
+                let got = settle(gpu, want, |gpu, step| match taken {
                     true => Ok(()),
-                    false => gpu.room_for_layered(),
+                    false => gpu.room_for_layered(step),
                 });
                 roomy = held(gpu);
                 got

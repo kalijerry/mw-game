@@ -55,34 +55,90 @@ fn walking_and_turning_work_together() {
 }
 
 #[test]
-fn buttons_and_slots_win_over_looking() {
+fn buttons_rail_and_slots_win_over_looking() {
     let (mut t, now) = (Touch::default(), Instant::now());
-    let jump = Button::Jump.at(SIZE);
     assert_eq!(
-        t.down(1, jump, SIZE, &[], now),
+        t.down(1, Button::Jump.at(SIZE), SIZE, &[], now),
         Some(Act::Press(Button::Jump))
     );
     assert!(t.take(now).jump);
+    assert_eq!(
+        t.down(4, Button::Use.at(SIZE), SIZE, &[], now),
+        Some(Act::Press(Button::Use))
+    );
     let sneak = Button::Sneak.at(SIZE);
     t.down(2, sneak, SIZE, &[], now);
     t.up(2, now);
     assert!(t.take(now).sneak, "抬手后还潜行");
     t.down(2, sneak, SIZE, &[], now);
     assert!(!t.take(now).sneak);
+
+    // 展开实用侧栏并触发副手/丢弃/聊天/大地图。
+    assert_eq!(
+        t.down(5, Button::More.at(SIZE), SIZE, &[], now),
+        Some(Act::Press(Button::More))
+    );
+    assert!(t.rail_open);
+    assert_eq!(
+        t.down(6, Button::Map.at(SIZE), SIZE, &[], now),
+        Some(Act::Press(Button::Map))
+    );
+    assert!(!t.rail_open, "点选实用按钮后自动收起侧栏");
+
     let slots = [(Vec2::new(300., 370.), 40.), (Vec2::new(340., 370.), 40.)];
-    let at = Vec2::new(345., 380.);
-    assert_eq!(t.down(3, at, SIZE, &slots, now), Some(Act::Slot(1)));
+    assert_eq!(
+        t.down(3, Vec2::new(345., 380.), SIZE, &slots, now),
+        Some(Act::Slot(1))
+    );
     assert_eq!(t.up(3, now), None);
 }
 
 #[test]
-fn buttons_do_not_overlap_on_a_small_phone() {
-    const {
-        assert!(
-            RADIUS * 2.0 >= mw_ui::tokens::TOUCH_TARGET_MIN,
-            "触屏按钮直径必须达到最小触控尺寸"
-        );
-    }
+fn vehicle_touch_mode_drives_steers_pitches_and_dismounts() {
+    let (mut t, now) = (Touch::default(), Instant::now());
+    t.set_vehicle(Some(Craft::Plane));
+    let tr = throttle_rect(SIZE);
+    let top_throttle = Vec2::new(tr.center().x, tr.top() + 8.0);
+    assert_eq!(t.down(1, top_throttle, SIZE, &[], now), None);
+    let btns = vehicle_buttons(Craft::Plane, SIZE);
+    let steer_r = btns
+        .iter()
+        .find(|(b, _)| *b == VehicleBtn::SteerRight)
+        .unwrap()
+        .1
+        .center();
+    let pitch_up = btns
+        .iter()
+        .find(|(b, _)| *b == VehicleBtn::Primary)
+        .unwrap()
+        .1
+        .center();
+    let pitch_dn = btns
+        .iter()
+        .find(|(b, _)| *b == VehicleBtn::Secondary)
+        .unwrap()
+        .1
+        .center();
+    t.down(2, Vec2::new(steer_r.x, steer_r.y), SIZE, &[], now);
+    t.down(3, Vec2::new(pitch_up.x, pitch_up.y), SIZE, &[], now);
+    let held = t.take(now);
+    assert!(held.walk.y > 0.7 && held.walk.x > 0.9 && held.jump && !held.sneak);
+    t.up(3, now);
+    t.down(4, Vec2::new(pitch_dn.x, pitch_dn.y), SIZE, &[], now);
+    assert!(t.take(now).sprint);
+
+    let dismount = btns
+        .iter()
+        .find(|(b, _)| *b == VehicleBtn::Dismount)
+        .unwrap()
+        .1
+        .center();
+    t.down(5, Vec2::new(dismount.x, dismount.y), SIZE, &[], now);
+    assert!(t.take(now).sneak);
+}
+
+#[test]
+fn all_touch_controls_meet_44pt_and_never_overlap_on_small_phones() {
     let sizes = [
         Vec2::new(568., 320.),
         Vec2::new(640., 340.),
@@ -93,37 +149,48 @@ fn buttons_do_not_overlap_on_a_small_phone() {
     ];
     for size in sizes {
         let side = crate::overlay::mini_side(size.y);
-        let map_left = size.x - side - 12. - 3.;
-        let map_bottom = 12. + side + 3.;
-        let k = mw_ui::effective_scale(0., (size.x, size.y));
-        let hotbar = mw_ui::hud::hotbar_rects((size.x / k, size.y / k));
-        let hotbar_top = hotbar[0].y * k;
-        for (i, a) in BUTTONS.iter().enumerate() {
-            let ca = a.at(size);
-            assert!(
-                ca.x - HIT_RADIUS >= 0.
-                    && ca.y - HIT_RADIUS >= 0.
-                    && ca.x + HIT_RADIUS <= size.x
-                    && ca.y + HIT_RADIUS <= size.y,
-                "{size:?} {a:?} 越界: {ca:?}"
-            );
-            if matches!(a, Button::Pause | Button::Bag) {
+        let map = Rect::from_min_max(
+            pos2(size.x - side - 12. - 3., 12. - 3.),
+            pos2(size.x - 12. + 3., 12. + side + 3.),
+        );
+        let slots = play::touch_slot_boxes((size.x, size.y), 0.);
+        let hotbar_top = slots[0].0.y;
+        assert!(
+            slots[0].1 >= 36.0,
+            "{size:?} 快捷栏单槽触控热区不足 36pt: {}",
+            slots[0].1
+        );
+        for (rail, craft) in [
+            (false, None),
+            (true, None),
+            (true, Some(Craft::Car)),
+            (true, Some(Craft::Plane)),
+        ] {
+            let mut t = Touch {
+                seen: true,
+                rail_open: rail,
+                ..Touch::default()
+            };
+            t.set_vehicle(craft);
+            let rects = t.button_rects(size);
+            for (i, a) in rects.iter().enumerate() {
                 assert!(
-                    ca.x + HIT_RADIUS <= map_left || ca.y - HIT_RADIUS >= map_bottom,
-                    "{size:?} {a:?} 与小地图重叠: {ca:?} map_left={map_left}"
+                    a.width() >= mw_ui::tokens::TOUCH_TARGET_MIN
+                        && a.height() >= mw_ui::tokens::TOUCH_TARGET_MIN,
+                    "{size:?} 按钮热区不足 44pt: {a:?}"
                 );
-            }
-            if matches!(a, Button::Jump | Button::Sneak) {
                 assert!(
-                    ca.y + HIT_RADIUS <= hotbar_top,
-                    "{size:?} {a:?} 与快捷栏重叠: {ca:?} hotbar_top={hotbar_top}"
+                    a.left() >= 0. && a.top() >= 0. && a.right() <= size.x && a.bottom() <= size.y,
+                    "{size:?} 越界: {a:?}"
                 );
-            }
-            for b in &BUTTONS[i + 1..] {
+                assert!(!a.intersects(map), "{size:?} {a:?} 与小地图重叠 {map:?}");
                 assert!(
-                    ca.distance(b.at(size)) >= HIT_RADIUS * 2.,
-                    "{size:?} {a:?} 与 {b:?} 重叠"
+                    a.bottom() <= hotbar_top + 1.0,
+                    "{size:?} {a:?} 与快捷栏重叠 hotbar_top={hotbar_top}"
                 );
+                for b in &rects[i + 1..] {
+                    assert!(!a.intersects(*b), "{size:?} {a:?} 与 {b:?} 重叠");
+                }
             }
         }
     }

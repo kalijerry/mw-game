@@ -13,6 +13,7 @@ use voyage_support::*;
 async fn a_capsule_launches_on_the_server_and_the_beacon_brings_the_player_back() -> Result<()> {
     let Rig { c, home: _home, .. } = rig(false).await?;
     let start = join(&c).await?;
+    assert!(!right_click(&c, 3, AT).await, "没带燃料不起航");
     c.submit_server_command(Mode::Tcp, OpId(1), "/give coke 100")
         .await?;
 
@@ -34,5 +35,16 @@ async fn a_capsule_launches_on_the_server_and_the_beacon_brings_the_player_back(
     assert!(back, "右键信标返航，落点 {away:?}");
     let home_again = join(&c).await?;
     assert_eq!(home_again, start);
+
+    // 再走一趟：手里剩 20 个，补 60 个，落回信标旁，再扣一趟往返。
+    c.submit_server_command(Mode::Tcp, OpId(30), "/give coke 60")
+        .await?;
+    assert!(right_click(&c, 31, AT).await, "第二次起航");
+    let again = join(&c).await?;
+    assert_eq!(count(&c, "coke").await?, 0, "第二次又付了一趟往返");
+    assert!(
+        (again[0] - 2.5).abs() <= 2.0 && (again[2] - 0.5).abs() <= 2.0,
+        "落回信标旁：{again:?}"
+    );
     Ok(())
 }

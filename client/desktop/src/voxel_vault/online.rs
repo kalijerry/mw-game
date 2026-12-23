@@ -2,6 +2,7 @@
 
 mod craft;
 mod disk;
+mod dispatch;
 mod order;
 mod pages;
 
@@ -30,6 +31,8 @@ pub(crate) struct OnlineTerminal {
     ops: Vec<([Coord; 3], VaultOp)>,
     /// 等着服务端算的下单计划。
     plan: Option<PlanAsk>,
+    /// BOM 多目标派单预演队列。
+    dispatch: Option<dispatch::RemoteDispatchState>,
     /// 要尽快再问一次。
     refresh: bool,
     /// 终端动作产生的本地提示（例如缺少空桶、液体不支持装桶）。
@@ -161,6 +164,7 @@ impl VoxelUi {
         ) {
             self.online_terminal.open = None;
             self.online_terminal.plan = None;
+            self.online_terminal.dispatch = None;
         }
         self.online_terminal.open.as_ref().map(|o| o.0)
     }
@@ -197,6 +201,8 @@ impl VoxelUi {
             if let Screen::Vault(s) = &mut self.ui.ui.screen {
                 s.set_fluid_keys(fkeys);
             }
+            let (stock, craftables) = craft::remote_catalog(game, &view);
+            self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
@@ -206,11 +212,14 @@ impl VoxelUi {
             if let Screen::Vault(s) = &mut self.ui.ui.screen {
                 s.set_fluid_keys(fkeys);
             }
+            let (stock, craftables) = craft::remote_catalog(game, &view);
+            self.ui.ui.set_vault_catalog(stock, craftables);
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             *old = view;
+            self.refresh_online_craft_preview(game);
+            self.advance_remote_dispatch_plan(game);
             self.update_remote_page(game);
             self.show_remote_order(game);
-            self.preview_remote_craft(game); // 库存变了，“料够不够”也要重算。
         }
     }
 
@@ -220,7 +229,7 @@ impl VoxelUi {
             return false;
         };
         let at = [pos.x, pos.y, pos.z];
-        if self.online_page_action(game, at, action) {
+        if self.online_page_action(game, at, action) || self.online_craft_action(game, at, action) {
             return true;
         }
         match action {
@@ -250,40 +259,18 @@ impl VoxelUi {
                 key,
                 amount,
             } => {
-                let prefix = format!("{key}:");
-                let fluid_key = self.online_terminal.open.as_ref().and_then(|(_, _, view)| {
-                    view.lines
-                        .iter()
-                        .find(|l| l.fluid && l.key.starts_with(&prefix))
-                        .and_then(|l| l.key.split_once(':').map(|(_, name)| name.to_owned()))
-                });
-                let plan = self.ui.with_survival(|s| {
-                    super::fluid::plan_fluid_take(s.inv, s.items, fluid_key.as_deref(), *amount)
-                });
-                match plan {
-                    Ok(plan) => self.online_terminal.ops.push((
-                        at,
-                        VaultOp::TakeFluid {
-                            slot: plan.slot as u16,
-                            fluid: plan.fluid,
-                            buckets: plan.buckets,
-                        },
-                    )),
-                    Err(notice_key) => self.online_terminal.set_notice(mw_ui::i18n::tr(notice_key)),
+                let fkey = self
+                    .online_terminal
+                    .open
+                    .as_ref()
+                    .and_then(|o| super::fluid::remote_fluid_key(&o.2, *key));
+                if let Some(op) = self.plan_online_fluid_take(fkey.as_deref(), *amount) {
+                    self.online_terminal.ops.push((at, op));
                 }
             }
             UiAction::VaultPut { slot } => {
                 let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
                 self.store_online(game, at, *slot as u16, stack, u32::MAX);
-            }
-            UiAction::VaultPattern(_) => self.preview_remote_craft(game),
-            UiAction::VaultCraft { pattern, all } => {
-                let key = |k: Option<u32>| k.map(|k| game.items().get(ItemId(k)).key.clone());
-                let op = VaultOp::Craft {
-                    pattern: Box::new((*pattern).map(key)),
-                    all: *all,
-                };
-                self.online_terminal.ops.push((at, op));
             }
             UiAction::VaultPutCursor { one } => {
                 let held = self.ui.with_survival(|s| s.inv.cursor.0);
@@ -296,5 +283,7 @@ impl VoxelUi {
     }
 }
 
+#[cfg(test)]
+mod craft_tests;
 #[cfg(test)]
 mod tests;

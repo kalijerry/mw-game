@@ -56,6 +56,7 @@ pub(in crate::authority) fn run(
         .wildlife
         .summon(&cmd.kind, pos_mm, cmd.residency)
         .with_context(|| format!("unknown creature kind: {}", cmd.kind))?;
+    st.track_summoned(&cmd.kind, id);
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: 0,

@@ -149,6 +149,9 @@ fn action_id(action: Action) -> String {
         Action::ApplyRecipe => "apply_recipe",
         Action::Dash => "dash",
         Action::FlySpeed => "fly_speed",
+        Action::MapEnlarge => "map_enlarge",
+        Action::MapZoomIn => "map_zoom_in",
+        Action::MapZoomOut => "map_zoom_out",
     };
     static_name.to_string()
 }

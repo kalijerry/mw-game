@@ -43,10 +43,14 @@ pub fn scrollbar(
     if track.w <= 0.0 || track.h <= 0.0 {
         return;
     }
-    out.fill(track, SLOT);
-    out.frame(track, PANEL_EDGE, 1.0);
+    out.skin("scroll_track", track, |out| {
+        out.fill(track, SLOT);
+        out.frame(track, PANEL_EDGE, 1.0);
+    });
     if let Some(thumb) = scrollbar_thumb_rect(track, first, total, visible) {
-        out.fill(thumb, if active { ACCENT } else { ACCENT_DIM });
+        out.skin("scroll_thumb", thumb, |out| {
+            out.fill(thumb, if active { ACCENT } else { ACCENT_DIM });
+        });
     }
 }
 

@@ -27,7 +27,10 @@ mod tests_despawn;
 #[cfg(test)]
 mod tests_knockback;
 #[cfg(test)]
+mod tests_lag;
+#[cfg(test)]
 mod tests_suffocate;
+mod trail;
 
 use crate::authority::block_table::WalkDefs;
 use crate::authority::wildlife::Wildlife;
@@ -54,6 +57,8 @@ const MAX_PENDING_HITS: usize = 256;
 /// 战斗宿主与它需要的时间读数。
 pub(in crate::authority) struct CombatServer {
     host: CombatHost,
+    /// 生物最近的位置，近战核对触达时回看。
+    trail: trail::Trail,
     last_ms: u64,
     hits: VecDeque<MobHit>,
     flags: Vec<ground::Flags>,
@@ -118,6 +123,7 @@ pub(in crate::authority) fn open(
         owners: hound::load(store)?,
         told: Vec::new(),
         host,
+        trail: Default::default(),
         last_ms: now,
         hits: VecDeque::new(),
         flags: ground::flag_table(block_names)?,
@@ -134,6 +140,7 @@ impl CombatServer {
     pub(in crate::authority) fn bare() -> Self {
         Self {
             host: CombatHost::new(1),
+            trail: Default::default(),
             last_ms: 0,
             hits: VecDeque::new(),
             flags: Vec::new(),
@@ -176,5 +183,18 @@ impl CombatServer {
             self.hits.pop_front();
         }
         self.hits.push_back(hit);
+    }
+}
+
+impl crate::authority::state::AuthorityState {
+    /// `/summon` 生成工作犬后立即登记进战斗宿主，喂食与生存攻击不必等下一拍。
+    pub(in crate::authority) fn track_summoned(&mut self, kind: &str, id: u64) {
+        if kind != mw_mod_combat::host::HOUND_KIND || !self.cur_dim.is_main() {
+            return;
+        }
+        let now = self.world.now_ms();
+        if let Some(combat) = self.combat.as_mut() {
+            combat.host.track_hound(now, id);
+        }
     }
 }

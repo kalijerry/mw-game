@@ -161,3 +161,78 @@ fn survival_paste_takes_items_and_reports_what_is_missing() {
         confirmed(b, pos, block);
     }
 }
+
+/// 整机在蓝图里只记主格，放下去要补齐成整台（#3812）。`/setblock` 同样。
+#[test]
+fn a_pasted_whole_machine_takes_all_its_cells_and_costs_one_item() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    let from = b.at(-4, 1, 2);
+    b.set([-4, 1, 2], "base:press_t3").unwrap();
+    b.beats(20).unwrap();
+    let cells: Vec<_> = {
+        let reg = b.game.registry();
+        let id = b.game.block(from).unwrap();
+        mw_world::body::cells_of(reg, from, id).collect()
+    };
+    assert!(!cells.is_empty());
+    for &cell in &cells {
+        b.sync(cell).unwrap();
+        assert_eq!(b.game.machine_home(cell), from, "/setblock 补齐：{cell:?}");
+    }
+
+    b.hold("press_t3", 1).unwrap();
+    b.game.select_area(from, from);
+    build(b, BuildCommand::Copy);
+    b.until("读到设置", pump).unwrap();
+    let to = b.at(2, 1, 2);
+    b.set([2, 0, 2], "base:stone").unwrap();
+    b.aim([2.5, 0.98, 2.5]);
+    build(b, BuildCommand::Paste);
+    for _ in 0..100 {
+        pump(b);
+        b.net.tick().unwrap();
+    }
+    b.settle().unwrap();
+    let moved = [to.x - from.x, to.y - from.y, to.z - from.z].map(|v| v as i32);
+    for cell in cells.iter().map(|c| c.offset(moved)) {
+        b.sync(cell).unwrap();
+        assert_eq!(b.game.machine_home(cell), to, "粘贴补齐：{cell:?}");
+    }
+    assert_eq!(b.count("press_t3"), 0, "整机只扣一份");
+}
+
+/// 创造模式粘贴伸到够不着的地方，人不动也整块放完（#3519）。整机连占位一起放。
+#[test]
+fn a_creative_paste_reaching_far_away_lands_without_walking_over() {
+    let mut w = world(101);
+    let b = &mut w.bench;
+    creative(b);
+    for x in -8..=8 {
+        b.set([x, 1, -3], "base:stone").unwrap();
+    }
+    b.set([9, 1, -3], "base:press_t3").unwrap();
+    // 落点一带的地形高低不平，先清空。
+    for x in 1..=20 {
+        for y in 0..=2 {
+            for z in 3..=5 {
+                b.set([x, y, z], "base:air").unwrap();
+            }
+        }
+    }
+    b.beats(20).unwrap();
+    b.game.select_area(b.at(-8, 1, -3), b.at(9, 1, -3));
+    build(b, BuildCommand::Copy);
+    b.until("读到设置", pump).unwrap();
+    b.set([1, -1, 3], "base:stone").unwrap();
+    b.aim([1.5, -0.02, 3.5]);
+    build(b, BuildCommand::Paste);
+    let far: Vec<_> = (1..=17).map(|x| b.at(x, 0, 3)).collect();
+    let press = b.at(18, 0, 3);
+    let stone = b.block_id("base:stone");
+    b.until("远处整块放完", |b| {
+        pump(b);
+        far.iter().all(|&p| b.game.block(p) == Some(stone)) && b.game.machine_home(press) == press
+    })
+    .unwrap();
+}

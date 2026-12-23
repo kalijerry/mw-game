@@ -28,7 +28,9 @@ pub(super) fn mitigate_damage(
         return (amount, None);
     }
     let reg = state.players.registry();
-    let armor_ench = core.active().armor_enchant_summary(reg, [false; 4]);
+    let armor_ench = core
+        .active()
+        .armor_enchant_summary(reg, state.suspended_armor(player));
     // 坠落减伤（`feather_drop` 与 `WindGlide`）仅在 `presence::fall::note_fall` 结算一次，避免双重减免。
     let amount = if cause == DamageSource::Lava {
         mw_items::enchant::apply_magma_damage(amount, armor_ench.magma_reduction_permille)
@@ -38,7 +40,9 @@ pub(super) fn mitigate_damage(
     if amount == 0 {
         return (0, None);
     }
-    let armor = core.active().armor_stats_enchanted(reg, [false; 4]);
+    let armor = core
+        .active()
+        .armor_stats_enchanted(reg, state.suspended_armor(player));
     let reduced = armor.reduce_damage(amount);
     (reduced, (armor.defense > 0).then_some(amount))
 }

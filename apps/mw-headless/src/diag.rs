@@ -5,7 +5,7 @@
 
 use mw_crashdump::{write_dump, DumpConfig};
 use mw_telemetry::crash::{redact_user_paths, CrashMeta};
-use mw_telemetry::hook::{DiagConfig, DiagSession, DEFAULT_LOG_ENV};
+use mw_telemetry::hook::{crash_test_if_requested, DiagConfig, DiagSession, DEFAULT_LOG_ENV};
 use mw_telemetry::Telemetry;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -46,6 +46,8 @@ pub(super) fn init() -> (Arc<DiagSession>, Telemetry) {
             None
         }
     }));
+    session.set_stack_hook(Arc::new(|| mw_stack::capture().section()));
     session.install_panic_hook();
+    crash_test_if_requested();
     (session, hub)
 }
