@@ -5,6 +5,7 @@ use crate::session::{OpenOptions, Session};
 use mw_net_glue::{window_cmd, Headless};
 use mw_play::{Action, FrameOutput, LockWindow, MachineWindow, PipeWindow, QuickReply, VoxelGame};
 use mw_player::FrameInput;
+use mw_playtest::AgentProfile;
 use mw_stream::StreamConfig;
 use mw_world::BlockPos;
 use std::path::Path;
@@ -16,8 +17,12 @@ const USE: u8 = 5;
 const TRAILING: u32 = 6;
 /// 等服务端的回话最多走几帧。
 const PATIENCE: u32 = 2000;
-/// 走时间的一帧至少占的墙钟时间：服务端按步子之间的墙钟间隔核对速度，跑得更快会被当成超速。
-const FRAME: Duration = Duration::from_millis(16);
+/// 走时间的一帧至少占的墙钟时间（16 ms）。
+///
+/// 服务端按活动步子之间的墙钟间隔核对玩家移动速度，跑得更快会被判定为超速。
+/// 单机思考暂停只发生在 `agent.act` / `agent.wait` 调用间隙（期间不推进 `dt > 0`），
+/// 一旦进入活动拍推进，仍必须遵守该最小墙钟节拍，不能绕过服务端速度校验。
+pub const FRAME: Duration = Duration::from_millis(16);
 
 /// 接着的服务。
 pub(crate) struct Host {
@@ -27,19 +32,51 @@ pub(crate) struct Host {
     /// 走过的时间，毫秒；不算等回话时服务端多走的拍。
     played_ms: u64,
     last: Instant,
+    /// 传给 [`Headless::open`] 的作弊开关快照（`authentic` 为 `false`，`dev` 为 `true`）。
+    cheats: bool,
 }
 
 impl Host {
-    pub(crate) fn open(dir: &Path, cfg: StreamConfig) -> Result<(Self, VoxelGame), String> {
-        // 代理要能搭场地、发物品，房主开着作弊。
-        let (net, game) = Headless::open(dir, cfg, true)?;
+    pub(crate) fn open(
+        dir: &Path,
+        cfg: StreamConfig,
+        profile: AgentProfile,
+    ) -> Result<(Self, VoxelGame), String> {
+        // 仅 dev 模式开启本地宿主作弊；authentic 模式必须传 false 由服务端硬拒作弊指令。
+        let cheats = crate::profile::cheats_enabled(profile);
+        let (net, game) = Headless::open(dir, cfg, cheats)?;
         let host = Self {
             net,
             opening: None,
             played_ms: 0,
             last: Instant::now(),
+            cheats,
         };
         Ok((host, game))
+    }
+
+    /// 打开或创建存档目录；未指定时在系统临时目录分配并在退出时清理。
+    pub(crate) fn prepare_save_dir(
+        dir: Option<&Path>,
+        seq: u64,
+    ) -> Result<(std::path::PathBuf, Option<std::path::PathBuf>), String> {
+        match dir {
+            Some(d) => {
+                std::fs::create_dir_all(d).map_err(|e| format!("无法创建存档目录：{e}"))?;
+                Ok((d.to_path_buf(), None))
+            }
+            None => {
+                let tmp = std::env::temp_dir()
+                    .join(format!("mw-agent-world-{}-{seq}", std::process::id()));
+                let _ = std::fs::remove_dir_all(&tmp);
+                std::fs::create_dir_all(&tmp).map_err(|e| format!("无法创建临时目录：{e}"))?;
+                Ok((tmp.clone(), Some(tmp)))
+            }
+        }
+    }
+
+    pub(crate) const fn cheats(&self) -> bool {
+        self.cheats
     }
 
     /// 一帧之后：接住右键开出的窗口，发出操作；走时间的帧让世界走一拍。
@@ -113,11 +150,15 @@ impl Session {
             .map_or_else(|| self.game.clock_ms(), |h| h.played_ms)
     }
 
-    /// 切换世界（关闭旧局、存档后打开新局）。
+    /// 切换世界（关闭旧局、存档后打开新局，并保留当前回放录制器）。
     pub fn replace_world(&mut self, opts: &OpenOptions) -> Result<(), String> {
         let _ = self.save();
+        let replay = self.replay.take();
         let next = Self::open(opts)?;
         *self = next;
+        if replay.is_some() {
+            self.replay = replay;
+        }
         Ok(())
     }
 

@@ -2,10 +2,13 @@
 
 use crate::events::EventLog;
 use crate::host::Host;
+use crate::profile::tool_policy;
+use crate::replay::ReplayRecorder;
 use crate::window::OpenWindow;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 use mw_play::{FrameOutput, Mode, PackConfig, Survival, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
+use mw_playtest::{AgentProfile, ToolPolicy};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
@@ -20,7 +23,7 @@ pub const DT: f32 = 0.05;
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// 开局选项。
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct OpenOptions {
     /// 世界种子，省略时取 1。
     pub seed: Option<i64>,
@@ -34,6 +37,10 @@ pub struct OpenOptions {
     pub flat: bool,
     /// 直接跑旧单机，不经本地宿主。
     pub classic: bool,
+    /// 试玩运行模式；默认 [`AgentProfile::Dev`] 兼容既有入口，显式传 `Authentic` 时关作弊。
+    pub profile: AgentProfile,
+    /// 可选确定性 JSONL 回放输出路径。
+    pub replay_out: Option<PathBuf>,
 }
 
 struct TempDir(Option<PathBuf>);
@@ -70,6 +77,10 @@ pub struct Session {
     pub save_dir: PathBuf,
     /// 接着的本地宿主；旧单机为空。
     pub(crate) host: Option<Host>,
+    /// 当前运行模式对应的默认拒绝工具策略。
+    pub(crate) policy: ToolPolicy,
+    /// 可选确定性旁路回放录制器。
+    pub(crate) replay: Option<ReplayRecorder>,
     /// 置于 `game` 之后，确保 `VoxelGame::drop` 先完成存档再清理临时目录。
     _temp_dir: TempDir,
 }
@@ -77,22 +88,11 @@ pub struct Session {
 impl Session {
     /// 按选项打开或新建一局无头世界，并等待脚边区块载入（不推进游戏时间）。
     pub fn open(opts: &OpenOptions) -> Result<Self, String> {
-        let (save_dir, temp_dir) = match &opts.dir {
-            Some(d) => {
-                std::fs::create_dir_all(d).map_err(|e| format!("无法创建存档目录：{e}"))?;
-                (d.clone(), None)
-            }
-            None => {
-                let n = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-                let dir =
-                    std::env::temp_dir().join(format!("mw-agent-world-{}-{n}", std::process::id()));
-                if dir.exists() {
-                    let _ = std::fs::remove_dir_all(&dir);
-                }
-                std::fs::create_dir_all(&dir).map_err(|e| format!("无法创建临时目录：{e}"))?;
-                (dir.clone(), Some(dir))
-            }
-        };
+        if opts.profile == AgentProfile::Authentic && opts.creative {
+            return Err("authentic 模式下禁止开启创造模式 (--creative)".to_owned());
+        }
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let (save_dir, temp_dir) = Host::prepare_save_dir(opts.dir.as_deref(), seq)?;
         let cfg = StreamConfig {
             radius_h: 3,
             radius_v: 1,
@@ -100,45 +100,38 @@ impl Session {
             ..StreamConfig::default()
         };
         let seed = opts.seed.unwrap_or(1);
-        let cfg_for_host = cfg.clone();
         let mut trial_meta = None;
         if let Some(id) = &opts.trial {
             let t = mw_trials::find(id).ok_or_else(|| format!("没有试玩场景：{id}"))?;
             mw_trials::build(id, &save_dir)?;
             trial_meta = Some(t);
         }
-        let mut game = if opts.flat && opts.trial.is_none() && !save_dir.join("world.txt").exists()
-        {
-            VoxelGame::open_with_preset(
-                &Models::default(),
-                Some(save_dir.clone()),
-                seed,
-                cfg,
-                WorldProfile::stable(),
-                PackConfig::default(),
-                mw_worldgen::FLAT_PRESET,
-            )?
+        let preset = if opts.flat && opts.trial.is_none() && !save_dir.join("world.txt").exists() {
+            mw_worldgen::FLAT_PRESET
         } else {
-            VoxelGame::open_with_preset(
-                &Models::default(),
-                Some(save_dir.clone()),
-                seed,
-                cfg,
-                WorldProfile::stable(),
-                PackConfig::default(),
-                mw_worldgen::versioning::DEFAULT_PRESET,
-            )?
+            mw_worldgen::versioning::DEFAULT_PRESET
         };
+        let mut game = VoxelGame::open_with_preset(
+            &Models::default(),
+            Some(save_dir.clone()),
+            seed,
+            cfg.clone(),
+            WorldProfile::stable(),
+            PackConfig::default(),
+            preset,
+        )?;
         let host = if opts.classic {
             None
         } else {
             // 新世界和试玩场景都按旧单机的次序建好，再交给服务端开。
             game.save()?;
             drop(game);
-            let (host, remote) = Host::open(&save_dir, cfg_for_host)?;
+            let (host, remote) = Host::open(&save_dir, cfg, opts.profile)?;
             game = remote;
             Some(host)
         };
+        let policy = tool_policy(opts.profile);
+        let replay = ReplayRecorder::open_opt(opts.replay_out.as_deref())?;
         let (items, recipes) = game.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -166,6 +159,8 @@ impl Session {
             quit: false,
             save_dir,
             host,
+            policy,
+            replay,
             _temp_dir: TempDir(temp_dir),
         };
         session.enter_host(opts, trial_meta)?;
@@ -231,20 +226,17 @@ impl Session {
                 .push(t_ms, "death", format!("玩家死亡：{:?}", d.source));
         }
         crate::scene_tools::record_fx_events(self, &out.fx_events);
-        if let Some(p) = out.chest {
-            self.window = Some(OpenWindow::Chest(p));
-        } else if let Some(p) = out.furnace {
-            self.window = Some(OpenWindow::Furnace(p));
-        } else if out.bench {
-            self.window = Some(OpenWindow::Bench);
-        } else if let Some(p) = out.opened {
-            self.window = Some(OpenWindow::Machine(p));
-        } else if let Some(p) = out.opened_vault {
-            self.window = Some(OpenWindow::Vault(p));
-        } else if let Some(p) = out.tank {
-            self.window = Some(OpenWindow::Tank(p));
-        } else if let Some(p) = out.sorter {
-            self.window = Some(OpenWindow::Sorter(p));
+        let opened_win = out
+            .chest
+            .map(OpenWindow::Chest)
+            .or_else(|| out.furnace.map(OpenWindow::Furnace))
+            .or_else(|| out.bench.then_some(OpenWindow::Bench))
+            .or_else(|| out.opened.map(OpenWindow::Machine))
+            .or_else(|| out.opened_vault.map(OpenWindow::Vault))
+            .or_else(|| out.tank.map(OpenWindow::Tank))
+            .or_else(|| out.sorter.map(OpenWindow::Sorter));
+        if opened_win.is_some() {
+            self.window = opened_win;
         }
     }
 

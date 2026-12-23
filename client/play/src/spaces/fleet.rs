@@ -12,6 +12,7 @@ mod docks;
 mod drive;
 mod helm;
 mod kits;
+mod landing;
 mod lean;
 mod marks;
 mod online;
@@ -89,8 +90,10 @@ impl Yard {
             let ore = |name: &str| name.starts_with("base:ore_");
             id.0 < terrain_end || registry.def(id).is_some_and(|d| ore(&d.name))
         };
+        let mut fleet = Fleet::new(Tune::default());
+        fleet.set_atmosphere(mw_fleet::AtmosphereProfile::overworld());
         Ok(Self {
-            fleet: Fleet::new(Tune::default()),
+            fleet,
             catalog: Catalog::read(registry, registry.len(), natural),
             cargo: cargo::Cargo::read(registry),
             hidden: turning(registry),

@@ -23,7 +23,12 @@ const FADE_SECONDS: f64 = 9.;
 const FADE_LINES: usize = 8;
 
 impl Overlay {
-    pub(super) fn draw_chat(&self, p: &Painter, stage: &mut Stage) {
+    pub(super) fn draw_chat(
+        &self,
+        p: &Painter,
+        stage: &mut Stage,
+        pal: &super::theme_bridge::HudPalette,
+    ) {
         let screen = super::stage::from_layout(stage.screen());
         let width = chat_width(screen.width());
         if width < 4. {
@@ -78,7 +83,7 @@ impl Overlay {
             let hints_h = draw_hints(p, stage, rect, hints_bottom, &hints, picked);
             bottom = (hints_bottom - hints_h - OPEN_MSG_GAP).min(bottom);
         }
-        self.draw_messages(p, stage, open, x, width, top_limit, bottom);
+        self.draw_messages(p, stage, pal, open, x, width, top_limit, bottom);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -86,6 +91,7 @@ impl Overlay {
         &self,
         p: &Painter,
         stage: &mut Stage,
+        pal: &super::theme_bridge::HudPalette,
         open: bool,
         x: f32,
         width: f32,
@@ -169,7 +175,7 @@ impl Overlay {
                 Pos2::new(x + width, placed.bottom().max(top_limit)),
             );
             let cp = p.with_clip_rect(clip);
-            super::goal::paint_chip(&cp, placed, false);
+            super::goal::paint_chip(&cp, placed, pal, false);
             cp.galley(placed.min + pad, galley, c);
         }
     }

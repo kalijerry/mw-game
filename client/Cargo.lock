@@ -1732,6 +1732,7 @@ dependencies = [
  "mw-net-glue",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
@@ -1750,6 +1751,13 @@ dependencies = [
  "tar",
  "tempfile",
  "winit",
+]
+
+[[package]]
+name = "mw-armor"
+version = "0.2.0"
+dependencies = [
+ "mw-physics",
 ]
 
 [[package]]
@@ -2026,9 +2034,11 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-playtest",
  "mw-program",
  "mw-radiance",
  "mw-rehearsal",
+ "mw-relay",
  "mw-runtime",
  "mw-save",
  "mw-scene",
@@ -2377,6 +2387,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-accounts",
  "mw-migrate",
  "mw-net",
  "mw-network",
@@ -2384,6 +2395,7 @@ dependencies = [
  "mw-save",
  "mw-world",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -2878,6 +2890,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-mod-drops",
  "mw-net-glue",
  "mw-network",
  "mw-play",
@@ -2910,12 +2923,15 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-ruins",
  "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-ui",
  "mw-vehicle-plan",
+ "mw-vitals",
  "mw-world",
+ "mw-worldgen",
  "tempfile",
 ]
 
@@ -3242,6 +3258,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-playtest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-portmap"
 version = "0.2.0"
 
@@ -3305,6 +3330,13 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-world",
+]
+
+[[package]]
+name = "mw-relay"
+version = "0.2.0"
+dependencies = [
+ "aws-lc-rs",
 ]
 
 [[package]]
@@ -3633,6 +3665,7 @@ dependencies = [
 name = "mw-vehicle"
 version = "0.2.0"
 dependencies = [
+ "mw-armor",
  "mw-motion",
  "mw-physics",
  "rapier3d",

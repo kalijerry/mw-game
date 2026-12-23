@@ -90,6 +90,35 @@ impl Passengers {
         self.riders.get(&id).map(|r| r.load)
     }
 
+    /// 为甲板上被骑乘的小船或坐骑设置期望的甲板局部水平速度（格每秒）与朝向（千分之一度）。
+    ///
+    /// 传入 `None` 时恢复静止；不在名册上返回 `false`。
+    pub fn set_steer(&mut self, id: u64, steer: Option<([f64; 2], i32)>) -> bool {
+        let Some(r) = self.riders.get_mut(&id) else {
+            return false;
+        };
+        r.steer = steer;
+        true
+    }
+
+    /// 联机权威端同步骑手在甲板上驾驭时的局部位置与朝向（千分之一度）。
+    ///
+    /// 仅当个体此刻在 `space` 上时更新并返回 `true`。
+    pub fn set_aboard_pose(
+        &mut self,
+        id: u64,
+        space: SpaceKey,
+        at: [f64; 3],
+        yaw_mdeg: i32,
+    ) -> bool {
+        let Some(r) = self.riders.get_mut(&id).filter(|r| r.space == Some(space)) else {
+            return false;
+        };
+        r.mover.at = at;
+        r.yaw_mdeg = yaw_mdeg;
+        true
+    }
+
     /// 推进一步。`walkers` 是附近的全部个体，不在名册上的只看有没有踏上甲板。
     ///
     /// 只返回名册上的个体。`stage.steps` 为 0 时什么也不做。
@@ -132,6 +161,7 @@ impl Passengers {
                     yaw_mdeg: who.place.yaw_mdeg,
                     load: 0.0,
                     wish: Wish::default(),
+                    steer: None,
                     kick: [0.0; 3],
                     shown: who.place,
                 };

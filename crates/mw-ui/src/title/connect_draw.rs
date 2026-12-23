@@ -1,8 +1,8 @@
-//! 联机登录页的「暮锻曜仪」绘制：前缀图标、记住登录徽章、协议分段器与双层焦点环。
+//! 联机登录页的「暮锻曜仪」绘制：前缀图标、房间码栏、记住登录徽章、协议分段器与中继地址栏。
 
 use super::connect::{
-    ConnectPage, FOCUS_ADVANCED, FOCUS_BACK, FOCUS_LOGIN, FOCUS_MODE, FOCUS_REGISTER, HINTS,
-    LABELS, MODES, PASSWORD,
+    ConnectPage, FOCUS_ADVANCED, FOCUS_BACK, FOCUS_LOGIN, FOCUS_MODE, FOCUS_REGISTER, FOCUS_RELAY,
+    HINTS, LABELS, MODES, PASSWORD,
 };
 use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::skin::Look;
@@ -13,8 +13,9 @@ use crate::widgets::{
     ButtonVariant, SegmentedState,
 };
 
-const FIELD_ICONS: [IconKind; 4] = [
+const FIELD_ICONS: [IconKind; 5] = [
     IconKind::Logistics,
+    IconKind::Unlock,
     IconKind::Info,
     IconKind::Lock,
     IconKind::Star,
@@ -23,19 +24,25 @@ const FIELD_ICONS: [IconKind; 4] = [
 impl ConnectPage {
     pub(super) fn advanced_buttons(&self) -> [Rect; 2] {
         let p = self.panel_rect();
-        let y = p.y + 262.0;
+        let y = p.y + 300.0;
         let toggle = Rect::new(p.x + PAD, y, 118.0, 26.0);
         let mode_w = (p.right() - PAD - (toggle.right() + 8.0)).clamp(120.0, 240.0);
         [toggle, Rect::new(toggle.right() + 8.0, y, mode_w, 26.0)]
     }
 
+    pub(super) fn relay_rect(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(p.x + PAD, p.y + 348.0, (p.w - 2.0 * PAD).max(120.0), 26.0)
+    }
+
     pub(super) fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 20.0)
+        let side = self.lan_width();
+        let w = (self.size.0 - 20.0 - side)
             .clamp(240.0, 560.0)
             .min(self.size.0.max(120.0));
-        let h = 384.0f32.min(self.size.1.max(240.0));
+        let h = 444.0f32.min(self.size.1.max(240.0));
         Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
+            ((self.size.0 - w - side) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
             w,
             h,
@@ -46,7 +53,7 @@ impl ConnectPage {
         let p = self.panel_rect();
         Rect::new(
             p.x + PAD,
-            p.y + 56.0 + idx as f32 * 52.0,
+            p.y + 54.0 + idx as f32 * 49.0,
             (p.w - 2.0 * PAD).max(120.0),
             26.0,
         )
@@ -124,6 +131,7 @@ impl ConnectPage {
             );
         }
 
+        self.draw_lan(out);
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         for (i, value) in self.fields.iter().enumerate() {
             let r = self.field_rect(i);
@@ -205,6 +213,31 @@ impl ConnectPage {
             let mut st = SegmentedState::new(sel);
             st.focused = self.focus == FOCUS_MODE;
             draw_segmented(out, mode, &refs, &st, reduced);
+        }
+        if self.advanced {
+            let r = self.relay_rect();
+            let active = self.focus == FOCUS_RELAY;
+            out.styled_text(
+                p.x + PAD,
+                r.y - 16.0,
+                crate::i18n::tr("ui.title.connect_relay"),
+                FONT_CAPTION,
+                FontStyle::Semibold,
+                Some(r.w),
+                tokens.text_secondary,
+                Align::Left,
+            );
+            text_field(
+                out,
+                r,
+                &self.relay,
+                &crate::i18n::tr("ui.title.connect_relay_hint"),
+                active,
+                hover(r),
+            );
+            if active {
+                draw_focus_ring(out, r);
+            }
         }
 
         let buttons = self.buttons();

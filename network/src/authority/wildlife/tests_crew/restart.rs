@@ -113,3 +113,26 @@ fn a_site_with_work_left_keeps_its_chunks() {
     run(&mut st, 20);
     assert_eq!(st.crew_held_count(), 0);
 }
+
+#[test]
+fn a_site_is_let_go_once_keeping_is_switched_off() {
+    let mut st = host(3);
+    let far = Area {
+        min: [40, 2],
+        max: [41, 3],
+    };
+    send(&mut st, P, 1, Order::Work(vec![(far, Job::Dig(1))])).unwrap();
+    run(&mut st, 1);
+    send(&mut st, P, 2, Order::ToggleKeep).unwrap();
+    run(&mut st, 1);
+    assert_eq!(st.crew_held_count(), 0, "关掉后不再留区块");
+    let mut store = mw_runtime::MemoryStore::default();
+    st.wildlife.crews.save(&mut store).unwrap();
+    let mut back = host(3);
+    back.wildlife.crews = crate::authority::wildlife::crew::CrewHost::open(&mut store).unwrap();
+    run(&mut back, 1);
+    assert_eq!(back.crew_held_count(), 0, "开关随存档保存");
+    send(&mut st, P, 3, Order::ToggleKeep).unwrap();
+    run(&mut st, 1);
+    assert!(st.crew_holds(ChunkPos::new(2, 0, 0)), "再打开又留住");
+}

@@ -143,6 +143,7 @@ link	base:alum_mill_t4	3ff
 link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
+link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
 link	base:archive_shelf	c0000000
@@ -795,7 +796,7 @@ link	base:dye_teal	c00003ff
 link	base:dye_vat	c00003ff
 link	base:dye_violet	c00003ff
 link	base:dye_yellow	c00003ff
-link	base:earth_kiln	3ff
+link	base:earth_kiln	c00003ff
 link	base:electrolyzer_t1	3ff
 link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
@@ -1000,7 +1001,7 @@ link	base:glass_white	80000000
 link	base:glass_yellow	80000000
 link	base:glassy_rock	c0000000
 link	base:grain_bin	c00003ff
-link	base:grain_mill	3ff
+link	base:grain_mill	c00003ff
 link	base:grand_turbine_controller_t6	c00003ff
 link	base:grand_turbine_controller_t6_lit	c00003ff
 link	base:grand_turbine_controller_t6_ready	c00003ff
@@ -1986,9 +1987,6 @@ link	base:wild_giant_tree	3ff
 link	base:wild_grape_vine	3ff
 link	base:wild_herb_patch	3ff
 link	base:wild_hive	3ff
-link	base:wild_hive_deep	3ff
-link	base:wild_hive_frost	3ff
-link	base:wild_hive_marsh	3ff
 link	base:wild_maple	3ff
 link	base:wild_mushroom_patch	3ff
 link	base:wild_nut_tree	3ff

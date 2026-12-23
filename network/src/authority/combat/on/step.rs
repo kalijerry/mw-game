@@ -81,7 +81,9 @@ impl AuthorityState {
             now,
             sim.as_ref(),
         );
-        let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, now);
+        let circuit = &self.circuit;
+        let signal = |c| circuit.level(c) > 0;
+        let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, &signal, now);
         let edits = combat.sites.take_broken();
         for id in killed {
             self.wildlife.despawn(id);

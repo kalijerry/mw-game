@@ -138,8 +138,11 @@ fn apply(
         }
         1 => {
             ensure!(!taken, "vehicle is taken");
-            // 在会动的甲板上由物理带着走，停稳了才能骑。
-            ensure!(!st.wildlife.carried(id), "vehicle is on a moving deck");
+            // 会动甲板上的坐骑和船可以骑乘，矿车仍须停稳放回地面。
+            ensure!(
+                mw_passengers::rideable_on_deck(&kind) || !st.wildlife.carried(id),
+                "vehicle is on a moving deck"
+            );
             st.wildlife.set_rider(player.0, Some(id));
         }
         2 => st.wildlife.leave_vehicle(player.0),

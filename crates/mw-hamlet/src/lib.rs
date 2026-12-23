@@ -7,7 +7,7 @@
 mod layout;
 mod stage;
 
-pub use layout::{block_at, landmarks, residents, Cell};
+pub use layout::{block_at, landmarks, residents, silhouette_at, silhouette_cells, Cell};
 pub use stage::{dress, HamletStage, BLOCKS};
 
 use mw_worldgen::hash::{below, hash3};
@@ -67,6 +67,11 @@ pub fn site_in_cell(seed: i64, height: &dyn HeightSource, cx: i64, cz: i64) -> O
         y,
         z,
     })
+}
+
+/// 坐标 `(x, z)` 是否落在村子的整平地块范围内。
+pub fn in_clearing(s: &Site, x: i64, z: i64) -> bool {
+    (x - s.x).abs() <= RADIUS && (z - s.z).abs() <= RADIUS
 }
 
 /// 地块和 `[min, max]`（x、z）范围相交的村子。

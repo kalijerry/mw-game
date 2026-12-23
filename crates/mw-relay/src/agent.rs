@@ -1,6 +1,7 @@
-//! 开服机器一侧的状态：问好、登记、保活，以及拆出中继转来的数据。
+//! 开服机器一侧的状态：问好、登记、保活、打洞通知，以及拆出中继转来的数据。
 use crate::wire::{decode, encode, Message, Refusal};
 use aws_lc_rs::{hmac, rand};
+use std::net::SocketAddr;
 
 /// 收到中继的消息后要做的事。
 #[derive(Debug, PartialEq, Eq)]
@@ -11,6 +12,11 @@ pub enum AgentEvent {
     Registered(u16),
     /// 被拒。[`Refusal::Cookie`] 会在下次 [`Agent::tick`] 自动重来。
     Refused(Refusal),
+    /// 有玩家按房间码查询本房间，应立刻向该地址发打洞探测包。
+    Punch {
+        /// 中继观察到的玩家地址。
+        peer: SocketAddr,
+    },
     /// 某个玩家发来的数据，应转给本机游戏服务端。
     Forward {
         /// 玩家会话号，回包时原样带上。
@@ -72,11 +78,16 @@ impl Agent {
                 }
                 AgentEvent::Refused(why)
             }
+            Message::Punch { peer } => AgentEvent::Punch { peer },
             Message::Data { session, payload } => AgentEvent::Forward {
                 session,
                 payload: payload.to_vec(),
             },
-            Message::Hello | Message::Register { .. } => return None,
+            Message::Hello
+            | Message::Register { .. }
+            | Message::Lookup { .. }
+            | Message::NotFound
+            | Message::Found { .. } => return None,
         })
     }
 }

@@ -108,6 +108,7 @@ impl VoxelRenderer {
             particles: Default::default(),
             crack: Default::default(),
             breach: Default::default(),
+            armor_overlay: Default::default(),
             pack_origin: used.origin.clone(),
             origin: Default::default(),
             pack: used,

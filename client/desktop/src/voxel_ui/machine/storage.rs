@@ -119,6 +119,12 @@ impl MachineModel for StorageAdapter {
     fn tone(&self) -> Tone {
         self.reading.state().1
     }
+    fn is_storage(&self) -> bool {
+        true
+    }
+    fn power_flow(&self) -> Option<i64> {
+        Some(self.reading.charge as i64 - self.reading.discharge as i64)
+    }
 }
 
 fn read(game: &mut VoxelGame, pos: BlockPos) -> Option<Reading> {

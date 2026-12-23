@@ -285,4 +285,6 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
         fg,
         Align::Center,
     );
+    let s = opts.state;
+    crate::draw::hint_button(out, draw_r, label, s.enabled, s.focused, s.hover, s.active);
 }

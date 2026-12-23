@@ -18,8 +18,11 @@ mod chat_style;
 mod chat_usage;
 mod claims;
 mod clock;
+mod combat_draw;
 mod dash_draw;
 mod death;
+mod death_draw;
+mod debug_draw;
 pub mod dial;
 mod dial_draw;
 mod dimension;
@@ -36,8 +39,10 @@ mod exec_ring;
 mod exec_vehicle;
 mod gen_test;
 mod goal;
+mod help;
 mod home;
 mod hud;
+mod hud_style;
 mod hurt_draw;
 mod init;
 mod keys;
@@ -46,9 +51,11 @@ mod map_docks;
 mod map_draw;
 mod map_full;
 mod map_mobs;
+mod map_sidebar;
 mod map_source;
 mod map_store;
 mod net_draw;
+mod net_players;
 mod peek;
 mod persist;
 mod pin;
@@ -61,13 +68,16 @@ mod stage;
 mod status_draw;
 pub(crate) mod theme_bridge;
 mod time_hold;
+mod toast_draw;
 mod vitals_draw;
 mod vitals_icons;
+mod vitals_layout;
 mod web_console;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
-pub use hud::HudInfo;
+pub use death_draw::{DeathAction, DeathFocus};
+pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
 pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
@@ -149,6 +159,8 @@ pub struct Overlay {
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
     pub death_cause: Option<String>,
+    death_action: RefCell<Option<DeathAction>>,
+    death_focus: std::cell::Cell<DeathFocus>,
     /// 按住 Tab 显示联机在线玩家列表。
     pub show_players: bool,
     /// 按住调速键时飞行速度条的滑块位置。
@@ -156,51 +168,13 @@ pub struct Overlay {
     /// 远程联机模式下的连接状态与玩家列表；单人模式为 `None`。
     pub net: Option<NetHudState>,
     net_action: RefCell<Option<NetAction>>,
+    net_focus: std::cell::Cell<bool>,
+    map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
 
 impl Overlay {
-    /// 复用当前游戏会话唯一持锁的存档存储加载路标域与个人家，避免并发另开 `DirStore`。
-    pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
-        if self.world.is_none() {
-            return;
-        }
-        match self.load_points(game) {
-            Ok(()) => {
-                self.waypoints_ready = true;
-                self.refresh_claims(game);
-            }
-            Err(e) => self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)])),
-        }
-    }
-
-    /// 聊天框、全屏地图或联机断线弹窗打开着：鼠标要释放，按键归它们。
-    pub fn captures(&self) -> bool {
-        self.chat.is_open() || self.map.open || self.net.as_ref().is_some_and(|n| n.show_modal)
-    }
-
-    /// 输入归属：聊天、全屏地图、联机弹窗和物品界面（`panel_open`）里最上面的一层。
-    pub fn focus(&self, panel_open: bool) -> mw_hudlayout::Focus {
-        use mw_hudlayout::Layer;
-        let modal = self.net.as_ref().is_some_and(|n| n.show_modal);
-        mw_hudlayout::Focus::new()
-            .with(self.chat.is_open(), Layer::Chat, "chat")
-            .with(self.map.open, Layer::Panel, "map")
-            .with(panel_open, Layer::Panel, "ui")
-            .with(modal, Layer::Modal, "net")
-    }
-
-    /// 让本帧的按键和文字不进物品界面（用按键弹出带搜索框的页面时）。
-    pub fn swallow_keys(&mut self) {
-        self.swallow = true;
-    }
-
-    /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
-    pub fn take_swallow(&mut self) -> bool {
-        std::mem::take(&mut self.swallow) || self.captures()
-    }
-
     /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
     /// [`Overlay::flush_waypoints`] 随存档批次写出。
     pub fn save(&mut self, durable: bool) -> Vec<String> {
@@ -290,6 +264,10 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_stage;
+#[cfg(test)]
+mod tests_theme;
 #[cfg(test)]
 mod tests_view;
 #[cfg(test)]

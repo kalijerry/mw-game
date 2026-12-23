@@ -35,7 +35,7 @@ pub(super) struct Updates {
     pub(super) pose: Option<watch::Receiver<(u64, Option<PlayerPose>)>>,
     pub(super) trail: Option<watch::Receiver<Unconfirmed>>,
     pub(super) spawn_serial: u64,
-    lease: u64,
+    pub(super) lease: u64,
     stamps: StampTracker,
     /// 主循环跑起来后才有；测试直接驱动时为空，在主循环里原地收发。
     mover: Option<Mover>,

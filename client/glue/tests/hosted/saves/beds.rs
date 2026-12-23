@@ -136,6 +136,10 @@ fn the_bound_bed_survives_reopen_and_falls_back_when_broken() {
 
     b.set(BED, "base:air").unwrap();
     die_and_respawn(&mut b, home);
+    b.until("提示床没了", |b| {
+        b.net.told.iter().any(|t| t.contains("床铺已损坏或移除"))
+    })
+    .unwrap();
 }
 
 #[test]

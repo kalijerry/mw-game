@@ -141,7 +141,18 @@ pub enum UiAction {
         dim: u8,
         mode: mw_items::fill_plan::FillMode,
     },
+    /// BOM 自底向上一键连锁合成：宿主补全可达邻近容器后走单机/联机原子权威事务。
+    ChainCraft(mw_items::craft_plan::ChainCraftSpec),
     SaveGame,
+    /// 把单人世界开放给局域网。
+    LanOpen {
+        /// 房主的用户名。
+        name: String,
+        /// 为空表示不要密码。
+        password: String,
+    },
+    /// 关掉局域网开放。
+    LanClose,
     QuitToTitle,
     ExitGame,
 }

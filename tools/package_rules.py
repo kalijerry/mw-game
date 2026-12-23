@@ -9,7 +9,7 @@ from wiring_rules import WIRING
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-scene", "mw-stream",
+        "glam", "mw-chat", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-playtest", "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
@@ -58,8 +58,10 @@ APPS = {
         "mw-net-glue",
         "mw-play",
         "mw-player",
+        "mw-playtest",
         "mw-program",
         "mw-radiance",
+        "mw-relay",
         "mw-runtime",
         "mw-save",
         "mw-scene",
@@ -110,7 +112,7 @@ APPS = {
     "mw-lab-reconstruction": ("client/lab/reconstruction", {
         "glam", "half", "mw-graphics", "mw-scene", "mw-world", "serde_json",
     }),
-    "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
+    "mw-mcp": ("apps/mw-mcp", {"mw-playtest", "mw-telemetry", "serde_json"}),
     "mw-metal": ("client/metal", {
         "bytemuck",
         "egui",
@@ -126,7 +128,7 @@ APPS = {
         "raw-window-handle",
         "raw-window-metal",
     }),
-    "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world"}),
+    "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-accounts", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world", "tokio"}),
     "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-net-glue": ("client/glue", {
         "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
@@ -185,10 +187,11 @@ TEST_ONLY = {
     "mw-horizon": {"egui", "mw-scene", "png"},
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
-    "mw-net": {"glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
+    "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
-        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers", "mw-net-glue", "mw-play",
-        "mw-player", "mw-ui", "mw-vehicle-plan", "tempfile",
+        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
+        "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
+        "mw-vitals", "mw-worldgen", "tempfile",
     },
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},

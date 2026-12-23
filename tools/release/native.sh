@@ -63,5 +63,10 @@ mcp)
     native . mw-mcp network/target -p mw-mcp --target-dir network/target
     echo "MCP=$binary" >> "$MW_OUTPUT"
     ;;
+relay)
+    # 联机中继与打洞服务，与服务端共用根工具链。
+    native . mw-relayd network/target -p mw-relayd --target-dir network/target
+    echo "RELAY=$binary" >> "$MW_OUTPUT"
+    ;;
 *) echo "未知发版步骤 $1" >&2; exit 1 ;;
 esac

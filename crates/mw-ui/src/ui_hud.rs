@@ -1,6 +1,7 @@
 //! HUD 态下的按键与滚轮事件分发（从 `ui.rs` 原样拆出以保持单文件 ≤ 300 行）。
 
 use crate::action::UiAction;
+use crate::draw::{DrawList, Rect};
 use crate::input::{Key, UiEvent};
 use crate::menu::Menu;
 use crate::ui::{Data, Screen, Ui};
@@ -33,6 +34,7 @@ impl Ui {
                     menu.set_touch(self.touch);
                     menu.set_scale(self.scale);
                     menu.lab = self.lab.clone();
+                    menu.set_lan(self.lan.clone());
                     self.screen = Screen::Menu(Box::new(menu));
                 }
                 _ => return vec![],
@@ -45,5 +47,36 @@ impl Ui {
             self.push_sound(crate::ui_audio::UiSound::Click);
         }
         opened.into_iter().collect()
+    }
+
+    /// 按显式历练条比例与手持物品名不透明度绘制常驻 HUD 及屏角追踪清单。
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_hud_with_state(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        size: (f32, f32),
+        survival: bool,
+        xp_ratio: Option<f32>,
+        held_alpha: f32,
+        out: &mut DrawList,
+    ) -> Option<Rect> {
+        let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
+        let sd = Data {
+            items: data.items,
+            recipes: &scoped,
+        };
+        out.set_look(self.settings.look());
+        crate::hud::draw_with_state(&sd, player, size, survival, xp_ratio, held_alpha, out);
+        crate::hud_tracker::draw(
+            &sd,
+            player,
+            &self.bookmarks,
+            &self.hud_tracker,
+            size,
+            survival,
+            &self.hud_avoid,
+            out,
+        )
     }
 }

@@ -31,6 +31,7 @@ pub struct GameUi {
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
     bridge: tick::UiBridge,
+    held_fade: mw_ui::hud::HeldFade,
     list: DrawList,
     points: (f32, f32),
     scale: f32,
@@ -87,6 +88,7 @@ impl GameUi {
             skin: None,
             painted: PaintCache::default(),
             bridge: tick::UiBridge::default(),
+            held_fade: mw_ui::hud::HeldFade::default(),
             list: DrawList::default(),
             points: (0., 0.),
         }
@@ -105,6 +107,9 @@ impl GameUi {
         }
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
+            Screen::Machine(m) => m.picker_typing() || self.ui.dock_typing(),
+            Screen::List(l) => l.typing(),
+            Screen::Form(f) => f.typing(),
             Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
             Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
             Screen::Order(o) => o.typing(),
@@ -123,21 +128,6 @@ impl GameUi {
     /// 取走已加载的材质包界面皮肤（返回标题界面时移交复用）。
     pub fn take_skin(&mut self) -> Option<GuiSkin> {
         self.skin.take()
-    }
-
-    /// 快捷栏在屏幕上的矩形，单位是 egui 点；窗口大小还没定下来时为 `None`。
-    pub fn hotbar_bounds(&self) -> Option<egui::Rect> {
-        let (w, h) = self.points;
-        if w <= 0. || h <= 0. {
-            return None;
-        }
-        let rects = mw_ui::hud::hotbar_rects((w / self.scale, h / self.scale));
-        let (a, b) = (rects.first()?, rects.last()?);
-        let k = self.scale;
-        Some(egui::Rect::from_min_max(
-            egui::pos2(a.x * k, a.y * k),
-            egui::pos2((b.x + b.w) * k, (a.y + a.h) * k),
-        ))
     }
 
     pub fn paused(&self) -> bool {
@@ -266,16 +256,26 @@ impl GameUi {
         };
         self.sounds.extend(self.ui.take_sounds());
         self.list.clear();
+        crate::agent::ui_tree::prepare_frame(ctx, &mut self.list);
         let shown = machine.as_deref();
         self.ui
             .draw_screen(&data, self.host.inv(), shown, &mut self.list);
+        let dt = ctx.input(|i| i.unstable_dt).clamp(0.0, 0.25);
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
             let survival = self.host.mode() != Mode::Creative;
+            let inv = self.host.inv();
+            let alpha = self.held_fade.step(
+                inv.selected,
+                inv.held().map(|s| s.item),
+                dt,
+                self.ui.settings.accessibility.reduced_motion,
+            );
             self.ui
-                .draw_hud(&data, self.host.inv(), size, survival, &mut self.list);
+                .draw_hud_with_state(&data, inv, size, survival, None, alpha, &mut self.list);
         }
         crate::agent::set_ui_snapshot(&self.list, scale);
+        crate::agent::ui_tree::record_draw_list(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         self.painted.paint_with_skin(
             &ctx.layer_painter(layer),

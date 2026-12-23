@@ -25,6 +25,7 @@ impl AuthorityState {
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
+            maker: None,
             dim_spawns: Default::default(),
             voyage: Default::default(),
             sleepers: Default::default(),

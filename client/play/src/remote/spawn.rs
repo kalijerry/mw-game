@@ -7,6 +7,9 @@ use mw_player::MiningEvent;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
 
+/// 与 `mw_wire::MAX_REL_SPEED` 对齐的入场相对速度上限（格/秒）。
+const MAX_SPAWN_SPEED: f32 = 512.0;
+
 impl VoxelGame {
     pub(super) fn remote_collision(&self) -> BTreeSet<ChunkPos> {
         let body = self.player.body.aabb(&self.player.cfg);
@@ -33,6 +36,11 @@ impl VoxelGame {
 
     /// 安装服务端脚底位置，丢弃旧场景并等待脚下、身体和跨界邻块。
     pub fn apply_remote_spawn(&mut self, feet: [f64; 3]) {
+        self.apply_remote_spawn_with_vel(feet, [0.0; 3]);
+    }
+
+    /// 安装服务端脚底位置与恢复速度（格/秒），丢弃旧场景并等待碰撞区块。
+    pub fn apply_remote_spawn_with_vel(&mut self, feet: [f64; 3], vel: [f32; 3]) {
         if self.remote_edits.is_none() {
             return;
         }
@@ -44,6 +52,12 @@ impl VoxelGame {
         let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);
+        if vel
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= MAX_SPAWN_SPEED)
+        {
+            self.player.body.vel = glam::Vec3::from_array(vel);
+        }
         let collision = self.remote_collision();
         if let Some(edits) = &mut self.remote_edits {
             edits.collision = Some(collision);
@@ -86,6 +100,8 @@ impl VoxelGame {
             notices: Vec::new(),
             chest: None,
             furnace: None,
+            #[cfg(feature = "farm")]
+            basket: None,
             #[cfg(feature = "factory")]
             sorter: None,
             #[cfg(feature = "factory")]

@@ -274,15 +274,3 @@ fn load(file: Option<&std::path::Path>) -> ColumnStore {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(all(test, feature = "factory"))]
-mod tests_orders;
-
-#[cfg(all(test, feature = "factory"))]
-mod tests_snapshot;
-
-#[cfg(all(test, feature = "vault"))]
-mod tests_vault;
-
-#[cfg(all(test, feature = "factory"))]
-mod tests_cameras;

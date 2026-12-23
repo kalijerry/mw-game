@@ -192,8 +192,12 @@ pub enum TitleAction {
     },
     /// 请求用账号进入远程服务端。密码仅在内存传递。
     ConnectServer {
-        /// 服务端地址，`主机` 或 `主机:端口`。
+        /// 服务端地址，`主机` 或 `主机:端口`。使用房间码时可留空。
         addr: String,
+        /// 房间码（如 `ABCD-EFGH` 或 `ABCD-EFGH@中继地址`），留空则按地址直连。
+        room_code: String,
+        /// 可选的中继地址（在高级设置填写），用于裸房间码查询。
+        relay_addr: String,
         /// 账号名。
         name: String,
         /// 密码；为空表示用这台电脑记住的登录。

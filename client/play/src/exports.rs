@@ -14,6 +14,7 @@ pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::combat_hud::{CombatHudView, EliteTargetView};
 pub use crate::combat_motion::{
     hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
 };
@@ -27,7 +28,7 @@ pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
 pub use crate::dropped::Dropped;
-pub use crate::far_terrain::FarTerrain;
+pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
     FURNACE_BLOCK, FURNACE_FUEL_SLOT, FURNACE_INPUTS, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,

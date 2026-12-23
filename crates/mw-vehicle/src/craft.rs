@@ -1,4 +1,7 @@
 //! 一辆载具：格子、求解器里的刚体，以及从格子算出来的缓存。
+use crate::armor::CraftArmor;
+use crate::armor_bridge::apply_armor_breaches;
+use crate::armor_collider::build_armor_collider;
 use crate::cell::Cell3;
 use crate::centers::{ForceLedger, PhysicalCenters, VehicleTelemetry};
 use crate::dense::Dense;
@@ -16,10 +19,7 @@ use crate::tune::Tune;
 use crate::wheel::{self, Press, Wheel};
 use mw_physics::MediumSample;
 use rapier3d::math::Matrix;
-use rapier3d::prelude::{
-    ActiveHooks, Collider, ColliderBuilder, IVector, MassProperties, RigidBody, RigidBodyHandle,
-    Vector,
-};
+use rapier3d::prelude::{Collider, MassProperties, RigidBody, RigidBodyHandle, Vector};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 载具编号。
@@ -47,17 +47,6 @@ pub struct Status {
     pub centers: PhysicalCenters,
     /// 载具综合遥测快照。
     pub telemetry: VehicleTelemetry,
-}
-
-/// 格子和姿态之外还要存的东西。读档时交给 [`crate::World::recall`]，否则船里的水会凭空消失。
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Memory {
-    /// 操作杆的位置。
-    pub controls: Controls,
-    /// 车轮的转向和悬挂。
-    pub wheels: Vec<Wheel>,
-    /// 各舱室进了多少水，次序由格子决定。
-    pub flood: Vec<f32>,
 }
 
 pub(crate) struct Craft {
@@ -91,6 +80,8 @@ pub(crate) struct Craft {
     pub presses: Vec<Press>,
     /// 是否为无核心下落体：锁住转动，不自碎也不撞碎地形。
     pub loose: bool,
+    /// 可选稀疏各向异性装甲状态与拓扑（未挂接时为 `None`，零额外开销）。
+    pub armor: Option<CraftArmor>,
 }
 
 impl Craft {
@@ -119,6 +110,7 @@ impl Craft {
             slack: 0.0,
             presses: Vec::new(),
             loose,
+            armor: None,
         };
         c.refresh(tune);
         c
@@ -138,6 +130,9 @@ impl Craft {
         self.faces = faces(&self.grid, &dense, &rooms);
         let old = std::mem::take(&mut self.holds);
         self.holds = build_holds(&rooms, &self.grid, &dense, &old);
+        if let Some(a) = &self.armor {
+            apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
+        }
         self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
         self.sync_flood_cache();
         if let Some((lo, hi)) = self.grid.bounds() {
@@ -160,31 +155,6 @@ impl Craft {
             })
             .collect();
         self.slack = 0.0;
-    }
-
-    pub fn memory(&self) -> Memory {
-        Memory {
-            controls: self.controls,
-            wheels: self.wheels.clone(),
-            flood: self.holds.iter().map(|h| h.flood).collect(),
-        }
-    }
-
-    pub fn recall(&mut self, m: &Memory) {
-        self.controls = m.controls.clean();
-        for w in &mut self.wheels {
-            if let Some(o) = m.wheels.iter().find(|o| o.cell == w.cell) {
-                *w = *o;
-            }
-        }
-        for (h, &f) in self.holds.iter_mut().zip(&m.flood) {
-            h.flood = if f.is_finite() {
-                f.clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-        }
-        self.sync_flood_cache();
     }
 
     pub(crate) fn sync_flood_cache(&mut self) {
@@ -265,19 +235,7 @@ impl Craft {
     /// [`ActiveHooks::MODIFY_SOLVER_CONTACTS`] 由 [`crate::grazing::GrazingContactHook`]
     /// 过滤棱边幽灵推测接触，避免几何缩水造成落地沉陷或叠放穿插。
     pub fn collider(&self) -> Option<Collider> {
-        let voxels: Vec<IVector> = self
-            .grid
-            .iter()
-            .filter(|(_, c)| c.solid)
-            .map(|(c, _)| IVector::new(c[0], c[1], c[2]))
-            .collect();
-        (!voxels.is_empty()).then(|| {
-            ColliderBuilder::voxels(Vector::splat(1.0), &voxels)
-                .friction(0.5)
-                .density(0.0)
-                .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
-                .build()
-        })
+        build_armor_collider(&self.grid, self.armor.as_ref())
     }
 
     pub fn full_lift(&self, med: &MediumSample, tune: &Tune) -> f32 {

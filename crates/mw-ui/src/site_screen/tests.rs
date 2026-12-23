@@ -1,8 +1,11 @@
-//! 站点页的排版、滚动与按钮。
+//! 站点页的排版、滚动与按钮（通用基座 + 专题布局）。
 
 use super::*;
+use crate::action::UiAction;
+use crate::draw::{DrawCmd, DrawList};
+use crate::input::{Button, Key, UiEvent};
 
-fn click(s: &mut SiteScreen, r: Rect) -> Vec<UiAction> {
+pub(super) fn click(s: &mut SiteScreen, r: Rect) -> Vec<UiAction> {
     s.event(&UiEvent::Move {
         x: r.x + 1.0,
         y: r.y + 1.0,
@@ -75,7 +78,6 @@ fn many_buttons_take_two_columns_and_stay_on_screen() {
 
 #[test]
 fn scrollbar_geometry_focus_ring_and_sounds_work() {
-    use crate::draw::DrawCmd;
     let rows: Vec<String> = (0..40).map(|i| i.to_string()).collect();
     let mut s = SiteScreen::new(
         (800.0, 600.0),
@@ -104,7 +106,7 @@ fn scrollbar_geometry_focus_ring_and_sounds_work() {
     assert!(s.take_sounds().is_empty());
     let btn0 = s.button_rect(0);
     assert!(out.cmds.iter().any(
-        |c| matches!(c, DrawCmd::Frame { rect, color, .. } if *rect == btn0 && *color == ACCENT)
+        |c| matches!(c, DrawCmd::Frame { rect, color, .. } if *rect == btn0 && *color == crate::theme::ACCENT)
     ));
     assert_eq!(s.event(&UiEvent::Key(Key::Enter)), [UiAction::SitePress(0)]);
     assert_eq!(s.take_sounds(), [UiSound::Click]);

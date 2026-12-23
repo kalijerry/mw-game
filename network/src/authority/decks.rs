@@ -1,10 +1,10 @@
 //! 附着空间在服务端的样子：大环按模拟时间转，载具由物理推着走，都给出此刻的姿态和方块。
-//!
 //! 大环上的挖放和它的修订在 `ring_edit`。熔星炉的环由 `forge` 在成形时放上、控制器拆掉时收走，
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
 mod current;
+mod deltas;
 mod fall;
 #[cfg(test)]
 mod fall_freeze_tests;
@@ -18,6 +18,8 @@ mod forge_tests;
 mod helm;
 mod journal;
 mod loose;
+#[cfg(test)]
+mod loose_more_tests;
 #[cfg(test)]
 mod loose_tests;
 mod ring_edit;
@@ -63,6 +65,10 @@ pub(super) struct Decks {
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, Owner>,
+    /// 显式标记为真空/轨道的独立大环（熔星炉环忽略）。
+    vacuum: BTreeSet<SpaceKey>,
+    /// 旧单机环记录的玩家状态与脱困提示。
+    pub(in crate::authority) legacy: store::Legacy,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
     /// 上次核对时工厂结构的变化次数。
@@ -165,52 +171,6 @@ impl Decks {
     /// 方块绕过车队改过，下次用到时重新认领。
     fn forget_yard(&mut self) {
         self.yard = None;
-    }
-
-    /// 上次以来载具和大环的方块变化。
-    fn take_deltas(&mut self) -> Vec<Delta> {
-        if let Some(yard) = &self.yard {
-            yard.fleet.write_notes(&mut self.spaces);
-        }
-        let keys: Vec<SpaceKey> = self
-            .spaces
-            .iter()
-            .filter(|(_, s)| s.wrap().is_none())
-            .map(|(k, _)| k)
-            .collect();
-        let mut out = std::mem::take(&mut self.pending);
-        out.extend(self.ring_deltas());
-        let works = self.take_works();
-        if !works.is_empty() {
-            out.push(Delta::Works(works));
-        }
-        self.known.retain(|k, _| {
-            let still = keys.binary_search(k).is_ok();
-            if !still {
-                self.running.touch(*k);
-                out.push(Delta::Remove(*k));
-            }
-            still
-        });
-        for key in keys {
-            let Some(space) = self.spaces.get_mut(key) else {
-                continue;
-            };
-            let changes = space.take_changes();
-            let fresh = !self.known.contains_key(&key);
-            if fresh {
-                out.push(Delta::Put(key, space.note().to_vec(), space.cells()));
-            } else if !changes.is_empty() {
-                let cells = changes.into_iter().map(|c| (c.pos, c.new)).collect();
-                out.push(Delta::Set(key, cells));
-            } else {
-                continue;
-            }
-            self.running.touch(key);
-            self.known.insert(key, self.stamp);
-            self.stamp += 1;
-        }
-        out
     }
 
     /// 一个空间也没有。

@@ -73,6 +73,7 @@ impl Renderer {
             v.prepare_particles(&s.device, self.stage.output(), wide);
             v.prepare_crack(&s.device, self.stage.output());
             v.prepare_breach(&s.device, self.stage.output());
+            v.prepare_armor_overlay(&s.device, self.stage.output());
             &*v
         });
         let timer = s.timer.as_ref();

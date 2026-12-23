@@ -2,9 +2,10 @@
 #![warn(missing_docs)]
 
 mod join;
+mod join_direct;
 mod serve;
 
-pub use join::join;
+pub use join::{join, join_with_options};
 pub use serve::serve;
 
 /// 单个数据报的缓冲大小。

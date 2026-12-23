@@ -53,6 +53,27 @@ fn a_terminal_stores_and_takes_and_the_disk_survives_reopening() {
 }
 
 #[test]
+fn a_held_disk_right_clicked_on_a_rack_goes_into_the_first_empty_bay() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    build(b, BASE, &RACK_LINE_TERM);
+    let rack = at(b, 0, 0);
+    insert_disk(b, rack, "vault_disk_1", 0);
+    b.hold("vault_disk_1", 1).unwrap();
+    let held = b.inv.held();
+    assert!(b.game.online_rack_takes(rack, held));
+    assert!(!b.game.online_rack_takes(at(b, 2, 0), held), "终端照常开窗");
+    let Some(RemotePage::Drive(bays)) = view(b, rack).page else {
+        panic!("不是盘架窗口");
+    };
+    let (bay, note) = b.game.online_disk_bay(&bays);
+    assert_eq!(bay, Some(1));
+    assert_eq!(note, mw_play::i18n::tr("play.vault.disk_inserted"));
+    let full = vec![bays[0].clone(); bays.len()];
+    assert_eq!(b.game.online_disk_bay(&full).0, None, "盘架满了不插");
+}
+
+#[test]
 fn a_chest_beside_the_external_port_is_part_of_the_network() {
     let mut w = world(2026);
     let b = &mut w.bench;

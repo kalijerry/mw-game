@@ -39,6 +39,10 @@ mod tag_palette;
 #[cfg(feature = "factory")]
 mod tag_plates;
 #[cfg(feature = "factory")]
+#[cfg(test)]
+mod test_game;
+#[cfg(test)]
+mod test_world;
 mod tool_world;
 mod top_effects;
 mod trace;

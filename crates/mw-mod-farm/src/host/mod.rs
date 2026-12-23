@@ -2,8 +2,11 @@
 //! 单机（`mw-play`）与实时服务端（`mw-network`）都经此驱动 [`crate::FarmSystem`]，
 //! 两边只负责把结果写回各自的世界：方块、掉落与背包。
 
+mod basket;
+mod basket_ops;
 mod book;
 mod can;
+mod card;
 mod crops;
 mod data;
 mod gather;
@@ -28,7 +31,15 @@ mod water;
 mod wild_growth;
 mod wild_plant;
 
+pub use basket::{
+    basket_allows, decode_basket, encode_basket, is_basket_key, BasketSlot, BASKET, BASKET_KEY,
+    BASKET_SLOTS, BASKET_SYSTEM,
+};
+pub use basket_ops::{
+    basket_left, basket_op_text, basket_place, basket_put, basket_right, parse_basket_op, BasketOp,
+};
 pub use can::WATERING_CAN;
+pub use card::FarmCard;
 pub use crops::{crop_blocks, crop_of_block, crop_of_seed, FieldCrop, FIELD_CROPS};
 pub use data::{
     crop_stage_of, ensure_blocks, register_blocks, BERRY_BUSH, BERRY_BUSH_PICKED, COMPOST,

@@ -16,6 +16,7 @@ mod horn;
 mod mining;
 mod settings;
 mod surroundings;
+pub mod tap;
 mod turbine;
 mod ui;
 mod weather;
@@ -70,14 +71,14 @@ impl Sfx {
             .map(|t| SoundTable::parse(&t))
             .unwrap_or_default();
         let (backend, pending_notice) = if std::env::var_os("MW_MUTE").is_some() {
-            (AudioBackend::Custom(Box::new(Silent)), None)
+            (AudioBackend::muted(Box::new(Silent)), None)
         } else {
             let mut speaker = mw_audio_out::FallbackSpeaker::open(device, pack);
             let notice = speaker.take_notice();
             if let Some(msg) = &notice {
                 eprintln!("{msg}");
             }
-            (AudioBackend::Device(Box::new(speaker)), notice)
+            (AudioBackend::device(Box::new(speaker)), notice)
         };
         Self {
             backend,
@@ -129,7 +130,7 @@ impl Sfx {
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
         Self {
             mixer: Mixer::new(table),
-            backend: AudioBackend::Custom(backend),
+            backend: AudioBackend::custom(backend),
             pending_notice: None,
             stepper: Stepper::default(),
             last_pos: None,
@@ -152,13 +153,15 @@ impl Sfx {
     }
 
     fn emit(&mut self, cue: Cue) {
-        self.mixer.emit(cue, &mut self.backend);
+        let played = self.mixer.emit(cue, &mut self.backend);
+        self.backend.note_cue(&self.mixer, cue, played);
     }
 
     /// 每帧一次：推进限频重连，比较这一帧和上一帧，该响的响。
     pub fn update(&mut self, game: &VoxelGame, out: &FrameOutput, dt: f32) {
         self.poll_reconnect();
         self.mixer.tick((dt * 1000.0) as u32);
+        self.backend.advance_ms((dt * 1000.0) as u32, &self.mixer);
         let body = &game.player().body;
         let at = body.pos;
         let eye = (at + DVec3::Y).as_vec3().to_array();
@@ -257,7 +260,8 @@ impl Sfx {
         }
         self.was_liquid = body.in_liquid;
         self.mining.update(&out.fx_events, dt, &mut |cue| {
-            self.mixer.emit(cue, &mut self.backend);
+            let played = self.mixer.emit(cue, &mut self.backend);
+            self.backend.note_cue(&self.mixer, cue, played);
         });
         for ev in &out.fx_events {
             match ev {

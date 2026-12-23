@@ -64,13 +64,57 @@ impl Overlay {
             now: 0.,
             swallow: false,
             death_cause: None,
+            death_action: RefCell::new(None),
+            death_focus: std::cell::Cell::new(death_draw::DeathFocus::Respawn),
             show_players: false,
             speed_dial: None,
             net: None,
             net_action: RefCell::new(None),
+            net_focus: std::cell::Cell::new(false),
+            map_sidebar_cmd: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();
         out
+    }
+
+    /// 复用当前游戏会话唯一持锁的存档存储加载路标域与个人家。
+    pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
+        if self.world.is_none() {
+            return;
+        }
+        match self.load_points(game) {
+            Ok(()) => {
+                self.waypoints_ready = true;
+                self.refresh_claims(game);
+            }
+            Err(e) => self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)])),
+        }
+    }
+
+    /// 聊天框、全屏地图、联机断线弹窗或死亡画面打开着：鼠标要释放，按键归它们。
+    pub fn captures(&self) -> bool {
+        self.chat.is_open() || self.map.open || self.net.as_ref().is_some_and(|n| n.show_modal)
+    }
+
+    /// 输入归属：聊天、全屏地图、联机弹窗和物品界面（`panel_open`）里最上面的一层。
+    pub fn focus(&self, panel_open: bool) -> mw_hudlayout::Focus {
+        use mw_hudlayout::Layer;
+        let modal = self.net.as_ref().is_some_and(|n| n.show_modal);
+        mw_hudlayout::Focus::new()
+            .with(self.chat.is_open(), Layer::Chat, "chat")
+            .with(self.map.open, Layer::Panel, "map")
+            .with(panel_open, Layer::Panel, "ui")
+            .with(modal, Layer::Modal, "net")
+    }
+
+    /// 让本帧的按键和文字不进物品界面。
+    pub fn swallow_keys(&mut self) {
+        self.swallow = true;
+    }
+
+    /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
+    pub fn take_swallow(&mut self) -> bool {
+        std::mem::take(&mut self.swallow) || self.captures()
     }
 }

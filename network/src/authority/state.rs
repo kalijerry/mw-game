@@ -81,6 +81,7 @@ pub(super) struct AuthorityState {
     /// 当前换进状态里运行的维度；主维度的字段平时就在状态里。
     pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
     parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
+    pub(super) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(super) voyage: super::voyage_ledger::VoyageHost,
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
@@ -124,6 +125,7 @@ mod beams;
 mod build;
 mod build_post;
 mod dim_build;
+mod dim_new;
 mod dim_slot;
 mod dwell;
 mod evict;

@@ -170,11 +170,13 @@ impl AuthorityService {
             .grants
             .authorize(&ticket, p)
             .ok_or(RequestError::Rejected)?;
-        let (pubs, loads) = if dim.is_main() {
-            (&self.publications, self.loads.as_ref())
-        } else {
-            let extra = self.extra.get(&dim).ok_or(RequestError::Rejected)?;
-            (&extra.0, extra.1.as_ref())
+        let extra = match dim.is_main() {
+            true => None,
+            false => Some(self.extra.get(&dim).ok_or(RequestError::Rejected)?),
+        };
+        let (pubs, loads) = match &extra {
+            None => (&self.publications, self.loads.as_ref()),
+            Some(extra) => (&extra.0, extra.1.as_ref()),
         };
         let loads = match loads {
             Some(v) => v,

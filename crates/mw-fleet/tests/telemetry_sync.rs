@@ -1,5 +1,6 @@
 //! `mw:hydro\0` 存档往返、旧版 V1/V2 兼容读档、联机遥测镜像同步与 `120 Hz` 步长对齐测试。
 mod common;
+mod telemetry_state;
 use common::{Yard, CAR};
 use mw_fleet::{
     decode_note, extract_hydro, Controls, Fleet, Heading, Playback, Spaces, TelemetryView, Tune,
