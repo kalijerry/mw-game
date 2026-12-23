@@ -61,6 +61,7 @@ pub(super) struct Page {
     active: Vec<usize>,
     on: Vec<bool>,
     ordered: Vec<usize>,
+    owed_finish: u64,
     /// 本页不在申请表里、但仍在降温的机器行号。
     unbid_cooling: Vec<usize>,
     /// 本页在申请表里、但未获电而降温的机器行号。
@@ -103,7 +104,7 @@ impl Page {
         if self.sealed {
             return;
         }
-        self.settle(cells);
+        self.settle_mut(cells);
         // 缺电且已有固定订单的申请也可复用。开工、完工、端口或玩家修改会解除。
         self.sealed = true;
         self.shared = false;
@@ -133,11 +134,13 @@ impl Page {
                 self.running.push(m.load(0, batch.mode, batch.min_tier));
             }
             let start = self.starts.len();
-            if let Ok(n) = m.startable() {
-                self.shared |= !m.tanks_in.is_empty() || !m.tanks_out.is_empty();
-                let (mode, tier) = m.candidate().expect("startable order");
-                self.starts
-                    .extend(std::iter::repeat_n(m.load(0, mode, tier), n as usize));
+            if m.batches.len() < m.slots {
+                if let Ok(n) = m.startable() {
+                    self.shared |= !m.tanks_in.is_empty() || !m.tanks_out.is_empty();
+                    let (mode, tier) = m.candidate().expect("startable order");
+                    self.starts
+                        .extend(std::iter::repeat_n(m.load(0, mode, tier), n as usize));
+                }
             }
             self.check_seq |= (self.starts.len() - start) as u64 > u64::MAX - m.next_seq;
             self.requested.set(i, start != self.starts.len());
@@ -170,7 +173,7 @@ impl Page {
     }
 
     pub fn limits(&mut self, cells: &[Cell]) {
-        self.settle(cells);
+        self.settle_mut(cells);
         self.timed = true;
         self.next = u64::MAX;
         self.safe = u64::MAX;
@@ -187,21 +190,26 @@ impl Page {
 
     pub fn advance(&mut self, cells: &[Cell], dt: u64) {
         self.ordered.clear();
+        self.owed_finish = 0;
         if self.defer(dt) {
             self.next -= dt;
             self.safe -= dt;
             return;
         }
-        self.settle(cells);
+        let owed = self.take_owed();
         for &idx in &self.active {
             let bid = &self.bids[idx];
             // 罐口由排产前的设备配置决定，完工边界只在顺序提交时取一次写锁。
             if dt >= self.next && bid.tank_output {
                 self.ordered.push(idx);
+                self.owed_finish = owed;
                 continue;
             }
             let mut m = write_lock(&cells[bid.row]);
             let on = &self.on[bid.on.clone()];
+            if owed > 0 {
+                m.progress(owed, on);
+            }
             // 未到本页最早完工点时只更新进度和能耗，跳过整页的完工扫描。
             if dt < self.next {
                 m.progress(dt, on);
@@ -235,10 +243,15 @@ impl Page {
     }
 
     pub fn finish(&mut self, cells: &[Cell], dt: u64) {
+        let owed = std::mem::take(&mut self.owed_finish);
         for &idx in &self.ordered {
             let bid = &self.bids[idx];
             let mut m = write_lock(&cells[bid.row]);
-            m.advance(dt, &self.on[bid.on.clone()]);
+            let on = &self.on[bid.on.clone()];
+            if owed > 0 {
+                m.progress(owed, on);
+            }
+            m.advance(dt, on);
             let i = bid.row % super::ROWS;
             self.full.set(i, m.batches.len() >= m.slots);
             self.moved.set(i, true);

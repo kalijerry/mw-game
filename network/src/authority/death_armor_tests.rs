@@ -110,6 +110,63 @@ fn authority_armor_mitigates_damage_and_wears_in_same_step() {
 }
 
 #[test]
+fn authority_feather_drop_not_double_reduced_and_magma_and_ward_shell_work() {
+    use mw_items::enchant::{EnchantData, EnchantEntry};
+    let (mut st, items) = host();
+    let ench = |entries: &[(&str, u8)]| {
+        let mut d = EnchantData {
+            version: 1,
+            imprints_used: 0,
+            entries: entries
+                .iter()
+                .map(|(id, lv)| EnchantEntry::new(*id, *lv))
+                .collect(),
+            trailing: Vec::new(),
+        };
+        d.sort_entries();
+        d
+    };
+    let boots_id = items.id("iron_boots").unwrap();
+    let boots = items
+        .with_enchant(
+            ItemStack::new(boots_id, 1),
+            Some(&ench(&[
+                ("feather_drop", 3),
+                ("frost_stride", 1),
+                ("magma_walk", 1),
+                ("ward_shell", 3),
+            ])),
+        )
+        .unwrap();
+    let mut core = st.players.state.core(P.0).unwrap().clone();
+    core.survival.armor.set(3, Some(boots));
+    st.players.state.insert(P.0, core, 1);
+
+    // 坠落伤害不在 mitigate_damage 中再次乘以 feather_drop 750‰，由 note_fall 单次结算。
+    let (fall_taken, fall_wear) =
+        super::death_armor::mitigate_damage(&st, P, 8, DamageSource::Fall);
+    assert_eq!(fall_taken, 8);
+    assert!(fall_wear.is_none());
+
+    // FrostMagma 共鸣使 Lava 伤害在 mitigate_damage 中归零（免疫）；且 bypass 仍不扣耐久。
+    let (lava_taken, lava_wear) =
+        super::death_armor::mitigate_damage(&st, P, 6, DamageSource::Lava);
+    assert_eq!(lava_taken, 0);
+    assert!(lava_wear.is_none());
+
+    // ward_shell 3 级增加 +3 防御。
+    let base_def = items.get(boots_id).armor.unwrap().defense;
+    let stats = st
+        .players
+        .state
+        .core(P.0)
+        .unwrap()
+        .active()
+        .armor_stats_enchanted(&items, [false; 4]);
+    assert_eq!(stats.defense, base_def + 3);
+}
+
+#[test]
 fn authority_bypass_sources_skip_armor_and_wear() {
     let (mut st, items) = host();
     equip_set(&mut st, &items, "heavy_iron");

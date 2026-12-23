@@ -86,6 +86,7 @@ impl Pipes {
                 pump.whitelist = link.line.whitelist.clone();
             }
         }
+        links.mark_edited();
         drop(links);
         self.apply_limits();
         self.runs.iter_mut().for_each(|r| r.fresh = false);

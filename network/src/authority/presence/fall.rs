@@ -72,8 +72,16 @@ impl AuthorityState {
         let fell = p.walk.fall.step(from, pose.feet, under);
         let mut amount = fall_damage(self.vitals.state.config(), fell as f32);
         if let Some(core) = self.players.state.core(id.0) {
-            let worn = core.active().loadout(self.players.registry());
+            let reg = self.players.registry();
+            let worn = core.active().loadout(reg);
             amount = worn.fall_damage(amount);
+            let ench = core.active().armor_enchant_summary(reg, [false; 4]);
+            amount = mw_items::enchant::apply_feather_drop_damage(
+                amount,
+                ench.fall_reduction_permille,
+                ench.wind_glide,
+                fell.max(0.0).floor() as u32,
+            );
         }
         if amount == 0 || self.creative(id) {
             return;

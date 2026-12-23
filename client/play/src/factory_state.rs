@@ -19,6 +19,7 @@ pub(crate) fn into_base_drop(d: mw_machine::Dropped) -> Dropped {
     Dropped {
         pos: d.pos,
         items: d.items,
+        data_items: Vec::new(),
         fluids: d.fluids,
     }
 }
