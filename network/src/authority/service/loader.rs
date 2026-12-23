@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 mod names;
+mod rare;
 
 /// 仅在 `"frontier"` 预设下查询小屋宝箱的确定性战利品；默认预设返回空列表。
 #[allow(dead_code)]
@@ -108,9 +109,9 @@ impl Loader {
                 }
             }
         }
-        let site_ids =
-            crate::authority::frontier_loot::collect_site_ids(&mut original, registry.as_ref())
-                .map_err(anyhow::Error::msg)?;
+        let palette = rare::with_pack_ores(&meta, &mut original, palette)?;
+        let site_ids = crate::authority::frontier_loot::collect_site_ids(&mut original, &registry)
+            .map_err(anyhow::Error::msg)?;
         let mut remap = Vec::new();
         for i in 0..original.len() {
             let name = &original

@@ -133,6 +133,8 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 /// 谐盾护符在伤害结算前吸收。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
+#[cfg(feature = "vault")]
+pub use mw_vault::{vault_ores, ORE_BLOCKS as VAULT_ORE_BLOCKS};
 pub use physics::{apply_pack_physics, PackPhysics};
 /// 仪式等划出的不刷敌怪区域。
 #[cfg(feature = "magic")]
