@@ -55,6 +55,14 @@ impl SpaceHost {
                 .check_dim(dim_id)
                 .map_err(|e| format!("存档里 {} 号附着空间跨维度附着被拒绝：{e}", key.0))?;
             if !state.extensions.is_empty() {
+                if state
+                    .extensions
+                    .iter()
+                    .any(|line| line == super::ring::VACUUM_TAG)
+                    && !host.owners.contains_key(&key)
+                {
+                    host.vacuum.insert(key);
+                }
                 host.extensions.insert(key, state.extensions);
             }
             host.attach(key, state.ring)?;
@@ -126,7 +134,11 @@ impl SpaceHost {
                         substep_accum: self.rider.substep_accum(),
                     }
                 });
-                let extensions = self.extensions.get(&key).cloned().unwrap_or_default();
+                let mut extensions = self.extensions.get(&key).cloned().unwrap_or_default();
+                extensions.retain(|line| line != super::ring::VACUUM_TAG);
+                if self.vacuum.contains(&key) {
+                    extensions.push(super::ring::VACUUM_TAG.to_owned());
+                }
                 let mut note = encode_ring_state(&RingSaveState {
                     version: RING_NOTE_VERSION,
                     ring: *ring,
