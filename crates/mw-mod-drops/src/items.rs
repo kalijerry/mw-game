@@ -26,12 +26,6 @@ impl DropsSystem {
         self.field = Some(field);
     }
 
-    /// 是否已接入宿主提供的真实碰撞场（未接入时回退到 `FlatField`）。
-    #[allow(dead_code)]
-    pub(crate) fn has_field(&self) -> bool {
-        self.field.is_some()
-    }
-
     /// 接入附着空间碰撞场与参考系环境解析器。
     pub fn with_space_resolver(mut self, resolver: Arc<dyn SpaceResolver>) -> Self {
         self.space_resolver = Some(resolver);

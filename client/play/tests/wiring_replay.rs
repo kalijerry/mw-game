@@ -94,7 +94,8 @@ fn repeat_sandbox_operations() {
         .map(|d| d.count)
         .sum::<u32>();
     println!("seed={seed} pump={water} network={online}/{stock} chest={chest} tank={tank} copper={onsite}/{pipes}/{delivered} loose={loose}");
-    assert_eq!((seed, water, onsite, pipes, delivered), (1, 3670, 0, 0, 6));
+    // 种子 1 的出生点现在落在原油田上，第一个脚下是水田的是 15，水量随那块田的丰度。
+    assert_eq!((seed, water, onsite, pipes, delivered), (15, 3317, 0, 0, 6));
     assert_eq!((online, stock, chest, tank, loose), (true, 321, 40, 700, 7));
     assert_eq!(onsite + pipes + delivered, 6);
     assert!((800..=4000).contains(&water));

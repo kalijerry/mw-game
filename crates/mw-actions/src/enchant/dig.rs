@@ -1,8 +1,10 @@
 //! 生存挖掘时工具铭刻改动的掉落与磨损。服务端在结算挖掘时套用。
 
 use super::{greed_xp_bonus, ore_fortune_bonus, smelt_output, tool_wear_for_break};
+use crate::base::pickup::room_for;
 use crate::base::tools::held_mining_tool;
 use crate::base::BaseViews;
+use crate::BREAK_NO_DROP;
 use mw_enchant::{has_synergy, SynergyId, ToolEnchantMod, ToolRuntimeState, GREED_EXHAUST_COST};
 use mw_items::enchant_stats::{durability_permille, tool_enchant_state};
 use mw_items::RecipeRegistry;
@@ -50,6 +52,27 @@ impl DigTuning {
     /// 采掘历练套上贪婪加成后的值。
     pub fn xp(&self, base: u64) -> u64 {
         greed_xp_bonus(base, &self.tool)
+    }
+
+    /// “熔核直收”：这一格冶炼出的成品放得下时直接进背包，返回它。
+    pub(crate) fn pocketed(
+        &self,
+        views: &BaseViews<'_>,
+        player: u64,
+        spec: &BreakSpec,
+        face: u8,
+    ) -> Option<ResKey> {
+        let direct = has_synergy(&self.tool.synergies, SynergyId::MoltenMagnet);
+        if !direct || views.creative(player) || face == BREAK_NO_DROP {
+            return None;
+        }
+        if mw_sandbox::mapping::is_no_drop(&spec.name) || !harvests(views, player, spec) {
+            return None;
+        }
+        let (first, _) = spec.drops.iter().find(|(_, n)| *n > 0)?;
+        let reg = views.player.registry();
+        let out = ResKey::plain(smelt_output(self.smelt.as_ref()?, reg, first)?);
+        (room_for(views, player, &out) > 0).then_some(out)
     }
 
     /// 精准塑形命中且工具够得上采集时，只掉原方块。
