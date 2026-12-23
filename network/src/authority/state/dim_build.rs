@@ -5,7 +5,7 @@ use super::{AuthorityState, TerrainModule};
 use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::ChunkPos;
