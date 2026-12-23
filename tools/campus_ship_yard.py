@@ -61,7 +61,7 @@ def frigate(s, cx, z0):
                 s.put(x, deck + 1, z0 + i, RAIL)
     for i in (16, 29, 42):
         s.box((cx - 5, cx + 5), deck, (z0 + i, z0 + i + 8), YELLOW), s.box((cx - 4, cx + 4), deck, (z0 + i + 1, z0 + i + 7), IRON)
-        s.box(cx, (deck, deck + 13), z0 + i - 2, "fence_steel"), s.beam((cx, deck + 11, z0 + i - 2), (cx + 6, deck + 6, z0 + i + 4), "fence_steel")
+        s.box(cx, (deck, deck + 13), z0 + i - 2, "fence_steel"), s.box((cx - 4, cx + 4), deck + 10, z0 + i - 2, YELLOW)
     a, b = z0 + 54, z0 + 68
     for n in range(4):
         y = deck + 4 * n
@@ -157,7 +157,7 @@ def quay_crane(s, x, z):
         for k in (0, 8):
             s.box(x + i, (1, 12), z + k, YELLOW)
     s.box((x - 1, x + 9), (12, 13), (z - 1, z + 9), DARK), s.box((x + 1, x + 7), (14, 20), (z + 1, z + 7), WHITE), s.box((x + 2, x + 6), (16, 18), z + 7, "glass"), s.box((x + 2, x + 6), (21, 30), (z + 2, z + 4), YELLOW)
-    s.beam((x + 3, 20, z + 7), (x + 3, 38, z + 36), YELLOW, 1), s.beam((x + 4, 30, z + 4), (x + 4, 38, z + 35), "fence_steel")
+    s.beam((x + 3, 20, z + 7), (x + 3, 38, z + 36), YELLOW, 1)
     s.box(x + 4, (14, 37), z + 36, "fence_steel"), s.box((x + 2, x + 6), (12, 13), (z + 34, z + 38), DARK)
 
 
