@@ -43,7 +43,7 @@ impl VoxelGame {
         }
         self.clear_wrecks(survival.as_deref_mut());
         self.sync_works();
-        self.join_docks();
+        self.join_docks(now_ms);
         self.drop_spilled();
         if self.dim.simulation.state().settled.adrift() {
             self.dim.spaces.strays = true;

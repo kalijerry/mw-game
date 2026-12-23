@@ -16,6 +16,11 @@ pub(super) fn mitigate_damage(
     amount: u32,
     cause: DamageSource,
 ) -> (u32, Option<u32>) {
+    let amount = if cause == DamageSource::Fall {
+        state.diet_buffs(player).fall_after(amount)
+    } else {
+        amount
+    };
     let Some(core) = state.players.state.core(player.0) else {
         return (amount, None);
     };

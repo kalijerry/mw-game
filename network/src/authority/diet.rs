@@ -174,6 +174,19 @@ impl DietHost {
     }
 }
 
+impl super::state::AuthorityState {
+    /// `player` 当前的菜肴增益；还没入场时没有。
+    pub(super) fn diet_buffs(&self, player: mw_session::PlayerId) -> mw_mod_diet::Buffs {
+        let rules = mw_mod_diet::DietRules {
+            nutrients: true,
+            variety: true,
+        };
+        self.diets
+            .get(player.0)
+            .map_or_else(Default::default, |d| d.nutrition(&rules).buffs)
+    }
+}
+
 /// `/diet` 回执用的几个数：饱食、上限、饱和（千分）、四类营养与多样性。
 pub(super) fn summary(d: &mw_mod_diet::PlayerDiet) -> [u32; 8] {
     let n = d.nutrition(&mw_mod_diet::DietRules {

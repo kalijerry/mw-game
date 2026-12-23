@@ -43,6 +43,7 @@ impl AuthorityState {
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
+        env.regen_percent = self.diet_buffs(player).regen_percent();
         env
     }
 
@@ -77,6 +78,7 @@ impl AuthorityState {
             below_void: feet[1] < VOID_Y,
             regen: true,
             fast_regen: false,
+            regen_percent: 0,
             starving: false,
             max_air_ms: 0,
         })

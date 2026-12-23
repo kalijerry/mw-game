@@ -1,13 +1,13 @@
 //! 载具部件各属哪个时代，只靠用料来卡（待平衡）。
 //!
-//! 铁器时代有核心、车轮、舵、推进桨和气囊布；蒸汽时代有了发动机和加热器，能造车、机动船和
+//! 铁器时代有核心、车轮、舵、推进桨和气囊布；蒸汽时代有了发动机、加热器和流体对接口，能造车、机动船和
 //! 飞艇；电气时代有了电动机、充电口、铝制的机翼、升力桨和陀螺仪，才有飞机。钢、黄铜、铝的板和杆都要机器加工，
 //! 所以不另设开关。只装部分内容、材料没登记时，保留原来的铁制配方。
 
 use mw_items::{Catalog, DataError};
 
 /// 换料的配方：标识（和旧配方相同）、用到的新材料、新配方。
-const SWAPS: [(&str, &[&str], &str); 7] = [
+const SWAPS: [(&str, &[&str], &str); 9] = [
     (
         "vehicle_engine",
         &["plate_steel", "linkage", "gear_brass"],
@@ -28,6 +28,20 @@ const SWAPS: [(&str, &[&str], &str); 7] = [
         r#"{"id": "dock_power", "station": "workbench", "shape": ["SSS", "WCW", "SSS"],
             "key": {"S": "plate_steel", "W": "cable_t1", "C": "circuit"},
             "output": {"item": "dock_power", "count": 1}}"#,
+    ),
+    (
+        "dock_fluid_out",
+        &["plate_steel", "tank", "fluid_pipe_t0"],
+        r#"{"id": "dock_fluid_out", "station": "workbench", "shape": ["SSS", "PTG", "SSS"],
+            "key": {"S": "plate_steel", "P": "fluid_pipe_t0", "T": "tank", "G": "gear"},
+            "output": {"item": "dock_fluid_out", "count": 1}}"#,
+    ),
+    (
+        "dock_fluid_in",
+        &["plate_steel", "tank", "fluid_pipe_t0"],
+        r#"{"id": "dock_fluid_in", "station": "workbench", "shape": ["SSS", "GTP", "SSS"],
+            "key": {"S": "plate_steel", "P": "fluid_pipe_t0", "T": "tank", "G": "gear"},
+            "output": {"item": "dock_fluid_in", "count": 1}}"#,
     ),
     (
         "vehicle_burner",

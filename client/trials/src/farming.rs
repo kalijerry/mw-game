@@ -13,5 +13,7 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     for x in [3, 5, 7] {
         fill(game, x..=x, 1..=1, -2..=-2, "wild_berry_bush")?;
     }
+    // 先饿一截，带的饭菜马上能吃。
+    game.work_up_hunger();
     stand(game, 0, 0)
 }
