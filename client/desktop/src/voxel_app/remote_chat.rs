@@ -79,9 +79,9 @@ impl Play {
                 Command::Tp(TpTarget::Coords(at)) => {
                     let here = self.game.player().body.pos;
                     let [x, y, z] = [
-                        at[0].resolve(f64::from(here.x)),
-                        at[1].resolve(f64::from(here.y)),
-                        at[2].resolve(f64::from(here.z)),
+                        at[0].resolve(here.x),
+                        at[1].resolve(here.y),
+                        at[2].resolve(here.z),
                     ];
                     session.send_server_command(format!("/tp {x} {y} {z}"));
                 }
