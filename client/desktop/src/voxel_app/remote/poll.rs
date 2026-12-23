@@ -83,6 +83,11 @@ impl Play {
                 SessionEvent::Village(data) => self.game.adopt_village(&data),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                    let shown = self.vui.open_box_pos();
+                    let inv = &mut self.remote_inv;
+                    if inv.looked_arrived(&mut self.game, pos, shown, data.as_deref()) {
+                        continue;
+                    }
                     let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())
                     else {
                         continue;
@@ -128,16 +133,30 @@ impl Play {
                 SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
-                    self.on_machine_contents(pos, data)
+                    let inv = &self.remote_inv;
+                    inv.note_looked_machine(&mut self.game, pos, data.as_deref());
+                    let bytes = data.as_deref().unwrap_or_default();
+                    if !self.game.apply_remote_casting(pos, bytes) {
+                        self.on_machine_contents(pos, data)
+                    }
                 }
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineQueryFailed { pos, error } => {
-                    self.on_machine_failed(pos, &error)
+                    let open = self.vui.open_machine_pos();
+                    if !self.remote_inv.only_looked(pos, open) {
+                        self.on_machine_failed(pos, &error)
+                    }
                 }
                 #[cfg(feature = "vault")]
                 ev @ (SessionEvent::VaultContents { .. }
                 | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
                 SessionEvent::ChestQueryFailed { pos, error } => {
+                    let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                    let shown = self.vui.open_box_pos();
+                    let inv = &mut self.remote_inv;
+                    if inv.looked_arrived(&mut self.game, at, shown, None) {
+                        continue;
+                    }
                     self.vui.close_lock_target(pos);
                     self.remote_inv
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));

@@ -134,6 +134,7 @@ mod look_harvest;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
+mod look_remote;
 mod loose;
 mod loose_api;
 mod loose_ground;
@@ -241,6 +242,8 @@ pub mod vehicles;
 mod view_distance;
 pub mod village;
 mod voyage;
+#[cfg(feature = "factory")]
+mod wand_use;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
