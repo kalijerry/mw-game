@@ -102,6 +102,8 @@ impl VoxelGame {
         let leaves = self.dim.streamer.bushy_radius();
         let cover = self.dim.streamer.cover_rings();
         self.dims.switch_to(id, &mut self.dim)?;
+        let now = self.dim.simulation.now_ms();
+        self.sync_load_tickets(now);
         self.dim.streamer.set_bushy(leaves);
         self.dim.streamer.set_cover(cover);
         self.dims.travel.stale.extend(stale);

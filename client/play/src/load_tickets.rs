@@ -67,6 +67,23 @@ impl DimensionInstance {
                 .inner
                 .set_spawn(spawn.chunk(), radius_h, DEFAULT_TICKET_VERTICAL_RADIUS);
     }
+
+    /// 把当前维度的加载票区块并集同步到流式加载器与有效强制模拟集合（保留外部叠加项）。
+    pub(crate) fn sync_ticket_sets(&mut self) {
+        let forced = self.tickets.inner.forced_chunks();
+        self.streamer.set_tickets(forced.iter().copied());
+        if self.manual_forced_sim_chunks.is_empty() {
+            if self.forced_sim_chunks != *forced {
+                self.forced_sim_chunks.clone_from(forced);
+            }
+            return;
+        }
+        let mut next = forced.clone();
+        next.extend(self.manual_forced_sim_chunks.iter().copied());
+        if self.forced_sim_chunks != next {
+            self.forced_sim_chunks = next;
+        }
+    }
 }
 
 impl VoxelGame {
@@ -208,12 +225,10 @@ impl VoxelGame {
         self.dim.simulation.now_ms()
     }
 
-    /// 按当前整数游戏毫秒清理过期票据，并把并集推送到区块流式加载器。
+    /// 按当前整数游戏毫秒清理过期票据，并把并集推送到区块流式加载器与有效模拟集合。
     pub(crate) fn sync_load_tickets(&mut self, now_ms: u64) {
         let _ = self.dim.tickets.inner.expire(now_ms);
-        self.dim
-            .streamer
-            .set_tickets(self.dim.tickets.inner.forced_chunks().iter().copied());
+        self.dim.sync_ticket_sets();
     }
 
     /// 当前是否按默认半径初始化出生区加载票（`DEFAULT_SPAWN_LOAD_RADIUS`）。
