@@ -54,7 +54,8 @@ fn without_a_registered_model_the_inner_mesher_is_untouched() {
 fn a_registered_wall_becomes_six_plates_with_stretched_textures() {
     let (w, cells) = wall();
     let (m, layer) = mesher(Fit::Stretch);
-    let touched = layer.set(1, &cells);
+    let owner = BlockPos::new(1, 0, 0);
+    let touched = layer.set(owner, &cells);
     assert!(touched.contains(&ChunkPos::new(0, 0, 0)), "所在区块要重建");
     assert!(
         touched.contains(&ChunkPos::new(1, 0, 0)),
@@ -71,7 +72,7 @@ fn a_registered_wall_becomes_six_plates_with_stretched_textures() {
 fn tile_fit_merges_plates_but_keeps_per_cell_uv() {
     let (w, cells) = wall();
     let (m, layer) = mesher(Fit::Tile);
-    layer.set(1, &cells);
+    layer.set(BlockPos::new(1, 0, 0), &cells);
     let mesh = m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)).opaque;
     assert_eq!(mesh.vertices.len(), 24);
     let biggest = mesh
@@ -86,8 +87,9 @@ fn tile_fit_merges_plates_but_keeps_per_cell_uv() {
 fn removing_the_model_restores_the_plain_mesh() {
     let (w, cells) = wall();
     let (m, layer) = mesher(Fit::Stretch);
-    layer.set(1, &cells);
-    assert!(!layer.remove(1).is_empty());
+    let owner = BlockPos::new(1, 0, 0);
+    layer.set(owner, &cells);
+    assert!(!layer.remove(owner).is_empty());
     let c = ChunkPos::new(0, 0, 0);
     assert_eq!(
         m.mesh(&w, &registry(), c),
@@ -102,7 +104,7 @@ fn transparent_cells_are_left_to_the_cell_mesher() {
     w.set_block(g, BlockId(2));
     cells.push(g);
     let (m, layer) = mesher(Fit::Stretch);
-    layer.set(1, &cells);
+    layer.set(BlockPos::new(1, 0, 0), &cells);
     let c = ChunkPos::new(0, 0, 0);
     let with = m.mesh(&w, &registry(), c);
     // 玻璃没有被拿掉：它的六个面仍由逐格网格画出（与石墙相邻的面除外，石墙是整板里的不透明格）。
@@ -130,7 +132,7 @@ fn a_plate_table_limits_the_skin_to_listed_blocks_and_swaps_their_texture() {
     let layer = ModelLayer::new(Fit::Stretch)
         .with_plates([(BlockId(1), (BlockId(4), Fit::Stretch))].into());
     let m = ModelMesher::new(Arc::new(GreedyMesher), layer.clone());
-    layer.set(1, &cells);
+    layer.set(BlockPos::new(1, 0, 0), &cells);
     let v = m.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque.vertices;
     assert!(v.iter().all(|v| v.texture != 1), "石头不再用自己的贴图");
     assert!(v.iter().any(|v| v.texture == 9), "整板用板表里的贴图");
@@ -142,8 +144,10 @@ fn a_plate_table_limits_the_skin_to_listed_blocks_and_swaps_their_texture() {
 fn sync_changes_only_what_differs() {
     let (w, cells) = wall();
     let (m, layer) = mesher(Fit::Stretch);
+    let owner_a = BlockPos::new(1, 0, 0);
+    let owner_b = BlockPos::new(2, 0, 0);
     let owners = |a: &[BlockPos], b: &[BlockPos]| {
-        std::collections::BTreeMap::from([(1u64, a.to_vec()), (2u64, b.to_vec())])
+        std::collections::BTreeMap::from([(owner_a, a.to_vec()), (owner_b, b.to_vec())])
     };
     // 两个整体：整堵墙，和一块不相干的远处格子。
     let far = [BlockPos::new(30, 1, 30)];
@@ -151,9 +155,9 @@ fn sync_changes_only_what_differs() {
     assert_eq!(layer.sync(&owners(&cells, &far)), vec![], "没变就不重建");
     let plated = m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)).opaque;
     assert_eq!(plated.vertices.len(), 24);
-    // 撤掉整体 2，只有它所在区块要重建，墙的画法不变。
+    // 撤掉整体 owner_b，只有它所在区块要重建，墙的画法不变。
     let mut now = owners(&cells, &far);
-    now.remove(&2);
+    now.remove(&owner_b);
     let touched = layer.sync(&now);
     assert!(touched.contains(&ChunkPos::new(0, 0, 0)));
     assert!(!touched.contains(&ChunkPos::new(-1, 0, -1)));
@@ -178,7 +182,7 @@ fn a_framed_plate_keeps_a_fixed_width_border_whatever_its_size() {
     let layer =
         ModelLayer::new(Fit::Tile).with_plates([(BlockId(1), (BlockId(3), Fit::Frame))].into());
     let m = ModelMesher::new(Arc::new(GreedyMesher), layer.clone());
-    layer.set(1, &cells);
+    layer.set(BlockPos::new(1, 0, 0), &cells);
     let mesh = m.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque;
     assert_eq!(mesh.vertices.len(), 6 * 16);
     assert_eq!(mesh.indices.len(), 6 * 9 * 6);
@@ -195,4 +199,34 @@ fn a_framed_plate_keeps_a_fixed_width_border_whatever_its_size() {
         .map(|v| (v.pos[0] * 1000.0) as i32)
         .collect();
     assert_eq!(xs.into_iter().collect::<Vec<_>>(), [0, 125, 3875, 4000]);
+}
+
+#[test]
+fn owners_separated_by_2_pow_21_stay_distinct() {
+    let layer = ModelLayer::new(Fit::Tile);
+    let step = 1 << 21;
+    let a = BlockPos::new(0, 64, 0);
+    for d in [[step, 0, 0], [0, step, 0], [0, 0, step]] {
+        let b = a.offset(d);
+        let both = std::collections::BTreeMap::from([(a, vec![a]), (b, vec![b])]);
+        let touched = layer.sync(&both);
+        assert!(touched.contains(&a.chunk()));
+        assert!(touched.contains(&b.chunk()));
+        let only_a = std::collections::BTreeMap::from([(a, vec![a])]);
+        let dropped = layer.sync(&only_a);
+        assert!(dropped.contains(&b.chunk()));
+        assert!(!dropped.contains(&a.chunk()));
+        assert!(!layer.sync(&Default::default()).is_empty());
+    }
+    if let Some(far) = from_i64(1i64 << 32) {
+        let b = BlockPos::new(far, 64, far);
+        let both = std::collections::BTreeMap::from([(a, vec![a]), (b, vec![b])]);
+        let touched = layer.sync(&both);
+        assert!(touched.contains(&a.chunk()));
+        assert!(touched.contains(&b.chunk()));
+        let only_a = std::collections::BTreeMap::from([(a, vec![a])]);
+        let dropped = layer.sync(&only_a);
+        assert!(dropped.contains(&b.chunk()));
+        assert!(!dropped.contains(&a.chunk()));
+    }
 }

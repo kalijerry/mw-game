@@ -15,7 +15,7 @@ pub(crate) type Tops<'a> = &'a dyn Fn([Coord; 3]) -> Option<i32>;
 fn top_of(tops: Tops<'_>, cell: [Coord; 3]) -> Option<i64> {
     // 未加载的区块按整格阻挡处理，防止生物被击退进未载入区域。
     let top = tops(cell).unwrap_or(1_000);
-    (top > 0).then(|| i64::from(cell[1]) * 1_000 + i64::from(top))
+    (top > 0).then(|| cell[1] * 1_000 + i64::from(top))
 }
 
 /// 半宽 `hw` 的身体在 `pos` 是否踩在方块顶上；区块没载入按踩着算。
@@ -28,7 +28,7 @@ pub fn on_ground(pos: [Coord; 3], hw: i32, tops: Tops<'_>) -> bool {
     let z1 = (pos[2] + hw - 1).div_euclid(1_000);
     for x in x0..=x1 {
         for z in z0..=z1 {
-            if top_of(tops, [x, below_y, z]) == Some(i64::from(pos[1])) {
+            if top_of(tops, [x, below_y, z]) == Some(pos[1]) {
                 return true;
             }
         }
@@ -65,8 +65,8 @@ pub(crate) fn sweep_axis(
     };
     let (r1, r2) = (r(o1), r(o2));
     let cur = pos[axis];
-    let target = i64::from(cur) + delta;
-    let feet = i64::from(pos[1]);
+    let target = cur + delta;
+    let feet = pos[1];
     // 第 `c` 排里挡人部分的顶，只看比脚高的；往下扫时改看脚下的，取最高。
     let highest = |c: Coord, below: bool| {
         let cells = r1.clone().flat_map(|a| r2.clone().map(move |b| (a, b)));
@@ -84,7 +84,7 @@ pub(crate) fn sweep_axis(
     let check = |c: Coord| highest(c, false).is_some();
     if delta > 0 {
         let old_max = (cur + hi - 1).div_euclid(1_000);
-        let new_max = (target + i64::from(hi) - 1).div_euclid(1_000) as Coord;
+        let new_max = (target + hi - 1).div_euclid(1_000);
         for c in old_max..=new_max {
             if check(c) {
                 if c > old_max {
@@ -104,16 +104,16 @@ pub(crate) fn sweep_axis(
             // 脚心已埋入实心格内：阻止继续向下穿透方块。
             return true;
         }
-        let last = target.div_euclid(1_000) as Coord;
+        let last = target.div_euclid(1_000);
         for c in (last..=cur_cell).rev() {
             if let Some(top) = highest(c, true).filter(|&top| top > target) {
-                pos[1] = top as Coord;
+                pos[1] = top;
                 return true;
             }
         }
     } else {
         let old_min = (cur + lo).div_euclid(1_000);
-        let new_min = (target + i64::from(lo)).div_euclid(1_000) as Coord;
+        let new_min = (target + lo).div_euclid(1_000);
         for c in (new_min..=old_min).rev() {
             if check(c) {
                 if c < old_min || cur.div_euclid(1_000) > c {
@@ -123,7 +123,7 @@ pub(crate) fn sweep_axis(
             }
         }
     }
-    pos[axis] = target.clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord;
+    pos[axis] = target;
     false
 }
 

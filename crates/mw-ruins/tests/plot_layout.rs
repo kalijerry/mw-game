@@ -72,9 +72,9 @@ fn stage_writes_exactly_the_layout() {
             for j in 0..16u8 {
                 for k in 0..16u8 {
                     let at = [
-                        i64::from(pos.x * 16) + i64::from(i),
-                        i64::from(pos.y * 16) + i64::from(j),
-                        i64::from(pos.z * 16) + i64::from(k),
+                        (pos.x * 16) + i64::from(i),
+                        (pos.y * 16) + i64::from(j),
+                        (pos.z * 16) + i64::from(k),
                     ];
                     let want = match plot_layout_block(at) {
                         Some(PlotBlock::Boundary) => ids.boundary,

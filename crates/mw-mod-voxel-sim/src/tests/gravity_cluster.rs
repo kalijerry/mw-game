@@ -45,7 +45,7 @@ fn assert_valid_cluster(cluster: &[(Pos, BlockId)]) {
     }
     let mut vol: i64 = 1;
     for i in 0..3 {
-        let span = i64::from(hi[i]) - i64::from(lo[i]) + 1;
+        let span = hi[i] - lo[i] + 1;
         assert!(span <= MAX_CLUSTER_SPAN, "轴 {i} 跨度超限: {span}");
         vol *= span;
     }

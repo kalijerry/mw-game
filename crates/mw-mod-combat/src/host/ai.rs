@@ -141,8 +141,8 @@ impl CombatHost {
                 (MOB_ATTACK_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS)
             };
             let near = targets.iter().map(|t| {
-                let dx = t.pos_mm[0] - i64::from(pose.pos_mm[0]);
-                let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
+                let dx = t.pos_mm[0] - pose.pos_mm[0];
+                let dz = t.pos_mm[1] - pose.pos_mm[2];
                 (
                     dx.saturating_mul(dx).saturating_add(dz.saturating_mul(dz)),
                     t.key,
@@ -152,7 +152,7 @@ impl CombatHost {
                 )
             });
             // 高低也要算：隔着几层地面的怪既不追，也打不着。
-            let rise_of = |eye_y: i64| (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
+            let rise_of = |eye_y: i64| (eye_y - pose.pos_mm[1] - ARCHER_EYE_MM).abs();
             let chased = near.min_by_key(|&(d, k, ..)| (d, k)).filter(|t| {
                 t.0 <= MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM
                     && rise_of(t.4) <= MOB_AGGRO_RADIUS_MM
@@ -190,9 +190,9 @@ impl CombatHost {
             let sees = line_clear(
                 g,
                 [
-                    i64::from(pose.pos_mm[0]),
-                    i64::from(pose.pos_mm[1]) + ARCHER_EYE_MM,
-                    i64::from(pose.pos_mm[2]),
+                    pose.pos_mm[0],
+                    pose.pos_mm[1] + ARCHER_EYE_MM,
+                    pose.pos_mm[2],
                 ],
                 [t_x(&pose, dx), eye_y, t_z(&pose, dz)],
             );
@@ -259,11 +259,7 @@ impl CombatHost {
                 let dmg_pct = elite.as_ref().map_or(100, Elite::damage_percent);
                 let raw = (BASE_MOB_DAMAGE * dmg_pct / 100).max(1);
                 let resolved = resolve(None, &NoArmor, raw, (1, 0), (0, 0), now_ms);
-                let target_mm = [
-                    t_x(&pose, dx).clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord,
-                    pose.pos_mm[1],
-                    t_z(&pose, dz).clamp(i64::from(Coord::MIN), i64::from(Coord::MAX)) as Coord,
-                ];
+                let target_mm = [t_x(&pose, dx), pose.pos_mm[1], t_z(&pose, dz)];
                 let knockback_mm_s =
                     melee_impulse(pose.pos_mm, target_mm, MOB_ATTACK_KNOCKBACK, false, 0);
                 out.hits.push(MobHit {
@@ -281,9 +277,9 @@ impl CombatHost {
 }
 
 fn t_x(pose: &ActorPose, dx: i64) -> i64 {
-    i64::from(pose.pos_mm[0]) + dx
+    pose.pos_mm[0] + dx
 }
 
 fn t_z(pose: &ActorPose, dz: i64) -> i64 {
-    i64::from(pose.pos_mm[2]) + dz
+    pose.pos_mm[2] + dz
 }

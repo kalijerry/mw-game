@@ -67,8 +67,8 @@ pub fn melee_impulse(
     if keep == 0 {
         return [0, 0, 0];
     }
-    let dx = i64::from(target_mm[0]) - i64::from(attacker_mm[0]);
-    let dz = i64::from(target_mm[2]) - i64::from(attacker_mm[2]);
+    let dx = target_mm[0] - attacker_mm[0];
+    let dz = target_mm[2] - attacker_mm[2];
     let dist_sq = i128::from(dx) * i128::from(dx) + i128::from(dz) * i128::from(dz);
     let sprint_bonus = if sprinting {
         i64::from(profile.sprint_horiz_mm_s)

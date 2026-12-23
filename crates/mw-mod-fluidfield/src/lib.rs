@@ -180,7 +180,7 @@ impl Wells {
 
     /// 柱下的田，未发现田时返回空值。
     pub fn field_at(&self, pos: BlockPos) -> Option<Field> {
-        self.map.field_at(i64::from(pos.x), i64::from(pos.z))
+        self.map.field_at(pos.x, pos.z)
     }
 
     fn extract(&mut self, pos: BlockPos, field: &Field, wanted: u32) -> u32 {

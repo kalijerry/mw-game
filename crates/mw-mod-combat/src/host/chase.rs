@@ -16,7 +16,7 @@ fn cell_open(g: &dyn Ground, pos: [Coord; 3]) -> bool {
 /// 脚底同层允许出现上方两格畅通的可攀单格台阶。
 fn wall_clear(g: &dyn Ground, pos_mm: [Coord; 3]) -> bool {
     let hw = coord(MOB_SPEC.half_width_mm);
-    let feet = i64::from(pos_mm[1]);
+    let feet = pos_mm[1];
     let y0 = pos_mm[1].div_euclid(1_000);
     let x0 = (pos_mm[0] - hw).div_euclid(1_000);
     let x1 = (pos_mm[0] + hw - 1).div_euclid(1_000);
@@ -30,7 +30,7 @@ fn wall_clear(g: &dyn Ground, pos_mm: [Coord; 3]) -> bool {
             if low.liquid || !cell_open(g, [x, y0 + 1, z]) {
                 return false;
             }
-            let low_blocks = low.solid && i64::from(y0) * 1_000 + i64::from(low.top_mm) > feet;
+            let low_blocks = low.solid && y0 * 1_000 + i64::from(low.top_mm) > feet;
             if low_blocks && !cell_open(g, [x, y0 + 2, z]) {
                 return false;
             }
@@ -42,7 +42,7 @@ fn wall_clear(g: &dyn Ground, pos_mm: [Coord; 3]) -> bool {
 /// 严格检查完整身体盒 `[pos - hw, pos + hw) × [pos_y, pos_y + height)` 不与任何实心或液体重叠。
 fn body_fits(g: &dyn Ground, pos_mm: [Coord; 3]) -> bool {
     let hw = coord(MOB_SPEC.half_width_mm);
-    let feet = i64::from(pos_mm[1]);
+    let feet = pos_mm[1];
     let x0 = (pos_mm[0] - hw).div_euclid(1_000);
     let x1 = (pos_mm[0] + hw - 1).div_euclid(1_000);
     let y0 = pos_mm[1].div_euclid(1_000);
@@ -58,7 +58,7 @@ fn body_fits(g: &dyn Ground, pos_mm: [Coord; 3]) -> bool {
                 if cell.liquid {
                     return false;
                 }
-                if cell.solid && i64::from(y) * 1_000 + i64::from(cell.top_mm) > feet {
+                if cell.solid && y * 1_000 + i64::from(cell.top_mm) > feet {
                     return false;
                 }
             }

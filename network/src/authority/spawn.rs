@@ -5,7 +5,7 @@ use anyhow::{Context, Result};
 use mw_coord::Coord;
 use mw_world::{
     in_horizontal_bounds, in_horizontal_bounds_f64, Aabb, BlockPos, BlockRegistry, ChunkPos,
-    Registry, AIR, WIDE,
+    Registry, AIR,
 };
 use std::sync::LazyLock;
 
@@ -20,22 +20,14 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
 /// 世界元数据里的出生点能不能用。
 fn usable(p: [i64; 3]) -> bool {
     let near = |v: i64| v.unsigned_abs() < 8_000_000;
-    if WIDE {
-        near(p[1]) && in_horizontal_bounds(p[0], p[2])
-    } else {
-        p.into_iter().all(near)
-    }
+    near(p[1]) && in_horizontal_bounds(p[0], p[2])
 }
 
 /// 授权块要不要参与找地面。
 fn searchable(pos: ChunkPos) -> bool {
     let near = |v: Coord| v.unsigned_abs() < 500_000;
-    if WIDE {
-        let origin = pos.origin();
-        near(pos.y) && in_horizontal_bounds_f64(origin.x as f64, origin.z as f64)
-    } else {
-        near(pos.x) && near(pos.y) && near(pos.z)
-    }
+    let origin = pos.origin();
+    near(pos.y) && in_horizontal_bounds_f64(origin.x as f64, origin.z as f64)
 }
 
 /// 玩家入场或换维后的落点：优先回到上次下线或离开该维度的位置，其次是该维度的出生点，

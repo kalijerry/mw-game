@@ -59,6 +59,7 @@ impl VoxelGame {
         self.life.pending_notices.extend(frame.told.clone());
         let host = &mut self.dim.spaces;
         host.riders.take(&frame.riders);
+        host.fall.apply_remote(&frame.space_falls, &self.registry);
         let Some(yard) = host.yard.as_mut() else {
             return Vec::new();
         };
@@ -108,6 +109,7 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) -> FrameInput {
         self.dim.spaces.riders.follow(dt);
+        self.dim.spaces.fall.follow_remote(dt);
         if self.dim.spaces.quiet() && !(input.use_pressed || input.attack_held) {
             return input;
         }
@@ -175,6 +177,7 @@ impl VoxelGame {
     pub(crate) fn forget_vehicles(&mut self) {
         let host = &mut self.dim.spaces;
         host.riders = Default::default();
+        host.fall.clear_remote();
         let Some(yard) = host.yard.as_mut() else {
             return;
         };

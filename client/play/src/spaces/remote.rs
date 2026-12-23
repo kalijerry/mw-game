@@ -213,6 +213,7 @@ impl VoxelGame {
         host.listed_ids()
             .into_iter()
             .for_each(|key| host.remove_ring(key));
+        host.fall.clear_remote();
         host.told = Some(Told::default());
     }
 

@@ -28,10 +28,7 @@ pub enum Compass {
 
 /// 从 `from` 看向 `to` 的八方位，同点返回 `None`。
 pub fn compass(from: [Coord; 3], to: [Coord; 3]) -> Option<Compass> {
-    let (dx, dz) = (
-        i64::from(to[0]) - i64::from(from[0]),
-        i64::from(to[2]) - i64::from(from[2]),
-    );
+    let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
     let (ax, az) = (dx.abs(), dz.abs());
     if ax == 0 && az == 0 {
         return None;

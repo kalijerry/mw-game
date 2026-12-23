@@ -27,7 +27,7 @@ pub(crate) struct Cast {
 
 impl Cast {
     fn new(seed: i64, water: BlockPos, now_ms: u64) -> Self {
-        let roll = hash3(seed, 0xF15, water.x.into(), now_ms as i64, water.z.into());
+        let roll = hash3(seed, 0xF15, water.x, now_ms as i64, water.z);
         Cast {
             water,
             line: Line::new(roll, now_ms),

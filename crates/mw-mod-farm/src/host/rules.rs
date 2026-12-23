@@ -75,7 +75,7 @@ impl Default for FarmHost {
 }
 
 fn is_raining_at(env: Env<'_>, pos: BlockPos, now: u64) -> bool {
-    let kind = precipitation_at(env.seed, i64::from(pos.x), i64::from(pos.z));
+    let kind = precipitation_at(env.seed, pos.x, pos.z);
     if kind.at_height(pos.y) != Precipitation::Rain {
         return false;
     }

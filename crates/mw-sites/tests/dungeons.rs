@@ -253,7 +253,7 @@ fn dungeon_generation_is_order_independent_across_6x6_chunks() {
     rev_coords.reverse();
     let rev = run_order(&rev_coords);
     let mut mix_coords = coords.clone();
-    mix_coords.sort_by_key(|p| ((p.x as i64 * 37) ^ (p.z as i64 * 91)).rem_euclid(101));
+    mix_coords.sort_by_key(|p| ((p.x * 37) ^ (p.z * 91)).rem_euclid(101));
     let mix = run_order(&mix_coords);
     assert_eq!(fwd, rev, "正序与逆序 digest 应完全一致");
     assert_eq!(fwd, mix, "正序与乱序 digest 应完全一致");

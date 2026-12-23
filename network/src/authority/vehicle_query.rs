@@ -10,12 +10,13 @@ use mw_coord::Coord;
 pub use wire::VEHICLE_RANGE;
 pub(crate) use wire::{decode_frame, encode_ask, MAX_ASK, MAX_FRAME};
 
+use super::command::chunk_of_block;
 use super::service::AuthorityService;
 use super::state::{AuthorityState, SimRequest};
 use anyhow::{ensure, Context, Result};
-use mw_fleet::{VehicleAsk, VehicleFrame, VehicleView};
+use mw_fleet::{SpaceFallView, VehicleAsk, VehicleFrame, VehicleView};
 use mw_world::BlockPos;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -57,7 +58,9 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         }),
         ..VehicleFrame::default()
     };
+    let mut visible_hosts = visible_ring_hosts(st, ticket, feet);
     let Some(yard) = st.decks.yard.as_mut() else {
+        frame.space_falls = collect_space_falls(st, &visible_hosts);
         return Ok(frame);
     };
     let driving = yard.driven_by(player);
@@ -84,6 +87,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     near.truncate(wire::MAX_VEHICLES);
     let mut room = wire::MAX_CELLS;
     for (_, key, pose) in near {
+        visible_hosts.insert(key.0);
         let Some((revision, space)) = st.decks.craft(key) else {
             continue;
         };
@@ -110,7 +114,51 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
             blocks,
         });
     }
+    frame.space_falls = collect_space_falls(st, &visible_hosts);
     Ok(frame)
+}
+
+fn visible_ring_hosts(st: &AuthorityState, ticket: &[u8; 32], feet: [f64; 3]) -> BTreeSet<u32> {
+    let allowed = |at: [Coord; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
+    let block = |at: [f64; 3]| at.map(|v| v.floor() as Coord);
+    st.decks
+        .rings()
+        .filter(|(key, at, ..)| {
+            let near = st.decks.near_rim(*key, feet);
+            allowed(block(*at)) || near.is_some_and(|p| allowed(block(p)))
+        })
+        .map(|(key, ..)| key)
+        .collect()
+}
+
+fn collect_space_falls(st: &AuthorityState, visible_hosts: &BTreeSet<u32>) -> Vec<SpaceFallView> {
+    if visible_hosts.is_empty() {
+        return Vec::new();
+    }
+    st.decks
+        .fall
+        .bodies()
+        .filter(|b| visible_hosts.contains(&b.host.0))
+        .take(wire::MAX_SPACE_FALLS)
+        .map(|b| SpaceFallView {
+            id: b.id,
+            host: b.host.0,
+            pos: b.pos,
+            vel: b.vel,
+            cells: b
+                .cells
+                .iter()
+                .map(|c| {
+                    let name = st
+                        .block_names
+                        .get(c.block.0 as usize)
+                        .cloned()
+                        .unwrap_or_default();
+                    (c.offset, name)
+                })
+                .collect(),
+        })
+        .collect()
 }
 
 impl AuthorityService {

@@ -1,0 +1,82 @@
+name: 主干编译
+# 合并前暂时不做本机预检，改由这里每十分钟把主干最新提交整体编一遍；编过的提交不重编。
+# 用定时而不是每次合入触发：连着合入时排队任务会被顶掉记成取消，提交上显示红叉。
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  compile:
+    name: 主干编译
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: [root, client, network]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 200
+      - name: 这个提交编过没有
+        id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          good=$(gh api "repos/$REPO/actions/workflows/main-check.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' || true)
+          echo "good=$good" >> "$GITHUB_OUTPUT"
+          if [ "$good" = "$(git rev-parse HEAD)" ]; then echo "done=1" >> "$GITHUB_OUTPUT"; fi
+      - name: 准备工具链与开发包
+        if: ${{ steps.seen.outputs.done != '1' }}
+        env:
+          WORKSPACE: ${{ matrix.workspace }}
+        run: |
+          bash tools/ci/rust.sh "$WORKSPACE" >> "$GITHUB_ENV"
+          if ! pkg-config --exists alsa libudev; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+          fi
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ steps.seen.outputs.done != '1' }}
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/debug
+            client/target/debug
+            network/target/debug
+          key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-lint-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
+          restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-lint-
+      - name: 编译
+        if: ${{ steps.seen.outputs.done != '1' }}
+        env:
+          WORKSPACE: ${{ matrix.workspace }}
+          GOOD: ${{ steps.seen.outputs.good }}
+        run: python3 -B tools/ci/main_check.py "$WORKSPACE" --good "$GOOD" --report report.txt
+      - name: 在引起问题的 PR 上留言
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          [ -f report.txt ] || exit 0
+          echo "::error::$(cat report.txt)"
+          number=$(grep -oE '\(#[0-9]+\)' report.txt | tail -1 | tr -dc '0-9')
+          [ -n "$number" ] || exit 0
+          seen=$(gh api "repos/$REPO/issues/$number/comments?per_page=100" --jq '.[].body')
+          if grep -qF "$(cat report.txt)" <<< "$seen"; then exit 0; fi
+          gh api -X POST "repos/$REPO/issues/$number/comments" -f body="$(cat report.txt) $(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .html_url)" >/dev/null

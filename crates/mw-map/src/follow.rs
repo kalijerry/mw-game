@@ -60,7 +60,7 @@ impl FollowMap {
         let mut painter = Painter::new(cache);
         for &(x, z) in changed {
             for (x, z) in [(x, z), (x + 1, z + 1)] {
-                let (px, py) = (x as i64 - origin.0 as i64, z as i64 - origin.1 as i64);
+                let (px, py) = (x - origin.0, z - origin.1);
                 let inside = (0..self.image.width as i64).contains(&px)
                     && (0..self.image.height as i64).contains(&py);
                 if !inside {
@@ -95,8 +95,8 @@ impl FollowMap {
     fn slide(&mut self, cache: &MapCache, old: Option<(Coord, Coord)>, new: (Coord, Coord)) {
         let (w, h) = (self.image.width as usize, self.image.height as usize);
         let kept = old.and_then(|old| {
-            let x = overlap(new.0 as i64 - old.0 as i64, w)?;
-            let y = overlap(new.1 as i64 - old.1 as i64, h)?;
+            let x = overlap(new.0 - old.0, w)?;
+            let y = overlap(new.1 - old.1, h)?;
             Some((x, y))
         });
         let mut painter = Painter::new(cache);

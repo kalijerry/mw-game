@@ -103,7 +103,7 @@ fn wall_clear(cells: &Cells<'_>, feet_mm: [Coord; 3], half_width_mm: i32) -> boo
         return true;
     }
     let hw = coord(half_width_mm);
-    let feet = i64::from(feet_mm[1]);
+    let feet = feet_mm[1];
     let y0 = feet_mm[1].div_euclid(1_000);
     let x0 = (feet_mm[0] - hw).div_euclid(1_000);
     let x1 = (feet_mm[0] + hw - 1).div_euclid(1_000);
@@ -117,7 +117,7 @@ fn wall_clear(cells: &Cells<'_>, feet_mm: [Coord; 3], half_width_mm: i32) -> boo
             if low.liquid || !open(cells, [x, y0 + 1, z]) {
                 return false;
             }
-            let low_blocks = low.solid && i64::from(y0) * 1_000 + i64::from(low.top_mm) > feet;
+            let low_blocks = low.solid && y0 * 1_000 + i64::from(low.top_mm) > feet;
             if low_blocks && !open(cells, [x, y0 + 2, z]) {
                 return false;
             }
@@ -137,8 +137,8 @@ fn try_step(
     let [dx, dz] = heading.dir();
     let at = |reach: i64| {
         [
-            i64::from(feet_mm[0]) + dx * reach / 1_000,
-            i64::from(feet_mm[2]) + dz * reach / 1_000,
+            feet_mm[0] + dx * reach / 1_000,
+            feet_mm[2] + dz * reach / 1_000,
         ]
         .map(|v| v as Coord)
     };

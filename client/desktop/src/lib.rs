@@ -15,6 +15,7 @@ mod debug_marks;
 mod diag;
 mod extensions;
 mod far_view;
+#[cfg(feature = "factory")]
 mod frame_bench;
 mod gameui;
 mod global_light;
@@ -100,6 +101,8 @@ fn run() -> Result<(), String> {
         Tier::Top
     } else if has("--high") {
         Tier::High
+    } else if has("--medium") {
+        Tier::Medium
     } else if has("--low") {
         Tier::Low
     } else {
@@ -129,7 +132,10 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--frame-bench") {
         let dir = args.get(i + 1).ok_or("--frame-bench 需要输出目录")?;
+        #[cfg(feature = "factory")]
         return frame_bench::run(Path::new(dir), has("--compat"), tier);
+        #[cfg(not(feature = "factory"))]
+        return Err(format!("--frame-bench 需要带工厂内容的构建：{dir:?}"));
     }
     if let Some(i) = args.iter().position(|v| v == "--audit") {
         let dir = args.get(i + 1).ok_or("--audit 需要输出目录")?;

@@ -149,11 +149,7 @@ pub(super) fn answer(
         return Ok(Default::default());
     };
     let near = |c: [Coord; 3]| (0..3).all(|i| (c[i] - center[i]).abs() <= coord(RADIUS));
-    let dist = |c: [Coord; 3]| {
-        (0..3)
-            .map(|i| i64::from(c[i] - center[i]).pow(2))
-            .sum::<i64>()
-    };
+    let dist = |c: [Coord; 3]| (0..3).map(|i| (c[i] - center[i]).pow(2)).sum::<i64>();
     let mut marks: Vec<CargoMark> = host
         .pipe_cargo()
         .into_iter()

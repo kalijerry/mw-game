@@ -3,7 +3,7 @@ use super::*;
 use crate::authority::TerrainModule;
 use crate::dimension::DimScope;
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_world::{coord, BlockId, Chunk, ChunkPos, Coord, LocalPos, NameTable, CHUNK_SIZE, WIDE};
+use mw_world::{coord, BlockId, Chunk, ChunkPos, Coord, LocalPos, NameTable, CHUNK_SIZE};
 use std::sync::Arc;
 
 // 同一套场景分别放在原点和正负两头的远处，对区块原点取相对坐标后结果要一样。
@@ -16,9 +16,9 @@ mod rig;
 const TICKET: [u8; 32] = [37; 32];
 const ME: PlayerId = PlayerId(1);
 
-/// 区块坐标：原点和两头的远处。32 位时格子坐标到不了一千亿。
+/// 区块坐标：原点和两头的远处。
 fn places() -> [Coord; 3] {
-    let blocks = if WIDE { 99_900_000_000_i64 } else { 2_000_000 };
+    let blocks = 99_900_000_000_i64;
     let far = (blocks / i64::from(CHUNK_SIZE)) as Coord;
     [coord(0), far, -far]
 }

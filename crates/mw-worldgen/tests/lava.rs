@@ -17,7 +17,7 @@ fn lava_fills_only_deep_cave_air() {
             let c = g.generate(pos);
             for (l, b) in c.iter() {
                 if b == g.palette.lava.source {
-                    let y = i64::from(pos.y) * 16 + i64::from(l.y);
+                    let y = pos.y * 16 + i64::from(l.y);
                     assert!((1..=mw_worldgen::lava::LAKE_TOP).contains(&y), "y={y}");
                     total += 1;
                 }

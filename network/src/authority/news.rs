@@ -11,7 +11,7 @@ use super::service::AuthorityService;
 use super::state::AuthorityState;
 use anyhow::{anyhow, Context, Result};
 use mw_session::{digest, PlayerId};
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use mw_worldgen::dimension::DimensionId;
 use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
@@ -171,7 +171,7 @@ fn changed_chunks(
     };
     let center = super::presence::chunk_of(feet);
     let [h, v] = st.grants.view_radius().map(|r| i64::from(r) + 1);
-    let near = |a, b, r| (i64::from(a) - i64::from(b)).abs() <= r;
+    let near = |a: Coord, b: Coord, r| (a - b).abs() <= r;
     let first = st.news.log.partition_point(|(seq, _)| *seq < from);
     let mut found = BTreeMap::new();
     for (seq, change) in st.news.log.range(first..) {

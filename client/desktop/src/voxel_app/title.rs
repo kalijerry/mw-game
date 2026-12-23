@@ -55,7 +55,7 @@ impl TitleScene {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
-        let worlds = storage::world_entries();
+        let worlds = storage::world_entries(super::hosting::wanted(settings.local_host));
         shell.window.set_cursor_visible(true);
         let _ = shell
             .window
@@ -209,9 +209,7 @@ impl TitleScene {
                         }
                         TitleAction::SettingsDone(s) => {
                             self.sync_sfx_settings(&s);
-                            if let Some(n) = storage::save_settings(&s).unwrap_or_else(Some) {
-                                self.notice = Some(n);
-                            }
+                            self.save_title_settings();
                         }
                         TitleAction::SettingsChanged(s) => {
                             storage::sync_locale(&s.locale);
