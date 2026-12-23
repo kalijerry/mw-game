@@ -113,6 +113,9 @@ fn server_ports_move_cargo_and_take_commands() {
         other => panic!("{other:?}"),
     };
     assert_eq!(port(&mut host), Default::default());
+    let idle = tank(&mut host, TARGET);
+    step(&mut host, &mut chests, 4);
+    assert_eq!(idle.read().unwrap().contents(), None, "没指定就不送");
     let next = VaultOp::Gear(GearOp::PortFluid);
     assert_eq!(VaultOp::decode(&next.encode()).unwrap(), next);
     assert!(host.vault_apply(OUT, &next));
@@ -123,6 +126,9 @@ fn server_ports_move_cargo_and_take_commands() {
     let target = tank(&mut host, TARGET);
     step(&mut host, &mut chests, 4);
     assert_eq!(target.read().unwrap().contents(), Some((fluid, 2_000)));
+    // 网络里没有液体了，再换一次就是不送。
+    assert!(host.vault_apply(OUT, &next));
+    assert!(port(&mut host).0.is_empty());
     // 拿着木板点导出口：指定它，下一拍往箱子里送。
     let pick = VaultOp::Gear(GearOp::PortItem {
         item: "plank".into(),

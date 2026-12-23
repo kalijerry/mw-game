@@ -121,8 +121,8 @@
 - 拉杆、三格线、灯：拉下后灯在下一次取样时亮；拆掉中间一格，灯灭。
 - 反相元件输出接回自己的正面：每步翻转一次，每秒 20 次；灯显示“忙”。
 - 同一电路在单机规则与服务端各推进 200 步，逐格相同（`circuit_tests`）。
-- 锁存置位后存档、重开，灯仍亮（`client/play/tests/circuit.rs`）。
-- 自振电路开关粉碎机：有玩家的维度、停放的维度、不同帧长，机器状态逐项相同（`client/play/tests/circuit_machines.rs`）；服务端崩溃重放后也相同（`factory/link_tests.rs`）。
+- 锁存置位后存档、重开，灯仍亮（`client/glue/tests/hosted/circuit_play.rs`）。
+- 自振电路开关粉碎机：主维度和停放的维度，机器状态逐项相同（`network/src/authority/factory/parked_dim_tests.rs`）；不同步长结果相同（`crates/mw-factory-host/tests/circuit_links.rs`）；服务端崩溃重放后也相同（`factory/link_tests.rs`）。
 - 箱子半满，顶面信号件送出 7，底面的线读到 0（`crates/mw-factory-host/tests/circuit_links.rs`）。
 
 ## 芯片

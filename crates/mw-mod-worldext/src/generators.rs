@@ -154,6 +154,12 @@ impl Generators {
         }
     }
 
+    /// 显式 `v2` 矿脉耦合入口（挂载 `veins-v2` 含断层/矿囊/热液烟囱耦合），默认 `v1` 不变。
+    pub fn region_v2_veins(&self, seed: i64, name: &str) -> Option<WorldGen> {
+        let palette = self.regions.get(name)?.palette.clone();
+        crate::late::build_region_v2_veins(seed, name, palette, &self.blocks)
+    }
+
     /// 宿主读档后先传入已有区块，保留所有玩家修改。只有空缺的坐标才会生成。
     pub fn load_or_generate(
         &self,
