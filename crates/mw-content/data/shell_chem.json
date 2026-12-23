@@ -3005,6 +3005,200 @@
    "energy": 1600
   },
   {
+   "key": "cast_rotor_drive_t2",
+   "station": "caster_t2",
+   "items": [
+    [
+     "drive_t1",
+     1
+    ],
+    [
+     "gear_iron",
+     1
+    ],
+    [
+     "iron_rod",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_copper",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t2",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 400
+  },
+  {
+   "key": "quench_drive_t3",
+   "station": "caster_t2",
+   "items": [
+    [
+     "drive_t2",
+     1
+    ],
+    [
+     "gear_brass",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t3",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 400
+  },
+  {
+   "key": "die_cast_drive_t4",
+   "station": "caster_t2",
+   "items": [
+    [
+     "drive_t3",
+     1
+    ],
+    [
+     "gear_aluminum",
+     2
+    ],
+    [
+     "wire",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_aluminum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t4",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 400
+  },
+  {
+   "key": "polish_drive_t5",
+   "station": "electrolyzer_t3",
+   "items": [
+    [
+     "drive_t4",
+     1
+    ],
+    [
+     "gear_titanium",
+     2
+    ],
+    [
+     "rod_titanium",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t5",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "braze_drive_t6",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "drive_t5",
+     1
+    ],
+    [
+     "gear_tungsten",
+     2
+    ],
+    [
+     "rod_tungsten",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_brass",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t6",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "plate_drive_t7",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "drive_t6",
+     1
+    ],
+    [
+     "gear_platinum",
+     2
+    ],
+    [
+     "rod_platinum",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "drive_t7",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
    "key": "cast_casing_t2",
    "station": "caster_t2",
    "items": [

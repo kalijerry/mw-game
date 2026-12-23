@@ -1,4 +1,4 @@
-//! 二到七档控制板各走自己的湿法或熔融工序，都以低一档控制板作底板。
+//! 二到七档组件各走自己的工序，都以低一档同类组件作底坯。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -32,20 +32,20 @@ fn powered(device: &str, tier: u8) -> (Workshop, BlockPos) {
     (shop, BlockPos::new(2, 1, 1))
 }
 
-/// 放好底板、配料和液体，选中做 `tier` 档控制板的配方，推进后应出一块。
-fn make(tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str, u32)) {
+/// 放好底坯、配料和液体，选中做 `tier` 档 `part` 的配方，推进后应出一件。
+fn make(part: &str, tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str, u32)) {
     let power = if device.ends_with("t2") { 2 } else { 3 };
     let (mut shop, spot) = powered(device, power);
     let id = |k: &str| shop.items().id(k).unwrap().0;
-    let base = id(&format!("control_board_t{}", tier - 1));
-    let out = id(&format!("control_board_t{tier}"));
+    let base = id(&format!("{part}_t{}", tier - 1));
+    let out = id(&format!("{part}_t{tier}"));
     let parts: Vec<_> = parts.iter().map(|&(k, n)| (id(k), n)).collect();
     let liquid = shop.fluid_id(fluid.0).unwrap();
     let want = shop
         .recipes_at(spot)
         .into_iter()
         .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
-        .unwrap_or_else(|| panic!("{device} 没有 {tier} 档控制板配方"))
+        .unwrap_or_else(|| panic!("{device} 没有 {tier} 档 {part} 配方"))
         .id;
     shop.set_recipe_choice(spot, Some(want)).unwrap();
     shop.with_machine(spot, |m| {
@@ -62,7 +62,7 @@ fn make(tier: u8, device: &str, parts: &[(&str, u32)], fluid: (&str, u32)) {
     .unwrap();
     shop.advance(60_000).unwrap();
     let made = shop.read_machine(spot, |m| m.output.count(out));
-    assert_eq!(made, Some(1), "{tier} 档");
+    assert_eq!(made, Some(1), "{part} {tier} 档");
 }
 
 #[test]
@@ -71,29 +71,83 @@ fn each_board_tier_has_its_own_process() {
     let cell = "base:electrolyzer_t3";
     let foundry = "base:foundry_controller_t3";
     make(
+        "control_board",
         2,
         caster,
         &[("iron_plate", 1), ("wire", 2)],
         ("molten_tin", 100),
     );
-    make(3, cell, &[("plate_brass", 1), ("wire", 4)], ("water", 1000));
     make(
+        "control_board",
+        3,
+        cell,
+        &[("plate_brass", 1), ("wire", 4)],
+        ("water", 1000),
+    );
+    make(
+        "control_board",
         4,
         caster,
         &[("plate_aluminum", 1), ("wire", 4)],
         ("molten_aluminum", 200),
     );
-    make(5, foundry, &[("plate_titanium", 1)], ("molten_nickel", 100));
     make(
+        "control_board",
+        5,
+        foundry,
+        &[("plate_titanium", 1)],
+        ("molten_nickel", 100),
+    );
+    make(
+        "control_board",
         6,
         foundry,
         &[("plate_tungsten", 1), ("powder_tungsten", 2)],
         ("nitrogen", 1000),
     );
     make(
+        "control_board",
         7,
         foundry,
         &[("wire_platinum", 8)],
+        ("molten_platinum", 200),
+    );
+}
+
+#[test]
+fn each_drive_tier_has_its_own_process() {
+    let foundry = "base:foundry_controller_t3";
+    let mut drive =
+        |tier, device, parts: &[(&str, u32)], fluid| make("drive", tier, device, parts, fluid);
+    drive(
+        2,
+        "base:caster_t2",
+        &[("gear_iron", 1), ("iron_rod", 1)],
+        ("molten_copper", 200),
+    );
+    drive(3, "base:caster_t2", &[("gear_brass", 2)], ("water", 1000));
+    drive(
+        4,
+        "base:caster_t2",
+        &[("gear_aluminum", 2), ("wire", 4)],
+        ("molten_aluminum", 200),
+    );
+    drive(
+        5,
+        "base:electrolyzer_t3",
+        &[("gear_titanium", 2), ("rod_titanium", 1)],
+        ("water", 1000),
+    );
+    drive(
+        6,
+        foundry,
+        &[("gear_tungsten", 2), ("rod_tungsten", 1)],
+        ("molten_brass", 200),
+    );
+    drive(
+        7,
+        foundry,
+        &[("gear_platinum", 2), ("rod_platinum", 1)],
         ("molten_platinum", 200),
     );
 }
