@@ -2895,6 +2895,7 @@ dependencies = [
  "mw-mod-drops",
  "mw-net-glue",
  "mw-network",
+ "mw-optrace",
  "mw-play",
  "mw-player",
  "mw-runtime",
@@ -3027,6 +3028,10 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-optrace"
+version = "0.2.0"
 
 [[package]]
 name = "mw-oredist"

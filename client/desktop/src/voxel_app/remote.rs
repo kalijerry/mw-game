@@ -168,6 +168,20 @@ impl Play {
             let cmd = mw_net_glue::edit_cmd(pos, block, click);
             session.send(cmd).map(|key| key.0)
         });
+        mw_net_glue::note_edits(&mut self.game, session);
+    }
+
+    /// 记下攻击键或使用键刚按下，供操作追踪算从按键到发出的时间。
+    pub(super) fn note_press(&self, action: mw_ui::Action) {
+        use mw_net::optrace::Button;
+        let button = match action {
+            mw_ui::Action::Attack => Button::Primary,
+            mw_ui::Action::Use => Button::Secondary,
+            _ => return,
+        };
+        if let Some(session) = &self.net {
+            session.ops().pressed(button);
+        }
     }
 
     pub(super) fn handle_net_action(&mut self, action: NetAction) {

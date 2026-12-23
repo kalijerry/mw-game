@@ -22,7 +22,7 @@ required-features = ["factory"]
 reconstruction = ["dep:mw-lab-reconstruction"]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
-trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
+trace = ["mw-net/trace", "mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
 gamepad = ["dep:gilrs"]
 # 标题菜单的功能试玩场景。场景用到全部玩法包。
 trials = ["factory", "vault", "farm", "husbandry", "combat", "dep:mw-trials"]

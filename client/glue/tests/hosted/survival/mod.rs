@@ -51,6 +51,7 @@ mod misc_submerged;
 mod misc_vacuum;
 mod misc_window_kit;
 mod offhand;
+mod optrace;
 mod relic_clicks_door_chest;
 mod relic_clicks_puzzles;
 mod relic_clicks_sense;
