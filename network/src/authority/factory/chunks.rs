@@ -53,8 +53,35 @@ pub(super) fn load(store: &mut dyn StateStore) -> Result<Option<Vec<ChunkPos>>> 
     }
 }
 
+/// 指定额外维度在存档目录里是否已有区域文件（`r.<slug>.X.Y.Z.<代>.mwr/.mwd`）。
+pub(super) fn has_dim_regions(dir: &std::path::Path, slug: &str) -> bool {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else {
+                return false;
+            };
+            let Some(body) = name
+                .strip_prefix("r.")
+                .and_then(|r| r.strip_suffix(".mwr").or_else(|| r.strip_suffix(".mwd")))
+            else {
+                return false;
+            };
+            let mut parts = body.split('.');
+            parts.next() == Some(slug)
+                && parts.next().is_some()
+                && parts.next().is_some()
+                && parts.next().is_some()
+                && parts.next().is_some()
+                && parts.next().is_none()
+        })
+}
+
 /// 存档里区域文件的坐标：目录里 `r.X.Y.Z[.代].mwr` 的文件。
-pub(super) fn region_files(dir: &std::path::Path) -> Vec<[Coord; 3]> {
+fn region_files(dir: &std::path::Path) -> Vec<[Coord; 3]> {
     let mut out = BTreeSet::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -167,5 +194,19 @@ mod tests {
         }
         assert!(decode(&[bytes.as_slice(), &[0]].concat()).is_err());
         assert!(decode(&[VERSION + 1, 0, 0, 0, 0]).is_err());
+    }
+
+    #[test]
+    fn has_dim_regions_matches_only_target_slug() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("r.0.0.0.1.mwr"), b"").unwrap();
+        std::fs::write(dir.path().join("r.base-far.0.0.0.1.mwr"), b"").unwrap();
+        assert!(!has_dim_regions(dir.path(), "base-pocket"));
+        assert!(has_dim_regions(dir.path(), "base-far"));
+        std::fs::write(dir.path().join("r.base-pocket.-1.2.3.4.mwd"), b"").unwrap();
+        assert!(has_dim_regions(dir.path(), "base-pocket"));
+        // 段数不对或其他后缀不算该维度区域文件。
+        std::fs::write(dir.path().join("r.other.0.0.1.mwr"), b"").unwrap();
+        assert!(!has_dim_regions(dir.path(), "other"));
     }
 }

@@ -25,14 +25,14 @@ impl FactoryHost {
         Self::for_plan_ordered(plan, registry, time, &tables, store)
     }
 
-    /// 判断当前存档命名空间里是否已有工厂状态或旧区域文件（空维度可延迟装配）。
-    pub(in crate::authority) fn has_saved(store: &mut DirStore) -> Result<bool> {
+    /// 判断指定额外维度存档命名空间里是否已有工厂状态或区域文件（空维度可延迟装配）。
+    pub(in crate::authority) fn has_saved(store: &mut DirStore, slug: &str) -> Result<bool> {
         if domain::load_rev(store)? != 0 || clock::load(store)?.is_some() {
             return Ok(true);
         }
         Ok(match chunks::load(store)? {
             Some(list) => !list.is_empty(),
-            None => !chunks::region_files(store.dir()).is_empty(),
+            None => chunks::has_dim_regions(store.dir(), slug),
         })
     }
 

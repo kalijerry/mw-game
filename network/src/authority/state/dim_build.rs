@@ -185,7 +185,7 @@ fn build_slot(
         Some(plan) if plan.contains("machine") => {
             let dim_seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
             let has_saved = store.in_dimension(&slug, |s| {
-                crate::authority::factory::FactoryHost::has_saved(s)
+                crate::authority::factory::FactoryHost::has_saved(s, &slug)
             })?;
             if has_saved {
                 store.in_dimension(&slug, |s| {

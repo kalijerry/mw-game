@@ -27,18 +27,17 @@ impl PartialEq for View {
         {
             return false;
         }
-        match (&self.source, &other.source) {
-            (Some(a), Some(b)) if Weak::ptr_eq(a, b) => return true,
-            _ => {}
+        match (self.tag, other.tag, &self.source, &other.source) {
+            (Some(a), Some(b), _, _) => a == b,
+            (None, None, Some(a), Some(b)) => Weak::ptr_eq(a, b),
+            _ => false,
         }
-        let tag_of = |v: &Self| v.tag.or_else(|| v.source.as_ref()?.upgrade()?.tag().ok());
-        tag_of(self) == tag_of(other)
     }
 }
 
 impl Eq for View {}
 
-/// 检查服务端名称表与本机注册表是否逐位一致（零分配快路径）。
+/// 检查服务端名称表与本机注册表是否逐位一致（零分配快路径；槽位 0 恒为空气）。
 pub(crate) fn is_identity_blocks(names: &NameTable, registry: &dyn BlockRegistry) -> bool {
     let list = names.names();
     if list.len() != registry.len() {

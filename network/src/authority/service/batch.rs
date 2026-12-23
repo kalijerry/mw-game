@@ -91,7 +91,7 @@ impl AuthorityService {
     ) -> Result<Vec<Result<(Transfer, View)>>> {
         let positions: Vec<_> = wanted.iter().map(|&(p, _)| p).collect();
         let loads = self.load_batch(ticket, scope, &positions).await?;
-        let mut last_identity: Option<(*const NameTable, bool)> = None;
+        let mut last_identity: Option<(Arc<NameTable>, bool)> = None;
         let mut out = Vec::with_capacity(wanted.len());
         for (&(pos, base), load) in wanted.iter().zip(loads) {
             let one = (|| {
@@ -102,12 +102,11 @@ impl AuthorityService {
                 if let Some(prev) = base.filter(|v| v.matches_publication(&pub_)) {
                     return Ok((Transfer::Unchanged, prev.clone()));
                 }
-                let names_ptr = Arc::as_ptr(pub_.names());
-                let identity = match last_identity {
-                    Some((ptr, same)) if ptr == names_ptr => same,
+                let identity = match &last_identity {
+                    Some((cached, same)) if Arc::ptr_eq(cached, pub_.names()) => *same,
                     _ => {
                         let same = is_identity_blocks(pub_.names(), blocks);
-                        last_identity = Some((names_ptr, same));
+                        last_identity = Some((Arc::clone(pub_.names()), same));
                         same
                     }
                 };
