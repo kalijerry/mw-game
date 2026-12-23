@@ -36,6 +36,7 @@ pub mod outer;
 pub mod palette;
 mod palette_fluid;
 pub mod portal_carve;
+mod portal_geom;
 pub mod portals;
 pub mod province;
 pub mod rare_ore;

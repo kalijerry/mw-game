@@ -6,91 +6,79 @@
 use crate::access::{ChunkAccess, SIZE};
 use crate::envelope::{column_envelope, ColumnEnvelope};
 use crate::generator::GenCtx;
-use crate::hash::{below, hash2_versioned};
 use crate::lattice::Layer;
 use crate::palette::{BlockId, Palette};
+use crate::portal_geom::{
+    axes, classify, fissure_hit, hits_box, in_rim, reach, unlocks_column, Act, MIN_Y,
+    PORTAL_VERSION, QUERY_PAD, SALT_FLOOR_DROP,
+};
 use crate::portals::{PortalKind, PortalSource, PortalSpec};
 use crate::surface_ctx::{ExclusionMask, StageV2, SurfaceCtx};
 use crate::terrain::SEA_LEVEL;
 
-const PORTAL_VERSION: u32 = 2;
 /// 3D 壁面粗糙度噪声盐值（间距 8，振幅 100）。
 pub const SALT_PORTAL_WALL_ROUGH: u32 = 0xF20;
 /// 喉道底高抖动散列盐值。
-pub const SALT_PORTAL_FLOOR_DROP: u32 = 0xF21;
+pub const SALT_PORTAL_FLOOR_DROP: u32 = SALT_FLOOR_DROP;
+
 const ROOF_MARGIN: i64 = 4;
-const CLIFF_CAP: i64 = 6;
-const RIM_PAD: i64 = 3;
-const MIN_Y: i64 = 2;
 
-fn h2(seed: i64, x: i64, z: i64) -> u64 {
-    hash2_versioned(PORTAL_VERSION, seed, SALT_PORTAL_FLOOR_DROP, x, z)
+fn keep(ex: &dyn ExclusionMask, seed: i64, p: &PortalSpec, box4: (i64, i64, i64, i64)) -> bool {
+    hits_box(seed, p, box4.0, box4.1, box4.2, box4.3)
+        && !ex.excludes_surface(p.anchor.0, p.anchor.2, reach(seed, p))
 }
-fn fhalf(seed: i64, p: &PortalSpec) -> i64 {
-    (16 + below(h2(seed, p.anchor.0 ^ 0x5A5A, p.anchor.2 ^ 0xA5A5), 21) as i64) / 2
-}
-fn fhit(seed: i64, p: &PortalSpec, al: i64, ac: i64, pad: i64) -> bool {
-    let hw = (i64::from(p.radius).clamp(3, 6) / 2).max(1);
-    let bend = al.div_euclid(4).rem_euclid(2) * 2 - 1;
-    al.abs() <= fhalf(seed, p) + pad && (ac - bend).abs() <= hw + pad
-}
-fn axes(p: &PortalSpec, x: i64, z: i64) -> (i64, i64, i64, i64) {
-    let (dx, dz, ux, uz) = (
-        x - p.anchor.0,
-        z - p.anchor.2,
-        i64::from(p.dir_q8.0),
-        i64::from(p.dir_q8.1),
+
+fn query_unexcluded(
+    src: &dyn PortalSource,
+    ex: &dyn ExclusionMask,
+    gen: &GenCtx,
+    x0: i64,
+    z0: i64,
+    x1: i64,
+    z1: i64,
+) -> Vec<PortalSpec> {
+    let mut out = src.portals_in(
+        gen,
+        x0 - QUERY_PAD,
+        z0 - QUERY_PAD,
+        x1 + QUERY_PAD,
+        z1 + QUERY_PAD,
     );
-    (
-        dx,
-        dz,
-        (dx * ux + dz * uz) / 256,
-        (dx * -uz + dz * ux) / 256,
-    )
-}
-fn unex(ex: &dyn ExclusionMask, seed: i64, p: &PortalSpec) -> bool {
-    let r = i64::from(p.radius);
-    let extra = match p.kind {
-        PortalKind::ThermalFissure => fhalf(seed, p).max(r),
-        PortalKind::CliffMouth => 12 + r,
-        PortalKind::SeaCave => r + 4,
-        _ => r,
-    };
-    !ex.excludes_surface(p.anchor.0, p.anchor.2, extra + RIM_PAD)
+    out.retain(|p| keep(ex, gen.seed, p, (x0, z0, x1, z1)));
+    out
 }
 
-/// 包装 [`PortalSource`]，屏蔽与 [`ExclusionMask`] 相交的入口。
+/// 包装 [`PortalSource`]，屏蔽与 [`ExclusionMask`] 相交的入口并按真实足迹放行跨区块查询。
 pub struct MaskedPortals<'a> {
     inner: &'a dyn PortalSource,
     ex: &'a dyn ExclusionMask,
 }
+
 impl<'a> MaskedPortals<'a> {
     /// 构造带地表避让过滤的入口来源包装器。
     pub fn new(inner: &'a dyn PortalSource, ex: &'a dyn ExclusionMask) -> Self {
         Self { inner, ex }
     }
 }
+
 impl PortalSource for MaskedPortals<'_> {
     fn portals_in(&self, ctx: &GenCtx, x0: i64, z0: i64, x1: i64, z1: i64) -> Vec<PortalSpec> {
-        let mut out = self.inner.portals_in(ctx, x0, z0, x1, z1);
-        out.retain(|p| unex(self.ex, ctx.seed, p));
-        out
+        query_unexcluded(self.inner, self.ex, ctx, x0, z0, x1, z1)
     }
+
     fn roof_unlock_y(&self, ctx: &GenCtx, x: i64, z: i64) -> Option<i64> {
         if self.ex.excludes_surface(x, z, 0) {
             return None;
         }
         self.portals_in(ctx, x, z, x, z)
             .into_iter()
-            .filter(|s| {
-                (x - s.anchor.0).pow(2) + (z - s.anchor.2).pow(2) <= i64::from(s.radius).pow(2)
-            })
+            .filter(|s| unlocks_column(ctx.seed, s, x, z))
             .map(|s| s.throat_bottom)
             .min()
     }
 }
 
-/// 枚举与水平包围盒及其口缘环相交、且不被 [`ExclusionMask`] 覆盖的入口。
+/// 枚举与水平包围盒及其真实足迹/口缘环相交、且不被 [`ExclusionMask`] 覆盖的入口。
 pub fn portals_in_unexcluded(
     ctx: &SurfaceCtx,
     x0: i64,
@@ -98,96 +86,7 @@ pub fn portals_in_unexcluded(
     x1: i64,
     z1: i64,
 ) -> Vec<PortalSpec> {
-    let mut out = ctx.portals.portals_in(
-        ctx.gen,
-        x0 - RIM_PAD,
-        z0 - RIM_PAD,
-        x1 + RIM_PAD,
-        z1 + RIM_PAD,
-    );
-    out.retain(|p| unex(ctx.exclusions, ctx.gen.seed, p));
-    out
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Act {
-    None,
-    Air,
-    Water,
-    Seal,
-    Vent,
-}
-fn in_rim(seed: i64, p: &PortalSpec, x: i64, z: i64) -> bool {
-    let (dx, dz, al, ac) = axes(p, x, z);
-    let r = i64::from(p.radius);
-    match p.kind {
-        PortalKind::ThermalFissure => fhit(seed, p, al, ac, RIM_PAD),
-        PortalKind::CliffMouth => {
-            (-RIM_PAD..=12 + r + RIM_PAD).contains(&al) && ac.abs() <= r + RIM_PAD
-        }
-        PortalKind::SeaCave => dx * dx + dz * dz <= (r + 4 + RIM_PAD).pow(2),
-        _ => dx * dx + dz * dz <= (r + RIM_PAD).pow(2),
-    }
-}
-fn in_stream(p: &PortalSpec, dx: i64, dz: i64, y: i64, top: i64, d: i64) -> bool {
-    let sh = (top - y).clamp(0, d);
-    let (sx, sz) = (
-        dx - sh * i64::from(p.dir_q8.0) / 256,
-        dz - sh * i64::from(p.dir_q8.1) / 256,
-    );
-    sx * sx + sz * sz <= i64::from(p.radius).pow(2)
-}
-
-fn classify(seed: i64, p: &PortalSpec, x: i64, y: i64, z: i64, surf: i64, n: i64) -> Act {
-    let (dx, dz, al, ac) = axes(p, x, z);
-    let r = i64::from(p.radius);
-    let (top, bot) = (p.throat_top.min(surf), p.throat_bottom.max(MIN_Y));
-    let d = (top - bot).max(1);
-    let fy = bot + below(h2(seed, x ^ p.anchor.0, z ^ p.anchor.2), 3) as i64;
-    let wet = |w: bool| if w { Act::Water } else { Act::Air };
-    match p.kind {
-        PortalKind::Sinkhole => {
-            let rb = (r * 2 / 3).max(1);
-            let eff = (rb + (r - rb) * (y - bot).clamp(0, d) / d + n).clamp(1, r);
-            ((bot..=surf).contains(&y) && dx * dx + dz * dz <= eff * eff).then_some(Act::Air)
-        }
-        PortalKind::SinkingStream if y == fy - 1 && in_stream(p, dx, dz, fy, top, d) => {
-            Some(Act::Seal)
-        }
-        PortalKind::SinkingStream
-            if (fy..=surf).contains(&y) && in_stream(p, dx, dz, y, top, d) =>
-        {
-            Some(wet(y == fy && p.has_water))
-        }
-        PortalKind::ResurgenceSpring if ac.abs() <= r && (-r..=r).contains(&al) => {
-            let lo = (SEA_LEVEL - 4).max(MIN_Y);
-            let hi = (lo + r + 2).min(top.max(SEA_LEVEL + 2));
-            (y == lo - 1).then_some(Act::Seal).or_else(|| {
-                (lo..=hi)
-                    .contains(&y)
-                    .then(|| wet(p.has_water && y <= SEA_LEVEL.min(top - 1)))
-            })
-        }
-        PortalKind::CliffMouth if (-r..=12 + r).contains(&al) => {
-            let cap = if al > r { surf - CLIFF_CAP } else { surf };
-            let dy = y - (bot + r).min(surf - CLIFF_CAP).max(bot);
-            ((bot..=cap).contains(&y) && ac * ac + dy * dy <= (r + n).clamp(1, r).pow(2))
-                .then_some(Act::Air)
-        }
-        PortalKind::SeaCave if ac.abs() <= r && al.abs() <= r + 4 => {
-            let sb = p.throat_bottom.clamp(MIN_Y, SEA_LEVEL - 2);
-            (sb..=(SEA_LEVEL + r + 2).max(sb + 4))
-                .contains(&y)
-                .then(|| wet(y <= SEA_LEVEL))
-        }
-        PortalKind::ThermalFissure if fhit(seed, p, al, ac, 0) => {
-            (x == p.anchor.0 && z == p.anchor.2 && y == fy)
-                .then_some(Act::Vent)
-                .or_else(|| (fy..=surf).contains(&y).then_some(Act::Air))
-        }
-        _ => None,
-    }
-    .unwrap_or(Act::None)
+    query_unexcluded(ctx.portals, ctx.exclusions, ctx.gen, x0, z0, x1, z1)
 }
 
 /// 将未避让入口对单列远景包络的影响写入 `env`。
@@ -206,12 +105,14 @@ pub fn apply_portal_envelope(ctx: &SurfaceCtx, x: i64, z: i64, env: &mut ColumnE
         let in_r = dx * dx + dz * dz <= r * r;
         match p.kind {
             PortalKind::Sinkhole if p.drops_far_height && p.radius >= 8 && in_r => {
-                hint(&mut env.carve_hint, p.throat_bottom + 8)
+                hint(&mut env.carve_hint, p.throat_bottom + 8);
             }
             PortalKind::ThermalFissure
-                if p.drops_far_height && p.radius >= 5 && fhit(ctx.gen.seed, &p, al, ac, 1) =>
+                if p.drops_far_height
+                    && p.radius >= 5
+                    && fissure_hit(ctx.gen.seed, &p, al, ac, 1) =>
             {
-                hint(&mut env.carve_hint, p.throat_bottom + 6)
+                hint(&mut env.carve_hint, p.throat_bottom + 6);
             }
             PortalKind::SeaCave if in_r => {
                 let ab = (SEA_LEVEL + r + 3).max(p.throat_bottom.clamp(MIN_Y, SEA_LEVEL - 2) + 5);
@@ -240,6 +141,19 @@ fn harden(pal: &Palette, id: BlockId) -> Option<BlockId> {
     }
 }
 
+fn column_unlock(ctx: &SurfaceCtx, portals: &[PortalSpec], x: i64, z: i64) -> Option<i64> {
+    let base = ctx.portals.roof_unlock_y(ctx.gen, x, z);
+    let fissure = portals
+        .iter()
+        .filter(|p| p.kind == PortalKind::ThermalFissure && unlocks_column(ctx.gen.seed, p, x, z))
+        .map(|p| p.throat_bottom)
+        .min();
+    match (base, fissure) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
+}
+
 /// 地表-地下六类耦合入口的门控雕刻阶段。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PortalCarveStage;
@@ -248,6 +162,7 @@ impl StageV2 for PortalCarveStage {
     fn name(&self) -> &'static str {
         "portal_carve"
     }
+
     fn apply_v2(&self, ctx: &SurfaceCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let ps = portals_in_unexcluded(ctx, ox, oz, ox + SIZE - 1, oz + SIZE - 1);
@@ -264,7 +179,7 @@ impl StageV2 for PortalCarveStage {
                 }
                 let surf = ctx.gen.height.surface(seed, x, z);
                 let (y0, y1) = (oy.max(MIN_Y), surf.min(oy + SIZE - 1));
-                let unlock = ctx.portals.roof_unlock_y(ctx.gen, x, z);
+                let unlock = column_unlock(ctx, &ps, x, z);
                 let min_y = unlock.unwrap_or(MIN_Y).max(MIN_Y);
                 let max_y = unlock.map_or((surf - ROOF_MARGIN).min(y1), |_| y1);
                 let col = rough.column(x, z);
