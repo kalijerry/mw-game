@@ -106,6 +106,14 @@ impl SpaceHost {
         })
     }
 
+    /// 大环上一格有多亮；网格还没建好时不知道。
+    pub(super) fn cell_light(&self, key: SpaceKey, at: BlockPos) -> Option<Light> {
+        let Progress::Ready(mesher) = &self.looks.0.get(&key)?.progress else {
+            return None;
+        };
+        Some(mesher.light(self.spaces.get(key)?.normalize(at)))
+    }
+
     /// 各座大环这一帧的样子。`slot` 把贴图编号换成驻留槽位。
     pub(super) fn paint_rings(&mut self, slot: &dyn Fn(u32) -> u16, out: &mut SpaceDraws) {
         let Some(registry) = self.registry.clone() else {
