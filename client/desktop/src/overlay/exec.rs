@@ -7,7 +7,6 @@ mod waypoints;
 
 use super::Overlay;
 use crate::{gameui::GameUi, survival::Mode};
-use mw_chat::spec::allowed_specs;
 use mw_chat::{Command, GameMode, Kind, Submitted};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
@@ -53,21 +52,7 @@ impl Overlay {
             return self.fail(tr_args("desk.exec.need_cheats", &[("cmd", cmd.name())]));
         }
         match cmd {
-            Command::Help(None) => {
-                let names: Vec<String> = allowed_specs(allowed)
-                    .map(|s| format!("/{}", s.name))
-                    .collect();
-                self.ok(tr_args(
-                    "desk.exec.help_list",
-                    &[("names", &names.join(" "))],
-                ));
-            }
-            Command::Help(Some(name)) => {
-                match mw_chat::spec::find(&name).filter(|s| allowed || !s.privileged) {
-                    Some(s) => self.ok(format!("{}\n{}", s.usage_text(), s.help_text())),
-                    None => self.fail(tr_args("desk.exec.help_unknown", &[("name", &name)])),
-                }
-            }
+            Command::Help(name) => self.help(name.as_deref(), allowed),
             Command::Gamemode(m) => {
                 let mode = if m == GameMode::Creative {
                     Mode::Creative

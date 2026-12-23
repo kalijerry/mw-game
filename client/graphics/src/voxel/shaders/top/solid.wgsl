@@ -111,7 +111,7 @@ fn solid_layers(i: Solid) -> Layers {
     let shrink = (1. - smoothstep(RELIEF_NEAR, RELIEF_FAR, away)) * select(1. - smoothstep(0.7, 1.7, drawn), 1., smooth_bumps);
     // 缩小的掉落物和模型只用法线：凹凸的深浅按整格大小的贴图算。
     let whole = abs(dot(f.u, f.u) - 1.) < 0.1 && abs(dot(f.v, f.v) - 1.) < 0.1;
-    if shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
+    if BUMPS > 0 && shrink > 0. && whole && !sways && !slant && mapped(i.tile) && on(FX_RELIEF) {
         let b = bumped(uv, to_tile(f, to), to_tile(f, g.sun.xyz), i.tile, shrink, wide, smooth_bumps);
         let hit = b.hit;
         sun = b.sun;

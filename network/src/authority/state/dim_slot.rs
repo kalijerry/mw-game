@@ -11,7 +11,7 @@ use mw_coord::Coord;
 use mw_runtime::World;
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 /// 发布缓存：区块位置到已编码场景。
@@ -20,7 +20,8 @@ pub(crate) type Pubs = Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>;
 /// 一个维度独有的模拟状态。
 pub(in crate::authority) struct DimSlot {
     pub(super) world: World,
-    pub(super) resident: VecDeque<ChunkPos>,
+    pub(super) resident: BTreeSet<ChunkPos>,
+    pub(super) evictable: super::evict::Evictable,
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
     pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
@@ -83,7 +84,8 @@ impl DimSlot {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
             world,
-            resident: VecDeque::new(),
+            resident: BTreeSet::new(),
+            evictable: Default::default(),
             last_in_window: BTreeMap::new(),
             force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
@@ -116,6 +118,7 @@ impl AuthorityState {
         use std::mem::swap;
         swap(&mut self.world, &mut slot.world);
         swap(&mut self.resident, &mut slot.resident);
+        swap(&mut self.evictable, &mut slot.evictable);
         swap(&mut self.last_in_window, &mut slot.last_in_window);
         swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);

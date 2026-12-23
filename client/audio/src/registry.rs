@@ -238,8 +238,8 @@ fn pick_from_table<'a>(table: &'a SoundTable, id: &str, counter: usize) -> Optio
 /// 当声源位置、听者位置或最大听距任一缺失时返回 `1.0`（不衰减）；
 /// 若坐标非有限、最大听距非正或距离不小于最大听距，返回 `0.0`。
 pub fn attenuation(
-    source: Option<[f32; 3]>,
-    listener: Option<[f32; 3]>,
+    source: Option<[f64; 3]>,
+    listener: Option<[f64; 3]>,
     max_distance: Option<f32>,
 ) -> f32 {
     let (Some(src), Some(lis), Some(max_dist)) = (source, listener, max_distance) else {
@@ -251,7 +251,7 @@ pub fn attenuation(
     let dx = src[0] - lis[0];
     let dy = src[1] - lis[1];
     let dz = src[2] - lis[2];
-    let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+    let dist = (dx * dx + dy * dy + dz * dz).sqrt() as f32;
     if !dist.is_finite() || dist >= max_dist {
         0.0
     } else {

@@ -1,6 +1,6 @@
 //! “巨型建筑”类的试玩场景。
 
-use crate::{scenes, Scene, Trial};
+use crate::{hosted::Hosted, scenes, simple, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -10,7 +10,12 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.),
-        scene: Scene::Flat(scenes::forge),
+        scene: Scene::Hosted(Hosted {
+            build: simple::forge,
+            // 飞在控制器跟前。
+            feet: [0.5, 176., -46.5],
+            sweep: false,
+        }),
     },
     Trial {
         id: "gyro",
@@ -19,7 +24,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.1),
-        scene: Scene::Flat(scenes::gyro),
+        scene: Scene::Hosted(Hosted::standing(simple::gyro, 0, 0)),
     },
     Trial {
         id: "sky_towers",

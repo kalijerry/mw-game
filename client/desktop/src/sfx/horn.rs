@@ -22,8 +22,8 @@ impl HornSound {
     pub fn update(
         &mut self,
         dt: f32,
-        listener: [f32; 3],
-        nearest: impl FnOnce() -> Option<[f32; 3]>,
+        listener: [f64; 3],
+        nearest: impl FnOnce() -> Option<[f64; 3]>,
     ) -> Option<Cue> {
         self.wait -= dt;
         if self.wait > 0.0 {
@@ -43,10 +43,10 @@ impl HornSound {
 mod tests {
     use super::*;
 
-    const EAR: [f32; 3] = [0.0; 3];
+    const EAR: [f64; 3] = [0.0; 3];
 
     /// 以 0.1 秒一帧走 `frames` 帧，返回播放的帧号。
-    fn run(horn: &mut HornSound, frames: u32, at: Option<[f32; 3]>) -> Vec<u32> {
+    fn run(horn: &mut HornSound, frames: u32, at: Option<[f64; 3]>) -> Vec<u32> {
         (0..frames)
             .filter(|_| horn.update(0.1, EAR, || at).is_some())
             .collect()
@@ -66,12 +66,12 @@ mod tests {
 
     #[test]
     fn volume_falls_with_distance_and_far_horns_are_silent() {
-        let volume = |x: f32| {
+        let volume = |x: f64| {
             HornSound::default()
                 .update(0.1, EAR, || Some([x, 0.0, 0.0]))
                 .map(|c| c.volume)
         };
         assert!(volume(2.0).unwrap() > volume(20.0).unwrap());
-        assert_eq!(volume(RADIUS), None);
+        assert_eq!(volume(RADIUS.into()), None);
     }
 }

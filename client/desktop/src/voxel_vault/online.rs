@@ -1,5 +1,6 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod craft;
 mod disk;
 mod order;
 mod pages;
@@ -191,16 +192,25 @@ impl VoxelUi {
         } else if open {
             let f = all();
             let capacity = self.ui.player().inv.len();
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.open_vault(shown(game, &view, &f), capacity);
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
+            let fkeys = super::fluid::remote_fluid_keys(&view);
             self.ui.ui.set_vault_rows(shown(game, &view, f));
+            if let Screen::Vault(s) = &mut self.ui.ui.screen {
+                s.set_fluid_keys(fkeys);
+            }
             self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             *old = view;
             self.update_remote_page(game);
             self.show_remote_order(game);
+            self.preview_remote_craft(game); // 库存变了，“料够不够”也要重算。
         }
     }
 
@@ -265,6 +275,15 @@ impl VoxelUi {
             UiAction::VaultPut { slot } => {
                 let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
                 self.store_online(game, at, *slot as u16, stack, u32::MAX);
+            }
+            UiAction::VaultPattern(_) => self.preview_remote_craft(game),
+            UiAction::VaultCraft { pattern, all } => {
+                let key = |k: Option<u32>| k.map(|k| game.items().get(ItemId(k)).key.clone());
+                let op = VaultOp::Craft {
+                    pattern: Box::new((*pattern).map(key)),
+                    all: *all,
+                };
+                self.online_terminal.ops.push((at, op));
             }
             UiAction::VaultPutCursor { one } => {
                 let held = self.ui.with_survival(|s| s.inv.cursor.0);

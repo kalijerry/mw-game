@@ -68,7 +68,9 @@ fn weak_boat() {
     // 下船：自己看到的船留在原处，别人和服务端的船过一会儿也停在那里。
     let berth = |c: &vehicle_rig::Client| {
         let all = c.game.actor_instances(1.0);
-        all.iter().find(|a| a.id == ship).map(|a| Vec3::from(a.pos))
+        all.iter()
+            .find(|a| a.id == ship)
+            .map(|a| Vec3::from(a.pos.map(|v| v as f32)))
     };
     let end = berth(&s.all[0]).expect("船还在");
     s.all[0].game.dismount();

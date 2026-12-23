@@ -22,7 +22,11 @@ impl Ui {
                 Key::Inventory if self.creative => self.open_creative(data.items),
                 Key::Inventory => self.open_inventory(false),
                 Key::Recipes if self.scope.recipe_panel => self.open_recipes(data),
-                Key::SwapHands => player.swap_hands(),
+                Key::SwapHands => {
+                    // 本机先换，同时记给宿主：服务端照同一条规则换，否则下一份背包又换回来。
+                    player.swap_hands();
+                    crate::slot_ops::record_hands(&mut self.left_ops, player.selected);
+                }
                 Key::Escape => {
                     let mut menu = Menu::with_recipes(
                         self.size,
@@ -34,6 +38,7 @@ impl Ui {
                     menu.set_touch(self.touch);
                     menu.set_scale(self.scale);
                     menu.lab = self.lab.clone();
+                    menu.set_lan(self.lan.clone());
                     self.screen = Screen::Menu(Box::new(menu));
                 }
                 _ => return vec![],

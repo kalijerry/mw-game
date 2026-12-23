@@ -32,9 +32,6 @@ fn reject_text(err: Reject) -> String {
 impl VoxelUi {
     /// 打开指定附魔设施对应的三页签界面，自动切至设施默认页签。
     pub fn open_enchant(&mut self, game: &VoxelGame, pos: BlockPos, station: EnchantStation) {
-        if self.local.online {
-            return;
-        }
         let held = self.ui.player().selected;
         let auto_target = self
             .ui
@@ -168,7 +165,8 @@ impl VoxelUi {
             }),
         };
 
-        if let Some(op) = op {
+        // 联机时交给服务端结算，窗口随背包与历练更新。
+        if let Some(op) = op.filter(|op| !game.send_enchant_op(op)) {
             let res = self.ui.with_survival(|s| game.run_enchant_op(&op, s));
             match res {
                 Ok(outcome) => {

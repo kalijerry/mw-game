@@ -16,6 +16,8 @@ const NEAR_M: f32 = 1.8;
 /// 本帧要发给服务端的命令。字段含义同联机背包命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RemoteCmd {
+    /// 铭刻附魔，规则与结算在服务端。
+    Enchant(mw_actions::enchant::EnchantOp),
     /// 拾取地面掉落堆。
     Pickup {
         /// 掉落编号。
@@ -208,6 +210,8 @@ pub enum RemoteCmd {
 /// 已选格与已问过的掉落。只存在于联机局。
 #[derive(Default)]
 pub(crate) struct Sync {
+    /// 服务端发来的历练与铭刻候选数值。
+    pub(super) ench: super::enchant::RemoteEnchant,
     /// 服务端已知的手持格；`None` 表示还没对过。
     pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,

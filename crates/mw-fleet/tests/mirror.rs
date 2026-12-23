@@ -1,5 +1,6 @@
 //! 联机镜像：照服务端隔一阵给一次的姿态，画面走得平稳，轮子会转，车没了就收走。
 mod common;
+mod mirror_sample;
 
 use common::{Yard, CAR};
 use mw_fleet::{

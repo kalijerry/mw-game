@@ -274,7 +274,7 @@ impl VoxelGame {
             let Some(deck) = self.dim.spaces.seen(key, now_ms) else {
                 continue;
             };
-            a.pos = deck.point_out(at).map(|v| v as f32);
+            a.pos = deck.point_out(at);
             let turn = DQuat::from_array(deck.turn_at(at).0).normalize();
             let own = DQuat::from_rotation_y(yaw);
             let (yaw, lean, roll) = (turn * own).to_euler(EulerRot::YXZ);

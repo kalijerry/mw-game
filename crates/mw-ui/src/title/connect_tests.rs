@@ -76,8 +76,9 @@ fn login_page_masks_password_and_offers_register() {
     p.event(&UiEvent::Key(Key::Tab)); // 跳过房间码
     p.event(&UiEvent::Key(Key::Tab));
     type_text(&mut p, "林间");
-    assert!(p.event(&UiEvent::Key(Key::Enter)).0.is_empty());
-    assert_eq!(p.error_key, Some("ui.title.connect_err_password"));
+    // 登录可以不填密码，注册要填。
+    assert_eq!(p.event(&UiEvent::Key(Key::Enter)).0, [enter("", false)]);
+    p.event(&UiEvent::Key(Key::Tab));
     type_text(&mut p, "secret-1");
     let shown = texts(&p);
     assert!(!shown.iter().any(|t| t.contains("secret")));
@@ -109,7 +110,30 @@ fn remembered_account_enters_without_a_password() {
     let name_rect = p.field_rect(2);
     click(&mut p, name_rect);
     type_text(&mut p, "x");
-    assert!(p.event(&UiEvent::Key(Key::Enter)).0.is_empty());
+    assert!(!p.is_remembered());
+}
+
+#[test]
+fn a_lan_world_is_one_click_once_the_name_is_filled() {
+    let mut p = ConnectPage::new((800.0, 600.0));
+    p.set_lan(vec![super::LanEntry {
+        addr: "127.0.0.1".into(),
+        label: "房主".into(),
+    }]);
+    let row = p.lan_row(0);
+    assert!(row.right() <= 800.0);
+    click(&mut p, row);
+    assert_eq!(p.error_key, Some("ui.title.connect_err_name"));
+    type_text(&mut p, "林间");
+    p.event(&UiEvent::Move {
+        x: row.x + 5.0,
+        y: row.y + 5.0,
+    });
+    let pressed = p.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+    assert_eq!(pressed.0, [enter("", false)]);
 }
 
 #[test]

@@ -33,6 +33,8 @@ pub const PALETTE_FILL: u8 = 4;
 pub const KIND_CRAFT: u8 = 10;
 /// 关背包窗口：合成格与光标上的物品退回背包（宿主翻成 `GridClear`）。
 pub const KIND_GRID_CLEAR: u8 = 11;
+/// 游戏画面上按互换键：主手和副手互换，`slot` 是主手所在的快捷栏格。
+pub const KIND_HANDS: u8 = 12;
 /// 把光标上的堆丢到面板外，`count` 是丢出件数。
 pub const KIND_THROW: u8 = 8;
 
@@ -74,6 +76,14 @@ impl Ui {
             _ => Vec::new(),
         }
     }
+}
+
+pub(crate) fn record_hands(ops: &mut Vec<SlotOp>, selected: usize) {
+    let at = Target {
+        region: Region::Player,
+        index: selected,
+    };
+    record(ops, at, KIND_HANDS, 0, 0);
 }
 
 pub(crate) fn record_palette(ops: &mut Vec<SlotOp>, item: u32, button: u8) {
