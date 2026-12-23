@@ -146,6 +146,7 @@ impl AuthorityState {
         let ground = ServerGround {
             terrain,
             flags: &combat.flags,
+            hulls: &combat.hulls,
             penalty: 0,
         };
         // 没载入的地方当作挡住。
