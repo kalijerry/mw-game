@@ -9,15 +9,18 @@ pub mod events;
 pub mod ext;
 pub mod inject;
 pub mod keys;
+pub mod oracle;
 pub mod parse;
 pub mod parse_input;
 pub mod play;
 pub mod play_tasks;
 pub mod queue;
+pub mod replay;
 pub mod scene;
 pub mod scene_state;
 pub mod schema;
 pub mod shot;
+pub mod shot_ring;
 pub mod ui_scan;
 pub mod world;
 
