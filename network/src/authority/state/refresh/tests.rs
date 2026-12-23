@@ -88,7 +88,6 @@ pub(super) fn build_fixture(
         total_picked: 0,
         drops: initial_drops,
         locs: Default::default(),
-        default_dim: None,
     };
     let shared = Arc::new(Mutex::new(snap.clone()));
     let mut set = ModuleSet::new();

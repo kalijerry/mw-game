@@ -138,9 +138,7 @@ impl DropsSystem {
             .outer_dim()
             .unwrap_or_else(|| mw_drops::DEFAULT_DIM.to_owned());
         let is_outer = |loc: &DropLocation| {
-            loc.space.is_none()
-                && loc.frame == mw_drops::DEFAULT_FRAME
-                && (loc.dim == outer_dim || loc.dim == mw_drops::DEFAULT_DIM)
+            loc.space.is_none() && loc.frame == mw_drops::DEFAULT_FRAME && loc.dim == outer_dim
         };
         for step in 0..steps {
             let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;

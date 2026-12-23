@@ -137,6 +137,7 @@ fn build_slot(
     let drop_field =
         crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
+    space_drops.set_dim(def.id.as_str());
     let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
@@ -253,7 +254,6 @@ fn build_slot(
     (slot.farm, slot.husbandry) = (farm, husbandry);
     slot.wildlife.set_gravity(accel);
     slot.decks.set_dim_gravity(field);
-    slot.space_drops.set_dim(def.id.as_str());
     slot.space_drops.set_dim_gravity(accel);
     slot.drop_sim_gate = drop_sim_gate;
     Ok(slot)

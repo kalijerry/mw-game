@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod extra_dim;
+mod extra_dim_save;
 
 fn make_blocks() -> (Registry, Arc<NameTable>, Arc<BlockTable>) {
     let mut reg = Registry::new();
