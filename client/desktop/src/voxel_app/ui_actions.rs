@@ -132,9 +132,10 @@ impl Play {
         }
     }
 
-    /// 按过 F3+Y：超分对比切到下一项。
+    /// 实验版每帧要做的事：记正常运行，响应 F3+Y 把超分对比切到下一项。
     #[cfg(feature = "lab")]
-    pub(super) fn serve_upscale_key(&mut self) {
+    pub(super) fn serve_lab(&mut self) {
+        crate::lab::frame(&mut self.vui.ui.ui);
         if std::mem::take(&mut self.overlay.upscale_next)
             && crate::lab::next_upscaler(&mut self.gpu, &self.game)
         {
