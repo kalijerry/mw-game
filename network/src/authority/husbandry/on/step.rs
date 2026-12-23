@@ -41,9 +41,8 @@ impl AuthorityState {
             land: pens.land,
             pending_drops: Vec::new(),
         };
-        pens.host.step_in(time.to, &events, time, &mut world, &|c| {
-            sim.as_ref().is_none_or(|range| range.contains(c))
-        });
+        pens.host
+            .step_in(time.to, &events, time, &mut world, sim.as_ref());
         let drops = world.pending_drops;
         pens.last_ms = time.to;
         for (pos, item, count) in drops {

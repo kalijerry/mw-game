@@ -178,19 +178,16 @@ impl ActorBook {
     pub fn parked(&self) -> impl Iterator<Item = &ActorRecord> {
         self.parked.values().flat_map(BTreeMap::values)
     }
+    /// 有实体的全部区块，活跃和停放的都算；同一区块可能出现两次。
+    pub fn chunks(&self) -> impl Iterator<Item = ChunkPos> + '_ {
+        self.by_chunk.keys().chain(self.parked.keys()).copied()
+    }
     /// 按编号升序返回指定区块内的全部活跃实体。
     pub fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
         let Some(ids) = self.by_chunk.get(&chunk) else {
             return Vec::new();
         };
         ids.iter().filter_map(|id| self.active.get(id)).collect()
-    }
-    /// 按编号升序返回指定区块停放桶内的全部持久实体。
-    pub fn parked_in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
-        self.parked
-            .get(&chunk)
-            .map(|b| b.values().collect())
-            .unwrap_or_default()
     }
     /// 卸载区块：持久实体移入停放桶，临时实体销毁；两者均发出移除增量。
     pub fn unload_chunk(&mut self, chunk: ChunkPos) -> Vec<ActorDelta> {

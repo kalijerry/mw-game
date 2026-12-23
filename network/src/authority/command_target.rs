@@ -45,6 +45,9 @@ impl AuthorityCommand {
             Self::Area { corners, .. } => {
                 corners.map_or(ChunkPos::new(0, 0, 0), |c| chunk_of_block(&c[0]))
             }
+            Self::PasteBlocks { cells } => cells
+                .first()
+                .map_or(ChunkPos::new(0, 0, 0), |(pos, _)| chunk_of_block(pos)),
             Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } | Self::Interact { pos } => {
                 chunk_of_block(pos)
             }
@@ -110,6 +113,7 @@ impl AuthorityCommand {
             | Self::Palette { .. }
             | Self::Respawn
             | Self::Area { .. }
+            | Self::PasteBlocks { .. }
             | Self::Intent { .. } => None,
             Self::Door { .. }
             | Self::Sleep { .. }

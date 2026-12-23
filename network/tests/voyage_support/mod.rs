@@ -255,8 +255,13 @@ pub struct Rig {
 
 pub async fn rig(freight: bool) -> Result<Rig> {
     let home = tempfile::tempdir()?;
+    make_save(&home.path().join("save"), freight)?;
+    serve(home).await
+}
+
+/// 在备好的存档上开服。
+pub async fn serve(home: tempfile::TempDir) -> Result<Rig> {
     let dir = home.path().join("save");
-    make_save(&dir, freight)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut cfg = AuthorityConfig::new(&dir, grants()?);
     cfg.packs = plan_ids();

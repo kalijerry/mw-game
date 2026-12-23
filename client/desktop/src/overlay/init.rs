@@ -47,6 +47,7 @@ impl Overlay {
             f3_down: false,
             f3_combo: false,
             minimap: true,
+            mini: Default::default(),
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(files.as_deref()),
             trial: None,
@@ -55,6 +56,7 @@ impl Overlay {
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
             dots: Default::default(),
+            limits: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,
@@ -72,6 +74,8 @@ impl Overlay {
             net_action: RefCell::new(None),
             net_focus: std::cell::Cell::new(false),
             map_sidebar_cmd: RefCell::new(None),
+            claim_team_draft: RefCell::new(String::new()),
+            web_pairing_cmd: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();

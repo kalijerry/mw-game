@@ -167,3 +167,37 @@ fn a_bed_takes_two_cells_and_breaking_the_head_returns_one() {
     assert_eq!(b.game.block(head), Some(AIR));
     assert!(b.count("bed") <= 1, "只掉一张床");
 }
+
+#[test]
+fn dying_in_another_dimension_goes_to_the_bed_or_the_world_spawn() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    let (home, bed) = (b.at(0, 0, 0), b.at(BED[0], BED[1], BED[2]));
+    b.set(BED, "base:bed").unwrap();
+    say(b, "/time set 12");
+    use_bed(b);
+
+    // 床在主维度，人死在别处：回主维度的床上。
+    die_elsewhere(b, bed);
+
+    // 床拆了再死在别处：回主维度出生点。
+    b.set(BED, "base:air").unwrap();
+    die_elsewhere(b, home);
+}
+
+/// 去另一个维度死一次，等人回到主维度的 `cell` 上方。
+fn die_elsewhere(b: &mut Stepper, cell: BlockPos) {
+    b.command("/dim base:far".into(), |b| {
+        b.game.active_dimension().as_str() == "base:far" && b.game.remote_ready()
+    })
+    .unwrap();
+    b.beats(20).unwrap();
+    b.command("/kill".into(), |b| b.net.died.is_some()).unwrap();
+    b.net.died = None;
+    assert!(b.game.request_remote_respawn());
+    b.until("回到主维度", |b| {
+        b.game.active_dimension().is_main() && over(b, cell) && !b.game.vitals_view().dead
+    })
+    .unwrap();
+    b.beats(20).unwrap();
+}

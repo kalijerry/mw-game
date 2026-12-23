@@ -28,7 +28,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
-        scene: Scene::Flat(scenes::battery),
+        scene: Scene::Hall("battery-hall", [4, 1, 12]),
     },
     Trial {
         id: "car",
@@ -37,7 +37,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("vehicle_kit_car", 1), ("vehicle_kit_truck", 1)],
         look: (-0.4, 0.),
-        scene: Scene::Flat(scenes::car),
+        scene: Scene::Hall("car-hall", [86, 1, 60]),
     },
     Trial {
         id: "car_campus",
@@ -145,7 +145,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0.0, 0.0),
-        scene: Scene::Flat(scenes::datacenter),
+        scene: Scene::Hosted(Hosted::standing(scenes::datacenter, 0, 0)),
     },
     Trial {
         id: "alum_campus",
@@ -163,7 +163,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
-        scene: Scene::Flat(scenes::alum),
+        scene: Scene::Hall("alum-hall", [2, 1, 12]),
     },
     Trial {
         id: "glass_campus",
@@ -181,7 +181,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
-        scene: Scene::Flat(glass),
+        scene: Scene::Hall("glass-hall", [3, 1, 14]),
     },
     Trial {
         id: "cement",
@@ -190,7 +190,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
-        scene: Scene::Flat(cement),
+        scene: Scene::Hall("cement-shop", [3, 1, 13]),
     },
     Trial {
         id: "refinery",
@@ -199,7 +199,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (1.31, -0.2),
-        scene: Scene::Flat(scenes::refinery),
+        scene: Scene::Hall("refinery-hall", [3, 6, 11]),
     },
     Trial {
         id: "copper_campus",
@@ -217,7 +217,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, 0.),
-        scene: Scene::Flat(copper),
+        scene: Scene::Hall("copper-hall", [6, 1, 13]),
     },
     Trial {
         id: "catalyst",
@@ -235,7 +235,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (1.43, 0.1),
-        scene: Scene::Flat(steel),
+        scene: Scene::Hall("works-hall", [4, 7, 30]),
     },
     Trial {
         id: "pcb",
@@ -244,7 +244,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., -0.1),
-        scene: Scene::Flat(pcb),
+        scene: Scene::Hall("pcb-hall", [30, 1, 30]),
     },
     Trial {
         id: "highbay",
@@ -256,28 +256,3 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Hosted(Hosted::standing(scenes::highbay, 1, -1)),
     },
 ];
-
-/// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
-/// 水泥车间样板，备好料正在出混凝土。进场站在两排设备之间的过道西头。
-fn cement(game: &mut mw_play::VoxelGame) -> Result<(), String> {
-    scenes::running_hall(game, "cement-shop", [3, 1, 13])
-}
-
-fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
-    scenes::running_hall(game, "glass-hall", [3, 1, 14])
-}
-
-/// 铜厂房样板，备好料正在出铜线和铜箔。进场站在门内过道上朝东看。
-fn copper(game: &mut mw_play::VoxelGame) -> Result<(), String> {
-    scenes::running_hall(game, "copper-hall", [6, 1, 13])
-}
-
-/// 整座钢铁厂，备好料正在出钢板。进场悬在厂房西头的过道上空朝东看。
-fn steel(game: &mut mw_play::VoxelGame) -> Result<(), String> {
-    scenes::running_hall(game, "works-hall", [4, 7, 30])
-}
-
-/// 电路板厂房，备好料正在出控制板。进场站在南墙外的洁净门前，朝北看进去。
-fn pcb(game: &mut mw_play::VoxelGame) -> Result<(), String> {
-    scenes::running_hall(game, "pcb-hall", [30, 1, 30])
-}

@@ -120,12 +120,6 @@ impl Manager {
         default.join("endpoint.json").is_file().then_some(default)
     }
 
-    /// 读取当前目标 `endpoint.json` 中的 `profile` 字段。
-    pub fn active_endpoint_profile(&self) -> Option<String> {
-        let dir = self.active_dir()?;
-        client::discover_at(&dir).ok().and_then(|ep| ep.profile)
-    }
-
     /// 查询当前在线目标的动态工具，按角色与 `endpoint.json` 的 `profile` 白名单过滤。
     pub fn dynamic_tools(&mut self) -> Vec<AgentTool> {
         let Some(dir) = self.active_dir() else {

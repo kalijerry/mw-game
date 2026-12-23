@@ -1,13 +1,34 @@
-"""Unit tests for gui.json, font/*.ttf|.otf, and environment.json pack checks."""
+"""Unit tests for gui.json (tokens, 9-slice, icons, variants), fonts, and environment.json."""
 import json
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_ui_env
+
+
+def _png_chunk(tag, payload):
+    crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+    return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+
+def _save_png(path, size=(16, 16), mode="RGBA"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    w, h = size
+    color_type, bpp = {"RGBA": (6, 4), "RGB": (2, 3), "P": (3, 1)}[mode]
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0)
+    raw = b"".join(b"\x00" + b"\x00" * (w * bpp) for _ in range(h))
+    chunks = [_png_chunk(b"IHDR", ihdr)]
+    if mode == "P":
+        chunks.append(_png_chunk(b"PLTE", b"\x28\x50\x78"))
+    chunks.append(_png_chunk(b"IDAT", zlib.compress(raw)))
+    chunks.append(_png_chunk(b"IEND", b""))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(chunks))
 
 
 class UiEnvPackCheckTests(unittest.TestCase):
@@ -26,6 +47,84 @@ class UiEnvPackCheckTests(unittest.TestCase):
         bad = []
         check_ui_env.check_gui_tokens(
             {"scale": 0, "pad": -1, "border": "2", "colors": {"accent": "blue"}},
+            bad,
+        )
+        self.assertEqual(len(bad), 4, bad)
+
+    def test_gui_assets_asymmetric_nine_slice_and_v1_compat(self):
+        gui_dir = self.tmp / "textures" / "gui"
+        _save_png(gui_dir / "banner.png", size=(24, 12))
+        _save_png(gui_dir / "panel.png", size=(16, 16))
+        # 非对称切边 top=7, bottom=3 (7+3=10 < 12), left=6, right=2 (6+2=8 < 24)，旧规则 2*7>=12 会误报。
+        ok = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {
+                    "panel": {"texture": "panel", "slice": [4, 4, 4, 4]},
+                    "title_banner": {"texture": "banner", "slice": [7, 2, 3, 6]},
+                }
+            },
+            ok,
+        )
+        self.assertEqual(ok, [])
+
+        bad = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {
+                    "too_tall": {"texture": "banner", "slice": [8, 2, 4, 2]},
+                    "too_wide": {"texture": "banner", "slice": [2, 12, 2, 12]},
+                    "neg": {"texture": "panel", "slice": [-1, 2, 2, 2]},
+                }
+            },
+            bad,
+        )
+        self.assertEqual(len(bad), 3, bad)
+
+    def test_gui_assets_icons_and_variants_validation(self):
+        gui_dir = self.tmp / "textures" / "gui"
+        _save_png(gui_dir / "panel.png", size=(16, 16))
+        _save_png(gui_dir / "panel_light.png", size=(16, 16))
+        _save_png(gui_dir / "icon_close.png", size=(12, 12))
+        _save_png(gui_dir / "icon_gear.png", size=(12, 12))
+        _save_png(gui_dir / "bad_rgb.png", size=(12, 12), mode="RGB")
+
+        ok = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "elements": {"panel": {"texture": "panel", "slice": [4, 4, 4, 4]}},
+                "icons": {
+                    "close": "icon_close",
+                    "gear": {"texture": "icon_gear", "tint": True},
+                },
+                "variants": {
+                    "light": {
+                        "elements": {"panel": {"texture": "panel_light", "slice": [4, 4, 4, 4]}},
+                        "icons": {"close": {"texture": "icon_close", "tint": False}},
+                    },
+                    "classic": {},
+                },
+            },
+            ok,
+        )
+        self.assertEqual(ok, [])
+
+        bad = []
+        check_ui_env.check_gui_assets(
+            self.tmp,
+            {
+                "icons": {
+                    "bad_tint": {"texture": "icon_gear", "tint": "yes"},
+                    "missing": "no_such_icon",
+                    "rgb_only": "bad_rgb",
+                },
+                "variants": {
+                    "neon": {"elements": {}},
+                },
+            },
             bad,
         )
         self.assertEqual(len(bad), 4, bad)
@@ -73,6 +172,29 @@ class UiEnvPackCheckTests(unittest.TestCase):
         bad = []
         check_ui_env.check_environment(self.tmp, bad)
         self.assertEqual(len(bad), 4, bad)
+
+    def test_pack_gui_deterministic_across_sizes_and_valid(self):
+        try:
+            import pack_gui
+            from pack_palette import save
+        except ImportError:
+            self.skipTest("Pillow is not installed")
+        for size in (16, 32, 64):
+            k = size // 16
+            first, second = pack_gui.gui_tiles(size), pack_gui.gui_tiles(size)
+            self.assertEqual(set(first), set(second))
+            for name in first:
+                self.assertEqual(first[name].tobytes(), second[name].tobytes(), f"{name}@{size}")
+            root = self.tmp / f"s{size}"
+            for name, img in first.items():
+                save(img, root / "textures" / "gui" / f"{name}.png")
+            manifest = pack_gui.gui_manifest(k)
+            errors = []
+            check_ui_env.check_gui_tokens(manifest, errors)
+            check_ui_env.check_gui_assets(root, manifest, errors)
+            self.assertEqual(errors, [], f"size={size}: {errors}")
+            self.assertEqual(len(manifest["icons"]), 24)
+            self.assertIn("light", manifest["variants"])
 
 
 if __name__ == "__main__":

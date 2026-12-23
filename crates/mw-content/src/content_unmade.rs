@@ -2,7 +2,6 @@
 //!
 //! 某个玩法包没装时，它的物品不在物品表里；引用这些物品的配方做不了，但不该连累别的机器。
 
-use crate::content::Content;
 use crate::data::FluidRecipeDef;
 use mw_items::ItemRegistry;
 
@@ -21,13 +20,6 @@ pub(crate) fn known(r: &FluidRecipeDef, items: &ItemRegistry, unmade: &mut Vec<S
         unmade.push(r.key.clone());
     }
     false
-}
-
-impl Content {
-    /// 因为缺物品登记而丢掉的流体配方名。
-    pub fn unmade_recipes(&self) -> &[String] {
-        &self.unmade
-    }
 }
 
 #[cfg(test)]

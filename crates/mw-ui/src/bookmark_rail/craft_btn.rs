@@ -31,10 +31,11 @@ pub(crate) const fn mode_from_mods(mods: Modifiers) -> ChainModeKind {
     }
 }
 
-/// 依据当前打开屏幕推导合成工位等级（工作台 3×3，其余随身 2×2）。
+/// 依据当前打开屏幕推导合成工位等级（工作台与库网合成终端 3×3，其余随身 2×2）。
 pub(crate) fn screen_tier(screen: &Screen) -> WorkstationTier {
     match screen {
         Screen::Inventory(s) if s.dim >= 3 => WorkstationTier::Workbench3x3,
+        Screen::Vault(_) => WorkstationTier::Workbench3x3,
         _ => WorkstationTier::Hand2x2,
     }
 }
@@ -104,17 +105,18 @@ pub(crate) fn hotkey_target(
     })
 }
 
-/// 为整个配方组规划连锁合成计划。
-pub(crate) fn plan_for_group(
+/// 为整个配方组规划连锁合成计划（支持附加库网/邻近容器快照）。
+pub(crate) fn plan_for_group_with(
     group: &RecipeGroup,
     store: &BookmarkStore,
     data: &Data,
     player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
     tier: WorkstationTier,
     mode: ChainModeKind,
 ) -> Result<CraftPlan, PreflightError> {
     let book = FlowBook::new(data.items, data.recipes, &[]);
-    let snap = FillSnapshot::from_player(player, &[]);
+    let snap = FillSnapshot::from_player(player, extra);
     plan_chain_group(
         &book,
         data.items,
@@ -129,18 +131,32 @@ pub(crate) fn plan_for_group(
     )
 }
 
-/// 为单条收藏条目规划连锁合成计划。
-pub(crate) fn plan_for_entry(
+/// 为整个配方组规划连锁合成计划。
+pub(crate) fn plan_for_group(
     group: &RecipeGroup,
-    entry: &BookmarkEntry,
     store: &BookmarkStore,
     data: &Data,
     player: &PlayerInv,
     tier: WorkstationTier,
     mode: ChainModeKind,
 ) -> Result<CraftPlan, PreflightError> {
+    plan_for_group_with(group, store, data, player, &[], tier, mode)
+}
+
+/// 为单条收藏条目规划连锁合成计划（支持附加库网/邻近容器快照）。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn plan_for_entry_with(
+    group: &RecipeGroup,
+    entry: &BookmarkEntry,
+    store: &BookmarkStore,
+    data: &Data,
+    player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
+    tier: WorkstationTier,
+    mode: ChainModeKind,
+) -> Result<CraftPlan, PreflightError> {
     let book = FlowBook::new(data.items, data.recipes, &[]);
-    let snap = FillSnapshot::from_player(player, &[]);
+    let snap = FillSnapshot::from_player(player, extra);
     let mult = u64::from(group.batch_multiplier.max(1));
     let target = match entry {
         BookmarkEntry::PinnedItem {
@@ -172,17 +188,31 @@ pub(crate) fn plan_for_entry(
     )
 }
 
-/// 为单条配方卡片规划连锁合成计划。
-pub(crate) fn plan_for_recipe(
-    recipe: &Recipe,
+/// 为单条收藏条目规划连锁合成计划。
+pub(crate) fn plan_for_entry(
+    group: &RecipeGroup,
+    entry: &BookmarkEntry,
     store: &BookmarkStore,
     data: &Data,
     player: &PlayerInv,
     tier: WorkstationTier,
     mode: ChainModeKind,
 ) -> Result<CraftPlan, PreflightError> {
+    plan_for_entry_with(group, entry, store, data, player, &[], tier, mode)
+}
+
+/// 为单条配方卡片规划连锁合成计划（支持附加库网/邻近容器快照）。
+pub(crate) fn plan_for_recipe_with(
+    recipe: &Recipe,
+    store: &BookmarkStore,
+    data: &Data,
+    player: &PlayerInv,
+    extra: &[mw_items::fill_plan::ContainerSnap],
+    tier: WorkstationTier,
+    mode: ChainModeKind,
+) -> Result<CraftPlan, PreflightError> {
     let book = FlowBook::new(data.items, data.recipes, &[]);
-    let snap = FillSnapshot::from_player(player, &[]);
+    let snap = FillSnapshot::from_player(player, extra);
     plan_chain_recipe(
         &book,
         data.items,
@@ -195,6 +225,18 @@ pub(crate) fn plan_for_recipe(
         true,
         &BomRules::default(),
     )
+}
+
+/// 为单条配方卡片规划连锁合成计划。
+pub(crate) fn plan_for_recipe(
+    recipe: &Recipe,
+    store: &BookmarkStore,
+    data: &Data,
+    player: &PlayerInv,
+    tier: WorkstationTier,
+    mode: ChainModeKind,
+) -> Result<CraftPlan, PreflightError> {
+    plan_for_recipe_with(recipe, store, data, player, &[], tier, mode)
 }
 
 /// 绘制紧凑连锁合成按钮（遵循当前 `Look` 与主题语义色）。

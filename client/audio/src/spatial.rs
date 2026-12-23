@@ -145,11 +145,6 @@ pub(crate) struct SpatialState {
 }
 
 impl Mixer {
-    /// 设置听者三维正交基姿态。
-    pub fn set_orientation(&mut self, pose: ListenerPose) {
-        self.spatial.pose = ListenerPose::from_basis(pose.forward, pose.right, pose.up);
-    }
-
     /// 按偏航与俯仰角（弧度）设置听者朝向，与 `mw-player::Look` 手性一致。
     pub fn set_look(&mut self, yaw: f32, pitch: f32) {
         self.spatial.pose = ListenerPose::from_look(yaw, pitch);

@@ -13,6 +13,17 @@ use crate::tokens::FONT_MICRO;
 use crate::widgets::{text_field, tooltip_lines};
 
 impl VaultScreen {
+    /// 设置流体条目编号到稳定流体标识的映射，供格子复用 `recipe_window::fluid_color`。
+    pub fn set_fluid_keys(&mut self, keys: HashMap<u32, String>) {
+        self.fluid_keys = keys;
+    }
+
+    pub(super) fn fluid_key_of<'a>(&'a self, row: &'a VaultRow) -> &'a str {
+        self.fluid_keys
+            .get(&row.key)
+            .map_or(row.name.as_str(), String::as_str)
+    }
+
     pub fn draw(&self, items: &ItemRegistry, player: &PlayerInv, out: &mut DrawList) {
         let tokens = out.look.tokens();
         out.fill(
@@ -54,6 +65,7 @@ impl VaultScreen {
             hover(jobs),
             false,
         );
+        self.draw_dispatch_button(out);
         for i in 0..COLS * self.lines {
             let r = self.cell_rect(i);
             well(out, r, hover(r) && self.row_at(i).is_some());
@@ -65,10 +77,11 @@ impl VaultScreen {
         self.draw_disks(out);
         self.draw_craft(items, out);
         self.draw_bag(items, player, out);
-        if player.cursor.0.is_none() {
+        if player.cursor.0.is_none() && !self.dispatch_modal_open() {
             self.draw_tip(items, out);
         }
         self.draw_held(items, player, out);
+        self.draw_dispatch_modal(items, out);
     }
 
     /// 标题栏右侧的盘占用：微型阈值变色进度条（>85% 琥珀、满盘绯红）+ 等宽读数。
@@ -204,7 +217,7 @@ impl VaultScreen {
 
     fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
         let (x, y) = self.pointer;
-        if self.craft_tip(items, out) {
+        if self.craft_tip(items, out) || self.draw_dispatch_tip(out) {
             return;
         }
         if self.side_rect(JOBS_BUTTON).contains(x, y) {

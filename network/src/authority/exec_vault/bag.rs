@@ -132,7 +132,9 @@ fn bag_stage(
             count: *qty,
         },
         VaultOp::Draw { .. } => bail!("成批取料只由工程单位发起"),
-        VaultOp::Craft { .. } => bail!("合成另算"),
+        VaultOp::Craft { .. } | VaultOp::CraftRecipe { .. } | VaultOp::ChainCraft { .. } => {
+            bail!("合成另算")
+        }
         VaultOp::OrderStart { .. }
         | VaultOp::OrderCancel { .. }
         | VaultOp::Keep { .. }

@@ -130,11 +130,6 @@ impl LoadingState {
         }
     }
 
-    /// 切回不确定动画模式（不编造百分比）。
-    pub fn set_indeterminate(&mut self) {
-        self.progress = LoadingProgress::Indeterminate;
-    }
-
     /// 推进动画时钟；即使没有新进度消息也持续更新。
     pub fn advance(&mut self, dt_secs: f32) {
         if dt_secs.is_finite() && dt_secs > 0.0 {
