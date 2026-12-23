@@ -7,7 +7,8 @@ use mw_mod_magic::ENRICH_ORES;
 use std::collections::BTreeSet;
 
 use mw_content::shard_items::{
-    comb_byproducts, farm_byproducts, mix_byproducts, ore_byproducts, recycle_byproducts,
+    comb_byproducts, farm_byproducts, mix_byproducts, ore_byproducts, ore_grade_byproducts,
+    recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
 
@@ -26,6 +27,12 @@ const GIVEN: &[(&str, &str)] = &[
     ("log_redwood", "世界里生成"),
     ("log_steam", "世界里生成"),
     ("limestone", "世界里生成"),
+    ("ore_chromium", "世界里生成"),
+    ("ore_uranium", "世界里生成"),
+    ("ore_chunk_iron", "采掘平台产出"),
+    ("ore_chunk_copper", "采掘平台产出"),
+    ("ore_chunk_tin", "采掘平台产出"),
+    ("ore_chunk_zinc", "采掘平台产出"),
     ("cooled_basalt", "世界里生成"),
     ("specialty_red_crystal", "世界里生成"),
     ("specialty_resin_vine", "世界里生成"),
@@ -104,6 +111,7 @@ fn add_byproducts(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     let exists = |k: &str| items.id(k).is_some();
     let all = [
         ore_byproducts(),
+        ore_grade_byproducts(),
         farm_byproducts(&exists),
         mix_byproducts(&exists),
         comb_byproducts(&exists),
