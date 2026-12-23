@@ -6,7 +6,9 @@ const CANOPY_ROOM = vec3(1.6, 1.7, 1.1);
 // 阴天漏进树冠深处的散光是头顶天光的几倍，叶子之间来回反射也算在内。
 const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
-const CLUMP_DARK = 0.2;
+const CLUMP_DARK = 0.3;
+// 枝叶挡着枝叶，光还能从缝里绕进来，遮蔽最多压到几成。
+const CANOPY_LEAST = 0.55;
 
 // 是不是树冠：写几何贴图时把整格乱叶子的粗糙度记成 1，自带的贴图里别的叶子到不了。
 fn canopied(s: Skin) -> f32 { return select(0., smoothstep(0.96, 0.99, s.rough), s.thin > 0.); }
