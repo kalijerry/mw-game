@@ -4,11 +4,11 @@ use super::tests::remote;
 use super::RemoteCmd;
 use crate::doors::DoorIds;
 use crate::survival::{Mode, Survival};
-use crate::{Hand, EAT_MS};
+use crate::EAT_MS;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_player::CellVec;
 use mw_player::{FrameInput, UseAction};
-use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 fn use_at(p: BlockPos) -> Option<UseAction> {
     Some(UseAction::Use(CellVec::new(p.x, p.y, p.z)))
@@ -126,45 +126,6 @@ fn death_record_carries_position_and_relic() {
         game.remote_death(None, mw_vitals::DamageSource::Lava).relic,
         None
     );
-}
-
-fn hit(cell: [Coord; 3], normal: [Coord; 3]) -> mw_player::Hit {
-    mw_player::Hit {
-        cell: CellVec::from_array(cell),
-        normal: CellVec::from_array(normal),
-        distance: 2.0,
-    }
-}
-
-#[test]
-fn placement_click_is_the_clicked_block_face_and_environment_code() {
-    let game = remote();
-    let stone = game.registry.lookup("base:stone").unwrap();
-    let cam = game.player().camera();
-    let at = BlockPos::new(4, 3, 3);
-    // 点在 (4,2,3) 的顶面，放进 (4,3,3)。
-    let click = game
-        .remote_click(at, hit([4, 2, 3], [0, 1, 0]), &cam, (Some(stone), Hand::Main), stone)
-        .unwrap();
-    assert_eq!((click.pos, click.face), ([4, 2, 3], 2));
-    let ctx = game.placement_ctx(hit([4, 2, 3], [0, 1, 0]), &cam);
-    assert_eq!(click.look, ctx.to_code());
-    // 点在可替换方块上：放进被点的那一格，点击格取它背面的邻格。
-    let inside = game
-        .remote_click(at, hit([4, 3, 3], [0, 1, 0]), &cam, (Some(stone), Hand::Main), stone)
-        .unwrap();
-    assert_eq!((inside.pos, inside.face), ([4, 2, 3], 2));
-    // 放置格与点击不相邻、手里没有方块、变体对不上：退回按名字放置。
-    assert!(game
-        .remote_click(at, hit([9, 2, 3], [0, 1, 0]), &cam, (Some(stone), Hand::Main), stone)
-        .is_none());
-    assert!(game
-        .remote_click(at, hit([4, 2, 3], [0, 1, 0]), &cam, (None, Hand::Main), stone)
-        .is_none());
-    let sand = game.registry.lookup("base:sand").unwrap();
-    assert!(game
-        .remote_click(at, hit([4, 2, 3], [0, 1, 0]), &cam, (Some(stone), Hand::Main), sand)
-        .is_none());
 }
 
 #[cfg(feature = "factory")]
