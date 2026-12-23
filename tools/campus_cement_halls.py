@@ -1,6 +1,6 @@
 """水泥厂区的大厂房：北排是蒸汽时代的磨和电气时代的干法烧成，中排两座长窑和磨水泥，南排立磨和预制件。能开工，也导出成一键图纸。"""
 from campus_car_halls import lights, rooftop, show_windows
-from campus_car_yard import DARK
+from campus_car_yard import BLUE
 from campus_hall import Hall, stations
 from campus_ship_halls import skylights
 
@@ -15,7 +15,7 @@ FEEDS = (("limestone", -68, 1536), ("clay", -64, 512), ("coal", -60, 1024), ("sa
 
 
 def cement_hall(s):
-    s.hall(XS, ZS, TOP - 1, accent=DARK, bay=11, bands=((15, 17),))
+    s.hall(XS, ZS, TOP - 1, accent=BLUE, bay=11, bands=((15, 17),))
     hall = Hall(s, "cement_hall", XS, ZS, TOP, TERMINAL)
     show_windows(s, XS, ZS[1], (2, 11))
     s.trusses(XS, ZS, TOP - 2, 11)
