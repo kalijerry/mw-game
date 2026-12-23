@@ -1,11 +1,15 @@
-//! 工艺卡编码终端的绘制。
+//! 工艺卡编码终端的绘制：统一工控令牌、配方一键回填状态提示、空白卡余量高亮与写卡就绪态。
 
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 use super::*;
-use crate::draw::{Align, Color, DrawList};
-use crate::metal::{metal_button, metal_button_state, metal_panel, well};
-use crate::widgets::{count_text, text_field, tooltip_lines, ButtonState};
+use crate::draw::{Align, Color, DrawList, FontStyle, IconKind};
+use crate::metal::{
+    metal_badge, metal_button, metal_button_state, metal_button_variant, metal_panel, slot_radius,
+    well,
+};
+use crate::tokens::FONT_MICRO;
+use crate::widgets::{text_field, tooltip_lines, ButtonState, ButtonVariant};
 
 pub(crate) fn icon(out: &mut DrawList, items: &ItemRegistry, r: Rect, item: u32) {
     if (item as usize) < items.len() {
@@ -18,18 +22,29 @@ fn counted(out: &mut DrawList, items: &ItemRegistry, r: Rect, cell: PatternCell)
     let Some((item, n)) = cell else { return };
     icon(out, items, r, item);
     if n > 1 {
-        count_text(
-            out,
-            (r.right() - 2.0, r.bottom() - 12.0),
-            &n.to_string(),
-            10.0,
+        let tokens = out.look.tokens();
+        let plate_r = Rect::new(r.x + 2.0, r.bottom() - 12.5, (r.w - 4.0).max(0.0), 10.5);
+        out.fill(plate_r, tokens.surface_recessed.with_alpha(175));
+        out.styled_text(
+            r.right() - 2.5,
+            r.bottom() - 12.0,
+            n.to_string(),
+            FONT_MICRO,
+            FontStyle::MonoNumeric,
+            None,
+            tokens.text_primary,
+            Align::Right,
         );
     }
 }
 
 impl PatternScreen {
     pub fn draw(&self, items: &ItemRegistry, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        let tokens = out.look.tokens();
+        out.fill(
+            Rect::new(0.0, 0.0, self.size.0, self.size.1),
+            tokens.bg_scrim,
+        );
         metal_panel(out, self.rect, &crate::i18n::tr("ui.pattern.title"));
         let (px, py) = self.pointer;
         let hover = |r: Rect| r.contains(px, py);
@@ -65,29 +80,46 @@ impl PatternScreen {
             counted(out, items, r, self.cells.inputs[i]);
         }
         let arrow = self.input_rect(5);
-        out.text(
-            arrow.right() + 20.0,
-            arrow.y + 8.0,
-            "→",
-            TITLE_SIZE + 6.0,
-            TEXT_DIM,
-            Align::Left,
+        out.icon(
+            Rect::new(arrow.right() + 22.0, arrow.y + 10.0, 16.0, 16.0),
+            IconKind::ArrowRight,
+            tokens.text_secondary,
         );
+        let ready = self.is_ready();
         if self.cells.processing {
             for i in 0..3 {
                 let r = self.output_rect(i);
                 well(out, r, hover(r));
+                if i == 0 && ready {
+                    out.frame_rounded(r, slot_radius(out.look), tokens.func_vault.fg, 1.5);
+                }
                 counted(out, items, r, self.cells.outputs[i]);
             }
         } else {
             let r = self.output_rect(1);
             well(out, r, hover(r));
+            if ready {
+                out.frame_rounded(r, slot_radius(out.look), tokens.func_vault.fg, 1.5);
+            }
             counted(out, items, r, self.status.result);
         }
-        let ready = self.is_ready();
         let write = self.write_rect();
         let label = crate::i18n::tr("ui.pattern.write");
-        metal_button(out, write, &label, hover(write), ready);
+        metal_button_variant(
+            out,
+            write,
+            &label,
+            if ready {
+                ButtonVariant::Primary
+            } else {
+                ButtonVariant::Secondary
+            },
+            ButtonState {
+                hover: hover(write),
+                enabled: ready,
+                ..ButtonState::default()
+            },
+        );
         let clear = self.clear_rect();
         metal_button(
             out,
@@ -100,23 +132,39 @@ impl PatternScreen {
             "ui.pattern.blanks",
             &[("n", &self.status.blanks.to_string())],
         );
-        let foot = self.rect.bottom() - PAD - 14.0;
-        out.text(
-            self.rect.x + PAD,
-            foot,
+        let foot = self.rect.bottom() - PAD - 16.0;
+        let b_sem = if self.status.blanks == 0 {
+            tokens.func_danger
+        } else {
+            tokens.func_vault
+        };
+        metal_badge(
+            out,
+            Rect::new(self.rect.x + PAD, foot, 108.0, 16.0),
             &blanks,
-            TEXT_SIZE,
-            TEXT_DIM,
-            Align::Left,
+            b_sem.fg,
+            b_sem.bg,
+            b_sem.border,
         );
-        out.text(
-            self.rect.right() - PAD,
-            foot,
-            &self.status.message,
-            TEXT_SIZE,
-            TEXT,
-            Align::Right,
-        );
+        let (msg, m_fg) = if !self.status.message.is_empty() {
+            (self.status.message.as_str(), tokens.text_primary)
+        } else if ready && self.status.blanks > 0 {
+            ("✓", tokens.func_logistics.fg)
+        } else {
+            ("", tokens.text_secondary)
+        };
+        if !msg.is_empty() {
+            out.styled_text(
+                self.rect.right() - PAD,
+                foot + 2.0,
+                msg,
+                FONT_MICRO,
+                FontStyle::Semibold,
+                Some((self.rect.w - 134.0).max(40.0)),
+                m_fg,
+                Align::Right,
+            );
+        }
         if let Some(g) = self.ghost {
             icon(out, items, Rect::new(px + 2.0, py + 2.0, 28.0, 28.0), g);
         }
