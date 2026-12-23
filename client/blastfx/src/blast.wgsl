@@ -24,9 +24,9 @@ struct Uniform {
 @group(1) @binding(3) var material_map: texture_2d<f32>;
 
 const CELLS = vec3<f32>(96., 80., 96.);
-// 画的小方块是场里格子的一半。
-const FINE = 2.;
-const BRICK = 8.;
+// 画的方块和场里的格子一样大：块大些、少些，看着才不碎。
+const FINE = 1.;
+const BRICK = 4.;
 // 材质层里的暗号，表示这个像素是烟或火星，不是地面。
 const MARK = 5. / 255.;
 
@@ -94,13 +94,13 @@ fn bit_at(c: vec3<f32>) -> Bit {
     let p = c / FINE - vec3(0.3, 1., 0.12) * u.eye.w * 1.6;
     let big = textureSampleLevel(noise, smooth_, p / 34., 0.).r;
     let small = textureSampleLevel(noise, smooth_, p / 13. + 0.37, 0.).r;
-    let puff = big * 0.58 + small * 0.42;
+    let puff = big * 0.82 + small * 0.18;
     // 边缘按团块啃出缺口，团块上再有小团块；散的时候一颗颗掉，不是整片变淡。
     let dusty = a.z / max(a.y + a.z, 0.01);
     let bite = 1. - smoothstep(0.38, 0.78, puff);
-    let grit = (hash3(vec3<i32>(c)) - 0.5) * mix(0.16, 0.5, dusty);
-    let full = max(thickness - (1.05 + 0.25 * smoothstep(0.3, 0.8, u.origin.w)) * bite - 0.1 + grit * (1. - 0.5 * thickness), 1.2 * (heat - 0.25 - 0.9 * bite));
-    return Bit(clamp(full * 7., 0., 1.), a, puff);
+    let grit = (hash3(vec3<i32>(c)) - 0.5) * mix(0.05, 0.3, dusty);
+    let full = max(thickness - (1.15 + 0.25 * smoothstep(0.3, 0.8, u.origin.w)) * bite - 0.1 + grit * (1. - 0.5 * thickness), 1.2 * (heat - 0.25 - 0.9 * bite));
+    return Bit(clamp(full * 5., 0., 1.), a, puff);
 }
 
 struct Hit { at: vec3<f32>, t: f32, face: vec3<f32>, cell: vec3<f32>, bit: Bit }
@@ -134,7 +134,7 @@ fn march(eye: vec3<f32>, dir: vec3<f32>) -> Hit {
         let bit = bit_at(c);
         if bit.full > 0. {
             // 越稀的地方方块越小，散掉时一颗颗缩没，不用半透明。
-            let half = 0.5 * min(0.5 + 0.8 * bit.full, 1.);
+            let half = 0.5 * min(0.35 + 1.6 * bit.full, 1.);
             let a = (c + 0.5 - half - start) * inv;
             let b = (c + 0.5 + half - start) * inv;
             let near = min(a, b);
@@ -161,15 +161,25 @@ fn thick(q: vec3<f32>) -> f32 {
     let hit = march(u.eye.xyz, dir);
     if hit.t < 0. { discard; }
     let q = (hit.cell + 0.5) / (CELLS * FINE);
-    let e = 1.5 / CELLS;
+    let e = 5. / CELLS;
     let slope = vec3(
         thick(q - vec3(e.x, 0., 0.)) - thick(q + vec3(e.x, 0., 0.)),
         thick(q - vec3(0., e.y, 0.)) - thick(q + vec3(0., e.y, 0.)),
         thick(q - vec3(0., 0., e.z)) - thick(q + vec3(0., 0., e.z)));
-    let round = slope / max(length(slope), 1e-3);
-    // 方块的面和整团烟的鼓起各占一份：看得出是方块，又看得出一团团。
-    let n = normalize(hit.face * 0.8 + round);
-    let b = textureSampleLevel(field_b, smooth_, q + hit.face * 0.7 / CELLS, 0.);
+    // 坡度太平时方向不可靠，让它慢慢归零，不要忽左忽右。
+    let round = slope / (length(slope) + 0.12);
+    // 以朝上为主：单靠坡度，翻滚时方块会从亮忽然跳到黑，看着晃眼。
+    // 团块的明暗主要由下面取平均的光来画。
+    let n = normalize(hit.face * 0.1 + round * 0.4 + vec3(0., 1., 0.));
+    // 光按烟团外面一小片取平均，相邻的方块深浅才连得上，不会一块亮一块暗地闪。
+    var b = vec4(0.);
+    var sky = 0.;
+    for (var k = 0; k < 8; k++) {
+        let away = vec3(f32(k & 1), f32((k >> 1) & 1), f32((k >> 2) & 1)) * 3.6 - 1.8;
+        let w = q + (round * 2.8 + away) / CELLS;
+        b += textureSampleLevel(field_b, smooth_, w, 0.) / 8.;
+        sky += textureSampleLevel(field_a, smooth_, w, 0.).w / 8.;
+    }
     let spot = hash3(vec3<i32>(hit.cell));
     let a = hit.bit.a;
     // 表面往里看一点取温度；鼓出来的地方先凉，缝里还亮着。
@@ -179,19 +189,22 @@ fn thick(q: vec3<f32>) -> f32 {
     let soot = a.y;
     let dust = a.z;
     let age = 1. - clamp(soot * 1.5, 0., 1.);
-    var smoke = mix(vec3(0.44, 0.41, 0.395), vec3(0.74, 0.72, 0.70), age);
+    var smoke = mix(vec3(0.40, 0.395, 0.40), vec3(0.68, 0.685, 0.70), age);
     smoke = mix(smoke, vec3(0.76, 0.67, 0.54), clamp(dust * 1.4 / max(soot + dust, 0.02), 0., 1.));
-    smoke *= 0.96 + 0.08 * spot;
+    smoke *= 0.985 + 0.03 * spot;
+    // 背光面慢慢暗下去，没有硬的明暗交界；凹处按大团块再暗一点。
+    let toward = dot(round, u.sun.xyz) * 0.5 + 0.5;
+    smoke *= mix(0.42, 1., smoothstep(0.1, 0.85, toward)) * mix(0.78, 1., smoothstep(0.4, 0.68, hit.bit.puff));
     // 火映在烟上：越靠近火越红。
     let near_fire = clamp(b.y * 3.2, 0., 1.);
     var color = mix(smoke, vec3(0.93, 0.42, 0.14), near_fire * 0.75);
     var bright = near_fire * near_fire * 1.5;
     if burn.bright > 0. { color = burn.color; bright = burn.bright; }
-    let open = mix(0.35, 1., a.w);
-    let sun = mix(0.5, 1., smoothstep(0.05, 0.9, b.x));
+    let open = mix(0.6, 1., sky);
+    let sun = mix(0.45, 1., smoothstep(0.02, 0.85, b.x));
     var o: Layers;
     o.albedo = vec4(color, 1.);
-    o.shape = vec4(fold(n), open * mix(0.35, 1., smoothstep(0.4, 0.75, hit.bit.puff)), 1.);
+    o.shape = vec4(fold(n), open, 1.);
     o.light = vec4(sun, 0., sqrt(min(bright, 60.) / 64.), 0.);
     o.material = vec4(1., 0., MARK, 0.);
     let clip = u.eye_proj * vec4(hit.at - u.eye.xyz, 1.);
