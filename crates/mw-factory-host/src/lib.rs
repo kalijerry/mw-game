@@ -72,7 +72,10 @@ pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_L
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
 pub use rules::select_rule;
+mod datacenter;
 mod highbay;
+mod launch;
+mod rocket_mark;
 mod save;
 mod seaport;
 mod ship_mark;
@@ -117,6 +120,7 @@ pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
 pub use circuit_link::CircuitLinks;
 pub use core_sample::{core_sample, CORE_SAMPLE_COUNT};
 pub use current::{charge_port, Current, DOCK_POWER, MOTOR_DRAW};
+pub use datacenter::HallCompute;
 pub use domains::{ENDGAME_SITE, RESOLVER, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use face_mark::FaceMark;
 pub use fuel::GeneratorFuel;
@@ -133,15 +137,18 @@ pub use mw_camera::{
 };
 pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
+pub use mw_mod_datacenter::Tally as HallTally;
 pub use mw_mod_factory::{
-    bay_item, faces_item, filter_item, lane_item, list_item, parse_bay, parse_lane, parse_recipe,
-    parse_rule, recipe_item, rule_item, switch_item, use_notice_code, use_notice_key, valve_item,
-    FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
+    bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
+    parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,
+    use_notice_key, valve_item, LaunchOrder, FILTER_PREFIX, LAUNCH_PREFIX, LIST_PREFIX,
+    RULE_PREFIX,
 };
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
+pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
@@ -149,6 +156,7 @@ pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::is_plant_piece;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
+pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};

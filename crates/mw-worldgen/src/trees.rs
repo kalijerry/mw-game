@@ -149,7 +149,7 @@ pub fn planted_cells(
     (logs, leaves)
 }
 
-fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
+pub(crate) fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
     let p = ctx.palette;
     let (log, leaves) = p.land.wood(t.species, (p.log, p.leaves));
     let top = t.base_y + t.trunk;
@@ -165,9 +165,8 @@ fn grow(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
             }
         }
     }
-    // 湿热树种里有几棵带一段树脂树干，拿刮刀能采。
-    let hot = matches!(t.species, Species::Rain | Species::Steam);
-    let resin = hot && (t.x ^ t.z.wrapping_mul(7)).rem_euclid(5) == 0;
+    // 树脂树离地第二格是渗脂的木头，拿刮刀能采。
+    let resin = t.species == Species::Resin;
     for dz in 0..w {
         for dx in 0..w {
             // 两格见方的树干往下多长两格，坡地上不悬空。

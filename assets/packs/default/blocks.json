@@ -10042,6 +10042,17 @@
       },
       "model": "faces"
     },
+    "base:crawler_dock_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_crane_glow_t6",
+        "side": "tech_hull_port_crane_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "crawler_dock"
+    },
     "base:creative_source": {
       "emission": 0.35,
       "faces": {
@@ -10733,6 +10744,50 @@
           }
         ]
       }
+    },
+    "base:dc_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
+    "base:dc_rack_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_rack"
+    },
+    "base:dc_switch_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_switch"
+    },
+    "base:dc_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_tower"
     },
     "base:decay_generator_t1": {
       "emission": 0.35,
@@ -20490,6 +20545,39 @@
       },
       "model": "faces"
     },
+    "base:launch_desk_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_machine_screen_violet_t6",
+        "side": "tech_hull_machine_screen_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_desk"
+    },
+    "base:launch_pad_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_target_glow_t6",
+        "side": "tech_hull_port_target_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_pad"
+    },
+    "base:launch_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tower_violet_t6",
+        "side": "tech_hull_control_tower_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "launch_tower"
+    },
     "base:lava": {
       "animation": "lava",
       "faces": {
@@ -23990,6 +24078,16 @@
       "model": "faces",
       "rig": "plant_cooler"
     },
+    "base:plant_esd_floor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_grid_steel",
+        "side": "tech_hull_machine_grid_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -24054,6 +24152,16 @@
     "base:plant_housing": {
       "faces": {
         "all": "factory_plant_housing"
+      },
+      "model": "faces"
+    },
+    "base:plant_hvac": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -24162,6 +24270,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_data": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_violet",
+        "side": "tech_hull_machine_chip_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_display": {
       "emission": 0.35,
       "faces": {
@@ -24218,6 +24336,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_heat_copper",
         "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_rocket": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_screen_glow",
+        "side": "tech_hull_machine_screen_glow",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -27165,6 +27293,138 @@
         ]
       }
     },
+    "base:rk_booster_line_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_gear_violet_t7",
+        "side": "tech_hull_control_gear_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_booster_line"
+    },
+    "base:rk_engine_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_gear_teal_t6",
+        "side": "tech_hull_control_gear_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_engine_bench"
+    },
+    "base:rk_propellant_rack_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_port_tank_teal_t6",
+        "side": "tech_hull_port_tank_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_propellant_rack"
+    },
+    "base:rk_refurb_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_wash_violet_t7",
+        "side": "tech_hull_control_wash_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_refurb"
+    },
+    "base:rk_sat_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_dish_violet_t6",
+        "side": "tech_hull_control_dish_violet_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_sat_bench"
+    },
+    "base:rk_sounding_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_rod_teal_t6",
+        "side": "tech_hull_control_rod_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_sounding_bench"
+    },
+    "base:rk_stack_tower_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tower_glow_t6",
+        "side": "tech_hull_control_tower_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_stack_tower"
+    },
+    "base:rk_stack_tower_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_tower_glow_t7",
+        "side": "tech_hull_control_tower_glow_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_stack_tower_quick"
+    },
+    "base:rk_stage_line_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_link_teal_t6",
+        "side": "tech_hull_control_link_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_stage_line"
+    },
+    "base:rk_tank_printer_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t7",
+        "front": "tech_hull_control_spiral_violet_t7",
+        "side": "tech_hull_control_spiral_violet_t7",
+        "up": "tech_hull_top_t7"
+      },
+      "model": "faces",
+      "rig": "rk_tank_printer"
+    },
+    "base:rk_tank_welder_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_tank_teal_t6",
+        "side": "tech_hull_control_tank_teal_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_tank_welder"
+    },
+    "base:rk_test_stand_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t6",
+        "front": "tech_hull_control_flame_glow_t6",
+        "side": "tech_hull_control_flame_glow_t6",
+        "up": "tech_hull_top_t6"
+      },
+      "model": "faces",
+      "rig": "rk_test_stand"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -28212,6 +28472,11 @@
       "model": "cross",
       "render": "cutout",
       "texture": "sapling_pine"
+    },
+    "base:sapling_resin": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_resin"
     },
     "base:sapling_steam": {
       "model": "cross",

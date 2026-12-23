@@ -5,7 +5,7 @@ use kit::{cfg, run_coarse as run};
 use mw_items::ItemStack;
 use mw_play::{disk_for, PortUse, VoxelGame};
 use mw_vault::terminal::Terminal;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 #[test]
 fn ports_move_goods_between_chests_and_the_network() {
@@ -13,9 +13,9 @@ fn ports_move_goods_between_chests_and_the_network() {
     run(&mut g, 300);
     let f = g.player().body.pos;
     let base = BlockPos::new(
-        f.x.floor() as i32 + 3,
-        f.y.floor() as i32 + 6,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + 3,
+        f.y.floor() as Coord + 6,
+        f.z.floor() as Coord,
     );
     let at = |dx: i32, dy: i32| base.offset([dx, dy, 0]);
     for (p, name) in [

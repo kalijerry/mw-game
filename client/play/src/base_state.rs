@@ -5,7 +5,7 @@ use crate::furnaces::Furnaces;
 use crate::loose::Loose;
 use crate::saving::Saving;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 use std::sync::Arc;
 
 /// 底座箱子模块在本地调度中的标识。
@@ -38,7 +38,7 @@ pub(crate) struct BaseState {
     /// 被信号停住的漏斗，由电路每次推进后写入。
     pub hopper_stops: crate::hopper::Stops,
     /// 此刻对上的对接口（发货口，收货口），由载具每帧写入。
-    pub docks: Vec<([i32; 3], [i32; 3])>,
+    pub docks: Vec<([Coord; 3], [Coord; 3])>,
     /// 等着合成器处理的上升沿。
     pub crafter_pulses: crate::hopper::Pulses,
     pub loose: Loose,

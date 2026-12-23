@@ -3,11 +3,11 @@ mod actions_kit;
 
 use actions_kit::Rig;
 use mw_play::{Action, ContainerOp, InvOp, Mode, Reject};
-use mw_world::{BlockPos, AIR};
+use mw_world::{BlockPos, Coord, AIR};
 
 const FACE_POS_X: u8 = 0;
 
-fn pos(p: BlockPos) -> [i32; 3] {
+fn pos(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

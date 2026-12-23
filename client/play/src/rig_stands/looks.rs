@@ -3,6 +3,7 @@
 use crate::game::VoxelGame;
 #[cfg(feature = "factory")]
 use mw_factory_host::Motion;
+use mw_player::CellVec;
 use mw_scene::voxel::rig::{crowd::Stand, crowd::Viewpoint, Look};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::time::Instant;
@@ -54,7 +55,7 @@ impl VoxelGame {
         let mut out = rigs.stands(now_ms, every, seat, |pos, lit_from| {
             let level = |off: &[i32; 3]| {
                 let p = pos.offset(*off);
-                self.light_at(glam::IVec3::new(p.x, p.y, p.z))
+                self.light_at(CellVec::new(p.x, p.y, p.z))
             };
             let lit = lit_from.iter().filter_map(level);
             let light = lit.fold([0; 2], |[b, s]: [u8; 2], l| {
@@ -69,6 +70,8 @@ impl VoxelGame {
         out.extend(self.deck_stands(now_ms));
         #[cfg(feature = "factory")]
         out.extend(self.ship_stands(now_ms));
+        #[cfg(feature = "factory")]
+        out.extend(self.rocket_stands(now_ms));
         // 指挥视角切开时，立在切面以上的整台不画。
         if let Some(top) = self.cutaway() {
             out.retain(|s| s.placed.at[1] <= top as f32);

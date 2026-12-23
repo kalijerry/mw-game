@@ -37,14 +37,14 @@ pub(crate) struct PipelineSet {
     /// 冰和玻璃，最高档才有。
     pub clear: Option<ClearPipelines>,
     pub sky: RenderPipeline,
-    /// 只写深度的阴影管线，低档和高档才有。
+    /// 近处的区块阴影，最高档把方块和草叶一起画。
     pub shadow: Option<RenderPipeline>,
+    /// 最高档的动态模型不投叶簇与草片的影子，其他档复用区块管线。
+    pub model_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画会动的部件。
     pub part_shadow: Option<RenderPipeline>,
-    /// 同上，画远处那张，内置高档才有。
+    /// 远处的区块阴影。
     pub far_shadow: Option<RenderPipeline>,
-    /// 往近处阴影图里补画草、花和树叶，按贴图镂空，最高档才有。
-    pub plant_shadow: Option<RenderPipeline>,
     /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub frames: Option<RenderPipeline>,
     /// 边框在近处阴影图里的影子，最高档才有。
@@ -264,6 +264,9 @@ impl Layouts {
                     true => depth_only("block_shadow_vs", Some("leafy_shadow_fs"), mesh),
                     false => depth_only("shadow_vs", None, mesh),
                 }),
+                model_shadow: caps
+                    .deferred
+                    .then(|| depth_only("model_shadow_vs", Some("leafy_shadow_fs"), mesh)),
                 part_shadow: (shadowed && has("part_shadow_vs"))
                     .then(|| depth_only("part_shadow_vs", None, posed)),
                 far_shadow: caps
@@ -285,9 +288,6 @@ impl Layouts {
                     let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));
                     super::shadow::pipeline(device, &module, layout, entry, mesh)
                 }),
-                plant_shadow: caps
-                    .deferred
-                    .then(|| depth_only("plant_shadow_vs", Some("leafy_shadow_fs"), mesh)),
             }
         })
     }

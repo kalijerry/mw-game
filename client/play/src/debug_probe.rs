@@ -1,7 +1,7 @@
 //! F3 调试面板要显示的世界信息：准星方块的名称、天光和方块光、地貌带与天气。只读。
 
 use crate::game::VoxelGame;
-use glam::IVec3;
+use mw_player::CellVec;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::climate::{Biome, ClimateSource, LatticeClimate};
 
@@ -45,27 +45,27 @@ fn biome_id(biome: Biome) -> &'static str {
 
 impl VoxelGame {
     /// 准星方块的注册名（如 `base:stone`）；区块没加载返回 `None`。
-    pub fn block_name_at(&self, cell: IVec3) -> Option<String> {
+    pub fn block_name_at(&self, cell: CellVec) -> Option<String> {
         let id = self.block(BlockPos::new(cell.x, cell.y, cell.z))?;
         Some(self.registry().def(id)?.name.clone())
     }
 
     /// 某格的光照；区块或光照数据没加载返回 `None`。
-    pub fn light_at(&self, cell: IVec3) -> Option<LightLevels> {
+    pub fn light_at(&self, cell: CellVec) -> Option<LightLevels> {
         let pos = BlockPos::new(cell.x, cell.y, cell.z);
         let data = self.dim.streamer.world().light_chunk(pos.chunk())?;
         Some(unpack_light(data[pos.local().index()]))
     }
 
     /// 按当前世界种子与气候格网确定性采样 `cell`（仅水平 `x`/`z`）处的地貌带标识。
-    pub fn biome_name_at(&self, cell: IVec3) -> Option<&'static str> {
+    pub fn biome_name_at(&self, cell: CellVec) -> Option<&'static str> {
         let climate = LatticeClimate::default();
         let biome = climate.biome(self.seed(), i64::from(cell.x), i64::from(cell.z));
         Some(biome_id(biome))
     }
 
     /// `cell` 处生态的中文名，小地图下方显示。
-    pub fn biome_label_at(&self, cell: IVec3) -> &'static str {
+    pub fn biome_label_at(&self, cell: CellVec) -> &'static str {
         if !self.active_dimension().is_main() {
             return "外域";
         }
@@ -109,9 +109,9 @@ mod tests {
     fn biome_lookup_is_deterministic_and_ignores_y() {
         let g1 = test_game(42);
         let g2 = test_game(42);
-        let p = IVec3::new(128, 64, -96);
+        let p = CellVec::new(128, 64, -96);
         let b1 = g1.biome_name_at(p);
-        let b2 = g2.biome_name_at(IVec3::new(128, 12, -96));
+        let b2 = g2.biome_name_at(CellVec::new(128, 12, -96));
         assert!(b1.is_some());
         assert_eq!(b1, b2);
         let climate = LatticeClimate::default();

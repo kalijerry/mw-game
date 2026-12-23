@@ -7,7 +7,7 @@ use cargo_yard::{bare, idle, park, Yard, CORE, FLOOR};
 use glam::Vec3;
 use mw_items::ItemStack;
 use mw_space_store::SpaceKey;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::path::PathBuf;
 
 /// 左边一条管线从前往后送，右边漏斗把上面箱子里的往前送。
@@ -59,7 +59,7 @@ fn count(y: &mut Yard, at: BlockPos) -> u32 {
 }
 
 fn pouch(key: SpaceKey, d: [i32; 3]) -> BlockPos {
-    mw_fleet::pocket(key, BlockPos::new(d[0], d[1], d[2]))
+    mw_fleet::pocket(key, BlockPos::new(coord(d[0]), coord(d[1]), coord(d[2])))
 }
 
 fn moving(y: &mut Yard) -> u32 {

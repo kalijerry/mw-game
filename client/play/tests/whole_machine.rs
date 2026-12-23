@@ -48,7 +48,7 @@ fn game() -> (VoxelGame, BlockPos) {
     let mut g = VoxelGame::open_with(&models(), None, 7, cfg()).unwrap();
     for _ in 0..600 {
         run(&mut g, 10);
-        let p = g.player().body.pos.floor().as_ivec3();
+        let p = mw_player::cell_at(g.player().body.pos);
         let at = BlockPos::new(p.x, p.y + 6, p.z);
         let ready = |d: [i32; 3]| g.block(at.offset(d)) == Some(AIR);
         if g.player().body.on_ground && ready([4, 4, 4]) && ready([-4, 0, -4]) {
@@ -274,7 +274,7 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
     assert_eq!(on_ground.len(), 1);
 
     let key = g.launch_vehicle(core).unwrap();
-    let corner = [spot.x, spot.y, spot.z].map(f64::from);
+    let corner = [spot.x, spot.y, spot.z].map(|v| v as f64);
     let inside = g.vehicle_pose(key).unwrap().point_in(corner);
     let mut leaned: f32 = 0.;
     for _ in 0..60 {

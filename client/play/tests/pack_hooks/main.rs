@@ -18,7 +18,7 @@ use mw_play::{
 use mw_player::{FrameInput, Hit};
 use mw_runtime::{ActorBook, NameTable, Reader, StateStore};
 use mw_save::{ChunkStore, DirStore};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::sync::{Arc, Mutex};
 
 #[test]
@@ -33,10 +33,14 @@ fn mock_pack_registers_actor_remaps_and_routes_interactions() {
         let p = eye + dir_vec * 2.0 - glam::Vec3::Y * 0.75;
         // 悬空的生物会往下掉，给它垫一块脚下的方块。
         let feet = eye.y.floor();
-        let stand = BlockPos::new(p.x.floor() as i32, feet as i32 - 1, p.z.floor() as i32);
+        let stand = BlockPos::new(
+            p.x.floor() as Coord,
+            feet as Coord - 1,
+            p.z.floor() as Coord,
+        );
         g.set_block(stand, g.registry().lookup(MOCK_BLOCK).unwrap())
             .unwrap();
-        let pos_mm = [p.x, feet, p.z].map(|v| (v * 1e3) as i32);
+        let pos_mm = [p.x, feet, p.z].map(|v| (v * 1e3) as Coord);
         let id = g
             .spawn_actor_kind(MOCK_KIND, pos_mm, None)
             .expect("mock actor kind registered");
@@ -68,15 +72,15 @@ fn mock_pack_registers_actor_remaps_and_routes_interactions() {
         assert_eq!(log.lock().unwrap().actor_uses, vec![id]);
 
         let bp = BlockPos::new(
-            (eye.x + dir_vec.x * 2.0).floor() as i32,
-            (eye.y + dir_vec.y * 2.0).floor() as i32,
-            (eye.z + dir_vec.z * 2.0).floor() as i32,
+            (eye.x + dir_vec.x * 2.0).floor() as Coord,
+            (eye.y + dir_vec.y * 2.0).floor() as Coord,
+            (eye.z + dir_vec.z * 2.0).floor() as Coord,
         );
         g.set_block(bp, g.registry().lookup(MOCK_BLOCK).unwrap())
             .unwrap();
         let hit = Hit {
-            cell: glam::IVec3::new(bp.x, bp.y, bp.z),
-            normal: glam::IVec3::Y,
+            cell: mw_player::CellVec::new(bp.x, bp.y, bp.z),
+            normal: mw_player::CellVec::Y,
             distance: 2.0,
         };
         let lb = g.look_info(Some(hit), false).unwrap();
@@ -146,9 +150,9 @@ fn mock_pack_break_block_and_use_block_route_cleanly() {
     let eye = g.player().camera().eye.as_vec3();
     let d = g.player().look.direction();
     let bp = BlockPos::new(
-        (eye.x + d.x * 2.0).floor() as i32,
-        (eye.y + d.y * 2.0).floor() as i32,
-        (eye.z + d.z * 2.0).floor() as i32,
+        (eye.x + d.x * 2.0).floor() as Coord,
+        (eye.y + d.y * 2.0).floor() as Coord,
+        (eye.z + d.z * 2.0).floor() as Coord,
     );
     g.set_block(bp, g.registry().lookup(MOCK_BLOCK).unwrap())
         .unwrap();

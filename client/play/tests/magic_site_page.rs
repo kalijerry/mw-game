@@ -38,7 +38,7 @@ fn herbs_go_in_and_extract_comes_back() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 939, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     load(&mut game, p);
     let block = game.registry().lookup("base:herb_distillery").unwrap();
@@ -87,7 +87,7 @@ fn network_devices_show_their_state() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open(None, 940, cfg).unwrap();
-    let f = game.player().body.pos.floor().as_ivec3();
+    let f = mw_player::cell_at(game.player().body.pos);
     let p = BlockPos::new(f.x + 2, f.y, f.z);
     load(&mut game, p);
     for (block, kind) in [

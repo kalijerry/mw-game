@@ -18,6 +18,7 @@ use bindings::bind;
 pub(super) use bindings::Layout;
 
 mod bindings;
+mod casters;
 mod cube;
 mod pick;
 
@@ -174,7 +175,6 @@ impl VoxelRenderer {
             };
             held.drawn = Some(now);
             let at = Vec3::from(held.lamp.at);
-            let reach = f32::from(held.lamp.level) + 1.;
             let faces = turned.map(|m| Face {
                 view_proj: m.to_cols_array(),
                 at: at.extend(0.).into(),
@@ -186,16 +186,10 @@ impl VoxelRenderer {
                 .write_buffer(&maps.faces, start, bytemuck::cast_slice(&faces));
             for (k, m) in turned.iter().enumerate() {
                 let sees = Frustum::from_view_proj(*m * Mat4::from_translation(-at));
-                let chunks = &self.chunks;
-                let casters = (0..chunks.len() as u32).filter(|&s| {
-                    let [x, y, z, _] = chunks.origins()[s as usize];
-                    let (low, high) = select::mesh_box([x, y, z]);
-                    let nearest = at.clamp(low.into(), high.into());
-                    nearest.distance(at) <= reach && sees.intersects_aabb(low, high)
-                });
-                maps.order.sort(chunks, at, casters);
+                let casters = held.casters.visible(&sees);
+                maps.order.sort(&self.chunks, at, casters);
                 select::plan_opaque(
-                    chunks,
+                    &self.chunks,
                     &maps.order,
                     Facing::Eye(at),
                     &mut maps.scratch,

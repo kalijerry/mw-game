@@ -8,6 +8,8 @@ const TABLE: u64 = 32768;
 const LEVELS: u64 = 3;
 /// 每级的方向格总数。
 pub const BINS: u32 = 524_288;
+/// 第 0 级保留全部方向；两级远场每 2×2 格按有效权重合为一项。
+const MERGED: u64 = BINS as u64 + (LEVELS - 1) * (BINS as u64 / 4);
 /// 第 0 级的探针上限。
 pub const PROBES_0: u32 = 16384;
 /// 三级探针上限之和。
@@ -115,7 +117,7 @@ impl Buffers {
             counters: store("radiance counters", 16),
             probes: store("radiance probes", PROBES * 16),
             bins: store("radiance bins", bins),
-            merged: store("radiance merged", bins),
+            merged: store("radiance merged", MERGED * 16),
             lit: store("radiance lit", lit),
             previous: store("radiance previous", 2 * TABLE * 4),
             was: store("radiance was", lit),
@@ -155,17 +157,19 @@ impl Buffers {
             limits: [detail.shrink, detail.steps, 0, 0],
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
-        for buffer in [&self.keys, &self.counters, &self.probes, &self.bins] {
+        // 新缓冲初值为零，以后合并时顺手清掉收到过射线的方向格。
+        for buffer in [&self.keys, &self.counters, &self.probes] {
             encoder.clear_buffer(buffer, 0, None);
         }
     }
 
     /// 把本帧第 0 级留给下一帧做混合和再次反弹。
-    pub fn keep(&self, encoder: &mut CommandEncoder) {
+    pub fn keep(&mut self, encoder: &mut CommandEncoder) {
         let half = TABLE * 4;
         encoder.copy_buffer_to_buffer(&self.keys, 0, &self.previous, 0, half);
         encoder.copy_buffer_to_buffer(&self.values, 0, &self.previous, half, half);
-        encoder.copy_buffer_to_buffer(&self.lit, 0, &self.was, 0, self.was.size());
+        // 下一帧重新绑定，只会按上一帧表里存在的下标取受光。
+        std::mem::swap(&mut self.lit, &mut self.was);
     }
 }
 

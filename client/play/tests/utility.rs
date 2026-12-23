@@ -5,7 +5,7 @@ use common::cfg;
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::time::{Duration, Instant};
 
 fn settle(g: &mut VoxelGame) {
@@ -13,9 +13,9 @@ fn settle(g: &mut VoxelGame) {
     let loaded = |g: &VoxelGame| {
         let p = g.player().body.pos;
         g.block(BlockPos::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32 - 1,
-            p.z.floor() as i32,
+            p.x.floor() as Coord,
+            p.y.floor() as Coord - 1,
+            p.z.floor() as Coord,
         ))
         .is_some()
     };
@@ -42,8 +42,8 @@ fn fall_onto(name: &str, drop: f32) -> (VoxelGame, u32) {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let at = g.player().body.pos;
-    let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
-    let y = at.y.floor() as i32 + 10;
+    let (x, z) = (at.x.floor() as Coord, at.z.floor() as Coord);
+    let y = at.y.floor() as Coord + 10;
     // 脚下垫一块大平台，免得掉到别处。
     for dx in -1..=1 {
         for dz in -1..=1 {
@@ -85,9 +85,9 @@ fn a_lift_pad_jumps_to_the_next_pad_in_the_column() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let at = g.player().body.pos;
-    let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
+    let (x, z) = (at.x.floor() as Coord, at.z.floor() as Coord);
     // 玩家站的那一格（地面之上）放下面一块，七格之上放另一块。
-    let y = at.y.floor() as i32;
+    let y = at.y.floor() as Coord;
     put(&mut g, "base:lift_pad", BlockPos::new(x, y, z));
     put(&mut g, "base:lift_pad", BlockPos::new(x, y + 7, z));
     g.teleport(Vec3::new(x as f32 + 0.5, y as f32 + 0.3, z as f32 + 0.5));

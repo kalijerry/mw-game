@@ -7,10 +7,11 @@ use crate::spaces::SpaceHost;
 use crate::survival::Survival;
 use glam::{DVec3, Vec3};
 use mw_fleet::{Heading, Playback, Scene, VehicleAsk, VehicleFrame};
+use mw_player::cell_at;
 use mw_player::FrameInput;
 use mw_space_store::{Space, SpaceKey, Spaces};
 use mw_space_walk::Rider;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, Registry};
 
 /// 往下找立足处找多深，格。与服务端核对位置时相同。
 const BELOW: i32 = 2;
@@ -165,7 +166,7 @@ impl VoxelGame {
         self.ask_vehicle(Op::Leave, 0, [0; 3]);
     }
 
-    fn ask_vehicle(&mut self, op: Op, id: u32, pos: [i32; 3]) {
+    fn ask_vehicle(&mut self, op: Op, id: u32, pos: [Coord; 3]) {
         let op = op as u8;
         self.push_remote_use(RemoteCmd::Vehicle { op, id, pos });
     }
@@ -279,11 +280,11 @@ impl SpaceHost {
 
 /// 脚下几格之内有方块可踩，跳起来和站在方块边上的都算。
 fn stands(space: &Space, registry: &Registry, feet: Vec3) -> bool {
-    let at = feet.floor().as_ivec3();
+    let at = cell_at(feet.as_dvec3());
     (-1..=1).any(|x| {
         (-1..=1).any(|z| {
             (-BELOW..=0).any(|y| {
-                let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let p = BlockPos::new(at.x + x, at.y + coord(y), at.z + z);
                 registry.is_solid(space.get(p))
             })
         })

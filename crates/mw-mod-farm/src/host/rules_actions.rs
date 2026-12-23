@@ -5,6 +5,7 @@ use super::data::cell_arg;
 use super::rules::{CropDrops, FarmHost};
 use super::site::pos_of;
 use crate::Pos;
+use mw_crops::PlotState;
 use mw_world::BlockPos;
 
 impl FarmHost {
@@ -55,6 +56,10 @@ impl FarmHost {
     /// 余量入仓后立刻取出。成功时返回收获物件数（至少 1）。
     pub fn harvest(&mut self, pos: BlockPos, now: u64) -> Option<u32> {
         let produce = self.crop_at(pos)?.produce;
+        let ripe = self
+            .cell(pos)
+            .is_some_and(|c| c.state == Some(PlotState::Mature));
+        let bonus = u32::from(ripe && self.site.bountiful(pos));
         self.farm
             .run(now, &format!("harvest {}", cell_arg(pos)))
             .ok()?;
@@ -62,7 +67,7 @@ impl FarmHost {
         if stock > 0 {
             let _ = self.farm.run(now, &format!("take {produce} {stock}"));
         }
-        Some((stock as u32).max(1))
+        Some((stock as u32).max(1) + bonus)
     }
 
     /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
@@ -80,9 +85,9 @@ impl FarmHost {
         if state.is_some() {
             let _ = self.run(now, format!("clear {}", cell_arg(farm_pos)));
         }
-        if state == Some(mw_crops::PlotState::Mature) || stage == 4 {
+        if state == Some(PlotState::Mature) || stage == 4 {
             CropDrops {
-                produce: 2,
+                produce: 2 + u32::from(self.site.bountiful(farm_pos)),
                 seeds: 2,
             }
         } else {

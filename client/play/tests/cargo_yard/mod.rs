@@ -5,11 +5,11 @@ use mw_play::{default_items, FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_space_store::SpaceKey;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, AIR};
 use std::path::Path;
 
 pub const FLOOR: i32 = 180;
-pub const CORE: BlockPos = BlockPos::new(0, FLOOR + 2, 10);
+pub const CORE: BlockPos = BlockPos::new(0, coord(FLOOR + 2), 10);
 pub const CHEST: [i32; 3] = [1, 1, 0];
 pub const FIRE: [i32; 3] = [-1, 1, 0];
 pub const BENCH: [i32; 3] = [0, 1, -2];
@@ -52,7 +52,7 @@ impl Yard {
         y.game.player_mut().teleport(feet.as_dvec3());
         let ready = |g: &VoxelGame| {
             let around = [-16, 0, 20];
-            let on = |x, z| g.block(BlockPos::new(x, FLOOR, z)).is_some();
+            let on = |x, z| g.block(BlockPos::new(x, coord(FLOOR), z)).is_some();
             around.iter().all(|&x| around.iter().all(|&z| on(x, z)))
         };
         for _ in 0..1_000 {
@@ -92,7 +92,7 @@ impl Yard {
     pub fn build(&mut self) {
         for x in -20..20 {
             for z in -20..20 {
-                self.set(BlockPos::new(x, FLOOR, z), "base:stone");
+                self.set(BlockPos::new(x, coord(FLOOR), z), "base:stone");
             }
         }
         for x in -2i32..=2 {
@@ -148,7 +148,7 @@ impl Yard {
             attack_held: true,
             ..idle()
         };
-        let at = BlockPos::new(cell[0], cell[1], cell[2]);
+        let at = BlockPos::new(coord(cell[0]), coord(cell[1]), coord(cell[2]));
         for _ in 0..900 {
             self.run(&dig, 1);
             if self.game.space_block(key, at) == Some(AIR) {
@@ -170,7 +170,7 @@ impl Yard {
         for x in -20..20 {
             for z in -20..20 {
                 for y in 1..12 {
-                    let at = BlockPos::new(x, FLOOR + y, z);
+                    let at = BlockPos::new(x, coord(FLOOR + y), z);
                     if self.game.block(at) == chest {
                         let c = self.game.chest_at(at).unwrap();
                         sum += c.read().unwrap().count_of(item.0);

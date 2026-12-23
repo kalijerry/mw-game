@@ -10,6 +10,7 @@
 use crate::dimension_landing::Search;
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
+use mw_world::Coord;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::BTreeMap;
 
@@ -76,7 +77,7 @@ pub(crate) struct Travel {
     pub last: BTreeMap<DimensionId, [f64; 3]>,
     pub search: Option<Search>,
     /// 换走的实例在渲染器上的网格键，下一帧并入 `FrameOutput::removed`。
-    pub stale: Vec<[i32; 3]>,
+    pub stale: Vec<[Coord; 3]>,
     /// 换走的实例在渲染器上的附着空间，下一帧撤下。
     pub stale_spaces: Vec<mw_scene::voxel::SpaceId>,
 }
@@ -223,7 +224,7 @@ impl VoxelGame {
     }
 
     /// 取走换维时撤下的旧网格键，并入本帧要移除的列表。
-    pub(crate) fn take_stale_meshes(&mut self, mut removed: Vec<[i32; 3]>) -> Vec<[i32; 3]> {
+    pub(crate) fn take_stale_meshes(&mut self, mut removed: Vec<[Coord; 3]>) -> Vec<[Coord; 3]> {
         let mut stale = std::mem::take(&mut self.dims.travel.stale);
         stale.append(&mut removed);
         stale

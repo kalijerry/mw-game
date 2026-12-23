@@ -12,7 +12,7 @@ use glam::Vec3;
 use mw_player::FrameInput;
 use mw_voyage::capsule::{self, Ship, BEACON};
 use mw_voyage::structures::CARGO_CONSOLE;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use mw_worldgen::dimension::DimensionId;
 
 /// 找返航信标空位时的水平偏移，按顺序试。
@@ -170,7 +170,11 @@ impl VoxelGame {
             return;
         }
         let p = self.player().body.pos;
-        let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+        let feet = BlockPos::new(
+            p.x.floor() as Coord,
+            p.y.floor() as Coord,
+            p.z.floor() as Coord,
+        );
         let Some(beacon) = self.registry().lookup(BEACON) else {
             return;
         };

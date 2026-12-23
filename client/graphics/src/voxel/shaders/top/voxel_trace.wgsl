@@ -50,8 +50,8 @@ fn grid_tile(uv: vec2<f32>, tile: u32, level: f32) -> vec4<f32> {
 }
 
 // 粗糙的面朝四面八方反光：按粗糙度给法线随机偏一点，每个像素每帧不同，由时域累积平均成模糊的倒影。
+// 没有时域累积时方向每帧一样，画面不闪，靠多走几条压下颗粒。
 fn scattered(n: vec3<f32>, alpha: f32, pixel: vec2<f32>, part: f32) -> vec3<f32> {
-    if tracing.turn == 0. { return n; }
     let p = pixel + 5.588238 * tracing.turn;
     let a = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
     let b = fract(a * 13. + 0.61803399 * tracing.turn);
