@@ -41,7 +41,7 @@ impl Play {
         }
     }
 
-    /// 播放本帧积累的界面音效并处理界面动作、死亡页按钮与大地图侧栏命令。
+    /// 播放本帧积累的界面音效并处理界面动作、死亡页按钮、大地图侧栏命令与联机提示按钮。
     pub(super) fn finish_ui_frame(&mut self, events: &winit::event_loop::ActiveEventLoop) {
         self.overlay.sfx.play_ui_sounds(self.vui.ui.take_sounds());
         for action in self.vui.take_actions() {

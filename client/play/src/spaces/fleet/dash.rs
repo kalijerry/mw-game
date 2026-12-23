@@ -1,5 +1,4 @@
 //! 仪表盘：坐着的这辆是哪一类，多快、离地多高，飞机该加速还是该抬头。
-pub use super::catalog_view::*;
 use super::Yard;
 use crate::game::VoxelGame;
 use mw_fleet::{Catalog, Docked, Gauge, Status, ENVELOPE, ROTOR, WHEEL, WING};

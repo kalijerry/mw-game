@@ -24,7 +24,7 @@ pub enum Screen {
     Hud,
     Inventory(Box<InventoryScreen>),
     /// 创造模式的物品栏：分类标签页，“背包”标签里是普通背包。
-    Creative(Box<CreativeScreen>),
+    Creative(Box<crate::creative_screen::CreativeScreen>),
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
