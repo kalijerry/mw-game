@@ -1,4 +1,4 @@
-//! 背包界面的布局：随背带和收纳包变化的格子位置。
+//! 背包界面的布局：整合左侧装备侧翼（护甲+饰品+饮食切换）、收纳包与动态人物框。
 
 use mw_items::armor::ARMOR_SLOTS;
 use mw_items::expand::UPGRADE_SLOTS;
@@ -9,19 +9,27 @@ use crate::draw::Rect;
 use crate::slots::{Region, Target};
 use crate::theme::*;
 
-/// 一次布局：面板框、所有格子和说明文字。格数随背带和收纳包变化。
+/// 一次布局：面板框、整合装备侧翼、可选饮食平衡面板、所有格子和说明文字。
 pub(crate) struct Layout {
-    /// 窗口连同收纳包小窗的外框，查询栏据此避开。
+    /// 窗口连同侧翼的外框，查询栏据此避开。
     pub rect: Rect,
     /// 主窗口。
     pub window: Rect,
-    /// 紧贴主窗口左侧的饰品小窗，只在随身界面有。
-    pub trinket_box: Option<Rect>,
-    /// 紧贴主窗口左侧、位于饰品小窗右边的护甲小窗，只在随身界面有。
-    pub armor_box: Option<Rect>,
+    /// 整合护甲（4 槽）与饰品（6 槽）的紧凑左侧装备侧翼栏，只在随身界面有。
+    pub equip_box: Option<Rect>,
+    /// 护甲与饰品两列之间的发丝分隔线 X 坐标。
+    pub equip_divider_x: Option<f32>,
+    /// 装备侧翼顶部护甲汇总读数区。
+    pub equip_summary: Option<Rect>,
+    /// 生存随身背包的「饮食营养」折叠切换按钮。
+    pub diet_toggle: Option<Rect>,
+    /// 展开态的饮食营养平衡面板矩形。
+    pub diet_box: Option<Rect>,
+    /// 窄屏下饮食面板以覆层形式盖在装备侧翼之上。
+    pub compact_diet: bool,
     /// 挂在最左侧的收纳包小窗。
     pub pack_box: Option<Rect>,
-    /// 随身界面里的人物框。
+    /// 随身界面里的动态装备人物框。
     pub figure: Option<Rect>,
     pub slots: Vec<(Rect, Target)>,
     pub arrow: (f32, f32),
@@ -34,7 +42,13 @@ const STEP: f32 = SLOT_SIZE;
 /// 合成与装备区的高度：正好是四个装备格。
 const TOP: f32 = 4.0 * STEP;
 const HEAD: f32 = 28.0;
-/// 主窗口与收纳包小窗的间距。
+/// 装备侧翼内护甲汇总条高度。
+const EQUIP_SUMMARY_H: f32 = 20.0;
+/// 装备侧翼底部饮食标签按钮高度。
+const DIET_BTN_H: f32 = 24.0;
+/// 饮食营养面板宽度。
+const DIET_W: f32 = 166.0;
+/// 主窗口与侧翼小窗的间距。
 const BOX_GAP: f32 = 6.0;
 
 fn tight_grid(x: f32, y: f32, cols: usize, count: usize) -> impl Iterator<Item = Rect> {
@@ -52,23 +66,43 @@ fn slot(x: f32, y: f32) -> Rect {
     Rect::new(x, y, SLOT_SIZE, SLOT_SIZE)
 }
 
+/// 标准布局入口（默认收起饮食面板），供 `tallest_panel` / `widest_panel` 与工作台复用。
 pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize) -> Layout {
+    layout_with_diet(size, dim, capacity, pack, dim == 2, false)
+}
+
+/// 完整布局计算，支持生存随身背包的饮食营养平衡面板展开与窄屏安全折算。
+pub(crate) fn layout_with_diet(
+    size: (f32, f32),
+    dim: usize,
+    capacity: usize,
+    pack: usize,
+    show_diet_tab: bool,
+    diet_open: bool,
+) -> Layout {
     let main_rows = main_rows(capacity);
     let width = 9.0 * STEP + 2.0 * PAD;
     let height = HEAD + TOP + 10.0 + main_rows as f32 * STEP + 8.0 + STEP + PAD + 4.0;
     let pack_w = PACK_COLS as f32 * STEP + 2.0 * PAD;
     let pack_h = HEAD + pack.div_ceil(PACK_COLS) as f32 * STEP + PAD;
-    // 随身界面照着常见的生存背包排，装备和饰品只在这里出现。
     let personal = dim == 2;
-    let trinket_w = STEP + 2.0 * PAD;
-    let trinket_h = HEAD + TRINKET_SLOTS as f32 * STEP + PAD;
-    let armor_w = STEP + 2.0 * PAD;
-    let armor_h = HEAD + ARMOR_SLOTS as f32 * STEP + PAD;
-    let trinket_side = if personal { trinket_w + BOX_GAP } else { 0.0 };
-    let armor_side = if personal { armor_w + BOX_GAP } else { 0.0 };
+    let diet_tab = personal && show_diet_tab;
+    let equip_w = 2.0 * STEP + 2.0 * PAD + 4.0;
+    let equip_h = HEAD
+        + EQUIP_SUMMARY_H
+        + TRINKET_SLOTS as f32 * STEP
+        + if diet_tab { DIET_BTN_H + 8.0 } else { 0.0 }
+        + PAD;
+    let equip_side = if personal { equip_w + BOX_GAP } else { 0.0 };
     let pack_side = if pack > 0 { pack_w + BOX_GAP } else { 0.0 };
-    let side = pack_side + trinket_side + armor_side;
-    let outer_h = height.max(if pack > 0 { pack_h } else { 0.0 });
+    let want_diet = diet_tab && diet_open;
+    let inline_diet =
+        want_diet && size.0 >= width + equip_side + pack_side + DIET_W + BOX_GAP + 16.0;
+    let diet_side = if inline_diet { DIET_W + BOX_GAP } else { 0.0 };
+    let side = pack_side + diet_side + equip_side;
+    let outer_h = height
+        .max(if pack > 0 { pack_h } else { 0.0 })
+        .max(if personal { equip_h } else { 0.0 });
     let rect = Rect::new(
         ((size.0 - width - side) / 2.0).floor().max(0.0),
         ((size.1 - outer_h) / 2.0).floor().max(0.0),
@@ -77,9 +111,26 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     );
     let window = Rect::new(rect.x + side, rect.y, width, height);
     let pack_box = (pack > 0).then(|| Rect::new(rect.x, rect.y, pack_w, pack_h));
-    let trinket_box = personal.then(|| Rect::new(rect.x + pack_side, rect.y, trinket_w, trinket_h));
-    let armor_box =
-        personal.then(|| Rect::new(rect.x + pack_side + trinket_side, rect.y, armor_w, armor_h));
+    let equip_box =
+        personal.then(|| Rect::new(rect.x + pack_side + diet_side, rect.y, equip_w, equip_h));
+    let compact_diet = want_diet && !inline_diet;
+    let diet_box = if inline_diet {
+        Some(Rect::new(
+            rect.x + pack_side,
+            rect.y,
+            DIET_W,
+            height.min(344.0),
+        ))
+    } else if compact_diet {
+        let eb = equip_box.unwrap_or(window);
+        let dw = DIET_W.min((size.0 - 12.0).max(120.0));
+        let dx = (eb.right() - dw).max(4.0);
+        let dh = (height - DIET_BTN_H - 12.0).clamp(220.0, 316.0);
+        Some(Rect::new(dx, eb.y, dw, dh))
+    } else {
+        None
+    };
+
     let (x, top) = (window.x + PAD, window.y + HEAD);
     let target = |region, index| Target { region, index };
     let mut slots = Vec::new();
@@ -95,14 +146,12 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         slots.push((r, target(Region::Player, i)));
     }
 
-    // 装备一列、人物框、副手在框的右下、合成在右侧；工作台界面只放合成。
     let (grid_x, grid_y) = if personal {
         (x + 166.0, top + 24.0)
     } else {
         (x + 66.0, top + 18.0)
     };
     for (i, r) in tight_grid(grid_x, grid_y, dim, dim * dim).enumerate() {
-        // 格号按玩家状态里行宽 3 的合成格排。
         slots.push((r, target(Region::Grid, (i / dim) * 3 + i % dim)));
     }
     let grid_side = dim as f32 * STEP;
@@ -117,7 +166,6 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     let mut labels = Vec::new();
     let figure;
     if personal {
-        // 左列三个背带槽和一个增容核槽，第二个增容核、背部、副手在人物框右侧。
         for i in 0..UPGRADE_SLOTS - 1 {
             slots.push((slot(x, top + i as f32 * STEP), target(Region::Upgrade, i)));
         }
@@ -131,27 +179,66 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         figure = None;
     }
 
-    if let Some(b) = trinket_box {
-        for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, 1, TRINKET_SLOTS).enumerate() {
-            slots.push((r, target(Region::Trinket, i)));
+    let mut equip_divider_x = None;
+    let mut equip_summary = None;
+    let mut diet_toggle = None;
+    if let Some(b) = equip_box {
+        let sum_r = Rect::new(
+            b.x + PAD,
+            b.y + HEAD,
+            b.w - 2.0 * PAD,
+            EQUIP_SUMMARY_H - 2.0,
+        );
+        equip_summary = Some(sum_r);
+        let slots_y = b.y + HEAD + EQUIP_SUMMARY_H;
+        let armor_x = b.x + PAD;
+        let div_x = armor_x + STEP + 2.0;
+        let trinket_x = div_x + 2.0;
+        equip_divider_x = Some(div_x);
+        if !compact_diet {
+            for (i, r) in tight_grid(armor_x, slots_y, 1, ARMOR_SLOTS).enumerate() {
+                slots.push((r, target(Region::Armor, i)));
+            }
+            for (i, r) in tight_grid(trinket_x, slots_y, 1, TRINKET_SLOTS).enumerate() {
+                slots.push((r, target(Region::Trinket, i)));
+            }
         }
-    }
-    if let Some(b) = armor_box {
-        for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, 1, ARMOR_SLOTS).enumerate() {
-            slots.push((r, target(Region::Armor, i)));
+        if diet_tab {
+            let ty = if compact_diet {
+                diet_box.map_or(b.bottom() - PAD - DIET_BTN_H, |d| d.bottom() + 4.0)
+            } else {
+                slots_y + TRINKET_SLOTS as f32 * STEP + 6.0
+            };
+            let tx = if compact_diet {
+                diet_box.map_or(b.x + PAD, |d| d.x + PAD)
+            } else {
+                b.x + PAD
+            };
+            let tw = if compact_diet {
+                diet_box.map_or(b.w - 2.0 * PAD, |d| d.w - 2.0 * PAD)
+            } else {
+                b.w - 2.0 * PAD
+            };
+            diet_toggle = Some(Rect::new(tx, ty, tw, DIET_BTN_H));
         }
     }
     if let Some(b) = pack_box {
-        for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, PACK_COLS, pack).enumerate() {
-            slots.push((r, target(Region::Pack, i)));
+        if !compact_diet {
+            for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, PACK_COLS, pack).enumerate() {
+                slots.push((r, target(Region::Pack, i)));
+            }
         }
     }
     Layout {
         rect,
         window,
+        equip_box,
+        equip_divider_x,
+        equip_summary,
+        diet_toggle,
+        diet_box,
+        compact_diet,
         pack_box,
-        trinket_box,
-        armor_box,
         figure,
         slots,
         arrow,

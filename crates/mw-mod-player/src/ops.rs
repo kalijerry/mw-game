@@ -293,7 +293,7 @@ pub(crate) fn run_op(
             }
         }
         Op::BumpEnchNonce => core.progress.bump_ench_nonce(),
-        Op::FillGrid { .. } => unreachable!("routed in domain"),
+        Op::FillGrid { .. } | Op::ChainCraft { .. } => unreachable!("routed in domain"),
     }
     Ok(l)
 }

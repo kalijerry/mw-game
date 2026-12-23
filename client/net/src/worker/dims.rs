@@ -14,7 +14,12 @@ impl Worker {
         let before = self.client.scope();
         // 入场请求回传权威端记录的作用域，并写入客户端。
         match self.client.fetch_spawn(self.cfg.mode).await {
-            Ok(spawn) if spawn.scope != before => self.dimension_changed(spawn.scope, spawn.feet),
+            Ok(spawn) if spawn.scope != before => {
+                for (slot, v) in self.spawn_vel.iter().zip(spawn.vel) {
+                    slot.store(v.to_bits(), std::sync::atomic::Ordering::Relaxed);
+                }
+                self.dimension_changed(spawn.scope, spawn.feet);
+            }
             // 作用域没变（迟到的包已被丢弃），无需清理。
             Ok(_) => {}
             Err(e) => self.enter_reconnect(e.to_string()),

@@ -53,6 +53,8 @@ pub struct FrameOutput {
     pub save_notices: Vec<crate::SaveNotice>,
     /// 本帧右键了工作台：打开三乘三合成窗口。
     pub bench: bool,
+    /// 本帧右键了铭刻台、重铸融合台或祛魔解刻台：打开铭刻附魔三页签界面。
+    pub enchant: Option<(BlockPos, mw_actions::enchant::EnchantStation)>,
     /// 本帧放下方块的位置，给放置音效用。
     pub placed: Option<BlockPos>,
     /// 本帧附着空间（载具、大环）里的方块挖掘、破坏或放置提示，给音效用。

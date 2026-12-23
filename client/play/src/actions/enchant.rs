@@ -98,6 +98,11 @@ impl VoxelGame {
         }
     }
 
+    /// 只读扫描附魔台周围 323 格的环境共鸣阵汇总。
+    pub fn scan_enchant_resonance(&self, table_pos: ArrPos) -> ResonanceSummary {
+        let snap = ResonanceSnap::capture(self.dim.streamer.world(), &self.registry, table_pos);
+        mw_actions::enchant::scan_table_resonance(&snap, table_pos)
+    }
     /// 只读预览单机铭刻台当前的三路线候选池。
     pub fn preview_enchant(
         &self,

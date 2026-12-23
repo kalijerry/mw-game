@@ -23,10 +23,39 @@ impl Ui {
     /// 打开普通背包；`workbench` 为真时合成格是 3×3。
     pub fn open_inventory(&mut self, workbench: bool) {
         self.dock.window.close();
-        self.screen = Screen::Inventory(Box::new(crate::inventory_screen::InventoryScreen::new(
-            self.size,
-            if workbench { 3 } else { 2 },
+        let mut inv =
+            crate::inventory_screen::InventoryScreen::new(self.size, if workbench { 3 } else { 2 });
+        inv.set_show_diet(!workbench && !self.creative);
+        inv.set_diet(self.diet);
+        self.screen = Screen::Inventory(Box::new(inv));
+    }
+
+    /// 同步最新饮食营养平衡快照；若当前正打开生存背包则立即刷新。
+    pub fn set_diet(&mut self, diet: Option<crate::diet_panel::DietView>) {
+        self.diet = diet;
+        if let Screen::Inventory(inv) = &mut self.screen {
+            inv.set_diet(diet);
+        }
+    }
+
+    /// 打开铭刻附魔三页签界面。
+    pub fn open_enchant(&mut self, view: crate::enchant_screen::EnchantView) {
+        self.dock.window.close();
+        self.screen = Screen::Enchant(Box::new(crate::enchant_screen::EnchantScreen::new(
+            self.size, view,
         )));
+    }
+
+    /// 刷新已打开的铭刻附魔三页签界面视图。
+    pub fn set_enchant_view(&mut self, view: crate::enchant_screen::EnchantView) {
+        if let Screen::Enchant(page) = &mut self.screen {
+            page.set_view(view);
+        }
+    }
+
+    /// 铭刻附魔界面是否处于打开状态。
+    pub fn enchant_open(&self) -> bool {
+        matches!(self.screen, Screen::Enchant(_))
     }
 
     /// 让位给宿主画的窗口，见 [`Screen::External`]。

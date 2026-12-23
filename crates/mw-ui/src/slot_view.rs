@@ -1,4 +1,4 @@
-//! 格子面板的绘制：格子、拖动高亮、指针上的物品与悬停提示。
+//! 格子面板的绘制：格子、拖动高亮、指针上的物品与富文本分层悬停提示卡。
 
 use mw_items::{Cursor, ItemRegistry, ItemStack};
 
@@ -33,7 +33,7 @@ pub fn draw_locks(out: &mut DrawList, panel: &SlotPanel, locked: &[usize]) {
     }
 }
 
-/// 指针上的物品和悬停提示，应在最后绘制。
+/// 指针上的物品和富文本悬停提示卡，应在最后绘制。
 pub fn draw_pointer(
     out: &mut DrawList,
     reg: &ItemRegistry,
@@ -49,8 +49,6 @@ pub fn draw_pointer(
         widgets::durability_bar(out, reg, r.inset(-4.0), c);
         widgets::count_label(out, r.inset(-6.0), c.count);
     } else if let Some(s) = panel.hit().and_then(stack_at) {
-        let lines = crate::tips::stack_lines(reg, s);
-        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-        widgets::tooltip_lines(out, &lines, x, y, screen);
+        crate::tips::draw_item_tooltip(out, reg, s, x, y, screen);
     }
 }

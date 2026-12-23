@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod chain_craft_ops;
 mod codec;
 mod commit;
 mod core;

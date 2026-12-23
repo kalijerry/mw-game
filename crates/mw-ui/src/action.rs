@@ -41,6 +41,8 @@ pub enum UiAction {
     },
     /// 砂床窗口里做了一件事，窗口保持打开。
     Casting(crate::casting_screen::CastingCmd),
+    /// 铭刻附魔三页签界面发出的交互或事务请求，窗口保持打开。
+    Enchant(crate::enchant_screen::EnchantCmd),
     /// 站点页按下了第几个按钮，页面保持打开。
     SitePress(usize),
     /// 机器窗口里点了“补盖厂房”按钮。
@@ -139,6 +141,8 @@ pub enum UiAction {
         dim: u8,
         mode: mw_items::fill_plan::FillMode,
     },
+    /// BOM 自底向上一键连锁合成：宿主补全可达邻近容器后走单机/联机原子权威事务。
+    ChainCraft(mw_items::craft_plan::ChainCraftSpec),
     SaveGame,
     QuitToTitle,
     ExitGame,

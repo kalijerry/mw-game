@@ -1189,7 +1189,10 @@
 "base:alum_foil_mill_t4",
 "base:alum_profile_press_t4",
 "base:foil_aluminum",
-"base:profile_aluminum"
+"base:profile_aluminum",
+"base:earth_kiln",
+"base:grain_mill",
+"base:anvil"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

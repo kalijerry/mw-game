@@ -1098,6 +1098,9 @@
   {"id": "base:alum_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:foil_aluminum"}},
   {"id": "base:alum_profile_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:profile_aluminum"}},
   {"id": "base:foil_aluminum", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:earth_kiln", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "earth_kiln", "role": "station"}},
+  {"id": "base:grain_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "grain_mill", "role": "station"}},
+  {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

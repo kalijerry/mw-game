@@ -67,6 +67,11 @@ impl VoxelUi {
         #[cfg(feature = "vault")]
         self.open_requested_terminal(game, out.opened_vault.take(), &mut out.notices);
         self.open_chest_or_bench(game, &mut out);
+        if let Some((pos, station)) = out.enchant.take() {
+            if !self.local.online {
+                self.open_enchant(game, pos, station);
+            }
+        }
         if let Some(pos) = out.furnace.take() {
             if self.local.online {
                 // 联机熔炉与箱子同一条路：登记请求，宿主查询服务端内容，到了再开窗。
@@ -102,5 +107,36 @@ impl VoxelUi {
             self.open_label(game, req.pos, req.tag);
         }
         out
+    }
+
+    /// 将当前局饮食营养快照同步至 `mw-ui`（创造模式置 `None` 隐藏营养面板）。
+    pub(super) fn sync_diet_view(&mut self, game: &VoxelGame) {
+        if self.ui.mode() == crate::survival::Mode::Creative {
+            self.ui.ui.set_diet(None);
+            return;
+        }
+        let h = game.hunger_view();
+        let n = game.nutrition();
+        let b = n.buffs;
+        self.ui.ui.set_diet(Some(mw_ui::DietView {
+            enabled: true,
+            bar: u32::from(h.bar),
+            max: u32::from(h.max),
+            saturation_milli: h.saturation,
+            nutrients: [
+                n.nutrients[0].min(100),
+                n.nutrients[1].min(100),
+                n.nutrients[2].min(100),
+                n.nutrients[3].min(100),
+            ],
+            variety: n.variety.min(12) as u8,
+            buffs: mw_ui::DietBuffsView {
+                move_speed: b.move_speed,
+                regen: b.regen,
+                melee: b.melee,
+                fall_damage: b.fall_damage,
+                mine: b.mine,
+            },
+        }));
     }
 }

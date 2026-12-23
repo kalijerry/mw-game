@@ -2,6 +2,7 @@
 mod belt_line;
 mod casting;
 mod circuit_play;
+mod crop_card;
 mod fac_base;
 mod fac_burner;
 mod fac_essence;

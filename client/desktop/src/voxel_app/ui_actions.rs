@@ -23,6 +23,7 @@ impl Play {
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),
             UiAction::Casting(cmd) => self.vui.apply_casting(&mut self.game, cmd),
+            UiAction::Enchant(cmd) => self.vui.apply_enchant(&mut self.game, cmd),
             UiAction::RunAction(id) => self.run_action(&id),
             UiAction::WheelChanged(_) => self.save_settings_now(),
             UiAction::BookmarksChanged => {}
@@ -34,6 +35,7 @@ impl Play {
                 dim,
                 mode,
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
+            UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
