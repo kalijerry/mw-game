@@ -160,6 +160,8 @@ impl BlockTable {
             }
             if solid {
                 self.replaceable[id.0 as usize] = false;
+            } else {
+                self.sight[id.0 as usize] = Vec::new();
             }
             let keep = solid
                 && (partial_boxes(name).is_some() || mw_mod_blocks::door_boxes(name).is_some());
