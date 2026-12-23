@@ -1,7 +1,7 @@
 //! 航线上的货船和甲板上的集装箱：不是方块，按船的位置和朝向另摆造型。
 
 use crate::game::VoxelGame;
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use mw_factory_host::ShipMark;
 use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 
@@ -35,8 +35,8 @@ fn ship(mark: &ShipMark, now_ms: u64, rig: impl Fn(&str) -> Option<u32>) -> Vec<
     let [x, z] = pose.heading;
     let tilt = Quat::from_rotation_y((-z).atan2(x) as f32);
     let wave = (now_ms % SWELL_MS) as f32 / SWELL_MS as f32 * std::f32::consts::TAU;
-    let mut middle = Vec3::from(pose.at.map(|v| v as f32));
-    middle.y += SURFACE + SWELL * wave.sin();
+    let mut middle = DVec3::from(pose.at);
+    middle.y += f64::from(SURFACE + SWELL * wave.sin());
     // 来回两趟是同一艘船，编号不分先后。
     let ends =
         [mark.from.at, mark.to.at].map(|[x, y, z]| super::key(mw_world::BlockPos::new(x, y, z)));
@@ -46,7 +46,7 @@ fn ship(mark: &ShipMark, now_ms: u64, rig: impl Fn(&str) -> Option<u32>) -> Vec<
         id,
         rig,
         placed: Placed {
-            at: (middle + tilt * (corner - MIDDLE)).to_array(),
+            at: (middle + (tilt * (corner - MIDDLE)).as_dvec3()).to_array(),
             turns: 0,
             tilt,
             look: Look::Run,
@@ -99,8 +99,8 @@ mod tests {
             let all = stands(turn);
             assert_eq!(all.len(), 31);
             let p = &all[0].placed;
-            let middle = Vec3::from(p.at) + p.tilt * MIDDLE;
-            assert!(middle.distance(Vec3::new(100.5, 60.9, -39.5)) < 1e-3);
+            let middle = DVec3::from(p.at) + (p.tilt * MIDDLE).as_dvec3();
+            assert!(middle.distance(DVec3::new(100.5, 60.9, -39.5)) < 1e-3);
             let [x, z] = berth(turn).heading();
             let bow = p.tilt * Vec3::X;
             assert!(bow.distance(Vec3::new(x as f32, 0., z as f32)) < 1e-4);

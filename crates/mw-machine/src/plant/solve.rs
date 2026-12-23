@@ -145,6 +145,7 @@ impl Plant {
         for (row, (cell, state)) in self.machines.values().zip(&mut powered).enumerate() {
             let mut machine = write_lock(cell);
             if let Some(n) = state.starts {
+                machine.gate_clock(self.now);
                 machine.start(n);
                 state.running.extend(std::iter::repeat_n(true, n as usize));
             }

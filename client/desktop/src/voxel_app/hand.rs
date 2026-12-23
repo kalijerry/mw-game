@@ -14,7 +14,6 @@ impl Play {
         (at, forward, up): (glam::DVec3, Vec3, Vec3),
         dt: f32,
     ) {
-        let eye = at.as_vec3();
         let ui = &self.vui.ui;
         let (held, open) = (ui.player().held(), ui.open());
         let player = self.game.player();
@@ -42,7 +41,7 @@ impl Play {
         let view = View {
             held,
             items: ui.items(),
-            eye,
+            eye: at,
             forward,
             up,
             shown,

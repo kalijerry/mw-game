@@ -267,11 +267,11 @@ impl LoadingScene {
             return Ok(Some(LoadingOutcome::Cancelled));
         }
         let (eye, forward) = self.shell.backdrop.map_or(
-            (Vec3::new(0., 10_000., 0.), Vec3::new(0., 0.9, 0.436)),
+            (glam::DVec3::new(0., 10_000., 0.), Vec3::new(0., 0.9, 0.436)),
             |b| (b.eye, b.forward_at(self.coord.ui.anim_secs())),
         );
         let frame = Frame {
-            eye: eye.into(),
+            eye,
             forward,
             up: Vec3::Y,
             seconds: self.coord.ui.anim_secs(),

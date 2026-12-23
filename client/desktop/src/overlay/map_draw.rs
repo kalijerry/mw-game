@@ -25,7 +25,7 @@ pub struct MapState {
     /// 全屏地图每像素多少方块。
     pub scale: f32,
     /// 地图中心相对玩家的偏移，方块。
-    pub(super) pan: (f32, f32),
+    pub(super) pan: (f64, f64),
     /// 鼠标在屏幕上的位置，点。
     pub hover: Option<(f32, f32)>,
     /// 右侧工具栏是否展开。
@@ -68,12 +68,12 @@ impl MapState {
 
     /// 鼠标拖动了 `(dx, dy)` 点：地图跟着手走。
     pub fn drag(&mut self, dx: f32, dy: f32) {
-        self.pan.0 -= dx * self.scale / PIXEL;
-        self.pan.1 -= dy * self.scale / PIXEL;
+        self.pan.0 -= f64::from(dx * self.scale / PIXEL);
+        self.pan.1 -= f64::from(dy * self.scale / PIXEL);
     }
 
     /// 把地图中心对齐到给定世界坐标与当前玩家位置偏移。
-    pub fn focus_world(&mut self, player: (f32, f32), target: (f32, f32)) {
+    pub fn focus_world(&mut self, player: (f64, f64), target: (f64, f64)) {
         self.pan = (target.0 - player.0, target.1 - player.1);
     }
 }
@@ -135,7 +135,7 @@ pub fn full_rect(screen: (f32, f32)) -> (f32, f32, f32, f32) {
     (MARGIN, MARGIN, w, h)
 }
 
-pub(super) fn pos(x: f32, z: f32, v: &Viewport, origin: Pos2, k: f32) -> Pos2 {
+pub(super) fn pos(x: f64, z: f64, v: &Viewport, origin: Pos2, k: f32) -> Pos2 {
     let (px, py) = v.to_pixel(x, z);
     Pos2::new(origin.x + px * k, origin.y + py * k)
 }
@@ -204,7 +204,7 @@ impl Overlay {
         paint_hud_panel(p, frame, pal, pal.r1, None);
         {
             let g = &mut *self.gfx.borrow_mut();
-            let center = (info.pos.x as f32, info.pos.z as f32);
+            let center = (info.pos.x, info.pos.z);
             if let Some(img) = g.mini_map.follow(&self.cache, center) {
                 upload(ctx, &mut g.mini, "mw-minimap", img);
             }
@@ -217,12 +217,8 @@ impl Overlay {
                 );
             }
         }
-        let view = Viewport::new(
-            (info.pos.x as f32, info.pos.z as f32),
-            1.,
-            (MINI_PX, MINI_PX),
-        );
-        self.dots.draw(p, rect, info.pos.y as f32, |x, z| {
+        let view = Viewport::new((info.pos.x, info.pos.z), 1., (MINI_PX, MINI_PX));
+        self.dots.draw(p, rect, info.pos.y, |x, z| {
             pos(x, z, &view, rect.min, side / MINI_PX as f32)
         });
         let points = self.waypoints.list();
@@ -230,8 +226,8 @@ impl Overlay {
         let home = self.waypoints.home.map(|h| (h, pal.fluid));
         for (at, color) in marks.chain(home) {
             let c = pos(
-                at[0] as f32 + 0.5,
-                at[2] as f32 + 0.5,
+                at[0] as f64 + 0.5,
+                at[2] as f64 + 0.5,
                 &view,
                 rect.min,
                 side / MINI_PX as f32,

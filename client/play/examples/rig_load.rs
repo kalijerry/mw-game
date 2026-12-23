@@ -74,9 +74,12 @@ fn main() {
 
     let mut crowd = game.rig_crowd().unwrap();
     let eye = Vec3::new(me.x as f32 - 100., me.y as f32 + 40., me.z as f32 - 100.);
-    let look = Mat4::look_at_rh(eye, me.as_vec3(), Vec3::Y);
+    let look = Mat4::look_at_rh(Vec3::ZERO, me.as_vec3() - eye, Vec3::Y);
     let frustum = Frustum::from_view_proj(Mat4::perspective_rh(1.2, 1.8, 0.1, 600.) * look);
-    let view = Viewpoint { eye, frustum };
+    let view = Viewpoint {
+        eye: eye.as_dvec3(),
+        frustum,
+    };
     let (mut looks, mut poses) = (Vec::new(), Vec::new());
     let (mut out, mut stands) = (PartFrame::default(), 0);
     for _ in 0..FRAMES {

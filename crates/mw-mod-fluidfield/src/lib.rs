@@ -205,6 +205,10 @@ impl Wells {
 }
 
 impl SourceGate for Wells {
+    fn at(&mut self, now_ms: u64) {
+        self.advance(now_ms.saturating_sub(self.now));
+    }
+
     fn draw(&mut self, pos: BlockPos, fluid: FluidId, wanted: u32) -> u32 {
         let Some(field) = self.field_at(pos) else {
             return 0;

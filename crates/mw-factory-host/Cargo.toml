@@ -45,3 +45,4 @@ mw-script.workspace = true
 
 [dev-dependencies]
 mw-content.workspace = true
+mw-fluidfield = { path = "../mw-fluidfield" }

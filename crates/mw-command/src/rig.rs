@@ -1,6 +1,8 @@
 //! 俯视镜头：绕地面上的注视点平移、旋转、缩放，在倾斜与正俯视之间切换。
+//!
+//! 指挥台、注视点和镜头是世界位置，用双精度；朝向和位移是单精度。
 
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 
 /// 指挥视角的垂直视野，度。
 pub const FOV_DEGREES: f32 = 50.;
@@ -16,9 +18,9 @@ pub const MAX_DISTANCE: f32 = 96.;
 /// 指挥镜头。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rig {
-    seat: Vec3,
+    seat: DVec3,
     range: f32,
-    focus: Vec3,
+    focus: DVec3,
     yaw: f32,
     top: bool,
     distance: f32,
@@ -27,7 +29,7 @@ pub struct Rig {
 impl Rig {
     /// 从指挥台 `seat` 升起。注视点在水平方向离指挥台不超过 `range` 格（按方形算）。
     /// `yaw` 为 0 时朝 -Z，与玩家视角一致。
-    pub fn new(seat: Vec3, yaw: f32, range: f32) -> Self {
+    pub fn new(seat: DVec3, yaw: f32, range: f32) -> Self {
         Self {
             seat,
             range: range.max(0.),
@@ -39,7 +41,7 @@ impl Rig {
     }
 
     /// 注视点。
-    pub fn focus(&self) -> Vec3 {
+    pub fn focus(&self) -> DVec3 {
         self.focus
     }
 
@@ -55,22 +57,17 @@ impl Rig {
 
     /// 在地面上平移：`right` 向画面右，`ahead` 向画面上。单位是格。
     pub fn pan(&mut self, right: f32, ahead: f32) {
+        let range = f64::from(self.range);
         let (s, c) = self.yaw.sin_cos();
-        self.focus.x += c * right + s * ahead;
-        self.focus.z += s * right - c * ahead;
-        self.focus.x = self
-            .focus
-            .x
-            .clamp(self.seat.x - self.range, self.seat.x + self.range);
-        self.focus.z = self
-            .focus
-            .z
-            .clamp(self.seat.z - self.range, self.seat.z + self.range);
+        self.focus.x += f64::from(c * right + s * ahead);
+        self.focus.z += f64::from(s * right - c * ahead);
+        self.focus.x = self.focus.x.clamp(self.seat.x - range, self.seat.x + range);
+        self.focus.z = self.focus.z.clamp(self.seat.z - range, self.seat.z + range);
     }
 
     /// 让注视点的高度贴向脚下地面 `ground`；`blend` 为 1 时立即到位。
-    pub fn follow_ground(&mut self, ground: f32, blend: f32) {
-        self.focus.y += (ground - self.focus.y) * blend.clamp(0., 1.);
+    pub fn follow_ground(&mut self, ground: f64, blend: f32) {
+        self.focus.y += (ground - self.focus.y) * f64::from(blend.clamp(0., 1.));
     }
 
     /// 绕注视点旋转，弧度，正值向右转。
@@ -97,8 +94,8 @@ impl Rig {
     }
 
     /// 镜头位置。
-    pub fn eye(&self) -> Vec3 {
-        self.focus - self.forward() * self.distance
+    pub fn eye(&self) -> DVec3 {
+        self.focus - (self.forward() * self.distance).as_dvec3()
     }
 
     /// 屏幕上一点射出的方向。`cursor` 从画面左上角量起，与 `size` 单位相同；

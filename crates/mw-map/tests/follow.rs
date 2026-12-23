@@ -1,6 +1,6 @@
 //! 边走边更新的地图必须与整张重画逐像素相同。
 
-use mw_coord::coord;
+use mw_coord::{coord, Coord};
 use mw_map::{render, Column, FollowMap, Image, MapCache, Viewport};
 
 /// 可复现的伪随机数。
@@ -23,22 +23,27 @@ fn column(r: &mut Rng) -> Column {
     }
 }
 
-fn whole(cache: &MapCache, at: (f32, f32), size: (u32, u32)) -> Image {
+fn whole(cache: &MapCache, at: (f64, f64), size: (u32, u32)) -> Image {
     render(cache, &Viewport::new(at, 1.0, size))
 }
 
 /// 随机走动、瞬移、改列、换缓存。`shown` 是最近一次交出的图像，也就是屏幕上那张。
-fn run(seed: u64, size: (u32, u32)) {
+fn run(seed: u64, size: (u32, u32), home: (f64, f64)) {
     let mut r = Rng(seed * 0x9E37_79B9 + 1);
     let mut cache = MapCache::default();
     let mut map = FollowMap::new(size);
-    let mut at = (0.0f32, 0.0f32);
+    let mut at = home;
     let mut shown = None;
     let (mut kept, mut sent) = (0, 0);
     for step in 0..400 {
         match r.below(40) {
             // 瞬移，落点跨区域边界和负坐标。
-            0 => at = (r.below(600) as f32 - 300.0, r.below(600) as f32 - 300.0),
+            0 => {
+                at = (
+                    home.0 + f64::from(r.below(600) - 300),
+                    home.1 + f64::from(r.below(600) - 300),
+                )
+            }
             1 => {
                 cache = MapCache::default();
                 map.invalidate();
@@ -46,19 +51,19 @@ fn run(seed: u64, size: (u32, u32)) {
             2..=9 => {}
             // 四分之一格为单位走，覆盖停在格内不同位置的情形。
             _ => {
-                at.0 += (r.below(13) - 6) as f32 * 0.25;
-                at.1 += (r.below(13) - 6) as f32 * 0.25;
+                at.0 += f64::from(r.below(13) - 6) * 0.25;
+                at.1 += f64::from(r.below(13) - 6) * 0.25;
             }
         }
         let mut changed = Vec::new();
         for _ in 0..[0, 0, 1, 60][r.below(4) as usize] {
             // 范围比画面略大：画面外的列也会影响边上的明暗。
-            let near = |c: f32, len: u32, r: &mut Rng| {
-                c.floor() as i32 + r.below(len as i32 + 6) - len as i32 / 2 - 3
+            let near = |c: f64, len: u32, r: &mut Rng| {
+                c.floor() as Coord + coord(r.below(len as i32 + 6) - len as i32 / 2 - 3)
             };
             let (x, z) = (near(at.0, size.0, &mut r), near(at.1, size.1, &mut r));
-            if cache.insert(coord(x), coord(z), column(&mut r)) {
-                changed.push((coord(x), coord(z)));
+            if cache.insert(x, z, column(&mut r)) {
+                changed.push((x, z));
             }
         }
         map.patch(&cache, &changed);
@@ -84,9 +89,34 @@ fn run(seed: u64, size: (u32, u32)) {
 #[test]
 fn matches_a_whole_redraw_after_any_walk_and_change() {
     for seed in 0..12 {
-        run(seed, (24, 24));
-        run(seed, (17, 9));
+        run(seed, (24, 24), (0.0, 0.0));
+        run(seed, (17, 9), (0.0, 0.0));
     }
+}
+
+#[test]
+fn matches_a_whole_redraw_near_the_world_edge() {
+    let far = 99_999_999_000.0;
+    for (seed, home) in [(far, -far), (-far, far)].into_iter().enumerate() {
+        run(seed as u64, (24, 24), home);
+    }
+}
+
+#[test]
+fn the_picture_is_the_same_far_from_the_origin() {
+    let picture = |x: Coord, z: Coord| {
+        let (mut r, mut cache) = (Rng(11), MapCache::default());
+        for dx in -9..9 {
+            for dz in -9..9 {
+                cache.insert(x + dx, z + dz, column(&mut r));
+            }
+        }
+        whole(&cache, (x as f64 + 0.25, z as f64 + 0.75), (16, 16))
+    };
+    let near = picture(0, 0);
+    // 奇数格：凑到单精度能表示的数就会整片错位。
+    let far = 99_999_999_001;
+    assert!(near == picture(far, -far) && near == picture(-far, far));
 }
 
 #[test]

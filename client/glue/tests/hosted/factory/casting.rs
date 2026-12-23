@@ -148,14 +148,13 @@ fn the_ingot_mold_casts_eight_bronze_ingots() {
 }
 
 #[test]
-fn a_bed_that_is_broken_and_placed_again_is_flat() {
+fn a_replaced_bed_is_flat_but_the_craft_is_remembered() {
     let World {
         bench: mut b,
         dir,
         _tmp,
     } = world(2026);
-    let at = set_up(&mut b);
-    carve(&mut b, at);
+    let at = cast_tools(&mut b);
     b.game.close_casting(at);
     b.frame(FrameInput::default());
     b.sync(at).unwrap();
@@ -170,4 +169,5 @@ fn a_bed_that_is_broken_and_placed_again_is_flat() {
     b.net.query_machine([at.x, at.y, at.z]);
     b.until("砂床窗口", |b| b.net.beds > seen).unwrap();
     assert_eq!(b.game.casting_bed(at).cut().count(), 0);
+    assert!(b.game.edit_casting(at, CastingEdit::Recall), "手艺还记得");
 }

@@ -63,9 +63,9 @@ pub(super) fn told(other: &Client) -> Option<Vec3> {
 /// 另一人看到他站的地方，离他实际站的格子多远。
 pub(super) fn strayed(pair: &mut [Client; 2]) -> Option<f32> {
     let on = pair[0].game.deck_pose()?;
-    let spot = pair[1].game.deck_point(on.space, on.feet)?.as_vec3();
-    let eye = pair[1].game.player().camera().eye.as_vec3();
+    let spot = pair[1].game.deck_point(on.space, on.feet)?;
+    let eye = pair[1].game.player().camera().eye;
     let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
     let him = shown.iter().find(|a| a.id == 1)?;
-    Some(him.feet.distance(spot))
+    Some(him.feet.distance(spot) as f32)
 }
