@@ -60,7 +60,7 @@ pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
     vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint,
     Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FleetEntryView, Gauge,
-    RemoteDecks, RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
+    RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
     VehicleCenterMarks,
 };
 pub use crate::survey_client::SurveyClientState;

@@ -199,11 +199,6 @@ impl DimensionTable {
         !self.parked.is_empty()
     }
 
-    /// 某个停放实例的模拟时刻。
-    pub(crate) fn parked_now_ms(&self, id: &DimensionId) -> Option<u64> {
-        self.parked.get(id).map(|i| i.simulation.now_ms())
-    }
-
     /// 全部停放实例，按标识排序。
     pub(crate) fn parked_mut(
         &mut self,
