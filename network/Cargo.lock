@@ -901,6 +901,9 @@ version = "0.2.0"
 [[package]]
 name = "mw-cheats"
 version = "0.2.0"
+dependencies = [
+ "mw-vehicle-plan",
+]
 
 [[package]]
 name = "mw-circuit"
@@ -998,6 +1001,10 @@ dependencies = [
  "mw-program",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-coord"
+version = "0.2.0"
 
 [[package]]
 name = "mw-core"
@@ -1159,6 +1166,7 @@ name = "mw-forge-ring"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-ring",
  "mw-space-store",
  "mw-space-walk",
@@ -1957,6 +1965,7 @@ dependencies = [
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-world",
 ]
 
@@ -2151,6 +2160,9 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-worldgen"
