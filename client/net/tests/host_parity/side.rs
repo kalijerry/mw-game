@@ -25,11 +25,15 @@ pub fn cfg() -> StreamConfig {
 }
 
 pub struct Side {
-    game: VoxelGame,
-    items: Arc<ItemRegistry>,
-    inv: PlayerInv,
-    net: Option<Hosted>,
+    pub(crate) game: VoxelGame,
+    pub(crate) items: Arc<ItemRegistry>,
+    pub(crate) inv: PlayerInv,
+    pub(crate) net: Option<Hosted>,
     eye: Vec3,
+    /// 打开着的箱子或熔炉。
+    pub(crate) boxed: Option<BlockPos>,
+    /// 这次右键要开的箱子或熔炉。
+    pub(crate) asked: Option<BlockPos>,
     /// 出生点脚下那块地面上方的一格，场地按它定位。
     origin: [i32; 3],
     pub seen: Seen,
@@ -59,6 +63,8 @@ impl Side {
             inv,
             net,
             eye: Vec3::ZERO,
+            boxed: None,
+            asked: None,
             origin,
             seen: Vec::new(),
         };
@@ -79,12 +85,12 @@ impl Side {
         side
     }
 
-    fn at(&self, dx: i32, dy: i32, dz: i32) -> BlockPos {
+    pub fn at(&self, dx: i32, dy: i32, dz: i32) -> BlockPos {
         let [x, y, z] = self.origin;
         BlockPos::new(x + dx, y + dy, z + dz)
     }
 
-    fn until(&mut self, what: &str, mut done: impl FnMut(&mut Self) -> bool) {
+    pub(crate) fn until(&mut self, what: &str, mut done: impl FnMut(&mut Self) -> bool) {
         let deadline = Instant::now() + Duration::from_secs(60);
         while !done(self) {
             assert!(Instant::now() < deadline, "等待超时：{what}");
@@ -103,6 +109,7 @@ impl Side {
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye.as_vec3();
+        self.asked = out.chest.or(out.furnace).or(self.asked);
         if let Some(net) = &mut self.net {
             net.send(&mut self.game, DT);
         }
@@ -243,7 +250,7 @@ impl Side {
         self.seen.push((label.into(), name));
     }
 
-    /// 记整个背包里有什么。
+    /// 记整个背包里有什么，连光标上的。
     pub fn see_bag(&mut self) {
         let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
         let mut bag = std::collections::BTreeMap::new();
@@ -252,6 +259,8 @@ impl Side {
                 .or_insert(0) += stack.count;
         }
         self.seen.push(("整个背包".into(), format!("{bag:?}")));
+        let cursor = self.describe(self.inv.cursor.0);
+        self.seen.push(("光标".into(), cursor));
     }
 
     /// 记背包里某样东西的件数。

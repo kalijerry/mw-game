@@ -18,7 +18,10 @@ async fn ore(me: &Me, at: [i32; 3]) -> Result<Option<u32>> {
     let Some(bytes) = snap.data else {
         return Ok(None);
     };
-    let w = MachineWindow::decode(&bytes).map_err(|e| anyhow!(e))?;
+    // 电池、储罐也答得上来，但用的是别的格式，不算机器。
+    let Ok(w) = MachineWindow::decode(&bytes) else {
+        return Ok(None);
+    };
     let ores = w.inputs.iter().filter(|(k, _)| k.ends_with("copper_ore"));
     Ok(Some(ores.map(|(_, n)| n).sum()))
 }

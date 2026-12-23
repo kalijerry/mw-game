@@ -709,6 +709,8 @@ link	base:display_frame	3ff
 link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
+link	base:dock_fluid_in	3ff
+link	base:dock_fluid_out	3ff
 link	base:dock_in	3ff
 link	base:dock_office_t4	3ff
 link	base:dock_out	3ff
@@ -1006,6 +1008,7 @@ link	base:hay_bale	c00003ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:herb_distillery	c00003ff
+link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
 link	base:hopper	f000000
 link	base:hopper_east	f000000
@@ -1569,6 +1572,7 @@ link	base:spinner	3ff
 link	base:sponge	c00003ff
 link	base:stability_press	c00003ff
 link	base:stack_bonder_t7	3ff
+link	base:stacker_crane_t4	3ff
 link	base:star_forge_burn_console	c00003ff
 link	base:star_forge_core	c00003ff
 link	base:star_forge_core_controller	c00003ff
@@ -1876,6 +1880,7 @@ link	base:wafer_stepper_t5	3ff
 link	base:wafer_stepper_t6	3ff
 link	base:wafer_stepper_t7	3ff
 link	base:warehouse	3ff
+link	base:warehouse_desk_t4	3ff
 link	base:warning_sign	3ff
 link	base:washer_t1	3ff
 link	base:washer_t2	3ff

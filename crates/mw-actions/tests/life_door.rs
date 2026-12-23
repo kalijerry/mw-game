@@ -6,8 +6,9 @@ use lifekit::*;
 use mw_actions::life::LifeAction;
 use mw_mod_terrain::chunk_of;
 use mw_runtime::action::{Pin, Reject, Scope, ScopeKey};
+use mw_world::{coord, Coord};
 
-const UPPER: [i32; 3] = [0, 66, 2];
+const UPPER: [Coord; 3] = [0, 66, 2];
 
 fn door() -> LifeAction {
     LifeAction::Door { lower: AHEAD }
@@ -61,7 +62,7 @@ fn open_door_can_be_closed_again() {
 fn missing_chunk_for_either_half_waits_without_change() {
     let mut w = closed();
     // 上半格在另一个区块：把它标为未加载，整条拒绝，下半不动。
-    let at = [0, mw_world::CHUNK_SIZE * 4 - 1, 2];
+    let at: [Coord; 3] = [0, coord(mw_world::CHUNK_SIZE * 4 - 1), 2];
     assert_ne!(chunk_of(at), chunk_of([at[0], at[1] + 1, at[2]]));
     w.terrain.blocks.clear();
     w.put_block(at, DOOR_LC);

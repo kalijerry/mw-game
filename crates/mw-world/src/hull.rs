@@ -111,6 +111,18 @@ pub fn hull_boxes(
     worn(world, registry, pos).map(|(hull, at)| hull.solid(at))
 }
 
+/// `pos` 属于有外形的整机时，这一格里的东西从格底往上挡到多高，毫米；空着是 0。
+/// 其他方块返回 `None`。给只按格认路的生物用。
+pub fn hull_top_mm(
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    pos: BlockPos,
+) -> Option<i32> {
+    let boxes = hull_boxes(world, registry, pos)?;
+    let top = boxes.iter().map(|b| b.max[1]).max().unwrap_or(0);
+    Some(i32::from(top) * 1_000 / i32::from(UNITS))
+}
+
 /// 同 [`hull_boxes`]，再加上会动的部件，点选和视线用。
 pub(crate) fn hull_seen(
     world: &dyn BlockAccess,

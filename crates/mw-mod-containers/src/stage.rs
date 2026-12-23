@@ -3,6 +3,7 @@
 use crate::wire::{len, slot, Reader};
 use crate::MAX_SLOTS;
 use mw_runtime::action::{ResKey, Stage};
+use mw_runtime::{put, put3, Coord};
 use std::collections::BTreeMap;
 
 /// 一格内容：稳定物品键加数量，`None` 为空格。
@@ -23,42 +24,42 @@ pub enum Write {
     Drawer(u32, Vec<Slot>),
 }
 
-type AccessUpdate = ([i32; 3], Option<std::sync::Arc<crate::Access>>);
+type AccessUpdate = ([Coord; 3], Option<std::sync::Arc<crate::Access>>);
 
 /// 容器域的暂存差量，可编码。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ContainersStage {
     pub(crate) access: Option<AccessUpdate>,
-    pub(crate) writes: BTreeMap<[i32; 3], Write>,
+    pub(crate) writes: BTreeMap<[Coord; 3], Write>,
     pub(crate) moves: Vec<Move>,
 }
 
 /// 一个容器整个搬到另一处：从哪到哪。
-pub type Move = ([i32; 3], [i32; 3]);
+pub type Move = ([Coord; 3], [Coord; 3]);
 
 impl ContainersStage {
     /// 一次方块动作至多改一个箱罐的归属或名单；与同格槽位共用一次修订。
-    pub fn set_access(&mut self, pos: [i32; 3], row: Option<crate::Access>) {
+    pub fn set_access(&mut self, pos: [Coord; 3], row: Option<crate::Access>) {
         self.access = Some((pos, row.map(Into::into)));
     }
 
     /// 该坐标上的写入。
-    pub fn write(&self, pos: [i32; 3]) -> Option<&Write> {
+    pub fn write(&self, pos: [Coord; 3]) -> Option<&Write> {
         self.writes.get(&pos)
     }
 
     /// 全部写入，按坐标升序。
-    pub fn writes(&self) -> impl Iterator<Item = (&[i32; 3], &Write)> {
+    pub fn writes(&self) -> impl Iterator<Item = (&[Coord; 3], &Write)> {
         self.writes.iter()
     }
 
     /// 将已核对的手动弃置点写入同一份交接差量。
-    pub fn set_disposal(&mut self, pos: [i32; 3], site: crate::disposal::Disposal) {
+    pub fn set_disposal(&mut self, pos: [Coord; 3], site: crate::disposal::Disposal) {
         self.put(pos, Write::Disposal(site));
     }
 
     /// 放置抽屉柜：空柜带上每格容量与换算标记。调用方须先确认该坐标没有容器。
-    pub fn create_drawer(&mut self, pos: [i32; 3], spec: crate::DrawerSpec) {
+    pub fn create_drawer(&mut self, pos: [Coord; 3], spec: crate::DrawerSpec) {
         let flag = if spec.converting {
             crate::CONVERT_FLAG
         } else {
@@ -79,7 +80,7 @@ impl ContainersStage {
     }
 
     /// 每条写入的坐标都换成 `to` 给的那个。调用方须保证不会换到同一处。
-    pub fn shifted(mut self, to: impl Fn([i32; 3]) -> [i32; 3]) -> Self {
+    pub fn shifted(mut self, to: impl Fn([Coord; 3]) -> [Coord; 3]) -> Self {
         self.writes = self.writes.into_iter().map(|(p, w)| (to(p), w)).collect();
         self.access = self.access.map(|(p, a)| (to(p), a));
         self
@@ -93,7 +94,7 @@ impl ContainersStage {
     }
 
     /// 宿主直接写一条，盖掉这一处先前的写入。
-    pub fn put(&mut self, pos: [i32; 3], write: Write) {
+    pub fn put(&mut self, pos: [Coord; 3], write: Write) {
         self.writes.insert(pos, write);
     }
 }
@@ -106,16 +107,14 @@ fn encode_moves(moves: &[Move], out: &mut Vec<u8>) {
     out.push(MOVES);
     out.extend((moves.len() as u32).to_le_bytes());
     for v in moves.iter().flat_map(|(from, to)| from.iter().chain(to)) {
-        out.extend(v.to_le_bytes());
+        put(out, *v);
     }
 }
 
 fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String> {
     if let Some((pos, row)) = &stage.access {
         out.push(2);
-        for v in pos {
-            out.extend(v.to_le_bytes());
-        }
+        put3(out, *pos);
         out.push(u8::from(row.is_some()));
         if let Some(row) = row {
             row.write(out);
@@ -125,9 +124,7 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
     }
     out.extend(len(stage.writes.len())?);
     for (pos, write) in &stage.writes {
-        for v in pos {
-            out.extend(v.to_le_bytes());
-        }
+        put3(out, *pos);
         match write {
             Write::Remove => out.push(0),
             Write::Disposal(site) => {

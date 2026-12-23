@@ -7,16 +7,18 @@ mod clock;
 mod ghost;
 mod mates;
 mod post;
+mod replay;
 
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, RATE};
-use crate::ground::{loaded, Land};
+use crate::ground::loaded;
 use crate::helm::coarse;
+use crate::region::{Region, REACH};
 use clock::Clock;
 use ghost::{Gap, Ghost};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
-use mw_vehicle::{Controls, Tune, World as Physics};
+use mw_vehicle::{Controls, Tune};
 use mw_world::{BlockAccess, BlockPos};
 use std::collections::{BTreeMap, VecDeque};
 
@@ -63,7 +65,8 @@ struct Moment {
 
 pub(crate) struct Lead {
     pub key: SpaceKey,
-    physics: Physics,
+    /// 只有自己和旁边几辆，都在一片区域里。
+    region: Region,
     clock: Clock,
     /// 每一步的按键，步号从小到大。
     past: VecDeque<Moment>,
@@ -91,7 +94,7 @@ impl Lead {
         };
         Self {
             key,
-            physics: Physics::new(1.0 / RATE as f32, tune),
+            region: Region::new(1.0 / RATE as f32, tune),
             clock: Clock::new(step as f64 + GUESS),
             past: VecDeque::new(),
             heard: 0,
@@ -130,7 +133,7 @@ impl Lead {
     }
 
     pub fn ground_changed(&mut self, at: BlockPos) {
-        self.physics.ground_changed([at.x, at.y, at.z]);
+        self.region.ground_changed(at);
     }
 
     /// 本机算出来的位置；暂时没在算时没有。
@@ -143,7 +146,7 @@ impl Lead {
     pub fn over(&self) -> bool {
         self.left.is_some_and(|at| {
             let still = self.own.as_ref().is_none_or(|g| {
-                let status = self.physics.status(g.id);
+                let status = self.region.physics.status(g.id);
                 status.is_none_or(|s| s.asleep)
             });
             still || self.last() > at + LINGER
@@ -163,7 +166,7 @@ impl Lead {
         self.settle(scene, fixes);
         let shift = was.zip(self.view());
         let still = self.own.as_ref().is_none_or(|g| {
-            let pose = g.pose(&self.physics);
+            let pose = g.pose(&self.region);
             pose.is_none_or(|p| crate::slip::length(p.velocity) < 0.2)
         });
         let c = &self.controls;
@@ -187,17 +190,16 @@ impl Lead {
 
     fn step<W: BlockAccess + ?Sized>(&mut self, scene: &Scene<'_, W>, step: u64, c: Controls) {
         let Some(own) = &mut self.own else { return };
-        let motors = self.physics.motors(own.id).0.len();
-        self.physics.energize(own.id, self.share * motors as f32);
-        self.physics.control(own.id, c);
-        self.physics.set_time_ms(step * 1000 / RATE);
-        self.physics.step(&Land {
-            world: scene.world,
-            catalog: scene.catalog,
-        });
-        own.note(&self.physics, step);
+        let motors = self.region.physics.motors(own.id).0.len();
+        self.region
+            .physics
+            .energize(own.id, self.share * motors as f32);
+        self.region.physics.control(own.id, c);
+        self.region.physics.set_time_ms(step * 1000 / RATE);
+        self.region.step(scene.world, scene.catalog);
+        own.note(&self.region, step);
         for ghost in self.mates.values_mut() {
-            ghost.note(&self.physics, step);
+            ghost.note(&self.region, step);
         }
     }
 
@@ -207,19 +209,21 @@ impl Lead {
         let revision = fixes.iter().find(|f| f.key == self.key).map(|f| f.revision);
         let ready = match (revision, scene.spaces.get(self.key)) {
             (Some(r), Some(space)) => {
-                r == own.revision || own.refit(&mut self.physics, scene.catalog, space, r)
+                r == own.revision || own.refit(&mut self.region, scene.catalog, space, r)
             }
             _ => false,
         };
-        let around = own.pose(&self.physics).zip(scene.fleet.bounds(self.key));
-        if !ready || around.is_none_or(|(pose, b)| !loaded(scene.world, &pose, b)) {
+        let around = own.pose(&self.region).zip(scene.fleet.bounds(self.key));
+        let off = |pose: &Pose| self.region.away(pose.at) >= REACH;
+        let bad = |(pose, b)| off(&pose) || !loaded(scene.world, &pose, b);
+        if !ready || around.is_none_or(bad) {
             self.drop_own();
         }
     }
 
     fn drop_own(&mut self) {
         if let Some(g) = self.own.take() {
-            self.physics.remove(g.id);
+            self.region.physics.remove(g.id);
         }
     }
 
@@ -238,7 +242,7 @@ impl Lead {
                 return;
             }
             // 大车重走一遍很贵，隔久一点才改一次。
-            if self.last() < self.redone + own.cells(&self.physics) / DEAR {
+            if self.last() < self.redone + own.cells(&self.region) / DEAR {
                 return;
             }
             if mine == Gap::Far && self.gives_up(step) {
@@ -261,39 +265,5 @@ impl Lead {
             self.drop_own();
         }
         hopeless
-    }
-
-    /// 从服务端的位置起，把之后的按键重走一遍。
-    fn replay<W: BlockAccess + ?Sized>(
-        &mut self,
-        scene: &Scene<'_, W>,
-        fixes: &[Fix],
-        step: u64,
-        truth: &Pose,
-    ) {
-        if self.last() < self.rest {
-            return;
-        }
-        if self.own.is_none() {
-            let berth = scene.fleet.berths.get(&self.key);
-            let (Some(b), Some(space)) = (berth, scene.spaces.get(self.key)) else {
-                return;
-            };
-            if !loaded(scene.world, truth, b.bounds) {
-                return;
-            }
-            // 修订号留到下一帧由 `fit` 核对。
-            let as_is = (b.heading, u64::MAX);
-            self.own = Ghost::build(&mut self.physics, scene.catalog, space, as_is, truth);
-        }
-        let Some(own) = &mut self.own else { return };
-        own.rewind(&mut self.physics, step, truth);
-        self.rewind_mates(fixes, step);
-        self.redone = self.last();
-        let after = self.past.iter().filter(|m| m.step > step);
-        let turns: Vec<_> = after.map(|m| (m.step, m.controls)).collect();
-        for (step, controls) in turns {
-            self.step(scene, step, controls);
-        }
     }
 }

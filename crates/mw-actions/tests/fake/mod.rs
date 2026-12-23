@@ -6,6 +6,7 @@ use mw_actions::{Lookup, Part, Request, Wiring};
 use mw_runtime::action::{
     Checked, Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Scope, ScopeKey, Stage,
 };
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -58,7 +59,7 @@ impl Stage for Trace {
     }
 }
 
-pub fn block(pos: [i32; 3]) -> Scope {
+pub fn block(pos: [Coord; 3]) -> Scope {
     Scope {
         domain: TERRAIN,
         key: ScopeKey::Block(pos),
@@ -81,11 +82,11 @@ pub struct Chest;
 
 impl Domain for Terrain {
     const ID: &'static str = TERRAIN;
-    type Intent = [i32; 3];
-    type Plan = [i32; 3];
+    type Intent = [Coord; 3];
+    type Plan = [Coord; 3];
     type View = View;
     type Stage = Trace;
-    fn check(v: &View, pos: &[i32; 3]) -> Result<Checked<[i32; 3]>, Reject> {
+    fn check(v: &View, pos: &[Coord; 3]) -> Result<Checked<[Coord; 3]>, Reject> {
         let scope = block(*pos);
         let mut ledger = Ledger::default();
         if let Some(r) = v.reason {
@@ -104,7 +105,7 @@ impl Domain for Terrain {
             ledger,
         })
     }
-    fn apply(_: &View, s: &mut Trace, _: &[i32; 3]) -> Result<(), Reject> {
+    fn apply(_: &View, s: &mut Trace, _: &[Coord; 3]) -> Result<(), Reject> {
         s.0.push(b'T');
         Ok(())
     }
@@ -112,11 +113,11 @@ impl Domain for Terrain {
 
 impl Domain for Player {
     const ID: &'static str = PLAYER;
-    type Intent = (u64, [i32; 3]);
+    type Intent = (u64, [Coord; 3]);
     type Plan = u64;
     type View = View;
     type Stage = Trace;
-    fn check(v: &View, &(id, pos): &(u64, [i32; 3])) -> Result<Checked<u64>, Reject> {
+    fn check(v: &View, &(id, pos): &(u64, [Coord; 3])) -> Result<Checked<u64>, Reject> {
         let scope = player(id);
         let mut ledger = Ledger::default();
         if v.give != 0 {
@@ -148,11 +149,11 @@ impl Domain for Player {
 
 impl Domain for Chest {
     const ID: &'static str = CONTAINERS;
-    type Intent = [i32; 3];
+    type Intent = [Coord; 3];
     type Plan = ();
     type View = View;
     type Stage = Trace;
-    fn check(_: &View, _: &[i32; 3]) -> Result<Checked<()>, Reject> {
+    fn check(_: &View, _: &[Coord; 3]) -> Result<Checked<()>, Reject> {
         Ok(Checked {
             plan: (),
             reads: vec![],
@@ -168,7 +169,7 @@ impl Domain for Chest {
 
 #[derive(Default)]
 pub struct Plans {
-    pub terrain: Option<[i32; 3]>,
+    pub terrain: Option<[Coord; 3]>,
     pub player: Option<u64>,
     pub chest: Option<()>,
 }
@@ -183,7 +184,7 @@ pub struct Stages {
 
 pub struct Fake;
 
-fn pos(req: &Request) -> [i32; 3] {
+fn pos(req: &Request) -> [Coord; 3] {
     match req.action {
         mw_actions::Action::Break { pos, .. } | mw_actions::Action::UseBlock { pos, .. } => pos,
         _ => [0; 3],

@@ -7,7 +7,8 @@ use crate::habitat::{resolve_player_surface, step_ring_point, zone_at, SurfaceCo
 use crate::habitat_constraint::{ConstraintKind, HabitatContact, SurfaceConstraint};
 use crate::habitat_pose::{floor_gap, lerp_placed, probe_contact};
 use glam::{DVec3, Vec2, Vec3};
-use mw_physics::{FrameSample, MaterialId, FIXED_DT};
+use mw_physics::{frame_accel, restore_ring_state, FrameSample, MaterialId, FIXED_DT};
+use mw_player::cell_at;
 use mw_player::collide::{any_solid, supported, sweep, Aabb};
 use mw_player::{Carried, MoveInput, Player, VoxelView};
 use mw_space::{Mover, Placed};
@@ -107,7 +108,7 @@ fn substep(
     }
 
     let touching = supported(view, &player.body.aabb(cfg), 0.005);
-    let under = (player.body.pos - DVec3::Y * 0.05).floor().as_ivec3();
+    let under = cell_at(player.body.pos - DVec3::Y * 0.05);
     let mat_b = view.material(under);
     let effective = resolve_player_surface(cfg, &mat_b);
     let speed_scale = cfg.surface(view.surface(under)).speed;
@@ -175,7 +176,23 @@ fn substep(
         !(g_mag > 1e-6 && g_dot_up < -0.5 * g_mag)
     });
     let active_pull = active_constraint.map_or(0.0, |c| c.effective_pull(gap));
-    let mut contact = if !touching && active_pull <= 0.0 && !jumping {
+    let ladder = player.body.on_ladder(view, cfg, input, touching);
+    let mut contact = if ladder {
+        // 抓着梯子就跟着环走，不受离心和重力牵动，只看有没有力往脚下拉。
+        let real = restore_ring_state(&placed.grid, mover);
+        let pull = frame_accel(sample, real.pos_local, real.vel_local);
+        let pulled = crate::habitat::dot(pull, real.axes[1]) < 0.0;
+        let wish = wish_dir * max_speed;
+        let vel = d3(player.body.ladder_velocity(cfg, input, wish, pulled, dt));
+        let step = placed.grid.pace(before, vel);
+        mover.velocity = vel;
+        mover.at = [0, 1, 2].map(|a| before[a] + step[a] * f64::from(dt));
+        player.body.contact = None;
+        HabitatContact {
+            in_volume: true,
+            ..HabitatContact::default()
+        }
+    } else if !touching && active_pull <= 0.0 && !jumping {
         // 空中/失重无约束态直接在外层惯性系推进：大环中途加速、急停或反转绝不隔空拖曳。
         let mut outer = prev_placed.leave(mover);
         for (axis, g) in external_gravity.iter().enumerate() {
@@ -223,6 +240,9 @@ fn substep(
     }
     player.body.pos = next_pos;
     player.body.vel = next_vel;
+    player
+        .body
+        .note_pushing(moving && (blocked[0] || blocked[2]));
     let now_touching = supported(view, &player.body.aabb(cfg), 0.005);
     contact.feet_touching = now_touching;
     player.body.on_ground = contact.is_supported();

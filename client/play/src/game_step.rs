@@ -113,6 +113,7 @@ impl VoxelGame {
             player_pos,
             player_eye,
             player_sprinting: self.player.body.sprinting,
+            melee_bonus: self.nutrition().buffs.melee_percent(),
             drops: &mut pack_drops,
             notices: &mut notices,
             pending_damage: &mut pending_damage,

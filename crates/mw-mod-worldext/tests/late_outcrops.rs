@@ -3,7 +3,7 @@
 
 use mw_mod_worldext::{Generators, EXTENDED};
 use mw_ruins::{island_in_cell, SeededRolls, Theme};
-use mw_world::{BlockRegistry, ChunkPos};
+use mw_world::{BlockRegistry, ChunkPos, Coord};
 use std::collections::BTreeMap;
 
 const SEED: i64 = 42;
@@ -11,8 +11,8 @@ const SEED: i64 = 42;
 fn count(
     gen: &Generators,
     region: &str,
-    xs: std::ops::Range<i32>,
-    ys: std::ops::Range<i32>,
+    xs: std::ops::Range<Coord>,
+    ys: std::ops::Range<Coord>,
 ) -> BTreeMap<String, usize> {
     let wanted: BTreeMap<u32, String> = gen
         .blocks()

@@ -278,3 +278,17 @@ impl Module for EnrichModule {
         b.system(mw_runtime::sites::Sites::<crate::EnrichView>::new(b.seed()))
     }
 }
+
+/// 染色缸方块，由魔法分片登记。
+pub const DYE_BLOCK: &str = "base:dye_vat";
+
+/// 染色缸站点模块。
+pub struct DyeModule;
+impl Module for DyeModule {
+    fn id(&self) -> &'static str {
+        crate::DYE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(mw_runtime::sites::Sites::<crate::DyeView>::new(b.seed()))
+    }
+}

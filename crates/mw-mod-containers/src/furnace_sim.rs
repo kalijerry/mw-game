@@ -8,6 +8,7 @@ use crate::{
     FURNACE_SLOTS,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
+use mw_runtime::Coord;
 
 type Slots = [Option<ItemStack>];
 
@@ -215,7 +216,12 @@ impl Chest {
 impl Containers {
     /// 把 `pos` 处的熔炉推进 `dt_ms` 毫秒。该处不是熔炉或没有变化返回假。不改修订：
     /// 内容变化由读取方按内容核对，推进量由宿主按游戏时间补算。
-    pub fn advance_furnace(&mut self, pos: [i32; 3], recipes: &RecipeRegistry, dt_ms: u64) -> bool {
+    pub fn advance_furnace(
+        &mut self,
+        pos: [Coord; 3],
+        recipes: &RecipeRegistry,
+        dt_ms: u64,
+    ) -> bool {
         self.chests
             .get_mut(&pos)
             .is_some_and(|c| c.advance_furnace(recipes, dt_ms))

@@ -14,6 +14,7 @@ use mw_mod_player::{Mode, PlayerCore, PlayersState, Pose};
 use mw_mod_vitals::{VitalsRec, VitalsState};
 use mw_runtime::action::Reject;
 use mw_world::environment::{Environment, TimeOfDay, WeatherRegistry};
+use mw_world::Coord;
 use std::sync::Arc;
 use terrain::Terrain;
 
@@ -28,7 +29,7 @@ pub const ME: u64 = 1;
 pub const OTHER: u64 = 2;
 pub const FEET: [f64; 3] = [0.5, 64.0, 0.5];
 /// 正前方两格、与眼同高的格子，门、床都放这里。
-pub const AHEAD: [i32; 3] = [0, 65, 2];
+pub const AHEAD: [Coord; 3] = [0, 65, 2];
 pub const DAY_MS: u64 = 1_200_000;
 
 pub struct World {
@@ -102,7 +103,7 @@ impl World {
         self.players.insert(id, core, 0);
     }
 
-    pub fn put_block(&mut self, pos: [i32; 3], block: mw_world::BlockId) {
+    pub fn put_block(&mut self, pos: [Coord; 3], block: mw_world::BlockId) {
         self.terrain.blocks.insert(pos, block);
     }
 

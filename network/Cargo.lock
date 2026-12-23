@@ -988,6 +988,7 @@ dependencies = [
 name = "mw-construct"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-structure",
  "mw-world",
 ]
@@ -1010,6 +1011,7 @@ dependencies = [
 name = "mw-controller"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-filter",
  "mw-logistics",
  "mw-program",
@@ -1137,6 +1139,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-highbay",
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-plant",
@@ -1230,6 +1233,10 @@ dependencies = [
  "mw-world",
  "mw-worldgen",
 ]
+
+[[package]]
+name = "mw-high-bay"
+version = "0.2.0"
 
 [[package]]
 name = "mw-husbandry"
@@ -1497,6 +1504,15 @@ dependencies = [
  "mw-gear",
  "mw-runtime",
  "mw-wear",
+]
+
+[[package]]
+name = "mw-mod-highbay"
+version = "0.2.0"
+dependencies = [
+ "mw-high-bay",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1814,6 +1830,7 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gear",
+ "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-logistics",
  "mw-mod-machine",
@@ -2152,6 +2169,7 @@ dependencies = [
 name = "mw-vault-site"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-vault",
  "mw-world",
 ]
@@ -2186,6 +2204,7 @@ version = "0.2.0"
 name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-gates",
  "mw-items",
  "mw-oredist",

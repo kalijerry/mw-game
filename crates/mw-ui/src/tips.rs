@@ -127,5 +127,13 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             &[("cur", &cur.to_string()), ("max", &max.to_string())],
         ));
     }
+    for module in reg.work_modules(stack) {
+        if let Some(id) = reg.id(&module) {
+            lines.push(crate::i18n::tr_args(
+                "ui.tips.module",
+                &[("name", &reg.get(id).name)],
+            ));
+        }
+    }
     lines
 }

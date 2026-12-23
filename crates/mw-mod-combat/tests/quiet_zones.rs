@@ -8,10 +8,7 @@ struct Flat;
 
 impl Ground for Flat {
     fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] < 64,
-            liquid: false,
-        })
+        Some(Cell::whole(p[1] < 64, false))
     }
     fn light(&self, _: [Coord; 3]) -> u8 {
         0

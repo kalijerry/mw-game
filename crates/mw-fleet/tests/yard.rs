@@ -3,7 +3,7 @@ mod common;
 
 use common::{Yard, CAR, FLOOR};
 use mw_fleet::{Controls, Heading, Spaces, Stop, Stuck};
-use mw_world::{BlockPos, ChunkPos, AIR};
+use mw_world::{coord, BlockPos, ChunkPos, AIR};
 
 fn go(throttle: f32) -> Controls {
     Controls {
@@ -25,7 +25,7 @@ fn launch_takes_the_car_and_leaves_the_ground() {
     assert_eq!(y.block(CAR.x, FLOOR, CAR.z), y.id("base:grass"));
     // 出发那一刻，画面上的位置和原来分毫不差。
     let p = y.fleet.shown(key).unwrap().point_out([0.0; 3]);
-    assert_eq!(p, [core.x, core.y, core.z].map(f64::from));
+    assert_eq!(p, [core.x, core.y, core.z].map(|v| v as f64));
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn drives_toward_the_heading() {
         y.fleet.control(key, go(1.0));
         y.run(2.0);
         let p = y.fleet.pose(key).unwrap().at;
-        let d = [p[0] - f64::from(core.x), p[2] - f64::from(core.z)];
+        let d = [p[0] - core.x as f64, p[2] - core.z as f64];
         let along = d[0] * way[0] + d[1] * way[1];
         let aside = d[0] * way[1] - d[1] * way[0];
         assert!(along > 5.0 && aside.abs() < 1.0, "{heading:?} {d:?}");
@@ -100,7 +100,10 @@ fn full_space_keeps_the_car() {
     for x in -8..9 {
         for dy in 1..9 {
             for z in -8..9 {
-                y.set(BlockPos::new(CAR.x + x, FLOOR + dy, CAR.z + z), stone);
+                y.set(
+                    BlockPos::new(CAR.x + x, coord(FLOOR + dy), CAR.z + z),
+                    stone,
+                );
             }
         }
     }
@@ -140,7 +143,7 @@ fn freezes_while_chunks_are_missing() {
     let key = y.launch(core, Heading::North).unwrap();
     y.fleet.control(key, go(1.0));
     y.run(1.0);
-    let at = BlockPos::new(CAR.x, FLOOR, CAR.z).chunk();
+    let at = BlockPos::new(CAR.x, coord(FLOOR), CAR.z).chunk();
     let saved = y.world.remove_chunk(at).unwrap();
     y.run(0.1);
     let held = y.fleet.pose(key).unwrap();
@@ -197,7 +200,10 @@ fn crash_drops_blocks_and_nothing_is_lost() {
     let stone = y.id("base:stone");
     for x in -10..11 {
         for dy in 1..7 {
-            y.set(BlockPos::new(CAR.x + x, FLOOR + dy, CAR.z - 40), stone);
+            y.set(
+                BlockPos::new(CAR.x + x, coord(FLOOR + dy), CAR.z - 40),
+                stone,
+            );
         }
     }
     let count = y.count();
@@ -236,9 +242,9 @@ fn hull_floats_on_a_lake_with_air_below() {
     for x in -14..15 {
         for z in -14..15 {
             for d in 0..6 {
-                y.set(BlockPos::new(CAR.x + x, FLOOR - d, CAR.z + z), water);
+                y.set(BlockPos::new(CAR.x + x, coord(FLOOR - d), CAR.z + z), water);
             }
-            y.set(BlockPos::new(CAR.x + x, FLOOR - 8, CAR.z + z), AIR);
+            y.set(BlockPos::new(CAR.x + x, coord(FLOOR - 8), CAR.z + z), AIR);
         }
     }
     let core = y.car(CAR);
@@ -268,7 +274,10 @@ fn broken_off_arm_returns_to_the_world() {
     }
     let stone = y.id("base:stone");
     for h in 1..7 {
-        y.set(BlockPos::new(CAR.x + 4, FLOOR + h, CAR.z - 30), stone);
+        y.set(
+            BlockPos::new(CAR.x + 4, coord(FLOOR + h), CAR.z - 30),
+            stone,
+        );
     }
     let count = y.count();
     let key = y.launch(core, Heading::North).unwrap();

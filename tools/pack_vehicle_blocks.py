@@ -146,6 +146,22 @@ def _dock_side(size, ramp):
     return c.image()
 
 
+def _fluid_front(size, ramp, outward):
+    """A round coupling with a drop in it, and an arrow for which way the fluid goes."""
+    c = _plate(size, STEEL)
+    for a, b in ((2, 6), (3, 4), (4, 3), (6, 2)):  # a stepped disc
+        c.rect(a, b, 16 - a, 16 - b, STEEL[0])
+    top = 6 if outward else 4
+    for x, y, w, h in ((7, 0, 2, 1), (6, 1, 4, 1), (5, 2, 6, 3), (6, 5, 4, 1)):  # the drop
+        c.rect(x, top + y, x + w, top + y + h, GLOW[3])
+    c.rect(6, top + 2, 7, top + 4, GLOW[4])
+    # The bumper hides the outer three rows, so the arrow sits inside it.
+    for i in range(2):
+        row = 3 + i if outward else 12 - i
+        c.rect(7 - i, row, 9 + i, row + 1, ramp[4])
+    return c.image()
+
+
 def _motor_side(size):
     """Copper windings under a steel shell."""
     c = _plate(size, STEEL)
@@ -187,6 +203,8 @@ def vehicle_tiles(size=16):
         "vehicle_flame": _flame(size),
         "dock_out_front": _dock_front(size, AMBER, True), "dock_out_side": _dock_side(size, AMBER),
         "dock_in_front": _dock_front(size, GLOW, False), "dock_in_side": _dock_side(size, GLOW),
+        "dock_fluid_out_front": _fluid_front(size, AMBER, True), "dock_fluid_out_side": _dock_side(size, AMBER),
+        "dock_fluid_in_front": _fluid_front(size, GLOW, False), "dock_fluid_in_side": _dock_side(size, GLOW),
         "vehicle_motor_side": _motor_side(size), "vehicle_motor_front": _motor_front(size),
         "dock_power_front": _charge_front(size), "dock_power_side": _dock_side(size, COPPER),
     }
@@ -275,4 +293,6 @@ def vehicle_blocks():
         "dock_in": _dock("dock_in"),
         "vehicle_motor": _entry(_motor(), "vehicle_motor_side", "vehicle_motor_front"),
         "dock_power": _dock("dock_power"),
+        "dock_fluid_out": _dock("dock_fluid_out"),
+        "dock_fluid_in": _dock("dock_fluid_in"),
     }

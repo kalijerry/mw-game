@@ -2,25 +2,33 @@
 use crate::catalog::Catalog;
 use mw_motion::Pose;
 use mw_vehicle::{Cell3, Ground};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
+use mw_world::{coord, delta3, BlockAccess, BlockId, BlockPos, ChunkPos, Coord, CHUNK_SIZE};
 
 /// 能逐块取到区块的世界都行：单机是整个世界，服务端是地形快照。
 pub(crate) struct Land<'a, W: ?Sized> {
     pub world: &'a W,
     pub catalog: &'a Catalog,
+    /// 物理的原点在世界哪一格。
+    pub origin: [Coord; 3],
+}
+
+/// 离 `origin` 这么多格的是世界哪一格。超出世界时没有。
+pub(crate) fn out(origin: [Coord; 3], at: Cell3) -> Option<BlockPos> {
+    let [x, y, z] = [0, 1, 2].map(|i| origin[i].checked_add(coord(at[i])));
+    Some(BlockPos::new(x?, y?, z?))
 }
 
 pub(crate) fn pos([x, y, z]: Cell3) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 pub(crate) fn cell(p: BlockPos) -> Cell3 {
-    [p.x, p.y, p.z]
+    delta3([p.x, p.y, p.z], [0; 3])
 }
 
 impl<W: BlockAccess + ?Sized> Land<'_, W> {
     fn block(&self, at: Cell3) -> Option<BlockId> {
-        self.world.block(pos(at))
+        self.world.block(out(self.origin, at)?)
     }
 
     fn liquid(&self, at: Cell3) -> bool {
@@ -54,7 +62,10 @@ impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
 
     fn empty(&self, lo: Cell3, hi: Cell3) -> bool {
         // 物理按区块大小来问，两头落在同一个区块里。
-        let (a, b) = (pos(lo).chunk(), pos(hi).chunk());
+        let (Some(a), Some(b)) = (out(self.origin, lo), out(self.origin, hi)) else {
+            return false;
+        };
+        let (a, b) = (a.chunk(), b.chunk());
         a == b && self.world.chunk_ref(a).is_some() && self.world.is_uniform_air(a)
     }
 }
@@ -77,7 +88,7 @@ pub(crate) fn loaded<W: BlockAccess + ?Sized>(
     });
     let edge = |k: usize, f: fn(f64, f64) -> f64| {
         let v = corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
-        (v.floor() as i32).div_euclid(CHUNK_SIZE)
+        (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE))
     };
     let [x, y, z] = [0, 1, 2].map(|k| edge(k, f64::min)..=edge(k, f64::max));
     x.into_iter().all(|x| {
@@ -103,7 +114,7 @@ pub(crate) fn footprint(pose: &Pose, (lo, hi): (Cell3, Cell3)) -> impl Iterator<
     let [x, y, z] = [0, 1, 2].map(|k| {
         let edge = |f: fn(f64, f64) -> f64| {
             let v = corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
-            (v.floor() as i32).div_euclid(CHUNK_SIZE)
+            (v.floor() as Coord).div_euclid(coord(CHUNK_SIZE))
         };
         edge(f64::min)..=edge(f64::max)
     });

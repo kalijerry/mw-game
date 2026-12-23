@@ -2,6 +2,7 @@
 
 use mw_enchant::Lineage;
 use mw_items::ItemRegistry;
+use mw_world::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 铭刻附魔的三类底座设施。
@@ -119,26 +120,26 @@ pub const fn mob_kill_xp(is_elite: bool) -> u64 {
 /// 宿主共用的历练防刷追踪器：记录玩家放置的矿石坐标与已领取的首次合成里程碑。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct XpTracker {
-    placed_ores: BTreeSet<[i32; 3]>,
+    placed_ores: BTreeSet<[Coord; 3]>,
     crafted: BTreeMap<u64, BTreeSet<String>>,
 }
 
 impl XpTracker {
     /// 记录玩家放置了矿石方块；非矿石忽略。
-    pub fn mark_placed(&mut self, pos: [i32; 3], raw_block_name: &str) {
+    pub fn mark_placed(&mut self, pos: [Coord; 3], raw_block_name: &str) {
         if is_ore_block(raw_block_name) {
             self.placed_ores.insert(pos);
         }
     }
 
     /// 方块被挖掉时查询并清除玩家放置标记，返回本次应发放的采掘历练。
-    pub fn settle_break(&mut self, pos: [i32; 3], hardness_ms: u32, raw_block_name: &str) -> u64 {
+    pub fn settle_break(&mut self, pos: [Coord; 3], hardness_ms: u32, raw_block_name: &str) -> u64 {
         let was_placed = self.placed_ores.remove(&pos);
         mining_xp(hardness_ms, raw_block_name, was_placed)
     }
 
     /// 查询某位置当前是否登记为玩家放置矿石。
-    pub fn is_player_placed(&self, pos: [i32; 3]) -> bool {
+    pub fn is_player_placed(&self, pos: [Coord; 3]) -> bool {
         self.placed_ores.contains(&pos)
     }
 

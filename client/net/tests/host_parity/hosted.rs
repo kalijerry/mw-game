@@ -19,6 +19,8 @@ pub struct Hosted {
     pub auth: Arc<AuthorityService>,
     session: NetSession,
     pub pending: BTreeSet<PredictionId>,
+    /// 最近一次容器查询的回话，装进本机后取走。
+    pub chest: Option<([i32; 3], Vec<u8>)>,
 }
 
 impl Hosted {
@@ -57,8 +59,21 @@ impl Hosted {
             auth,
             session,
             pending: BTreeSet::new(),
+            chest: None,
         };
         (hosted, game)
+    }
+
+    pub fn query_chest(&mut self, pos: [i32; 3]) {
+        self.chest = None;
+        self.session.query_chest(pos);
+    }
+
+    /// 发一条窗口命令。
+    pub fn window(&mut self, cmd: RemoteCmd) {
+        if let Some(key) = self.session.send(session_cmd(cmd)) {
+            self.pending.insert(key);
+        }
     }
 
     pub fn command(&self, line: String) {
@@ -84,6 +99,9 @@ impl Hosted {
                     view.env,
                     view.actors.into_iter().map(remote_actor),
                 ),
+                SessionEvent::ChestContents { pos, data, .. } => {
+                    self.chest = data.map(|data| (pos, data));
+                }
                 SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
                 SessionEvent::Inventory { data, .. } => {
                     *inv = mw_play::decode_server_inventory(items, &data).unwrap();

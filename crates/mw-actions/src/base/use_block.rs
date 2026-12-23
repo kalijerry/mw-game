@@ -7,9 +7,10 @@ use crate::Part;
 use mw_mod_player::Op;
 use mw_mod_terrain::{Intent as TerrainIntent, TerrainDomain};
 use mw_runtime::action::{Domain, Reject};
+use mw_world::Coord;
 
 /// 面编号对应的外法线，见模块说明。
-pub(crate) fn offset(pos: [i32; 3], face: u8) -> Result<[i32; 3], Reject> {
+pub(crate) fn offset(pos: [Coord; 3], face: u8) -> Result<[Coord; 3], Reject> {
     let (axis, step) = match face {
         0 => (0, 1),
         1 => (0, -1),
@@ -52,7 +53,7 @@ pub(crate) fn check_player(
 pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
     player: u64,
-    clicked: [i32; 3],
+    clicked: [Coord; 3],
     (hand, face, look): (u8, u8, u8),
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {

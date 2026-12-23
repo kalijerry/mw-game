@@ -3,6 +3,7 @@
 use super::World;
 use mw_mod_containers::Intent as BoxIntent;
 use mw_runtime::action::ResKey;
+use mw_world::Coord;
 
 impl World {
     /// 光标上放入物品（`n` 为 0 清空），当前模式背包。
@@ -19,7 +20,7 @@ impl World {
     }
 
     /// 把箱子某格直接设成指定内容（`n` 为 0 清空），不走账。
-    pub fn set_chest_slot(&mut self, pos: [i32; 3], slot: u32, item: &str, n: u32) {
+    pub fn set_chest_slot(&mut self, pos: [Coord; 3], slot: u32, item: &str, n: u32) {
         let now = self.chests.get(pos).unwrap().keyed()[slot as usize].clone();
         let to = (n > 0).then(|| (ResKey::plain(item), n));
         self.apply_box(BoxIntent::Swap {
@@ -32,7 +33,7 @@ impl World {
     }
 
     /// 箱子某格内容：物品名与件数。
-    pub fn chest_slot(&self, pos: [i32; 3], slot: usize) -> Option<(String, u32)> {
+    pub fn chest_slot(&self, pos: [Coord; 3], slot: usize) -> Option<(String, u32)> {
         let s = self.chests.get(pos)?.slots()[slot]?;
         Some((self.reg.get(s.item).key.clone(), s.count))
     }

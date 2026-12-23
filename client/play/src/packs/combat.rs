@@ -203,15 +203,15 @@ impl GameplayPack for CombatPack {
             .player_pos
             .to_array()
             .map(|v| (v * 1_000.0).round() as i32);
-        let sprinting = ctx.player_sprinting;
+        let swing = mw_mod_combat::host::Swing::new(ctx.player_sprinting, ctx.melee_bonus);
         self.core(ctx).player_struck(now, 0);
-        let (strike, pushed) = self.core(ctx).melee_strike(
+        let (strike, pushed) = self.core(ctx).melee_strike_boosted(
             now,
             actor_id,
             &rec.pose,
             held.as_deref(),
             attacker_pos_mm,
-            sprinting,
+            swing,
         );
         match strike {
             Strike::Void | Strike::Immune => {}

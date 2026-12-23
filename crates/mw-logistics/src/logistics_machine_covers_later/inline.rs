@@ -84,7 +84,7 @@ impl InlineFilter {
         };
         let put = dst.give(s);
         if put < s.count {
-            src.give(Stack {
+            src.put_back(Stack {
                 item: s.item,
                 count: s.count - put,
             });
@@ -131,7 +131,7 @@ impl InlineRegulator {
         };
         let put = dst.give(s);
         if put < s.count {
-            src.give(Stack {
+            src.put_back(Stack {
                 item,
                 count: s.count - put,
             });

@@ -26,6 +26,7 @@ mw-mod-logistics.workspace = true
 mw-mod-machine.workspace = true
 mw-mod-plant = { path = "../mw-mod-plant" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }
+mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
 mw-mod-power.workspace = true

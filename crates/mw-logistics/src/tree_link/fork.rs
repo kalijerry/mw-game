@@ -81,6 +81,12 @@ impl ItemStore for Ref {
             .unwrap_or_else(|e| e.into_inner())
             .give(stack)
     }
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .put_back(stack)
+    }
     fn held(&self, item: ItemId) -> Option<u32> {
         self.0.read().unwrap_or_else(|e| e.into_inner()).held(item)
     }

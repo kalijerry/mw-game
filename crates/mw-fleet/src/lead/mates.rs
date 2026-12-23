@@ -14,7 +14,7 @@ const MATES: usize = 6;
 impl Lead {
     /// 近处的放进来，走远的拿掉，方块改过的跟着改。
     pub(super) fn meet<W: BlockAccess + ?Sized>(&mut self, scene: &Scene<'_, W>, fixes: &[Fix]) {
-        let Some(at) = self.own.as_ref().and_then(|g| g.pose(&self.physics)) else {
+        let Some(at) = self.own.as_ref().and_then(|g| g.pose(&self.region)) else {
             return;
         };
         let berth = |key| scene.fleet.berths.get(&key);
@@ -25,14 +25,14 @@ impl Lead {
         };
         let near: Vec<&Fix> = fixes.iter().filter(near).take(MATES).collect();
         let last = self.last();
-        let physics = &mut self.physics;
+        let region = &mut self.region;
         self.mates.retain(|key, g| {
             let fix = near.iter().find(|f| f.key == *key);
             let keep = fix.zip(scene.spaces.get(*key)).is_some_and(|(f, space)| {
-                g.revision == f.revision || g.refit(physics, scene.catalog, space, f.revision)
+                g.revision == f.revision || g.refit(region, scene.catalog, space, f.revision)
             });
             if !keep {
-                physics.remove(g.id);
+                region.physics.remove(g.id);
             }
             keep
         });
@@ -42,12 +42,12 @@ impl Lead {
             };
             if !self.mates.contains_key(&fix.key) {
                 let as_is = (b.heading, fix.revision);
-                let made = Ghost::build(physics, scene.catalog, space, as_is, &fix.at(last));
+                let made = Ghost::build(region, scene.catalog, space, as_is, &fix.at(last));
                 self.mates.extend(made.map(|g| (fix.key, g)));
             }
             if let (Some(g), State::Mirrored(_, spin)) = (self.mates.get(&fix.key), &b.state) {
                 let c = Some(spin.controls).filter(|c| c.manned);
-                physics.control(g.id, c.unwrap_or_default());
+                region.physics.control(g.id, c.unwrap_or_default());
             }
         }
     }
@@ -63,9 +63,11 @@ impl Lead {
     pub(super) fn rewind_mates(&mut self, fixes: &[Fix], step: u64) {
         for f in fixes {
             if let Some(g) = self.mates.get_mut(&f.key) {
-                let controls = self.physics.memory(g.id).map(|m| m.controls);
-                g.rewind(&mut self.physics, step, &f.at(step));
-                self.physics.control(g.id, controls.unwrap_or_default());
+                let controls = self.region.physics.memory(g.id).map(|m| m.controls);
+                g.rewind(&mut self.region, step, &f.at(step));
+                self.region
+                    .physics
+                    .control(g.id, controls.unwrap_or_default());
             }
         }
     }

@@ -3,7 +3,8 @@
 //! 光照是估算：头顶没有挡光方块算露天（天光 15 扣天气），否则没有天光；方块光取附近发光方块
 //! 按曼哈顿距离衰减的最大值，不考虑墙体阻隔。单机用逐格传播的光照，阴影边缘的数值会有出入。
 
-use crate::authority::block_table::reference;
+use crate::authority::block_table::{reference, WalkDefs};
+use crate::authority::presence::TerrainView;
 use crate::authority::terrain::TerrainSnapshot;
 use anyhow::Result;
 use mw_mod_combat::host::{Cell, Ground};
@@ -46,6 +47,8 @@ pub(super) fn flag_table(names: &[String]) -> Result<Vec<Flags>> {
 pub(super) struct ServerGround<'a> {
     pub terrain: &'a TerrainSnapshot,
     pub flags: &'a [Flags],
+    /// 整机的真实外形，和 `flags` 一样按存档方块编号排。
+    pub hulls: &'a WalkDefs,
     /// 当前天气对天光的扣减。
     pub penalty: u8,
 }
@@ -90,10 +93,9 @@ impl ServerGround<'_> {
 impl Ground for ServerGround<'_> {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
         let f = self.flags_at(p)?;
-        Some(Cell {
-            solid: f.solid,
-            liquid: f.liquid,
-        })
+        let view = TerrainView(&self.terrain.chunks);
+        let top = self.hulls.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
+        Some(top.map_or(Cell::whole(f.solid, f.liquid), Cell::up_to))
     }
 
     fn light(&self, p: [i32; 3]) -> u8 {

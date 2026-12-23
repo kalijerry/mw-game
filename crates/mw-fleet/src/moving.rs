@@ -2,6 +2,7 @@
 use crate::fleet::{Berth, Fleet, State};
 use crate::ground::pos;
 use crate::mirror::Spin;
+use crate::regions::Body;
 use mw_motion::{Pose, Quat};
 use mw_space_store::SpaceKey;
 use mw_vehicle::{Cell3, Controls, Part, DIRS};
@@ -53,7 +54,7 @@ impl Fleet {
         }
     }
 
-    fn spin(&self, b: &Berth, id: mw_vehicle::CraftId) -> Vec<Moving> {
+    fn spin(&self, b: &Berth, id: Body) -> Vec<Moving> {
         let wheels = self.physics.wheels(id).iter();
         let wheels = wheels.map(|w| wheel(b, w.cell, (w.droop, w.steer), w.roll));
         let controls = self.physics.memory(id).unwrap_or_default().controls;

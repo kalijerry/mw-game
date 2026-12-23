@@ -5,8 +5,9 @@ use basekit::{terrain::STONE, World, AHEAD, ME, OTHER};
 use mw_actions::{base::locks::*, Action, ContainerOp, LOOK_NONE};
 use mw_mod_containers::{Containers, ContainersStage, Locks};
 use mw_runtime::action::Stage;
+use mw_world::Coord;
 
-const AT: [i32; 3] = [0, 65, 1];
+const AT: [Coord; 3] = [0, 65, 1];
 fn op(kind: u8, count: u32) -> Action {
     Action::Container {
         pos: AT,

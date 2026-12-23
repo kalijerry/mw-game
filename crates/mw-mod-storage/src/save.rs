@@ -2,6 +2,7 @@
 
 use crate::site::StorageSite;
 use mw_machine::Factory;
+use mw_runtime::{Reader, Writer};
 use mw_world::BlockPos;
 
 const VERSION: u8 = 2;
@@ -15,45 +16,31 @@ impl StorageSite {
                 all.insert(ctl, factory.plant.grid().stored(i));
             }
         }
-        let mut out = vec![VERSION];
-        out.extend((all.len() as u32).to_le_bytes());
+        let mut w = Writer::new();
+        w.u8(VERSION).u32(all.len() as u32);
         for (pos, mu) in all {
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
-            out.extend(mu.to_le_bytes());
-            out.push(u8::from(self.charge_any.contains(&pos)));
+            let any = self.charge_any.contains(&pos);
+            w.pos(pos).u64(mu).u8(u8::from(any));
         }
-        out
+        w.finish()
     }
 
     /// 读回 [`Self::save`] 的字节。坏存档整体拒绝，站点保持原样。
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let (&version, mut rest) = bytes.split_first().ok_or("储能存档为空")?;
-        if version != VERSION {
+        let cut = |_| "储能存档被截断".to_string();
+        let mut r = Reader::new(bytes);
+        if r.u8().map_err(|_| "储能存档为空")? != VERSION {
             return Err("未知的储能存档版本".into());
         }
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if rest.len() < n {
-                return Err("储能存档被截断".into());
-            }
-            let (head, tail) = rest.split_at(n);
-            rest = tail;
-            Ok(head)
-        };
-        let count = u32::from_le_bytes(take(4)?.try_into().expect("四字节"));
+        let count = r.u32().map_err(cut)?;
         let mut pending = std::collections::BTreeMap::new();
         let mut charge_any = std::collections::BTreeSet::new();
         for _ in 0..count {
-            let mut v = [0i32; 3];
-            for c in &mut v {
-                *c = i32::from_le_bytes(take(4)?.try_into().expect("四字节"));
-            }
-            let mu = u64::from_le_bytes(take(8)?.try_into().expect("八字节"));
-            let pos = BlockPos::new(v[0], v[1], v[2]);
-            match take(1)? {
-                [0] => {}
-                [1] => {
+            let pos = r.pos().map_err(cut)?;
+            let mu = r.u64().map_err(cut)?;
+            match r.u8().map_err(cut)? {
+                0 => {}
+                1 => {
                     charge_any.insert(pos);
                 }
                 _ => return Err("储能存档里充电来源不对".into()),
@@ -62,7 +49,7 @@ impl StorageSite {
                 return Err("储能存档里控制器位置重复".into());
             }
         }
-        if !rest.is_empty() {
+        if !r.is_empty() {
             return Err("储能存档尾部多余".into());
         }
         self.pending = pending;
