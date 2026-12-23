@@ -30,6 +30,7 @@ mod gen_test;
 mod goal;
 mod home;
 mod hud;
+mod hud_corner;
 mod init;
 mod keys;
 mod map_aerial;
