@@ -34,6 +34,7 @@ impl Play {
         }
         if let Some(death) = out.died.as_ref() {
             crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
+            self.hurt.reset();
             self.vui.ui.close_for_death();
             self.overlay.on_death(death);
             self.sync_cursor();
@@ -62,6 +63,7 @@ impl Play {
                 self.game.request_remote_respawn();
             }
         } else if !repeat && self.game.respawn() {
+            self.hurt.reset();
             self.overlay.on_respawn();
             self.sync_cursor();
         }

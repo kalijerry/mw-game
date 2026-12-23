@@ -20,6 +20,7 @@ mod gameui;
 mod global_light;
 mod gpu_bench;
 mod hand;
+mod hurt_view;
 #[cfg(feature = "lab")]
 mod lab;
 mod metal_backend;
