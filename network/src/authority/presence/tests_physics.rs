@@ -268,3 +268,21 @@ fn disconnect_rejoin_on_spinning_ring_tracks_new_ring_pose() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn legacy_ring_notice_is_delivered_on_admit() -> Result<()> {
+    let mut rig = rig(&[], &[])?;
+    rig.st.leave(ME);
+    rig.st
+        .decks
+        .legacy
+        .notices
+        .push("legacy ring notice".into());
+    rig.st
+        .update_presence(&TICKET, &DimScope::main(), PlayerMove::default())?;
+    assert_eq!(
+        rig.st.decks.untold(ME).as_deref(),
+        Some("legacy ring notice")
+    );
+    Ok(())
+}

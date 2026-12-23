@@ -136,6 +136,7 @@ struct Worker {
     far_start: usize,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     sim_cap: Arc<std::sync::atomic::AtomicU8>,
+    spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
     scene_op: Arc<AtomicU64>,
     presence: presence::Updates,
     connected: bool,
@@ -213,6 +214,7 @@ impl Worker {
             refresh_start: 0,
             far_start: 0,
             sim_cap: Arc::new(std::sync::atomic::AtomicU8::new(0)),
+            spawn_vel: Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]),
             scene_op: Default::default(),
             presence: Default::default(),
             connected: false,

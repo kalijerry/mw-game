@@ -125,16 +125,23 @@ impl AuthorityState {
             .and_then(|s| persist::resolve_restore(self, ticket, id, s, ms));
         let (pose, rel_vel, mode, version) = match restored {
             Some(ok) => ok,
-            None => {
-                let feet = mw_wire::wire_feet(super::super::spawn::landing_feet(self, ticket)?);
-                ensure!(clear(self, ticket, feet, feet), "spawn unavailable");
-                let pose = PlayerPose {
-                    feet,
-                    ..Default::default()
-                };
-                (pose, [0.0; 3], MotionMode::Passive, 0)
-            }
+            None => match self.restore_legacy_ring(id, ms) {
+                Some(ok) => ok,
+                None => {
+                    let feet = mw_wire::wire_feet(super::super::spawn::landing_feet(self, ticket)?);
+                    ensure!(clear(self, ticket, feet, feet), "spawn unavailable");
+                    let pose = PlayerPose {
+                        feet,
+                        ..Default::default()
+                    };
+                    (pose, [0.0; 3], MotionMode::Passive, 0)
+                }
+            },
         };
+        if !self.decks.legacy.notices.is_empty() {
+            let notice = std::mem::take(&mut self.decks.legacy.notices).join("；");
+            self.decks.tell(id, notice);
+        }
         let mut bytes = [0; 8];
         aws_lc_rs::rand::fill(&mut bytes).map_err(|_| anyhow!("lease unavailable"))?;
         let lease = u64::from_le_bytes(bytes).max(1);
@@ -215,5 +222,44 @@ impl AuthorityState {
             Err(reason) => self.presence.2.record(reason),
         }
         Ok(())
+    }
+
+    fn restore_legacy_ring(
+        &mut self,
+        id: mw_session::PlayerId,
+        ms: u64,
+    ) -> Option<(PlayerPose, [f32; 3], MotionMode, u64)> {
+        let (key, legacy) = self.decks.legacy.players.pop_first()?;
+        let deck = self.decks.at(key.0, ms)?;
+        let local = deck
+            .placed
+            .grid
+            .unwind(legacy.player.carried.pos.to_array());
+        let aboard = crate::authority::Aboard {
+            space: key.0,
+            feet: local.map(|v| v as f32),
+            yaw: legacy.player.carried.look.yaw,
+            pitch: legacy.player.carried.look.pitch,
+        };
+        if !super::aboard::held_check(self, &deck, &aboard) {
+            return None;
+        }
+        let pose = PlayerPose {
+            feet: deck.placed.point_out(local),
+            yaw: legacy.player.carried.look.yaw,
+            pitch: legacy.player.carried.look.pitch,
+            aboard: Some(aboard),
+            lift: None,
+            crouching: legacy.player.crouching,
+        };
+        if let Some(rec) = legacy.recovery {
+            self.decks.tell(id, rec.warning);
+        }
+        Some((
+            pose,
+            legacy.player.carried.vel.to_array(),
+            MotionMode::Passive,
+            0,
+        ))
     }
 }

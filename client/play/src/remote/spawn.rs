@@ -33,6 +33,11 @@ impl VoxelGame {
 
     /// 安装服务端脚底位置，丢弃旧场景并等待脚下、身体和跨界邻块。
     pub fn apply_remote_spawn(&mut self, feet: [f64; 3]) {
+        self.apply_remote_spawn_with_vel(feet, [0.0; 3]);
+    }
+
+    /// 安装服务端脚底位置与恢复速度（格/秒），丢弃旧场景并等待碰撞区块。
+    pub fn apply_remote_spawn_with_vel(&mut self, feet: [f64; 3], vel: [f32; 3]) {
         if self.remote_edits.is_none() {
             return;
         }
@@ -44,6 +49,9 @@ impl VoxelGame {
         let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);
+        if vel.iter().all(|v| v.is_finite()) {
+            self.player.body.vel = glam::Vec3::from_array(vel);
+        }
         let collision = self.remote_collision();
         if let Some(edits) = &mut self.remote_edits {
             edits.collision = Some(collision);
