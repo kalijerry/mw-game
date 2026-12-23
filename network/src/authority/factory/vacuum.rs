@@ -62,9 +62,8 @@ impl AuthorityState {
     pub(in crate::authority) fn step_world(&mut self) -> Result<()> {
         self.sync_drop_fields();
         self.sync_drop_sim_gate();
-        let end = self
-            .world
-            .now_ms()
+        let start = self.world.now_ms();
+        let end = start
             .checked_add(u64::from(self.world.tick_ms()))
             .context("clock overflow")?;
         while let Some(at) = self
@@ -89,6 +88,7 @@ impl AuthorityState {
         self.world
             .advance(end - self.world.now_ms())
             .map_err(|e| anyhow!("authority step {e:?}"))?;
+        self.step_dwell(end - start);
         Ok(())
     }
 

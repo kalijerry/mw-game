@@ -17,6 +17,7 @@ mod pasture;
 mod physics;
 mod physics_view;
 pub(super) use physics_view::PhysicsBlocks;
+mod residency;
 mod service;
 mod streams;
 #[cfg(test)]
@@ -222,20 +223,5 @@ impl Wildlife {
         let changes = deltas(&self.actors, &events);
         self.streams.publish(self.actors.book(), &changes);
         changes
-    }
-
-    pub(super) fn load(&mut self, pos: ChunkPos) {
-        if self.loaded.insert(pos) {
-            self.run_actor_op(ActorOp::Unpark {
-                region: runtime_chunk(pos),
-            });
-        }
-    }
-    pub(super) fn unload(&mut self, pos: ChunkPos) {
-        self.loaded.remove(&pos);
-        self.run_actor_op(ActorOp::Park {
-            region: runtime_chunk(pos),
-        });
-        self.streams.unload(pos);
     }
 }

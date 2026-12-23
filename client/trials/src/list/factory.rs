@@ -40,6 +40,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::car_campus),
     },
     Trial {
+        id: "ship_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("vehicle_kit_boat", 2)],
+        look: (0.7, 0.1),
+        scene: Scene::Flat(scenes::ship_campus),
+    },
+    Trial {
         id: "alum",
         creative: true,
         flying: false,
@@ -47,6 +56,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (std::f32::consts::FRAC_PI_2, -0.1),
         scene: Scene::Flat(scenes::alum),
+    },
+    Trial {
+        id: "glass",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::FRAC_PI_2, -0.1),
+        scene: Scene::Flat(glass),
     },
     Trial {
         id: "refinery",
@@ -58,3 +76,8 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::refinery),
     },
 ];
+
+/// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
+fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
+    scenes::running_hall(game, "glass-hall", [3, 1, 14])
+}

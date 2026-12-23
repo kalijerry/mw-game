@@ -139,6 +139,7 @@ impl SpaceHost {
     }
 
     /// 放下一座熔星炉大环，方块由 `fill` 铺。铺不成就当没放过。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(super) fn raise(
         &mut self,
         ring: Ring,
@@ -169,6 +170,7 @@ impl SpaceHost {
 
     /// 拆掉一座大环。站在上面的人下一帧留在主世界的原处。
     pub(super) fn remove_ring(&mut self, key: SpaceKey) {
+        self.works.touch(key);
         self.spaces.remove(key);
         self.ids.remove(&key);
         self.owners.remove(&key);
@@ -231,7 +233,10 @@ impl VoxelGame {
 
     /// 拆掉当前维度的全部大环，上面的方块一起消失。返回拆了几座。
     pub fn clear_rings(&mut self) -> usize {
-        self.dim.spaces.clear_rings()
+        let gone = self.dim.spaces.clear_rings();
+        self.sync_works();
+        self.drop_spilled();
+        gone
     }
 
     /// 从 `eye` 看，看得见的大环和巨型建筑画到多远，格；都没有时是 0。画面的远裁剪面至少要到

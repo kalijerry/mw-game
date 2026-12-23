@@ -168,6 +168,10 @@ impl VoxelGame {
             cfg,
             Arc::new(move |id| mapper.slot(id)),
         )?;
+        if let Some(maker) = dims.maker() {
+            dim.streamer
+                .bind_clean_cache(main_dim_id.as_str(), opened.seed, maker.clean_cache());
+        }
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         let player_cfg = PlayerConfig {
             physics: Arc::clone(&physics),
@@ -196,6 +200,7 @@ impl VoxelGame {
         life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
+        let dwell_ms = crate::dwell::read_threshold(opened.saving.as_ref());
         Self {
             remote_edits: None,
             vehicles: Default::default(),
@@ -218,6 +223,7 @@ impl VoxelGame {
             saving: opened.saving,
             player_slot: crate::player_record::PlayerSlot::new(opened.player_record),
             manual_autosave: false,
+            dwell: mw_world::DwellTracker::new(dwell_ms),
             profile: opened.profile,
             #[cfg(feature = "factory")]
             industry_pool,

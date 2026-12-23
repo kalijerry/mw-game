@@ -41,7 +41,8 @@ fn frozen_crop_and_sapling_keep_progress_and_resume_after_reentry() {
     host.till(farm_pos, 0);
     host.plant_cell(farm_pos, 0);
     host.refresh(&grid, env, farm_pos, 0);
-    host.plant_sapling(sapling_pos, 0);
+    host.plant_sapling_seeded(sapling_pos, 0, env.seed);
+    let init_sapling = host.sapling(sapling_pos).unwrap();
     let initial_cell = host.cell(farm_pos).unwrap();
     let PlotState::Growing {
         due_ms: initial_due,
@@ -75,28 +76,48 @@ fn frozen_crop_and_sapling_keep_progress_and_resume_after_reentry() {
         }
         other => panic!("冻结期间作物不应成熟或阻塞: {other:?}"),
     }
+    let frozen_sapling = host.sapling(sapling_pos).unwrap();
+    assert_eq!(frozen_sapling.stage, init_sapling.stage);
+    assert_eq!(
+        frozen_sapling.due_ms,
+        init_sapling.due_ms + freeze_ms,
+        "冻结期间树苗剩余阶段时间应严格不变"
+    );
 
-    // 恢复进入模拟范围：还需完整的 SAPLING_GROW_MS 活跃时间才会成熟（冻结时间不计入）。
+    // 恢复进入模拟范围：还需完成所有剩余活跃阶段时间才会成熟（冻结时间不计入）。
     let early = host.step_in(
         &grid,
         env,
         &[],
         Interval {
             from: freeze_ms,
-            to: freeze_ms + SAPLING_GROW_MS - 1,
+            to: frozen_sapling.due_ms - 1,
         },
         &|c| c == far_chunk,
     );
-    assert!(early.grow.is_empty(), "恢复后未满完整生长时长不应提前成熟");
-    let due = host.step_in(
+    assert!(early.grow.is_empty(), "恢复后未满首阶段时长不应提前推进");
+    let after_stage0 = host.sapling(sapling_pos).unwrap();
+    assert_eq!(after_stage0.stage, 0);
+    let _ = host.step_in(
         &grid,
         env,
         &[],
         Interval {
-            from: freeze_ms + SAPLING_GROW_MS - 1,
-            to: freeze_ms + SAPLING_GROW_MS,
+            from: frozen_sapling.due_ms - 1,
+            to: frozen_sapling.due_ms,
         },
         &|c| c == far_chunk,
     );
-    assert_eq!(due.grow, vec![sapling_pos]);
+    assert_eq!(host.sapling(sapling_pos).unwrap().stage, 1);
+    let mature = host.step_in(
+        &grid,
+        env,
+        &[],
+        Interval {
+            from: frozen_sapling.due_ms,
+            to: freeze_ms + SAPLING_GROW_MS * 2,
+        },
+        &|c| c == far_chunk,
+    );
+    assert_eq!(mature.grow, vec![(sapling_pos, 0)]);
 }

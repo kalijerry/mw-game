@@ -93,6 +93,7 @@ pub struct PackContext<'a> {
     /// 本次派发结束后广播给全部玩法包的事件。
     pub events: &'a mut Vec<PackEvent>,
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
     /// 当前帧的有效模拟距离范围；`None` 表示不限制。
     pub sim_range: Option<&'a mw_world::sim_range::SimRange>,
@@ -100,11 +101,13 @@ pub struct PackContext<'a> {
 
 impl PackContext<'_> {
     /// 经地形域提交单格方块写入并推进所在区块修订；未加载或被宿主拒绝时返回 `false`。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) fn commit_block(&mut self, pos: BlockPos, block: BlockId) -> bool {
         !self.commit_blocks(&[(pos, block)]).is_empty()
     }
 
     /// 经地形域成批提交方块写入，每个被触及的区块修订只加一。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) fn commit_blocks(&mut self, sets: &[(BlockPos, BlockId)]) -> Vec<[i32; 3]> {
         crate::actions::commit_terrain_checked(
             self.world,

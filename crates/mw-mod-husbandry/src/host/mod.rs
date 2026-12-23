@@ -10,6 +10,7 @@ mod sim_tests;
 #[cfg(test)]
 mod tests;
 
+pub use crate::{AnimalStatus, AnimalUse};
 pub use data::*;
 pub use iface::{Cell, PastureHost, PenPos, Stray};
 pub use rules::{HusbandryHost, TroughUse};

@@ -1,7 +1,9 @@
 //! 物理域测试。夹具 [`Host`] 用 `mw_world` 的世界与注册表实现只读视图。
 
+mod bodies;
 mod codec;
 mod domain;
+mod falling;
 mod flood;
 mod leaves;
 mod notice;

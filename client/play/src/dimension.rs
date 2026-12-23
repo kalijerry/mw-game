@@ -17,10 +17,10 @@ use crate::production::PlayState;
 use crate::saving::Saving;
 use mw_scene::voxel::slots::TextureSlots;
 use mw_stream::{ChunkStreamer, SlotMap, StreamConfig};
-use mw_world::{ChunkSource, Registry};
+use mw_world::{ChunkPos, ChunkSource, Registry};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::Palette;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 一个维度的全部按坐标索引的运行时状态。
@@ -55,7 +55,7 @@ pub struct DimensionInstance {
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
     /// 外部强制加载区块集合（预留给加载票系统，始终参与局部模拟）。
-    pub(crate) forced_sim_chunks: std::collections::BTreeSet<mw_world::ChunkPos>,
+    pub(crate) forced_sim_chunks: BTreeSet<ChunkPos>,
 }
 
 impl DimensionInstance {
@@ -90,8 +90,9 @@ impl DimensionInstance {
         let cut = crate::cutaway::Cut::default();
         let mesher = cut.wrap(mesher);
         let precipitation = crate::precipitation::local(seed);
-        let streamer =
+        let mut streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
+        streamer.set_clean_cache_dim(dim_id, seed);
         Ok(Self {
             dim_id: dim_id.to_owned(),
             cut,
@@ -119,17 +120,16 @@ impl DimensionInstance {
             forced_sim_chunks: Default::default(),
         })
     }
-}
 
-impl DimensionInstance {
     /// 远程局的实例：玩法规则在服务端，本地只有界面可读的目录，不建本地模拟循环。
     pub(crate) fn remote(
         registry: &Arc<Registry>,
         simulation: Host,
         source: Arc<dyn ChunkSource + Send + Sync>,
-        cfg: StreamConfig,
+        mut cfg: StreamConfig,
         slot_of: mw_stream::SlotMap,
     ) -> Result<Self, String> {
+        cfg.clean_cache_bytes = 0;
         let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());

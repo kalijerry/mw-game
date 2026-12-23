@@ -5,7 +5,7 @@
 
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
-    "mw-behavior": ("crates/mw-behavior", set()),
+    "mw-behavior": ("crates/mw-behavior", {"mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
@@ -14,7 +14,7 @@ CRATES = {
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
-    "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
+    "mw-combat": ("crates/mw-combat", {"mw-physics", "serde", "serde_json"}),
     "mw-command": ("crates/mw-command", {"glam"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
@@ -36,6 +36,7 @@ CRATES = {
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-drops": ("crates/mw-drops", {"mw-physics"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
+    "mw-enchant": ("crates/mw-enchant", set()),
     "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}),
     "mw-endgame": ("crates/mw-endgame", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
@@ -50,7 +51,7 @@ CRATES = {
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
-    "mw-items": ("crates/mw-items", {"mw-gear", "mw-payload", "serde", "serde_json"}),
+    "mw-items": ("crates/mw-items", {"mw-enchant", "mw-gear", "mw-payload", "serde", "serde_json"}),
     "mw-journal": ("crates/mw-journal", set()),
     "mw-keymap": ("crates/mw-keymap", set()),
     "mw-lab": ("crates/mw-lab", set()),
@@ -114,7 +115,7 @@ CRATES = {
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-trace": ("crates/mw-trace", set()),
     "mw-trace-model": ("crates/mw-trace-model", {"mw-trace"}),
-    "mw-transport": ("crates/mw-transport", {"glam", "mw-player"}),
+    "mw-transport": ("crates/mw-transport", {"glam", "mw-physics", "mw-player"}),
     "mw-ui": ("crates/mw-ui", {"mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "mw-zone", "serde_json"}),
     "mw-vault-host": ("crates/mw-vault-host", {

@@ -90,6 +90,7 @@ impl Settings {
                 | Field::SprintMode
                 | Field::InvertMouseY
                 | Field::VehicleTilt
+                | Field::BlastShake
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
@@ -125,6 +126,7 @@ impl Settings {
             Field::VehicleTilt => {
                 self.accessibility.vehicle_tilt = !self.accessibility.vehicle_tilt
             }
+            Field::BlastShake => self.accessibility.blast_shake = !self.accessibility.blast_shake,
             Field::InvertMouseY => {
                 self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
             }
@@ -187,6 +189,7 @@ impl Settings {
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
             Field::VehicleTilt => self.accessibility.vehicle_tilt as u8 as f32,
+            Field::BlastShake => self.accessibility.blast_shake as u8 as f32,
             Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
             Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
             Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
@@ -271,6 +274,7 @@ impl Settings {
             | Field::SprintMode
             | Field::InvertMouseY
             | Field::VehicleTilt
+            | Field::BlastShake
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => {}

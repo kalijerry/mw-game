@@ -19,6 +19,9 @@ pub struct Proposed {
     /// 失去原木支撑后自然枯萎的树叶，原位置已在 `sets` 里写成空气。
     /// 与 `broke` 分开，宿主只按坐标结算树苗概率掉落，不掉树叶本体。
     pub decayed: Vec<(Pos, BlockId)>,
+    /// [`crate::FallMode::Bodies`] 模式下检测到整簇悬空的重力方块连通簇。
+    /// 物理不修改这些格子，由宿主交给刚体物理；失败时调 [`PhysicsState::fall_in_grid`]。
+    pub loose: Vec<Vec<(Pos, BlockId)>>,
     /// 建议再次调用 [`PhysicsState::advance`] 的游戏毫秒，升序去重。
     /// 还有欠时时是当前时刻（立即再来一轮），否则是队列非空的各类步的下次到期时刻。
     pub wakes: Vec<u64>,
@@ -69,14 +72,16 @@ impl PhysicsState {
         let mut cells = Cells::new(view);
         let mut broke = Vec::new();
         let mut decayed = Vec::new();
+        let mut loose = Vec::new();
         self.run_in(
             &mut cells,
             until_ms,
             active_chunks,
             &mut broke,
             &mut decayed,
+            &mut loose,
         );
-        self.proposed(cells, broke, decayed)
+        self.proposed(cells, broke, decayed, loose)
     }
 
     /// 在已叠加暂存格子的 `cells` 上推进，领域的 `apply` 也走这里。
@@ -86,8 +91,9 @@ impl PhysicsState {
         until_ms: u64,
         broke: &mut Vec<(Pos, BlockId)>,
         decayed: &mut Vec<(Pos, BlockId)>,
+        loose: &mut Vec<Vec<(Pos, BlockId)>>,
     ) {
-        self.run_in(cells, until_ms, None, broke, decayed);
+        self.run_in(cells, until_ms, None, broke, decayed, loose);
     }
 
     pub(crate) fn run_in(
@@ -97,6 +103,7 @@ impl PhysicsState {
         active_chunks: Option<&BTreeSet<Pos>>,
         broke: &mut Vec<(Pos, BlockId)>,
         decayed: &mut Vec<(Pos, BlockId)>,
+        loose: &mut Vec<Vec<(Pos, BlockId)>>,
     ) {
         self.now_ms = self.now_ms.max(until_ms);
         let (mut nf, mut ng) = (0, 0);
@@ -125,6 +132,7 @@ impl PhysicsState {
                     .fall
                     .step_in(cells, GRAVITY_BUDGET, SUPPORT_BUDGET, active_chunks);
                 broke.extend(out.broke);
+                loose.extend(out.loose);
                 let (leaf_changed, leaf_decayed) =
                     self.leaves
                         .step_in(cells, self.fall_steps, crate::LEAF_BUDGET, active_chunks);
@@ -140,11 +148,13 @@ impl PhysicsState {
         cells: Cells,
         broke: Vec<(Pos, BlockId)>,
         decayed: Vec<(Pos, BlockId)>,
+        loose: Vec<Vec<(Pos, BlockId)>>,
     ) -> Proposed {
         Proposed {
             sets: cells.into_sets(),
             broke,
             decayed,
+            loose,
             wakes: self.wakes(),
         }
     }

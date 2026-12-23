@@ -129,6 +129,7 @@ impl VoxelGame {
             saving: None,
             player_slot: Default::default(),
             manual_autosave: false,
+            dwell: mw_world::DwellTracker::new(0),
             profile,
             #[cfg(feature = "factory")]
             industry_pool: None,
@@ -190,6 +191,8 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests;
 
+#[cfg(all(test, feature = "factory"))]
+mod cover_tests;
 #[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
