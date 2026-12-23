@@ -1,5 +1,6 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
 mod falls;
+use super::armor::{encode_armor_deltas, read_armor_deltas};
 use super::forms::{count, end, flag, level, option, put_pose, read_level, read_pose};
 use super::telemetry::{put_telemetry, read_telemetry};
 use anyhow::{anyhow, ensure, Result};
@@ -119,6 +120,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
         }
     }
     falls::encode_space_falls(&mut w, &f.space_falls);
+    encode_armor_deltas(&mut w, &f.armor_deltas);
     w.finish()
 }
 
@@ -148,6 +150,7 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
         f.riders.push(read_rider(&mut r)?);
     }
     f.space_falls = falls::read_space_falls(&mut r)?;
+    f.armor_deltas = read_armor_deltas(&mut r)?;
     end(&r)?;
     Ok(f)
 }

@@ -216,6 +216,10 @@ impl Regions {
         self.of(b)?.physics.status(b.craft)
     }
 
+    pub fn armor_state(&self, b: Body) -> Option<&mw_armor::ArmorState> {
+        self.of(b)?.physics.armor_state(b.craft)
+    }
+
     pub fn grid(&self, b: Body) -> Option<&Grid> {
         self.of(b)?.physics.grid(b.craft)
     }

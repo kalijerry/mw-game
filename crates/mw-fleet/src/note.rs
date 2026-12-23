@@ -3,13 +3,11 @@
 //! 兼容旧版 `FORMAT = 1`（无时间戳、维度与操作杆，按缺省迁移），新写入使用 `FORMAT = 2`。
 //! 严禁把物理库内部句柄、渲染句柄或进程指针写入存档。
 mod hydro;
-
-pub use hydro::{extract_hydro, HydroNote};
-
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, State, RATE};
 use crate::heading::Heading;
 use crate::launch::bounds;
+pub use hydro::{extract_hydro, HydroNote};
 use mw_motion::{Pose, Quat};
 use mw_save::{Reader, Writer};
 use mw_space_store::{SpaceKey, Spaces};
@@ -73,10 +71,11 @@ impl Fleet {
                 .unwrap_or_default();
             if let State::Live(id) = b.state {
                 if let Some(st) = self.physics.status(id) {
-                    let vols = self.physics.hold_flood_volumes(id);
-                    hydro::embed_from_live(&mut existing_ext, &st, vols);
+                    let v = self.physics.hold_flood_volumes(id);
+                    hydro::embed_from_live(&mut existing_ext, &st, v);
                 }
             }
+            crate::armor_save::embed_from_fleet(self, *key, &mut existing_ext);
             if b.loose && !existing_ext.starts_with(LOOSE_TAG) {
                 existing_ext.splice(0..0, LOOSE_TAG.iter().copied());
             } else if !b.loose && existing_ext.starts_with(LOOSE_TAG) {
@@ -163,6 +162,7 @@ impl Fleet {
                 self.done = Some(self.done.map_or(ticks, |d| d.min(ticks)));
             }
             let loose = decoded.extensions.starts_with(LOOSE_TAG);
+            self.restore_armor(key, &decoded.extensions);
             self.thaw_later(
                 key,
                 decoded.heading,
