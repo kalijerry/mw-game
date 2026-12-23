@@ -8,7 +8,9 @@ use mw_net::{
     CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
     SessionEvent, SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{
+    AuthorityConfig, AuthorityGrants, AuthorityService, DEFAULT_VIEW, OWNER,
+};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -73,6 +75,12 @@ impl Headless {
         let grants =
             AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
         grants.set_host(OWNER, cheats);
+        // 画面要得比默认开放范围远时跟着放开（服务端另有上限），小视距照旧用默认。
+        let [h, v] = DEFAULT_VIEW;
+        grants.set_view_radius([
+            view.radius_h.clamp(i32::from(h), 255) as u8,
+            view.radius_v.clamp(i32::from(v), 255) as u8,
+        ]);
         let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
             .map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
