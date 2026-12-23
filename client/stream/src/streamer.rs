@@ -272,21 +272,6 @@ impl ChunkStreamer {
             }
         }
     }
-
-    /// 把一个区块的新网格交出去；`None` 表示它现在没有可画的面。
-    fn show(&mut self, pos: ChunkPos, mesh: Option<ChunkMesh>, out: &mut StreamUpdate) {
-        match mesh {
-            Some(mesh) => {
-                self.live.insert(pos);
-                out.meshes.push(mesh);
-            }
-            None => {
-                if self.live.remove(&pos) {
-                    out.removed.push([pos.x, pos.y, pos.z]);
-                }
-            }
-        }
-    }
 }
 
 mod budget;

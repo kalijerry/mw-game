@@ -58,6 +58,21 @@ impl Groups {
 }
 
 impl ChunkStreamer {
+    /// 把一个区块的新网格交出去；`None` 表示它现在没有可画的面。
+    pub(super) fn show(&mut self, pos: ChunkPos, mesh: Option<ChunkMesh>, out: &mut StreamUpdate) {
+        match mesh {
+            Some(mesh) => {
+                self.live.insert(pos);
+                out.meshes.push(mesh);
+            }
+            None => {
+                if self.live.remove(&pos) {
+                    out.removed.push([pos.x, pos.y, pos.z]);
+                }
+            }
+        }
+    }
+
     /// 刚做完一次跨区块的成批改动时调用：此刻待重建的区块归为一批，建齐了一起换上。
     pub fn swap_together(&mut self) {
         let dirty = self.world.take_dirty();

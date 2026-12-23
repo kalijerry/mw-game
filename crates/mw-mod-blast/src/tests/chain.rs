@@ -124,3 +124,26 @@ fn long_idle_time_leaves_no_debt_and_a_loaded_fuse_burns_at_normal_speed() {
         .fired
         .is_empty());
 }
+
+#[test]
+fn a_charge_is_announced_as_lit_before_it_fires() {
+    let mut land = Land::new(64);
+    let line: Vec<_> = (0..=20).step_by(2).map(|x| [x, 0, 0]).collect();
+    land.charge(&line);
+    let mut s = fire(&land, &[[0, 0, 0]]);
+    let far = [20, 0, 0];
+    let (mut armed, mut fired) = (None, None);
+    for now in (STEP_MS..20_000).step_by(STEP_MS as usize) {
+        let blown = land.step(&mut s, now);
+        if blown.armed.contains(&far) {
+            armed.get_or_insert(now);
+        }
+        if blown.fired.contains(&far) {
+            fired = Some(now);
+            break;
+        }
+    }
+    let (armed, fired) = (armed.expect("没有预告"), fired.expect("没有起爆"));
+    assert!(armed < fired, "{armed} {fired}");
+    assert!(fired - armed <= 10 * STEP_MS, "{armed} {fired}");
+}

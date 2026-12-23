@@ -9,18 +9,6 @@ pub struct Spec {
     pub privileged: bool,
 }
 
-impl Spec {
-    /// Returns the localized command usage string.
-    pub fn usage_text(&self) -> String {
-        crate::i18n::tr(&format!("chat.cmd.{}.usage", self.name))
-    }
-
-    /// Returns the localized command help description.
-    pub fn help_text(&self) -> String {
-        crate::i18n::tr(&format!("chat.cmd.{}.help", self.name))
-    }
-}
-
 pub const SPECS: &[Spec] = &[
     Spec {
         name: "help",

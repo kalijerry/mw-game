@@ -15,6 +15,9 @@ const LOOKS_PER_STEP: usize = 4 * CHARGES_PER_STEP;
 /// 每步至多为起爆新铺开的区块数。铺一个区块要抄下整区块的格子，散得很开的炸药分几步起爆。
 const FRESH_CHUNKS_PER_STEP: usize = 256;
 
+/// 炸药在到期前这么多步换成点着的样子。
+const ARM_STEPS: u64 = 10;
+
 /// 一步的产出。宿主按当下的方块核对后写进世界。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Blown {
@@ -22,12 +25,14 @@ pub struct Blown {
     pub fired: Vec<Pos>,
     /// 被炸掉的格子，升序。
     pub broken: Vec<Pos>,
+    /// 马上要炸的炸药，应当换成点着的样子。
+    pub armed: Vec<Pos>,
 }
 
 impl Blown {
     /// 这一步什么都没发生。
     pub fn is_empty(&self) -> bool {
-        self.fired.is_empty() && self.broken.is_empty()
+        self.fired.is_empty() && self.broken.is_empty() && self.armed.is_empty()
     }
 }
 
@@ -215,15 +220,29 @@ impl BlastState {
             out.fired = sites;
         }
         let Some(wave) = &mut self.wave else {
+            self.arm(view, &mut out.armed);
             return out;
         };
         let reached = wave.spread(view, CELLS_PER_STEP);
         out.broken = reached.broken;
         wave.drain();
         for p in reached.charges {
-            self.light(p, self.chain_due(p));
+            let at = self.chain_due(p);
+            self.light(p, at);
+            if at < self.steps + ARM_STEPS {
+                out.armed.push(p);
+            }
         }
+        self.arm(view, &mut out.armed);
         out
+    }
+
+    /// 正好还有 [`ARM_STEPS`] 步到期的炸药。
+    fn arm(&self, view: &dyn BlastRead, out: &mut Vec<Pos>) {
+        let at = self.steps + ARM_STEPS;
+        let soon = self.due.range((at, [i32::MIN; 3])..(at + 1, [i32::MIN; 3]));
+        let charge = |p: &Pos| view.cell(*p).is_some_and(|c| c.kind == CellKind::Charge);
+        out.extend(soon.map(|&(_, p)| p).filter(charge));
     }
 
     /// 取出到期的炸药。引信烧着时被挖走或换掉的不算；所在区块没加载的留着，过一会儿再看。

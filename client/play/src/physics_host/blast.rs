@@ -21,7 +21,7 @@ use glam::Vec3;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{
     decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Hit, Pos, Rules,
-    MAX_STEPS, STEP_MS,
+    CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
@@ -128,6 +128,25 @@ impl Blast {
     }
 }
 
+/// 马上要炸的炸药换成点着的样子。
+fn arm(
+    world: &World,
+    reg: &Registry,
+    armed: &[Pos],
+    edits: &mut BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>,
+) {
+    let ids = (reg.lookup(CHARGE_BLOCK), reg.lookup(CHARGE_LIT_BLOCK));
+    let (Some(plain), Some(lit)) = ids else {
+        return;
+    };
+    for &p in armed {
+        let at = BlockPos::new(p[0], p[1], p[2]);
+        if world.block(at) == Some(plain) {
+            edits.entry(at.chunk()).or_default().push((at.local(), lit));
+        }
+    }
+}
+
 impl Frame<'_> {
     /// 把物理和爆炸一起推进到 `time.to`，返回碎掉的方块变成的物品和有没有炸到东西。
     ///
@@ -189,6 +208,7 @@ impl Frame<'_> {
                 let at = BlockPos::new(p[0], p[1], p[2]);
                 edits.entry(at.chunk()).or_default().push((at.local(), AIR));
             }
+            arm(world, self.registry, &blown.armed, &mut edits);
             for (chunk, cells) in edits {
                 world.edit_chunk(chunk, &cells, self.registry);
             }
