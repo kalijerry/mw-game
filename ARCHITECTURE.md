@@ -96,6 +96,7 @@
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `client/horizon`（`mw-horizon`）是最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
 - `client/radiance`（`mw-radiance`）是最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
+- `client/blastfx`（`mw-blastfx`）是最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
@@ -104,7 +105,8 @@
 - `mw-endgame-grid` 把 `mw-endgame` 的规则接到电网：解析炉、催化熔炉、微粒收集器是 `PowerClient`（满额拿到电才走进度，字节快照由上层按方块位置存档），储能塔是电网里的一个 `Store`（加层、拆层保护、充满/耗尽时刻）。只依赖 `mw-endgame` 与 `mw-power`，不读世界。
 - `mw-vault-site` 把库网接进世界：从方块事件记下线缆、控制核和设备的摆放，交给 `mw-vault` 算通道并按位置给出结果，保管盘架里的盘并编成按名称记物品的字节。不含窗口、输入和存档文件格式。
 - `mw-survey` 维护勘探记录、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化，不依赖 `mw-world` 或地图绘制；聊天坐标解析与地表瓦片缓存归 `mw-map`，个人路标与死亡点归 `mw-mod-waypoints`。
-- `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。
+- `mw-enchant` 是铭刻附魔纯规则库：24 条常规与 5 条禁忌词条目录、8 组共鸣判定、有界 323 格环境共鸣阵扫描、SplitMix64 三路线预览生成、融合/拓印/祛魔计划校验、`ench.v1` 编解码与只读外部加值钩子。零项目依赖、零外部依赖，纯整数运算，不依赖 `mw-magic`。
+- `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。薄接入 `mw-enchant`（`ench.v1` 与 `PlayerProgress`）。
 - `mw-sandbox` 单独提供基础物品、手工和熔炼配方、建材与家具，仅依赖 `mw-items` 和 `mw-world`。基础沙盒可以独立装配。
 - `mw-content::default_items` 是当前试玩的完整装配入口，依次追加基础沙盒、区域、工厂及库网声明。宿主和界面用同一顺序生成编号。
 - `mw-ui` 把输入事件转成与渲染器无关的绘制命令和界面动作，覆盖快捷栏、背包、机器界面框架、配方查询、暂停菜单与设置。它和 `mw-items` 都不依赖窗口或图形库。设备只实现 `MachineModel` 即可接入机器界面。

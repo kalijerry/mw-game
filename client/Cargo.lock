@@ -1782,6 +1782,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-blastfx"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "glam 0.29.3",
+ "mw-graphics",
+ "mw-scene",
+ "png",
+ "wgpu",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 
@@ -1945,6 +1958,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-audio",
  "mw-audio-out",
+ "mw-blastfx",
  "mw-chat",
  "mw-command",
  "mw-console-gateway",
@@ -2011,6 +2025,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-enchant"
+version = "0.2.0"
 
 [[package]]
 name = "mw-enclosure"
@@ -2217,6 +2235,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-enchant",
  "mw-gear",
  "mw-payload",
  "serde",
@@ -2780,6 +2799,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -2965,6 +2985,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-sculpt",
+ "mw-sites",
  "mw-space",
  "mw-space-mesh",
  "mw-space-store",
@@ -3169,6 +3190,14 @@ name = "mw-signal"
 version = "0.2.0"
 
 [[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-space"
 version = "0.2.0"
 dependencies = [
@@ -3258,6 +3287,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-physics",
  "mw-player",
 ]
 
