@@ -2,11 +2,12 @@
 //!
 //! 只是权威路标域的一份副本，不落盘；重启后由权威线程从路标域重新发布。
 
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 /// 一个路标标记：名字与方块坐标 `(x, z)`。
-pub type Mark = (String, i32, i32);
+pub type Mark = (String, Coord, Coord);
 
 /// 各账户主世界的路标。
 #[derive(Default)]

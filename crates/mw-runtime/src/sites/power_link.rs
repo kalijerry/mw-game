@@ -44,6 +44,8 @@ pub struct BeamHop {
     pub carry: u64,
     /// 看得到的下一座中继：（朝向编号，格数）。
     pub outputs: Vec<(u8, u32)>,
+    /// 这座是探测器时，它现在的读数；宿主按流量算出不同的值就用命令 `level 值` 喂回。
+    pub meter: Option<u8>,
 }
 
 /// 光束中继类站点视图。站点不知道别的站点，只报自己看到的下一段；宿主连成链、
@@ -51,4 +53,12 @@ pub struct BeamHop {
 pub trait Conducts {
     /// 本段现状。
     fn hop(&self) -> BeamHop;
+}
+
+/// 与信号电路来往的站点视图。站点不碰电路：宿主把它所在的格子登记成电路端口。
+pub trait Signals {
+    /// 往外送的强度（0 到 15）；不送信号为 `None`。
+    fn emits(&self) -> Option<u8>;
+    /// 要不要听电路。听的站点收到命令 `signal 面 强度`。
+    fn listens(&self) -> bool;
 }

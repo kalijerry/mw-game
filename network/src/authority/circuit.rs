@@ -11,6 +11,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
 use mw_circuit::{Cell, Piece, Pieces, Site, DOMAIN};
+use mw_coord::{coord, Coord};
 use mw_save::StateStore;
 use mw_world::{BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +30,7 @@ pub(super) struct CircuitHost {
 }
 
 fn corner(c: ChunkPos) -> Cell {
-    [c.x, c.y, c.z].map(|v| v * CHUNK_SIZE)
+    [c.x, c.y, c.z].map(|v| v * coord(CHUNK_SIZE))
 }
 
 impl CircuitHost {
@@ -82,7 +83,7 @@ impl CircuitHost {
             for (p, id) in chunk.iter() {
                 if let Some(piece) = self.pieces.get(id) {
                     let local = [p.x, p.y, p.z].map(i32::from);
-                    present.push((std::array::from_fn(|k| min[k] + local[k]), piece));
+                    present.push((std::array::from_fn(|k| min[k] + coord(local[k])), piece));
                 }
             }
         }
@@ -150,7 +151,7 @@ impl AuthorityState {
             .online_positions()
             .iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
-            .map(|(_, f)| f.map(|v| v.floor() as i32))
+            .map(|(_, f)| f.map(|v| v.floor() as Coord))
             .collect();
         let now = self.world.now_ms();
         if !self.observe_circuit() {

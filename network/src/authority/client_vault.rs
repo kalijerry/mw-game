@@ -4,6 +4,7 @@ use super::client::LiveClient;
 use super::vault_query::{request_bytes, VaultSnapshot};
 use crate::{limits::REQUEST_DEADLINE, Mode, Transport};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_vault_host::PlanAsk;
 use tokio::time::timeout;
 
@@ -12,7 +13,7 @@ impl LiveClient {
     pub async fn fetch_vault(
         &self,
         mode: Mode,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         plan: Option<&PlanAsk>,
     ) -> Result<(Transport, VaultSnapshot)> {
         let req = request_bytes(&self.ticket, pos, plan);

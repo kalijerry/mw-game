@@ -2,6 +2,7 @@
 use super::*;
 use crate::authority::{Aboard, TerrainModule};
 use crate::dimension::{DimScope, DimensionId};
+use mw_coord::Coord;
 use mw_motion::{Drive, Quat, Seat};
 use mw_ring::{RingShape, Zone};
 use mw_runtime::{ModuleSet, WorldConfig};
@@ -25,7 +26,7 @@ pub(super) struct Rig {
 
 /// 出生点正好在一座朝上的外甲板上方。`walls` 是主世界的方块，`blocks` 是环上的，
 /// 后者从 `start` 所在的格数起。
-pub(super) fn rig(walls: &[[i32; 3]], blocks: &[[i32; 3]]) -> Result<Rig> {
+pub(super) fn rig(walls: &[[Coord; 3]], blocks: &[[Coord; 3]]) -> Result<Rig> {
     let mut chunks = BTreeMap::new();
     for x in -3..=2 {
         for y in -2..=2 {
@@ -75,7 +76,7 @@ pub(super) fn rig(walls: &[[i32; 3]], blocks: &[[i32; 3]]) -> Result<Rig> {
         at: std::array::from_fn(|i| join.pose.feet[i] - at[i]),
         turn,
     };
-    let base = start.map(|v| v.floor() as i32);
+    let base = start.map(|v| v.floor() as Coord);
     let blocks: Vec<_> = blocks
         .iter()
         .map(|b| {

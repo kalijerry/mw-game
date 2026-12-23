@@ -2,6 +2,7 @@
 //! `SessionEvent::CommandAck` 与 `SessionEvent::CommandErr`，按返回的预测号对应。
 
 use crate::{NetSession, PredictionId, SessionCmd};
+use mw_world::Coord;
 
 impl NetSession {
     /// 取 `dim` 边长合成格的成品，`mode` 0 做一份放到光标、1 反复做。
@@ -25,7 +26,7 @@ impl NetSession {
     }
 
     /// 点击 `pos` 的 `face` 面放置手持方块，`look` 是放置环境编码（或 `LOOK_NONE`）。
-    pub fn use_block(&self, pos: [i32; 3], face: u8, look: u8) -> Option<PredictionId> {
+    pub fn use_block(&self, pos: [Coord; 3], face: u8, look: u8) -> Option<PredictionId> {
         self.send(SessionCmd::UseBlock { pos, face, look })
     }
 }

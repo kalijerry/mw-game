@@ -1,5 +1,6 @@
 //! 在命令回执淘汰和存档重启前后核对退役下界与原始回执。
 use anyhow::Result;
+use mw_coord::coord;
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityService, CommandReceipt, LiveClient},
     identity::Identity,
@@ -26,7 +27,7 @@ async fn serve(
 
 fn place(x: i32) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
-        pos: [0, 1, x],
+        pos: [0, 1, coord(x)],
         block: "base:stone".into(),
     }
 }

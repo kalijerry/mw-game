@@ -1,6 +1,9 @@
 //! “魔法”类的试玩场景。
 
-use crate::{beams, burners, infusion, lattice, life, planter, rites, textile, wand, Scene, Trial};
+use crate::{
+    beam_signals, beams, burners, infusion, lattice, life, planter, rites, textile, wand, Scene,
+    Trial,
+};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -81,6 +84,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[("beam_relay", 8), ("beam_lens_long", 2), ("stone", 8)],
         look: (0., -0.3),
         scene: Scene::Flat(beams::build),
+    },
+    Trial {
+        id: "beam_signals",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("beam_detector", 2), ("beam_turntable", 2), ("stone", 8)],
+        look: (0., -0.3),
+        scene: Scene::Flat(beam_signals::build),
     },
     Trial {
         id: "lattice",

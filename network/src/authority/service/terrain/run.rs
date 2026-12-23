@@ -92,13 +92,14 @@ impl<'a> Source<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_coord::Coord;
 
     #[test]
     fn a_shared_store_gives_the_same_chunks_and_reopens_after_a_failure() {
         let tmp = tempfile::tempdir().unwrap();
         let (dir, away) = (tmp.path().join("world"), tmp.path().join("away"));
         let [x, y, z] = crate::authority::create_world(&dir, 7).unwrap();
-        let home = mw_world::BlockPos::new(x as i32, y as i32, z as i32).chunk();
+        let home = mw_world::BlockPos::new(x as Coord, y as Coord, z as Coord).chunk();
         let loader = Loader::open(dir.clone()).unwrap();
         let mut source = Source::new(&loader);
         let around = (-2..=2).map(|d| ChunkPos::new(home.x + d, home.y - d, home.z));

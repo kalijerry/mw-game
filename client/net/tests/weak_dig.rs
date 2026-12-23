@@ -7,7 +7,7 @@ mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent};
 use mw_network::netsim;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
 use std::{
     collections::{BTreeMap, BTreeSet},
     time::{Duration, Instant},
@@ -76,7 +76,7 @@ fn weak_dig() {
             feet: at,
             ..Default::default()
         }));
-        let [fx, fy, fz] = at.map(|v: f64| v.floor() as i32);
+        let [fx, fy, fz] = at.map(|v: f64| v.floor() as Coord);
         let center = BlockPos::new(fx, fy, fz).chunk();
         if asked.elapsed() >= Duration::from_millis(100) {
             asked = Instant::now();

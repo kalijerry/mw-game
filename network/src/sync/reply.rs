@@ -99,8 +99,9 @@ mod tests {
             ..Handlers::default()
         };
         let limiter = Limiter::new(Limits::default());
-        let mut body = vec![0; 52];
-        body[0] = 1;
+        let mut body = 1u64.to_le_bytes().to_vec();
+        crate::coords::put_chunk(&mut body, mw_world::ChunkPos::new(0, 0, 0));
+        body.extend([0; 32]);
         body.extend(crate::dimension::DimScope::main().encode());
         let query = try_seal(WIRE_VERSION, Kind::Request, &body).unwrap();
         let mut request = REQUEST.to_vec();

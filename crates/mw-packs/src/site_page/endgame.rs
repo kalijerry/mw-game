@@ -8,10 +8,12 @@ use mw_mod_endgame_site::{
 
 const TOWER_CORE: &str = "base:vault_core";
 const CATALYST_CONTROLLER: &str = "base:catalyst_forge_controller";
+const GYRO_CONTROLLER: &str = "base:gyro_forge_controller";
 const RESOLVER_CONTROLLER: &str = "base:resolver_controller_t";
 
 pub(super) fn is_block(block: &str) -> bool {
-    block == TOWER_CORE || block == CATALYST_CONTROLLER || block.starts_with(RESOLVER_CONTROLLER)
+    [TOWER_CORE, CATALYST_CONTROLLER, GYRO_CONTROLLER].contains(&block)
+        || block.starts_with(RESOLVER_CONTROLLER)
 }
 
 fn page(kind: &'static str, state: &'static str) -> SitePage {

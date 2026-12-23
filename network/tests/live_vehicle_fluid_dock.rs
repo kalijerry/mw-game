@@ -1,6 +1,7 @@
 //! 联机时载具停在站台边，流体对接口自己加液和抽液：正送着崩溃重开，一毫升不多不少；开走就停。
 
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_factory_host::{TankWindow, POUR_ML};
 use mw_fleet::{pocket, SpaceKey};
 use mw_mod_logistics::site::Tanks;
@@ -24,8 +25,8 @@ const SHED_OUT: [i32; 3] = [3, 0, -1];
 const ABOARD: u32 = 2_500;
 const STATION: u32 = 16_000;
 
-fn at(core: [i32; 3], d: [i32; 3]) -> BlockPos {
-    let [x, y, z] = [0, 1, 2].map(|i| core[i] + d[i]);
+fn at(core: [Coord; 3], d: [i32; 3]) -> BlockPos {
+    let [x, y, z] = [0, 1, 2].map(|i| core[i] + coord(d[i]));
     BlockPos::new(x, y, z)
 }
 

@@ -7,6 +7,7 @@
 use super::AuthorityState;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_runtime::World;
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
@@ -27,7 +28,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) published_beams: super::beams::Beams,
-    pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
+    pub(super) chunk_revs: BTreeMap<[Coord; 3], u64>,
     pub(super) last_terrain_rev: u64,
     pub(super) last_drops_rev: u64,
     pub(super) encoded_chunks: u64,

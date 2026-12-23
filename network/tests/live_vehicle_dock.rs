@@ -1,6 +1,7 @@
 //! 联机时载具停在站台边，对接口自己装卸货：崩溃重开不多不少，开走就停。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, SpaceKey};
 use mw_mod_containers::{commit, dock::DOCK_SLOTS, Containers, ContainersStage, Write};
 use mw_network::{authority::VehicleView, identity::Identity, Mode};
@@ -20,8 +21,8 @@ const IN: [i32; 3] = [1, 0, -1];
 const SHED_IN: [i32; 3] = [3, 0, 0];
 const SHED_OUT: [i32; 3] = [3, 0, -1];
 
-fn at(core: [i32; 3], d: [i32; 3]) -> [i32; 3] {
-    [0, 1, 2].map(|i| core[i] + d[i])
+fn at(core: [Coord; 3], d: [i32; 3]) -> [Coord; 3] {
+    [0, 1, 2].map(|i| core[i] + coord(d[i]))
 }
 
 /// 车上的发货口有 40 件，站台的发货口有 300 件。
@@ -51,7 +52,7 @@ fn save(dir: &Path) -> Result<()> {
     write_save(dir, &blocks()?, spawn, &extra, Some(bytes))
 }
 
-async fn inside(me: &Me, at: [i32; 3]) -> Result<u32> {
+async fn inside(me: &Me, at: [Coord; 3]) -> Result<u32> {
     let (_, snap) = me.up.client.fetch_container(Mode::Tcp, at).await?;
     let bytes = snap.data.with_context(|| format!("{at:?} 没有箱子"))?;
     let all = Containers::decode(&bytes, support::chests::items()).map_err(|e| anyhow!(e))?;

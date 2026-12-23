@@ -4,6 +4,7 @@ use super::*;
 use crate::authority::publish::build_publications;
 use crate::authority::terrain::TerrainModule;
 use anyhow::bail;
+use mw_coord::{coord, Coord};
 use mw_mod_drops::{DropView, DropsSnapshot, DROPS_ID};
 use mw_runtime::{
     BuildError, Builder, Context, Module, ModuleSet, RawCmd, Stage, System, Wake, WorldConfig,
@@ -119,7 +120,7 @@ pub(super) fn build_fixture(
     (st, shared)
 }
 
-pub(super) fn place(st: &mut AuthorityState, x: i32, y: i32, z: i32, op: u64) -> ChunkPos {
+pub(super) fn place(st: &mut AuthorityState, x: Coord, y: Coord, z: Coord, op: u64) -> ChunkPos {
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap();
     let receipt = st
         .world
@@ -132,9 +133,11 @@ pub(super) fn place(st: &mut AuthorityState, x: i32, y: i32, z: i32, op: u64) ->
         })
         .unwrap();
     let pos = ChunkPos::new(
-        i32::from_le_bytes(receipt.output[0..4].try_into().unwrap()),
-        i32::from_le_bytes(receipt.output[4..8].try_into().unwrap()),
-        i32::from_le_bytes(receipt.output[8..12].try_into().unwrap()),
+        coord(i32::from_le_bytes(receipt.output[0..4].try_into().unwrap())),
+        coord(i32::from_le_bytes(receipt.output[4..8].try_into().unwrap())),
+        coord(i32::from_le_bytes(
+            receipt.output[8..12].try_into().unwrap(),
+        )),
     );
     st.dirty_chunks.insert(pos);
     st.publish_dirty.insert(pos);

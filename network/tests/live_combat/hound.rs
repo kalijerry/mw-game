@@ -2,6 +2,7 @@
 
 use super::rig::*;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_mod_combat::host::{ActorInfo, ActorLookup, Cell, CombatHost, Ground, HOUND_KIND};
 use mw_network::authority::{AuthorityCommand, PlayerMove, PlayerPose, WildActor};
 use mw_network::Mode;
@@ -16,10 +17,10 @@ impl ActorLookup for Nobody {
 /// 夜里的露天平地。
 struct Flat;
 impl Ground for Flat {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell::whole(p[1] == 0, false))
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }
@@ -86,7 +87,7 @@ impl Walker {
     }
 }
 
-fn flat(p: [i32; 3]) -> (f64, f64) {
+fn flat(p: [Coord; 3]) -> (f64, f64) {
     (p[0] as f64 / 1000.0, p[2] as f64 / 1000.0)
 }
 
@@ -145,7 +146,7 @@ async fn a_hound_is_tamed_follows_its_owner_and_only_goes_down_when_hit() -> Res
     }
     r.tick(12)?;
     let at = hound(&r).await?.pos_mm;
-    let cells = |a: i32, b: f64| (a.div_euclid(1_000) - b.floor() as i32).abs();
+    let cells = |a: Coord, b: f64| (a.div_euclid(1_000) - b.floor() as Coord).abs();
     assert!(cells(at[0], me.pose.feet[0]).max(cells(at[2], me.pose.feet[2])) <= 3);
 
     let (x, z) = flat(at);

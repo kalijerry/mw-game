@@ -4,6 +4,8 @@
 //! cargo run --release --locked --example mem_slope -- --check
 #![deny(missing_docs, unsafe_code)]
 
+use mw_coord::{coord, Coord};
+
 #[allow(dead_code)]
 mod scale_curve {
     pub(super) mod alloc;
@@ -33,7 +35,7 @@ fn publication_frames(b: Budget) -> slope::Series {
         .map(|id| ActorDelta::Moved {
             id,
             pose: ActorPose {
-                pos_mm: [id as i32, 0, 0],
+                pos_mm: [id as Coord, 0, 0],
                 vel_mm_s: [0; 3],
                 yaw_mdeg: 0,
             },
@@ -57,10 +59,10 @@ fn receiver_roam(b: Budget, keep: Option<i32>) -> slope::Series {
     let mut r = Receiver::default();
     b.run(|t| {
         let x = t as i32;
-        r.on_full(full(ChunkPos::new(x, 0, 0)));
+        r.on_full(full(ChunkPos::new(coord(x), 0, 0)));
         r.take_ready();
         if let Some(keep) = keep {
-            r.forget(ChunkPos::new(x - keep, 0, 0));
+            r.forget(ChunkPos::new(coord(x - keep), 0, 0));
         }
     })
 }

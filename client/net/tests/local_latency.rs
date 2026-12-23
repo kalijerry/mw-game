@@ -7,7 +7,7 @@ use mw_network::authority::{
     hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
 };
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, ChunkSource, LocalPos, Registry, AIR};
+use mw_world::{BlockDef, Chunk, ChunkPos, ChunkSource, Coord, LocalPos, Registry, AIR};
 use std::{
     collections::BTreeSet,
     sync::{
@@ -22,7 +22,7 @@ const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
 const AWAY: ChunkPos = ChunkPos { x: 3, y: 0, z: 0 };
 const ME: [u8; 32] = [7; 32];
 const OTHER: [u8; 32] = [8; 32];
-const CHEST: [i32; 3] = [2, 1, 0];
+const CHEST: [Coord; 3] = [2, 1, 0];
 /// 从按下到看见结果的上限（#2828）。
 const LIMIT: Duration = Duration::from_millis(50);
 

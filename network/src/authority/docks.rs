@@ -3,6 +3,7 @@
 use super::state::AuthorityState;
 use super::{ServerCommandOutcome, ServerCommandReceipt};
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_session::PlayerId;
 
 pub(super) fn run(
@@ -73,7 +74,7 @@ fn arrive(
     let from = st.player_feet(player).context("player has not joined")?;
     // 只有按区域授权时才有兴趣范围可挪；准不准去由下面的传送核对。
     st.grants.approach(player, feet.map(f64::from));
-    let [x, y, z] = feet.map(|v| v.floor() as i32);
+    let [x, y, z] = feet.map(|v| v.floor() as Coord);
     for dy in -1..=2 {
         let chunk = mw_world::BlockPos::new(x, y + dy, z).chunk();
         if st.grants.authorize(ticket, chunk).is_some() {

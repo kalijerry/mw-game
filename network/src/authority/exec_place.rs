@@ -9,6 +9,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::cells;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::check_reach;
@@ -209,17 +210,12 @@ fn submit(
 }
 
 pub(super) fn parse_receipt(world_receipt: &mw_runtime::Receipt) -> Result<CommandReceipt> {
-    let out: &[u8; 20] = world_receipt
-        .output
-        .as_slice()
+    let ([x, y, z], placements) = cells::split(&world_receipt.output)?;
+    let placements = placements
         .try_into()
         .context("unexpected terrain receipt")?;
-    let chunk = ChunkPos::new(
-        i32::from_le_bytes(out[0..4].try_into()?),
-        i32::from_le_bytes(out[4..8].try_into()?),
-        i32::from_le_bytes(out[8..12].try_into()?),
-    );
-    let placements = u64::from_le_bytes(out[12..20].try_into()?);
+    let chunk = ChunkPos::new(x, y, z);
+    let placements = u64::from_le_bytes(placements);
     Ok(CommandReceipt {
         chunk,
         revision: world_receipt.revision,

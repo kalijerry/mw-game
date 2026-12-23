@@ -1,6 +1,6 @@
 //! 可远行区域只保存规则，不把边界展开为常驻区块或启动时读盘列表。
 use super::*;
-use mw_world::{coord, Coord};
+use mw_coord::{coord, Coord};
 use std::sync::{Arc, RwLock};
 
 #[derive(Clone, Debug)]
@@ -43,7 +43,7 @@ pub(super) struct Regions {
 pub(super) struct Window {
     pub(super) center: Option<ChunkPos>,
     revision: u64,
-    axes: [BTreeMap<i32, u64>; 3],
+    axes: [BTreeMap<Coord, u64>; 3],
 }
 impl Window {
     fn update(&mut self, next: Option<ChunkPos>, [h, v]: [u8; 2]) {
@@ -61,8 +61,8 @@ impl Window {
             .iter_mut()
             .zip([(c.x, h), (c.y, v), (c.z, h)].map(|(at, r)| (at, i32::from(r))))
         {
-            axis.retain(|&key, _| key.abs_diff(at) <= radius as u32);
-            for key in at - radius..=at + radius {
+            axis.retain(|&key, _| key.abs_diff(at) <= radius as _);
+            for key in at - coord(radius)..=at + coord(radius) {
                 axis.entry(key).or_insert(self.revision);
             }
         }
@@ -82,8 +82,8 @@ impl Rule {
     pub(super) fn everywhere() -> Self {
         let n = bound();
         Self {
-            start: ChunkPos::new(-n, -n, -n),
-            end: ChunkPos::new(n, n, n),
+            start: ChunkPos::new(coord(-n), coord(-n), coord(-n)),
+            end: ChunkPos::new(coord(n), coord(n), coord(n)),
             edit: true,
             deny: false,
         }
@@ -120,7 +120,10 @@ impl Regions {
         );
         let limit = bound();
         for (a, b) in [(start.x, end.x), (start.y, end.y), (start.z, end.z)] {
-            ensure!(a >= -limit && b <= limit && a <= b, "invalid region bounds");
+            ensure!(
+                a >= coord(-limit) && b <= coord(limit) && a <= b,
+                "invalid region bounds"
+            );
         }
         let rules = self.rules.entry(player).or_default();
         ensure!(rules.len() < 256, "too many region rules");

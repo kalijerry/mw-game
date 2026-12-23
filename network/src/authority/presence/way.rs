@@ -6,7 +6,8 @@ use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::decks::{Deck, DeckCell};
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Coord};
+use mw_coord::Coord;
+use mw_world::{Aabb, BlockAccess, BlockId, BlockPos};
 
 /// 位置（主世界坐标）。
 pub(super) type Point = [f64; 3];

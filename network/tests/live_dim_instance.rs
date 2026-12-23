@@ -2,6 +2,7 @@
 //! 主维度不受影响。非区域宿主没有生成器，维度里存档没有的区块是空区块。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -65,7 +66,7 @@ fn select(slot: u16) -> AuthorityCommand {
     }
 }
 
-fn place(at: [i32; 3]) -> AuthorityCommand {
+fn place(at: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
         pos: at,
         block: "base:stone".into(),

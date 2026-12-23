@@ -1,6 +1,7 @@
 //! 联机的船与矿车：放置扣物品，上去后载具跟着乘坐者的位姿走，别人不能收走乘坐中的。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::{
     authority::{AuthorityCommand, LiveClient, PlayerMove, PlayerPose, WildActor, WildlifeClient},
     identity::Identity,
@@ -61,7 +62,7 @@ async fn boats(c: &LiveClient, mirror: &mut WildlifeClient) -> Result<Vec<WildAc
         .collect())
 }
 
-fn boat(op: u8, id: u64, pos_mm: [i32; 3]) -> AuthorityCommand {
+fn boat(op: u8, id: u64, pos_mm: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Boat { op, id, pos_mm }
 }
 

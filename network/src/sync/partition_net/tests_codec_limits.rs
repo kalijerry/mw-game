@@ -5,6 +5,7 @@ use super::decode::*;
 use super::msg::*;
 use super::tests_codec::one;
 use crate::sync::{PartPose, PartTracked};
+use mw_coord::coord;
 use mw_world::{ChunkPos, Coord};
 const A: ChunkPos = ChunkPos { x: -1, y: 2, z: 3 };
 const B: ChunkPos = ChunkPos { x: 4, y: 0, z: -5 };
@@ -65,7 +66,13 @@ fn request_round_trips_and_rejects_duplicates_oversize_and_truncation() {
 #[test]
 fn max_request_fits_the_transport_limit() {
     let items: Vec<Item> = (0..MAX_REQUEST_CHUNKS as i32)
-        .map(|x| Item::new(ChunkPos { x, y: 0, z: 0 }))
+        .map(|x| {
+            Item::new(ChunkPos {
+                x: coord(x),
+                y: 0,
+                z: 0,
+            })
+        })
         .collect();
     let raw = encode_request(&[0; 32], 0, &items);
     assert!(

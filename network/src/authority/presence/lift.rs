@@ -4,9 +4,10 @@
 //! 另核对上一次认可的位置站在一块升降台上（或刚从它起跳），新位置落在同一纵列里该方向最近的另一块上。
 
 use super::super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
+use mw_coord::{coord, Coord};
 use mw_items::tools_utility_blocks_later::LIFT_MAX_SPAN;
 use mw_wire::LiftDir;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 
 /// 两次上报之间的水平偏移上限（待平衡）。
 const MAX_DRIFT: f64 = 1.5;
@@ -57,8 +58,5 @@ pub(super) fn lift_hop(
     };
     let (lo, hi) = (src.min(dst), src.max(dst));
     let rises = dir == LiftDir::Up;
-    src != dst
-        && (dst > src) == rises
-        && hi - lo <= Coord::from(LIFT_MAX_SPAN)
-        && !(lo + 1..hi).any(pad)
+    src != dst && (dst > src) == rises && hi - lo <= coord(LIFT_MAX_SPAN) && !(lo + 1..hi).any(pad)
 }

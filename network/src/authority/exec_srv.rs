@@ -5,6 +5,7 @@ use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
 use anyhow::{anyhow, bail, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_runtime::RawCmd;
 use mw_session::{Admit, OpId, Phase, PlayerId};
 
@@ -184,7 +185,7 @@ fn run_inner(
 fn run_setblock(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, mw_session::Digest),
-    pos: [i32; 3],
+    pos: [Coord; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
     if !st.claims_allow_edit(who.0, pos) {
@@ -206,9 +207,9 @@ fn run_setblock(
         .context("terrain revision exhausted")?;
     let message = format!("setblock {} {} {} {block}", pos[0], pos[1], pos[2]);
     let chunk_at = mw_world::ChunkPos::new(
-        pos[0].div_euclid(mw_world::CHUNK_SIZE),
-        pos[1].div_euclid(mw_world::CHUNK_SIZE),
-        pos[2].div_euclid(mw_world::CHUNK_SIZE),
+        pos[0].div_euclid(coord(mw_world::CHUNK_SIZE)),
+        pos[1].div_euclid(coord(mw_world::CHUNK_SIZE)),
+        pos[2].div_euclid(coord(mw_world::CHUNK_SIZE)),
     );
     // 回执在提交前就可确定（修订加一、目标区块），写进日志，重放后与崩溃前一致。
     let planned = ServerCommandReceipt {
@@ -246,16 +247,7 @@ fn run_setblock(
             st.void_logged(logged, who.0, who.1, who.2);
             anyhow!("setblock failed: {err:?}")
         })?;
-    let out: &[u8; 20] = world_receipt
-        .output
-        .as_slice()
-        .try_into()
-        .context("unexpected terrain receipt")?;
-    let chunk = mw_world::ChunkPos::new(
-        i32::from_le_bytes(out[0..4].try_into()?),
-        i32::from_le_bytes(out[4..8].try_into()?),
-        i32::from_le_bytes(out[8..12].try_into()?),
-    );
+    let chunk = super::exec_place::parse_receipt(&world_receipt)?.chunk;
     st.chests.commit(boxes, st.world.now_ms());
     if world_receipt.revision > expected_revision {
         st.mark_chunk_dirty(chunk);

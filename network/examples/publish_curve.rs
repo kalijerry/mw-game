@@ -4,6 +4,8 @@
 //! 输出的 `cases` 条目与根工作区 `scale_curve` 同形，统计由 `tools/` 下的脚本完成。
 #![deny(missing_docs, unsafe_code)]
 
+use mw_coord::coord;
+
 #[allow(dead_code)]
 mod scale_curve {
     pub(super) mod alloc;
@@ -54,7 +56,7 @@ fn scene(n: usize) -> Scene {
         .map(|id| ActorDelta::Moved {
             id,
             pose: ActorPose {
-                pos_mm: [id as i32 * 7, 64_000, id as i32 * 3],
+                pos_mm: [coord(id as i32 * 7), 64_000, coord(id as i32 * 3)],
                 vel_mm_s: [100, 0, -100],
                 yaw_mdeg: (id % 360_000) as i32,
             },

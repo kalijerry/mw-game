@@ -3,6 +3,7 @@
 use super::step::advance;
 use super::*;
 use crate::authority::terrain::TerrainSnapshot;
+use mw_coord::coord;
 use mw_mod_combat::host::{
     should_despawn_roll, MAX_HOSTILE_MOBS, MOB_KINDS, MOB_SPEC, MOB_WANDERER_KIND,
 };
@@ -113,7 +114,7 @@ fn server_cap_is_counted_per_player_within_64_blocks() {
         wildlife
             .spawn_with(
                 MOB_WANDERER_KIND,
-                [2_500 + i * 2_000, 1_000, 500],
+                [coord(2_500 + i * 2_000), 1_000, 500],
                 Residency::Persistent,
             )
             .unwrap();

@@ -8,6 +8,7 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, ensure, Context, Result};
+use mw_coord::Coord;
 use mw_items::ToolKind;
 use mw_journal::Handoff;
 use mw_mod_blast::{CHARGE_LIT_BLOCK, HAND_FUSE_MS};
@@ -36,7 +37,7 @@ pub(super) fn run_interact(
 }
 
 /// 站在 `feet` 的玩家够不够得着 `pos`，`bonus` 是饰品加长的距离。
-pub(super) fn reaches(feet: [f64; 3], crouching: bool, pos: [i32; 3], bonus: u32) -> bool {
+pub(super) fn reaches(feet: [f64; 3], crouching: bool, pos: [Coord; 3], bonus: u32) -> bool {
     let eye_h = if crouching {
         CROUCH_EYE_HEIGHT
     } else {
@@ -44,7 +45,7 @@ pub(super) fn reaches(feet: [f64; 3], crouching: bool, pos: [i32; 3], bonus: u32
     };
     let eye = [feet[0], feet[1] + eye_h, feet[2]];
     let dist = (0..3)
-        .map(|k| (f64::from(pos[k]) + 0.5 - eye[k]).powi(2))
+        .map(|k| (pos[k] as f64 + 0.5 - eye[k]).powi(2))
         .sum::<f64>()
         .sqrt();
     dist <= f64::from(mw_actions::reach::block_reach()) + f64::from(bonus) + 1.0

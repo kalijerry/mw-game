@@ -104,7 +104,7 @@ impl AuthorityState {
     pub(in crate::authority) fn arrow_hunt(
         &mut self,
         actor_id: u64,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
     ) -> Result<()> {
         let Some(husbandry) = self.husbandry.as_ref() else {
             return Ok(());

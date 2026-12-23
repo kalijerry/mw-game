@@ -5,6 +5,7 @@
 use super::block_table::{reference, BlockTable};
 use super::terrain::TerrainSnapshot;
 use mw_actions::Action;
+use mw_coord::Coord;
 use mw_factory_host::press_line;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
@@ -30,7 +31,7 @@ pub(super) fn of_use(
     table: &BlockTable,
     action: &Action,
     held: &str,
-) -> Option<([i32; 3], BlockId)> {
+) -> Option<([Coord; 3], BlockId)> {
     match *action {
         Action::UseBlock { pos, hand: 0, .. } => {
             joint(snapshot, table, pos, &format!("base:{held}"))
@@ -43,9 +44,9 @@ pub(super) fn of_use(
 fn joint(
     snapshot: &TerrainSnapshot,
     table: &BlockTable,
-    clicked: [i32; 3],
+    clicked: [Coord; 3],
     held: &str,
-) -> Option<([i32; 3], BlockId)> {
+) -> Option<([Coord; 3], BlockId)> {
     let reference = reference().ok()?;
     let held = reference.lookup(held)?;
     let world = Known {

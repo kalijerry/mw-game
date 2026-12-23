@@ -6,7 +6,7 @@ use crate::SessionState;
 use anyhow::Context;
 use mw_network::snapshot::Transfer;
 use mw_network::RequestError;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
@@ -53,7 +53,7 @@ impl Worker {
         for xx in [x - 0.3, x + 0.3] {
             for yy in [y - 1., y + 1.8] {
                 for zz in [z - 0.3, z + 0.3] {
-                    let [i, j, k] = [xx, yy, zz].map(|v| v.floor() as mw_world::Coord);
+                    let [i, j, k] = [xx, yy, zz].map(|v| v.floor() as Coord);
                     self.collision.insert(BlockPos::new(i, j, k).chunk());
                 }
             }
@@ -61,7 +61,7 @@ impl Worker {
         self.presence.spawn_serial = self.presence.spawn_serial.wrapping_add(1);
         self.presence.tell_mover(self.connected);
         if let Some(fetcher) = &self.fetcher {
-            let [x, y, z] = feet.map(|v| v.floor() as mw_world::Coord);
+            let [x, y, z] = feet.map(|v| v.floor() as Coord);
             let _ = fetcher.ask.send(super::fetcher::Ask::Spawn {
                 at: BlockPos::new(x, y, z).chunk(),
                 view: self.view,

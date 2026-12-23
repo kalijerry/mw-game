@@ -2,7 +2,8 @@
 use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Coord};
+use mw_coord::Coord;
+use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
 
 /// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。

@@ -6,7 +6,7 @@ use mw_play::{default_items, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates, rig::Look};
 use mw_world::body::fill_name;
-use mw_world::{BlockPos, BlockRegistry, Body, Chunk, ChunkPos, Registry};
+use mw_world::{BlockPos, BlockRegistry, Body, Chunk, ChunkPos, Coord, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -73,7 +73,7 @@ pub struct Player {
     pub given: u32,
     pub refused: u32,
     /// 上一次接线件时点了哪一格的哪一面。
-    pub clicked: Option<([i32; 3], u8)>,
+    pub clicked: Option<([Coord; 3], u8)>,
 }
 
 impl Player {

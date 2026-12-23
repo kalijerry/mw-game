@@ -1,6 +1,7 @@
 //! 联机工厂：真实连接发窗口命令（tag 18）再用 `MWF1` 读回，崩溃重放与存档边界之后机器库存仍在。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_factory_host::MachineWindow;
 use mw_network::{
     authority::{
@@ -20,9 +21,9 @@ use std::sync::Arc;
 const TICKET: [u8; 32] = [61; 32];
 const AT: ChunkPos = ChunkPos::new(0, 0, 0);
 /// 粉碎机所在坐标，与玩家出生点同区块、视线畅通。
-const MACHINE: [i32; 3] = [2, 1, 1];
+const MACHINE: [Coord; 3] = [2, 1, 1];
 /// 没搭完的窑体控制器。
-const KILN: [i32; 3] = [4, 1, 1];
+const KILN: [Coord; 3] = [4, 1, 1];
 
 fn plan_ids() -> Vec<mw_runtime::PackManifest> {
     mw_packs::builtin()
