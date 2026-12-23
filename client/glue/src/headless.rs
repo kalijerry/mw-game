@@ -249,7 +249,7 @@ impl Headless {
             aboard: game.deck_pose().map(|d| Aboard {
                 space: d.space,
                 feet: d.feet,
-                yaw: d.yaw,
+                yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: d.pitch,
             }),
             ..Default::default()

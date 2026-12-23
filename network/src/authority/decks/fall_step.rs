@@ -17,13 +17,21 @@ use mw_world::{BlockPos, BlockRegistry};
 use std::collections::BTreeSet;
 
 impl Decks {
+    /// 该大环是否显式声明为真空/轨道环境（熔星炉环忽略真空标记）。
+    pub(in crate::authority) fn ring_vacuum(&self, key: SpaceKey) -> bool {
+        if self.owners.contains_key(&key) {
+            return false;
+        }
+        self.vacuum.contains(&key)
+            || self.spaces.get(key).is_some_and(|s| {
+                decode_ring_state(s.note())
+                    .is_ok_and(|st| st.extensions.iter().any(|l| l == RING_VACUUM_TAG))
+            })
+    }
+
     /// 指定大环的外层重力加速度：显式真空环为零，其余取维度统一重力表（零假重力特判）。
     pub(in crate::authority) fn ring_external_gravity(&self, key: SpaceKey) -> [f64; 3] {
-        let vac = self.spaces.get(key).is_some_and(|s| {
-            decode_ring_state(s.note())
-                .is_ok_and(|st| st.extensions.iter().any(|l| l == RING_VACUUM_TAG))
-        });
-        if vac {
+        if self.ring_vacuum(key) {
             [0.0; 3]
         } else {
             self.dim_gravity_accel()

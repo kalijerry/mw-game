@@ -52,3 +52,12 @@ fn an_undriven_crusher_takes_ore_but_makes_nothing() {
     assert_eq!(held(b, t.output, "iron_dust"), 0);
     assert!(!b.game.line_running());
 }
+
+#[test]
+fn a_hopper_fed_line_shows_as_running() {
+    let (mut w, _) = build(true);
+    let b = &mut w.bench;
+    assert!(!b.game.line_running(), "还没出货");
+    b.beats_until("产线动起来", 2_000, |b| b.game.line_running())
+        .unwrap();
+}
