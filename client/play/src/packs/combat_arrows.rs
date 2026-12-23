@@ -61,6 +61,7 @@ pub(super) fn step(
     for id in stray {
         ctx.actors.remove(id);
     }
+    release(host, time.to.saturating_sub(time.from), ctx);
     if !host.arrows_in_flight() {
         return;
     }
@@ -81,10 +82,38 @@ pub(super) fn step(
                 ctx.actors.set_pose(flight.actor_id, flight.pose);
             }
             Some(end) => {
-                ctx.actors.remove(flight.actor_id);
+                if matches!(end, ShotEnd::Block { .. }) {
+                    ctx.actors.set_pose(flight.actor_id, flight.pose);
+                } else {
+                    ctx.actors.remove(flight.actor_id);
+                }
                 land(host, &flight, end, pending, ctx);
             }
         }
+    }
+}
+
+/// 插着的箭到时或有人来取，就换成地上的一支箭。
+fn release(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackContext<'_>) {
+    if !host.arrows_stuck() {
+        return;
+    }
+    let feet = ctx.player_pos.to_array().map(|v| (v * 1_000.0) as _);
+    let gone = {
+        let (world, registry) = (&*ctx.world, ctx.registry);
+        // 没载入的地方当作还在，免得走远了箭自己掉下来。
+        let solid = |c: [mw_runtime::Coord; 3]| {
+            world
+                .block(BlockPos::new(c[0], c[1], c[2]))
+                .is_none_or(|b| registry.is_solid(b))
+        };
+        host.release_stuck(dt_ms, &solid, &[feet])
+    };
+    for (actor_id, arrow) in gone {
+        ctx.actors.remove(actor_id);
+        let at = arrow.shot.pos_mm.map(|v| v.div_euclid(1_000));
+        let pos = BlockPos::new(at[0], at[1], at[2]);
+        let _ = ctx.drop_by_key(pos, arrow_item(arrow.tier), 1);
     }
 }
 
@@ -97,12 +126,10 @@ fn land(
 ) {
     let id = match end {
         ShotEnd::Target { id, .. } => id,
-        ShotEnd::Block { cell, at_mm } => {
+        ShotEnd::Block { cell, .. } => {
             ctx.emit(PackEvent::ArrowInBlock {
                 pos: BlockPos::new(cell[0], cell[1], cell[2]),
             });
-            let [x, y, z] = at_mm.map(|v| v.div_euclid(1_000));
-            let _ = ctx.drop_by_key(BlockPos::new(x, y, z), arrow_item(flight.arrow.tier), 1);
             return;
         }
         ShotEnd::Expired => return,

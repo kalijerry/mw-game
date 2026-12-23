@@ -52,7 +52,20 @@ impl Overlay {
             let rect = super::stage::place_up(stage, "chat-input", Layer::Chat, want);
             self.draw_input(p, rect, &text, &layout);
             // 参数用法提示紧贴输入框上方，候选项与消息依次再往上排。
-            let usage_h = 0.;
+            let usage_h = mw_chat::arg_hint(
+                &text,
+                self.chat.line.cursor(),
+                !self.chat.restrict_privileged,
+            )
+            .map_or(0., |hint| {
+                let h = super::chat_usage::draw_usage(p, rect, &hint);
+                let area = Rect::from_min_max(
+                    Pos2::new(rect.left(), rect.top() - h),
+                    Pos2::new(rect.right(), rect.top()),
+                );
+                stage.reserve("chat-usage", Layer::Chat, super::stage::to_layout(area));
+                h
+            });
             let hints_bottom = rect.top() - usage_h;
             let hints_h = self.draw_hints(p, stage, rect, hints_bottom);
             bottom = (hints_bottom - hints_h - OPEN_MSG_GAP).min(bottom);

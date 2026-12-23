@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 mod chat_draw;
 mod chat_layout;
+mod chat_usage;
 mod claims;
 mod clock;
 mod dash_draw;
@@ -245,6 +246,9 @@ impl Overlay {
         self.clock.freeze(game.time_frozen());
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
+        }
+        if self.minimap {
+            self.dots.collect(game);
         }
         let visible = self.minimap || self.map.open;
         if visible {
