@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod anim;
+pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
 mod creative_ops;
@@ -22,6 +23,7 @@ pub mod inventory_screen;
 pub mod keybinds;
 pub mod keys_page;
 pub mod label_screen;
+pub mod layout_3col;
 pub mod list_screen;
 pub mod loading_screen;
 pub mod look_card;
@@ -72,6 +74,7 @@ mod ui_draw;
 mod ui_flow;
 mod ui_keys;
 mod ui_lookup;
+mod ui_lookup_win;
 mod ui_open;
 mod ui_quick;
 mod ui_scope;

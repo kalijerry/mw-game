@@ -1,12 +1,16 @@
-//! `Ui` 与常驻查询栏的衔接：摆放、换外观和查询接口；分发与叠画见 `ui_lookup.rs`。
+//! `Ui` 与左收藏栏、右查询栏的衔接：三栏布局、收藏接口、悬停定位与热键分发；事件主循环见 `ui_lookup.rs`。
 
-use mw_items::{ItemId, PlayerInv};
+use mw_items::{Inventory, ItemId, PlayerInv};
 
+use crate::action::UiAction;
+use crate::bookmark_rail::RailLookup;
 use crate::draw::{DrawCmd, DrawList, Rect};
 use crate::input::{Key, UiEvent};
-use crate::lookup_dock::{place, Placement};
+use crate::layout_3col::{compute as compute_3col, Layout3Col};
+use crate::lookup_dock::{placement_from, DockMode, Placement};
 use crate::machine::MachineModel;
 use crate::ui::{Data, Screen, Ui};
+use crate::ui_audio::UiSound;
 
 /// 转发给未改动的 `flow_view` 前，将新增窗口图鉴键与修饰键变体映射为旧版等价事件。
 pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
@@ -18,12 +22,8 @@ pub(crate) fn flow_event(ev: &UiEvent) -> UiEvent {
 }
 
 impl Ui {
-    /// 查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
-    pub fn dock_rect(&self) -> Option<Rect> {
-        self.placement().map(|p| p.rect)
-    }
-
-    pub(crate) fn placement(&self) -> Option<Placement> {
+    /// 三栏协同布局结果（左收藏栏 + 中主屏 + 右查询栏 + 配方弹窗区）。
+    pub fn layout_3col(&self) -> Option<Layout3Col> {
         let panel = match &self.screen {
             Screen::Inventory(s) => s.panel_rect(),
             Screen::Creative(s) => s.panel_rect(),
@@ -37,11 +37,26 @@ impl Ui {
         };
         self.scope
             .recipe_panel
-            .then(|| place(self.size, panel))
+            .then(|| compute_3col(self.size, panel, self.rail.drawer_open()))
             .flatten()
     }
 
-    /// 窗口为查询栏让位后画出来的内容（不含查询栏）。
+    /// 右侧查询栏此刻的位置；没启用、放不下或当前界面不适合时为 `None`。
+    pub fn dock_rect(&self) -> Option<Rect> {
+        self.placement().map(|p| p.rect)
+    }
+
+    /// 左侧收藏栏此刻的主区域（并排态为左栏，窄屏折叠态为左上角展开按钮，抽屉态为抽屉主体）。
+    pub fn rail_rect(&self) -> Option<Rect> {
+        self.layout_3col().map(|l| l.rail.primary_rect())
+    }
+
+    pub(crate) fn placement(&self) -> Option<Placement> {
+        let lay = self.layout_3col()?;
+        lay.right_dock.map(|r| placement_from(r, lay.center_shift))
+    }
+
+    /// 窗口为左右边栏让位后画出来的内容（不含左右边栏）。
     pub(crate) fn shifted_screen(
         &self,
         data: &Data,
@@ -59,8 +74,10 @@ impl Ui {
         };
         self.screen_draw(data, player, machine, &mut list);
         out.set_look(active_look);
-        match self.placement() {
-            Some(p) if p.shift < 0.0 => out.append_shifted(list, p.shift, self.size.0),
+        match self.layout_3col() {
+            Some(l) if l.center_shift.abs() > 0.01 => {
+                out.append_shifted(list, l.center_shift, self.size.0)
+            }
             _ => out.append(list),
         }
     }
@@ -80,6 +97,11 @@ impl Ui {
         &mut self.dock
     }
 
+    /// 左侧收藏栏状态机引用，供宿主或测试查询折叠/撤销状态。
+    pub fn rail_mut(&mut self) -> &mut crate::bookmark_rail::BookmarkRail {
+        &mut self.rail
+    }
+
     /// 读取当前收藏栏与配方组仓库。
     pub fn bookmarks(&self) -> &mw_items::BookmarkStore {
         &self.bookmarks
@@ -94,33 +116,131 @@ impl Ui {
     pub fn update_bookmarks(
         &mut self,
         edit: impl FnOnce(&mut mw_items::BookmarkStore) -> bool,
-    ) -> Vec<crate::UiAction> {
+    ) -> Vec<UiAction> {
         if edit(&mut self.bookmarks) {
             self.bookmarks = self.bookmarks.clone().clamped();
-            vec![crate::UiAction::BookmarksChanged]
+            vec![UiAction::BookmarksChanged]
         } else {
             Vec::new()
         }
     }
 
     /// 指针正指着的物品：按画出来的图标找，任何窗口的格子都适用。
-    /// 手上拿着的那一叠画在最后，取第一个命中的即可避开它。
     pub(crate) fn hovered(
         &self,
         data: &Data,
         player: &PlayerInv,
         machine: Option<&dyn MachineModel>,
     ) -> Option<ItemId> {
+        if let Some(lay) = self.layout_3col() {
+            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+                if let Some(key) = self
+                    .bookmarks
+                    .group(&gid)
+                    .and_then(|g| g.entries.get(idx))
+                    .map(|e| e.item_key())
+                {
+                    if let Some(id) = data.items.id(key) {
+                        return Some(id);
+                    }
+                }
+            }
+        }
         let mut list = DrawList::default();
         self.shifted_screen(data, player, machine, &mut list);
         if let Some(p) = self.placement() {
-            let marks = &self.settings.bookmarks;
-            self.dock.draw(p, data.items, marks, &mut list);
+            self.dock
+                .draw(p, data.items, &self.settings.bookmarks, &mut list);
         }
         let (x, y) = self.dock.pointer;
         list.cmds.iter().find_map(|c| match c {
             DrawCmd::Item { rect, item, .. } if rect.contains(x, y) => Some(*item),
             _ => None,
+        })
+    }
+
+    /// 执行左栏点击条目产出的配方/用途查询请求。
+    pub(crate) fn apply_rail_lookup(&mut self, lookup: RailLookup, data: &Data, inv: &Inventory) {
+        match lookup {
+            RailLookup::Item { key, uses } => {
+                if let Some(id) = data.items.id(&key) {
+                    let mode = if uses {
+                        DockMode::UsedFor
+                    } else {
+                        DockMode::HowToMake
+                    };
+                    self.dock.show(id, mode);
+                }
+            }
+            RailLookup::SavedRecipe {
+                recipe_id,
+                output_key,
+            } => {
+                if let Some(id) = data.items.id(&output_key) {
+                    self.dock
+                        .window
+                        .open_recipe(id, &recipe_id, data, inv, &self.dock.book);
+                }
+            }
+        }
+    }
+
+    /// 处理悬停收藏快捷键：`A`、`Shift+A`、`Ctrl+Shift+A`。
+    pub(crate) fn handle_bookmark_key(
+        &mut self,
+        lay: Layout3Col,
+        ev: &UiEvent,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+    ) -> Option<Vec<UiAction>> {
+        if self.dock.focus {
+            return None;
+        }
+        let (key, mods) = ev.key_info()?;
+        let action = match key {
+            Key::BookmarkSaveChain => 2,
+            Key::BookmarkSaveRecipe => 1,
+            Key::BookmarkToggle if mods.ctrl && mods.shift => 2,
+            Key::BookmarkToggle if mods.shift => 1,
+            Key::BookmarkToggle => 0,
+            _ => return None,
+        };
+        if action == 0 {
+            if let Some((gid, idx)) = self.rail.hovered_entry(lay.rail, &self.bookmarks) {
+                if let Some(g) = self.bookmarks.group_mut(&gid) {
+                    if idx < g.entries.len() {
+                        g.entries.remove(idx);
+                        self.rail.push_sound(UiSound::Toggle(false));
+                        return Some(vec![UiAction::BookmarksChanged]);
+                    }
+                }
+            }
+            let item = self.hovered(data, player, machine)?;
+            let key = data.items.get(item).key.clone();
+            let gid = self
+                .rail
+                .active_group_id(&self.bookmarks)
+                .map(str::to_owned);
+            let added = self.bookmarks.toggle_item(gid.as_deref(), &key);
+            self.rail.push_sound(UiSound::Toggle(added));
+            return Some(vec![UiAction::BookmarksChanged]);
+        }
+        if action == 1 {
+            if let Some(gid) = self.rail.hovered_group_header(lay.rail, &self.bookmarks) {
+                if self.rail.delete_group(&mut self.bookmarks, &gid) {
+                    return Some(vec![UiAction::BookmarksChanged]);
+                }
+            }
+        }
+        let item = self.hovered(data, player, machine)?;
+        let changed =
+            self.rail
+                .save_item_recipe(&mut self.bookmarks, item, action == 2, data, &player.inv);
+        Some(if changed {
+            vec![UiAction::BookmarksChanged]
+        } else {
+            vec![]
         })
     }
 }
@@ -147,39 +267,20 @@ mod tests {
         settings.appearance.style = UiStyle::Modern;
         settings.appearance.brightness = UiBrightness::Light;
 
-        // 1. 无常驻查询栏（placement == None）：skins 不得被丢弃，且 out.look 同步为 Light。
-        let mut ui = Ui::new((800.0, 600.0), settings.clone());
-        ui.open_inventory(false);
-        let mut out = DrawList::default();
-        ui.draw_screen(&data, &player, None, &mut out);
-        assert_eq!(out.look(), Look::Light);
-        assert!(
-            out.skins.iter().any(|s| s.element == "panel"),
-            "无查询栏路径必须完整保留 SkinSpan"
-        );
-
-        // 2. 开启查询栏且宽屏 shift == 0.0：同样完整保留 skins 且同步 look。
-        let mut wide = Ui::new((1600.0, 900.0), settings.clone());
-        wide.scope.enable_recipes();
-        wide.open_inventory(false);
-        let mut out_wide = DrawList::default();
-        wide.draw_screen(&data, &player, None, &mut out_wide);
-        assert_eq!(out_wide.look(), Look::Light);
-        assert!(
-            out_wide.skins.iter().any(|s| s.element == "panel"),
-            "含查询栏不偏移路径必须完整保留 SkinSpan"
-        );
-
-        // 3. 开启查询栏且窄屏触发 shift < 0.0：完整保留 skins 且同步 look。
-        let mut shifted = Ui::new((760.0, 600.0), settings);
-        shifted.scope.enable_recipes();
-        shifted.open_inventory(false);
-        let mut out_shifted = DrawList::default();
-        shifted.draw_screen(&data, &player, None, &mut out_shifted);
-        assert_eq!(out_shifted.look(), Look::Light);
-        assert!(
-            out_shifted.skins.iter().any(|s| s.element == "panel"),
-            "含查询栏左移路径必须完整保留 SkinSpan"
-        );
+        for (size, recipes_on) in [
+            ((800.0, 600.0), false),
+            ((1600.0, 900.0), true),
+            ((760.0, 600.0), true),
+        ] {
+            let mut ui = Ui::new(size, settings.clone());
+            if recipes_on {
+                ui.scope.enable_recipes();
+            }
+            ui.open_inventory(false);
+            let mut out = DrawList::default();
+            ui.draw_screen(&data, &player, None, &mut out);
+            assert_eq!(out.look(), Look::Light);
+            assert!(out.skins.iter().any(|s| s.element == "panel"));
+        }
     }
 }

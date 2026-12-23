@@ -36,18 +36,28 @@ pub(crate) struct Layout {
 }
 
 impl Layout {
-    /// 窗口连同页签占的范围。
+    /// 窗口连同页签与底部流程图按钮占的范围。
     pub(crate) fn bounds(&self) -> Rect {
         let b = self.body;
-        Rect::new(b.x, b.y - TAB, b.w, b.h + TAB)
+        let bottom = self.flow.bottom().max(b.bottom());
+        Rect::new(b.x, b.y - TAB, b.w, bottom - (b.y - TAB))
     }
 }
 
-/// `area` 是查询栏左边的空当，窗口放在它中间。
+/// 返回配方窗口在 `area` 内的完整外框，供三栏布局零重叠测试校验。
+pub fn bounds_in(area: Rect, page: &Page) -> Rect {
+    layout(area, page).bounds()
+}
+
+/// `area` 是三栏中间空当，窗口水平居中并严格夹紧在 `area` 内，避免覆盖左收藏栏与右查询栏。
 pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
-    let w = WIDTH.min(area.w);
-    let x = (area.x + (area.w - w) / 2.0).floor();
-    let y = (area.y + ((area.h - HEIGHT - TAB) / 2.0).max(0.0) + TAB).floor();
+    let w = WIDTH.min(area.w.max(0.0));
+    let x = (area.x + (area.w - w) / 2.0)
+        .floor()
+        .clamp(area.x, (area.right() - w).max(area.x));
+    let total_h = HEIGHT + TAB + 24.0;
+    let top = (area.y + ((area.h - total_h) / 2.0).max(0.0)).floor();
+    let y = top + TAB;
     let body = Rect::new(x, y, w, HEIGHT);
     let tab_w = TAB - 2.0;
     let fit = (((w - 8.0 - 2.0 * (TAB + 2.0)) / tab_w) as usize).max(1);
@@ -78,9 +88,9 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
         pager: row(y + 30.0),
         cards,
         flow: Rect::new(
-            (x + (w - 130.0) / 2.0).floor(),
+            (x + (w - 130.0_f32.min(w - 8.0).max(0.0)) / 2.0).floor(),
             body.bottom() + 2.0,
-            130.0,
+            130.0_f32.min(w - 8.0).max(0.0),
             22.0,
         ),
     }

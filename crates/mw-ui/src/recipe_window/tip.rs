@@ -2,6 +2,7 @@
 
 use mw_items::ItemRegistry;
 
+use super::actions::{tip_text, CardAction};
 use super::events::Hit;
 use super::names::{fluid_name, station_name};
 use super::{Cell, Page, RecipeWindow};
@@ -37,6 +38,8 @@ impl RecipeWindow {
                 ),
                 crate::i18n::tr("ui.tips.source"),
             ],
+            Some(Hit::SaveRecipe(_)) => vec![tip_text(CardAction::SaveRecipe)],
+            Some(Hit::SaveChain(_)) => vec![tip_text(CardAction::SaveChain)],
             Some(Hit::Plus(i)) => {
                 let Some(Some(state)) = fill.get(i) else {
                     return;

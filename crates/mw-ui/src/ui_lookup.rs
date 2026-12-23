@@ -1,153 +1,17 @@
-//! 查询栏和配方窗口的事件分发与叠画。
+//! 左侧收藏栏、右侧查询栏和配方窗口的主事件分发与叠画入口。
 
 use mw_items::PlayerInv;
 
 use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
-use crate::input::{Button, Key, UiEvent};
-use crate::inventory_screen::fill::FillState;
-use crate::lookup_dock::{DockMode, Placement};
+use crate::input::{Key, UiEvent};
+use crate::lookup_dock::{placement_from, DockMode};
 use crate::machine::MachineModel;
-use crate::recipe_window::{Hit, Page};
 use crate::theme::SCRIM;
-use crate::ui::{Data, Screen, Ui};
+use crate::ui::{Data, Ui};
 use crate::ui_audio::UiSound;
 
-/// 配方窗口能用的空当：查询栏左边。
-fn area(place: Placement, size: (f32, f32)) -> Rect {
-    Rect::new(0.0, 0.0, place.rect.x - 4.0, size.1)
-}
-
 impl Ui {
-    /// 背包界面里这页每张卡的“摆进合成格”状态。
-    fn fill_states(&self, data: &Data, player: &PlayerInv, page: &Page) -> Vec<Option<FillState>> {
-        // 编码终端里任何查得到的配方都能填成工艺卡。
-        if matches!(self.screen, Screen::Pattern(_)) {
-            let ready = |c: &crate::recipe_window::Card| {
-                let known = data.recipes.get(c.recipe.as_ref()?);
-                known.map(|_| FillState::Ready)
-            };
-            return page.cards.iter().map(ready).collect();
-        }
-        let Screen::Inventory(s) = &self.screen else {
-            return Vec::new();
-        };
-        page.cards
-            .iter()
-            .map(|c| {
-                let recipe = data.recipes.get(c.recipe.as_ref()?)?;
-                s.fill_state(player, recipe)
-            })
-            .collect()
-    }
-
-    /// 配方窗口开着时的输入。返回 `None` 表示它不要，交给查询栏。
-    fn window_event(
-        &mut self,
-        place: Placement,
-        ev: &UiEvent,
-        data: &Data,
-        player: &mut PlayerInv,
-    ) -> Option<Vec<UiAction>> {
-        if !self.dock.window.is_open() {
-            return None;
-        }
-        let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
-        let legacy = ev.legacy();
-        if legacy == UiEvent::Key(Key::Tab) && !self.dock.focus {
-            self.dock.push_sound(UiSound::Click);
-            self.open_flow_from_window(data);
-            return Some(vec![]);
-        }
-        let area = area(place, self.size);
-        let at = self.dock.pointer;
-        let hit = self.dock.window.hit(area, &page, at);
-        let in_dock = place.rect.contains(at.0, at.1) || place.mark.contains(at.0, at.1);
-        match legacy {
-            UiEvent::Key(Key::Escape | Key::Inventory) if !self.dock.focus => {
-                self.dock.window.close();
-                self.dock.push_sound(UiSound::Back);
-            }
-            UiEvent::Key(Key::Backspace | Key::LookupBack) if !self.dock.focus => {
-                self.dock.window.go_back();
-                self.dock.push_sound(UiSound::Back);
-            }
-            UiEvent::Key(Key::PrevPage | Key::Left) => {
-                self.dock.window.act(&Hit::Page(-1), false, &page);
-            }
-            UiEvent::Key(Key::NextPage | Key::Right) => {
-                self.dock.window.act(&Hit::Page(1), false, &page);
-            }
-            UiEvent::Key(k @ (Key::Recipes | Key::LookupRecipes | Key::LookupUses))
-                if !self.dock.focus =>
-            {
-                match &hit {
-                    Some(Hit::Cell(c)) if k == Key::LookupRecipes => {
-                        self.dock.window.follow(c, false);
-                    }
-                    Some(Hit::Cell(c)) if k == Key::LookupUses => {
-                        self.dock.window.follow(c, true);
-                    }
-                    Some(Hit::Cell(c)) => {
-                        let before = self.dock.window.target().cloned();
-                        self.dock.window.follow(c, false);
-                        if self.dock.window.target().cloned() == before {
-                            self.dock.window.follow(c, true);
-                        }
-                    }
-                    _ => return None,
-                }
-            }
-            _ if in_dock => return None,
-            UiEvent::Scroll(d) if hit.is_some() => {
-                self.dock.window.act(&Hit::Page(d.signum()), false, &page);
-            }
-            UiEvent::Press { button, .. } => {
-                self.dock.focus = false;
-                let uses = button == Button::Right;
-                match hit {
-                    Some(Hit::Plus(i)) => return Some(self.fill_card(&page, i, data, player)),
-                    Some(Hit::Flow) => {
-                        self.dock.push_sound(UiSound::Click);
-                        self.open_flow_from_window(data);
-                    }
-                    Some(hit) => self.dock.window.act(&hit, uses, &page),
-                    None => {
-                        self.dock.window.close();
-                        self.dock.push_sound(UiSound::Back);
-                    }
-                }
-            }
-            UiEvent::Move { .. } | UiEvent::Char(_) => return None,
-            _ => {}
-        }
-        Some(vec![])
-    }
-
-    fn fill_card(
-        &mut self,
-        page: &Page,
-        i: usize,
-        data: &Data,
-        player: &mut PlayerInv,
-    ) -> Vec<UiAction> {
-        let recipe = page.cards.get(i).and_then(|c| c.recipe.as_ref());
-        let recipe = recipe.and_then(|id| data.recipes.get(id));
-        if let (Screen::Pattern(s), Some(recipe)) = (&mut self.screen, recipe) {
-            self.dock.window.close();
-            return s.fill_recipe(recipe);
-        }
-        let (Screen::Inventory(s), Some(recipe)) = (&mut self.screen, recipe) else {
-            return vec![];
-        };
-        if s.fill_state(player, recipe) != Some(FillState::Ready) {
-            return vec![];
-        }
-        // 摆完就收起窗口，看得到合成格。
-        self.dock.window.close();
-        s.fill(data, player, recipe)
-    }
-
     /// `machine` 仅在机器界面打开时使用。
     pub fn event(
         &mut self,
@@ -156,17 +20,18 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        if let UiEvent::Tick { dt } = *ev {
+            self.rail.tick(dt);
+        }
         if let Some(flow) = self.flow.as_mut() {
-            let mapped = crate::ui_dock::flow_event(ev);
-            let close = flow.event(&mapped, &player.inv);
-            let sounds = flow.take_sounds();
-            self.sounds.extend(sounds);
+            let close = flow.event(&crate::ui_dock::flow_event(ev), &player.inv);
+            self.sounds.extend(flow.take_sounds());
             if close {
                 self.flow = None;
             }
             return vec![];
         }
-        let Some(place) = self.placement() else {
+        let Some(lay) = self.layout_3col() else {
             self.dock.focus = false;
             self.dock.window.close();
             return self.screen_event(ev, data, player, machine);
@@ -174,12 +39,32 @@ impl Ui {
         if let UiEvent::Move { x, y } = *ev {
             self.dock.pointer = (x, y);
         }
+        let place = lay.right_dock.map(|r| placement_from(r, lay.center_shift));
         let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
         let scoped_data = Data {
             items: data.items,
             recipes: &scoped,
         };
-        if let Some(actions) = self.window_event(place, ev, &scoped_data, player) {
+        if let Some(actions) = self.window_event(lay, place, ev, &scoped_data, player) {
+            self.drain_dock_sounds(&actions);
+            return actions;
+        }
+        let rail_out = self.rail.event(lay.rail, ev, &mut self.bookmarks);
+        if rail_out.consumed {
+            if let Some(lookup) = rail_out.lookup {
+                self.apply_rail_lookup(lookup, &scoped_data, &player.inv);
+            }
+            let actions = if rail_out.changed {
+                vec![UiAction::BookmarksChanged]
+            } else {
+                vec![]
+            };
+            self.drain_dock_sounds(&actions);
+            return actions;
+        }
+        if let Some(actions) =
+            self.handle_bookmark_key(lay, ev, &scoped_data, player, machine.as_deref())
+        {
             self.drain_dock_sounds(&actions);
             return actions;
         }
@@ -204,37 +89,32 @@ impl Ui {
                 }
             }
         }
-        let marks = &mut self.settings.bookmarks;
-        let before = marks.len();
-        let dock_ev = ev.legacy();
-        match self.dock.event(place, &dock_ev, data.items, marks) {
-            Some(mut actions) => {
+        if let Some(place) = place {
+            let marks = &mut self.settings.bookmarks;
+            let before = marks.len();
+            if let Some(mut actions) = self.dock.event(place, &ev.legacy(), data.items, marks) {
                 if self.settings.bookmarks.len() != before {
                     actions.push(UiAction::SettingsChanged(Box::new(self.settings.clone())));
                 }
                 self.drain_dock_sounds(&actions);
-                actions
-            }
-            None => {
-                let ev = match *ev {
-                    // 配方窗口盖着时，下面的窗口不再跟着指针出提示。
-                    UiEvent::Move { .. } if open => UiEvent::Move {
-                        x: -1000.0,
-                        y: -1000.0,
-                    },
-                    // 窗口画在左移后的位置上，指针坐标要换回它自己的坐标。
-                    UiEvent::Move { x, y } => UiEvent::Move {
-                        x: x - place.shift,
-                        y,
-                    },
-                    other => other,
-                };
-                self.screen_event(&ev, data, player, machine)
+                return actions;
             }
         }
+        let ev = match *ev {
+            UiEvent::Move { .. } if open => UiEvent::Move {
+                x: -1000.0,
+                y: -1000.0,
+            },
+            UiEvent::Move { x, y } => UiEvent::Move {
+                x: x - lay.center_shift,
+                y,
+            },
+            other => other,
+        };
+        self.screen_event(&ev, data, player, machine)
     }
 
-    /// 只画打开的界面，不画快捷栏和准星；支持的窗口旁再叠画查询栏和配方窗口。
+    /// 只画打开的界面，不画快捷栏和准星；支持的窗口旁再叠画左收藏栏、右查询栏和配方窗口。
     pub fn draw_screen(
         &self,
         data: &Data,
@@ -242,14 +122,13 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
-        // 流程图盖住整屏。
         if let Some(flow) = &self.flow {
             out.set_look(self.settings.look());
             flow.draw(data.items, &player.inv, out);
             return;
         }
         self.shifted_screen(data, player, machine, out);
-        let Some(place) = self.placement() else {
+        let Some(lay) = self.layout_3col() else {
             return;
         };
         let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
@@ -257,13 +136,18 @@ impl Ui {
             items: data.items,
             recipes: &scoped,
         };
-        let marks = &self.settings.bookmarks;
         out.set_look(self.settings.look());
         let page = self.dock.window.page(&data, &player.inv, &self.dock.book);
         if page.is_some() {
             out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         }
-        self.dock.draw(place, data.items, marks, out);
+        let place = lay.right_dock.map(|r| placement_from(r, lay.center_shift));
+        if let Some(place) = place {
+            self.dock
+                .draw(place, data.items, &self.settings.bookmarks, out);
+        }
+        self.rail
+            .draw(lay.rail, &self.bookmarks, &data, &player.inv, out);
         if let Some(page) = &page {
             let tier = page
                 .categories
@@ -273,16 +157,16 @@ impl Ui {
             crate::recipe_window::draw(
                 out,
                 data.items,
-                area(place, self.size),
+                lay.recipe_area,
                 page,
                 tier,
                 &fill,
+                &self.bookmarks,
                 self.dock.pointer,
             );
-            let area = area(place, self.size);
             self.dock.window.draw_tip(
                 data.items,
-                area,
+                lay.recipe_area,
                 page,
                 &fill,
                 self.dock.pointer,
@@ -290,6 +174,17 @@ impl Ui {
                 out,
             );
         }
-        self.dock.draw_tip(place, data.items, marks, self.size, out);
+        self.rail.draw_tip(
+            lay.rail,
+            &self.bookmarks,
+            &data,
+            &player.inv,
+            self.size,
+            out,
+        );
+        if let Some(place) = place {
+            self.dock
+                .draw_tip(place, data.items, &self.settings.bookmarks, self.size, out);
+        }
     }
 }

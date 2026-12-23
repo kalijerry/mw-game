@@ -1,7 +1,8 @@
 //! 配方窗口的绘制。
 
-use mw_items::{ItemRegistry, ItemStack};
+use mw_items::{BookmarkStore, ItemRegistry, ItemStack};
 
+use super::actions::{draw_card_actions, draw_plus};
 use super::layout::{layout, CardPlace, Layout};
 use super::names::{fluid_color, fluid_name, station_item, station_name};
 use super::{Card, Cell, Page};
@@ -150,6 +151,7 @@ fn recipe_card(
     reg: &ItemRegistry,
     place: &CardPlace,
     card: &Card,
+    bookmarks: &BookmarkStore,
     pointer: (f32, f32),
 ) {
     surface(out, place.rect);
@@ -159,18 +161,26 @@ fn recipe_card(
         Rect::new(a.x, a.y + a.h / 2.0 - 4.0, a.w - 10.0, 8.0),
         arrow_c,
     );
-    let head = Rect::new(a.right() - 12.0, a.y, 12.0, a.h);
-    arrow(out, head, true, arrow_c);
+    arrow(
+        out,
+        Rect::new(a.right() - 12.0, a.y, 12.0, a.h),
+        true,
+        arrow_c,
+    );
     for (r, c) in &place.cells {
         cell(out, reg, *r, c, r.contains(pointer.0, pointer.1));
     }
-    let right = place.rect.right() - 8.0;
+    draw_card_actions(out, place.rect, card.recipe.as_deref(), bookmarks, pointer);
+    let right = if card.recipe.is_some() {
+        place.rect.right() - 50.0
+    } else {
+        place.rect.right() - 8.0
+    };
     if card.shapeless {
-        let label = crate::i18n::tr("ui.lookup.shapeless");
         out.text(
             right,
             place.rect.y + 8.0,
-            label,
+            crate::i18n::tr("ui.lookup.shapeless"),
             TEXT_SIZE - 1.0,
             TEXT_DIM,
             Align::Right,
@@ -187,8 +197,11 @@ fn recipe_card(
         } else {
             place.arrow.y - 18.0
         };
-        let x = place.arrow.x + place.arrow.w / 2.0;
-        let x = if card.process.is_some() { right } else { x };
+        let x = if card.process.is_some() {
+            right
+        } else {
+            place.arrow.x + place.arrow.w / 2.0
+        };
         let align = if card.process.is_some() {
             Align::Right
         } else {
@@ -206,25 +219,15 @@ fn recipe_card(
                 ("power", &crate::recipe_card::power(energy, time_ms)),
             ],
         );
-        let y = place.rect.bottom() - 20.0;
         out.text(
             place.rect.x + 8.0,
-            y,
+            place.rect.bottom() - 20.0,
             line,
             TEXT_SIZE - 1.0,
             TEXT_DIM,
             Align::Left,
         );
     }
-}
-
-fn plus(out: &mut DrawList, r: Rect, state: FillState, pointer: (f32, f32)) {
-    let ready = state == FillState::Ready;
-    win_button(out, r, r.contains(pointer.0, pointer.1), ready);
-    let color = out.look.text(if ready { GOOD } else { TEXT_DIM });
-    let c = r.inset(2.0 * ART + 1.0);
-    out.fill(Rect::new(c.x, c.y + c.h / 2.0 - ART / 2.0, c.w, ART), color);
-    out.fill(Rect::new(c.x + c.w / 2.0 - ART / 2.0, c.y, ART, c.h), color);
 }
 
 /// 画整个窗口。`fill` 按卡片给出“摆进合成格”的状态，没有按钮的卡片为 `None`。
@@ -236,6 +239,7 @@ pub(crate) fn draw(
     page: &Page,
     tier: Option<u8>,
     fill: &[Option<FillState>],
+    bookmarks: &BookmarkStore,
     pointer: (f32, f32),
 ) {
     let l = layout(area, page);
@@ -285,9 +289,9 @@ pub(crate) fn draw(
     let number = format!("{}/{}", page.page + 1, page.pages);
     step_row(out, l.pager, &number, pointer);
     for (i, (place, card)) in l.cards.iter().zip(&page.cards).enumerate() {
-        recipe_card(out, reg, place, card, pointer);
+        recipe_card(out, reg, place, card, bookmarks, pointer);
         if let Some(Some(state)) = fill.get(i) {
-            plus(out, place.plus, *state, pointer);
+            draw_plus(out, place.plus, *state, pointer);
         }
     }
 }

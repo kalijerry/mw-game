@@ -1,5 +1,6 @@
 //! 配方窗口的点击与按键。
 
+use super::actions::{hit_card_actions, CardAction};
 use super::layout::{layout, Layout};
 use super::{Cell, Page, RecipeWindow, Target};
 use crate::draw::Rect;
@@ -14,13 +15,17 @@ pub(crate) enum Hit {
     Cell(Cell),
     /// 第几张卡的“摆进合成格”。
     Plus(usize),
+    /// 第几张卡头部的“收藏配方”星标按钮。
+    SaveRecipe(usize),
+    /// 第几张卡头部的“收藏工艺链”链条按钮。
+    SaveChain(usize),
     /// 打开生产流程图。
     Flow,
     /// 窗口里的空白处。
     Body,
 }
 
-pub(crate) fn hit(l: &Layout, at: (f32, f32)) -> Option<Hit> {
+pub(crate) fn hit(l: &Layout, page: &Page, at: (f32, f32)) -> Option<Hit> {
     let on = |r: Rect| r.contains(at.0, at.1);
     if on(l.flow) {
         return Some(Hit::Flow);
@@ -45,6 +50,13 @@ pub(crate) fn hit(l: &Layout, at: (f32, f32)) -> Option<Hit> {
         }
     }
     for (i, card) in l.cards.iter().enumerate() {
+        let has_recipe = page.cards.get(i).is_some_and(|c| c.recipe.is_some());
+        if let Some(act) = hit_card_actions(card.rect, has_recipe, at) {
+            return Some(match act {
+                CardAction::SaveRecipe => Hit::SaveRecipe(i),
+                CardAction::SaveChain => Hit::SaveChain(i),
+            });
+        }
         if on(card.plus) {
             return Some(Hit::Plus(i));
         }
@@ -57,7 +69,15 @@ pub(crate) fn hit(l: &Layout, at: (f32, f32)) -> Option<Hit> {
 
 impl RecipeWindow {
     pub(crate) fn hit(&self, area: Rect, page: &Page, at: (f32, f32)) -> Option<Hit> {
-        hit(&layout(area, page), at)
+        hit(&layout(area, page), page, at)
+    }
+
+    /// 返回指针悬停在哪一张配方卡上（供 `Shift+A` / `Ctrl+Shift+A` 定位锁定配方）。
+    pub(crate) fn hovered_card(&self, area: Rect, page: &Page, at: (f32, f32)) -> Option<usize> {
+        layout(area, page)
+            .cards
+            .iter()
+            .position(|c| c.rect.contains(at.0, at.1))
     }
 
     /// 查卡片里的一格：`uses` 为真看它能用来做什么。
@@ -113,7 +133,7 @@ impl RecipeWindow {
                 self.push_sound(crate::ui_audio::UiSound::Click);
             }
             Hit::Flow => self.push_sound(crate::ui_audio::UiSound::Click),
-            Hit::Plus(_) | Hit::Body => {}
+            Hit::Plus(_) | Hit::SaveRecipe(_) | Hit::SaveChain(_) | Hit::Body => {}
         }
     }
 }
