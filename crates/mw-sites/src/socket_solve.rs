@@ -213,7 +213,7 @@ fn try_embed(seed: i64, graph: &AbstractGraph, budget: u32) -> (Option<Embedding
     };
     let mut placed = vec![None; graph.nodes.len()];
     placed[ent as usize] = Some(root);
-    let mut solver = Solver {
+    let mut s = Solver {
         seed,
         graph,
         tasks: &tasks,
@@ -223,20 +223,19 @@ fn try_embed(seed: i64, graph: &AbstractGraph, budget: u32) -> (Option<Embedding
         backtracks: 0,
         budget,
     };
-    if solver.dfs(0) {
-        let mut modules: Vec<PlacedModule> = solver.placed.into_iter().flatten().collect();
-        modules.sort_by_key(|m| m.node_id);
-        let emb = Embedding {
-            graph: graph.clone(),
-            degraded: false,
-            backtracks: solver.backtracks,
-            modules,
-            docked: solver.docked,
-        };
-        (Some(emb), solver.backtracks)
-    } else {
-        (None, solver.backtracks)
+    if !s.dfs(0) {
+        return (None, s.backtracks);
     }
+    let mut modules: Vec<PlacedModule> = s.placed.into_iter().flatten().collect();
+    modules.sort_by_key(|m| m.node_id);
+    let emb = Embedding {
+        graph: graph.clone(),
+        degraded: false,
+        backtracks: s.backtracks,
+        modules,
+        docked: s.docked,
+    };
+    (Some(emb), s.backtracks)
 }
 
 /// 展开抽象图并执行有界回溯 3D 嵌入；预算耗尽时确定性降级至简化子文法。
@@ -248,10 +247,12 @@ pub fn embed_dungeon(seed: i64, site_id: u64, size: DungeonSize, levels: u8) -> 
     }
     let fallback = simplified_fallback(seed, site_id, size, levels);
     let rem = MAX_BACKTRACKS.saturating_sub(used);
-    if let (Some(mut emb), used2) = try_embed(seed, &fallback, rem.max(1)) {
-        emb.degraded = true;
-        emb.backtracks = used.saturating_add(used2).min(MAX_BACKTRACKS);
-        return emb;
+    if rem > 0 {
+        if let (Some(mut emb), used2) = try_embed(seed, &fallback, rem) {
+            emb.degraded = true;
+            emb.backtracks = used.saturating_add(used2);
+            return emb;
+        }
     }
     straight_spine_embed(fallback, used.min(MAX_BACKTRACKS))
 }

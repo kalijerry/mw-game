@@ -149,6 +149,11 @@ impl Pass {
     ];
 }
 
+/// `Piece::Cuboid.flags` 位标志：标记为“穿透外壳的开洞空气”（门洞、隧道口、竖井通道）。
+///
+/// 编译器会在 `Pass::Shell` 后剔除落在该包围盒内的外壳块，避免门洞被墙板重新封死。
+pub const FLAG_CARVE_OPENING: u8 = 1;
+
 /// 紧凑几何原语（纯整数坐标，相对站点原点）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Piece {

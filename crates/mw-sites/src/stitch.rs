@@ -31,9 +31,13 @@ pub struct RoomVariant {
 /// 已缝合的一条环路或捷径隧道。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TunnelSegment {
-    /// 隧道起点（地牢相对坐标）。
+    /// 起点房间端口壁面坐标（用于穿透外墙）。
+    pub from_port: [i16; 3],
+    /// 终点房间端口壁面坐标（用于穿透外墙）。
+    pub to_port: [i16; 3],
+    /// 隧道起点（起点端口外侧 1 格）。
     pub from: [i16; 3],
-    /// 隧道终点（地牢相对坐标）。
+    /// 隧道终点（终点端口外侧 1 格）。
     pub to: [i16; 3],
     /// 对应的抽象图边 `(from_node, to_node, kind)`。
     pub edge: (u16, u16, EdgeKind),
@@ -114,7 +118,10 @@ pub fn assemble_dungeon(seed: i64, site_id: u64, size: DungeonSize, levels: u8) 
             (d.to, d.from)
         });
     }
-    let roof_y = bounds[1][1] + 2;
+    let shell = [
+        [bounds[0][0] - 2, bounds[0][1] - 3, bounds[0][2] - 2],
+        [bounds[1][0] + 2, bounds[1][1] + 3, bounds[1][2] + 2],
+    ];
     let mut tunnels = Vec::new();
     for e in &emb.graph.edges {
         let pair = if e.from < e.to {
@@ -128,9 +135,9 @@ pub fn assemble_dungeon(seed: i64, site_id: u64, size: DungeonSize, levels: u8) 
         let (Some(ma), Some(mb)) = (by_id.get(&e.from), by_id.get(&e.to)) else {
             continue;
         };
-        let start = outside_exit(ma, mb.origin);
-        let goal = outside_exit(mb, ma.origin);
-        let path = stitch_path(start, goal, &emb.modules, roof_y);
+        let (from_port, start) = outside_exit(ma, mb.origin);
+        let (to_port, goal) = outside_exit(mb, ma.origin);
+        let path = stitch_path(start, goal, &emb.modules, shell);
         let runs = merge_runs(&path);
         let shell_h = hash3_versioned(
             1,
@@ -166,6 +173,8 @@ pub fn assemble_dungeon(seed: i64, site_id: u64, size: DungeonSize, levels: u8) 
             }
         }
         tunnels.push(TunnelSegment {
+            from_port,
+            to_port,
             from: start,
             to: goal,
             edge: (e.from, e.to, e.kind),

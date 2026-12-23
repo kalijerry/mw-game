@@ -56,7 +56,7 @@ pub use huts::{
 };
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece,
-    Rot4, SignalRole, SlotFallback, Tag,
+    Rot4, SignalRole, SlotFallback, Tag, FLAG_CARVE_OPENING,
 };
 pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,

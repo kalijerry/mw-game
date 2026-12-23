@@ -243,7 +243,7 @@ fn cross_chunk_order_cache_purity_and_compile_budget() {
     samples.sort_unstable();
     let med_us = samples[samples.len() / 2];
     let max_us = *samples.last().unwrap();
-    eprintln!("socket_fuzz compile_site_pieces: med={med_us}us max={max_us}us");
+    eprintln!("socket_signals compile_site_pieces: med={med_us}us max={max_us}us");
     if cfg!(not(debug_assertions)) {
         assert!(
             med_us <= 3_000,

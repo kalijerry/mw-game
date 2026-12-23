@@ -101,6 +101,30 @@ fn fuzz_1200_seeds_converge_and_preserve_all_invariants() {
         }
         for t in &layout.tunnels {
             assert!(!t.path.is_empty());
+            let d_start = (t.from_port[0] - t.path[0][0]).abs()
+                + (t.from_port[1] - t.path[0][1]).abs()
+                + (t.from_port[2] - t.path[0][2]).abs();
+            assert_eq!(d_start, 1, "隧道起点未紧贴端口壁面 seed={seed}");
+            let last = *t.path.last().unwrap();
+            let d_end = (t.to_port[0] - last[0]).abs()
+                + (t.to_port[1] - last[1]).abs()
+                + (t.to_port[2] - last[2]).abs();
+            assert_eq!(d_end, 1, "隧道终点未紧贴端口壁面 seed={seed}");
+            for &p in &t.path {
+                for m in &layout.modules {
+                    let inside = p[0] > m.bounds[0][0]
+                        && p[0] < m.bounds[1][0]
+                        && p[1] > m.bounds[0][1]
+                        && p[1] < m.bounds[1][1]
+                        && p[2] > m.bounds[0][2]
+                        && p[2] < m.bounds[1][2];
+                    assert!(
+                        !inside,
+                        "隧道穿透房间内腔 seed={seed} node={} p={p:?}",
+                        m.node_id
+                    );
+                }
+            }
             for w in t.path.windows(2) {
                 let d = (w[0][0] - w[1][0]).abs()
                     + (w[0][1] - w[1][1]).abs()

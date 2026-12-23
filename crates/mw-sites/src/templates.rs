@@ -113,7 +113,7 @@ const P_SHAFT: [Port; 10] = [
     Port::new([0, 5, 0], Dir6::PosY, SocketClass::Shaft, 2, 2),
     Port::new([0, -LEVEL_HEIGHT, 0], Dir6::NegY, SocketClass::Shaft, 2, 2),
 ];
-const G_SHAFT: [Piece; 3] = [
+const G_SHAFT: [Piece; 7] = [
     hb([-2, -LEVEL_HEIGHT, -2], [2, 5, 2], MatToken::WallPrimary),
     cb(
         [-1, -LEVEL_HEIGHT, -1],
@@ -121,6 +121,10 @@ const G_SHAFT: [Piece; 3] = [
         MatToken::Floor,
     ),
     cb([0, SHAFT_LO, 0], [0, 1, 0], MatToken::Pillar),
+    cb([0, 0, 1], [0, 0, 1], MatToken::Floor),
+    cb([0, 0, -1], [0, 0, -1], MatToken::Floor),
+    cb([1, 0, 0], [1, 0, 0], MatToken::Floor),
+    cb([-1, 0, 0], [-1, 0, 0], MatToken::Floor),
 ];
 
 /// 内置基础房间模块模板清单。
