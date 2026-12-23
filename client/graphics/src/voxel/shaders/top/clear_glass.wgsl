@@ -44,7 +44,7 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let open = smoothstep(0.1, 0.8, i.light.x);
     var mirrored = mix(light.around * 0.4, sky_mirror(r, 0.02), open * open);
     if nearest && far < 160. && shine > 0.06 {
-        let echo = echo_in(i.near + n * 0.02, r, 1., GLASS_STEPS);
+        let echo = echo_in(i.near + n * 0.02, r, 1., GLASS_STEPS, 0.);
         mirrored = mix(mirrored, echo.color, echo.seen * smoothstep(0.12, 0.3, c));
     }
 
