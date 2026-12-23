@@ -4,7 +4,7 @@ use super::crops::{crop_blocks, crop_of_block};
 use super::sapling::sapling_blocks;
 use mw_genome::Climate;
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry, TextureLayout};
-use mw_worldgen::climate::{ClimateSource, LatticeClimate};
+use mw_worldgen::water_tone::climate_band_at;
 
 /// 农耕玩法包的稳定唯一标识。
 pub const FARM_PACK_ID: &str = "base:pack_farm";
@@ -94,14 +94,7 @@ pub const FARM_RECIPES_JSON: &str = r#"{
 
 /// 将世界生成格网气候映射为 `mw_genome::Climate`（温度 0..=4，湿度 0..=2）。
 pub fn climate_at(seed: i64, pos: BlockPos) -> Climate {
-    let lattice = LatticeClimate::default();
-    let (temp_tier, humid_tier) = lattice.tiers(seed, i64::from(pos.x), i64::from(pos.z));
-    let temp = temp_tier.min(4) as u8;
-    let humid = match humid_tier {
-        0 | 1 => 0,
-        2 => 1,
-        _ => 2,
-    };
+    let (temp, humid) = climate_band_at(seed, i64::from(pos.x), i64::from(pos.z));
     Climate { temp, humid }
 }
 

@@ -188,6 +188,17 @@ fn install_pack_sites(
             sites.watch_specimens::<mw_mod_husbandry::HusbandrySnapshot>(
                 mw_mod_husbandry::APIARY_SITES_ID,
             );
+            sites.watch_world::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+                &mw_mod_husbandry::NEAR_BLOCKS,
+                registry,
+            );
+            sites.watch_climate::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+            );
+            sites.watch_fluid::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+            );
         }
         crate::expedition::watch(sites);
         sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
