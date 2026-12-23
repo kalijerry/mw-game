@@ -73,6 +73,8 @@ impl Overlay {
             net_action: RefCell::new(None),
             net_focus: std::cell::Cell::new(false),
             map_sidebar_cmd: RefCell::new(None),
+            claim_team_draft: RefCell::new(String::new()),
+            web_pairing_cmd: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();

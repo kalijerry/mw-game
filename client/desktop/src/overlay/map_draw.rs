@@ -28,9 +28,14 @@ pub struct MapState {
     /// 右侧工具栏是否展开。
     pub sidebar_open: bool,
     pub show_grid: bool,
+    pub show_claims: bool,
     pub show_docks: bool,
     pub show_deaths: bool,
     pub show_waypoints: bool,
+    /// 左侧「领地与队伍」抽屉是否展开。
+    pub claims_drawer_open: bool,
+    /// 是否处于点击大地图区块直接圈地/取消圈地模式。
+    pub claim_edit: bool,
 }
 
 impl Default for MapState {
@@ -42,9 +47,12 @@ impl Default for MapState {
             hover: None,
             sidebar_open: true,
             show_grid: true,
+            show_claims: true,
             show_docks: true,
             show_deaths: true,
             show_waypoints: true,
+            claims_drawer_open: false,
+            claim_edit: false,
         }
     }
 }

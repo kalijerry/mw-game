@@ -7,7 +7,7 @@ use std::ops::Range;
 /// 当前输入行光标所在参数位置的用法提示。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArgHint {
-    /// 用法串（如 `"/give [@s] <item> [count]"`）。
+    /// 用法串（如 `"/give [player] <item> [count]"`）。
     pub usage: &'static str,
     /// 当前参数在 `usage` 中的字符索引区间（`char` 下标，左闭右开）；
     /// 无法判定分支或参数过多时为 `None`。
@@ -170,7 +170,8 @@ fn hint_params(usage: &'static str, params: &[meta::ParamMeta], idx: usize) -> A
 }
 
 fn hint_give(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
-    let with_target = args.first().is_some_and(|s| s.text.starts_with('@'));
+    let with_target = args.first().is_some_and(|s| s.text.starts_with('@'))
+        || args.get(1).is_some_and(|s| s.text.parse::<u32>().is_err());
     let params = if with_target {
         meta::GIVE_WITH_TARGET
     } else {
@@ -180,7 +181,11 @@ fn hint_give(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
 }
 
 fn hint_tp(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
-    let has_target = args.first().is_some_and(|s| s.text == "@s");
+    let preset = |w: &str| w.eq_ignore_ascii_case("spawn") || w.eq_ignore_ascii_case("home");
+    let has_target = args.first().is_some_and(|s| {
+        let named = args.len() > 1 && crate::parse::coord(s.text).is_none() && !preset(s.text);
+        s.text.starts_with('@') || named
+    });
     if has_target && idx == 0 {
         return hint_one(spec.usage, &meta::TP_TARGET);
     }
@@ -193,7 +198,7 @@ fn hint_tp(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
     let lower = first.text.to_lowercase();
     if lower == "spawn" {
         let usage = if has_target {
-            "/tp [@s] spawn"
+            "/tp [player] spawn"
         } else {
             "/tp spawn"
         };
@@ -201,7 +206,7 @@ fn hint_tp(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
     }
     if lower == "home" {
         let usage = if has_target {
-            "/tp [@s] home"
+            "/tp [player] home"
         } else {
             "/tp home"
         };
@@ -209,7 +214,7 @@ fn hint_tp(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
     }
     if crate::parse::coord(first.text).is_some() {
         let usage = if has_target {
-            "/tp [@s] <x> <y> <z>"
+            "/tp [player] <x> <y> <z>"
         } else {
             "/tp <x> <y> <z>"
         };
@@ -222,7 +227,7 @@ fn hint_tp(spec: &'static Spec, args: &[Span<'_>], idx: usize) -> ArgHint {
         return hint_ambiguous(spec.usage, spec.help);
     }
     let usage = if has_target {
-        "/tp [@s] <waypoint>"
+        "/tp [player] <waypoint>"
     } else {
         "/tp <waypoint>"
     };
