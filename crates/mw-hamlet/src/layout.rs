@@ -99,3 +99,61 @@ pub fn landmarks(s: &Site) -> [([i64; 3], Cell); 2] {
         ([s.x + 1, s.y + 1, s.z], Cell::Cobble),
     ]
 }
+
+fn silhouette_house(dx: i64, dy: i64, dz: i64) -> Cell {
+    match dy {
+        0 => Cell::Cobble,
+        1..=3 if dx.abs() == HALF && dz.abs() == HALF => Cell::Log,
+        // 填实屋子内部与门窗，避免远景粗网格投票把一格厚的墙吞成空气。
+        1..=4 => Cell::Planks,
+        5 if dx.abs() < HALF && dz.abs() < HALF => Cell::Planks,
+        _ => Cell::Air,
+    }
+}
+
+/// 远景轮廓里这一格是什么；占地与外廓同 [`block_at`]，屋子内部填实以保住粗网格形状。
+/// `None` 表示超出村子范围。
+pub fn silhouette_at(s: &Site, x: i64, y: i64, z: i64) -> Option<Cell> {
+    let (dx, dy, dz) = (x - s.x, y - s.y, z - s.z);
+    if dx.abs() > RADIUS || dz.abs() > RADIUS || !(-FOOTING..=HEADROOM).contains(&dy) {
+        return None;
+    }
+    if dx.abs() <= 1 && dz.abs() <= 1 {
+        match (dx, dy, dz) {
+            (0, 0, 0) => return Some(Cell::Water),
+            (0, -1, 0) => return Some(Cell::Cobble),
+            (0, 1, 0) => return Some(Cell::Air),
+            (_, 1, _) => return Some(Cell::Cobble),
+            _ => {}
+        }
+    }
+    for ([hx, hz], _) in HOUSES {
+        let (lx, lz) = (dx - hx, dz - hz);
+        if lx.abs() <= HALF && lz.abs() <= HALF && dy >= 0 {
+            return Some(silhouette_house(lx, dy, lz));
+        }
+    }
+    Some(match dy {
+        0 => Cell::Grass,
+        d if d < 0 => Cell::Dirt,
+        _ => Cell::Air,
+    })
+}
+
+/// 整座村子用于远景轮廓的非空气方块清单（世界坐标）。
+pub fn silhouette_cells(s: &Site) -> Vec<([i64; 3], Cell)> {
+    let mut out = Vec::new();
+    for dy in -FOOTING..=5 {
+        for dz in -RADIUS..=RADIUS {
+            for dx in -RADIUS..=RADIUS {
+                let (x, y, z) = (s.x + dx, s.y + dy, s.z + dz);
+                if let Some(cell) = silhouette_at(s, x, y, z) {
+                    if cell != Cell::Air {
+                        out.push(([x, y, z], cell));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
