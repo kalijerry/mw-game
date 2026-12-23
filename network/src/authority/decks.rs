@@ -19,6 +19,8 @@ mod helm;
 mod journal;
 mod loose;
 #[cfg(test)]
+mod loose_more_tests;
+#[cfg(test)]
 mod loose_tests;
 mod ring_edit;
 #[cfg(test)]
