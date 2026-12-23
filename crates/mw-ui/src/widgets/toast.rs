@@ -217,14 +217,16 @@ pub fn draw_toasts(
             NoticeLevel::Error => (tokens.func_danger, IconKind::Close),
         };
         let a_u8 = |base: u8| -> u8 { (base as f32 * alpha).round() as u8 };
-        if out.look != Look::Classic {
-            if let Some(mut sh) = Elevation::E4.shadow(radius) {
-                sh.alpha = a_u8(sh.alpha);
-                out.shadow(card, sh);
+        out.skin("toast_frame", card, |out| {
+            if out.look != Look::Classic {
+                if let Some(mut sh) = Elevation::E4.shadow(radius) {
+                    sh.alpha = a_u8(sh.alpha);
+                    out.shadow(card, sh);
+                }
             }
-        }
-        out.fill_rounded(card, radius, tokens.surface_elevated.with_alpha(a_u8(245)));
-        out.frame_rounded(card, radius, sem.border.with_alpha(a_u8(sem.border.3)), 1.0);
+            out.fill_rounded(card, radius, tokens.surface_elevated.with_alpha(a_u8(245)));
+            out.frame_rounded(card, radius, sem.border.with_alpha(a_u8(sem.border.3)), 1.0);
+        });
         // 左侧 3px 功能色强调竖条。
         out.fill(
             Rect::new(card.x, card.y, 3.0, card.h),

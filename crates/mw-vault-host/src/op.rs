@@ -1,4 +1,4 @@
-//! 联机玩家对库网的写操作及其字节格式。命令与崩溃重放的日志用同一份编码。
+//! 联机玩家对库网的写操作与执行入口。编解码见 `op_codec.rs` 与 `craft_codec.rs`。
 //!
 //! 下单与撤单只动库网；存入与取出的背包一侧由调用方处理，这里只改库存，
 //! 并且要么按给定数量整笔完成，要么什么都不改。
@@ -84,6 +84,22 @@ pub enum VaultOp {
         /// 桶数，1 到 [`MAX_MOVE_QTY`]。
         buckets: u32,
     },
+    /// 在终端执行单条合成格配方（支持库网 + 玩家背包联合取料，终端坐标由外层命令承载）。
+    CraftRecipe {
+        /// 配方稳定标识。
+        recipe_id: String,
+        /// 批次数，1 到 [`crate::MAX_CRAFT_BATCHES`]。
+        batches: u32,
+        /// 为真时库网不足部分从玩家背包/行囊补足。
+        pull_player: bool,
+    },
+    /// 在终端自底向上执行多步连锁合成（终端坐标由外层命令承载）。
+    ChainCraft {
+        /// 拓扑有序步骤 `(recipe_id, batches)`。
+        steps: Vec<(String, u32)>,
+        /// 为真时库网不足部分从玩家背包/行囊补足。
+        pull_player: bool,
+    },
 }
 
 impl VaultNet {
@@ -115,7 +131,11 @@ impl VaultNet {
             return false;
         }
         match op {
-            VaultOp::Gear(_) | VaultOp::CutFace { .. } | VaultOp::Craft { .. } => false,
+            VaultOp::Gear(_)
+            | VaultOp::CutFace { .. }
+            | VaultOp::Craft { .. }
+            | VaultOp::CraftRecipe { .. }
+            | VaultOp::ChainCraft { .. } => false,
             VaultOp::OrderStart { item, qty } => items
                 .id(item)
                 .is_some_and(|id| self.start_order(term, id.0, *qty, items, factory)),

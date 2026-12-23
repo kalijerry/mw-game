@@ -55,6 +55,7 @@ impl Overlay {
             cache: map_store.load(&main_slug),
             map_feed: Default::default(),
             dots: Default::default(),
+            limits: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,

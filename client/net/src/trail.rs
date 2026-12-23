@@ -4,7 +4,7 @@
 //! 服务端改了位置时，从它承认的那一点起，把之后走的位移交回主线程重走一遍，人不必退回去站住。
 use crate::PlayerPose;
 use mw_network::authority::{
-    wire_feet, FrameStamp, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, MAX_PATH_STEPS,
+    wire_feet, FrameStamp, MotionState, MoveMeta, PathStep, PlayerPath, MAX_PATH_STEPS,
     MAX_STEP_AGE_MS,
 };
 use std::collections::VecDeque;
@@ -62,19 +62,6 @@ impl Unconfirmed {
             unsettled: self.unsettled,
             steps: steps.collect(),
         }
-    }
-
-    /// 若当前仅有单步且无未决挖放，可构造点位上报用于 `update_presence_ext`。
-    pub(crate) fn single_move(&self, lease: u64) -> Option<PlayerMove> {
-        if self.steps.len() != 1 || self.unsettled {
-            return None;
-        }
-        let s = self.steps[0];
-        Some(PlayerMove {
-            lease,
-            sequence: s.sequence,
-            pose: Some(s.pose),
-        })
     }
 
     /// 构造本次上报携带的版本化 [`MoveMeta`]（优先用显式运动状态，否则按相邻步推导）。

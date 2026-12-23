@@ -112,7 +112,7 @@ fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::rig;
+    use super::super::tests_singleplayer::rig;
     use super::*;
     use std::time::Duration;
 

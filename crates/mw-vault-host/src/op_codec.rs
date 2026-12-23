@@ -1,5 +1,8 @@
 //! 库网写操作的字节编码。
 
+use crate::craft_codec::{
+    decode_chain_craft, decode_craft_recipe, encode_chain_craft, encode_craft_recipe,
+};
 use crate::op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
 use crate::GearOp;
 use mw_save::{Reader, Writer};
@@ -77,6 +80,14 @@ impl VaultOp {
                 }
                 w.u32(u32::from(*all));
             }
+            Self::CraftRecipe {
+                recipe_id,
+                batches,
+                pull_player,
+            } => encode_craft_recipe(&mut w, recipe_id, *batches, *pull_player),
+            Self::ChainCraft { steps, pull_player } => {
+                encode_chain_craft(&mut w, steps, *pull_player);
+            }
         }
         w.finish()
     }
@@ -146,6 +157,8 @@ impl VaultOp {
                     all,
                 }
             }
+            10 => decode_craft_recipe(&mut r)?,
+            11 => decode_chain_craft(&mut r)?,
             _ => return Err("未知库网操作".into()),
         };
         if !r.is_empty() {

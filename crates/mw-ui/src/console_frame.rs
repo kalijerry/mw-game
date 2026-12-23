@@ -29,7 +29,7 @@ pub(crate) fn draw_console_panel(
     } else {
         Radius::R3.corners()
     };
-    out.skin("panel", rect, |out| {
+    out.skin("panel_console", rect, |out| {
         if out.look == Look::Classic {
             raised(out, rect, RAISED);
         } else {
