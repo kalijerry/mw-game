@@ -103,11 +103,14 @@ impl FarmHost {
             self.farm = fresh;
             return Ok(());
         };
-        let (farm, cache, saplings, wild_plants) = decode(bytes, &fresh)?;
-        self.saplings = saplings;
-        self.wild_plants = wild_plants;
-        self.farm = farm;
-        self.book.cache = cache;
+        let saved = decode(bytes, &fresh)?;
+        self.saplings = saved.saplings;
+        self.wild_plants = saved.wild_plants;
+        self.farm = saved.farm;
+        self.book.cache = saved.cache;
+        for (pos, until) in saved.watered {
+            self.site.set_watered(pos, until);
+        }
         for pos in self.farm.cells() {
             self.book.dirty.insert(block_of(pos).chunk());
         }
@@ -121,6 +124,7 @@ impl FarmHost {
             &self.book.cache,
             &self.saplings,
             &self.wild_plants,
+            &self.site.watered(),
         )
     }
 
