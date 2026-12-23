@@ -4,10 +4,12 @@
 //! 这样两边收到的输入一样。两种宿主本来就故意不同的地方，写在脚本旁边。
 mod factory_scripts;
 mod hosted;
+mod observe;
 mod scripts;
 mod side;
 mod window_scripts;
 mod windows;
+mod world_scripts;
 
 use side::{Seen, Side};
 
@@ -66,6 +68,21 @@ window_parity!(
     a_furnace_smelts_ore,
     shift_clicking_into_a_furnace,
     a_chest_set_by_command_opens,
+);
+
+macro_rules! world_parity {
+    ($($name:ident),* $(,)?) => {$(
+        #[test]
+        fn $name() {
+            same(world_scripts::$name);
+        }
+    )*};
+}
+
+world_parity!(
+    poured_water_spreads,
+    a_wrench_turns_stairs,
+    a_boat_is_put_on_water_and_taken_back,
 );
 
 #[test]
