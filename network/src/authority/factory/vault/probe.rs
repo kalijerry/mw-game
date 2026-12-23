@@ -1,6 +1,7 @@
 //! 探针读数：通道结果、本网通道用量、没接上的设备位置。内容与单机一致。
 
 use super::super::FactoryHost;
+use mw_coord::Coord;
 use mw_vault_host::Verdict;
 use mw_world::BlockPos;
 
@@ -9,7 +10,7 @@ const SHOWN: usize = 4;
 
 impl FactoryHost {
     /// `pos` 处线缆断面的掩码。
-    pub(in crate::authority) fn vault_cut(&self, pos: [i32; 3]) -> u8 {
+    pub(in crate::authority) fn vault_cut(&self, pos: [Coord; 3]) -> u8 {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         self.vault.as_ref().map_or(0, |v| v.net.site().cut_mask(at))
     }
@@ -17,9 +18,9 @@ impl FactoryHost {
     /// `center` 周围有断面的线缆。
     pub(in crate::authority) fn vault_cuts(
         &self,
-        [x, y, z]: [i32; 3],
+        [x, y, z]: [Coord; 3],
         radius: i32,
-    ) -> Vec<([i32; 3], u8)> {
+    ) -> Vec<([Coord; 3], u8)> {
         let Some(v) = self.vault.as_ref() else {
             return Vec::new();
         };
@@ -30,7 +31,7 @@ impl FactoryHost {
     }
 
     /// `pos` 处的探针读数；服务端没装库网返回 `None`。
-    pub(in crate::authority) fn vault_probe(&mut self, pos: [i32; 3]) -> Option<String> {
+    pub(in crate::authority) fn vault_probe(&mut self, pos: [Coord; 3]) -> Option<String> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let net = &self.vault.as_ref()?.net;
         let site = net.site();

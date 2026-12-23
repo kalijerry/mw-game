@@ -2,6 +2,7 @@
 //! 崩溃重开、停车都不多不少。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_factory_host::MachineWindow;
 use mw_network::{authority::AuthorityCommand, identity::Identity, Mode};
 use mw_session::OpId;
@@ -19,7 +20,7 @@ const HOME: [i32; 3] = [0, 1, -2];
 const BACK: [i32; 3] = [0, 1, -1];
 const COAL: u32 = 64;
 
-async fn work(me: &mut Me, at: [i32; 3], kind: u8, item: &str, count: u32) -> Result<()> {
+async fn work(me: &mut Me, at: [Coord; 3], kind: u8, item: &str, count: u32) -> Result<()> {
     me.op += 1;
     let cmd = AuthorityCommand::Factory {
         pos: at,
@@ -35,7 +36,7 @@ async fn work(me: &mut Me, at: [i32; 3], kind: u8, item: &str, count: u32) -> Re
 }
 
 /// 还没动的煤和做好的煤粉；那一格没有机器时是 `None`。
-async fn stock(me: &Me, at: [i32; 3]) -> Result<Option<(u32, u32)>> {
+async fn stock(me: &Me, at: [Coord; 3]) -> Result<Option<(u32, u32)>> {
     let (_, snap) = me.up.client.fetch_machine(Mode::Tcp, at).await?;
     let Some(bytes) = snap.data else {
         return Ok(None);
@@ -56,7 +57,7 @@ async fn a_wide_machine_runs_aboard() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let put = |d: [i32; 3], name| {
-        let at = [0, 1, 2].map(|i| CORE[i] + d[i]);
+        let at = [0, 1, 2].map(|i| CORE[i] + coord(d[i]));
         (BlockPos::new(at[0], at[1], at[2]), name)
     };
     let extra = [
@@ -74,7 +75,7 @@ async fn a_wide_machine_runs_aboard() -> Result<()> {
     let car = me.look(None).await?.vehicles[0].clone();
     let core = car.core.context("core")?;
     let spot = |d: [i32; 3]| {
-        let c = [0, 1, 2].map(|i| core[i] + d[i]);
+        let c = [0, 1, 2].map(|i| core[i] + coord(d[i]));
         let p = mw_fleet::pocket(mw_fleet::SpaceKey(car.key), BlockPos::new(c[0], c[1], c[2]));
         [p.x, p.y, p.z]
     };
@@ -105,8 +106,8 @@ async fn a_wide_machine_runs_aboard() -> Result<()> {
 
     // 停回地上还是同一台整机，继续有东西。
     let pose = me.look(None).await?.vehicles[0].pose;
-    let guess = [0, 1, 2].map(|i| f64::from(core[i] + BACK[i]) + 0.5);
-    let guess = pose.point_out(guess).map(|v| v.floor() as i32);
+    let guess = [0, 1, 2].map(|i| (core[i] + coord(BACK[i])) as f64 + 0.5);
+    let guess = pose.point_out(guess).map(|v| v.floor() as Coord);
     me.send(3, car.key, [0; 3]).await?;
     me.ticks(2)?;
     let mut parked = None;
@@ -129,7 +130,7 @@ async fn a_wide_machine_runs_aboard() -> Result<()> {
 async fn a_wide_machine_on_the_ground_works_from_any_cell_whichever_way_it_faces() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    let at = |x, z| BlockPos::new(x, FLOOR + 1, z);
+    let at = |x, z| BlockPos::new(x, coord(FLOOR + 1), z);
     // 朝北的深处在南边；朝南的转了半圈，深处在北边。
     let extra = [
         (at(-3, -2), MILL),
@@ -145,7 +146,7 @@ async fn a_wide_machine_on_the_ground_works_from_any_cell_whichever_way_it_faces
     let mut me = Me::join(&dir, &id, 1).await?;
     me.ticks(2)?;
     me.give("coal", 40).await?;
-    let backs = [[-2, FLOOR + 1, -1], [-1, FLOOR + 1, 2]];
+    let backs = [[-2, coord(FLOOR + 1), -1], [-1, coord(FLOOR + 1), 2]];
     for back in backs {
         work(&mut me, back, 0, "coal", 20).await?;
     }

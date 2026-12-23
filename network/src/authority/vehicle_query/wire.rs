@@ -86,7 +86,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
     for v in &f.vehicles {
         w.u32(v.key).u64(v.revision);
         option(&mut w, v.core, |w, c| {
-            w.i32(c[0]).i32(c[1]).i32(c[2]);
+            w.coords(c);
         });
         w.u8(v.heading.code());
         option(&mut w, v.driver, |w, d| {
@@ -103,7 +103,7 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
             }
             w.u32(b.cells.len() as u32);
             for (p, i) in &b.cells {
-                w.i32(p[0]).i32(p[1]).i32(p[2]).u32(u32::from(*i));
+                w.coords(*p).u32(u32::from(*i));
             }
         });
     }
@@ -181,7 +181,7 @@ fn read_rider(r: &mut Reader<'_>) -> Result<RiderView, String> {
 
 fn read_view(r: &mut Reader<'_>) -> Result<VehicleView, String> {
     let (key, revision) = (r.u32()?, r.u64()?);
-    let core = if flag(r)? { Some(cell(r)?) } else { None };
+    let core = if flag(r)? { Some(r.coords()?) } else { None };
     let heading = Heading::from_code(r.u8()?).ok_or("车头朝向不对")?;
     let driver = if flag(r)? { Some(r.u64()?) } else { None };
     let levers = [read_level(r)?, read_level(r)?, read_level(r)?];
@@ -209,7 +209,7 @@ fn read_blocks(r: &mut Reader<'_>) -> Result<VehicleBlocks, String> {
         b.names.push(r.str()?.to_owned());
     }
     for _ in 0..count(r, MAX_CELLS)? {
-        let at = cell(r)?;
+        let at = r.coords()?;
         let i = u16::try_from(r.u32()?).map_err(|_| "方块序号太大")?;
         if usize::from(i) >= b.names.len() {
             return Err("方块序号超出名单".into());
@@ -217,10 +217,6 @@ fn read_blocks(r: &mut Reader<'_>) -> Result<VehicleBlocks, String> {
         b.cells.push((at, i));
     }
     Ok(b)
-}
-
-fn cell(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
 }
 
 #[cfg(test)]

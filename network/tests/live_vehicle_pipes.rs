@@ -1,6 +1,7 @@
 //! 联机时载具上的箱子、管子和漏斗自己搬东西：出发、崩溃重开、停车和挖断都不多不少。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_fleet::{pocket, SpaceKey};
 use mw_mod_containers::{commit, Containers, ContainersStage, Write};
 use mw_network::{authority::VehicleView, identity::Identity, Mode};
@@ -23,11 +24,11 @@ const TOP: [i32; 3] = [1, 1, -1];
 const HOPPER: [i32; 3] = [1, 0, -1];
 const LOW: [i32; 3] = [1, 0, -2];
 
-fn at(core: [i32; 3], d: [i32; 3]) -> [i32; 3] {
-    [0, 1, 2].map(|i| core[i] + d[i])
+fn at(core: [Coord; 3], d: [i32; 3]) -> [Coord; 3] {
+    [0, 1, 2].map(|i| core[i] + coord(d[i]))
 }
 
-fn pouch(key: u32, c: [i32; 3]) -> [i32; 3] {
+fn pouch(key: u32, c: [Coord; 3]) -> [Coord; 3] {
     let p = pocket(SpaceKey(key), BlockPos::new(c[0], c[1], c[2]));
     [p.x, p.y, p.z]
 }
@@ -64,7 +65,7 @@ fn save(dir: &Path, piped: u32, hopped: u32) -> Result<()> {
 }
 
 /// 箱子里共有几件；没有箱子时是 `None`。
-async fn inside(me: &Me, at: [i32; 3]) -> Result<Option<u32>> {
+async fn inside(me: &Me, at: [Coord; 3]) -> Result<Option<u32>> {
     let (_, snap) = me.up.client.fetch_container(Mode::Tcp, at).await?;
     let Some(bytes) = snap.data else {
         return Ok(None);
@@ -183,14 +184,14 @@ async fn goods_in_the_pipe_come_back_when_it_is_dug_or_parked() -> Result<()> {
     let [less, more] = aboard(&me, &car, [FROM, TO]).await?;
     assert!(less < from && more > to, "接回去没接着送：{less} {more}");
     let pose = me.look(None).await?.vehicles[0].pose;
-    let guess = |d| pose.point_out(at(core, d).map(|v| f64::from(v) + 0.5));
+    let guess = |d| pose.point_out(at(core, d).map(|v| v as f64 + 0.5));
     let (a, b) = (guess(FROM), guess(TO));
     me.send(3, car.key, [0; 3]).await?;
     assert!(me.look(None).await?.vehicles.is_empty());
     me.ticks(500)?;
     let mut found = Vec::new();
     for near in [a, b] {
-        let near = near.map(|v| v.floor() as i32);
+        let near = near.map(|v| v.floor() as Coord);
         let mut here = None;
         for n in 0..27 {
             let step = [n % 3 - 1, n / 9 - 1, n / 3 % 3 - 1];

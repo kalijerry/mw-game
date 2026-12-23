@@ -8,6 +8,7 @@ use super::handoff_hook::Part;
 use super::state::AuthorityState;
 use super::voyage::{name_at, refuse};
 use anyhow::{anyhow, Result};
+use mw_coord::{coord, Coord};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::{Chest, ContainersStage, Write};
 use mw_session::{Digest, OpId, PlayerId};
@@ -24,7 +25,7 @@ const SIDES: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 pub(super) fn open_port(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
-    console: [i32; 3],
+    console: [Coord; 3],
     receipt: &[u8],
 ) -> Result<()> {
     let player = who.0;
@@ -179,7 +180,7 @@ impl AuthorityState {
     }
 
     /// 本土起航控制台四面的箱子（熔炉不算），拷出来改。
-    fn home_chests(&self) -> Vec<([i32; 3], Chest)> {
+    fn home_chests(&self) -> Vec<([Coord; 3], Chest)> {
         let home = self.voyage.stations.get(DimensionId::main().as_str());
         let Some([x, y, z]) = home.and_then(|s| s.site) else {
             return Vec::new();
@@ -187,7 +188,7 @@ impl AuthorityState {
         SIDES
             .iter()
             .filter_map(|[dx, dy, dz]| {
-                let pos = [x + dx, y + dy, z + dz];
+                let pos = [x + coord(*dx), y + coord(*dy), z + coord(*dz)];
                 let chest = self.chests.lookup(pos).0?;
                 (!chest.is_furnace()).then(|| (pos, chest.clone()))
             })
@@ -196,12 +197,12 @@ impl AuthorityState {
 }
 
 fn pay(
-    chests: &mut [([i32; 3], Chest)],
+    chests: &mut [([Coord; 3], Chest)],
     coke: Option<ItemId>,
     coal: Option<ItemId>,
     need: u64,
 ) -> bool {
-    let count = |chests: &[([i32; 3], Chest)], item: Option<ItemId>| {
+    let count = |chests: &[([Coord; 3], Chest)], item: Option<ItemId>| {
         item.map_or(0, |i| chests.iter().map(|c| c.1.count_of(i.0)).sum())
     };
     let Some((a, b)) = capsule::pay(need, count(chests, coke), count(chests, coal)) else {
@@ -212,7 +213,7 @@ fn pay(
     true
 }
 
-fn take(chests: &mut [([i32; 3], Chest)], item: Option<ItemId>, mut n: u32) {
+fn take(chests: &mut [([Coord; 3], Chest)], item: Option<ItemId>, mut n: u32) {
     let Some(item) = item else {
         return;
     };
@@ -229,7 +230,7 @@ fn take(chests: &mut [([i32; 3], Chest)], item: Option<ItemId>, mut n: u32) {
 }
 
 /// 整舱放得下才放。
-fn store(chests: &mut [([i32; 3], Chest)], item: ItemId, mut cargo: u32) -> bool {
+fn store(chests: &mut [([Coord; 3], Chest)], item: ItemId, mut cargo: u32) -> bool {
     let room: u32 = chests.iter().map(|c| c.1.space_for(item.0)).sum();
     if room < cargo {
         return false;

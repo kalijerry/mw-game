@@ -15,6 +15,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::life::{run_life, LifeAction, LifeRequest, LifeStages, LifeViews};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_player::{Mode, PlayerRead};
 use mw_mod_vitals::VitalsState;
 use mw_runtime::action::{Pin, Reject, Scope, ScopeKey};
@@ -113,7 +114,7 @@ impl AuthorityState {
         op: OpId,
         action: LifeAction,
         expect: &[Pin],
-        cells: &[[i32; 3]],
+        cells: &[[Coord; 3]],
     ) -> Result<Result<Outcome<LifeStages>, Reject>> {
         let snap = self.players.snap(player, self.player_position(player));
         let core = snap
@@ -132,11 +133,11 @@ impl AuthorityState {
             .ok_or_else(|| anyhow!("terrain unavailable"))?
             .1;
         let around = |k: usize, pad: i32| {
-            let at = feet[k].floor() as i32;
+            let at = feet[k].floor() as Coord;
             let all = cells.iter().map(|c| c[k]).chain([at]);
             (
                 all.clone().min().unwrap_or(at) - 2,
-                all.max().unwrap_or(at) + pad,
+                all.max().unwrap_or(at) + coord(pad),
             )
         };
         let (lo, hi): (Vec<_>, Vec<_>) = (0..3).map(|k| around(k, 5)).unzip();

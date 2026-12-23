@@ -1,6 +1,7 @@
 //! 联机取芯：手持取芯钻右键矿根，服务端把同级区域样本记进背包。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient, LOOK_NONE,
@@ -11,7 +12,7 @@ use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 
 const TICKET: [u8; 32] = [53; 32];
-const ROOT: [i32; 3] = [2, 1, 1];
+const ROOT: [Coord; 3] = [2, 1, 1];
 
 #[tokio::test]
 async fn a_core_drill_on_an_ore_root_yields_samples() -> Result<()> {

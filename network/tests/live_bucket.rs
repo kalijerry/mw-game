@@ -1,6 +1,7 @@
 //! 联机的舀水倒水：空桶舀起源方块，满桶倒回世界，由服务端裁决。
 
 use anyhow::{anyhow, Result};
+use mw_coord::Coord;
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient, LOOK_NONE,
@@ -12,9 +13,9 @@ use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 
 const TICKET: [u8; 32] = [52; 32];
-const WATER: [i32; 3] = [0, 0, 2];
+const WATER: [Coord; 3] = [0, 0, 2];
 
-async fn use_block(c: &LiveClient, op: u64, pos: [i32; 3]) -> Result<()> {
+async fn use_block(c: &LiveClient, op: u64, pos: [Coord; 3]) -> Result<()> {
     let cmd = AuthorityCommand::Use {
         pos,
         face: 2,
@@ -56,7 +57,7 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
     };
     let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };

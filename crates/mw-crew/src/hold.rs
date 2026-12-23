@@ -1,5 +1,6 @@
 //! 人走开后工地照常施工：挑出要留在内存里的区块。单机和服务端共用。
 
+use mw_coord::{coord, Coord};
 use std::collections::HashSet;
 use std::hash::Hash;
 
@@ -9,8 +10,8 @@ pub const MAX_HELD: usize = 96;
 const DEPOT_SPAN: i32 = 8;
 
 /// 工程仓周围要保住的取样格。
-pub fn depot_cells([x, y, z]: [i32; 3]) -> impl Iterator<Item = [i32; 3]> {
-    const STEPS: [i32; 3] = [-DEPOT_SPAN, 0, DEPOT_SPAN];
+pub fn depot_cells([x, y, z]: [Coord; 3]) -> impl Iterator<Item = [Coord; 3]> {
+    const STEPS: [Coord; 3] = [coord(-DEPOT_SPAN), 0, coord(DEPOT_SPAN)];
     STEPS.into_iter().flat_map(move |dx| {
         STEPS
             .into_iter()

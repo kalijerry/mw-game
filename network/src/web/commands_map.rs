@@ -2,6 +2,7 @@
 
 use super::commands::Action;
 use mw_console_gateway::ConsoleCommand;
+use mw_coord::Coord;
 use mw_mod_factory::{FactoryOp, Kind};
 use mw_vault_host::{VaultOp, MAX_ORDER_QTY};
 
@@ -17,7 +18,7 @@ fn item_key(k: &str) -> Result<String, &'static str> {
         .ok_or("bad_item")
 }
 
-fn op(kind: Kind, pos: [i32; 3], item: String) -> Action {
+fn op(kind: Kind, pos: [Coord; 3], item: String) -> Action {
     Action::Op(FactoryOp {
         kind,
         pos,

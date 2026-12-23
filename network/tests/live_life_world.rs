@@ -4,6 +4,7 @@
 //! 规则：日出在 6 点；夜晚是 18 点（日落）到次日 6 点；睡觉重生点在床顶中心 (床 x+0.5, y+1, z+0.5)。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{hash_ticket, AuthorityCommand, CommandReceipt, LiveClient},
     identity::Identity,
@@ -25,7 +26,7 @@ async fn up(dir: &Path, id: &Identity) -> Result<Up> {
     Ok(start_with(dir, id, grants(true)?, |_| ()).await?.0)
 }
 
-async fn door(c: &LiveClient, op: u64, lower: [i32; 3], rev: u64) -> Result<CommandReceipt> {
+async fn door(c: &LiveClient, op: u64, lower: [Coord; 3], rev: u64) -> Result<CommandReceipt> {
     let cmd = AuthorityCommand::Door {
         lower,
         expect_chunk_rev: rev,
@@ -33,7 +34,7 @@ async fn door(c: &LiveClient, op: u64, lower: [i32; 3], rev: u64) -> Result<Comm
     Ok(c.submit_command(Mode::Tcp, OpId(op), &cmd).await?.1)
 }
 
-async fn sleep(c: &LiveClient, op: u64, bed: [i32; 3], mode: Mode) -> Result<CommandReceipt> {
+async fn sleep(c: &LiveClient, op: u64, bed: [Coord; 3], mode: Mode) -> Result<CommandReceipt> {
     let cmd = AuthorityCommand::Sleep { bed };
     Ok(c.submit_command(mode, OpId(op), &cmd).await?.1)
 }
@@ -45,11 +46,11 @@ async fn say(c: &LiveClient, op: u64, line: &str) -> Result<String> {
         .message)
 }
 
-fn state(dir: &Path, blocks: &mw_world::Registry, at: [i32; 3]) -> Result<String> {
+fn state(dir: &Path, blocks: &mw_world::Registry, at: [Coord; 3]) -> Result<String> {
     block_on_disk(dir, blocks, at)
 }
 
-fn above(p: [i32; 3]) -> [i32; 3] {
+fn above(p: [Coord; 3]) -> [Coord; 3] {
     [p[0], p[1] + 1, p[2]]
 }
 

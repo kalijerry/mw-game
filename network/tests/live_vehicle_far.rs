@@ -3,6 +3,7 @@
 //! 更远处玩家自己的位置还装不下（毫米坐标是 32 位），等坐标换宽以后再往外测。
 
 use anyhow::{anyhow, Context, Result};
+use mw_coord::coord;
 use mw_network::identity::Identity;
 use std::sync::atomic::Ordering;
 
@@ -27,7 +28,8 @@ async fn a_car_two_million_blocks_out_drives_and_survives_a_crash() -> Result<()
     let planks = car().values().filter(|n| **n == "base:planks").count();
 
     let mut me = Me::join(&dir, &id, 1).await?;
-    me.send(0, 0, [east + CORE[0], CORE[1], CORE[2]]).await?;
+    me.send(0, 0, [coord(east) + CORE[0], CORE[1], CORE[2]])
+        .await?;
     let first = me.look(None).await?;
     let car = first.vehicles.first().context("没出发")?.clone();
     assert_eq!(first.driving, Some(car.key));

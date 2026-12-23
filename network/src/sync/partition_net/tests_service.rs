@@ -90,7 +90,7 @@ fn big_chunk_over_the_reply_budget_arrives_in_pages_while_the_world_changes() {
     assert_eq!(c.mirror().len(), 450);
     assert_eq!(
         c.mirror().get(1).unwrap().pose.pos_mm[0],
-        rounds,
+        mw_world::coord(rounds),
         "追上了分页期间的移动"
     );
 }

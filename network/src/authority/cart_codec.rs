@@ -2,15 +2,17 @@
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32 · 路线点数 u8 · 每点 3×i32]`，小端。
 //! 有路线的是地面机器人，没有的是顶棚下的搬运车。
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_factory_host::CartMark;
 
 /// 回复里最多带的车数。
 pub const MAX_CARTS: usize = 256;
 /// 一条路线最多几个点，与厂房规则一致；更长的按搬运车发。
 const MAX_STOPS: usize = 16;
-const ENTRY: usize = 28 + 6 + 4 + 1;
-const STOP: usize = 12;
+const ENTRY: usize = 2 * STOP + mw_coord::LEN + 6 + 4 + 1;
+const STOP: usize = cells::BYTES;
 pub(crate) const MAX_CART_BYTES: usize = 4 + MAX_CARTS * (ENTRY + MAX_STOPS * STOP);
 
 /// 编码为规范小端字节，超出上限的部分丢掉。
@@ -19,9 +21,9 @@ pub fn encode_carts(carts: &[CartMark]) -> Vec<u8> {
     let mut out = Vec::with_capacity(4 + carts.len() * ENTRY);
     out.extend_from_slice(&(carts.len() as u32).to_le_bytes());
     for m in carts {
-        for v in m.from.into_iter().chain(m.to).chain([m.cruise]) {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        cells::put(&mut out, m.from);
+        cells::put(&mut out, m.to);
+        out.extend_from_slice(&m.cruise.to_le_bytes());
         for v in [m.permille.min(1000), m.rate, m.count] {
             out.extend_from_slice(&u16::try_from(v).unwrap_or(u16::MAX).to_le_bytes());
         }
@@ -29,8 +31,8 @@ pub fn encode_carts(carts: &[CartMark]) -> Vec<u8> {
         let fits = m.route.len() <= MAX_STOPS;
         let route = if fits { m.route.as_slice() } else { &[] };
         out.push(route.len() as u8);
-        for v in route.iter().flatten() {
-            out.extend_from_slice(&v.to_le_bytes());
+        for &stop in route {
+            cells::put(&mut out, stop);
         }
     }
     out
@@ -49,25 +51,29 @@ fn cut<'a>(bytes: &mut &'a [u8], n: usize) -> Result<&'a [u8]> {
 pub fn decode_carts(mut bytes: &[u8]) -> Result<(Vec<CartMark>, &[u8])> {
     let n = u32::from_le_bytes(cut(&mut bytes, 4)?.try_into()?) as usize;
     ensure!(n <= MAX_CARTS, "too many carts");
-    let int = |raw: &[u8], i: usize| i32::from_le_bytes(std::array::from_fn(|b| raw[i * 4 + b]));
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
         let raw = cut(&mut bytes, ENTRY)?;
-        let short = |i: usize| u32::from(u16::from_le_bytes([raw[28 + i * 2], raw[29 + i * 2]]));
+        let (from, raw) = cells::split(raw)?;
+        let (to, raw) = cells::split(raw)?;
+        let (cruise, raw) = raw.split_at(mw_coord::LEN);
+        let short = |i: usize| u32::from(u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]));
         ensure!(short(0) <= 1000, "invalid cart progress");
-        let stops = usize::from(raw[ENTRY - 1]);
+        let stops = usize::from(raw[10]);
         ensure!(stops <= MAX_STOPS, "cart route too long");
         let road = cut(&mut bytes, stops * STOP)?;
-        let point = |p: &[u8]| std::array::from_fn(|i| int(p, i));
         out.push(CartMark {
-            from: std::array::from_fn(|i| int(raw, i)),
-            to: std::array::from_fn(|i| int(raw, i + 3)),
-            cruise: int(raw, 6),
+            from,
+            to,
+            cruise: Coord::from_le_bytes(cruise.try_into()?),
             permille: short(0),
             rate: short(1),
             count: short(2),
-            color: u32::from_le_bytes(raw[34..38].try_into()?),
-            route: road.chunks_exact(STOP).map(point).collect(),
+            color: u32::from_le_bytes(raw[6..10].try_into()?),
+            route: road
+                .chunks_exact(STOP)
+                .map(cells::only)
+                .collect::<Result<_>>()?,
         });
     }
     Ok((out, bytes))

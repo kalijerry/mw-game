@@ -4,6 +4,7 @@ use super::act_terrain::LocalTerrain;
 use super::state::AuthorityState;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::reach::{check_sight_shaped, Sight};
+use mw_coord::Coord;
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::Reject;
 use mw_space_store::SpaceKey;
@@ -32,7 +33,7 @@ pub(super) fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Res
 }
 
 /// 主世界 `a` 到 `b` 之间的方块。
-pub(super) fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<LocalTerrain> {
+pub(super) fn ground(st: &AuthorityState, a: [Coord; 3], b: [Coord; 3]) -> Result<LocalTerrain> {
     let lo = std::array::from_fn(|i| a[i].min(b[i]));
     let hi = std::array::from_fn(|i| a[i].max(b[i]));
     let snapshot = st.terrain_snapshot()?;
@@ -47,10 +48,10 @@ pub(super) fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<Lo
 }
 
 /// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
-pub(super) fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [i32; 3]) -> Result<()> {
+pub(super) fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [Coord; 3]) -> Result<()> {
     let eye = [feet[0], feet[1] + EYE, feet[2]];
-    let terrain = ground(st, eye.map(|v| v.floor() as i32), spot)?;
-    let boxes = |p: [i32; 3]| match p == spot {
+    let terrain = ground(st, eye.map(|v| v.floor() as Coord), spot)?;
+    let boxes = |p: [Coord; 3]| match p == spot {
         true => vec![Aabb::FULL],
         false => terrain.sight_boxes(p),
     };

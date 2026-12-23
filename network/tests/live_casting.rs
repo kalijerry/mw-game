@@ -2,6 +2,7 @@
 
 use anyhow::{anyhow, Context, Result};
 use mw_casting::{bed_text, read_window, Bed, LAYOUTS, SPOUT};
+use mw_coord::Coord;
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient,
@@ -15,7 +16,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 const TICKET: [u8; 32] = [55; 32];
-const BED: [i32; 3] = [1, 1, 0];
+const BED: [Coord; 3] = [1, 1, 0];
 const HOME: ChunkPos = ChunkPos::new(0, 0, 0);
 
 /// 从浇口把每个铸模都连上的一套槽：按格子广度优先找最短路。
@@ -111,7 +112,7 @@ async fn a_pour_takes_metal_once_and_the_bed_survives_a_restart() -> Result<()> 
     };
     let mut store = DirStore::create_generational(&dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    let mut put = |at: [i32; 3], name: &str| {
+    let mut put = |at: [Coord; 3], name: &str| {
         let [x, y, z] = at.map(|c| c as u8);
         chunk.set(LocalPos::new(x, y, z), blocks.lookup(name).expect("named"));
     };

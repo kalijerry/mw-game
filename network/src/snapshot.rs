@@ -2,14 +2,16 @@
 //! publisher must advance the revision on changes and reset caches on world
 //! switches. Bytes belong to the caller's codec, never to the transport.
 
+use crate::cells;
 use anyhow::{ensure, Context, Result};
 use aws_lc_rs::digest::{Context as Digest, SHA256};
+use mw_coord::Coord;
 use std::{io::Read, sync::Arc};
 
 pub const MAX_BYTES: usize = 1 << 20;
 pub(crate) const REQUEST: &[u8; 4] = b"MWS1";
-pub(crate) const HEADER: usize = 1 + 1 + 12 + 8 + 32;
-pub type Key = [i32; 3];
+pub(crate) const HEADER: usize = 1 + 1 + cells::BYTES + 8 + 32;
+pub type Key = [Coord; 3];
 pub(crate) type Source = Arc<dyn Fn(Key) -> Option<Publication> + Send + Sync>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,13 +91,15 @@ fn take<const N: usize>(input: &mut &[u8]) -> Result<[u8; N]> {
 }
 
 fn key(input: &mut &[u8]) -> Result<Key> {
-    Ok([take(input)?, take(input)?, take(input)?].map(i32::from_le_bytes))
+    let (key, rest) = cells::split(input)?;
+    *input = rest;
+    Ok(key)
 }
 
 pub(crate) fn request(key: Key, local: Option<&Snapshot>) -> Result<Vec<u8>> {
     ensure!(local.is_none_or(|s| s.key == key), "wrong cached chunk");
     let mut out = REQUEST.to_vec();
-    out.extend(key.into_iter().flat_map(i32::to_le_bytes));
+    cells::put(&mut out, key);
     out.extend(local.map_or([0; 32], |s| s.tag));
     Ok(out)
 }
@@ -147,7 +151,7 @@ pub(crate) fn response(source: &Source, mut request: &[u8]) -> Result<Vec<u8>> {
     };
     let mut out = ((HEADER + data.len()) as u32).to_le_bytes().to_vec();
     out.extend([1, kind]);
-    out.extend(pos.into_iter().flat_map(i32::to_le_bytes));
+    cells::put(&mut out, pos);
     out.extend(current.revision.to_le_bytes());
     out.extend(current.tag);
     out.extend(data);

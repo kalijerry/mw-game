@@ -158,7 +158,7 @@ fn check_remote(st: &AuthorityState) {
     assert_eq!(bound.count, 1);
     assert_eq!(
         items.entry(bound, "route.desk").unwrap(),
-        [2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+        mw_runtime::Writer::new().coords([2, 1, 1]).finish()[..]
     );
     let spare = inv.get(1).unwrap();
     assert_eq!(spare.count, 1);

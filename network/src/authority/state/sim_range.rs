@@ -5,6 +5,7 @@
 use super::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_world::sim_range::SimRange;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -33,7 +34,7 @@ impl AuthorityState {
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, feet)| {
-                let [x, y, z] = feet.map(|v| v.floor() as i32);
+                let [x, y, z] = feet.map(|v| v.floor() as Coord);
                 BlockPos::new(x, y, z).chunk()
             })
             .collect();

@@ -2,6 +2,7 @@
 use super::*;
 use crate::authority::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::dimension::DimScope;
+use mw_coord::coord;
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_wire::PathStep;
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, LocalPos, NameTable};
@@ -120,7 +121,7 @@ fn connected_cables_pipes_and_vault_lines_match_link_rules() -> Result<()> {
         let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
         let view = motion::TerrainView(&terrain.chunks);
         st.block_table
-            .walk_boxes(&view, BlockPos::new(x, 1, 2))
+            .walk_boxes(&view, BlockPos::new(coord(x), 1, 2))
             .as_slice()
             .to_vec()
     };

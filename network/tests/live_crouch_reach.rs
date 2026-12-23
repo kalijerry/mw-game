@@ -1,6 +1,7 @@
 //! 联机蹲姿眼高回归测试：蹲姿下向下极限距离可破坏目标方块，站立同脚底高度被拒绝。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -18,7 +19,7 @@ use std::path::Path;
 const POS: ChunkPos = ChunkPos::new(0, 0, 0);
 const TICKET: [u8; 32] = [64; 32];
 const STONE: BlockId = BlockId(1);
-const TARGET: [i32; 3] = [0, 1, 0];
+const TARGET: [Coord; 3] = [0, 1, 0];
 const FEET: [f32; 3] = [0.5, 5.6, 0.5];
 
 fn make_save(dir: &Path) -> Result<Registry> {
@@ -39,7 +40,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     Ok(blocks)
 }
 
-fn dig(pos: [i32; 3]) -> AuthorityCommand {
+fn dig(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 2,

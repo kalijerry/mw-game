@@ -1,9 +1,11 @@
 //! 客户端的容器内容查询（`MWB1`），与背包查询分文件以控制规模。
 
-use super::chest_query::{encode_pos, ChestSnapshot, CHEST_REQUEST};
+use super::chest_query::{ChestSnapshot, CHEST_REQUEST};
 use super::client::LiveClient;
+use crate::cells;
 use crate::{limits::REQUEST_DEADLINE, Mode, Transport};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use tokio::time::timeout;
 
 impl LiveClient {
@@ -14,12 +16,12 @@ impl LiveClient {
     pub async fn fetch_container(
         &self,
         mode: Mode,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> Result<(Transport, ChestSnapshot)> {
         let mut req = Vec::with_capacity(CHEST_REQUEST.len() + 44);
         req.extend_from_slice(CHEST_REQUEST);
         req.extend_from_slice(&self.ticket);
-        req.extend_from_slice(&encode_pos(pos));
+        req.extend_from_slice(&cells::bytes(pos));
         let (transport, mut reply) = self.session.request(mode, &req).await?;
         let snapshot = timeout(REQUEST_DEADLINE, ChestSnapshot::read_from(&mut reply))
             .await

@@ -4,6 +4,7 @@
 //! 与多行 `place` 的约定相同。外部玩家只能走文本命令。
 
 use super::*;
+use mw_coord::{coord, Coord};
 
 /// 载荷首字节；文本命令以字母开头，驻留变化用 0 与 1，互不相撞。
 pub(super) const TAG: u8 = 2;
@@ -14,11 +15,11 @@ pub(in crate::authority) const HOST_WRITER: u64 = crate::authority::writers::WOR
 pub(in crate::authority) type ChunkEdits = BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>;
 
 /// 把世界坐标的改动按区块分组，组内保持原来的先后。
-pub(in crate::authority) fn group(sets: &[([i32; 3], BlockId)]) -> ChunkEdits {
+pub(in crate::authority) fn group(sets: &[([Coord; 3], BlockId)]) -> ChunkEdits {
     let mut out = ChunkEdits::new();
     for &(p, id) in sets {
-        let [cx, cy, cz] = p.map(|v| v.div_euclid(CHUNK_SIZE));
-        let [x, y, z] = p.map(|v| v.rem_euclid(CHUNK_SIZE) as u8);
+        let [cx, cy, cz] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
+        let [x, y, z] = p.map(|v| v.rem_euclid(coord(CHUNK_SIZE)) as u8);
         out.entry(ChunkPos::new(cx, cy, cz))
             .or_default()
             .push((LocalPos::new(x, y, z), id));
@@ -31,7 +32,7 @@ pub(in crate::authority) fn encode(edits: &ChunkEdits) -> Vec<u8> {
     let mut w = Writer::new();
     w.u8(TAG).u32(edits.len() as u32);
     for (pos, cells) in edits {
-        w.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+        w.coords([pos.x, pos.y, pos.z]);
         w.u32(cells.len() as u32);
         for (at, id) in cells {
             w.u32(at.index() as u32).u32(id.0);
@@ -48,8 +49,8 @@ pub(in crate::authority) fn chunks(payload: &[u8]) -> Result<Vec<ChunkPos>, Stri
     let mut r = Reader::new(body);
     let mut out = Vec::new();
     for _ in 0..r.u32()? {
-        let at = [r.u32()?, r.u32()?, r.u32()?].map(|v| v as i32);
-        out.push(ChunkPos::new(at[0], at[1], at[2]));
+        let [x, y, z] = r.coords()?;
+        out.push(ChunkPos::new(x, y, z));
         for _ in 0..r.u32()? {
             r.u32()?;
             r.u32()?;
@@ -87,7 +88,8 @@ impl TerrainSystem {
         let mut r = Reader::new(bytes);
         let mut out = ChunkEdits::new();
         for _ in 0..r.u32()? {
-            let pos = ChunkPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+            let [x, y, z] = r.coords()?;
+            let pos = ChunkPos::new(x, y, z);
             if !self.chunks.contains_key(&pos) {
                 return Err(format!("区块未加载：{pos:?}"));
             }

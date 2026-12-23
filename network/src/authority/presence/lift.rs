@@ -4,6 +4,7 @@
 //! 另核对上一次认可的位置站在一块升降台上（或刚从它起跳），新位置落在同一纵列里该方向最近的另一块上。
 
 use super::super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
+use mw_coord::{coord, Coord};
 use mw_items::tools_utility_blocks_later::LIFT_MAX_SPAN;
 use mw_wire::LiftDir;
 use mw_world::BlockPos;
@@ -13,7 +14,7 @@ const MAX_DRIFT: f32 = 1.5;
 /// 脚底比升降台所在格底面高出多少仍算在这块台上：薄板厚度加一次起跳。
 const ABOVE_PAD: f32 = 2.25;
 
-fn on_pad(feet_y: f32, pad_y: i32) -> bool {
+fn on_pad(feet_y: f32, pad_y: Coord) -> bool {
     let up = feet_y - pad_y as f32;
     (-0.01..=ABOVE_PAD).contains(&up)
 }
@@ -35,8 +36,8 @@ pub(super) fn lift_hop(
         return false;
     };
     let want = format!("base:{}", mw_mod_blocks::utility::LIFT_PAD);
-    let (x, z) = (to[0].floor() as i32, to[2].floor() as i32);
-    let pad = |y: i32| {
+    let (x, z) = (to[0].floor() as Coord, to[2].floor() as Coord);
+    let pad = |y: Coord| {
         let p = BlockPos::new(x, y, z);
         terrain
             .chunks
@@ -49,7 +50,7 @@ pub(super) fn lift_hop(
         return false;
     }
     let near = |feet: f32| {
-        let base = feet.floor() as i32;
+        let base = feet.floor() as Coord;
         (base - 2..=base).rev().find(|&y| on_pad(feet, y) && pad(y))
     };
     let (Some(src), Some(dst)) = (near(from[1]), near(to[1])) else {
@@ -57,5 +58,5 @@ pub(super) fn lift_hop(
     };
     let (lo, hi) = (src.min(dst), src.max(dst));
     let rises = dir == LiftDir::Up;
-    src != dst && (dst > src) == rises && hi - lo <= LIFT_MAX_SPAN && !(lo + 1..hi).any(pad)
+    src != dst && (dst > src) == rises && hi - lo <= coord(LIFT_MAX_SPAN) && !(lo + 1..hi).any(pad)
 }
