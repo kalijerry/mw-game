@@ -44,7 +44,10 @@ pub use habitat_constraint::{
 };
 pub use habitat_pose::lerp_placed;
 pub use rider::{Nearby, Outcome, Rider};
-pub use ring::{decode_ring, encode_ring, ring_shape_of, Ring};
+pub use ring::{
+    decode_ring, encode_ring, ring_drop_gravity, ring_shape_of, Ring, RingDropGravity,
+    RING_VACUUM_TAG,
+};
 pub use ring_decode::decode_ring_state;
 pub use ring_save::{
     encode_ring_state, legacy_ring_recovery, legacy_ring_recovery_for, LegacyRecovery,

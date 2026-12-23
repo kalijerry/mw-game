@@ -104,39 +104,16 @@ pub fn is_no_drop(block: &str) -> bool {
 const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
 /// 草里另外藏着的其他作物种子。
+#[rustfmt::skip]
 const WILD_SEEDS: [&str; 32] = [
-    "seed_rye",
-    "seed_rice",
-    "seed_maize",
-    "seed_carrot",
-    "seed_cabbage",
-    "seed_potato",
-    "seed_bean",
-    "seed_pumpkin",
-    "seed_tomato",
-    "seed_chili",
-    "seed_melon",
-    "seed_berry",
-    "seed_coffee",
-    "seed_tea",
-    "seed_hops",
-    "seed_grape",
-    "seed_cane",
-    "seed_flax",
-    "seed_bamboo",
-    "seed_cactus",
-    "seed_glowcap",
-    "seed_cocoa",
-    "seed_peanut",
-    "seed_cucumber",
-    "seed_garlic",
-    "seed_leek",
-    "seed_beet",
-    "seed_barley",
-    "seed_cotton",
-    "seed_sunseed",
-    "seed_herb",
-    "seed_shroom",
+    "seed_rye", "seed_rice", "seed_maize", "seed_carrot",
+    "seed_cabbage", "seed_potato", "seed_bean", "seed_pumpkin",
+    "seed_tomato", "seed_chili", "seed_melon", "seed_berry",
+    "seed_coffee", "seed_tea", "seed_hops", "seed_grape",
+    "seed_cane", "seed_flax", "seed_bamboo", "seed_cactus",
+    "seed_glowcap", "seed_cocoa", "seed_peanut", "seed_cucumber",
+    "seed_garlic", "seed_leek", "seed_beet", "seed_barley",
+    "seed_cotton", "seed_sunseed", "seed_herb", "seed_shroom",
 ];
 
 /// `(树叶, 能掉的树苗)`。
@@ -187,12 +164,13 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
 
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
 ///
-/// 先查 [`RENAMED`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）作为物品名；物品表里没有该物品则返回 `None`。
+/// 先查 [`RENAMED`]，再查 [`crate::mapping_ores`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
     let name = RENAMED
         .iter()
         .find(|(b, _, _)| *b == block)
         .map(|(_, item, _)| *item)
+        .or_else(|| crate::mapping_ores::lookup_item(block).map(|(item, _)| item))
         .or_else(|| block.strip_prefix("base:"))?;
     // 状态变体（`:top`、`:east` 之类）拆下来是本名的物品。
     let name = name.split_once(':').map_or(name, |(base, _)| base);
@@ -281,12 +259,13 @@ pub fn drop_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
 
 /// 手持这个物品（按物品名）能放下的方块名；方块表里没有对应方块则返回 `None`。
 ///
-/// `RENAMED` 里标记为不可放置的行不参与反向查找。
+/// `RENAMED` 里标记为不可放置的行不参与反向查找；扩展矿石与矿团再查 [`crate::mapping_ores`]。
 pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> {
     let renamed = RENAMED
         .iter()
         .find(|(_, i, place)| *place && *i == item)
-        .map(|(b, _, _)| (*b).to_owned());
+        .map(|(b, _, _)| (*b).to_owned())
+        .or_else(|| crate::mapping_ores::lookup_block(item).map(str::to_owned));
     let own = format!("base:{item}");
     if RENAMED
         .iter()

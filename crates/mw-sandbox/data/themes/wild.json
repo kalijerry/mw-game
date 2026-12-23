@@ -141,6 +141,41 @@
    "color": 10498637
   },
   {
+   "key": "wild_hive_field",
+   "name": "原野野蜂巢",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12622400
+  },
+  {
+   "key": "wild_hive_shade",
+   "name": "林荫野蜂巢",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9077054
+  },
+  {
+   "key": "wild_hive_frost",
+   "name": "寒地野蜂巢",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9422040
+  },
+  {
+   "key": "wild_hive_marsh",
+   "name": "湿地野蜂巢",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7308886
+  },
+  {
+   "key": "wild_hive_deep",
+   "name": "深层野蜂巢",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6969994
+  },
+  {
    "key": "cactus_flower",
    "name": "仙人掌花",
    "category": "block",
@@ -353,6 +388,11 @@
   "dry_bush": "世界里开采或采集",
   "thorn_shrub": "世界里开采或采集",
   "wild_berry_bush": "世界里开采或采集",
+  "wild_hive_field": "世界里开采或采集",
+  "wild_hive_shade": "世界里开采或采集",
+  "wild_hive_frost": "世界里开采或采集",
+  "wild_hive_marsh": "世界里开采或采集",
+  "wild_hive_deep": "世界里开采或采集",
   "cactus_flower": "世界里开采或采集",
   "cactus": "世界里开采或采集",
   "clay": "世界里开采或采集",

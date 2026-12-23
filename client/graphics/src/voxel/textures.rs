@@ -73,6 +73,8 @@ pub fn downsample(src: &[u8], size: u32) -> Vec<u8> {
 pub struct TileArray {
     pub views: [TextureView; PAGES],
     pub sampler: Sampler,
+    /// 线性加各向异性，只给 `shaders/tile_smooth.wgsl` 用。
+    pub smooth: Sampler,
 }
 
 /// One page of `layers` square layers with all mip levels. An unused page is a single texel,
@@ -152,7 +154,20 @@ impl TileArray {
             address_mode_v: AddressMode::Repeat,
             ..Default::default()
         });
-        Self { views, sampler }
+        let smooth = device.create_sampler(&SamplerDescriptor {
+            mag_filter: FilterMode::Linear,
+            min_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Linear,
+            address_mode_u: AddressMode::Repeat,
+            address_mode_v: AddressMode::Repeat,
+            anisotropy_clamp: 8,
+            ..Default::default()
+        });
+        Self {
+            views,
+            sampler,
+            smooth,
+        }
     }
 }
 

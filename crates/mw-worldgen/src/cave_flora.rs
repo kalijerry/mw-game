@@ -1,4 +1,4 @@
-//! 洞穴植物：地下空腔的地面上长苍白蘑菇、发光蕨和孢子球，给黑暗里一点光。
+//! 洞穴植物：地下空腔的地面上长苍白蘑菇、发光蕨和孢子球，给黑暗里一点光；最深处偶尔有野蜂巢。
 //!
 //! 只看每一格自己和脚下一格，结果由种子和坐标决定，与区块边界和加载顺序无关。
 //! 越深越多；孢子球只长在最深处。
@@ -18,6 +18,8 @@ const DEEP: i64 = 26;
 const PALE: u64 = 14;
 const GLOW: u64 = 10;
 const SPORE: u64 = 8;
+/// 深层野蜂巢：只在最深处，很稀。
+const HIVE: u64 = 1;
 
 #[derive(Default)]
 pub struct CaveFloraStage {
@@ -37,7 +39,11 @@ fn pick(y: i64, roll: u64) -> Option<Flora> {
         return Some(Flora::GlowFern);
     }
     acc += if y < DEEP { scale(SPORE) } else { 0 };
-    (roll < acc).then_some(Flora::SporeBulb)
+    if roll < acc {
+        return Some(Flora::SporeBulb);
+    }
+    acc += if y < DEEP { HIVE } else { 0 };
+    (roll < acc).then_some(Flora::HiveDeep)
 }
 
 impl Stage for CaveFloraStage {

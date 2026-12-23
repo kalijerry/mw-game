@@ -21,6 +21,7 @@ mod persist;
 mod site;
 mod snapshot;
 mod specimens;
+mod wild;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use frames::{Fitted, Frames};
 pub use herds::{herd_species, Herds};
@@ -46,6 +47,7 @@ pub use pasture::{
 };
 use std::{collections::BTreeMap, sync::Arc};
 pub use system::{HusbandrySystem, Produced};
+pub use wild::{wild_bees, wild_hive_species, WILD_HIVES};
 
 /// 系统、模块与存档域标识。
 pub const HUSBANDRY_ID: &str = "base:husbandry";
