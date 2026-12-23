@@ -186,6 +186,8 @@ pub enum SessionCmd {
         pos: [Coord; 3],
         /// 命中面。
         face: u8,
+        /// 用哪只手放：0 主手、1 副手。
+        hand: u8,
         /// 放置环境编码，`LOOK_NONE` 表示按手持方块原样放。
         look: u8,
     },

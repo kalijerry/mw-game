@@ -137,6 +137,7 @@ impl Player {
                 .send(SessionCmd::UseBlock {
                     pos: c.pos,
                     face: c.face,
+                    hand: c.hand,
                     look: c.look,
                 })
                 .map(|key| key.0)
@@ -186,6 +187,7 @@ impl Player {
         self.session.send(SessionCmd::UseBlock {
             pos,
             face,
+            hand: 0,
             look: mw_world::LOOK_NONE,
         });
     }
