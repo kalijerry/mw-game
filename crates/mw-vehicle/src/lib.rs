@@ -27,9 +27,12 @@ mod deck;
 mod deck_solve;
 mod dense;
 mod drive;
+mod flood;
 mod grazing;
 mod grazing_sat;
 mod grid;
+mod hydro;
+mod hydro_geom;
 mod mass_cache;
 mod propulsion;
 mod roster;
@@ -50,6 +53,7 @@ pub use craft::{CraftId, Memory, Status};
 pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
+pub use hydro::HydroStatus;
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
 pub use propulsion::{
     air_thrust_factor, gas_lift_per_cell, BURNER_HEAT_RATE, BURNER_MAX_DELTA_K, GAS_BUOYANCY_GAIN,

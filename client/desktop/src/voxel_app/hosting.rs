@@ -73,7 +73,8 @@ pub(super) fn hand_over(mut game: VoxelGame, dir: &Path) -> Result<(), String> {
     mw_local_host::mark_hosted(dir)
 }
 
-/// 复制一份旧单机的世界并交给本地宿主，返回副本目录和要告诉玩家的话。
+/// 复制一份旧单机的世界并交给本地宿主，返回副本目录和要告诉玩家的话。旧布局在副本上升级，
+/// 失败时删掉副本。
 pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
     let bad = || format!("bad world directory {}", dir.display());
     let root = dir.parent().ok_or_else(bad)?;
@@ -91,7 +92,7 @@ pub(super) fn copy(dir: &Path) -> Result<(PathBuf, String), String> {
     mw_save::manage::copy_world(root, slug, &twin, Some(&name)).map_err(|e| e.to_string())?;
     let to = root.join(twin);
     if let Err(e) =
-        mw_local_host::mark_hosted(&to).and_then(|()| mw_local_host::remember_origin(&to, dir))
+        mw_local_host::adopt_copy(&to).and_then(|()| mw_local_host::remember_origin(&to, dir))
     {
         let _ = std::fs::remove_dir_all(&to);
         return Err(e);
@@ -183,6 +184,8 @@ impl Play {
         }
         let problems = host.take_problems();
         self.tell_problems(problems);
+        let failed = self.overlay.save_in_turn();
+        self.tell_map(failed);
     }
 
     /// 手机切到后台：停住世界。回来后由 [`Self::tend_host`] 按菜单状态恢复。
@@ -192,13 +195,15 @@ impl Play {
         }
     }
 
-    /// 立刻存档。不是本地宿主的世界返回 `false`。
+    /// 立刻存档，界面层的地图也写到盘上。不是本地宿主的世界返回 `false`。
     pub(super) fn save_host(&mut self) -> bool {
         let Some(host) = &self.host else {
             return false;
         };
         let failed = host.save().err();
         self.tell_problems(failed.into_iter().collect());
+        let failed = self.overlay.save(true);
+        self.tell_map(failed);
         true
     }
 
@@ -207,10 +212,20 @@ impl Play {
         let Some(host) = self.host.take() else {
             return false;
         };
+        // 赶在备份之前写完，备份里也有地图。
+        let failed = self.overlay.save(true);
         let stamp = crate::storage::unique_backup_stamp(host.dir(), "b");
         let problems = host.close(self.net.take(), Some(Backup { stamp, keep: KEEP }));
+        self.tell_map(failed);
         self.tell_problems(problems);
         true
+    }
+
+    fn tell_map(&mut self, failed: Vec<String>) {
+        for msg in failed {
+            crate::diag::log(Level::Error, "voxel_app", &msg);
+            self.push_notice(msg);
+        }
     }
 
     fn tell_problems(&mut self, problems: Vec<Problem>) {

@@ -49,7 +49,9 @@ fn weak_cart() {
     let rider = |c: &Client| c.game.player().body.pos.as_vec3();
     let top = Cell::new(0f32);
     let last = Cell::new(rider(&s.all[0]));
+    let gone = Cell::new(0);
     s.run("冲出去停下", press(1.0, false, false), |all| {
+        gone.set(gone.get() + all.iter().filter(|c| c.boats.is_empty()).count());
         let at = rider(&all[0]);
         let v = at.distance(last.replace(at)) / all[0].dt;
         top.set(v.max(top.get()));
@@ -59,11 +61,12 @@ fn weak_cart() {
     let start = std::time::Instant::now();
     let off = |at: Vec3| (at - end).with_y(0.0).length();
     s.run("服务端和别人的矿车跟到位", idle, |all| {
+        gone.set(gone.get() + all.iter().filter(|c| c.boats.is_empty()).count());
         all.iter()
             .all(|c| c.boats.first().is_some_and(|b| off(b.1) < 0.4))
     });
     println!(
-        "往返 {} 毫秒，丢包 {}，{}：最快 {:.1} 格/秒，停在 z = {:.1}，被拉回 {} 次，停下 {:.1} 秒后人人看到的都在同一处",
+        "往返 {} 毫秒，丢包 {}，{}：最快 {:.1} 格/秒，停在 z = {:.1}，被拉回 {} 次，停下 {:.1} 秒后人人看到的都在同一处；名单里漏了 {} 帧",
         line.rtt_ms,
         line.loss,
         if tcp { "TCP" } else { "QUIC" },
@@ -71,6 +74,8 @@ fn weak_cart() {
         end.z,
         s.all[0].corrected,
         start.elapsed().as_secs_f32(),
+        gone.get(),
     );
+    assert_eq!(gone.get(), 0, "越过区块边界时谁都没看到车消失");
     assert_eq!(s.all[0].game.riding(), Some(cart), "人还在车上");
 }

@@ -59,7 +59,15 @@ impl ItemStore for ForkOut {
         let mut b = lock(&self.0);
         let held = b.held.filter(|s| s.count <= max && filter(s.item))?;
         if b.choice.is_none() {
-            let free = b.free.clone();
+            let mut buf = [false; 8];
+            let owned;
+            let free = if b.free.len() <= buf.len() {
+                buf[..b.free.len()].copy_from_slice(&b.free);
+                &buf[..b.free.len()]
+            } else {
+                owned = b.free.clone();
+                &owned[..]
+            };
             b.choice = b.junction.choose(held.item, &|e| free[e]).ok();
         }
         if b.choice != Some(self.1) {
