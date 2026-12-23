@@ -28,7 +28,8 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
     let open = 1. - planar.a;
     let glow = air_glow(r, outside, open);
     // 洞里看不到天。
-    var c = misted(sky * smoothstep(0.05, 0.6, i.light.x), open, i.world, r, OPEN_SKY, glow, lit);
+    let dull = gloomy_mist(r);
+    var c = misted(sky * smoothstep(0.05, 0.6, i.light.x), open, i.world, r, OPEN_SKY, AirGlow(glow.around * dull, glow.shaded * dull, glow.beam * dull), lit);
     if open > 0.01 {
         // 平面倒影照不到的方向和里面没有的远山，到画面里找；近处它说没有就是没有。
         // 平面倒影盖满时只信远山，光线到不了那么远就不用找。

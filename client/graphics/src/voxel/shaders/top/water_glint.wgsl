@@ -17,10 +17,10 @@ fn misty() -> f32 {
 }
 
 // 晨雾里水面（河湖和海都算）映的多半是四面发白的雾，不是金色的太阳：颜色去掉八成，成一片银光。
-// 隔着云的太阳也没那么黄，去掉不到一半。
+// 隔着云的太阳是淡淡的黄白色，和四周的云一样。
 fn silvered(light: vec3<f32>) -> vec3<f32> {
-    let plain = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.02, 1., 1.02);
-    return mix(light, plain, max(0.8 * misty(), 0.45 * veiled_sun()));
+    let bright = dot(light, vec3(0.2126, 0.7152, 0.0722));
+    return mix(mix(light, bright * vec3(1.02, 1., 1.02), 0.8 * misty()), bright * vec3(1.02, 1.01, 0.8), 0.8 * veiled_sun());
 }
 
 // 太阳被薄云遮散几成。
@@ -29,7 +29,7 @@ fn veiled_sun() -> f32 { return day.cloud.w * day.haze.w; }
 // 雾和薄云散开的日光来自太阳四周一大片天，水里映着树和灯的地方（盖住 `covered` 成）就映不到它。
 // 隔着云的太阳本来就暗，再收掉大半，不然水面糊成一块白。
 fn unveiled(covered: f32) -> f32 {
-    return (1. - covered * max(misty(), veiled_sun())) * (1. - 0.85 * veiled_sun());
+    return (1. - covered * max(misty(), veiled_sun())) * (1. - 0.93 * veiled_sun());
 }
 
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
@@ -72,7 +72,7 @@ fn risen() -> f32 { return smoothstep(0.02, 0.2, g.sun.y); }
 fn wave_dash(s: Slope, v: vec3<f32>, l: vec3<f32>) -> f32 {
     let toward = normalize(v.xz + vec2(1e-5, 0.));
     let sunward = smoothstep(-0.2, 0.6, -dot(toward, normalize(l.xz + vec2(1e-5, 0.))));
-    return 0.9 * smoothstep(0.05, 0.16, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
+    return 1.3 * smoothstep(0.04, 0.15, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
 }
 
 // 边长为 `size` 的一格小波面，闪给眼睛的亮度。
