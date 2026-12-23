@@ -39,6 +39,8 @@ pub enum Screen {
     Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Casting(Box<crate::casting_screen::CastingScreen>),
+    /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
+    Enchant(Box<crate::enchant_screen::EnchantScreen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Cabinet(Box<CabinetScreen>),
@@ -77,6 +79,8 @@ pub struct Ui {
     pub(crate) lab: Vec<crate::menu::LabRow>,
     pub(crate) touch: bool,
     pub(crate) scale: f32,
+    /// 当前局饮食营养平衡视图快照（创造模式为 `None`）。
+    pub(crate) diet: Option<crate::diet_panel::DietView>,
 }
 
 impl Ui {
@@ -117,6 +121,7 @@ impl Ui {
             lab: Vec::new(),
             touch: false,
             scale: 1.0,
+            diet: None,
         }
     }
 
@@ -213,6 +218,7 @@ impl Ui {
             Screen::Site(s) => s.event(&legacy),
             Screen::Disposal(s) => s.event(&legacy),
             Screen::Casting(s) => s.event(&legacy),
+            Screen::Enchant(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),

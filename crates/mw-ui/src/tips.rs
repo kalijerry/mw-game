@@ -1,10 +1,13 @@
-//! 物品悬停提示的内容：平时是名字和指令里用的标准名，打开“物品高级提示”后再加类别和堆叠上限。
+//! 物品悬停提示的内容与富文本提示卡入口：支持护甲、食物/营养分组、耐久、模组与铭刻词条分层。
 //!
 //! 开关是整个界面共用的一个全局设置，由外壳每帧按设置写入 [`set_advanced`]，
 //! 各个界面不必逐层传参。
 
 use mw_items::{Category, ItemId, ItemRegistry, ItemStack};
 use std::sync::atomic::{AtomicBool, Ordering};
+
+pub use crate::tips_build::draw_item_tooltip;
+pub use crate::tips_card::{draw_rich_tooltip, RichTipRow, RichTooltip};
 
 static ADVANCED: AtomicBool = AtomicBool::new(false);
 
@@ -18,7 +21,7 @@ pub fn advanced() -> bool {
     ADVANCED.load(Ordering::Relaxed)
 }
 
-fn category_text(c: Category) -> String {
+pub(crate) fn category_text(c: Category) -> String {
     let key = match c {
         Category::Tool => "ui.tips.cat.tool",
         Category::Device => "ui.tips.cat.device",
@@ -29,7 +32,7 @@ fn category_text(c: Category) -> String {
     crate::i18n::tr(key)
 }
 
-fn food_group_text(group: &str) -> String {
+pub(crate) fn food_group_text(group: &str) -> String {
     let key = match group {
         "grain" => "ui.tips.food_group.grain",
         "produce" => "ui.tips.food_group.produce",
@@ -41,12 +44,54 @@ fn food_group_text(group: &str) -> String {
     crate::i18n::tr(key)
 }
 
-fn format_permille_pct(permille: u16) -> String {
+pub(crate) fn format_permille_pct(permille: u16) -> String {
     if permille % 10 == 0 {
         format!("{}", permille / 10)
     } else {
         format!("{}.{}", permille / 10, permille % 10)
     }
+}
+
+/// 将词条等级格式化为罗马数字（1..=5）。
+pub(crate) fn roman_level(level: u8) -> &'static str {
+    match level {
+        1 => "I",
+        2 => "II",
+        3 => "III",
+        4 => "IV",
+        5 => "V",
+        _ => "",
+    }
+}
+
+/// 词条稳定 ID 的可读名称（优先本地化键 `ui.enchant.affix.<id>`，否则回退静态目录名或 ID）。
+pub(crate) fn enchant_display_name(id: &str) -> String {
+    let key = format!("ui.enchant.affix.{id}");
+    let tr = crate::i18n::tr(&key);
+    if tr != key {
+        return tr;
+    }
+    mw_items::enchant::find_enchant(id).map_or_else(|| id.to_owned(), |d| d.name.to_owned())
+}
+
+/// 单件物品上由词条触发的单件共鸣名称列表。
+pub(crate) fn item_synergy_labels(entries: &[mw_items::enchant::EnchantEntry]) -> Vec<String> {
+    let has = |id: &str| entries.iter().any(|e| e.id == id);
+    let pairs = [
+        ("auto_smelt", "magnet_pull", "ui.enchant.syn.molten_magnet"),
+        ("vein_chain", "silk_shape", "ui.enchant.syn.vein_silk"),
+        ("frost_stride", "magma_walk", "ui.enchant.syn.frost_magma"),
+        ("gale_step", "feather_drop", "ui.enchant.syn.wind_glide"),
+        ("echo_strike", "kinetic_dash", "ui.enchant.syn.echo_dash"),
+        ("thorn_shell", "shock_ward", "ui.enchant.syn.thorn_shock"),
+        ("dig_mend", "soul_anchor", "ui.enchant.syn.earth_mend"),
+        ("area_work", "quick_hand", "ui.enchant.syn.artisan_beat"),
+    ];
+    pairs
+        .into_iter()
+        .filter(|(a, b, _)| has(a) && has(b))
+        .map(|(_, _, key)| crate::i18n::tr(key))
+        .collect()
 }
 
 /// 一个物品的提示行：名字、标准名；护甲/食物再附属性；高级提示开着时再有类别、堆叠上限。
@@ -115,7 +160,7 @@ pub(crate) fn sourced_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     lines
 }
 
-/// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具和护甲追加当前与最大耐久。
+/// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具和护甲追加当前与最大耐久、工作模组及铭刻词条。
 pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
     let mut lines = item_lines(reg, stack.item);
     if let Some((cur, max)) = reg
@@ -133,6 +178,23 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
                 "ui.tips.module",
                 &[("name", &reg.get(id).name)],
             ));
+        }
+    }
+    if let Ok(Some(ench)) = reg.enchant_data(stack) {
+        for e in &ench.entries {
+            let name = enchant_display_name(&e.id);
+            let lv = roman_level(e.level);
+            let tag = if e.id.starts_with("curse_") {
+                format!("! {name}")
+            } else if lv.is_empty() {
+                name
+            } else {
+                format!("{name} {lv}")
+            };
+            lines.push(tag);
+        }
+        for syn in item_synergy_labels(&ench.entries) {
+            lines.push(crate::i18n::tr_args("ui.tips.synergy", &[("name", &syn)]));
         }
     }
     lines

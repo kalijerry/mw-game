@@ -101,6 +101,11 @@ pub(crate) fn air_campus(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "air", [88, 22])
 }
 
+/// 封装厂区：站在厂前路上，面前是四边出金色引脚的黑色塑封测试车间，东西北分别是贴片键合、引线框冲压和先进封装。
+pub(crate) fn package_campus(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "package", [-10, 1])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

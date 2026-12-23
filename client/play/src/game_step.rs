@@ -289,6 +289,7 @@ impl VoxelGame {
             placed,
             space_mining,
             bench: windows.bench,
+            enchant: windows.enchant,
             environment: self.environment_view(),
             actors: self.actor_instances(1.0),
             fx_events,

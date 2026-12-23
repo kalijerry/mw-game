@@ -149,6 +149,15 @@ impl AuthorityState {
         self.player_pose(id).map(|p| p.feet)
     }
 
+    /// 仅使用通过服务端校验且活跃租约上的相对速度。
+    pub(super) fn player_rel_vel(&self, id: PlayerId) -> [f32; 3] {
+        self.presence
+            .0
+            .get(&id)
+            .filter(|e| e.published && self.live(id, e))
+            .map_or([0.0; 3], |e| e.rel_vel)
+    }
+
     /// 仅使用通过服务端校验的完整位姿（含朝向 `yaw` / `pitch`）。
     pub(super) fn player_pose(&self, id: PlayerId) -> Option<PlayerPose> {
         let entry = self.presence.0.get(&id)?;

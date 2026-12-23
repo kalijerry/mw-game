@@ -8,6 +8,10 @@ use mw_world::{BlockId, BlockPos, World, WorldEvent};
 
 /// 传送带与机械臂在存档里的域名。
 const CONVEYOR: &str = "pipes_conveyor";
+/// 漏斗接走一件成品后，这么久（游戏毫秒）内都算产线在动。
+const PRODUCT_MS: u64 = 10_000;
+/// 判断产线在不在动时，只看玩家附近这么远（格）以内的机器。
+const LINE_RADIUS: i32 = 24;
 
 impl Industry {
     /// 处理世界事件，返回拆掉的格子上掉出来的货。
@@ -30,6 +34,12 @@ impl Industry {
         let now = self.now_ms();
         let last = self.feeders.last_product_ms();
         last.is_some_and(|at| now.saturating_sub(at) <= within_ms)
+    }
+
+    /// `center` 附近有机器在生产，成品也在自己往外走（管里、带上有货，或漏斗刚接走成品）。
+    pub fn line_running(&self, center: BlockPos) -> bool {
+        (self.product_flowing(PRODUCT_MS) || !self.pipe_cargo_marks().is_empty())
+            && self.shop.any_running_near(center, LINE_RADIUS)
     }
 
     /// 采石机下挖，返回要改成空气的格子。

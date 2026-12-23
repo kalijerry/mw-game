@@ -119,3 +119,40 @@ fn basket_opens_from_hand_persists_in_player_save_and_translates_online_ops() {
         ]
     );
 }
+
+#[test]
+fn basket_finish_error_rolls_back_player_inventory_without_losing_items() {
+    let g = game();
+    let mut vui = VoxelUi::new(&g).unwrap();
+    let (basket_stack, huge_seed) = {
+        let items = vui.ui.items();
+        let basket = ItemStack::new(items.id(BASKET).unwrap(), 1);
+        let seed = ItemStack::new(items.id("seed_wheat").unwrap(), 1);
+        // 超过 MAX_BASKET_BYTES（16 KiB），模拟 write_basket 失败。
+        let huge = items.with_entry(seed, "farm.traits", Some(vec![7u8; 20 * 1024]));
+        (basket, huge)
+    };
+    vui.ui.with_survival(|s| {
+        s.inv.inv.set(0, Some(basket_stack));
+        s.inv.cursor.0 = Some(huge_seed);
+    });
+    let pre = vui.ui.player().clone();
+    // 模拟 ui.run_with 已把光标里的超大种子移出到 adapter。
+    let adapter = crate::voxel_ui::basket::test_adapter_with_slot(
+        vui.ui.items(),
+        basket_stack,
+        0,
+        huge_seed,
+    );
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = None;
+    });
+    assert!(!crate::voxel_ui::basket::commit_basket_or_rollback(
+        &mut vui.ui,
+        adapter,
+        0,
+        basket_stack,
+        pre.clone(),
+    ));
+    assert_eq!(vui.ui.player(), &pre);
+}

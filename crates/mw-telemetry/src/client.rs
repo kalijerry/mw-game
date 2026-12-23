@@ -13,6 +13,7 @@ pub struct Endpoint {
     pub kind: Option<String>,
     pub pid: Option<u32>,
     pub control: bool,
+    pub profile: Option<String>,
 }
 
 /// 从指定目录或发现文件读取探针连接信息。
@@ -44,6 +45,7 @@ pub fn discover_at(dir_or_endpoint: &Path) -> Result<Endpoint, String> {
             .and_then(Value::as_u64)
             .and_then(|n| u32::try_from(n).ok()),
         control: v.get("control").and_then(Value::as_bool).unwrap_or(false),
+        profile: v.get("profile").and_then(Value::as_str).map(String::from),
     })
 }
 
@@ -59,6 +61,7 @@ pub fn discover() -> Result<Endpoint, String> {
             kind: None,
             pid: None,
             control: false,
+            profile: None,
         });
     }
     discover_at(&crate::probe::default_dir())

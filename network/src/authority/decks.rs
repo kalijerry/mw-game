@@ -19,6 +19,8 @@ mod helm;
 mod journal;
 mod loose;
 #[cfg(test)]
+mod loose_more_tests;
+#[cfg(test)]
 mod loose_tests;
 mod ring_edit;
 #[cfg(test)]
@@ -63,6 +65,10 @@ pub(super) struct Decks {
     rings: BTreeMap<SpaceKey, Ring>,
     /// 属于某座熔星炉的大环，值是控制器位置。
     owners: BTreeMap<SpaceKey, Owner>,
+    /// 显式标记为真空/轨道的独立大环（熔星炉环忽略）。
+    vacuum: BTreeSet<SpaceKey>,
+    /// 旧单机环记录的玩家状态与脱困提示。
+    pub(in crate::authority) legacy: store::Legacy,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
     /// 上次核对时工厂结构的变化次数。

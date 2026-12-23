@@ -33,7 +33,7 @@ fn layout(title: &str) -> MachineSpec {
     }
 }
 
-struct BasketAdapter {
+pub(super) struct BasketAdapter {
     allowed: Vec<bool>,
     spec: MachineSpec,
     slots: Inventory,
@@ -168,11 +168,7 @@ impl VoxelUi {
             let _ = ui.take_slot_ops();
             return Some(full);
         }
-        if let Ok(updated) = adapter.finish(ui.items(), basket_stack) {
-            if updated != basket_stack {
-                ui.with_survival(|s| s.inv.inv.set(slot, Some(updated)));
-            }
-        }
+        commit_basket_or_rollback(ui, adapter, slot, basket_stack, pre);
         if self.local.online && had_cursor && !ui.machine_open() {
             // 联机按 Esc 关窗时界面本地已把光标物品放回背包，同步发 GridClear 让服务端也收回。
             self.local.refill.push(Action::Inv(InvOp {
@@ -197,6 +193,9 @@ impl VoxelUi {
             let touches_hand = op.region == Region::Player
                 && match op.kind {
                     KIND_CLICK | KIND_PLACE | KIND_QUICK => usize::from(op.slot) == hand,
+                    mw_ui::slot_ops::KIND_SWAP => {
+                        usize::from(op.slot) == hand || usize::from(op.slot2) == hand
+                    }
                     mw_ui::slot_ops::KIND_DRAG => {
                         (usize::from(op.slot)..=usize::from(op.slot2)).contains(&hand)
                     }
@@ -240,4 +239,44 @@ impl VoxelUi {
         }
         out
     }
+}
+
+/// 写回手提篮内容；编码失败（如超字节/字段上限）时回滚玩家背包并丢弃待发操作，防止吞物。
+pub(super) fn commit_basket_or_rollback(
+    ui: &mut crate::gameui::GameUi,
+    adapter: BasketAdapter,
+    slot: usize,
+    basket_stack: ItemStack,
+    pre: mw_items::PlayerInv,
+) -> bool {
+    match adapter.finish(ui.items(), basket_stack) {
+        Ok(updated) => {
+            if updated != basket_stack {
+                ui.with_survival(|s| s.inv.inv.set(slot, Some(updated)));
+            }
+            true
+        }
+        Err(e) => {
+            ui.with_survival(|s| *s.inv = pre);
+            let _ = ui.take_slot_ops();
+            crate::diag::log(
+                mw_telemetry::Level::Warn,
+                "voxel_ui",
+                &format!("手提篮写回失败，已回滚：{e}"),
+            );
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+pub(super) fn test_adapter_with_slot(
+    items: &mw_items::ItemRegistry,
+    basket_stack: ItemStack,
+    slot: usize,
+    item: ItemStack,
+) -> BasketAdapter {
+    let mut adapter = BasketAdapter::new(items, basket_stack, "test").unwrap();
+    adapter.slots.set(slot, Some(item));
+    adapter
 }

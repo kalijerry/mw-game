@@ -22,6 +22,7 @@ pub mod repair;
 pub mod seam;
 pub mod shell;
 pub mod solver;
+mod solver_passes;
 pub mod state;
 mod state_ops;
 pub mod topology;

@@ -141,6 +141,9 @@ impl Worker {
                 self.srv_outbox.advance_past(spawn.server_commands);
                 self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
                 self.sim_cap.store(spawn.sim_distance, Ordering::Relaxed);
+                for (slot, v) in self.spawn_vel.iter().zip(spawn.vel) {
+                    slot.store(v.to_bits(), Ordering::Relaxed);
+                }
                 self.source.set_open_view(spawn.view);
                 self.source.set_land(spawn.land);
                 self.install_spawn(spawn.feet);

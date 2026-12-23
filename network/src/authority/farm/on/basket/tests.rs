@@ -69,4 +69,41 @@ fn authority_basket_plan_stores_retrieves_persists_and_blocks_nesting() {
     assert_eq!(decoded[0].as_ref().unwrap().item, "seed_wheat");
     assert_eq!(decoded[0].as_ref().unwrap().count, 10);
     assert_eq!(reloaded.inv.get(1), None);
+
+    // 验证 inv_slot == hand 与非准入物校验（走同一组核心守卫）。
+    assert!(plan_on(&players, me, "put", "0 0").is_err());
+    assert!(plan_on(&players, me, "put", "0 3").is_err());
+    assert!(plan_on(&players, me, "put", "0 4").is_err());
+}
+
+fn plan_on(
+    players: &Players,
+    player: PlayerId,
+    verb: &str,
+    arg: &str,
+) -> Result<mw_mod_player::PlayerStage> {
+    let (hand, bop) = parse_basket_op(verb, arg).map_err(|e| anyhow!(e))?;
+    let core = players.core(player).ok_or_else(|| anyhow!("missing"))?;
+    let reg = players.registry();
+    let inv = &core.active().inv;
+    ensure!(hand < inv.len(), "手提篮格号越界");
+    let basket = inv.get(hand).ok_or_else(|| anyhow!("格子里没有手提篮"))?;
+    let mut slots =
+        decode_basket(reg.entry(basket, BASKET_KEY).as_deref()).map_err(|e| anyhow!(e))?;
+    match bop {
+        BasketOp::Put(inv_slot) => {
+            ensure!(inv_slot < inv.len() && inv_slot != hand, "背包格号无效");
+            let src = inv.get(inv_slot).ok_or_else(|| anyhow!("empty"))?;
+            let entry = to_slot(reg, src);
+            let moved = basket_put(
+                &mut slots,
+                &entry,
+                is_food(reg, &entry.item),
+                max_of(reg, &entry.item),
+            );
+            ensure!(moved > 0, "物品不能放入手提篮或已满");
+            players.plan_all(player, Vec::new())
+        }
+        _ => anyhow::bail!("unexpected op"),
+    }
 }

@@ -48,5 +48,9 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &nuclear_aux::COOLING_TOWER,
     &nuclear_aux::PUMP_HOUSE,
     &nuclear_aux::SWITCHYARD,
+    &drawing::PACK_FRAME,
+    &drawing::PACK_BOND,
+    &drawing::PACK_MOLD,
+    &drawing::PACK_STACK,
     &drawing::CHIP_FAB,
 ];

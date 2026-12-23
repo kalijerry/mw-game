@@ -194,6 +194,23 @@ impl VoxelUi {
         }
     }
 
+    /// 排队一条原子连锁合成动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
+    pub(crate) fn queue_chain_craft(
+        &mut self,
+        game: &VoxelGame,
+        spec: mw_items::craft_plan::ChainCraftSpec,
+    ) {
+        let containers = game.nearby_fill_containers(self.container_pos());
+        let Some(action) = mw_net_glue::chain_action(spec, containers) else {
+            return;
+        };
+        if self.local.online {
+            self.local.refill.push(action);
+        } else {
+            self.local.staged.push(action);
+        }
+    }
+
     /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。
     pub(super) fn submit_staged(&mut self, game: &mut VoxelGame) {
         if !self.local.online {

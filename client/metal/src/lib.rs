@@ -5,6 +5,7 @@
 //! 独占全部原生 Metal 显存资源、`MTLBinaryArchive` 管线缓存与单命令缓冲 MetalFX 管线。
 #![warn(missing_docs)]
 
+pub mod armor_overlay;
 #[cfg(target_os = "macos")]
 mod backend;
 #[cfg(target_os = "macos")]
@@ -148,6 +149,15 @@ impl Renderer {
     /// 移除指定坐标的体素区块网格并释放其原生 `MTLBuffer`。
     pub fn remove_chunk(&mut self, key: [i32; 3]) -> bool {
         self.inner.remove_chunk(key)
+    }
+
+    /// 设置当前帧待绘制的载具装甲受损叠加层；传 `None` 或空列表时清空并跳过绘制。
+    pub fn set_armor_overlay(
+        &mut self,
+        list: Option<&mw_scene::scene::armor_overlay::ArmorOverlayList>,
+        origin_blocks: [i64; 2],
+    ) {
+        self.inner.set_armor_overlay(list, origin_blocks);
     }
 
     /// 在单条 `MTLCommandBuffer` 内完成场景、体素、MetalFX 与 `egui` 界面绘制；
