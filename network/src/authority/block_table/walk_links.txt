@@ -593,7 +593,6 @@ link	base:crafting_crate	c00003ff
 link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
-link	base:crop_stick_double	c00003ff
 link	base:crop_synth_t4	c00003ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
@@ -692,13 +691,8 @@ link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
 link	base:dock_in	3ff
-link	base:dock_in:east	3ff
-link	base:dock_in:south	3ff
-link	base:dock_in:west	3ff
+link	base:dock_office_t4	3ff
 link	base:dock_out	3ff
-link	base:dock_out:east	3ff
-link	base:dock_out:south	3ff
-link	base:dock_out:west	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
@@ -1267,6 +1261,7 @@ link	base:pump_unit_large_t6	c00003ff
 link	base:pump_unit_t2	c00003ff
 link	base:pumped_station_controller_t2	c00003ff
 link	base:quarry	3ff
+link	base:quay_crane_t4	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff

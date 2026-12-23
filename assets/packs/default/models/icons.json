@@ -2179,6 +2179,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:crop_stick",
+      "texture": "item/crop_stick"
+    },
+    {
       "key": "base:crop_sunseed",
       "texture": "item/parcel"
     },

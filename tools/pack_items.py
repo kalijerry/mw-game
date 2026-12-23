@@ -1,6 +1,7 @@
 """16x16 icons indexed by item keys from content packs. Block items are small
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
+from pack_farm_blocks import crop_stick_icon
 from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_fishing import fishing_icons
@@ -272,7 +273,7 @@ def item_icons(tiles):
         "torch": t["torch"],
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
-        "stick": stick(), "coal": lump("coal", ((6, 6), (9, 8))),
+        "stick": stick(), "crop_stick": crop_stick_icon(), "coal": lump("coal", ((6, 6), (9, 8))),
         "copper_ore": ore_lump("copper"), "iron_ore": ore_lump("iron"),
         "copper_ingot": ingot("copper"), "iron_ingot": ingot("iron"),
         "charcoal": charcoal(), "copper_dust": dust("copper"), "iron_dust": dust("iron"),
@@ -284,8 +285,7 @@ def item_icons(tiles):
         "bronze_pick": pick("bronze"), "bronze_axe": axe("bronze"), "bronze_shovel": shovel("bronze"),
         "casting_bed": iso_cube(t["casting_sand"], t["planks"]), "bronze_bell": bell_icon(), "wooden_door": wooden_door(),
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
-        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"),
-        "iron_shovel": shovel("iron"),
+        "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"), "iron_shovel": shovel("iron"),
         "shears": shears(), "compost": compost(), "village_invite": invite_icon(),
         "bed": bed_icon(),
         "boat": boat(),
