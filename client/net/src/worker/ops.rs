@@ -43,7 +43,7 @@ impl Worker {
         })
     }
 
-    pub(super) fn install_spawn(&mut self, feet: [f32; 3]) {
+    pub(super) fn install_spawn(&mut self, feet: [f64; 3]) {
         self.cooldowns.clear();
         self.reset_scenes();
         self.collision.clear();

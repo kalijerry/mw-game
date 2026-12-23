@@ -11,6 +11,8 @@ use mw_save::StateStore;
 use mw_session::PlayerId;
 use mw_wire::MotionMode;
 use std::collections::BTreeMap;
+use std::num::ParseFloatError;
+use std::str::FromStr;
 
 /// 服务端玩家运动状态域键。
 pub(in crate::authority) const PRESENCE_MOTION_DOMAIN: &str = "presence_motion";
@@ -24,7 +26,7 @@ pub(in crate::authority) struct SavedPresence {
     pub(in crate::authority) dim: String,
     pub(in crate::authority) time_ms: u64,
     pub(in crate::authority) seq_version: u64,
-    pub(in crate::authority) feet: [f32; 3],
+    pub(in crate::authority) feet: [f64; 3],
     pub(in crate::authority) yaw: f32,
     pub(in crate::authority) pitch: f32,
     pub(in crate::authority) aboard: Option<Aboard>,
@@ -178,7 +180,7 @@ pub(super) fn resolve_restore(
         if !aboard::held_check(st, &deck, &wrapped) {
             return None;
         }
-        let world_feet = deck.placed.point_out(local).map(|v| v as f32);
+        let world_feet = deck.placed.point_out(local);
         let (mode, vel) =
             if saved.mode == MotionMode::Seated && st.decks.seat_taken_by_other(a.space, id) {
                 (MotionMode::Passive, [0.0; 3])
@@ -209,11 +211,11 @@ pub(super) fn resolve_restore(
     Some((pose, saved.rel_vel, saved.mode, saved.seq_version))
 }
 
-fn parse_vec3(raw: &str) -> Result<[f32; 3]> {
+fn parse_vec3<F: FromStr<Err = ParseFloatError> + Into<f64> + Copy>(raw: &str) -> Result<[F; 3]> {
     let mut it = raw.split(',');
-    let mut next = || -> Result<f32> {
-        let v: f32 = it.next().ok_or_else(|| anyhow!("short vec3"))?.parse()?;
-        ensure!(v.is_finite(), "non-finite vec3");
+    let mut next = || -> Result<F> {
+        let v: F = it.next().ok_or_else(|| anyhow!("short vec3"))?.parse()?;
+        ensure!(v.into().is_finite(), "non-finite vec3");
         Ok(v)
     };
     let out = [next()?, next()?, next()?];

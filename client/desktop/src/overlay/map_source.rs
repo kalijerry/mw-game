@@ -5,7 +5,7 @@ use crate::block_colors::{self, BlockColors};
 use mw_map::{Column, MapCache, MapSource, Sweep};
 use mw_map_world::{mark_event, mark_height, BlockSource, WorldColumns};
 use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord};
 use std::cell::RefCell;
 use std::sync::Arc;
 
@@ -42,13 +42,13 @@ impl BlockSource for Blocks<'_> {
 /// 读列时顺手记下：人在的那层已经加载、往下却找不到地面的列。那是飞得太高，地面在加载范围之外。
 struct Seen<'a> {
     src: &'a Blocks<'a>,
-    gaps: RefCell<Vec<(i32, i32)>>,
+    gaps: RefCell<Vec<(Coord, Coord)>>,
 }
 
 impl MapSource for Seen<'_> {
-    fn column(&self, x: i32, z: i32, near_y: i32) -> Option<Column> {
+    fn column(&self, x: Coord, z: Coord, near_y: i32) -> Option<Column> {
         let found = WorldColumns(self.src).column(x, z, near_y);
-        if found.is_none() && self.src.block(BlockPos::new(x, near_y, z)).is_some() {
+        if found.is_none() && self.src.block(BlockPos::new(x, coord(near_y), z)).is_some() {
             self.gaps.borrow_mut().push((x, z));
         }
         found
@@ -78,8 +78,8 @@ impl Default for MapFeed {
 impl MapFeed {
     /// 标记这一帧可能变了的列并重读一批，返回内容有变的列。
     /// 中间漏过帧（地图关着、刚换维度）时整个方形重读。
-    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> Vec<(i32, i32)> {
-        let at = game.player().body.pos.floor().as_ivec3();
+    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> Vec<(Coord, Coord)> {
+        let at = mw_player::cell_at(game.player().body.pos);
         let src = Blocks::new(game);
         if let Some(water) = src.1.get("base:water") {
             cache.set_water_color(water);
@@ -93,7 +93,7 @@ impl MapFeed {
         let (frame, events) = game.frame_events();
         let seen = self.seen.replace(frame);
         let old_y = self.sweep.near_y();
-        self.sweep.aim((at.x, at.z), at.y);
+        self.sweep.aim((at.x, at.z), at.y as i32);
         let followed = seen == Some(frame) || seen.is_some_and(|s| s + 1 == frame);
         if followed && !recolored {
             mark_height(&mut self.sweep, &src, old_y);
@@ -124,6 +124,7 @@ impl MapFeed {
 mod tests {
     use super::super::tests::rig;
     use super::*;
+    use mw_world::coord;
 
     /// 真实游戏里：站着不动后一列都不排，改一格只重读那一列，漏了帧就整体重读。
     #[test]
@@ -144,16 +145,16 @@ mod tests {
         }
         assert!(quiet > 120, "静止的世界应当停止重读");
 
-        let at = game.player().body.pos.floor().as_ivec3();
+        let at = mw_player::cell_at(game.player().body.pos);
         let (x, z) = (at.x + 3, at.z);
-        let near = |game: &VoxelGame| WorldColumns(&Blocks::new(game)).column(x, z, at.y);
+        let near = |game: &VoxelGame| WorldColumns(&Blocks::new(game)).column(x, z, at.y as i32);
         let old = near(&game).unwrap();
         let stone = game.registry().lookup("base:stone").unwrap();
-        let above = BlockPos::new(x, old.height + i32::from(old.water) + 5, z);
+        let above = BlockPos::new(x, coord(old.height + i32::from(old.water) + 5), z);
         game.set_block(above, stone).unwrap();
         game.frame(&Default::default(), 1. / 60.);
         assert_eq!(feed.step(&game, &mut cache), [(x, z)]);
-        assert_eq!(cache.get(x, z).unwrap().height, above.y);
+        assert_eq!(cache.get(x, z).unwrap().height, above.y as i32);
 
         // 地图关着的几帧里有改动，再打开时也要跟上。
         game.set_block(above, mw_world::AIR).unwrap();

@@ -9,6 +9,7 @@ pub(super) const PACK_SHOP: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [34, 7, 9],
     shell,
+    rooms: None,
     fixtures: &[
         ([5, 1, 4], "frame_stamper_t5:south"),
         ([8, 1, 4], "plant_control:south"),
@@ -28,22 +29,23 @@ pub(super) const PACK_SHOP: HallPrint = HallPrint {
         ([34, 1, 6], "port_item_out"),
         ([34, 1, 2], "port_energy_t5"),
         ([34, 1, 4], "port_energy_t5"),
-        ([20, 1, 9], "cleanroom_door"),
-        ([20, 2, 9], "cleanroom_door"),
+        ([20, 1, 9], "air_shower"),
+        ([20, 2, 9], "air_shower"),
     ],
 };
 
-/// 南墙一整条玻璃，屋顶一条采光带，设备上方一排过滤单元。
+/// 南墙一整条玻璃，屋顶一条灯带配一条天窗，设备上方一排过滤单元。
 fn shell([x, y, z]: PrintCell) -> &'static str {
     let pillar = x % 8 == 0 || x == 34;
     match (y, z) {
-        (0, _) => "cleanroom_panel",
+        (0, _) => "plant_esd_floor",
         (7, 2 | 4) if x % 4 == 2 => "plant_filter_t3",
-        (7, 6 | 7) if !pillar => "plant_glass",
+        (7, 6) if !pillar => "cleanroom_ceiling",
+        (7, 7) if !pillar => "plant_glass",
         (7, _) => "plant_roof",
         (_, 0 | 9) if pillar => "plant_column",
         (3..=5, 9) => "plant_glass",
         (4..=5, 0) => "plant_window_band",
-        _ => "plant_wall",
+        _ => "cleanroom_wall",
     }
 }

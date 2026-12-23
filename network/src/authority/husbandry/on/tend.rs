@@ -144,7 +144,7 @@ pub(in crate::authority) fn run(
         .cloned()
         .context("animal not found")?;
     ensure!(hunt_yield(&species).is_some(), "not a livestock animal");
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let dist = (0..3)
         .map(|k| ((pos_mm[k] as f64) / 1_000.0 - core.pose.pos[k]).powi(2))

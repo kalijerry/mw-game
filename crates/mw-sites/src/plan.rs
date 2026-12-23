@@ -14,6 +14,10 @@ pub const SITE_VERSION: u32 = 1;
 pub const DEFAULT_PAD: i64 = 4;
 /// 远景高塔与活态村庄的最小中心间距（格）。
 pub const TOWER_VILLAGE_MIN_DIST: i64 = 64;
+/// 立体地牢入口与活态村庄的最小中心间距（格）。
+pub const DUNGEON_VILLAGE_MIN_DIST: i64 = 80;
+/// 高危深层地牢（火山/冰裂）允许生成的最小距原点水平半径（格）。
+pub const DUNGEON_HAZARD_MIN_RADIUS: i64 = 240;
 
 /// 宏规划层级，数值越小优先级越高（严格无环：`0 → 1A → 1B → 2 → 3`）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

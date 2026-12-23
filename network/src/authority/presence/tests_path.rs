@@ -62,7 +62,7 @@ impl Rig {
     }
 
     /// 每步隔 20 毫秒，最后一步刚走到。
-    fn steps(&mut self, feet: &[[f32; 3]]) -> Vec<PathStep> {
+    fn steps(&mut self, feet: &[[f64; 3]]) -> Vec<PathStep> {
         let left = feet.len() as u32;
         let steps = feet.iter().zip(1..).map(|(&feet, i)| PathStep {
             sequence: self.sequence + u64::from(i),
@@ -91,7 +91,7 @@ impl Rig {
 }
 
 /// 从 (1.5, 1, 1.5) 跳上 (3, 1, 1) 的方块再从另一侧下来。
-fn over_the_block() -> Vec<[f32; 3]> {
+fn over_the_block() -> Vec<[f64; 3]> {
     let ground = |x| [x, 1., 1.5];
     let mut way = vec![ground(1.8), ground(2.1), ground(2.4), ground(2.6)];
     way.extend([1.3, 1.6, 1.9, 2.1].map(|y| [2.65, y, 1.5]));
@@ -123,7 +123,9 @@ fn a_wall_stops_the_walk_at_the_last_good_step_and_old_paths_are_ignored() -> Re
         .collect();
     let mut rig = rig(&wall)?;
     rig.wait(1000);
-    let through: Vec<_> = (1..=20).map(|i| [1.5 + 0.2 * i as f32, 1., 1.5]).collect();
+    let through: Vec<_> = (1..=20)
+        .map(|i| [1.5 + 0.2 * f64::from(i), 1., 1.5])
+        .collect();
     let steps = rig.steps(&through);
     let seen = rig.send(steps.clone(), false);
     assert_eq!(seen.turn, 1);
@@ -162,7 +164,9 @@ fn claiming_older_steps_buys_no_extra_distance() -> Result<()> {
     let mut rig = rig(&[])?;
     rig.wait(400);
     // 服务端只过了 0.4 秒，却说自己走了十秒、十二格。
-    let far: Vec<_> = (1..=60).map(|i| [1.5 + 0.2 * i as f32, 1., 1.5]).collect();
+    let far: Vec<_> = (1..=60)
+        .map(|i| [1.5 + 0.2 * f64::from(i), 1., 1.5])
+        .collect();
     let mut steps = rig.steps(&far);
     for (i, step) in steps.iter_mut().enumerate() {
         step.age_ms = 10_000 - i as u32;
@@ -171,7 +175,9 @@ fn claiming_older_steps_buys_no_extra_distance() -> Result<()> {
     // 攒下的额度至多 0.35 秒，加上这 0.4 秒，按每秒 22 格算也到不了。
     let went = seen.pose.feet[0] - 1.5;
     assert!(seen.turn == 1 && went <= 22. * 0.75, "{went}");
-    let more: Vec<_> = (1..=60).map(|i| [2., 1. + 0.2 * i as f32, 1.5]).collect();
+    let more: Vec<_> = (1..=60)
+        .map(|i| [2., 1. + 0.2 * f64::from(i), 1.5])
+        .collect();
     rig.turn = 1;
     let steps = rig.steps(&more);
     assert_eq!(rig.send(steps, false).turn, 2, "没过时间就没有新额度");
@@ -236,9 +242,9 @@ fn a_mount_keeps_up_when_the_line_stalls_and_the_boarding_order_comes_late() -> 
         r.st.wildlife
             .spawn_vehicle(MOUNT_KIND, [2_500, 1_000, 1_500], 0);
     let ship = ship.expect("生成坐骑");
-    let ride = |from: u8, to: u8| -> Vec<[f32; 3]> {
-        let x = (from..=to).map(|i| 2.5 + f32::from(i) * 0.15);
-        x.map(|x| [x, 1. + MOUNT_SEAT_UP, 1.5]).collect()
+    let ride = |from: u8, to: u8| -> Vec<[f64; 3]> {
+        let x = (from..=to).map(|i| 2.5 + f64::from(i) * 0.15);
+        x.map(|x| [x, 1. + f64::from(MOUNT_SEAT_UP), 1.5]).collect()
     };
     let at = |r: &Rig| r.st.wildlife.vehicle(ship).map(|(_, p)| p.pos_mm[0]);
     // 人已经骑出去三格，“上去”才到。

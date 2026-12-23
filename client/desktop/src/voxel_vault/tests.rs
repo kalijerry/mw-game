@@ -3,7 +3,7 @@ use mw_play::disk_for;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::Screen;
-use mw_world::BlockRegistry;
+use mw_world::{BlockRegistry, Coord};
 
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -28,7 +28,7 @@ fn count(vui: &mut VoxelUi, key: u32) -> u32 {
 fn terminal_page_takes_to_the_bag_and_stores_the_held_stack_back() {
     let mut g = game();
     let f = g.player().body.pos;
-    let base = BlockPos::new(f.x as i32 + 3, f.y as i32 + 6, f.z as i32);
+    let base = BlockPos::new(f.x as Coord + 3, f.y as Coord + 6, f.z as Coord);
     for (dx, name) in [
         (0, "base:vault_rack"),
         (1, "base:vault_line_light"),

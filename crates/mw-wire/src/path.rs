@@ -1,6 +1,7 @@
 //! 玩家走过的一段路。服务端逐步核对，回复里说明确认到哪一步。
 //!
 //! 每帧带上全部还没确认的步子，所以丢一帧或晚到一帧都不缺内容，服务端按步子编号去重。
+use crate::presence::Place;
 use crate::{
     codec::{put, Input},
     open, try_seal, Kind, MoveMeta, PlayerPose, WireError,
@@ -61,11 +62,12 @@ impl PlayerPath {
         out.push(u8::from(self.unsettled));
         put(&mut out, self.steps.len() as u64);
         let mut previous = 0;
+        let mut at = Place::default();
         for step in &self.steps {
             put(&mut out, step.sequence - previous);
             previous = step.sequence;
             put(&mut out, u64::from(step.age_ms));
-            step.pose.write(&mut out)?;
+            at = step.pose.write(at, &mut out)?;
         }
         Ok(out)
     }
@@ -96,12 +98,16 @@ impl PlayerPath {
         }
         let mut steps = Vec::with_capacity(count);
         let mut previous = 0u64;
+        let mut at = Place::default();
         for _ in 0..count {
             previous = previous.checked_add(input.num()?).ok_or(BadRun)?;
+            let age_ms = input.small()?;
+            let (pose, place) = PlayerPose::read(at, input)?;
+            at = place;
             steps.push(PathStep {
                 sequence: previous,
-                age_ms: input.small()?,
-                pose: PlayerPose::read(input)?,
+                age_ms,
+                pose,
             });
         }
         let path = Self {

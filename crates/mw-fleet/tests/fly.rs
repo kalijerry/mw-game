@@ -1,8 +1,9 @@
 //! 飞机：只按前进和抬头就能起飞，能转弯，也能完整落地。
 mod common;
 use common::{Yard, FLOOR};
-use mw_fleet::{Controls, Heading, Kit, SpaceKey};
+use mw_fleet::{Catalog, Controls, Heading, Kit, SpaceKey};
 use mw_motion::Pose;
+use mw_physics::{BlockPhysicsDef, MaterialFamily, PhysicsRegistryBuilder};
 use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, AIR};
 
 fn deploy(y: &mut Yard, z: i32) -> SpaceKey {
@@ -19,8 +20,33 @@ fn deploy(y: &mut Yard, z: i32) -> SpaceKey {
 /// 一条朝北的长跑道，上面留出足够高的空中。
 fn runway() -> Yard {
     let mut y = Yard::new();
+    // TODO(S09 #3214): remove legacy plane sheet-metal override after S09 rebalances mw-vehicle-plan/src/air.rs.
+    let mut builder = PhysicsRegistryBuilder::with_defaults();
+    builder.with_pack_deps("fly_test", ["base".to_owned()]);
+    builder
+        .register_block_physics(
+            "base:copper_block",
+            BlockPhysicsDef::for_family(MaterialFamily::HeavyMetal).with_volume_fraction(0.20),
+            "fly_test",
+        )
+        .unwrap();
+    builder
+        .register_block_physics(
+            "base:glass",
+            BlockPhysicsDef::for_family(MaterialFamily::Glass).with_volume_fraction(0.20),
+            "fly_test",
+        )
+        .unwrap();
+    let phys = builder.freeze().unwrap();
+    let ground = [y.id("base:grass"), y.id("base:stone")];
+    y.catalog = Catalog::read_with_physics(
+        &y.registry,
+        y.registry.len(),
+        |b| ground.contains(&b),
+        Some(&phys),
+    );
     let grass = y.id("base:grass");
-    for x in -8..8 {
+    for x in -14..14 {
         for z in -60..10 {
             for h in -1..12 {
                 let at = ChunkPos::new(x, h, z);

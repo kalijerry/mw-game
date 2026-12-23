@@ -13,7 +13,7 @@ use mw_network::identity::Identity;
 use mw_network::Server;
 use mw_play::{Mode as PlayMode, PackConfig, RemoteCmd, Survival, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, LocalPos, Registry};
 
 mod aim;
 use std::collections::BTreeSet;
@@ -173,7 +173,7 @@ impl Rig {
         }
         let player = self.game.player();
         self.session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.as_vec3().to_array(),
+            feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: None,
@@ -201,7 +201,7 @@ impl Rig {
         }
     }
 
-    pub fn block(&self, at: [i32; 3]) -> String {
+    pub fn block(&self, at: [Coord; 3]) -> String {
         self.game
             .block(BlockPos::new(at[0], at[1], at[2]))
             .and_then(|id| self.game.registry().def(id))

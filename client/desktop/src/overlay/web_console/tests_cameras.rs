@@ -5,7 +5,7 @@ use super::*;
 use mw_console_gateway::CameraProvider;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
 #[test]
 fn a_placed_camera_is_listed_and_reported_when_removed() {
@@ -22,9 +22,9 @@ fn a_placed_camera_is_listed_and_reported_when_removed() {
     }
     let p = game.player().body.pos;
     let at = BlockPos::new(
-        p.x.floor() as i32 + 2,
-        p.y.floor() as i32,
-        p.z.floor() as i32,
+        p.x.floor() as Coord + 2,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
     );
     let camera = game.registry().lookup("base:camera_probe").unwrap();
     place(&mut game, at, camera);

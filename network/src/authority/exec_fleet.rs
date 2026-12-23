@@ -51,7 +51,7 @@ fn apply(
     let player = who.0;
     st.ensure_player(player, ticket, now)?;
     let pose = st.player_pose(player).context("刚进场，再点一次")?;
-    let feet = pose.feet;
+    let feet = pose.feet.map(|v| v as f32);
     let eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
     let eye = [feet[0], feet[1] + eye_h, feet[2]];
     let key = SpaceKey(id);

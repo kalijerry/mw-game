@@ -53,7 +53,7 @@ impl Play {
         let view = tr(view);
         hud.extra
             .push(tr_args("desk.flow.view_line", &[("view", &view)]));
-        let head = self.game.player().camera().eye.floor().as_ivec3();
+        let head = mw_player::cell_at(self.game.player().camera().eye);
         if let Some(l) = self.game.light_at(head) {
             let (sky, block) = (l.sky.to_string(), l.block.to_string());
             hud.extra.push(tr_args(

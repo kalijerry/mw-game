@@ -2,8 +2,8 @@
 //!
 //! 按世界坐标取模存放，相机移动时没变的列不用重算；每帧只刷新几行。
 
-use mw_world::Coord;
 pub use mw_world::Precipitation;
+use mw_world::{coord, Coord};
 
 /// 一边的列数，2 的幂。
 pub const SIDE: i32 = 32;
@@ -34,8 +34,9 @@ impl Default for RainCover {
     }
 }
 
-fn slot(x: i32, z: i32) -> usize {
-    (z.rem_euclid(SIDE) * SIDE + x.rem_euclid(SIDE)) as usize
+fn slot(x: Coord, z: Coord) -> usize {
+    let side = coord(SIDE);
+    (z.rem_euclid(side) * side + x.rem_euclid(side)) as usize
 }
 
 impl RainCover {
@@ -45,19 +46,20 @@ impl RainCover {
     /// `kind` 回答这一列所在地区下什么；什么都不下的列按淋不到处理。
     pub fn refresh(
         &mut self,
-        eye: [f32; 3],
+        eye: [f64; 3],
         rows: i32,
-        open: impl Fn([i32; 3]) -> Option<bool>,
-        sink: impl Fn([i32; 3]) -> f32,
-        kind: impl Fn(i32, i32) -> Precipitation,
+        open: impl Fn([Coord; 3]) -> Option<bool>,
+        sink: impl Fn([Coord; 3]) -> f32,
+        kind: impl Fn(Coord, Coord) -> Precipitation,
     ) {
-        let [ex, ey, ez] = eye.map(|v| v.floor() as i32);
+        let [ex, ey, ez] = eye.map(|v| v.floor() as Coord);
         let rows = if self.fresh { rows.min(SIDE) } else { SIDE };
         self.fresh = true;
+        let (side, half) = (coord(SIDE), coord(SIDE / 2));
         for _ in 0..rows {
-            let z = ez - SIDE / 2 + (self.next - ez + SIDE / 2).rem_euclid(SIDE);
+            let z = ez - half + (coord(self.next) - ez + half).rem_euclid(side);
             self.next = (self.next + 1) % SIDE;
-            for x in ex - SIDE / 2..ex + SIDE / 2 {
+            for x in ex - half..ex + half {
                 let here = kind(x, z);
                 let low = if here == Precipitation::None {
                     SHELTERED
@@ -67,11 +69,11 @@ impl RainCover {
                 let below = if low == SHELTERED {
                     0.
                 } else {
-                    sink([x, low as i32, z])
+                    sink([x, low as Coord, z])
                 };
                 self.heights[slot(x, z)] = low - below;
-                let bit = 1 << x.rem_euclid(SIDE);
-                let row = &mut self.snow[z.rem_euclid(SIDE) as usize];
+                let bit = 1 << x.rem_euclid(side);
+                let row = &mut self.snow[z.rem_euclid(side) as usize];
                 if low != SHELTERED && here.at_height(low as Coord) == Precipitation::Snow {
                     *row |= bit;
                 } else {
@@ -89,7 +91,7 @@ impl RainCover {
     }
 
     /// 世界里一列的高度；离相机超过半边时是别的列的值。
-    pub fn height(&self, x: i32, z: i32) -> f32 {
+    pub fn height(&self, x: Coord, z: Coord) -> f32 {
         self.heights[slot(x, z)]
     }
 
@@ -105,8 +107,8 @@ impl RainCover {
 }
 
 /// 当作从上往下只会由露天变成不露天，用二分找分界。水底下有空房间时可能找错，雨会落进去。
-fn lowest(eye: i32, open: impl Fn(i32) -> bool) -> f32 {
-    let (mut shut, mut clear) = (eye - REACH, eye + REACH);
+fn lowest(eye: Coord, open: impl Fn(Coord) -> bool) -> f32 {
+    let (mut shut, mut clear) = (eye - coord(REACH), eye + coord(REACH));
     if !open(clear) {
         return SHELTERED;
     }
@@ -129,15 +131,15 @@ mod tests {
     use super::*;
 
     /// 地面顶在 10；x 在 0..4 的地方 y=14 有屋顶。
-    fn hut([x, y, _]: [i32; 3]) -> Option<bool> {
+    fn hut([x, y, _]: [Coord; 3]) -> Option<bool> {
         Some(y >= if (0..4).contains(&x) { 15 } else { 10 })
     }
 
-    fn flat(_: [i32; 3]) -> f32 {
+    fn flat(_: [Coord; 3]) -> f32 {
         0.
     }
 
-    fn rainy(_: i32, _: i32) -> Precipitation {
+    fn rainy(_: Coord, _: Coord) -> Precipitation {
         Precipitation::Rain
     }
 
@@ -152,7 +154,7 @@ mod tests {
         c.refresh([0., 11., 0.], 1, hut, flat, kind);
         assert_eq!(c.height(0, 3), SHELTERED);
         assert_eq!(c.snow()[3] & 0b111, 0b010);
-        let high = |[_, y, _]: [i32; 3]| Some(y >= 120);
+        let high = |[_, y, _]: [Coord; 3]| Some(y >= 120);
         c.clear();
         c.refresh([0., 118., 0.], 1, high, flat, rainy);
         assert_eq!(c.snow()[3], u32::MAX);
@@ -161,7 +163,7 @@ mod tests {
     #[test]
     fn rain_lands_on_the_surface_of_a_pond() {
         let mut c = RainCover::default();
-        let sink = |[x, y, _]: [i32; 3]| if x < 0 && y == 10 { 0.225 } else { 0. };
+        let sink = |[x, y, _]: [Coord; 3]| if x < 0 && y == 10 { 0.225 } else { 0. };
         c.refresh([0., 11.6, 0.], 1, hut, sink, rainy);
         assert_eq!(c.height(-3, 2), 9.775);
         assert_eq!(c.height(2, 2), 15.);
@@ -196,7 +198,7 @@ mod tests {
         let mut c = RainCover::default();
         c.refresh([0., 11., 0.], 1, hut, flat, rainy);
         for _ in 0..SIDE / 4 {
-            let open = |[x, y, z]: [i32; 3]| Some(y >= (x + z).rem_euclid(7));
+            let open = |[x, y, z]: [Coord; 3]| Some(y >= (x + z).rem_euclid(7));
             c.refresh([40., 11., -70.], 4, open, flat, rainy);
         }
         for (x, z) in [(24, -86), (55, -55), (40, -70)] {

@@ -1,6 +1,7 @@
 //! 玩家位姿帧的固定字节样例和拒收条件。
 use mw_wire::{
-    open, seal, Aboard, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer, WIRE_VERSION,
+    open, seal, wire_feet, Aboard, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer,
+    WIRE_VERSION,
 };
 
 fn bytes(s: &str) -> Vec<u8> {
@@ -23,13 +24,16 @@ fn fixed_frames_and_invalid_moves() {
     let frame = mv.seal().unwrap();
     assert_eq!(PlayerMove::open(&frame).unwrap(), mv);
     let mut body = open(&frame).unwrap().2.to_vec();
-    for bad in [f32::NAN, f32::INFINITY, f32::MAX] {
+    for bad in [f64::NAN, f64::INFINITY, f64::MAX, 1.4e11] {
         mv.pose.as_mut().unwrap().feet[0] = bad;
         assert!(mv.seal().is_err());
-        body[3..7].copy_from_slice(&bad.to_le_bytes());
-        assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     }
-    let snapshot = bytes("4d5701000c3202010000000000000000000000000000000000000000000001070141000000000000000000000000000000000000000000004fc6ba8c");
+    // 位置在三个字节的头之后，写成变长整数；超出世界范围的拒收。
+    body.splice(3..4, [255, 255, 255, 255, 255, 255, 255, 255, 255, 1]);
+    assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
+    let snapshot = bytes(
+        "4d5701000c20020100000000000000000000000000010701410000000000000000000000000028e2bbfe",
+    );
     let expected = Presence {
         lease: 2,
         sequence: 1,
@@ -47,11 +51,11 @@ fn fixed_frames_and_invalid_moves() {
     assert!(Presence::open(&frame).is_err());
     let body = open(&snapshot).unwrap().2;
     let mut duplicate = body.to_vec();
-    duplicate[24] = 2;
+    duplicate[15] = 2;
     duplicate.pop();
-    duplicate.extend(&body[25..]);
+    duplicate.extend(&body[16..]);
     let mut control = body.to_vec();
-    control[27] = b'\n';
+    control[18] = b'\n';
     let mut trailing = body.to_vec();
     trailing.push(0);
     for bad in [duplicate, control, trailing] {
@@ -79,12 +83,12 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let frame = mv.seal().unwrap();
     assert_eq!(PlayerMove::open(&frame).unwrap(), mv);
     let body = open(&frame).unwrap().2.to_vec();
-    // 三个字节的头之后是二十字节的主世界位姿，再是有没有结构的标记和编号。
-    assert_eq!(body[23..26], [1, 0xac, 0x02]);
+    // 三个字节的头之后是十九字节的主世界位姿（位置四、四、三字节，朝向八字节），再是有没有结构的标记和编号。
+    assert_eq!(body[22..25], [1, 0xac, 0x02]);
     let mut tag = body.clone();
-    tag[23] = 2;
+    tag[22] = 2;
     let mut far = body.clone();
-    far[26..30].copy_from_slice(&f32::NAN.to_le_bytes());
+    far[25..29].copy_from_slice(&f32::NAN.to_le_bytes());
     let cut = body[..body.len() - 1].to_vec();
     for bad in [tag, far, cut] {
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
@@ -93,25 +97,25 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     for (lift, byte) in [(mw_wire::LiftDir::Up, 3), (mw_wire::LiftDir::Down, 5)] {
         mv.pose.as_mut().unwrap().lift = Some(lift);
         let frame = mv.seal().unwrap();
-        assert_eq!(open(&frame).unwrap().2[23], byte);
+        assert_eq!(open(&frame).unwrap().2[22], byte);
         assert_eq!(PlayerMove::open(&frame).unwrap(), mv);
     }
     let mut bad = body.clone();
-    bad[23] = 7;
+    bad[22] = 7;
     assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
     // 位 3 表示潜行；单独使用为 0x08，带结构与升降台时叠加，高位非零仍拒收。
     mv.pose.as_mut().unwrap().lift = None;
     mv.pose.as_mut().unwrap().crouching = true;
     let crouched = mv.seal().unwrap();
-    assert_eq!(open(&crouched).unwrap().2[23], 0x09);
+    assert_eq!(open(&crouched).unwrap().2[22], 0x09);
     assert_eq!(PlayerMove::open(&crouched).unwrap(), mv);
     mv.pose.as_mut().unwrap().lift = Some(mw_wire::LiftDir::Up);
     let both = mv.seal().unwrap();
-    assert_eq!(open(&both).unwrap().2[23], 0x0b);
+    assert_eq!(open(&both).unwrap().2[22], 0x0b);
     assert_eq!(PlayerMove::open(&both).unwrap(), mv);
     for invalid_tag in [0x0f, 0x10] {
         let mut bad = body.clone();
-        bad[23] = invalid_tag;
+        bad[22] = invalid_tag;
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
     }
     mv.pose.as_mut().unwrap().aboard.as_mut().unwrap().pitch = 2.;
@@ -171,4 +175,42 @@ fn held_items_ride_along_only_when_told() {
     assert!(told.len() < quiet.len() + 32);
     reply.held = Some(vec![(9, "stone".into()), (7, "stone".into())]);
     assert!(reply.seal().is_err(), "号要升序");
+}
+
+#[test]
+fn places_stay_exact_and_small_at_the_edge_of_the_world() {
+    for origin in [0., 1e11, -1e11] {
+        let feet = [origin + 0.3, 71.62, -origin - 12.7];
+        let at = wire_feet(feet);
+        for (a, b) in at.into_iter().zip(feet) {
+            assert!((a - b).abs() <= 1. / 65_536., "{a} {b}");
+        }
+        assert_eq!(wire_feet(at), at, "取整过的值不再变");
+        let pose = PlayerPose {
+            feet: at,
+            ..Default::default()
+        };
+        let near = PlayerPose {
+            feet: wire_feet([feet[0] + 100., feet[1], feet[2] - 100.]),
+            ..Default::default()
+        };
+        let mut seen = Presence {
+            lease: 2,
+            sequence: 1,
+            turn: 0,
+            pose,
+            players: Vec::new(),
+            held: None,
+        };
+        let alone = seen.seal().unwrap().len();
+        seen.players.push(VisiblePlayer {
+            id: 7,
+            name: "A".into(),
+            pose: near,
+        });
+        let frame = seen.seal().unwrap();
+        assert_eq!(Presence::open(&frame).unwrap(), seen);
+        // 附近的人只写和自己的差，占多少字节和离原点多远无关。
+        assert!(frame.len() - alone <= 3 + 9 + 9, "{}", frame.len() - alone);
+    }
 }

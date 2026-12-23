@@ -49,7 +49,7 @@ impl Overlay {
 
     fn applied(&mut self, cheat: Cheat, game: &mut VoxelGame) -> String {
         let at = |key: &str| {
-            let pos = game.player().body.pos.floor().as_ivec3();
+            let pos = mw_player::cell_at(game.player().body.pos);
             let [x, y, z] = pos.to_array().map(|v| v.to_string());
             tr_args(key, &[("x", &x), ("y", &y), ("z", &z)])
         };

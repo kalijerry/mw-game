@@ -8,7 +8,7 @@ use mw_audio::{
     surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface, Surroundings,
 };
 use mw_play::{FrameOutput, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 mod backend;
 mod blast;
@@ -182,7 +182,7 @@ impl Sfx {
             surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
         self.mixer.set_surroundings(around);
         // 雨雷是环境声，不分方位，不随位置衰减。
-        let here = crate::voxel_view::precipitation_near(game, at.as_vec3());
+        let here = crate::voxel_view::precipitation_near(game, at);
         for cue in self.weather.update_at(&out.environment, here, dt) {
             self.emit(cue);
         }
@@ -221,9 +221,9 @@ impl Sfx {
             return; // 传送，不算脚步
         }
         let under = BlockPos::new(
-            at.x.floor() as i32,
-            (at.y - 0.1).floor() as i32,
-            at.z.floor() as i32,
+            at.x.floor() as Coord,
+            (at.y - 0.1).floor() as Coord,
+            at.z.floor() as Coord,
         );
         let ground = surface_at(game, under);
         if !body.flying {

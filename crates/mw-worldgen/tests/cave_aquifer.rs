@@ -168,18 +168,48 @@ fn aquifer_head_siphon_bells_and_zero_leaks() {
         }
     }
     assert!(bells_ok >= 2, "bells_ok={bells_ok}");
+    let (mut gravel_top, mut gravel_sub) = (0usize, 0usize);
+    for slab in map.values().map(|(s, _)| s) {
+        let (ox, oy, oz) = slab.origin();
+        for z in oz..oz + SIZE {
+            for x in ox..ox + SIZE {
+                for y in oy..oy + SIZE {
+                    if slab.get(x, y, z) == Some(p.gravel) {
+                        if y == lc.h_head + 1 {
+                            gravel_top += 1;
+                        } else if y <= lc.h_head {
+                            gravel_sub += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(gravel_top > 0, "expected gravel bank surface at h_head + 1");
+    assert_eq!(gravel_sub, 0, "unexpected underwater gravel: {gravel_sub}");
 }
 
 #[test]
 fn aquifer_pass_is_deterministic_across_orders_and_threads() {
-    let gen = make_gen(42);
+    let (seed, sp) = find_aquifer();
+    let gen = make_gen(seed);
     let ctx = gen.ctx();
     let p = ctx.palette;
     let pass = AquiferPass::new();
     let blocks = CaveBlocksV2::default();
+    let lc = sp.loop_cfg;
+    let (bx, by, bz) = (
+        lc.x0.div_euclid(SIZE) as Coord - 1,
+        lc.h_head.div_euclid(SIZE) as Coord - 1,
+        lc.z0.div_euclid(SIZE) as Coord - 1,
+    );
     let coords: Vec<ChunkPos> = (0..2)
-        .flat_map(|cy| (0..3).flat_map(move |cz| (0..3).map(move |cx| ChunkPos::new(cx, cy, cz))))
+        .flat_map(|dy| {
+            (0..3)
+                .flat_map(move |dz| (0..3).map(move |dx| ChunkPos::new(bx + dx, by + dy, bz + dz)))
+        })
         .collect();
+    let stone_dig = digest(&Slab::new(ChunkPos::new(0, 0, 0), p.stone).chunk);
     let run_one = |pos: ChunkPos| {
         let mut slab = Slab::new(pos, p.stone);
         let (ox, _, oz) = slab.origin();
@@ -194,6 +224,10 @@ fn aquifer_pass_is_deterministic_across_orders_and_threads() {
         out
     };
     let fwd = run_seq(&coords);
+    assert!(
+        fwd.iter().any(|&(_, d)| d != stone_dig),
+        "all chunks unchanged"
+    );
     let mut rev = coords.clone();
     rev.reverse();
     assert_eq!(fwd, run_seq(&rev));

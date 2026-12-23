@@ -1,5 +1,6 @@
 //! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
 
+mod access;
 mod appearance;
 pub mod audio;
 mod block_pack;

@@ -1,7 +1,8 @@
 //! 确认、重走和装不下时怎么办。
 use super::*;
+use mw_network::authority::MotionMode;
 
-fn at(x: f32) -> PlayerPose {
+fn at(x: f64) -> PlayerPose {
     PlayerPose {
         feet: [x, 64., 0.],
         ..Default::default()
@@ -14,12 +15,15 @@ fn walked(n: u32) -> (Trail, Instant) {
     let mut trail = Trail::default();
     trail.clear();
     for i in 0..n {
-        assert!(trail.record(at(i as f32 * 0.25), start + Duration::from_millis(20) * i));
+        assert!(trail.record(
+            at(f64::from(i) * 0.25),
+            start + Duration::from_millis(20) * i
+        ));
     }
     (trail, start + Duration::from_millis(20) * n)
 }
 
-fn sent(trail: &Trail) -> Vec<(u64, f32)> {
+fn sent(trail: &Trail) -> Vec<(u64, f64)> {
     let steps = trail.unconfirmed(0, false).steps;
     steps.iter().map(|s| (s.sequence, s.pose.feet[0])).collect()
 }
@@ -113,8 +117,8 @@ fn a_long_silence_keeps_the_corners() {
     let mut trail = Trail::default();
     let corner = MAX_PATH_STEPS as u32;
     for i in 0..corner * 2 {
-        let mut pose = at(i.min(corner) as f32 * 0.1);
-        pose.feet[2] = i.saturating_sub(corner) as f32 * 0.1;
+        let mut pose = at(f64::from(i.min(corner)) * 0.1);
+        pose.feet[2] = f64::from(i.saturating_sub(corner)) * 0.1;
         trail.record(pose, start + Duration::from_millis(20) * i);
     }
     let steps = trail.unconfirmed(0, false).steps;

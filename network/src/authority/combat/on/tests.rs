@@ -78,7 +78,7 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
 }
 
 /// 参考运行：只用共享宿主与一个手写的生物表，按单机包的顺序走每一刻。
-fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, Vec<RefHit>) {
+fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f64; 3]) -> (CombatHost, Vec<RefHit>) {
     let mut host = CombatHost::new(seed);
     // 新手保护期内敌怪不索敌；本测试考察追击，所以玩家一开始就出过手。
     host.player_struck(0, ME.0);

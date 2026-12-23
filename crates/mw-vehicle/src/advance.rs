@@ -3,6 +3,7 @@ use crate::body::{Frame, Water};
 use crate::cell::Cell3;
 use crate::craft::{Craft, CraftId};
 use crate::damage;
+use crate::grazing::GrazingContactHook;
 use crate::skin;
 use crate::terrain::{chunk_of, Ground};
 use crate::wheel::{self, Touch};
@@ -56,8 +57,13 @@ impl World {
             ..Default::default()
         };
         let g = self.gravity_sample([0.0; 3], self.time_ms).accel;
+        let gravity = Vector::new(g[0] as f32, g[1] as f32, g[2] as f32);
+        let hooks = GrazingContactHook {
+            dt: self.dt,
+            gravity,
+        };
         self.pipeline.step(
-            Vector::new(g[0] as f32, g[1] as f32, g[2] as f32),
+            gravity,
             &set,
             &mut self.islands,
             &mut self.broad,
@@ -68,7 +74,7 @@ impl World {
             &mut self.multi,
             &mut self.soft,
             &mut self.ccd,
-            &(),
+            &hooks,
             &(),
         );
         let mut events = self.crash(ground);

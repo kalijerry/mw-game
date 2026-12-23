@@ -6,7 +6,7 @@ use crate::ctx;
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use mw_worldgen::{vista::VISTA_SEA, Vista};
 use std::ops::RangeInclusive;
 use std::path::Path;
@@ -16,9 +16,9 @@ mod house;
 type Span = RangeInclusive<i64>;
 
 /// 玩家离要放的方块超过这么多格就先走过去，免得等不到区块。
-const NEAR: i32 = 20;
+const NEAR: Coord = 20;
 /// 竖直方向只加载上下各一个区块，人又站得比落点高，留得更紧。
-const NEAR_UP: i32 = 8;
+const NEAR_UP: Coord = 8;
 
 struct Site<'a> {
     vista: Vista,
@@ -29,11 +29,11 @@ struct Site<'a> {
 impl Site<'_> {
     fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
         let (x, z) = self.vista.to_world(u, v);
-        self.put_world(BlockPos::new(x as i32, y as i32, z as i32), name)
+        self.put_world(BlockPos::new(x as Coord, y as Coord, z as Coord), name)
     }
 
     fn put_world(&mut self, at: BlockPos, name: &str) -> Result<(), String> {
-        let far = |a: i32, b: i32, most: i32| (a - b).abs() > most;
+        let far = |a: Coord, b: Coord, most: Coord| (a - b).abs() > most;
         let h = self.here;
         if far(at.x, h.x, NEAR) || far(at.y, h.y, NEAR_UP) || far(at.z, h.z, NEAR) {
             ctx::goto(self.game, at)?;
@@ -195,7 +195,7 @@ pub fn build(vista: Vista, dir: &Path) -> Result<(), String> {
     )?;
     ctx::hover(&mut game);
     let view = vista.view();
-    let start = BlockPos::new(0, view.eye[1] as i32, 0);
+    let start = BlockPos::new(0, view.eye[1] as Coord, 0);
     ctx::goto(&mut game, start)?;
     let mut site = Site {
         vista,
@@ -253,7 +253,7 @@ mod tests {
                 ..StreamConfig::default()
             };
             let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
-            let [x, y, z] = v.view().eye.map(|c| c.floor() as i32);
+            let [x, y, z] = v.view().eye.map(|c| c.floor() as Coord);
             let eye = BlockPos::new(x, y, z);
             ctx::wait_loaded(&mut game, eye).unwrap();
             assert_eq!(game.block(eye), Some(mw_world::AIR), "{}", v.slug());

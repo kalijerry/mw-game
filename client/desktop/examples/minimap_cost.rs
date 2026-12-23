@@ -4,12 +4,13 @@
 #![deny(missing_docs, unsafe_code)]
 
 use mw_map::{render, Column, FollowMap, Image, MapCache, Viewport};
+use mw_world::Coord;
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 const SIZE: (u32, u32) = (96, 96);
 
-fn column(x: i32, z: i32, tick: i32) -> Column {
+fn column(x: Coord, z: Coord, tick: i32) -> Column {
     let height = ((x as f32 * 0.1).sin() * 9.0 + (z as f32 * 0.07).cos() * 7.0) as i32;
     Column {
         height: height + tick,
@@ -24,7 +25,7 @@ fn old_render(cache: &MapCache, view: &Viewport) -> Image {
     for py in 0..view.size.1 {
         for px in 0..view.size.0 {
             let (wx, wz) = view.to_world(px as f32 + 0.5, py as f32 + 0.5);
-            let (x, z) = (wx.floor() as i32, wz.floor() as i32);
+            let (x, z) = (wx.floor() as Coord, wz.floor() as Coord);
             let rgb = cache.get(x, z).map_or([20, 24, 30], |c| {
                 let slope = cache
                     .get(x - 1, z - 1)
