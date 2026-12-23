@@ -2,6 +2,8 @@
 mod admin;
 mod adrift;
 mod blast;
+#[cfg(test)]
+pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
 mod crew;
 mod deaths;

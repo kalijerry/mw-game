@@ -11,6 +11,7 @@
 //! - 存档：见 `blast/save.rs`，每个维度各一份。崩溃后地形由日志补到存档点之后，
 //!   没传完的波就此停下，没起爆的炸药照常烧，见 [`AuthorityState::settle_blast_after_replay`]。
 
+pub(super) mod fuses;
 mod ground;
 mod hurt;
 pub(super) mod save;
