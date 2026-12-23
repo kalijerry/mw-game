@@ -44,9 +44,13 @@ impl Module for TerrainModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut chunks = self.chunks.clone();
+        for chunk in chunks.values_mut() {
+            chunk.condense();
+        }
         b.system(TerrainSystem {
             names: self.names.clone(),
-            chunks: self.chunks.clone(),
+            chunks,
             placements: 0,
             snapshot_dirty: BTreeSet::new(),
             fresh: Vec::new(),

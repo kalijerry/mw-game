@@ -107,6 +107,7 @@ pub(super) fn use_block(
         placements: 0,
     };
     let leave = Some(feet.map(f64::from));
+    st.in_dim(&target, AuthorityState::ensure_factory)??;
     let logged = st.log_dimension(who, target.as_str(), leave, &receipt.encode())?;
     if let Err(e) = st.dims.switch(player, target.clone()) {
         st.void_logged(logged, player, who.1, who.2);

@@ -54,7 +54,7 @@ pub(super) fn load(store: &mut dyn StateStore) -> Result<Option<Vec<ChunkPos>>> 
 }
 
 /// 存档里区域文件的坐标：目录里 `r.X.Y.Z[.代].mwr` 的文件。
-fn region_files(dir: &std::path::Path) -> Vec<[Coord; 3]> {
+pub(super) fn region_files(dir: &std::path::Path) -> Vec<[Coord; 3]> {
     let mut out = BTreeSet::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();

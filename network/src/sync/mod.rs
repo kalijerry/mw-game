@@ -8,6 +8,7 @@ pub(crate) mod batch;
 mod contention;
 mod decode;
 mod decode_drops;
+mod decode_local;
 mod entities;
 mod partition;
 mod partition_net;
@@ -25,6 +26,7 @@ use anyhow::{anyhow, bail, ensure, Context, Result};
 pub use batch::MAX_BATCH;
 pub use contention::SceneLocks;
 pub use decode_drops::SceneDrop;
+pub(crate) use decode_local::is_identity_blocks;
 pub use mw_runtime::NameTable as ActorNameTable;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 pub use mw_wire::WireActorDelta;
@@ -56,7 +58,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Instant,
 };
-pub(crate) use tables::{KnownTables, Tables};
+pub(crate) use tables::{KnownTables, LocalTables, Tables};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
@@ -161,7 +163,7 @@ impl SyncService {
         let (player, _) = (self.authorize)(ticket, pos)?;
         (self.subscription)(player, pos)?;
         let publication = (self.source)(player, pos).filter(|p| p.pos() == pos)?;
-        Some(publication.part(base))
+        publication.part(base).ok()
     }
     pub(crate) async fn respond(
         &self,
@@ -227,7 +229,7 @@ impl SyncService {
             self.sessions(player)?.abort(player, op);
             bail!("scene not published");
         };
-        let receipt = publication.reply(base);
+        let receipt = publication.reply(base)?;
         self.sessions(player)?
             .commit_shared(player, op, request, receipt.clone())
             .map_err(|_| anyhow!("receipt unavailable"))?;

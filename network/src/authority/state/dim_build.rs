@@ -23,7 +23,40 @@ pub(super) struct Host<'a> {
     pub policy: mw_runtime::MissingPackPolicy,
     pub spawn_load_radius: u8,
     /// 这次开服建好的物品与配方表，和主维度用同一份。
-    pub tables: &'a crate::authority::pack_wire::Tables,
+    pub tables: &'a Arc<crate::authority::pack_wire::Tables>,
+}
+
+/// 空额外维度延迟开厂所需的共享材料。
+pub(super) struct LazyFactory {
+    plan: mw_runtime::PackPlan,
+    seed: i64,
+    tables: Arc<crate::authority::pack_wire::Tables>,
+}
+
+impl AuthorityState {
+    /// 若当前额外维度尚未装配工厂线，按延迟参数打开并挂回 `self.factory`。
+    pub(in crate::authority) fn ensure_factory(&mut self) -> Result<()> {
+        if self.factory.is_some() {
+            return Ok(());
+        }
+        let Some(lazy) = self.factory_lazy.take() else {
+            return Ok(());
+        };
+        let reg = crate::save_read::block_registry(self.block_names.iter().map(String::as_str))?;
+        let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
+        let slug = self.cur_dim.file_slug();
+        let opened = store.in_dimension(&slug, |s| {
+            crate::authority::factory::FactoryHost::for_plan_ordered(
+                &lazy.plan,
+                &reg,
+                (lazy.seed, self.world.now_ms()),
+                &lazy.tables,
+                s,
+            )
+        })?;
+        self.factory = opened;
+        Ok(())
+    }
 }
 
 /// 给 `st` 装上清单里每个额外维度的实例。非区域模式没有按需加载，所以把授权名单里的区块
@@ -146,20 +179,34 @@ fn build_slot(
         })?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
+    // 没有工厂存档记录且无旧区域文件的空维度延迟开厂，避免空占数十 MiB。
+    let mut factory_lazy = None;
     let factory = match &plan {
-        Some(plan) => store.in_dimension(&slug, |s| {
-            crate::authority::factory::FactoryHost::for_plan_ordered(
-                plan,
-                &reg,
-                (
-                    mw_worldgen::dimension::derive_seed(host.seed, &def.id),
-                    world.now_ms(),
-                ),
-                host.tables,
-                s,
-            )
-        })?,
-        None => None,
+        Some(plan) if plan.contains("machine") => {
+            let dim_seed = mw_worldgen::dimension::derive_seed(host.seed, &def.id);
+            let has_saved = store.in_dimension(&slug, |s| {
+                crate::authority::factory::FactoryHost::has_saved(s)
+            })?;
+            if has_saved {
+                store.in_dimension(&slug, |s| {
+                    crate::authority::factory::FactoryHost::for_plan_ordered(
+                        plan,
+                        &reg,
+                        (dim_seed, world.now_ms()),
+                        host.tables,
+                        s,
+                    )
+                })?
+            } else {
+                factory_lazy = Some(LazyFactory {
+                    plan: plan.clone(),
+                    seed: dim_seed,
+                    tables: Arc::clone(host.tables),
+                });
+                None
+            }
+        }
+        _ => None,
     };
     let mut slot = DimSlot::new(
         world,
@@ -170,6 +217,7 @@ fn build_slot(
         factory,
         (drop_field, space_drops),
     );
+    slot.factory_lazy = factory_lazy;
     slot.drop_sim_gate = drop_sim_gate;
     Ok(slot)
 }

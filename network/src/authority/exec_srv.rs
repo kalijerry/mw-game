@@ -280,6 +280,7 @@ fn run_dim(
     };
     // 离开处只在位姿有效时才有：没有已发布位姿的玩家不记。
     let leave = st.player_position(player).map(|f| f.map(f64::from));
+    st.in_dim(&id, AuthorityState::ensure_factory)??;
     let logged = st.log_dimension(who, dim, leave, &receipt.encode()?)?;
     if let Err(e) = st.dims.switch(player, id) {
         st.void_logged(logged, player, who.1, who.2);
