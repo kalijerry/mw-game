@@ -87,3 +87,27 @@ pub(crate) fn vehicle_use(
         survival.inv.inv.set(slot, left);
     }
 }
+
+/// 在世界视图里找下车时的安全落脚点；四周都没有干地时返回载具上方。
+pub(crate) fn dismount_spot(
+    view: &dyn mw_player::VoxelView,
+    pos: DVec3,
+    yaw: f32,
+    fallback_h: f32,
+) -> DVec3 {
+    let free = |p: DVec3| {
+        let c = cell_at(p);
+        view.medium(c) == mw_player::Medium::Air
+            && view.medium(c + CellVec::Y) == mw_player::Medium::Air
+            && view.medium(c - CellVec::Y) == mw_player::Medium::Solid
+    };
+    let land = (0..8)
+        .flat_map(|i| {
+            let a = yaw + std::f32::consts::FRAC_PI_4 * i as f32;
+            [1.3, 2.0]
+                .map(move |r| pos + glam::Vec3::new(a.sin() * r, 0.0, -a.cos() * r).as_dvec3())
+        })
+        .flat_map(|p| [1.0, 0.0].map(|up| DVec3::new(p.x, (p.y + up).floor(), p.z)))
+        .find(|&p| free(p));
+    land.unwrap_or(pos + DVec3::Y * f64::from(fallback_h))
+}
