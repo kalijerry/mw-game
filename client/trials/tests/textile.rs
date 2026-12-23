@@ -34,7 +34,7 @@ fn cloth_becomes_a_jacket_and_ore_becomes_a_cluster() {
         mode: Mode::Survival,
     };
     game.put_input(&mut s, sewing, "cloth", 8).unwrap();
-    game.site_command("base:sewing_site", "sew", sewing, "jacket")
+    game.site_command("base:sewing_site", "sew", sewing, "jacket 1")
         .unwrap();
     game.put_input(&mut s, enrich, "iron_ore", 1).unwrap();
     let ready = |game: &VoxelGame, at, item: &str| {

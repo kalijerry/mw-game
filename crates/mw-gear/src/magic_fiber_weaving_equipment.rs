@@ -124,6 +124,21 @@ pub fn sew(garment: Garment, tier: u8, cloth: &mut u32) -> Result<Gear, SewError
     })
 }
 
+/// 二级、三级工装在一级用布之外再加的补强板（暂定；设计只给了一级的区别没有给配比）。
+/// 返回（板的物品名，件数）；一级与手套没有补强，返回 `None`。
+pub fn reinforcement(garment: Garment, tier: u8) -> Option<(&'static str, u32)> {
+    let plate = match tier {
+        2 => "plate_bronze",
+        3 => "plate_steel",
+        _ => return None,
+    };
+    match garment {
+        Garment::Jacket => Some((plate, 4)),
+        Garment::Hood => Some((plate, 2)),
+        Garment::Gloves => None,
+    }
+}
+
 /// 富集失败时各项缺口。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EnrichShort {
