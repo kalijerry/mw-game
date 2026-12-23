@@ -28,6 +28,7 @@ pub(super) struct Open {
     admins: Vec<String>,
     view: [u8; 2],
     sim_distance: Option<u8>,
+    share_seed: bool,
     portmap: bool,
 }
 
@@ -68,6 +69,7 @@ impl Open {
         if let Some(sim) = self.sim_distance {
             grants.set_sim_distance(sim);
         }
+        grants.set_share_seed(self.share_seed);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -102,6 +104,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         admins: Vec::new(),
         view: DEFAULT_VIEW,
         sim_distance: None,
+        share_seed: true,
         portmap: true,
     };
     let mut pass = Vec::new();
@@ -130,6 +133,8 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                 );
                 open.sim_distance = Some(sim);
             }
+            "--share-seed" if value == "on" => open.share_seed = true,
+            "--share-seed" if value == "off" => open.share_seed = false,
             "--portmap" if value == "on" => open.portmap = true,
             "--portmap" if value == "off" => open.portmap = false,
             "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),

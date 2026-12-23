@@ -145,6 +145,7 @@ impl Worker {
                 self.view = spawn.view;
                 self.sim_cap.store(spawn.sim_distance, Ordering::Relaxed);
                 self.source.set_open_radius(spawn.view[0]);
+                self.source.set_land(spawn.land);
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;
