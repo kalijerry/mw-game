@@ -7,7 +7,7 @@ use super::AuthorityState;
 use mw_coord::{coord, Coord};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
-fn chunk_of_feet(feet: [f32; 3]) -> Option<ChunkPos> {
+fn chunk_of_feet(feet: [f64; 3]) -> Option<ChunkPos> {
     if !feet.iter().all(|v| v.is_finite()) {
         return None;
     }
@@ -23,7 +23,7 @@ impl AuthorityState {
         }
         let cur = self.cur_dim.clone();
         let centers: Vec<ChunkPos> = self
-            .online_positions()
+            .online_feet()
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim == cur)
             .filter_map(|(_, feet)| chunk_of_feet(feet))

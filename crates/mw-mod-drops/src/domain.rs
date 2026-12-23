@@ -16,7 +16,7 @@ fn scope() -> Scope {
 
 fn plan_of(view: &dyn DropsRead, intent: &Intent) -> Result<Plan, Reject> {
     let norm = |k: &ResKey| ResKey::new(k.item.clone(), k.data.clone());
-    let finite = |v: &[f32; 3]| v.iter().all(|x| x.is_finite());
+    let finite = |v: &[f64; 3]| v.iter().all(|x| x.is_finite());
     match intent {
         Intent::Spawn {
             pos,
@@ -28,7 +28,7 @@ fn plan_of(view: &dyn DropsRead, intent: &Intent) -> Result<Plan, Reject> {
             let max = view
                 .max_stack(&key.item)
                 .ok_or(Reject::Invalid("物品未登记"))?;
-            if *count == 0 || *count > max || !finite(pos) || !finite(vel) {
+            if *count == 0 || *count > max || !finite(pos) || !finite(&vel.map(f64::from)) {
                 return Err(Reject::Invalid("生成件数须在 1 至堆叠上限之间且位置有限"));
             }
             Ok(Plan::Spawn {

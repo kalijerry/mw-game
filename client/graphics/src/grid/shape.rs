@@ -89,6 +89,17 @@ mod tests {
     }
 
     #[test]
+    fn light_and_metal_share_a_byte() {
+        let both = Material {
+            albedo: [1, 2, 3],
+            emission: 20,
+            metal: 9,
+            ..Default::default()
+        };
+        assert_eq!(both.packed()[0].to_le_bytes(), [1, 2, 3, 0x9f]);
+    }
+
+    #[test]
     fn a_shape_that_does_not_fit_has_no_boxes() {
         let mut materials = vec![Material::default(); MATERIALS];
         materials[7].shape = Some(0);

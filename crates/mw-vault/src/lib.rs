@@ -19,7 +19,7 @@ pub mod job;
 pub mod media;
 mod ores;
 use mw_coord::Coord;
-pub use ores::vault_ores;
+pub use ores::{vault_ores, ORE_BLOCKS};
 pub mod pattern;
 pub mod plan;
 pub mod pocket;

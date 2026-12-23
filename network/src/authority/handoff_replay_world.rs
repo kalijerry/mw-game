@@ -2,7 +2,7 @@
 
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
-use mw_coord::coord;
+use mw_coord::Coord;
 use mw_runtime::{GroupCmd, Part as WorldPart, RawCmd};
 use mw_worldgen::dimension::DimensionId;
 
@@ -167,12 +167,12 @@ fn terrain_cells(payload: &[u8]) -> Vec<(mw_world::BlockPos, bool)> {
         .lines()
         .filter_map(|line| {
             let mut it = line.split_whitespace().skip(1);
-            let mut c = [0i32; 3];
+            let mut c: [Coord; 3] = [0; 3];
             for v in &mut c {
                 *v = it.next()?.parse().ok()?;
             }
             Some((
-                mw_world::BlockPos::new(coord(c[0]), coord(c[1]), coord(c[2])),
+                mw_world::BlockPos::new(c[0], c[1], c[2]),
                 it.next()? == mw_factory_host::VACUUM_BLOCK,
             ))
         })

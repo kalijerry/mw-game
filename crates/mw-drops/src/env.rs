@@ -134,18 +134,18 @@ pub const VEHICLE_LEAVE_ABOVE: f32 = 3.0;
 /// 底部低于 `min[1] + RADIUS`（不再位于任何底板之上，避免交接瞬间穿入地面）、
 /// 或顶部高于 `max[1] + 1 + VEHICLE_LEAVE_ABOVE` 时判定为离开载具。
 #[must_use]
-pub fn outside_vehicle_bounds(pos: [f32; 3], bounds: ([i32; 3], [i32; 3])) -> bool {
+pub fn outside_vehicle_bounds(pos: [f64; 3], bounds: ([i32; 3], [i32; 3])) -> bool {
     let (min, max) = bounds;
     if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
         return true;
     }
-    let r = crate::physics::RADIUS;
-    pos[0] < min[0] as f32 - r
-        || pos[0] > (max[0] + 1) as f32 + r
-        || pos[2] < min[2] as f32 - r
-        || pos[2] > (max[2] + 1) as f32 + r
-        || pos[1] < min[1] as f32 + r
-        || pos[1] > (max[1] + 1) as f32 + VEHICLE_LEAVE_ABOVE
+    let r = f64::from(crate::physics::RADIUS);
+    pos[0] < f64::from(min[0]) - r
+        || pos[0] > f64::from(max[0] + 1) + r
+        || pos[2] < f64::from(min[2]) - r
+        || pos[2] > f64::from(max[2] + 1) + r
+        || pos[1] < f64::from(min[1]) + r
+        || pos[1] > f64::from(max[1] + 1) + f64::from(VEHICLE_LEAVE_ABOVE)
 }
 
 /// 掉落物离开运动参考系进入外层系：只叠加一次表面速度 `surface_vel_outer`。

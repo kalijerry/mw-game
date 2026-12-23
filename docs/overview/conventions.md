@@ -43,18 +43,16 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 推 `v*` 标签（含 RC）或手动 | 耗时检查：客户端 clippy 与测试、工业回放、加密连接、安卓编译与打包、性能基准、自动代玩、实验版；全量：四平台回归、“正式发版”（客户端全量测试，打 Windows、Linux、macOS 包，标签触发时发布为正式 Release，`release.yml`） |
 | 每天定时（凌晨 2 点） | “滚动测试版”：有新提交就重建 Releases 里的 `nightly` 预发布，供下载试玩 |
 
-耗时检查（集成测试、玩法、回放、打包）不在 PR 和主干上跑，问题可能到打 RC 时才暴露：合并前在本机跑相关测试。主干上的命名与结构、锁文件检查失败时，“主干变红提醒”会开 Issue。
+耗时检查（集成测试、玩法、回放、打包）不在 PR 和主干上跑，问题可能到打 RC 时才暴露：合并前在本机跑 `python3 -B tools/ci/local.py`。主干上的命名与结构、锁文件检查失败时，“主干变红提醒”会开 Issue。
 
-## 本地检查（根工作区）
+## 本地检查
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json   # 末行 PASS 9 cases, 57 checkpoints, 3 schedules
+python3 -B tools/check_names.py
+python3 -B tools/ci/local.py   # 只跑和改动有关的关键集成测试
 ```
 
-客户端在 `client/` 目录执行同样的前三条，另加 `cargo run --locked -p mw-desktop -- --smoke`（无需图形设备）。三个工作区都用 Rust 1.92.0。
+格式、clippy、单元测试交给 PR 检查，详见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。三个工作区都用 Rust 1.92.0。
 
 ## 常见坑
 

@@ -175,15 +175,15 @@ mod tests {
                     .boxes([c.x, c.y + 1, c.z])
                     .is_some_and(|b| b.is_empty())
                     || !field.solid([c.x, c.y + 1, c.z]);
-                (top > 0.0 && top < 1.0 && above_empty).then_some((c, c.y as f32 + top))
+                (top > 0.0 && top < 1.0 && above_empty).then_some((c, c.y as f64 + f64::from(top)))
             })
             .expect("聚合釜上应存在非整格高度的可落物平台");
 
         let mut drops = mw_mod_drops::DropsSystem::empty();
         let drop_pos = [
-            plat_cell.x as f32 + 0.5,
+            plat_cell.x as f64 + 0.5,
             plat_top + 1.5,
-            plat_cell.z as f32 + 0.5,
+            plat_cell.z as f64 + 0.5,
         ];
         drops.spawn(drop_pos, [0.0; 3], 1, 2, 0.0);
         let dt = mw_physics::FIXED_DT as f32;
@@ -191,20 +191,20 @@ mod tests {
             drops.step(dt, &field, &stack_64);
         }
         let landed = *drops.iter().next().unwrap();
-        let expected_y = plat_top + mw_mod_drops::RADIUS;
+        let expected_y = plat_top + f64::from(mw_mod_drops::RADIUS);
         assert!(
             (landed.pos[1] - expected_y).abs() < 1e-4,
             "应贴着平台顶面 {expected_y} 停下（而非整格顶 {}），实际 {}",
-            plat_cell.y as f32 + 1.0 + mw_mod_drops::RADIUS,
+            plat_cell.y as f64 + 1.0 + f64::from(mw_mod_drops::RADIUS),
             landed.pos[1]
         );
         assert_eq!(landed.vel[1], 0.0);
 
         // 站在台面上的玩家能直接捡起该掉落物。
         let player = [
-            plat_cell.x as f32 + 0.5,
+            plat_cell.x as f64 + 0.5,
             plat_top + 0.2,
-            plat_cell.z as f32 + 0.5,
+            plat_cell.z as f64 + 0.5,
         ];
         let got = drops.collect_in(
             &mw_mod_drops::DropLocation::overworld(),
@@ -229,9 +229,9 @@ mod tests {
                 return false;
             }
             let mut d = mw_mod_drops::DropsSystem::empty();
-            let start_y = 1.0 + base_top + mw_mod_drops::RADIUS;
+            let start_y = f64::from(1.0 + base_top + mw_mod_drops::RADIUS);
             d.spawn(
-                [min_x as f32 - 0.5, start_y, z as f32 + 0.5],
+                [min_x as f64 - 0.5, start_y, z as f64 + 0.5],
                 [4.0, 0.0, 0.0],
                 1,
                 1,
@@ -241,7 +241,7 @@ mod tests {
                 d.step(dt, &field, &stack_64);
             }
             let final_x = d.iter().next().unwrap().pos[0];
-            final_x > min_x as f32 + 0.75
+            final_x > min_x as f64 + 0.75
         });
         assert!(rolled_in, "物品应能从釜底空处滚进聚合釜占地范围");
     }

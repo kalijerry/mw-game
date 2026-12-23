@@ -3,7 +3,10 @@
 use super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_coord::Coord;
-use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
+use mw_world::{
+    in_horizontal_bounds, in_horizontal_bounds_f64, Aabb, BlockPos, BlockRegistry, ChunkPos,
+    Registry, AIR, WIDE,
+};
 use std::sync::LazyLock;
 
 // 存档只记录名称与编号，服务端重建的只读表把非空气方块一律视为实心。
@@ -13,6 +16,27 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     mw_worldgen::Palette::register(&mut registry)?;
     Ok(registry)
 });
+
+/// 世界元数据里的出生点能不能用。
+fn usable(p: [i64; 3]) -> bool {
+    let near = |v: i64| v.unsigned_abs() < 8_000_000;
+    if WIDE {
+        near(p[1]) && in_horizontal_bounds(p[0], p[2])
+    } else {
+        p.into_iter().all(near)
+    }
+}
+
+/// 授权块要不要参与找地面。
+fn searchable(pos: ChunkPos) -> bool {
+    let near = |v: Coord| v.unsigned_abs() < 500_000;
+    if WIDE {
+        let origin = pos.origin();
+        near(pos.y) && in_horizontal_bounds_f64(origin.x as f64, origin.z as f64)
+    } else {
+        near(pos.x) && near(pos.y) && near(pos.z)
+    }
+}
 
 /// 玩家入场或换维后的落点：优先回到上次下线或离开该维度的位置，其次是该维度的出生点，
 /// 再次是授权块里的安全地面。与单机的落点规则一致。
@@ -45,10 +69,7 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
             p[2].floor() as Coord,
         ]);
     }
-    if let Some([x, y, z]) = st
-        .spawn_point()
-        .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
-    {
+    if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
         // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
         let first = cells.is_empty() && !st.cur_dim.is_main();
         if first
@@ -80,17 +101,21 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         Some(terrain.chunks.get(&p.chunk())?.get(p.local()))
     };
     let safe = |floor: BlockPos| {
-        allowed(floor)
-            .and_then(|id| st.block_names.get(id.0 as usize))
-            .and_then(|name| ground.lookup(name))
-            .is_some_and(|id| ground.is_solid(id) && !ground.is_liquid(id))
-            && allowed(floor.offset([0, 1, 0])) == Some(AIR)
+        allowed(floor).is_some_and(|id| {
+            let name = st.block_names.get(id.0 as usize);
+            match name.and_then(|n| ground.lookup(n)) {
+                Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
+                // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
+                None => st.block_table.collision_boxes(id) == [Aabb::FULL],
+            }
+        })
+            // 脚泡在一格深的静水里也站得住，头要露在外面。
+            && allowed(floor.offset([0, 1, 0])).is_some_and(|id| {
+                id == AIR || st.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
+            })
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
-    if let Some([x, y, z]) = st
-        .spawn_point()
-        .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
-    {
+    if let Some([x, y, z]) = st.spawn_point().filter(|p| usable(*p)) {
         let at = BlockPos::new(x as Coord, y as Coord, z as Coord);
         // 生成器选出的出生点记的是脚所在的空格，地面在它下面一格；手工存档记的是地面本身。
         if let Some(floor) = [at, at.offset([0, -1, 0])].into_iter().find(|f| safe(*f)) {
@@ -100,11 +125,7 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
     // 只从开服时已挂载的授权块选地面，绝不为未授权出生请求生成地形。
     let mut best = None;
     for pos in st.grants.positions() {
-        if st.grants.authorize(ticket, pos).is_none()
-            || [pos.x, pos.y, pos.z]
-                .iter()
-                .any(|v| v.unsigned_abs() >= 500_000)
-        {
+        if st.grants.authorize(ticket, pos).is_none() || !searchable(pos) {
             continue;
         }
         let Some(chunk) = terrain.chunks.get(&pos) else {
@@ -137,7 +158,7 @@ mod tests {
     use crate::authority::{hash_ticket, TerrainModule};
     use mw_runtime::{ModuleSet, WorldConfig};
     use mw_session::PlayerId;
-    use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable};
+    use mw_world::{BlockId, Chunk, LocalPos, NameTable};
     use std::sync::Arc;
 
     #[test]
@@ -175,6 +196,40 @@ mod tests {
             } else {
                 assert!(find_spawn(&st, &ticket).is_err());
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn content_floors_and_shallow_water_are_standable() -> Result<()> {
+        let ticket = [42; 32];
+        let pos = ChunkPos::new(0, 0, 0);
+        let names = Arc::new(NameTable::from_names(vec![
+            "base:air".into(),
+            "base:water".into(),
+            "base:cleanroom_panel".into(),
+            "base:sand".into(),
+        ]));
+        // 厂房地板不在地形表里；沙地上一格静水要能站，两格深不行。
+        let cases: [(&[u32], bool); 3] = [(&[2], true), (&[3, 1], true), (&[3, 1, 1], false)];
+        for (column, stands) in cases {
+            let mut chunk = Chunk::default();
+            for (y, id) in column.iter().enumerate() {
+                chunk.set(LocalPos::new(0, y as u8, 0), BlockId(*id));
+            }
+            let mut modules = ModuleSet::new();
+            modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
+            let mut st = AuthorityState::for_test(
+                modules.build(WorldConfig::default()).unwrap(),
+                names.clone(),
+                names.clone(),
+                Default::default(),
+                Default::default(),
+            );
+            st.spawn = Some([0, 0, 0]);
+            st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
+            let found = find_spawn(&st, &ticket);
+            assert_eq!(found.is_ok(), stands, "{column:?}");
         }
         Ok(())
     }

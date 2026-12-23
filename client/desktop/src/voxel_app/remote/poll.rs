@@ -34,6 +34,8 @@ impl Play {
                 }
                 Applied::Players { players, received } => {
                     self.peers.apply(&self.game, players, received);
+                    // 这条回来说明服务端认了本机的位置，传送之类的指令此时才办得了。
+                    self.send_entry_commands();
                     continue;
                 }
                 Applied::Left(ev) => ev,

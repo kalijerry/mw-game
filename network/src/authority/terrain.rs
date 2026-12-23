@@ -118,7 +118,7 @@ impl TerrainSystem {
     fn parse_and_check<'a>(
         &self,
         payload: &'a [u8],
-    ) -> Result<Vec<(i32, i32, i32, &'a str)>, String> {
+    ) -> Result<Vec<(Coord, Coord, Coord, &'a str)>, String> {
         parse_and_check(
             payload,
             self.placements,
@@ -206,7 +206,7 @@ impl System for TerrainSystem {
         let lines = self.parse_and_check(payload)?;
         let mut out = Vec::new();
         for (x, y, z, name) in lines {
-            out = self.place(coord(x), coord(y), coord(z), name)?;
+            out = self.place(x, y, z, name)?;
         }
         Ok(out)
     }

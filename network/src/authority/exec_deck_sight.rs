@@ -25,8 +25,8 @@ pub(super) fn explain(why: Reject) -> anyhow::Error {
 }
 
 /// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。
-pub(super) fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Result<[f32; 3]> {
-    let eye = [world[0], world[1] + EYE, world[2]].map(f64::from);
+pub(super) fn beside(st: &AuthorityState, key: SpaceKey, world: [f64; 3]) -> Result<[f32; 3]> {
+    let eye = [world[0], world[1] + f64::from(EYE), world[2]];
     let inner = st.decks.point_in(key, eye).context("没有这辆载具")?;
     let inner = inner.map(|v| v as f32);
     Ok([inner[0], inner[1] - EYE, inner[2]])
@@ -48,8 +48,8 @@ pub(super) fn ground(st: &AuthorityState, a: [Coord; 3], b: [Coord; 3]) -> Resul
 }
 
 /// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
-pub(super) fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [Coord; 3]) -> Result<()> {
-    let eye = [feet[0], feet[1] + EYE, feet[2]];
+pub(super) fn in_sight(st: &AuthorityState, feet: [f64; 3], spot: [Coord; 3]) -> Result<()> {
+    let eye = [feet[0], feet[1] + f64::from(EYE), feet[2]];
     let terrain = ground(st, eye.map(|v| v.floor() as Coord), spot)?;
     let boxes = |p: [Coord; 3]| match p == spot {
         true => vec![Aabb::FULL],

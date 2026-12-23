@@ -1906,6 +1906,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-container-migration"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-migrate",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -2879,13 +2891,16 @@ dependencies = [
  "glam 0.29.3",
  "mw-items",
  "mw-net",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
+ "mw-player",
  "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-ui",
  "mw-world",
+ "tempfile",
 ]
 
 [[package]]
@@ -3112,6 +3127,7 @@ dependencies = [
  "mw-combat",
  "mw-command",
  "mw-construct",
+ "mw-container-migration",
  "mw-content",
  "mw-core",
  "mw-crew",
@@ -3169,6 +3185,7 @@ dependencies = [
  "mw-sculpt",
  "mw-sites",
  "mw-space",
+ "mw-space-fall",
  "mw-space-mesh",
  "mw-space-store",
  "mw-space-walk",
@@ -3400,6 +3417,19 @@ version = "0.2.0"
 dependencies = [
  "mw-motion",
  "mw-ring",
+]
+
+[[package]]
+name = "mw-space-fall"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "mw-motion",
+ "mw-physics",
+ "mw-ring",
+ "mw-space",
+ "mw-space-store",
+ "mw-world",
 ]
 
 [[package]]

@@ -62,9 +62,9 @@ fn sparse_and_dense_chunk_queries_match_exhaustive_including_negative_floors() {
             drops.push((
                 10 + i,
                 [
-                    ((i * 17) % 83) as f32 - 27.1,
-                    (i % 27) as f32 - 10.,
-                    (i % 65) as f32 - 12.7,
+                    ((i * 17) % 83) as f64 - 27.1,
+                    (i % 27) as f64 - 10.,
+                    (i % 65) as f64 - 12.7,
                 ],
             ));
         }
@@ -97,7 +97,7 @@ fn empty_windows_do_not_poll_or_repeat_at_clock_limit() {
     site.skip_to(u64::MAX - 1);
     assert_eq!(site.next_due_ms(), Some(u64::MAX));
     let pos = [(u64::MAX % 500) as Coord, 1, 0];
-    let drop = [(2, pos.map(|x| x as f32))];
+    let drop = [(2, pos.map(|x| x as f64))];
     let last = site.candidates(u64::MAX, drop);
     assert_eq!(last.len(), 1);
     assert_eq!(last[0].chest, pos);

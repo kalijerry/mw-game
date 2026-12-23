@@ -92,7 +92,7 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
             expected_dirty.insert(ChunkPos::new(coord(cx), 0, 0));
             shared.lock().unwrap().drops.push(make_drop(
                 next_id,
-                [(cx * 16 + 2) as f32, 1.0, 2.0],
+                [f64::from(cx * 16 + 2), 1.0, 2.0],
                 (next_u64() % 2) as u32,
                 (next_u64() % 8 + 1) as u32,
             ));
@@ -106,7 +106,7 @@ fn random_command_sequence_matches_full_rebuild_byte_for_byte() {
                 expected_dirty.insert(ChunkPos::new(old_cx, 0, 0));
                 if next_u64() % 2 == 0 {
                     let cx = (next_u64() % 6) as i32;
-                    g.drops[idx].pos[0] = (cx * 16 + 3) as f32;
+                    g.drops[idx].pos[0] = f64::from(cx * 16 + 3);
                     expected_dirty.insert(ChunkPos::new(coord(cx), 0, 0));
                 } else {
                     g.drops.swap_remove(idx);

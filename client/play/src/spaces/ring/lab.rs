@@ -17,16 +17,12 @@ use mw_world::{BlockPos, BlockRegistry};
 pub(in crate::spaces) const VACUUM_TAG: &str = mw_space_walk::RING_VACUUM_TAG;
 
 impl SpaceHost {
-    /// 指定大环所处的外层重力加速度：显式真空/轨道环为零，主世界环取传入的地表重力。
-    pub(in crate::spaces) fn ring_external_gravity(
-        &self,
-        key: SpaceKey,
-        overworld_g: f64,
-    ) -> [f64; 3] {
+    /// 指定大环所处的外层重力加速度：显式真空/轨道环为零，其余取本维度统一重力表加速度。
+    pub(in crate::spaces) fn ring_external_gravity(&self, key: SpaceKey) -> [f64; 3] {
         if self.vacuum.contains(&key) {
             [0.0; 3]
         } else {
-            [0.0, -overworld_g, 0.0]
+            self.dim_gravity_accel()
         }
     }
 }
@@ -144,7 +140,9 @@ impl VoxelGame {
             drive: ring.drive.retarget(now_ms, target_rev_s, over_ms),
             ..ring
         };
-        self.dim.spaces.attach(key, next)
+        self.dim.spaces.attach(key, next)?;
+        self.dim.spaces.fall.wake_space(key);
+        Ok(())
     }
 
     /// 设置或清除指定大环的真空/轨道环境标记（外部重力为零）；主世界环默认承受行星重力。
@@ -161,12 +159,10 @@ impl VoxelGame {
             self.dim.spaces.vacuum.remove(&key);
         }
         if self.dim.spaces.rider.current() == Some(key) {
-            let ext_g = self
-                .dim
-                .spaces
-                .ring_external_gravity(key, f64::from(self.player.cfg.gravity));
+            let ext_g = self.dim.spaces.ring_external_gravity(key);
             self.dim.spaces.rider.set_external_gravity(ext_g);
         }
+        self.dim.spaces.fall.wake_space(key);
         Ok(())
     }
 
@@ -232,10 +228,7 @@ impl VoxelGame {
         let space = self.dim.spaces.spaces.get(key)?;
         let shape = ring_shape_of(space);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let ext_g = self
-            .dim
-            .spaces
-            .ring_external_gravity(key, f64::from(self.player.cfg.gravity));
+        let ext_g = self.dim.spaces.ring_external_gravity(key);
         let (_placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
         let contact = self.dim.spaces.rider.contact();
         let on_this = self.dim.spaces.rider.current() == Some(key);

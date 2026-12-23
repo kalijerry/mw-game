@@ -147,7 +147,7 @@ pub(super) fn parse_team(args: &[&str]) -> Result<super::srv_cmd::ServerCommand>
     Ok(super::srv_cmd::ServerCommand::Claim(line))
 }
 
-fn chunk_at(pos: [f32; 3]) -> (Coord, Coord, Coord) {
+fn chunk_at(pos: [f64; 3]) -> (Coord, Coord, Coord) {
     (
         (pos[0].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
         (pos[1].floor() as Coord).div_euclid(coord(CHUNK_SIZE)),
@@ -161,7 +161,7 @@ pub(super) fn run(
     player: PlayerId,
     line: &str,
 ) -> Result<ServerCommandReceipt> {
-    let here = st.player_position(player);
+    let here = st.player_feet(player);
     let now = st.world.now_ms();
     let payload = match line {
         "claim" | "unclaim" => {

@@ -159,8 +159,13 @@ fn a_product_another_device_needs_stays_inside() {
     let item = |id| Res::Item(id);
     assert_eq!(line.ledger.delivered, [(item(22), 8)].into());
     assert_eq!(line.ledger.stock, [(item(20), 2)].into());
-    // 拆掉后道，剩下的中间品从出料口出来。
+    // 后道只是停了：剩下的中间品留在厂里。
+    line.hold([item(20)].into());
     line.remove_device([1, 0, 0]);
+    line.advance(1_000, &conditions);
+    assert_eq!(line.ledger.stock, [(item(20), 2)].into());
+    // 后道真拆了，才从出料口出来。
+    line.hold([].into());
     line.advance(1_000, &conditions);
     assert_eq!(line.ledger.delivered.get(&item(20)), Some(&2));
     assert!(line.ledger.stock.is_empty());

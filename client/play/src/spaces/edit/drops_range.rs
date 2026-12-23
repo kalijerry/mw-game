@@ -17,8 +17,13 @@ impl SpaceHost {
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
             let (own, vac) = (self.owners.contains_key(&key), self.vacuum.contains(&key));
-            let g = ring_drop_gravity(own, vac, mw_physics::DEFAULT_BASE_GRAVITY);
-            let (placed, sample) = ring.frame_sample_for(ring_shape_of(space), now, g.outer)?;
+            let g = ring_drop_gravity(own, vac, self.dim_gravity().magnitude());
+            let outer = if !own && !vac {
+                self.dim_gravity_accel()
+            } else {
+                g.outer
+            };
+            let (placed, sample) = ring.frame_sample_for(ring_shape_of(space), now, outer)?;
             let env = DropEnv::vacuum(sample).with_grid(placed.grid);
             return Some(env.with_deck_pull(g.deck_pull));
         }
@@ -27,7 +32,7 @@ impl SpaceHost {
     }
 
     /// 判断附着空间在 `step_ms` 时刻是否应推进掉落物物理（玩家乘载或外层几何与模拟范围相交）。
-    pub(super) fn drop_space_active(
+    pub(in crate::spaces) fn drop_space_active(
         &self,
         key: SpaceKey,
         step_ms: u64,

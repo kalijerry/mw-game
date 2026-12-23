@@ -101,7 +101,7 @@ fn entities(
 ) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut entities = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in snapshot.drops {
-        let [x, y, z] = d.pos.map(|p| floor_to_coord(f64::from(p) * 1000.0));
+        let [x, y, z] = d.pos.map(|p| floor_to_coord(p * 1000.0));
         let pos = x.zip(y).zip(z).map(|((x, y), z)| [x, y, z]);
         let pos = pos.context("drop outside scene range")?;
         let [x, y, z] = pos.map(|n| n.div_euclid(coord(CHUNK_SIZE * 1000)));

@@ -1,4 +1,4 @@
-//! 光追全局光照的装卸：最高档按设置装上，别的档撤掉。体素网格由 [`crate::voxel_grid`] 送进渲染器。
+//! 光追全局光照的装卸：高档和最高档按设置装上，别的档撤掉。体素网格由 [`crate::voxel_grid`] 送进渲染器。
 
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
@@ -13,6 +13,27 @@ enum State {
     Failed,
 }
 
+#[derive(Clone, Copy)]
+enum Want {
+    Off,
+    /// 按光影档位定多细。
+    Tier,
+    Exactly(Detail),
+}
+
+/// 这一档算多细。
+fn usual(tier: Tier) -> Detail {
+    let top = Detail::default();
+    match tier {
+        Tier::Top => top,
+        _ => Detail {
+            rays: top.rays / 3,
+            steps: 64,
+            ..top
+        },
+    }
+}
+
 /// F3+J 的临时开关，只管这一次游玩，不写进设置。
 #[derive(Clone, Copy)]
 struct Flip {
@@ -25,12 +46,17 @@ struct Flip {
 thread_local! {
     static STATE: Cell<State> = const { Cell::new(State::Off) };
     static FLIP: Cell<Flip> = const { Cell::new(Flip { now: false, asked: false }) };
-    static WANT: Cell<Option<Detail>> = Cell::new(Some(Detail::default()));
+    static WANT: Cell<Want> = const { Cell::new(Want::Tier) };
 }
 
-/// 要不要、算多细。下一次 [`sync`] 生效。
-pub fn set(want: Option<Detail>) {
-    WANT.set(want);
+/// 要不要，细致程度按光影档位。下一次 [`sync`] 生效。
+pub fn set(on: bool) {
+    WANT.set(if on { Want::Tier } else { Want::Off });
+}
+
+/// 指定算多细，`None` 关掉。截图比较用。
+pub fn fix(want: Option<Detail>) {
+    WANT.set(want.map_or(Want::Off, Want::Exactly));
 }
 
 /// 临时开关一次。
@@ -51,7 +77,7 @@ pub fn forget_flip() {
 pub fn take_notice(gpu: &mut Renderer, setting: bool) -> Option<&'static str> {
     let Flip { now, asked } = FLIP.get();
     FLIP.set(Flip { now, asked: false });
-    let top = gpu.voxels().is_some_and(|(v, _)| v.tier() == Tier::Top);
+    let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
     asked.then_some(match (top, setting != now) {
         (false, _) => "desk.global_light.no_top",
         (true, true) => "desk.global_light.on",
@@ -67,13 +93,12 @@ pub fn reset(gpu: &mut Renderer) {
 
 /// 每帧画之前调用，已经合适时什么也不做。
 pub fn sync(gpu: &mut Renderer) {
-    let top = gpu.voxels().is_some_and(|(v, _)| v.tier() == Tier::Top);
-    let want = match (WANT.get(), FLIP.get().now) {
-        (want, false) => want,
-        (Some(_), true) => None,
-        (None, true) => Some(Detail::default()),
-    };
-    let want = want.filter(|_| top);
+    let shown = gpu.voxels().filter(|(v, _)| v.layered());
+    let want = shown.and_then(|(v, _)| match (WANT.get(), FLIP.get().now) {
+        (Want::Off, false) | (Want::Tier | Want::Exactly(_), true) => None,
+        (Want::Exactly(detail), false) => Some(detail),
+        (Want::Tier, false) | (Want::Off, true) => Some(usual(v.tier())),
+    });
     match (STATE.get(), want) {
         (State::Off, None) => {}
         (_, None) => reset(gpu),

@@ -10,11 +10,14 @@ mod gather;
 mod kind;
 mod light;
 mod night;
+mod probe;
 mod rules;
 mod rules_actions;
 mod rules_plants;
 mod sapling;
 mod save;
+mod save_extras;
+mod scoop;
 #[cfg(test)]
 mod sim_tests;
 mod site;
@@ -39,12 +42,15 @@ pub use kind::{use_kind, UseKind};
 pub use light::{has_adjacent_water, has_growth_light, has_water_within};
 pub use mw_crops::plant::{CompostResult, PlantBlock};
 pub use mw_crops::PlotState;
+pub use probe::{Readout, Stall, SOIL_PROBE};
 pub use rules::{empty_farm, CropDrops, Env, FarmHost, Stepped};
 pub use sapling::{
     grow_edits_varied, is_sapling_block, sapling_blocks, SaplingState, Saplings, SAPLING_RETRY_MS,
     SAPLING_STAGES,
 };
 pub use save::{decode, encode, WaterCache};
+pub use save_extras::Extras;
+pub use scoop::{HIVE_SCOOP, SCOOP_DRONES};
 pub use site::{block_of, pos_of, rain_window, SharedSite};
 pub use sticks::{seed_data, seed_traits, TRAITS_KEY};
 pub use water::{sample_water, source_changed, water_changes, Grid, Water, WaterChanges, DRY};

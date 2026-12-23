@@ -276,3 +276,20 @@ fn alloy_floor_reflection_matches_flat_surface_without_striping_or_blotches() {
         "alloy wall unstable after turn: before={before:.2} after={after:.2}"
     );
 }
+
+/// 太阳照着的合金地面映在合金墙上：按它映着天空算，不像刷了漆那样自己受光、亮成一块。
+#[test]
+fn sunlit_alloy_is_not_a_bright_patch_in_its_neighbour() {
+    let Some(mut r) = setup(false, false) else {
+        return;
+    };
+    let mut seen = |metal| {
+        let mut materials = build_scene(false).2;
+        materials[usize::from(ALLOY)].metal = metal;
+        r.grid_writer().expect("grid").set_materials(materials);
+        let (eye, fwd) = (Vec3::new(7.5, 5.5, 8.0), Vec3::new(0.0, -0.4, 1.0));
+        region_mean(&render_rgb(&mut r, eye, fwd), 110, 210, 100, 140)
+    };
+    let (painted, metal) = (seen(0), seen(15));
+    assert!(metal < painted - 20.0, "刷漆 {painted:.2}，金属 {metal:.2}");
+}

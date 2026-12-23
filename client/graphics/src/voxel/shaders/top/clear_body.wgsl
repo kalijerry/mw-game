@@ -3,7 +3,6 @@ const INTO_ICE = 0.7634; // 1 / 1.31
 const ICE_MIRROR = 0.018;
 const MOST_SHIFT = 0.045;  // 折射最多把后面的东西挪开画面的几成
 const ICE_DEEP = 3.5;      // 冰再厚，颜色也只深到这么多格
-const ICE_STEPS = 96;     // 在画面里找倒影走几步
 const ICE_ROUGH = 0.075; // 冰面反出的太阳有多散，α
 
 // 透过后剩下的，和自己发出的，都是线性亮度。

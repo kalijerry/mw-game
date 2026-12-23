@@ -5,6 +5,7 @@
 
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
 在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
+用到格子坐标的包再按 64 位坐标编一遍（写法见 docs/guides/world-coords.md），
 PR 动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
 基本检查已经全绿的 PR 只编它编不到的包：和主干新改动有交叉的、间接依赖 PR 改动的（tools/ci/crossing.py）。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
@@ -124,14 +125,20 @@ def fetch(number):
 
 
 def combine(main, head):
-    """在临时工作目录里把 PR 合到主干上。冲突时返回 False。"""
+    """在临时工作目录里把 PR 合到主干上。冲突时返回 False。
+
+    合并结果先在版本库里算好再一次切过去：只有内容变了的文件换修改时间，cargo 不会把没变的包重编。"""
     if not (TREE / ".git").exists():
         git("worktree", "prune")
         git("worktree", "add", "-q", "--detach", "--force", str(TREE), main)
-    git("reset", "-q", "--hard", main, cwd=TREE)
-    git("clean", "-qfd", cwd=TREE)
+    merged = run("git", "merge-tree", "--write-tree", main, head, cwd=TREE, check=False)
+    if merged.returncode:
+        return False
     who = ("-c", "user.name=premerge", "-c", "user.email=premerge@localhost")
-    return run("git", *who, "merge", "-q", "--no-edit", head, cwd=TREE, check=False).returncode == 0
+    commit = git(*who, "commit-tree", merged.stdout.split()[0], "-p", main, "-p", head, "-m", "premerge", cwd=TREE)
+    git("reset", "-q", "--hard", commit, cwd=TREE)
+    git("clean", "-qfd", cwd=TREE)
+    return True
 
 
 def narrow_base(repo, head, main_sha, fork):
@@ -146,13 +153,25 @@ def narrow_base(repo, head, main_sha, fork):
 
 def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
-    folder = WORKSPACES[name]
     select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
+    known = basic.packages(TREE)
+    users = basic.coord_users(known, name)
+    wide = [p for p in users if not packages or p in packages]
+    if not cargo_check(name, ["cargo", "check", *select, "--all-targets", "--locked"]):
+        return False
+    if not wide:
+        return True
+    print(f"按 64 位格子坐标再编一遍 {name} 工作区", flush=True)
+    if cargo_check(name, basic.wide_command(wide, known)):
+        return True
+    print("只在 64 位坐标下编不过：世界坐标写成了 i32，改法见 docs/guides/world-coords.md")
+    return False
+
+
+def cargo_check(name, command):
+    folder = WORKSPACES[name]
     env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / folder / "target"), "CARGO_TERM_COLOR": "never"}
-    done = subprocess.run(
-        ["cargo", "check", *select, "--all-targets", "--locked"],
-        cwd=TREE / folder, env=env, capture_output=True, text=True,
-    )
+    done = subprocess.run(command, cwd=TREE / folder, env=env, capture_output=True, text=True)
     bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
     if bad:
         start = re.search(r"^(error|warning)", done.stderr, re.M)
@@ -208,6 +227,8 @@ def main():
     parser.add_argument("--known-red", action="append", default=[], metavar="检查名",
                         help="主干上已经红、别处在修的检查：这次不拦合并（可重复）")
     args = parser.parse_args()
+    # 编译检查用不着调试信息；和 tools/ci/local.py 一致，构建脚本和过程宏两边共用。
+    os.environ.setdefault("CARGO_PROFILE_DEV_DEBUG", "0")
     repo = repo_name()
 
     pull = api(repo, f"pulls/{args.number}")
@@ -243,6 +264,8 @@ def main():
             if narrow is not None:
                 shaders = shaders and shaders_touched(moved)
                 print("只补编基本检查编不到的包" if narrow else "基本检查都编过、和主干新改动也没有交叉，不用重编", flush=True)
+        if seen and not any(f.endswith(CODE) for f in moved):
+            narrow, shaders = {}, False  # 上一轮之后主干只进了和编译无关的改动，编过的结果照样算数。
         passed = examine(names, shaders, narrow)
         if passed and unchecked(runs) and not basic_check(names, main_sha):
             print("合并结果的 clippy 或单元测试不过（这个提交没有跑过基本检查）")

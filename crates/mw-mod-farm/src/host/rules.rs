@@ -6,6 +6,7 @@ use super::crops::field_table;
 use super::light::has_adjacent_water;
 use super::sapling::Saplings;
 use super::save::{decode, encode};
+use super::save_extras::Extras;
 use super::site::{block_of, pos_of, rain_window, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
 use super::wild_plant::WildPlants;
@@ -63,6 +64,8 @@ pub struct FarmHost {
     pub(super) book: WaterBook,
     pub(super) saplings: Saplings,
     pub(super) wild_plants: WildPlants,
+    /// 各野生蜂巢上次被舀的时刻。
+    pub(super) scooped: BTreeMap<BlockPos, u64>,
 }
 
 impl Default for FarmHost {
@@ -89,6 +92,7 @@ impl FarmHost {
             book: WaterBook::default(),
             saplings: Saplings::default(),
             wild_plants: WildPlants::default(),
+            scooped: BTreeMap::new(),
         }
     }
 
@@ -98,6 +102,7 @@ impl FarmHost {
         self.saplings = Saplings::default();
         self.wild_plants = WildPlants::default();
         self.site.clear();
+        self.scooped.clear();
         let fresh = empty_farm(&self.site);
         let Some(bytes) = bytes else {
             self.farm = fresh;
@@ -108,7 +113,8 @@ impl FarmHost {
         self.wild_plants = saved.wild_plants;
         self.farm = saved.farm;
         self.book.cache = saved.cache;
-        for (pos, until) in saved.watered {
+        self.scooped = saved.extras.scooped.into_iter().collect();
+        for (pos, until) in saved.extras.watered {
             self.site.set_watered(pos, until);
         }
         for pos in self.farm.cells() {
@@ -124,7 +130,10 @@ impl FarmHost {
             &self.book.cache,
             &self.saplings,
             &self.wild_plants,
-            &self.site.watered(),
+            &Extras {
+                watered: self.site.watered(),
+                scooped: self.scooped.iter().map(|(p, at)| (*p, *at)).collect(),
+            },
         )
     }
 

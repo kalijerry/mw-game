@@ -130,7 +130,6 @@ pub(in crate::authority) fn plan_use(
         return Ok(None);
     };
     let creative = core.mode == Mode::Creative;
-    // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
     // 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
     let boxes = |p: [Coord; 3]| {
@@ -232,6 +231,7 @@ pub(in crate::authority) fn plan_use(
         }
         other => {
             let ctx = plant_plan::PlantCtx {
+                chat: &mut st.chat,
                 views,
                 block_names: &st.block_names,
                 stages: &mut stages,

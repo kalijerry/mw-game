@@ -68,6 +68,8 @@ pub(super) struct AuthorityState {
     pub(super) block_table: Arc<super::block_table::BlockTable>,
     /// 本服启动时冻结的只读物理注册表（与单机同源）。
     pub(super) physics: Arc<mw_physics::PhysicsRegistry>,
+    /// 本服统一维度重力表（与单机同源，未登记维度回退主世界重力）。
+    pub(super) gravity: mw_physics::GravityTable,
     /// 权威受力请求队列与目标验权表。
     pub(super) forces: super::forces::ForceHost,
     /// 宿主维护的每区块修订，每次地形改动加一，供客户端预期修订与操作核对。
@@ -114,6 +116,7 @@ mod build_post;
 mod dim_build;
 mod dim_slot;
 mod dwell;
+mod gravity;
 mod mount;
 mod refresh;
 mod residency;
@@ -123,6 +126,8 @@ pub(super) use mount::Mount;
 
 #[cfg(test)]
 mod dwell_tests;
+#[cfg(test)]
+mod gravity_tests;
 #[cfg(test)]
 mod mount_tests;
 #[cfg(test)]

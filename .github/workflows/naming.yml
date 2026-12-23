@@ -4,6 +4,9 @@ on:
     types: [opened, reopened, synchronize, edited]
   push:
     branches: [main]
+  # PR 和推送只查改到的文件，全仓库那遍每天一次。
+  schedule:
+    - cron: '45 4 * * *'
 permissions:
   contents: read
 # 只对 PR 的重复运行去重；主干每个提交各自跑完。
@@ -18,8 +21,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: 并行检查项目命名和本次公开文本
-        run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH"
+        run: python3 -B tools/check_names.py --jobs "$(nproc)" --event "$GITHUB_EVENT_PATH" ${{ github.event_name == 'schedule' && '--all' || '--base HEAD^1' }}
       - name: 检查工具、语言包、单文件规模、模块边界与文档链接
         run: |
           python3 -B -m unittest discover -s tools

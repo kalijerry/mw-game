@@ -24,11 +24,12 @@ fn mm_to_m(mm: i32) -> f32 {
     mm as f32 / 1000.0
 }
 
-fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f32; 3], String> {
+fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f64; 3], String> {
+    let mm = |v: i64| v as f64 / 1000.0;
     Ok([
-        mm_to_m(next_num(parts, "x_mm")?),
-        mm_to_m(next_num(parts, "y_mm")?),
-        mm_to_m(next_num(parts, "z_mm")?),
+        mm(next_num(parts, "x_mm")?),
+        mm(next_num(parts, "y_mm")?),
+        mm(next_num(parts, "z_mm")?),
     ])
 }
 
@@ -92,7 +93,7 @@ fn parse_single(line: &str) -> Result<(&str, usize), String> {
 
 /// 预检单条或多行 `spawn`/`spawn_in` 命令（不修改任何状态）。
 pub(crate) fn preflight_cmd(sys: &DropsSystem, payload: &[u8]) -> Result<(), String> {
-    if payload.first() == Some(&1) {
+    if payload.first() == Some(&crate::stage::VERSION) {
         let stage = <DropsStage as mw_runtime::action::Stage>::decode(payload)?;
         return check_stage(sys, &stage);
     }

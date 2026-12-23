@@ -90,7 +90,7 @@ fn factory_plan() -> PackPlan {
 
 #[test]
 fn platform_y12_lands_and_falls_identically_with_and_without_factory_pack() {
-    let run = |plan: PackPlan| -> (f32, f32, f32) {
+    let run = |plan: PackPlan| -> (f64, f64, f64) {
         let (mut st, _field) = build_platform_world(plan, 11);
         let rev = st.world.revision(DROPS_ID).unwrap();
         st.world

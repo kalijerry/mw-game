@@ -11,13 +11,14 @@ use mw_runtime::action::{Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Sco
 use mw_world::Coord;
 
 /// 直接查看实体箱与操作实体箱执行相同的触达及视线检查，远程访问需要付费开袋。
-pub fn check_frequency_chest(
-    mut feet: [f32; 3],
+pub fn check_frequency_chest<P: Into<f64>>(
+    feet: [P; 3],
     pos: [Coord; 3],
     boxes: &SightBoxes<'_>,
 ) -> Result<(), Reject> {
-    feet[1] += mw_player::PlayerConfig::default().eye_height;
-    check_aim_shaped(feet, pos, Sight::Block, boxes)
+    let mut eye = feet.map(Into::into);
+    eye[1] += f64::from(mw_player::PlayerConfig::default().eye_height);
+    check_aim_shaped(eye, pos, Sight::Block, boxes)
 }
 
 fn hand(key: &ResKey) -> Option<Hand> {

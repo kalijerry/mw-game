@@ -16,7 +16,7 @@ use mw_ui::{
     loading_screen::{LoadingAction, LoadingKind, LoadingPhase, LoadingScreen},
     DrawList, Settings,
 };
-use mw_uipaint::{paint, FlatIcons, Translator};
+use mw_uipaint::{paint_with_skin, FlatIcons, Translator};
 use state::{LoadStep, LoadingCoordinator};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,6 +66,9 @@ pub struct LoadingScene {
     tier: Tier,
     last_anim: Instant,
     aborted: bool,
+    /// 这次装的是功能试玩场景，进去后照它布置。
+    #[cfg(feature = "trials")]
+    trial: Option<&'static mw_trials::Trial>,
 }
 
 impl LoadingScene {
@@ -106,6 +109,8 @@ impl LoadingScene {
             tier: req.tier,
             last_anim: Instant::now(),
             aborted: false,
+            #[cfg(feature = "trials")]
+            trial: None,
         }
     }
 
@@ -188,6 +193,10 @@ impl LoadingScene {
         for note in p.notes {
             play.set_notice(note);
         }
+        #[cfg(feature = "trials")]
+        if let Some(trial) = self.trial {
+            play.enter_trial(trial);
+        }
         play
     }
 
@@ -239,18 +248,23 @@ impl LoadingScene {
             }
             let view = (points.0 / scale, points.1 / scale);
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
+            let tick = mw_ui::UiEvent::Tick {
+                dt: mw_ui::clamp_dt(dt),
+            };
+            cancel |= self.screen.event(view, &tick) == Some(LoadingAction::Cancel);
             for ev in self.translator.translate(&input, time, false) {
                 cancel |= self.screen.event(view, &ev) == Some(LoadingAction::Cancel);
             }
             self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
             self.screen.draw(view, &self.settings, &mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-loading"));
-            paint(
+            paint_with_skin(
                 &c.layer_painter(layer),
                 &list,
                 scale,
                 egui::Vec2::ZERO,
                 &FlatIcons,
+                Some(&self.shell.skin),
             );
         });
         if cancel {

@@ -8,9 +8,13 @@ pub mod farm;
 #[cfg(feature = "farm")]
 mod farm_data;
 #[cfg(feature = "farm")]
+mod farm_hive;
+#[cfg(feature = "farm")]
 mod farm_ops;
 #[cfg(feature = "farm")]
 mod farm_plants;
+#[cfg(feature = "farm")]
+mod farm_probe;
 #[cfg(feature = "farm")]
 mod farm_save;
 #[cfg(feature = "farm")]

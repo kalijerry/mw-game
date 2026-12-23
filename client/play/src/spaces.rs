@@ -9,6 +9,7 @@ mod aim;
 mod bodies;
 mod draw;
 mod edit;
+mod fall;
 mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
@@ -85,6 +86,8 @@ pub(crate) struct SpaceHost {
     owners: BTreeMap<SpaceKey, mw_forge_ring::Owner>,
     /// 显式声明为真空/轨道环境（外部重力为零）的大环。
     vacuum: BTreeSet<SpaceKey>,
+    /// 本维度来自统一重力表的外层均匀重力；未显式设置时回退主世界默认重力。
+    dim_gravity: Option<mw_physics::UniformGravity>,
     /// 未识别的大环附加行，原样保留以保护未加载玩法包域数据。
     extensions: BTreeMap<SpaceKey, Vec<String>>,
     /// 读档恢复或旧档安全脱困产生的提示。
@@ -98,6 +101,8 @@ pub(crate) struct SpaceHost {
     told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
+    /// 附着空间内的重力方块物理与渲染宿主。
+    fall: fall::FallHost,
     /// 载具和大环上的机器，工厂知道哪些。
     works: fleet::Works,
     painter: draw::Painter,
@@ -189,6 +194,41 @@ impl SpaceHost {
         #[cfg(feature = "factory")]
         let parked = parked && self.rotors.is_empty();
         self.ids.is_empty() && parked && self.stash.is_none() && self.rider.current().is_none()
+    }
+
+    /// 本维度的外层均匀重力配置。
+    pub(crate) fn dim_gravity(&self) -> mw_physics::UniformGravity {
+        self.dim_gravity
+            .unwrap_or_else(mw_physics::UniformGravity::overworld)
+    }
+
+    /// 本维度的外层重力加速度向量（格/秒²）。
+    pub(crate) fn dim_gravity_accel(&self) -> [f64; 3] {
+        mw_physics::GravityField::sample(&self.dim_gravity(), "", [0.0; 3], 0).accel
+    }
+
+    /// 同步本维度的统一重力到车队、空间重力方块与当前所在大环。
+    pub(crate) fn set_dim_gravity(&mut self, field: mw_physics::UniformGravity) {
+        self.dim_gravity = Some(field);
+        if let Some(yard) = self.yard.as_mut() {
+            yard.fleet.set_gravity_field(field);
+        }
+        self.fall.wake_all(&self.spaces);
+        if let Some(key) = self.rider.current() {
+            if self.rings.contains_key(&key) {
+                let ext_g = self.ring_external_gravity(key);
+                self.rider.set_external_gravity(ext_g);
+            }
+        }
+    }
+
+    /// 读取本维度车队求解器当前的重力样本。
+    pub(crate) fn fleet_gravity_sample(
+        &self,
+        at: [f64; 3],
+        time_ms: u64,
+    ) -> Option<mw_physics::GravitySample> {
+        Some(self.yard.as_ref()?.fleet.gravity_sample(at, time_ms))
     }
 }
 

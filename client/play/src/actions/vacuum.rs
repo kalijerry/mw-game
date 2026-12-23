@@ -31,6 +31,11 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
         return false;
     };
     let site = &mut factory.vacuum;
+    if site.has_burst() {
+        let drops = settled(&p.base);
+        let requests = site.take_bursts(time.from, drops);
+        f.vacuum_changed |= absorb(&mut p.base, f.streamer.world(), f.registry, &requests);
+    }
     if site.next_due_ms().is_none() {
         return false;
     }
@@ -53,18 +58,13 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
                 },
                 1. / 64.,
                 f.eye,
+                f.physics.gravity(),
                 f.sim_range,
                 f.survival.as_mut(),
             );
         }
         if due.is_some() {
-            let drops = p
-                .base
-                .loose
-                .all()
-                .iter()
-                .filter(|d| d.delay <= 0. && p.base.loose.all().is_overworld(d.id))
-                .map(|d| (d.id, d.pos));
+            let drops = settled(&p.base);
             let requests = site.candidates(to, drops);
             if !requests.is_empty() {
                 f.vacuum_changed |= absorb(&mut p.base, f.streamer.world(), f.registry, &requests);
@@ -73,6 +73,15 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
         from = to;
     }
     true
+}
+
+/// 主世界里过了拾取冷却的掉落。
+fn settled(base: &BaseState) -> Vec<(u64, [f64; 3])> {
+    let all = base.loose.all();
+    all.iter()
+        .filter(|d| d.delay <= 0. && all.is_overworld(d.id))
+        .map(|d| (d.id, d.pos))
+        .collect()
 }
 
 fn absorb(
@@ -92,7 +101,7 @@ fn absorb(
         let at = group[0].chest;
         let pos = BlockPos::new(at[0], at[1], at[2]);
         // 玩家动作可在本帧刚拆掉箱子，方块变化事件要到下一帧才分派。
-        if world.block(pos).is_some_and(|id| id != block) {
+        if !group[0].any_chest && world.block(pos).is_some_and(|id| id != block) {
             continue;
         }
         let Some(shared) = base.chests.chest_at(world, pos) else {

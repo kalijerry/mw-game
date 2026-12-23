@@ -20,9 +20,10 @@ const CHEST: [Coord; 3] = [4, 1, 0];
 fn expected_v4() -> Vec<u8> {
     let mut out = vec![4];
     out.extend(1u32.to_le_bytes());
-    for v in CHEST {
-        out.extend(v.to_le_bytes());
-    }
+    mw_world::put_pos(
+        &mut out,
+        mw_world::BlockPos::new(CHEST[0], CHEST[1], CHEST[2]),
+    );
     out.extend(2u32.to_le_bytes());
     out.extend(0u32.to_le_bytes());
     let key = b"cobble";

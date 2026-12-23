@@ -13,6 +13,11 @@ const MAX_EMISSION: f32 = 64.;
 /// 没有材质图时的光滑度。
 const PLAIN_SMOOTHNESS: f32 = 0.1;
 
+/// 原图一格方块画这么多像素起，算连续的起伏：缩小了用也不按像素走台阶。
+pub const FINE_ART: u32 = 128;
+/// 记在像素级别里：连续的起伏，级别是 0。
+const FINE_LEVEL: u32 = 6;
+
 /// 一个贴图槽位的材质。
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Default)]
 pub struct Surface {
@@ -20,6 +25,8 @@ pub struct Surface {
     pub map: Vec<u8>,
     /// 画上去的一个像素占这张图几个像素（小贴图放大后大于 1）。
     pub texel: u32,
+    /// 原图画的是连续的起伏，不是一格一格的像素画，见 [`FINE_ART`]。
+    pub fine: bool,
     /// 这张图横跨几格，叶簇是 2。
     pub blocks: u32,
     /// 透光比例，255 为全透。
@@ -42,6 +49,7 @@ impl Surface {
             // 没有材质图时这几项不起作用，统一成一个值，免得相同的图被分成两层。
             texel: if map.is_empty() { 0 } else { texel.max(1) },
             blocks: if map.is_empty() { 0 } else { blocks.max(1) },
+            fine: false,
             // 发光倍数只乘在发光的像素上。
             emission: if glows {
                 pack_emission(glow.emission)
@@ -258,7 +266,7 @@ fn material(t: &Texel) -> [u8; 4] {
     ]
 }
 
-/// 透光留高 4 位，有介质的半透明方块改记介质编号，并把第 3 位置上；第 3 位平时记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素，
+/// 透光留高 4 位，有介质的半透明方块改记介质编号，并把第 3 位置上；第 3 位平时记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素（连续的起伏记 6），
 /// 不散光的介质（玻璃）固定记 7。
 fn thin_and_level(surface: &Surface) -> u8 {
     let thin = (u32::from(surface.translucency) * 15 + 127) / 255;
@@ -267,7 +275,10 @@ fn thin_and_level(surface: &Surface) -> u8 {
     } else {
         thin
     };
-    let level = surface.texel.max(1).trailing_zeros().min(6);
+    let level = match surface.texel.max(1).trailing_zeros() {
+        0 if surface.fine => FINE_LEVEL,
+        level => level.min(FINE_LEVEL - 1),
+    };
     let glass = surface.medium > 0 && surface.inside.is_some_and(|i| i.cloudy == 0);
     let level = if glass { 7 } else { level };
     let soaks = surface.soaks != Soaks::No || surface.medium > 0;
