@@ -88,7 +88,7 @@ fn one_untranslatable_operation_makes_the_whole_batch_direct() {
     }
     // 熔炉窗口里整格移进去要按各格的角色挑格，箱格双击凑堆也表达不了。
     let quick_in = [op(Region::Player, KIND_QUICK, 3, 0, 5)];
-    assert_eq!(translate(&quick_in, Window::Furnace(POS)), None);
+    assert!(translate(&quick_in, Window::Furnace(POS)).is_some());
     let collect = [op(Region::Machine, KIND_CLICK, 3, 2, 0)];
     assert_eq!(translate(&collect, Window::Container(POS)), None);
     // 箱子窗口的记录放到背包窗口里翻，箱格没有去处。

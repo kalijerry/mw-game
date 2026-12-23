@@ -8,8 +8,8 @@ mod vault;
 
 use super::Play;
 use mw_net::PredictionId;
-use mw_net_glue::session_cmd;
-use mw_play::{Action, RemoteCmd, Tell};
+use mw_net_glue::{session_cmd, window_cmd};
+use mw_play::{RemoteCmd, Tell};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -110,24 +110,7 @@ impl Play {
             .into_iter()
             .chain(self.vui.take_disposal())
             .chain(self.vui.take_refill())
-            .filter_map(|action| match action {
-                Action::Inv(op) => Some(RemoteCmd::Inv {
-                    kind: op.kind,
-                    slot: op.slot,
-                    slot2: op.slot2,
-                    button: op.button,
-                }),
-                Action::Craft { dim, mode } => Some(RemoteCmd::Craft { dim, mode }),
-                Action::Throw { from, count, .. } => Some(RemoteCmd::Throw { from, count, aim }),
-                Action::Palette { item, button } => Some(RemoteCmd::Palette { item, button }),
-                Action::Container { pos, op } => Some(RemoteCmd::Container {
-                    pos,
-                    kind: op.kind,
-                    slot: op.slot,
-                    count: op.count,
-                }),
-                _ => None,
-            })
+            .filter_map(|action| window_cmd(action, aim))
             .collect();
         if let Some((pos, op)) = self.vui.take_lock_cmd() {
             cmds.push(RemoteCmd::Container {

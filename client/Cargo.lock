@@ -2812,6 +2812,7 @@ dependencies = [
  "mw-scene",
  "mw-session",
  "mw-stream",
+ "mw-ui",
  "mw-world",
  "mw-worldgen",
  "tempfile",
@@ -2825,6 +2826,7 @@ dependencies = [
  "mw-net",
  "mw-network",
  "mw-play",
+ "mw-ui",
  "mw-world",
 ]
 
