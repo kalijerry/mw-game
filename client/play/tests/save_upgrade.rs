@@ -3,8 +3,6 @@
 mod kit;
 use kit::cfg_single as cfg;
 use mw_play::VoxelGame;
-use mw_save::DirStore;
-use mw_world::Registry;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -42,49 +40,5 @@ fn new_world_writes_v1_generator_pin_and_locks_directory() {
 
     let reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     drop(reopened);
-    let _ = fs::remove_dir_all(d);
-}
-
-#[test]
-fn legacy_missing_pin_opens_and_unknown_pin_is_refused() {
-    let d = temp_dir("legacy");
-    let game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
-    drop(game);
-
-    // 移除 generator.* 记录模拟历史存档，应默认按 v1/standard 打开。
-    let mut store = DirStore::open(&d, &Registry::new()).unwrap();
-    store
-        .update_meta(|m| {
-            m.records.remove("generator.version");
-            m.records.remove("generator.preset");
-        })
-        .unwrap();
-    drop(store);
-    let legacy = VoxelGame::open(Some(d.clone()), 123, cfg()).unwrap();
-    drop(legacy);
-
-    // 写入未知生成器版本，应拒绝打开且不改写 world.txt。
-    let mut store = DirStore::open(&d, &Registry::new()).unwrap();
-    store
-        .update_meta(|m| {
-            m.records.insert("generator.version".into(), "99".into());
-        })
-        .unwrap();
-    drop(store);
-    let before_gen = DirStore::open_readonly(&d, &Registry::new())
-        .unwrap()
-        .generation()
-        .unwrap();
-    let before = fs::read_to_string(d.join(format!("save.{before_gen}.manifest"))).unwrap();
-    let err = VoxelGame::open(Some(d.clone()), 123, cfg())
-        .err()
-        .expect("未知生成器版本必须拒绝打开");
-    assert!(err.contains("99"), "unexpected error: {err}");
-    assert_eq!(
-        fs::read_to_string(d.join(format!("save.{before_gen}.manifest"))).unwrap(),
-        before
-    );
-    assert!(!d.join(".mw-lock").exists());
-
     let _ = fs::remove_dir_all(d);
 }

@@ -5,6 +5,7 @@ mod chests;
 mod determinism;
 mod doors;
 mod kits;
+mod reopen;
 mod survival;
 mod throws;
 mod torches;

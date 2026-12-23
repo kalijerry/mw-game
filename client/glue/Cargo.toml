@@ -26,6 +26,7 @@ mw-world = { path = "../../crates/mw-world" }
 
 [dev-dependencies]
 # 台架测试要带全部玩法包装配。
+mw-factory-host = { path = "../../crates/mw-factory-host" }
 mw-net-glue = { path = ".", features = ["headless"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
