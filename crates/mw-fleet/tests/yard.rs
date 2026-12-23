@@ -1,5 +1,6 @@
 //! 出发、行驶、停车、冻结和存档，都在一块平地上做。
 mod common;
+mod frozen_control;
 
 use common::{Yard, CAR, FLOOR};
 use mw_fleet::{Controls, Heading, Spaces, Stop, Stuck};
