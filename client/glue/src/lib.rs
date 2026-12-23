@@ -4,6 +4,8 @@
 //! 测试台架（[`Stepper`]）。
 #![deny(missing_docs)]
 
+#[cfg(feature = "headless")]
+pub mod bench;
 mod command;
 mod edit;
 #[cfg(feature = "headless")]

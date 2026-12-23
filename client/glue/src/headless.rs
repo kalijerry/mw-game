@@ -29,7 +29,7 @@ pub type Died = (DamageSource, Option<BlockPos>);
 
 /// 进程内服务和接着它的会话。
 pub struct Headless {
-    auth: Arc<AuthorityService>,
+    pub(crate) auth: Arc<AuthorityService>,
     session: NetSession,
     /// 已发出、还没有结论的命令，以及结论要怎么收尾。
     pub pending: BTreeMap<PredictionId, Tell>,
