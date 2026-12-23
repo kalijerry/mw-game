@@ -236,7 +236,7 @@ python3 -B -m unittest discover -s tools
 | 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、安卓、性能基准、自动代玩）和全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
 | 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版不做。手动启动勾选 `pgo` 会演练一遍训练与优化构建 |
 
-集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到这些行为的，合并前在本机跑相关测试。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
+集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到代码的，合并前在本机跑 `python3 -B tools/ci/local.py`，只测关键部分（见下）。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 
 ### 命名与回放
 
@@ -248,16 +248,14 @@ python3 -B -m unittest discover -s tools
 
 规则库只记录规范化长度和摘要。用 `python3 -B tools/check_names.py --fingerprint` 从标准输入逐行生成新规则，去重后加入 `tools/name-rules.sha256`。提交前用 `python3 -B -m unittest discover -s tools` 复核。检查会跳过依赖锁、构建产物和非文本内容。线上任务、评论和发布内容没有 CI 检查，发布前自行检查草稿。
 
-工作区存在时运行以下检查。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时也要检查相对链接、示例及命名。
+合并前本机只做两件事，其余交给 CI：
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
+python3 -B tools/check_names.py
+python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 ```
 
-原生客户端另按[桌面指南](client/README.md)在 `client` 工作区执行检查。
+`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。格式、clippy、单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
 
 ## 4. 合并与收尾
 
