@@ -1,5 +1,4 @@
 //! 厂房图纸：整座厂房的外壳、设备和出入口摆在哪。玩家放下终端，就能按图把其余的补齐。
-//!
 //! 大车间的图纸由脚本画好，放在数据文件里，见 [`drawing`]。
 //!
 //! 加一张图纸：新建一个文件写出它的 [`HallPrint`]，再在 [`HALL_PRINTS`] 里加一行；名字写进语言表
@@ -38,7 +37,6 @@ use std::collections::BTreeMap;
 
 /// 图纸上的一格，相对外壳的西北下角；y=0 是地板，与地面齐平。
 pub type PrintCell = [i32; 3];
-
 /// 朝向后缀，下标与整机的朝向编号一致。
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
@@ -80,6 +78,8 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::ROCKET_SHOP,
     &drawing::ROCKET_HALL,
     &warehouse::WAREHOUSE,
+    &drawing::ROBOT_SHOP,
+    &drawing::ROBOT_HALL,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
     &data::DATA_SHOP,

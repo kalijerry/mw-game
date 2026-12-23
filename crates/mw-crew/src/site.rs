@@ -34,6 +34,20 @@ pub struct Haul {
     pub at: [Coord; 3],
 }
 
+/// 工程仓里放着的机器人，在仓配的单位之外一起出动。东西留在仓里，拿走就少一台。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Robots {
+    /// 搬运机器人，会飞。
+    pub air: u32,
+    /// 施工机器人，走地面。
+    pub ground: u32,
+}
+
+impl Robots {
+    /// 一个工程仓最多带多少台，多放的不出动。
+    pub const MOST: Self = Self { air: 16, ground: 6 };
+}
+
 /// 宿主的施工接口。
 pub trait Site {
     /// 现在就改这一格。
@@ -46,6 +60,11 @@ pub trait Site {
 
     /// 货运到了。
     fn deliver(&mut self, _id: u64) {}
+
+    /// 工程仓里现在放着多少机器人。
+    fn robots(&mut self) -> Robots {
+        Robots::default()
+    }
 
     /// 工程车能不能停在这一格（脚下实、车身空）。默认没有地面，工程车不出动。
     fn standable(&self, _cell: [Coord; 3]) -> bool {

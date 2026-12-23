@@ -2,17 +2,18 @@
 //! Packs are stacked: a later pack overrides an earlier one by block and by
 //! texture name; anything missing everywhere shows the error checker.
 use super::compose::{missing, Image};
-use mw_scene::voxel::resource::{
-    parse_blocks, parse_manifest, BlockLook, FaceLook, Manifest, Tint,
-};
+mod sized;
+use mw_scene::voxel::resource::{BlockLook, FaceLook, Manifest, Tint};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub use sized::{load_dir, load_sized};
+
 /// Largest tile size whose layers are doubled for leaf clumps.
 const MAX_DOUBLED: u32 = 32;
 
-/// Most threads that decode textures at once, and the fewest files worth a thread of their own.
+/// Decoding threads, and the fewest files worth a thread of their own.
 const MAX_DECODERS: usize = 8;
 const MIN_SHARE: usize = 32;
 
@@ -124,33 +125,12 @@ fn take_surfaces(tiles: &mut HashMap<String, Image>) -> HashMap<String, Image> {
         .collect()
 }
 
-/// Reads one pack directory. The manifest is required. A pack without a block table is a
-/// layer: it replaces textures and leaves the blocks to the packs below it.
-pub fn load_dir(dir: &Path) -> Result<Pack, String> {
-    let text = |f: &str| {
-        fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
-    };
-    // Block textures by plain name, item icons as `item/<name>`.
-    let mut textures = pngs_named(&dir.join("textures/block"), "");
-    let surfaces = take_surfaces(&mut textures);
-    textures.extend(pngs_named(&dir.join("textures/item"), "item/"));
-    Ok(Pack {
-        manifest: parse_manifest(&text("pack.json")?)?,
-        blocks: if dir.join("blocks.json").is_file() {
-            parse_blocks(&text("blocks.json")?)?
-        } else {
-            BTreeMap::new()
-        },
-        textures,
-        surfaces,
-        colormaps: pngs_named(&dir.join("colormaps"), ""),
-    })
-}
-
 /// Packs in override order, the last one wins.
 pub struct PackStack {
     packs: Vec<Pack>,
     default_pack: Option<Pack>,
+    /// 选定的精度，缺省取各包最大的。
+    size: Option<u32>,
 }
 
 impl PackStack {
@@ -158,12 +138,19 @@ impl PackStack {
         Self {
             packs,
             default_pack: None,
+            size: None,
         }
     }
 
     /// 内置默认包：玩家包缺少 `item/` 图标时回退到这里。
     pub fn with_default_pack(mut self, pack: Pack) -> Self {
         self.default_pack = Some(pack);
+        self
+    }
+
+    /// 按这个精度建层，贴图缩放到它。
+    pub fn with_size(mut self, size: u32) -> Self {
+        self.size = Some(size);
         self
     }
 
@@ -203,16 +190,11 @@ impl PackStack {
         self.packs.iter().rev().find_map(|p| p.colormaps.get(name))
     }
 
-    /// Layer size: the largest tile size in the stack, smaller packs are scaled
-    /// up to it. Leaf clumps and grass cover 2x2 blocks, so with them a small-tile stack
-    /// doubles its layers and every texel keeps the same size in the world.
+    /// Layer size: the chosen or largest tile size. Leaf clumps and grass cover 2x2 blocks,
+    /// so up to [`MAX_DOUBLED`] the layers double and texels keep their size in the world.
     pub fn tile_size(&self) -> u32 {
-        let base = self
-            .packs
-            .iter()
-            .map(|p| p.manifest.tile_size)
-            .max()
-            .unwrap_or(16);
+        let drawn = || self.packs.iter().map(|p| p.manifest.tile_size).max();
+        let base = self.size.or_else(drawn).unwrap_or(16);
         let clumps = self
             .packs
             .iter()
