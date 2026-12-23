@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# 在 Ubuntu 运行器上编 Windows 版：装交叉工具链，把后续步骤要用的环境变量写进 $GITHUB_ENV。
+# 只给滚动版用。想换回在 Windows 上编，手动运行时勾选 windows_native。
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix nasm
+for workspace in . client network; do
+    (cd "$workspace" && rustup target add x86_64-pc-windows-gnu)
+done
+# 玩家电脑上没有 C++ 运行库的动态版。目录里只放静态版，链接器就只能用它。
+lib="$HOME/cxx-static"
+mkdir -p "$lib"
+cp "$(x86_64-w64-mingw32-g++-posix -print-file-name=libstdc++.a)" "$lib/"
+{
+    echo "MW_WIN_CROSS=1"
+    echo "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc-posix"
+    echo "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS=-C target-feature=+crt-static -C link-arg=-static -L native=$lib"
+    echo "CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc-posix"
+    echo "CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++-posix"
+    echo "AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar"
+} >> "$GITHUB_ENV"
