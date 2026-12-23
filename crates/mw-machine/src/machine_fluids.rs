@@ -84,6 +84,13 @@ impl Machine {
         Ok(n)
     }
 
+    /// Tell the gate, if any, what time the coming batches start at.
+    pub(crate) fn gate_clock(&self, now_ms: u64) {
+        if let Some(g) = &self.gate {
+            g.gate.write().unwrap_or_else(|e| e.into_inner()).at(now_ms);
+        }
+    }
+
     /// Start one batch on the tanks: draw inputs, hold output room, and return the
     /// outputs the batch will really deliver. A source recipe takes what the
     /// gate grants; without a gate it is unlimited. Room was checked for the
