@@ -7,6 +7,7 @@
 //! 没有对应动作（数字键互换……），整批返回 `None`，单机宿主按原来的
 //! 直接写路径处理，不会只执行一半。
 
+pub mod chain;
 pub mod fill;
 
 use mw_play::{Action, ContainerOp, InvOp, RemoteCmd, FROM_CURSOR};
@@ -190,6 +191,7 @@ pub fn window_cmd(action: Action, aim: [u16; 2]) -> Option<RemoteCmd> {
         }),
         Action::Craft { dim, mode } => Some(RemoteCmd::Craft { dim, mode }),
         Action::FillGrid { .. } => fill::fill_remote_cmd(action),
+        Action::ChainCraft(_) => chain::chain_remote_cmd(action),
         Action::Throw { from, count, .. } => Some(RemoteCmd::Throw { from, count, aim }),
         Action::Palette { item, button } => Some(RemoteCmd::Palette { item, button }),
         Action::Container { pos, op } => Some(RemoteCmd::Container {

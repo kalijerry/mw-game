@@ -61,7 +61,7 @@ pub(super) fn capture_xp(
                 .map(|s| (players.registry().get(s.item).key.clone(), s.count));
             XpBefore::FurnaceOut { item }
         }
-        Action::Craft { .. } => {
+        Action::Craft { .. } | Action::ChainCraft(_) => {
             let Some(core) = players.core(LOCAL_PLAYER) else {
                 return XpBefore::None;
             };
