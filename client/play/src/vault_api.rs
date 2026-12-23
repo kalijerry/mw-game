@@ -211,6 +211,43 @@ impl VoxelGame {
             _ => 0,
         }
     }
+
+    /// 存入液体（毫升），返回实际存入量。
+    pub fn vault_put_fluid(&mut self, term: BlockPos, key: Key, ml: u64) -> u64 {
+        match self.vault_put(term, Medium::Fluid, key, ml) {
+            Some(Ok(put)) => put,
+            _ => 0,
+        }
+    }
+
+    /// 液体编号对应的登记键。
+    pub fn vault_fluid_key(&self, key: Key) -> Option<String> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        factory.industry.fluid_key(key).map(str::to_owned)
+    }
+
+    /// 从网络取出整桶液体（毫升），不够时退回并返回 `0`。
+    pub fn vault_take_fluid_exact(&mut self, term: BlockPos, key: Key, ml: u64) -> u64 {
+        let have = self
+            .dim
+            .simulation
+            .edit(mw_mod_vault::VAULT_ID)
+            .and_then(|p| p.vault.as_mut()?.stock(term))
+            .map_or(0, |s| mw_vault::vault::Stock::total(&s, Medium::Fluid, key));
+        if have < ml {
+            return 0;
+        }
+        match self.vault_take(term, Medium::Fluid, key, ml, ml) {
+            Some(Ok(got)) if got == ml => got,
+            Some(Ok(got)) => {
+                if got > 0 {
+                    let _ = self.vault_put(term, Medium::Fluid, key, got);
+                }
+                0
+            }
+            _ => 0,
+        }
+    }
 }
 
 impl VoxelGame {

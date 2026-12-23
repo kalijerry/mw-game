@@ -9,7 +9,7 @@
 | 1 · 自动保存中强制结束进程 | [`background_crash`](../../crates/mw-save/tests/background_crash.rs)、[`generations`](../../crates/mw-save/tests/generations.rs) | 写盘线程在每个 I/O 操作处崩溃、撕裂写，读档只得到完整的上一代或新一代 |
 | 2 · 更新版本后读旧档 | [`refuse_newer`](../../crates/mw-save/tests/refuse_newer.rs)、[`generations_guard`](../../crates/mw-save/tests/generations_guard.rs) | 版本过新明确拒绝，文件不变。正式版前不保旧档兼容，不写迁移 |
 | 3 · 停用玩法包再启用 | [`pack_persistence`](../../crates/mw-runtime/tests/pack_persistence.rs)、[`paged_save`](../../crates/mw-runtime/tests/paged_save.rs) | 停用期间重存，整域与分页域都原样保留 |
-| 4 · 跨维度运输途中保存 | [`contract`](../../crates/mw-mod-gates/tests/contract.rs)、[`dimensions`](../../client/play/tests/dimensions.rs) | 门链路的在途货物读档后只归属一处。桌面版还没有接入跨维运输，只验证到接线模块；维度与玩家的同代提交由 `dimensions` 验证 |
+| 4 · 跨维度运输途中保存 | [`contract`](../../crates/mw-mod-gates/tests/contract.rs)、[`dimension_scope`](../../crates/mw-save/tests/dimension_scope.rs) | 门链路的在途货物读档后只归属一处。桌面版还没有接入跨维运输，只验证到接线模块；各维度的同代提交由 `dimension_scope` 验证 |
 | 5 · 多人取货时服务器中断 | [`live_chests_two_players`](../../network/tests/live_chests_two_players.rs)、[`live_chests_replay`](../../network/tests/live_chests_replay.rs) | 两人取同一箱后中断，重启两次并重发原号，背包与箱子合计不变、回执一致 |
 | 6 · 最新一代损坏 | [`generations_guard`](../../crates/mw-save/tests/generations_guard.rs)、[`generations`](../../crates/mw-save/tests/generations.rs) | 单机回退到上一完整代并提示。独立服务端不自动回退，发现任何一代不完整就拒绝启动，需人工处理 |
 

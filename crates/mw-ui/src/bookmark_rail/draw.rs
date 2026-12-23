@@ -3,13 +3,13 @@
 use mw_items::{BookmarkStore, GroupMode, Inventory};
 
 use super::badge::group_display_name;
-use super::layout::{self, RailLayout, COMPACT_W};
+use super::layout::{self, RailHit, RailLayout, COMPACT_W};
 use super::{BookmarkRail, UNDO_DURATION_SECS};
 use crate::draw::{Align, DrawList, IconKind, Rect};
 use crate::layout_3col::RailMode;
 use crate::theme::*;
 use crate::ui::Data;
-use crate::widgets::{button_state, panel, ButtonState};
+use crate::widgets::{button_state, draw_focus_ring, panel, ButtonState};
 
 pub(super) fn small_btn(out: &mut DrawList, r: Rect, label: &str, hover: bool, active: bool) {
     let state = ButtonState {
@@ -20,7 +20,7 @@ pub(super) fn small_btn(out: &mut DrawList, r: Rect, label: &str, hover: bool, a
     button_state(out, r, label, state);
 }
 
-pub(super) fn truncate(text: &str, max_w: f32) -> String {
+pub(crate) fn truncate(text: &str, max_w: f32) -> String {
     if max_w <= 8.0 {
         return String::new();
     }
@@ -62,6 +62,7 @@ impl BookmarkRail {
         store: &BookmarkStore,
         data: &Data,
         inv: &Inventory,
+        touch: bool,
         out: &mut DrawList,
     ) {
         if let Some(toggle) = mode.toggle_rect() {
@@ -71,10 +72,28 @@ impl BookmarkRail {
             return;
         };
         let is_drawer = matches!(mode, RailMode::Drawer { .. });
-        let lay = layout::build(body, store, self.scroll, self.undo.is_some(), is_drawer);
+        let lay = layout::build(
+            body,
+            store,
+            self.scroll,
+            self.undo.is_some(),
+            is_drawer,
+            touch,
+        );
         panel(out, body, "");
         self.draw_header(&lay, store, out);
         self.draw_list(&lay, store, data, inv, out);
+        let imp_hover = lay.import_btn.contains(self.pointer.0, self.pointer.1);
+        small_btn(
+            out,
+            lay.import_btn,
+            &crate::i18n::tr("ui.bookmark.import"),
+            imp_hover,
+            false,
+        );
+        if self.focused_hit == Some(RailHit::ImportPreset) {
+            draw_focus_ring(out, lay.import_btn);
+        }
         if let Some((bar, btn)) = lay.undo_bar {
             self.draw_undo(bar, btn, out);
         } else if let Some((msg, _)) = &self.notice {
@@ -130,8 +149,14 @@ impl BookmarkRail {
             Align::Left,
         );
         small_btn(out, lay.new_group_btn, "+", over(lay.new_group_btn), false);
+        if self.focused_hit == Some(RailHit::NewGroup) {
+            draw_focus_ring(out, lay.new_group_btn);
+        }
         if let Some(close) = lay.close_btn {
             small_btn(out, close, "×", over(close), false);
+            if self.focused_hit == Some(RailHit::CloseDrawer) {
+                draw_focus_ring(out, close);
+            }
         }
     }
 

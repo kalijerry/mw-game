@@ -6,9 +6,18 @@ use mw_items::lookup::how_to_make;
 use mw_items::{BookmarkStore, GroupMode, Inventory, ItemId, Recipe};
 
 use super::BookmarkRail;
+use crate::hud_tracker::MAX_PINNED_HUD_GROUPS;
+use crate::input::Modifiers;
 use crate::recipe_window::Card;
 use crate::ui::Data;
 use crate::ui_audio::UiSound;
+
+fn entry_count_mut(entry: &mut mw_items::BookmarkEntry) -> &mut u32 {
+    match entry {
+        mw_items::BookmarkEntry::PinnedItem { target_count, .. }
+        | mw_items::BookmarkEntry::SavedRecipe { target_count, .. } => target_count,
+    }
+}
 
 impl BookmarkRail {
     /// 当前是否处于拖拽按下或拖拽移动中（防止释放时误关配方弹窗）。
@@ -131,5 +140,77 @@ impl BookmarkRail {
             UiSound::Denied
         });
         added_any
+    }
+
+    /// 切换指定 `ChainMode` 配方组的 HUD 备料追踪钉选状态（最多保留 2 组）。
+    pub fn toggle_pin_hud(&mut self, store: &mut BookmarkStore, group_id: &str) -> bool {
+        let Some(idx) = store.groups.iter().position(|g| g.id == group_id) else {
+            self.push_sound(UiSound::Denied);
+            return false;
+        };
+        if store.groups[idx].mode != GroupMode::ChainMode {
+            self.push_sound(UiSound::Denied);
+            return false;
+        }
+        let next = !store.groups[idx].pinned_hud;
+        if next {
+            let mut pinned_ids: Vec<usize> = store
+                .groups
+                .iter()
+                .enumerate()
+                .filter(|(i, g)| *i != idx && g.pinned_hud && g.mode == GroupMode::ChainMode)
+                .map(|(i, _)| i)
+                .collect();
+            while pinned_ids.len() >= MAX_PINNED_HUD_GROUPS {
+                let oldest = pinned_ids.remove(0);
+                store.groups[oldest].pinned_hud = false;
+            }
+        }
+        store.groups[idx].pinned_hud = next;
+        self.active_group = Some(group_id.to_owned());
+        self.push_sound(UiSound::Toggle(next));
+        true
+    }
+
+    pub(super) fn adjust_entry(
+        &mut self,
+        store: &mut BookmarkStore,
+        gid: &str,
+        idx: usize,
+        step: i32,
+        mods: Modifiers,
+    ) -> bool {
+        let Some(entry) = store.group_mut(gid).and_then(|g| g.entries.get_mut(idx)) else {
+            return false;
+        };
+        let count = entry_count_mut(entry);
+        let next = super::scale_count(*count, step, mods);
+        if next == *count {
+            self.push_sound(UiSound::Denied);
+            return false;
+        }
+        *count = next;
+        self.push_sound(UiSound::Tick);
+        true
+    }
+
+    pub(super) fn adjust_group(
+        &mut self,
+        store: &mut BookmarkStore,
+        gid: &str,
+        step: i32,
+        mods: Modifiers,
+    ) -> bool {
+        let Some(cur) = store.group(gid).map(|g| g.batch_multiplier) else {
+            return false;
+        };
+        let next = super::scale_count(cur, step, mods);
+        if next == cur {
+            self.push_sound(UiSound::Denied);
+            return false;
+        }
+        store.scale_group_count(gid, next);
+        self.push_sound(UiSound::Tick);
+        true
     }
 }

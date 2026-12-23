@@ -3,6 +3,7 @@
 mod arrow_tool;
 mod blueprint;
 mod boxlist_blueprint;
+mod build_ops;
 mod charm;
 mod empty_packs;
 mod labeler;
