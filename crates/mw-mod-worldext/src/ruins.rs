@@ -10,7 +10,7 @@ use mw_ruins::world_deep_ruins_later::{
 use mw_ruins::{
     plan_ruin, ruin_anchors_in, ruin_block_at, ArchiveKind, RuinBlock, RuinConfig, SeededRolls,
 };
-use mw_world::{BlockPos, BlockRegistry, Chunk};
+use mw_world::{from_i64, BlockPos, BlockRegistry, Chunk};
 use mw_worldgen::terrain::HeightSource;
 
 /// 近域档案查找矿床的起始半边长与上限（格），按 2 倍翻。
@@ -216,7 +216,7 @@ impl Generators {
             .region(version, "home")
             .filter(|_| version == EXTENDED)
             .ok_or_else(none)?;
-        let n = |v: i64| i32::try_from(v).map_err(|_| none());
+        let n = |v: i64| from_i64(v).ok_or_else(none);
         let [x, y, z] = pos;
         let block = BlockPos::new(n(x)?, n(y)?, n(z)?);
         let chunk = self.load_or_generate(version, "home", block.chunk(), existing)?;
