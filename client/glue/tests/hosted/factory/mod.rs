@@ -14,6 +14,7 @@ mod furnace_base;
 mod hopper_machine;
 mod lab_pages;
 mod lab_supplies;
+mod layout_card;
 mod machine_hand;
 mod machine_kit;
 mod machine_open;
