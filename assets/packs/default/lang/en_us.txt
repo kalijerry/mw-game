@@ -2676,6 +2676,7 @@ ui.site.row.compute_slots = Order slots for the vault network: {v}
 ui.site.title.plant = Factory hall
 ui.site.row.plant_state = Status: {v}
 ui.site.row.plant_short = Missing: {v}
+ui.site.row.plant_waiting = Stations waiting for: {v}
 ui.site.row.plant_blocked = Stuck output: {v}
 ui.site.row.plant_gaps = Gaps in the shell: {v} (outlined in orange)
 ui.site.row.plant_gap = Gap at: {v}

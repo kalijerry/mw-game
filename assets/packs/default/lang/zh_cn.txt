@@ -2676,6 +2676,7 @@ ui.site.row.compute_slots = 给库网的调度路数：{v}
 ui.site.title.plant = 厂房
 ui.site.row.plant_state = 状态：{v}
 ui.site.row.plant_short = 缺料：{v}
+ui.site.row.plant_waiting = 有工位在等料：{v}
 ui.site.row.plant_blocked = 堵住的产物：{v}
 ui.site.row.plant_gaps = 外壳缺口：{v} 处（世界里有橙色描边）
 ui.site.row.plant_gap = 缺口坐标：{v}

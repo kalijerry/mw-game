@@ -31,6 +31,15 @@ pub struct Cohort {
     pub outputs: Vec<(Res, u64)>,
 }
 
+/// 一批投料：先固体后流体。
+pub fn inputs(recipe: &Recipe) -> impl Iterator<Item = (Res, u64)> + '_ {
+    let items = recipe.inputs.iter();
+    let fluids = recipe.fluids.inputs.iter();
+    items
+        .map(|&(i, n)| (Res::Item(i), u64::from(n)))
+        .chain(fluids.map(|&(f, n)| (Res::Fluid(f), u64::from(n))))
+}
+
 /// 一个工位组。
 #[derive(Clone, Debug)]
 pub struct Group {
@@ -63,11 +72,7 @@ impl Group {
 
     /// 单批投料。
     pub fn inputs(&self) -> impl Iterator<Item = (Res, u64)> + '_ {
-        let items = self.recipe.inputs.iter();
-        let fluids = self.recipe.fluids.inputs.iter();
-        items
-            .map(|&(i, n)| (Res::Item(i), u64::from(n)))
-            .chain(fluids.map(|&(f, n)| (Res::Fluid(f), u64::from(n))))
+        inputs(&self.recipe)
     }
 
     /// 配方标称单批产出。
