@@ -1158,6 +1158,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-high-bay"
+version = "0.2.0"
+
+[[package]]
 name = "mw-husbandry"
 version = "0.2.0"
 dependencies = [
