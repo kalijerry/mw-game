@@ -7,6 +7,7 @@ use mw_mod_actors::ActorsRead;
 use mw_mod_environment::Op as EnvOp;
 use mw_runtime::ActorDelta;
 use mw_world::sim_range::SimRange;
+use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
 impl Wildlife {
@@ -33,12 +34,16 @@ impl Wildlife {
         run_env(&mut self.env, EnvOp::Advance { until_ms: sim_ms })
             .map_err(|e| anyhow!("environment advance {e}"))?;
         self.refresh_environment();
-        let loaded: Vec<_> = self.loaded.iter().copied().map(runtime_chunk).collect();
+        // 装载只用来停放和唤醒实体，没有实体的区块不用交：视距大时已装载的有好几万块。
+        let homes: BTreeSet<_> = self.actors.book().chunks().collect();
+        let loaded: Vec<_> = homes
+            .into_iter()
+            .filter(|c| self.loaded.contains(&ChunkPos::new(c.x, c.y, c.z)))
+            .collect();
         let sim_regions = sim.map(|range| {
-            self.loaded
-                .iter()
-                .copied()
-                .filter(|&c| range.contains(c))
+            range
+                .pick(|span| self.loaded.range(span).copied())
+                .into_iter()
                 .chain(range.forced().iter().copied())
                 .map(runtime_chunk)
                 .collect::<BTreeSet<_>>()
