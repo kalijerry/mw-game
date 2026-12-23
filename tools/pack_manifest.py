@@ -185,6 +185,8 @@ def blocks():
     for key, source in SENSOR_TWINS.items():
         b[key] = dict(b[source])
     b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
+    for key in ["daylight_sensor", "moon_sensor", "player_sensor", "clock_block", *SENSOR_TWINS]:
+        b[key].pop("feature", None)  # circuit blocks exist without the factory pack
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
