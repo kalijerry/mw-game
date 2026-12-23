@@ -1908,6 +1908,7 @@ dependencies = [
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
+ "mw-diet",
  "mw-items",
  "mw-machine",
  "mw-power",
@@ -2985,6 +2986,7 @@ dependencies = [
  "mw-mod-combat",
  "mw-mod-culture",
  "mw-mod-datacenter",
+ "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",
  "mw-mod-endgame-site",

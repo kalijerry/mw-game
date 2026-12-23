@@ -104,9 +104,22 @@ part	base:vault_line_trunk_red	4	9
 part	base:vault_line_trunk_yellow	6	9
 part	base:wire	0	0
 link	base:acclimator_t3	c00003ff
+link	base:air_autoclave_t5	3ff
+link	base:air_carbonizer_t5	3ff
+link	base:air_final_t4	3ff
+link	base:air_gyro_bench_t4	3ff
+link	base:air_joiner_t4	3ff
+link	base:air_layup_t5	3ff
+link	base:air_prop_mill_t4	3ff
+link	base:air_riveter_t4	3ff
 link	base:air_separator_t2	3ff
 link	base:air_separator_t3	3ff
 link	base:air_separator_t4	3ff
+link	base:air_sprayer_t4	3ff
+link	base:air_stretcher_t4	3ff
+link	base:air_tail_jig_t4	3ff
+link	base:air_test_stand_t4	3ff
+link	base:air_wing_jig_t4	3ff
 link	base:alarm_horn	c00003ff
 link	base:alarm_horn_lit	c00003ff
 link	base:alarm_horn_ready	c00003ff
@@ -1231,6 +1244,7 @@ link	base:plant_power	3ff
 link	base:plant_pump	3ff
 link	base:plant_roof	c00003ff
 link	base:plant_siding	c00003ff
+link	base:plant_terminal_air	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_car	c00003ff

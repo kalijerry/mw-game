@@ -1804,7 +1804,10 @@
       "tier": "0",
       "role": "提供“冻”，手工炊具；每次使用消耗 1 份冰屑；无电无水也能做冻点",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cookware_icebox"
+      ]
     },
     {
       "file": "content-extra-kitchen",

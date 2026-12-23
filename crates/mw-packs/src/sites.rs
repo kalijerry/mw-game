@@ -158,6 +158,15 @@ pub fn pack_sites() -> PackSites {
             place_args: "industrial",
         });
     }
+    #[cfg(feature = "diet")]
+    {
+        modules.add(mw_mod_diet::KitchenSitesModule);
+        sites.push(PackSite {
+            block: mw_mod_diet::STOVE_BLOCK,
+            target: mw_mod_diet::KITCHEN_SITES_ID,
+            place_args: "",
+        });
+    }
     #[cfg(feature = "magic")]
     crate::sites_magic::bind(&mut modules, &mut sites, &mut world_sites);
     PackSites {

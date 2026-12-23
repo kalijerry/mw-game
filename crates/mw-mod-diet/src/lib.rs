@@ -9,8 +9,13 @@
 
 mod codec;
 mod meals;
-mod menu;
-mod menu_later;
+use mw_diet::menu::menu;
+mod kitchen_site;
+mod kitchen_station;
+pub use kitchen_site::{KitchenSite, KitchenSitesModule};
+pub use kitchen_station::{
+    cookware, kind_of, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS, STOVE_BLOCK,
+};
 mod player;
 pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};
 mod commands;
@@ -52,7 +57,7 @@ impl Module for DietModule {
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         b.registry().kind("item");
-        b.registry().ids("item", menu::menu().keys().cloned())?;
+        b.registry().ids("item", menu().keys().cloned())?;
         b.system(DietSystem::empty())
     }
 }

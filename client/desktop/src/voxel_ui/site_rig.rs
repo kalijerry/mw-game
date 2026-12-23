@@ -3,6 +3,7 @@
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
 use mw_items::ItemRegistry;
+use mw_play::{SiteAction, SiteValue};
 use mw_play::{VoxelGame, SWITCH_OFF, SWITCH_ON};
 use mw_ui::i18n::{item_def_name, tr, tr_args};
 use mw_world::BlockPos;
@@ -34,6 +35,49 @@ fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
     })
 }
 
+/// 灶台按钮与料仓行的前缀，对应的文案键。
+const KITCHEN: [(&str, &str); 4] = [
+    ("cook:", "ui.site.act.cook"),
+    ("prep:", "ui.site.act.prep"),
+    ("pantry:", "ui.site.row.pantry"),
+    ("recipe:", "ui.site.row.recipe"),
+];
+
+/// 灶台上带物品名的按钮和行；`n` 只有料仓行用得到。
+fn kitchen(key: &str, n: &str, items: &ItemRegistry) -> Option<String> {
+    let (item, text) = KITCHEN
+        .iter()
+        .find_map(|(prefix, text)| Some((key.strip_prefix(prefix)?, *text)))?;
+    let named = |id: &str| {
+        let found = items.id(id).map(|i| item_def_name(items.get(i)));
+        found.unwrap_or_else(|| id.to_owned())
+    };
+    // 菜谱行的值是“料:件数,料:件数”。
+    let list: Vec<String> = n
+        .split(',')
+        .map(|part| match part.split_once(':') {
+            Some((id, count)) => format!("{} ×{count}", named(id)),
+            None => part.to_owned(),
+        })
+        .collect();
+    let n = list.join("，");
+    Some(tr_args(text, &[("item", &named(item)), ("n", &n)]))
+}
+
+/// 盘面格子按钮的字样；不是格子按钮返回 `None`。
+pub(super) fn cell_face(key: &str) -> Option<String> {
+    let (_, face) = key.strip_prefix("cell:")?.split_once(':')?;
+    Some(face.to_owned())
+}
+
+/// 料仓与菜谱行的文字；不是灶台的行为 `None`。
+pub(super) fn kitchen_row(key: &str, value: &SiteValue, items: &ItemRegistry) -> Option<String> {
+    match value {
+        SiteValue::Text(n) => kitchen(key, n, items),
+        _ => None,
+    }
+}
+
 /// 按钮对应的事；不是这里管的按钮为 `None`。
 fn wanted(key: &str) -> Option<Order> {
     match key {
@@ -46,7 +90,7 @@ fn wanted(key: &str) -> Option<Order> {
 
 /// 换航线和仓库发货按钮的文字；不是这种按钮为 `None`。
 pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
-    if let Some(text) = ship_label(key, items) {
+    if let Some(text) = ship_label(key, items).or_else(|| kitchen(key, "", items)) {
         return Some(text);
     }
     match mw_play::parse_lane(key)? {
@@ -56,6 +100,19 @@ pub(super) fn label(key: &str, items: &ItemRegistry) -> Option<String> {
 }
 
 impl VoxelUi {
+    /// 灶台页列了所有用得上的料，放入按钮只留背包里有的，免得一屏放不下。
+    pub(super) fn held_puts(&mut self, kind: &str, actions: &mut Vec<SiteAction>) {
+        if kind != "kitchen" {
+            return;
+        }
+        self.ui.with_survival(|s| {
+            actions.retain(|a| match mw_play::parse_put(&a.key) {
+                Some((item, _)) => s.items.id(item).is_some_and(|id| s.inv.inv.count(id) > 0),
+                None => true,
+            });
+        });
+    }
+
     /// 启动、停机或换航线。不是这类按钮返回 `None`，交给别的处理；否则返回失败提示（没有失败为空）。
     pub(super) fn press_rig(
         &mut self,

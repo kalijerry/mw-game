@@ -197,6 +197,8 @@ fn sample_8_batches_stand_alone() {
 /// 归属玩法包的 7 个键（milk、egg、fodder、trough、pen_fence、seed_wheat、produce_wheat）不在默认表里，不标为已存在。
 fn expected_existing() -> BTreeSet<&'static str> {
     let mut out = BTreeSet::from([
+        "base:cookware_icebox",
+        "base:cookware_steamer",
         "base:fiber",
         "base:specialty_resin_vine",
         "base:specialty_frost_moss",

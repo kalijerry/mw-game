@@ -71,6 +71,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:aero_skin",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:airframe_joined",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:alum_hydroxide",
       "texture": "item/iron_dust"
     },
@@ -1095,6 +1103,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carbon_tow",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cargo_pod",
       "texture": "item/parcel"
     },
@@ -1599,6 +1611,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:composite_green",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:compost",
       "texture": "item/compost"
     },
@@ -1688,7 +1704,7 @@
     },
     {
       "key": "base:cookware_icebox",
-      "texture": "item/parcel"
+      "texture": "item/cookware_icebox"
     },
     {
       "key": "base:cookware_juicer",
@@ -1704,7 +1720,7 @@
     },
     {
       "key": "base:cookware_steamer",
-      "texture": "item/parcel"
+      "texture": "item/cookware_steamer"
     },
     {
       "key": "base:cooled_basalt",
@@ -3689,6 +3705,14 @@
     {
       "key": "base:furnace_burden",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:fuselage_painted",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:fuselage_section",
+      "texture": "item/parcel"
     },
     {
       "key": "base:fusion_forge",
@@ -5765,6 +5789,10 @@
     {
       "key": "base:pipe_t7",
       "texture": "item/pipe_t7"
+    },
+    {
+      "key": "base:plane_untested",
+      "texture": "item/parcel"
     },
     {
       "key": "base:plank",

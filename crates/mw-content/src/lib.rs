@@ -6,6 +6,7 @@
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
+mod aircraft_items;
 pub mod catalog;
 mod cement_items;
 mod content;
