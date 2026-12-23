@@ -54,7 +54,7 @@ fn a_driver_places_and_digs_on_the_vehicle_while_moving() {
     let gone = (0..600).any(|_| {
         let nudge = match b.game.space_aim().map(|a| a.cell) {
             Some(at) if at.map(i64::from) == [0, cell.y, cell.z] => 0.0,
-            Some([_, _, z]) if i64::from(z) < cell.z => 4.0,
+            Some([_, _, z]) if z < cell.z => 4.0,
             Some(_) => -4.0,
             None => 4.0,
         };
