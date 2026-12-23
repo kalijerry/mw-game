@@ -46,8 +46,16 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         20 => crate::i18n::tr("play.factory.plant.turned_off"),
         21 => crate::i18n::tr("play.factory.plant.no_coolant"),
         22 => crate::i18n::tr("play.factory.plant.standby"),
+        23 => missing_part_text(&w.reason_item, item),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
+}
+
+/// 缺部件：部件的名字和该装在哪。`spec` 是“方块名@x y z”。
+fn missing_part_text(spec: &str, item: &dyn Fn(&str) -> String) -> String {
+    let (block, at) = spec.split_once('@').unwrap_or((spec, ""));
+    let args = [("name", &*item(block)), ("at", at)];
+    crate::i18n::tr_args("play.factory.plant.missing_part", &args)
 }
 
 fn fluid_text(key: &str) -> String {

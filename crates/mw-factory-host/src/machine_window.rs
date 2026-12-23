@@ -4,7 +4,7 @@
 //! 工厂内部编号，所以客户端的物品表与服务端不同也能显示。编码为规范小端，版本字节在前，
 //! 解码拒绝截断与多余字节。
 
-use crate::plant_reason::plant_reason;
+use crate::plant_reason::{missing_part, plant_reason};
 use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
@@ -258,6 +258,7 @@ impl FactoryState {
         };
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
         let (state, reason) = plant_reason(&self.powerplants, pos).unwrap_or((state, reason));
+        let reason_item = missing_part(&self.powerplants, pos).or(reason_item);
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

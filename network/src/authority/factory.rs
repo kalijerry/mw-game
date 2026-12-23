@@ -198,6 +198,7 @@ mod domain;
 mod furnaces;
 pub(super) mod link;
 mod open;
+mod power_pages;
 mod rehearsal;
 mod replayed_returns;
 mod rules;
