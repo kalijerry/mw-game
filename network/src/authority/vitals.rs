@@ -10,12 +10,25 @@
 use super::death_query::{DeathNotice, DEATH_NOTICE_LEN};
 use super::handoff_hook::Part;
 use anyhow::{anyhow, ensure, Result};
-use mw_mod_vitals::{commit, VitalsConfig, VitalsRec, VitalsStage, VitalsState};
+use mw_coord::Coord;
+use mw_mod_vitals::{commit, DamageSource, VitalsConfig, VitalsRec, VitalsStage, VitalsState};
 use mw_runtime::action::Stage;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 交接日志里的体征域名。
 pub(super) const JOURNAL_DOMAIN: &str = "authority-vitals";
+/// 每名玩家最多保留的近期受击同步记录条数（不落盘）。
+const MAX_RECENT_HURTS: usize = 4;
+
+/// 服务端确认生效的一次玩家受击记录（瞬态，经 `MWO1` 状态文本下发）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PlayerHurtSync {
+    pub(super) seq: u64,
+    pub(super) source: DamageSource,
+    pub(super) amount: u32,
+    pub(super) knockback_mm_s: [i32; 3],
+    pub(super) from_mm: Option<[Coord; 3]>,
+}
 
 /// 启动时读入、尚未有人入场的体征分片。
 pub(super) struct Shard {
@@ -38,6 +51,10 @@ pub(super) struct VitalsHost {
     pub(super) indexed: BTreeSet<u64>,
     /// 戴着谐盾护符的玩家的护盾；不落盘。
     pub(super) shields: BTreeMap<u64, mw_packs::ShieldCharm>,
+    /// 每名玩家单调递增的受击同步序号（从 1 起）；不落盘。
+    hurt_seq: BTreeMap<u64, u64>,
+    /// 每名玩家近期已生效的受击记录（最多 4 条，按由旧到新排）；不落盘，重生或下线清空。
+    recent_hurts: BTreeMap<u64, VecDeque<PlayerHurtSync>>,
 }
 
 impl Default for VitalsHost {
@@ -57,6 +74,8 @@ impl VitalsHost {
             indexed: stored.keys().copied().collect(),
             stored,
             shields: BTreeMap::new(),
+            hurt_seq: BTreeMap::new(),
+            recent_hurts: BTreeMap::new(),
         }
     }
 
@@ -91,6 +110,45 @@ impl VitalsHost {
     /// 最近一次已办完的死亡通知。
     pub(super) fn notice(&self, player: u64) -> Option<DeathNotice> {
         self.notices.get(&player).copied()
+    }
+
+    /// 记下服务端确认生效的一次玩家受击，返回分配的递增序号（从 1 起）。
+    pub(super) fn record_hurt(
+        &mut self,
+        player: u64,
+        source: DamageSource,
+        amount: u32,
+        knockback_mm_s: [i32; 3],
+        from_mm: Option<[Coord; 3]>,
+    ) -> u64 {
+        let seq = self.hurt_seq.entry(player).or_insert(0);
+        *seq = seq.saturating_add(1);
+        let assigned = *seq;
+        let ring = self.recent_hurts.entry(player).or_default();
+        if ring.len() == MAX_RECENT_HURTS {
+            ring.pop_front();
+        }
+        ring.push_back(PlayerHurtSync {
+            seq: assigned,
+            source,
+            amount,
+            knockback_mm_s,
+            from_mm,
+        });
+        assigned
+    }
+
+    /// 按由旧到新顺序读取玩家近期尚未清空的受击记录。
+    pub(super) fn recent_hurts(&self, player: u64) -> impl Iterator<Item = &PlayerHurtSync> {
+        self.recent_hurts
+            .get(&player)
+            .into_iter()
+            .flat_map(|q| q.iter())
+    }
+
+    /// 清空玩家暂存的受击记录（重生或下线时调用）；序号保持单调不回绕。
+    pub(super) fn clear_hurts(&mut self, player: u64) {
+        self.recent_hurts.remove(&player);
     }
 
     /// 提交已核对的差量（不可失败），可附一条死亡通知。

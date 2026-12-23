@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod budget;
 mod fall;
 mod held;
 mod lift;
@@ -229,6 +230,8 @@ mod tests_deck;
 mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
+#[cfg(all(test, feature = "combat"))]
+mod tests_knockback;
 #[cfg(test)]
 mod tests_limit;
 #[cfg(test)]

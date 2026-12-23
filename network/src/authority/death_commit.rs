@@ -24,11 +24,33 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, ChunkPos};
 
 /// 一次伤害推演的结果，等待提交：按序的若干步，第一步含体征写入。
-#[derive(Default)]
 pub(super) struct HurtPlan {
     pub(super) steps: Vec<Step>,
     pub(super) notice: Option<DeathNotice>,
     pub(super) died: bool,
+    pub(super) hit_landed: bool,
+    pub(super) taken: u32,
+    pub(super) cause: DamageSource,
+}
+
+impl Default for HurtPlan {
+    fn default() -> Self {
+        Self {
+            steps: Vec::new(),
+            notice: None,
+            died: false,
+            hit_landed: false,
+            taken: 0,
+            cause: DamageSource::Other,
+        }
+    }
+}
+
+/// 受击附带的击退速度与攻击来源坐标（毫米）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct HurtImpact {
+    pub(super) knockback_mm_s: [i32; 3],
+    pub(super) from_mm: Option<[Coord; 3]>,
 }
 
 impl HurtPlan {
@@ -41,13 +63,9 @@ impl HurtPlan {
 /// 一次可单独落日志、单独提交的写入。
 pub(super) struct Step {
     pub(super) player: PlayerStage,
-    /// 体征差量与随之生效的死亡通知，只有第一步有。
     pub(super) vitals: Option<(VitalsStage, Option<DeathNotice>)>,
-    /// 饮食差量，只有体征推进的第一步有。
     pub(super) diet: Option<DietStage>,
-    /// 遗物箱的地形写入。
     pub(super) terrain: Vec<([Coord; 3], BlockId)>,
-    /// 掉落域的文本命令（散落一种物品）。
     pub(super) drops: Option<Vec<u8>>,
     pub(super) containers: ContainersStage,
     pub(super) handoff: Handoff,
@@ -87,7 +105,25 @@ impl AuthorityState {
         ledger: Ledger,
         receipt: &[u8],
     ) -> Result<Hurt> {
-        let (notice, died) = (plan.notice, plan.died);
+        self.commit_hurt_with(plan, who, ledger, receipt, HurtImpact::default())
+    }
+
+    /// 同 [`Self::commit_hurt`]，在命中确实生效时记录同步受击事件并对存活玩家放行击退速度。
+    pub(super) fn commit_hurt_with(
+        &mut self,
+        plan: HurtPlan,
+        who: (PlayerId, OpId, u64, Digest),
+        ledger: Ledger,
+        receipt: &[u8],
+        impact: HurtImpact,
+    ) -> Result<Hurt> {
+        let (notice, died, hit_landed, taken, cause) = (
+            plan.notice,
+            plan.died,
+            plan.hit_landed,
+            plan.taken,
+            plan.cause,
+        );
         let death_at = self.player_position(who.0);
         for (i, step) in plan.steps.into_iter().enumerate() {
             let done = self.commit_step(step, who, ledger, if i == 0 { receipt } else { &[] });
@@ -101,11 +137,23 @@ impl AuthorityState {
                 }
             }
         }
+        if hit_landed {
+            let kb = if died { [0; 3] } else { impact.knockback_mm_s };
+            self.vitals
+                .record_hurt(who.0 .0, cause, taken, kb, impact.from_mm);
+            if !died && kb != [0; 3] {
+                let now_ms = self.world.now_ms();
+                self.presence.grant_knockback(who.0, now_ms, kb);
+            }
+        }
         if let (true, Some(at)) = (died, death_at) {
             let dim = self.dims.current(who.0).dim.as_str().to_owned();
             if let Some(w) = self.waypoints.as_mut() {
                 w.record_death(who.0 .0, &dim, at);
             }
+        }
+        if !hit_landed {
+            return Ok(Hurt::Ignored);
         }
         Ok(match notice.filter(|_| died) {
             Some(n) => Hurt::Died(n),
@@ -208,7 +256,7 @@ impl AuthorityState {
             .absorb(now, amount)
     }
 
-    /// 服务端内部伤害入口，供敌怪命中（`mob_hits`）与之后的坠落调用：核对、推演并提交，死亡时一并办完遗物。
+    /// 服务端内部伤害入口，供敌怪命中（`mob_hits`）、爆炸与坠落调用：核对、推演并提交，死亡时一并办完遗物。
     ///
     /// 没有票据与会话回执：日志归属受伤玩家、操作号 0、回执为空，崩溃重放只还原状态。
     /// 创造模式下除 [`DamageSource::Command`] 外免伤。玩家不在场、已死亡或点数为 0 时报错，状态不变。
@@ -217,6 +265,17 @@ impl AuthorityState {
         player: PlayerId,
         amount: u32,
         cause: DamageSource,
+    ) -> Result<Hurt> {
+        self.hurt_with_impact(player, amount, cause, HurtImpact::default())
+    }
+
+    /// 同 [`Self::hurt`]，携带受击击退速度与来源坐标。
+    pub(super) fn hurt_with_impact(
+        &mut self,
+        player: PlayerId,
+        amount: u32,
+        cause: DamageSource,
+        impact: HurtImpact,
     ) -> Result<Hurt> {
         let amount = self.shield_absorb(player, amount, cause);
         if amount == 0 {
@@ -227,7 +286,8 @@ impl AuthorityState {
             return Ok(Hurt::Ignored);
         }
         let now = self.world.now_ms();
-        self.commit_hurt(plan, (player, OpId(0), now, Digest(0)), Ledger::Server, &[])
+        let who = (player, OpId(0), now, Digest(0));
+        self.commit_hurt_with(plan, who, Ledger::Server, &[], impact)
             .map_err(|e| anyhow!("hurt failed: {e}"))
     }
 }

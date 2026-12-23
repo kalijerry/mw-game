@@ -1,4 +1,5 @@
-//! 位移速度预算由模拟时间补充，重复请求和墙钟等待都不能额外获得位移。
+//! 玩家在主世界中的连续碰撞检查与视野格判定；速度预算见 `budget`。
+pub(super) use super::budget::Budget;
 use super::AuthorityState;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
@@ -6,114 +7,12 @@ use mw_coord::Coord;
 use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
 
-/// 创造身份的飞行上限，略高于客户端自适应飞行的硬上限（200）。
-const CREATIVE_FLIGHT: f32 = 220.;
 /// 一次连续碰撞检查的最长线段；更长的拆开查，避免扫过整个大长方体。
 const SEGMENT: f64 = 8.;
 /// 站立时的身体碰撞高度（格）。
 pub(super) const STAND_HEIGHT: f64 = 1.7999;
 /// 潜行时的身体碰撞高度（格）。
 pub(super) const CROUCH_HEIGHT: f64 = 1.4999;
-
-/// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
-#[derive(Clone, Copy)]
-pub(super) struct Budget {
-    ms: u64,
-    credit: [f32; 3],
-    /// 上次换空间的时刻。
-    switched: Option<u64>,
-}
-
-/// 上下结构时身体翻转、让开方块和两端时钟的误差，合起来最多差这么多格。
-const SWITCH_SLACK: f32 = 3.5;
-/// 这么久以内再换空间就不再放宽，免得来回换着多走路。
-const SWITCH_REST_MS: u64 = 1000;
-
-impl Budget {
-    pub(super) fn new(ms: u64) -> Self {
-        Self {
-            ms,
-            credit: [0.1; 3],
-            switched: None,
-        }
-    }
-
-    /// 额度算到了哪一刻。
-    pub(super) fn spent_until(&self) -> u64 {
-        self.ms
-    }
-
-    /// 传送以后重新计，保留换空间的时刻。
-    pub(super) fn restart(&self, ms: u64) -> Self {
-        Self {
-            switched: self.switched,
-            ..Self::new(ms)
-        }
-    }
-
-    /// 换空间时的位移，`way` 是主世界里的位移。
-    pub(super) fn switch(&self, ms: u64, way: [f32; 3], creative: bool) -> Option<Self> {
-        let rested = self
-            .switched
-            .is_none_or(|t| ms.saturating_sub(t) >= SWITCH_REST_MS);
-        let slack = if rested { SWITCH_SLACK } else { 0. };
-        let length = way.iter().map(|v| v * v).sum::<f32>().sqrt();
-        let keep = (length - slack).max(0.) / length.max(f32::EPSILON);
-        let next = self.consume(ms, [0.; 3], way.map(|v| v * keep), creative)?;
-        Some(Self {
-            switched: Some(ms),
-            ..next
-        })
-    }
-
-    /// `creative` 取服务端记录的身份，不听客户端自报。
-    pub(super) fn consume(
-        &self,
-        ms: u64,
-        from: [f32; 3],
-        to: [f32; 3],
-        creative: bool,
-    ) -> Option<Self> {
-        self.consume_capped(ms, from, to, creative, 22.)
-    }
-
-    /// 同 [`Self::consume`]，允许按饥饿等限制收紧水平速度上限。
-    pub(super) fn consume_capped(
-        &self,
-        ms: u64,
-        from: [f32; 3],
-        to: [f32; 3],
-        creative: bool,
-        horiz_cap: f32,
-    ) -> Option<Self> {
-        let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
-        let dy = to[1] - from[1];
-        let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
-        // `/speed` 开大时创造身份的水平上限一起放大。
-        let across = if creative {
-            CREATIVE_FLIGHT * (horiz_cap / 22.).max(1.)
-        } else {
-            horiz_cap
-        };
-        let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / across,
-            dy.max(0.) / limit(16.),
-            (-dy).max(0.) / limit(55.),
-        ];
-        let mut credit = self.credit;
-        for (available, used) in credit.iter_mut().zip(costs) {
-            *available = (*available + elapsed).min(0.35) - used;
-            if *available < 0. {
-                return None;
-            }
-        }
-        Some(Self {
-            ms,
-            credit,
-            ..*self
-        })
-    }
-}
 
 pub(in crate::authority) fn chunk<F: Into<f64>>(feet: [F; 3]) -> ChunkPos {
     let [x, y, z] = feet.map(|x| x.into().floor() as Coord);
