@@ -10,6 +10,8 @@ mod farm_data;
 #[cfg(feature = "farm")]
 mod farm_ops;
 #[cfg(feature = "farm")]
+mod farm_plants;
+#[cfg(feature = "farm")]
 mod farm_save;
 #[cfg(feature = "farm")]
 mod farm_site;
@@ -27,6 +29,8 @@ mod husbandry_host;
 pub mod combat;
 #[cfg(feature = "combat")]
 mod combat_data;
+#[cfg(feature = "combat")]
+mod combat_hit;
 #[cfg(feature = "combat")]
 mod combat_look;
 #[cfg(feature = "combat")]

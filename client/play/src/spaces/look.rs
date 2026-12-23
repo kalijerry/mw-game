@@ -7,6 +7,7 @@ use mw_ring::RingShape;
 use mw_scene::voxel::{RingBend, SpaceId};
 use mw_space_mesh::RingMesher;
 use mw_space_store::{Change, SpaceKey};
+use mw_space_walk::ring_shape_of;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Light, Registry};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
@@ -61,14 +62,14 @@ impl Looks {
 }
 
 /// 在后台抄下方块、算光照。
-fn begin(cells: Vec<(BlockPos, BlockId)>, registry: Arc<Registry>) -> Progress {
+fn begin(shape: RingShape, cells: Vec<(BlockPos, BlockId)>, registry: Arc<Registry>) -> Progress {
     let Some(hull) = HULL.iter().find_map(|name| registry.lookup(name)) else {
         eprintln!("缺少方块 {}，大环画不出来", HULL.join(" 或 "));
         return Progress::Failed;
     };
     let (send, done) = sync_channel(1);
     let job = move || {
-        let mesher = RingMesher::new(RingShape::standard(), &cells, hull, &*registry);
+        let mesher = RingMesher::new(shape, &cells, hull, &*registry);
         // 这局已经关了，没人要结果。
         send.send(mesher).ok();
     };
@@ -110,7 +111,6 @@ impl SpaceHost {
         let Some(registry) = self.registry.clone() else {
             return;
         };
-        let shape = RingShape::standard();
         // 用走路时的同一刻，人和脚下的环才不会错开。
         let now = Time::from_ms(i64::try_from(self.now_ms).unwrap_or(i64::MAX));
         let ids = &self.ids;
@@ -126,6 +126,7 @@ impl SpaceHost {
             else {
                 continue;
             };
+            let shape = ring_shape_of(space);
             let changes = space.take_changes();
             let chunks = changes.iter().map(|c| (key, c.pos.chunk()));
             self.restaged.extend(chunks);
@@ -134,7 +135,7 @@ impl SpaceHost {
                 let chunks = cells.iter().map(|(p, _)| (key, p.chunk()));
                 self.restaged.extend(chunks);
                 Look {
-                    progress: begin(cells, registry.clone()),
+                    progress: begin(shape, cells, registry.clone()),
                     shown: false,
                     level: 0,
                 }
@@ -209,7 +210,7 @@ mod tests {
             lap_seconds: 120.0,
             skin: [skin; 3],
         };
-        let key = host.build(&plan, 0).unwrap();
+        let key = host.build_with(RingShape::legacy(), &plan, 0).unwrap();
         let look = |host: &mut SpaceHost, now_ms: u64| {
             host.now_ms = now_ms;
             let mut out = SpaceDraws::default();
@@ -236,19 +237,33 @@ mod tests {
             // 四分之一圈以后，环上原来的最低点转到了一侧。
             let low = frame.place.turn * glam::DVec3::NEG_Y;
             assert!(low.y.abs() < 1e-6 && low.x.abs() > 0.99, "{low}");
-            shown.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+            shown.extend(
+                frame
+                    .meshes
+                    .into_iter()
+                    .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+            );
         }
         let next = BlockPos::new(200, -1, 40);
         host.spaces.get_mut(key).unwrap().set(next, AIR);
         let frame = look(&mut host, 30_000);
-        shown.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+        shown.extend(
+            frame
+                .meshes
+                .into_iter()
+                .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+        );
         assert_eq!(faces(&shown), 480 * 80 + 8);
 
         // 换维度再回来：整座重发，不用等后台重建。
         assert_eq!(host.withdraw(), [SpaceId(key.0)]);
         let back = look(&mut host, 30_000);
         assert!(back.cut);
-        let back: BTreeMap<_, _> = back.meshes.into_iter().map(|m| (m.key, m)).collect();
+        let back: BTreeMap<_, _> = back
+            .meshes
+            .into_iter()
+            .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m))
+            .collect();
         assert_eq!(faces(&back), 480 * 80 + 8);
 
         // 走远：先换粗的，再整座藏起来，藏着的时候不更新。
@@ -257,7 +272,12 @@ mod tests {
         for _ in 0..200 {
             let frame = look(&mut host, 30_000);
             assert!(!frame.hidden);
-            coarse.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+            coarse.extend(
+                frame
+                    .meshes
+                    .into_iter()
+                    .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+            );
         }
         assert!((100..480 * 80 / 8).contains(&faces(&coarse)));
         // 独立的环融得晚，过了地形的雾还看得见。

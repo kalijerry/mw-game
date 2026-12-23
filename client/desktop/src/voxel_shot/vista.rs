@@ -5,7 +5,7 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
-//! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接三项是每秒前进几格、转几度、比机位高几格。
+//! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接三项是每秒前进几格、转几度、比机位高几格；`MW_FUSE=x,y,z:速度` 开拍时点着那里的炸药。
 //! `MW_GI=0` 关掉全局光照，`MW_GI=射线数:步数:缩小倍数` 换细致程度；
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
@@ -34,7 +34,7 @@ mod film;
 mod pairs;
 #[cfg(feature = "reconstruction")]
 pub(super) use pairs::check_dispatch;
-pub(super) mod take;
+mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
@@ -45,7 +45,7 @@ const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 
-pub(super) fn size() -> Result<[u32; 2], String> {
+fn size() -> Result<[u32; 2], String> {
     let Ok(text) = std::env::var("MW_SIZE") else {
         return Ok([1920, 1080]);
     };
@@ -82,7 +82,7 @@ fn tracing() -> Option<Tracing> {
 }
 
 /// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
-pub(super) fn quality(text: &str) -> Result<Quality, String> {
+fn quality(text: &str) -> Result<Quality, String> {
     let (name, scale) = text.split_once(':').unwrap_or((text, "100"));
     let method = match name {
         "own" => UpscaleMethod::Own,
@@ -99,7 +99,7 @@ pub(super) fn quality(text: &str) -> Result<Quality, String> {
 }
 
 /// 定住玩家和时刻，直到视距内的区块都画得出来。
-pub(super) fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
+fn load(game: &mut VoxelGame, gpu: &mut Renderer, at: &VistaView) -> Result<(), String> {
     let deadline = Instant::now() + LOAD_LIMIT;
     let mut calm = 0;
     while calm < CALM {
@@ -227,7 +227,12 @@ pub fn shoot(
         voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
         if let Some(sky) = voxels.sky_override.as_mut() {
             let [dust, heaps, veils] = at.mood;
-            sky.mood = Mood { dust, heaps, veils };
+            sky.mood = Mood {
+                dust,
+                heaps,
+                veils,
+                moon: at.moon,
+            };
         }
     }
     view::set_submerged(&mut gpu, &game, eye);
@@ -237,15 +242,6 @@ pub fn shoot(
             voxels.set_rain(0., &RainCover::default(), 0.);
         }
     }
-    if let Some(film) = film::Film::from_env()? {
-        let quality = match std::env::var("MW_UPSCALE") {
-            Ok(text) => quality(&text)?,
-            Err(_) => Quality::default(),
-        };
-        gpu.set_quality(quality);
-        let parts = (&mut gpu, &mut game, &mut weather);
-        return film.shoot(parts, at, size, quality.temporal, path);
-    }
     let wanted = std::env::var("MW_CARTS").ok();
     let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
     for _ in 0..3_600 {
@@ -254,6 +250,15 @@ pub fn shoot(
         }
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         view::upload(&mut gpu, &mut game, &mut out);
+    }
+    if let Some(film) = film::Film::from_env()? {
+        let quality = match std::env::var("MW_UPSCALE") {
+            Ok(text) => quality(&text)?,
+            Err(_) => Quality::default(),
+        };
+        gpu.set_quality(quality);
+        let parts = (&mut gpu, &mut game, &mut weather);
+        return film.shoot(parts, at, size, quality.temporal, path);
     }
     let cubes = carts(&game);
     // 机器造型、掉落物和生物也定格在这一刻。

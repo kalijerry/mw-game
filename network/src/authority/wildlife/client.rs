@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_wire::{EnvironmentSync, MAX_FRAME};
 use mw_world::{environment::Environment, ChunkPos};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use tokio::{io::AsyncReadExt, time::timeout};
 
 /// 已验证的可见生物，不对外暴露会话槽位。
@@ -24,6 +24,8 @@ pub struct WildActor {
     pub vel_mm_s: [i32; 3],
     /// 毫度朝向。
     pub yaw_mdeg: i32,
+    /// 服务端维护的受伤序号，任何来源的伤害都会让它递增。
+    pub hurt_seq: u16,
 }
 
 /// 当前授权范围合并后的完整只读视图。
@@ -44,6 +46,7 @@ pub struct WildlifeClient {
     parts: PartClient,
     interest: BTreeSet<ChunkPos>,
     env: Option<EnvironmentSync>,
+    hurt_seqs: BTreeMap<u64, u16>,
     serial: u64,
 }
 
@@ -54,6 +57,7 @@ impl Default for WildlifeClient {
             parts: PartClient::new(&Default::default()),
             interest: BTreeSet::new(),
             env: None,
+            hurt_seqs: BTreeMap::new(),
             serial: 0,
         }
     }
@@ -72,6 +76,8 @@ impl WildlifeClient {
     pub fn forget(&mut self, pos: ChunkPos) {
         if self.interest.remove(&pos) {
             self.parts.leave(pos);
+            let mirror = self.parts.mirror();
+            self.hurt_seqs.retain(|id, _| mirror.get(*id).is_some());
             self.serial += 1;
         }
     }
@@ -90,6 +96,7 @@ impl WildlifeClient {
                     pos_mm: t.pose.pos_mm,
                     vel_mm_s: t.pose.vel_mm_s,
                     yaw_mdeg: t.pose.yaw_mdeg,
+                    hurt_seq: self.hurt_seqs.get(&id).copied().unwrap_or(0),
                 })
             })
             .collect();
@@ -132,6 +139,17 @@ impl WildlifeClient {
         }
         Ok(())
     }
+
+    pub(super) fn apply_hurt_seqs(&mut self, raw: &[u8]) -> Result<()> {
+        let entries = mw_wire::decode_actor_hurts(raw)
+            .map_err(|e| anyhow!("invalid actor hurt frame: {e:?}"))?;
+        let next: BTreeMap<u64, u16> = entries.into_iter().map(|e| (e.id, e.hurt_seq)).collect();
+        if self.hurt_seqs != next {
+            self.hurt_seqs = next;
+            self.serial += 1;
+        }
+        Ok(())
+    }
 }
 
 impl LiveClient {
@@ -141,6 +159,15 @@ impl LiveClient {
         req.extend(self.ticket);
         req.push(b'V');
         self.wildlife_reply(mode, &req, MAX_FRAME).await
+    }
+
+    /// 取本人可见区块内的近期击杀 `(seq, actor_id)`，用于客户端区分死亡与卸载。
+    pub async fn fetch_deaths(&self, mode: Mode) -> Result<Vec<(u64, u64)>> {
+        let mut req = REQUEST.to_vec();
+        req.extend(self.ticket);
+        req.push(b'D');
+        let bytes = self.wildlife_reply(mode, &req, MAX_FRAME).await?;
+        super::deaths::decode_deaths(&bytes)
     }
 
     /// 先拉取最多 64 个授权区块的 MWA2 生物增量（带当前维度作用域），随后单独请求全局的 MWE1 环境。
@@ -162,6 +189,12 @@ impl LiveClient {
         env.extend(self.ticket);
         let bytes = self.wildlife_reply(mode, &env, MAX_FRAME).await?;
         client.apply_environment(&bytes)?;
+        let mut hurt = REQUEST.to_vec();
+        hurt.extend(self.ticket);
+        hurt.push(b'H');
+        let bytes = self.wildlife_reply(mode, &hurt, MAX_REPLY_BYTES).await?;
+        self.ensure_current(&scope)?;
+        client.apply_hurt_seqs(&bytes)?;
         Ok(denied)
     }
 

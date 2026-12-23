@@ -10,7 +10,10 @@ class Site:
 
     def __init__(self):
         self.cells = {}
+        self.stands = []
         self.views = []
+        # 运转的厂区才有：管道往哪边流、开工前哪只柜放什么、成品进哪只柜。
+        self.arrows, self.goods, self.product = [], [], None
 
     def put(self, x, y, z, key):
         self.cells[(round(x), round(y), round(z))] = key
@@ -22,6 +25,10 @@ class Site:
             for j in span(y):
                 for k in span(z):
                     self.cells[(i, j, k)] = key
+
+    def stand(self, what, x, y, z):
+        """一台机器的主格（可带朝向，如 `car_final_t4:south`），或一辆整车（载具图纸名）。最后才放。"""
+        self.stands.append((what, x, y, z))
 
     def view(self, name, eye, look, hours):
         """`eye`、`look` 是机位和看向的点。"""
@@ -226,4 +233,8 @@ class Site:
         out += ["view " + " ".join(map(str, v)) for v in self.views]
         for key in sorted(by_key):
             out += [f"= {key}", *by_key[key]]
+        out += ["+ " + " ".join(map(str, v)) for v in self.stands]
+        out += ["> " + " ".join(map(str, (*a, *b))) for a, b in self.arrows]
+        out += ["* " + " ".join(map(str, (*at, key, n))) for at, key, n in self.goods]
+        out += ["! " + " ".join(map(str, self.product))] if self.product else []
         return "\n".join(out) + "\n"

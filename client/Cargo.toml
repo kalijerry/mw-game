@@ -43,6 +43,3 @@ strip = "debuginfo"
 [profile.ci-test]
 inherits = "release"
 opt-level = 1
-
-[profile.release.package.mw-blastfx]
-opt-level = 3

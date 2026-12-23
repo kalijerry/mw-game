@@ -9,6 +9,7 @@
 //! - 伤害：推进之后按玩家和生物所在格子的波强度结算一次，墙后绕不到的地方不受伤。
 //! - 存档：状态域 [`BLAST_DOMAIN`] 每个维度各一份，炸到一半存档也接得上。停放的维度不推进。
 
+mod settle;
 mod torch;
 
 use super::{Cells, Physics};
@@ -17,16 +18,13 @@ use crate::pack_ctx::PackEvent;
 use crate::production::Frame;
 use crate::survival::Mode;
 use crate::VoxelGame;
-use glam::Vec3;
-use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{
-    decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Hit, Pos, Rules,
-    MAX_STEPS, STEP_MS,
+    decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules,
+    CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
-use mw_vitals::DamageSource;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, AIR,
 };
@@ -44,8 +42,6 @@ pub(crate) struct Blast {
     player: Exposure,
     actors: BTreeMap<u64, Exposure>,
     pub(crate) booms: crate::booms::Booms,
-    /// 样片用：每一步起爆的炸药和炸掉的方块。
-    pub(crate) film: Vec<(Vec<Pos>, Vec<(Pos, BlockId)>)>,
     /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
     pub(crate) struck: Vec<PackEvent>,
 }
@@ -130,6 +126,25 @@ impl Blast {
     }
 }
 
+/// 马上要炸的炸药换成点着的样子。
+fn arm(
+    world: &World,
+    reg: &Registry,
+    armed: &[Pos],
+    edits: &mut BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>,
+) {
+    let ids = (reg.lookup(CHARGE_BLOCK), reg.lookup(CHARGE_LIT_BLOCK));
+    let (Some(plain), Some(lit)) = ids else {
+        return;
+    };
+    for &p in armed {
+        let at = BlockPos::new(p[0], p[1], p[2]);
+        if world.block(at) == Some(plain) {
+            edits.entry(at.chunk()).or_default().push((at.local(), lit));
+        }
+    }
+}
+
 impl Frame<'_> {
     /// 把物理和爆炸一起推进到 `time.to`，返回碎掉的方块变成的物品和有没有炸到东西。
     ///
@@ -138,6 +153,7 @@ impl Frame<'_> {
     pub(crate) fn nature(
         &mut self,
         terrain: &mut TerrainState,
+        items: &mw_items::ItemRegistry,
         time: Interval,
     ) -> (Vec<Dropped>, bool) {
         self.physics.blast.state.skip_to(time.from);
@@ -148,13 +164,13 @@ impl Frame<'_> {
             // 一帧太长（卡顿补算）时最后一段并作一次，欠下的步数由爆炸域自己分摊。
             let last = edge >= time.from + u64::from(MAX_STEPS) * STEP_MS;
             let stop = if last { time.to } else { edge.min(time.to) };
-            drops.extend(self.physics_to(terrain, stop));
+            drops.extend(self.physics_to(terrain, items, stop));
             any |= self.blast_to(stop);
             if stop == time.to {
                 return (drops, any);
             }
         }
-        drops.extend(self.physics_to(terrain, time.to));
+        drops.extend(self.physics_to(terrain, items, time.to));
         self.blast_to(time.to);
         (drops, any)
     }
@@ -191,11 +207,7 @@ impl Frame<'_> {
                 let at = BlockPos::new(p[0], p[1], p[2]);
                 edits.entry(at.chunk()).or_default().push((at.local(), AIR));
             }
-            let seen = air.iter().filter_map(|&p| {
-                Some((p, world.block(BlockPos::new(p[0], p[1], p[2]))?))
-            });
-            let seen: Vec<_> = seen.collect();
-            blast.film.push((blown.fired.clone(), seen));
+            arm(world, self.registry, &blown.armed, &mut edits);
             for (chunk, cells) in edits {
                 world.edit_chunk(chunk, &cells, self.registry);
             }
@@ -225,20 +237,7 @@ impl Frame<'_> {
     }
 }
 
-/// 被推开的速度，单位米每秒；总带一点向上，贴地也推得动。
-fn shove(hit: Hit) -> Vec3 {
-    let dir = Vec3::from_array(hit.push.map(|v| v as f32)).normalize_or_zero();
-    let speed = (f32::from(hit.force) / 6.0).min(18.0);
-    (dir + Vec3::Y * 0.35).normalize_or_zero() * speed
-}
-
 impl VoxelGame {
-    /// 样片用：取走上次以来每一步起爆和炸掉的格子。
-    #[allow(clippy::type_complexity)]
-    pub fn take_blast_film(&mut self) -> Vec<(Vec<[i32; 3]>, Vec<([i32; 3], BlockId)>)> {
-        std::mem::take(&mut self.dim.physics.blast.film)
-    }
-
     /// 点燃这些位置上的炸药，`fuse_ms` 游戏毫秒后起爆，返回新点着的个数。
     /// 不是炸药或已经点着的位置忽略。信号电路与管理工具走这里，一次可以传上万个。
     pub fn ignite_charges(&mut self, sites: &[[i32; 3]], fuse_ms: u64) -> usize {
@@ -252,40 +251,15 @@ impl VoxelGame {
         self.dim.physics.blast.state.set_speed(cells_per_second);
     }
 
+    /// 正在烧的引信里最先到头的 `most` 根：炸药的位置和还剩几游戏毫秒。
+    /// 联机时服务端不发引信进度，总是空的。
+    pub fn fuses(&self, most: usize) -> Vec<(glam::IVec3, u64)> {
+        let soonest = self.dim.physics.blast.state.soonest();
+        soonest.take(most).map(|(p, t)| (p.into(), t)).collect()
+    }
+
     /// 还有没有点着的炸药或没传完的冲击波。
     pub fn blast_active(&self) -> bool {
         !self.dim.physics.blast.state.is_idle()
-    }
-
-    /// 推进之后结算：先是玩法包排入的伤害，再是冲击波对玩家和生物的伤害与推力。
-    pub(crate) fn settle_damage(&mut self, pending: Vec<(DamageSource, u32)>) {
-        for (source, amount) in pending {
-            self.apply_damage(source, amount);
-        }
-        let blast = &mut self.dim.physics.blast;
-        let body = self.player.body.pos + Vec3::Y * 0.9;
-        let cell = body.floor().as_ivec3().to_array();
-        let hit = blast.state.expose(&mut blast.player, cell);
-        blast.struck.clear();
-        for rec in self.dim.actors.domain.book().active() {
-            let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
-            let seen = blast.actors.entry(rec.id).or_default();
-            if let Some(hit) = blast.state.expose(seen, at).filter(|h| h.damage > 0) {
-                blast.struck.push(PackEvent::Blasted {
-                    actor_id: rec.id,
-                    damage: hit.damage,
-                });
-            }
-        }
-        blast.state.close_round();
-        if blast.state.is_idle() {
-            blast.actors.clear();
-        }
-        if let Some(hit) = hit {
-            self.player.body.vel += shove(hit);
-            if hit.damage > 0 {
-                self.apply_damage(DamageSource::Explosion, hit.damage);
-            }
-        }
     }
 }

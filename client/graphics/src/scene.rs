@@ -39,6 +39,7 @@ impl Renderer {
                 .as_ref()
                 .map_or_else(|| lens.eye_proj(), |s| s.eye_proj),
             mip_bias: step.as_ref().map_or(0., |_| self.mip_bias()),
+            turn: step.as_ref().map_or(0, |s| s.turn),
             rays: lens.rays(step.as_ref().map_or(Vec2::ZERO, |s| s.shift())),
             encoding: self.stage.encoding(),
         };
@@ -139,7 +140,7 @@ impl Renderer {
             self.structures.draw(&mut pass);
         }
         for (cube, _) in &mut self.avatars {
-            cube.center = self.origin.local(cube.center.into()).to_array();
+            cube.center = self.origin.local_dvec3(cube.center.into()).to_array();
         }
         self.moving
             .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);

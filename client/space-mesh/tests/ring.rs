@@ -59,7 +59,7 @@ fn show(shown: &mut Shown, update: Update) {
         shown.remove(&key);
     }
     for mesh in update.meshes {
-        shown.insert(mesh.key, mesh);
+        shown.insert(mesh.key.map(|v| i32::try_from(v).unwrap()), mesh);
     }
 }
 
@@ -70,7 +70,7 @@ fn finish(m: &mut RingMesher, r: &Registry, shown: &mut Shown) {
 }
 
 fn whole(space: &Space, r: &Registry) -> (RingMesher, Shown) {
-    let mut m = RingMesher::new(RingShape::standard(), &space.cells(), HULL, r);
+    let mut m = RingMesher::new(RingShape::legacy(), &space.cells(), HULL, r);
     let mut shown = Shown::new();
     finish(&mut m, r, &mut shown);
     (m, shown)
@@ -80,7 +80,7 @@ fn whole(space: &Space, r: &Registry) -> (RingMesher, Shown) {
 fn faces(shown: &Shown) -> Vec<[(DVec3, ChunkVertex); 4]> {
     let mut out = Vec::new();
     for mesh in shown.values() {
-        let o = Vec3::from(mesh.origin()).as_dvec3();
+        let o = DVec3::from_array(mesh.origin());
         for q in mesh.opaque.vertices.chunks_exact(4) {
             out.push([0, 1, 2, 3].map(|i| (o + Vec3::from(q[i].pos).as_dvec3(), q[i])));
         }
@@ -100,7 +100,7 @@ fn a_bare_ring_is_closed_and_evenly_lit() {
     // 只剩一层地面：没有接缝处的侧壁，也没有硬壳的底面。
     assert_eq!(faces.len(), 480 * 80);
     let mut edges: BTreeMap<_, i32> = BTreeMap::new();
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     for f in &faces {
         assert!(f.iter().all(|(_, v)| (v.sky_light, v.ao) == (255, 0)));
         assert!(f.iter().all(|(_, v)| v.normal == RING_FIRST + 2));
@@ -134,7 +134,7 @@ fn light_crosses_the_seams() {
     // 同样的一盏灯，一盏离接缝远，一盏正好在两条接缝的角上，周围的亮度应当一样。
     let around = |at: BlockPos| {
         let (_, shown) = whole(only(&mut build(&[(at, LAMP)])), &r);
-        let shape = RingShape::standard();
+        let shape = RingShape::legacy();
         let mut lit: Vec<[i64; 4]> = Vec::new();
         for (p, v) in faces(&shown).into_iter().flatten() {
             let f = shape.to_flat(p.to_array());
@@ -205,7 +205,7 @@ fn edits_end_up_the_same_as_building_from_scratch() {
 
 #[test]
 fn the_rim_is_bent_too() {
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     let r = registry();
     let (_, shown) = whole(only(&mut build(&[])), &r);
     let rim = faces(&shown)
@@ -217,7 +217,7 @@ fn the_rim_is_bent_too() {
 
 #[test]
 fn far_levels_are_much_cheaper_and_swap_in_one_go() {
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     let r = registry();
     let mut spaces = build(&[]);
     let space = only(&mut spaces);

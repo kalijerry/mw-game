@@ -5,6 +5,7 @@
 
 mod audit;
 mod bench;
+mod blast_view;
 mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;
@@ -22,6 +23,7 @@ mod lab;
 mod metal_backend;
 mod moving;
 mod overlay;
+pub mod particles;
 mod probe;
 mod sfx;
 mod storage;

@@ -28,7 +28,7 @@ mod walk;
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
-pub use fleet::{preset::PRESETS, DeckPose};
+pub use fleet::{preset::PRESETS, Craft, Dash, DashHint, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingReadout, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
@@ -38,10 +38,9 @@ pub(crate) use walk::Loaded;
 use crate::game::VoxelGame;
 use mw_motion::{Quat, Rig, SpaceId, Time};
 use mw_player::Carried;
-use mw_ring::RingShape;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, SpaceKey, Spaces};
-use mw_space_walk::{Footing, Nearby, Rider, Ring};
+use mw_space_walk::{ring_shape_of, Footing, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, ChunkPos, Registry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -81,6 +80,8 @@ pub(crate) struct SpaceHost {
     ids: BTreeMap<SpaceKey, SpaceId>,
     /// 属于某座熔星炉的大环。
     owners: BTreeMap<SpaceKey, mw_forge_ring::Owner>,
+    /// 显式声明为真空/轨道环境（外部重力为零）的大环。
+    vacuum: BTreeSet<SpaceKey>,
     /// 未识别的大环附加行，原样保留以保护未加载玩法包域数据。
     extensions: BTreeMap<SpaceKey, Vec<String>>,
     /// 读档恢复或旧档安全脱困产生的提示。
@@ -132,18 +133,21 @@ impl SpaceHost {
     fn nearby(&self, now_ms: u64) -> Vec<Nearby<'_>> {
         let now = Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
         let rings = self.ids.iter().filter_map(|(&key, &id)| {
+            let space = self.spaces.get(key)?;
+            let shape = ring_shape_of(space);
             Some(Nearby {
                 key,
-                space: self.spaces.get(key)?,
+                space,
                 placed: Placed {
-                    grid: Grid::Ring(RingShape::standard()),
+                    grid: Grid::Ring(shape),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: if self.flying || !self.owners.contains_key(&key) {
-                    Ring::HOLD
+                // 大环不得隔空吸引飞行或未接触实体：飞行时绝不吸附，步行仅在真实接触后留住。
+                hold: if self.flying {
+                    Hold::Never
                 } else {
                     Hold::Touch {
-                        leave: mw_ring::FIELD_LEAVE,
+                        leave: shape.field_leave(),
                     }
                 },
                 priority: 0,

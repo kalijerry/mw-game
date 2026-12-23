@@ -152,8 +152,8 @@ fn regen_waits_then_heals_and_stops_without_permission() {
     };
     run(&mut v, &ok, 3_000);
     assert_eq!(v.health(), 10, "受伤后 4 秒才开始回复");
-    run(&mut v, &ok, 3_000);
-    assert_eq!(v.health(), 11);
+    run(&mut v, &ok, 5_000);
+    assert_eq!(v.health(), 11, "常规回血每 4 秒 1 点");
     let no = Surroundings::default();
     run(&mut v, &no, 10_000);
     assert_eq!(v.health(), 11, "饱腹为 0 时宿主不给回复许可");
@@ -256,4 +256,28 @@ fn a_fresh_respawn_is_safe_for_five_seconds() {
     assert!(v.apply_damage(DamageSource::Mob(1), 2).is_none());
     v.tick(&Surroundings::default(), 1);
     assert!(v.apply_damage(DamageSource::Mob(1), 2).is_some());
+}
+
+#[test]
+fn damage_source_armor_bypass_classification() {
+    for src in [
+        DamageSource::Mob(1),
+        DamageSource::Turret,
+        DamageSource::Explosion,
+        DamageSource::Fire,
+        DamageSource::Lava,
+        DamageSource::Other,
+    ] {
+        assert!(!src.bypasses_armor(), "{src:?} 应受护甲减伤");
+    }
+    for src in [
+        DamageSource::Fall,
+        DamageSource::Drowning,
+        DamageSource::Suffocation,
+        DamageSource::Void,
+        DamageSource::Command,
+        DamageSource::Starvation,
+    ] {
+        assert!(src.bypasses_armor(), "{src:?} 应穿透护甲");
+    }
 }

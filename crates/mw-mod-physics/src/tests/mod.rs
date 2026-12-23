@@ -3,6 +3,7 @@
 mod codec;
 mod domain;
 mod flood;
+mod leaves;
 mod notice;
 mod parity;
 mod schedule;
@@ -55,6 +56,7 @@ impl Host {
             .register_fluid(FluidSpec {
                 name: "base:water".into(),
                 texture: 10,
+                class: mw_world::FluidClass::Water,
                 max_flow: 7,
                 tick_interval: 2,
                 infinite: true,

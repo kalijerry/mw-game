@@ -35,17 +35,55 @@
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | --- | --- | --- |
 | base:plant_terminal_car | 汽车厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
-| base:car_press_t4 | 冲压线 | t4 | 厂房内设备，钢板压成车身冲压件 | circuits |
-| base:car_welder_t4 | 焊装线 | t4 | 厂房内设备，机器人把冲压件焊成白车身段 | circuits |
-| base:car_sprayer_t4 | 喷涂室 | t4 | 厂房内设备，给白车身段喷漆 | circuits |
-| base:car_oven_t4 | 烘干炉 | t4 | 厂房内设备，成批烘干漆面 | circuits |
-| base:car_engine_line_t4 | 动力总成线 | t4 | 厂房内设备，钢板、铜板和黄铜齿轮装成发动机 | circuits |
-| base:car_tyre_press_t4 | 车轮硫化机 | t4 | 厂房内设备，橡胶板和钢板压成车轮 | circuits |
-| base:car_dash_line_t4 | 驾驶舱线 | t4 | 厂房内设备，控制板、电池组和塑料板装成载具核心 | circuits |
-| base:car_final_t4 | 小车总装线 | t4 | 厂房内设备，总装并下线整车小车 | circuits |
-| base:truck_final_t4 | 卡车总装线 | t4 | 厂房内设备，总装并下线整车卡车 | circuits |
-| base:digger_final_t4 | 工程车总装线 | t4 | 厂房内设备，总装并下线整车工程车 | circuits |
+| base:car_press_t4 | 冲压工位 | t4 | 冲压线的一个工位，大压机把钢板压成车身冲压件 | circuits |
+| base:car_welder_t4 | 焊装工位 | t4 | 焊装线的一个工位，机器人把冲压件焊成白车身段 | circuits |
+| base:car_sprayer_t4 | 喷涂工位 | t4 | 喷涂室的一段，给白车身段喷漆 | circuits |
+| base:car_oven_t4 | 烘干段 | t4 | 烘干炉的一段，成批烘干漆面 | circuits |
+| base:car_engine_line_t4 | 动力装配工位 | t4 | 动力分装线的一个工位，钢板、铜板和黄铜齿轮装成发动机 | circuits |
+| base:car_tyre_press_t4 | 车轮硫化工位 | t4 | 车轮分装线的一个工位，橡胶板和钢板压成车轮 | circuits |
+| base:car_dash_line_t4 | 驾驶舱工位 | t4 | 驾驶舱分装线的一个工位，控制板、电池组和塑料板装成载具核心 | circuits |
+| base:car_final_t4 | 小车总装工位 | t4 | 小车总装线的一个工位，总装并下线整车小车 | circuits |
+| base:truck_final_t4 | 卡车总装工位 | t4 | 卡车总装线的一个工位，总装并下线整车卡车 | circuits |
+| base:digger_final_t4 | 工程车总装工位 | t4 | 工程车总装线的一个工位，总装并下线整车工程车 | circuits |
 | base:body_panel | 车身冲压件 | — | 钢板压出的车身板件 | circuits |
 | base:body_frame | 白车身段 | — | 焊好、还没上漆的一段车身 | circuits |
 | base:body_wet | 湿漆车身段 | — | 刚喷好漆、等着烘干的一段车身 | circuits |
 | base:body_painted | 漆面车身段 | — | 烘干好、可以总装的一段车身 | circuits |
+
+## 19 设备配套组件
+
+厂房里的大设备由几种独立方块挨着拼成，没有哪一块代表整台。干活的是工位，摆几个就有几倍产量；配套各厂共用，每台最多带四个工位，挨着的两组自动并成一组。缺配套的工位停着，页面说清缺哪样。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_control | 控制柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_power | 配电柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_loader | 上下料台 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+
+## 20 大型钢铁厂的中间料
+
+大型钢铁厂的设备拆成十种组件，一件一道工序，由中间料串起来。混合铁水、粗钢水和荒煤气是流体，只在厂里流转；下面两样是物品。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:furnace_burden | 高炉炉料 | — | 按比例配好的矿和焦，从高炉顶上加进去 | circuits |
+| base:hot_slab | 红热板坯 | — | 连铸机拉出来、还没切断的板坯 | circuits |
+
+## 21 铝厂
+
+电气时代的厂。铝土矿加碱块和水溶出、分解、焙烧成氧化铝，电解成铝水，连续铸成铝锭，再轧成铝板、挤成铝杆。阳极用焦炭。电解是最费电的一段。碱块由装配机拿石灰石和木炭烧制。焦炭主要来自钢铁厂焦炉，也能用装配机拿煤慢慢焖。中间产物都留在厂里，出厂的是铝板和铝杆。电解车间要排风。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_alum | 铝厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:alum_digester_t4 | 溶出槽 | t4 | 厂房内设备，铝土矿加碱块和水溶出铝酸钠浆 | circuits |
+| base:alum_precipitator_t4 | 分解槽 | t4 | 厂房内设备，铝酸钠浆分解出氢氧化铝 | circuits |
+| base:alum_calciner_t4 | 焙烧窑 | t4 | 厂房内设备，氢氧化铝焙烧成氧化铝 | circuits |
+| base:alum_cell_t4 | 铝电解槽 | t4 | 厂房内设备，氧化铝用焦炭做阳极电解出铝水 | circuits |
+| base:alum_caster_t4 | 铝铸锭机 | t4 | 厂房内设备，铝水连续铸成铝锭 | circuits |
+| base:alum_mill_t4 | 铝轧机 | t4 | 厂房内设备，铝锭轧成铝板 | circuits |
+| base:alum_press_t4 | 铝挤压机 | t4 | 厂房内设备，铝锭挤成铝杆 | circuits |
+| base:lye | 碱块 | — | 石灰石和木炭烧制的强碱块，溶出铝土矿用 | circuits |
+| base:alum_liquor | 铝酸钠浆 | — | 铝土矿溶进碱液后的浆料 | circuits |
+| base:alum_hydroxide | 氢氧化铝 | — | 分解槽里析出的白色沉淀 | circuits |
+| base:alumina | 氧化铝 | — | 送进电解槽的白色粉料 | circuits |

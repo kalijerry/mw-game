@@ -60,15 +60,16 @@ impl VoxelRenderer {
                     });
         }
         let cabin = self.spaces.cabin();
+        let (fog_rgb, fog_range) = self.fog(sky.fog, self.fog);
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
-            fog: f(sky.fog, self.effects.packed()),
+            fog: f(fog_rgb, self.effects.packed()),
             range: [
-                self.fog[0],
-                self.fog[1],
+                fog_range[0],
+                fog_range[1],
                 f32::from(view.encoding as u8),
                 view.mip_bias,
             ],
@@ -85,10 +86,13 @@ impl VoxelRenderer {
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
             held: {
                 let [x, y, z, w] = self.hand_lamp;
-                let [x, y, z] = self.origin.local(Vec3::new(x, y, z)).to_array();
-                [x, y, z, w]
+                let [x, y, z] = self.origin.local(glam::DVec3::new(x, y, z)).to_array();
+                [x, y, z, w as f32]
             },
-            origin: [self.origin.units()[0], 0, self.origin.units()[1], 0],
+            origin: {
+                let [x, z] = self.origin.shader_units();
+                [x, 0, z, view.turn as i32]
+            },
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
             cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),
@@ -272,6 +276,7 @@ impl VoxelRenderer {
         self.record_clear_spaces(pass, 2);
         self.draw_plumes(pass);
         self.draw_energy(pass);
+        self.draw_particles(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

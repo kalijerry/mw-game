@@ -1,25 +1,15 @@
 //! 单机里的载具：右键核心出发、开走、下车站在甲板上、挖放、存档再开、停车放回世界。
+mod kit;
 use glam::Vec3;
+use kit::open_wide as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
 /// 场地在高空，周围没有别的方块。
 const FLOOR: i32 = 180;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) {
     for _ in 0..frames {
@@ -61,11 +51,12 @@ fn click(sneak: bool) -> FrameInput {
     }
 }
 
-/// 五乘五的木板车，四角有轮子，核心两边是发动机。
+/// 五乘五的木板车，四角有轮子，核心两边是发动机，副驾前方有挡块接住急刹滑行的站立乘员。
 fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
     let id = |n: &str| game.registry().lookup(n).unwrap();
-    let [planks, wheel, engine, middle] = [
+    let [planks, stone, wheel, engine, middle] = [
         "base:planks",
+        "base:stone",
         "base:vehicle_wheel",
         "base:vehicle_engine",
         "base:vehicle_core",
@@ -89,7 +80,8 @@ fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
             }
         }
     }
-    count
+    game.set_block(core.offset([1, 1, -2]), stone);
+    count + 1
 }
 
 fn count(game: &VoxelGame) -> usize {
@@ -171,7 +163,7 @@ fn launch_drive_walk_edit_save_and_park() {
         let all = (-3..=3).flat_map(|x| (-3..=3).map(move |z| BlockPos::new(x, 1, z)));
         all.filter(|p| block(g, *p) == planks).count()
     };
-    game.player_mut().look.yaw += std::f32::consts::FRAC_PI_4;
+    game.player_mut().look.yaw += std::f32::consts::PI - 0.35;
     game.player_mut().look.pitch = -0.75;
     run(&mut game, &mut s, &click(false), 1);
     assert_eq!(cells(&game), 1, "放在甲板上");

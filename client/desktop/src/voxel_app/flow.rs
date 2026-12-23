@@ -59,6 +59,15 @@ impl Play {
         [eye, forward, up]
     }
 
+    /// 推进爆炸的画面；它画了，通用粒子就不再画爆炸。
+    pub(super) fn show_blasts(&mut self, out: &mw_play::FrameOutput, dt: f32) {
+        let [eye, forward, _] = self.camera_view(out);
+        let settings = &self.vui.ui.ui.settings;
+        self.blasts
+            .update(&self.game, &out.fx_events, settings, [eye, forward], dt);
+        self.particles.skip_booms = self.blasts.active();
+    }
+
     /// 画面里看得见自己：第三人称或指挥台。
     pub(super) fn shows_self(&self) -> bool {
         self.command.active() || self.overlay.view != mw_player::ViewMode::First
@@ -151,6 +160,8 @@ impl Play {
     /// 生存模式下推进开局目标。
     pub(super) fn update_goal(&mut self) {
         let ui = &self.vui.ui;
+        // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
+        self.overlay.window_open = ui.window_open();
         if ui.mode() == crate::survival::Mode::Creative {
             return;
         }

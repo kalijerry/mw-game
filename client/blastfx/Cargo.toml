@@ -10,4 +10,8 @@ mw-graphics = { path = "../graphics" }
 wgpu = "29.0.4"
 bytemuck = { version = "1", features = ["derive"] }
 glam.workspace = true
-rayon = "1.11"
+
+[dev-dependencies]
+egui.workspace = true
+mw-scene.workspace = true
+png = "0.17"

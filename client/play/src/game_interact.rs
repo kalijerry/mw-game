@@ -14,6 +14,7 @@ pub(crate) struct StepFrameEnv<'a> {
     pub env: &'a EnvironmentView,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    pub player_sprinting: bool,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
@@ -32,6 +33,7 @@ impl StepFrameEnv<'_> {
             env: self.env,
             player_pos: self.player_pos,
             player_eye: self.player_eye,
+            player_sprinting: self.player_sprinting,
         }
     }
 }
@@ -78,7 +80,7 @@ impl VoxelGame {
             let fresh = self.attack_cooldown_ms == 0;
             if fresh {
                 self.flash_actor(hit.id);
-                self.dim.actors.remove_actor(hit.id);
+                self.dim.actors.kill_actor(hit.id);
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
             }
             return (fresh, false);
@@ -89,11 +91,15 @@ impl VoxelGame {
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
             let seen = self.seen_actor(hit.id);
+            let before = self.dim.actors.motions.event_count;
             let mut io = fx.io(s.as_deref_mut());
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
-                self.hit_feedback(hit.id, seen);
+                self.life.pending_activity.attacks =
+                    self.life.pending_activity.attacks.saturating_add(1);
+                let pack_hurt = self.dim.actors.motions.event_count != before;
+                self.hit_feedback_with_flag(hit.id, seen, !pack_hurt);
             }
         }
         let mut used = false;

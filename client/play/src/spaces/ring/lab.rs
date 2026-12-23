@@ -1,14 +1,33 @@
 //! 单机旋转居住舱试验场景：静止、正转、反转、平滑变速与失重区返回入口。
 //!
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
-use super::{RingPlan, AHEAD, RISE, SKIN};
+use super::{RingPlan, SpaceHost, AHEAD, CLEARANCE, SKIN};
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_motion::Time;
 use mw_player::Carried;
+use mw_ring::RingShape;
 use mw_space_store::SpaceKey;
-use mw_space_walk::{Ring, SurfaceConstraint};
+use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
 use mw_world::{BlockPos, BlockRegistry};
+
+/// 显式真空/轨道大环在附加数据扩展行里的持久化标记。
+pub(in crate::spaces) const VACUUM_TAG: &str = "ring_gravity vacuum";
+
+impl SpaceHost {
+    /// 指定大环所处的外层重力加速度：显式真空/轨道环为零，主世界环取传入的地表重力。
+    pub(in crate::spaces) fn ring_external_gravity(
+        &self,
+        key: SpaceKey,
+        overworld_g: f64,
+    ) -> [f64; 3] {
+        if self.vacuum.contains(&key) {
+            [0.0; 3]
+        } else {
+            [0.0, -overworld_g, 0.0]
+        }
+    }
+}
 
 /// 可重复进入的旋转居住舱试验转速预设（只布置初态，不切换物理规则）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,14 +96,17 @@ impl VoxelGame {
                 .lookup(name)
                 .ok_or_else(|| format!("缺少方块 {name}"))?;
         }
+        let shape = RingShape::standard();
         let feet = self.player.body.pos.as_dvec3();
+        let rise = shape.radius() + shape.rim() + CLEARANCE;
         let plan = RingPlan {
-            center: [feet.x, feet.y + RISE, feet.z - AHEAD],
+            center: [feet.x, feet.y + rise, feet.z - AHEAD],
             heading: 0.0,
             lap_seconds: mode.signed_lap_seconds(),
             skin,
         };
         let key = self.spawn_ring(&plan)?;
+        self.set_ring_vacuum(key, true)?;
         let ice = self.registry.lookup("base:ice");
         let stone = self.registry.lookup("base:stone");
         if let Some(space) = self.dim.spaces.spaces.get_mut(key) {
@@ -130,6 +152,35 @@ impl VoxelGame {
         self.dim.spaces.attach(key, next)
     }
 
+    /// 设置或清除指定大环的真空/轨道环境标记（外部重力为零）；主世界环默认承受行星重力。
+    pub fn set_ring_vacuum(&mut self, key: SpaceKey, vacuum: bool) -> Result<(), String> {
+        if !self.dim.spaces.rings.contains_key(&key) {
+            return Err("找不到指定大环".into());
+        }
+        if vacuum && self.dim.spaces.owners.contains_key(&key) {
+            return Err("熔星炉维修环位于主世界重力场内，不能设为真空".into());
+        }
+        if vacuum {
+            self.dim.spaces.vacuum.insert(key);
+        } else {
+            self.dim.spaces.vacuum.remove(&key);
+        }
+        if self.dim.spaces.rider.current() == Some(key) {
+            let ext_g = self
+                .dim
+                .spaces
+                .ring_external_gravity(key, f64::from(self.player.cfg.gravity));
+            self.dim.spaces.rider.set_external_gravity(ext_g);
+        }
+        Ok(())
+    }
+
+    /// 指定大环是否显式声明为真空/轨道环境（外部重力为零）。
+    #[must_use]
+    pub fn is_ring_vacuum(&self, key: SpaceKey) -> bool {
+        self.dim.spaces.vacuum.contains(&key)
+    }
+
     /// 设置或移除玩家在独立大环上的显式附着约束（例如磁力靴开关）。
     pub fn set_ring_constraint(&mut self, constraint: Option<SurfaceConstraint>) {
         self.dim.spaces.rider.set_constraint(constraint);
@@ -150,8 +201,14 @@ impl VoxelGame {
             .get(&key)
             .copied()
             .ok_or("找不到指定大环")?;
+        let shape = self
+            .dim
+            .spaces
+            .spaces
+            .get(key)
+            .map_or_else(RingShape::standard, ring_shape_of);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let placed = ring.placed(now).ok_or("大环姿态不可用")?;
+        let placed = ring.placed_for(shape, now).ok_or("大环姿态不可用")?;
         let pos = Vec3::new(0.5, 0.0, 10.5);
         let carried = Carried {
             pos,
@@ -177,8 +234,14 @@ impl VoxelGame {
     #[must_use]
     pub fn ring_readout(&self, key: SpaceKey) -> Option<RingReadout> {
         let ring = self.dim.spaces.rings.get(&key)?;
+        let space = self.dim.spaces.spaces.get(key)?;
+        let shape = ring_shape_of(space);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let (_placed, sample) = ring.frame_sample(now, [0.0; 3])?;
+        let ext_g = self
+            .dim
+            .spaces
+            .ring_external_gravity(key, f64::from(self.player.cfg.gravity));
+        let (_placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
         let contact = self.dim.spaces.rider.contact();
         let on_this = self.dim.spaces.rider.current() == Some(key);
         let mat = if on_this {
@@ -215,8 +278,9 @@ impl VoxelGame {
 
     fn ring_entrance_world(&self, key: SpaceKey) -> Option<Vec3> {
         let ring = self.dim.spaces.rings.get(&key)?;
+        let shape = ring_shape_of(self.dim.spaces.spaces.get(key)?);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let placed = ring.placed(now)?;
+        let placed = ring.placed_for(shape, now)?;
         let p = placed.point_out([0.5, 0.0, 10.5]);
         Some(Vec3::from(p.map(|v| v as f32)))
     }

@@ -1765,9 +1765,11 @@ name = "mw-blastfx"
 version = "0.2.0"
 dependencies = [
  "bytemuck",
+ "egui",
  "glam 0.29.3",
  "mw-graphics",
- "rayon",
+ "mw-scene",
+ "png",
  "wgpu",
 ]
 
@@ -2579,6 +2581,7 @@ dependencies = [
  "mw-machine",
  "mw-plant-hall",
  "mw-plant-line",
+ "mw-plant-parts",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -2879,6 +2882,13 @@ name = "mw-plant-line"
 version = "0.2.0"
 dependencies = [
  "mw-machine",
+]
+
+[[package]]
+name = "mw-plant-parts"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
@@ -3310,6 +3320,7 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+ "serde_json",
 ]
 
 [[package]]

@@ -72,6 +72,7 @@ CRATES = {
     "mw-physics": ("crates/mw-physics", {"mw-motion", "mw-ring", "mw-space"}),
     "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}),
     "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
+    "mw-plant-parts": ("crates/mw-plant-parts", {"mw-world"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-physics", "mw-world"}),
     "mw-player-db": ("crates/mw-player-db", {"mw-player-store", "mw-save", "rusqlite"}),
     "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),
@@ -117,6 +118,7 @@ CRATES = {
     "mw-ui": ("crates/mw-ui", {"mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "mw-zone", "serde_json"}),
     "mw-vault-host": ("crates/mw-vault-host", {
+        "serde_json",
         "mw-factory-host", "mw-items", "mw-machine", "mw-mod-containers", "mw-mod-vault", "mw-power",
         "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-world",
     }),

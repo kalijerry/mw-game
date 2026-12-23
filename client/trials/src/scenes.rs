@@ -99,12 +99,14 @@ pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
 /// 车、飞艇、飞机停在地上，船停在水池里。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
-    fill(game, -32..=-18, -1..=0, -28..=-10, "water")?;
+    // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
+    fill(game, -52..=-34, -1..=0, -34..=-10, "water")?;
+    fill(game, 37..=43, 0..=0, -110..=-4, "stone")?;
     let parked = [
-        ("car", -8, -14),
-        ("boat", -25, -19),
-        ("airship", 4, -30),
-        ("plane", 24, -18),
+        ("car", -14, -14),
+        ("boat", -43, -19),
+        ("airship", 6, -44),
+        ("plane", 40, -14),
     ];
     for (kind, x, z) in parked {
         goto(game, at(x, 4, z))?;
@@ -207,9 +209,24 @@ pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "battery-hall", [4, 1, 12])
 }
 
+/// 铝厂房样板，备好料正在出铝板铝杆。进场站在北过道西头朝东看。
+pub(crate) fn alum(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "alum-hall", [2, 1, 12])
+}
+
 /// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
 pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "car-hall", [86, 1, 60])
+}
+
+/// 整座汽车厂区：五栋车间互相供料，正在出整车。进场站在停车场北边的路上，面朝总装车间的玻璃南墙。
+pub(crate) fn car_campus(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::campus::raise(game, "car")?;
+    mw_showcase::ctx::revive(game);
+    goto(game, at(-10, 1, 50))?;
+    game.teleport(Vec3::new(-9.5, GROUND as f32 + 1.05, 50.5));
+    settle(game, 5);
+    Ok(())
 }
 
 /// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。

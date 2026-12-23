@@ -1,5 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
 mod aboard;
+mod adopt;
 mod apply;
 mod held;
 mod lift;
@@ -10,6 +11,7 @@ mod persist;
 mod physics;
 #[cfg(test)]
 mod stand;
+pub(super) mod stats;
 mod transport;
 mod way;
 
@@ -17,6 +19,8 @@ use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
+pub use stats::MoveRejectCounts;
+use std::sync::Arc;
 
 use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
@@ -48,9 +52,9 @@ impl Query {
                 Report::Point(input, meta) => {
                     st.update_presence_ext(&self.ticket, &self.scope, input, meta.as_ref())
                 }
-                Report::Path(path) => st
-                    .follow_path(&self.ticket, &self.scope, &path)
-                    .map(|reply| (reply, None)),
+                Report::Path(path, meta) => {
+                    st.follow_path_ext(&self.ticket, &self.scope, &path, meta.as_ref())
+                }
             })
             .and_then(|r| r);
         let _ = self.reply.send(res);
@@ -61,11 +65,15 @@ impl Query {
 pub(super) enum Report {
     /// 入场、离开，或只报此刻在哪，可附运动元数据。
     Point(PlayerMove, Option<MoveMeta>),
-    Path(PlayerPath),
+    Path(PlayerPath, Option<MoveMeta>),
 }
 
 #[derive(Default)]
-pub(super) struct Players(BTreeMap<PlayerId, Entry>, BTreeMap<PlayerId, u64>);
+pub(super) struct Players(
+    BTreeMap<PlayerId, Entry>,
+    BTreeMap<PlayerId, u64>,
+    pub(super) Arc<stats::RejectCounters>,
+);
 
 struct Entry {
     digest: [u8; 32],
@@ -85,6 +93,12 @@ struct Entry {
 }
 
 impl Players {
+    /// 读取累计的移动核对拒绝计数。
+    #[cfg(test)]
+    pub(in crate::authority) fn reject_counts(&self) -> MoveRejectCounts {
+        self.2.snapshot()
+    }
+
     /// 持有位姿租约的玩家。
     pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.0.keys().copied()
@@ -98,6 +112,16 @@ impl Players {
     /// 玩家是否已建立位姿租约。
     pub(in crate::authority) fn has_lease(&self, id: PlayerId) -> bool {
         self.0.contains_key(&id)
+    }
+
+    /// 供受力结算更新在线玩家相对速度与轨迹修订号。
+    pub(in crate::authority) fn add_rel_vel(&mut self, id: PlayerId, delta: [f64; 3]) {
+        if let Some(entry) = self.0.get_mut(&id) {
+            for (v, &dv) in entry.rel_vel.iter_mut().zip(&delta) {
+                *v = (*v + dv as f32).clamp(-mw_wire::MAX_REL_SPEED, mw_wire::MAX_REL_SPEED);
+            }
+            entry.version = entry.version.saturating_add(1);
+        }
     }
 }
 
@@ -175,15 +199,25 @@ mod tests;
 #[cfg(test)]
 mod tests_aboard;
 #[cfg(test)]
+mod tests_connected;
+#[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_frame_accel;
+#[cfg(test)]
 mod tests_limit;
+#[cfg(test)]
+mod tests_passive;
 #[cfg(test)]
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
 #[cfg(test)]
+mod tests_scenarios;
+#[cfg(test)]
 mod tests_walls;
+#[cfg(test)]
+mod tests_wiring;
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
@@ -205,6 +239,10 @@ impl AuthorityState {
         player.pose.feet = feet;
         player.pose.aboard = None;
         player.budget = player.budget.restart(self.world.now_ms());
+        player.rel_vel = [0.0; 3];
+        player.mode = MotionMode::Passive;
+        player.last_time_ms = self.world.now_ms();
+        player.version = player.version.saturating_add(1);
         player.walk.turn_away();
         self.grants.track_position(id, feet);
         true

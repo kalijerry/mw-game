@@ -15,6 +15,7 @@ mod background;
 mod binds;
 mod command;
 mod cursor;
+mod dash;
 mod debug_hud;
 mod events;
 mod flow;
@@ -68,6 +69,8 @@ struct Play {
     shaders: shaders::Shaders,
     generation: framegen::Control,
     weather: view::WeatherView,
+    particles: crate::particles::ParticleHost,
+    blasts: crate::blast_view::BlastView,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
@@ -160,6 +163,9 @@ impl Play {
         self.tell_light_flip();
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);
+        self.show_blasts(&out, dt);
+        self.particles
+            .update(&mut self.gpu, &self.game, &out.fx_events, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));
@@ -186,7 +192,10 @@ impl Play {
         );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
-        let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
+        let marks = self.frame_marks(&out, cargo);
+        let [eye, forward, up] = self.camera_view(&out);
+        let settings = &self.vui.ui.ui.settings;
+        let forward = self.blasts.shake(settings, forward, up);
         view::set_submerged(&mut self.gpu, &self.game, eye);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
@@ -194,7 +203,7 @@ impl Play {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let frame = Frame {
-            eye,
+            eye: eye.into(),
             forward,
             up,
             seconds,
@@ -209,6 +218,7 @@ impl Play {
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;
+        self.moving.debris = self.blasts.meshes(&self.game);
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
         if !self.command.active() {
