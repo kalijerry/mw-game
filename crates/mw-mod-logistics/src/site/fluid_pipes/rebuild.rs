@@ -117,7 +117,7 @@ impl FluidPipes {
         let cells = &self.cells;
         let unseen = |p| track::unseen(cells, world, conduits, Family::FluidPipe, p);
         let mut back = std::mem::take(&mut self.cut);
-        back.extend(transit::release(&mut self.parked, world, unseen));
+        back.extend(transit::release(&mut self.parked, world, cells, unseen));
         if dead.is_empty() && fresh.is_empty() {
             return back;
         }

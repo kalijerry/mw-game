@@ -3,7 +3,7 @@
 mod unload_rig;
 
 use mw_runtime::MemoryStore;
-use mw_world::{BlockRegistry, WorldEvent, AIR};
+use mw_world::{BlockRegistry, ChunkPos, WorldEvent, AIR};
 use unload_rig::*;
 
 fn fluid_readings(r: &Rig) -> (u32, u64, u64) {
@@ -145,4 +145,36 @@ fn unloaded_fluid_pipe_depends_only_on_game_time() {
     };
     assert_eq!(run_with(50), run_with(100));
     assert_eq!(run_with(100), run_with(1_000));
+}
+
+/// 读档时区块分批到：管格都在、旁边区块还没到，停放的货不能当成断管清掉。
+#[test]
+fn parked_cargo_waits_for_the_chunks_beside_the_pipe() {
+    let side = [ChunkPos::new(0, 0, -1), ChunkPos::new(1, 0, -1)];
+    let mut orig = Rig::new(&[C0, C1, side[0], side[1]]);
+    orig.place(at(13, 0), "base:tank");
+    for x in 14..=17 {
+        orig.place(at(x, 0), "base:fluid_pipe_t0");
+    }
+    orig.place(at(18, 0), "base:steam_engine_t0");
+    orig.settle();
+    let tank = orig.cont.tanks().tank_at(&orig.world, at(13, 0)).unwrap();
+    assert_eq!(tank.write().unwrap().fill(STEAM, 8_000).unwrap(), 8_000);
+    orig.settle();
+    orig.run(2, 100);
+    let carried = orig.ind.fluid_pipes().in_transit();
+    assert!(carried > 0);
+    let mut store = MemoryStore::default();
+    assert!(orig.ind.save_state(&mut store).is_empty());
+    orig.ind.save_transit(&mut store).unwrap();
+
+    let mut r = Rig::new(&[]);
+    assert!(r.ind.load_state(&mut store).is_empty());
+    r.ind.load_transit(&mut store).unwrap();
+    for chunk in [C0, C1] {
+        r.world
+            .insert_chunk(chunk, orig.world.remove_chunk(chunk).unwrap());
+    }
+    r.settle();
+    assert_eq!(r.ind.fluid_pipes().in_transit(), carried);
 }

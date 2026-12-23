@@ -8,12 +8,47 @@ use mw_network::{
     netsim, Server,
 };
 use mw_play::{PackConfig, VoxelGame};
+use mw_runtime::actors_save::{encode_actor_names, ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN};
+use mw_runtime::{ActorBook, ActorPose, ActorSpec, NameTable, Residency, Writer};
 use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_scene::voxel::models::Models;
+use mw_world::Coord;
 use std::time::{Duration, Instant};
+
+pub const MOUNT: &str = "base:mount";
+
+/// 只有一只坐骑的生物存档。
+fn saddled(pos_mm: [Coord; 3]) -> [(&'static str, Vec<u8>); 2] {
+    let names = NameTable::from_names(vec![MOUNT.to_owned()]).unwrap();
+    let spec = ActorSpec {
+        half_width_mm: 450,
+        height_mm: 1_100,
+        speed_mm_s: 0,
+        residency: Residency::Persistent,
+    };
+    let pose = ActorPose {
+        pos_mm,
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
+    };
+    let mut book = ActorBook::new();
+    let id = book.spawn(names.handle(MOUNT).unwrap(), spec, pose, 0);
+    book.set_next_turn_ms(id, u64::MAX);
+    let mut raw = Writer::new();
+    book.encode(&mut raw);
+    [
+        (ACTORS_DOMAIN, raw.finish()),
+        (ACTOR_NAMES_DOMAIN, encode_actor_names(&names)),
+    ]
+}
 
 impl Stage {
     pub fn open(mode: Mode, line: Option<netsim::Line>) -> Self {
+        Self::open_with(mode, line, None)
+    }
+
+    /// 存档里先在 `mount`（毫米）站一只上好鞍的坐骑。
+    pub fn open_with(mode: Mode, line: Option<netsim::Line>, mount: Option<[Coord; 3]>) -> Self {
         let home = tempfile::tempdir().unwrap();
         let dir = home.path().join("live");
         let probe = RemoteChunkSource::pair().0;
@@ -35,6 +70,9 @@ impl Stage {
             store.put(*pos, chunk);
         }
         store.write_state("chests", &trunk_bytes()).unwrap();
+        for (name, bytes) in mount.map(saddled).into_iter().flatten() {
+            store.write_state(name, &bytes).unwrap();
+        }
         store.flush().unwrap();
         drop(store);
 

@@ -13,19 +13,19 @@ use mw_wire::PathStep;
 use mw_world::{BlockId, Chunk, ChunkPos, NameTable};
 use std::sync::Arc;
 
-const TICKET: [u8; 32] = [33; 32];
-const ME: PlayerId = PlayerId(1);
+pub(super) const TICKET: [u8; 32] = [33; 32];
+pub(super) const ME: PlayerId = PlayerId(1);
 const DT: f32 = 1.0 / 60.0;
 const INTERVALS_MS: [u32; 4] = [70, 120, 200, 300];
 
-struct Rig {
-    st: AuthorityState,
-    lease: u64,
+pub(super) struct Rig {
+    pub(super) st: AuthorityState,
+    pub(super) lease: u64,
     seq: u64,
     turn: u32,
 }
 
-fn rig_from_blocks(blocks: &[[Coord; 3]], start: [f64; 3]) -> Result<Rig> {
+pub(super) fn rig_from_blocks(blocks: &[[Coord; 3]], start: [f64; 3]) -> Result<Rig> {
     let mut chunks: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
     for &[x, y, z] in blocks {
         let p = mw_world::BlockPos::new(x, y, z);
@@ -67,7 +67,7 @@ fn rig_from_blocks(blocks: &[[Coord; 3]], start: [f64; 3]) -> Result<Rig> {
 }
 
 impl Rig {
-    fn wait(&mut self, ms: u64) {
+    pub(super) fn wait(&mut self, ms: u64) {
         let end = self.st.world.now_ms() + ms;
         while self.st.world.now_ms() < end {
             self.st.step_world().unwrap();

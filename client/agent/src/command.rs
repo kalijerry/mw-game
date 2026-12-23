@@ -25,16 +25,23 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
     };
     let lines = match mw_chat::parse(&normalized) {
         Err(e) => return err(&e),
-        Ok(cmd) => match exec(s, cmd) {
+        Ok(cmd) => match run(s, cmd) {
             Ok(out) => out,
             Err(e) => return err(&e),
         },
     };
-    let t_ms = s.game.clock_ms();
+    let t_ms = s.clock_ms();
     for line in &lines {
         s.events.push(t_ms, "chat", line.clone());
     }
     json!({"ok": true, "lines": lines})
+}
+
+fn run(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
+    match s.host {
+        Some(_) => crate::host_command::exec(s, cmd),
+        None => exec(s, cmd),
+    }
 }
 
 fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {

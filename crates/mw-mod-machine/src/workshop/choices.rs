@@ -4,10 +4,10 @@ use super::{Content, Machine, Recipe, AUTO_BATCHES};
 use mw_world::BlockId;
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Default)]
+#[derive(Default, PartialEq, Eq)]
 pub(super) struct Choices(BTreeMap<BlockId, Station>);
 
-#[derive(Default)]
+#[derive(Default, PartialEq, Eq)]
 struct Station {
     recipes: Vec<Recipe>,
     by_id: BTreeMap<u32, usize>,

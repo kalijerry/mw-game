@@ -17,7 +17,6 @@ pub(super) mod stats;
 mod stuck;
 mod transport;
 mod way;
-
 use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
@@ -234,6 +233,8 @@ mod tests_backlog;
 mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
+#[cfg(test)]
+mod tests_fall;
 #[cfg(test)]
 mod tests_far;
 #[cfg(test)]
