@@ -84,7 +84,7 @@ pub fn calm_open(x: i64, z: i64) -> i64 {
     let ax = u128::from(x.unsigned_abs());
     let az = u128::from(z.unsigned_abs());
     let d2 = ax.saturating_mul(ax).saturating_add(az.saturating_mul(az));
-    let dist = d2.isqrt().min(i64::MAX as u128) as i64;
+    let dist = d2.isqrt().min(CALM_FAR as u128) as i64;
     ((dist - CALM_NEAR) * 1024 / (CALM_FAR - CALM_NEAR)).clamp(0, 1024)
 }
 

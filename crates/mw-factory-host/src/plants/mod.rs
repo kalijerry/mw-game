@@ -4,20 +4,20 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod alum;
 mod battery;
 mod car;
 mod nuclear;
 mod pack;
 mod refinery;
-mod shared;
+pub(crate) mod shared;
 mod silicon;
 mod steel;
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
 use mw_plant_hall::{HallType, Need};
-use mw_world::body::cells_of;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockId, BlockRegistry};
 
 use crate::Industry;
 use std::collections::BTreeSet;
@@ -26,7 +26,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 7] = [
+const PLANTS: [&Plant; 8] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -34,6 +34,7 @@ const PLANTS: [&Plant; 7] = [
     &refinery::PLANT,
     &battery::PLANT,
     &car::PLANT,
+    &alum::PLANT,
 ];
 
 /// 一座工厂。
@@ -149,18 +150,6 @@ pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
     out
 }
 
-/// 占多格的方块占多大，相对主格；单格方块为 `None`。
-fn span(blocks: &dyn BlockRegistry, id: BlockId) -> Option<Span> {
-    let home = BlockPos::new(0, 0, 0);
-    let mut cells = cells_of(blocks, home, id).peekable();
-    cells.peek()?;
-    let grow = |s: Span, p: BlockPos| Span {
-        min: [s.min[0].min(p.x), s.min[1].min(p.y), s.min[2].min(p.z)],
-        max: [s.max[0].max(p.x), s.max[1].max(p.y), s.max[2].max(p.z)],
-    };
-    Some(cells.fold(Span::default(), grow))
-}
-
 /// 按方块名与当前物品表装配对照表。
 pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
     let mut out = Catalog::default();
@@ -177,7 +166,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             .map(BlockId)
         {
             out.parts.insert(id, part);
-            out.spans.extend(span(blocks, id).map(|s| (id, s)));
+            out.spans.insert(id, Span::of(blocks, id));
         }
     });
     for (hall, plant) in PLANTS.into_iter().enumerate() {
@@ -200,7 +189,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 let part = Part::Device(out.devices.len());
                 let id = BlockId(id.0 + turn);
                 out.parts.insert(id, part);
-                out.spans.extend(span(blocks, id).map(|s| (id, s)));
+                out.spans.insert(id, Span::of(blocks, id));
             }
             out.devices.push(DeviceSpec {
                 hall,
