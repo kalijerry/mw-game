@@ -88,3 +88,6 @@ pub(crate) const SEWING_CAP: u32 = 64;
 
 /// 富集台最多排的矿石（暂定）。
 pub(crate) const ENRICH_CAP: u32 = 64;
+
+/// 注谐机械臂各级的（摆一件的毫秒数，每秒耗能）。设计只给了一级，二、三级是暂定，待平衡。
+pub const ARM_TIERS: [(u64, u64); 3] = [(500, 5), (350, 8), (200, 12)];
