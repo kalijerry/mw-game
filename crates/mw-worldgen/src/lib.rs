@@ -53,6 +53,7 @@ pub mod outcrop;
 pub mod outer;
 pub mod palette;
 mod palette_fluid;
+pub mod palette_ore;
 pub mod palette_rock;
 pub mod portal_carve;
 mod portal_geom;
