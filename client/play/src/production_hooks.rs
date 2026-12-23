@@ -74,6 +74,9 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         };
         // 订单按游戏时间推进；创造模式也照常生产。
         let world = f.streamer.world();
+        if let Some(halls) = p.factory.as_ref().map(|f| f.hall_compute()) {
+            vault.set_hall_compute(halls);
+        }
         let factory = p.factory.as_mut();
         vault.tick_orders(factory, world, &p.base.items, t.to - t.from);
         f.times.lap("orders");

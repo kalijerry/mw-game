@@ -156,6 +156,7 @@
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-seaport` 是港口的接线模块（见 #2130）：在世界里认出码头调度台和岸桥，同一个航线号的两座调度台通航，岸桥归最近的调度台管、要靠水才能用；货经 `DockIo` 进出，电由宿主按需求结算后告知。规则归 `mw-sea-lane`，由 `mw-factory-host` 接入。
+- `mw-mod-datacenter` 是数据中心的算力出口（见 #2129）：认出汇聚交换机柜和服务器机柜，按在跑的机柜数算出给库网的算力；机柜跑不跑由厂房决定，经 `Halls` 查询。由 `mw-factory-host` 接入，单机和服务端把结果交给 `mw-vault-host` 的 `set_hall_compute`。
 - `mw-mod-highbay` 是立体仓库的接线模块（见 #2130）：在世界里认出操作台、堆垛机和高位货架，按巷道几何把货架分给堆垛机；货经 `DeskIo` 进出，电由宿主结算。规则归 `mw-high-bay`，由 `mw-factory-host` 接入，堆垛机的载货台当搬运车画。
 - `mw-mod-plant` 是巨型工厂厂房的接线模块（见 #1531）：按宿主给的方块对照表认出终端、外壳、设备与出入口，串起 `mw-enclosure`、`mw-plant-hall`、`mw-plant-line`，实物经 `HallIo` 进出、电力由宿主结算，按终端位置存内部游程与边界摘要。固体货在口与设备之间走一段才入账，在途车次只由游戏时间决定（`PlantSite::trips`、`carts`），厂内备料有上限，设备只在所属种类的厂房里算数；由 `mw-factory-host` 接入（`src/plants/` 每座工厂一个数据文件，加一座工厂只加一个文件和一行登记），画面数据是它的 `CartMark`，随 `MWG1` 查询一起下发。
 - `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
