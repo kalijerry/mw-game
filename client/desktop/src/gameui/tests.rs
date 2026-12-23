@@ -226,3 +226,72 @@ fn death_closes_the_open_window_but_leaves_the_pause_menu() {
     ui.close_for_death();
     assert!(matches!(ui.ui.screen, mw_ui::Screen::Menu(_)));
 }
+
+#[test]
+fn typing_delegates_to_vault_pattern_and_order_focus_state() {
+    use mw_ui::{OrderPage, OrderScreen, PatternScreen, PatternStatus, Screen, VaultScreen};
+
+    let click_screen = |ui: &mut GameUi, r: mw_ui::Rect| {
+        let pos = egui::pos2(
+            (r.x + r.w * 0.5) * ui.scale(),
+            (r.y + r.h * 0.5) * ui.scale(),
+        );
+        frame(
+            ui,
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Modifiers::NONE,
+                },
+            ],
+        );
+    };
+
+    // VaultScreen：未点搜索框时 typing() == false，点击后 true，按 Esc 失焦但不关窗。
+    let mut ui = GameUi::new(Settings {
+        gui_scale: 1.0,
+        ..Settings::default()
+    })
+    .unwrap();
+    frame(&mut ui, vec![]);
+    let size = (1280. / ui.scale(), 800. / ui.scale());
+    let vault = VaultScreen::new(size, Vec::new(), ui.player().inv.len());
+    let vault_search = vault.search_rect();
+    ui.ui.screen = Screen::Vault(Box::new(vault));
+    assert!(!ui.typing());
+    click_screen(&mut ui, vault_search);
+    assert!(ui.typing());
+    frame(&mut ui, vec![key(Key::Escape)]);
+    assert!(!ui.typing());
+    assert!(matches!(ui.ui.screen, Screen::Vault(_)));
+
+    // PatternScreen：未点搜索框时 typing() == false，点击后 true，按 Esc 恢复 false。
+    let pattern = PatternScreen::new(size, &ui.items, PatternStatus::default());
+    let pat_search = pattern.search_rect();
+    ui.ui.screen = Screen::Pattern(Box::new(pattern));
+    assert!(!ui.typing());
+    click_screen(&mut ui, pat_search);
+    assert!(ui.typing());
+    frame(&mut ui, vec![key(Key::Escape)]);
+    assert!(!ui.typing());
+    assert!(matches!(ui.ui.screen, Screen::Pattern(_)));
+
+    // OrderScreen：仅 OrderPage::Amount 返回 true，Plan 与 Jobs 返回 false。
+    let order = OrderScreen::new(size, 0);
+    assert_eq!(*order.page(), OrderPage::Amount);
+    ui.ui.screen = Screen::Order(Box::new(order));
+    assert!(ui.typing());
+    let Screen::Order(o) = &mut ui.ui.screen else {
+        unreachable!()
+    };
+    o.show_plan(Vec::new(), true);
+    assert!(!ui.typing());
+    let Screen::Order(o) = &mut ui.ui.screen else {
+        unreachable!()
+    };
+    o.show_jobs(Vec::new());
+    assert!(!ui.typing());
+}

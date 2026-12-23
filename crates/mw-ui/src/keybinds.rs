@@ -9,8 +9,10 @@ use std::collections::BTreeMap;
 pub mod accessibility;
 pub mod gamepad;
 mod label;
+pub mod lookup;
 pub mod pad_adapter;
 pub use label::{function_hint, hud_hint, key_label};
+pub use lookup::{LookupAction, LOOKUP_ACTIONS};
 
 /// 底座自带、可以改键的动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +170,7 @@ impl Default for KeyBinds {
             // 自带动作的 id 由本表生成，不会重复。
             let _ = map.add_builtin(def);
         }
+        lookup::register(&mut map);
         Self { map }
     }
 }
@@ -176,6 +179,27 @@ impl KeyBinds {
     /// 动作当前绑定的键名；解绑了返回空串。
     pub fn key(&self, a: Action) -> &str {
         self.map.binding(&a.id())
+    }
+
+    /// 图鉴/收藏栏窗口动作当前绑定的组合键名；解绑了返回空串。
+    pub fn lookup_key(&self, a: LookupAction) -> &str {
+        self.map.binding(&a.id())
+    }
+
+    /// 在 `Scene::Window` 层按组合键名查找图鉴/收藏栏动作。
+    pub fn lookup_action_in(&self, key: &str) -> Option<LookupAction> {
+        let def = self.map.lookup(key, &[Scene::Window])?;
+        LookupAction::from_id(&def.id)
+    }
+
+    /// 为图鉴/收藏栏动作改键，返回冲突动作的稳定标识列表。
+    pub fn rebind_lookup(&mut self, a: LookupAction, key: &str) -> Vec<String> {
+        self.map.bind(&a.id(), key);
+        self.map
+            .conflicts(&a.id())
+            .into_iter()
+            .map(|d| d.id.clone())
+            .collect()
     }
 
     /// 键名对应的自带动作；走动层优先。

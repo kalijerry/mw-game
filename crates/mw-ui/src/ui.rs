@@ -67,6 +67,7 @@ pub struct Ui {
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
     pub(crate) dock: crate::lookup_dock::LookupDock,
+    pub(crate) bookmarks: mw_items::BookmarkStore,
     /// 叠在当前界面上的生产流程图。
     pub(crate) flow: Option<Box<crate::flow_view::FlowView>>,
     /// 实验版给的实验项，暂停菜单据此显示实验页。
@@ -88,6 +89,7 @@ impl Ui {
     }
 
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
+        let bookmarks = mw_items::BookmarkStore::migrate_legacy_keys(&settings.bookmarks);
         Self {
             screen: Screen::Hud,
             settings,
@@ -100,6 +102,7 @@ impl Ui {
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
+            bookmarks,
             flow: None,
             lab: Vec::new(),
         }
@@ -241,22 +244,30 @@ impl Ui {
     }
 
     fn hud_event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
-        match *ev {
-            UiEvent::Key(Key::Number(n)) if (1..=9).contains(&n) => player.select(n as usize - 1),
-            UiEvent::Scroll(d) => player.scroll(d),
-            UiEvent::Key(Key::Inventory) if self.creative => self.open_creative(data.items),
-            UiEvent::Key(Key::Inventory) => self.open_inventory(false),
-            UiEvent::Key(Key::Recipes) if self.scope.recipe_panel => self.open_recipes(data),
-            UiEvent::Key(Key::SwapHands) => player.swap_hands(),
-            UiEvent::Key(Key::Escape) => {
-                let mut menu =
-                    Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
-                menu.set_audio_devices(self.audio_devices.clone());
-                menu.set_audio_notice(self.audio_notice.clone());
-                menu.lab = self.lab.clone();
-                self.screen = Screen::Menu(Box::new(menu));
+        if let Some((d, _)) = ev.scroll_info() {
+            player.scroll(d);
+        } else if let Some((key, _)) = ev.key_info() {
+            match key {
+                Key::Number(n) if (1..=9).contains(&n) => player.select(n as usize - 1),
+                Key::Inventory if self.creative => self.open_creative(data.items),
+                Key::Inventory => self.open_inventory(false),
+                Key::Recipes if self.scope.recipe_panel => self.open_recipes(data),
+                Key::SwapHands => player.swap_hands(),
+                Key::Escape => {
+                    let mut menu = Menu::with_recipes(
+                        self.size,
+                        self.settings.clone(),
+                        self.scope.recipe_panel,
+                    );
+                    menu.set_audio_devices(self.audio_devices.clone());
+                    menu.set_audio_notice(self.audio_notice.clone());
+                    menu.lab = self.lab.clone();
+                    self.screen = Screen::Menu(Box::new(menu));
+                }
+                _ => return vec![],
             }
-            _ => return vec![],
+        } else {
+            return vec![];
         }
         let opened = self.wants_pointer().then_some(UiAction::Opened);
         if opened.is_some() {

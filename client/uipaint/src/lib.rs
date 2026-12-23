@@ -6,6 +6,7 @@ mod fingers;
 mod icons;
 mod image;
 mod input;
+mod input_keys;
 mod json;
 mod pack_icons;
 mod paint;
@@ -13,7 +14,7 @@ mod skin;
 
 pub use cache::PaintCache;
 pub use icons::{FlatIcons, IconSource};
-pub use input::{KeyMap, Translator};
+pub use input::{KeyBinding, KeyMap, Translator};
 pub use pack_icons::{IconOrigin, IconPixels, PackIcons};
 pub use paint::{paint, paint_with_skin};
 pub use skin::{

@@ -172,3 +172,39 @@ fn a_mouse_button_can_be_bound_and_a_taken_one_is_reported() {
     assert_eq!(k.rebind(Action::Attack, "MouseRight"), Some(Action::Use));
     assert_eq!(k.key(Action::Use), "MouseRight");
 }
+
+#[test]
+fn window_lookup_hotkeys_have_zero_conflict_with_play_keys() {
+    use mw_ui::LookupAction;
+    let mut k = KeyBinds::default();
+    let play_keys = [
+        (LookupAction::BookmarkToggle, "KeyA"),
+        (LookupAction::BookmarkSaveRecipe, "Shift+KeyA"),
+        (LookupAction::BookmarkSaveChain, "Ctrl+Shift+KeyA"),
+        (LookupAction::LookupRecipes, "KeyR"),
+        (LookupAction::ChainAutoCraft, "Shift+KeyC"),
+        (LookupAction::ToggleRecipeOverlay, "Ctrl+KeyO"),
+        (LookupAction::LookupBack, "Backspace"),
+        (LookupAction::LookupForward, "Shift+Backspace"),
+    ];
+    for (action, chord) in play_keys {
+        assert_eq!(k.lookup_key(action), chord);
+        assert_eq!(k.lookup_action_in(chord), Some(action));
+        assert!(
+            k.keymap().conflicts(&action.id()).is_empty(),
+            "{action:?} ({chord}) should not conflict with Play bindings"
+        );
+    }
+    // Play 场景仍映射移动与交互，不受 Window 层影响。
+    assert_eq!(k.action_in("KeyA", false), Some(Action::Left));
+    assert_eq!(k.action_in("KeyR", false), Some(Action::Interact));
+    assert_eq!(k.action_in("KeyU", false), Some(Action::Recipes));
+    assert_eq!(k.lookup_action_in("KeyU"), Some(LookupAction::LookupUses));
+
+    // 同层改键冲突可被检测并随配置持久化。
+    let clash = k.rebind_lookup(LookupAction::LookupRecipes, "KeyA");
+    assert_eq!(clash, vec![LookupAction::BookmarkToggle.id()]);
+    let json = serde_json::to_value(&k).unwrap();
+    let back: KeyBinds = serde_json::from_value(json).unwrap();
+    assert_eq!(back.lookup_key(LookupAction::LookupRecipes), "KeyA");
+}
