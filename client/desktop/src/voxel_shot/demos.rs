@@ -81,7 +81,13 @@ pub fn demo_lights(game: &mut VoxelGame) {
             continue;
         };
         for (x, y, z) in spots {
-            game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
+            let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
+            // 悬空的火把在推进的世界里会掉下来，停住的世界不会，这里直接不放。
+            let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
+            if name == "base:torch_floor" && game.block(below) == Some(mw_world::AIR) {
+                continue;
+            }
+            game.set_block(pos, id);
         }
     }
 }
