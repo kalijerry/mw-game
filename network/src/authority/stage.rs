@@ -1,0 +1,142 @@
+//! 进程内布景：开发工具和功能试玩直接在权威世界里摆方块、装东西、走拍（#3350）。
+//!
+//! 边界：只有持有 [`AuthorityService`] 的本进程代码能调到，没有对应的网络请求码，
+//! 联机玩家没有入口。落地走宿主成批写入、容器差量和逐拍推进这几条生产路径，
+//! 只跳过距离、权限和背包消耗。
+
+use super::service::AuthorityService;
+use super::state::{refresh_publications, AuthorityState, SimRequest};
+use super::terrain::bulk::group;
+use anyhow::{anyhow, ensure, Context, Result};
+use mw_coord::{coord, Coord};
+use mw_items::ItemStack;
+use mw_mod_containers::ContainersStage;
+use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::mpsc;
+
+pub use mw_factory_host::FactoryState;
+
+pub(super) type Job = Box<dyn FnOnce(&mut AuthorityState) + Send>;
+
+/// 一次布景里可做的事。摆下的方块先攒着，读世界、装东西、走拍前一起落地。
+pub struct Scene<'a> {
+    st: &'a mut AuthorityState,
+    pending: BTreeMap<[Coord; 3], BlockId>,
+}
+
+impl Scene<'_> {
+    /// 在 `pos` 摆方块。`name` 是存档里的方块名，可带朝向后缀，省略命名空间时按底座算。
+    pub fn put(&mut self, pos: [Coord; 3], name: &str) -> Result<()> {
+        let full = format!("base:{name}");
+        let id = [name, full.as_str()]
+            .into_iter()
+            .find_map(|n| self.st.block_names.iter().position(|b| b == n))
+            .with_context(|| format!("没有方块 {name}"))?;
+        self.pending.insert(pos, BlockId(id as u32));
+        Ok(())
+    }
+
+    /// 把摆下的方块落进世界。
+    pub fn land(&mut self) -> Result<()> {
+        if self.pending.is_empty() {
+            return Ok(());
+        }
+        let sets: Vec<_> = std::mem::take(&mut self.pending).into_iter().collect();
+        let chunks: BTreeSet<ChunkPos> = sets.iter().map(|(p, _)| chunk_of(*p)).collect();
+        for &pos in &chunks {
+            self.st.ensure_resident(pos)?;
+        }
+        ensure!(self.st.land_bulk(&group(&sets))?, "布景写入被世界拒收");
+        let mut boxes = ContainersStage::default();
+        self.st
+            .chests
+            .create_placed(&self.st.block_table, &sets, &mut boxes)?;
+        self.st.chests.commit(boxes, self.st.world.now_ms());
+        refresh_publications(self.st)?;
+        // 工厂线马上认下新摆的机器和空箱子，之后装进箱子的东西才算“箱子变了”。
+        self.st.sync_factory()?;
+        Ok(())
+    }
+
+    /// 往 `pos` 处的容器第 `slot` 格放 `count` 个物品，原有内容被换掉。
+    pub fn fill(&mut self, pos: [Coord; 3], slot: usize, item: &str, count: u32) -> Result<()> {
+        self.land()?;
+        let chests = &mut self.st.chests;
+        let id = chests
+            .items()
+            .id(item)
+            .with_context(|| format!("没有物品 {item}"))?;
+        let held = chests.containers.get(pos).context("这一格没有容器")?;
+        let mut slots = held.slots().to_vec();
+        *slots.get_mut(slot).context("容器没有这一格")? = Some(ItemStack::new(id, count));
+        chests.containers.set_slots(pos, slots);
+        chests.mark_external();
+        Ok(())
+    }
+
+    /// `pos` 处容器里某种物品的件数。
+    pub fn count(&mut self, pos: [Coord; 3], item: &str) -> Result<u32> {
+        self.land()?;
+        let chests = &self.st.chests;
+        let id = chests.items().id(item);
+        let held = chests.containers.get(pos).context("这一格没有容器")?;
+        Ok(held
+            .slots()
+            .iter()
+            .flatten()
+            .filter(|s| Some(s.item) == id)
+            .map(|s| s.count)
+            .sum())
+    }
+
+    /// 工厂线状态（机器、电网、储罐、结构），已和刚摆的方块对齐。
+    pub fn factory(&mut self) -> Result<&mut FactoryState> {
+        self.land()?;
+        self.st.sync_factory()?;
+        let host = self
+            .st
+            .factory
+            .as_mut()
+            .ok_or_else(|| anyhow!("没开工厂包"))?;
+        Ok(host.state_mut())
+    }
+
+    /// 世界走 `n` 拍。
+    pub fn beats(&mut self, n: usize) -> Result<()> {
+        self.land()?;
+        for _ in 0..n {
+            super::tick::tick(self.st)?;
+        }
+        Ok(())
+    }
+}
+
+fn chunk_of(p: [Coord; 3]) -> ChunkPos {
+    let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
+    ChunkPos::new(x, y, z)
+}
+
+impl AuthorityService {
+    /// 在模拟线程上布景，做完返回 `work` 的结果。出错时已经落地的改动不回退，
+    /// 调用方应丢弃这个世界。要留下结果再调 [`Self::save_at_boundary`]。
+    pub fn stage<R: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut Scene<'_>) -> Result<R> + Send + 'static,
+    ) -> Result<R> {
+        let (reply, rx) = mpsc::channel();
+        let job: Job = Box::new(move |st| {
+            let mut scene = Scene {
+                st,
+                pending: BTreeMap::new(),
+            };
+            let out = work(&mut scene).and_then(|r| scene.land().map(|()| r));
+            let _ = reply.send(out);
+        });
+        ensure!(
+            self.queue.control(SimRequest::Stage(job)),
+            "authority stopped"
+        );
+        rx.recv().context("authority stopped")?
+    }
+}

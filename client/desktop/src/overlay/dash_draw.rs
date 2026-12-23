@@ -67,6 +67,7 @@ impl Overlay {
         &self,
         p: &Painter,
         stage: &mut Stage,
+        pal: &super::theme_bridge::HudPalette,
         lines: &[DashLine],
     ) -> Vec<Rect> {
         let screen = super::stage::from_layout(stage.screen());
@@ -76,7 +77,7 @@ impl Overlay {
             let at = (Pos2::new(screen.center().x, y), Align2::CENTER_BOTTOM);
             let (at, anchor) =
                 super::stage::placed(p, stage, id, Layer::Info, at.0, at.1, &line.text, 15.);
-            super::hud::label(p, at, anchor, &line.text, 15., dash_color(line.tone))
+            super::hud::label_pal(p, pal, at, anchor, &line.text, 15., dash_color(line.tone))
         })
         .collect()
     }
@@ -111,7 +112,8 @@ mod tests {
                 DashLine::normal("速度 30".into()),
                 DashLine::normal("按键".into()),
             ];
-            spots = Overlay::new(None).draw_dash(&p, &mut stage, &lines);
+            let pal = super::super::theme_bridge::HudPalette::for_look(mw_ui::skin::Look::Dark);
+            spots = Overlay::new(None).draw_dash(&p, &mut stage, &pal, &lines);
         });
         assert_eq!(spots.len(), 5);
         assert!(spots[0].bottom() <= hotbar.y);

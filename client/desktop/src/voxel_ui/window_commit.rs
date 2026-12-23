@@ -98,6 +98,11 @@ impl VoxelUi {
     /// 单机每帧画完界面后调用：能翻成动作的格子操作撤销预测并排队，其余保留预测。
     pub fn stage_window_ops(&mut self, game: &mut VoxelGame) {
         let ops = self.ui.take_slot_ops();
+        #[cfg(feature = "farm")]
+        if self.open_basket_slot().is_some() {
+            self.local.pre = None;
+            return;
+        }
         let Some(pre) = self.local.pre.take() else {
             return;
         };
@@ -180,6 +185,23 @@ impl VoxelUi {
     ) {
         let containers = game.nearby_fill_containers(self.container_pos());
         let Some(action) = mw_net_glue::fill_action(recipe_id, dim, mode, containers) else {
+            return;
+        };
+        if self.local.online {
+            self.local.refill.push(action);
+        } else {
+            self.local.staged.push(action);
+        }
+    }
+
+    /// 排队一条原子连锁合成动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
+    pub(crate) fn queue_chain_craft(
+        &mut self,
+        game: &VoxelGame,
+        spec: mw_items::craft_plan::ChainCraftSpec,
+    ) {
+        let containers = game.nearby_fill_containers(self.container_pos());
+        let Some(action) = mw_net_glue::chain_action(spec, containers) else {
             return;
         };
         if self.local.online {

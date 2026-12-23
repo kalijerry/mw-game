@@ -5,6 +5,7 @@
 mod action;
 mod connect;
 mod connect_draw;
+mod connect_input;
 mod connect_lan;
 pub use connect_lan::LanEntry;
 #[cfg(test)]

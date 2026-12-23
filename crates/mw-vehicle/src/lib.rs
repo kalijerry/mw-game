@@ -19,6 +19,11 @@
 mod advance;
 mod aero;
 mod aero_drag;
+mod armor;
+mod armor_bridge;
+mod armor_collider;
+mod armor_detach;
+mod armor_query;
 mod body;
 mod cell;
 mod centers;
@@ -50,6 +55,7 @@ pub use aero::{
     finite_wing_slope, foil_coeffs, stall_speed, takeoff_speed, FoilCoeffs, DEFAULT_CL_MAX,
     DEFAULT_OSWALD_E, FLAT_PLATE_CD, FLAT_PLATE_CL, FOIL_CD0,
 };
+pub use armor::{calibrated_armor_budget, AeroCellDegrade, ArmorImpactReport, TurretRingDrag};
 pub use cell::{Cell, Cell3, Part, DIRS};
 pub use centers::{
     sum_forces_and_torques, torque_about, ForceCenter, ForceSample, PhysicalCenters,

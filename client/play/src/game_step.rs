@@ -19,7 +19,7 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
         if self.remote_life.is_some() {
-            if !self.remote_ready() {
+            if !self.remote_ready() || self.awaiting_vehicles() {
                 return (self.frozen_remote_frame(), true);
             }
             return self.remote_step(input, dt, survival);
@@ -54,6 +54,8 @@ impl VoxelGame {
         };
         #[cfg(feature = "factory")]
         let pouch = crate::frequency::use_pouch(&mut input, survival.as_deref());
+        #[cfg(feature = "farm")]
+        let basket = crate::basket::use_basket(&mut input, survival.as_deref());
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         self.times.lap("input");
@@ -270,6 +272,8 @@ impl VoxelGame {
             notices,
             chest: windows.chest,
             furnace: windows.furnace,
+            #[cfg(feature = "farm")]
+            basket,
             #[cfg(feature = "factory")]
             sorter: windows.sorter,
             #[cfg(feature = "factory")]
@@ -285,6 +289,7 @@ impl VoxelGame {
             placed,
             space_mining,
             bench: windows.bench,
+            enchant: windows.enchant,
             environment: self.environment_view(),
             actors: self.actor_instances(1.0),
             fx_events,

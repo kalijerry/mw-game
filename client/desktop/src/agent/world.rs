@@ -39,6 +39,7 @@ pub fn screen_name(ui: &GameUi, overlay: &Overlay) -> &'static str {
         Screen::Providers(_) => "providers",
         Screen::Order(_) => "order",
         Screen::Quick(_) => "quick",
+        Screen::Enchant(_) => "enchant",
     }
 }
 

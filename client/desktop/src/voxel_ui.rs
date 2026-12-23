@@ -2,6 +2,8 @@
 
 use crate::{gameui::GameUi, storage};
 
+#[cfg(feature = "farm")]
+mod basket;
 mod casting;
 mod chest;
 #[cfg(feature = "factory")]
@@ -9,6 +11,9 @@ mod controller;
 #[cfg(feature = "factory")]
 mod covers;
 mod disposal;
+mod enchant;
+mod enchant_preview;
+mod enchant_view;
 mod frame;
 #[cfg(feature = "factory")]
 mod frequency;
@@ -18,6 +23,7 @@ mod hall_print;
 #[cfg(feature = "factory")]
 mod label;
 mod locks;
+mod locks_draw;
 #[cfg(feature = "factory")]
 mod machine;
 mod refill;
@@ -68,6 +74,8 @@ pub struct VoxelUi {
     script: script::Panel,
     /// 正在显示的砂床窗口。
     casting: Option<casting::Open>,
+    /// 正在显示的铭刻附魔三页签窗口。
+    enchant: Option<enchant::Open>,
     trading: Option<trade::Open>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
@@ -78,6 +86,9 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 正在显示的手提篮窗口对应的快捷栏格号。
+    #[cfg(feature = "farm")]
+    basket: Option<usize>,
     refill: refill::Refill,
     /// 正在显示的底座熔炉窗口对应的位置。
     furnace: Option<BlockPos>,
@@ -149,8 +160,11 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             script: Default::default(),
             casting: None,
+            enchant: None,
             trading: None,
             chest: None,
+            #[cfg(feature = "farm")]
+            basket: None,
             furnace: None,
             #[cfg(feature = "vault")]
             terminal: None,
@@ -192,13 +206,19 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        self.sync_diet_view(game);
         self.refresh_casting(game);
+        self.refresh_enchant(game);
         self.refresh_trade(game);
         self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
         }
         if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
+            return full;
+        }
+        #[cfg(feature = "farm")]
+        if let Some(full) = self.run_basket(ctx, &mut raw, extra) {
             return full;
         }
         #[cfg(feature = "factory")]
@@ -243,8 +263,13 @@ impl VoxelUi {
                 self.script = Default::default();
             }
             self.casting = None;
+            self.enchant = None;
             self.trading = None;
             self.chest = None;
+            #[cfg(feature = "farm")]
+            {
+                self.basket = None;
+            }
             self.furnace = None;
             #[cfg(feature = "vault")]
             {

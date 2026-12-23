@@ -39,6 +39,8 @@ pub enum Screen {
     Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Casting(Box<crate::casting_screen::CastingScreen>),
+    /// 铭刻附魔三页签界面（铭刻 / 重铸融合 / 祛魔解刻）。
+    Enchant(Box<crate::enchant_screen::EnchantScreen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
     Cabinet(Box<CabinetScreen>),
@@ -78,6 +80,8 @@ pub struct Ui {
     pub(crate) lan: Option<crate::menu::LanStatus>,
     pub(crate) touch: bool,
     pub(crate) scale: f32,
+    /// 当前局饮食营养平衡视图快照（创造模式为 `None`）。
+    pub(crate) diet: Option<crate::diet_panel::DietView>,
 }
 
 impl Ui {
@@ -105,6 +109,15 @@ impl Ui {
         self.look = card;
     }
 
+    /// 当前帧 HUD 态下准星信息卡的逻辑像素矩形（供宿主登记 `Stage` 避让）。
+    pub fn look_rect(&self) -> Option<crate::draw::Rect> {
+        if !matches!(self.screen, Screen::Hud) {
+            return None;
+        }
+        let card = self.look.as_ref().filter(|c| !c.lines.is_empty())?;
+        Some(crate::look_card::card_rect(card, self.size))
+    }
+
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         let bookmarks = mw_items::BookmarkStore::migrate_legacy_keys(&settings.bookmarks);
         Self {
@@ -130,6 +143,7 @@ impl Ui {
             lan: None,
             touch: false,
             scale: 1.0,
+            diet: None,
         }
     }
 
@@ -228,6 +242,7 @@ impl Ui {
             Screen::Site(s) => s.event(&legacy),
             Screen::Disposal(s) => s.event(&legacy),
             Screen::Casting(s) => s.event(&legacy),
+            Screen::Enchant(s) => s.event(&legacy),
             Screen::Vault(s) => s.event(ev, data.items, player),
             Screen::Drive(s) => s.event(&legacy),
             Screen::Cabinet(s) => s.event(&legacy),

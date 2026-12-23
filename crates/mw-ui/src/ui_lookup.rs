@@ -26,9 +26,13 @@ impl Ui {
         }
         if let Some(flow) = self.flow.as_mut() {
             let close = flow.event(&crate::ui_dock::flow_event(ev), &player.inv);
+            let chain_req = flow.take_chain_request();
             self.sounds.extend(flow.take_sounds());
             if close {
                 self.flow = None;
+            }
+            if let Some((key, count, mode, reuse_held)) = chain_req {
+                return self.trigger_flow_chain(&key, count, mode, reuse_held, data, player);
             }
             return vec![];
         }
@@ -96,8 +100,8 @@ impl Ui {
                 self.apply_rail_lookup(lookup, &scoped_data, &player.inv);
             }
             let mut actions = rail_out.actions;
-            if let Some(gid) = rail_out.chain_craft {
-                actions.extend(self.chain_craft_group(&gid, &scoped_data, player));
+            if let Some(trigger) = rail_out.chain_craft {
+                actions.extend(self.trigger_rail_chain(trigger, &scoped_data, player));
             }
             if rail_out.changed {
                 actions.push(UiAction::BookmarksChanged);
@@ -212,6 +216,7 @@ impl Ui {
             self.touch,
             out,
         );
+        let tier_now = crate::bookmark_rail::craft_btn::screen_tier(&self.screen);
         if let Some(page) = &page {
             let tier = page
                 .categories
@@ -229,11 +234,15 @@ impl Ui {
                 self.dock.window.can_go_forward(),
                 self.dock.pointer,
             );
-            self.dock.window.draw_tip(
-                data.items,
+            crate::bookmark_rail::craft_tip::draw_recipe_window_tip(
+                &self.dock.window,
                 lay.recipe_area,
                 page,
                 &fill,
+                &self.bookmarks,
+                &data,
+                player,
+                tier_now,
                 self.dock.pointer,
                 self.size,
                 out,
@@ -243,7 +252,8 @@ impl Ui {
             lay.rail,
             &self.bookmarks,
             &data,
-            &player.inv,
+            player,
+            tier_now,
             self.size,
             self.touch,
             out,

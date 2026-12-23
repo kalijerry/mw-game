@@ -1,7 +1,10 @@
 //! 体素界面的窗口测试。
 
+#[cfg(feature = "farm")]
+mod basket;
 #[cfg(feature = "factory")]
 mod covers;
+mod enchant;
 #[cfg(feature = "factory")]
 mod frequency;
 #[cfg(feature = "factory")]
@@ -12,11 +15,15 @@ mod sorter;
 #[cfg(feature = "factory")]
 mod tank;
 use super::*;
+#[cfg(feature = "factory")]
+use mw_play::{MachineWindow, QuickCmd, QuickReply, WindowState};
 use mw_stream::StreamConfig;
 #[cfg(feature = "factory")]
 use mw_ui::TagChoice;
 use mw_world::Coord;
 
+/// 旧单机局：只剩子模块里依赖本地工厂模拟的用例在用。
+#[cfg(feature = "factory")]
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
         radius_h: 2,
@@ -58,62 +65,51 @@ fn escape() -> egui::RawInput {
     }
 }
 
+/// 机器没了时服务端不再回窗口内容，宿主据此关窗。
 #[cfg(feature = "factory")]
 #[test]
-fn a_machine_opens_in_a_window_and_esc_closes_it() {
-    let mut g = game();
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    let press = g.registry().lookup("base:press").unwrap();
-    g.set_block(at, press);
-    g.frame(&FrameInput::default(), 0.016);
-    assert!(
-        g.industry().is_some_and(|i| i.is_machine(at)),
-        "放下的压机成了机器"
-    );
+fn a_machine_window_closes_when_the_server_no_longer_has_the_machine() {
+    let mut g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
-    vui.open_machine(&mut g, at);
+    let win = MachineWindow {
+        rev: 1,
+        state: WindowState::Idle,
+        reason: 1,
+        reason_item: String::new(),
+        missing: Vec::new(),
+        progress: (0, 0),
+        energy: 0,
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        generator: None,
+        recipes: Vec::new(),
+        choice: None,
+        valve: None,
+        meter: None,
+        outages: None,
+        pumped: None,
+        faces: 0,
+        tanks: Vec::new(),
+    };
+    let at = BlockPos::new(10, 1, 8);
+    vui.adopt_remote_machine(&g, at, &win.encode(), true)
+        .unwrap();
     assert!(vui.ui.machine_open());
     assert!(vui.take_actions().contains(&UiAction::Opened));
-    vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
-    assert!(vui.ui.machine_open(), "窗口保持打开");
-    vui.run(&mut g, &ctx, sized(escape()), &|_| {});
+    vui.close_remote_machine();
     assert!(!vui.ui.machine_open());
     assert!(vui.take_actions().contains(&UiAction::Closed));
+    assert_eq!(vui.open_machine_pos(), None);
 }
 
+/// 整张网络的打标在服务端做；客户端只发一条设置。
 #[cfg(feature = "factory")]
 #[test]
-fn breaking_the_machine_under_an_open_window_closes_it() {
-    let mut g = game();
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    g.set_block(at, g.registry().lookup("base:press").unwrap());
-    g.frame(&FrameInput::default(), 0.016);
-    let mut vui = VoxelUi::new(&g).unwrap();
-    vui.open_machine(&mut g, at);
-    g.set_block(at, mw_world::AIR);
-    g.frame(&FrameInput::default(), 0.016);
-    vui.run(
-        &mut g,
-        &egui::Context::default(),
-        Default::default(),
-        &|_| {},
-    );
-    assert!(!vui.ui.machine_open());
-}
-
-#[cfg(feature = "factory")]
-#[test]
-fn the_label_picker_tags_the_whole_conduit_network() {
-    let mut g = game();
-    let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    let id = g.registry().lookup("base:pipe_t0").unwrap();
-    g.set_block(at, id);
-    g.set_block(BlockPos::new(at.x + 1, at.y, at.z), id);
+fn the_label_picker_sends_the_pick_to_the_server() {
+    let mut g = crate::test_world::standing();
+    let at = BlockPos::new(10, 1, 8);
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.open_label(&g, at, 5);
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Label(_)));
@@ -124,22 +120,37 @@ fn the_label_picker_tags_the_whole_conduit_network() {
         color: None,
     };
     let note = vui.apply_tag(&mut g, pick);
-    assert!(note.contains("已给 2 段"), "{note}");
-    assert_eq!(g.pick_tag(at), Some(5));
-    assert_eq!(g.conduits().unwrap().looks().name(5), "铁线");
+    assert_eq!(
+        note,
+        mw_ui::i18n::tr_args("desk.vui.tag_sent", &[("tag", "5")])
+    );
+    // 打标设置的线上文本是 `label:标签:图标:颜色:名称`，设置类命令编号 6。
+    let sent = QuickCmd {
+        kind: 6,
+        item: "label:5:2:-:铁线".into(),
+        count: 1,
+    };
+    assert_eq!(
+        g.remote_quick(at, None),
+        QuickReply::Done {
+            cmds: vec![sent],
+            notes: Vec::new()
+        }
+    );
     assert_eq!(
         vui.apply_tag(&mut g, TagChoice::default()),
         "",
         "没有目标就不动"
     );
+    assert_eq!(g.remote_quick(at, None), QuickReply::Open);
 }
 
 #[test]
 fn a_chest_opens_in_a_window_and_closes_when_broken() {
-    let mut g = game();
+    let mut g = crate::test_world::standing();
     let feet = g.player().body.pos;
     let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
-    g.set_block(at, g.registry().lookup("base:chest").unwrap());
+    crate::test_world::place_chest(&mut g, at);
     let mut vui = VoxelUi::new(&g).unwrap();
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});

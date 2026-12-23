@@ -150,6 +150,7 @@ impl Play {
             net: None,
             host: None,
             lan: Default::default(),
+            _relay_tunnel: None,
             entry_commands: Vec::new(),
             peers: Default::default(),
             last_loaded_sync: now,

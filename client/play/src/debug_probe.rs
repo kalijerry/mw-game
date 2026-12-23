@@ -87,17 +87,32 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pack::PackConfig;
     use mw_stream::StreamConfig;
+    use mw_world::environment::{Environment, WeatherRegistry, WEATHER_RAIN};
+    use mw_world::{Chunk, ChunkPos, ChunkSource};
+    use std::sync::Arc;
 
-    fn test_game(seed: i64) -> VoxelGame {
-        VoxelGame::new(
-            seed,
+    struct Empty;
+    impl ChunkSource for Empty {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+    }
+
+    fn test_game() -> VoxelGame {
+        VoxelGame::open_remote(
+            &Default::default(),
+            Arc::new(Empty),
+            glam::Vec3::ZERO,
             StreamConfig {
                 radius_h: 1,
                 radius_v: 1,
+                threads: 1,
                 lod: Vec::new(),
                 ..StreamConfig::default()
             },
+            PackConfig::default(),
         )
         .unwrap()
     }
@@ -110,8 +125,10 @@ mod tests {
 
     #[test]
     fn biome_lookup_is_deterministic_and_ignores_y() {
-        let g1 = test_game(42);
-        let g2 = test_game(42);
+        let mut g1 = test_game();
+        let mut g2 = test_game();
+        g1.set_remote_far(Some((42, 1, false)));
+        g2.set_remote_far(Some((42, 1, false)));
         let p = CellVec::new(128, 64, -96);
         let b1 = g1.biome_name_at(p);
         let b2 = g2.biome_name_at(CellVec::new(128, 12, -96));
@@ -123,9 +140,13 @@ mod tests {
 
     #[test]
     fn weather_id_tracks_environment_state() {
-        let mut g = test_game(7);
+        let mut g = test_game();
         assert_eq!(g.weather_id(), "base:clear");
-        g.set_weather("rain").unwrap();
+        let day_length_ms = g.environment_view().day_length_ms;
+        let mut env = Environment::new(day_length_ms).unwrap();
+        env.set_weather(WEATHER_RAIN, &WeatherRegistry::new())
+            .unwrap();
+        g.apply_remote_wildlife(1, 1, env, []);
         assert_eq!(g.weather_id(), "base:rain");
     }
 }

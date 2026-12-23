@@ -7,6 +7,12 @@ use mw_transport::{BOAT_KIND, CART_KIND, MOUNT_KIND};
 /// 交还以后隔多久才重新自己走动，毫秒。
 pub const REST_MS: u64 = 500;
 
+/// 该种类在会动的甲板上是否允许玩家骑乘（小船与坐骑可骑，矿车除外）。
+#[must_use]
+pub fn rideable_on_deck(kind: &str) -> bool {
+    matches!(kind, BOAT_KIND | MOUNT_KIND)
+}
+
 /// 敌怪和工作犬在甲板上只站着，不追人；没人开的小载具从不自己走。
 fn strolls(kind: &str) -> bool {
     let still = [BOAT_KIND, CART_KIND, MOUNT_KIND].contains(&kind);

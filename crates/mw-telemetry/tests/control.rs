@@ -1,7 +1,7 @@
 //! 探针扩展接口、邮箱与 `client::ask_at` 的集成测试。
 
 use mw_telemetry::probe::Probe;
-use mw_telemetry::{client, Extension, Mailbox, Telemetry};
+use mw_telemetry::{client, CompositeExtension, Extension, Mailbox, Telemetry};
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::Duration;
@@ -142,4 +142,119 @@ fn probe_extension_tcp_roundtrip_and_unknown_commands() {
 
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&dir2);
+}
+
+struct StubExt {
+    tool_name: &'static str,
+    tag: &'static str,
+}
+
+impl Extension for StubExt {
+    fn tools(&self) -> Value {
+        json!([{
+            "name": self.tool_name,
+            "title": self.tag,
+            "description": self.tag,
+            "inputSchema": {"type": "object"},
+            "readOnly": true
+        }])
+    }
+
+    fn handle(&self, req: &Value) -> Option<Value> {
+        let cmd = req.get("cmd").and_then(Value::as_str)?;
+        if cmd == self.tool_name {
+            Some(json!({"ok": true, "from": self.tag}))
+        } else {
+            None
+        }
+    }
+}
+
+#[test]
+fn composite_extension_rejects_overlapping_and_mismatched_prefixes() {
+    let mut comp = CompositeExtension::new();
+    let agent = Arc::new(StubExt {
+        tool_name: "agent.state",
+        tag: "agent",
+    });
+    let agent_audio = Arc::new(StubExt {
+        tool_name: "agent.audio.cues",
+        tag: "agent_audio",
+    });
+    let audio = Arc::new(StubExt {
+        tool_name: "audio.cues",
+        tag: "audio",
+    });
+    let oracle = Arc::new(StubExt {
+        tool_name: "oracle.events",
+        tag: "oracle",
+    });
+
+    assert!(comp.register("", audio.clone()).is_err());
+    assert!(comp.register("bad prefix.", audio.clone()).is_err());
+    assert!(comp.register("agent.", oracle.clone()).is_err());
+
+    comp.register("agent.", agent.clone()).unwrap();
+    assert!(comp.register("agent.", agent).is_err());
+    assert!(comp.register("agent.audio", agent_audio).is_err());
+
+    comp.register("audio.", audio).unwrap();
+    comp.register("oracle.", oracle).unwrap();
+    assert_eq!(comp.prefixes(), vec!["agent.", "audio.", "oracle."]);
+    assert_eq!(comp.tools().as_array().unwrap().len(), 3);
+    assert_eq!(
+        comp.handle(&json!({"cmd": "agent.state"})),
+        Some(json!({"ok": true, "from": "agent"}))
+    );
+    assert_eq!(
+        comp.handle(&json!({"cmd": "audio.cues"})),
+        Some(json!({"ok": true, "from": "audio"}))
+    );
+    assert_eq!(
+        comp.handle(&json!({"cmd": "oracle.events"})),
+        Some(json!({"ok": true, "from": "oracle"}))
+    );
+    assert_eq!(comp.handle(&json!({"cmd": "unknown.cmd"})), None);
+}
+
+#[test]
+fn probe_endpoint_profile_field_and_legacy_compatibility() {
+    let dir_prof = std::env::temp_dir().join(format!("mw-probe-prof-{}", std::process::id()));
+    let dir_legacy = std::env::temp_dir().join(format!("mw-probe-leg-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir_prof);
+    let _ = std::fs::remove_dir_all(&dir_legacy);
+
+    let _probe = Probe::start_with_profile(
+        Telemetry::new(8, 8),
+        0,
+        &dir_prof,
+        None,
+        "desktop",
+        true,
+        Some("authentic"),
+    )
+    .unwrap();
+    let ep = client::discover_at(&dir_prof).unwrap();
+    assert_eq!(ep.profile.as_deref(), Some("authentic"));
+
+    // 模拟旧版探针写出不含 profile 字段的 endpoint.json。
+    std::fs::create_dir_all(&dir_legacy).unwrap();
+    std::fs::write(
+        dir_legacy.join("endpoint.json"),
+        serde_json::to_vec(&json!({
+            "addr": "127.0.0.1:12345",
+            "token": "deadbeef",
+            "kind": "headless",
+            "pid": 42,
+            "control": false
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let legacy = client::discover_at(&dir_legacy).unwrap();
+    assert_eq!(legacy.profile, None);
+    assert_eq!(legacy.kind.as_deref(), Some("headless"));
+
+    let _ = std::fs::remove_dir_all(&dir_prof);
+    let _ = std::fs::remove_dir_all(&dir_legacy);
 }

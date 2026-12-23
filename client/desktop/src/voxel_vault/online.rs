@@ -1,5 +1,6 @@
 //! 联机终端页：内容来自服务端，取出和存入只发命令，背包以服务端回来的为准。
 
+mod disk;
 mod order;
 mod pages;
 
@@ -20,6 +21,8 @@ pub(crate) struct OnlineTerminal {
     port: Option<BlockPos>,
     /// 刚才点导出口时手上拿着东西。
     asked: bool,
+    /// 手持盘右键了盘架，等盘架内容到了再插：盘架位置和背包格。
+    disk: Option<(BlockPos, u16)>,
     /// 正开着的终端：位置、查询条件、最近一次内容。
     open: Option<(BlockPos, VaultFilter, TerminalView)>,
     /// 等着发给服务端的操作。

@@ -42,7 +42,8 @@ pub fn apply_world(
     match event {
         SessionEvent::Spawn { feet } => {
             game.set_remote_sim_cap(session.server_sim_distance().map(u32::from));
-            game.apply_remote_spawn(feet);
+            game.apply_remote_spawn_with_vel(feet, session.spawn_velocity());
+            game.await_vehicles();
             return Applied::Spawned;
         }
         SessionEvent::ChunkUpdated {

@@ -28,8 +28,10 @@ mod controller_recipes;
 mod convert;
 mod cooler;
 mod drawer_recipes;
+mod era_recipes;
 mod extra_items;
 mod farm_recipes;
+mod forging_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
@@ -63,7 +65,14 @@ pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
     SMELT_SLAG, SMELT_SOOT,
 };
+pub use era_recipes::{
+    clay_jar_recipe, era_byproducts, era_recipes, EARTH_KILN_STATION, GRAIN_MILL_STATION,
+};
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use forging_recipes::{
+    forging_recipes, ANVIL_STATION, FORGE_PLATE_INGOTS, FORGE_PLATE_MS, FORGE_PLATE_OUTPUT,
+    FORGE_ROD_INGOTS, FORGE_ROD_MS, FORGE_ROD_OUTPUT,
+};
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
@@ -84,10 +93,10 @@ pub use tool_recipes::tool_recipes;
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
 
-/// 带着自己状态的手持物品（谐导棒、布局预设卡）一格一件。
+/// 带着自己状态的手持物品（谐导棒、布局预设卡、手提篮）一格一件。
 pub(crate) fn stack_of(key: &str) -> u32 {
     match key {
-        "wand_t1" | "wand_t2" | "wand_t3" | "infusion_layout_card" => 1,
+        "wand_t1" | "wand_t2" | "wand_t3" | "infusion_layout_card" | "tool_basket" => 1,
         _ => DEFAULT_STACK,
     }
 }
@@ -240,6 +249,8 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(era_recipes::era_recipes(&all_known));
+    recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

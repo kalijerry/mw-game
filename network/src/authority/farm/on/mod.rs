@@ -9,6 +9,7 @@
 //!   宿主状态只在安全边界落盘，崩溃后日志重放的方块写入不含农田状态，
 //!   下次种植或开垦时会补回缺失的耕地，作物方块则按普通方块处理。
 
+pub(in crate::authority) mod basket;
 mod grid;
 pub(in crate::authority) mod plan;
 mod plant_plan;
@@ -123,6 +124,11 @@ impl FarmServer {
             revs: BTreeMap::new(),
             last_op: 0,
         }))
+    }
+
+    /// `pos` 处耕地或作物的信息卡读数，已编码。
+    pub(in crate::authority) fn card(&self, pos: mw_world::BlockPos) -> Option<Vec<u8>> {
+        Some(self.host.card(pos)?.encode())
     }
 
     /// 写 `farm_plots` 域，字节与单机相同。

@@ -90,7 +90,7 @@ impl World {
         Ok(self.insert(grid, pose, loose))
     }
 
-    fn insert(&mut self, grid: Grid, pose: &Pose, loose: bool) -> CraftId {
+    pub(crate) fn insert(&mut self, grid: Grid, pose: &Pose, loose: bool) -> CraftId {
         let mut builder = RigidBodyBuilder::dynamic()
             .ccd_enabled(true)
             // 连续碰撞对大块的方块外形不够可靠，再加上提前量，见测试 `fast_body_stops_at_wall`。
@@ -113,7 +113,7 @@ impl World {
     }
 
     /// 按当前格子重建碰撞外形和质量。
-    fn attach(&mut self, id: CraftId) {
+    pub(crate) fn attach(&mut self, id: CraftId) {
         let Some(craft) = self.crafts.get(&id) else {
             return;
         };

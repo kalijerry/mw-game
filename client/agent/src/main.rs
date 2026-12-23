@@ -2,7 +2,7 @@
 #![warn(missing_docs)]
 
 use mw_agent::dispatch::is_agent_cmd;
-use mw_agent::{handle, tool_schemas, Args, OpenOptions, Session};
+use mw_agent::{handle, tool_schemas_for, AgentProfile, Args, OpenOptions, Session};
 use mw_telemetry::control::{Extension, Mailbox};
 use mw_telemetry::probe::{default_dir, Probe};
 use mw_telemetry::Telemetry;
@@ -20,11 +20,12 @@ const IDLE_SLEEP: Duration = Duration::from_millis(5);
 
 struct AgentExt {
     mailbox: Mailbox,
+    profile: AgentProfile,
 }
 
 impl Extension for AgentExt {
     fn tools(&self) -> Value {
-        tool_schemas()
+        tool_schemas_for(self.profile)
     }
 
     fn handle(&self, req: &Value) -> Option<Value> {
@@ -46,7 +47,7 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err(e) => {
             eprintln!("参数错误：{e}");
-            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--classic] [--world DIR] [--port P] [--script FILE.jsonl]");
+            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--classic] [--world DIR] [--port P] [--script FILE.jsonl] [--playtest-profile authentic|dev] [--replay-out FILE.jsonl]");
             return ExitCode::FAILURE;
         }
     };
@@ -57,6 +58,8 @@ fn main() -> ExitCode {
         dir: args.world.clone(),
         flat: args.flat,
         classic: args.classic,
+        profile: args.playtest_profile,
+        replay_out: args.replay_out.clone(),
     };
     let mut session = match Session::open(&opts) {
         Ok(s) => s,
@@ -76,9 +79,18 @@ fn run_probe(session: &mut Session, port: u16) -> ExitCode {
     let mailbox = Mailbox::new();
     let ext: Arc<dyn Extension> = Arc::new(AgentExt {
         mailbox: mailbox.clone(),
+        profile: session.profile(),
     });
     let dir = default_dir();
-    let probe = match Probe::start_with(hub, port, &dir, Some(ext), "headless", true) {
+    let probe = match Probe::start_with_profile(
+        hub,
+        port,
+        &dir,
+        Some(ext),
+        "headless",
+        true,
+        Some(session.profile().as_str()),
+    ) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("启动探针失败：{e}");

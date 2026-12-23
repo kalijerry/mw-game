@@ -1,6 +1,6 @@
 //! `mw-relayd serve` 在有公网 IP 的机器上跑中继；`mw-relayd join` 在开服机器上把游戏
-//! 服务端挂到中继。
-use mw_relay::RelayConfig;
+//! 服务端挂到中继并打印房间码与转发地址。
+use mw_relay::{derive_room_code, format_room_code, RelayConfig};
 use std::{
     io,
     net::{IpAddr, SocketAddr, ToSocketAddrs},
@@ -26,7 +26,7 @@ fn flag<T: std::str::FromStr>(args: &[String], name: &str, default: &str) -> io:
         .ok_or_else(|| bad(format!("{name} 的值不对\n{USAGE}")))
 }
 
-/// 房间标识存在文件里，重启后分到同一个端口。
+/// 房间标识存在文件里，重启后分到同一个端口和房间码。
 fn room(path: &str) -> io::Result<[u8; 16]> {
     if let Ok(text) = std::fs::read_to_string(path) {
         let text = text.trim();
@@ -55,12 +55,19 @@ fn run(args: &[String]) -> io::Result<()> {
             mw_relayd::serve(ip, flag(args, "--port", "4600")?, config)
         }
         Some("join") => {
-            let relay = args.get(1).ok_or_else(|| bad(USAGE))?;
-            let relay = relay.to_socket_addrs()?.next().ok_or_else(|| bad(USAGE))?;
+            let relay_text = args.get(1).ok_or_else(|| bad(USAGE))?;
+            let relay = relay_text
+                .to_socket_addrs()?
+                .next()
+                .ok_or_else(|| bad(USAGE))?;
             let server: SocketAddr = flag(args, "--server", "127.0.0.1:4433")?;
             let file: String = flag(args, "--room-file", "relay-room.txt")?;
-            mw_relayd::join(relay, server, room(&file)?, key, |port| {
-                println!("已挂到中继。朋友连接地址：{}:{port}", relay.ip());
+            let room_id = room(&file)?;
+            let code = format_room_code(&derive_room_code(&room_id));
+            mw_relayd::join(relay, server, room_id, key, |port| {
+                println!("已挂到中继。");
+                println!("房间码：{code}@{relay}");
+                println!("中继直填地址：{}:{port}", relay.ip());
             })
         }
         _ => Err(bad(USAGE)),

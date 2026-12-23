@@ -1,6 +1,6 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
 use crate::heading::Heading;
-use crate::helm::Helm;
+use crate::helm::{clean_controls, Helm};
 use crate::mirror::Spin;
 use crate::regions::{Body, Regions};
 use mw_motion::{Pose, Quat};
@@ -218,8 +218,13 @@ impl Fleet {
     }
 
     pub(crate) fn set_levers(&mut self, key: SpaceKey, controls: Controls) {
-        if let Some(id) = self.live(key) {
-            self.physics.control(id, controls);
+        let Some(b) = self.berths.get_mut(&key) else {
+            return;
+        };
+        match &mut b.state {
+            State::Live(id) => self.physics.control(*id, controls),
+            State::Frozen(_, memory) => memory.controls = clean_controls(controls),
+            State::Mirrored(..) => {}
         }
     }
 
