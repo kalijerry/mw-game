@@ -3,6 +3,7 @@
 use super::{bits_for, Cells, Chunk, Packed};
 use crate::block::{BlockId, AIR};
 use crate::coords::CHUNK_VOLUME;
+use std::sync::Arc;
 
 impl Chunk {
     /// 按线性下标给出的整块方块建一个区块，与从空区块起逐格 [`Chunk::set`] 的结果完全相同
@@ -40,7 +41,7 @@ impl Chunk {
                 }
                 i += len;
             }
-            Cells::Packed(data)
+            Arc::new(Cells::Packed(data))
         });
         Self {
             palette,
