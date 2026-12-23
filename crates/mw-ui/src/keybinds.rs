@@ -278,18 +278,6 @@ impl Action {
         }
     }
 
-    /// 功能键一类的动作：界面上单独成组，窗口层把它们转回固定的功能键处理。
-    pub fn is_function(self) -> bool {
-        matches!(
-            self,
-            Action::HideHud
-                | Action::DebugInfo
-                | Action::ProbePanel
-                | Action::LookPanel
-                | Action::Screenshot
-        )
-    }
-
     /// 动作的默认键名。
     pub fn default_key(self) -> &'static str {
         ACTIONS[index(self)].2

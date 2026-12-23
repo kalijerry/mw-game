@@ -160,11 +160,6 @@ impl XpTracker {
         mining_xp(hardness_ms, raw_block_name, was_placed)
     }
 
-    /// 查询某位置当前是否登记为玩家放置矿石。
-    pub fn is_player_placed(&self, pos: [Coord; 3]) -> bool {
-        self.placed_ores.contains(&pos)
-    }
-
     /// 首次合成里程碑判定：若该玩家尚未领过 `item_key`，登记并返回奖励点数，否则返回 `0`。
     pub fn claim_first_craft(&mut self, player: u64, item_key: &str, reg: &ItemRegistry) -> u64 {
         let xp = first_craft_xp(item_key, reg);
