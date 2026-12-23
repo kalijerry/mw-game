@@ -1,0 +1,101 @@
+//! 盖厂房用的方块：成片的结构件一批出很多件，另有混凝土和厂房门的配方（数量暂定）。
+//!
+//! 一座厂房要几千到几万块结构件，所以它们不按机器壳的价钱一件一做，也不用电路。
+//! 规则按部件种类给：加一种结构件只要把方块名写进对应那一组。
+
+use serde_json::{json, Value};
+
+use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
+use super::shell_recipes::shell_tier;
+
+/// 一批的产出件数和配料。
+type Batch = (u32, &'static [(&'static str, u32)]);
+
+/// 一类部件：方块名，和它们共用的一批用料。
+type Group = (&'static [&'static str], Batch);
+
+/// 成片铺的部件，都在装配机里做。
+const GROUPS: [Group; 5] = [
+    // 墙、屋顶、柱、桁架、壁板：铁板加石头。
+    (
+        &[
+            "plant_wall",
+            "plant_roof",
+            "plant_column",
+            "plant_truss",
+            "plant_siding",
+            "plant_housing",
+        ],
+        (16, &[("iron_plate", 4), ("stone", 4)]),
+    ),
+    // 采光件：玻璃加铁边框。
+    (
+        &["plant_glass", "plant_window_band", "shell_window"],
+        (16, &[("glass", 6), ("iron_plate", 2)]),
+    ),
+    // 洁净壁板，跟着洁净室在信息时代用钛。
+    (
+        &["cleanroom_panel"],
+        (16, &[("plate_titanium", 2), ("glass", 4)]),
+    ),
+    // 电气时代厂房就要装的一档过滤单元。
+    (
+        &["plant_filter_t1"],
+        (8, &[("plate_aluminum", 2), ("gear_aluminum", 1)]),
+    ),
+    (
+        &["plant_filter_t2", "plant_filter_t3"],
+        (4, &[("plate_titanium", 2), ("gear_titanium", 1)]),
+    ),
+];
+
+/// 排风扇和它们一样按批做。
+const EXHAUST: Group = (&["plant_exhaust"], (4, &[("iron_plate", 4), ("gear", 2)]));
+
+fn assembler(id: &str, key: &str, (count, inputs): Batch, tier: u8) -> Value {
+    let time_ms = assembled_cost(tier).time_ms;
+    let inputs: Vec<_> = inputs
+        .iter()
+        .map(|&(item, count)| json!({"item": item, "count": count}))
+        .collect();
+    json!({"id": id, "station": "assembler", "output": {"item": key, "count": count},
+        "inputs": inputs, "time_ms": time_ms, "energy": energy_for_time(time_ms)})
+}
+
+/// `key` 是成片铺的机器壳时给出它的整批配方。
+pub(super) fn building_shell(key: &str) -> Option<Value> {
+    let (_, batch) = GROUPS
+        .iter()
+        .chain([&EXHAUST])
+        .find(|(keys, _)| keys.contains(&key))?;
+    let id = format!("{PROVISIONAL_PREFIX}shell_{key}");
+    Some(assembler(&id, key, *batch, shell_tier(key)))
+}
+
+/// 图纸里不是机器壳的方块：混凝土、钢门和卷帘门。缺料或缺产物的那一条跳过。
+pub(super) fn building_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+    let mut out = Vec::new();
+    if ["concrete", "sand", "cobble"].iter().all(|k| exists(k)) {
+        let id = format!("{PROVISIONAL_PREFIX}concrete");
+        let batch: Batch = (16, &[("sand", 4), ("cobble", 4)]);
+        out.push(assembler(&id, "concrete", batch, 1));
+    }
+    if ["door_steel", "iron_plate"].iter().all(|k| exists(k)) {
+        out.push(
+            json!({"id": format!("{PROVISIONAL_PREFIX}door_steel"), "station": "workbench",
+            "shape": ["PP", "PP", "PP"], "key": {"P": "iron_plate"},
+            "output": {"item": "door_steel", "count": 1}}),
+        );
+    }
+    if ["door_shutter", "iron_plate", "linkage"]
+        .iter()
+        .all(|k| exists(k))
+    {
+        out.push(
+            json!({"id": format!("{PROVISIONAL_PREFIX}door_shutter"), "station": "workbench",
+            "shape": ["PPP", "LLL"], "key": {"P": "iron_plate", "L": "linkage"},
+            "output": {"item": "door_shutter", "count": 2}}),
+        );
+    }
+    out
+}
