@@ -64,4 +64,5 @@ window_parity!(
     planks_and_a_bench_are_crafted,
     a_furnace_smelts_ore,
     shift_clicking_into_a_furnace,
+    a_chest_set_by_command_opens,
 );

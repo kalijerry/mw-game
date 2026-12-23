@@ -13,6 +13,7 @@ const BOX: Region = Region::Machine;
 /// 身前两格的台面顶面，以及放在上面那一格朝向玩家的那一面。
 const TOP: [f32; 3] = [0.5, 0.0, -1.5];
 const FRONT: [f32; 3] = [0.5, 0.5, -1.0];
+const ABOVE: [i32; 3] = [0, 0, -2];
 
 fn done(side: &mut Side) -> Seen {
     side.see_bag();
@@ -156,5 +157,16 @@ pub fn shift_clicking_into_a_furnace(side: &mut Side) -> Seen {
     side.close_box();
     side.open_box();
     side.see_box("烧完");
+    done(side)
+}
+
+pub fn a_chest_set_by_command_opens(side: &mut Side) -> Seen {
+    side.set(ABOVE, "base:chest");
+    side.hold("stone", 3);
+    side.aim(FRONT);
+    side.open_box();
+    let stone = side.slot_of("stone");
+    side.slots(&[op(BAG, KIND_QUICK, stone, 0, 3)]);
+    side.see_box("移进去");
     done(side)
 }
