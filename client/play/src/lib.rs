@@ -90,6 +90,7 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+mod fx_events;
 mod game;
 mod game_budget;
 mod game_edit;
@@ -142,6 +143,7 @@ mod pack_factory;
 mod pack_manifest;
 pub mod packs;
 mod physics_api;
+mod physics_forces;
 mod physics_host;
 mod pick;
 #[cfg(feature = "factory")]
