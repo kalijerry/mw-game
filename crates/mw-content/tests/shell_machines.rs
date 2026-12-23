@@ -122,6 +122,8 @@ fn recipe_split_follows_machine_families() {
         "waterwheel_t0",
         "waterwheel_t1",
         "wind_hub",
+        // 锻砧在工作台上用铁锭做：铁器时代的手工锻打入口。
+        "anvil",
     ] {
         want.insert(k.to_string());
     }
@@ -213,7 +215,7 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         );
         let key = r.id.trim_start_matches("shardm_shell_");
         // 水车和风车不是升级配方，不带电缆。
-        if key.starts_with("waterwheel") || key == "wind_hub" {
+        if key.starts_with("waterwheel") || key == "wind_hub" || key == "anvil" {
             continue;
         }
         let tier = shell_tier(key);

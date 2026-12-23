@@ -143,6 +143,7 @@ link	base:alum_mill_t4	3ff
 link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
+link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
 link	base:archive_shelf	c0000000

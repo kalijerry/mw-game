@@ -30,6 +30,7 @@ mod cooler;
 mod drawer_recipes;
 mod extra_items;
 mod farm_recipes;
+mod forging_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
@@ -64,6 +65,10 @@ pub use cooler::{
     SMELT_SLAG, SMELT_SOOT,
 };
 pub use farm_recipes::{farm_byproducts, farm_recipes, SAWMILL_PLANKS};
+pub use forging_recipes::{
+    forging_recipes, ANVIL_STATION, FORGE_PLATE_INGOTS, FORGE_PLATE_MS, FORGE_PLATE_OUTPUT,
+    FORGE_ROD_INGOTS, FORGE_ROD_MS, FORGE_ROD_OUTPUT,
+};
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
@@ -240,6 +245,7 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

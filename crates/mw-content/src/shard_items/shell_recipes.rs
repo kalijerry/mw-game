@@ -151,6 +151,7 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         _ => return None,
     };
     Some(

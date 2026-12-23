@@ -662,6 +662,52 @@
       "model": "faces",
       "rig": "alum_profile_press"
     },
+    "base:anvil": {
+      "faces": {
+        "down": "anvil_side",
+        "front": "anvil_side",
+        "side": "anvil_side",
+        "up": "anvil_top"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "anvil_side"
+            },
+            "from": [2, 0, 4],
+            "to": [14, 4, 12]
+          },
+          {
+            "faces": {
+              "all": "anvil_side"
+            },
+            "from": [5, 4, 6],
+            "to": [11, 10, 10]
+          },
+          {
+            "faces": {
+              "down": "anvil_side",
+              "side": "anvil_side",
+              "up": "anvil_top"
+            },
+            "from": [1, 10, 4],
+            "to": [13, 15, 12]
+          },
+          {
+            "faces": {
+              "down": "anvil_side",
+              "side": "anvil_side",
+              "up": "anvil_top"
+            },
+            "from": [13, 11, 5],
+            "to": [16, 14, 11]
+          }
+        ]
+      }
+    },
     "base:apiary_industrial_t3": {
       "emission": 0.35,
       "faces": {

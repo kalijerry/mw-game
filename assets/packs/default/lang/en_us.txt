@@ -3419,3 +3419,4 @@ ui.pad.atlas.chain_craft = Chain craft group
 ui.pad.atlas.pin_hud = Toggle HUD material tracker
 ui.pad.atlas.export_preset = Export group preset
 ui.pad.atlas.import_preset = Import group preset
+item.anvil = Anvil
