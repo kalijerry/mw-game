@@ -1,0 +1,39 @@
+//! 玩家传送落地核验：只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
+
+use super::{clear, motion, AuthorityState};
+use mw_session::PlayerId;
+use mw_wire::MotionMode;
+
+impl AuthorityState {
+    /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
+    pub(in crate::authority) fn teleport_player<F: Into<f64>>(
+        &mut self,
+        id: PlayerId,
+        ticket: &[u8; 32],
+        feet: [F; 3],
+    ) -> bool {
+        // 和客户端收到的一致，之后逐位比较才对得上。
+        let feet = mw_wire::wire_feet(feet.map(Into::into));
+        if self.player_feet(id).is_none()
+            || !motion::in_world(feet)
+            || !clear(self, ticket, feet, feet)
+        {
+            return false;
+        }
+        let Some(player) = self.presence.0.get_mut(&id) else {
+            return false;
+        };
+        player.pose.feet = feet;
+        player.pose.aboard = None;
+        player.budget = player.budget.restart(self.world.now_ms());
+        player.rel_vel = [0.0; 3];
+        player.mode = MotionMode::Passive;
+        player.last_time_ms = self.world.now_ms();
+        player.version = player.version.saturating_add(1);
+        player.walk.turn_away();
+        self.grants.track_position(id, feet);
+        self.reconcile_residency();
+        self.notify_players_changed();
+        true
+    }
+}

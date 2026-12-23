@@ -9,6 +9,7 @@
 
 use super::compact::Branch;
 use super::NONE;
+use std::ops::Range;
 
 const FREE: i64 = i64::MAX;
 
@@ -28,12 +29,25 @@ const PASS: Span = Span {
 };
 
 #[derive(Clone, Copy)]
-struct Chain {
+pub(super) struct Chain {
     /// 链顶的上游节点。
-    above: u32,
+    pub(super) above: u32,
     /// 这条链的线段树在 `spans` 里的起点，和叶子层的宽度。
-    base: u32,
-    width: u32,
+    pub(super) base: u32,
+    pub(super) width: u32,
+}
+
+impl Chain {
+    /// 这条链在各格里占的区间。
+    pub(super) fn range(self) -> Range<usize> {
+        self.base as usize..(self.base + 2 * self.width) as usize
+    }
+
+    /// 从链顶数第 `from` 到 `to`（含）个节点占的格子。
+    pub(super) fn leaves(self, from: u32, to: u32) -> Range<usize> {
+        let first = self.base + self.width;
+        (first + from) as usize..(first + to + 1) as usize
+    }
 }
 
 /// 树怎么拆成链。只随接线变。
@@ -42,7 +56,10 @@ pub(super) struct Chains {
     /// 每个节点在哪条链，从链顶数第几个。
     place: Vec<(u32, u32)>,
     chains: Vec<Chain>,
-    spans: usize,
+    /// 所有链的线段树一共多少格。
+    pub(super) spans: usize,
+    /// 线段树的叶子是哪个节点，与各格同下标。
+    pub(super) nodes: Vec<u32>,
 }
 
 impl Chains {
@@ -83,7 +100,27 @@ impl Chains {
             chain.base = this.spans as u32;
             this.spans += 2 * chain.width as usize;
         }
+        this.nodes = vec![NONE; this.spans];
+        for at in 0..branches.len() as u32 {
+            let (chain, place) = this.of(at);
+            this.nodes[(chain.base + chain.width + place) as usize] = at;
+        }
         this
+    }
+
+    /// 一张电网的所有链。`network` 是它的节点编号区间，链按先序编号，所以也连在一起。
+    pub(super) fn within(&self, network: &Range<usize>) -> &[Chain] {
+        let chain = |at: usize| {
+            let first = self.place.get(at).map(|&(chain, _)| chain as usize);
+            first.unwrap_or(self.chains.len())
+        };
+        &self.chains[chain(network.start)..chain(network.end)]
+    }
+
+    /// 节点在哪条链，从链顶数第几个。
+    pub(super) fn of(&self, at: u32) -> (Chain, u32) {
+        let (chain, place) = self.place[at as usize];
+        (self.chains[chain as usize], place)
     }
 }
 

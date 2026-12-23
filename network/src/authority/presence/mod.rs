@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod budget;
 mod fall;
 mod held;
 mod lift;
@@ -10,11 +11,13 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod push;
 mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;
 mod stuck;
+mod teleport;
 mod transport;
 mod way;
 use mw_wire::{MotionMode, MoveMeta};
@@ -23,6 +26,7 @@ pub(in crate::authority) use persist::{
 };
 #[cfg(test)]
 pub(in crate::authority) use physics::sample_frame;
+pub(crate) use push::{PushReceiver, Subscribe, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST};
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 
@@ -83,6 +87,8 @@ pub(super) struct Players(
     pub(in crate::authority) BTreeMap<PlayerId, mw_cheats::Motion>,
     /// 最近一次把已到的玩家请求全处理完是什么时候；不经队列驱动时为空。
     Option<u64>,
+    /// 订阅远端玩家位姿主动推送的客户端通道。
+    push::PushHost,
 );
 
 struct Entry {
@@ -239,6 +245,8 @@ mod tests_fall;
 mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
+#[cfg(all(test, feature = "combat"))]
+mod tests_knockback;
 #[cfg(test)]
 mod tests_limit;
 #[cfg(test)]
@@ -248,41 +256,10 @@ mod tests_path;
 #[cfg(test)]
 mod tests_physics;
 #[cfg(test)]
+mod tests_riding;
+#[cfg(test)]
 mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
 #[cfg(test)]
 mod tests_wiring;
-
-impl AuthorityState {
-    /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
-    pub(super) fn teleport_player<F: Into<f64>>(
-        &mut self,
-        id: PlayerId,
-        ticket: &[u8; 32],
-        feet: [F; 3],
-    ) -> bool {
-        // 和客户端收到的一致，之后逐位比较才对得上。
-        let feet = mw_wire::wire_feet(feet.map(Into::into));
-        if self.player_feet(id).is_none()
-            || !motion::in_world(feet)
-            || !clear(self, ticket, feet, feet)
-        {
-            return false;
-        }
-        let Some(player) = self.presence.0.get_mut(&id) else {
-            return false;
-        };
-        player.pose.feet = feet;
-        player.pose.aboard = None;
-        player.budget = player.budget.restart(self.world.now_ms());
-        player.rel_vel = [0.0; 3];
-        player.mode = MotionMode::Passive;
-        player.last_time_ms = self.world.now_ms();
-        player.version = player.version.saturating_add(1);
-        player.walk.turn_away();
-        self.grants.track_position(id, feet);
-        self.reconcile_residency();
-        true
-    }
-}

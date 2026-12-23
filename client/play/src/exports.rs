@@ -42,6 +42,7 @@ pub use crate::look_info::LookInfo;
 #[cfg(feature = "factory")]
 pub use crate::look_remote::is_storage_card;
 pub use crate::models::conduit_group;
+pub use crate::ore_audio_cue::{resolve_ore_audio_key, select_ore_audio_cue, OreAudioCue};
 pub use crate::overlap::FrameTiming;
 pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
@@ -55,8 +56,9 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    Craft, Dash, DashHint, DeckPose, Gauge, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
-    SpaceBlockAction, SpaceBlockCue, Stance,
+    CenterKind, CenterPoint, Craft, Dash, DashHint, DashTelemetry, DeckPose, Gauge, RemoteDecks,
+    RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
+    VehicleCenterMarks,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]

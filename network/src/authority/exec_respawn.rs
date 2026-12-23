@@ -168,12 +168,13 @@ fn commit(
     let at = st.world.now_ms();
     st.players.commit_stage(stage, at);
     st.vitals.commit(player.0, vitals, None, at);
+    st.vitals.clear_hurts(player.0);
     st.diets.commit(diet, at);
     // 计划阶段已核对在线位姿与落点，同一线程上不会失败。
     let moved = st.teleport_player(player, ticket, feet);
     debug_assert!(moved, "presence moved during respawn");
     if let Some(combat) = st.combat.as_mut() {
-        combat.player_revived(at, player);
+        combat.player_revived(at, player, feet, &mut st.wildlife);
     }
     Ok(expected)
 }

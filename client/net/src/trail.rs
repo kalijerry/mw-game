@@ -22,7 +22,7 @@ const AGAIN: Duration = Duration::from_millis(1500);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Step {
-    sequence: u64,
+    pub(crate) sequence: u64,
     at: Instant,
     pub(crate) pose: PlayerPose,
     pub(crate) motion: Option<MotionState>,
@@ -43,7 +43,7 @@ pub(crate) struct Unconfirmed {
     /// 第几次入场。与后台的对不上时不上报。
     pub(crate) serial: u64,
     turn: u32,
-    unsettled: bool,
+    pub(crate) unsettled: bool,
     /// 为空表示暂停上报。
     pub(crate) steps: Arc<[Step]>,
 }

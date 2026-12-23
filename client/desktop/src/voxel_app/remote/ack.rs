@@ -21,6 +21,7 @@ impl Play {
             // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
             Tell::Respawn => {
                 self.game.remote_respawned();
+                self.hurt.reset();
                 self.overlay.on_respawn();
                 self.sync_cursor();
             }

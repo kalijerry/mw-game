@@ -108,3 +108,50 @@ fn the_host_switches_mode_only_with_cheats() {
         assert_eq!(ok, allowed, "{said}");
     }
 }
+
+// 时间栏的“已停止”看的是这个标记（#3488）。
+#[test]
+fn stopping_the_daylight_shows_on_the_client() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, true);
+    assert!(!host.game.time_frozen());
+    let (ok, said) = host.command("/time freeze on");
+    assert!(ok, "{said}");
+    host.until("时间停住", |h| h.game.time_frozen());
+    let (ok, said) = host.command("/time freeze off");
+    assert!(ok, "{said}");
+    host.until("时间继续", |h| !h.game.time_frozen());
+}
+
+// 地图上的路标来自服务端：指令加的和地图上点的都要回到客户端（#3472）。
+#[test]
+fn waypoints_reach_the_client() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    new_world(&dir);
+    let mut host = Host::open(&dir, false);
+    let has = |h: &Host, name: &str| {
+        h.net
+            .waypoints
+            .as_ref()
+            .is_some_and(|b| b.windows(name.len()).any(|w| w == name.as_bytes()))
+    };
+    // 刚进场时服务端还没收到位置，记脚下的路标会被拒。
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let (ok, said) = host.command("/waypoint add camp");
+        if ok {
+            break;
+        }
+        assert!(Instant::now() < deadline, "{said}");
+        std::thread::sleep(Duration::from_millis(100));
+        host.net.send(&mut host.game, 0.05);
+        host.net.tick().unwrap();
+    }
+    host.until("指令加的路标", |h| has(h, "camp"));
+    let (ok, said) = host.command("/waypoint at 7 70 -3 rock");
+    assert!(ok, "{said}");
+    host.until("点出来的路标", |h| has(h, "rock"));
+}

@@ -34,6 +34,15 @@ pub(super) struct LazyFactory {
 }
 
 impl AuthorityState {
+    /// 切到 `dim` 之后备好它的工厂线。主维度的开服时就在；而且从额外维度里执行时，
+    /// 主维度的字段不在停放表里，不能再切进去。
+    pub(in crate::authority) fn ensure_factory_in(&mut self, dim: &DimensionId) -> Result<()> {
+        if dim.is_main() {
+            return Ok(());
+        }
+        self.in_dim(dim, Self::ensure_factory)?
+    }
+
     /// 若当前额外维度尚未装配工厂线，按延迟参数打开并挂回 `self.factory`。
     pub(in crate::authority) fn ensure_factory(&mut self) -> Result<()> {
         if self.factory.is_some() {

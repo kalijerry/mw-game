@@ -27,6 +27,11 @@ fn everything_comes_back() {
     assert_eq!(back.get(ring).unwrap().wrap(), Wrap::new(480, 80));
     assert_eq!(back.get(cart).unwrap().note(), [1, 2, 3]);
     assert!(back.get_mut(cart).unwrap().take_changes().is_empty());
+    assert!(back.is_removed(gone), "读回来仍记得它删过");
+    assert!(
+        !back.is_removed(mw_space_store::SpaceKey(99)),
+        "没分配过的不算删过"
+    );
     assert_ne!(back.create(None), gone, "删掉的编号不再使用");
 }
 

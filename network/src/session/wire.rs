@@ -1,5 +1,8 @@
 //! 走网络的那一端：QUIC 下复用同一条连接，每个请求一条流；TCP 按通道各持一条。
-use super::reply::{Failure, Reply};
+use super::{
+    probe::QuicWatch,
+    reply::{Failure, Reply},
+};
 use crate::{
     chooser::{Chooser, Meter},
     client::{connect, Channel},
@@ -56,7 +59,7 @@ impl Live {
     }
 }
 
-enum Chan {
+pub(super) enum Chan {
     Quic(quinn::Connection),
     /// `fresh` 是刚建好、还没放进通道的连接。
     Tcp(usize, Option<TcpChannel>),
@@ -96,6 +99,12 @@ impl Wire {
                     self.live.lock().await.take();
                     self.lanes.clear(lane_of(query)).await;
                 }
+                Ok(Err(Failure::QuicDead(error))) => {
+                    if retried || query.starts_with(crate::authority::CMD_REQUEST) {
+                        return Err(error);
+                    }
+                    retried = true;
+                }
                 Ok(Err(Failure::Refused(_))) if backoff <= std::time::Duration::from_secs(2) => {
                     if timeout_at(deadline, sleep(backoff)).await.is_err() {
                         return Err(RequestError::Timeout.into());
@@ -130,10 +139,11 @@ impl Wire {
         } else {
             None
         };
+        let prefer_tcp = auto && self.chooser.prefer_tcp(Instant::now());
         let chan = match ready {
             _ if mode == Mode::Tcp || diverted.is_some() => Chan::Tcp(lane, None),
             Some(conn) => Chan::Quic(conn),
-            None if auto && self.lanes.has_conn(lane) => {
+            None if auto && (self.lanes.has_conn(lane) || prefer_tcp) => {
                 self.seek_quic();
                 Chan::Tcp(lane, None)
             }
@@ -148,6 +158,7 @@ impl Wire {
         let since = Instant::now();
         match chan {
             Chan::Quic(conn) => {
+                let mut watch = auto.then(|| QuicWatch::new(conn.clone(), self.chooser.clone()));
                 let exchange = async {
                     let (mut send, mut recv) = conn.open_bi().await?;
                     send.write_all(query).await?;
@@ -156,13 +167,29 @@ impl Wire {
                     recv.read_exact(&mut status).await?;
                     Ok::<_, anyhow::Error>((status[0], recv))
                 };
-                match exchange.await {
-                    Ok((RequestError::STATUS_OK, recv)) => {
+                let outcome = match watch.as_mut() {
+                    Some(w) => tokio::select! {
+                        done = exchange => Ok(done),
+                        dead = w.wait_dead() => Err(dead),
+                    },
+                    None => Ok(exchange.await),
+                };
+                match outcome {
+                    Ok(Ok((RequestError::STATUS_OK, recv))) => {
+                        if let Some(w) = watch.as_mut() {
+                            w.reset();
+                        }
                         let meter = bulk.then(|| Meter::new(self.chooser.clone(), since));
-                        Ok((Transport::Quic, Reply::Quic(conn, recv, meter)))
+                        Ok((Transport::Quic, Reply::Quic(conn, recv, meter, watch)))
                     }
-                    Ok((code, _)) => Err(Failure::Final(RequestError::from_status(code).into())),
-                    Err(error) => Err(Failure::Stale(error)),
+                    Ok(Ok((code, _))) => {
+                        Err(Failure::Final(RequestError::from_status(code).into()))
+                    }
+                    Ok(Err(error)) => Err(Failure::Stale(error)),
+                    Err(error) => {
+                        self.drop_quic(conn.stable_id()).await;
+                        Err(Failure::QuicDead(error))
+                    }
                 }
             }
             Chan::Tcp(lane, fresh) => {
@@ -182,7 +209,7 @@ impl Wire {
     }
 
     /// 已经连着、可以直接用的 QUIC 连接。有别的请求正在建连时不等它。
-    fn ready_quic(&self) -> Option<quinn::Connection> {
+    pub(super) fn ready_quic(&self) -> Option<quinn::Connection> {
         let mut live = self.live.try_lock().ok()?;
         let l = live.as_mut()?;
         l.usable(Mode::Auto).then(|| {
@@ -191,12 +218,24 @@ impl Wire {
         })
     }
 
+    async fn drop_quic(&self, dead_id: usize) {
+        let mut live = self.live.lock().await;
+        if live.as_ref().is_some_and(|l| l.conn.stable_id() == dead_id) {
+            live.take();
+        }
+    }
+
     /// 正走着 TCP：到时候了就在后台再连一次 QUIC，连上后的请求会自己换过去。
     fn seek_quic(&self) {
         if !self.chooser.seek_quic(Instant::now()) {
             return;
         }
-        let (live, addr, trust) = (self.live.clone(), self.addr, self.trust.clone());
+        let (live, addr, trust, chooser) = (
+            self.live.clone(),
+            self.addr,
+            self.trust.clone(),
+            self.chooser.clone(),
+        );
         let mut seeker = self.seeker.lock().unwrap_or_else(|e| e.into_inner());
         while seeker.try_join_next().is_some() {}
         seeker.spawn(async move {
@@ -206,18 +245,27 @@ impl Wire {
             let mut live = live.lock().await;
             if live.as_ref().is_none_or(|l| !l.usable(Mode::Auto)) {
                 *live = Some(Live::new(Mode::Auto, conn));
+                chooser.quic_ready();
             }
         });
     }
 
-    async fn dial_tcp(&self) -> Result<TcpChannel> {
+    pub(super) fn has_warm_tcp(&self) -> bool {
+        self.lanes.has_conn(0)
+    }
+
+    pub(super) fn prefer_tcp(&self) -> bool {
+        self.chooser.prefer_tcp(Instant::now())
+    }
+
+    pub(super) async fn dial_tcp(&self) -> Result<TcpChannel> {
         match connect(self.addr, Mode::Tcp, self.trust.clone()).await? {
             Channel::Tcp(stream) => Ok(stream),
             Channel::Quic(_) => anyhow::bail!("unexpected QUIC channel"),
         }
     }
 
-    async fn channel(&self, mode: Mode, lane: usize) -> Result<Chan> {
+    pub(super) async fn channel(&self, mode: Mode, lane: usize) -> Result<Chan> {
         let reusable = !matches!(self.trust, Trust::Inspect);
         let mut live = self.live.lock().await;
         if let Some(l) = live.as_mut() {
@@ -233,6 +281,9 @@ impl Wire {
             Channel::Quic(conn) => {
                 if reusable {
                     *live = Some(Live::new(mode, conn.clone()));
+                    if mode == Mode::Auto {
+                        self.chooser.quic_ready();
+                    }
                 }
                 Ok(Chan::Quic(conn))
             }

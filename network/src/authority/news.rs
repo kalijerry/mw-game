@@ -145,7 +145,13 @@ fn compare(st: &mut AuthorityState, player: PlayerId, watch: &Watch) -> News {
     });
     let died = super::death_query::answer(st, player, seen.death).seq > seen.death;
     let status = fingerprint(&super::death_query::status(st, player));
+    let waypoints = st.waypoints.as_ref().and_then(|w| {
+        let stamp = w.revision() + 1;
+        let home = st.claims.as_ref().and_then(|c| c.home(player));
+        (seen.waypoints != stamp).then(|| (stamp, w.book_of(player.0, home)))
+    });
     News {
+        waypoints,
         inventory,
         life: died || status != seen.status,
         chat: st.chat.has_since(player, seen.chat),

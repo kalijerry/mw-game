@@ -41,7 +41,9 @@ fn archer_keeps_its_distance_and_shoots_from_range_on_its_own_cooldown() {
         vec![MobHit {
             mob: 2,
             player: 3,
-            damage: 2
+            damage: 2,
+            attacker_pos_mm: [6_500, 5_000, 0],
+            knockback_mm_s: [-5_000, 2_770, 0],
         }]
     );
     // 冷却 2 秒：1999 毫秒后不再射，满 2 秒再射。
@@ -114,10 +116,10 @@ fn archer_cannot_shoot_through_a_wall_but_walks_toward_the_player() {
     }];
     let mid = at(6_500, 0);
     adopt_archer(&mut host, 2, &mid);
-    // 墙在 3 到 4 格之间，怪在 6.5 格：本在舒适带，可被挡住就不射，还会往前走一秒 2200 毫米找视线。
+    // 墙在 x = 3（[3000, 4000)），怪在 6.5 格：本在舒适带，可被挡住就不射，往前走但被墙面在 4000 + 半宽 350 = 4350 处挡住不穿墙。
     let out = host.step_ai(2_000, 1_000, &[(2, mid)], &me, &Walled);
     assert!(out.hits.is_empty());
-    assert_eq!(out.poses[0].1.pos_mm, [4_300, 5_000, 0]);
+    assert_eq!(out.poses[0].1.pos_mm, [4_350, 5_000, 0]);
     // 同一位置没有墙就射。
     let out = host.step_ai(2_000, 0, &[(2, mid)], &me, &Flat { light: 0 });
     assert_eq!(out.hits.len(), 1);

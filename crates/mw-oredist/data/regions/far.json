@@ -118,5 +118,26 @@
       ]
     ],
     "empty": 3
+  },
+  "vein_table": {
+    "archetypes": [
+      "fault_lode",
+      "magmatic_pipe",
+      "porphyry_dome",
+      "thermal_chimney"
+    ],
+    "hosts": [
+      "deep_stone",
+      "basalt",
+      "cooled_basalt",
+      "sandstone"
+    ],
+    "grade_profile": {
+      "alteration_pct": 18,
+      "low_pct": 32,
+      "standard_pct": 36,
+      "rich_pct": 14
+    },
+    "companion_bonus_w": 1
   }
 }

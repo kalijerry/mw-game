@@ -197,6 +197,16 @@ impl FaultOreBoostStage {
         Self
     }
 
+    /// 在 `v2` 矿脉耦合模式下委托至 [`crate::vein_fault::apply_fault_veins`]。
+    pub fn apply_coupled_with_mask(
+        &self,
+        ctx: &GenCtx,
+        mask: Option<&CaveMask>,
+        chunk: &mut dyn ChunkAccess,
+    ) {
+        crate::vein_fault::apply_fault_veins(ctx, mask, chunk);
+    }
+
     /// 在给定可选 [`CaveMask`] 约束下执行富矿壁强化，严格跳过保护格与封壳格。
     pub fn apply_with_mask(
         &self,

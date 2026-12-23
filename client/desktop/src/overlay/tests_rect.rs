@@ -31,6 +31,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         prompt_hint: None,
         dash: Vec::new(),
         in_lava: false,
+        hurt_flash: 0.,
         extra: Vec::new(),
     };
     let raw = egui::RawInput {

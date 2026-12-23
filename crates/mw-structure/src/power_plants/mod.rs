@@ -21,6 +21,7 @@ mod fusion;
 mod grand_turbine;
 mod hall;
 mod incinerator;
+mod nuclear_aux;
 mod parts;
 mod plan;
 mod pool;
@@ -44,6 +45,10 @@ pub use fusion::{
 pub use grand_turbine::{grand_turbine_blueprint_json, FLUID_OUT_PREFIX, GRAND_TURBINE_ID};
 pub use hall::{hall_cells, HallCell};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
+pub use nuclear_aux::{
+    aux_hall_bounds, aux_hall_cells, AUX_HALLS, COOLING_TOWER_HALL_ID, PUMP_HOUSE_HALL_ID,
+    SWITCHYARD_HALL_ID,
+};
 pub use parts::{PlantPart, PLANT_PARTS};
 pub use plan::{tiers, WINDOW};
 pub use pool::{pool_blueprint_json, FLUID_IN_PREFIX, POOL_GRID_BLOCK, POOL_ID};

@@ -66,6 +66,31 @@ impl Wildlife {
         book.active().chain(book.parked()).map(|r| r.id).collect()
     }
 
+    /// 移除 `center` 周围 `blocks` 格内的这几种个体（停放的也算），不掉东西、不算击倒。
+    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
+    pub(in crate::authority) fn clear_around(
+        &mut self,
+        kinds: &[&str],
+        center: [f64; 3],
+        blocks: f64,
+    ) {
+        let near: Vec<u64> = self
+            .live_ids()
+            .into_iter()
+            .filter(|&id| kinds.iter().any(|k| self.is_kind(id, k)))
+            .filter(|&id| {
+                self.actor_record(id).is_some_and(|r| {
+                    let at = r.pose.pos_mm.map(|v| v as f64 / 1_000.0);
+                    let d2: f64 = (0..3).map(|i| (at[i] - center[i]).powi(2)).sum();
+                    d2 < blocks * blocks
+                })
+            })
+            .collect();
+        for id in near {
+            self.despawn(id);
+        }
+    }
+
     /// 生成一个指定留存策略的个体，返回新编号；种类未登记返回 `None`。
     pub(in crate::authority) fn spawn_with(
         &mut self,

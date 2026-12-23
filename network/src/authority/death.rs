@@ -154,10 +154,10 @@ impl AuthorityState {
         let [_, died, seq @ ..] = out.output.as_slice() else {
             bail!("unexpected damage receipt");
         };
-        let hit_landed = *died != 0
-            || scratch
-                .rec(player.0)
-                .is_some_and(|r| r.health() < before_hp);
+        let after_hp = scratch.rec(player.0).map_or(before_hp, |r| r.health());
+        let taken = before_hp.saturating_sub(after_hp);
+        let hit_landed = *died != 0 || taken > 0;
+        (plan.hit_landed, plan.taken, plan.cause) = (hit_landed, taken, cause);
         if *died != 0 {
             let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
             plan.died = true;

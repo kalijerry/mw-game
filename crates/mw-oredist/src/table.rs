@@ -81,6 +81,9 @@ pub struct RegionTable {
     pub reserved_roots: Vec<u8>,
     #[serde(default)]
     pub clumps: Vec<ClumpType>,
+    /// 可选三维矿脉形态/宿主/品位表扩展（缺失时回退既有行为）。
+    #[serde(default)]
+    pub vein_table: Option<crate::vein_table::VeinTableConfig>,
 }
 
 impl RegionTable {

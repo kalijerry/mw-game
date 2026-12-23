@@ -2,6 +2,7 @@
 
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_runtime::{PackPlan, StateStore};
 
@@ -12,7 +13,13 @@ impl CombatServer {
         match self.0 {}
     }
 
-    pub(in crate::authority) fn player_revived(&mut self, _: u64, _: mw_session::PlayerId) {
+    pub(in crate::authority) fn player_revived(
+        &mut self,
+        _: u64,
+        _: mw_session::PlayerId,
+        _: [f64; 3],
+        _: &mut crate::authority::wildlife::Wildlife,
+    ) {
         match self.0 {}
     }
 }
@@ -69,6 +76,8 @@ pub(in crate::authority) struct MobHit {
     pub mob: u64,
     pub player: mw_session::PlayerId,
     pub damage: u32,
+    pub attacker_pos_mm: [Coord; 3],
+    pub knockback_mm_s: [i32; 3],
 }
 
 impl AuthorityState {

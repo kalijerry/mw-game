@@ -1,9 +1,9 @@
 //! #2487 普通世界与运动空间存档往返、旧档脱困与严格拒读验收。
+//! 这里只剩旧单机独有的行为：联机入场不恢复主世界速度，服务端不读环记录里的玩家与旧档脱困。
 mod kit;
 use glam::Vec3;
 use kit::cfg;
 use mw_motion::{Quat, Seat};
-use mw_physics::{MaterialDef, MaterialId, PhysicsRegistryBuilder};
 use mw_play::{PackConfig, RingPlan, VoxelGame};
 use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore};
@@ -98,46 +98,6 @@ fn empty_pack_overworld_preserves_free_fall_velocity() {
     let _ = (
         std::fs::remove_dir_all(&dir_a),
         std::fs::remove_dir_all(&dir_b),
-    );
-}
-
-#[test]
-fn material_order_change_and_pack_disable_restore_by_stable_name() {
-    let mat_a = MaterialId("sample:slick".into());
-    let mat_b = MaterialId("sample:grip".into());
-    let def_a = MaterialDef {
-        static_friction: 0.08,
-        kinetic_friction: 0.04,
-        restitution: 0.0,
-    };
-    let def_b = MaterialDef {
-        static_friction: 0.95,
-        kinetic_friction: 0.85,
-        restitution: 0.0,
-    };
-    let mut b1 = PhysicsRegistryBuilder::with_defaults();
-    b1.register_material(mat_a.clone(), def_a, "sample_pack")
-        .unwrap();
-    b1.register_material(mat_b.clone(), def_b, "sample_pack")
-        .unwrap();
-    let r1 = b1.freeze().unwrap();
-
-    let mut b2 = PhysicsRegistryBuilder::with_defaults();
-    b2.register_material(mat_b.clone(), def_b, "sample_pack")
-        .unwrap();
-    b2.register_material(mat_a.clone(), def_a, "sample_pack")
-        .unwrap();
-    let r2 = b2.freeze().unwrap();
-    assert_eq!(r1.material(&mat_a), r2.material(&mat_a));
-    assert_eq!(r1.material(&mat_b), r2.material(&mat_b));
-
-    let base_only = PhysicsRegistryBuilder::with_defaults().freeze().unwrap();
-    assert!(base_only.material(&mat_a).is_none());
-    assert_eq!(
-        base_only.material_or_default(&mat_a),
-        base_only
-            .material(&MaterialId("base:plain".into()))
-            .unwrap()
     );
 }
 
