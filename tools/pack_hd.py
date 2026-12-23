@@ -1,24 +1,21 @@
 """Realistic tiles grown from the pixel tiles: one pixel of the 32 px tile becomes an 8x8 patch here
-with the same average color, so both packs look alike from afar. Inside the patch, diagonals are
-rounded, edges are ragged and bevelled, and every material gets its own fine texture."""
+with the same average color, so both packs look alike from afar. Colors stay the pixel
+drawing with a fine grain; the shape comes from the height map, which the renderer lights."""
 import numpy as np
 from PIL import Image
 
 from pack_hd_detail import VARIANTS, detail
+from pack_hd_height import SHAPE, height
 from pack_hd_sward import blades
-from pack_real_kit import noise
 
 SCALE = 8  # texels here for one pixel of the 32 px tile
 ALIKE = 26  # colors closer than this (sum over channels) count as one when corners are rounded
-# material: texture strength, bevel strength, ragged edge in texels
+# material: strength of the fine grain painted into the colors, which carry no light or shadow
 STYLE = {
-    "soil": (0.26, 0.4, 2.4), "stone": (0.17, 0.55, 2.0), "brick": (0.1, 0.55, 0.8),
-    "wood": (0.13, 0.35, 0.6), "bark": (0.2, 0.45, 1.6), "rings": (0.1, 0.35, 1.0),
-    "grass": (0.34, 0.2, 1.6), "sward": (0.2, 0.2, 0.0), "leaf": (0.36, 0.2, 1.2), "glass": (0.03, 0.12, 0.0),
-    "metal": (0.06, 0.4, 0.0), "cloth": (0.08, 0.25, 0.5), "plain": (0.07, 0.45, 1.0),
+    "soil": 0.1, "stone": 0.08, "ore": 0.07, "brick": 0.06, "chiseled": 0.04, "wood": 0.08, "bark": 0.12,
+    "rings": 0.07, "grass": 0.14, "sward": 0.2, "leaf": 0.3, "glass": 0.02, "metal": 0.04, "cloth": 0.06,
+    "plain": 0.05,
 }
-# how far a material's pixel shapes dissolve into each other
-SOFT = {"soil": 0.6, "stone": 0.65, "grass": 0.3}
 
 
 def _rounded(a):
@@ -36,18 +33,6 @@ def _rounded(a):
         take = alike(side, other) & ~alike(side, far_side) & ~alike(other, far_other)
         out[row::2, col::2][take] = side[take]
     return out
-
-
-def _moved(a, amount, seed):
-    """Reads every texel from a little way off, so that straight pixel edges turn ragged."""
-    if not amount:
-        return a
-    h, w = a.shape[:2]
-    y, x = np.mgrid[0:h, 0:w]
-    side = max(h, w)
-    cells = max(4, side // 14)
-    dx, dy = [np.rint((noise(cells, cells, seed + i, side)[:h, :w] - 0.5) * 2 * amount).astype(int) for i in (0, 1)]
-    return a[(y + dy) % h, (x + dx) % w]
 
 
 def _soft(v, reach):
@@ -85,48 +70,38 @@ def _matched(rgb, weight, base, seen):
 
 def grow(color, maps, material, seed=0):
     """The realistic color and surface map of one pixel tile and its map."""
-    strength, bevel, ragged = STYLE[material]
+    strength = STYLE[material]
     base = np.asarray(color.convert("RGBA"), float)
     maps = np.asarray(maps.convert("RGBA"), float)
     h, w = base.shape[0] * SCALE, base.shape[1] * SCALE
-    # clear pixels take a mark of their own, so that rounding treats the outline as an edge
-    work = base.copy()
-    work[..., :3][base[..., 3] < 8] = -400
-    for _ in range(3):
-        work = _rounded(work)
-    work = _moved(work, 0.0 if (base[..., 3] < 8).any() else ragged, seed + 11)
-    cut = work[..., 0] < -200
     near = np.repeat(np.repeat(base, SCALE, 0), SCALE, 1)
-    rgb = np.where(cut[..., None], near[..., :3], work[..., :3])
-    alpha = np.where(cut, 0.0, work[..., 3])
-    soften = SOFT.get(material, 0.0)
-    if soften:  # loose ground has no real outlines: shade from pixel to pixel instead
-        rgb = rgb * (1 - soften) + _moved(_spread(base[..., :3]), ragged * 2, seed + 23) * soften
-    leaves = 1.0
-    if material == "sward":  # cards are drawn blade by blade instead
-        rgb, alpha, leaves = blades(base, SCALE, seed)
-        cut = alpha == 0
-    lum = rgb @ np.array([0.3, 0.59, 0.11])
-    # relief from the drawing itself: light parts stand out, and their upper left edges catch light
-    level = _soft(lum, 3)
-    spread = max(level.std() * 2.5, 24.0)
-    height = np.clip((level - level.mean()) / spread + 0.5, 0, 1)
-    slope = np.clip((height - np.roll(height, (3, 3), (0, 1))) * 1.6, -1, 1)
     shade, lift = [np.tile(v, (h // 256, w // 256)) for v in detail(material, seed % VARIANTS)]
-    tone = (1 + strength * shade + bevel * slope * 0.22) * leaves
-    rgb = np.clip(_soft(rgb, 1) * tone[..., None], 0, 255)
-    rgb = np.clip(rgb + (rgb - _soft(rgb, 2)) * 0.6, 0, 255)  # crisp up what the rounding blurred
+    cutout = (base[..., 3] < 8).any()
+    leaves = 1.0
+    if material == "sward":  # cards are drawn blade by blade
+        rgb, alpha, leaves = blades(base, SCALE, seed)
+    elif cutout:  # leaf outlines have their diagonals rounded
+        work = base.copy()
+        work[..., :3][base[..., 3] < 8] = -400
+        for _ in range(3):
+            work = _rounded(work)
+        cut = work[..., 0] < -200
+        rgb = np.where(cut[..., None], near[..., :3], work[..., :3])
+        alpha = np.where(cut, 0.0, work[..., 3])
+    else:  # solid blocks keep the pixel drawing as it is; the relief and the light do the shaping
+        rgb, alpha = near[..., :3].copy(), near[..., 3]
+    rgb = np.clip(rgb * ((1 + strength * shade) * leaves)[..., None], 0, 255)
     weight = (alpha > 7).astype(float)
     seen = base[..., 3] > 7
     rgb = _matched(rgb, weight, base[..., :3], seen & (_patches(weight) > 0))
     out = np.dstack([rgb, alpha]).round().astype(np.uint8)
     surface = _spread(maps)
-    # the pixel tile's own relief, smoothed, with only shallow detail on top: deep detail turns spiky
-    own = surface[..., 3] / 255
-    relief = np.clip(own + (height - 0.5) * 0.07 + (lift - lift.mean()) * 0.07, 0, 1)
-    flat = np.repeat(np.repeat(_patches(maps[..., 3:], 1)[..., 0], SCALE, 0), SCALE, 1)
+    if cutout or material not in SHAPE:  # cards, leaves and glassy things keep the pixel tile's own relief with a little grain
+        relief = np.clip(surface[..., 3] / 255 + (lift - lift.mean()) * 0.07, 0, 1)
+    else:
+        relief = np.clip(height(base, material, SCALE, seed) + (lift - lift.mean()) * 0.05, 0, 1)
     surface[..., 1:3] = np.repeat(np.repeat(maps[..., 1:3], SCALE, 0), SCALE, 1)  # metal and glow stay exact
-    surface[..., 3] = np.where(flat > 0, relief * 254 + 1, 0)
+    surface[..., 3] = np.where(np.repeat(np.repeat(maps[..., 3], SCALE, 0), SCALE, 1) > 0, relief * 254 + 1, 0)
     return Image.fromarray(out, "RGBA"), Image.fromarray(surface.round().astype(np.uint8), "RGBA")
 
 
