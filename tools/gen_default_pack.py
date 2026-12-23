@@ -75,6 +75,7 @@ from pack_tech_blocks import tech_tiles
 from pack_wild_plants import wild_tiles
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
+from pack_fine_terrain import fine_names
 from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
@@ -144,7 +145,7 @@ def generate(out, size=16, repaint=None):
         **farm_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
-        **{n: upscale(i, k) for n, i in rig_block_tiles().items()},
+        **rig_block_tiles(size),
         **lantern_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
@@ -198,7 +199,7 @@ def generate(out, size=16, repaint=None):
     save(upscale(atlas, k), out / "font" / "default.png")
     # Surfaces are judged on the shipped 16 px tiles; larger tiles share those maps.
     shipped = Path(__file__).resolve().parent.parent / "assets/packs/default/textures/block"
-    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: False)))
+    surfaces = maps(out / "textures" / "block", blocks(), *(() if size == TILE else (shipped, lambda name: name in fine_names() or name.startswith("rig_"))))
     write_maps(out / "textures" / "block", surfaces)
     write_manifests(out, advance, size, templates(), with_rigs(with_emission(blocks(), surfaces)))
     write_rigs(out)

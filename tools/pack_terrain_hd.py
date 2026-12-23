@@ -7,6 +7,7 @@ from PIL import Image
 
 from pack_palette import RAMPS, TILE, h, pick, vnoise_f
 from pack_decor import CLAY, VINE, clear_ice
+from pack_fine_terrain import fine_tiles
 from pack_terrain import ORES, WARM_SPECK
 
 
@@ -228,4 +229,4 @@ def terrain_tiles_hd(size):
                   **{kind: clear_ice(size, max(size // 32, 1), kind) for kind in ("pack_ice", "blue_ice")}})
     for name in ORES:
         tiles["ore_" + name] = ore(size, name)
-    return tiles
+    return {**tiles, **fine_tiles(size)}
