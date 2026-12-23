@@ -20,7 +20,8 @@ COMMITTED = ROOT / "assets" / "packs" / "default"
 
 
 # The sound files and their table come from the audio crate's own synth, not from this generator.
-NOT_GENERATED = ("sounds", "sounds.txt", "lang")
+# The finer sizes have a test of their own in `test_pack_sizes`.
+NOT_GENERATED = ("sounds", "sounds.txt", "lang", "sizes")
 
 
 def digest(root):

@@ -4,6 +4,7 @@ The colors and seeds are those of `pack_world` and `pack_biomes`; the shapes com
 from pack_biomes import LEAVES, REDWOOD
 from pack_fine_terrain import bark, cut_end, fibres, leaf_tile, noise, tile
 from pack_palette import RAMPS, TILE, blend, centered, h
+from pack_small_models import SAPLINGS, TRUNK
 from pack_world import BIRCH, PINE, STEAM
 
 SCARS = ((3.0, 2.4, 2.6), (11.5, 5.3, 3.2), (6.5, 8.6, 2.0), (14.6, 11.2, 2.4), (2.6, 13.4, 3.0), (9.4, 14.3, 1.5))  # x, y, half width
@@ -36,8 +37,30 @@ def redwood_bark(size):
     return tile(size, color)
 
 
+def sapling(kind, size):
+    """A young tree: a thin forked stem under a crown of the same leaves the grown tree has."""
+    dark, light = SAPLINGS[kind]
+    colors = [blend([dark, light], t) for t in (0, 0.25, 0.55, 0.8, 1)]
+    leaf = leaf_tile(size, colors, 791, 0.1).load()
+    tiers = ((2, 2.4), (5, 3.4), (8, 4.4))  # top and half width of each skirt of the pine
+
+    def color(xd, yd, x, y):
+        ragged = centered(noise(xd, yd, 793, 1.6), 1.5)
+        if kind == "pine":
+            inside = any(0 <= yd - top < 4 and abs(xd - 8) + ragged * 0.6 < 0.5 + wide * (yd - top) / 4 for top, wide in tiers)
+        else:
+            inside = ((xd - 8) / 4.3) ** 2 + ((yd - 6.3) / 3.7) ** 2 + ragged * 0.3 < 1
+        if inside:
+            return leaf[x, y] if leaf[x, y][3] else colors[0]
+        if yd >= 9 and abs(xd - 8 - centered(noise(8, yd, 795, 4), 0.8)) < (1.1 if yd > 14.5 else 0.8):
+            return blend([tuple(c * 0.7 for c in TRUNK[:3]), TRUNK[:3]], 0.2 if xd > 8.2 else 1)
+        return None
+    return tile(size, color)
+
+
 def tree_tiles(size):
-    out = {"log_birch_side": birch_bark(size), "log_redwood_side": redwood_bark(size)}
+    out = {f"sapling_{k}": sapling(k, size) for k in SAPLINGS}
+    out |= {"log_birch_side": birch_bark(size), "log_redwood_side": redwood_bark(size)}
     for i, (name, rind) in enumerate((("birch", BIRCH), ("pine", PINE), ("steam", STEAM), ("redwood", REDWOOD))):
         out[f"log_{name}_top"] = cut_end(size, rind, RAMPS["wood"], 628 + i * 3)
         if name in ("pine", "steam"):

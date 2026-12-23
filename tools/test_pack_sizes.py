@@ -1,10 +1,13 @@
 """The default pack above 16 px: every tile is redrawn with finer pixels, in the colors of the small one."""
+import tempfile
 import unittest
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 try:
     from PIL import ImageStat
 
-    from gen_default_pack import block_groups
+    from gen_default_pack import FINER, block_groups, generate_finer
     from pack_fine import finer, icon_material, material_of
     from pack_fine_detail import only_enlarged, refine
     from pack_palette import TILE
@@ -13,6 +16,11 @@ except ImportError as missing:  # some jobs collect the tests without Pillow
     raise unittest.SkipTest(f"needs Pillow: {missing}") from missing
 
 SIZE = 32
+PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
+
+
+def files(root):
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in Path(root).rglob("*") if p.is_file()}
 
 
 def average(img):
@@ -25,6 +33,16 @@ class PackSizes(unittest.TestCase):
     def setUpClass(cls):
         cls.small = block_groups(TILE)
         cls.groups, _ = finer(block_groups, SIZE)
+
+    def test_the_shipped_sizes_match_the_generator(self):
+        with tempfile.TemporaryDirectory() as tmp, ProcessPoolExecutor(len(FINER)) as pool:
+            list(pool.map(generate_finer, [tmp] * len(FINER), FINER))
+            made, kept = files(Path(tmp) / "sizes"), files(PACK / "sizes")
+        self.assertEqual(set(made), set(kept))
+        self.assertEqual([name for name in made if made[name] != kept[name]], [], "run tools/gen_default_pack.py")
+        names = {name for name in files(PACK) if name.startswith(("textures/block/", "textures/item/"))}
+        for size in FINER:
+            self.assertEqual({n for n in names if n.endswith(".png")}, {n.split("/", 1)[1] for n in kept if n.startswith(f"{size}/") and n.endswith(".png")})
 
     def tiles(self):
         for group, small in zip(self.groups, self.small):
