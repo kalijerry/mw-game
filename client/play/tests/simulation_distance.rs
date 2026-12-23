@@ -54,7 +54,7 @@ fn simulation_distance_defaults_clamps_and_respects_remote_cap() {
 fn outside_sim_actors_and_drops_stay_visible_and_frozen_then_resume_with_forced_chunk() {
     let mut g = settled_game(8);
     g.set_simulation_distance(4);
-    let p = g.player().body.pos;
+    let p = g.player().body.pos.as_vec3();
     // 在玩家模拟范围外（水平 6 个区块 = 96 格）放常驻/临时生物和两堆同格掉落物。
     let far_pos = [p.x + 96.0, p.y, p.z];
     let far_chunk = chunk_of_f32(far_pos);

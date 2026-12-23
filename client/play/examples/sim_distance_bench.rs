@@ -32,7 +32,7 @@ fn bench(label: &str, render: i32, sim: u32) -> (f64, f64, f64, f64) {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(2));
     }
-    let p = g.player().body.pos;
+    let p = g.player().body.pos.as_vec3();
     // 在水平视距内按区块均匀铺设生物与掉落物（每区块 1 只生物，棋盘格每两区块 1 堆掉落物）。
     for cz in -render..=render {
         for cx in -render..=render {
