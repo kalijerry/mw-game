@@ -18,6 +18,7 @@ pub mod brk;
 mod commit;
 mod cursor;
 pub mod disposal;
+mod fill_grid;
 pub(crate) mod inv;
 pub(crate) mod keys;
 pub mod locks;

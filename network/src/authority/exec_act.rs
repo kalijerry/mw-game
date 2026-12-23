@@ -256,7 +256,7 @@ fn check_and_commit(
         Ok(outcome) => outcome,
         Err(r) => {
             if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
-                (action, &r)
+                (&req.action, &r)
             {
                 if why.starts_with("需要先完成研究") {
                     st.notice_blocked(why);
@@ -266,7 +266,7 @@ fn check_and_commit(
         }
     };
     super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
-    if matches!(action, Action::UseBlock { .. }) {
+    if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
         st.gate_charges(player, &placed)?;
         st.chests

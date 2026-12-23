@@ -4,10 +4,10 @@ use mw_items::PlayerInv;
 
 use crate::action::UiAction;
 use crate::draw::{DrawList, Rect};
-use crate::input::{Button, Key, UiEvent};
-use crate::inventory_screen::fill::FillState;
+use crate::input::{Button, Key, Modifiers, UiEvent};
+use crate::inventory_screen::fill::{fill_card_action, mode_for_press};
 use crate::pixel::arrow;
-use crate::recipe_window::Page;
+use crate::recipe_window::{Hit, Page};
 use crate::theme::TEXT;
 use crate::ui::{Data, Screen, Ui};
 use crate::ui_audio::UiSound;
@@ -106,53 +106,61 @@ impl Ui {
         }
     }
 
-    /// 背包或编码终端界面里本页每张卡的“摆进合成格”状态。
-    pub(crate) fn fill_states(
-        &self,
+    /// 处理配方窗口的鼠标按下（含 `+` 按钮修饰键填料与右键菜单）。
+    pub(crate) fn handle_window_press(
+        &mut self,
+        page: &Page,
+        hit: Option<Hit>,
+        ev: &UiEvent,
+        at: (f32, f32),
         data: &Data,
         player: &PlayerInv,
-        page: &Page,
-    ) -> Vec<Option<FillState>> {
-        if matches!(self.screen, Screen::Pattern(_)) {
-            let ready = |c: &crate::recipe_window::Card| {
-                let known = data.recipes.get(c.recipe.as_ref()?);
-                known.map(|_| FillState::Ready)
-            };
-            return page.cards.iter().map(ready).collect();
+    ) -> Vec<UiAction> {
+        self.dock.focus = false;
+        let (button, mods) = ev.press_info().unwrap_or((Button::Left, Modifiers::NONE));
+        if let Some((card, mode)) = self.dock.window.hit_plus_menu(self.size, at) {
+            self.dock.window.plus_menu = None;
+            return self.apply_fill_card(page, card, mode, data, player);
         }
-        let Screen::Inventory(s) = &self.screen else {
-            return Vec::new();
-        };
-        page.cards
-            .iter()
-            .map(|c| {
-                let recipe = data.recipes.get(c.recipe.as_ref()?)?;
-                s.fill_state(player, recipe)
-            })
-            .collect()
+        self.dock.window.plus_menu = None;
+        let uses = button == Button::Right;
+        match hit {
+            Some(Hit::Plus(i)) if uses && matches!(self.screen, Screen::Inventory(_)) => {
+                self.dock.window.plus_menu = Some((i, at));
+            }
+            Some(Hit::Plus(i)) => {
+                let mode =
+                    mode_for_press(button, mods).unwrap_or(mw_items::fill_plan::FillMode::Once);
+                return self.apply_fill_card(page, i, mode, data, player);
+            }
+            Some(Hit::SaveRecipe(i)) => return self.bookmark_card(page, i, false, data),
+            Some(Hit::SaveChain(i)) => return self.bookmark_card(page, i, true, data),
+            Some(Hit::Flow) => {
+                self.dock.push_sound(UiSound::Click);
+                self.open_flow_from_window(data);
+            }
+            Some(hit) => self.dock.window.act(&hit, uses, page),
+            None => {
+                self.dock.window.close();
+                self.dock.push_sound(UiSound::Back);
+            }
+        }
+        vec![]
     }
 
-    /// 把配方卡材料填入背包合成格或编码终端。
-    pub(crate) fn fill_card(
+    /// 把配方卡材料按模式填入背包合成格或编码终端。
+    pub(crate) fn apply_fill_card(
         &mut self,
         page: &Page,
         i: usize,
+        mode: mw_items::fill_plan::FillMode,
         data: &Data,
-        player: &mut PlayerInv,
+        player: &PlayerInv,
     ) -> Vec<UiAction> {
-        let recipe = page.cards.get(i).and_then(|c| c.recipe.as_ref());
-        let recipe = recipe.and_then(|id| data.recipes.get(id));
-        if let (Screen::Pattern(s), Some(recipe)) = (&mut self.screen, recipe) {
+        let (close, actions) = fill_card_action(&mut self.screen, page, i, mode, data, player);
+        if close {
             self.dock.window.close();
-            return s.fill_recipe(recipe);
         }
-        let (Screen::Inventory(s), Some(recipe)) = (&mut self.screen, recipe) else {
-            return vec![];
-        };
-        if s.fill_state(player, recipe) != Some(FillState::Ready) {
-            return vec![];
-        }
-        self.dock.window.close();
-        s.fill(data, player, recipe)
+        actions
     }
 }

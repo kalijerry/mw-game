@@ -116,6 +116,7 @@ impl AuthorityCommand {
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
+            Self::FillGrid { .. } => super::command_craft::fill::encode(self),
             Self::Interact { pos } => {
                 let mut out = vec![8];
                 cells::put(&mut out, *pos);
@@ -236,6 +237,7 @@ impl AuthorityCommand {
             }),
             10..=12 | 17 => Self::decode_life(tag, input),
             13..=16 => Self::decode_craft(tag, input),
+            super::command_craft::fill::TAG => super::command_craft::fill::decode(input),
             18 => Self::decode_factory(input),
             19 => Self::decode_intent(input),
             20 => {

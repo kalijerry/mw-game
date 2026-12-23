@@ -238,13 +238,12 @@ impl Ui {
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
-        let leaving = |a: &UiAction| {
+        if actions.iter().any(|a| {
             matches!(
                 a,
                 UiAction::Closed | UiAction::QuitToTitle | UiAction::ExitGame
             )
-        };
-        if actions.iter().any(leaving) {
+        }) {
             let ops = self.screen_ops();
             self.left_ops.extend(ops);
             self.screen = Screen::Hud;
