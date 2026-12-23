@@ -265,8 +265,7 @@ mod tests {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) =
-            mw_content::default_items_with(&vehicle_items()).unwrap();
+        let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let ready = catalog(&reg, &state.industry).devices;
         let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();
