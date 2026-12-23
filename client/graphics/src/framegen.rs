@@ -209,6 +209,8 @@ impl Renderer {
             return None;
         }
         if !(paced || offscreen) {
+            // 跳过的帧不进生成器的历史。
+            g.generator.reset();
             return None;
         }
         let mut lens = crate::view::Lens::new(frame, s.size);
