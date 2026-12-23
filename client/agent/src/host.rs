@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 /// 使用方块的工厂命令编码。
 const USE: u8 = 5;
+/// 回执到手后再等几帧收背包。
+const TRAILING: u32 = 6;
 /// 等服务端的回话最多走几帧。
 const PATIENCE: u32 = 2000;
 /// 走时间的一帧至少占的墙钟时间：服务端按步子之间的墙钟间隔核对速度，跑得更快会被当成超速。
@@ -163,7 +165,12 @@ impl Session {
 
     /// 等在途的操作和开窗都有结论。
     pub(crate) fn sync(&mut self) {
-        if !self.await_host(|s| s.host.as_ref().is_none_or(Host::settled)) {
+        // 背包在回执之后单独下发：结清后再走几帧。
+        let mut extra = 0;
+        if !self.await_host(|s| {
+            extra += u32::from(s.host.as_ref().is_none_or(Host::settled));
+            extra > TRAILING
+        }) {
             self.note("服务端的回话一直没到".to_owned());
         }
     }
