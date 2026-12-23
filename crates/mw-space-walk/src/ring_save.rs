@@ -212,8 +212,8 @@ pub fn encode_ring_state(state: &RingSaveState) -> Vec<u8> {
         }
     }
     if let Some(p) = &state.player {
-        let feet = p.carried.pos.as_dvec3().to_array();
-        let prev = p.carried.previous.as_dvec3().to_array();
+        let feet = p.carried.pos.to_array();
+        let prev = p.carried.previous.to_array();
         let vel = p.carried.vel.as_dvec3().to_array();
         let look = [p.carried.look.yaw, p.carried.look.pitch].map(f64::from);
         text += &format!("player {} {}\n", join(&feet), join(&look));
