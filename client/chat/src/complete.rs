@@ -13,6 +13,8 @@ pub struct Names {
     pub items: Vec<Named>,
     /// `/setblock` 能放的方块。
     pub blocks: Vec<Named>,
+    /// 在线玩家的名字；单机没开房时为空。
+    pub players: Vec<String>,
 }
 
 /// 一条候选。
@@ -26,12 +28,45 @@ pub struct Hint {
 
 /// `line` 的候选。名字位置至少要打出一个字才列名字。
 pub fn hints(line: &str, allow_cheats: bool, names: &Names) -> Vec<Hint> {
-    name_hints(line, allow_cheats, names).unwrap_or_else(|| {
-        suggest_for(line, allow_cheats)
-            .into_iter()
-            .map(|line| Hint { line, name: None })
-            .collect()
-    })
+    let words = |lines: Vec<String>| lines.into_iter().map(|line| Hint { line, name: None });
+    let players = player_lines(line, allow_cheats, &names.players);
+    let mut out: Vec<Hint> = words(players).collect();
+    match name_hints(line, allow_cheats, names) {
+        Some(found) => out.extend(found),
+        None => out.extend(words(suggest_for(line, allow_cheats))),
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    out.retain(|h| seen.insert(h.line.clone()));
+    out
+}
+
+/// 可以填玩家名的位置上的候选：`@a` 和在线玩家。
+fn player_lines(line: &str, allow_cheats: bool, players: &[String]) -> Vec<String> {
+    let Some(body) = line.strip_prefix('/') else {
+        return Vec::new();
+    };
+    let mut head: Vec<&str> = body.split_whitespace().collect();
+    let partial = match body.ends_with(char::is_whitespace) {
+        true => "",
+        false => head.pop().unwrap_or(""),
+    };
+    let Some(spec) = head.first().and_then(|w| crate::spec::find(w)) else {
+        return Vec::new();
+    };
+    let here = matches!(
+        (spec.name, head.len()),
+        ("give" | "clear" | "kill" | "heal" | "spawnpoint" | "tp", 1) | ("gamemode" | "tp", 2)
+    );
+    if !allow_cheats || !here || players.is_empty() {
+        return Vec::new();
+    }
+    let want = partial.to_lowercase();
+    ["@a", "@s"]
+        .into_iter()
+        .chain(players.iter().map(String::as_str))
+        .filter(|w| w.to_lowercase().starts_with(&want))
+        .map(|w| format!("/{} {w}", head.join(" ")))
+        .collect()
 }
 
 fn name_hints(line: &str, allow_cheats: bool, names: &Names) -> Option<Vec<Hint>> {
@@ -43,7 +78,7 @@ fn name_hints(line: &str, allow_cheats: bool, names: &Names) -> Option<Vec<Hint>
     let (partial, head) = words.split_last()?;
     let list = match (crate::spec::find(head.first()?)?.name, head.len()) {
         ("give", 1) => &names.items,
-        ("give", 2) if head[1] == "@s" => &names.items,
+        ("give", 2) if partial.parse::<u32>().is_err() => &names.items,
         ("setblock", 4) => &names.blocks,
         _ => return None,
     };

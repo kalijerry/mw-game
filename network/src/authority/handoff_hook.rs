@@ -149,6 +149,11 @@ impl AuthorityState {
         parts: Vec<Part>,
         receipt: &[u8],
     ) -> Result<Logged> {
+        // 回执属于发令人的会话，重放时不能放进被作用玩家的账本。
+        let receipt = match ledger {
+            Ledger::Server if self.srv_world.on_behalf => &[],
+            _ => receipt,
+        };
         self.log_applied(&Self::record(ledger, who, handoff, parts, receipt))
     }
 }

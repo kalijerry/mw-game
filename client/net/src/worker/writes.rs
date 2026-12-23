@@ -120,6 +120,7 @@ impl Worker {
     }
 
     pub(super) async fn send_op(&mut self, mut pending: Pending) {
+        self.trace_write(mw_optrace::Kind::Sent, &pending);
         match self
             .client
             .submit_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)
@@ -157,6 +158,7 @@ impl Worker {
     }
 
     async fn query(&mut self, mut pending: Pending, retry: bool) -> Option<Pending> {
+        self.trace_write(mw_optrace::Kind::Query, &pending);
         match self
             .client
             .query_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)

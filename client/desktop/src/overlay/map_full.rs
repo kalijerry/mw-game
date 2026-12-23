@@ -79,6 +79,9 @@ impl Overlay {
                 );
             }
         }
+        if self.map.show_claims {
+            self.draw_claims_layer(&clip, &view, rect, pal);
+        }
         let font = FontId::proportional(13.5);
         for wp in self.waypoints.list() {
             let is_death =
@@ -179,6 +182,7 @@ impl Overlay {
             pal.text_secondary,
         );
         self.draw_map_sidebar(ctx, rect, pal, info);
+        self.draw_claims_drawer(ctx, rect, pal);
     }
 
     /// 鼠标指着的世界坐标（x, z），不在地图上时为 `None`。

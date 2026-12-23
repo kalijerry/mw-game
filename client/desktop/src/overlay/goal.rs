@@ -48,7 +48,8 @@ pub(super) fn goal_wrap_width(stage: &Stage, text_left: f32, max_w: f32) -> f32 
         if matches!(
             e.id,
             "minimap" | "coords" | "clock" | "net_badge" | "probe_panel"
-        ) {
+        ) && e.rect.x > screen.center().x
+        {
             right_limit = right_limit.min(e.rect.x - 8.);
         }
     }

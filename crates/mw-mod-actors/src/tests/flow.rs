@@ -194,3 +194,40 @@ fn outside_sim_regions_keeps_permanent_and_ephemeral_visible_and_stationary() {
         .active()
         .any(|r| r.pose.pos_mm != before[0].pose.pos_mm));
 }
+
+/// 宿主只交有实体的区块，不必交全部已装载区块：停放、唤醒、走进空区块都要和全交时一样。
+#[test]
+fn naming_only_inhabited_chunks_equals_naming_all_loaded() {
+    // 第二步卸掉一半，第三步再装回来，覆盖停放和唤醒。
+    let half: Vec<_> = grid().into_iter().filter(|c| c.x < coord(1)).collect();
+    let steps = [grid(), half, grid(), grid()];
+    for sim in [None, Some(vec![chunk(0, 0), chunk(1, 0)])] {
+        let (mut all, mut few) = (herd(), herd());
+        spawn(&mut all, "base:moth", [40_000, 0, 0]);
+        spawn(&mut few, "base:moth", [40_000, 0, 0]);
+        for (i, loaded) in steps.iter().enumerate() {
+            let until_ms = (i as u64 + 1) * 30_000;
+            let homes: std::collections::BTreeSet<_> = few.book.chunks().collect();
+            let named: Vec<_> = loaded
+                .iter()
+                .copied()
+                .filter(|c| homes.contains(c))
+                .collect();
+            assert!(named.len() < loaded.len());
+            for (s, loaded_regions) in [(&mut all, loaded.clone()), (&mut few, named)] {
+                let sim_regions = sim.clone();
+                run(
+                    s,
+                    Op::Advance {
+                        until_ms,
+                        loaded_regions,
+                        sim_regions,
+                    },
+                )
+                .unwrap();
+            }
+            assert_eq!(few.book, all.book, "第 {i} 步");
+            assert_eq!(few.take_events(), all.take_events(), "第 {i} 步的事件");
+        }
+    }
+}

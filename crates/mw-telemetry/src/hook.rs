@@ -5,13 +5,13 @@
 //! 并在进程 panic 时采集线程名、位置、消息、脱敏后的硬件摘要与最近日志，
 //! 原子写入崩溃报告文件后向标准错误输出脱敏路径，同时串联原有 panic 钩子。
 
-use crate::crash::{redact_user_paths, CrashMeta};
+use crate::crash::{redact_user_paths, write_crash_file, CrashMeta};
 use crate::file_log::{LogFilter, RollingFileLog};
 use crate::hub::Telemetry;
 use crate::logs::{Level, LogEntry};
 pub use crate::panic_report::{
-    build_crash_from_panic, default_crash_stamp, format_panic_location, panic_payload_message,
-    record_panic_report,
+    build_crash_from_panic, crash_test_if_requested, default_crash_stamp, format_panic_location,
+    panic_payload_message, record_panic_report, CRASH_TEST_ENV,
 };
 use crate::sysinfo::SystemInfo;
 use std::cell::Cell;
@@ -92,6 +92,9 @@ pub fn log_filter_from_env(var: &str) -> LogFilter {
 /// 回调自行决定是否开启、写到哪里；`mw-telemetry` 不依赖任何转储实现。
 pub type DumpHook = Arc<dyn Fn(u64) -> Option<PathBuf> + Send + Sync>;
 
+/// 崩溃时由宿主提供的调用栈地址节，接在报告末尾；抓栈由 `mw-stack` 实现，本包不依赖它。
+pub type StackHook = Arc<dyn Fn() -> String + Send + Sync>;
+
 /// 宿主共享的诊断会话，管理滚动日志、元数据与 panic 报告写入。
 pub struct DiagSession {
     filter: LogFilter,
@@ -101,6 +104,7 @@ pub struct DiagSession {
     meta: Mutex<CrashMeta>,
     hub: Mutex<Option<Telemetry>>,
     dump: Mutex<Option<DumpHook>>,
+    stack: Mutex<Option<StackHook>>,
     fallback_sys: SystemInfo,
 }
 
@@ -129,6 +133,7 @@ impl DiagSession {
             meta: Mutex::new(cfg.meta),
             hub: Mutex::new(hub),
             dump: Mutex::new(None),
+            stack: Mutex::new(None),
             fallback_sys,
         }
     }
@@ -146,6 +151,11 @@ impl DiagSession {
     /// 注册崩溃内存转储回调；转储文件名会写进同一份崩溃报告的 `memory_dump` 行。
     pub fn set_dump_hook(&self, hook: DumpHook) {
         *lock_unpoison(&self.dump) = Some(hook);
+    }
+
+    /// 注册调用栈地址回调：玩家机器上没有符号，事后靠这些地址用归档符号还原。
+    pub fn set_stack_hook(&self, hook: StackHook) {
+        *lock_unpoison(&self.stack) = Some(hook);
     }
 
     /// 更新是否设置了显式世界种子（仅布尔值）。
@@ -236,7 +246,12 @@ impl DiagSession {
             target: "panic".into(),
             message,
         });
-        record_panic_report(&self.crash_dir, stamp, &meta, Some(&sys), info, &logs)
+        let mut report = build_crash_from_panic(&meta, Some(&sys), info, &logs);
+        let stack = lock_unpoison(&self.stack).clone();
+        if let Some(stack) = stack {
+            report.push_str(&stack());
+        }
+        write_crash_file(&self.crash_dir, stamp, &report)
     }
 
     /// 安装全局 panic 钩子：写入脱敏崩溃报告并向标准错误输出脱敏路径，然后串联旧钩子。

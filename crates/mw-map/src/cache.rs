@@ -4,6 +4,7 @@
 
 use crate::column::{Column, MapSource};
 use crate::region::{region_of, Region, RegionPos};
+use crate::render::Relief;
 use crate::sweep::Sweep;
 use mw_coord::Coord;
 use std::collections::{BTreeSet, HashMap};
@@ -16,6 +17,7 @@ pub struct MapCache {
     regions: HashMap<RegionPos, Arc<Region>>,
     changed: BTreeSet<RegionPos>,
     water: Option<[u8; 3]>,
+    relief: Relief,
 }
 
 /// 连着读相邻的列：记住上一次所在的区域，换区域时才查表。
@@ -58,6 +60,16 @@ impl MapCache {
     /// 设过的水色。
     pub fn water_color(&self) -> Option<[u8; 3]> {
         self.water
+    }
+
+    /// 换地形画法。改了返回 `true`，已经画好的图像要调用方整张重画。
+    pub fn set_relief(&mut self, relief: Relief) -> bool {
+        std::mem::replace(&mut self.relief, relief) != relief
+    }
+
+    /// 眼下的地形画法。
+    pub fn relief(&self) -> Relief {
+        self.relief
     }
 
     /// 读取 (x, z) 处已缓存的列。
