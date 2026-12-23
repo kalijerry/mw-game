@@ -156,34 +156,14 @@ fn check_ramp_capped(on_ring: bool, dt_ms: u64, dir: [f32; 2], step_inc: f32) ->
         let (ok, kept) = rig.step_to([1.0, 0.0], 0.0, true)?;
         if !ok {
             let dk = rig.st.decks.at(rig.space, 0).unwrap();
-            let (s, jf) = (rig.start.map(f64::from), rig.join_feet.map(f64::from));
-            let ft = dk.placed.point_out(s).map(|v| v as f32);
-            let a = Aboard {
-                space: rig.space,
-                feet: rig.start,
-                ..Default::default()
-            };
-            let hl = super::aboard::held_check(&rig.st, &dk, &a);
-            let au = rig
-                .st
-                .grants
-                .authorize(&TICKET, super::motion::chunk(ft))
-                .is_some();
-            let ar = super::way::Around::new(&rig.st, &TICKET, 0);
-            let (e, ne, nw) = (
-                [jf[0], jf[1] + 1.62, jf[2]],
-                dk.placed.point_out([s[0], s[1] + 1.62, s[2]]),
-                dk.placed.point_out([s[0], s[1] + 0.9, s[2]]),
-            );
-            let mut bx = |p| Some(super::way::boxes(&rig.st, &dk, p));
-            let ftc = super::motion::path_clear_with_height(
-                &mut bx,
-                rig.start,
-                rig.start,
-                super::motion::STAND_HEIGHT,
-            );
+            let s = rig.start.map(f64::from);
+            let bend = dk.placed.grid.bend(s);
+            let up = dk.placed.grid.axes(s)[1];
+            let turn = Quat::about([0.0, 0.0, 1.0], up[0].atan2(up[1]));
+            let at = turn.apply(bend);
+            let ft = dk.placed.point_out(s);
             let rej = rig.st.presence.reject_counts();
-            panic!("board failed dt={dt_ms} dir={dir:?} rej={rej:?} hl={hl} au={au} ftc={ftc} ar1={} ar2={} ft={ft:?} ne={ne:?} nw={nw:?} kept={kept:?}", ar.arrives(e, ne), ar.arrives(ne, nw));
+            panic!("board failed dt={dt_ms} dir={dir:?} rej={rej:?} pose={:?} ft={ft:?} bend={bend:?} up={up:?} turn={turn:?} at={at:?} join={:?} kept={kept:?}", dk.placed.pose, rig.join_feet);
         }
     }
     let t0 = rig.st.world.now_ms();
