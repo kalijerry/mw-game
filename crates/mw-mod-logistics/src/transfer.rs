@@ -19,6 +19,12 @@ impl ItemStore for Endpoint<'_> {
         n
     }
 
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        let n = self.store.put_back(stack);
+        self.changed |= n != 0;
+        n
+    }
+
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let stack = self.store.take(max, filter);
         self.changed |= stack.is_some();

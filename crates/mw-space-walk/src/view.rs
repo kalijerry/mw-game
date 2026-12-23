@@ -1,10 +1,12 @@
 //! 空间里的方块，变成玩家看到的视图。
 use crate::convert::{d3, f3, p3};
-use glam::{DVec3, IVec3, Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
+use mw_player::CellVec;
 use mw_player::{Aabb, Bend, Medium, Surface, VoxelView, WorldView};
 use mw_ring::{Cell, PlaceCheck, RingShape};
 use mw_space::Grid;
 use mw_space_store::Space;
+use mw_world::delta;
 use mw_world::{BlockRegistry, HarvestReq};
 
 /// 一个空间的视图。没放过方块的地方是空气。
@@ -50,36 +52,36 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
     }
 
     /// 骨架或边缘地面。
-    fn frame(&self, c: IVec3) -> bool {
+    fn frame(&self, c: CellVec) -> bool {
         self.ring().is_some_and(|ring| ring.is_frame(cell(c)))
     }
 
-    fn editable(&self, c: IVec3) -> bool {
+    fn editable(&self, c: CellVec) -> bool {
         self.ring().is_none_or(|ring| ring.buildable(cell(c)))
     }
 
-    fn placeable(&self, c: IVec3) -> bool {
+    fn placeable(&self, c: CellVec) -> bool {
         self.ring().is_none_or(|ring| ring.placeable(cell(c)))
     }
 
     /// 校验能否在该格放置方块（区分边缘/骨架不可建与内甲板超限）。
     #[must_use]
-    pub fn check_place(&self, c: IVec3) -> PlaceCheck {
+    pub fn check_place(&self, c: CellVec) -> PlaceCheck {
         self.ring()
             .map_or(PlaceCheck::Allowed, |ring| ring.check_place(cell(c)))
     }
 }
 
-fn cell(c: IVec3) -> Cell {
+fn cell(c: CellVec) -> Cell {
     Cell {
-        u: c.x,
-        h: c.y,
-        s: c.z,
+        u: delta(c.x, 0),
+        h: delta(c.y, 0),
+        s: delta(c.z, 0),
     }
 }
 
 impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         if self.frame(c) {
             Medium::Solid
         } else {
@@ -87,7 +89,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
-    fn surface(&self, c: IVec3) -> Surface {
+    fn surface(&self, c: CellVec) -> Surface {
         if self.frame(c) {
             Surface::Plain
         } else {
@@ -95,7 +97,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
-    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+    fn material(&self, c: CellVec) -> mw_physics::MaterialId {
         if self.frame(c) {
             Surface::Plain.material_id()
         } else {
@@ -103,7 +105,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
-    fn current(&self, c: IVec3) -> Vec2 {
+    fn current(&self, c: CellVec) -> Vec2 {
         if self.frame(c) {
             Vec2::ZERO
         } else {
@@ -119,11 +121,11 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         self.down
     }
 
-    fn selectable(&self, c: IVec3) -> bool {
+    fn selectable(&self, c: CellVec) -> bool {
         !self.frame(c) && self.cells.selectable(c)
     }
 
-    fn selection_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+    fn selection_boxes(&self, c: CellVec) -> Option<Vec<Aabb>> {
         if self.frame(c) {
             None
         } else {
@@ -131,7 +133,7 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
-    fn solid_height(&self, c: IVec3) -> f32 {
+    fn solid_height(&self, c: CellVec) -> f32 {
         if self.frame(c) {
             1.0
         } else {
@@ -139,21 +141,21 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
         }
     }
 
-    fn break_seconds(&self, c: IVec3) -> Option<f32> {
+    fn break_seconds(&self, c: CellVec) -> Option<f32> {
         (self.editable(c) && !self.frame(c))
             .then(|| self.cells.break_seconds(c))
             .flatten()
     }
 
-    fn harvest_req(&self, c: IVec3) -> Option<HarvestReq> {
+    fn harvest_req(&self, c: CellVec) -> Option<HarvestReq> {
         self.cells.harvest_req(c)
     }
 
-    fn usable(&self, c: IVec3) -> bool {
+    fn usable(&self, c: CellVec) -> bool {
         !self.frame(c) && self.cells.usable(c)
     }
 
-    fn in_bounds(&self, c: IVec3) -> bool {
+    fn in_bounds(&self, c: CellVec) -> bool {
         self.placeable(c)
     }
 }

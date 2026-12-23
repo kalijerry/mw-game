@@ -1,6 +1,7 @@
 //! 每个维度记着自己这一端的远行站点：本土是上次起航的控制台，外域是返航信标和货运发射台。
 
 use crate::freight::Freight;
+use mw_coord::{put3, take3, Coord};
 
 /// 状态域名。
 pub const DOMAIN: &str = "voyage";
@@ -9,11 +10,11 @@ pub const DOMAIN: &str = "voyage";
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Station {
     /// 控制台或信标的位置。
-    pub site: Option<[i32; 3]>,
+    pub site: Option<[Coord; 3]>,
     /// 刚飞到、信标还没放下。
     pub beacon_due: bool,
     /// 货运发射台控制台的位置。
-    pub port: Option<[i32; 3]>,
+    pub port: Option<[Coord; 3]>,
     /// 发射台的账。
     pub freight: Freight,
 }
@@ -30,11 +31,8 @@ impl Station {
             | (u8::from(self.beacon_due) << 1)
             | (u8::from(self.port.is_some()) << 2);
         let mut out = vec![2, flags];
-        for v in [self.site, self.port]
-            .into_iter()
-            .flat_map(Option::unwrap_or_default)
-        {
-            out.extend(v.to_le_bytes());
+        for at in [self.site, self.port] {
+            put3(&mut out, at.unwrap_or_default());
         }
         self.freight.encode(&mut out);
         out
@@ -50,8 +48,8 @@ impl Station {
         }
         let mut r = Reader(rest);
         let mut at = [[0; 3]; 2];
-        for v in at.iter_mut().flatten() {
-            *v = r.u32()? as i32;
+        for v in &mut at {
+            *v = take3(&mut r.0).map_err(|e| e.to_string())?;
         }
         let freight = Freight::decode(&mut r)?;
         if !r.0.is_empty() {
@@ -107,7 +105,16 @@ mod tests {
         busy.freight.set_drills(5, 2);
         busy.freight.advance(1_000_000, 2, |_| true);
         assert!(!busy.freight.pods.is_empty());
-        for s in [Station::default(), busy] {
+        // 千亿格附近的站点和原点处一样读得回来。
+        let far = [99_900_000_000, -99_900_000_000, (1 << 31) + 4096]
+            .into_iter()
+            .filter_map(mw_coord::from_i64)
+            .map(|x| Station {
+                site: Some([x, 70, -x]),
+                port: Some([-x, 2, x]),
+                ..busy.clone()
+            });
+        for s in far.chain([Station::default(), busy.clone()]) {
             assert_eq!(Station::decode(&s.encode()), Ok(s));
         }
         assert!(Station::decode(&[1, 0]).is_err());

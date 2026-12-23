@@ -5,28 +5,29 @@
 use crate::belt::LineState;
 use crate::client::{ItemLink, Shared};
 use crate::store::ItemStore;
+use crate::supply::SupplyWatch;
 use mw_power::{LoadReq, Power, PowerClient};
 use std::collections::BTreeMap;
 use std::ops::Bound::{Excluded, Unbounded};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// 空线对来源的观察。
 #[derive(Default)]
 struct Idle {
-    supply: Option<Arc<AtomicU64>>,
+    supply: Option<SupplyWatch>,
     // 问过会不会报告补货的来源。线直接换了来源就要重新问。
     src: Option<Shared<dyn ItemStore>>,
     // 上次取空之前来源的补货计数。
     seen: u64,
+    // 拿到计数时它是多少。
+    known: u64,
     // 线是空的，且上次取货时来源给不出东西。
     empty: bool,
 }
 
 impl Idle {
     fn count(&self) -> u64 {
-        let supply = self.supply.as_ref();
-        supply.map_or(0, |s| s.load(Ordering::Acquire))
+        self.supply.as_ref().map_or(0, SupplyWatch::count)
     }
 
     fn knows(&self, link: &ItemLink) -> bool {
@@ -57,6 +58,7 @@ impl Idle {
             self.src = Some(link.src.clone());
             let src = link.src.read().unwrap_or_else(|e| e.into_inner());
             self.supply = src.supply_watch();
+            self.known = self.count();
             // 刚拿到计数，不知道取空时是多少，下次再取一回。
             self.empty = false;
         }
@@ -116,6 +118,10 @@ impl Sleepers {
             if idle.empty {
                 // 补货前的每次回调都取不到货，从上一次回调的时刻接着走。
                 link.line.coast(last.saturating_sub(link.line.now_ms()));
+            }
+            // 计数一变就重新拿：来源可能整只换过，旧计数从此不动。线没在等货时也一样。
+            if idle.count() != idle.known {
+                idle.src = None;
             }
             let before = idle.count();
             visit(link);

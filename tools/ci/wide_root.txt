@@ -2,9 +2,12 @@ mw-behavior
 mw-camera
 mw-casting
 mw-chronicle
+mw-circuit
 mw-claims
 mw-combat
 mw-command
+mw-construct
+mw-controller
 mw-coord
 mw-crew
 mw-crops
@@ -13,6 +16,7 @@ mw-enclosure
 mw-endgame
 mw-endgame-grid
 mw-expedition
+mw-fleet
 mw-fluidfield
 mw-gear
 mw-gridstore
@@ -30,6 +34,7 @@ mw-mod-camera
 mw-mod-chronicle
 mw-mod-claims
 mw-mod-combat
+mw-mod-containers
 mw-mod-drops
 mw-mod-endgame
 mw-mod-factory
@@ -48,9 +53,11 @@ mw-mod-seaport
 mw-mod-structure
 mw-mod-terrain
 mw-mod-thermal
+mw-mod-vault
 mw-mod-waypoints
 mw-oredist
 mw-pathfind
+mw-plant-hall
 mw-plant-line
 mw-plant-parts
 mw-player
@@ -65,11 +72,15 @@ mw-sea-lane
 mw-signal
 mw-sites
 mw-space-store
+mw-space-walk
 mw-structure
 mw-survey
 mw-telemetry
 mw-transport
 mw-vault
+mw-vault-site
+mw-vehicle-plan
 mw-village
+mw-voyage
 mw-world
 mw-worldgen

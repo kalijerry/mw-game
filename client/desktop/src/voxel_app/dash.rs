@@ -12,11 +12,13 @@ fn power_line(gauge: Gauge) -> Option<String> {
     })
 }
 
-/// 对接上了的一行：在装货、卸货还是通着电。
+/// 对接上了的一行：在装货、卸货、加液、抽液还是通着电。
 fn dock_line(gauge: Gauge) -> Option<String> {
     let parts = [
         (gauge.loads, "desk.dash.dock_loads"),
         (gauge.unloads, "desk.dash.dock_unloads"),
+        (gauge.fills, "desk.dash.dock_fills"),
+        (gauge.drains, "desk.dash.dock_drains"),
         (gauge.plugged, "desk.dash.dock_power"),
     ];
     let lit: Vec<_> = parts.iter().filter(|p| p.0).map(|p| tr(p.1)).collect();

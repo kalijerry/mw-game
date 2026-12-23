@@ -4,11 +4,13 @@ use super::*;
 #[test]
 fn the_gauge_survives_the_round_trip() {
     for power in [None, Some(0), Some(100)] {
-        for bits in 0..8u8 {
+        for bits in 0..32u8 {
             let gauge = Gauge {
                 loads: bits & 1 != 0,
                 unloads: bits & 2 != 0,
                 plugged: bits & 4 != 0,
+                fills: bits & 8 != 0,
+                drains: bits & 16 != 0,
                 power,
             };
             let frame = VehicleFrame {

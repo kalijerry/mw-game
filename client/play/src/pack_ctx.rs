@@ -93,6 +93,7 @@ pub struct PackContext<'a> {
     pub player_eye: DVec3,
     /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
     pub player_sprinting: bool,
+    pub melee_bonus: u32,
     pub seed: i64,
     pub now_ms: u64,
     /// 不刷敌怪的区域：中心格与半径。

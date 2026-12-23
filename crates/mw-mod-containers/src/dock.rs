@@ -5,6 +5,7 @@
 
 use crate::hopper::{room, HopperWorld, Port};
 use mw_items::ItemRegistry;
+use mw_runtime::Coord;
 
 /// 对接口的格数。
 pub const DOCK_SLOTS: usize = 9;
@@ -45,7 +46,7 @@ pub fn dock(name: &str) -> Option<Dock> {
 /// 让对上的口各送一批，返回是否搬动过东西。`links` 是（发货口，收货口）。
 pub fn step_docks(
     world: &mut dyn HopperWorld,
-    links: &[([i32; 3], [i32; 3])],
+    links: &[([Coord; 3], [Coord; 3])],
     items: &ItemRegistry,
 ) -> bool {
     let mut moved = false;

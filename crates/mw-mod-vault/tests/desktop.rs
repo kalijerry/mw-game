@@ -3,6 +3,7 @@ use mw_mod_vault::{disk_for, Network, VaultModule, VaultSnapshot, VAULT_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 use mw_vault::media::Medium;
 use mw_vault::register_vault_blocks;
+use mw_world::Coord;
 use mw_world::{BlockPos, BlockRegistry, Registry, WorldEvent, AIR};
 
 const BUILD: [&str; 4] = [
@@ -147,9 +148,10 @@ fn save_round_trip_before_ticks_mounts_only_once() {
 fn deterministic_segments_threads_and_invalid_commands() {
     let run = |threads, steps: &[u64]| {
         let mut w = setup(threads);
+        let edge = format!("place {} 1 1 vault_term", Coord::MIN);
         for text in [
             "disk_add -1 0 0 item 8",
-            "place -2147483648 1 1 vault_term",
+            edge.as_str(),
             "insert 1 1 0 0 item bad 20",
             "place 0 0 0 vault_term",
             "remove 1 0 0 extra",

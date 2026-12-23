@@ -5,6 +5,7 @@ use mw_fleet::{
     VehicleBlocks, VehicleFrame, VehicleView,
 };
 use mw_world::BlockRegistry;
+use mw_world::{delta3, Coord};
 use std::collections::VecDeque;
 
 /// 画面一帧多少毫秒。
@@ -98,13 +99,13 @@ impl Line {
                 names: cells.iter().map(|(_, id)| name(*id)).collect(),
                 cells: (0..)
                     .zip(&cells)
-                    .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
+                    .map(|(i, (p, _))| (local(p.x, p.y, p.z), i))
                     .collect(),
             });
             VehicleView {
                 key: key.0,
                 revision: 1,
-                core: y.fleet.core(key).map(|p| [p.x, p.y, p.z]),
+                core: y.fleet.core(key).map(|p| local(p.x, p.y, p.z)),
                 heading: y.fleet.heading(key).unwrap(),
                 driver: (key == self.key).then_some(1),
                 levers: [0.0; 3],
@@ -203,4 +204,9 @@ impl Line {
     pub fn truth(&self) -> [f64; 3] {
         self.y.fleet.pose(self.key).unwrap().at
     }
+}
+
+/// 车内格子坐标：离车的原点很近，收得进 32 位。
+fn local(x: Coord, y: Coord, z: Coord) -> [i32; 3] {
+    delta3([x, y, z], [0; 3])
 }

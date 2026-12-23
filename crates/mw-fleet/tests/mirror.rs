@@ -6,7 +6,7 @@ use mw_fleet::{
     Controls, Fleet, Heading, Playback, SpaceKey, Spaces, Tune, VehicleBlocks, VehicleFrame,
     VehicleView,
 };
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{delta3, BlockPos, BlockRegistry, AIR};
 
 fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
     let cells = y.spaces.get(key).unwrap().cells();
@@ -15,14 +15,14 @@ fn frame(y: &Yard, key: SpaceKey, now_ms: u64, blocks: bool) -> VehicleFrame {
         names: cells.iter().map(|(_, id)| name(*id)).collect(),
         cells: (0..)
             .zip(&cells)
-            .map(|(i, (p, _))| ([p.x, p.y, p.z], i))
+            .map(|(i, (p, _))| (delta3([p.x, p.y, p.z], [0; 3]), i))
             .collect(),
     });
     let c = y.fleet.controls(key).unwrap();
     let view = VehicleView {
         key: key.0,
         revision: 1,
-        core: y.fleet.core(key).map(|p| [p.x, p.y, p.z]),
+        core: y.fleet.core(key).map(|p| delta3([p.x, p.y, p.z], [0; 3])),
         heading: y.fleet.heading(key).unwrap(),
         driver: Some(1),
         levers: [c.throttle, c.steer, c.lift],
@@ -145,7 +145,9 @@ fn a_guess_shows_at_once_and_gives_way_to_the_server() {
     assert!(playback.guess(&mut spaces, key, at, AIR));
     let mut done = frame(&y, key, 9050, true);
     if let Some(blocks) = &mut done.vehicles[0].blocks {
-        blocks.cells.retain(|(p, _)| *p != [at.x, at.y, at.z]);
+        blocks
+            .cells
+            .retain(|(p, _)| *p != delta3([at.x, at.y, at.z], [0; 3]));
     }
     take(&mut playback, &mut spaces, &done);
     playback.unguess(&mut spaces);

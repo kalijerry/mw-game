@@ -6,6 +6,7 @@ use mw_mod_vitals::*;
 use mw_runtime::{Domain, Reject, ScopeKey};
 
 const WATER: Surroundings = Surroundings {
+    regen_percent: 0,
     in_lava: false,
     in_water: true,
     head_in_water: true,
@@ -17,6 +18,7 @@ const WATER: Surroundings = Surroundings {
     max_air_ms: 0,
 };
 const LAND: Surroundings = Surroundings {
+    regen_percent: 0,
     in_lava: false,
     in_water: false,
     head_in_water: false,

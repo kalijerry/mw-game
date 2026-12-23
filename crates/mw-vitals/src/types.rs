@@ -19,6 +19,8 @@ pub struct Surroundings {
     pub regen: bool,
     /// 满饱食且有饱和度，启用快速自然回复。
     pub fast_regen: bool,
+    /// 自然回复加快的百分比（菜肴增益），`0` 表示不加快。
+    pub regen_percent: u32,
     /// 饱食度归零，周期性触发饥饿扣血。
     pub starving: bool,
     /// 可选憋气上限覆写（毫秒）；`0` 表示沿用 `VitalsConfig::max_air_ms`。
@@ -26,6 +28,17 @@ pub struct Surroundings {
 }
 
 impl Surroundings {
+    /// 两次自然回复的间隔（毫秒）。
+    pub fn regen_interval(&self, cfg: &VitalsConfig) -> u32 {
+        let base = if self.fast_regen {
+            cfg.fast_regen_interval_ms
+        } else {
+            cfg.regen_interval_ms
+        };
+        let paced = u64::from(base) * 100 / (100 + u64::from(self.regen_percent));
+        paced.max(1) as u32
+    }
+
     /// 生效的憋气上限（毫秒）。
     pub fn effective_max_air(&self, cfg: &VitalsConfig) -> u32 {
         if self.max_air_ms > 0 {

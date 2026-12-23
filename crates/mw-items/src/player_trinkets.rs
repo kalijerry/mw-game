@@ -39,6 +39,7 @@ impl PlayerInv {
                 let _ = out.equip(t);
             }
         }
+        self.add_work_modules(reg, &mut out);
         out
     }
 

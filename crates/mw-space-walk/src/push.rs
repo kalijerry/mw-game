@@ -1,6 +1,7 @@
 //! 别的空间的方块扫过来时，把人推开。
 use crate::convert::{d3, f3, p3};
-use glam::{DVec3, IVec3, Vec3};
+use glam::{DVec3, Vec3};
+use mw_player::{cell_at, CellVec};
 use mw_player::{collide::sweep, Medium, Player, VoxelView};
 use mw_space::Placed;
 
@@ -57,13 +58,13 @@ fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, 
 
 /// 球与实心格的重叠，返回把球推出最深那一格的位移。
 fn overlap(v: &dyn VoxelView, ball: DVec3, radius: f32) -> Option<Vec3> {
-    let lo = (ball - f64::from(radius)).floor().as_ivec3();
-    let hi = (ball + f64::from(radius)).floor().as_ivec3();
+    let lo = cell_at(ball - f64::from(radius));
+    let hi = cell_at(ball + f64::from(radius));
     let mut best: Option<Vec3> = None;
     for x in lo.x..=hi.x {
         for y in lo.y..=hi.y {
             for z in lo.z..=hi.z {
-                let c = IVec3::new(x, y, z);
+                let c = CellVec::new(x, y, z);
                 if v.medium(c) != Medium::Solid {
                     continue;
                 }

@@ -1,4 +1,5 @@
 use mw_controller::{Controller, Store};
+use mw_coord::{coord, Coord};
 use mw_filter::{Card, Cond, Join, Mode, Rule};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
@@ -38,7 +39,7 @@ struct World {
 
 impl World {
     fn count(&self, x: i32, item: u32) -> u32 {
-        let store = &self.stores[&BlockPos::new(x, 0, 0)];
+        let store = &self.stores[&BlockPos::new(coord(x), 0, 0)];
         store.read().unwrap().held(item).unwrap()
     }
 }
@@ -60,7 +61,7 @@ fn setup(source: &str, stores: [Store; 3]) -> (Controller, World) {
         stores: BTreeMap::new(),
     };
     for (i, (name, store)) in ["原料", "料仓", "仓库"].into_iter().zip(stores).enumerate() {
-        let pos = BlockPos::new(i as i32, 0, 0);
+        let pos = BlockPos::new(i as Coord, 0, 0);
         assert!(c.set_label(pos, Some(name.into())));
         world.stores.insert(pos, store);
     }
@@ -179,4 +180,20 @@ fn keep_counts_what_a_device_can_give_and_upto_what_it_was_fed() {
     assert_eq!(w.count(2, 1), 12);
     advance(&mut c, &w, 1000);
     assert_eq!((w.count(0, 0), w.count(2, 1)), (6, 12));
+}
+
+#[test]
+fn labels_survive_saving_far_from_the_origin() {
+    let program = parse_sentence(FEED, &Table).unwrap().program;
+    for x in [0, 99_900_000_000, -99_900_000_000, (1 << 31) + 4096]
+        .into_iter()
+        .filter_map(mw_coord::from_i64)
+    {
+        let mut c = Controller::default();
+        c.set_program(program.clone(), select).unwrap();
+        let pos = BlockPos::new(x, 64, -x);
+        assert!(c.set_label(pos, Some("原料".into())));
+        let back = Controller::load(&c.save(), select).unwrap();
+        assert_eq!(back.labels().collect::<Vec<_>>(), [(pos, "原料")], "{x}");
+    }
 }
