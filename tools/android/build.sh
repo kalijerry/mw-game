@@ -36,7 +36,7 @@ done
 
 mkdir "$work/assets"
 tar --format=gnu --sort=name --owner=0 --group=0 --mtime=@0 -cf "$work/assets/assets.tar" \
-    assets/packs/default assets/packs/modern assets/fonts
+    assets/packs/default assets/packs/modern assets/packs/relief assets/fonts
 
 "$tools/aapt2" compile --dir "$here/res" -o "$work/res.zip"
 "$tools/aapt2" link -o "$work/base.apk" -I "$platform" --manifest "$here/AndroidManifest.xml" \

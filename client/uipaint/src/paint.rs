@@ -72,9 +72,15 @@ pub fn paint_with_skin(
                 continue;
             }
             if span.start == idx {
-                if let Some(s) = skin.filter(|s| s.has_element_override(span.element)) {
+                if let Some(s) = skin.filter(|s| s.has_element_for_look(span.element, look)) {
                     let active = painter.with_clip_rect(*clip_stack.last().unwrap());
-                    if s.paint_element(&active, map.rect(&span.rect), span.element, scale) {
+                    if s.paint_element_for_look(
+                        &active,
+                        map.rect(&span.rect),
+                        span.element,
+                        look,
+                        scale,
+                    ) {
                         skip_end = skip_end.max(span.end);
                     }
                 }
@@ -205,7 +211,13 @@ pub fn paint_with_skin(
                 rect,
                 kind,
                 color: c,
-            } => paint_icon(&p, map.rect(rect), *kind, tint(*c)),
+            } => {
+                let dst = map.rect(rect);
+                let col = tint(*c);
+                if !skin.is_some_and(|s| s.paint_icon_for_look(&p, dst, *kind, col, look)) {
+                    paint_icon(&p, dst, *kind, col);
+                }
+            }
             DrawCmd::Text {
                 x,
                 y,

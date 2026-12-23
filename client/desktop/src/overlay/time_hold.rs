@@ -105,7 +105,7 @@ mod tests {
     /// 真的世界：停住时游戏时刻不变，走几步就前进几个 50 毫秒。
     #[test]
     fn a_held_world_keeps_its_clock() {
-        let (_, mut game, _) = super::super::tests::rig();
+        let (_, mut game, _) = super::super::tests_singleplayer::rig();
         let input = mw_player::FrameInput::default();
         let mut t = TimeHold::default();
         t.toggle();

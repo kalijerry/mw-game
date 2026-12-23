@@ -3,7 +3,8 @@
 use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos};
+use mw_vehicle_plan::Plan;
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::time::{Duration, Instant};
 
 /// 等一个区块流进来的上限。
@@ -53,6 +54,20 @@ pub fn put(game: &mut VoxelGame, at: BlockPos, block: BlockId) -> Result<(), Str
     wait_loaded(game, at)?;
     game.set_block(at, block);
     Ok(())
+}
+
+/// 照图纸摆一辆整车，图纸原点落在 `at`，车头朝北；返回放下的方块数。
+pub fn park(game: &mut VoxelGame, at: BlockPos, plan: &Plan) -> Result<usize, String> {
+    let mut count = 0;
+    for (cell, name) in plan.cells() {
+        let id = game.registry().lookup(name);
+        let id = id.ok_or_else(|| format!("没有方块 {name}"))?;
+        // 图纸的车头在北，驾驶座的正面要朝南，不然前进键会倒着开。
+        let id = game.registry().variant(id, 2).unwrap_or(id);
+        put(game, at.offset(cell), id)?;
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// 跑几帧，让放置事件被模拟吸收。

@@ -38,7 +38,11 @@ impl Play {
             } => self.vui.queue_fill_recipe(&self.game, recipe_id, dim, mode),
             UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
-            UiAction::LanOpen { name, password } => self.open_lan(name, password),
+            UiAction::LanOpen {
+                name,
+                password,
+                cheats,
+            } => self.open_lan(name, password, cheats),
             UiAction::LanClose => self.close_lan(),
             UiAction::QuitToTitle => {
                 self.save_on_exit();
@@ -114,6 +118,9 @@ impl Play {
             | UiAction::VaultPutCursor { .. }
             | UiAction::VaultPattern(_)
             | UiAction::VaultCraft { .. }
+            | UiAction::VaultChainCraft { .. }
+            | UiAction::VaultOrderDispatchPlan { .. }
+            | UiAction::VaultOrderDispatchConfirm { .. }
             | UiAction::PatternEdit(_)
             | UiAction::PatternWrite(_)
             | UiAction::PatternTake { .. }

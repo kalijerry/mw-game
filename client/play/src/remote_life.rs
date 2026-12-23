@@ -1,37 +1,14 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
 use crate::remote::parked;
 pub use crate::remote_deaths::RemoteActor;
+pub use crate::remote_drops::RemoteDrop;
 use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, Coord, CHUNK_SIZE};
-use std::collections::BTreeMap;
-/// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RemoteDrop {
-    /// 掉落编号。
-    pub id: u64,
-    /// 外层世界毫米坐标（决定归属区块）。
-    pub pos_mm: [Coord; 3],
-    /// 所属参考系内的局部毫米坐标（普通世界等于 `pos_mm`）。
-    pub local_pos_mm: [Coord; 3],
-    /// 所属维度标识（例如 `"base:overworld"`）。
-    pub dim: String,
-    /// 所属附着空间编号（`None` 为普通世界）。
-    pub space_id: Option<u32>,
-    /// 所属参考系标识（例如 `"base:world"` 或 `"space:7"`）。
-    pub frame: String,
-    /// 权威采样时刻（游戏毫秒）。
-    pub time_ms: u64,
-    /// 单调递增发布版本号。
-    pub version: u64,
-    /// 物品键。
-    pub item: String,
-    /// 数量。
-    pub count: u32,
-}
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 服务端发来的生物、掉落和窗口内容。
 #[derive(Default)]
@@ -42,7 +19,7 @@ pub(crate) struct RemoteLife {
     pub(crate) crew: crate::remote::crew::Units,
     /// 各远端生物最近见到的受伤序号，用于检测新伤害并与本地近战预测去重。
     hurt_seqs: BTreeMap<u64, u16>,
-    /// 近期击杀去重与离场位姿短暂缓存（仅收到 `MWE1/D` 后才播放动画）。
+    pub(crate) down_actors: BTreeSet<u64>,
     pub(crate) deaths: crate::remote_deaths::RemoteDeaths,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
     /// 扩展元数据表（空间、参考系、局部坐标与采样时刻），与 `drops` 同键同生命周期。
@@ -128,8 +105,9 @@ impl VoxelGame {
         let prev_motions: BTreeMap<u64, ActorMotion> =
             state.motions.drain(..).map(|m| (m.id, m)).collect();
         let prev_hurt = std::mem::take(&mut state.hurt_seqs);
+        let prev_down = std::mem::take(&mut state.down_actors);
         state.alpha = 0.;
-        let last = (&previous, &prev_hurt);
+        let last = (&previous, &prev_hurt, &prev_down);
         state.crew.begin();
         for mut a in parked::with_ridden(&mut self.vehicles, last, &self.dim.actors, actors) {
             parked::hold(&mut self.vehicles.parked, &mut a);
@@ -143,6 +121,9 @@ impl VoxelGame {
                 continue;
             };
             state.hurt_seqs.insert(a.id, a.hurt_seq);
+            if a.down {
+                state.down_actors.insert(a.id);
+            }
             let pose = ActorPose {
                 pos_mm: a.pos_mm,
                 vel_mm_s: a.vel_mm_s,
@@ -278,12 +259,13 @@ impl VoxelGame {
         state.forget_windows(pos);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);
-        let revoked = state.deaths.revoke_chunk(
-            pos,
+        let (r, m, h, d) = (
             &mut state.records,
             &mut state.motions,
             &mut state.hurt_seqs,
+            &mut state.down_actors,
         );
+        let revoked = state.deaths.revoke_chunk(pos, r, m, h, d);
         state.crew.forget(pos);
         self.forget_remote_chunk(pos);
         for id in revoked {

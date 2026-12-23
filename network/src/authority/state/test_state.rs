@@ -16,6 +16,7 @@ impl AuthorityState {
             chat: Default::default(),
             bells: Default::default(),
             campfires: Default::default(),
+            armor_ench: Default::default(),
             casting: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
@@ -115,6 +116,7 @@ impl AuthorityState {
             explicit_items: true,
             started: Default::default(),
             saving: Default::default(),
+            unreadable: Default::default(),
             publications,
         }
     }

@@ -25,9 +25,10 @@ pub struct AgentHost {
 }
 
 impl AgentHost {
-    /// 离开游玩局时复位思考暂停并取消在途任务。
+    /// 离开游玩局时复位思考暂停与游玩时钟，并取消在途任务。
     pub fn leave_play(&mut self, reason: &str) {
         actuate::set_think_paused(false);
+        agent::reset_play_clock();
         self.actuate.cancel(reason);
         self.runner.cancel(reason);
     }
@@ -41,6 +42,7 @@ impl AgentHost {
     ) {
         self.loading.reset();
         actuate::set_think_paused(false);
+        agent::reset_play_clock();
         dispatch::pump_non_play(screen, window, events, &mut self.runner);
     }
 

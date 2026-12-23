@@ -3,9 +3,10 @@
 use anyhow::Result;
 use mw_mod_containers::Containers;
 use mw_network::Mode;
-use mw_save::{DirStore, StateStore};
+use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_session::OpId;
 use mw_voyage::station::Station;
+use mw_voyage::structures::{port_layout, CARGO_CONSOLE};
 use mw_world::Registry;
 use std::sync::Arc;
 
@@ -54,5 +55,42 @@ async fn freight_lands_in_the_home_chest_and_the_port_recounts_drills() -> Resul
     assert!(right_click(&r.c, 3, PORT).await, "右键货运控制台");
     let (.., far) = stored(&r)?;
     assert_eq!((far.port, far.freight.drills), (Some(PORT), 2));
+    Ok(())
+}
+
+/// 外域里没有钻机：控制台旁缺结构时不开张，结构齐了没有钻机也不开张。
+#[tokio::test]
+async fn a_port_needs_its_structure_and_a_drill() -> Result<()> {
+    const LONE: [mw_coord::Coord; 3] = [14, 1, 1];
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir, false)?;
+    let mut blocks = Registry::new();
+    mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
+    mw_voyage::blocks::register_blocks(&mut blocks).map_err(anyhow::Error::msg)?;
+    let mut floor = floored(&blocks);
+    for (o, name) in port_layout() {
+        put(&mut floor, &blocks, add(PORT, mw_coord::coord3(o)), name);
+    }
+    put(&mut floor, &blocks, PORT, CARGO_CONSOLE);
+    put(&mut floor, &blocks, LONE, CARGO_CONSOLE);
+    for at in [[0, 1, 0], [2, 1, 0]] {
+        put(&mut floor, &blocks, at, "base:stone");
+    }
+    let mut store = DirStore::open(&dir, &blocks)?;
+    let far = mw_worldgen::dimension::DimensionId::parse(mw_voyage::FAR_DIMENSION)
+        .map_err(anyhow::Error::msg)?;
+    store.in_dimension(&far.file_slug(), |s| s.put(HOME, &floor));
+    store.flush()?;
+    drop(store);
+
+    let r = serve(home).await?;
+    join(&r.c).await?;
+    r.c.submit_server_command(Mode::Tcp, OpId(1), "/give coke 100")
+        .await?;
+    assert!(right_click(&r.c, 2, AT).await, "起航去外域");
+    join(&r.c).await?;
+    assert!(!right_click(&r.c, 3, LONE).await, "还没搭");
+    assert!(!right_click(&r.c, 4, PORT).await, "没有钻机");
     Ok(())
 }

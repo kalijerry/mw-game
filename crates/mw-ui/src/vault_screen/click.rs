@@ -3,6 +3,14 @@
 use super::*;
 
 impl VaultScreen {
+    fn over_craftable(&self) -> bool {
+        let (x, y) = self.pointer;
+        (0..COLS * self.lines)
+            .find(|&i| self.cell_rect(i).contains(x, y))
+            .and_then(|i| self.row_at(i))
+            .is_some_and(|r| r.craftable)
+    }
+
     /// 点击搜索框获焦并消费事件，点击其余区域则失焦并交由后续逻辑处理。
     pub(super) fn update_search_focus(&mut self, button: Button) -> bool {
         let hit =
@@ -84,6 +92,9 @@ impl VaultScreen {
         if self.side_rect(JOBS_BUTTON).contains(x, y) {
             self.push_sound(UiSound::Click);
             return vec![UiAction::OrderJobs];
+        }
+        if let Some(a) = self.dispatch_button_click() {
+            return a;
         }
         if let Some(i) = (0..3).find(|&i| self.side_rect(i).contains(x, y)) {
             match i {

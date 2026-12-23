@@ -212,14 +212,6 @@ impl VoxelGame {
         }
     }
 
-    /// 存入液体（毫升），返回实际存入量。
-    pub fn vault_put_fluid(&mut self, term: BlockPos, key: Key, ml: u64) -> u64 {
-        match self.vault_put(term, Medium::Fluid, key, ml) {
-            Some(Ok(put)) => put,
-            _ => 0,
-        }
-    }
-
     /// 液体编号对应的登记键。
     pub fn vault_fluid_key(&self, key: Key) -> Option<String> {
         let factory = self.dim.simulation.state().factory.as_ref()?;

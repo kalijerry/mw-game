@@ -59,7 +59,7 @@ python3 -B -m unittest discover -s tools
 
 按[接入清单](docs/standards/checklist.md)核对 `底座 ← 接线模块 → 规则库`。规则库不得直接或间接依赖底座或接线模块。接线模块不能经其他包引用同层模块或宿主，只能直接引用底座、本线规则库及允许的外部库。底座只允许直接引用 `mw-coord`、`mw-save`、`mw-migrate`、可选 `mw-telemetry` 与允许的外部库。**编排层**（目前只有 `mw-actions`）是例外：它位于接线模块之上，可依赖 `mw-runtime`、`mw-mod-*` 域包与依赖表允许的规则库，但不得引用宿主、客户端或图形；接线模块与规则库不得反向引用编排层，各 `mw-mod-*` 之间仍禁止互引。锁文件遇到同名包时按版本、来源区分，避免把另一版本的依赖算进来。
 
-规则库正式代码禁用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`。静态检查识别单文件内的常见路径和显式导入别名，跳过集成测试目录及明确标注 `#[test]` 或 `#[cfg(test)]` 的项。`mw-bench`、`mw-telemetry` 和 `mw-trace` 可读取墙钟做测量。评审还需核对宏展开、跨文件重导出、作用域线程和线程池，确保规则只使用游戏时间及宿主分配的线程预算。
+规则库正式代码禁用 `std::thread::spawn`、`Instant::now`、`SystemTime::now`。静态检查识别单文件内的常见路径和显式导入别名，跳过集成测试目录及明确标注 `#[test]` 或 `#[cfg(test)]` 的项。`mw-bench`、`mw-telemetry`、`mw-trace` 和 `mw-optrace` 可读取墙钟做测量。评审还需核对宏展开、跨文件重导出、作用域线程和线程池，确保规则只使用游戏时间及宿主分配的线程预算。
 
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
@@ -151,6 +151,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | `mw-coord` |
 | `mw-telemetry` | `mw-coord`、`mw-trace` |
+| `mw-optrace` | 无 |
 | `mw-trace` | 无 |
 | `mw-trace-model` | `mw-trace` |
 | `mw-crashdump` | 无（外部库 `minidump-writer`，Linux 另用 `libc`） |

@@ -49,7 +49,7 @@ jobs:
         run: |
           d=mw-lab-windows-x64
           mkdir -p "$d/assets/packs"
-          cp -r assets/packs/default assets/packs/modern "$d/assets/packs/"
+          cp -r assets/packs/default assets/packs/modern assets/packs/relief "$d/assets/packs/"
           cp -r assets/fonts "$d/assets/"
           cp client/target/release/mw-game.exe tools/lab/README-实验版.txt "$d/"
           printf 'build %s commit %s\n' "$MW_BUILD" "$GITHUB_SHA" > "$d/BUILD.txt"

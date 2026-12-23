@@ -42,6 +42,7 @@ fn is_deferred_cmd(cmd: &str) -> bool {
             | "agent.look_delta"
             | "agent.hold"
             | "agent.drag"
+            | "agent.command"
     )
 }
 

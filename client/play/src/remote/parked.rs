@@ -6,7 +6,7 @@ use crate::vehicles::Vehicles;
 use crate::VoxelGame;
 use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::ActorRenderInstance;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 服务端说的和本机差到这么近就算跟上了，毫米。
 const NEAR_MM: f64 = 300.0;
@@ -17,7 +17,11 @@ const PATIENCE: f32 = 15.0;
 /// 好一会儿。人还坐在上面，这段时间照旧留着它；一直不回来才是真的没了。
 pub(crate) fn with_ridden(
     vehicles: &mut Vehicles,
-    (previous, hurt): (&BTreeMap<u64, ActorRecord>, &BTreeMap<u64, u16>),
+    (previous, hurt, down): (
+        &BTreeMap<u64, ActorRecord>,
+        &BTreeMap<u64, u16>,
+        &BTreeSet<u64>,
+    ),
     actors: &ActorsState,
     told: impl IntoIterator<Item = RemoteActor>,
 ) -> Vec<RemoteActor> {
@@ -38,6 +42,7 @@ pub(crate) fn with_ridden(
             vel_mm_s: old.pose.vel_mm_s,
             yaw_mdeg: old.pose.yaw_mdeg,
             hurt_seq: hurt.get(&old.id).copied().unwrap_or(0),
+            down: down.contains(&old.id),
         }));
     }
     all
@@ -118,6 +123,7 @@ mod tests {
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
             hurt_seq: 0,
+            down: false,
         }
     }
 

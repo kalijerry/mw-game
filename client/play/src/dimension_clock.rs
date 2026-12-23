@@ -10,7 +10,6 @@ use crate::game::VoxelGame;
 use crate::production::Frame;
 use crate::step_times::StepTimes;
 use mw_runtime::Stage;
-use mw_worldgen::dimension::DimensionId;
 use std::time::Duration;
 
 /// 单片追赶的最长游戏时长，毫秒。
@@ -105,14 +104,6 @@ impl VoxelGame {
         if self.dims.has_parked() {
             self.catch_up_parked(Some(CATCH_UP_SLICES_PER_FRAME));
         }
-    }
-
-    /// 某个停放维度落后全局时钟多少毫秒；活动维度或未知维度为 0。
-    pub fn dimension_lag_ms(&self, id: &DimensionId) -> u64 {
-        let now = self.dim.simulation.now_ms();
-        self.dims
-            .parked_now_ms(id)
-            .map_or(0, |t| now.saturating_sub(t))
     }
 }
 

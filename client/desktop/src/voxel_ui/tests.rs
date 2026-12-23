@@ -18,13 +18,15 @@ mod sorter;
 mod tank;
 use super::*;
 #[cfg(feature = "factory")]
-use mw_play::{MachineWindow, QuickCmd, QuickReply, WindowState};
+use mw_net_glue::Stepper;
+#[cfg(feature = "factory")]
+use mw_play::{LockWindow, MachineWindow, PipeWindow, QuickCmd, QuickReply, WindowState};
 use mw_stream::StreamConfig;
 #[cfg(feature = "factory")]
 use mw_ui::TagChoice;
 use mw_world::Coord;
 
-/// 旧单机局：只剩子模块里依赖本地工厂模拟的用例在用。
+/// 旧单机局：只剩 `basket`、`enchant` 和 `covers` 里读数件那一项在用。
 #[cfg(feature = "factory")]
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
@@ -39,6 +41,43 @@ fn game() -> VoxelGame {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     g
+}
+
+/// 进程内服务开一个新世界：只给要看服务端落地结果的用例用。
+#[cfg(feature = "factory")]
+fn bench(dir: &std::path::Path) -> Stepper {
+    mw_network::authority::create_world(dir, 2026).unwrap();
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    Stepper::open(dir, cfg).unwrap()
+}
+
+/// 服务端此刻回给 `at` 那格管件的内容，原样给界面装。
+#[cfg(feature = "factory")]
+fn pipe_data(b: &mut Stepper, at: BlockPos) -> Vec<u8> {
+    b.machine(at).unwrap().expect("那里应是管件")
+}
+
+/// 管件内容里的设置文本行。
+#[cfg(feature = "factory")]
+fn pipe_lines(data: &[u8]) -> Vec<String> {
+    let (_, inner) = LockWindow::window(data).unwrap();
+    PipeWindow::decode(inner).unwrap().lines
+}
+
+/// 把界面攒下的设置命令发给服务端，逐条确认执行了。
+#[cfg(feature = "factory")]
+fn send(b: &mut Stepper, vui: &mut VoxelUi) {
+    for c in vui.take_machine_cmds() {
+        let key = b.net.factory(c.pos, c.kind, &c.item, c.count);
+        let key = key.expect("命令没有发出");
+        b.settle().unwrap();
+        assert_eq!(b.net.outcomes.remove(&key), Some(Ok(())), "{}", c.item);
+    }
 }
 
 fn escape_free() -> egui::RawInput {

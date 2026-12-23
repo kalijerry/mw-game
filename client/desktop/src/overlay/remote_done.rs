@@ -9,7 +9,11 @@ impl Overlay {
     /// 回执是指令结果时处理掉并返回真；别的回执文字返回假，由调用方照原样显示。
     pub(crate) fn apply_done(&mut self, message: &str, game: &mut VoxelGame) -> bool {
         let Some(done) = Done::read(message) else {
-            return false;
+            let Some(text) = super::remote_words::server_words(message) else {
+                return false;
+            };
+            self.say(Kind::System, text);
+            return true;
         };
         let text = match done {
             Done::Applied(cheat) => self.applied(cheat, game),
@@ -45,6 +49,13 @@ impl Overlay {
         };
         self.say(Kind::System, text);
         true
+    }
+
+    /// 作弊权限收回：指令给的飞行和速度复原。
+    pub(crate) fn revoke_motion(&mut self, game: &mut VoxelGame) {
+        self.remote_fly = false;
+        game.allow_flight(false);
+        game.set_speed_scale(1.0);
     }
 
     fn applied(&mut self, cheat: Cheat, game: &mut VoxelGame) -> String {
@@ -96,9 +107,7 @@ impl Overlay {
             Cheat::Cheats(on) => {
                 let on = on.unwrap_or(false);
                 if !on {
-                    self.remote_fly = false;
-                    game.allow_flight(false);
-                    game.set_speed_scale(1.0);
+                    self.revoke_motion(game);
                 }
                 tr(if on {
                     "desk.exec.cheats_on"

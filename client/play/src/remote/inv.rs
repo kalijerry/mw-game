@@ -1,5 +1,4 @@
 //! 联机背包与拾取：服务端背包的解码，以及把本机的选格和靠近掉落物转成待发命令。
-//!
 //! 本机背包只是服务端背包的预测副本：界面操作先在本机生效并同时发给服务端，之后以
 //! 服务端快照为准。这里不碰网络，由宿主取走 [`RemoteCmd`] 再发出。
 
@@ -57,6 +56,8 @@ pub enum RemoteCmd {
     },
     /// BOM 自底向上一键连锁合成。
     ChainCraft(mw_items::craft_plan::ChainCraftSpec),
+    /// 创造模式成批放方块。
+    PasteBlocks(Vec<([Coord; 3], String)>),
     /// 丢出手持格（0）或光标（1）上的若干件。
     Throw {
         /// 来源：0 手持格，1 光标。
@@ -212,6 +213,8 @@ pub enum RemoteCmd {
 pub(crate) struct Sync {
     /// 服务端发来的历练与铭刻候选数值。
     pub(super) ench: super::enchant::RemoteEnchant,
+    /// 磁引铭刻给的拾取半径，米。
+    pub(super) magnet: f32,
     /// 服务端已知的手持格；`None` 表示还没对过。
     pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,
@@ -284,7 +287,9 @@ impl VoxelGame {
         let mut out = Vec::new();
         for (id, (_, _, drop)) in &life.drops {
             let at = glam::DVec3::from_array(drop.pos);
-            if at.distance(center) <= f64::from(NEAR_M) && !asked.contains_key(id) {
+            if at.distance(center) <= f64::from(NEAR_M.max(edits.sync.magnet))
+                && !asked.contains_key(id)
+            {
                 asked.insert(*id, ASK_AGAIN_MS);
                 out.push(RemoteCmd::Pickup { drop_id: *id });
             }

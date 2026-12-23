@@ -50,10 +50,16 @@ mod map_aerial;
 mod map_docks;
 mod map_draw;
 mod map_full;
+mod map_info;
+mod map_layers;
+mod map_limits;
 mod map_mobs;
 mod map_sidebar;
 mod map_source;
 mod map_store;
+mod map_view;
+mod map_waypoints;
+mod minimap;
 mod net_draw;
 mod net_players;
 mod peek;
@@ -61,7 +67,9 @@ mod persist;
 mod pin;
 mod points_io;
 mod remote_done;
+mod remote_words;
 pub(crate) use hud::facing;
+pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod say;
 mod stage;
@@ -143,6 +151,8 @@ pub struct Overlay {
     map_feed: map_source::MapFeed,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
+    /// 服务器关掉了哪些地图功能。
+    pub limits: map_limits::MapLimits,
     map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
@@ -253,10 +263,6 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
-mod tests_edit;
-#[cfg(test)]
-mod tests_g3;
-#[cfg(test)]
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
@@ -264,6 +270,8 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_singleplayer;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]

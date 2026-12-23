@@ -108,10 +108,8 @@ impl Sender {
                     sent += 1;
                     let (client, mode, n) = (self.client.clone(), self.mode, sent);
                     let stamps = self.stamps.clone();
-                    let allow_point = flying.is_empty();
                     flying.spawn(async move {
-                        let reply =
-                            send_trail(&client, mode, lease.id, &trail, &stamps, allow_point).await;
+                        let reply = send_trail(&client, mode, lease.id, &trail, &stamps).await;
                         (n, lease, reply)
                     });
                 }
@@ -254,7 +252,6 @@ impl Worker {
                 self.presence.lease,
                 &trail,
                 &self.presence.stamps,
-                true,
             )
             .await
             {

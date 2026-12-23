@@ -9,6 +9,8 @@
 mod bulk;
 mod cabinets;
 mod cards;
+mod craft_codec;
+pub mod craft_op;
 mod disks;
 mod external;
 mod fluid_bucket;
@@ -40,6 +42,10 @@ pub use cabinets::{slot_items, CABINET_BLOCK};
 pub use cards::{
     assembled, card_of, card_stack, read_card, written_card, Cell, ItemNames, PatternDraft,
     PatternError, CARD_ENTRY,
+};
+pub use craft_op::{
+    apply_player_craft_plan, max_vault_craft_batches, plan_vault_craft, VaultCraftConfig,
+    VaultCraftError, VaultCraftPlan, MAX_CHAIN_STEPS, MAX_CRAFT_BATCHES, MAX_TOTAL_RUNS,
 };
 pub use disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use external::{box_put, box_stock, box_take};

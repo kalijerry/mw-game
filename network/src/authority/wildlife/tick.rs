@@ -83,6 +83,9 @@ impl Wildlife {
         if query.body == b"H" {
             return self.encode_hurt_seqs(player, grants);
         }
+        if query.body == b"K" {
+            return self.encode_down_actors(player, grants);
+        }
         if query.body == b"D" {
             return Ok(self.deaths.encode_visible(|pos| {
                 self.loaded.contains(&pos) && grants.subscription(player, pos).is_some()

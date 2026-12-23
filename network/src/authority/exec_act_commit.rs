@@ -203,3 +203,18 @@ pub(super) fn pin_chunk(expect: &mut Vec<Pin>, pos: [Coord; 3], rev: u64) {
         });
     }
 }
+
+/// 挖掘提交之后结算铭刻的身体代价：贪婪多耗饱食，过热烫伤一点。
+pub(super) fn after_dig(st: &mut AuthorityState, player: PlayerId, dug: &DigTuning) -> Result<()> {
+    if dug.exhaustion() > 0 {
+        let activity = mw_mod_diet::Activity {
+            blocks_broken: dug.exhaustion(),
+            ..Default::default()
+        };
+        st.diets.record_activity(player.0, activity);
+    }
+    if dug.burns() {
+        st.hurt(player, 1, mw_mod_vitals::DamageSource::Fire)?;
+    }
+    Ok(())
+}

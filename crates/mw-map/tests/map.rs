@@ -219,3 +219,24 @@ fn a_water_color_from_the_host_tints_water_and_leaves_land_alone() {
     }
     assert!(after[9] < after[5]);
 }
+
+#[test]
+fn water_looks_the_same_over_any_bed() {
+    let column = |color| Column {
+        height: 60,
+        color,
+        water: 3,
+    };
+    let mut cache = MapCache::default();
+    cache.insert(0, 0, column([220, 200, 150]));
+    cache.insert(1, 0, column([120, 130, 160]));
+    let pixels = |cache: &MapCache| {
+        let image = render(cache, &Viewport::new((1.0, 0.5), 1.0, (2, 1)));
+        (image.rgba[0..4].to_vec(), image.rgba[4..8].to_vec())
+    };
+    let (sand, clay) = pixels(&cache);
+    assert_eq!(sand, clay);
+    cache.set_water_color([40, 90, 180]);
+    let (sand, clay) = pixels(&cache);
+    assert_eq!(sand, clay);
+}
