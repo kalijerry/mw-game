@@ -3,6 +3,13 @@
 //! 仅依赖 `mw-runtime`、`mw-drops` 与 `mw-items`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
 //! 管理掉落物生成与撒落、重力沉降与同种堆叠合并、拾取、`DropCollected` 事件发布、只读快照与二进制持久化。
 //!
+//! ## 公开项清单
+//! - 清单与标识：[`MANIFEST`]、[`DROPS_ID`]
+//! - 模块入口：[`DropsModule`]、[`HostDrops`]、[`SpaceResolver`]、[`SimGate`]
+//! - 状态域与动作接口：[`DropsSystem`]、[`DropsDomain`]、[`DropsRead`]、[`DropStack`]、[`DropsStage`]、[`Spawned`]、[`Intent`]、[`Plan`]、[`commit`]
+//! - 只读快照与事件：[`DropsSnapshot`]、[`DropView`]、[`DropCollected`]
+//! - 复用规则库类型与常量：[`CellBox`]、[`DropEnv`]、[`DropLocation`]、[`Field`]、[`FrameSample`]、[`ItemDrop`]、[`MaterialDef`]、[`MaterialId`]、[`DEFAULT_DIM`]、[`DEFAULT_FRAME`]、[`RADIUS`]、[`outside_vehicle_bounds`]、[`release_to_outer_vel`]
+//!
 //! v2 接口（动作契约 B4）：
 //! - [`DropsDomain`] 实现 `mw_runtime::action::Domain`，意图见 [`Intent`]：`Spawn`、`Scatter`、`Take { id, max }`。
 //!   拾取按掉落编号，不再按坐标半径吞食；距离与背包容量由编排层核对。
@@ -39,10 +46,8 @@ pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
 pub use motion::SimGate;
 pub use mw_drops::{
-    corotating_tangent_vel, enter_from_outer_vel, outside_vehicle_bounds, release_to_outer_vel,
-    CellBox, DropEnv, DropLocation, Field, FrameSample, ItemDrop, MaterialDef, MaterialId,
-    MaterialPairOverride, DEFAULT_DIM, DEFAULT_DROP_MATERIAL, DEFAULT_FRAME,
-    DEFAULT_SURFACE_MATERIAL, RADIUS, VEHICLE_LEAVE_ABOVE,
+    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
+    FrameSample, ItemDrop, MaterialDef, MaterialId, DEFAULT_DIM, DEFAULT_FRAME, RADIUS,
 };
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
 pub use space::{HostDrops, SpaceResolver};
@@ -77,35 +82,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     namespaces: &["drops"],
     domains: &[DROPS_ID],
 };
-
-/// 仅在旧档首次由独立宿主接管时使用，保留原有堆号、下一编号、年龄和拾取冷却。
-pub struct ImportedDrops(pub Vec<u8>);
-impl Module for ImportedDrops {
-    fn id(&self) -> &'static str {
-        DROPS_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let mut drops = DropsSystem::empty();
-        drops.load_legacy(&self.0).map_err(BuildError::Invalid)?;
-        install(b, drops)
-    }
-}
-/// 需要在世界刻之间定时采样的宿主用的掉落域。物理统一为有理 120 Hz，支持接管旧档。
-pub struct FixedDrops(pub Option<Vec<u8>>);
-
-impl Module for FixedDrops {
-    fn id(&self) -> &'static str {
-        DROPS_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let mut drops = DropsSystem::empty();
-        drops.fixed = true;
-        if let Some(bytes) = &self.0 {
-            drops.load_legacy(bytes).map_err(BuildError::Invalid)?;
-        }
-        install(b, drops)
-    }
-}
 
 pub(crate) fn install(b: &mut Builder, drops: DropsSystem) -> Result<(), BuildError> {
     b.registry().kind("entity");

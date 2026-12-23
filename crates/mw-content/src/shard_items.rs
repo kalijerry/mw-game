@@ -250,6 +250,12 @@ fn append(all: &mut Vec<Value>, more: Vec<Value>) -> usize {
     n
 }
 
+/// 有药效的药剂能喝：不顶饱，饱着也能喝。
+pub(crate) fn potion_food(key: &str) -> Option<Value> {
+    mw_diet::potion_index(key)?;
+    Some(json!({"satiety": 0, "always_edible": true}))
+}
+
 /// 菜肴可以直接吃：饱足与营养分组取自饮食规则库的菜单。
 fn dish_food(key: &str) -> Option<Value> {
     let (dish, _) = mw_diet::menu::menu().get(&format!("base:{key}"))?;

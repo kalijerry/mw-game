@@ -1,8 +1,8 @@
 //! 一边的游戏加背包。脚本只通过这里动手和观察，两种宿主的差别都收在里面。
 
-use crate::hosted::Hosted;
 use glam::{Vec2, Vec3};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
+use mw_net_glue::Headless;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
@@ -28,7 +28,7 @@ pub struct Side {
     pub(crate) game: VoxelGame,
     pub(crate) items: Arc<ItemRegistry>,
     pub(crate) inv: PlayerInv,
-    pub(crate) net: Option<Hosted>,
+    pub(crate) net: Option<Headless>,
     eye: Vec3,
     /// 打开着的箱子或熔炉。
     pub(crate) boxed: Option<BlockPos>,
@@ -52,12 +52,13 @@ impl Side {
 
     pub fn hosted(dir: PathBuf) -> Self {
         let origin = origin(&dir);
-        let (net, game) = Hosted::open(&dir);
+        // 场地靠作弊命令搭。
+        let (net, game) = Headless::open(&dir, cfg(), true).unwrap();
         Self::ready(game, Some(net), origin)
     }
 
     /// 等人落稳，再在脚边搭一块 5×5 的石头台面，上面三层清空。
-    fn ready(game: VoxelGame, net: Option<Hosted>, origin: [Coord; 3]) -> Self {
+    fn ready(game: VoxelGame, net: Option<Headless>, origin: [Coord; 3]) -> Self {
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -120,6 +121,7 @@ impl Side {
         self.opened = out.opened.or(self.opened);
         if let Some(net) = &mut self.net {
             net.send(&mut self.game, DT);
+            net.tick().unwrap();
         }
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -152,7 +154,7 @@ impl Side {
         }
         match &self.net {
             Some(net) => {
-                net.command(format!("/setblock {} {} {} {block}", pos.x, pos.y, pos.z));
+                net.server_command(format!("/setblock {} {} {} {block}", pos.x, pos.y, pos.z));
                 self.until(block, |s| s.game.block(pos) == Some(id));
             }
             None => assert!(self.game.set_block(pos, id).is_some(), "放不下 {block}"),
@@ -164,7 +166,7 @@ impl Side {
         let item = self.items.id(key).expect(key);
         match &self.net {
             Some(net) => {
-                net.command(format!("/give {key} {count}"));
+                net.server_command(format!("/give {key} {count}"));
                 self.until(key, |s| s.count(key) >= count);
             }
             None => {
@@ -251,8 +253,9 @@ impl Side {
             s.net.as_ref().is_some_and(|n| n.machine.is_some())
         });
         let net = self.net.as_mut().unwrap();
-        if net.machine.take() == Some(None) {
-            net.use_block(pos);
+        if net.machine.take().is_some_and(|(_, data)| data.is_none()) {
+            // 那里不是机器：改发一次“使用方块”，和桌面端一样。
+            net.factory(pos, 5, "use", 1);
         }
     }
 

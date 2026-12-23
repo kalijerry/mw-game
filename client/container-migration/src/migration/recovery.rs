@@ -3,8 +3,14 @@ use super::*;
 use mw_migrate::{migrate, recover, MemFs};
 use mw_save::generation::{FaultIo, GenStore, Tear};
 
+const CHESTS_VERSION: u8 = 4;
+const FURNACES_VERSION: u8 = 2;
+
 fn pair(v: u8) -> [Vec<u8>; 2] {
-    [vec![v, 0, 0, 0, 0], vec![v.min(2), 0, 0, 0, 0]]
+    [
+        vec![v, 0, 0, 0, 0],
+        vec![v.min(FURNACES_VERSION), 0, 0, 0, 0],
+    ]
 }
 
 fn framed(b: &[u8]) -> Vec<u8> {
@@ -35,7 +41,7 @@ fn old_layout_recovers_the_pair_after_every_write() {
         let mut b = pair(1)[i].clone();
         base.files.insert(format!("state.{name}.mws"), framed(&b));
         if name == "chests" {
-            let after = chest::v1_to_v2(&b).unwrap();
+            let after = chests_v1_to_v2(&b).unwrap();
             steps.push(Step {
                 name,
                 before: b,
@@ -44,7 +50,11 @@ fn old_layout_recovers_the_pair_after_every_write() {
             b = after;
         }
         // 逐版本推进：箱子域从 2 经 3 到现行版本，熔炉域一步到位。
-        let top = if name == "chests" { chest::VERSION } else { 2 };
+        let top = if name == "chests" {
+            CHESTS_VERSION
+        } else {
+            FURNACES_VERSION
+        };
         for v in b[0]..top {
             let after = pair(v + 1)[i].clone();
             steps.push(Step {
@@ -54,7 +64,7 @@ fn old_layout_recovers_the_pair_after_every_write() {
             });
         }
     }
-    let (reg, targets, opts) = plan(steps).unwrap();
+    let (reg, targets, opts) = plan(steps, CHESTS_VERSION, FURNACES_VERSION, 1).unwrap();
     let run = |f: &mut MemFs| migrate(f, &reg, &targets, &opts);
     let mut done = base.clone();
     assert_eq!(run(&mut done).outcome, Outcome::Migrated);
@@ -66,7 +76,7 @@ fn old_layout_recovers_the_pair_after_every_write() {
         recover(&mut fs).unwrap();
         let got = NAMES.map(|n| fs.files[&format!("state.{n}.mws")].clone());
         assert!(
-            got == pair(1).map(|b| framed(&b)) || got == pair(chest::VERSION).map(|b| framed(&b)),
+            got == pair(1).map(|b| framed(&b)) || got == pair(CHESTS_VERSION).map(|b| framed(&b)),
             "写入 {at}"
         );
         assert!(!recover(&mut fs).unwrap());

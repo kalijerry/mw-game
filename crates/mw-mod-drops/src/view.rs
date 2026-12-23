@@ -44,7 +44,8 @@ impl DropsSystem {
         })
     }
     /// 仅当掉落物属于指定空间/参考系时返回只读视图，隔离相同局部坐标的不同空间。
-    pub fn get_in(&self, loc: &DropLocation, id: u64) -> Option<DropStack> {
+    #[allow(dead_code)]
+    pub(crate) fn get_in(&self, loc: &DropLocation, id: u64) -> Option<DropStack> {
         let d = self.drops.get(id)?;
         if !self.drops.is_in(id, loc) {
             return None;

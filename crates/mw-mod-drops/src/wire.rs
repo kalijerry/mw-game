@@ -43,30 +43,30 @@ pub(crate) fn key(out: &mut Vec<u8>, key: &ResKey) -> Result<(), String> {
 pub(crate) struct Reader<'a>(pub &'a [u8]);
 
 impl<'a> Reader<'a> {
-    pub fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
+    pub(crate) fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         let (bytes, rest) = self.0.split_at_checked(n).ok_or("存档被截断")?;
         self.0 = rest;
         Ok(bytes)
     }
-    pub fn u8(&mut self) -> Result<u8, String> {
+    pub(crate) fn u8(&mut self) -> Result<u8, String> {
         Ok(self.take(1)?[0])
     }
-    pub fn u32(&mut self) -> Result<u32, String> {
+    pub(crate) fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
-    pub fn u64(&mut self) -> Result<u64, String> {
+    pub(crate) fn u64(&mut self) -> Result<u64, String> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
     }
-    pub fn f32(&mut self) -> Result<f32, String> {
+    pub(crate) fn f32(&mut self) -> Result<f32, String> {
         let v = f32::from_le_bytes(self.take(4)?.try_into().unwrap());
         v.is_finite()
             .then_some(v)
             .ok_or_else(|| "浮点数不是有限值".into())
     }
-    pub fn vec3(&mut self) -> Result<[f32; 3], String> {
+    pub(crate) fn vec3(&mut self) -> Result<[f32; 3], String> {
         Ok([self.f32()?, self.f32()?, self.f32()?])
     }
-    pub fn place(&mut self) -> Result<[f64; 3], String> {
+    pub(crate) fn place(&mut self) -> Result<[f64; 3], String> {
         let mut out = [0.0; 3];
         for v in &mut out {
             *v = f64::from_le_bytes(self.take(8)?.try_into().unwrap());
@@ -76,11 +76,11 @@ impl<'a> Reader<'a> {
         }
         Ok(out)
     }
-    pub fn text(&mut self) -> Result<&'a str, String> {
+    pub(crate) fn text(&mut self) -> Result<&'a str, String> {
         let n = u16::from_le_bytes(self.take(2)?.try_into().unwrap());
         std::str::from_utf8(self.take(n.into())?).map_err(|_| "文本不是有效 UTF-8".into())
     }
-    pub fn key(&mut self) -> Result<ResKey, String> {
+    pub(crate) fn key(&mut self) -> Result<ResKey, String> {
         let item = self.text()?;
         if item.is_empty() {
             return Err("物品键为空".into());
@@ -100,7 +100,7 @@ impl<'a> Reader<'a> {
         }
         Ok(ResKey::new(item, data))
     }
-    pub fn finish(self) -> Result<(), String> {
+    pub(crate) fn finish(self) -> Result<(), String> {
         if self.0.is_empty() {
             Ok(())
         } else {

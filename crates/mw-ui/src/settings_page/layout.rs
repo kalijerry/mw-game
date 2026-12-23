@@ -2,7 +2,7 @@
 
 use crate::draw::Rect;
 use crate::scale::SETTINGS_WIDTH;
-use crate::settings::{Field, FIELDS};
+use crate::settings::{Field, MapMark, FIELDS};
 use crate::theme::PAD;
 
 /// 页签：名称和这一页的控件。
@@ -77,6 +77,10 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Language),
             Cell::Field(Field::UiStyle),
             Cell::Field(Field::UiBrightness),
+            Cell::Field(Field::MapMark(MapMark::Hostile)),
+            Cell::Field(Field::MapMark(MapMark::Animal)),
+            Cell::Field(Field::MapMark(MapMark::Villager)),
+            Cell::Field(Field::MapMark(MapMark::Player)),
         ],
     ),
     (

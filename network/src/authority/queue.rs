@@ -16,11 +16,14 @@ struct Inner {
     terrain: VecDeque<SimRequest>,
     /// 上一条出队的是地形，下一条先让给玩家请求。
     terrain_went: bool,
+    /// 取上一条消息时，还有玩家请求没轮到。
+    behind: bool,
     closed: bool,
 }
 
 impl Inner {
     fn pop(&mut self) -> Option<SimRequest> {
+        self.behind = !self.requests.is_empty();
         if let Some(r) = self.control.pop_front() {
             return Some(r);
         }
@@ -102,6 +105,11 @@ impl Queue {
         }
     }
 
+    /// 取上一条消息时，是不是还有已到的玩家请求没处理，包括取走的这一条。
+    pub(super) fn behind(&self) -> bool {
+        self.lock().behind
+    }
+
     pub(super) fn close(&self) {
         self.lock().closed = true;
         self.ready.notify_all();
@@ -146,10 +154,13 @@ mod tests {
         assert_eq!(q.request(roster_query()).unwrap_err(), RequestError::Busy);
         assert!(q.control(SimRequest::Placements(std::sync::mpsc::channel().0)));
         assert!(matches!(q.next(), Some(SimRequest::Placements(_))));
+        assert!(q.behind(), "还有两条请求在等");
         assert!(matches!(q.next(), Some(SimRequest::RosterQuery { .. })));
         q.close();
         assert!(matches!(q.next(), Some(SimRequest::RosterQuery { .. })));
+        assert!(q.behind(), "取走的这一条也算");
         assert!(q.next().is_none());
+        assert!(!q.behind());
         assert_eq!(
             q.request(roster_query()).unwrap_err(),
             RequestError::Rejected

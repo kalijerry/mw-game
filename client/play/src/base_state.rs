@@ -66,16 +66,19 @@ impl BaseState {
         let mut disposals = Default::default();
         let mut locks = Default::default();
         if let Some(saving) = saving.as_deref_mut() {
-            crate::container_migration::load(
-                saving,
-                registry,
-                &mut chests,
-                &mut locks,
-                &mut furnaces,
-            )?;
+            let mut target = PlayContainers {
+                chests: &mut chests,
+                locks: &mut locks,
+                furnaces: &mut furnaces,
+            };
+            let stamp = crate::saving_meta::migrate_stamp();
+            let notices = saving.with_store(|store| {
+                mw_container_migration::load(store, &saving.dir, registry, &mut target, stamp)
+            })?;
+            saving.pending.extend(notices.into_iter().map(Into::into));
             use mw_mod_containers::disposal::{Disposals, DISPOSAL_STATE};
             if let Some(data) = saving.with_store(|store| {
-                crate::container_migration::read(store, &saving.dir, DISPOSAL_STATE)
+                mw_container_migration::read(store, &saving.dir, DISPOSAL_STATE)
             })? {
                 disposals = Disposals::decode(&data, &items)?;
             }
@@ -103,5 +106,46 @@ impl BaseState {
             furnaces: self.furnaces.len(),
             loose_items: self.loose.all().iter().map(|d| u64::from(d.count)).sum(),
         }
+    }
+}
+
+struct PlayContainers<'a> {
+    chests: &'a mut Chests,
+    locks: &'a mut mw_mod_containers::Locks,
+    furnaces: &'a mut Furnaces,
+}
+
+impl mw_container_migration::ContainerTarget for PlayContainers<'_> {
+    fn chests_version(&self) -> u8 {
+        crate::chests_save::VERSION
+    }
+    fn furnaces_version(&self) -> u8 {
+        crate::furnaces_save::VERSION
+    }
+    fn locks_state_key(&self) -> &str {
+        mw_mod_containers::LOCKS_STATE
+    }
+    fn decode_locks(&mut self, bytes: &[u8]) -> Result<(), String> {
+        *self.locks = mw_mod_containers::Locks::decode(bytes)?;
+        Ok(())
+    }
+    fn decode_chests(
+        &mut self,
+        bytes: &[u8],
+        legacy: &mut mw_container_migration::Legacy<'_>,
+    ) -> Result<(), String> {
+        crate::chests_save::decode(bytes, self.chests, legacy)
+    }
+    fn encode_chests(&self) -> Result<Vec<u8>, String> {
+        crate::chests_save::encode(self.chests)
+    }
+    fn decode_furnaces(&mut self, bytes: &[u8]) -> Result<(), String> {
+        crate::furnaces_save::decode(bytes, self.furnaces, &self.chests.items)
+    }
+    fn encode_furnaces(&self) -> Result<Vec<u8>, String> {
+        crate::furnaces_save::encode(self.furnaces, &self.chests.items)
+    }
+    fn validate_positions(&self) -> Result<(), String> {
+        crate::chests_save::validate_positions(self.chests, self.furnaces)
     }
 }

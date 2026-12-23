@@ -14,6 +14,7 @@ mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;
+mod stuck;
 mod transport;
 mod way;
 
@@ -37,6 +38,8 @@ use tokio::sync::oneshot;
 
 pub(crate) const PRESENCE_REQUEST: &[u8; 4] = b"MWV1";
 const LEASE_MS: u64 = 3500;
+/// 服务端一直忙不过来时，最多替没轮到的玩家多留多久。
+const BACKLOG_MS: u64 = 30_000;
 /// 仅完成 `fetch_spawn` 预热、尚未建立位姿租约的着陆窗口最长保留时间，超时自动回收。
 pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
 
@@ -77,6 +80,8 @@ pub(super) struct Players(
     pub(super) Arc<stats::RejectCounters>,
     /// `/fly` 与 `/speed` 放宽的移动上限，重新入场时清掉。
     pub(in crate::authority) BTreeMap<PlayerId, mw_cheats::Motion>,
+    /// 最近一次把已到的玩家请求全处理完是什么时候；不经队列驱动时为空。
+    Option<u64>,
 );
 
 struct Entry {
@@ -151,9 +156,21 @@ impl AuthorityState {
             .collect()
     }
 
-    fn live(&self, id: PlayerId, entry: &Entry) -> bool {
+    /// 已到的玩家请求都处理完了：到此刻还没上报的人，是真的没有上报。
+    pub(in crate::authority) fn heard_everyone(&mut self) {
+        self.presence.4 = Some(self.started.elapsed().as_millis() as u64);
+    }
+
+    /// 判断谁不在了用的时刻。请求排着队时停在上次处理完的时候：
+    /// 上报可能早就到了，只是还没轮到，不能算他掉线。
+    fn heard_ms(&self) -> u64 {
         let now = self.started.elapsed().as_millis() as u64;
-        now.saturating_sub(entry.last_ms) < LEASE_MS
+        let floor = now.saturating_sub(BACKLOG_MS);
+        self.presence.4.map_or(now, |at| at.max(floor))
+    }
+
+    fn live(&self, id: PlayerId, entry: &Entry) -> bool {
+        self.heard_ms().saturating_sub(entry.last_ms) < LEASE_MS
             && self.grants.still_visible(
                 &entry.digest,
                 id,
@@ -209,6 +226,8 @@ impl AuthorityState {
 mod tests;
 #[cfg(test)]
 mod tests_aboard;
+#[cfg(test)]
+mod tests_backlog;
 #[cfg(test)]
 mod tests_connected;
 #[cfg(test)]

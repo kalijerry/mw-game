@@ -111,6 +111,8 @@ pub struct BlockPalette {
     pub villages: crate::village_mats::VillageMats,
     /// Tier 2 六座立体地牢与经典遗迹变体专用方块表。
     pub dungeons: crate::dungeon_mats::DungeonMats,
+    /// Tier 0 四座奇观与跨维度遗构专用方块表。
+    pub wonders: crate::wonder_mats::WonderMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -179,6 +181,8 @@ impl BlockPalette {
         );
         let dungeons =
             crate::dungeon_mats::DungeonMats::from_lookup(base, cobble, planks, lantern, &lookup);
+        let wonders =
+            crate::wonder_mats::WonderMats::from_lookup(base, cobble, planks, lantern, &lookup);
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -204,6 +208,7 @@ impl BlockPalette {
             towers,
             villages,
             dungeons,
+            wonders,
             themes,
             ruin_brick,
             ruin_brick_cracked,

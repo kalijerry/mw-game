@@ -6,11 +6,20 @@ use super::{LoadingOutcome, LoadingRequest, LoadingScene};
 use crate::storage;
 use crate::voxel_app::shaders;
 use crate::voxel_app::shell::{App, Launch, Scene, Shell};
+use mw_graphics::voxel::pack::Tier;
 use mw_ui::loading_screen::LoadingPhase;
 use std::sync::mpsc::TryRecvError;
 use winit::event_loop::ActiveEventLoop;
 
 impl LoadingScene {
+    #[cfg(feature = "trials")]
+    pub(in crate::voxel_app) fn for_trial(&mut self, trial: &'static mw_trials::Trial) {
+        if trial.top_tier {
+            self.tier = Tier::Top;
+        }
+        self.trial = Some(trial);
+    }
+
     /// 窗口隐藏时也持续消费后台进度，恢复可见时直接显示最新阶段。
     pub(in crate::voxel_app) fn poll_background(&mut self) -> Option<LoadingOutcome> {
         if self.aborted {
