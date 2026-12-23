@@ -1,0 +1,29 @@
+{
+  "id": "survival_to_furnace",
+  "title": "生存到冶炼炉",
+  "goal": "在生存模式中采集基础木材与石料，制作基础工具与工作台，开采矿石并合成燃料与冶炼炉，完成一次完整的矿石熔炼流程。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 2048,
+  "budget": {
+    "max_input_tokens": 240000,
+    "max_output_tokens": 36000,
+    "max_steps": 240,
+    "max_elapsed_secs": 720
+  },
+  "checkpoints": [
+    "basic_materials_gathered",
+    "workbench_crafted_and_placed",
+    "stone_tool_crafted",
+    "ore_and_fuel_mined",
+    "furnace_crafted_and_placed",
+    "first_ingot_smelted"
+  ],
+  "success_criteria": [
+    "合成与放置流程均无配方缺失或进度阻塞",
+    "冶炼炉消耗燃料后能稳定产出熔炼成品",
+    "采集与熔炼过程中反馈音效与界面进度条正常更新"
+  ]
+}
