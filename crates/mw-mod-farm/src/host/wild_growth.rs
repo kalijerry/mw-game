@@ -55,9 +55,12 @@ pub(super) fn growth_edit_checked(
     if root != state.kind.block_name() {
         return WildGrowthStep::Missing;
     }
-    if state.kind == WildPlantKind::Berry {
-        // 不长个子，到时原地换回结果的样子。
-        return WildGrowthStep::Grow((pos, super::data::BERRY_BUSH));
+    // 采集类不长个子，到时原地换回能采的样子。
+    match state.kind {
+        WildPlantKind::Berry => return WildGrowthStep::Grow((pos, super::data::BERRY_BUSH)),
+        WildPlantKind::Fiber => return WildGrowthStep::Grow((pos, super::gather::FIBER_GRASS)),
+        WildPlantKind::Resin => return WildGrowthStep::Grow((pos, super::gather::RESIN_LOG)),
+        _ => {}
     }
     let dy_dir = if state.kind == WildPlantKind::Vine {
         -1

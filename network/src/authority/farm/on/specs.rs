@@ -2,8 +2,8 @@
 
 use crate::authority::block_table::BlockTable;
 use mw_mod_farm::host::{
-    sapling_blocks, BERRIES_PER_PICK, BERRY_BUSH, BERRY_BUSH_PICKED, CROP_STICK, CROP_STICK_BLOCK,
-    FARMLAND_BLOCK, FIELD_CROPS,
+    broken_yield, sapling_blocks, BERRY_BUSH, BERRY_BUSH_PICKED, CROP_STICK, CROP_STICK_BLOCK,
+    FARMLAND_BLOCK, FIBER_GRASS, FIBER_GRASS_CUT, FIELD_CROPS,
 };
 use mw_mod_terrain::BreakSpec;
 
@@ -34,16 +34,10 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
         spec(CROP_STICK_BLOCK, 0, &[(CROP_STICK, 1)]),
         true,
     );
-    // 挖起浆果丛即移栽：得一粒种子，结着果的另掉浆果。
-    let bush: [(&str, &[(&str, u32)]); 2] = [
-        (
-            BERRY_BUSH,
-            &[("berry", BERRIES_PER_PICK), ("seed_berry", 1)],
-        ),
-        (BERRY_BUSH_PICKED, &[("seed_berry", 1)]),
-    ];
-    for (name, drops) in bush {
-        table.override_block(name, spec(name, 0, drops), true);
+    // 打掉野生植物只掉结着的东西；要种子得用移栽铲。
+    for name in [BERRY_BUSH, BERRY_BUSH_PICKED, FIBER_GRASS, FIBER_GRASS_CUT] {
+        let drops: Vec<_> = broken_yield(name).into_iter().collect();
+        table.override_block(name, spec(name, 0, &drops), true);
     }
     for crop in &FIELD_CROPS {
         for (i, name) in crop.blocks.iter().enumerate() {

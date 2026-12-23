@@ -15,6 +15,8 @@ mod farm_plants;
 mod farm_save;
 #[cfg(feature = "farm")]
 mod farm_site;
+#[cfg(feature = "farm")]
+mod farm_wild;
 
 #[cfg(feature = "husbandry")]
 pub mod husbandry;

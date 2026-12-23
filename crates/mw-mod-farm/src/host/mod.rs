@@ -5,6 +5,7 @@
 mod book;
 mod crops;
 mod data;
+mod gather;
 mod kind;
 mod light;
 mod rules;
@@ -27,6 +28,10 @@ pub use crops::{
     crop_blocks, crop_of_block, crop_of_id, crop_of_seed, visual_stage, FieldCrop, FIELD_CROPS,
 };
 pub use data::*;
+pub use gather::{
+    broken_yield, dig_kind, dug_seed, gather_drops, gather_kind, gathered_block, FIBER_GRASS,
+    FIBER_GRASS_CUT, RESIN_LOG, SCRAPER, TRANSPLANT_SPADE,
+};
 pub use kind::{use_kind, UseKind};
 pub use light::{
     has_adjacent_water, has_growth_light, has_water_within, LIGHT_LOCAL_RADIUS, LIGHT_MIN_GROWTH,
