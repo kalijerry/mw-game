@@ -9,6 +9,7 @@ pub(super) const WORKS: HallPrint = HallPrint {
     terminal: [2, 1, 26],
     last: [141, 34, 61],
     shell,
+    rooms: None,
     fixtures: &[
         // 连铸：切割段在西头，接着浇注段、钢包炉和转炉，四件共用一套柜子。
         ([12, 1, 24], "works_slab_cutter:south"),

@@ -73,7 +73,7 @@ pub(super) fn rig(walls: &[[Coord; 3]], blocks: &[[Coord; 3]]) -> Result<Rig> {
     let turn = Quat::about([0.0, 0.0, 1.0], up[0].atan2(up[1]));
     let at = turn.apply(grid.bend(wide));
     let seat = Seat {
-        at: std::array::from_fn(|i| f64::from(join.pose.feet[i]) - at[i]),
+        at: std::array::from_fn(|i| join.pose.feet[i] - at[i]),
         turn,
     };
     let base = start.map(|v| v.floor() as Coord);
@@ -140,13 +140,13 @@ impl Rig {
             .decks
             .at(self.space, self.st.world.now_ms())
             .unwrap();
-        let here = deck.placed.point_in(self.feet().map(f64::from));
+        let here = deck.placed.point_in(self.feet());
         let mut by: [f32; 3] = std::array::from_fn(|i| here[i] as f32 - self.start[i]);
         by[0] += along;
         self.ride(by)
     }
 
-    pub(super) fn leave(&mut self, feet: [f32; 3]) -> Result<bool> {
+    pub(super) fn leave(&mut self, feet: [f64; 3]) -> Result<bool> {
         let kept = self.send(PlayerPose {
             feet,
             ..Default::default()
@@ -161,13 +161,13 @@ impl Rig {
         }
     }
 
-    pub(super) fn feet(&self) -> [f32; 3] {
-        self.st.player_position(ME).unwrap()
+    pub(super) fn feet(&self) -> [f64; 3] {
+        self.st.player_feet(ME).unwrap()
     }
 }
 
-fn far(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
+fn far(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
 }
 
 #[test]

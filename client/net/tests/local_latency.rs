@@ -153,7 +153,7 @@ fn enter(
     auth: &Arc<AuthorityService>,
     blocks: &Arc<Registry>,
     ticket: [u8; 32],
-) -> (NetSession, [f32; 3], u64) {
+) -> (NetSession, [f64; 3], u64) {
     let (source, wanted) = RemoteChunkSource::pair();
     let cfg = LocalConfig {
         service: auth.clone(),

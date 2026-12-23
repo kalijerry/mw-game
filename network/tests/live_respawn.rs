@@ -15,8 +15,8 @@ mod support;
 use support::death::{crash, Up};
 use support::life::{grants, make_save, start_with, BED};
 
-const BED_TOP: [f32; 3] = [1.5, 2.0, 2.5];
-const SPAWN: [f32; 3] = [0.5, 1.0, 0.5];
+const BED_TOP: [f64; 3] = [1.5, 2.0, 2.5];
+const SPAWN: [f64; 3] = [0.5, 1.0, 0.5];
 
 async fn up(dir: &Path, id: &Identity) -> Result<Up> {
     Ok(start_with(dir, id, grants(false)?, |_| ()).await?.0)
@@ -45,7 +45,7 @@ async fn kill(c: &LiveClient, op: u64) -> Result<String> {
         .message)
 }
 
-async fn feet(c: &LiveClient) -> Result<[f32; 3]> {
+async fn feet(c: &LiveClient) -> Result<[f64; 3]> {
     Ok(c.fetch_spawn(Mode::Tcp).await?.feet)
 }
 

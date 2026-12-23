@@ -4,12 +4,14 @@
 //! 服务端改了位置时，从它承认的那一点起，把之后走的位移交回主线程重走一遍，人不必退回去站住。
 use crate::PlayerPose;
 use mw_network::authority::{
-    FrameStamp, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath,
-    MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
+    wire_feet, FrameStamp, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, MAX_PATH_STEPS,
+    MAX_STEP_AGE_MS,
 };
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+mod motion;
 
 /// 走动时至少隔多久记一步。
 const STEP: Duration = Duration::from_millis(15);
@@ -85,7 +87,7 @@ impl Unconfirmed {
             .steps
             .last()
             .and_then(|s| s.motion)
-            .unwrap_or_else(|| infer_step_motion(&self.steps));
+            .unwrap_or_else(|| motion::infer(&self.steps));
         MoveMeta {
             stamp: FrameStamp::new(stamp.dim.as_str(), space, stamp.time_ms, stamp.version),
             motion,
@@ -136,6 +138,11 @@ impl Trail {
         now: Instant,
     ) -> bool {
         self.redo.clear();
+        // 记成帧里写得下的值，服务端的回复才能和它逐位相等。
+        let pose = PlayerPose {
+            feet: wire_feet(pose.feet),
+            ..pose
+        };
         if let Some(last) = self.steps.back() {
             let still = last.pose.feet == pose.feet && last.pose.aboard == pose.aboard;
             let gap = if still { TURN } else { STEP };
@@ -170,16 +177,16 @@ impl Trail {
         let bend = |i: usize| {
             let [a, b, c] = [i - 1, i, i + 1].map(|k| &self.steps[k]);
             if b.pose.lift.is_some() || a.pose.aboard.is_some() || c.pose.aboard.is_some() {
-                return f32::MAX;
+                return f64::MAX;
             }
             let whole = (c.at - a.at).as_secs_f32().max(f32::EPSILON);
-            let part = (b.at - a.at).as_secs_f32() / whole;
+            let part = f64::from((b.at - a.at).as_secs_f32() / whole);
             (0..3)
                 .map(|k| {
                     let straight = a.pose.feet[k] + (c.pose.feet[k] - a.pose.feet[k]) * part;
                     (b.pose.feet[k] - straight).abs()
                 })
-                .fold(0., f32::max)
+                .fold(0., f64::max)
         };
         let least = (1..self.steps.len() - 1).min_by(|&a, &b| bend(a).total_cmp(&bend(b)));
         if let Some(i) = least {
@@ -234,7 +241,7 @@ impl Trail {
         self.redo = old.iter().skip(1).map(|s| s.at).collect();
         let after = old.windows(2).map(|w| {
             let [a, b] = [w[0].pose.feet, w[1].pose.feet];
-            std::array::from_fn(|k| b[k] - a[k])
+            std::array::from_fn(|k| (b[k] - a[k]) as f32)
         });
         Some(Correction {
             pose,
@@ -243,12 +250,12 @@ impl Trail {
     }
 
     /// 主线程把 [`Correction::after`] 重走了一遍，`feet` 是每一步实际到达的位置。
-    pub(crate) fn retrace(&mut self, feet: &[[f32; 3]]) {
+    pub(crate) fn retrace(&mut self, feet: &[[f64; 3]]) {
         let Some(mut pose) = self.steps.back().map(|s| s.pose) else {
             return;
         };
         for (&feet, at) in feet.iter().zip(std::mem::take(&mut self.redo)) {
-            pose.feet = feet;
+            pose.feet = wire_feet(feet);
             self.push(pose, None, at);
         }
     }
@@ -263,32 +270,6 @@ impl Trail {
             unsettled,
             steps: self.steps.iter().skip(skip).copied().collect(),
         }
-    }
-}
-
-fn infer_step_motion(steps: &[Step]) -> MotionState {
-    if steps.len() < 2 {
-        return MotionState::default();
-    }
-    let (prev, last) = (&steps[steps.len() - 2], &steps[steps.len() - 1]);
-    let same_space = prev.pose.aboard.map(|a| a.space) == last.pose.aboard.map(|a| a.space);
-    let dt = last.at.saturating_duration_since(prev.at).as_secs_f32();
-    if !same_space || !dt.is_finite() || dt <= 1e-4 {
-        return MotionState::default();
-    }
-    let p0 = prev.pose.aboard.map_or(prev.pose.feet, |a| a.feet);
-    let p1 = last.pose.aboard.map_or(last.pose.feet, |a| a.feet);
-    let rel_vel: [f32; 3] =
-        std::array::from_fn(|i| ((p1[i] - p0[i]) / dt).clamp(-MAX_REL_SPEED, MAX_REL_SPEED));
-    let mode = if rel_vel.iter().any(|v| v.abs() > 0.05) {
-        MotionMode::Active
-    } else {
-        MotionMode::Passive
-    };
-    MotionState {
-        mode,
-        rel_vel,
-        constraint_active: false,
     }
 }
 

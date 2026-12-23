@@ -201,7 +201,7 @@ fn jump_step_and_walk_off_ledge_under_150ms_rtt_has_zero_corrections() {
         if game.remote_ready() {
             let player = game.player();
             session.set_pose(Some(PlayerPose {
-                feet: player.body.pos.as_vec3().to_array(),
+                feet: player.body.pos.to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: player.look.pitch,
                 crouching: player.body.crouching,

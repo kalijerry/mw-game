@@ -80,7 +80,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
     let mut mirror = WildlifeClient::default();
     let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
     let mut sequence = 0;
-    let mut walk = |feet: [f32; 3]| {
+    let mut walk = |feet: [f64; 3]| {
         sequence += 1;
         PlayerMove {
             lease: here.lease,
@@ -109,7 +109,7 @@ async fn a_boat_is_placed_ridden_and_taken_back() -> Result<()> {
             u.auth.tick()?;
         }
         let (_, at) = c.update_presence(Mode::Tcp, walk(feet)).await?;
-        assert_eq!(at.pose.feet, feet);
+        assert_eq!(at.pose.feet, mw_wire::wire_feet(feet));
     }
     let moved = boats(c, &mut mirror).await?;
     assert_eq!(moved[0].pos_mm, [500, 1750, 4000]);
