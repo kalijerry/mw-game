@@ -3,6 +3,7 @@
 use super::batch::{Committed, Receipt, SaveBatch};
 use super::dims::DimStage;
 use super::limits::SaveLimits;
+use super::pages::PageStage;
 use super::pending::Pending;
 use super::reader::RegionReader;
 use super::writer::SaveWriter;
@@ -30,18 +31,20 @@ pub const FAIL_WARN: u32 = 3;
 
 /// 主线程侧的存档协调者：暂存改动并交给写盘线程。
 pub struct Saver<Io: SaveIo + Send + 'static> {
-    writer: SaveWriter<Io>,
-    pending: Pending,
-    domains: BTreeMap<String, (u64, Arc<[u8]>)>,
+    pub(super) writer: SaveWriter<Io>,
+    pub(super) pending: Pending,
+    pub(super) domains: BTreeMap<String, (u64, Arc<[u8]>)>,
     removed: BTreeMap<String, u64>,
     pub(super) dims: DimStage,
-    meta: Option<(u64, Arc<[u8]>)>,
+    pub(super) pages: PageStage,
+    pub(super) meta: Option<(u64, Arc<[u8]>)>,
     seq: u64,
     next_batch: u64,
-    outstanding: usize,
-    failures: u32,
-    last_error: Option<String>,
-    limits: SaveLimits,
+    pub(super) outstanding: usize,
+    pub(super) in_flight_bytes: BTreeMap<u64, usize>,
+    pub(super) failures: u32,
+    pub(super) last_error: Option<String>,
+    pub(super) limits: SaveLimits,
     /// 最近一次成功提交的代号。
     pub last_generation: Option<u64>,
 }
@@ -67,10 +70,12 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             domains: BTreeMap::new(),
             removed: BTreeMap::new(),
             dims: DimStage::default(),
+            pages: PageStage::default(),
             meta: None,
             seq: 0,
             next_batch: 1,
             outstanding: 0,
+            in_flight_bytes: BTreeMap::new(),
             failures: 0,
             last_error: None,
             limits: SaveLimits::default(),
@@ -141,6 +146,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             || !self.removed.is_empty()
             || self.meta.is_some()
             || !self.dims.is_empty()
+            || !self.pages.is_empty()
     }
 
     fn build(&mut self, to_saved: &Arc<[BlockId]>, time_ms: u64) -> SaveBatch {
@@ -159,6 +165,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             to_saved: Arc::clone(to_saved),
             removed: self.removed.iter().map(|(n, s)| (n.clone(), *s)).collect(),
             dims: self.dims.build(),
+            pages: self.pages.build(),
         }
     }
 
@@ -169,9 +176,12 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             return Kick::Idle;
         }
         let batch = self.build(to_saved, time_ms);
+        let id = batch.id;
+        let bytes = batch.approx_bytes();
         match self.writer.try_submit(batch) {
             Ok(()) => {
                 self.outstanding += 1;
+                self.in_flight_bytes.insert(id, bytes);
                 Kick::Sent
             }
             Err(_) => Kick::Busy,
@@ -187,6 +197,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
 
     fn handle(&mut self, r: Receipt) {
         self.outstanding = self.outstanding.saturating_sub(1);
+        self.in_flight_bytes.remove(&r.batch);
         match r.result {
             Ok(c) => self.ack(c),
             Err(e) => {
@@ -202,6 +213,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         self.last_generation = Some(c.generation);
         self.pending.ack(&c.chunks);
         self.dims.ack(&c.dims);
+        self.pages.ack(&c.pages);
         for (n, s) in &c.domains {
             if self.domains.get(n).is_some_and(|(cur, _)| cur == s) {
                 self.domains.remove(n);
@@ -224,10 +236,13 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             return Ok(());
         }
         let batch = self.build(to_saved, time_ms);
+        let id = batch.id;
+        let bytes = batch.approx_bytes();
         if self.writer.submit_blocking(batch).is_err() {
             return Err(SaveError::Corrupt("写盘线程已退出".into()));
         }
         self.outstanding += 1;
+        self.in_flight_bytes.insert(id, bytes);
         self.drain();
         match (&self.last_error, self.has_work()) {
             (Some(e), _) => Err(SaveError::Corrupt(e.clone())),
@@ -246,39 +261,6 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
                 }
             }
         }
-    }
-
-    /// 待提交内容超过软上限：调用方应提前触发一次 [`Saver::kick`]。
-    pub fn needs_early_kick(&self) -> bool {
-        self.pending.len() >= self.limits.soft_chunks
-            || self.pending.bytes() >= self.limits.soft_bytes
-    }
-
-    /// 超过硬上限且后台通道仍满载：应暂停卸载脏区块（留在内存、降低流式加载速率）。
-    pub fn pause_evictions(&self) -> bool {
-        self.outstanding >= 2
-            && (self.pending.len() >= self.limits.hard_chunks
-                || self.pending.bytes() >= self.limits.hard_bytes)
-    }
-
-    /// 连续失败次数。
-    pub fn failures(&self) -> u32 {
-        self.failures
-    }
-
-    /// 连续失败达到 `FAIL_WARN`，界面应提示“磁盘写入失败”。
-    pub fn failing(&self) -> bool {
-        self.failures >= FAIL_WARN
-    }
-
-    /// 最近一次写盘失败的原因。
-    pub fn last_error(&self) -> Option<&str> {
-        self.last_error.as_deref()
-    }
-
-    /// 在途批次数。
-    pub fn outstanding(&self) -> usize {
-        self.outstanding
     }
 
     /// 等排队批次写完并取回存储。

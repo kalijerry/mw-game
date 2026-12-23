@@ -8,7 +8,7 @@ mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent, SessionState};
 use mw_network::netsim;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
+use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
 use std::{
     collections::BTreeSet,
     time::{Duration, Instant},
@@ -78,7 +78,9 @@ fn weak_line() {
                     offsets.sort_by_key(|[x, y, z]| x * x + y * y + z * z);
                     wanted = offsets
                         .into_iter()
-                        .map(|[x, y, z]| ChunkPos::new(c.x + x, c.y + y, c.z + z))
+                        .map(|[x, y, z]| {
+                            ChunkPos::new(c.x + coord(x), c.y + coord(y), c.z + coord(z))
+                        })
                         .collect();
                 }
                 SessionEvent::ChunkUpdated { pos, chunk, .. } => {
@@ -149,9 +151,9 @@ fn weak_line() {
                 wanted
                     .iter()
                     .filter(|p| {
-                        (p.x - c.x).abs() <= r
-                            && (p.z - c.z).abs() <= r
-                            && (p.y - c.y).abs() <= r.min(1)
+                        (p.x - c.x).abs() <= coord(r)
+                            && (p.z - c.z).abs() <= coord(r)
+                            && (p.y - c.y).abs() <= coord(r.min(1))
                     })
                     .all(|p| loaded.contains(p))
             };

@@ -49,8 +49,9 @@ fn use_block_maps_to_a_main_hand_use_and_keeps_the_old_bytes_without_a_look() {
             expect_chunk_rev: 0
         }
     );
-    // 标签 3 加十二字节坐标、面、手与八字节修订：不带环境时与加朝向之前同为 23 字节。
-    assert_eq!(plain.encode().unwrap().len(), 23);
+    // 标签、面、手与八字节修订共 11 字节，再加坐标：不带环境时与加朝向之前一样长。
+    let old = 11 + size_of::<[mw_world::Coord; 3]>();
+    assert_eq!(plain.encode().unwrap().len(), old);
     let looked = SessionCmd::UseBlock {
         pos: [1, 2, 3],
         face: 2,
@@ -58,5 +59,5 @@ fn use_block_maps_to_a_main_hand_use_and_keeps_the_old_bytes_without_a_look() {
     }
     .into_authority();
     let bytes = looked.encode().unwrap();
-    assert_eq!((bytes.len(), bytes[23]), (24, 0x21));
+    assert_eq!((bytes.len(), bytes[old]), (old + 1, 0x21));
 }

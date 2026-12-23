@@ -94,6 +94,8 @@ pub const CLASS_REACH: &str = "reach";
 pub const CLASS_NOURISH: &str = "nourish";
 /// 效果类：水下呼吸时长百分比倍率（如 300 表示 3 倍，200 表示 2 倍）。
 pub const CLASS_BREATH: &str = "breath";
+/// 效果类：熔岩与着火伤害减免（百分比）。
+pub const CLASS_FIRE: &str = "fire";
 /// 能戴进护符槽的魔法护符物品与效果。
 const MAGIC_CHARMS: [(&str, &str, u32); 4] = [
     ("base:charm_shield", CLASS_SHIELD, 1),
@@ -238,6 +240,11 @@ impl Loadout {
     /// 坠落伤害：按减免百分比扣除，减半时奇数向上取整。
     pub fn fall_damage(&self, dmg: u32) -> u32 {
         dmg - dmg * self.effective(CLASS_FALL).unwrap_or(0) / 100
+    }
+
+    /// 熔岩与着火伤害减免百分比。
+    pub fn fire_resist(&self) -> u32 {
+        self.effective(CLASS_FIRE).unwrap_or(0)
     }
 
     /// 是否戴着谐盾护符。
