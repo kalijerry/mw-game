@@ -69,7 +69,7 @@ fn gap(a: &mut Audit, terminal: BlockPos) -> Result<(), String> {
     a.settle();
     a.idle(30);
     let page = a.game.site_page_at(terminal).ok_or("终端没有页面")?;
-    a.vui.show_site(&mut a.game, terminal, &page, false);
+    a.vui.show_site(&a.game, terminal, &page, false);
     a.idle(2);
     a.shot("14-hall-gap-window")?;
     let button = a.vui.site_button("gap_look");
