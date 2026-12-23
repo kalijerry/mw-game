@@ -8,8 +8,11 @@ use mw_world::BlockPos;
 const INSERT: u8 = 0;
 const FUEL: u8 = 1;
 
+/// 机器里的原料和发电机读数。
+type Stock = (Vec<(String, u32)>, Option<(u64, u64)>);
+
 /// 机器里的东西：输入口的料和油箱里的燃料。
-fn stock(b: &mut Stepper, at: BlockPos) -> (Vec<(String, u32)>, Option<(u64, u64)>) {
+fn stock(b: &mut Stepper, at: BlockPos) -> Stock {
     let data = b.machine(at).unwrap().expect("那里是机器");
     let w = MachineWindow::decode(&data).unwrap();
     (w.inputs, w.generator.map(|g| g.fuel))
