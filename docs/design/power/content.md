@@ -251,7 +251,6 @@
 | `straw` | 秸秆 | — | 可燃废料，热值 80/份 | waste-to-power.md |
 | `tar_residue` | 焦油渣 | — | 可燃废料，热值 300/份 | waste-to-power.md |
 | `plastic_scrap` | 塑料边角 | — | 可燃废料，热值 600/份 | waste-to-power.md |
-| `sludge_cake` | 泥饼 | — | 净水厂压干的污泥，可燃废料，热值 200/份 | waste-to-power.md |
 | `waste_solvent` | 废溶剂 | — | 可燃废料，热值 200/100 毫升 | waste-to-power.md |
 | `ash` | 灰 | — | 焚烧产物，每 10 份固体废料 1 份，可用于肥料或建材 | waste-to-power.md |
 | `enriched_fuel_t1` | 一号富集液 | 4 | 每毫升 600 单位 | enriched-fuel-reactor.md |

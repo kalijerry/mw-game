@@ -186,4 +186,4 @@
 | base:settled_water | 上清水 | — | 沉淀过、还要曝气的水 | circuits |
 | base:treated_water | 处理水 | — | 曝气过、还要过滤的水 | circuits |
 | base:water_sludge | 污泥 | — | 沉淀和曝气留下的湿泥 | circuits |
-| base:sludge_cake | 泥饼 | — | 压干的污泥，焚烧炉的燃料 | circuits |
+| base:sludge_cake | 泥饼 | — | 压干的污泥，焚烧炉的燃料，热值 200/份 | circuits |
