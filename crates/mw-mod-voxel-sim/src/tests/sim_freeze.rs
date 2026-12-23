@@ -49,3 +49,67 @@ fn frozen_chunk_preserves_fluid_gravity_and_support_queues_and_resumes() {
         host.reg.fluid_block(host.water, 7).unwrap()
     );
 }
+
+/// 简单的伪随机数，只求每次一样。
+fn roll(seed: &mut u64, n: u64) -> u64 {
+    *seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+    (*seed >> 33) % n
+}
+
+/// 范围外的格子收在一边只是省时间：和每步都把全部格子放回去重新整理相比，
+/// 每步的结果和存档字节都一样。范围来回换，途中不断有新的改动，两种下落模式、
+/// 三个重力方向都走一遍。
+#[test]
+fn setting_far_cells_aside_never_changes_a_result() {
+    for (case, down) in [[0., -9.8, 0.], [0., 9.8, 0.], [9.8, 0., 0.]]
+        .into_iter()
+        .enumerate()
+    {
+        for mode in [crate::FallMode::Grid, crate::FallMode::Bodies] {
+            let mut seed = 77 + case as u64;
+            let mut host = Host::new();
+            let mut fast = PhysicsState::at(0);
+            fast.set_gravity(down);
+            fast.set_fall_mode(mode);
+            let mut plain = fast.clone();
+            let (mut moved, mut aside) = (0, 0);
+            for step in 1..=120_u64 {
+                let mut touched = Vec::new();
+                for _ in 0..12 {
+                    let [x, z] = [(); 2].map(|()| roll(&mut seed, 48) as i32 - 16);
+                    let at = [coord(x), coord(roll(&mut seed, 14) as i32), coord(z)];
+                    let block = [host.sand, host.sand, host.flower, STONE, air()]
+                        [roll(&mut seed, 5) as usize];
+                    host.put(at, block);
+                    touched.push(at);
+                }
+                fast.notify_changed_many(&host, &touched);
+                plain.notify_changed_many(&host, &touched);
+                let active: BTreeSet<Pos> = (0..roll(&mut seed, 4))
+                    .map(|_| [(); 2].map(|()| coord(roll(&mut seed, 3) as i32 - 1)))
+                    .map(|[x, z]| [x, 0, z])
+                    .collect();
+                if step % 9 == 0 {
+                    let gone = [[coord(1), 0, coord(-1)]];
+                    fast.forget_chunks(&gone);
+                    plain.forget_chunks(&gone);
+                }
+                plain.fall.gravity.wake(None);
+                plain.fall.support.wake(None);
+                let a = fast.advance_in(&host, step * 100, Some(&active));
+                let b = plain.advance_in(&host, step * 100, Some(&active));
+                assert_eq!((&a.sets, &a.broke, &a.loose), (&b.sets, &b.broke, &b.loose));
+                assert_eq!(a.wakes, b.wakes);
+                assert_eq!(
+                    crate::encode_v1(&fast),
+                    crate::encode_v1(&plain),
+                    "第 {step} 步"
+                );
+                moved += a.sets.len() + a.loose.len();
+                aside += fast.pending_gravity() + fast.pending_support();
+                host.apply(&a);
+            }
+            assert!(moved > 100 && aside > 1000, "场景太安静：{moved}、{aside}");
+        }
+    }
+}
