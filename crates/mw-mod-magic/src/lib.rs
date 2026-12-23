@@ -48,6 +48,8 @@ mod net_port;
 mod net_tank;
 mod net_view;
 mod out_tray;
+mod planter;
+mod planter_view;
 mod pot;
 mod research;
 mod research_codec;
@@ -94,6 +96,8 @@ pub use net_port::PortKind;
 pub use net_tank::TankKind;
 pub use net_view::{BenchView, CraftOrder, NetView, PortView, TankView};
 pub use out_tray::OutTray;
+pub use planter::{AreaPlanter, PLANTER_ID, PLANTER_SEEDS};
+pub use planter_view::PlanterView;
 pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{RiteAltar, ALTAR_ID};
@@ -108,7 +112,9 @@ pub use site_modules::{
 pub use site_modules::{ChargerModule, CHARGER_BLOCK};
 pub use site_modules::{DyeModule, EnrichModule, SewingModule};
 pub use site_modules::{DYE_BLOCK, ENRICH_BLOCK, SEWING_BLOCK};
-pub use site_modules_flower::{BeamModule, LatticeModule, BEAM_BLOCKS, LATTICE_BLOCK};
+pub use site_modules_flower::{
+    BeamModule, LatticeModule, PlanterModule, BEAM_BLOCKS, LATTICE_BLOCK, PLANTER_BLOCK,
+};
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};

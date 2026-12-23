@@ -7,7 +7,7 @@ use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::state::{split_qualified, AuthorityState};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use mw_factory_host::FactoryView;
 use mw_mod_factory::{FactoryStage, FACTORY_ID};
 use mw_runtime::action::Stage;
@@ -250,7 +250,14 @@ pub(in crate::authority) fn redo(
             .factory
             .as_mut()
             .ok_or_else(|| anyhow!("no factory line to redo {name}"))?;
-        host.commit(&stage)?;
+        // 和现场一样借着箱子提交，抽走的货才写得回去。
+        let server = &mut st.chests.containers;
+        let (done, touched) = host.lend_chests(server, |host| host.commit(&stage));
+        if touched {
+            st.chests.mark_external();
+        }
+        done?;
+        let host = st.factory.as_mut().context("no factory line")?;
         // 扣电由玩家差量恢复。窗口许可只属于当时那次在线会话，后续已获准的存取可独立重放。
         for entry in stage.ops() {
             if let Some(visit) = mw_mod_factory::frequency::Visit::logged(&entry.op) {

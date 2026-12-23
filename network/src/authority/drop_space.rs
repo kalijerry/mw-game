@@ -4,6 +4,7 @@ use super::act_views::{stack_of, DropsSnap};
 use super::block_table::BlockTable;
 use super::decks::{DeckCell, Decks};
 use super::state::AuthorityState;
+use crate::coords::to_mm;
 use anyhow::{anyhow, bail, Result};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
 use mw_motion::Time;
@@ -13,7 +14,7 @@ use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
 use mw_space_store::{Snapshot, SpaceKey};
 use mw_space_walk::{ring_shape_of, Ring};
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, Coord};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -24,23 +25,23 @@ struct SpaceCellField {
 }
 
 impl SpaceCellField {
-    fn at(&self, [x, y, z]: [i32; 3]) -> BlockId {
+    fn at(&self, [x, y, z]: [Coord; 3]) -> BlockId {
         self.cells.get(BlockPos::new(x, y, z))
     }
 }
 
 impl Field for SpaceCellField {
-    fn solid(&self, cell: [i32; 3]) -> bool {
+    fn solid(&self, cell: [Coord; 3]) -> bool {
         self.table.is_solid(self.at(cell))
     }
 
-    fn wet(&self, cell: [i32; 3]) -> bool {
+    fn wet(&self, cell: [Coord; 3]) -> bool {
         let id = self.at(cell);
         let water = |name: &str| name == "base:water" || name.ends_with(":water");
         self.table.name(id).is_some_and(water) || self.table.submerged_in(id).is_some()
     }
 
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }
@@ -137,7 +138,7 @@ pub(super) fn outer_pos_mm(
     loc: &DropLocation,
     local_pos: [f32; 3],
     now_ms: u64,
-) -> Option<[i32; 3]> {
+) -> Option<[Coord; 3]> {
     let outer = match loc.space {
         Some(space_id) if loc.dim == dim => {
             let deck = decks.at(space_id, now_ms)?;
@@ -146,18 +147,12 @@ pub(super) fn outer_pos_mm(
         Some(_) => return None,
         None => local_pos.map(f64::from),
     };
-    let mm = outer.map(|p| (p * 1000.0).floor());
-    mm.iter()
-        .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX))
-        .then(|| mm.map(|n| n as i32))
+    to_mm(outer)
 }
 
 /// 计算局部浮点坐标到毫米整数坐标。
-pub(super) fn local_pos_mm(pos: [f32; 3]) -> Option<[i32; 3]> {
-    let mm = pos.map(|p| (f64::from(p) * 1000.0).floor());
-    mm.iter()
-        .all(|&n| n >= f64::from(i32::MIN) && n <= f64::from(i32::MAX))
-        .then(|| mm.map(|n| n as i32))
+pub(super) fn local_pos_mm(pos: [f32; 3]) -> Option<[Coord; 3]> {
+    to_mm(pos.map(f64::from))
 }
 
 /// 检查空间内 `from` 到 `to` 直线是否被实心方块遮挡（步进采样）。
@@ -178,9 +173,9 @@ pub(super) fn space_occluded(
     for i in 1..steps {
         let t = i as f32 / steps as f32;
         let p = BlockPos::new(
-            (from[0] + d[0] * t).floor() as i32,
-            (from[1] + d[1] * t).floor() as i32,
-            (from[2] + d[2] * t).floor() as i32,
+            (from[0] + d[0] * t).floor() as Coord,
+            (from[1] + d[1] * t).floor() as Coord,
+            (from[2] + d[2] * t).floor() as Coord,
         );
         match deck.cell(p) {
             DeckCell::Frame => return true,
@@ -198,7 +193,7 @@ pub(super) fn plan_pickup(
     drop_id: u64,
     expect_drop_rev: u64,
     expect: &mut Vec<Pin>,
-) -> Result<(DropsSnap, [i32; 3], [f32; 3])> {
+) -> Result<(DropsSnap, [Coord; 3], [f32; 3])> {
     if expect_drop_rev != 0 {
         expect.push(Pin {
             scope: Scope::whole(DROPS_ID),

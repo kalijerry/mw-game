@@ -3,7 +3,7 @@
 use mw_physics::UniformGravity;
 use mw_ring::{Cell, RingShape};
 use mw_space_store::Space;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
 
 /// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
 const AHEAD: f64 = 130.0;
@@ -100,7 +100,8 @@ impl Plot<'_> {
     fn put(&mut self, [u, h, s]: [i32; 3], name: &str) {
         let c = self.shape.normalize(Cell { u, h, s });
         if let Some(id) = self.registry.lookup(name) {
-            self.out.push((BlockPos::new(c.u, c.h, c.s), id));
+            self.out
+                .push((BlockPos::new(coord(c.u), coord(c.h), coord(c.s)), id));
         }
     }
 

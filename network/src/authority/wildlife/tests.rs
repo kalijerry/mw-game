@@ -104,7 +104,7 @@ fn first_packet_and_request_bounds() {
     let (mut host, g, mut client) = fixture(0);
     let req = client.query(&[A]).unwrap();
     let encoded = part_encode_request(&KEY, req.have_table, &req.items);
-    let mut expected = b"MWA2".to_vec();
+    let mut expected = b"MWA3".to_vec();
     expected.extend(KEY);
     expected.extend([0, 0, 0, 0, 1, 0]);
     expected.extend([0; 48]);

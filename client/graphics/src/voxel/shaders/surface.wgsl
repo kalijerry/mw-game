@@ -168,11 +168,14 @@ fn ambient_light(side: f32, sky: f32, block: f32, ao: f32) -> vec3<f32> {
     return (sky_light + lamp_colour(block) + vec3(0.006, 0.007, 0.010)) * ao;
 }
 
+// 查影子时往太阳那边让出多深，每纹素宽（格）对应多少阴影图深度。
+const SHADOW_SLACK = 0.0128;
+
 // 阴影图坐标。沿法线推开一个纹素，避免自己挡自己。
 fn shadow_place(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let texel = 2. * g.shadow.z * g.shadow.y;
     let l = g.light_vp * vec4(p + n * texel, 1.);
-    return vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * 0.0128);
+    return vec3(l.x * 0.5 + 0.5, 0.5 - l.y * 0.5, l.z - texel * SHADOW_SLACK);
 }
 
 // 会动的部件：形状共用，姿态按实例给，见 voxel/parts.rs。

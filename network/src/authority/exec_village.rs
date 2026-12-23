@@ -17,7 +17,6 @@ use mw_runtime::Domain;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_village::{era_of, OfferBook, Side, INVITE_ITEM, OFFERS_JSON};
 use mw_world::environment::DEFAULT_DAY_MS;
-use mw_world::{ChunkPos, CHUNK_SIZE};
 
 const INVITE: u8 = 0;
 const TRADE: u8 = 1;
@@ -69,13 +68,12 @@ fn apply(
             .pos_mm
     };
     let dist = (0..3)
-        .map(|k| (at[k] as f32 / 1000.0 - feet[k]).powi(2))
+        .map(|k| ((at[k] as f64 / 1000.0) as f32 - feet[k]).powi(2))
         .sum::<f32>()
         .sqrt();
     ensure!(dist <= block_reach() + REACH_SLACK, "out of reach");
-    let [x, y, z] = at.map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
     let receipt = CommandReceipt {
-        chunk: ChunkPos::new(x, y, z),
+        chunk: crate::coords::chunk_of_mm(at),
         revision: 0,
         placements: st
             .world
@@ -93,7 +91,7 @@ fn apply(
     let (mut change, mut spawned) = (None, None);
     match op {
         INVITE => {
-            let spot = at.map(|v| v as f32 / 1000.0);
+            let spot = at.map(|v| (v as f64 / 1000.0) as f32);
             ensure!(
                 super::presence::clear(st, ticket, spot, spot),
                 "spot is occupied"

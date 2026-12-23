@@ -7,6 +7,7 @@ use mw_transport::{
     CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_KIND, CART_SEAT_UP, MOUNT_HALF_WIDTH_MM,
     MOUNT_HEIGHT_MM, MOUNT_KIND, MOUNT_SEAT_UP,
 };
+use mw_world::Coord;
 
 pub(super) const BOAT_SPEC: ActorSpec = ActorSpec {
     half_width_mm: BOAT_HALF_WIDTH_MM,
@@ -73,7 +74,7 @@ impl Wildlife {
     pub(in crate::authority) fn spawn_vehicle(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         yaw_mdeg: i32,
     ) -> Option<u64> {
         let op = ActorOp::SpawnWith {
@@ -160,7 +161,8 @@ impl Wildlife {
             _ => BOAT_SEAT_UP,
         };
         let to = [feet[0], feet[1] - seat, feet[2]];
-        let [dx, dy, dz]: [f32; 3] = std::array::from_fn(|i| to[i] - old.pos_mm[i] as f32 / 1000.0);
+        let [dx, dy, dz]: [f32; 3] =
+            std::array::from_fn(|i| to[i] - (old.pos_mm[i] as f64 / 1000.0) as f32);
         let hop = dx.hypot(dz);
         let spot = footing(seat);
         let (held, most) = match kind.as_str() {
@@ -184,7 +186,7 @@ impl Wildlife {
             ride.seated = true;
         }
         let pose = ActorPose {
-            pos_mm: to.map(|v| (v * 1000.0).round() as i32),
+            pos_mm: to.map(|v| (f64::from(v) * 1000.0).round() as Coord),
             vel_mm_s: [0; 3],
             yaw_mdeg: heading_from_motion(old.yaw_mdeg, dx, dz),
         };

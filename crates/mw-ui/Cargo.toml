@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-coord.workspace = true
 mw-core = { workspace = true, features = ["client-i18n"] }
 mw-filter.workspace = true
 mw-items.workspace = true

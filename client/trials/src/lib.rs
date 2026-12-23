@@ -17,6 +17,7 @@ mod lattice;
 mod life;
 mod list;
 mod monitor;
+mod planter;
 mod rites;
 mod scenes;
 mod stage;

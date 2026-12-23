@@ -186,7 +186,10 @@ pub(super) fn advance_in(
         .filter(|(id, _)| !combat.passive.contains(id))
         .map(|&(id, f)| Target {
             key: id.0,
-            pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],
+            pos_mm: [
+                (f64::from(f[0]) * 1_000.0) as i64,
+                (f64::from(f[2]) * 1_000.0) as i64,
+            ],
             eye_y_mm: ((f[1] + EYE_HEIGHT) * 1_000.0) as i64,
         })
         .collect();

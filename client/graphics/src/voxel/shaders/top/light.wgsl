@@ -43,8 +43,14 @@ const LAMP_IN_GLOOM = 6.;
 const SHADE_BLUE = vec3(1.55, 1.72, 2.25);
 // 阴天逆光的草叶，直射光另乘它。
 const REED_RIM = vec3(0.19, 0.40, 0.42);
+// 太阳贴近地平线时光平着穿过草丛，绿边再亮几倍。
+const REED_LOW = 2.2;
+// 晨霭把远处草丛的明暗抹平，晒着的草尖先亮出这么多。
+const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
+// 金色的傍晚，直接晒着的墙是沉沉的橙红，不和天边抢亮。
+const DUSK_BEAM = vec3(0.30, 0.225, 0.20);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
 const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 // 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
@@ -59,11 +65,12 @@ const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
 // 太阳低又全阴时光是一片灰黄，透光的草叶看着也发灰；不透光的草坪反过来补一点绿。太阳高的雨天仍是鲜绿。
-fn dulled(c: vec3<f32>, thin: f32) -> vec3<f32> {
+fn dulled(c: vec3<f32>, thin: f32, up: f32) -> vec3<f32> {
     let low = day.cloud.w * (1. - smoothstep(0.36, 0.58, g.sun.y)) * greenness(c);
     // 草坪没有透光的亮尖，全靠底色显绿，不补就被灰黄的光染成泥。
-    if thin <= 0. { return c * mix(vec3(1.), LAWN_LIFT, low); }
-    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), 0.6 * low);
+    // 只补顶面：草方块的侧面常挨着灯，补了就比上面的草艳一截。侧面不透光，压到草叶的三分之一，再多就成了泥。
+    if thin <= 0. && up > 0.5 { return c * mix(vec3(1.), LAWN_LIFT, low); }
+    return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.05, 0.99, 0.85), select(0.2, 0.6, thin > 0.) * low);
 }
 
 // 月光下眼睛几乎分不出颜色：透过草叶的月光不再是白天的鲜绿，也不比旁边的地面亮。返回要乘上的倍数。
@@ -141,7 +148,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     skin.rough = mix(skin.rough, 1., turf);
     // 远处湿台阶的顶面窄得不到一个像素，照旧映出太阳就成了雾里一条条亮线。
     if mat.w > 0. { skin.rough = max(skin.rough, FAR_WET_ROUGH * smoothstep(60., 160., length(to)) * (1. - skin.metal)); }
-    skin.albedo = dulled(skin.albedo, skin.thin);
+    skin.albedo = dulled(skin.albedo, skin.thin, face.y);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ahead = ahead_of(textureLoad(depth_map, p, 0));
@@ -173,7 +180,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        let beam = sun * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
+        let beam = sun * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn) * mix(vec3(1.), DUSK_BEAM, golden());
         // 湿的侧面从水里往上看，斜斜映着太阳，白成一条，把灯窗的颜色都盖住了；倒影里除了金属都只留散开的光。
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
@@ -190,7 +197,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 红花、白花、紫花照旧透亮。
         let grassy = smoothstep(0.85, 1., skin.albedo.g / max(max(skin.albedo.r, skin.albedo.b * 1.4), 1e-3));
         let hazy = day.cloud.w * under_clouds() * grassy * smoothstep(0., 0.2, lit.w);
-        c += direct * mix(vec3(1.), REED_RIM, hazy) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
+        c += direct * mix(vec3(1.), REED_RIM * mix(1., REED_LOW, under_clouds() * under_clouds()), hazy) * (1. + DAWN_TIPS * dawn * smoothstep(0., 0.2, lit.w)) * mix(vec3(1.), moonlit(direct), (1. - day.haze.w) * greenness(skin.albedo) * smoothstep(0., 0.2, lit.w));
         // 贴图上深一点的格子是叶子之间的缝，水少一点。只差一点：每格是同一张贴图，差多了反光带上全是重复的花纹。
         let tips = 0.86 + 0.24 * smoothstep(0.03, 0.13, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。

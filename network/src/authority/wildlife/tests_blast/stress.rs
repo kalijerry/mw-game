@@ -1,6 +1,7 @@
 //! 服务端爆炸测速。
 
 use super::*;
+use mw_world::Coord;
 
 /// 几万个炸药一起炸时服务端每刻的耗时。手动运行：
 /// `cargo test --release -p mw-network --lib blast_stress -- --ignored --nocapture`。
@@ -21,7 +22,7 @@ fn blast_stress() {
     stress("散开铺满", &field, false);
 }
 
-fn stress(title: &str, sites: &[[i32; 3]], signal: bool) {
+fn stress(title: &str, sites: &[[Coord; 3]], signal: bool) {
     let put: Vec<_> = sites.iter().map(|&p| (p, CHARGE)).collect();
     let dir = tempfile::tempdir().unwrap();
     let mut st = host(8, &put);

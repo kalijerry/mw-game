@@ -1,9 +1,11 @@
 //! Dirty-tile tracking with a rate limit, so edits cannot flood the recompute.
 use crate::fog::CHUNK;
 use crate::tile::{MAX_LEVEL, TILE};
+use mw_coord::{coord, delta, Coord};
 use std::collections::BTreeSet;
 
-/// Identifies a tile.
+/// Identifies a tile. A tile index is at most 1/64 of a block coordinate, so
+/// it fits an `i32` everywhere in the world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TileKey {
     /// Zoom-out level.
@@ -37,8 +39,9 @@ impl DirtyQueue {
     }
 
     /// Marks the level-0 tile holding block column `(x, z)` and all its parents.
-    pub fn mark_block(&mut self, x: i32, z: i32) {
-        let (mut tx, mut tz) = (x.div_euclid(TILE as i32), z.div_euclid(TILE as i32));
+    pub fn mark_block(&mut self, x: Coord, z: Coord) {
+        let index = |v: Coord| delta(v.div_euclid(TILE as Coord), 0);
+        let (mut tx, mut tz) = (index(x), index(z));
         for level in 0..=MAX_LEVEL {
             self.dirty.insert((level, tx, tz));
             (tx, tz) = (tx.div_euclid(2), tz.div_euclid(2));
@@ -46,8 +49,8 @@ impl DirtyQueue {
     }
 
     /// Marks the tiles under a chunk (chunk coordinates, [`CHUNK`] blocks wide).
-    pub fn mark_chunk(&mut self, cx: i32, cz: i32) {
-        self.mark_block(cx * CHUNK, cz * CHUNK);
+    pub fn mark_chunk(&mut self, cx: Coord, cz: Coord) {
+        self.mark_block(cx * coord(CHUNK), cz * coord(CHUNK));
     }
 
     /// Tiles waiting.

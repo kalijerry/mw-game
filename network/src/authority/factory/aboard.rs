@@ -68,7 +68,7 @@ impl FactoryHost {
     /// 新接上的箱子再补上内容。返回 `work` 的结果和是否改过服务端箱子。
     ///
     /// 服务端已经没有的箱子先清空，免得工厂这边再掉一遍。
-    pub(super) fn lend_chests<T>(
+    pub(in crate::authority) fn lend_chests<T>(
         &mut self,
         server: &mut Server,
         work: impl FnOnce(&mut Self) -> T,

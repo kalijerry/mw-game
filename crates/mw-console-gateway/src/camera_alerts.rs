@@ -4,6 +4,7 @@
 use crate::camera::{AlertKind, CameraAlert};
 use crate::camera_board::CameraSample;
 use mw_camera::{Publisher, Scene, Volume};
+use mw_coord::Coord;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
@@ -23,7 +24,7 @@ pub(crate) struct Alerts {
 
 struct Seen {
     name: String,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     powered: bool,
     volume: Volume,
     /// Game time of the last power alert.
@@ -37,7 +38,7 @@ impl Alerts {
         &mut self,
         game_ms: u64,
         cameras: &[CameraSample],
-        block: &impl Fn([i32; 3]) -> u16,
+        block: &impl Fn([Coord; 3]) -> u16,
         scene: &impl Fn(&Volume) -> Scene,
     ) {
         let mut before = std::mem::take(&mut self.seen);

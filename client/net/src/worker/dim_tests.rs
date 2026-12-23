@@ -184,7 +184,7 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
     assert_eq!(w.presence.spawn_serial, serial.wrapping_add(1));
     assert_eq!(w.client.scope().epoch, old.epoch + 1);
 
-    // 生物请求同理：再换一次维度，旧代次的 MWA2 被拒后按同一条路径恢复，镜像被清空。
+    // 生物请求同理：再换一次维度，旧代次的 MWA3 被拒后按同一条路径恢复，镜像被清空。
     w.fetch_chunk(pos, false).await;
     w.sync_wildlife().await;
     assert!(rx
