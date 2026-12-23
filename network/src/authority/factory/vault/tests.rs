@@ -292,7 +292,7 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     let back = TerminalView::decode(&factory.vault_view(TERM, Some(ask)).unwrap().encode());
     assert!(back.unwrap().plan.is_some());
 }
-
+mod bulk_void;
 mod crew;
 mod external;
 mod fluid;
