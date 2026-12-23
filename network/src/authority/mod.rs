@@ -267,7 +267,9 @@ pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_crew::Order as CrewOrder;
 pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
 pub use mw_factory_host::{FaceMark, Motion};
-pub use mw_fleet::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
+pub use mw_fleet::{
+    DeckEdit, HelmAsk, HelmTell, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView,
+};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
@@ -294,5 +296,6 @@ pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;
+pub(crate) use vehicle_query::helm::HELM_REQUEST;
 pub use vehicle_query::VEHICLE_RANGE;
 pub(crate) use vehicle_query::VEHICLE_REQUEST;

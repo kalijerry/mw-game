@@ -1,4 +1,5 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
+mod open;
 mod terrain;
 mod trunk;
 
@@ -27,6 +28,10 @@ pub struct Client {
     /// 手里的东西。为空时用固定的快捷栏。
     pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
+    /// 上一帧走了多少秒。
+    pub dt: f32,
+    /// 服务端对按键的回答，最近一份。
+    pub tells: String,
     /// 服务端背包的修订号和场景里最近见到的掉落物。
     pub inventory: u64,
     pub drop: Option<u64>,
@@ -57,6 +62,8 @@ impl Client {
             corrected: 0,
             bag: None,
             ready: false,
+            dt: 0.0,
+            tells: String::new(),
             inventory: 0,
             drop: None,
             opened: None,
@@ -66,6 +73,7 @@ impl Client {
 
     /// 和桌面端每帧做的一样：收事件、走一帧、交出位置和命令。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) {
+        self.dt = dt;
         let game = &mut self.game;
         for ev in self.session.poll_events() {
             match ev {
@@ -83,6 +91,10 @@ impl Client {
                 SessionEvent::Vehicles(frame) => {
                     let stirred = game.apply_remote_vehicles(&frame);
                     self.session.refresh_chunks(stirred);
+                }
+                SessionEvent::Helm(tell) => {
+                    self.tells = format!("{} {} {} {:.1}", tell.upto, tell.step, tell.early, tell.pose.at[2]);
+                    game.apply_helm(&tell);
                 }
                 SessionEvent::Presence {
                     correction,
@@ -163,6 +175,7 @@ impl Client {
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());
+        self.session.steer(game.helm_ask());
     }
 
     /// 手里拿上一件 `item`，和服务端背包里的一样。
@@ -209,6 +222,9 @@ pub struct Stage {
     pub all: [Client; 2],
     pub last: Instant,
     pub due: Duration,
+    /// 存档目录、运行时和代理，用完一起收走。
+    #[allow(dead_code)]
+    keep: Box<dyn std::any::Any>,
 }
 
 impl Stage {

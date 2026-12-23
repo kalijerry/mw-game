@@ -36,12 +36,17 @@ const MOVES: usize = 2;
 const EDITS: usize = 3;
 /// 延迟探测：单独走，量到的是线路往返，不含排队。
 const PROBE: usize = 4;
-const LANES: usize = 5;
+/// 驾驶按键：开车时才建。
+const HELM: usize = 5;
+const LANES: usize = 6;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
     if query.starts_with(crate::authority::PRESENCE_REQUEST) {
         return MOVES;
+    }
+    if query.starts_with(crate::authority::HELM_REQUEST) {
+        return HELM;
     }
     if query.starts_with(crate::authority::CMD_REQUEST) {
         return EDITS;
@@ -210,7 +215,8 @@ mod tests {
             lane_of(crate::authority::PRESENCE_REQUEST),
             lane_of(crate::authority::CMD_REQUEST),
             lane_of(REQUEST),
+            lane_of(crate::authority::HELM_REQUEST),
         ];
-        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE]);
+        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, HELM]);
     }
 }

@@ -7,7 +7,9 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::{Catalog, Controls, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{
+    Catalog, Controls, Docked, Fleet, HelmAsk, HelmTell, Lost, Moved, Place, SpaceKey, Tune,
+};
 use mw_runtime::action::ResKey;
 use mw_session::PlayerId;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
@@ -21,11 +23,18 @@ const CLEAR_EVERY_MS: u64 = 1000;
 /// 驾驶员离座位这么远就不算在开了，格。
 const AWAY: f64 = 6.0;
 
+/// 按键最多提前这么多步算收到，与车队肯排的一样远。
+const FAR_AHEAD: u64 = 180;
+
 /// 谁在开。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::authority) struct Driver {
     pub(in crate::authority) player: PlayerId,
     heard_ms: u64,
+    /// 到第几步为止的按键都收到了。
+    heard: u64,
+    /// 太久没动静，已经替他松了手。
+    idle: bool,
 }
 
 /// 一个维度的车队。
@@ -105,8 +114,13 @@ impl Yard {
     /// 坐上去，原来开的那辆松手。
     pub(in crate::authority) fn seat(&mut self, key: SpaceKey, player: PlayerId, now_ms: u64) {
         self.leave(player);
-        let heard_ms = now_ms;
-        self.drivers.insert(key, Driver { player, heard_ms });
+        let driver = Driver {
+            player,
+            heard_ms: now_ms,
+            heard: 0,
+            idle: false,
+        };
+        self.drivers.insert(key, driver);
     }
 
     /// 离开驾驶位，车拉手刹。
@@ -117,14 +131,39 @@ impl Yard {
         }
     }
 
-    /// 驾驶员的按键。
-    pub(in crate::authority) fn steer(&mut self, player: PlayerId, c: Controls, now_ms: u64) {
-        if let Some(key) = self.driven_by(player) {
-            if let Some(d) = self.drivers.get_mut(&key) {
-                d.heard_ms = now_ms;
-            }
-            self.fleet.control(key, c);
-        }
+    /// 驾驶员的按键，按步号排好。没在开这辆就没有回答。
+    pub(in crate::authority) fn steer(
+        &mut self,
+        player: PlayerId,
+        ask: &HelmAsk,
+        now_ms: u64,
+    ) -> Option<HelmTell> {
+        let key = SpaceKey(ask.key);
+        let d = self.drivers.get_mut(&key).filter(|d| d.player == player)?;
+        let (step, heard) = (self.fleet.steps(), d.heard);
+        // 替他松过手的，要把没变过的那条也接回来；平时重复的不理。
+        let known = ask.turns.iter().rposition(|(s, _)| *s <= heard);
+        let from = if d.idle {
+            known.unwrap_or(0)
+        } else {
+            known.map_or(0, |i| i + 1)
+        };
+        d.heard_ms = now_ms;
+        d.idle = false;
+        d.heard = heard.max(ask.upto.min(step + FAR_AHEAD));
+        let heard_now = d.heard;
+        self.fleet.plan(key, ask.turns[from..].iter().copied());
+        // 第一份没有上一份可比，按它自己算。
+        let since = if heard == 0 { ask.upto } else { heard };
+        Some(HelmTell {
+            key: ask.key,
+            upto: ask.upto,
+            heard: heard_now,
+            early: since as i64 - step as i64,
+            step,
+            pose: self.fleet.pose(key)?,
+            share: self.fleet.motor_share(key),
+        })
     }
 }
 
@@ -221,6 +260,9 @@ impl AuthorityState {
         if let Some(yard) = self.decks.yard.as_mut() {
             gone.into_iter().for_each(|p| yard.leave(p));
             for key in idle {
+                if let Some(d) = yard.drivers.get_mut(&key) {
+                    d.idle = true;
+                }
                 yard.fleet.control(key, Controls::default());
             }
         }
