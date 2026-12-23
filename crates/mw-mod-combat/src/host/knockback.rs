@@ -37,6 +37,8 @@ pub struct Swing {
     pub sprinting: bool,
     /// 伤害加成百分比（菜肴增益），向上取整。
     pub bonus_percent: u32,
+    /// 目标的受击无敌还剩这么久以内也算过了：联机请求会早到。
+    pub early_ms: u64,
 }
 
 impl Swing {
@@ -45,7 +47,13 @@ impl Swing {
         Self {
             sprinting,
             bonus_percent,
+            early_ms: 0,
         }
+    }
+
+    /// 允许比受击无敌结束早 `early_ms`。
+    pub fn early(self, early_ms: u64) -> Self {
+        Self { early_ms, ..self }
     }
 }
 
@@ -107,6 +115,7 @@ impl CombatHost {
         let swing = Swing {
             sprinting,
             bonus_percent: 0,
+            early_ms: 0,
         };
         self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, swing)
     }
@@ -125,8 +134,9 @@ impl CombatHost {
         let Swing {
             sprinting,
             bonus_percent,
+            early_ms,
         } = swing;
-        if self.is_invulnerable(now_ms, id) {
+        if self.is_invulnerable(now_ms.saturating_add(early_ms), id) {
             return (Strike::Immune, None);
         }
         let damage = (weapon_damage(held) * (100 + bonus_percent)).div_ceil(100);

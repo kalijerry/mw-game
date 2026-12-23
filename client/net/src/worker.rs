@@ -1,6 +1,7 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
 mod actors;
+mod attacks;
 mod cargo;
 mod chat;
 #[cfg(test)]
@@ -282,9 +283,7 @@ impl Worker {
             }
             WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::Hold(held) => self.held = held,
-            WorkerMsg::SendCmd(prediction, cmd) => self
-                .queued_cmds
-                .push_back((prediction, cmd.into_authority())),
+            WorkerMsg::SendCmd(prediction, cmd) => self.queue_cmd(prediction, cmd.into_authority()),
             WorkerMsg::SendChat { serial, .. } | WorkerMsg::SendServerCmd { serial, .. }
                 if serial < self.min_server_serial =>
             {
