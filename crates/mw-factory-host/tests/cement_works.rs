@@ -4,13 +4,17 @@ mod hall_kit;
 
 use hall_kit::Hall;
 use mw_machine::Machine;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 /// 图纸西北下角在世界里的位置。
 const ORIGIN: [i32; 3] = [4, 1, 6];
 
 fn at([x, y, z]: [i32; 3]) -> BlockPos {
-    BlockPos::new(ORIGIN[0] + x, ORIGIN[1] + y, ORIGIN[2] + z)
+    BlockPos::new(
+        coord(ORIGIN[0] + x),
+        coord(ORIGIN[1] + y),
+        coord(ORIGIN[2] + z),
+    )
 }
 
 #[test]
