@@ -49,6 +49,7 @@ const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 const MOON_GLOSS = 0.12; // 月光在干石头上的反光最多加这么亮
 // 金色的傍晚，背着太阳的地方沉下去，带一点砖红。
 const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
+const MOON_GLOSS = 0.12; // 月光在干石头上的反光最多加这么亮
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
