@@ -245,6 +245,8 @@ mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_fall;
+#[cfg(test)]
 mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
