@@ -1,7 +1,7 @@
-//! 铝厂：碱液溶出铝土矿，分解、焙烧出氧化铝，电解成铝水，铸锭后轧板、挤杆。数值都是暂定。
+//! 铝厂：碱液溶出铝土矿，分解、焙烧出氧化铝，电解成铝水，铸锭后轧板、轧箔、挤杆、挤型材。数值都是暂定。
 //!
 //! 电气时代的厂（四档）。电解槽冒烟又发热，所以要排风。进厂的是铝土矿、碱块、水和焦炭（做阳极），
-//! 出厂的是铝板和铝杆；中间的铝酸钠浆、氢氧化铝、氧化铝、铝水和铝锭都留在厂里。
+//! 出厂的是铝板、铝箔、铝杆和铝型材；中间的铝酸钠浆、氢氧化铝、氧化铝、铝水和铝锭都留在厂里。
 //! 电解槽是最费电的一段，一排四台才喂得满一台铸锭机。每道工序是一个工位，挨着各厂共用的控制柜、
 //! 配电柜和上下料台才开工，摆几个工位就几倍产量。
 
@@ -90,6 +90,24 @@ pub(super) const PLANT: Plant = Plant {
             inputs: &[("ingot_aluminum", 2)],
             outputs: &[("rod_aluminum", 4)],
             ms: 4_000,
+            power: 80,
+            ..STEP
+        },
+        Step {
+            block: "alum_foil_mill_t4",
+            modules: &[Module::Control, Module::Power],
+            inputs: &[("ingot_aluminum", 1)],
+            outputs: &[("foil_aluminum", 8)],
+            ms: 4_000,
+            power: 80,
+            ..STEP
+        },
+        Step {
+            block: "alum_profile_press_t4",
+            modules: &[Module::Control, Module::Power],
+            inputs: &[("ingot_aluminum", 2)],
+            outputs: &[("profile_aluminum", 2)],
+            ms: 8_000,
             power: 80,
             ..STEP
         },

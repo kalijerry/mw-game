@@ -1,6 +1,6 @@
 {
-  "format": 1,
   "cell": 16,
+  "format": 1,
   "icons": [
     {
       "key": "base:accelerator_t1",
@@ -3703,6 +3703,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:foil_aluminum",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:former_t1",
       "texture": "item/former_t1"
     },
@@ -6605,6 +6609,10 @@
     {
       "key": "base:produce_wheat",
       "texture": "item/produce_wheat"
+    },
+    {
+      "key": "base:profile_aluminum",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:propellant_can",
