@@ -191,7 +191,9 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let depth = textureLoad(depth_map, p, 0);
     let ray = air_ray(from_eye((vec2<f32>(p) + 0.5) / vec2<f32>(size), depth), p);
     let dir = ray.dir;
-    let there = max(textureLoad(light_map, p, 0).x, ray.open);
+    // 远景不经过打光通道，没有天光可读，按露天算。
+    let afar = depth < 1. && all(textureLoad(albedo_map, p, 0) == vec4(0.));
+    let there = select(max(textureLoad(light_map, p, 0).x, ray.open), 1., afar);
     let glow = air_glow(dir, 1., ray.open);
     let grey = day.cloud.w;
     let jitter = air_jitter(cell);
