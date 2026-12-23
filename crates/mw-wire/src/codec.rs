@@ -1,5 +1,5 @@
 use crate::{WireError, WireError::*, MAX_FRAME};
-use mw_world::ChunkPos;
+use mw_world::{from_i64, ChunkPos, Coord};
 
 pub(crate) fn put(out: &mut Vec<u8>, mut n: u64) {
     while n >= 128 {
@@ -8,9 +8,11 @@ pub(crate) fn put(out: &mut Vec<u8>, mut n: u64) {
     }
     out.push(n as u8);
 }
-pub(crate) fn coords(out: &mut Vec<u8>, pos: [i32; 3]) {
+pub(crate) fn coords(out: &mut Vec<u8>, pos: [Coord; 3]) {
     for x in pos {
-        put(out, ((x << 1) ^ (x >> 31)) as u32 as u64)
+        // 之字形的结果与坐标宽度无关，32 位和 64 位写出的字节相同。
+        let x = x as i64;
+        put(out, ((x << 1) ^ (x >> 63)) as u64)
     }
 }
 pub(crate) fn header(pos: ChunkPos, rev: u64) -> Vec<u8> {
@@ -57,11 +59,12 @@ impl<'a> Input<'a> {
     pub fn small(&mut self) -> Result<u32, WireError> {
         self.num()?.try_into().map_err(|_| BadVarint)
     }
-    pub fn coords(&mut self) -> Result<[i32; 3], WireError> {
+    pub fn coords(&mut self) -> Result<[Coord; 3], WireError> {
         let mut a = [0; 3];
         for x in &mut a {
-            let n = self.small()?;
-            *x = (n >> 1) as i32 ^ -((n & 1) as i32);
+            let n = self.num()?;
+            let v = (n >> 1) as i64 ^ -((n & 1) as i64);
+            *x = from_i64(v).ok_or(BadVarint)?;
         }
         Ok(a)
     }

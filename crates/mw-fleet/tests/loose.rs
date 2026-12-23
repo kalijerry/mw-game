@@ -5,7 +5,9 @@ use common::{Yard, FLOOR};
 use mw_fleet::{RingDeck, SpaceKey, Spaces, Stop, UniformGravity, LOOSE_MOST, MOST};
 use mw_motion::{Pose, Quat};
 use mw_physics::{MaterialDef, MaterialId};
-use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, ChunkPos, HarvestReq, ToolKind, AIR};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, BlockRegistry, ChunkPos, HarvestReq, ToolKind, AIR,
+};
 
 fn sand_block(y: &mut Yard) -> BlockId {
     if let Some(id) = y.registry.lookup("base:sand") {
@@ -59,7 +61,7 @@ fn single_sand_accelerates_and_parks_back_in_column() {
     let g = 9.81_f64;
     y.fleet
         .set_gravity_field(UniformGravity::with_accel([0.0, -g, 0.0]).unwrap());
-    let start = BlockPos::new(5, FLOOR + 15, 5);
+    let start = BlockPos::new(5, coord(FLOOR + 15), 5);
     y.set(start, sand);
 
     let key = drop(&mut y, &[(start, sand)]);
@@ -68,9 +70,9 @@ fn single_sand_accelerates_and_parks_back_in_column() {
     assert_eq!(y.fleet.pose(key).unwrap().velocity, [0.0; 3]);
 
     y.run(0.5);
-    let d_half = f64::from(start.y) - y.fleet.pose(key).unwrap().at[1];
+    let d_half = start.y as f64 - y.fleet.pose(key).unwrap().at[1];
     y.run(0.5);
-    let d_full = f64::from(start.y) - y.fleet.pose(key).unwrap().at[1];
+    let d_full = start.y as f64 - y.fleet.pose(key).unwrap().at[1];
     let (expect_half, expect_full) = (0.5 * g * 0.25, 0.5 * g);
     assert!((d_half - expect_half).abs() < 0.25, "{d_half:.3}");
     assert!((d_full - expect_full).abs() < 0.5, "{d_full:.3}");
@@ -87,7 +89,7 @@ fn high_drop_sand_does_not_shatter_or_break_ground() {
     let mut y = Yard::new();
     y.fleet.tune_mut().break_ground = true;
     let sand = sand_block(&mut y);
-    let start = BlockPos::new(4, FLOOR + 40, 4);
+    let start = BlockPos::new(4, coord(FLOOR + 40), 4);
     y.set(start, sand);
     let key = drop(&mut y, &[(start, sand)]);
     let (parked, lost, ground, split) = settle_all(&mut y, 120);
@@ -104,7 +106,7 @@ fn sand_column_falls_and_parks_as_one_cluster() {
     let height = 10_i32;
     let cells: Vec<(BlockPos, BlockId)> = (0..height)
         .map(|dy| {
-            let p = BlockPos::new(8, FLOOR + 10 + dy, 8);
+            let p = BlockPos::new(8, coord(FLOOR + 10 + dy), 8);
             y.set(p, sand);
             (p, sand)
         })
@@ -132,11 +134,11 @@ fn blocked_landing_turns_into_lost() {
     for dx in -1..=1 {
         for dz in -1..=1 {
             for dy in 1..=4 {
-                y.set(BlockPos::new(2 + dx, FLOOR + dy, 2 + dz), torch);
+                y.set(BlockPos::new(2 + dx, coord(FLOOR + dy), 2 + dz), torch);
             }
         }
     }
-    let start = BlockPos::new(2, FLOOR + 5, 2);
+    let start = BlockPos::new(2, coord(FLOOR + 5), 2);
     y.set(start, sand);
     let key = drop(&mut y, &[(start, sand)]);
     for _ in 0..50 {
@@ -162,10 +164,10 @@ fn non_vertical_gravity_and_ring_deck_pull_along_local_down() {
     let stone = y.id("base:stone");
     for dy in 0..6 {
         for dz in -2..=2 {
-            y.set(BlockPos::new(12, FLOOR + 10 + dy, 5 + dz), stone);
+            y.set(BlockPos::new(12, coord(FLOOR + 10 + dy), 5 + dz), stone);
         }
     }
-    let start = BlockPos::new(4, FLOOR + 12, 5);
+    let start = BlockPos::new(4, coord(FLOOR + 12), 5);
     y.set(start, sand);
     y.fleet
         .set_gravity_field(UniformGravity::with_accel([9.8, 0.0, 0.0]).unwrap());
@@ -173,7 +175,7 @@ fn non_vertical_gravity_and_ring_deck_pull_along_local_down() {
     y.run(0.5);
     let mid = y.fleet.pose(key).unwrap().at;
     assert!(
-        mid[0] > 4.8 && (mid[1] - f64::from(start.y)).abs() < 0.05,
+        mid[0] > 4.8 && (mid[1] - start.y as f64).abs() < 0.05,
         "{mid:?}"
     );
     let (parked, lost, _, _) = settle_all(&mut y, 80);
@@ -183,7 +185,7 @@ fn non_vertical_gravity_and_ring_deck_pull_along_local_down() {
 
     let mut yr = Yard::new();
     let sand = sand_block(&mut yr);
-    let start = BlockPos::new(28, FLOOR + 15, 0);
+    let start = BlockPos::new(28, coord(FLOOR + 15), 0);
     yr.set(start, sand);
     yr.fleet
         .set_gravity_field(UniformGravity::with_accel([9.8, 0.0, 0.0]).unwrap());
@@ -222,14 +224,14 @@ fn respects_loose_most_validation_and_save_round_trip() {
         Err(Stop::Empty)
     );
     let too_many: Vec<_> = (0..=MOST as i32)
-        .map(|i| (BlockPos::new(i, FLOOR + 10, 0), sand))
+        .map(|i| (BlockPos::new(coord(i), coord(FLOOR + 10), 0), sand))
         .collect();
     assert_eq!(
         y.fleet
             .loose(&mut y.world, &mut y.spaces, &y.catalog, &too_many),
         Err(Stop::TooMany)
     );
-    let far = BlockPos::new(ChunkPos::new(99, 0, 99).origin().x, FLOOR + 5, 0);
+    let far = BlockPos::new(ChunkPos::new(99, 0, 99).origin().x, coord(FLOOR + 5), 0);
     assert_eq!(
         y.fleet
             .loose(&mut y.world, &mut y.spaces, &y.catalog, &[(far, sand)]),
@@ -239,14 +241,14 @@ fn respects_loose_most_validation_and_save_round_trip() {
     let mut keys = Vec::new();
     for i in 0..LOOSE_MOST {
         let p = BlockPos::new(
-            (i as i32 % 16) * 2 - 16,
-            FLOOR + 10,
-            (i as i32 / 16) * 2 - 8,
+            coord((i as i32 % 16) * 2 - 16),
+            coord(FLOOR + 10),
+            coord((i as i32 / 16) * 2 - 8),
         );
         y.set(p, sand);
         keys.push(drop(&mut y, &[(p, sand)]));
     }
-    let extra = BlockPos::new(20, FLOOR + 10, 20);
+    let extra = BlockPos::new(20, coord(FLOOR + 10), 20);
     y.set(extra, sand);
     assert_eq!(
         y.fleet
@@ -260,7 +262,7 @@ fn respects_loose_most_validation_and_save_round_trip() {
     let sand_s = sand_block(&mut ys);
     let col: Vec<_> = (0..6)
         .map(|dy| {
-            let p = BlockPos::new(0, FLOOR + 12 + dy, 25);
+            let p = BlockPos::new(0, coord(FLOOR + 12 + dy), 25);
             ys.set(p, sand_s);
             (p, sand_s)
         })

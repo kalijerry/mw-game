@@ -5,8 +5,9 @@ use basekit::terrain::{DIRT, STONE};
 use basekit::*;
 use mw_actions::{spec, Action, OpKind};
 use mw_runtime::action::{Place, Reason};
+use mw_world::Coord;
 
-fn dig(pos: [i32; 3]) -> Action {
+fn dig(pos: [Coord; 3]) -> Action {
     Action::Break { pos, face: 5 }
 }
 

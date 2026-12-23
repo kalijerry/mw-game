@@ -5,7 +5,7 @@ use mw_worldgen::{Palette, WorldGen};
 
 const SEED: i64 = 7;
 /// 地表约在第 4 层，上下各取几层，含洞穴与岩浆。
-const LAYERS: std::ops::Range<i32> = 0..8;
+const LAYERS: std::ops::Range<Coord> = 0..8;
 
 /// 加载好的一片地形，以及会出网格的区块。
 pub struct Terrain {
@@ -22,7 +22,7 @@ impl Terrain {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry).expect("登记地形方块");
         let gen = WorldGen::standard(SEED, palette);
-        let side = ((n / LAYERS.len()) as f64).sqrt().round() as i32;
+        let side = ((n / LAYERS.count()) as f64).sqrt().round() as Coord;
         let mut world = World::new();
         let mut list = Vec::new();
         for y in LAYERS {
@@ -30,7 +30,7 @@ impl Terrain {
                 for x in 0..side {
                     let pos = ChunkPos::new(x, y, z);
                     world.insert_chunk(pos, gen.chunk(pos));
-                    let edge = |v: i32, end: i32| v == 0 || v == end - 1;
+                    let edge = |v: Coord, end: Coord| v == 0 || v == end - 1;
                     if !(edge(x, side) || edge(z, side) || edge(y, LAYERS.end)) {
                         list.push(pos);
                     }

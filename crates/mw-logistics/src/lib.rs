@@ -9,6 +9,7 @@
 //! | module | role | needs from outside |
 //! | --- | --- | --- |
 //! | [`store`] | chests, tanks, the [`store::ItemStore`] trait | nothing |
+//! | [`supply`] | whether an empty source may have something again | nothing |
 //! | [`changes`] | which chests changed since a host last asked | nothing |
 //! | [`belt`] | item line with per-segment service time | an `ItemStore` at each end |
 //! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
@@ -76,6 +77,7 @@ pub mod pump;
 pub mod quarry;
 pub mod route;
 pub mod store;
+pub mod supply;
 pub mod tag;
 pub mod tag_codec;
 pub mod tag_look;

@@ -118,11 +118,12 @@ impl Compute {
 mod tests {
     use mw_vault::channels::{DeviceKind, LineKind};
     use mw_vault_site::Role;
+    use mw_world::coord;
 
     use super::*;
 
     fn at(x: i32) -> BlockPos {
-        BlockPos::new(x, 0, 0)
+        BlockPos::new(coord(x), 0, 0)
     }
 
     /// 一台终端、一段线缆、一块控制核。

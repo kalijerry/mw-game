@@ -1,4 +1,6 @@
 //! 敌怪追击与近战：只算决定，不碰世界。宿主把位姿与玩家伤害落实到自己的世界。
+use mw_runtime::coord;
+use mw_runtime::Coord;
 
 use super::data::{
     ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
@@ -6,7 +8,7 @@ use super::data::{
     MOB_BLINKER_KIND, MOB_CHASE_SPEED_MM_S, MOB_SHOCKER_KIND,
 };
 use super::driver::CombatHost;
-use super::ground::{line_clear, standable_feet, Ground};
+use super::ground::{line_clear, standable_mm, Ground};
 use super::idle::{detour, live_poses};
 use mw_combat::{resolve, Elite, NoArmor};
 use mw_runtime::ActorPose;
@@ -52,7 +54,7 @@ pub struct AiOutput {
     /// 近战命中。
     pub hits: Vec<MobHit>,
     /// 被敌怪打垮的路障或护墙所在方块，宿主把它们从世界里拿掉。
-    pub broken: Vec<[i32; 3]>,
+    pub broken: Vec<[Coord; 3]>,
     /// 自爆的震荡者；被震开生物的新位姿已并入 `poses`，宿主还要把这些震荡者从世界里拿掉。
     pub bursts: Vec<super::Burst>,
 }
@@ -128,7 +130,13 @@ impl CombatHost {
             let near = targets.iter().map(|t| {
                 let dx = t.pos_mm[0] - i64::from(pose.pos_mm[0]);
                 let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
-                (dx * dx + dz * dz, t.key, dx, dz, t.eye_y_mm)
+                (
+                    dx.saturating_mul(dx).saturating_add(dz.saturating_mul(dz)),
+                    t.key,
+                    dx,
+                    dz,
+                    t.eye_y_mm,
+                )
             });
             // 高低也要算：隔着几层地面的怪既不追，也打不着。
             let rise_of = |eye_y: i64| (eye_y - i64::from(pose.pos_mm[1]) - ARCHER_EYE_MM).abs();
@@ -196,8 +204,8 @@ impl CombatHost {
                 let yaw = ((dx as f64).atan2(dz as f64).to_degrees() * 1_000.0)
                     .round()
                     .rem_euclid(360_000.0) as i32;
-                let nx = pose.pos_mm[0].saturating_add(move_x);
-                let nz = pose.pos_mm[2].saturating_add(move_z);
+                let nx = pose.pos_mm[0].saturating_add(coord(move_x));
+                let nz = pose.pos_mm[2].saturating_add(coord(move_z));
                 // 跟随地形：最多上一格、下两格；前方是墙或悬崖则原地转向不前进。
                 let cur_y = pose.pos_mm[1].div_euclid(1_000);
                 let (cx, cz) = (nx.div_euclid(1_000), nz.div_euclid(1_000));
@@ -223,16 +231,11 @@ impl CombatHost {
                         ..pose
                     }
                 } else {
-                    match standable_feet(
-                        g,
-                        nx.div_euclid(1_000),
-                        nz.div_euclid(1_000),
-                        cur_y + 1,
-                        3,
-                    ) {
-                        Some(ground) => ActorPose {
+                    match standable_mm(g, nx.div_euclid(1_000), nz.div_euclid(1_000), cur_y + 1, 3)
+                    {
+                        Some(ground_mm) => ActorPose {
                             // 脚下变低时不瞬移下去，保持高度交给重力。
-                            pos_mm: [nx, (ground[1] * 1_000).max(pose.pos_mm[1]), nz],
+                            pos_mm: [nx, ground_mm.max(pose.pos_mm[1]), nz],
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },

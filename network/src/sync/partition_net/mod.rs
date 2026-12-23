@@ -1,4 +1,4 @@
-//! 生物同步第 2 步的传输层：`MWA2` 请求回复格式、服务端和网络客户端。
+//! 生物同步第 2 步的传输层：`MWA3` 请求回复格式、服务端和网络客户端。
 //!
 //! 服务端 [`PartitionService`] 把订阅代次表、分区历史和快照暂存串起来，客户端 [`PartClient`]
 //! 持有镜像并生成请求、应用回复。两端都只依赖 [`super::partition`] 的数据层。
@@ -67,8 +67,12 @@ impl PartitionService {
         ensure!(n <= limit.min(msg::MAX_REQUEST_CHUNKS), "too many chunks");
         let mut body = have_table.to_le_bytes().to_vec();
         body.extend((n as u16).to_le_bytes());
-        body.resize(6 + n * 48, 0);
-        reader.read_exact(&mut body[6..]).await?;
+        for _ in 0..n {
+            crate::coords::copy_chunk(reader, &mut body).await?;
+            let at = body.len();
+            body.resize(at + msg::ITEM_REST, 0);
+            reader.read_exact(&mut body[at..]).await?;
+        }
         Ok(body)
     }
 

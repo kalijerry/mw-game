@@ -111,7 +111,7 @@ impl LinkCell {
                 };
                 let n = to.give(s);
                 if n < s.count {
-                    from.give(Stack {
+                    from.put_back(Stack {
                         count: s.count - n,
                         ..s
                     });

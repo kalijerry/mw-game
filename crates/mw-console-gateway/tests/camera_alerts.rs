@@ -4,7 +4,7 @@ use mw_camera::{Blocks, Facing, Frame, Scene, Volume};
 use mw_console_gateway::{AlertKind, CameraBoard, CameraHub, CameraInfo, CameraSample};
 use std::sync::Arc;
 
-fn sample(x: i32, powered: bool) -> CameraSample {
+fn sample(x: mw_coord::Coord, powered: bool) -> CameraSample {
     CameraSample {
         info: CameraInfo {
             id: x.to_string(),

@@ -250,3 +250,45 @@ impl Module for ChargerModule {
         ))
     }
 }
+
+/// 缝纫台方块。方块本身由魔法分片登记，这里只绑站点。
+pub const SEWING_BLOCK: &str = "base:sewing_table";
+
+/// 缝纫台站点模块，供站点宿主装入。
+pub struct SewingModule;
+impl Module for SewingModule {
+    fn id(&self) -> &'static str {
+        crate::SEWING_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(mw_runtime::sites::Sites::<crate::SewingView>::new(b.seed()))
+    }
+}
+
+/// 富集台方块。方块本身由魔法分片登记，这里只绑站点。
+pub const ENRICH_BLOCK: &str = "base:enrich_table";
+
+/// 富集台站点模块，供站点宿主装入。
+pub struct EnrichModule;
+impl Module for EnrichModule {
+    fn id(&self) -> &'static str {
+        crate::ENRICH_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(mw_runtime::sites::Sites::<crate::EnrichView>::new(b.seed()))
+    }
+}
+
+/// 染色缸方块，由魔法分片登记。
+pub const DYE_BLOCK: &str = "base:dye_vat";
+
+/// 染色缸站点模块。
+pub struct DyeModule;
+impl Module for DyeModule {
+    fn id(&self) -> &'static str {
+        crate::DYE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(mw_runtime::sites::Sites::<crate::DyeView>::new(b.seed()))
+    }
+}

@@ -5,10 +5,10 @@ impl MapProvider for Hills {
     fn dimensions(&self) -> Vec<String> {
         vec!["overworld".into()]
     }
-    fn column(&self, _: &str, x: i32, z: i32) -> Option<Column> {
+    fn column(&self, _: &str, x: Coord, z: Coord) -> Option<Column> {
         let h = *self.0.lock().unwrap();
         (x.abs() < 200 && z.abs() < 200).then_some(Column {
-            height: h + x / 16,
+            height: h + mw_coord::delta(x, 0) / 16,
             color: [96, 148, 64],
             water: 0,
         })

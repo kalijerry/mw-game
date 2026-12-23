@@ -4,7 +4,7 @@
 use mw_circuit::{Gate, Look, Piece, Site, LINK_MS, STEP_MS};
 use mw_factory_host::{cover_item, CoverWant, FactoryState};
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR, CHUNK_SIZE};
 use std::time::Instant;
 
 const TOP: u8 = 2;
@@ -25,13 +25,13 @@ fn percentile(ms: &mut [f64], p: usize) -> f64 {
     ms[(ms.len() * p / 100).min(ms.len() - 1)]
 }
 
-fn measure(side: i32, wired: bool) {
+fn measure(side: Coord, wired: bool) {
     let reg = registry();
     let (items, recipes) = mw_content::default_items().unwrap();
     let (mut factory, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
     let mut chests = Containers::new(&reg, 64);
     let mut world = World::new();
-    let chunks = side / CHUNK_SIZE + 1;
+    let chunks = side / Coord::from(CHUNK_SIZE) + 1;
     for (x, z) in (0..chunks).flat_map(|x| (0..chunks).map(move |z| (x, z))) {
         world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
     }

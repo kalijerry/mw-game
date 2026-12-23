@@ -114,6 +114,27 @@ pub fn variety_buffs(tier: u8) -> Buffs {
     }
 }
 impl Buffs {
+    /// 移动速度倍率。
+    pub fn speed_factor(self) -> f32 {
+        (100 + self.move_speed).max(0) as f32 / 100.0
+    }
+    /// 挖掘速度倍率。
+    pub fn mine_factor(self) -> f32 {
+        (100 + self.mine).max(1) as f32 / 100.0
+    }
+    /// 近战伤害加成百分比。
+    pub fn melee_percent(self) -> u32 {
+        self.melee.max(0) as u32
+    }
+    /// 自然回复加快百分比。
+    pub fn regen_percent(self) -> u32 {
+        self.regen.max(0) as u32
+    }
+    /// 减免后的坠落伤害（向下取整）。
+    pub fn fall_after(self, damage: u32) -> u32 {
+        let keep = (100 + self.fall_damage).clamp(0, 100) as u64;
+        (u64::from(damage) * keep / 100) as u32
+    }
     pub fn merged(self, b: Self) -> Self {
         Self {
             move_speed: self.move_speed.saturating_add(b.move_speed),
@@ -137,4 +158,31 @@ pub fn combine(rules: &DietRules, n: &Nutrients, v: &Variety) -> Buffs {
         Buffs::default()
     };
     a.merged(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_bread_already_shows_up() {
+        let mut n = Nutrients::new();
+        n.eat(5, &[Category::Grain]);
+        let b = nutrient_buffs(&n);
+        assert_eq!(b.speed_factor(), 1.05);
+        assert_eq!(b.melee_percent(), 0);
+    }
+
+    #[test]
+    fn fall_and_mining_factors() {
+        let b = Buffs {
+            fall_damage: -20,
+            mine: 10,
+            ..Buffs::default()
+        };
+        assert_eq!(b.fall_after(10), 8);
+        assert_eq!(b.fall_after(1), 0);
+        assert_eq!(b.mine_factor(), 1.1);
+        assert_eq!(Buffs::default().fall_after(7), 7);
+    }
 }

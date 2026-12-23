@@ -4,6 +4,7 @@
 use super::Wildlife;
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_runtime::{ActorDelta, ActorPose, ActorRecord, Residency};
+use mw_world::Coord;
 use std::collections::BTreeSet;
 
 impl Wildlife {
@@ -69,7 +70,7 @@ impl Wildlife {
     pub(in crate::authority) fn spawn_with(
         &mut self,
         kind: &str,
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         residency: Residency,
     ) -> Option<u64> {
         let deltas = self.run_actor_op(ActorOp::SpawnWith {

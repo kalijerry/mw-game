@@ -176,8 +176,8 @@ impl Pipes {
     pub fn save_trees(&self, name: impl Fn(u32) -> Option<String>) -> Result<Vec<u8>, String> {
         let set = self.trees.set.read().unwrap_or_else(|e| e.into_inner());
         let mut rows: BTreeMap<TreeKey, TreeState> = self.trees.parked.clone();
-        for (run, link) in self.trees.runs.iter().zip(&set.items) {
-            rows.insert(key_of(&run.tree), link.capture());
+        for (i, run) in self.trees.runs.iter().enumerate() {
+            rows.insert(key_of(&run.tree), set.capture(i));
         }
         let mut w = Writer::new();
         w.u32(VERSION).u32(rows.len() as u32);

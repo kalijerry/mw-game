@@ -36,9 +36,13 @@ impl AuthorityState {
         let wet = sites
             .map(|s| mw_packs::wet_zones(s.sim()))
             .unwrap_or_default();
+        let planted = sites.map(|s| mw_packs::planted(s.sim()));
         let Some(farm) = self.farm.as_mut() else {
             return Ok(());
         };
+        for ([x, y, z], seed) in planted.unwrap_or_default() {
+            farm.host.adopt(BlockPos::new(x, y, z), seed, now);
+        }
         if farm.host.is_empty() {
             farm.last_ms = now;
             return Ok(());

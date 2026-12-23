@@ -32,6 +32,13 @@ lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
 alumina | dust glass
+cement_feed | dust bronze
+raw_meal | dust pearl
+hot_meal | dust bronze
+calcined_meal | dust bronze
+clinker_hot | dust bronze
+clinker | dust glass
+cement | dust pearl
 copper_charge | sack bronze
 copper_matte | lump slate
 blister_copper | lump copper
@@ -40,6 +47,11 @@ copper_cathode | plate amber
 copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
+silicon_brick | ingot slate
+pv_junction | plaque slate
+pv_cell | plaque violet grid
+pv_junction_coated | plaque violet
+pv_cell_fine | plaque teal grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

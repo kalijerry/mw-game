@@ -1,6 +1,6 @@
 //! 八处景观的地形，全程整数。
 
-use super::{roll, Column, Ground, Vista, VISTA_SEA as SEA};
+use super::{rain, roll, Column, Ground, Vista, VISTA_SEA as SEA};
 use crate::hash::below;
 use crate::lattice::Layer;
 
@@ -13,7 +13,7 @@ pub(super) fn bumps(id: u32, spacing: i64, amp: i64, u: i64, v: i64) -> i64 {
 }
 
 /// 从 `from` 起沿距离线性变到 `to`，在 `start..end` 之间过渡。
-fn ramp(d: i64, start: i64, end: i64, from: i64, to: i64) -> i64 {
+pub(super) fn ramp(d: i64, start: i64, end: i64, from: i64, to: i64) -> i64 {
     let t = (d - start).clamp(0, end - start);
     from + (to - from) * t / (end - start)
 }
@@ -45,7 +45,7 @@ fn ridge(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
 
 /// 一排圆顶的山峰，中心在 `v = at`：峰与峰挨着，高矮、宽窄、前后都不同，之间有深谷，剪影数得出一座座山。
 /// `wide` 是峰距，`tall` 是最高的峰高出 `base` 多少。
-fn peaks(u: i64, v: i64, at: i64, (base, tall): (i64, i64), wide: i64, id: u32) -> i64 {
+pub(super) fn peaks(u: i64, v: i64, at: i64, (base, tall): (i64, i64), wide: i64, id: u32) -> i64 {
     let dome = |k: i64| {
         let h = roll(id, k, at);
         let pick = |turn: u32, n: i64| below(h.rotate_left(turn), n as u64) as i64;
@@ -59,10 +59,11 @@ fn peaks(u: i64, v: i64, at: i64, (base, tall): (i64, i64), wide: i64, id: u32) 
     let near = u.div_euclid(wide);
     let top = (near - 2..=near + 1).map(dome).max().unwrap_or(base);
     let foot = base - (v - at).abs() / 3;
-    top.max(foot) + Layer::new(0x990 + id, 9, 2).sample(0x7A11, u, v)
+    // 缓缓的鼓包，不然一座座像光溜溜的蛋。
+    top.max(foot) + Layer::new(0x990 + id, 19, 4).sample(0x7A11, u, v)
 }
 
-fn grass(top: i64) -> Column {
+pub(super) fn grass(top: i64) -> Column {
     Column {
         top,
         ground: if top <= SEA {
@@ -87,31 +88,14 @@ fn cliff(at: impl Fn(i64, i64) -> i64, u: i64, v: i64) -> Column {
     c
 }
 
-/// 雨谷近处的草坡：镜头站在小丘上，前面先低下去，再缓缓抬到左前方的坡顶，坡面朝着镜头；
-/// 过了坡顶和右边都落进谷里。每级只差一格。
-pub(super) fn rain_slope(u: i64, v: i64) -> i64 {
-    // 按十六分之一格相加，最后一起取整：几段坡度叠在一处也不会一下跳两格。
-    const FINE: i64 = 16;
-    let near = ramp(v, 5, 22, 102 * FINE, 98 * FINE);
-    let rise = ramp(v, 20, 62, 0, 4 * FINE + (-u).clamp(0, 40) * FINE / 10);
-    let fall = ramp(v + u * 3 / 4, 48, 150, 0, 38 * FINE) + (u - 6).max(0) * FINE / 5;
-    let soft = Layer::new(0x97E, 24, FINE).sample(0x7A11, u, v) * v.clamp(0, 20) / 20;
-    let valley = (66 + bumps(24, 60, 6, u, v)) * FINE;
-    // 坡面上坑坑洼洼，等高线弯来弯去、时断时续，不是一级级修齐的梯田。
-    let rough = Layer::new(0x981, 9, FINE * 3 / 4).sample(0x7A11, u, v)
-        + Layer::new(0x982, 4, FINE / 3).sample(0x7A11, u, v);
-    let rough = rough * (v - 4).clamp(0, 10) / 10;
-    ((near + rise - fall).max(valley) + soft + rough).div_euclid(FINE)
-}
-
 /// 逆光草地上离草道中线多少格。草道从脚下直通海边，正对着傍晚的太阳。
 pub(super) fn glade(u: i64, v: i64) -> i64 {
     (u - v / 2 - bumps(35, 14, 1, v, 0)).abs()
 }
 
 /// 月湾的岸线在第几列。
-fn moon_shore(v: i64) -> i64 {
-    5 + v.max(0) / 4 + bumps(43, 24, 5, v, 0)
+pub(super) fn moon_shore(v: i64) -> i64 {
+    5 - v.max(0) * 3 / 5 + bumps(43, 24, 5, v, 0)
 }
 
 /// 红岬角外的双峰：一高一矮，高的那座往左歪。
@@ -124,11 +108,11 @@ const SPIRES: [(i64, i64, i64, i64); 4] = [
 
 /// 月湾远处的长礁：低而宽，中间断开一截。
 const REEF: [(i64, i64, i64, i64); 5] = [
-    (-40, 202, 8, SEA + 6),
-    (-30, 200, 12, SEA + 12),
-    (-18, 198, 14, SEA + 19),
-    (-6, 202, 9, SEA + 8),
-    (10, 198, 7, SEA + 5),
+    (-180, 99, 8, SEA + 6),
+    (-172, 105, 12, SEA + 12),
+    (-163, 113, 14, SEA + 19),
+    (-159, 125, 9, SEA + 8),
+    (-145, 135, 7, SEA + 5),
 ];
 
 pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
@@ -174,7 +158,10 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 (342, (88, 52), 48),
             ];
             let far = (20..).zip(far);
-            let far = far.map(|(id, (at, size, wide))| peaks(u, v, at, size, wide, id));
+            // 山顶再加一层细碎的石头棱角，远看不是一级级修齐的台阶。
+            let jag = Layer::new(0x9A2, 7, 4).sample(0x7A11, u, v)
+                + Layer::new(0x9A3, 3, 2).sample(0x7A11, u, v);
+            let far = far.map(|(id, (at, size, wide))| peaks(u, v, at, size, wide, id) + jag);
             grass(far.fold(field, i64::max))
         }
         Vista::RedHeadland => {
@@ -189,23 +176,14 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                     .max(crag(u, v, &[(-14, 54, 6, SEA + 6)]))
                     .max(crag(u, v, &SPIRES))
             };
-            cliff(at, u, v)
-        }
-        Vista::RainValley => {
-            let land = rain_slope(u, v);
-            // 湖在右前方谷底，从草坡边上看得到一整片水面。
-            let (du, dv) = ((u - 110) / 2, v - 165 + bumps(26, 40, 8, u, 0));
-            let lake = du * du + dv * dv < 55 * 55;
-            // 对岸两排山，近的一排只有二百多格远，林子还看得出一棵棵。
-            let far = peaks(u, v, 262, (62, 50), 46, 23).max(peaks(u, v, 345, (82, 60), 60, 24));
-            let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
-            // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。
-            let step = v < 90 && land > rain_slope(u, v - 1).min(rain_slope(u + 1, v));
-            if !lake && step && bumps(27, 7, 6, u, v) > -2 {
-                c.ground = Ground::Soil;
+            let mut c = cliff(at, u, v);
+            // 礁石脚下和水底都是石头：沙子在夕阳下是一块块刺眼的亮橙色。
+            if c.ground == Ground::Sand {
+                c.ground = Ground::Stone;
             }
             c
         }
+        Vista::RainValley => rain::column(u, v),
         Vista::DawnMeadow => {
             let edge = 46 + bumps(33, 18, 5, u, 0);
             let at = |u: i64, v: i64| {
@@ -242,7 +220,10 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             let middle = 65 - u / 8 + bumps(37, 44, 6, u, 0);
             let off = (v - middle).abs();
             let wide = 30 + bumps(38, 30, 3, u, 7);
-            let near = 65 + bumps(39, 15, 1, u, v);
+            // 近岸是细碎的一格小坎：先按十六分之一格相加再取整，不会一下陷两格成黑坑。
+            let fine = Layer::new(0x9A0, 13, 14).sample(0x7A11, u, v)
+                + Layer::new(0x9A1, 4, 15).sample(0x7A11, u + v, u - v);
+            let near = 65 + (fine + 8).div_euclid(16);
             let mound = |cu: i64, cv: i64, r: i64, h: i64| {
                 let (du, dv) = (u - cu, v - cv);
                 h - (du * du + dv * dv) * h / (r * r)
@@ -266,14 +247,18 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 let shore = moon_shore(v);
                 let step = u - shore;
                 let land = if step >= 0 {
-                    ramp(step, 0, 34, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
+                    ramp(step, 0, 24, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
                 } else {
                     SEA + step * 2
                 };
-                let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
+                let stand = if (-2..9).contains(&u) && v < 4 {
+                    86
+                } else {
+                    i64::MIN
+                };
                 land.max(stand)
                     .max(SEA - 14)
-                    .max(crag(u, v, &[(30, 118, 8, SEA + 9), (22, 121, 5, SEA + 4)]))
+                    .max(crag(u, v, &[(-71, 99, 8, SEA + 9), (-79, 95, 5, SEA + 4)]))
                     .max(crag(u, v, &REEF))
             };
             let mut c = cliff(at, u, v);

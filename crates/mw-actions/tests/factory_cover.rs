@@ -7,25 +7,26 @@ use mw_actions::factory::{run_factory, without_terrain, FactoryRequest, FactoryV
 use mw_mod_factory::{FactoryOp, FactoryRead, Kind, FACTORY_ID};
 use mw_runtime::action::Reason::{Consume, Spawn};
 use mw_runtime::action::{Pin, Place, Reject, ResKey, Scope};
+use mw_world::Coord;
 use std::collections::HashMap;
 use std::sync::Arc;
 
 struct CoverFake {
     rev: u64,
-    covers: HashMap<([i32; 3], u8), String>,
+    covers: HashMap<([Coord; 3], u8), String>,
 }
 
 impl FactoryRead for CoverFake {
     fn rev(&self) -> u64 {
         self.rev
     }
-    fn room(&self, _kind: Kind, _pos: [i32; 3], _item: &str) -> Option<u32> {
+    fn room(&self, _kind: Kind, _pos: [Coord; 3], _item: &str) -> Option<u32> {
         None
     }
-    fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+    fn configurable(&self, pos: [Coord; 3], spec: &str) -> bool {
         pos == AHEAD && mw_mod_factory::parse_cover(spec).is_some_and(|c| c.face < 6)
     }
-    fn cover_at(&self, pos: [i32; 3], face: u8) -> Option<String> {
+    fn cover_at(&self, pos: [Coord; 3], face: u8) -> Option<String> {
         self.covers.get(&(pos, face)).cloned()
     }
 }
@@ -49,7 +50,7 @@ fn world(items: &[(&str, u32)]) -> World {
     w
 }
 
-fn req(w: &mut World, pos: [i32; 3], spec: &str) -> FactoryRequest {
+fn req(w: &mut World, pos: [Coord; 3], spec: &str) -> FactoryRequest {
     let base = w.request(ME, mw_actions::Action::Pickup { drop_id: 0 });
     FactoryRequest {
         player: ME,

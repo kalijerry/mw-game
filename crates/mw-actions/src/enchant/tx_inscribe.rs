@@ -9,14 +9,15 @@ use mw_enchant::{
 use mw_mod_player::{Op, PlayersState};
 use mw_mod_terrain::TerrainRead;
 use mw_runtime::action::{Reject, ResKey};
+use mw_world::{coord, hash_bits, Coord};
 
 /// 对 `table_pos` 周围 323 格（`dx,dz ∈ [-4,4], dy ∈ [-1,2]`，排除原点）执行确定性共鸣阵扫描。
-pub fn scan_table_resonance(terrain: &dyn TerrainRead, table_pos: [i32; 3]) -> ResonanceSummary {
+pub fn scan_table_resonance(terrain: &dyn TerrainRead, table_pos: [Coord; 3]) -> ResonanceSummary {
     scan_resonance(|[dx, dy, dz]| {
         let pos = [
-            table_pos[0].checked_add(dx)?,
-            table_pos[1].checked_add(dy)?,
-            table_pos[2].checked_add(dz)?,
+            table_pos[0].checked_add(coord(dx))?,
+            table_pos[1].checked_add(coord(dy))?,
+            table_pos[2].checked_add(coord(dz))?,
         ];
         let block = terrain.block(pos)?;
         Some(terrain.break_spec(block)?.name)
@@ -27,13 +28,13 @@ fn preview_seed(
     world_seed: u64,
     player: u64,
     ench_nonce: u64,
-    table_pos: [i32; 3],
+    table_pos: [Coord; 3],
     resonance_hash: u64,
 ) -> PreviewSeed {
     let mut pos_bytes = [0u8; 12];
-    pos_bytes[0..4].copy_from_slice(&table_pos[0].to_le_bytes());
-    pos_bytes[4..8].copy_from_slice(&table_pos[1].to_le_bytes());
-    pos_bytes[8..12].copy_from_slice(&table_pos[2].to_le_bytes());
+    pos_bytes[0..4].copy_from_slice(&hash_bits(table_pos[0]).to_le_bytes());
+    pos_bytes[4..8].copy_from_slice(&hash_bits(table_pos[1]).to_le_bytes());
+    pos_bytes[8..12].copy_from_slice(&hash_bits(table_pos[2]).to_le_bytes());
     PreviewSeed {
         world_seed,
         player_id_hash: fnv1a64(&player.to_le_bytes()),
@@ -48,7 +49,7 @@ pub fn preview_at(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    table_pos: [i32; 3],
+    table_pos: [Coord; 3],
     slot: u16,
     world_seed: u64,
 ) -> Result<(ResonanceSummary, Vec<RouteOffer>), Reject> {
@@ -79,7 +80,7 @@ pub(super) fn run_inscribe(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    (table_pos, slot, route_index, world_seed): ([i32; 3], u16, u8, u64),
+    (table_pos, slot, route_index, world_seed): ([Coord; 3], u16, u8, u64),
 ) -> Result<EnchantOutcome, Reject> {
     require_station(terrain, table_pos, EnchantStation::InscriptionTable)?;
     let core = players.core(player).ok_or(Reject::Missing)?;
@@ -183,7 +184,7 @@ pub(super) fn run_retune(
     players: &PlayersState,
     player: u64,
     terrain: &dyn TerrainRead,
-    table_pos: [i32; 3],
+    table_pos: [Coord; 3],
 ) -> Result<EnchantOutcome, Reject> {
     require_station(terrain, table_pos, EnchantStation::InscriptionTable)?;
     let core = players.core(player).ok_or(Reject::Missing)?;

@@ -5,12 +5,12 @@ use mw_machine::Diagnosis;
 use mw_mod_logistics::site::Containers;
 use mw_mod_machine::RigSite;
 use mw_mod_plant::{Module, Span, STATIONS_PER_MODULE};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 /// 工位主格离地一格；工位 6×6×6，背面在 z 方向第 6 格。
 const Y: i32 = 4;
-const CONTROL: BlockPos = BlockPos::new(3, Y, 10);
-const POWER: BlockPos = BlockPos::new(6, Y, 10);
+const CONTROL: BlockPos = BlockPos::new(3, coord(Y), 10);
+const POWER: BlockPos = BlockPos::new(6, coord(Y), 10);
 
 struct Site {
     reg: Registry,
@@ -21,7 +21,7 @@ struct Site {
 
 /// 第 `n` 个工位的主格，一个挨一个往东排。
 fn cell(n: usize) -> BlockPos {
-    BlockPos::new(3 + 6 * n as i32, Y, 4)
+    BlockPos::new(coord(3 + 6 * n as i32), coord(Y), 4)
 }
 
 impl Site {
@@ -40,7 +40,9 @@ impl Site {
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();
         for x in 0..=3 {
-            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+            for z in 0..2 {
+                world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+            }
         }
         world.drain_events();
         let chests = Containers::new(&reg, 64);
@@ -210,7 +212,7 @@ fn an_empty_table_of_kinds_is_harmless() {
 /// 每台大机器从西到东的一排：工序段照实际宽度首尾相接，工位排在中间。
 #[test]
 fn every_machine_runs_once_its_row_is_complete() {
-    let rows: [&[&str]; 12] = [
+    let rows: [&[&str]; 13] = [
         &["grind_feeder", "crusher_t5", "grind_cyclone"],
         &["lathe_t5", "tool_magazine"],
         &["rod_payoff", "wire_drawer_t5", "rod_spooler"],
@@ -223,6 +225,7 @@ fn every_machine_runs_once_its_row_is_complete() {
         &["press_pump", "dense_compressor", "seed_loader"],
         &["ring_injector", "star_fuel_synthesizer", "fuel_canner"],
         &["hot_medium_cooler", "coolant_pump"],
+        &["mill_furnace", "press_t5", "mill_cooling", "mill_coiler"],
     ];
     for row in rows {
         let mut s = Site::new();
@@ -231,10 +234,10 @@ fn every_machine_runs_once_its_row_is_complete() {
         for name in row {
             let id = s.reg.lookup(&format!("base:{name}")).unwrap();
             let span = Span::of(&s.reg, id);
-            let home = BlockPos::new(edge - span.min[0], Y, 4);
+            let home = BlockPos::new(edge - span.min[0], coord(Y), 4);
             s.put(home, name);
             edge = home.x + span.max[0] + 1;
-            if !mw_factory_host::is_plant_piece(&format!("base:{name}")) {
+            if s.state.plant_piece(home).is_none() {
                 station = Some((home, span));
             }
         }
@@ -242,8 +245,31 @@ fn every_machine_runs_once_its_row_is_complete() {
         let behind = home.z + span.max[2] + 1;
         let waits = |s: &Site| s.state.industry.shop.diagnose(home) == Some(Diagnosis::Unserved);
         assert!(waits(&s), "{row:?} 还没放柜子");
-        s.put(BlockPos::new(home.x - 1, Y, behind), "plant_control:south");
-        s.put(BlockPos::new(home.x + 1, Y, behind), "plant_power:south");
+        s.put(
+            BlockPos::new(home.x - 1, coord(Y), behind),
+            "plant_control:south",
+        );
+        s.put(
+            BlockPos::new(home.x + 1, coord(Y), behind),
+            "plant_power:south",
+        );
         assert!(!waits(&s), "{row:?}：{:?}", s.state.rigs.rig(home));
     }
+}
+
+#[test]
+fn a_piece_standing_alone_says_where_it_belongs() {
+    let s = Site::new();
+    let hosts = |block: &str| s.state.lone_piece(cell(0), block);
+    // 工序段说它的机器，厂房设备说它的厂房，柜子哪种机器都能用。
+    assert_eq!(hosts("base:cast_moulder:east"), Some(vec!["caster_t5"]));
+    assert_eq!(hosts("base:mill_stand").unwrap().last(), Some(&"press_t5"));
+    assert_eq!(
+        hosts("base:works_coke_oven"),
+        Some(vec!["plant_terminal_steel"])
+    );
+    assert_eq!(hosts("base:plant_control"), Some(Vec::new()));
+    // 有机器窗口的工位、普通方块不归它管。
+    assert_eq!(hosts("base:caster_t5"), None);
+    assert_eq!(hosts("base:stone"), None);
 }

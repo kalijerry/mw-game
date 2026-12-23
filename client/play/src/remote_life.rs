@@ -1,4 +1,5 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
+use crate::remote::parked;
 pub use crate::remote_deaths::RemoteActor;
 use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
@@ -32,7 +33,7 @@ pub struct RemoteDrop {
     pub count: u32,
 }
 
-/// 单个远端掉落物的本地跟踪记录（已迁移至 `remote_drops` 模块）。
+/// 服务端发来的生物、掉落和窗口内容。
 #[derive(Default)]
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
@@ -50,6 +51,8 @@ pub(crate) struct RemoteLife {
     pub(crate) drop_high_water: BTreeMap<u64, u64>,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
+    /// 熔炉窗口同理；本机没有模拟，窗口读写这份。
+    pub(crate) furnace: Option<(BlockPos, crate::furnaces::SharedFurnace)>,
     /// 准星指着的东西向服务端问到了哪一步。
     pub(crate) looked: crate::look_remote::Looked,
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
@@ -75,6 +78,14 @@ pub(crate) struct RemoteLife {
 impl RemoteLife {
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         interpolate_actors(&self.motions, alpha)
+    }
+    /// 把一只直接摆到 `pose`，不插值。
+    pub(crate) fn put(&mut self, id: u64, pose: ActorPose) {
+        self.records.entry(id).and_modify(|r| r.pose = pose);
+        for m in self.motions.iter_mut().filter(|m| m.id == id) {
+            (m.prev_pos_mm, m.curr_pos_mm) = (pose.pos_mm, pose.pos_mm);
+            (m.prev_yaw_mdeg, m.curr_yaw_mdeg) = (pose.yaw_mdeg, pose.yaw_mdeg);
+        }
     }
     /// 上次与这次位姿之间走到了几成。
     pub(crate) fn blend(&self) -> f32 {
@@ -117,7 +128,8 @@ impl VoxelGame {
         let prev_hurt = std::mem::take(&mut state.hurt_seqs);
         state.alpha = 0.;
         state.crew.begin();
-        for a in actors {
+        for mut a in actors {
+            parked::hold(&mut self.vehicles.parked, &mut a);
             if state.crew.take(&a) {
                 continue;
             }
@@ -143,9 +155,8 @@ impl VoxelGame {
                     .get(&a.id)
                     .map_or(pose.pos_mm, |old| old.pose.pos_mm),
             };
-            let prev_yaw_mdeg = previous
-                .get(&a.id)
-                .map_or(pose.yaw_mdeg, |old| old.pose.yaw_mdeg);
+            let old_yaw = previous.get(&a.id).map(|old| old.pose.yaw_mdeg);
+            let prev_yaw_mdeg = old_yaw.unwrap_or(pose.yaw_mdeg);
             state.records.insert(
                 a.id,
                 ActorRecord {
@@ -259,13 +270,7 @@ impl VoxelGame {
         };
         state.scenes.remove(&pos);
         state.spectacles.remove(&pos);
-        if state
-            .chest
-            .as_ref()
-            .is_some_and(|(at, _, _)| at.chunk() == pos)
-        {
-            state.chest = None;
-        }
+        state.forget_windows(pos);
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);
         let revoked = state.deaths.revoke_chunk(

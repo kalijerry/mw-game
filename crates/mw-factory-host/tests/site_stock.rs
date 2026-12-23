@@ -6,7 +6,7 @@ use mw_mod_logistics::site::Containers;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site, Sites};
 use mw_runtime::{BuildError, Builder, Module, ModuleSet};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 use std::num::NonZeroU64;
 
 #[derive(Clone)]
@@ -18,6 +18,9 @@ struct CrateView(u64);
 impl Stocked for CrateView {
     fn stock(&self) -> Vec<(String, u64)> {
         vec![("fish_raw".into(), self.0)]
+    }
+    fn held(&self) -> Vec<(String, u64)> {
+        vec![("fish_raw".into(), 3)]
     }
 }
 
@@ -63,7 +66,7 @@ impl Module for CrateModule {
     }
 }
 
-fn at(x: i32) -> BlockPos {
+fn at(x: Coord) -> BlockPos {
     BlockPos::new(2 + x, 4, 8)
 }
 
@@ -119,4 +122,11 @@ fn produce_lands_in_the_tray_and_pipes_drain_it() {
     let chest = chests.chest_at(&world, at(2)).unwrap();
     let id = state.industry.items().id("fish_raw").unwrap().0;
     assert_eq!(chest.read().unwrap().count_of(id), 10);
+    // 拆掉站点：还没出货的料掉出来。
+    world.set_block(at(0), AIR);
+    let dropped = step(&mut state, &mut world, &mut chests);
+    assert!(
+        dropped.iter().any(|d| d.items == vec![(id, 3)]),
+        "{dropped:?}"
+    );
 }

@@ -1,5 +1,6 @@
 //! Map tile service: caches tiles, tracks dirty ones, masks fog per account.
 //! It only reads through [`MapProvider`]; it never asks the world to generate.
+use mw_coord::Coord;
 use mw_map::{Column, MapSource};
 use mw_maptile::{
     build_level0, mask_unexplored, merge, DirtyQueue, FogMap, Tile, TileKey, MAX_LEVEL,
@@ -14,7 +15,7 @@ pub trait MapProvider: Send + Sync {
     /// Names of the dimensions that have a map.
     fn dimensions(&self) -> Vec<String>;
     /// Surface column at block `(x, z)` of `dim`, or `None` if not loaded.
-    fn column(&self, dim: &str, x: i32, z: i32) -> Option<Column>;
+    fn column(&self, dim: &str, x: Coord, z: Coord) -> Option<Column>;
     /// Height hint for searching down for the surface.
     fn surface_hint(&self, _dim: &str) -> i32 {
         64
@@ -76,7 +77,7 @@ pub struct MapService {
 
 struct Adapter<'a>(&'a dyn MapProvider, &'a str);
 impl MapSource for Adapter<'_> {
-    fn column(&self, x: i32, z: i32, _near_y: i32) -> Option<Column> {
+    fn column(&self, x: Coord, z: Coord, _near_y: i32) -> Option<Column> {
         self.0.column(self.1, x, z)
     }
 }
@@ -104,7 +105,7 @@ impl MapService {
 
     /// Tells the service a chunk changed. Tiles are rebuilt lazily after
     /// [`MapService::refresh`] releases them.
-    pub fn invalidate_chunk(&self, dim: &str, cx: i32, cz: i32) {
+    pub fn invalidate_chunk(&self, dim: &str, cx: Coord, cz: Coord) {
         let mut i = self.inner.lock().unwrap();
         let rate = self.per_second;
         i.dirty

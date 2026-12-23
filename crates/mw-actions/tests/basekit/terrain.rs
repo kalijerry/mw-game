@@ -2,6 +2,7 @@
 #![allow(dead_code, missing_docs)]
 
 use mw_mod_terrain::{BlockPos, BreakSpec, ContainerKind, TerrainRead, TerrainState, TerrainWrite};
+use mw_world::Coord;
 use mw_world::{BlockId, StateInfo, StateKind, ToolKind, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
@@ -51,7 +52,7 @@ impl TerrainRead for Terrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         Some(self.blocks.get(&pos).copied().unwrap_or(AIR))
     }
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         Some(self.state.rev(chunk))
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

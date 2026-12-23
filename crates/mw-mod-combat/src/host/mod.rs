@@ -49,6 +49,7 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
+pub use knockback::Swing;
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{
     blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,

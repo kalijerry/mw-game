@@ -1,7 +1,7 @@
 //! 正式二进制里打开遗迹档案柜：命令回执经宿主写进打开者的勘探层。
 
 use mw_mod_worldext::{Generators, EXTENDED};
-use mw_world::{BlockRegistry, ChunkPos, LocalPos};
+use mw_world::{BlockRegistry, ChunkPos, Coord, LocalPos};
 use std::process::Command;
 
 const SEED: i64 = 17;
@@ -10,7 +10,7 @@ const SEED: i64 = 17;
 fn first_cabinet(gen: &Generators) -> [i64; 3] {
     let anchor = gen.ruin_remnants(EXTENDED, [0, 0], 600)[0];
     let cabinet = gen.blocks().lookup("base:ruin_archive").unwrap();
-    let chunk = |v: i64| v.div_euclid(16) as i32;
+    let chunk = |v: i64| v.div_euclid(16) as Coord;
     for cy in 0..8 {
         for cz in chunk(anchor[1] - 9)..=chunk(anchor[1] + 9) {
             for cx in chunk(anchor[0] - 9)..=chunk(anchor[0] + 9) {

@@ -102,13 +102,13 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"signal_wire(_[a-z]+)?", flat(120)),
     # machines
     (r"signal_(case|contact|chip_side|top_[a-z0-9_]+)", shell(150, screens=False)),
-    (r"solar_panel_t1_top", flat(235)),
+    (r"solar_panel_t[1-5]_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
     (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
-    (r"vehicle_(frame|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|dock_(out|in|power)_(front|side)", shell(170, screens=False)),
+    (r"vehicle_(frame|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|dock_(out|in|power|fluid_out|fluid_in)_(front|side)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),

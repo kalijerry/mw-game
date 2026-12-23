@@ -6,6 +6,7 @@
 
 use mw_gridstore::{Meter, Window};
 use mw_machine::{Factory, GridHealth, PowerClass};
+use mw_save::{Reader, Writer};
 use mw_world::{BlockPos, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -98,44 +99,28 @@ impl MeterLog {
     }
 
     fn save(&self) -> Vec<u8> {
-        let mut out = vec![VERSION];
-        out.extend((self.at.len() as u32).to_le_bytes());
+        let mut w = Writer::new();
+        w.u8(VERSION).u32(self.at.len() as u32);
         for (p, meter) in &self.at {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
-            let bytes = meter.encode();
-            out.extend((bytes.len() as u32).to_le_bytes());
-            out.extend(bytes);
+            w.pos(*p).bytes(&meter.encode());
         }
-        out
+        w.finish()
     }
 
     /// 读回；格式不对时保持原状并返回原因。
     fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
-        fn take<'a>(rest: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
-            let (head, tail) = rest.split_at_checked(n).ok_or("计量记录被截断")?;
-            *rest = tail;
-            Ok(head)
-        }
-        fn word(rest: &mut &[u8]) -> Result<[u8; 4], String> {
-            take(rest, 4)?.try_into().map_err(|_| "长度".into())
-        }
-        let mut rest = bytes;
-        if take(&mut rest, 1)? != [VERSION] {
+        let cut = |_| "计量记录被截断".to_string();
+        let mut r = Reader::new(bytes);
+        if r.u8().map_err(cut)? != VERSION {
             return Err("不支持的计量记录版本".into());
         }
         let mut at = BTreeMap::new();
-        for _ in 0..u32::from_le_bytes(word(&mut rest)?) {
-            let mut p = [0; 3];
-            for v in &mut p {
-                *v = i32::from_le_bytes(word(&mut rest)?);
-            }
-            let len = u32::from_le_bytes(word(&mut rest)?) as usize;
-            let meter = Meter::decode(take(&mut rest, len)?).map_err(|e| format!("{e:?}"))?;
-            at.insert(BlockPos::new(p[0], p[1], p[2]), meter);
+        for _ in 0..r.u32().map_err(cut)? {
+            let pos = r.pos().map_err(cut)?;
+            let bytes = r.bytes().map_err(cut)?;
+            at.insert(pos, Meter::decode(bytes).map_err(|e| format!("{e:?}"))?);
         }
-        if !rest.is_empty() {
+        if !r.is_empty() {
             return Err("计量记录有多余数据".into());
         }
         self.at = at;

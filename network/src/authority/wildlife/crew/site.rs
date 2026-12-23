@@ -10,11 +10,11 @@ use anyhow::Result;
 use mw_crew::{Haul, Outcome, Site, Stall, Task};
 use mw_mod_containers::{supply_stage, ContainersStage};
 use mw_session::PlayerId;
-use mw_world::{BlockId, BlockPos, AIR};
+use mw_world::{BlockId, BlockPos, Coord, AIR};
 
 /// 料从哪来、往哪去。
 pub(super) struct Stock {
-    pub(super) depot: [i32; 3],
+    pub(super) depot: [Coord; 3],
     /// 填方放的方块。
     pub(super) material: Option<BlockId>,
     /// 创造模式：不进料也不扣料。
@@ -56,11 +56,11 @@ impl<'a> Yard<'a> {
     }
 
     /// 这一格上记着东西：箱子、锁、弃置点，或装着料的库网设备。
-    fn holds_state(&mut self, pos: [i32; 3]) -> bool {
+    fn holds_state(&mut self, pos: [Coord; 3]) -> bool {
         self.st.boxed(pos) || self.st.factory.as_mut().is_some_and(|f| f.vault_holds(pos))
     }
 
-    fn dig(&mut self, pos: [i32; 3], now: BlockId) -> Outcome {
+    fn dig(&mut self, pos: [Coord; 3], now: BlockId) -> Outcome {
         if !self.ground.is_plain(now) {
             return Outcome::Skip;
         }
@@ -77,7 +77,7 @@ impl<'a> Yard<'a> {
         self.write(pos, AIR, boxes)
     }
 
-    fn fill(&mut self, pos: [i32; 3], now: BlockId) -> Outcome {
+    fn fill(&mut self, pos: [Coord; 3], now: BlockId) -> Outcome {
         let cell = BlockPos::new(pos[0], pos[1], pos[2]);
         if !self.ground.gives_way(now) || inside(&self.st.people_here(), cell) > 0 {
             return Outcome::Skip;
@@ -102,7 +102,7 @@ impl<'a> Yard<'a> {
         self.write(pos, block, boxes)
     }
 
-    fn write(&mut self, pos: [i32; 3], block: BlockId, boxes: ContainersStage) -> Outcome {
+    fn write(&mut self, pos: [Coord; 3], block: BlockId, boxes: ContainersStage) -> Outcome {
         match self.st.land_bulk_with(&group(&[(pos, block)]), boxes) {
             Ok(true) => Outcome::Done,
             Ok(false) => Outcome::Skip,
@@ -149,7 +149,7 @@ impl Site for Yard<'_> {
         }
     }
 
-    fn standable(&self, [x, y, z]: [i32; 3]) -> bool {
+    fn standable(&self, [x, y, z]: [Coord; 3]) -> bool {
         let solid = |y| Some(self.st.block_table.is_solid(self.st.block_at([x, y, z])?));
         solid(y - 1) == Some(true) && solid(y) == Some(false) && solid(y + 1) == Some(false)
     }

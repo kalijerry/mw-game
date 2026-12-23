@@ -57,12 +57,14 @@ pub struct SiteHost {
     pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
     pub(crate) powers: Vec<crate::site_power::PowerWatch>,
     pub(crate) generators: Vec<crate::site_generation::GenerationWatch>,
+    pub(crate) beams: Vec<crate::site_generation::BeamWatch>,
     pub(crate) fluids: Vec<crate::site_fluid::FluidWatch>,
     pub(crate) specimens: Vec<crate::site_specimen::SpecimenWatch>,
     pub(crate) supplies: Vec<crate::site_supply::SupplyWatch>,
     pub(crate) hands: Vec<crate::site_hand::HandWatch>,
     pub(crate) trays: std::collections::BTreeMap<BlockPos, crate::site_stock::Shelf>,
     pub(crate) spilled: Vec<mw_machine::Dropped>,
+    pub(crate) item_ids: std::collections::HashMap<String, u32>,
 }
 
 impl SiteHost {
@@ -111,12 +113,14 @@ impl SiteHost {
             stocks: Vec::new(),
             powers: Vec::new(),
             generators: Vec::new(),
+            beams: Vec::new(),
             fluids: Vec::new(),
             specimens: Vec::new(),
             supplies: Vec::new(),
             hands: Vec::new(),
             trays: Default::default(),
             spilled: Vec::new(),
+            item_ids: Default::default(),
         })
     }
 

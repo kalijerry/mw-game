@@ -1,25 +1,29 @@
-//! `MWA2` 的请求与回复结构。字节编码见 `codec.rs`（编码）与 `decode.rs`（解码）。
+//! `MWA3` 的请求与回复结构。字节编码见 `codec.rs`（编码）与 `decode.rs`（解码）。
 
+use crate::coords::CHUNK_MAX;
 use crate::sync::{PartEvent, PartTracked};
 use mw_world::ChunkPos;
 
 /// 请求标记。
-pub const REQUEST: &[u8; 4] = b"MWA2";
+pub const REQUEST: &[u8; 4] = b"MWA3";
 /// 协议层单次请求区块数的硬上限；服务端可以配置更小的值。
-/// 请求长度 `42 + 48n` 必须不超过传输层的请求上限，见下面的编译期断言。
+/// 请求长度 `42 + (ITEM_REST + 坐标)n` 必须不超过传输层的请求上限，见下面的编译期断言。
 pub const MAX_REQUEST_CHUNKS: usize = 128;
 /// 一次回复里名称表增量的字节上限；名称表更长时分多次回复下发。
 pub const MAX_TABLE_BYTES: usize = 64 << 10;
 /// 单个种类名称的字节上限。
 pub const MAX_NAME_BYTES: usize = 255;
-/// 区块记录头：坐标 12 字节加状态 1 字节，任何一条回复的最小开销（`Deferred`）。
+/// 请求里一个区块在坐标之后的字节数：四个 `u64` 和一个 `u32`。
+pub const ITEM_REST: usize = 36;
+/// 区块记录头：坐标核对码 12 字节加状态 1 字节，任何一条回复的最小开销（`Deferred`）。
 pub const RECORD_MIN: usize = 13;
 /// 为尚未处理的每个区块保留足够的空间，撤权不能被推迟。
 pub const RECORD_RESERVE: usize = RECORD_MIN + 8;
 /// 回复头固定开销：服务端处理序号、完整种类表长度、区块数。名称表增量另计。
 pub const REPLY_HEAD: usize = 8 + 4 + 2;
 
-const _: () = assert!(42 + 48 * MAX_REQUEST_CHUNKS <= crate::limits::MAX_REQUEST);
+const _: () =
+    assert!(42 + (ITEM_REST + CHUNK_MAX) * MAX_REQUEST_CHUNKS <= crate::limits::MAX_REQUEST);
 /// 单次回复总字节上限，与 `MWA1` 一致。
 pub const MAX_REPLY_BYTES: usize = crate::sync::MAX_REPLY_BYTES;
 /// 一页快照没有后续页时的偏移。

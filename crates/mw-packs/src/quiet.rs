@@ -2,10 +2,10 @@
 
 use mw_mod_magic::AltarView;
 use mw_runtime::sites::SiteViews;
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 
 /// 现在生效的区域：中心格与半径，按站点位置升序。
-pub fn quiet_zones(sim: &World) -> Vec<([i32; 3], u32)> {
+pub fn quiet_zones(sim: &World) -> Vec<([Coord; 3], u32)> {
     let Some((_, views)) = sim.snapshot::<SiteViews<AltarView>>() else {
         return Vec::new();
     };

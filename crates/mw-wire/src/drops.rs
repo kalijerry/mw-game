@@ -10,6 +10,7 @@ use crate::{
     codec::{bytes, coords, put, Input},
     decode_drop_payload, encode_drop_payload, DropPayload, WireError,
 };
+use mw_world::Coord;
 
 /// 扩展掉落物线载荷的格式标签（与 8 字节旧载荷按长度和首字节严格区分）。
 pub const DROP_PAYLOAD_V2: u8 = 2;
@@ -34,7 +35,7 @@ pub struct DropMeta {
     /// 所属参考系标识（例如 `"base:world"` 或 `"space:7"`）。
     pub frame: String,
     /// 掉落物在所属参考系内的局部坐标（毫米）。
-    pub local_pos_mm: [i32; 3],
+    pub local_pos_mm: [Coord; 3],
     /// 服务端权威采样时刻（游戏毫秒）。
     pub time_ms: u64,
     /// 单调递增的发布/采样版本号，用于拒绝旧帧复活。

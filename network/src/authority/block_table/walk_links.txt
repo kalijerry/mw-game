@@ -494,6 +494,16 @@ link	base:catwalk_steel	3ff
 link	base:catwalk_titanium	3ff
 link	base:catwalk_wood	3ff
 link	base:ceiling_lamp	3ff
+link	base:cement_caster_t3	3ff
+link	base:cement_cooler_t3	3ff
+link	base:cement_crusher_t3	3ff
+link	base:cement_finish_mill_t3	3ff
+link	base:cement_kiln_t3	3ff
+link	base:cement_precalciner_t4	3ff
+link	base:cement_preheater_t3	3ff
+link	base:cement_raw_mill_t3	3ff
+link	base:cement_short_kiln_t4	3ff
+link	base:cement_slag_mill_t4	3ff
 link	base:centrifuge_t1	c00003ff
 link	base:centrifuge_t2	3ff
 link	base:centrifuge_t3	3ff
@@ -701,6 +711,8 @@ link	base:display_frame	3ff
 link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
+link	base:dock_fluid_in	3ff
+link	base:dock_fluid_out	3ff
 link	base:dock_in	3ff
 link	base:dock_office_t4	3ff
 link	base:dock_out	3ff
@@ -989,6 +1001,7 @@ link	base:hay_bale	c00003ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:herb_distillery	c00003ff
+link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
 link	base:hopper	f000000
 link	base:hopper_east	f000000
@@ -1215,6 +1228,7 @@ link	base:plant_siding	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_car	c00003ff
+link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
 link	base:plant_terminal_glass	c00003ff
 link	base:plant_terminal_pack	c00003ff
@@ -1222,6 +1236,7 @@ link	base:plant_terminal_pcb	c00003ff
 link	base:plant_terminal_reactor	c00003ff
 link	base:plant_terminal_refinery	c00003ff
 link	base:plant_terminal_ship	c00003ff
+link	base:plant_terminal_solar	c00003ff
 link	base:plant_terminal_steel	c00003ff
 link	base:plant_terminal_wafer	c00003ff
 link	base:plant_terminal_water	c00003ff
@@ -1294,6 +1309,14 @@ link	base:pump_unit_large_t4	c00003ff
 link	base:pump_unit_large_t6	c00003ff
 link	base:pump_unit_t2	c00003ff
 link	base:pumped_station_controller_t2	c00003ff
+link	base:pv_caster_t5	3ff
+link	base:pv_coater_t6	3ff
+link	base:pv_diffuser_t5	3ff
+link	base:pv_laminator_t5	3ff
+link	base:pv_laminator_t6	3ff
+link	base:pv_printer_t5	3ff
+link	base:pv_printer_t6	3ff
+link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
 link	base:quest_observe_station	c00003ff
@@ -1541,6 +1564,7 @@ link	base:spinner	3ff
 link	base:sponge	c00003ff
 link	base:stability_press	c00003ff
 link	base:stack_bonder_t7	3ff
+link	base:stacker_crane_t4	3ff
 link	base:star_forge_burn_console	c00003ff
 link	base:star_forge_core	c00003ff
 link	base:star_forge_core_controller	c00003ff
@@ -1848,6 +1872,7 @@ link	base:wafer_stepper_t5	3ff
 link	base:wafer_stepper_t6	3ff
 link	base:wafer_stepper_t7	3ff
 link	base:warehouse	3ff
+link	base:warehouse_desk_t4	3ff
 link	base:warning_sign	3ff
 link	base:washer_t1	3ff
 link	base:washer_t2	3ff
@@ -1870,7 +1895,6 @@ link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
 link	base:wild_bamboo_grove	3ff
-link	base:wild_berry_bush	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
 link	base:wild_citrus_tree	3ff

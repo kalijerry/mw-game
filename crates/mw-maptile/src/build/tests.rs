@@ -1,12 +1,13 @@
 use super::*;
+use mw_coord::delta;
 use mw_map::Column;
 
 struct Flat;
 impl MapSource for Flat {
-    fn column(&self, x: i32, z: i32, _: i32) -> Option<Column> {
+    fn column(&self, x: Coord, z: Coord, _: i32) -> Option<Column> {
         // Only x >= 0 is loaded. Height rises with x.
         (x >= 0).then_some(Column {
-            height: 60 + x / 8,
+            height: 60 + delta(x, 0) / 8,
             color: [96, 148, 64],
             water: (z == 3) as u8 * 8,
         })

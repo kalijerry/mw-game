@@ -11,6 +11,7 @@ use mw_mod_containers::{Containers, ContainersDomain, ContainersStage, Intent as
 use mw_mod_drops::{DropsDomain, DropsRead, DropsStage, DropsSystem, Intent as DropIntent};
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
 use mw_runtime::action::{Domain, Ledger, Place, Reject, ResKey};
+use mw_world::Coord;
 use std::sync::Arc;
 use terrain::Terrain;
 
@@ -22,7 +23,7 @@ pub const OTHER: u64 = 2;
 /// 玩家一的脚底；眼位约 `[0.5, 65.62, 0.5]`。
 pub const FEET: [f64; 3] = [0.5, 64.0, 0.5];
 /// 正前方两格、与眼同高的格子，最常用的目标。
-pub const AHEAD: [i32; 3] = [0, 65, 2];
+pub const AHEAD: [Coord; 3] = [0, 65, 2];
 
 pub struct World {
     pub reg: Arc<ItemRegistry>,
@@ -110,12 +111,12 @@ impl World {
         self.players.insert(id, core, 0);
     }
 
-    pub fn put_block(&mut self, pos: [i32; 3], block: mw_world::BlockId) {
+    pub fn put_block(&mut self, pos: [Coord; 3], block: mw_world::BlockId) {
         self.terrain.blocks.insert(pos, block);
     }
 
     /// 在 `pos` 建一个箱子并放入物品。
-    pub fn put_chest(&mut self, pos: [i32; 3], stacks: &[(&str, u32)]) {
+    pub fn put_chest(&mut self, pos: [Coord; 3], stacks: &[(&str, u32)]) {
         let create = BoxIntent::Create {
             pos,
             kind: Kind::Chest,

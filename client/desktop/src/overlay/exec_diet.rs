@@ -22,5 +22,16 @@ impl Overlay {
                 ("variety", &n.variety.to_string()),
             ],
         ));
+        let b = n.buffs;
+        self.say_ok(tr_args(
+            "desk.exec.diet_buffs",
+            &[
+                ("move", &b.move_speed.to_string()),
+                ("regen", &b.regen.to_string()),
+                ("melee", &b.melee.to_string()),
+                ("fall", &b.fall_damage.to_string()),
+                ("mine", &b.mine.to_string()),
+            ],
+        ));
     }
 }

@@ -7,6 +7,10 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "plant")]
+mod bay;
+#[cfg(feature = "magic")]
+mod beam;
 #[cfg(feature = "magic")]
 mod charger;
 #[cfg(feature = "plant")]
@@ -28,6 +32,10 @@ mod infusion;
 #[cfg(feature = "culture")]
 mod lab;
 #[cfg(feature = "magic")]
+mod lattice;
+#[cfg(feature = "magic")]
+mod life;
+#[cfg(feature = "magic")]
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
@@ -37,14 +45,20 @@ mod part;
 mod piece;
 #[cfg(feature = "plant")]
 mod plant;
+#[cfg(feature = "magic")]
+mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
 #[cfg(feature = "magic")]
 mod research;
 #[cfg(feature = "powerplant")]
 mod station;
+#[cfg(feature = "magic")]
+mod textile;
 mod wire;
 
+#[cfg(feature = "plant")]
+pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
@@ -52,13 +66,13 @@ pub use endgame::endgame_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
-pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
+pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_valve, station_page, SCRAM_ALL};
 
-use mw_runtime::World;
+use mw_runtime::{Coord, World};
 use std::borrow::Cow;
 
 /// 一行的值：原样显示的文本，或需要本地化的键。
@@ -151,11 +165,19 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
         #[cfg(feature = "magic")]
-        b if generator::is_block(b) => true,
+        mw_mod_magic::SEWING_BLOCK | mw_mod_magic::ENRICH_BLOCK | mw_mod_magic::DYE_BLOCK => true,
+        #[cfg(feature = "magic")]
+        b if generator::is_block(b)
+            || beam::is_block(b)
+            || lattice::is_block(b)
+            || planter::is_block(b) =>
+        {
+            true
+        }
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
-        b if plant::is_block(b) || dock::is_block(b) => true,
+        b if plant::is_block(b) || dock::is_block(b) || bay::is_block(b) => true,
         #[cfg(feature = "powerplant")]
         b if station::is_block(b) => true,
         #[cfg(feature = "powerplant")]
@@ -172,7 +194,7 @@ pub fn has_site_page(block: &str) -> bool {
 }
 
 /// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
-pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
+pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     #[cfg(feature = "culture")]
     if let Some(page) = lab::describe(sim, pos) {
         return Some(page);
@@ -190,6 +212,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
         return Some(page);
     }
     #[cfg(feature = "magic")]
+    if let Some(page) = life::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
     if let Some(page) = magic::describe(sim, pos) {
         return Some(page);
     }
@@ -198,7 +224,23 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
         return Some(page);
     }
     #[cfg(feature = "magic")]
+    if let Some(page) = planter::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = lattice::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = beam::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
     if let Some(page) = altar::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = textile::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]
@@ -230,7 +272,7 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
 }
 
 /// `pos` 处页面上键为 `key` 的按钮；页面上没有的按钮不能按。
-pub fn site_action(sim: &World, pos: [i32; 3], key: &str) -> Option<SiteAction> {
+pub fn site_action(sim: &World, pos: [Coord; 3], key: &str) -> Option<SiteAction> {
     describe_site(sim, pos)?
         .actions
         .into_iter()

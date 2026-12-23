@@ -1,16 +1,16 @@
-//! 物理状态域的存读与旧档首次打开：`base_physics` 随世界同代保存，字节与域编码一致；
+//! 物理状态域的存读与旧档首次打开：`base_voxel_sim` 随世界同代保存，字节与域编码一致；
 //! 没有该域的旧档在首个会话里按坐标重建待查队列。
 
 mod kit;
 use kit::cfg;
-use mw_mod_physics::{decode_v1, encode_v1};
+use mw_mod_voxel_sim::{decode_v1, encode_v1};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_save::{DirStore, StateStore};
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 
-const DOMAIN: &str = "base_physics";
+const DOMAIN: &str = "base_voxel_sim";
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));
@@ -51,16 +51,17 @@ fn the_physics_domain_is_saved_with_the_world_and_resumes_a_half_finished_fall()
         let (sand_at, ground) = mid_air(&g);
         let sand = g.registry().lookup("base:sand").unwrap();
         g.set_block(sand_at, sand);
-        // 只走一小段：沙在下落途中，队列里还有它。
+        // 只走一小段：沙在下落途中，离开了格子，变成一个下落体。
         for _ in 0..5 {
             g.frame(&FrameInput::default(), 1.0 / 64.0);
         }
-        assert!(g.physics_progress().pending_fall > 0);
+        assert_eq!(g.vehicles().len(), 1, "沙还在半空");
+        assert_eq!(g.block(sand_at), Some(AIR));
+        assert_ne!(g.block(ground.offset([0, 1, 0])), Some(sand));
         g.save().unwrap();
         let bytes = saved(&mut g).expect("保存了物理状态域");
         let state = decode_v1(&bytes).expect("域编码可读");
         assert_eq!(encode_v1(&state), bytes, "编码往返一致");
-        assert!(state.pending_gravity() > 0);
         (sand_at, ground, bytes)
     };
     let mut g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();

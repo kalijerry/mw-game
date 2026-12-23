@@ -88,10 +88,13 @@ pub struct PackContext<'a> {
     pub player_eye: DVec3,
     /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
     pub player_sprinting: bool,
+    pub melee_bonus: u32,
     pub seed: i64,
     pub now_ms: u64,
     /// 不刷敌怪的区域：中心格与半径。
     pub quiet: &'a [([i32; 3], u32)],
+    /// 种植装置种下、还在地里的作物格与种子名。
+    pub planted: &'a [([i32; 3], &'static str)],
     /// 仪式划出的保湿区域：中心格与半径。
     pub wet: &'a [([i32; 3], u32)],
     /// 本次派发结束后广播给全部玩法包的事件。

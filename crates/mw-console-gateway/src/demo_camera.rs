@@ -2,10 +2,11 @@
 
 use crate::camera::{CameraHub, CameraInfo, CameraProvider};
 use mw_camera::{status, Actor, ActorKind, Cargo, Facing, Machine, Scene, Volume};
+use mw_coord::Coord;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-const POS: [i32; 3] = [0, 66, 0];
+const POS: [Coord; 3] = [0, 66, 0];
 const NAMES: [&str; 5] = [
     "base:air",
     "base:stone",
@@ -49,7 +50,7 @@ impl DemoCamera {
     }
 }
 
-fn block([x, y, z]: [i32; 3]) -> u16 {
+fn block([x, y, z]: [Coord; 3]) -> u16 {
     match y {
         ..=61 => 1,
         62 => 2,
@@ -60,7 +61,7 @@ fn block([x, y, z]: [i32; 3]) -> u16 {
 }
 
 fn scene(ms: u64) -> Scene {
-    let step = (ms / 500) as i32;
+    let step = (ms / 500) as Coord;
     let machine = |x, state: u8, shortfall| Machine {
         pos: [x, 63, 0],
         status: state,

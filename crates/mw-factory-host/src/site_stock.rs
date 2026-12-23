@@ -3,55 +3,21 @@
 //! 站点只需在视图上实现 [`Stocked`] 并认 `unload 物品 件数` 命令；盘由本宿主持有、随档。
 //! 盘只出不进；方块拆除时盘里的东西掉落。
 
+mod tray;
+
 use crate::SiteHost;
 use mw_items::ItemRegistry;
 use mw_logistics::store::ItemStore;
-use mw_logistics::Stack;
 use mw_mod_logistics::site::ChestAccess;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::SiteViews;
+use mw_save::{Reader, Writer};
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
-use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+pub(crate) use tray::Tray;
 
 /// 每种物品在一只盘里最多放多少；放不下的留在站点里。
 const PER_ITEM: u32 = 256;
-
-/// 一只出货盘：物品编号到件数。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Tray(BTreeMap<u32, u32>);
-
-impl Tray {
-    fn remove(&mut self, item: u32, n: u32) -> u32 {
-        let Some(have) = self.0.get_mut(&item) else {
-            return 0;
-        };
-        let got = n.min(*have);
-        *have -= got;
-        if *have == 0 {
-            self.0.remove(&item);
-        }
-        got
-    }
-}
-
-impl ItemStore for Tray {
-    fn give(&mut self, _: Stack) -> u32 {
-        0
-    }
-    fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        let item = *self.0.keys().find(|&&i| filter(i))?;
-        let count = self.remove(item, max);
-        (count > 0).then_some(Stack { item, count })
-    }
-    fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
-        let (&item, &count) = self.0.iter().find(|(&i, _)| filter(i))?;
-        Some(Stack { item, count })
-    }
-    fn held(&self, item: u32) -> Option<u32> {
-        Some(self.0.get(&item).copied().unwrap_or(0))
-    }
-}
 
 pub(crate) type Shelf = Arc<RwLock<Tray>>;
 
@@ -63,6 +29,7 @@ type Stocks = Vec<(BlockPos, Vec<(String, u64)>)>;
 pub(crate) struct StockWatch {
     stock: fn(&SiteHost) -> Stocks,
     accepts: fn(&SiteHost, BlockPos, &str) -> u64,
+    pub(crate) held: fn(&SiteHost, BlockPos) -> Vec<(String, u64)>,
     target: &'static str,
 }
 
@@ -83,7 +50,14 @@ fn accepts<V: Stocked + Send + Sync + 'static>(host: &SiteHost, pos: BlockPos, i
         .map_or(0, |v| v.accepts(item))
 }
 
-fn lock(shelf: &Shelf) -> std::sync::RwLockWriteGuard<'_, Tray> {
+fn held<V: Stocked + Send + Sync + 'static>(host: &SiteHost, pos: BlockPos) -> Vec<(String, u64)> {
+    let at = mw_runtime::BlockPos::new(pos.x, pos.y, pos.z);
+    host.snapshot::<SiteViews<V>>()
+        .and_then(|views| views.get(&at))
+        .map_or_else(Vec::new, |v| v.held())
+}
+
+pub(crate) fn lock(shelf: &Shelf) -> std::sync::RwLockWriteGuard<'_, Tray> {
     shelf.write().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -93,6 +67,7 @@ impl SiteHost {
         self.stocks.push(StockWatch {
             stock: stock::<V>,
             accepts: accepts::<V>,
+            held: held::<V>,
             target,
         });
     }
@@ -104,6 +79,7 @@ impl SiteHost {
 
     /// 把各站点现有的产物搬进出货盘。物品表里没有的东西留在站点里。
     pub(crate) fn collect(&mut self, items: &ItemRegistry) {
+        self.remember_ids(items);
         for w in self.stocks.clone() {
             for (pos, list) in (w.stock)(self) {
                 for (key, have) in list {
@@ -171,53 +147,28 @@ impl SiteHost {
         })
     }
 
-    /// 拆掉的站点的盘里东西，交给调用方掉落。
-    pub(crate) fn take_spilled(&mut self) -> Vec<mw_machine::Dropped> {
-        std::mem::take(&mut self.spilled)
-    }
-
-    /// 站点拆除时清掉它的盘。
-    pub(crate) fn spill(&mut self, pos: BlockPos) {
-        let Some(shelf) = self.trays.remove(&pos) else {
-            return;
-        };
-        let items: Vec<(u32, u32)> = std::mem::take(&mut lock(&shelf).0).into_iter().collect();
-        if !items.is_empty() {
-            self.spilled.push(mw_machine::Dropped {
-                pos,
-                items,
-                fluids: Vec::new(),
-            });
-        }
-    }
-
     pub(crate) fn encode_trays(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        for (pos, shelf) in &self.trays {
+        let mut w = Writer::new();
+        for (&pos, shelf) in &self.trays {
             let t = shelf.read().unwrap_or_else(|e| e.into_inner());
             for (&item, &n) in &t.0 {
-                for v in [pos.x as u32, pos.y as u32, pos.z as u32, item, n] {
-                    out.extend_from_slice(&v.to_le_bytes());
-                }
+                w.pos(pos).u32(item).u32(n);
             }
         }
-        out
+        w.finish()
     }
 
     pub(crate) fn decode_trays(&mut self, bytes: &[u8]) -> Result<(), String> {
-        if bytes.len() % 20 != 0 {
-            return Err("出货盘长度错误".into());
+        let cut = |_| "出货盘长度错误".to_string();
+        let mut r = Reader::new(bytes);
+        let mut rows = Vec::new();
+        while !r.is_empty() {
+            let pos = r.pos().map_err(cut)?;
+            rows.push((pos, r.u32().map_err(cut)?, r.u32().map_err(cut)?));
         }
         self.trays.clear();
-        for row in bytes.chunks_exact(20) {
-            let v: Vec<u32> = row
-                .chunks_exact(4)
-                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-                .collect();
-            let pos = BlockPos::new(v[0] as i32, v[1] as i32, v[2] as i32);
-            lock(self.trays.entry(pos).or_default())
-                .0
-                .insert(v[3], v[4]);
+        for (pos, item, n) in rows {
+            lock(self.trays.entry(pos).or_default()).0.insert(item, n);
         }
         Ok(())
     }

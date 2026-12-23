@@ -3,6 +3,8 @@
 //! 整数运算，不含任何时钟；物品用字符串键。数值来自登记册说明列，
 //! 标“提议”的数值在分片里标 `provisional`，说明列没给的返回 `None`。
 
+use crate::tools_accessory_slots::{CLASS_BREATH, CLASS_FALL};
+
 /// 缝纫台做 1 件工装外套用的布匹数。
 pub const JACKET_CLOTH: u32 = 8;
 /// 一级工装手套与工装帽用的布匹数（提议）。
@@ -122,6 +124,34 @@ pub fn sew(garment: Garment, tier: u8, cloth: &mut u32) -> Result<Gear, SewError
         tier,
         modules: Vec::new(),
     })
+}
+
+/// 二级、三级工装在一级用布之外再加的补强板（暂定；设计只给了一级的区别没有给配比）。
+/// 返回（板的物品名，件数）；一级与手套没有补强，返回 `None`。
+pub fn reinforcement(garment: Garment, tier: u8) -> Option<(&'static str, u32)> {
+    let plate = match tier {
+        2 => "plate_bronze",
+        3 => "plate_steel",
+        _ => return None,
+    };
+    match garment {
+        Garment::Jacket => Some((plate, 4)),
+        Garment::Hood => Some((plate, 2)),
+        Garment::Gloves => None,
+    }
+}
+
+/// 工装收的改装件：物品名、效果类、数值。数值取自同名饰品与缓降护符。
+pub const WORK_MODULES: [(&str, &str, u32); 2] = [
+    ("armor_mod_breath", CLASS_BREATH, 300),
+    ("armor_mod_featherfall", CLASS_FALL, 50),
+];
+
+/// 在已装 `installed` 的工装上再装 `module`：最多 [`MODULE_SLOTS`] 个，不重复。
+pub fn can_install(installed: &[&str], module: &str) -> bool {
+    WORK_MODULES.iter().any(|m| m.0 == module)
+        && installed.len() < MODULE_SLOTS
+        && !installed.contains(&module)
 }
 
 /// 富集失败时各项缺口。

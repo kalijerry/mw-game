@@ -4,6 +4,7 @@ use super::LifeViews;
 use crate::base::keys::res_key;
 use mw_mod_containers::{ContainersDomain, ContainersRead, ContainersStage, Plan, CHEST_SLOTS};
 use mw_runtime::action::{Domain, Reject, ResKey};
+use mw_world::{coord, Coord};
 use mw_world::{BlockId, AIR};
 use std::collections::BTreeMap;
 
@@ -15,7 +16,7 @@ const RELIC_BLOCKS: [(&str, usize); 2] = [("base:chest_iron", 54), ("base:chest"
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RelicPlan {
     /// 箱子所在格。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 箱子的方块编号。
     pub block: BlockId,
     /// 箱子格数。
@@ -49,14 +50,14 @@ fn belongings(v: &LifeViews<'_>, player: u64) -> Result<BTreeMap<ResKey, u32>, R
 }
 
 /// 候选格：脚下格的 3×3×3 邻域，按固定顺序，不含玩家自己占的两格。
-fn candidates(home: [i32; 3]) -> impl Iterator<Item = [i32; 3]> {
+fn candidates(home: [Coord; 3]) -> impl Iterator<Item = [Coord; 3]> {
     (0..27)
         .map(|i| [i % 3 - 1, i / 9, (i / 3) % 3 - 1])
         .filter(|d| !(d[0] == 0 && d[2] == 0 && d[1] < 2))
         .filter_map(move |d| {
             let mut p = home;
             for k in 0..3 {
-                p[k] = p[k].checked_add(d[k])?;
+                p[k] = p[k].checked_add(coord(d[k]))?;
             }
             Some(p)
         })
@@ -65,7 +66,7 @@ fn candidates(home: [i32; 3]) -> impl Iterator<Item = [i32; 3]> {
 /// 在一个空箱的暂存镜像上逐种试放，算出能放下的数量。放不下的整种或部分不计入。
 fn fit(
     view: &(dyn ContainersRead + 'static),
-    pos: [i32; 3],
+    pos: [Coord; 3],
     slots: u32,
     want: BTreeMap<ResKey, u32>,
 ) -> Vec<(ResKey, u32)> {
@@ -110,7 +111,7 @@ fn fit(
 pub(crate) fn plan(v: &LifeViews<'_>, player: u64) -> Result<Option<RelicPlan>, Reject> {
     let want = belongings(v, player)?;
     let feet = v.base.player.core(player).ok_or(Reject::Missing)?.pose.pos;
-    let home = feet.map(|c| c.floor() as i32);
+    let home = feet.map(|c| c.floor() as Coord);
     v.base.terrain.block(home).ok_or(Reject::Missing)?;
     let Some((block, slots)) = RELIC_BLOCKS
         .iter()
@@ -118,7 +119,7 @@ pub(crate) fn plan(v: &LifeViews<'_>, player: u64) -> Result<Option<RelicPlan>, 
     else {
         return Ok(None);
     };
-    let free = |p: &[i32; 3]| {
+    let free = |p: &[Coord; 3]| {
         v.base.terrain.block(*p) == Some(AIR)
             && !v.base.terrain.solid(*p)
             && v.base.containers.chest(*p).is_none()

@@ -144,7 +144,7 @@ fn physics_state_round_trips_through_the_save_domain() {
     let bytes = store.read_state(PHYSICS_DOMAIN).unwrap().unwrap();
     assert_eq!(
         bytes,
-        mw_mod_physics::encode_v1(&mw_mod_physics::decode_v1(&bytes).unwrap())
+        mw_mod_voxel_sim::encode_v1(&mw_mod_voxel_sim::decode_v1(&bytes).unwrap())
     );
     let reopened =
         Wildlife::open(&mut store, 0, 150, &BTreeSet::new(), Default::default()).unwrap();

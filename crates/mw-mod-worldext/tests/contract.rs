@@ -57,7 +57,7 @@ fn reload(w: &World, threads: usize) -> World {
     next
 }
 use mw_mod_worldext::{Generators, EXTENDED, LEGACY};
-use mw_world::{BlockId, Chunk, ChunkPos, Registry};
+use mw_world::{BlockId, Chunk, ChunkPos, Coord, Registry};
 use mw_worldgen::{digest, Palette, WorldGen};
 
 #[test]
@@ -104,11 +104,11 @@ fn each_region_uses_its_own_stages_and_saves_its_digest() {
     let island = (-8..8)
         .find_map(|c| mw_ruins::island_in_cell(&Default::default(), &roll, c, 0))
         .unwrap();
-    let [x, y, z] = island.center.map(|v| v as i32 >> 4);
+    let [x, y, z] = island.center.map(|v| v as Coord >> 4);
     let play = |n, steps: &[u64]| {
         let mut w = build(n, true);
         run(&mut w, 1, "open 2").unwrap();
-        assert!(run(&mut w, 1, "generate home 2147483647 0 0").is_err());
+        assert!(run(&mut w, 1, &format!("generate home {} 0 0", Coord::MAX)).is_err());
         for region in ["home", "near", "far", "deep", "belt"] {
             run(&mut w, 1, &format!("generate {region} -1 2 3")).unwrap();
             assert_eq!(snap(&w).latest.as_ref().unwrap().0.region, region);

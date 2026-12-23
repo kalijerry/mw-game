@@ -3,9 +3,9 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{AltarView, ALTAR_ID};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let (_, views) = sim.snapshot::<SiteViews<AltarView>>()?;
     views.get(&BlockPos::new(x, y, z)).map(|v| page(v))
 }

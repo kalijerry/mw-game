@@ -1,7 +1,7 @@
 //! 用一个会把写入原样报回来的小世界核对电路规则：和宿主的用法相同。
 
 use mw_circuit::*;
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{coord, BlockRegistry, Registry};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -72,21 +72,21 @@ fn line(len: i32) -> Land {
     let mut land = Land::default();
     land.put([0, 0, 0], LEVER);
     for x in 1..=len {
-        land.put([x, 0, 0], Piece::Wire(0));
+        land.put([coord(x), 0, 0], Piece::Wire(0));
     }
-    land.put([len + 1, 0, 0], LAMP);
+    land.put([coord(len + 1), 0, 0], LAMP);
     land.run(500);
     land
 }
 
 /// 每 `2 * (delay + 1)` 步一个周期的自振电路，灯贴在线上。
 fn clock(land: &mut Land, z: i32, delay: u8) {
-    land.put([1, 0, z], gate(Gate::Inverter));
-    land.put([2, 0, z], gate(Gate::Delay(delay)));
+    land.put([1, 0, coord(z)], gate(Gate::Inverter));
+    land.put([2, 0, coord(z)], gate(Gate::Delay(delay)));
     for (x, dz) in [(3, 0), (3, 1), (2, 1), (1, 1), (0, 1), (0, 0)] {
-        land.put([x, 0, z + dz], Piece::Wire(0));
+        land.put([x, 0, coord(z + dz)], Piece::Wire(0));
     }
-    land.put([4, 0, z], LAMP);
+    land.put([4, 0, coord(z)], LAMP);
 }
 
 #[test]

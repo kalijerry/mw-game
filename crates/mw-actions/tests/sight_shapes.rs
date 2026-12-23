@@ -4,10 +4,11 @@ use mw_actions::reach::{check_sight_shaped, terrain_sight, Sight};
 use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
 use mw_runtime::action::Reject;
 use mw_world::state::Aabb;
+use mw_world::Coord;
 use mw_world::{sight_boxes, BlockDef, BlockId, Registry};
 
 const EYE: [f32; 3] = [0.5, 0.5, 0.5];
-const TARGET: [i32; 3] = [4, 0, 0];
+const TARGET: [Coord; 3] = [4, 0, 0];
 
 struct MockTerrain {
     solid: Vec<BlockPos>,
@@ -18,7 +19,7 @@ impl TerrainRead for MockTerrain {
     fn block(&self, _pos: BlockPos) -> Option<BlockId> {
         Some(BlockId(0))
     }
-    fn chunk_rev(&self, _chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, _chunk: [Coord; 3]) -> Option<u64> {
         Some(0)
     }
     fn break_spec(&self, _block: BlockId) -> Option<BreakSpec> {
@@ -43,7 +44,7 @@ impl TerrainRead for MockTerrain {
 }
 
 fn see(between: Vec<Aabb>) -> bool {
-    let boxes = move |p: [i32; 3]| match p {
+    let boxes = move |p: [Coord; 3]| match p {
         TARGET => vec![Aabb::FULL],
         [2, 0, 0] => between.clone(),
         _ => Vec::new(),

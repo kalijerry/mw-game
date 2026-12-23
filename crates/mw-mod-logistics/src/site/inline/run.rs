@@ -83,7 +83,7 @@ impl Run {
                     .collect();
                 let put = splitter.distribute(stack, &mut refs);
                 if put < stack.count {
-                    from.give(Stack {
+                    from.put_back(Stack {
                         count: stack.count - put,
                         ..stack
                     });
@@ -99,7 +99,7 @@ impl Run {
                 };
                 let put = lock(to).give(stack);
                 if put < stack.count {
-                    from.give(Stack {
+                    from.put_back(Stack {
                         count: stack.count - put,
                         ..stack
                     });
@@ -115,6 +115,9 @@ struct Capped<'a>(&'a mut dyn ItemStore);
 impl ItemStore for Capped<'_> {
     fn give(&mut self, stack: Stack) -> u32 {
         self.0.give(stack)
+    }
+    fn put_back(&mut self, stack: Stack) -> u32 {
+        self.0.put_back(stack)
     }
     fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
         self.0.take(max.min(UNSET_COUNT), filter)

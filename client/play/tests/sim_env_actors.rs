@@ -89,6 +89,12 @@ fn environment_saves_the_same_bytes_as_the_legacy_calls_and_drops_the_freeze() {
     let _ = std::fs::remove_dir_all(d);
 }
 
+/// 用例里的生物离玩家很远，超出模拟距离就不走动；把它们走得到的区块算进模拟范围。
+fn keep_stepping(g: &mut VoxelGame) {
+    let near = (-1..=1).flat_map(|x| (-1..=1).map(move |z| mw_world::ChunkPos::new(x, 4, z)));
+    g.set_forced_sim_chunks(near.collect());
+}
+
 fn wanderer(g: &VoxelGame) -> Handle {
     g.actor_kind_table().handle(WANDERER_KIND).unwrap()
 }
@@ -112,6 +118,7 @@ fn passive_actors_match_an_independent_reference_at_any_frame_split() {
     ] {
         let mut g = VoxelGame::new(seed as i64, cfg()).unwrap();
         frames(&mut g, 4, 0.0);
+        keep_stepping(&mut g);
         let spawned_at = g.actor_sim_ms();
         let id = g.spawn_passive_actor([8_000, 70_000, 8_000], Residency::Persistent);
         frames(&mut g, n, dt);
@@ -155,6 +162,7 @@ fn actor_domains_keep_the_three_legacy_domains_byte_for_byte() {
     )
     .unwrap();
     frames(&mut g, 3, 0.0);
+    keep_stepping(&mut g);
     let t0 = g.actor_sim_ms();
     g.spawn_passive_actor([1_000, 70_000, 1_000], Residency::Persistent);
     g.spawn_passive_actor([2_000, 70_000, 2_000], Residency::Ephemeral);

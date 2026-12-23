@@ -15,7 +15,7 @@ use mw_construct::{BuildPlan, JobId, Queue, Site, Supply};
 use mw_crew::{Haul, Stall};
 use mw_session::PlayerId;
 use mw_world::body::{cells_of, fill_block, Body, Cell};
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 use std::sync::Arc;
 
 /// 一趟运多少格；创造模式不扣料，一趟多铺些。
@@ -27,7 +27,7 @@ const SCAN: usize = 4096;
 /// 一名玩家正在搭的一座。
 pub(super) struct Build {
     /// 供料的工程仓。
-    pub(super) depot: [i32; 3],
+    pub(super) depot: [Coord; 3],
     queue: Queue,
     job: JobId,
     /// 存盘时按名字写方块用。
@@ -38,14 +38,14 @@ pub(super) struct Build {
 
 impl Build {
     /// 空清单返回 `None`。
-    pub(super) fn new(depot: [i32; 3], plan: BuildPlan, ground: &Ground) -> Option<Self> {
+    pub(super) fn new(depot: [Coord; 3], plan: BuildPlan, ground: &Ground) -> Option<Self> {
         let mut queue = Queue::default();
         let job = queue.push(plan)?;
         Some(Self::with(depot, queue, job, ground))
     }
 
     /// 由存档读回；读不出或已做完时返回 `None`。
-    pub(super) fn revive(depot: [i32; 3], saved: &[u8], ground: &Ground) -> Option<Self> {
+    pub(super) fn revive(depot: [Coord; 3], saved: &[u8], ground: &Ground) -> Option<Self> {
         let queue = mw_construct::decode(saved, &*ground.blocks)
             .inspect_err(|e| eprintln!("存档里的搭建任务读不出，已丢弃：{e}"))
             .ok()?;
@@ -53,7 +53,7 @@ impl Build {
         Some(Self::with(depot, queue, job, ground))
     }
 
-    fn with(depot: [i32; 3], queue: Queue, job: JobId, ground: &Ground) -> Self {
+    fn with(depot: [Coord; 3], queue: Queue, job: JobId, ground: &Ground) -> Self {
         Self {
             depot,
             queue,
@@ -65,6 +65,11 @@ impl Build {
 
     pub(super) fn encode(&self) -> Vec<u8> {
         mw_construct::encode(&self.queue, &*self.blocks)
+    }
+
+    /// 还没放好的格子。
+    pub(super) fn upcoming(&self) -> impl Iterator<Item = mw_world::BlockPos> + '_ {
+        self.queue.upcoming(self.job)
     }
 
     /// 还没放好的格数，0 就是搭完了。

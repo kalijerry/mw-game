@@ -69,6 +69,8 @@ fn a_full_pour_pays_once_and_a_bad_one_costs_nothing() {
         Err(CastingBlock::NoFire),
         "没有火"
     );
+    // 篝火要有东西垫着，悬空的读档后会掉。
+    put(&mut game, at.offset([1, -1, 0]), "base:stone");
     put(&mut game, at.offset([1, 0, 0]), "base:campfire_tin");
     assert_eq!(game.pour_casting(at, &mut s), Err(CastingBlock::NoMetal));
     s.inv

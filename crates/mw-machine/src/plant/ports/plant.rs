@@ -1,7 +1,9 @@
 //! Per-plant port registry and `Plant` integration helpers for non-exposing item ports.
 use super::super::{read_lock, write_lock, Notice, Plant};
-use super::{apply_deltas, PortHandle, Queue};
+use super::{PortHandle, Queue};
 use crate::machine::Machine;
+use crate::recipe::ItemId;
+use mw_logistics::Stack;
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -78,6 +80,28 @@ impl Ports {
         }
         self.active.store(!map.is_empty(), Ordering::Release);
         removed
+    }
+}
+
+impl PortHandle {
+    /// Undo part of a take that has not been applied yet: the goods return to the
+    /// products. Neither the face setting nor a stale mirror matters, since they
+    /// never left the machine.
+    pub(crate) fn put_back(&self, stack: Stack, notice: &Notice) -> u32 {
+        let mut s = write_lock(&self.0.state);
+        let Some(at) = s.taken.iter().position(|t| t.0 == stack.item) else {
+            return 0;
+        };
+        let n = s.taken[at].1.min(stack.count);
+        s.taken[at].1 -= n;
+        if s.taken[at].1 == 0 {
+            s.taken.remove(at);
+        }
+        s.output.insert(stack.item, n);
+        drop(s);
+        self.0.supply.note();
+        notice.changed();
+        n
     }
 }
 
@@ -232,5 +256,14 @@ impl Plant {
     pub fn sync_ports(&mut self) {
         self.flush_ports();
         self.refresh_ports();
+    }
+}
+
+fn apply_deltas(machine: &mut Machine, given: Vec<(ItemId, u32)>, taken: Vec<(ItemId, u32)>) {
+    for (item, count) in given {
+        machine.input.insert(item, count);
+    }
+    for (item, count) in taken {
+        machine.output.extract(item, count);
     }
 }

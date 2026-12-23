@@ -3,6 +3,7 @@
 use crate::wire::{len, Reader};
 use crate::{Access, Locks, MAX_PLAYERS};
 use mw_logistics::logistics_x_later::PORTS;
+use mw_runtime::put3;
 
 const OWNER: &[u8] = b"LKW1";
 
@@ -84,9 +85,7 @@ impl Locks {
         let mut out = vec![1];
         out.extend(len(self.rows.len())?);
         for (pos, access) in &self.rows {
-            for v in pos {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, *pos);
             access.write(&mut out);
         }
         Ok(out)

@@ -34,6 +34,14 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
         self.0.solid_height(c)
     }
 
+    /// 只有整机按真实外形推人，从机器底下经过不会被整格挤开；其余方块仍从格底算到顶。
+    /// 桥沿的上半砖要是只算上半块，环上的人会贴到砖沿底下，起跳时没有往前的速度，跳不回桥上。
+    fn collision_boxes(&self, c: IVec3) -> Option<Vec<mw_player::Aabb>> {
+        let at = BlockPos::new(c.x, c.y, c.z);
+        mw_world::hull_top_mm(self.0.world, self.0.registry, at)?;
+        self.0.collision_boxes(c)
+    }
+
     fn surface(&self, c: IVec3) -> Surface {
         self.0.surface(c)
     }

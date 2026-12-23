@@ -1,6 +1,6 @@
 //! “魔法”类的试玩场景。
 
-use crate::{burners, infusion, rites, wand, Scene, Trial};
+use crate::{beams, burners, infusion, lattice, life, planter, rites, textile, wand, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -47,5 +47,57 @@ pub(super) const TRIALS: &[Trial] = &[
         ],
         look: (0., -0.4),
         scene: Scene::Flat(wand::build),
+    },
+    Trial {
+        id: "life_altar",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("organic_waste", 32), ("stone", 16), ("quartz", 8)],
+        look: (0., -0.45),
+        scene: Scene::Flat(life::build),
+    },
+    Trial {
+        id: "textile",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[
+            ("cloth", 24),
+            ("plate_bronze", 8),
+            ("iron_ore", 8),
+            ("bucket_water", 1),
+            ("dye_red", 8),
+            ("carpet_white", 8),
+        ],
+        look: (0., -0.4),
+        scene: Scene::Flat(textile::build),
+    },
+    Trial {
+        id: "beams",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("beam_relay", 8), ("beam_lens_long", 2), ("stone", 8)],
+        look: (0., -0.3),
+        scene: Scene::Flat(beams::build),
+    },
+    Trial {
+        id: "lattice",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("lattice_cell", 64)],
+        look: (0., -0.5),
+        scene: Scene::Flat(lattice::build),
+    },
+    Trial {
+        id: "planter",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("seed_wheat", 32)],
+        look: (0., -0.5),
+        scene: Scene::Flat(planter::build),
     },
 ];

@@ -2,7 +2,7 @@
 use crate::production_read::mix;
 use mw_machine::{Inventory, Machine, Mode, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec, Link, LinkKind, Port, Source, SourceKind};
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, Coord};
 
 pub(crate) const COUNT: usize = 100_000;
 pub(crate) const TARGET: u64 = 25_500;
@@ -11,8 +11,8 @@ const POWER: u64 = 20;
 const BRANCHES: usize = 100;
 
 // 每个 128×128×64 的供电分区中均匀放 10×10×10 台机器，两端均有设备。
-fn axis(i: usize, size: i32) -> i32 {
-    (i / 10) as i32 * size + (i % 10) as i32 * (size - 1) / 9
+fn axis(i: usize, size: Coord) -> Coord {
+    (i / 10) as Coord * size + (i % 10) as Coord * (size - 1) / 9
 }
 
 // 先铺一层中的水平行，再逐层向上施工。编号顺序决定供电优先级。

@@ -4,8 +4,9 @@ mod basekit;
 use basekit::*;
 use mw_actions::vacuum::{commit_vacuum, run_vacuum, VacuumRequest, RECEIPT};
 use mw_runtime::action::{Place, Reject, ResKey};
+use mw_world::Coord;
 
-const CHEST: [i32; 3] = [10, 65, 10];
+const CHEST: [Coord; 3] = [10, 65, 10];
 
 fn req(drop_id: u64) -> VacuumRequest {
     VacuumRequest {

@@ -1,7 +1,9 @@
 //! 脚下是哪个空间的地面。
 use crate::convert::{d3, p3};
 use crate::rider::{Nearby, Rider};
-use mw_player::{Medium, Player, VoxelView};
+use glam::DVec3;
+use mw_player::collide::{any_solid, floor_below, Aabb};
+use mw_player::{Player, VoxelView};
 use mw_space::Grid;
 use mw_space_store::SpaceKey;
 use mw_world::BlockRegistry;
@@ -28,15 +30,7 @@ pub(crate) fn distance<R: BlockRegistry>(
         return p[1].max(0.0);
     }
     let view = n.view(reg);
-    let foot = p3(p);
-    let cell = foot.floor().as_ivec3();
-    (0..=PROBE)
-        .map(|d| cell - glam::IVec3::Y * d)
-        .find(|c| view.medium(*c) == Medium::Solid)
-        .map_or(f64::INFINITY, |c| {
-            let top = f64::from(c.y) + f64::from(view.solid_height(c));
-            (foot.y - top).max(0.0)
-        })
+    floor_below(&view, p3(p), PROBE).map_or(f64::INFINITY, |top| (p[1] - top).max(0.0))
 }
 
 /// 从上一帧到现在，脚是否从上方碰到了别的空间的方块。返回那个空间和落脚处的格子坐标。
@@ -72,14 +66,18 @@ pub(crate) fn landing<R: BlockRegistry>(
 /// 脚沿直线从 `from` 到 `to`，途中第一处踩得住的地面。
 fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
     let steps = 1 + ((from[1] - to[1]).abs() * 4.0).min(64.0) as i32;
-    (0..=steps).find_map(|i| {
+    let at = |i: i32| {
         let t = f64::from(i) / f64::from(steps);
-        let p = [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t);
-        let foot = p3(p);
-        let c = foot.floor().as_ivec3();
-        let top = f64::from(c.y) + f64::from(view.solid_height(c));
-        let above = view.medium(c + glam::IVec3::Y) != Medium::Solid;
-        let held = view.medium(c) == Medium::Solid && above && top - foot.y < 0.6;
+        [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t)
+    };
+    (0..=steps).find_map(|i| {
+        let p = at(i);
+        // 台面可能很薄，从上一处的高度往下找，免得两处之间漏过去。
+        let last = at((i - 1).max(0))[1].max(p[1]);
+        let top = floor_below(view, DVec3::new(p[0], last, p[2]), 1)?;
+        let sunk = top - p[1];
+        let room = Aabb::from_feet([p[0], top + 0.01, p[2]], 0.05, 0.98);
+        let held = sunk > 0.0 && sunk < 0.6 && !any_solid(view, &room);
         held.then_some([p[0], top, p[2]])
     })
 }

@@ -5,8 +5,9 @@ use basekit::terrain::CHEST;
 use basekit::*;
 use mw_actions::{spec, Action, ContainerOp, HandoffKind, InvOp, OpKind};
 use mw_runtime::action::Reject;
+use mw_world::Coord;
 
-const BOX: [i32; 3] = AHEAD;
+const BOX: [Coord; 3] = AHEAD;
 
 fn inv(kind: u8, slot: u16, slot2: u16, button: u8) -> Action {
     Action::Inv(InvOp {

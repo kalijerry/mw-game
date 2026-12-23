@@ -3,7 +3,7 @@
 use crate::FactoryState;
 use mw_mod_camera::{layout, next_binding, Binding, Panel, Placed, ScreenSnapshot, SCREEN_ID};
 use mw_world::spectacle::{Spectacle, SpectacleKind};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl FactoryState {
     /// 这一格是不是监控屏。
@@ -26,7 +26,7 @@ impl FactoryState {
             .into_iter()
             .find(|p| p.pos == cell)
             .and_then(|p| p.camera);
-        let cameras: Vec<[i32; 3]> = self
+        let cameras: Vec<[Coord; 3]> = self
             .cameras()
             .into_iter()
             .map(|(p, _)| [p.x, p.y, p.z])

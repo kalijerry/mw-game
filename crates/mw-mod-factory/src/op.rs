@@ -1,5 +1,7 @@
 //! 意图：一次窗口操作要对哪台机器、哪种物品、多少件做什么。
 
+use mw_runtime::Coord;
+
 /// 操作种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -58,7 +60,7 @@ pub struct FactoryOp {
     /// 种类。
     pub kind: Kind,
     /// 机器（或发电机）的方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 稳定物品名，不带命名空间前缀的差异由宿主处理。
     pub item: String,
     /// 请求件数，实际件数按空位或库存截断。
@@ -169,6 +171,20 @@ pub fn lane_item(route: u16) -> String {
 /// [`lane_item`] 的逆：不是这种编码或不是数为 `None`。
 pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
+}
+
+/// 立体仓库发货单的前缀：`bay:<物品键>`，空键是停发，作用在仓库操作台上。
+pub const BAY_PREFIX: &str = "bay:";
+
+/// 发货单的设置文本；`None` 是停发。
+pub fn bay_item(item: Option<&str>) -> String {
+    format!("{BAY_PREFIX}{}", item.unwrap_or_default())
+}
+
+/// [`bay_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_bay(spec: &str) -> Option<Option<&str>> {
+    let key = spec.strip_prefix(BAY_PREFIX)?;
+    Some(Some(key).filter(|k| !k.is_empty()))
 }
 
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。

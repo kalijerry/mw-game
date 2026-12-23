@@ -1,4 +1,4 @@
-//! 分区生物同步（`MWA2`）：QUIC 与 TCP 两条路径上的授权、分页、撤权，以及旧 `MWA1` 不再提供全世界数据。
+//! 分区生物同步（`MWA3`）：QUIC 与 TCP 两条路径上的授权、分页、撤权，以及旧 `MWA1` 不再提供全世界数据。
 use anyhow::Result;
 use mw_network::{
     identity::Identity,

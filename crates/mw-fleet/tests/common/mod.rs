@@ -3,8 +3,8 @@
 use mw_fleet::{Catalog, Fleet, Heading, Outcome, SpaceKey, Spaces, Stop, Stuck, Tune};
 use mw_save::{SaveError, StateStore};
 use mw_world::{
-    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, HarvestReq, Registry, StateKind,
-    ToolKind, World, AIR,
+    coord, from_i64, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord,
+    HarvestReq, Registry, StateKind, ToolKind, World, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -13,7 +13,7 @@ pub const FLOOR: i32 = 3;
 /// 小车核心放哪。
 pub const CAR: BlockPos = BlockPos {
     x: 5,
-    y: FLOOR + 2,
+    y: coord(FLOOR + 2),
     z: 5,
 };
 /// 世界半边长，区块。
@@ -26,6 +26,8 @@ pub struct Yard {
     pub spaces: Spaces,
     pub fleet: Fleet,
     pub ms: u64,
+    /// 小车核心放哪。
+    pub home: BlockPos,
 }
 
 pub fn fleet() -> Fleet {
@@ -73,6 +75,11 @@ fn registry() -> Registry {
 
 impl Yard {
     pub fn new() -> Self {
+        Self::at([0; 2])
+    }
+
+    /// 整块场地搬到世界里 `[x, z]` 格处，要是区块边长的整数倍。
+    pub fn at([dx, dz]: [Coord; 2]) -> Self {
         let registry = registry();
         let id = |n: &str| registry.lookup(n).unwrap();
         let ground = [id("base:grass"), id("base:stone")];
@@ -85,11 +92,12 @@ impl Yard {
                     for i in 0..16 * 16 * 16 {
                         let at = [i % 16, i / 16 % 16, i / 256];
                         if y * 16 + at[1] <= FLOOR {
-                            let p = BlockPos::new(at[0], at[1], at[2]);
+                            let p = BlockPos::new(coord(at[0]), coord(at[1]), coord(at[2]));
                             c.set(p.local(), ground[0]);
                         }
                     }
-                    world.insert_chunk(ChunkPos::new(x, y, z), c);
+                    let (cx, cz) = (dx / 16 + coord(x), dz / 16 + coord(z));
+                    world.insert_chunk(ChunkPos::new(cx, coord(y), cz), c);
                 }
             }
         }
@@ -101,6 +109,7 @@ impl Yard {
             spaces: Spaces::new(),
             fleet: fleet(),
             ms: 10_000,
+            home: BlockPos::new(dx + CAR.x, CAR.y, dz + CAR.z),
         }
     }
 
@@ -108,7 +117,8 @@ impl Yard {
         self.registry.lookup(name).unwrap()
     }
 
-    pub fn block(&self, x: i32, y: i32, z: i32) -> BlockId {
+    pub fn block(&self, x: impl Into<i64>, y: impl Into<i64>, z: impl Into<i64>) -> BlockId {
+        let [x, y, z] = [x.into(), y.into(), z.into()].map(|v| from_i64(v).unwrap());
         self.world.block_or_air(BlockPos::new(x, y, z))
     }
 

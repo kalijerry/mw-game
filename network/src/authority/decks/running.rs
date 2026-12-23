@@ -63,6 +63,16 @@ impl Running {
         })
     }
 
+    /// 已经报给工厂、方块名合 `want` 的格子。
+    pub fn find<'a, T>(
+        &'a self,
+        want: impl Fn(BlockId) -> Option<T> + 'a,
+    ) -> impl Iterator<Item = (SpaceKey, BlockPos, T)> + 'a {
+        let cells = self.known.iter();
+        let cells = cells.flat_map(|(key, cells)| cells.iter().map(|(c, b)| (*key, *c, *b)));
+        cells.filter_map(move |(key, cell, block)| Some((key, cell, want(block)?)))
+    }
+
     /// 工厂还不知道、或已经没有方块的那一辆。
     fn emptied(&self, key: SpaceKey) -> bool {
         !self.known.contains_key(&key)

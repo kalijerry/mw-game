@@ -17,10 +17,7 @@ impl ActorLookup for Nobody {
 struct Flat;
 impl Ground for Flat {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
-        Some(Cell {
-            solid: p[1] == 0,
-            liquid: false,
-        })
+        Some(Cell::whole(p[1] == 0, false))
     }
     fn light(&self, _: [i32; 3]) -> u8 {
         0

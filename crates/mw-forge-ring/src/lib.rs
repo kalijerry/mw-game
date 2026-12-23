@@ -19,7 +19,7 @@ use mw_space_walk::Ring;
 use mw_structure::star_forge_blueprint::STAR_FORGE_CORE;
 pub use mw_structure::star_forge_blueprint::STAR_FORGE_ID;
 pub use mw_structure::Facing;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Shape};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Shape};
 pub use orphans::Orphans;
 pub use owner::{decode_owner, encode_owner, Owner, Upkeep};
 
@@ -44,7 +44,7 @@ impl Forge {
         let [x, _, z] = self.facing.rotate([0, 0, 1]);
         Ring {
             seat: Seat {
-                at: [core.x, core.y, core.z].map(|v| f64::from(v) + 0.5),
+                at: [core.x, core.y, core.z].map(|v| v as f64 + 0.5),
                 turn: Quat::about([0.0, 1.0, 0.0], f64::from(x).atan2(f64::from(z))),
             },
             drive: Drive::steady(0, 0.0, 1.0 / LAP_SECONDS),
@@ -76,7 +76,7 @@ pub fn pave_shape(space: &mut Space, shape: RingShape, skin: [BlockId; 3]) {
     for (depth, block) in (1..).zip(skin) {
         for u in 0..shape.along() as i32 {
             for s in 0..shape.around() as i32 {
-                space.set(BlockPos::new(u, -depth, s), block);
+                space.set(BlockPos::new(coord(u), coord(-depth), coord(s)), block);
             }
         }
     }

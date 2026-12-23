@@ -4,10 +4,10 @@
 
 use crate::game::VoxelGame;
 use mw_packs::{
-    describe_site, dock_page, endgame_page, part_page, piece_page, plant_page, station_page,
-    SiteAction, SitePage, SiteValue,
+    bay_page, describe_site, dock_page, endgame_page, lone_page, part_page, piece_page, plant_page,
+    station_page, SiteAction, SitePage, SiteValue,
 };
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 站点页里货品的显示名：物品查物品表，流体查语言表，都没有时用稳定键。
 pub fn goods_name(items: &mw_items::ItemRegistry, value: &SiteValue) -> Option<String> {
@@ -28,8 +28,15 @@ impl VoxelGame {
             let short = factory.plant_short(&view);
             return Some(plant_page(&view, short, &factory.plant_prints(p)));
         }
+        if let Some(view) = factory.bay_view(p) {
+            return Some(bay_page(&view, |id| factory.item_key(id)));
+        }
         if let Some(view) = factory.dock_view(p) {
             return Some(dock_page(p, &view, |id| factory.item_key(id)));
+        }
+        let block = self.block(p).and_then(|id| self.registry.def(id));
+        if let Some(hosts) = block.and_then(|d| factory.lone_piece(p, &d.name)) {
+            return Some(lone_page(&hosts));
         }
         if let Some(view) = factory.plant_piece(p) {
             return Some(piece_page(&view, |res| factory.res_key(res)));

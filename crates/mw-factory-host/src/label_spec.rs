@@ -8,7 +8,7 @@ use crate::FactoryState;
 use mw_logistics::tag::Tag;
 use mw_logistics::tag_look::{TagLook, NAME_MAX};
 use mw_mod_logistics::site::LabelerAction;
-use mw_world::{BlockPos, World};
+use mw_world::{delta3, BlockPos, Coord, World};
 
 const PREFIX: &str = "label:";
 /// 一次下发的管线格和标签外观上限。
@@ -24,7 +24,7 @@ pub struct LabelMarks {
     /// 设过外观的标签。
     pub looks: Vec<(Tag, TagLook)>,
     /// 附近带标签的管线格。
-    pub cells: Vec<([i32; 3], Tag)>,
+    pub cells: Vec<([Coord; 3], Tag)>,
 }
 
 /// 打标设置的文本。
@@ -84,9 +84,9 @@ impl FactoryState {
     }
 
     /// `center` 各轴 `radius` 格以内带标签的管线，连同全部外观和一个空闲号。
-    pub fn label_marks(&self, center: [i32; 3], radius: i32) -> LabelMarks {
+    pub fn label_marks(&self, center: [Coord; 3], radius: i32) -> LabelMarks {
         let near = |p: BlockPos| {
-            let d = [p.x - center[0], p.y - center[1], p.z - center[2]];
+            let d = delta3([p.x, p.y, p.z], center);
             d.iter().all(|v| v.abs() <= radius)
         };
         let mut cells: Vec<_> = self

@@ -3,7 +3,7 @@
 use super::{SiteAction, SitePage, SiteValue};
 use mw_expedition::map::{DEPOT, LOCKER, PUMP};
 use mw_mod_expedition::{DepotSnapshot, LockerSnapshot, PumpSnapshot, PumpState};
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
@@ -12,7 +12,7 @@ pub(super) fn is_block(name: &str) -> bool {
     [DEPOT, PUMP, LOCKER].contains(&name)
 }
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some(view) = sim
         .snapshot::<DepotSnapshot>()

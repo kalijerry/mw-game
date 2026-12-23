@@ -8,7 +8,7 @@ use crate::launch::{bounds, grid_of};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::Cell3;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 地不平时最多往上抬几格找空位。
 const LIFT: i32 = 2;
@@ -45,7 +45,8 @@ impl Kit {
             .map(|(at, name)| {
                 let id = lookup(name).ok_or_else(|| name.to_owned())?;
                 Ok((
-                    BlockPos::new(at[0], at[1], at[2]).offset(core.map(|v| -v)),
+                    BlockPos::new(coord(at[0]), coord(at[1]), coord(at[2]))
+                        .offset(core.map(|v| -v)),
                     id,
                 ))
             })
@@ -67,12 +68,14 @@ impl Kit {
         let low = self.0.iter().map(|(p, _)| p.y).min().unwrap_or(0);
         let tail = self.0.iter().map(|(p, _)| p.z).max().unwrap_or(0);
         let [x, z] = heading.way();
-        let core = at.offset([x * tail, -low, z * tail]);
+        let core = BlockPos::new(at.x + coord(x) * tail, at.y - low, at.z + coord(z) * tail);
         // 空间绕核心那一格的正中转。
         let turned = heading.opposite_rest();
         let mid = turned.way_out([0.5, 0.0, 0.5]);
         Pose {
-            at: std::array::from_fn(|i| f64::from(cell(core)[i]) + [0.5, 0.0, 0.5][i] - mid[i]),
+            at: std::array::from_fn(|i| {
+                [core.x, core.y, core.z][i] as f64 + [0.5, 0.0, 0.5][i] - mid[i]
+            }),
             ..turned
         }
     }
@@ -90,7 +93,7 @@ fn lifted(pose: &Pose, up: i32) -> Pose {
 fn over(pose: &Pose, p: BlockPos) -> BlockPos {
     let [x, y, z] = pose
         .point_out(cell(p).map(|v| f64::from(v) + 0.5))
-        .map(|v| v.floor() as i32);
+        .map(|v| v.floor() as Coord);
     BlockPos::new(x, y, z)
 }
 
@@ -134,7 +137,7 @@ impl Fleet {
         let heading = Heading::North;
         let grid = grid_of(space, catalog, heading);
         let bounds = bounds(space);
-        let added = self.physics.add(grid, &heading.to_grid(&pose));
+        let added = self.physics.add(grid, &heading.to_grid(&pose), false);
         let Some(id) = added.ok().filter(|_| whole) else {
             spaces.remove(key);
             return Err(Stop::OutOfRange);
@@ -177,7 +180,9 @@ impl Fleet {
             mids.iter().all(|m| {
                 let c = over_in(&other, *m);
                 let inside = (0..3).all(|i| b.bounds.0[i] <= c[i] && c[i] <= b.bounds.1[i]);
-                let block = |s: &mw_space_store::Space| s.get(BlockPos::new(c[0], c[1], c[2]));
+                let block = |s: &mw_space_store::Space| {
+                    s.get(BlockPos::new(coord(c[0]), coord(c[1]), coord(c[2])))
+                };
                 !inside || space.is_none_or(|s| block(s) == mw_world::AIR)
             })
         }))

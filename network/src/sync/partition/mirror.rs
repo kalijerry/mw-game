@@ -2,7 +2,7 @@
 
 use super::event::Event;
 use mw_wire::WireActorDelta;
-use mw_world::ChunkPos;
+use mw_world::{ChunkPos, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 默认记住的“已删除实体”条数。
@@ -12,7 +12,7 @@ pub const DEFAULT_GONE_CAP: usize = 1 << 16;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pose {
     /// 位置。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// 速度。
     pub vel_mm_s: [i32; 3],
     /// 朝向。

@@ -79,7 +79,7 @@ impl Site<'_> {
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
         // 一条贴着水面的窄土台，灯在靠镜头的一边；前面整片水空着，映得出灯和花。
-        self.fill(-8..=3, shore - 1..=shore - 1, 13..=14, "dirt")?;
+        self.fill(-8..=3, shore - 1..=shore - 1, 13..=14, "grass")?;
         self.put(-1, shore, 13, "deco_lamp")?;
         for (u, v, name) in [
             (-7, 13, "flower_red"),
@@ -118,8 +118,8 @@ impl Site<'_> {
             self.put(u, ground + 1, 5, "fence_wood")?;
             self.put(u, ground + 2, 6, name)?;
         }
-        // 镜头下沿外面放一支火把，照暖花坛朝着镜头的一面。
-        self.put(-1, ground + 1, 1, "torch_floor")?;
+        // 镜头身后放一支火把，淡淡照着花坛朝镜头的一面，不抢天空。
+        self.put(-1, ground + 1, -1, "torch_floor")?;
         Ok(())
     }
 
@@ -147,11 +147,6 @@ impl Site<'_> {
                 let y = self.vista.ground(u, v) + 1;
                 self.put(u, y, v, name)?;
             }
-        }
-        // 亮带远端两边各立一丛细草，影子一条条横在亮处；近处不放，不然逆光时是几根黑条挡在亮带上。
-        for (u, v) in [(0, 9), (5, 9)] {
-            let y = self.vista.ground(u, v) + 1;
-            self.put(u, y, v, "reed")?;
         }
         Ok(())
     }

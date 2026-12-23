@@ -1,4 +1,5 @@
 //! 击退冲量、受击无敌帧与服务端玩家攻速冷却的状态与推进（不入存档，仅依赖游戏时间）。
+use mw_runtime::Coord;
 
 use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
@@ -27,6 +28,25 @@ pub(super) struct KnockbackState {
     pub invuln_until: BTreeMap<u64, u64>,
     pub knocked: BTreeMap<u64, KnockbackTrack>,
     pub player_attack_at: BTreeMap<u64, u64>,
+}
+
+/// 一次挥击的附带条件。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Swing {
+    /// 是否在疾跑（击退更远）。
+    pub sprinting: bool,
+    /// 伤害加成百分比（菜肴增益），向上取整。
+    pub bonus_percent: u32,
+}
+
+impl Swing {
+    /// 按疾跑状态和加成百分比组一次挥击。
+    pub fn new(sprinting: bool, bonus_percent: u32) -> Self {
+        Self {
+            sprinting,
+            bonus_percent,
+        }
+    }
 }
 
 impl KnockbackState {
@@ -74,22 +94,43 @@ impl CombatHost {
             .map_or(0, |e| self.sys.mob_table().knockback_resistance(&e.kind))
     }
 
-    /// 玩家近战攻击敌怪：校验受击无敌帧、扣血并写入击退速度与硬直。
-    ///
-    /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
+    /// 一次近战挥击，没有伤害加成。
     pub fn melee_strike(
         &mut self,
         now_ms: u64,
         id: u64,
         pose: &ActorPose,
         held: Option<&str>,
-        attacker_pos_mm: [i32; 3],
+        attacker_pos_mm: [Coord; 3],
         sprinting: bool,
     ) -> (Strike, Option<ActorPose>) {
+        let swing = Swing {
+            sprinting,
+            bonus_percent: 0,
+        };
+        self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, swing)
+    }
+
+    /// 玩家近战攻击敌怪：校验受击无敌帧、扣血并写入击退。
+    /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
+    pub fn melee_strike_boosted(
+        &mut self,
+        now_ms: u64,
+        id: u64,
+        pose: &ActorPose,
+        held: Option<&str>,
+        attacker_pos_mm: [Coord; 3],
+        swing: Swing,
+    ) -> (Strike, Option<ActorPose>) {
+        let Swing {
+            sprinting,
+            bonus_percent,
+        } = swing;
         if self.is_invulnerable(now_ms, id) {
             return (Strike::Immune, None);
         }
-        let strike = self.hurt(now_ms, id, pose, weapon_damage(held));
+        let damage = (weapon_damage(held) * (100 + bonus_percent)).div_ceil(100);
+        let strike = self.hurt(now_ms, id, pose, damage);
         match strike {
             Strike::Hit => {
                 self.kb
@@ -190,12 +231,12 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let solid = |c: [i32; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
+        let tops = |c: [Coord; 3]| g.cell(c).map(|cell| cell.blocks_mm());
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
             // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。
             None if pose.vel_mm_s != [0; 3]
-                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &solid) =>
+                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &tops) =>
             {
                 KnockbackTrack {
                     at_ms: now_ms.saturating_sub(KNOCKBACK_STEP_MS),
@@ -214,7 +255,7 @@ impl CombatHost {
                 MOB_SPEC.half_width_mm,
                 MOB_SPEC.height_mm,
                 KNOCKBACK_STEP_MS,
-                solid,
+                tops,
             );
             cur = ActorPose {
                 pos_mm,
