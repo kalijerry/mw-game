@@ -95,8 +95,7 @@ impl Rigs {
         }
         let mut out = Self::default();
         let mut slot = BTreeMap::new();
-        for i in 0..boxes.len() {
-            let pos = boxes[i].1;
+        for (i, &(_, pos, _)) in boxes.iter().enumerate() {
             let group = *slot.entry(find(&mut root, i)).or_insert_with(|| {
                 out.groups.push(Rig::default());
                 out.groups.len() - 1
