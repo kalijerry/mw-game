@@ -52,7 +52,10 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::BlueprintCopy => KeyCode::KeyG,
         Action::BlueprintPaste => KeyCode::KeyH,
         Action::ApplyRecipe => KeyCode::KeyJ,
-        Action::Dash => KeyCode::KeyZ,
+        Action::Dash => KeyCode::AltLeft,
+        Action::MapEnlarge => KeyCode::KeyZ,
+        Action::MapZoomIn => KeyCode::KeyI,
+        Action::MapZoomOut => KeyCode::KeyO,
         Action::FlySpeed => KeyCode::KeyX,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })

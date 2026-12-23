@@ -78,6 +78,8 @@ impl MapState {
 pub struct Gfx {
     pub(super) mini: Option<egui::TextureHandle>,
     pub(super) mini_map: FollowMap,
+    /// `mini_map` 的边长，列。
+    pub(super) mini_px: u32,
     pub(super) full: Option<egui::TextureHandle>,
     pub(super) full_key: (Coord, Coord, i32, u32, u32),
     pub(super) full_dirty: bool,
@@ -88,6 +90,7 @@ impl Default for Gfx {
         Self {
             mini: None,
             mini_map: FollowMap::new((MINI_PX, MINI_PX)),
+            mini_px: MINI_PX,
             full: None,
             full_key: Default::default(),
             full_dirty: false,
