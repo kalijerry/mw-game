@@ -153,7 +153,6 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
     st.sync_factory().unwrap();
     (dir, st)
 }
-
 fn send(st: &mut AuthorityState, n: u64, op: VaultOp) -> anyhow::Result<CommandReceipt> {
     send_at(st, n, TERM, op)
 }
@@ -294,6 +293,7 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
 }
 
 mod crew;
+mod cursor;
 mod external;
 mod fluid;
 mod gear;

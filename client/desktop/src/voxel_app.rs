@@ -218,6 +218,7 @@ impl Play {
             view::clear_crack(&mut self.gpu);
         }
         self.overlay.peek.apply(&mut self.gpu);
+        self.overlay.covered = self.vui.ui.open();
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
         let cut = self.game.cutaway();

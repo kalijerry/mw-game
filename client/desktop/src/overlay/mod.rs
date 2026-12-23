@@ -76,6 +76,8 @@ pub struct Overlay {
     pub shown: bool,
     /// F3 调试信息。
     pub debug: bool,
+    /// 开着窗口：右上角的小地图和它下面的文字让开，免得盖住右侧物品列表。
+    pub covered: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
     /// F3+H 停住时间、F3+N 走一步。

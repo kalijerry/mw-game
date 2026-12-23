@@ -30,6 +30,7 @@ impl Overlay {
             f3_down: false,
             f3_combo: false,
             minimap: true,
+            covered: false,
             cheats: persist::load_cheats(world.as_deref()),
             goal: goal::load(world.as_deref()),
             trial: None,
