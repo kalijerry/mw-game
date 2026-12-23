@@ -16,7 +16,7 @@ fn holding(count: u32) -> (World, u8) {
 }
 
 /// 发一次丢出，返回服务端认不认。
-pub(super) fn throw(b: &mut Stepper, from: u8, count: u32) -> Result<(), String> {
+pub(crate) fn throw(b: &mut Stepper, from: u8, count: u32) -> Result<(), String> {
     let aim = b.game.throw_aim();
     let cmd = window_cmd(Action::Throw { from, count, aim }, aim).unwrap();
     let key = b.net.command(cmd).unwrap();
