@@ -39,6 +39,8 @@ pub struct AuthorityConfig {
     pub items: Option<Arc<mw_items::ItemRegistry>>,
     /// 已废弃：饮食规则已统一为双层饱食度与活动消耗，保留字段仅用于兼容旧配置。
     pub diet_level: mw_mod_diet::Intensity,
+    /// 房主（本机玩家）。他的命令和聊天不限速；`None`（默认）时所有人一样。
+    pub owner: Option<mw_session::PlayerId>,
     /// 网页控制台设置；`None`（默认）不开任何端口。
     pub web: Option<crate::web::WebSetup>,
     /// 出生区常驻加载票的水平半径（区块，默认 `1`；设为 `0` 关闭出生区强制加载）。
@@ -74,6 +76,7 @@ impl AuthorityConfig {
             dwell_retain_ms: mw_world::DEFAULT_DWELL_MS,
             items: None,
             diet_level: mw_mod_diet::Intensity::Standard,
+            owner: None,
             web: None,
             spawn_load_radius: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
         }

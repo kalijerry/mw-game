@@ -23,6 +23,9 @@ impl AuthorityService {
     }
 
     fn check_rate(&self, player: PlayerId, kind: RateKind) -> Result<()> {
+        if self.owner == Some(player) {
+            return Ok(());
+        }
         let now_ms = self.started.elapsed().as_millis() as u64;
         let mut rl = self.rate_limiter.lock().unwrap_or_else(|e| e.into_inner());
         if rl.check(player, kind, now_ms).is_err() {

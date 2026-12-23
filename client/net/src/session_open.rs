@@ -74,7 +74,7 @@ impl NetSession {
             cmd_tx,
             event_rx: Mutex::new(event_rx),
             actors: actors::ActorFeed::default(),
-            _worker: worker,
+            worker,
             prediction: AtomicU64::new(0),
             traffic,
         }

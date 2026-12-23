@@ -80,6 +80,9 @@ pub(crate) enum WorkerMsg {
     ),
     SetActorChunks(Vec<ChunkPos>),
     DisableActors,
+    Hold(bool),
+    /// 先把已经交来的操作发完再断开。
+    Finish,
     Reconnect,
     Disconnect,
 }
@@ -146,6 +149,8 @@ struct Worker {
     death_seen: death::DeathSeen,
     decks: decks::Decks,
     rejected: Option<String>,
+    /// 宿主暂停了：操作先留着不发，在场上报和区块同步照常。
+    held: bool,
 }
 
 impl Worker {
@@ -221,6 +226,7 @@ impl Worker {
             death_seen: Default::default(),
             decks: Default::default(),
             rejected: None,
+            held: false,
         }
     }
 
@@ -230,7 +236,7 @@ impl Worker {
 
     fn handle_msg(&mut self, msg: WorkerMsg) -> bool {
         match msg {
-            WorkerMsg::Disconnect => {
+            WorkerMsg::Disconnect | WorkerMsg::Finish => {
                 self.actors = None;
                 self.connected = false;
                 self.outbox.pause();
@@ -270,6 +276,7 @@ impl Worker {
                 }
             }
             WorkerMsg::DisableActors => self.actors = None,
+            WorkerMsg::Hold(held) => self.held = held,
             WorkerMsg::SendCmd(prediction, cmd) => self
                 .queued_cmds
                 .push_back((prediction, cmd.into_authority())),
