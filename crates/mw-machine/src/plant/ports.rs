@@ -11,7 +11,7 @@ use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::recipe::ItemId;
 use mw_logistics::Stack;
-use std::collections::BTreeMap;
+pub(super) use plant::Ports;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
@@ -19,7 +19,6 @@ type Deltas = (Vec<(ItemId, u32)>, Vec<(ItemId, u32)>);
 
 struct PortState {
     alive: bool,
-    dirty: bool,
     input: Inventory,
     output: Inventory,
     faces: u16,
@@ -31,7 +30,6 @@ impl PortState {
     fn from_machine(machine: &Machine) -> Self {
         Self {
             alive: true,
-            dirty: false,
             input: machine.input.clone(),
             output: machine.output.clone(),
             faces: machine.faces(),
@@ -64,13 +62,6 @@ impl PortState {
             std::mem::take(&mut self.taken),
         )
     }
-
-    fn refresh(&mut self, machine: &Machine) {
-        self.input = machine.input.clone();
-        self.output = machine.output.clone();
-        self.faces = machine.faces();
-        self.dirty = false;
-    }
 }
 
 /// Scoped, non-exposing handle to a machine's item port mirror.
@@ -78,18 +69,24 @@ impl PortState {
 pub(crate) struct PortHandle {
     state: Arc<RwLock<PortState>>,
     pending: Arc<AtomicBool>,
+    dirty: Arc<AtomicBool>,
 }
 
 impl PortHandle {
-    fn new(machine: &Machine) -> Self {
+    pub(super) fn new(machine: &Machine) -> Self {
         Self {
             state: Arc::new(RwLock::new(PortState::from_machine(machine))),
             pending: Arc::new(AtomicBool::new(false)),
+            dirty: Arc::new(AtomicBool::new(false)),
         }
     }
 
     pub(super) fn has_pending(&self) -> bool {
         self.pending.load(Ordering::Acquire)
+    }
+
+    pub(super) fn has_dirty(&self) -> bool {
+        self.dirty.load(Ordering::Acquire)
     }
 
     pub(super) fn take_deltas(&self) -> Deltas {
@@ -102,24 +99,31 @@ impl PortHandle {
     }
 
     pub(super) fn mark_dirty(&self) {
-        write_lock(&self.state).dirty = true;
+        self.dirty.store(true, Ordering::Release);
     }
 
     pub(super) fn retire(&self) -> Deltas {
         let mut s = write_lock(&self.state);
         s.alive = false;
         self.pending.store(false, Ordering::Release);
+        self.dirty.store(false, Ordering::Release);
         s.take_deltas()
     }
 
     pub(super) fn refresh(&self, machine: &Machine) {
         let mut s = write_lock(&self.state);
         if s.alive && s.given.is_empty() && s.taken.is_empty() {
-            s.refresh(machine);
+            s.input = machine.input.clone();
+            s.output = machine.output.clone();
+            s.faces = machine.faces();
+            self.dirty.store(false, Ordering::Release);
         }
     }
 
     pub(crate) fn give(&self, side: Option<usize>, stack: Stack, notice: &Notice) -> u32 {
+        if self.has_dirty() {
+            return 0;
+        }
         let mut s = write_lock(&self.state);
         if !s.alive || !s.open(side, false) {
             return 0;
@@ -143,12 +147,17 @@ impl PortHandle {
         filter: &dyn Fn(ItemId) -> bool,
         notice: &Notice,
     ) -> Option<Stack> {
+        if self.has_dirty() {
+            return None;
+        }
         let mut s = write_lock(&self.state);
         if !s.alive || !s.open(side, true) {
             return None;
         }
-        let priority = (0..catalog_end).chain(outputs.iter().copied());
-        for item in priority.filter(|&i| filter(i)) {
+        for item in (0..catalog_end)
+            .chain(outputs.iter().copied())
+            .filter(|&i| filter(i))
+        {
             let count = s.output.extract(item, max);
             if count > 0 {
                 PortState::record_delta(&mut s.taken, item, count);
@@ -172,6 +181,9 @@ impl PortHandle {
         if catalog_end == 0 {
             return self.take(side, max, catalog_end, outputs, &|_| true, notice);
         }
+        if self.has_dirty() {
+            return None;
+        }
         let mut s = write_lock(&self.state);
         if !s.alive || !s.open(side, true) {
             return None;
@@ -185,11 +197,17 @@ impl PortHandle {
     }
 
     pub(crate) fn held(&self, item: ItemId) -> Option<u32> {
+        if self.has_dirty() {
+            return None;
+        }
         let s = read_lock(&self.state);
         s.alive.then(|| s.input.count(item))
     }
 
     pub(crate) fn takeable(&self, side: Option<usize>, item: ItemId) -> Option<u32> {
+        if self.has_dirty() {
+            return None;
+        }
         let s = read_lock(&self.state);
         s.alive.then(|| {
             if s.open(side, true) {
@@ -207,6 +225,9 @@ impl PortHandle {
         outputs: &[ItemId],
         filter: &dyn Fn(ItemId) -> bool,
     ) -> Option<Stack> {
+        if self.has_dirty() {
+            return None;
+        }
         let s = read_lock(&self.state);
         if !s.alive || !s.open(side, true) {
             return None;
@@ -219,60 +240,6 @@ impl PortHandle {
                 count: s.output.count(item),
             })
             .find(|st| st.count > 0)
-    }
-}
-
-/// Per-plant registry of non-exposing item ports.
-///
-/// The map lock is never held while locking any `PortState` or `Machine`, and
-/// `PortState` is never held while locking any `Machine`, preventing deadlocks.
-#[derive(Default)]
-pub(super) struct Ports {
-    active: AtomicBool,
-    map: RwLock<BTreeMap<usize, PortHandle>>,
-}
-
-impl Ports {
-    pub(super) fn is_empty(&self) -> bool {
-        !self.active.load(Ordering::Acquire)
-    }
-
-    pub(super) fn get_or_create(&self, id: usize, machine: &Machine) -> PortHandle {
-        if let Some(existing) = read_lock(&self.map).get(&id).cloned() {
-            return existing;
-        }
-        let handle = PortHandle::new(machine);
-        let mut map = write_lock(&self.map);
-        let entry = map.entry(id).or_insert(handle).clone();
-        self.active.store(!map.is_empty(), Ordering::Release);
-        entry
-    }
-
-    pub(super) fn get(&self, id: usize) -> Option<PortHandle> {
-        if self.is_empty() {
-            return None;
-        }
-        read_lock(&self.map).get(&id).cloned()
-    }
-
-    pub(super) fn snapshot(&self) -> Vec<(usize, PortHandle)> {
-        if self.is_empty() {
-            return Vec::new();
-        }
-        read_lock(&self.map)
-            .iter()
-            .map(|(&id, h)| (id, h.clone()))
-            .collect()
-    }
-
-    pub(super) fn remove(&self, id: usize) -> Option<PortHandle> {
-        if self.is_empty() {
-            return None;
-        }
-        let mut map = write_lock(&self.map);
-        let removed = map.remove(&id);
-        self.active.store(!map.is_empty(), Ordering::Release);
-        removed
     }
 }
 
