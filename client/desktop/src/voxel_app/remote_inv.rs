@@ -1,7 +1,7 @@
 //! 联机背包与拾取转发：命令按序发出；只要仍有命令在途就暂存服务端背包，落定后再覆盖预测。
 
-#[cfg(feature = "factory")]
 mod look;
+#[cfg(feature = "factory")]
 mod machine;
 #[cfg(feature = "vault")]
 mod vault;
