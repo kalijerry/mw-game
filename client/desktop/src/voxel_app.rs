@@ -257,10 +257,8 @@ impl Play {
             let draw_res = timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             });
-            if let Err(ref e) = draw_res {
-                if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
-                    crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
-                }
+            if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
+                crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
             }
             draw_res?;
             agent_shot = shot.zip(pre);
