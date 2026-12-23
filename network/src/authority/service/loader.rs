@@ -2,7 +2,7 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Coord, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::water_tone::chunk_water_tones;
 use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
@@ -39,7 +39,7 @@ pub(in crate::authority) struct Loader {
 }
 
 /// 每列区块（按横向坐标）的气候标记。与高度无关，上下叠着的区块共用一份。
-type ToneColumns = HashMap<(i32, i32), Option<WaterTones>>;
+type ToneColumns = HashMap<(Coord, Coord), Option<WaterTones>>;
 /// 记满这么多列就清空重来，每列一百多字节。
 const MAX_TONE_COLUMNS: usize = 4096;
 
@@ -293,8 +293,8 @@ mod tests {
         let probe = ChunkPos::new(-62, 4, 42);
         let d_std = digest(&std_loader.load(probe).unwrap());
         let d_fr = digest(&fr_loader.load(probe).unwrap());
-        assert_eq!(d_std, 0xc863_5ab0_92ef_26c1);
-        assert_eq!(d_fr, 0x041f_6072_122d_511d);
+        assert_eq!(d_std, 0x66d4_788a_818c_141f);
+        assert_eq!(d_fr, 0x90db_d621_89b0_17db);
         assert_ne!(d_std, d_fr);
     }
 }

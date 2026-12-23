@@ -191,6 +191,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:arrow_bronze",
+      "texture": "item/arrow_bronze"
+    },
+    {
+      "key": "base:arrow_flint",
+      "texture": "item/arrow_flint"
+    },
+    {
+      "key": "base:arrow_steel",
+      "texture": "item/arrow_steel"
+    },
+    {
       "key": "base:ash",
       "texture": "item/iron_dust"
     },
@@ -877,6 +889,10 @@
     {
       "key": "base:boule_silicon",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bow",
+      "texture": "item/bow"
     },
     {
       "key": "base:bran",
@@ -2241,6 +2257,10 @@
     {
       "key": "base:crop_wheat",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:crossbow",
+      "texture": "item/crossbow"
     },
     {
       "key": "base:crusher",
@@ -7463,6 +7483,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_node",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:shears",
       "texture": "item/shears"
     },
@@ -8113,6 +8137,10 @@
     {
       "key": "base:tar_residue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:target_block",
+      "texture": "item/target_block"
     },
     {
       "key": "base:tea_dried",

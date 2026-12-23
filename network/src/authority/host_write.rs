@@ -8,6 +8,7 @@ use super::state::AuthorityState;
 use super::terrain::bulk::{encode, ChunkEdits, HOST_WRITER};
 use super::terrain::TERRAIN_ID;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
 use mw_mod_drops::{DropLocation, DROPS_ID};
@@ -36,7 +37,7 @@ impl AuthorityState {
         &mut self,
         edits: &ChunkEdits,
         boxes: ContainersStage,
-        net: Option<&([i32; 3], VaultOp)>,
+        net: Option<&([Coord; 3], VaultOp)>,
     ) -> Result<bool> {
         let done = self.land_host(TERRAIN_ID, HOST_WRITER, encode(edits), boxes, net)?;
         if done {
@@ -51,7 +52,7 @@ impl AuthorityState {
     pub(super) fn land_scatter(
         &mut self,
         writer: u64,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         (item, count): (u32, u32),
     ) -> Result<bool> {
         let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
@@ -63,7 +64,7 @@ impl AuthorityState {
     pub(super) fn land_scatter_in(
         &mut self,
         writer: u64,
-        (space, pos): (u32, [i32; 3]),
+        (space, pos): (u32, [Coord; 3]),
         (item, count): (u32, u32),
     ) -> Result<bool> {
         let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
@@ -85,7 +86,7 @@ impl AuthorityState {
         writer: u64,
         payload: Vec<u8>,
         boxes: ContainersStage,
-        net: Option<&([i32; 3], VaultOp)>,
+        net: Option<&([Coord; 3], VaultOp)>,
     ) -> Result<bool> {
         let rev = self.world.revision(domain).context("host write domain")?;
         let (op, now) = (rev + 1, self.world.now_ms());

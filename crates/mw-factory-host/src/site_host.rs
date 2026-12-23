@@ -57,6 +57,8 @@ pub struct SiteHost {
     pub(crate) stocks: Vec<crate::site_stock::StockWatch>,
     pub(crate) powers: Vec<crate::site_power::PowerWatch>,
     pub(crate) generators: Vec<crate::site_generation::GenerationWatch>,
+    /// 与信号电路来往的站点。
+    pub(crate) signals: Vec<crate::site_signal::SignalWatch>,
     pub(crate) beams: Vec<crate::site_generation::BeamWatch>,
     pub(crate) fluids: Vec<crate::site_fluid::FluidWatch>,
     pub(crate) specimens: Vec<crate::site_specimen::SpecimenWatch>,
@@ -114,6 +116,7 @@ impl SiteHost {
             powers: Vec::new(),
             generators: Vec::new(),
             beams: Vec::new(),
+            signals: Vec::new(),
             fluids: Vec::new(),
             specimens: Vec::new(),
             supplies: Vec::new(),

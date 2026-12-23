@@ -4,6 +4,7 @@
 //! 就算还在睡；走开、床被拆、受伤或离线即醒。记录只在内存里，重启后重新躺下即可。
 
 use super::state::AuthorityState;
+use mw_coord::Coord;
 use mw_session::PlayerId;
 
 /// 离开躺下位置超过这么远（米）算起身。
@@ -12,7 +13,7 @@ const WAKE_DISTANCE: f32 = 1.5;
 /// 一名已躺下玩家的快照。
 #[derive(Clone, Copy)]
 pub(super) struct Sleeper {
-    bed: [i32; 3],
+    bed: [Coord; 3],
     feet: Option<[f32; 3]>,
     health: u32,
 }
@@ -46,7 +47,7 @@ impl AuthorityState {
     }
 
     /// 睡觉命令通过后记下这名玩家；白天用床只绑定重生点，不算躺下。跳夜后全体起身。
-    pub(super) fn note_sleep(&mut self, player: PlayerId, bed: [i32; 3], skipped: bool) {
+    pub(super) fn note_sleep(&mut self, player: PlayerId, bed: [Coord; 3], skipped: bool) {
         if skipped {
             self.sleepers.clear();
         } else if self.wildlife.is_night() {

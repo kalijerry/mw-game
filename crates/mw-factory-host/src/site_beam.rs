@@ -109,6 +109,7 @@ mod tests {
             loss_den: 20,
             carry: 0,
             outputs: outputs.to_vec(),
+            meter: None,
         }
     }
 

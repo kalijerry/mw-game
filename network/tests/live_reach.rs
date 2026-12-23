@@ -1,6 +1,7 @@
 //! 联机权威极限触达距离回归测试：近面在触达距离内但中心超距的方块应可破坏，最近点超距的方块应拒绝。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -40,7 +41,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     Ok(blocks)
 }
 
-fn dig(pos: [i32; 3]) -> AuthorityCommand {
+fn dig(pos: [Coord; 3]) -> AuthorityCommand {
     AuthorityCommand::Break {
         pos,
         face: 1,

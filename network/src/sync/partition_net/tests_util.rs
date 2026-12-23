@@ -3,6 +3,7 @@
 use super::codec::encode_request;
 use super::*;
 use crate::sync::partition::Op;
+use mw_coord::coord;
 use mw_runtime::NameTable;
 use mw_session::PlayerId;
 use mw_wire::WireActorDelta as D;
@@ -40,7 +41,7 @@ pub(super) fn spawn(id: u64, x: i32) -> D {
     D::Spawned {
         id,
         kind_slot: 0,
-        pos_mm: [x, 0, 0],
+        pos_mm: [coord(x), 0, 0],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }
@@ -48,7 +49,7 @@ pub(super) fn spawn(id: u64, x: i32) -> D {
 pub(super) fn moved(id: u64, x: i32) -> D {
     D::Moved {
         id,
-        pos_mm: [x, 0, 0],
+        pos_mm: [coord(x), 0, 0],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }

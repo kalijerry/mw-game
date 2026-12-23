@@ -12,6 +12,7 @@
     {"id": "tomato", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_tomato"},
     {"id": "chili", "temp": 4, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_chili"},
     {"id": "melon", "temp": 4, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_melon"},
-    {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "berry"}
+    {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "berry"},
+    {"id": "fiber", "temp": 2, "temp_tol": 2, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 1000, "produce": "fiber"}
   ]
 }

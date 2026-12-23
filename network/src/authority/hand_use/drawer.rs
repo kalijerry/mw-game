@@ -5,6 +5,7 @@ use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
+use mw_coord::{coord, Coord};
 use mw_mod_containers::{deepen, drawer_spec, Write, CONVERT_FLAG, DEPTH_KIT_ITEM};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
@@ -17,7 +18,7 @@ pub(in crate::authority) fn plan_use(
     views: &BaseViews<'_>,
     player: PlayerId,
     creative: bool,
-    pos: [i32; 3],
+    pos: [Coord; 3],
 ) -> Result<Option<Planned>> {
     let core = views.player.core(player.0).context("player missing")?;
     let active = core.active();
@@ -68,7 +69,7 @@ pub(in crate::authority) fn plan_use(
             .map_err(|r| anyhow!("{r:?}"))?;
         stages.player = stage;
     }
-    let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
+    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     Ok(Some(Planned {
         outcome: Outcome {
             stages,

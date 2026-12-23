@@ -42,7 +42,7 @@ impl VoxelGame {
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
-        let (quiet, wet) = self.rite_zones();
+        let (quiet, wet, bounty) = self.rite_zones();
         let planted = self.planted();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
@@ -82,6 +82,7 @@ impl VoxelGame {
                     now_ms,
                     quiet: &quiet,
                     wet: &wet,
+                    bounty: &bounty,
                     planted: &planted,
                     events: $events,
                     terrain: &mut *terrain,
@@ -101,6 +102,16 @@ impl VoxelGame {
         }
         // 把本次派发里各包发出的事件广播给全部包；广播中再发的事件丢弃，避免互相触发。
         for ev in std::mem::take(&mut outbox) {
+            // 靶块中箭：电路不是玩法包，直接交给它，并报累计次数。
+            if let crate::PackEvent::ArrowInBlock { pos } = ev {
+                let site = self.dim.circuit.site_mut();
+                if let Some(hits) = site.strike([pos.x, pos.y, pos.z]) {
+                    let hits = hits.to_string();
+                    let text = crate::i18n::tr_args("play.combat.target_hit", &[("n", &hits)]);
+                    io.notices.push(text);
+                }
+                continue;
+            }
             for pack in packs.iter_mut() {
                 let inv = io.survival.as_deref_mut().map(|s| &mut *s.inv);
                 let mut sink = Vec::new();
@@ -120,6 +131,22 @@ impl VoxelGame {
             self.dim.simulation.now_ms(),
             None,
             |pack, ctx| pack.on_attack_actor(actor_id, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
+    #[cfg(feature = "combat")]
+    pub(crate) fn dispatch_shoot(
+        &mut self,
+        shot: &crate::bow::ShotRequest,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            self.dim.simulation.now_ms(),
+            None,
+            |pack, ctx| pack.on_shoot(shot, ctx),
             |o| o.stops(),
         );
         outcomes.into_iter().any(InteractionOutcome::is_handled)
@@ -231,8 +258,8 @@ impl VoxelGame {
 
 /// 一组区域：中心格与半径。
 type RiteZones = Vec<([i32; 3], u32)>;
-/// 保湿区域按世界格坐标。
-type WetZones = Vec<([mw_world::Coord; 3], u32)>;
+/// 农田用的区域按世界格坐标。
+type FarmZones = Vec<([mw_world::Coord; 3], u32)>;
 
 impl VoxelGame {
     /// 种植装置种下的作物格。
@@ -246,13 +273,17 @@ impl VoxelGame {
         Vec::new()
     }
 
-    /// 仪式等划出的区域：（不刷敌怪，耕地保湿）。
-    fn rite_zones(&self) -> (RiteZones, WetZones) {
+    /// 仪式等划出的区域：（不刷敌怪，耕地保湿，丰收）。
+    fn rite_zones(&self) -> (RiteZones, FarmZones, FarmZones) {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
             if let Some(sites) = factory.sites.as_ref() {
                 let sim = sites.sim();
-                return (mw_packs::quiet_zones(sim), mw_packs::wet_zones(sim));
+                return (
+                    mw_packs::quiet_zones(sim),
+                    mw_packs::wet_zones(sim),
+                    mw_packs::bounty_zones(sim),
+                );
             }
         }
         Default::default()

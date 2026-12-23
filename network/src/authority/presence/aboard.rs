@@ -11,6 +11,7 @@ use super::way::{boxes, cell, Around, Point};
 use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
+use mw_coord::coord;
 use mw_session::PlayerId;
 use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
@@ -243,7 +244,7 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
     (-1..=1).any(|x| {
         (-1..=1).any(|z| {
             (-BELOW..=0).any(|y| {
-                let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
+                let p = BlockPos::new(at.x + x, at.y + coord(y), at.z + z);
                 !boxes(st, deck, p).is_empty()
             })
         })

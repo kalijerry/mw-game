@@ -6,6 +6,7 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use crate::web::WebReceipt;
 use anyhow::{anyhow, bail, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_vault_host::VaultOp;
@@ -15,7 +16,7 @@ use super::grants::CommandPerm;
 use super::web_exec::chunk_of;
 
 impl AuthorityState {
-    fn web_may_use(&self, player: PlayerId, pos: [i32; 3]) -> bool {
+    fn web_may_use(&self, player: PlayerId, pos: [Coord; 3]) -> bool {
         self.grants.has_command(player, CommandPerm::Web)
             && self.grants.may_edit(player, chunk_of(pos))
             && self.chests.containers.locks.allows(pos, player.0)
@@ -25,7 +26,7 @@ impl AuthorityState {
     pub(super) fn web_vault(
         &mut self,
         player: PlayerId,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         op: &VaultOp,
         receipt: &WebReceipt,
     ) -> Result<()> {

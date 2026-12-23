@@ -11,6 +11,7 @@ use crate::authority::{
     state::AuthorityState,
     terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
 };
+use mw_coord::Coord;
 use mw_factory_host::{SNAPSHOT_CARD, VACUUM_BLOCK};
 use mw_items::ItemStack;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
@@ -20,10 +21,10 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, AIR};
 use std::sync::Arc;
 
-const A: [i32; 3] = [2, 1, 1];
-const B: [i32; 3] = [3, 1, 1];
+const A: [Coord; 3] = [2, 1, 1];
+const B: [Coord; 3] = [3, 1, 1];
 
-pub(super) fn server(positions: &[[i32; 3]], tick_ms: u32, threads: usize) -> AuthorityState {
+pub(super) fn server(positions: &[[Coord; 3]], tick_ms: u32, threads: usize) -> AuthorityState {
     let reg = registry();
     let (items, recipes) = pack_wire::build(&plan()).unwrap();
     let host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
@@ -113,7 +114,7 @@ fn spawn(st: &mut AuthorityState, x: i32, item: u32, count: u32, delay: u32) {
 fn drops(st: &AuthorityState) -> &DropsSnapshot {
     st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1
 }
-fn count(st: &AuthorityState, pos: [i32; 3]) -> u32 {
+fn count(st: &AuthorityState, pos: [Coord; 3]) -> u32 {
     st.chests.containers.get(pos).map_or(0, |c| c.total())
 }
 fn sample(st: &mut AuthorityState, free: u32) {

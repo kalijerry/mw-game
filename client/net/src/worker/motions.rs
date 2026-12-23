@@ -1,10 +1,11 @@
 //! 机器动静的查询。主线程给一份名单就问一次，单独一个任务，不排在区块和背包后面。
 use super::vehicles::Watching;
 use super::{SessionEvent, Worker};
+use mw_world::Coord;
 use tokio::sync::watch;
 
 impl Worker {
-    pub(super) fn watch_motions(&self, mut ask: watch::Receiver<Vec<[i32; 3]>>) -> Watching {
+    pub(super) fn watch_motions(&self, mut ask: watch::Receiver<Vec<[Coord; 3]>>) -> Watching {
         let client = self.client.motions();
         let (mode, events) = (self.cfg.mode, self.event_tx.clone());
         Watching::new(tokio::spawn(async move {

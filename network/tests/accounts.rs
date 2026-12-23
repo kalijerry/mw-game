@@ -1,5 +1,6 @@
 //! 账号密码进服：两种传输注册与登录，出生区块没存盘时现生成，重启和换设备后背包与位置仍在。
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_network::{
     authority::{
         accounts_api::{AuthError, FileAccounts, Kind, Policy, Request, FIRST_PLAYER},
@@ -170,7 +171,7 @@ async fn accounts_keep_their_position_and_inventory() -> Result<()> {
     // 走出出生区块：开放规则覆盖整个世界。
     let far = [home_feet[0] + 100., home_feet[1] + 40., home_feet[2]];
     for dy in [0., 1.] {
-        let [x, y, z] = [far[0], far[1] + dy, far[2]].map(|v| v.floor() as i32);
+        let [x, y, z] = [far[0], far[1] + dy, far[2]].map(|v| v.floor() as Coord);
         let chunk = mw_world::BlockPos::new(x, y, z).chunk();
         client.prepare_chunk(Mode::Quic, chunk).await?;
     }

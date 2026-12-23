@@ -3,6 +3,7 @@
 use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use anyhow::{bail, ensure, Result};
+use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::{ChunkPos, TicketSource, MAX_TICKET_RADIUS};
 
@@ -12,7 +13,7 @@ pub enum ForceloadRemove {
     /// 按票据编号移除。
     Id(u64),
     /// 移除指定中心区块上的指令票。
-    At([i32; 3]),
+    At([Coord; 3]),
     /// 移除发令者当前所在区块上的指令票。
     Here,
     /// 移除全部指令票。
@@ -25,7 +26,7 @@ pub enum ForceloadCmd {
     /// 添加永久加载票（`center` 为 `None` 时取发令者当前区块）。
     Add {
         /// 目标中心区块坐标。
-        center: Option<[i32; 3]>,
+        center: Option<[Coord; 3]>,
         /// 水平半径（区块）。
         radius_h: u8,
         /// 垂直半径（区块，默认 `1`）。
@@ -38,7 +39,7 @@ pub enum ForceloadCmd {
     /// 查询覆盖指定区块的加载票。
     Query {
         /// 目标区块坐标；`None` 取发令者当前区块。
-        center: Option<[i32; 3]>,
+        center: Option<[Coord; 3]>,
     },
 }
 
@@ -106,9 +107,9 @@ fn player_chunk(st: &AuthorityState, player: PlayerId) -> Result<ChunkPos> {
         .player_position(player)
         .ok_or_else(|| anyhow::anyhow!("player position unavailable; pass chunk coordinates"))?;
     Ok(ChunkPos::new(
-        (feet[0].floor() as i32).div_euclid(mw_world::CHUNK_SIZE),
-        (feet[1].floor() as i32).div_euclid(mw_world::CHUNK_SIZE),
-        (feet[2].floor() as i32).div_euclid(mw_world::CHUNK_SIZE),
+        (feet[0].floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
+        (feet[1].floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
+        (feet[2].floor() as Coord).div_euclid(coord(mw_world::CHUNK_SIZE)),
     ))
 }
 

@@ -8,6 +8,7 @@ mod hurt;
 mod items;
 mod rig;
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_combat::host::{ActorInfo, ActorLookup, CombatHost, Strike, FIST_DAMAGE};
 use mw_runtime::ActorPose;
 use rig::*;
@@ -37,7 +38,7 @@ async fn mob_next_to_player(r: &Rig) -> Result<u64> {
     r.tick(5)?;
     let near = r.mobs().await?;
     let mob = near.iter().find(|m| m.id == first[0].id).expect("还在");
-    let d = |a: i32, b: f64| (f64::from(a) / 1000.0 - b).abs();
+    let d = |a: Coord, b: f64| (a as f64 / 1000.0 - b).abs();
     assert!(d(mob.pos_mm[0], 0.5) < 3.0 && d(mob.pos_mm[2], 0.5) < 3.0);
     Ok(mob.id)
 }
@@ -55,7 +56,8 @@ async fn hostile_mobs_spawn_on_world_time_are_visible_and_chase_the_player() -> 
     r.tick(3)?;
     let later = r.mobs().await?;
     let moved = later.iter().find(|m| m.id == mobs[0].id).unwrap().pos_mm;
-    let dist = |p: [i32; 3]| (f64::from(p[0] - 500).powi(2) + f64::from(p[2] - 500).powi(2)).sqrt();
+    let dist =
+        |p: [Coord; 3]| (((p[0] - 500) as f64).powi(2) + ((p[2] - 500) as f64).powi(2)).sqrt();
     assert!(dist(moved) < dist(start) - 5_000.0, "三秒走近了至少五米");
     Ok(())
 }

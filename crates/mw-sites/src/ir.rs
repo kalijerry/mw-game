@@ -27,6 +27,8 @@ pub enum Rot4 {
     R270,
 }
 
+pub use crate::ir_tags::{SignalRole, SlotFallback, Tag};
+
 /// 交互设施与语义标记种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FixtureKind {
@@ -50,6 +52,13 @@ pub enum FixtureKind {
     SealedArchive,
     /// 可选信号灯（无 `mw-circuit` 注入时回退为灯笼）。
     SignalLamp,
+    /// 可选信号机关槽位（无 `mw-circuit` 注入时按 `fallback` 确定性回退为纯底座方块）。
+    SignalSlot {
+        /// 信号元件角色。
+        role: SignalRole,
+        /// 纯底座回退方案。
+        fallback: SlotFallback,
+    },
 }
 
 /// 固定 6 遍栅格化阶段顺序（严禁依赖哈希迭代顺序）。
@@ -80,6 +89,11 @@ impl Pass {
         Pass::Safety,
     ];
 }
+
+/// `Piece::Cuboid.flags` 位标志：标记为“穿透外壳的开洞空气”（门洞、隧道口、竖井通道）。
+///
+/// 编译器会在 `Pass::Shell` 后剔除落在该包围盒内的外壳块，避免门洞被墙板重新封死。
+pub const FLAG_CARVE_OPENING: u8 = 1;
 
 /// 紧凑几何原语（纯整数坐标，相对站点原点）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -158,21 +172,6 @@ pub enum Piece {
         /// 语义扩展标签。
         tag: u16,
     },
-}
-
-/// 聚落与外部玩法包之间的语义地块标签。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Tag {
-    /// 农田预留院落（底座表现为泥土/水沟/栅栏/野花；装有 `farm` 包时可升级为活态耕地）。
-    FarmPlot,
-    /// 平坦 `7×7` 货场坪（底座为普通货场，预留给未来工厂拓展岗位）。
-    CargoYard,
-    /// 公共核心锚点区。
-    CivicAnchor,
-    /// 居民住宅地块。
-    Home,
-    /// 工坊地块。
-    Workshop,
 }
 
 /// 聚落验真锚点方块类别（供单机与独立服务端校验区块已加载且匹配，防误触发入住）。

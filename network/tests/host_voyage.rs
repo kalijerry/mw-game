@@ -2,6 +2,7 @@
 //! 到离世界出生点很远的远行舱起航，在现生成的远外域落地、返航，货运的矿到家，停服后核对存档。
 
 use anyhow::{Context, Result};
+use mw_coord::{coord, Coord};
 use mw_mod_containers::Containers;
 use mw_network::{
     authority::{
@@ -32,8 +33,8 @@ use voyage_support::*;
 /// 远行舱离世界出生点 25 个区块，远超过视距。
 const SHIFT: i32 = 400;
 
-fn shifted(at: [i32; 3]) -> [i32; 3] {
-    [at[0] + SHIFT, at[1], at[2]]
+fn shifted(at: [Coord; 3]) -> [Coord; 3] {
+    [at[0] + coord(SHIFT), at[1], at[2]]
 }
 
 /// 出生点和远处各一块平地；远处搭好远行舱和装着焦炭的箱子。返回方块表。
@@ -73,16 +74,16 @@ fn make_world(dir: &Path) -> Result<Registry> {
     let spawn = floored(&blocks);
     let mut site = floored(&blocks);
     for (o, name) in capsule::layout() {
-        put(&mut site, &blocks, add(AT, o), name);
+        put(&mut site, &blocks, add(AT, mw_coord::coord3(o)), name);
     }
     put(&mut site, &blocks, AT, CONSOLE);
     put(&mut site, &blocks, CHEST, "base:chest");
     store.put(HOME, &spawn);
     // 去远行舱路上的几个落脚点。
     for x in (1..4).map(|i| SHIFT * i / 4) {
-        store.put(ChunkPos::new(x / 16, 0, 0), &spawn);
+        store.put(ChunkPos::new(coord(x / 16), 0, 0), &spawn);
     }
-    store.put(ChunkPos::new(SHIFT / 16, 0, 0), &site);
+    store.put(ChunkPos::new(coord(SHIFT / 16), 0, 0), &site);
     let mut modules = mw_runtime::ModuleSet::new();
     modules.add(mw_mod_drops::DropsModule);
     let world = modules.build(mw_runtime::WorldConfig::default()).unwrap();
@@ -94,7 +95,7 @@ fn make_world(dir: &Path) -> Result<Registry> {
     // 外域里早就搭好的发射台，在地下深处那一块里，不碍着落脚处。
     let mut port = floored(&blocks);
     for (o, name) in port_layout() {
-        put(&mut port, &blocks, add(PORT, o), name);
+        put(&mut port, &blocks, add(PORT, mw_coord::coord3(o)), name);
     }
     put(&mut port, &blocks, PORT, CARGO_CONSOLE);
     let far = DimensionId::parse(mw_voyage::FAR_DIMENSION).map_err(anyhow::Error::msg)?;
@@ -164,7 +165,7 @@ async fn a_hosted_world_supports_the_whole_voyage() -> Result<()> {
     let stand = [0.0, 1.0, 0.5];
     // 一次只能传到看得见的区块，分几跳过去。
     for (op, x) in (20..).zip((1..=4).map(|i| f64::from(SHIFT * i / 4) + 0.5)) {
-        let chunk = ChunkPos::new((x as i32).div_euclid(16), 0, 0);
+        let chunk = ChunkPos::new((x as Coord).div_euclid(16), 0, 0);
         c.prepare_chunk(Mode::Tcp, chunk).await.context("prepare")?;
         let tp = format!("/tp {x} {} {}", stand[1], stand[2]);
         c.submit_server_command(Mode::Tcp, OpId(op), &tp)
@@ -182,13 +183,13 @@ async fn a_hosted_world_supports_the_whole_voyage() -> Result<()> {
     assert_eq!(count(&c, "coke").await?, 20, "往返 160 份");
     assert!(away[0].abs() < 16.0, "落在远外域出生处：{away:?}");
     // 信标立在落点右边两格，地面高低由现生成的地形定。
-    let beacon_y = away[1].floor() as i32;
+    let beacon_y = away[1].floor() as Coord;
     let mut back = false;
     for (op, dy) in (10..).zip([0, -1, 1, -2, 2, -3, 3]) {
         let at = [
-            away[0].floor() as i32 + 2,
+            away[0].floor() as Coord + 2,
             beacon_y + dy,
-            away[2].floor() as i32,
+            away[2].floor() as Coord,
         ];
         if right_click(&c, op, at).await {
             back = true;

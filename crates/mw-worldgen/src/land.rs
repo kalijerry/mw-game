@@ -57,6 +57,8 @@ pub enum Species {
     Golden,
     /// 雨林阔叶树。
     Rain,
+    /// 树脂树：暖湿林里零星长着，树干带一段能刮树脂的木头。
+    Resin,
 }
 
 #[derive(Clone, Debug)]
@@ -69,8 +71,10 @@ pub struct Land {
     leaves: [BlockId; 3],
     /// 赤杉原木。
     log_redwood: BlockId,
-    /// 树叶，下标：赤杉、紫冠、金叶、雨林。
-    extra_leaves: [BlockId; 4],
+    /// 能刮出树脂的树干段。
+    pub log_resin: BlockId,
+    /// 树叶，下标：赤杉、紫冠、金叶、雨林、树脂树。
+    extra_leaves: [BlockId; 5],
 }
 
 impl Land {
@@ -102,10 +106,11 @@ impl Land {
             )?;
         }
         let log_redwood = adder.add(reg, "log_redwood", solid(1200))?;
-        let mut extra_leaves = [mw_world::AIR; 4];
+        let log_resin = adder.add(reg, "log_resin", solid(1200))?;
+        let mut extra_leaves = [mw_world::AIR; 5];
         for (slot, n) in extra_leaves
             .iter_mut()
-            .zip(["redwood", "violet", "golden", "rain"])
+            .zip(["redwood", "violet", "golden", "rain", "resin"])
         {
             *slot = adder.add(
                 reg,
@@ -125,6 +130,7 @@ impl Land {
             logs,
             leaves,
             log_redwood,
+            log_resin,
             extra_leaves,
         })
     }
@@ -144,6 +150,7 @@ impl Land {
             || self.leaves.contains(&id)
             || self.extra_leaves.contains(&id)
             || id == self.log_redwood
+            || id == self.log_resin
     }
 
     /// 该树种的（原木，树叶）。橡树用调色板里最早的两个方块，由调用方给出。
@@ -157,6 +164,7 @@ impl Land {
             Species::Violet => (oak.0, self.extra_leaves[1]),
             Species::Golden => (self.logs[0], self.extra_leaves[2]),
             Species::Rain => (oak.0, self.extra_leaves[3]),
+            Species::Resin => (oak.0, self.extra_leaves[4]),
         }
     }
 }

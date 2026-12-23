@@ -3,60 +3,38 @@
 //! 损耗与余数按 `mw-magic::magic_flower_mana_network`（远射透镜按后续批）。站点不知道别的站点：
 //! 宿主把链连起来、把末端接进电网，用 `carry 余数` 记回本段余数。
 //!
-//! 站点命令：`turn` 换朝向；`store beam_lens_long 1` 装远射透镜；`carry 余数`；`world 编号 方块名…`。
+//! 探测器和转台是带附加功能的中继：探测器把经过的流量当信号送给电路，转台每来一个脉冲转到
+//! 下一个水平朝向（设计的 22.5 度在六向光束上对不上，按 90 度算）。
+//!
+//! 站点命令：`turn` 换朝向；`store beam_lens_long 1` 装远射透镜；`carry 余数`；`world 编号 方块名…`；
+//! `level 值`（探测器读数）；`signal 面 强度`（转台听到的信号）。
 //! 分流镜朝向指的是正面，两路从它的左右两侧射出。
 
+use crate::beam_view::{BeamKind, BeamView};
 use mw_magic::magic_flower_mana_network_later::{BeamSpec, BEAM_BASIC, BEAM_LONG};
-use mw_runtime::sites::power_link::{BeamHop, Conducts, BEAM_AXES};
-use mw_runtime::sites::world_link::{Outbox, Stocked, WorldRequest, WorldRequests};
+use mw_runtime::sites::power_link::{BeamHop, BEAM_AXES};
+use mw_runtime::sites::world_link::Outbox;
 use mw_runtime::sites::{next_second, parse, Site};
 use std::num::NonZeroU64;
 
 /// 站点系统与存档域标识。
 pub const BEAM_ID: &str = "base:beam_relay_site";
 /// 远射透镜物品名。
-const LENS: &str = "beam_lens_long";
-const LINKS: [&str; 2] = ["base:beam_relay", "base:beam_splitter"];
-
-/// 光束中继的只读视图。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BeamView {
-    /// 是不是分流镜。
-    pub splitter: bool,
-    /// 朝向编号：东、西、上、下、南、北。
-    pub dir: u8,
-    /// 装没装远射透镜。
-    pub lens: bool,
-    hop: BeamHop,
-    requests: Vec<WorldRequest>,
-}
-
-impl Conducts for BeamView {
-    fn hop(&self) -> BeamHop {
-        self.hop.clone()
-    }
-}
-
-impl Stocked for BeamView {
-    fn stock(&self) -> Vec<(String, u64)> {
-        Vec::new()
-    }
-
-    fn accepts(&self, item: &str) -> u64 {
-        u64::from(item == LENS && !self.lens)
-    }
-}
-
-impl WorldRequests for BeamView {
-    fn world_requests(&self) -> Vec<WorldRequest> {
-        self.requests.clone()
-    }
-}
+pub(crate) const LENS: &str = "beam_lens_long";
+const LINKS: [&str; 4] = [
+    "base:beam_relay",
+    "base:beam_splitter",
+    "base:beam_detector",
+    "base:beam_turntable",
+];
+/// 转台依次经过的水平朝向：东、南、西、北。
+const TURNS: [u8; 4] = [0, 4, 1, 5];
 
 /// 一座中继或分流镜。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BeamRelay {
-    splitter: bool,
+    kind: BeamKind,
+    signal: u8,
     dir: u8,
     lens: bool,
     carry: u64,
@@ -76,7 +54,7 @@ impl BeamRelay {
 
     /// 能量射出的朝向：中继一路，分流镜左右两路。
     fn exits(&self) -> Vec<u8> {
-        match (self.splitter, self.dir) {
+        match (self.kind == BeamKind::Splitter, self.dir) {
             (false, d) => vec![d],
             (true, 0 | 1) => vec![4, 5],
             (true, _) => vec![0, 1],
@@ -111,8 +89,27 @@ impl BeamRelay {
         Ok(())
     }
 
+    fn heard(&mut self, face: u8, level: u8) {
+        let before = self.signal;
+        let bit = 1 << face;
+        self.signal = if level > 0 {
+            before | bit
+        } else {
+            before & !bit
+        };
+        // 由全无信号变为有信号算一个脉冲。
+        if before == 0 && self.signal != 0 {
+            let at = TURNS.iter().position(|&d| d == self.dir);
+            self.point(TURNS[at.map_or(0, |i| (i + 1) % TURNS.len())]);
+        }
+    }
+
     fn turn(&mut self) {
-        self.dir = (self.dir + 1) % 6;
+        self.point((self.dir + 1) % 6);
+    }
+
+    fn point(&mut self, dir: u8) {
+        self.dir = dir;
         self.hits = [0; 6];
         self.out = Outbox::default();
         self.look();
@@ -124,13 +121,14 @@ impl Site for BeamRelay {
     type View = BeamView;
 
     fn place(args: &[&str]) -> Result<Self, String> {
-        let splitter = match args {
-            ["relay"] => false,
-            ["splitter"] => true,
-            _ => return Err("放置要带 relay 或 splitter".into()),
-        };
+        let kind = match args {
+            [name] => BeamKind::ALL.iter().find(|k| k.1 == *name).map(|k| k.0),
+            _ => None,
+        }
+        .ok_or("放置要带中继种类")?;
         let mut out = Self {
-            splitter,
+            kind,
+            signal: 0,
             dir: 0,
             lens: false,
             carry: 0,
@@ -151,6 +149,16 @@ impl Site for BeamRelay {
                     return Err("余数超出范围".into());
                 }
                 self.carry = n;
+            }
+            ("level", [n]) if self.kind == BeamKind::Detector => {
+                self.signal = parse::<u8>(n)?.min(15);
+            }
+            ("signal", [face, level]) if self.kind == BeamKind::Turntable => {
+                let face: u8 = parse(face)?;
+                if face >= 6 {
+                    return Err("面序号超出范围".into());
+                }
+                self.heard(face, parse(level)?);
             }
             ("world", _) => self.seen(args)?,
             _ => return Err("不认识的操作或参数".into()),
@@ -181,21 +189,29 @@ impl Site for BeamRelay {
             .map(|d| (d, u32::from(self.hits[usize::from(d)])))
             .collect();
         BeamView {
-            splitter: self.splitter,
+            kind: self.kind,
+            signal: self.signal,
             dir: self.dir,
             lens: self.lens,
             hop: BeamHop {
                 loss_den: self.spec().loss_den,
                 carry: self.carry,
                 outputs,
+                meter: (self.kind == BeamKind::Detector).then_some(self.signal),
             },
             requests: self.out.pending().to_vec(),
         }
     }
 
     fn encode(&self) -> Vec<u8> {
-        let flags = u8::from(self.splitter) | u8::from(self.lens) << 1;
-        let mut out = vec![1, flags, self.dir, self.carry as u8];
+        let mut out = vec![
+            2,
+            self.kind as u8,
+            u8::from(self.lens),
+            self.signal,
+            self.dir,
+            self.carry as u8,
+        ];
         out.extend(self.hits);
         self.out.encode_into(&mut out);
         out
@@ -203,15 +219,16 @@ impl Site for BeamRelay {
 
     fn decode(bytes: &[u8]) -> Result<Self, String> {
         const BAD: &str = "光束中继存档无效";
-        let [1, flags @ 0..=3, dir @ 0..=5, carry, rest @ ..] = bytes else {
+        let [2, kind @ 0..=3, lens @ 0..=1, signal, dir @ 0..=5, carry, rest @ ..] = bytes else {
             return Err(BAD.into());
         };
         let (hits, mut tail) = rest.split_first_chunk::<6>().ok_or(BAD)?;
         let out = Outbox::decode_from(&mut tail)?;
         let relay = Self {
-            splitter: flags & 1 == 1,
+            kind: BeamKind::ALL[usize::from(*kind)].0,
+            signal: *signal,
             dir: *dir,
-            lens: flags & 2 == 2,
+            lens: *lens == 1,
             carry: u64::from(*carry),
             hits: *hits,
             out,

@@ -17,6 +17,7 @@ mod step;
 
 use crate::authority::block_table::BlockTable;
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_mod_farm::host::{FarmHost, FARM_PLOTS_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
@@ -43,7 +44,7 @@ pub(in crate::authority) struct FarmServer {
     farmland: u32,
     last_ms: u64,
     seen: BTreeSet<ChunkPos>,
-    revs: BTreeMap<[i32; 3], u64>,
+    revs: BTreeMap<[Coord; 3], u64>,
     last_op: u64,
 }
 
@@ -103,6 +104,7 @@ impl FarmServer {
         }
         id(mw_mod_farm::host::CROP_STICK_BLOCK)?;
         id(mw_mod_farm::host::BERRY_BUSH_PICKED)?;
+        id(mw_mod_farm::host::FIBER_GRASS_CUT)?;
         let farmland = id(mw_mod_farm::host::FARMLAND_BLOCK)?;
         Ok(Some(Self {
             host,

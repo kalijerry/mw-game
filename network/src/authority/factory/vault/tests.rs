@@ -10,8 +10,8 @@ use mw_vault_host::{disk_stack, written_card, Carried, DraftNames, GearOp, Patte
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, NameTable, World};
 use std::sync::Arc;
 const ME: PlayerId = PlayerId(7);
-const TERM: [i32; 3] = [3, 1, 1];
-const BOX: [i32; 3] = [2, 1, 3]; // 外接口旁的空箱子。
+const TERM: [Coord; 3] = [3, 1, 1];
+const BOX: [Coord; 3] = [2, 1, 3]; // 外接口旁的空箱子。
 fn plan() -> PackPlan {
     let ids = "machine logistics structure power vault blocks";
     let ordered = mw_packs::builtin()
@@ -100,7 +100,7 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
         ([2, 1, 2], "base:vault_port_ext"),
         (BOX, "base:chest"),
     ];
-    let at = |p: [i32; 3]| BlockPos::new(p[0], p[1], p[2]);
+    let at = |p: [Coord; 3]| BlockPos::new(p[0], p[1], p[2]);
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(mw_world::AIR));
     let mut chunk = Chunk::filled(mw_world::AIR);
@@ -159,7 +159,7 @@ fn send(st: &mut AuthorityState, n: u64, op: VaultOp) -> anyhow::Result<CommandR
 fn send_at(
     st: &mut AuthorityState,
     n: u64,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     op: VaultOp,
 ) -> anyhow::Result<CommandReceipt> {
     if matches!(st.sessions.phase(ME), Phase::Suspended { .. }) {

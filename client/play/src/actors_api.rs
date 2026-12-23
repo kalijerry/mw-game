@@ -44,10 +44,13 @@ impl VoxelGame {
     pub fn actor_instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         if let Some(state) = &self.remote_life {
             let mut all = state.instances(alpha);
+            self.stand_on_decks(&mut all);
             self.place_ridden_boat(&mut all);
             return all;
         }
-        self.dim.actors.instances(alpha)
+        let mut all = self.dim.actors.instances(alpha);
+        self.stand_on_decks(&mut all);
+        all
     }
 
     /// 对当前活跃生物执行 AABB 射线命中检测。

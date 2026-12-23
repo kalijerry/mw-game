@@ -1,6 +1,7 @@
 //! 容器内容查询（`MWB1`）：内容与修订随权威状态前进、双传输一致，鉴权同背包查询并限于授权区块。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_containers::Containers;
 use mw_network::{
     authority::{
@@ -40,7 +41,12 @@ async fn rig() -> Result<(tempfile::TempDir, LiveClient, LiveClient)> {
 }
 
 /// 解码查询结果，返回修订与该坐标箱内某物品件数。
-async fn look(c: &LiveClient, mode: Mode, pos: [i32; 3], item: &str) -> Result<(u64, Option<u32>)> {
+async fn look(
+    c: &LiveClient,
+    mode: Mode,
+    pos: [Coord; 3],
+    item: &str,
+) -> Result<(u64, Option<u32>)> {
     let (_, snap) = c.fetch_container(mode, pos).await?;
     let held_n = match snap.data {
         None => None,

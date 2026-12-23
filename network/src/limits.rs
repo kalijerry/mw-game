@@ -114,7 +114,7 @@ pub(crate) const KEEP_ALIVE: Duration = Duration::from_secs(10);
 /// 客户端：无请求多久后主动回收连接。
 pub(crate) const CLIENT_IDLE: Duration = Duration::from_secs(60);
 /// 最大请求字节数（最大的命令请求约 4.2 KiB）。
-pub(crate) const MAX_REQUEST: usize = 8 * 1024;
+pub(crate) const MAX_REQUEST: usize = if mw_coord::WIDE { 16 } else { 8 } * 1024;
 /// TCP 回复帧的最大载荷（场景回复约 4 MiB 加余量）。
 pub(crate) const MAX_RESPONSE: usize = 5 << 20;
 /// TCP 连接闲置后发 PING 等待 PONG 的期限。

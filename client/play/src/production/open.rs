@@ -148,6 +148,7 @@ fn install_pack_sites(
         sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_beams::<mw_packs::BeamView>(mw_packs::BEAM_ID);
+        sites.watch_signals::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
         sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
@@ -163,6 +164,7 @@ fn install_pack_sites(
         sites.watch_handled::<mw_packs::TableView>(mw_packs::TABLE_ID);
         sites.watch_needs::<mw_packs::ChargerView>(mw_packs::CHARGER_ID);
         sites.watch_stock::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
+        sites.watch_pulses::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
         sites.watch_supplies::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
         sites.watch_stock::<mw_packs::CoreView>(mw_packs::CORE_ID);
         sites.watch_needs::<mw_packs::CoreView>(mw_packs::CORE_ID);

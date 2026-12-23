@@ -4,13 +4,14 @@ use super::decks::{carries, editable_in, ensure_placeable, near_in};
 use super::exec_blocks::inside;
 use super::state::AuthorityState;
 use anyhow::{ensure, Context, Result};
+use mw_coord::Coord;
 use mw_space_store::SpaceKey;
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, Body};
 
 /// 一次挖放要写的各格。
-pub(super) type Sets = [([i32; 3], BlockId)];
+pub(super) type Sets = [([Coord; 3], BlockId)];
 
-fn at([x, y, z]: [i32; 3]) -> BlockPos {
+fn at([x, y, z]: [Coord; 3]) -> BlockPos {
     BlockPos::new(x, y, z)
 }
 

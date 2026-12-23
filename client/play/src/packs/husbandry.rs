@@ -3,7 +3,7 @@
 use super::husbandry_graze::Grazing;
 use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
-use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::packs::husbandry_data::{
     actor_regs, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
 };
@@ -167,6 +167,13 @@ impl GameplayPack for HusbandryPack {
             self.graze.scare(rec.pose.pos_mm, ctx.now_ms);
         }
         InteractionOutcome::Consumed
+    }
+
+    fn on_event(&mut self, event: &PackEvent, ctx: &mut PackContext<'_>) {
+        // 中箭按打猎处理。
+        if let PackEvent::Shot { actor_id } = *event {
+            self.on_attack_actor(actor_id, ctx);
+        }
     }
 
     fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {

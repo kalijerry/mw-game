@@ -7,6 +7,7 @@
 mod server;
 
 use anyhow::{bail, ensure, Context, Result};
+use mw_coord::Coord;
 use mw_network::{sync::Client, trust::Trust, Mode, RequestError};
 use mw_session::OpId;
 use mw_world::{BlockDef, ChunkPos, Registry};
@@ -40,7 +41,7 @@ fn registry() -> Result<Registry> {
 }
 
 fn pos(i: usize) -> ChunkPos {
-    ChunkPos::new(i as i32, 0, 0)
+    ChunkPos::new(i as Coord, 0, 0)
 }
 
 #[derive(Default)]

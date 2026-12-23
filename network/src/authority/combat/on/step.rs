@@ -65,6 +65,7 @@ impl AuthorityState {
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
+        let dt = now.saturating_sub(combat.last_ms);
         advance_in(
             combat,
             &mut self.wildlife,
@@ -80,6 +81,7 @@ impl AuthorityState {
             self.wildlife.despawn(id);
         }
         self.land_block_edits(edits);
+        self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));
         for (player, text) in told.unwrap_or_default() {
             let _ = self.chat.tell(player, text);
@@ -145,7 +147,7 @@ pub(super) fn advance_in(
             .filter(|(_, pose)| pose_in_sim(sim, pose))
             .collect();
         for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
-            wildlife.set_pose(id, pose);
+            wildlife.stride(id, pose);
         }
         return;
     }
@@ -203,7 +205,7 @@ pub(super) fn advance_in(
         wildlife.freeze(id);
     }
     for (id, pose) in out.strolls.into_iter().chain(out.poses) {
-        wildlife.set_pose(id, pose);
+        wildlife.stride(id, pose);
     }
     combat.sites.note_broken(&out.broken);
     // 自爆的震荡者从生物台账拿掉；被震开的生物位姿已在 poses 里。

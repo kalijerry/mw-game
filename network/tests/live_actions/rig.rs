@@ -1,6 +1,7 @@
 //! `live_actions` 共用夹具：存档构造、双客户端服务与场景/背包查询辅助。
 
 use anyhow::Result;
+use mw_coord::Coord;
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_network::{
     authority::{
@@ -152,7 +153,7 @@ impl Rig {
         Ok(view.scene().chunk.get(LocalPos::new(at.0, at.1, at.2)))
     }
 
-    pub async fn expect_drop(&self, item: &str, count: u32, pos: [i32; 3]) -> Result<()> {
+    pub async fn expect_drop(&self, item: &str, count: u32, pos: [Coord; 3]) -> Result<()> {
         let view = self.scene().await?;
         let found: Vec<_> = view.drops().filter(|d| d.item == item).collect();
         assert_eq!(found.len(), 1, "expected 1 drop for {item}, got {found:?}");

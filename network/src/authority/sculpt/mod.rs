@@ -18,6 +18,7 @@ use crate::authority::state::{qualify, AuthorityState};
 use crate::authority::terrain::bulk::{encode, group, HOST_WRITER};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{bail, Context, Result};
+use mw_coord::{coord, Coord};
 use mw_runtime::RawCmd;
 use mw_sculpt::SculptSession;
 use mw_session::{Digest, OpId, PlayerId};
@@ -68,7 +69,7 @@ pub(in crate::authority) fn execute_sculpt(
     let reg = ServerBlockReg::new(&st.block_table, &st.block_names, reference);
     let message = dispatch(st, player, &mut session, &mut sw, &reg, op)?;
     let message = truncate_utf8(&message, MAX_RECEIPT_MSG);
-    let writes: Vec<([i32; 3], mw_world::BlockId)> = sw
+    let writes: Vec<([Coord; 3], mw_world::BlockId)> = sw
         .writes
         .into_iter()
         .map(|(p, id)| ([p.x, p.y, p.z], id))
@@ -158,8 +159,8 @@ fn preflight_chunks(session: &SculptSession, op: &SculptOp) -> Option<BTreeSet<C
             brush,
         } => {
             let r = brush.reach() as i32;
-            let a = BlockPos::new(x - r, y - r, z - r).chunk();
-            let b = BlockPos::new(x + r, y + r, z + r).chunk();
+            let a = BlockPos::new(x - coord(r), y - coord(r), z - coord(r)).chunk();
+            let b = BlockPos::new(x + coord(r), y + coord(r), z + coord(r)).chunk();
             Some(chunks_between(a, b))
         }
         _ => None,

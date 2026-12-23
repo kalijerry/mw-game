@@ -24,7 +24,7 @@ async fn queries_for_the_same_machine_merge_and_a_full_queue_fails_fast() {
     w.handle_msg(WorkerMsg::QueryMachine([1, 2, 3]));
     w.handle_msg(WorkerMsg::QueryMachine([1, 2, 3]));
     assert_eq!(w.queued_machines.len(), 1);
-    for i in 0..machines::MAX_QUEUED_MACHINES as i32 {
+    for i in 0..machines::MAX_QUEUED_MACHINES as Coord {
         w.handle_msg(WorkerMsg::QueryMachine([i, 0, 0]));
     }
     assert_eq!(w.queued_machines.len(), machines::MAX_QUEUED_MACHINES);

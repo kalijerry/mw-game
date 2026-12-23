@@ -19,6 +19,8 @@
  {"id": "magic_organic_waste", "station": "workbench", "shapeless": ["fiber", "fiber", "grass"], "output": {"item": "organic_waste", "count": 4}},
  {"id": "magic_life_reactor", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "glass", "glass", "plank", "plank"], "output": {"item": "life_reactor", "count": 1}},
  {"id": "magic_life_altar_core_t1", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "stone", "stone", "stone", "quartz", "quartz", "quartz"], "output": {"item": "life_altar_core_t1", "count": 1}},
+ {"id": "magic_infusion_arm_t2", "station": "workbench", "shapeless": ["infusion_arm_t1", "plate_brass", "plate_brass", "plate_brass", "gear_brass", "gear_brass", "quartz"], "output": {"item": "infusion_arm_t2", "count": 1}},
+ {"id": "magic_infusion_arm_t3", "station": "workbench", "shapeless": ["infusion_arm_t2", "plate_aluminum", "plate_aluminum", "plate_aluminum", "gear_aluminum", "gear_aluminum", "quartz", "quartz"], "output": {"item": "infusion_arm_t3", "count": 1}},
  {"id": "magic_ritual_circle_mark", "station": "workbench", "shapeless": ["stone", "stone", "quartz"], "output": {"item": "ritual_circle_mark", "count": 8}},
  {"id": "magic_ritual_altar", "station": "workbench", "shapeless": ["iron_plate", "iron_plate", "iron_plate", "stone", "stone", "stone", "stone", "stone", "quartz"], "output": {"item": "ritual_altar", "count": 1}},
  {"id": "magic_charm_shield", "station": "workbench", "shapeless": ["iron_plate", "iron_plate", "quartz", "quartz", "cloth_white"], "output": {"item": "charm_shield", "count": 1}},
@@ -76,5 +78,7 @@
  {"id": "magic_beam_lens_long", "station": "workbench", "shapeless": ["glass", "glass", "glass", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_lens_long", "count": 1}},
 {"id": "magic_lattice_core", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "quartz", "quartz", "quartz", "glass", "glass"], "output": {"item": "lattice_core", "count": 1}},
 {"id": "magic_lattice_cell", "station": "workbench", "shapeless": ["glass", "bone_meal"], "output": {"item": "lattice_cell", "count": 8}},
-{"id": "magic_area_planter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plank", "plank", "quartz", "glass"], "output": {"item": "area_planter", "count": 1}}
+{"id": "magic_area_planter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plank", "plank", "quartz", "glass"], "output": {"item": "area_planter", "count": 1}},
+{"id": "magic_beam_detector", "station": "workbench", "shapeless": ["beam_relay", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_detector", "count": 1}},
+{"id": "magic_beam_turntable", "station": "workbench", "shapeless": ["beam_relay", "plank", "plank", "plate_bronze"], "output": {"item": "beam_turntable", "count": 1}}
 ]}

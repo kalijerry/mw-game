@@ -4,6 +4,7 @@ use super::client::LiveClient;
 use super::factory_query::{request_bytes, MachineSnapshot};
 use crate::{limits::REQUEST_DEADLINE, Mode, Transport};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use tokio::time::timeout;
 
 impl LiveClient {
@@ -13,7 +14,7 @@ impl LiveClient {
     pub async fn fetch_machine(
         &self,
         mode: Mode,
-        pos: [i32; 3],
+        pos: [Coord; 3],
     ) -> Result<(Transport, MachineSnapshot)> {
         let req = request_bytes(&self.ticket, pos);
         let (transport, mut reply) = self.session.request(mode, &req).await?;

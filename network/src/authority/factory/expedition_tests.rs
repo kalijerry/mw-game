@@ -2,6 +2,7 @@
 
 use super::FactoryHost;
 use crate::authority::{new_world, service::loader::Loader, terrain::TerrainSnapshot};
+use mw_coord::{coord3, Coord};
 use mw_packs::expedition as exp;
 use mw_packs::expedition::map::{self, DEPOT_AT, LAMPS, LAMP_ON, LOCKER_AT, PUMP_AT};
 use mw_packs::expedition::rules::{DRAINAGE, LIGHTING};
@@ -28,11 +29,12 @@ struct District {
     host: FactoryHost,
     reg: Registry,
     snap: TerrainSnapshot,
-    revs: BTreeMap<[i32; 3], u64>,
+    revs: BTreeMap<[Coord; 3], u64>,
     now_ms: u64,
 }
 
-fn at([x, y, z]: [i32; 3]) -> BlockPos {
+fn at(p: [i32; 3]) -> BlockPos {
+    let [x, y, z] = coord3(p);
     BlockPos::new(x, y, z)
 }
 
@@ -103,7 +105,7 @@ impl District {
 fn the_district_lights_up_and_drains_on_the_server() {
     let mut d = District::open();
     assert_eq!(d.name(DEPOT_AT), "base:exp_depot");
-    let page = d.host.window_for(LOCKER_AT, |_| true).unwrap();
+    let page = d.host.window_for(coord3(LOCKER_AT), |_| true).unwrap();
     let page = mw_packs::SitePage::decode(&page).unwrap();
     assert!(page
         .actions

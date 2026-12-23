@@ -1,0 +1,17 @@
+{
+ "items": [
+  {"key": "bow", "name": "弓", "category": "tool", "max_stack": 1, "color": 10516544},
+  {"key": "crossbow", "name": "弩", "category": "tool", "max_stack": 1, "color": 9079434},
+  {"key": "arrow_flint", "name": "石镞箭", "category": "material", "max_stack": 64, "color": 9868950},
+  {"key": "arrow_bronze", "name": "青铜箭", "category": "material", "max_stack": 64, "color": 13536592},
+  {"key": "arrow_steel", "name": "钢箭", "category": "material", "max_stack": 64, "color": 12895428}
+ ],
+ "recipes": [
+  {"id": "bow", "station": "workbench", "shape": [" SF", "S F", " SF"], "key": {"S": "stick", "F": "fiber"}, "output": {"item": "bow", "count": 1}},
+  {"id": "crossbow", "station": "workbench", "shape": ["SIS", "FSF", " S "], "key": {"S": "stick", "I": "iron_ingot", "F": "fiber"}, "output": {"item": "crossbow", "count": 1}},
+  {"id": "arrow_flint", "station": "workbench", "shape": ["C", "S", "F"], "key": {"C": "cobble", "S": "stick", "F": "fiber"}, "output": {"item": "arrow_flint", "count": 4}},
+  {"id": "arrow_bronze", "station": "workbench", "shape": ["C", "S", "F"], "key": {"C": "copper_ingot", "S": "stick", "F": "fiber"}, "output": {"item": "arrow_bronze", "count": 4}},
+  {"id": "arrow_steel", "station": "workbench", "shape": ["I", "S", "F"], "key": {"I": "iron_ingot", "S": "stick", "F": "fiber"}, "output": {"item": "arrow_steel", "count": 4}}
+ ],
+ "sources": {}
+}

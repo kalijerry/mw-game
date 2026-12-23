@@ -2,6 +2,7 @@
 //! cargo run --release --locked --example actor_partition -- tcp
 //! 每次选一个传输。客户端使用独立的子进程，Linux 报告服务端峰值驻留内存。
 use anyhow::{bail, Result};
+use mw_coord::coord;
 use mw_network::{
     identity::Identity,
     sync::{sync_partition_with, PartClient, PartOp, PartitionService},
@@ -78,7 +79,7 @@ async fn main() -> Result<()> {
                 res,
                 delta: Delta::Moved {
                     id: 1,
-                    pos_mm: [x, 0, 0],
+                    pos_mm: [coord(x), 0, 0],
                     vel_mm_s: [0; 3],
                     yaw_mdeg: 0,
                 },

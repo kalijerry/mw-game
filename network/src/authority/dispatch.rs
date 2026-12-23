@@ -11,6 +11,7 @@ use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_coord::Coord;
 use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::path::PathBuf;
@@ -77,12 +78,12 @@ pub(super) enum SimRequest {
     },
     ChestQuery {
         ticket: [u8; 32],
-        pos: [i32; 3],
+        pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::chest_query::ChestSnapshot>>,
     },
     FactoryQuery {
         ticket: [u8; 32],
-        pos: [i32; 3],
+        pos: [Coord; 3],
         reply: oneshot::Sender<Result<super::factory_query::MachineSnapshot>>,
     },
     VaultQuery(super::vault_query::Query),

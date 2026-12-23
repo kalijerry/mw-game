@@ -4,13 +4,13 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{CommandFailure, SessionEvent};
 use mw_net::{LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource};
-use mw_net_glue::{edit_cmd, remote_actor, scene_drop, session_cmd};
+use mw_net_glue::{apply_world, edit_cmd, session_cmd, Applied};
 use mw_network::authority::{
     AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient, OWNER,
 };
 use mw_play::{PackConfig, RemoteCmd, VoxelGame};
 use mw_scene::voxel::models::Models;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::{collections::BTreeSet, path::Path, sync::Arc};
 
 const TICKET: [u8; 32] = [7; 32];
@@ -20,7 +20,7 @@ pub struct Hosted {
     session: NetSession,
     pub pending: BTreeSet<PredictionId>,
     /// 最近一次容器查询的回话，装进本机后取走。
-    pub chest: Option<([i32; 3], Vec<u8>)>,
+    pub chest: Option<([Coord; 3], Vec<u8>)>,
     /// 最近一次机器查询的回话；里层 `None` 表示那里不是机器。
     pub machine: Option<Option<Vec<u8>>>,
 }
@@ -28,7 +28,7 @@ pub struct Hosted {
 impl Hosted {
     pub fn open(dir: &Path) -> (Self, VoxelGame) {
         let floor = mw_save::read_world_meta(dir).unwrap().spawn.unwrap();
-        let [x, y, z] = floor.map(|v| v as i32);
+        let [x, y, z] = floor.map(|v| v as Coord);
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let grants = AuthorityGrants::for_owner(&TICKET, "me", near.into()).unwrap();
         // 场地靠作弊命令搭。
@@ -67,13 +67,13 @@ impl Hosted {
         (hosted, game)
     }
 
-    pub fn query_machine(&mut self, pos: [i32; 3]) {
+    pub fn query_machine(&mut self, pos: [Coord; 3]) {
         self.machine = None;
         self.session.query_machine(pos);
     }
 
     /// 那里不是机器时改发一次“使用方块”，和桌面端一样。
-    pub fn use_block(&mut self, pos: [i32; 3]) {
+    pub fn use_block(&mut self, pos: [Coord; 3]) {
         let cmd = mw_net::SessionCmd::Factory {
             pos,
             kind: 5,
@@ -86,7 +86,7 @@ impl Hosted {
         }
     }
 
-    pub fn query_chest(&mut self, pos: [i32; 3]) {
+    pub fn query_chest(&mut self, pos: [Coord; 3]) {
         self.chest = None;
         self.session.query_chest(pos);
     }
@@ -104,29 +104,16 @@ impl Hosted {
 
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {
+            // 只改世界的事件走桌面端同一份处理。
+            let event = match apply_world(game, &self.session, event, None) {
+                Applied::Left(event) => event,
+                _ => continue,
+            };
             match event {
-                SessionEvent::Spawn { feet } => game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated {
-                    pos,
-                    revision,
-                    chunk,
-                    drops,
-                    ..
-                } => {
-                    game.apply_remote_scene(pos, revision, chunk, drops.into_iter().map(scene_drop))
-                }
-                SessionEvent::Wildlife(view) => game.apply_remote_wildlife(
-                    view.serial,
-                    view.revision,
-                    view.env,
-                    view.actors.into_iter().map(remote_actor),
-                ),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     self.chest = data.map(|data| (pos, data));
                 }
                 SessionEvent::MachineContents { data, .. } => self.machine = Some(data),
-                SessionEvent::Vitals { text } => game.apply_remote_status(&text),
-                SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
                 SessionEvent::Inventory { data, .. } => {
                     *inv = mw_play::decode_server_inventory(items, &data).unwrap();
                     game.adopt_server_selection(inv.selected);

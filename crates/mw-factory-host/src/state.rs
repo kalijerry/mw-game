@@ -42,6 +42,7 @@ pub struct FactoryState {
     /// 港口与航线。
     pub(crate) seaport: crate::seaport::Seaport,
     pub(crate) highbay: crate::highbay::HighBay,
+    pub(crate) datacenters: crate::datacenter::DataCenters,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
@@ -78,6 +79,8 @@ pub struct FactoryState {
     pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
+    /// 已经告诉电路的站点端口。
+    pub(crate) signal_sent: crate::site_signal::Ports,
     pub(crate) pending: Option<residency::Pending>,
     /// 工场位置索引上次写出或读入的页。
     pub(crate) site_pages: mw_save::paged::PageLedger,
@@ -157,7 +160,7 @@ impl FactoryState {
         let blueprints = structure_blueprints(registry);
         let blueprints: Vec<&str> = blueprints.iter().map(String::as_str).collect();
         let mut structures = StructureSite::new(registry, &blueprints)?;
-        structures.add_star_forge(registry);
+        structures.add_giants(registry);
         let recalled = match &source {
             Source::Dir(dir) => structure_shapes::recall(&mut structures, dir),
             _ => Vec::new(),
@@ -190,6 +193,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                datacenters: crate::datacenter::DataCenters::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
                 pumped,
@@ -209,6 +213,7 @@ impl FactoryState {
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
                 generation: Default::default(),
                 circuit_ahead: 0,
+                signal_sent: Default::default(),
                 pending,
                 site_pages,
                 recalled,

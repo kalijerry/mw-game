@@ -2,6 +2,7 @@
 //! 写回不经暂存差量与交接日志：工厂的搬运由崩溃重放按游戏时间重新算出（见设计文档
 //! `docs/design/foundation/tick-input-log.md` 第 3 节）。
 
+use mw_coord::Coord;
 use mw_factory_host::{ChestSource, SourceSlot};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::{Chest, Containers, RATIO};
@@ -20,7 +21,7 @@ impl super::FactoryHost {
 pub(in crate::authority) struct ServerChests<'a>(pub(in crate::authority) &'a mut Containers);
 
 impl ChestSource for ServerChests<'_> {
-    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+    fn slots(&self, pos: [Coord; 3]) -> Option<Vec<Option<SourceSlot>>> {
         let chest = self.0.get(pos)?;
         // 熔炉不是箱子，物品管不接。
         if chest.is_furnace() {
@@ -40,11 +41,11 @@ impl ChestSource for ServerChests<'_> {
         )
     }
 
-    fn slot_cap(&self, pos: [i32; 3]) -> Option<u32> {
+    fn slot_cap(&self, pos: [Coord; 3]) -> Option<u32> {
         self.0.get(pos)?.slot_cap()
     }
 
-    fn conversion(&self, pos: [i32; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
+    fn conversion(&self, pos: [Coord; 3]) -> Option<Arc<BTreeMap<u32, u32>>> {
         self.0.get(pos).filter(|c| c.converting())?;
         let ids = self.0.pairs().iter().map(|(l, s)| (l.0, s.0));
         Some(Arc::new(ids.collect()))
@@ -52,7 +53,7 @@ impl ChestSource for ServerChests<'_> {
 
     fn write(
         &mut self,
-        pos: [i32; 3],
+        pos: [Coord; 3],
         len: usize,
         changes: &[(usize, Option<(u32, u32)>)],
     ) -> Vec<(u32, u32)> {

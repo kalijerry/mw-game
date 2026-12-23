@@ -31,7 +31,6 @@ use super::wildlife::PhysicsBlocks;
 use journal::Delta;
 use mw_forge_ring::{Forge, Owner};
 use mw_motion::Time;
-use mw_ring::Cell;
 use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
@@ -183,6 +182,11 @@ impl Decks {
         out
     }
 
+    /// 一个空间也没有。
+    pub(super) fn is_empty(&self) -> bool {
+        self.spaces.iter().next().is_none()
+    }
+
     /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
     pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
         self.spaces.get(key).is_some()
@@ -241,11 +245,7 @@ impl Decks {
 impl Deck<'_> {
     /// 一格里有什么，坐标可以绕过整圈。
     pub(super) fn cell(&self, p: BlockPos) -> DeckCell {
-        let c = Cell {
-            u: p.x,
-            h: p.y,
-            s: p.z,
-        };
+        let c = ring_edit::ring_cell(p);
         match &self.placed.grid {
             Grid::Ring(ring) if ring.is_frame(c) => DeckCell::Frame,
             _ => DeckCell::Block(self.space.get(p)),
