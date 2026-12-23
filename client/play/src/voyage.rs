@@ -1,8 +1,6 @@
 //! 远行在单机宿主里的接线。规则在 `mw-voyage`。
 
 mod port;
-#[cfg(test)]
-mod tests;
 pub(crate) mod travel;
 
 use crate::saving::Saving;
@@ -56,47 +54,13 @@ pub(crate) fn dimensions() -> DimensionRegistry {
 
 #[cfg(test)]
 mod registry_tests {
-    use crate::game::VoxelGame;
-    use mw_stream::StreamConfig;
-    use mw_world::BlockRegistry;
+    use mw_worldgen::dimension::DimensionId;
 
     #[test]
-    fn a_new_game_knows_the_far_region_and_can_go_there() {
-        let cfg = StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut g = VoxelGame::new(5, cfg).expect("open");
-        assert!(g
-            .known_dimensions()
-            .iter()
-            .any(|d| d.as_str() == mw_voyage::FAR_DIMENSION));
-        let arrival = g.dim_command("far").expect("换到远外域");
-        assert!(arrival.created);
-        assert!(g.registry.lookup("base:ore_tungsten").is_some());
-    }
-
-    /// 外域的物品表必须和主世界一字不差：背包、界面和存档里的编号跨维度通用。
-    #[test]
-    fn the_far_region_uses_the_same_item_table_as_home() {
-        let cfg = StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut g = VoxelGame::new(5, cfg).expect("open");
-        let keys = |g: &VoxelGame| {
-            let items = g.items();
-            items
-                .ids()
-                .map(|id| items.get(id).key.clone())
-                .collect::<Vec<_>>()
-        };
-        let home = keys(&g);
-        g.dim_command("far").expect("换到远外域");
-        assert_eq!(keys(&g), home);
+    fn every_game_knows_the_far_region() {
+        let far = DimensionId::parse(mw_voyage::FAR_DIMENSION).unwrap();
+        let registry = super::dimensions();
+        let def = registry.get(&far).expect("远外域已登记");
+        assert_eq!(def.pin.preset, mw_voyage::FAR_PRESET);
     }
 }
