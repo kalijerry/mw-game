@@ -1,3 +1,5 @@
+mod muster;
+
 use crate::ground::{Truck, TRUCKS};
 use crate::plan::Task;
 use crate::site::{Haul, Outcome, Site, Stall};
@@ -46,6 +48,7 @@ pub struct Crew {
     reported: Option<Stall>,
     standby: bool,
     haul_wait_ms: u32,
+    muster_ms: u32,
 }
 
 impl Crew {
@@ -84,6 +87,7 @@ impl Crew {
         self.rest_ms = 0;
         self.standby = false;
         self.haul_wait_ms = 0;
+        self.muster_ms = 0;
     }
 
     /// 当前工程仓位置；没有飞行机在外时返回 `None`。
@@ -158,6 +162,7 @@ impl Crew {
     fn step(&mut self, site: &mut dyn Site) {
         self.rest_ms = self.rest_ms.saturating_sub(STEP_MS);
         self.haul_wait_ms = self.haul_wait_ms.saturating_sub(STEP_MS);
+        self.muster(site);
         let fly = SPEED * STEP_MS as f32 / 1000.;
         self.step_trucks(site);
         for i in 0..self.drones.len() {
@@ -202,8 +207,10 @@ impl Crew {
 
     fn step_trucks(&mut self, site: &mut dyn Site) {
         for i in 0..self.trucks.len() {
-            let taken = self.trucks.first().filter(|_| i > 0).and_then(Truck::cell);
-            self.trucks[i].park(site, self.home, taken);
+            if self.trucks[i].cell().is_none() {
+                let taken: Vec<_> = self.trucks.iter().filter_map(Truck::cell).collect();
+                self.trucks[i].park(site, self.home, &taken);
+            }
             if self.trucks[i].task.is_none() && self.rest_ms == 0 {
                 if let Some(&task) = self.queue.front() {
                     if self.refused != Some(task.pos) {

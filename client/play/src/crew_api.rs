@@ -11,7 +11,7 @@ use mw_command::Area;
 #[cfg(feature = "factory")]
 use mw_crew::Haul;
 use mw_crew::{nearest_depot, plan, survey_top, Job, Outcome, Site, Stall, Task};
-use mw_crew::{DEPOT_BLOCK, SURVEY_DEPTH};
+use mw_crew::{Robots, BUILDER_ITEM, CARRIER_ITEM, DEPOT_BLOCK, SURVEY_DEPTH};
 use mw_items::{ItemId, ItemStack};
 use mw_world::{BlockPos, BlockRegistry, AIR, UNBREAKABLE};
 
@@ -200,6 +200,18 @@ impl Local<'_, '_> {
 }
 
 impl Site for Local<'_, '_> {
+    fn robots(&mut self) -> Robots {
+        let Some(chest) = self.game.chest_at(self.depot) else {
+            return Robots::default();
+        };
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
+        let count = |name| chest.items.id(name).map_or(0, |i| chest.count_of(i.0));
+        Robots {
+            air: count(CARRIER_ITEM),
+            ground: count(BUILDER_ITEM),
+        }
+    }
+
     fn standable(&self, [x, y, z]: [i32; 3]) -> bool {
         let solid = |y| {
             let id = self.game.block(BlockPos::new(x, y, z))?;

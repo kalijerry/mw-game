@@ -7,6 +7,11 @@ pub const DRONE_KIND: &str = "base:crew_drone";
 /// 地面工程车的种类名。
 pub const TRUCK_KIND: &str = "base:crew_truck";
 
+/// 放进工程仓就多一架飞行机的物品。
+pub const CARRIER_ITEM: &str = "base:robot_carrier";
+/// 放进工程仓就多一辆工程车的物品。
+pub const BUILDER_ITEM: &str = "base:robot_builder";
+
 const WORKING: i32 = 1;
 
 /// 写进朝向字段的施工标记。
