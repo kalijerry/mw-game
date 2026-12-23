@@ -57,7 +57,7 @@ impl VacuumSite {
                 continue;
             }
             let tile = point.map(|v| v.floor() as i64);
-            let near = |pos: Cell| (0..3).all(|a| tile[a].abs_diff(pos[a] as i64) <= RANGE as u64);
+            let near = |pos: Cell| (0..3).all(|a| tile[a].abs_diff(pos[a]) <= RANGE as u64);
             let mut emit = |c: &Chest| {
                 let mut due = next(c.first, self.through);
                 while let Some(t) = due.filter(|&t| t <= until_ms) {

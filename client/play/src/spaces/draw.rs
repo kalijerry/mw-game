@@ -91,6 +91,7 @@ impl SpaceHost {
         #[cfg(feature = "factory")]
         gone.extend(self.landmarks.iter_mut().flat_map(|l| l.withdraw()));
         gone.extend(self.frontier.withdraw());
+        gone.extend(self.fall.withdraw());
         gone
     }
 
@@ -111,6 +112,7 @@ impl SpaceHost {
         };
         self.paint_rings(&*slots, out);
         self.paint_vehicles(world, &slots, out);
+        self.paint_space_falls(world, out);
     }
 
     fn paint_vehicles(&mut self, world: &World, slots: &SlotMap, out: &mut SpaceDraws) {

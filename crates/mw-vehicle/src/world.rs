@@ -1,17 +1,17 @@
 //! 所有载具和它们附近的地形。
-use crate::body::Water;
 use crate::cell::{Cell, Cell3};
 use crate::craft::{Craft, CraftId, Memory, Status};
 use crate::damage::Strain;
 use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
+use crate::hydro::HydroStatus;
 use crate::sampling::CraftMotion;
-use crate::terrain::{chunk_of, Ground, Terrain};
+use crate::terrain::{chunk_of, Terrain};
 use crate::tune::Tune;
 use crate::wheel::Wheel;
 use mw_motion::{Pose, Quat};
-use mw_physics::{MediumField, UniformGravity};
+use mw_physics::{DimensionId, MediumField, UniformGravity};
 use rapier3d::prelude as rp;
 use rapier3d::prelude::{ColliderHandle, Vector};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -58,6 +58,8 @@ pub struct World {
     pub(crate) gravity_field: Option<UniformGravity>,
     /// 显式注入的统一介质场（大气密度、静压与温度）；`None` 时按 `tune.air`/`tune.water` 回退。
     pub(crate) medium_field: Option<Arc<dyn MediumField + Send + Sync>>,
+    /// 当前物理世界所属维度标识，透传给 `GravityField` / `MediumField`。
+    pub(crate) dimension: DimensionId,
     /// 当前物理步对应的游戏时刻（整数毫秒）。
     pub(crate) time_ms: u64,
     /// 各载具由实际物理步得到的运动采样（不含渲染插值）。
@@ -81,7 +83,7 @@ pub struct World {
 }
 
 impl World {
-    /// 新世界。`dt` 是固定步长，建议 1/60 秒。
+    /// 新世界。`dt` 是固定步长，建议 `1/120` 秒（与 [`mw_physics::FIXED_DT`] 对齐）。
     #[must_use]
     pub fn new(dt: f32, tune: Tune) -> Self {
         Self {
@@ -93,6 +95,7 @@ impl World {
             owners: HashMap::new(),
             gravity_field: None,
             medium_field: None,
+            dimension: DimensionId("mw-vehicle".to_owned()),
             time_ms: 0,
             motion: BTreeMap::new(),
             ring_decks: Vec::new(),
@@ -162,6 +165,11 @@ impl World {
     pub fn recall(&mut self, id: CraftId, memory: &Memory) {
         if let Some(c) = self.crafts.get_mut(&id) {
             c.recall(memory);
+            if let Some(props) = c.mass_properties() {
+                let body = &mut self.bodies[c.body];
+                body.set_additional_mass_properties(props, false);
+                body.recompute_mass_properties_from_colliders(&self.colliders);
+            }
         }
     }
 
@@ -186,10 +194,17 @@ impl World {
     #[must_use]
     pub fn status(&self, id: CraftId) -> Option<Status> {
         let c = self.crafts.get(&id)?;
-        let com = wide(self.bodies[c.body].center_of_mass());
+        let body = &self.bodies[c.body];
+        let com = wide(body.center_of_mass());
         let g = self.effective_tune(com);
         let med = self.medium_sample(com, self.time_ms);
-        Some(c.status(self.bodies[c.body].is_sleeping(), &g, &med))
+        Some(c.status(body, &g, &med))
+    }
+
+    /// 水动力与静稳性诊断读数（供遥测、调试与测试使用）。
+    #[must_use]
+    pub fn hydro_status(&self, id: CraftId) -> Option<HydroStatus> {
+        self.crafts.get(&id).map(|c| c.hydro_status)
     }
 
     /// 只含这一步新装或换过外形的碰撞体：求解器更新粗筛时跳过没变过的，所以要和原来那份一起查。
@@ -261,17 +276,6 @@ pub(crate) fn cover(lo: Vector, hi: Vector, out: &mut BTreeSet<Cell3>) {
                 out.insert([x, y, z]);
             }
         }
-    }
-}
-
-pub(crate) fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
-    let level = ground.water(
-        [p.x, p.y, p.z].map(|v| v.floor() as i32),
-        c.reach.ceil() as i32 + 1,
-    );
-    Water {
-        level: level.unwrap_or(f32::MIN),
-        near: level.is_some_and(|l| p.y - c.reach < l + 1.0),
     }
 }
 

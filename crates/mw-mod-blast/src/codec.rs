@@ -38,7 +38,7 @@ fn get(r: &mut Reader) -> Result<Pos, String> {
 /// 读一个坐标，绝对值不得超过 `limit`。
 fn get_within(r: &mut Reader, limit: i64) -> Result<Pos, String> {
     let p = get(r)?;
-    if p.iter().any(|v| !(-limit..limit).contains(&i64::from(*v))) {
+    if p.iter().any(|v| !(-limit..limit).contains(v)) {
         return Err("爆炸存档坐标越界".into());
     }
     Ok(p)

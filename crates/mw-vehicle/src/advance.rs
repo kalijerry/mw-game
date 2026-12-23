@@ -3,11 +3,14 @@ use crate::aero_drag;
 use crate::body::Frame;
 use crate::craft::CraftId;
 use crate::damage;
+use crate::flood;
 use crate::grazing::GrazingContactHook;
+use crate::hydro;
+use crate::hydro_geom;
 use crate::skin;
 use crate::terrain::Ground;
 use crate::wheel::{self, Touch};
-use crate::world::{cover, water_at, Event, World};
+use crate::world::{cover, Event, World};
 use rapier3d::prelude as rp;
 use rapier3d::prelude::Vector;
 use std::collections::BTreeSet;
@@ -153,37 +156,45 @@ impl World {
 
     fn push(&mut self, id: CraftId, ground: &dyn Ground, temp_bp: Option<&rp::DefaultBroadPhase>) {
         let dt = self.dt;
-        let (tune, med) = match self.crafts.get(&id) {
-            Some(c) => {
-                let com = self.bodies[c.body].center_of_mass();
-                let at = [f64::from(com.x), f64::from(com.y), f64::from(com.z)];
-                (
-                    self.effective_tune(at),
-                    self.medium_sample(at, self.time_ms),
-                )
-            }
-            None => (self.tune, self.medium_sample([0.0; 3], self.time_ms)),
-        };
-        let Some(c) = self.crafts.get_mut(&id) else {
+        let Some(at) = self.crafts.get(&id).map(|c| {
+            let p = self.bodies[c.body].center_of_mass();
+            [f64::from(p.x), f64::from(p.y), f64::from(p.z)]
+        }) else {
             return;
         };
+        let (tune, med) = (
+            self.effective_tune(at),
+            self.medium_sample(at, self.time_ms),
+        );
+        let g = self.gravity_sample(at, self.time_ms).accel;
+        let grav_vec = Vector::new(g[0] as f32, g[1] as f32, g[2] as f32);
+        let c = self.crafts.get_mut(&id).expect("checked");
         let ctl = c.controls;
-        let body = &self.bodies[c.body];
-        if body.is_sleeping() {
+        if self.bodies[c.body].is_sleeping() {
             if ctl.idle() {
                 return;
             }
             self.bodies[c.body].wake_up(true);
         }
-        let body = &self.bodies[c.body];
-        let mut f = Frame::new(body, water_at(c, body.center_of_mass(), ground));
-        let weight = c.mass * tune.gravity;
-        let full_gas = c.full_lift(&med, &tune);
-        c.heat = c.works.step_heat(c.heat, &f, weight, full_gas, &ctl, dt);
-        let mut holds = std::mem::take(&mut c.holds);
-        skin::lift(&mut f, &c.solids, &mut holds, c.heat, dt, &med, &tune);
+        let water = hydro_geom::water_footprint(
+            c.grid.bounds(),
+            &self.bodies[c.body],
+            ground,
+            grav_vec,
+            c.reach,
+        );
+        let mut f = Frame::new(&self.bodies[c.body], water);
+        let (mut holds, rho_w) = (std::mem::take(&mut c.holds), med.water_density as f32);
+        let (deltas, fm) = flood::step_holds(&mut holds, &mut f, dt, tune.gravity, rho_w);
         c.holds = holds;
-        skin::drag(&mut f, &c.faces, &tune);
+        if c.apply_flood_mass(deltas, fm, &mut self.bodies[c.body], &self.colliders) {
+            f.sync_mass(&self.bodies[c.body]);
+        }
+        let (w, full) = (c.mass * tune.gravity, c.full_lift(&med, &tune));
+        c.heat = c.works.step_heat(c.heat, &f, w, full, &ctl, dt);
+        c.hydro_status =
+            hydro::apply_buoyancy(&mut f, &c.hydro_cells, &c.holds, c.heat, &med, grav_vec, fm);
+        hydro::apply_water_drag(&mut f, &c.faces, rho_w, dt, &tune);
         aero_drag::apply(&mut f, &c.faces, med.air_density as f32, Vector::ZERO, dt);
         c.works
             .apply(&mut f, (&ctl, c.current), (c.mass, dt), &med, &tune);
@@ -223,6 +234,7 @@ impl World {
                 },
             );
         }
+        c.last_ledger = f.ledger;
         let b = &mut self.bodies[c.body];
         b.reset_forces(false);
         b.reset_torques(false);

@@ -17,21 +17,26 @@ impl TitleScene {
         if let Some(note) = storage::save_settings(self.title.settings()).unwrap_or_else(Some) {
             self.notice = Some(note);
         }
+        self.refresh_worlds();
     }
 
-    /// 推进标题页的混音器冷却与设备重连计时。
+    /// 推进标题页的混音器冷却、设备重连计时与界面纯视觉动效时钟。
     pub(super) fn tick_sfx(&mut self) {
         let now = Instant::now();
-        let ms = now
-            .saturating_duration_since(self.sfx_last)
-            .as_millis()
-            .min(100) as u32;
+        let dt = mw_ui::clamp_dt(now.saturating_duration_since(self.sfx_last).as_secs_f32());
+        let ms = (dt * 1000.0).round().min(100.0) as u32;
         self.sfx_last = now;
         self.shell.sfx.tick_ui(ms);
+        let _ = self.title.event(&UiEvent::Tick { dt });
     }
 
-    /// 把标题设置页的音量、失焦静音与输出设备切换实时应用到共享 `Sfx`。
+    /// 把标题设置页的音量、失焦静音、输出设备与全局 `egui` 主题桥实时同步。
     pub(super) fn sync_sfx_settings(&mut self, s: &mw_ui::Settings) {
+        crate::overlay::theme_bridge::apply_egui_theme(
+            self.shell.gui.egui_ctx(),
+            s.look(),
+            Some(&self.shell.skin),
+        );
         self.shell.sfx.apply_settings(s);
         if self.shell.sfx.current_device() != s.output_device.as_deref() {
             let res = self.shell.sfx.switch_device(s.output_device.as_deref());

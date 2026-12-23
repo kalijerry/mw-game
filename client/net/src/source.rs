@@ -3,7 +3,7 @@
 use mw_network::authority::FarLand;
 use mw_world::{Chunk, ChunkPos, ChunkSource, WaterTones};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc;
 
@@ -14,8 +14,8 @@ pub struct RemoteChunkSource {
     cache: RwLock<HashMap<ChunkPos, Chunk>>,
     tones: RwLock<HashMap<ChunkPos, WaterTones>>,
     req_tx: mpsc::UnboundedSender<ChunkPos>,
-    /// 服务端开放的水平半径（区块），0 表示还不知道。
-    radius: AtomicU8,
+    /// 服务端开放的水平、上下半径（区块），0 表示还不知道。
+    view: AtomicU16,
     /// 服务端给的远景种子。
     land: RwLock<Option<FarLand>>,
 }
@@ -29,23 +29,26 @@ impl RemoteChunkSource {
                 cache: RwLock::new(HashMap::new()),
                 tones: RwLock::new(HashMap::new()),
                 req_tx,
-                radius: AtomicU8::new(0),
+                view: AtomicU16::new(0),
                 land: RwLock::new(None),
             }),
             req_rx,
         )
     }
 
-    pub(crate) fn set_open_radius(&self, radius: u8) {
-        self.radius.store(radius, Ordering::Relaxed);
+    pub(crate) fn set_open_view(&self, view: [u8; 2]) {
+        self.view.store(u16::from_le_bytes(view), Ordering::Relaxed);
+    }
+
+    /// 服务端开放的水平、上下半径；还没收到出生回复时为 `None`。
+    pub(crate) fn open_view(&self) -> Option<[u8; 2]> {
+        let view = self.view.load(Ordering::Relaxed).to_le_bytes();
+        (view[0] > 0).then_some(view)
     }
 
     /// 服务端开放的水平半径；还没收到出生回复时为 `None`。
     pub(crate) fn open_radius(&self) -> Option<i32> {
-        match self.radius.load(Ordering::Relaxed) {
-            0 => None,
-            n => Some(i32::from(n)),
-        }
+        self.open_view().map(|[h, _]| i32::from(h))
     }
 
     pub(crate) fn set_land(&self, land: Option<FarLand>) {

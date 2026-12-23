@@ -35,9 +35,6 @@ RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
 
-# 格子坐标的类型包。直接或间接依赖它的包两种宽度都要能编，见 docs/guides/world-coords.md。
-COORD = "mw-coord"
-
 
 def workspace_of(folder):
     head = folder.split("/", 1)[0]
@@ -96,23 +93,6 @@ def closure(name, known):
     return seen
 
 
-def coord_users(known, workspace):
-    """这个工作区里用到格子坐标的包，按依赖关系算出，新包不用登记。"""
-    return sorted(n for n, (folder, _) in known.items()
-                  if workspace_of(folder) == workspace and (n == COORD or COORD in closure(n, known)))
-
-
-def wide_command(names, known):
-    """按 64 位格子坐标编译同一工作区里这些包的全部目标。默认按 32 位编，写死 i32 的地方只有这样才查得出来。
-
-    特性只能由直接依赖 mw-coord 的包带进去，选中的包里没有时补上一个。
-    """
-    carriers = [n for n in coord_users(known, workspace_of(known[names[0]][0])) if n == COORD or COORD in known[n][1]]
-    extra = [] if set(names) & set(carriers) else carriers[:1]
-    select = [arg for name in [*names, *extra] for arg in ("-p", name)]
-    return ["cargo", "check", "--locked", *select, "--features", f"{COORD}/wide", "--all-targets"]
-
-
 def server_smoke(changed, known, names):
     """要不要另跑服务端装配工厂线：改到了工厂内容或装配，而 mw-network 本来不在要查的包里。"""
     touched = any(path.startswith(known[n][0] + "/") for path in changed for n in SERVER_FACTORY if n in known)
@@ -134,12 +114,8 @@ def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
     select = [arg for name in names for arg in ("-p", name)]
     if step == "lint":
-        todo = [["cargo", "fmt", "--all", "--", "--check"],
+        return [["cargo", "fmt", "--all", "--", "--check"],
                 ["cargo", "clippy", "--locked", *select, "--all-targets", "--", "-D", "warnings"]]
-        users = coord_users(known, workspace_of(known[names[0]][0]))
-        if set(names) & set(users):
-            todo.append(wide_command(users, known))
-        return todo
     sources = [root / known[name][0] / "src" for name in names]
     kinds = []
     if any((s / "lib.rs").exists() for s in sources):

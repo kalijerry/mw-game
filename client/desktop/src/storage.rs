@@ -1,3 +1,4 @@
+mod bookmarks;
 mod first_run;
 mod folder;
 mod fonts;
@@ -7,10 +8,13 @@ mod roots;
 mod settings;
 mod worlds;
 
+pub use bookmarks::{load_bookmarks, save_bookmarks};
 pub use folder::{open_folder, open_save_folder};
 pub use locale::{apply_locale, sync_locale};
 pub use player::quarantine_corrupt_player;
 pub use settings::save_settings;
+#[cfg(test)]
+pub(crate) use worlds::to_world_entry;
 pub use worlds::{
     continue_candidates, copy_world_slug, format_skipped_notice, selected_world_dir,
     unique_backup_stamp, unix_now, world_entries, world_location,
@@ -211,16 +215,19 @@ pub fn fonts(ctx: &egui::Context) {
     let mw_font = env::var_os("MW_FONT").map(PathBuf::from);
     let dirs = crate::voxel_pack::stack_dirs();
     fonts::load_fonts_with_sources(ctx, mw_font, &dirs);
+    // 无条件挂接默认暗色主题桥，使独立开发预览窗（含 metal_backend/preview.rs）自动继承配色。
+    crate::overlay::theme_bridge::apply_egui_theme(ctx, mw_ui::skin::Look::Dark, None);
 }
 
-/// 加载当前材质包叠层的界面皮肤并同步原生 `egui` 配色。
+/// 加载当前材质包叠层的界面皮肤并无条件同步全局 `egui` 主题桥。
 pub fn gui_skin(ctx: &egui::Context) -> mw_uipaint::GuiSkin {
     let skin = mw_uipaint::GuiSkin::load(
         ctx,
         &crate::voxel_pack::stack_dirs(),
         crate::voxel_pack::default_dir().as_deref(),
     );
-    skin.apply_egui_visuals(ctx);
+    let look = load_settings().0.look();
+    crate::overlay::theme_bridge::apply_egui_theme(ctx, look, Some(&skin));
     skin
 }
 

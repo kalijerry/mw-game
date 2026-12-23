@@ -147,6 +147,7 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let (pos, names) = decode(bytes).map_err(|e| anyhow!("vacuum card: {e}"))?;
     st.in_dim(&dim, |st| {
+        st.ensure_factory()?;
         st.sync_factory()?;
         let host = st.factory.as_mut().context("factory not mounted")?;
         ensure!(

@@ -1,12 +1,19 @@
 //! 陈旧锁恢复与重复坏档隔离（唯一备份/隔离文件名）集成测试。
 
 use mw_migrate::{
-    builtin, current_targets, migrate, MemFs, OpenError, Options, Outcome, SaveFs, SaveLock,
-    LOCK_FILE,
+    builtin, migrate, MemFs, OpenError, Options, Outcome, SaveFs, SaveLock, LOCK_FILE,
 };
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+
+/// 本文件的存档都写成第 1 版，目标也从第 1 版起算，不随正式格式升版改动。
+fn targets_v1() -> mw_migrate::Targets {
+    mw_migrate::Targets {
+        meta: 1,
+        ..mw_migrate::current_targets()
+    }
+}
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -79,7 +86,7 @@ fn repeated_corrupt_state_quarantine_succeeds_with_unique_backup_and_corrupt_nam
     let bad1 = b"MWSTbad-checksum-1".to_vec();
     let bad2 = b"MWSTbad-checksum-2".to_vec();
     let bad3 = b"MWSTbad-checksum-3".to_vec();
-    let targets = current_targets();
+    let targets = targets_v1();
     let opts = Options {
         stamp: 1_700_000_000,
         keep_backups: 5,

@@ -10,7 +10,7 @@ pub fn is_hosted(dir: &Path) -> bool {
     mw_save::read_world_meta(dir).is_ok_and(|m| m.records.contains_key(RECORD))
 }
 
-/// 把一个刚建好的世界或存档副本交给本地宿主。世界必须没有打开。
+/// 把一个刚建好的世界交给本地宿主。世界必须没有打开。
 pub fn mark_hosted(dir: &Path) -> Result<(), String> {
     mw_save::manage::set_record(dir, RECORD, "1").map_err(|e| e.to_string())
 }

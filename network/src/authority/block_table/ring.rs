@@ -61,21 +61,29 @@ mod tests {
 
     #[test]
     fn pack_blocks_can_be_dug_on_the_ring_only() {
-        let names = ["base:air", "base:stone", "pack:panel", "pack:press"].map(String::from);
+        let names = [
+            "base:air",
+            "base:stone",
+            "pack:panel",
+            "pack:press",
+            "base:sand",
+        ]
+        .map(String::from);
         let mut registry = Registry::new();
         for name in &names[1..] {
             let mut def = BlockDef::solid(name, 1);
             def.usable = name.ends_with("press");
+            def.falling = name.ends_with("sand");
             registry.register(def).unwrap();
         }
         let items = mw_sandbox::builtin().unwrap().0;
         let mut table = BlockTable::build(&names, &items).unwrap();
-        let [stone, panel, press] = [1, 2, 3].map(BlockId);
+        let [stone, panel, press, sand] = [1, 2, 3, 4].map(BlockId);
         assert!(table.ring_spec(stone).is_some() && table.ring_spec(panel).is_none());
         table.learn_ring(&registry, &items);
         assert!(table.spec(panel).is_none(), "主世界的规则不变");
         assert!(table.ring_spec(panel).is_some());
-        assert!(table.ring_takes(stone) && table.ring_takes(panel));
+        assert!(table.ring_takes(stone) && table.ring_takes(panel) && table.ring_takes(sand));
         assert!(!table.ring_takes(press));
     }
 }

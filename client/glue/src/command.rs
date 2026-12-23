@@ -63,6 +63,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         | RemoteCmd::FarmSweep { pos } => SessionCmd::UseBlock {
             pos,
             face: 2,
+            hand: 0,
             look: mw_world::LOOK_NONE,
         },
         RemoteCmd::CutFace { pos, face } => SessionCmd::Vault {
@@ -72,6 +73,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Bucket { pos, face } => SessionCmd::UseBlock {
             pos,
             face,
+            hand: 0,
             look: mw_world::LOOK_NONE,
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },

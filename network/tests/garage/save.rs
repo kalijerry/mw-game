@@ -111,9 +111,9 @@ pub fn write_save(
             }
         }
     }
-    let east = EAST.load(Ordering::Relaxed) * 16;
+    let east = EAST.load(Ordering::Relaxed) as Coord * 16;
     for (d, name) in car() {
-        let p = BlockPos::new(coord(east) + CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
+        let p = BlockPos::new(east + CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
         // 座椅的正面朝着放它的人，所以朝南的那个变体开起来朝北。
         let block = match name {
             "base:vehicle_core" => blocks.variant(id(name)?, 2).context("facing")?,

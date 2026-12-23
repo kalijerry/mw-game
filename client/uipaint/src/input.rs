@@ -1,30 +1,23 @@
+//! `egui` 输入事件到 `mw_ui::UiEvent` 的翻译器，统一透传完整修饰键与窗口热键。
+
 use crate::fingers::Fingers;
 use egui::{Event, Key as K, Modifiers, MouseWheelUnit, PointerButton, Pos2};
-use mw_ui::{Button, Key, UiEvent};
+use mw_ui::{Button, Key, Modifiers as UiModifiers, UiEvent};
 
-/// 可改的按键。打字模式下这些键不触发，字符直接送入搜索框；
-/// `None` 表示当前绑定无法映射为键盘键，不会回退触发默认键。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct KeyMap {
-    pub inventory: Option<K>,
-    pub recipes: Option<K>,
-    pub swap_hands: Option<K>,
-    /// 上面三个键各自要求的 `(ctrl, alt, shift)`；全假表示单键绑定，不挑修饰键。
-    pub mods: [(bool, bool, bool); 3],
-}
+pub use crate::input_keys::{KeyBinding, KeyMap};
 
-impl Default for KeyMap {
-    fn default() -> Self {
-        Self {
-            inventory: Some(K::E),
-            recipes: Some(K::U),
-            swap_hands: Some(K::F),
-            mods: [(false, false, false); 3],
-        }
+const DOUBLE_CLICK_SECONDS: f64 = 0.4;
+const DOUBLE_CLICK_PIXELS: f32 = 6.0;
+
+fn ui_mods(m: Modifiers) -> UiModifiers {
+    UiModifiers {
+        shift: m.shift,
+        ctrl: m.ctrl,
+        alt: m.alt,
     }
 }
 
-fn parse_key(name: &str) -> Option<K> {
+pub(crate) fn parse_key(name: &str) -> Option<K> {
     match name {
         "BracketLeft" => Some(K::OpenBracket),
         "BracketRight" => Some(K::CloseBracket),
@@ -39,6 +32,8 @@ fn parse_key(name: &str) -> Option<K> {
         "Equal" => Some(K::Equals),
         "Space" => Some(K::Space),
         "Tab" => Some(K::Tab),
+        "Backspace" => Some(K::Backspace),
+        "Enter" => Some(K::Enter),
         "Insert" => Some(K::Insert),
         "Delete" => Some(K::Delete),
         "Home" => Some(K::Home),
@@ -68,28 +63,12 @@ fn parse_key(name: &str) -> Option<K> {
     }
 }
 
-impl KeyMap {
-    /// 由物理键名（`KeyE`、`F2`、`BracketLeft` 等）建键位表；
-    /// 无法映射为键盘键的绑定保持为 `None`，不回退默认键。
-    pub fn from_names(inventory: &str, recipes: &str, swap_hands: &str) -> Self {
-        let split = [inventory, recipes, swap_hands].map(mw_keymap::split_chord);
-        let [a, b, c] = split.map(|(_, _, _, key)| parse_key(key));
-        Self {
-            inventory: a,
-            recipes: b,
-            swap_hands: c,
-            mods: split.map(|(ctrl, alt, shift, _)| (ctrl, alt, shift)),
-        }
-    }
-}
-
-const DOUBLE_CLICK_SECONDS: f64 = 0.4;
-const DOUBLE_CLICK_PIXELS: f32 = 6.0;
-
 /// egui 输入事件到界面事件的翻译器。记住上一次点击以识别双击。
 #[derive(Debug)]
 pub struct Translator {
     pub keys: KeyMap,
+    /// 当前是否打开了窗口界面；为真时优先匹配 `Scene::Window` 图鉴热键。
+    pub window_open: bool,
     scale: f32,
     last_press: Option<(f64, Pos2)>,
     fingers: Fingers,
@@ -116,6 +95,7 @@ impl Translator {
     pub fn new(scale: f32) -> Self {
         Self {
             keys: KeyMap::default(),
+            window_open: false,
             scale: scale.max(0.5),
             last_press: None,
             fingers: Fingers::default(),
@@ -128,6 +108,17 @@ impl Translator {
 
     /// `time` 为 egui 的单调时间（秒）。`typing` 为真时字母键作为文字输入。
     pub fn translate(&mut self, events: &[Event], time: f64, typing: bool) -> Vec<UiEvent> {
+        self.translate_in(events, time, typing, self.window_open)
+    }
+
+    /// 显式指定当前是否处于窗口态，翻译本帧全部 egui 事件并透传修饰键。
+    pub fn translate_in(
+        &mut self,
+        events: &[Event],
+        time: f64,
+        typing: bool,
+        window_open: bool,
+    ) -> Vec<UiEvent> {
         let mut out = Vec::new();
         let scale = self.scale;
         let at = move |p: Pos2| UiEvent::Move {
@@ -143,6 +134,20 @@ impl Translator {
                     pressed,
                     modifiers,
                 } => {
+                    let mods = ui_mods(*modifiers);
+                    if window_open && !typing && *pressed {
+                        match button {
+                            PointerButton::Extra1 => {
+                                out.push(UiEvent::key_with_mods(Key::LookupBack, mods));
+                                continue;
+                            }
+                            PointerButton::Extra2 => {
+                                out.push(UiEvent::key_with_mods(Key::LookupForward, mods));
+                                continue;
+                            }
+                            _ => {}
+                        }
+                    }
                     let b = match button {
                         PointerButton::Primary => Button::Left,
                         PointerButton::Secondary => Button::Right,
@@ -153,24 +158,27 @@ impl Translator {
                     if !*pressed {
                         out.push(UiEvent::Release { button: b });
                     } else if self.is_double(b, time, *pos) {
-                        out.push(UiEvent::DoubleClick {
-                            shift: modifiers.shift,
-                        });
+                        out.push(UiEvent::DoubleClick { shift: mods.shift });
                     } else {
-                        out.push(UiEvent::Press {
-                            button: b,
-                            shift: modifiers.shift,
-                        });
+                        out.push(UiEvent::press(b, mods));
                     }
                 }
-                Event::MouseWheel { unit, delta, .. } => {
+                Event::MouseWheel {
+                    unit,
+                    delta,
+                    modifiers,
+                    ..
+                } => {
                     let lines = match unit {
                         MouseWheelUnit::Line => delta.y,
                         _ => delta.y / 40.0,
                     };
                     let steps = lines.abs().ceil() as i32;
                     if steps > 0 {
-                        out.push(UiEvent::Scroll(-lines.signum() as i32 * steps));
+                        out.push(UiEvent::scroll(
+                            -lines.signum() as i32 * steps,
+                            ui_mods(*modifiers),
+                        ));
                     }
                 }
                 Event::Text(t) if typing => out.extend(t.chars().map(UiEvent::Char)),
@@ -184,7 +192,7 @@ impl Translator {
                     modifiers,
                     ..
                 } => {
-                    out.extend(self.key(*key, *repeat, *modifiers, typing));
+                    out.extend(self.key(*key, *repeat, *modifiers, typing, window_open));
                 }
                 _ => {}
             }
@@ -203,34 +211,23 @@ impl Translator {
         double
     }
 
-    /// 绑定的界面动作：组合键先认，修饰键要完全一致；单键绑定不挑修饰键。
-    fn bound(&self, key: K, held: Modifiers) -> Option<Key> {
-        let keys = &self.keys;
-        let binds = [
-            (keys.inventory, Key::Inventory),
-            (keys.recipes, Key::Recipes),
-            (keys.swap_hands, Key::SwapHands),
-        ];
-        let plain = (false, false, false);
-        let held = (held.ctrl, held.alt, held.shift);
-        let find = |want_plain: bool| {
-            binds.iter().zip(keys.mods).find_map(|(&(k, event), m)| {
-                let fits = if want_plain {
-                    m == plain
-                } else {
-                    m != plain && m == held
-                };
-                (k == Some(key) && fits).then_some(event)
-            })
-        };
-        find(false).or_else(|| find(true))
-    }
-
-    fn key(&self, key: K, repeat: bool, mods: Modifiers, typing: bool) -> Option<UiEvent> {
+    fn key(
+        &self,
+        key: K,
+        repeat: bool,
+        mods: Modifiers,
+        typing: bool,
+        window_open: bool,
+    ) -> Option<UiEvent> {
         let mapped = match key {
             // 安卓的返回键与 Esc 相同：关掉当前窗口，或打开暂停菜单。
             K::Escape | K::BrowserBack if !repeat => Key::Escape,
-            K::Backspace => Key::Backspace,
+            K::Backspace if typing => Key::Backspace,
+            K::Backspace if !repeat => self
+                .keys
+                .resolve(K::Backspace, mods, window_open)
+                .unwrap_or(Key::Backspace),
+            K::Backspace => return None,
             K::Tab if !repeat => Key::Tab,
             K::Enter if !repeat => Key::Enter,
             K::ArrowLeft => Key::Left,
@@ -238,11 +235,11 @@ impl Translator {
             K::ArrowUp => Key::Up,
             K::ArrowDown => Key::Down,
             _ if typing || repeat => return None,
-            k => match self.bound(k, mods) {
+            k => match self.keys.resolve(k, mods, window_open) {
                 Some(event) => event,
                 None => Key::Number(number(k)?),
             },
         };
-        Some(UiEvent::Key(mapped))
+        Some(UiEvent::key_with_mods(mapped, ui_mods(mods)))
     }
 }

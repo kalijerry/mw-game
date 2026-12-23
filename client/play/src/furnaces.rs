@@ -98,13 +98,27 @@ impl Furnace {
         self.fuel_left_ms > 0 || self.active_recipe.is_some()
     }
 
-    /// 拆毁熔炉时掉落的全部物品（输入、燃料、输出）。
+    /// 拆毁熔炉时掉落的全部普通物品（输入、燃料、输出）。
     pub fn drop_items(&self) -> Vec<(u32, u32)> {
         [self.inputs[0], self.inputs[1], self.fuel, self.output]
             .into_iter()
             .flatten()
-            .filter(|s| s.count > 0)
+            .filter(|s| s.count > 0 && s.data.is_none())
             .map(|s| (s.item.0, s.count))
+            .collect()
+    }
+
+    /// 拆毁熔炉时掉落的全部带附加数据物品 `(ItemId, count, data_handle)`。
+    pub fn drop_data_items(&self) -> Vec<(u32, u32, u32)> {
+        [self.inputs[0], self.inputs[1], self.fuel, self.output]
+            .into_iter()
+            .flatten()
+            .filter_map(|s| {
+                (s.count > 0)
+                    .then_some(s.data)
+                    .flatten()
+                    .map(|d| (s.item.0, s.count, d.0 + 1))
+            })
             .collect()
     }
 }
@@ -222,11 +236,15 @@ impl Furnaces {
             };
             f.retire();
             self.guards.remove_furnace(pos, &f);
-            let items = f.read().unwrap_or_else(|e| e.into_inner()).drop_items();
-            if !items.is_empty() {
+            let (items, data_items) = {
+                let guard = f.read().unwrap_or_else(|e| e.into_inner());
+                (guard.drop_items(), guard.drop_data_items())
+            };
+            if !items.is_empty() || !data_items.is_empty() {
                 drops.push(Dropped {
                     pos,
                     items,
+                    data_items,
                     fluids: Vec::new(),
                 });
             }

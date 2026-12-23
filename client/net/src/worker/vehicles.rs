@@ -114,7 +114,9 @@ impl Worker {
                 let (pause, idle) = match client.fetch(mode, &now).await {
                     Ok(frame) => {
                         let fresh = frame.vehicles.iter().any(|v| v.blocks.is_some());
-                        let near = !frame.vehicles.is_empty() || frame.driving.is_some();
+                        let near = !frame.vehicles.is_empty()
+                            || frame.driving.is_some()
+                            || !frame.space_falls.is_empty();
                         if events.send(SessionEvent::Vehicles(frame)).is_err() {
                             return;
                         }

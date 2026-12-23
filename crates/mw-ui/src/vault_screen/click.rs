@@ -3,6 +3,58 @@
 use super::*;
 
 impl VaultScreen {
+    /// 点击搜索框获焦并消费事件，点击其余区域则失焦并交由后续逻辑处理。
+    pub(super) fn update_search_focus(&mut self, button: Button) -> bool {
+        let hit =
+            button == Button::Left && self.search_rect().contains(self.pointer.0, self.pointer.1);
+        if hit && !self.search_focused {
+            self.push_sound(UiSound::Click);
+        }
+        self.search_focused = hit;
+        hit
+    }
+
+    pub(super) fn handle_panel_event(
+        &mut self,
+        ev: &UiEvent,
+        items: &ItemRegistry,
+        player: &mut PlayerInv,
+    ) -> Vec<UiAction> {
+        if let Some((d, _)) = ev.scroll_info() {
+            let max = self.max_first();
+            self.first = (self.first as i64 + i64::from(d)).clamp(0, max as i64) as usize;
+            return vec![];
+        }
+        if let Some((button, mods)) = ev.press_info() {
+            if button == Button::Middle && !self.over_craftable() {
+                self.pick_ghost();
+                return vec![];
+            }
+            return self.click(mods.shift, button);
+        }
+        match ev.key_info().map(|(k, _)| k) {
+            Some(Key::Escape) if self.search_focused => {
+                self.search_focused = false;
+                self.push_sound(UiSound::Back);
+            }
+            Some(Key::Escape) => return self.close(items, player),
+            Some(Key::Backspace) if self.query.search.pop().is_some() => {
+                self.first = 0;
+                return self.changed();
+            }
+            _ => {
+                if let UiEvent::Char(c) = *ev {
+                    if !c.is_control() && self.query.search.chars().count() < 24 {
+                        self.query.search.push(c);
+                        self.first = 0;
+                        return self.changed();
+                    }
+                }
+            }
+        }
+        vec![]
+    }
+
     pub(super) fn click(&mut self, shift: bool, button: Button) -> Vec<UiAction> {
         let (x, y) = self.pointer;
         if let Some(i) = (0..COLS * self.lines).find(|&i| self.cell_rect(i).contains(x, y)) {

@@ -8,20 +8,16 @@
 //! - 合成器六档、功率 6：100 份原料 + 1 份微粒得 50 份燃料，暂定 20 秒，耗能 20000 / 50 × 6 = 2400。
 #![cfg(feature = "factory")]
 
-mod kit;
-use kit::new_game as game;
-use mw_items::Kind;
-use mw_play::VoxelGame;
-use mw_world::{coord, BlockPos, BlockRegistry, Coord};
+mod bare;
+use bare::{catalog, placed};
+use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 
 /// (输入物品键与数量, 工时, 能耗, 产物键与数量)
 type Row = (Vec<(String, u32)>, u32, u32, (String, u32));
 
-fn recipe_of(g: &VoxelGame, id: &str) -> Row {
-    let r = g
-        .recipes()
-        .get(id)
-        .unwrap_or_else(|| panic!("缺少配方 {id}"));
+fn recipe_of(g: &(ItemRegistry, RecipeRegistry), id: &str) -> Row {
+    let (items, recipes) = g;
+    let r = recipes.get(id).unwrap_or_else(|| panic!("缺少配方 {id}"));
     let Kind::Process {
         inputs,
         time_ms,
@@ -30,7 +26,7 @@ fn recipe_of(g: &VoxelGame, id: &str) -> Row {
     else {
         panic!("{id} 应是设备加工配方");
     };
-    let key = |i| g.items().get(i).key.clone();
+    let key = |i| items.get(i).key.clone();
     (
         inputs.iter().map(|s| (key(s.item), s.count)).collect(),
         *time_ms,
@@ -41,13 +37,12 @@ fn recipe_of(g: &VoxelGame, id: &str) -> Row {
 
 #[test]
 fn dense_compressor_takes_thirteen_recipes() {
-    let g = game();
-    let n = g
-        .recipes()
-        .all()
-        .iter()
-        .filter(|r| r.station == "dense_compressor")
-        .count();
+    let g = catalog();
+    let n =
+        g.1.all()
+            .iter()
+            .filter(|r| r.station == "dense_compressor")
+            .count();
     assert_eq!(n, 13);
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_dense_dense_core_iron");
     assert_eq!(ins, [("iron_ingot".to_owned(), 10_000)]);
@@ -67,7 +62,7 @@ fn dense_compressor_takes_thirteen_recipes() {
 
 #[test]
 fn basalt_dust_comes_from_crushing_cooled_basalt() {
-    let g = game();
+    let g = catalog();
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_crush_basalt");
     assert_eq!(ins, [("cooled_basalt".to_owned(), 1)]);
     assert_eq!((ms, energy), (4_000, 80));
@@ -76,7 +71,7 @@ fn basalt_dust_comes_from_crushing_cooled_basalt() {
 
 #[test]
 fn star_fuel_synthesizer_makes_fifty_fuel_from_feedstock_and_a_particle() {
-    let g = game();
+    let g = catalog();
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_star_fuel");
     assert_eq!(
         ins,
@@ -91,30 +86,9 @@ fn star_fuel_synthesizer_makes_fifty_fuel_from_feedstock_and_a_particle() {
 
 #[test]
 fn placed_endgame_machines_register_with_the_industry() {
-    let mut g = game();
-    for _ in 0..300 {
-        g.frame(&mw_player::FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = g.player().body.pos;
-    let base = BlockPos::new(
-        f.x.floor() as Coord + 2,
-        f.y.floor() as Coord + 3,
-        f.z.floor() as Coord,
-    );
     let names = ["dense_compressor", "star_fuel_synthesizer"];
-    for (i, n) in names.iter().enumerate() {
-        let id = g.registry().lookup(&format!("base:{n}")).unwrap();
-        g.set_block(
-            BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32)),
-            id,
-        );
-    }
-    for _ in 0..5 {
-        g.frame(&mw_player::FrameInput::default(), 0.016);
-    }
-    for (i, n) in names.iter().enumerate() {
-        let at = BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32));
-        assert!(g.industry().unwrap().is_machine(at), "{n} 没有登记到工业侧");
+    let (ind, at) = placed(&names);
+    for (n, at) in names.iter().zip(at) {
+        assert!(ind.is_machine(at), "{n} 没有登记到工业侧");
     }
 }

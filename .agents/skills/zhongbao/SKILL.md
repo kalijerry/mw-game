@@ -2,9 +2,10 @@
 name: zhongbao
 description: >-
   众包（zhongbao）站点多骑手自动派单调度 Skill：以 Swarm 共享看板作为众包站点，
-  持续扫描仓库未认领 Issue 订单，通过多名隔离工作副本骑手并行接单开发、独立复核、
-  自动跟进 CI 与串行合入，除显式标明或触发特殊处理的订单外一律自动往下走并循环派发下一单。
-  当用户提到“众包”“开站派单”“自动接单跑 Issue”“多骑手并发跑单”或要求持续调度处理仓库 Issue 时使用。
+  持续扫描仓库 Issue/PR @提及与未认领 Issue 订单，按分级策略响应 @提及并通过多名
+  隔离工作副本骑手并行接单开发、独立复核、自动跟进 CI 与串行合入，除显式标明或触发
+  特殊处理的订单外一律自动往下走并循环派发下一单。
+  当用户提到“众包”“开站派单”“自动接单跑 Issue”“多骑手并发跑单”“检查 @我”或要求持续调度处理仓库 Issue 时使用。
 ---
 
 # 众包站点 · Issue 自动派单调度
@@ -23,7 +24,10 @@ description: >-
 2. **`schedule` 工具**：在等待 CI 或无单待命时设置异步定时巡检（`TimerCondition="any"`），**禁止**使用 shell `sleep` 轮询。
 3. **配套脚本与规范**：
    - 订单队列与检查工具：[station_queue.py](./scripts/station_queue.py)
+   - @提及四源扫描与安全回复工具：[station_mentions.py](./scripts/station_mentions.py)
+   - 站点合入门禁封装：[station_merge.py](./scripts/station_merge.py)
    - 站点台账工具：[station_board.py](./scripts/station_board.py)
+   - @提及分级响应规范：[mentions.md](./references/mentions.md)
    - 骑手接单规范：[rider-brief.md](./references/rider-brief.md)
    - 复核与合入规范：[review-and-merge.md](./references/review-and-merge.md)
    - 仓库约定：[AGENTS.md](../../../AGENTS.md)、[CONTRIBUTING.md](../../../CONTRIBUTING.md)、[collaboration.md](../../../docs/guides/collaboration.md)
@@ -56,7 +60,23 @@ description: >-
      --max-riders <N> --claim-label HOTXIANG
    ```
 
-### Step 1：收单与过滤
+### Step 1：先扫 `@我` 提及，再收单与过滤
+
+#### Step 1.0：扫描并分级响应 `@我` 提及（高于普通新单）
+
+每轮收单前先运行四源扫描（与独立定时巡检共用 `~/.gemini/antigravity/scratch/` 下的去重台账）：
+
+```bash
+python3 -B .agents/skills/zhongbao/scripts/station_mentions.py scan --format json
+```
+
+按 [mentions.md](./references/mentions.md) 处理 `pending_mentions` 与 `queued_mentions`：
+- **Tier 1（明确 bug / 回归 / 返工 / 补测请求）**：已有在途骑手则直接 `@rider-<Issue>` 转交；无则优先插队派单（若父 Issue 标了 `blocked` 但要求先修独立回归项，则派单以 `Refs #<Issue号>` 提独立修复 PR，不误关父 Issue），并用 `station_mentions.py reply --status dispatched` 回复确认。
+- **Tier 2（纯进度 / 分支 / 事实状态询问）**：核查分支、worktree、关联 PR 与站点台账后，仅按可核验事实用 `station_mentions.py reply --status replied` 回复。
+- **Tier 3（需求拍板 / 架构决策 / 放弃认领权或改认领标签）**：严禁擅自答应或改动标签；立即 `station_mentions.py ack --status escalated` 并整理事实与建议回复草稿高优上报用户。
+- **Tier 0（纯知会 / 致谢）**：`station_mentions.py ack --status ignored`。
+
+#### Step 1.1：收单与过滤
 
 运行只读扫描脚本获取可派订单（按需追加 `--special-issue` / `--special-label`）：
 
@@ -114,18 +134,20 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
      ```
      - `GREEN` → 台账改 `READY_MERGE`，进入 Step 4。
      - `RUNNING` → 台账改 `WAITING_CI`，挂起异步定时巡检：
-       `schedule(DurationSeconds=120, TimerCondition="any", Prompt="众包站点巡检：检查 WAITING_CI PR 状态与新到订单")`
+       `schedule(DurationSeconds=120, TimerCondition="any", Prompt="众包站点巡检：扫描 @我 新提及、检查 WAITING_CI PR 状态与新到订单")`
      - `FAILED` / `CONFLICT` → `--inc-retry`；若 `retries <= 3`，台账改 `REWORK`，在看板 `@rider-<Issue号>` 自动要求合入 `origin/main`（不强推、不变基）或修复 CI 失败项后重推；若 `retries > 3`，转 `SPECIAL` 并汇报用户。
 
 ### Step 4：串行合入与立即补派
 
-同一时刻**只合入一个 PR**（避免并发争夺 `target/premerge` 与主干）：
+**合入单通道 + 非阻塞调度策略**：同一时刻最多只挂 **1 个**合入任务，多单 `READY_MERGE` 严格逐个合入。**严禁在骑手/隔离 worktree 内直接运行 `tools/premerge.py`**（旧分支缺少队列锁会绕过 `.git/premerge.lock` 引发并发重跑与冷编译）：
 
-1. 若仓库存在 [premerge.py](../../../tools/premerge.py)，严格执行：
+1. 若仓库存在 [premerge.py](../../../tools/premerge.py)，合入前可先用 `station_merge.py status` 查看锁态与活跃进程，再统一执行：
    ```bash
-   python3 -B tools/premerge.py <PR号> --merge
+   python3 -B .agents/skills/zhongbao/scripts/station_merge.py merge <PR号> --no-wait
    ```
-   仅退出码 `0` 视为合入成功，**严禁绕过 `premerge.py` 或强合未通过检查的 PR**。退出码 `1` / `2` / `3` 处置见 [复核与合入规范](./references/review-and-merge.md)。
+   该入口会自动锁定主仓最新版 `tools/premerge.py`、走共享 `.git/premerge.lock`、复用主仓热缓存并以 `PREMERGE_CARGO_JOBS=10` 提速（若显式设置了 `CARGO_BUILD_JOBS` 则不覆盖）。
+   - 若返回退出码 **`75`**（合入通道忙：锁被占用或检测到外部绕锁 `premerge.py` 进程）：保持该单 `READY_MERGE`，**不要叠跑，也严禁切回旧 worktree 跑旧 `premerge.py`**；继续推进其他复核/补派或挂 `120s` 巡检待通道空闲后重试。
+   - 仅退出码 **`0`** 视为合入成功，**严禁绕过 `premerge.py` 或强合未通过检查的 PR**。退出码 `1` / `2` / `3` / `75` 完整处置见 [复核与合入规范](./references/review-and-merge.md)。
 2. 若在无 `tools/premerge.py` 的通用仓库运行，先确认复核 `PASS` 且 `pr-status` 为 `GREEN`，再执行：
    ```bash
    gh pr merge <PR号> --squash --delete-branch
@@ -138,12 +160,13 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
 
 - 当所有槽位都在 `WAITING_CI` 或当前暂无可派普通单时，不要结束停摆也不要 shell 轮询；调用：
   ```text
-  schedule(DurationSeconds=300, TimerCondition="any", Prompt="众包站点巡检：扫描新订单并复查在途 PR/CI")
+  schedule(DurationSeconds=300, TimerCondition="any", Prompt="众包站点巡检：扫描 @我 新提及、新订单并复查在途 PR/CI")
   ```
   结束本轮等待系统唤醒，直至用户明确要求「停站」。
 - 运行中随时响应用户的动态指令：
   - **加/减骑手**（如“加到 5 个骑手” / “减到 1 个”）：调用 `station_board.py config --max-riders <N>`，扩容时立即补派，缩容时不杀在途单、等完单自然回落。
   - **点名特殊处理**（如“#123 特殊处理”）：台账改 `SPECIAL`、向看板发通知暂停自动推进。
+  - **处理待确认 `@提及`**（如“回复 #2827 同意接手” / “忽略某条提及”）：按用户拍板内容走 `station_mentions.py reply` 或 `ack` 闭环 `escalated` 条目。
   - **暂停派新单 / 恢复派单**：`station_board.py config --paused true|false`。
   - **查看板**：`station_board.py show --state ... --format table`。
   - **停站**：取消活跃巡检定时任务，汇总未完单状态并通知在途骑手推送当前进度，不丢失任何已提交代码。
@@ -159,7 +182,8 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
 3. 需求存在明显歧义、缺少关键验收条件，或涉及需维护者拍板的核心架构/玩法/规则变更决策；
 4. 同一订单连续返工超过 **3 轮** 仍未通过独立复核或 CI 检查；
 5. `tools/premerge.py` 返回退出码 **`3`**（主干自身损坏）：暂停全局自动合入并立即向用户告警，待主干修复后恢复；
-6. 缺少认证凭据、远端权限不足或不可恢复的环境故障。
+6. 缺少认证凭据、远端权限不足或不可恢复的环境故障；
+7. `@提及` 命中 **Tier 3**（涉及需求拍板、核心规则/架构取舍，或对方询问放弃认领权/移除认领标签）：严禁擅自答应或改动标签，`ack --status escalated` 后高优上报用户确认。
 
 ---
 
@@ -167,5 +191,5 @@ python3 -B .agents/skills/zhongbao/scripts/station_queue.py scan \
 
 - **独立命名**：所有代码、文档、提交说明、PR 标题与正文、评论和台账文本均须遵守独立命名约定，发 PR 前过 `python3 -B tools/check_names.py --stdin`。
 - **不强推、不变基**：同步主干冲突一律 `git fetch origin main && git merge origin/main` 并追加提交。
-- **不绕过门禁**：有 `tools/premerge.py` 时合并必须走它；任何检查未通过都不得强合。
+- **不绕过门禁**：有 `tools/premerge.py` 时合并必须统一走 `station_merge.py merge <PR号>`（严禁在旧/隔离 worktree 直接运行 `tools/premerge.py`）；任何检查未通过都不得强合。
 - **不污染仓库**：台账 JSON 只放 `<Artifact Directory Path>/scratch/`，临时文件测完即删。

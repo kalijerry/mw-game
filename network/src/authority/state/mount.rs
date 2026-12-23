@@ -6,6 +6,8 @@ use mw_world::Chunk;
 
 const BASE_RESIDENT: usize = 4096;
 const MAX_RESIDENT_HARD: usize = 65_536;
+/// 驻留数超过上限时，每收一块最多多收掉几块。
+const SHRINK_STEP: usize = 4;
 pub(in crate::authority) struct Mount {
     pub work: Work,
     pub loaded: Result<Chunk>,
@@ -111,19 +113,11 @@ impl AuthorityState {
 
     fn evict_candidate(&self, centers: &[ChunkPos], incoming: ChunkPos) -> Option<usize> {
         use std::cmp::Reverse;
-        let dist_sq = |a: ChunkPos, b: ChunkPos| -> i64 {
-            let (dx, dy, dz) = (
-                i64::from(a.x) - i64::from(b.x),
-                i64::from(a.y) - i64::from(b.y),
-                i64::from(a.z) - i64::from(b.z),
-            );
-            dx * dx + dy * dy + dz * dz
-        };
         let nearest_dist_sq = |p: ChunkPos| -> i64 {
             if centers.is_empty() {
-                dist_sq(p, incoming)
+                p.dist_sq(incoming)
             } else {
-                centers.iter().map(|&c| dist_sq(p, c)).min().unwrap_or(0)
+                centers.iter().map(|&c| p.dist_sq(c)).min().unwrap_or(0)
             }
         };
         // 常规淘汰按最久未在窗口内的游戏时间排序；平局依次按距最近活跃中心最远、区块坐标升序。
@@ -167,6 +161,22 @@ impl AuthorityState {
         )
     }
 
+    /// 收掉第 `i` 个驻留区块。
+    fn evict(&mut self, i: usize) -> Result<()> {
+        let old = self.resident[i];
+        self.update_resident(old, None)?;
+        self.resident.remove(i);
+        // 常规 LRU 候选离开窗口时已完成停放；仅硬上限兜底淘汰仍在活跃的块时需补停放。
+        if self.wildlife.is_loaded(old) {
+            self.wildlife.unload(old);
+        }
+        self.publications.write().unwrap().remove(&old);
+        self.published_drops.remove(&old);
+        self.publish_dirty.remove(&old);
+        self.last_in_window.remove(&old);
+        Ok(())
+    }
+
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
         let centers = self.active_centers();
         let limit = self.resident_limit(&centers);
@@ -191,17 +201,17 @@ impl AuthorityState {
             let i = self
                 .evict_candidate(centers, pos)
                 .ok_or(RequestError::Busy)?;
-            let old = self.resident[i];
-            self.update_resident(old, None)?;
-            self.resident.remove(i);
-            // 常规 LRU 候选离开窗口时已完成停放；仅硬上限兜底淘汰仍在活跃的块时需补停放。
-            if self.wildlife.is_loaded(old) {
-                self.wildlife.unload(old);
+            self.evict(i)?;
+        }
+        // 视距调小后超出的部分分摊到后面几次收块里收掉，不在一拍里全收。
+        for _ in 0..SHRINK_STEP {
+            if self.resident.len() < limit {
+                break;
             }
-            self.publications.write().unwrap().remove(&old);
-            self.published_drops.remove(&old);
-            self.publish_dirty.remove(&old);
-            self.last_in_window.remove(&old);
+            match self.evict_candidate(centers, pos) {
+                Some(i) if !self.is_chunk_active(self.resident[i]) => self.evict(i)?,
+                _ => break,
+            }
         }
         self.update_resident(pos, Some(chunk))?;
         self.resident.push_back(pos);

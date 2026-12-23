@@ -7,7 +7,7 @@ use crate::survival::{self, Mode};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
-use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
+use mw_ui::{Data, DrawList, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{FlatIcons, GuiSkin, IconSource, PackIcons, PaintCache, Translator};
 use std::sync::Arc;
 
@@ -30,6 +30,7 @@ pub struct GameUi {
     skin: Option<GuiSkin>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
+    bridge: tick::UiBridge,
     list: DrawList,
     points: (f32, f32),
     scale: f32,
@@ -83,6 +84,7 @@ impl GameUi {
             icons: None,
             skin: None,
             painted: PaintCache::default(),
+            bridge: tick::UiBridge::default(),
             list: DrawList::default(),
             points: (0., 0.),
         }
@@ -97,11 +99,10 @@ impl GameUi {
     /// 当前界面带搜索框或输入框：字母键作文字输入，窗口层要打开输入法。
     pub fn typing(&self) -> bool {
         match &self.ui.screen {
-            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
-            // 宿主画的窗口里是文本框。
-            Screen::External => true,
-            // 编码终端的搜索框和下单窗口的数量框。
-            Screen::Pattern(_) | Screen::Order(_) => true,
+            Screen::Recipes(_) | Screen::Label(_) | Screen::External => true,
+            Screen::Vault(v) => v.is_search_focused() || self.ui.dock_typing(),
+            Screen::Pattern(p) => p.is_search_focused() || self.ui.dock_typing(),
+            Screen::Order(o) => o.typing(),
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
             Screen::Menu(_) => self.ui.keys_typing(),
@@ -205,32 +206,17 @@ impl GameUi {
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
         self.ui.set_creative(self.host.mode() == Mode::Creative);
         let typing = self.typing();
-        let binds = &self.ui.settings.keys;
-        let recipe_key = if self.ui.recipes_enabled() {
-            binds.key(mw_ui::Action::Recipes)
-        } else {
-            ""
-        };
-        self.translator.keys = mw_uipaint::KeyMap::from_names(
-            binds.key(mw_ui::Action::Inventory),
-            recipe_key,
-            binds.key(mw_ui::Action::SwapHands),
-        );
+        self.translator.keys =
+            mw_uipaint::KeyMap::from_binds(&self.ui.settings.keys, self.ui.recipes_enabled());
         let hud_only = !self.ui.wants_pointer();
+        self.translator.window_open = !hud_only;
         let extra = std::mem::take(&mut self.extra_events);
         for ev in self
-            .translator
-            .translate(&events, time, typing)
-            .into_iter()
-            .chain(extra)
+            .bridge
+            .events(&mut self.translator, &events, time, typing, extra)
         {
-            // 没有界面打开时，只认 Esc、E、U、F，其余输入留给游戏。
-            if hud_only
-                && !matches!(
-                    ev,
-                    UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
-                )
-            {
+            // 没有界面打开时，只认 Esc、E、U、F 与纯视觉 Tick，其余输入留给游戏。
+            if hud_only && !tick::allowed_in_hud(&ev) {
                 continue;
             }
             let got = match machine.as_mut() {
@@ -239,6 +225,11 @@ impl GameUi {
                     .event(&ev, &data, self.host.inv_mut(), Some(&mut **m)),
                 None => self.ui.event(&ev, &data, self.host.inv_mut(), None),
             };
+            if got.contains(&UiAction::BookmarksChanged) {
+                if let Err(e) = crate::storage::save_bookmarks(self.ui.bookmarks()) {
+                    eprintln!("{e}");
+                }
+            }
             self.actions.extend(got);
         }
         if self.icons.is_none() {
@@ -256,6 +247,8 @@ impl GameUi {
         if self.skin.is_none() {
             self.skin = Some(crate::storage::gui_skin(ctx));
         }
+        self.bridge
+            .sync(ctx, self.ui.settings.look(), self.skin.as_ref());
         let icons: &dyn IconSource = match &self.icons {
             Some(icons) => {
                 for problem in icons.take_problems() {
@@ -292,3 +285,6 @@ mod cmds;
 mod mode;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_window;
+mod tick;

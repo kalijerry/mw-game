@@ -1,15 +1,10 @@
 //! 生物使用主线分区同步，环境独立读取。先处理生物撤权，即使环境读取失败也不会恢复旧镜像。
-use super::{super::LiveClient, wire::LIMIT, REQUEST};
-use crate::{
-    limits::REQUEST_DEADLINE,
-    sync::{part_encode_scoped_request, PartClient, PartRequest, MAX_REPLY_BYTES},
-    Mode,
-};
-use anyhow::{anyhow, ensure, Context, Result};
-use mw_wire::{EnvironmentSync, MAX_FRAME};
+use super::wire::LIMIT;
+use crate::sync::{PartClient, PartRequest};
+use anyhow::{anyhow, ensure, Result};
+use mw_wire::EnvironmentSync;
 use mw_world::{environment::Environment, ChunkPos, Coord};
 use std::collections::{BTreeMap, BTreeSet};
-use tokio::{io::AsyncReadExt, time::timeout};
 
 /// 已验证的可见生物，不对外暴露会话槽位。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +32,8 @@ pub struct WildlifeView {
     pub revision: u64,
     /// 权威环境。
     pub env: Environment,
+    /// 昼夜是否停住。
+    pub frozen: bool,
     /// 已收齐的生物。
     pub actors: Vec<WildActor>,
 }
@@ -48,6 +45,8 @@ pub struct WildlifeClient {
     env: Option<EnvironmentSync>,
     hurt_seqs: BTreeMap<u64, u16>,
     serial: u64,
+    /// 有生物从旁边不见了的区块：多半是走进来了，要再问一次。
+    astray: BTreeSet<ChunkPos>,
 }
 
 impl Default for WildlifeClient {
@@ -59,6 +58,7 @@ impl Default for WildlifeClient {
             env: None,
             hurt_seqs: BTreeMap::new(),
             serial: 0,
+            astray: BTreeSet::new(),
         }
     }
 }
@@ -70,6 +70,11 @@ impl WildlifeClient {
         for pos in gone {
             self.forget(pos);
         }
+    }
+
+    /// 是否正在同步这个区块里的生物。
+    pub fn holds(&self, pos: ChunkPos) -> bool {
+        self.interest.contains(&pos)
     }
 
     /// 移除指定区块的驻留、未完成分页和在途请求，保留已经跨区的生物。
@@ -104,6 +109,7 @@ impl WildlifeClient {
             serial: self.serial,
             revision: env.revision,
             env: env.env.clone(),
+            frozen: env.frozen,
             actors,
         })
     }
@@ -119,11 +125,30 @@ impl WildlifeClient {
     }
 
     pub(super) fn apply(&mut self, req: &PartRequest, raw: &[u8]) -> Result<Vec<ChunkPos>> {
+        let before: Vec<_> = self.homes().collect();
         let report = self.parts.apply(req, raw)?;
+        let mirror = self.parts.mirror();
+        for (id, home) in before {
+            if mirror.get(id).is_none() && !report.no_access.contains(&home) {
+                self.astray.extend(around(home));
+            }
+        }
         if !report.current.is_empty() || !report.more.is_empty() || !report.no_access.is_empty() {
             self.serial += 1;
         }
         Ok(report.no_access)
+    }
+
+    fn homes(&self) -> impl Iterator<Item = (u64, ChunkPos)> + '_ {
+        self.parts.mirror().iter().map(|(&id, t)| (id, t.chunk))
+    }
+
+    /// 生物越过区块边界时，旧区块先划掉它，新区块可能是在它走进来之前问的，或者这一轮没问到。
+    /// 这里给出该马上补问的区块，至多一批；取走即清空。
+    pub(super) fn take_astray(&mut self) -> Vec<ChunkPos> {
+        let mut all = std::mem::take(&mut self.astray);
+        all.retain(|p| self.interest.contains(p));
+        all.into_iter().take(LIMIT).collect()
     }
 
     pub(super) fn apply_environment(&mut self, raw: &[u8]) -> Result<()> {
@@ -152,62 +177,10 @@ impl WildlifeClient {
     }
 }
 
-impl LiveClient {
-    /// 取本人眼里的村庄状态（[`mw_village::VillageState`] 的编码）。
-    pub async fn fetch_village(&self, mode: Mode) -> Result<Vec<u8>> {
-        let mut req = REQUEST.to_vec();
-        req.extend(self.ticket);
-        req.push(b'V');
-        self.wildlife_reply(mode, &req, MAX_FRAME).await
-    }
-
-    /// 取本人可见区块内的近期击杀 `(seq, actor_id)`，用于客户端区分死亡与卸载。
-    pub async fn fetch_deaths(&self, mode: Mode) -> Result<Vec<(u64, u64)>> {
-        let mut req = REQUEST.to_vec();
-        req.extend(self.ticket);
-        req.push(b'D');
-        let bytes = self.wildlife_reply(mode, &req, MAX_FRAME).await?;
-        super::deaths::decode_deaths(&bytes)
-    }
-
-    /// 先拉取最多 64 个授权区块的 MWA3 生物增量（带当前维度作用域），随后单独请求全局的 MWE1 环境。
-    /// 返回被拒绝的区块。空视野也会同步环境。
-    pub async fn fetch_wildlife(
-        &self,
-        mode: Mode,
-        client: &mut WildlifeClient,
-        positions: &[ChunkPos],
-    ) -> Result<Vec<ChunkPos>> {
-        let req = client.query(positions)?;
-        let scope = self.scope();
-        let actors = part_encode_scoped_request(&self.ticket, &scope, req.have_table, &req.items);
-        let bytes = self.wildlife_reply(mode, &actors, MAX_REPLY_BYTES).await?;
-        // 迟到的旧维度生物不得进入新维度的镜像：在应用之前核对作用域。
-        self.ensure_current(&scope)?;
-        let denied = client.apply(&req, &bytes)?;
-        let mut env = REQUEST.to_vec();
-        env.extend(self.ticket);
-        let bytes = self.wildlife_reply(mode, &env, MAX_FRAME).await?;
-        client.apply_environment(&bytes)?;
-        let mut hurt = REQUEST.to_vec();
-        hurt.extend(self.ticket);
-        hurt.push(b'H');
-        let bytes = self.wildlife_reply(mode, &hurt, MAX_REPLY_BYTES).await?;
-        self.ensure_current(&scope)?;
-        client.apply_hurt_seqs(&bytes)?;
-        Ok(denied)
-    }
-
-    async fn wildlife_reply(&self, mode: Mode, query: &[u8], limit: usize) -> Result<Vec<u8>> {
-        let (_, reply) = self.session.request(mode, query).await?;
-        let mut bytes = Vec::new();
-        timeout(
-            REQUEST_DEADLINE,
-            reply.take(limit as u64 + 1).read_to_end(&mut bytes),
-        )
-        .await
-        .context("wildlife request timed out")??;
-        ensure!(bytes.len() <= limit, "oversized wildlife reply");
-        Ok(bytes)
-    }
+/// 一个区块和挨着它的二十六个。
+fn around(c: ChunkPos) -> impl Iterator<Item = ChunkPos> {
+    (0..27).map(move |i| {
+        let step = |v: Coord, k: Coord| v.saturating_add(k - 1);
+        ChunkPos::new(step(c.x, i % 3), step(c.y, i / 3 % 3), step(c.z, i / 9))
+    })
 }

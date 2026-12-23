@@ -13,9 +13,7 @@ impl VoxelGame {
     /// 区块没加载、坐标越界、方块没注册，或新旧方块任一带有玩家可操作的状态（箱子、机器等），都返回错误文字。
     /// 成功时返回方块的注册名。写入会计入该区块的修改记录，随存档保存。
     pub fn set_block_checked(&mut self, at: CellVec, name: &str) -> Result<String, String> {
-        if i64::from(at.y).abs() > i64::from(MAX_ABS_Y)
-            || !mw_world::in_horizontal_bounds(i64::from(at.x), i64::from(at.z))
-        {
+        if at.y.abs() > i64::from(MAX_ABS_Y) || !mw_world::in_horizontal_bounds(at.x, at.z) {
             return Err(crate::i18n::tr("play.setblock.out_of_range"));
         }
         let pos = BlockPos::new(at.x, at.y, at.z);

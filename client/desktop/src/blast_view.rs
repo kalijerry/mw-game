@@ -72,7 +72,7 @@ pub struct BlastView {
 
 /// 爆炸画面包按 64 位记格子。
 fn wide(p: CellVec) -> I64Vec3 {
-    I64Vec3::from_array(p.to_array().map(|v| v as i64))
+    I64Vec3::from_array(p.to_array().map(|v| v))
 }
 
 fn near(p: I64Vec3) -> CellVec {

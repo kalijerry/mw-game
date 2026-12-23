@@ -21,21 +21,26 @@ mod aero;
 mod aero_drag;
 mod body;
 mod cell;
+mod centers;
 mod craft;
 mod damage;
 mod deck;
 mod deck_solve;
 mod dense;
 mod drive;
+mod flood;
 mod grazing;
 mod grazing_sat;
 mod grid;
+mod hydro;
+mod hydro_geom;
 mod mass_cache;
 mod propulsion;
 mod roster;
 mod sampling;
 mod seal;
 mod skin;
+mod telemetry;
 mod terrain;
 mod tune;
 mod wheel;
@@ -46,10 +51,15 @@ pub use aero::{
     DEFAULT_OSWALD_E, FLAT_PLATE_CD, FLAT_PLATE_CL, FOIL_CD0,
 };
 pub use cell::{Cell, Cell3, Part, DIRS};
+pub use centers::{
+    sum_forces_and_torques, torque_about, ForceCenter, ForceSample, PhysicalCenters,
+    VehicleTelemetry,
+};
 pub use craft::{CraftId, Memory, Status};
 pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
+pub use hydro::HydroStatus;
 pub use mass_cache::{self_inertia_factor, CargoMassDelta, MassCache, RECOMPUTE_AFTER_EDITS};
 pub use propulsion::{
     air_thrust_factor, gas_lift_per_cell, BURNER_HEAT_RATE, BURNER_MAX_DELTA_K, GAS_BUOYANCY_GAIN,

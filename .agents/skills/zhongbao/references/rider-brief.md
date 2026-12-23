@@ -21,6 +21,8 @@
 
 执行步骤：
 1. 读取 Issue 全文与评论：gh issue view <Issue号> --comments
+   - 重点核查最新的 @<认领标签/自己> 评论，确认是否有补充复现测试、紧急优先回归项或范围提示；
+   - 若父 Issue 标有 blocked 且当前只按评论要求先修其中独立回归项，PR 正文应写 Refs #<Issue号>（勿误写 Closes）。
 2. 读取 AGENTS.md、CONTRIBUTING.md 及改动涉及的设计/源码文档。
 3. 核查是否命中「必须上报特殊处理」条件：
    - 需求存在明显歧义、缺少关键验收条件；
@@ -41,7 +43,7 @@
    - 必跑：python3 -B tools/check_names.py && python3 -B tools/check_structure.py
    - 改了文档：python3 -B tools/check_doc_links.py
    - 改了 tools/：python3 -B -m unittest discover -s tools
-   - 改了 Rust 代码：在对应工作区跑受影响包的 cargo fmt --check、cargo clippy --locked -- -D warnings、cargo test --locked
+   - 改了 Rust 代码：在对应工作区跑受影响包的 cargo fmt --check、cargo clippy --locked -- -D warnings、cargo test --locked（遵守本机 Cargo 并发限制，勿手工传 -j 18 抢爆系统资源）
    - 改了着色器/回放/玩法：补跑对应测试或回放并记录命令与结果
 7. 检查 git diff 与 git status -s，确认无多余文件、构建产物或凭据。
 8. 提交并推送分支（追加提交，禁止强推或变基）：
@@ -57,7 +59,7 @@
 10. 在看板按「正常交单格式」@coordinator。
 
 禁止事项：
-- 严禁自行执行 gh pr merge 或 tools/premerge.py --merge（合入由站点串行执行）。
+- 严禁自行执行 gh pr merge、tools/premerge.py 或 station_merge.py（合入由站点串行通过主仓队列锁入口执行）。
 - 严禁绕过检查、强推（--force）、变基（rebase）或提交他人未授权改动。
 - 严禁把台账或临时测试文件留在仓库内。
 ```

@@ -7,7 +7,7 @@ use mw_content::shard_blocks::{BRICK_PREFIXES, CASING_PREFIXES, PLATE_BLOCK, PLA
 use mw_mod_structure::StructureSite;
 use mw_world::model::{Fit, ModelLayer, ModelMesher};
 use mw_world::{
-    BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, Coord, GreedyMesher, Registry, World,
+    BlockId, BlockPos, BlockRegistry, ChunkMesher, ChunkPos, GreedyMesher, Registry, World,
     WorldEvent,
 };
 use std::collections::BTreeMap;
@@ -85,19 +85,10 @@ impl Models {
             return Vec::new();
         }
         self.seen = changes;
-        let now = formed()
-            .into_iter()
-            .map(|(controller, cells)| (owner_of(controller), cells))
-            .collect();
+        // 键直接用控制器完整世界坐标，避免截位拼接在远处重号。
+        let now = formed().into_iter().collect();
         self.layer.sync(&now)
     }
-}
-
-/// 整体的编号：控制器坐标各取 21 位拼成，同一个控制器永远得同一个编号。
-/// 相距 2^21 格整数倍的两台会同号；它们不可能同时载入，画面上不会混。
-pub(crate) fn owner_of(p: BlockPos) -> u64 {
-    let bits = |v: Coord| (v as u64) & 0x1f_ffff;
-    bits(p.x) << 42 | bits(p.y) << 21 | bits(p.z)
 }
 
 /// 单机与联机共用的网格生成器：有登记表就包一层整体模型。
@@ -172,10 +163,44 @@ mod tests {
     }
 
     #[test]
+    fn controllers_2_pow_21_apart_do_not_collide() {
+        let reg = registry();
+        let mut m = Models::open(&reg).unwrap();
+        let step = 1 << 21;
+        let a = BlockPos::new(0, 64, 0);
+        let mut changes = 0;
+        for d in [[step, 0, 0], [0, step, 0], [0, 0, step]] {
+            let b = a.offset(d);
+            changes += 1;
+            let touched = m.sync(changes, || vec![(a, vec![a]), (b, vec![b])]);
+            assert!(touched.contains(&a.chunk()));
+            assert!(touched.contains(&b.chunk()));
+            // 撤掉远处那台只影响它的区块；若键截位重号会互相覆盖或误撤近处。
+            changes += 1;
+            let dropped = m.sync(changes, || vec![(a, vec![a])]);
+            assert!(dropped.contains(&b.chunk()));
+            assert!(!dropped.contains(&a.chunk()));
+            changes += 1;
+            assert!(!m.sync(changes, Vec::new).is_empty());
+        }
+        if let Some(far) = mw_world::from_i64(1i64 << 32) {
+            let b = BlockPos::new(far, 64, far);
+            changes += 1;
+            let touched = m.sync(changes, || vec![(a, vec![a]), (b, vec![b])]);
+            assert!(touched.contains(&a.chunk()));
+            assert!(touched.contains(&b.chunk()));
+            changes += 1;
+            let dropped = m.sync(changes, || vec![(a, vec![a])]);
+            assert!(dropped.contains(&b.chunk()));
+            assert!(!dropped.contains(&a.chunk()));
+        }
+    }
+
+    #[test]
     fn owners_are_unique_per_controller() {
-        let a = owner_of(BlockPos::new(-1, 64, 7));
-        assert_ne!(a, owner_of(BlockPos::new(1, 64, 7)));
-        assert_ne!(a, owner_of(BlockPos::new(-1, 64, 8)));
-        assert_eq!(a, owner_of(BlockPos::new(-1, 64, 7)));
+        let a = BlockPos::new(-1, 64, 7);
+        assert_ne!(a, BlockPos::new(1, 64, 7));
+        assert_ne!(a, BlockPos::new(-1, 64, 8));
+        assert_eq!(a, BlockPos::new(-1, 64, 7));
     }
 }

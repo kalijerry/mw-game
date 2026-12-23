@@ -80,7 +80,7 @@ pub fn state_json(s: &Session) -> Value {
         "held": held.unwrap_or_else(|| json!({"slot": s.inv.selected, "item": Value::Null, "count": 0})),
         "target": target,
         "target_actor": target_actor,
-        "game_time_ms": s.game.clock_ms(),
+        "game_time_ms": s.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,
     })
@@ -254,11 +254,7 @@ pub fn parse_cell(v: &Value) -> Option<[Coord; 3]> {
     if a.len() != 3 {
         return None;
     }
-    Some([
-        a[0].as_i64()?.try_into().ok()?,
-        a[1].as_i64()?.try_into().ok()?,
-        a[2].as_i64()?.try_into().ok()?,
-    ])
+    Some([a[0].as_i64()?, a[1].as_i64()?, a[2].as_i64()?])
 }
 
 /// 构造统一错误应答。

@@ -7,7 +7,7 @@ use serde_json::Value;
 /// 一种画面设置。`fps` 按尺寸从小到大排，缺的为 `None`。
 #[derive(Debug, PartialEq)]
 pub(crate) struct Row {
-    /// `low`、`standard`、`high`、`top`。
+    /// `basic`、`low`、`medium`、`high`、`top`。
     pub tier: String,
     /// 渲染比例，百分比。
     pub scale: u32,

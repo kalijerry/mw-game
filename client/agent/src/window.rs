@@ -45,7 +45,11 @@ pub fn query(s: &mut Session) -> Value {
     let Some(win) = s.window.clone() else {
         return json!({"ok": true, "open": false, "window": Value::Null, "slots": [], "buttons": []});
     };
+    if let OpenWindow::Chest(pos) | OpenWindow::Furnace(pos) = win {
+        s.refresh_box(pos);
+    }
     match win {
+        OpenWindow::Machine(pos) if s.host.is_some() => hosted_machine(s, pos),
         OpenWindow::Chest(pos) => {
             let slots = s
                 .game
@@ -142,6 +146,26 @@ pub fn query(s: &mut Session) -> Value {
             json!({"ok": true, "open": true, "window": other.screen_name(), "slots": [], "buttons": []})
         }
     }
+}
+
+/// 接着服务时的机器窗口：内容向服务端要。
+fn hosted_machine(s: &mut Session, pos: BlockPos) -> Value {
+    let w = s.server_machine(pos);
+    let status = w
+        .as_ref()
+        .map_or_else(String::new, |w| s.game.window_status(w, &s.items));
+    let mut slots = Vec::new();
+    if let Some(w) = &w {
+        for (side, list) in [("input", &w.inputs), ("output", &w.outputs)] {
+            for (item, n) in list.iter().filter(|(_, n)| *n > 0) {
+                slots.push(json!({"side": side, "item": item, "count": n}));
+            }
+        }
+    }
+    json!({
+        "ok": true, "open": true, "window": "machine",
+        "pos": [pos.x, pos.y, pos.z], "status": status, "slots": slots, "buttons": []
+    })
 }
 
 /// 处理 `agent.window_click`：在当前打开的窗口里点击槽位或按钮。

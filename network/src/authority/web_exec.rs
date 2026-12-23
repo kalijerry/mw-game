@@ -109,6 +109,27 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 预设卡套用配方：和页面按钮一样记日志、可重放。
+    pub(super) fn load_card(
+        &mut self,
+        player: PlayerId,
+        pos: [Coord; 3],
+        recipe: &str,
+    ) -> Result<()> {
+        let item = format!(
+            "{}{}{recipe}",
+            mw_factory_host::SITE_SPEC,
+            mw_packs::ARM_CARD_KEY
+        );
+        let op = FactoryOp {
+            kind: Kind::Configure,
+            pos,
+            item,
+            n: 1,
+        };
+        self.web_apply(player, op, None)
+    }
+
     pub(super) fn next_web_op(&mut self) -> u64 {
         self.srv_world.web_ops += 1;
         self.srv_world.web_ops

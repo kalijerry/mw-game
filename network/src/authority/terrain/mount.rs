@@ -26,7 +26,10 @@ impl TerrainSystem {
                 if self.chunks.contains_key(&p) {
                     return Err("不得替换驻留中的地形".into());
                 }
-                self.chunks.insert(p, Chunk::from_cells(&cells));
+                // 挂载时即收拢，让地形、快照、发布、工厂镜像和客户端共享同一份逐格数据。
+                let mut chunk = Chunk::from_cells(&cells);
+                chunk.condense();
+                self.chunks.insert(p, chunk);
                 self.fresh.push(TerrainEvent::Mounted(p));
             }
             _ => return Err("无效的地形操作".into()),

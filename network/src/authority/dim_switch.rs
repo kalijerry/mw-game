@@ -70,10 +70,15 @@ impl AuthorityState {
         if stored == mw_player_store::MAIN_DIMENSION {
             return Ok(());
         }
-        let restored = DimensionId::parse(&stored)
-            .ok()
-            .is_some_and(|id| self.dims.restore(player, id));
-        if !restored && self.dims.current(player).dim.as_str() != stored {
+        let parsed = DimensionId::parse(&stored).ok();
+        let restored = parsed
+            .as_ref()
+            .is_some_and(|id| self.dims.restore(player, id.clone()));
+        if restored {
+            if let Some(id) = parsed {
+                self.in_dim(&id, AuthorityState::ensure_factory)??;
+            }
+        } else if self.dims.current(player).dim.as_str() != stored {
             let who = (player, OpId(0), now, Digest(0));
             self.log_dimension(who, mw_player_store::MAIN_DIMENSION, None, &[])
                 .context("dimension fallback")?;

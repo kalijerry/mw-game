@@ -78,7 +78,7 @@ fn upgrades_v1_and_round_trips_the_current_version() {
     assert_eq!(loaded.chunk.revision(), 42);
     let upgraded = encode(POS, &loaded.chunk, &r).unwrap();
     assert_eq!(&upgraded[..4], b"MWCH");
-    assert_eq!(upgraded[4], if mw_coord::WIDE { 3 } else { 2 });
+    assert_eq!(upgraded[4], 3);
     assert!(upgraded.len() < old.len() / 100);
     assert_eq!(decode(&upgraded, &r).unwrap().chunk, loaded.chunk);
 }

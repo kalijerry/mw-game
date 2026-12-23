@@ -3,7 +3,7 @@
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北；可再加一项俯仰，度），
 //! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，`surfaces` 摆材质样板，`ice` 搭冰池，`glass` 搭玻璃样板，`circuit` 搭一片运行中的信号电路，`halls` 见 `halls`，`stream` 引一股水流下几级台阶，`bend` 是会转弯分叉的平渠，`tank` 是两面玻璃的水池；`MW_SECONDS=2.5` 指定动画走到第几秒，看水波、流水和草叶怎么动。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
-//! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
+//! `MW_COVER=off/sparse/standard/lush` 换装饰草档位（缺省标准），`MW_CARPET=1` 把矮草铺满，`MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，`MW_VIEW=12,10` 换视距和细节距离（区块，缺省只加载一小圈），
 //! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! 再用 `MW_TILT=-20` 可以把镜头压低这么多度，看俯视时的倒影；
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处；`MW_RIGS=场景.json` 改拍机器造型，见 `rigs`。
@@ -35,6 +35,7 @@ mod rigs;
 mod ring;
 mod rooms;
 mod spots;
+mod stage;
 #[cfg(feature = "trials")]
 mod trial;
 mod vehicles;
@@ -43,13 +44,12 @@ mod yard;
 
 use crate::voxel_view as view;
 use demos::{demo_bend, demo_drops, demo_lights, demo_row, demo_stream, demo_tank};
-use glam::Vec3;
 use mw_graphics::{DepthBlur, Renderer};
-use mw_play::VoxelGame;
+use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
-use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
 use spots::spots;
+use stage::Stage;
 use std::{
     env,
     path::Path,
@@ -60,20 +60,28 @@ const SIZE: [u32; 2] = [1600, 1000];
 
 /// 推进到流水线空闲并且玩家站稳。
 fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
+    until_calm(|| {
+        let out = game.frame(&FrameInput::default(), 1. / 60.);
+        upload_idle(game, gpu, out)
+    });
+}
+
+/// 传走这一帧的网格，看流水线是否闲着、人是否站稳。
+fn upload_idle(game: &mut VoxelGame, gpu: &mut Renderer, mut out: FrameOutput) -> bool {
+    view::upload(gpu, game, &mut out);
+    let s = game.stats();
+    let busy = s.generating + s.meshing + s.lighting > 0
+        || !game.player().body.on_ground
+        || crate::voxel_grid::busy();
+    out.meshes.is_empty() && !busy
+}
+
+/// 走帧直到连续 30 帧都闲着，最多三分钟。
+fn until_calm(mut step: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(180);
     let mut calm = 0;
     while Instant::now() < deadline && calm < 30 {
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(gpu, game, &mut out);
-        let s = game.stats();
-        let busy = s.generating + s.meshing + s.lighting > 0
-            || !game.player().body.on_ground
-            || crate::voxel_grid::busy();
-        calm = if out.meshes.is_empty() && !busy {
-            calm + 1
-        } else {
-            0
-        };
+        calm = if step() { calm + 1 } else { 0 };
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -85,60 +93,6 @@ fn depth_blur() -> DepthBlur {
         Ok(_) => DepthBlur::Photo,
         Err(_) => DepthBlur::Off,
     }
-}
-
-fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
-    let out = game.frame(&FrameInput::default(), 0.);
-    gpu.time_of_day = time;
-    if let Ok(weather) = env::var("MW_WEATHER") {
-        game.set_time_hours(time * 24.);
-        game.set_weather(&weather)?;
-        view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
-    }
-    crate::top_effects::ready(gpu, game);
-    let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
-    let ctx = egui::Context::default();
-    let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(SIZE[0] as f32, SIZE[1] as f32),
-        )),
-        ..Default::default()
-    };
-    let frame = Frame {
-        eye: out.camera.eye + glam::DVec3::Y * lift.unwrap_or(0.),
-        forward: game.player().look.direction(),
-        up: Vec3::Y,
-        seconds: env::var("MW_SECONDS").map_or(0., |s| s.parse().unwrap_or(0.)),
-        landscape: &[],
-        structures: &[],
-        revision: 1,
-        moving: &[],
-        fov: 0.,
-        far: 0.,
-    };
-    view::set_submerged(gpu, game, frame.eye);
-    // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
-    let (mut moving, mut names) = (crate::moving::Moving::default(), Vec::new());
-    if env::var("MW_DEMO").as_deref() == Ok("players") {
-        (moving.people.seen, names) = figures::pair(game, frame.forward);
-    }
-    moving.people.unseen = Some(game.own_person(false));
-    moving.draw(gpu, game, &out.actors, &frame);
-    if env::var("MW_DEMO").as_deref() == Ok("figures") {
-        figures::lineup(gpu, game);
-    }
-    let full = ctx.run_ui(raw, |ui| {
-        mw_graphics::players::draw_names(ui.ctx(), &frame, &names)
-    });
-    if let Some(dir) = env::var_os("MW_HAND_FILM") {
-        return hand::film(gpu, game, &frame, Path::new(&dir), |gpu, file| {
-            let empty = ctx.run_ui(Default::default(), |_| {});
-            gpu.draw(&frame, &ctx, empty, Some(file))
-        });
-    }
-    hand::still(gpu, game, &frame)?;
-    gpu.draw(&frame, &ctx, full, Some(path))
 }
 
 pub fn run(
@@ -213,67 +167,68 @@ pub fn run(
         .unwrap_or(2026);
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, seed, cfg)?;
+    let spots = spots()?;
+    let demo = env::var("MW_DEMO").ok();
+    // 要世界自己往下走的布景还在旧单机里搭，其余开停住的本地世界。
+    let live = !spots.is_empty() && demo.as_deref().is_some_and(stage::needs_ticks);
+    let mut stage = Stage::open(&models, seed, cfg, live)?;
+    let game = stage.game();
     if env::var("MW_LEAVES").as_deref() != Ok("0") {
         game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
     }
     game.set_ground_cover(crate::voxel_app::cover_from_env());
+    game.set_ground_carpet(std::env::var_os("MW_CARPET").is_some());
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, radius_h);
-    let spots = spots()?;
     if spots.is_empty() {
-        settle(&mut game, &mut gpu);
-        return capture(&mut game, &mut gpu, time_of_day, path);
+        stage.settle(&mut gpu);
+        return stage.capture(&mut gpu, time_of_day, path);
     }
     for (i, spot) in spots.iter().enumerate() {
-        let player = game.player_mut();
-        player.body.pos = Vec3::new(spot.x, spot.y, spot.z).as_dvec3();
-        player.body.vel = Vec3::ZERO;
-        player.look.yaw = spot.yaw.to_radians();
-        player.look.pitch = spot.pitch;
-        settle(&mut game, &mut gpu);
-        let demo = env::var("MW_DEMO").ok();
+        stage.stand(&mut gpu, spot)?;
+        stage.settle(&mut gpu);
+        let game = stage.game();
         match demo.as_deref() {
             None | Some("players") => {}
             Some(kind) => {
                 match kind {
-                    "yard" => yard::build(&mut game),
-                    "figures" => figures::stage(&mut game),
-                    "blocks" => yard::gallery(&mut game),
-                    "glass" => yard::glass(&mut game),
-                    "glass_seams" => yard::glass_seams(&mut game),
-                    "ice" => yard::ice(&mut game),
-                    "ice_lake" => yard::ice_lake(&mut game),
-                    "surfaces" => yard::surfaces(&mut game),
-                    "machines" => machines::build(&mut game),
-                    "plate_line" => machines::plate_line(&mut game),
-                    "steelworks" => machines::steelworks(&mut game),
-                    "early" => machines::early(&mut game),
-                    "assembly" => machines::assembly(&mut game),
+                    "yard" => yard::build(game),
+                    "figures" => figures::stage(game),
+                    "blocks" => yard::gallery(game),
+                    "glass" => yard::glass(game),
+                    "glass_seams" => yard::glass_seams(game),
+                    "ice" => yard::ice(game),
+                    "ice_lake" => yard::ice_lake(game),
+                    "surfaces" => yard::surfaces(game),
+                    "machines" => machines::build(game),
+                    "plate_line" => machines::plate_line(game),
+                    "steelworks" => machines::steelworks(game),
+                    "early" => machines::early(game),
+                    "assembly" => machines::assembly(game),
                     #[cfg(feature = "factory")]
-                    "halls" => halls::build(&mut game),
-                    "circuit" => circuit::build(&mut game),
-                    "lights" => demo_lights(&mut game),
-                    "stream" => demo_stream(&mut game, &mut gpu),
-                    "bend" => demo_bend(&mut game, &mut gpu),
-                    "tank" => demo_tank(&mut game, &mut gpu),
-                    _ => demo_row(&mut game),
+                    "halls" => halls::build(game),
+                    "circuit" => circuit::build(game),
+                    "lights" => demo_lights(game),
+                    "stream" => demo_stream(game, &mut gpu),
+                    "bend" => demo_bend(game, &mut gpu),
+                    "tank" => demo_tank(game, &mut gpu),
+                    _ => demo_row(game),
                 }
-                settle(&mut game, &mut gpu);
+                stage.settle(&mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
                 if matches!(kind, "1" | "drops") {
-                    demo_drops(&mut game);
+                    demo_drops(stage.game());
                 }
             }
         }
         let file = vista::tagged(path, &format!("-{i}"));
-        capture(&mut game, &mut gpu, time_of_day, &file)?;
+        stage.capture(&mut gpu, time_of_day, &file)?;
         let stats = gpu.voxel_stats().unwrap_or_default();
         eprintln!(
             "机位 {i}：{:?} → {}，显存里 {} 个顶点",
-            game.player().body.pos,
+            stage.game().player().body.pos,
             file.display(),
             stats.arena_vertices,
         );

@@ -92,7 +92,7 @@ impl Sensor {
     fn level(self, at: Cell, senses: &Senses, step: u64) -> u8 {
         let near = |all: &[Cell], radius: i64| {
             all.iter().any(|c| {
-                let d = [0, 1, 2].map(|k| i64::from(c[k]) - i64::from(at[k]));
+                let d = [0, 1, 2].map(|k| c[k] - at[k]);
                 d.iter().map(|v| v.saturating_mul(*v)).sum::<i64>() <= radius * radius
             })
         };

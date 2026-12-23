@@ -85,7 +85,7 @@ fn start(terrain: FarTerrain, colors: Arc<BlockColors>) -> Option<Link> {
 
 /// 这一列从上往下看是什么。
 fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
-    let (x, z) = (i64::from(x), i64::from(z));
+    let (x, z) = (x, z);
     let crown = |v: i64| v.div_euclid(CROWN) * CROWN;
     if let Some((y, leaves)) = terrain.canopy(crown(x), crown(z), CROWN) {
         return Column {

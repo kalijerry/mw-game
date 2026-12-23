@@ -10,11 +10,16 @@ impl SessionCmd {
             Self::GridClear => AuthorityCommand::GridClear,
             Self::Throw { from, count, aim } => AuthorityCommand::Throw { from, count, aim },
             Self::Palette { item, button } => AuthorityCommand::Palette { item, button },
-            // 区块修订 0 表示不核对；放置只用主手。
-            Self::UseBlock { pos, face, look } => AuthorityCommand::Use {
+            // 区块修订 0 表示不核对。
+            Self::UseBlock {
                 pos,
                 face,
-                hand: 0,
+                hand,
+                look,
+            } => AuthorityCommand::Use {
+                pos,
+                face,
+                hand,
                 look,
                 expect_chunk_rev: 0,
             },

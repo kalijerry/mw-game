@@ -113,8 +113,13 @@ impl VoxelGame {
         // 没了支撑的花草跟着消失。
         let above = at.offset([0, 1, 0]);
         let top = space.get(above);
-        if top != AIR && !can_stand(&*space, &*self.registry, above, top) {
+        let broke_top = top != AIR && !can_stand(&*space, &*self.registry, above, top);
+        if broke_top {
             space.set(above, AIR);
+        }
+        self.dim.spaces.notify_fall_cell(key, at);
+        if broke_top {
+            self.dim.spaces.notify_fall_cell(key, above);
         }
         let tool = survival.as_ref().and_then(|s| s.inv.held());
         let gives = can_harvest(self.registry.harvest(old), input.held_tool);
@@ -201,6 +206,7 @@ impl VoxelGame {
             return;
         }
         self.dim.spaces.note_place(key, at, block);
+        self.dim.spaces.notify_fall_cell(key, at);
         if let Some(s) = survival {
             s.consume_from(hand);
         }

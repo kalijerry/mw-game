@@ -56,14 +56,17 @@ impl DropsRead for SpawnView {
 }
 
 /// 掉落差量对应的世界写入载荷。只有生成、没有取走的差量（丢出、挖掘掉落）改写成一条或多行
-/// `spawn` / `spawn_in` 文本命令；其余差量（拾取）按原样编码。玩家位于附着空间内时携带 `(dim, space_id, frame)`。
+/// `spawn` / `spawn_in` 文本命令；其余差量（拾取）按原样编码。在附着空间里丢出的位置已经是空间内的，要带上 `(dim, space_id, frame)`；
+/// 站在载具上挖地上的方块，掉落仍在外层。
 pub(super) fn payload(
     st: &AuthorityState,
     player: mw_session::PlayerId,
+    cmd: &super::AuthorityCommand,
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
     let aboard_loc = st
         .aboard(player)
+        .filter(|_| matches!(cmd, super::AuthorityCommand::Throw { .. }))
         .map(|a| mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), a.space));
     payload_in(st, aboard_loc.as_ref(), None, stage)
 }

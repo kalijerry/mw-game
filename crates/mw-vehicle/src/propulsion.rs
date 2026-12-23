@@ -23,6 +23,10 @@ pub const BURNER_MAX_DELTA_K: f32 = 288.0;
 pub const BURNER_HEAT_RATE: f32 = 0.55;
 /// 关闭加热器后的自然冷却速率（`heat` 归一化单位/秒）。
 pub const GAS_COOLING_RATE: f32 = 0.15;
+/// 水中螺旋桨螺距速度上限相对空气螺旋桨的比例。
+const WATER_PROP_SPEED_FACTOR: f32 = 0.42;
+/// 水中高速滑移产生的空化效率衰减系数。
+const WATER_CAVITATION_LOSS: f32 = 0.25;
 /// 螺旋桨滑流尾流锥有效长度（格）。
 const WASH_LEN: f32 = 18.0;
 /// 螺旋桨滑流尾流锥起点半径（格）。
@@ -246,9 +250,13 @@ impl Propulsors {
                 -(c.throttle + split) * dir.z + c.steer * dir.x
             };
             let level = level.clamp(-1.0, 1.0);
-            let top = tune.propeller_speed * (1.0 - 0.6 * wet);
-            let fade = (1.0 - flow * level.signum() / top).clamp(0.0, 1.2);
-            f.push_at(d * (share * level * fade * medium_f), p);
+            let air_top = tune.propeller_speed;
+            let water_top = tune.propeller_speed * WATER_PROP_SPEED_FACTOR;
+            let top = air_top * (1.0 - wet) + water_top * wet;
+            let slip_ratio = (flow.abs() / water_top.max(1e-3)).clamp(0.0, 1.0);
+            let cav_eff = 1.0 - wet * WATER_CAVITATION_LOSS * slip_ratio * slip_ratio;
+            let fade = (1.0 - flow * level.signum() / top.max(1e-3)).clamp(0.0, 1.2) * cav_eff;
+            f.push_thrust(d * (share * level * fade * medium_f), p);
             if dir.y == 0.0 && level.abs() > 1e-4 {
                 washes.push(PropWash {
                     origin: p,

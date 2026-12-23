@@ -2,15 +2,13 @@
 //! 只在默认的工厂特性下编译。
 #![cfg(feature = "factory")]
 
-mod kit;
-use kit::new_game as game;
+mod bare;
+use bare::{catalog, placed};
 use mw_world::BlockRegistry;
-use mw_world::{coord, BlockPos, Coord};
 
 #[test]
 fn shell_blocks_follow_every_old_block_and_have_items() {
-    let g = game();
-    let reg = g.registry();
+    let reg = mw_play::default_blocks().unwrap();
     let id = |n: &str| reg.lookup(n).unwrap_or_else(|| panic!("缺少方块 {n}")).0;
     // 门、床、窑炉部件都是旧表里更靠后的方块，机器壳须在它们之后。
     let last_old = ["base:bed", "base:wooden_door_upper_open"]
@@ -23,7 +21,7 @@ fn shell_blocks_follow_every_old_block_and_have_items() {
     }
     // 已有的机器保持原编号位置，不被重复登记。
     assert!(id("base:crusher") < last_old);
-    let items = g.items();
+    let (items, _) = catalog();
     for key in ["crusher_t2", "shell_t1", "battery_t2"] {
         assert!(items.id(key).is_some(), "缺少放置物品 {key}");
     }
@@ -31,7 +29,7 @@ fn shell_blocks_follow_every_old_block_and_have_items() {
 
 #[test]
 fn provisional_machine_recipes_reach_the_crusher_station() {
-    let g = game();
+    let (_, recipes) = catalog();
     let count = |recipes: &mw_items::RecipeRegistry| {
         let all = recipes.at_station("crusher");
         all.filter(|r| r.id.starts_with("shardm_")).count()
@@ -39,7 +37,7 @@ fn provisional_machine_recipes_reach_the_crusher_station() {
     // 内容包里的压碎机配方一条不少；终局包还会另加。
     let (_, content) = mw_content::default_items().unwrap();
     assert!(count(&content) > 0);
-    assert!(count(g.recipes()) >= count(&content));
+    assert!(count(&recipes) >= count(&content));
 }
 
 mod shell_machine_line {
@@ -213,17 +211,6 @@ mod smelting_line {
 
 #[test]
 fn shell_machines_open_as_machines_and_pure_shells_do_not() {
-    let mut g = game();
-    for _ in 0..300 {
-        g.frame(&mw_player::FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = g.player().body.pos;
-    let base = BlockPos::new(
-        f.x.floor() as Coord + 2,
-        f.y.floor() as Coord + 3,
-        f.z.floor() as Coord,
-    );
     let names = [
         "crusher_t3",
         "crusher_t4",
@@ -236,21 +223,8 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
         "port_item_in",
         "port_fluid_in_t1",
     ];
-    for (i, n) in names.iter().enumerate() {
-        let id = g.registry().lookup(&format!("base:{n}")).unwrap();
-        g.set_block(
-            BlockPos::new(base.x, base.y, base.z + coord(2 * i as i32)),
-            id,
-        );
-    }
-    for _ in 0..5 {
-        g.frame(&mw_player::FrameInput::default(), 0.016);
-    }
-    let mut is = |i: i32| {
-        g.industry()
-            .unwrap()
-            .is_machine(BlockPos::new(base.x, base.y, base.z + coord(2 * i)))
-    };
+    let (ind, at) = placed(&names);
+    let is = |i: usize| ind.is_machine(at[i]);
     // 高档加工机可右键开窗口；外壳只放置；二档流体入口口和一档一样是带罐的口。
     assert!(is(0) && is(1));
     assert!(!is(2) && is(3));
@@ -266,8 +240,7 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
 
 #[test]
 fn shard_items_and_machine_shells_show_chinese_names() {
-    let g = game();
-    let items = g.items();
+    let (items, _) = catalog();
     for (key, want) in [("crusher_t2", "粉碎机 T2"), ("ingot_iron", "铁锭")] {
         let id = items.id(key).unwrap_or_else(|| panic!("缺少物品 {key}"));
         let def = items.get(id);
@@ -277,8 +250,7 @@ fn shard_items_and_machine_shells_show_chinese_names() {
 
 #[test]
 fn every_shard_item_is_registered_with_its_chinese_name() {
-    let g = game();
-    let items = g.items();
+    let (items, _) = catalog();
     let mut checked = 0;
     for i in 0..items.len() {
         let def = items.get(mw_items::ItemId(i as u32));

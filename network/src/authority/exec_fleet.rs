@@ -208,6 +208,7 @@ fn park(
     let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
     let pre_pose = st.decks.yard.as_ref().and_then(|y| y.fleet.pose(key));
+    let pre_placed = st.decks.real_placed(key, st.world.now_ms());
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     let parked = yard
         .fleet
@@ -223,5 +224,6 @@ fn park(
         parked.turn,
         drops_payload,
     )?;
+    st.evacuate_space_fall(key, pre_placed)?;
     Ok(receipt)
 }

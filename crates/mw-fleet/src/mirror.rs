@@ -3,6 +3,7 @@
 //! 服务端每秒约二十次给出姿态。画面落后一小段时间，在收到的两份之间过渡，
 //! 所以网络忽快忽慢时车也走得平稳。
 mod blocks;
+mod telemetry;
 
 use crate::catalog::Catalog;
 use crate::fleet::{Fleet, State};
@@ -39,6 +40,8 @@ pub(crate) struct Spin {
     pub controls: Controls,
     pub roll: f32,
     pub steer: f32,
+    /// 服务端最近下发的权威遥测与五大物理中心快照。
+    pub telemetry: Option<crate::telemetry::TelemetryView>,
 }
 
 struct Track {
@@ -169,6 +172,7 @@ impl Playback {
                     };
                 }
             }
+            telemetry::apply_telemetry(fleet, key, v);
         }
         self.expire(spaces);
         stirred

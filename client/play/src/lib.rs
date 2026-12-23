@@ -26,6 +26,8 @@ mod bow;
 mod bucket_use;
 pub mod build_tool;
 mod camera_view;
+#[cfg(feature = "factory")]
+mod card_use;
 pub mod casting;
 #[cfg(feature = "factory")]
 mod charge_api;
@@ -99,6 +101,8 @@ mod game;
 mod game_budget;
 mod game_edit;
 mod game_edit_finish;
+#[cfg(test)]
+mod game_edit_finish_tests;
 #[cfg(test)]
 mod game_edit_tests;
 mod game_interact;

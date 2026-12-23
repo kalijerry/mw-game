@@ -5,7 +5,7 @@ use mw_world::NameTable;
 use std::collections::BTreeMap;
 
 /// 本程序写出的存档格式版本。坐标换成 64 位时各文件的字节格式一起变，升到 4（2、3 是多代布局的占位文件用掉的）。
-pub const FORMAT_VERSION: u32 = if mw_coord::WIDE { 4 } else { 1 };
+pub const FORMAT_VERSION: u32 = 4;
 const MAGIC: &str = "mw-world-save";
 
 /// 世界元数据：种子、方块名称表、出生点和调用方记录。`to_text` / `from_text` 读写纯文本格式。

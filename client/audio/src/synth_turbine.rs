@@ -1,4 +1,5 @@
-//! 汽轮机嗡鸣的占位音：首尾能叠着接上。
+//! 汽轮机嗡鸣的离线资源缺失回退音：默认资源包已由 `tools/build_sounds.py` 合成
+//! `turbine_1.wav`，本模块仅在资源包缺文件或不可读时提供首尾可叠接的确定性回退音。
 
 use crate::synth_dsp::{Rng, RATE};
 
@@ -32,4 +33,20 @@ pub(crate) fn turbine(seed: u32) -> Vec<f32> {
             (hum + low * 0.35) * env * 0.6
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::synth;
+
+    #[test]
+    fn fallback_is_deterministic_and_repitches_with_speed() {
+        let base = synth::placeholder("turbine");
+        assert_eq!(base, synth::placeholder("turbine"));
+        assert_eq!(base.samples.len(), (TURBINE_S * RATE as f32) as usize);
+        let slow = synth::repitch(&base, 0.55);
+        let fast = synth::repitch(&base, 1.0);
+        assert!(slow.samples.len() > fast.samples.len());
+    }
 }

@@ -174,7 +174,7 @@ impl Generators {
         let edge = HORIZONTAL_LIMIT / 16;
         if [pos.x, pos.y, pos.z]
             .iter()
-            .any(|&v| !(-edge - 1..=edge).contains(&i64::from(v)))
+            .any(|&v| !(-edge - 1..=edge).contains(&v))
         {
             return Err("区块坐标越界".into());
         }

@@ -88,7 +88,7 @@ impl News {
         out.extend(self.scenes.to_le_bytes());
         for (p, revision) in &self.chunks {
             for v in [p.x, p.y, p.z] {
-                out.extend(i64::from(v).to_le_bytes());
+                out.extend(v.to_le_bytes());
             }
             out.extend(revision.to_le_bytes());
         }
@@ -107,11 +107,7 @@ impl News {
         let mut chunks = Vec::with_capacity(rest.len() / CHUNK);
         for raw in rest.chunks_exact(CHUNK) {
             let axis = |i: usize| anyhow::Ok(i64::from_le_bytes(word(&raw[i * 8..i * 8 + 8])?));
-            let pos = ChunkPos::new(
-                axis(0)?.try_into()?,
-                axis(1)?.try_into()?,
-                axis(2)?.try_into()?,
-            );
+            let pos = ChunkPos::new(axis(0)?, axis(1)?, axis(2)?);
             chunks.push((pos, u64::from_le_bytes(word(&raw[24..])?)));
         }
         Ok(Self {

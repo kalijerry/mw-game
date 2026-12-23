@@ -4,7 +4,8 @@
 
 ## 分辨率
 
-- 默认包是 16 像素。`python3 -B tools/gen_default_pack.py <目录> --size 32` 生成 32 或 64 像素的包，`pack.json` 的 `tile_size` 随之变化，`gui.json` 的 `scale` 相应缩小（32 像素为 1，64 像素为 0.5）。
+- 默认包带三档贴图。`python3 -B tools/gen_default_pack.py` 一次写齐：包目录本身是 16 像素的整套，`sizes/32`、`sizes/64` 只放方块和物品贴图；玩家默认用 32，设置里可换。改了任何贴图或方块，都要跑这一条再跑 `gen_modern_pack.py`，三档一起提交。
+- 加 `--size 32`（或 64）则只生成那一档的完整包，写到指定目录，`pack.json` 的 `tile_size` 随之变化，`gui.json` 的 `scale` 相应缩小（32 像素为 1，64 像素为 0.5）。
 - **原生绘制**（任意尺寸）：机器、线缆、管道。它们在 16 格“设计坐标”上画，由画布按目标尺寸光栅化。
 - **大尺寸重画**：`pack_fine` 汇总 32 和 64 像素的方块贴图。地形、木材、砖石、箱子、熔炉等有自己的大尺寸画法（`pack_fine_terrain`、`pack_fine_masonry`、`pack_fine_props`、`pack_fine_plates`、`pack_fine_trees`），构图和配色照 16 像素的小图。用砖、石板、金属板等花纹的方块表只写花纹名，`pack_patterns.pattern_kit(size)` 按尺寸给出对应画法。
 - **照小图加细**：没有大尺寸画法的贴图、手绘原稿、物品图标和人物皮肤，由 `pack_fine_detail.refine` 保留形状和配色，按材质（木、金属、石、布等）加上更细的像素。材质在 `pack_fine.MATERIALS` 里按名字指定。灯和火焰只放大。
@@ -55,3 +56,15 @@
 - 绘制模块只返回图像（`PIL.Image`），不写文件；写文件和命名只在 `gen_default_pack` 与 `pack_manifest`。
 - 贴图名称是模块之间唯一的接口：方块条目引用贴图名，校验器核对文件存在。新增贴图要同时登记在清单里。
 - 每个手写源文件不超过 300 行、24 KiB（仓库统一规则）。
+
+## 提交一批手绘物品图标
+
+默认包里的图是生成结果，只换 PNG 会被下次生成盖回去，“材质包一致性”检查也过不了。每批图标的 PR 要做：
+
+1. 把图放进 `assets/packs/default/textures/item/`。
+2. 新增 `tools/pack_handdrawn_items_<PR 或批次号>.txt`，一行一个图标名（不带 `.png`）。每批单独一个文件，不改别人的。
+3. 在仓库根目录依次运行 `tools/gen_default_pack.py`、`tools/gen_modern_pack.py`，把它们改到的文件一起提交。有些图标是照抄别的图，会跟着变。
+
+## 图标的 32 像素重画
+
+`tools/pack_icons32.py` 按“名字里的词 + 和代表图标同一剪影”认出图标，用手工画法代替脚本加细，颜色取自 16 像素原稿。新增一种造型就在 `pack_icons32_*.py` 里写一个画法，再往 `FORMS` 加一项。64 像素放大这里的图。
