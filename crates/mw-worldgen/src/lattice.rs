@@ -1,7 +1,7 @@
 //! 整数格点插值（terrain-generation.md 第 1 节）。全程整数，向下取整，负坐标一致。
 
 use crate::access::SIZE;
-use crate::hash::{below, Partial};
+use crate::hash::{below, Partial, LEGACY_GENERATOR_VERSION};
 
 /// 格点之间沿 x、z 做整数线性插值：a + ⌊(b − a) × 偏移 ÷ 间距⌋。
 pub fn lerp_floor(a: i64, b: i64, offset: i64, spacing: i64) -> i64 {
@@ -14,7 +14,7 @@ pub fn cell(coord: i64, spacing: i64) -> (i64, i64) {
 }
 
 /// 一层噪声：格点值在 [−amp, amp]，由种子、用途标识和全局格点坐标决定。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layer {
     pub purpose: u32,
     pub spacing: i64,
@@ -35,20 +35,25 @@ impl Layer {
         below(h.value(), 2 * self.amp as u64 + 1) as i64 - self.amp
     }
 
-    pub fn sample(&self, seed: i64, x: i64, z: i64) -> i64 {
+    /// 按指定生成器版本采样二维格点噪声。
+    pub fn sample_versioned(&self, version: u32, seed: i64, x: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gz, oz)) = (cell(x, s), cell(z, s));
-        let start = Partial::new(seed, self.purpose);
+        let start = Partial::new_versioned(version, seed, self.purpose);
         let (west, east) = (start.with(gx).with(0), start.with(gx + 1).with(0));
         let row = |gz: i64| lerp_floor(self.level(west.with(gz)), self.level(east.with(gz)), ox, s);
         lerp_floor(row(gz), row(gz + 1), oz, s)
     }
 
-    /// 三维版本，用于洞穴。先沿 x、再沿 z、最后沿 y。
-    pub fn sample3(&self, seed: i64, x: i64, y: i64, z: i64) -> i64 {
+    pub fn sample(&self, seed: i64, x: i64, z: i64) -> i64 {
+        self.sample_versioned(LEGACY_GENERATOR_VERSION, seed, x, z)
+    }
+
+    /// 按指定生成器版本采样三维格点噪声。先沿 x、再沿 z、最后沿 y。
+    pub fn sample3_versioned(&self, version: u32, seed: i64, x: i64, y: i64, z: i64) -> i64 {
         let s = self.spacing;
         let ((gx, ox), (gy, oy), (gz, oz)) = (cell(x, s), cell(y, s), cell(z, s));
-        let start = Partial::new(seed, self.purpose);
+        let start = Partial::new_versioned(version, seed, self.purpose);
         let (west, east) = (start.with(gx), start.with(gx + 1));
         let plane = |gy: i64| {
             let (west, east) = (west.with(gy), east.with(gy));
@@ -57,6 +62,11 @@ impl Layer {
             lerp_floor(row(gz), row(gz + 1), oz, s)
         };
         lerp_floor(plane(gy), plane(gy + 1), oy, s)
+    }
+
+    /// 三维版本，用于洞穴。先沿 x、再沿 z、最后沿 y。
+    pub fn sample3(&self, seed: i64, x: i64, y: i64, z: i64) -> i64 {
+        self.sample3_versioned(LEGACY_GENERATOR_VERSION, seed, x, y, z)
     }
 
     /// 准备一个区块范围内要用的三维格点，之后逐列取值不再算散列。`origin` 是区块最小角。

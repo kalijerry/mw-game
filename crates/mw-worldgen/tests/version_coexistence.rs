@@ -2,7 +2,9 @@
 
 use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess};
-use mw_worldgen::hash::{hash2, hash2_versioned, hash3, hash3_versioned, GENERATOR_VERSION};
+use mw_worldgen::hash::{
+    hash2, hash2_versioned, hash3, hash3_versioned, GENERATOR_VERSION, LEGACY_GENERATOR_VERSION,
+};
 use mw_worldgen::versioning::{
     read_pin, write_pin, GeneratorCatalog, GeneratorPin, DEFAULT_PRESET, RECORD_GENERATOR_PRESET,
     RECORD_GENERATOR_VERSION,
@@ -43,20 +45,20 @@ fn versioned_hash_keeps_v1_exact_and_diverges_for_v2() {
     ];
     for (seed, purpose, x, y, z) in cases {
         assert_eq!(
-            hash3_versioned(GENERATOR_VERSION, seed, purpose, x, y, z),
+            hash3_versioned(LEGACY_GENERATOR_VERSION, seed, purpose, x, y, z),
             hash3(seed, purpose, x, y, z)
         );
         assert_eq!(
-            hash2_versioned(GENERATOR_VERSION, seed, purpose, x, z),
+            hash2_versioned(LEGACY_GENERATOR_VERSION, seed, purpose, x, z),
             hash2(seed, purpose, x, z)
         );
         assert_ne!(
-            hash3_versioned(1, seed, purpose, x, y, z),
-            hash3_versioned(2, seed, purpose, x, y, z)
+            hash3_versioned(LEGACY_GENERATOR_VERSION, seed, purpose, x, y, z),
+            hash3_versioned(GENERATOR_VERSION, seed, purpose, x, y, z)
         );
         assert_ne!(
-            hash2_versioned(1, seed, purpose, x, z),
-            hash2_versioned(2, seed, purpose, x, z)
+            hash2_versioned(LEGACY_GENERATOR_VERSION, seed, purpose, x, z),
+            hash2_versioned(GENERATOR_VERSION, seed, purpose, x, z)
         );
     }
 }
@@ -65,8 +67,9 @@ fn versioned_hash_keeps_v1_exact_and_diverges_for_v2() {
 fn pin_defaults_round_trip_and_rejects_invalid_values() {
     let empty = BTreeMap::new();
     let default_pin = read_pin(&empty).unwrap();
-    assert_eq!(default_pin.version, GENERATOR_VERSION);
+    assert_eq!(default_pin.version, LEGACY_GENERATOR_VERSION);
     assert_eq!(default_pin.preset, DEFAULT_PRESET);
+    assert_eq!(GeneratorPin::default().version, GENERATOR_VERSION);
 
     let mut records = BTreeMap::new();
     let custom = GeneratorPin::new(2, "islands").unwrap();
@@ -121,7 +124,7 @@ fn catalog_registers_dispatches_and_refuses_unknown_versions() {
     assert!(catalog.supports(2));
     assert!(!catalog.supports(3));
 
-    let p1 = GeneratorPin::default();
+    let p1 = GeneratorPin::new(LEGACY_GENERATOR_VERSION, DEFAULT_PRESET).unwrap();
     let p2 = GeneratorPin::new(2, "islands").unwrap();
     assert_eq!(
         catalog.create(&p1, 77).unwrap(),
@@ -158,7 +161,12 @@ fn coexisting_worldgen_versions_stay_deterministic_and_isolated() {
         .unwrap();
 
     let seed = 2026_i64;
-    let v1 = catalog.create(&GeneratorPin::default(), seed).unwrap();
+    let v1 = catalog
+        .create(
+            &GeneratorPin::new(LEGACY_GENERATOR_VERSION, DEFAULT_PRESET).unwrap(),
+            seed,
+        )
+        .unwrap();
     let v2 = catalog
         .create(&GeneratorPin::new(2, "extended").unwrap(), seed)
         .unwrap();

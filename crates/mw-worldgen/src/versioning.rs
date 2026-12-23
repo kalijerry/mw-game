@@ -5,7 +5,7 @@
 //! `v1 / standard`，加载时由 [`GeneratorCatalog`] 按钉选版本创建生成器，
 //! 避免算法迭代后新旧区块出现接缝。
 
-use crate::hash::GENERATOR_VERSION;
+use crate::hash::{GENERATOR_VERSION, LEGACY_GENERATOR_VERSION};
 use std::collections::BTreeMap;
 
 /// 元数据记录键：世界生成器版本（正整数）。
@@ -51,7 +51,7 @@ impl GeneratorPin {
 
 /// 从元数据记录表中读取生成器钉选信息。
 ///
-/// 缺失的键默认回退为当前基础版本（v1）与 `standard` 预设；
+/// 缺失的键默认回退为固定旧版 [`LEGACY_GENERATOR_VERSION`]（v1）与 `standard` 预设；
 /// 显式存在但值为 `0`、非数字或空白预设时返回错误。
 pub fn read_pin(records: &BTreeMap<String, String>) -> Result<GeneratorPin, String> {
     let version = match records.get(RECORD_GENERATOR_VERSION) {
@@ -64,7 +64,7 @@ pub fn read_pin(records: &BTreeMap<String, String>) -> Result<GeneratorPin, Stri
             }
             parsed
         }
-        None => GENERATOR_VERSION,
+        None => LEGACY_GENERATOR_VERSION,
     };
     let preset = match records.get(RECORD_GENERATOR_PRESET) {
         Some(raw) => {

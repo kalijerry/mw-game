@@ -20,7 +20,7 @@ use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{PackPlan, WorldWorkers};
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
-use mw_worldgen::versioning::{write_pin, GeneratorPin};
+use mw_worldgen::versioning::write_pin;
 use mw_worldgen::{decode_overrides, encode_overrides, Palette, WorldGen};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -154,7 +154,7 @@ pub(super) fn open(
     };
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
-    let pin = GeneratorPin::new(GeneratorPin::default().version, preset)?;
+    let pin = crate::saving_meta::new_world_pin(preset)?;
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
             let existed = d.exists();

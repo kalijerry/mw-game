@@ -62,8 +62,8 @@ const RIDGE_AMP: i64 = 48;
 const DEEP_DROP: i64 = 34;
 
 /// 原点附近的平缓区：内圈没有大陆尺度的起伏，外圈之间线性放开。
-const CALM_NEAR: i64 = 200;
-const CALM_FAR: i64 = 600;
+pub(crate) const CALM_NEAR: i64 = 200;
+pub(crate) const CALM_FAR: i64 = 600;
 
 /// 岩丘噪声高于此值才隆起。
 const CRAG_FROM: i64 = 42;

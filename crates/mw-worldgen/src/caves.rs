@@ -1,6 +1,7 @@
 //! 洞穴阶段：两个三维噪声场同时接近零时形成细长隧道，另有深处的大空腔和很深的裂谷。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::cave_mask::{CaveKind, CaveMask};
 use crate::generator::{GenCtx, Stage};
 use crate::lattice::Layer;
 
@@ -11,7 +12,7 @@ const RAVINE_GATE: i64 = 0;
 const CAVERN_TOP: i64 = 40;
 const CAVERN_FROM: i64 = 72;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CaveStage {
     pub tunnel_a: Layer,
     pub tunnel_b: Layer,
@@ -45,6 +46,39 @@ impl CaveStage {
         tunnel
             || (y < CAVERN_TOP && self.cavern.sample3(seed, x, y, z) > CAVERN_FROM)
             || self.is_ravine(seed, x, y, z)
+    }
+
+    /// 使用三维噪声块一次性填充整块 [`CaveMask`]，判定与 [`Self::is_cave`] 逐格一致。
+    pub(crate) fn fill_mask(&self, seed: i64, origin: (i64, i64, i64), mask: &mut CaveMask) {
+        let (ox, oy, oz) = origin;
+        let a_blk = self.tunnel_a.block3(seed, [ox, oy, oz]);
+        let b_blk = self.tunnel_b.block3(seed, [ox, oy, oz]);
+        let cav_blk = (oy < CAVERN_TOP).then(|| self.cavern.block3(seed, [ox, oy, oz]));
+        let w = self.tunnel_width;
+        for lz in 0..SIZE {
+            let z = oz + lz;
+            for lx in 0..SIZE {
+                let x = ox + lx;
+                let (a, b) = (a_blk.column(x, z), b_blk.column(x, z));
+                let cavern = cav_blk.as_ref().map(|c| c.column(x, z));
+                let ravine = self.ravine_at(seed, x, z);
+                for ly in 0..SIZE {
+                    let y = oy + ly;
+                    let kind = if a.at(y).abs() < w && b.at(y).abs() < w {
+                        CaveKind::Tunnel
+                    } else if y < CAVERN_TOP
+                        && cavern.as_ref().is_some_and(|c| c.at(y) > CAVERN_FROM)
+                    {
+                        CaveKind::Cavern
+                    } else if ravine.as_ref().is_some_and(|r| r.contains(y)) {
+                        CaveKind::Ravine
+                    } else {
+                        CaveKind::Solid
+                    };
+                    mask.set_local(lx as usize, ly as usize, lz as usize, kind);
+                }
+            }
+        }
     }
 
     /// 裂谷：谷底在 12 到 22 格之间起伏，往上越来越宽，最宽约 6 格。
@@ -82,7 +116,33 @@ impl Stage for CaveStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        // 噪声格点整个区块只算一次，第一次用到时才算；判定与 [`CaveStage::is_cave`] 相同。
+        // 默认洞穴参数写入区块共享 4 KiB 掩码，供下游矿点/植物/后期溶洞阶段复用。
+        if let Some(slot) = ctx.cave_mask {
+            if *self == Self::default() {
+                let mut mask = None;
+                for z in oz..oz + SIZE {
+                    for x in ox..ox + SIZE {
+                        let top = ctx.height.surface(ctx.seed, x, z) - 4;
+                        let ys = oy.max(2)..=top.min(oy + SIZE - 1);
+                        if ys.is_empty() {
+                            continue;
+                        }
+                        let m = mask.get_or_insert_with(|| slot.get_or_build(self, ctx.seed));
+                        let (lx, lz) = ((x - ox) as usize, (z - oz) as usize);
+                        for y in ys {
+                            let ly = (y - oy) as usize;
+                            if m.is_cave_local(lx, ly, lz)
+                                && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
+                            {
+                                chunk.set(x, y, z, ctx.palette.air);
+                            }
+                        }
+                    }
+                }
+                return;
+            }
+        }
+        // 自定义参数或无共享槽位时，保持原有按需块采样路径。
         let mut fields = None;
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {

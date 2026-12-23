@@ -68,6 +68,10 @@ pub trait ClimateSource: Send + Sync {
     fn alternate(&self, _seed: i64, _x: i64, _z: i64) -> bool {
         false
     }
+    /// 该列的宏观地表地貌省（默认直采，列缓存会覆写为瓦片懒加载）。
+    fn province(&self, seed: i64, x: i64, z: i64) -> crate::province::LandformProvince {
+        crate::province::sample_province(seed, self, x, z)
+    }
     /// 该列的生态。
     fn biome(&self, seed: i64, x: i64, z: i64) -> Biome {
         let (t, h) = self.tiers(seed, x, z);

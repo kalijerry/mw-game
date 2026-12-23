@@ -80,8 +80,14 @@ impl ScatterStage {
                 let span = (b.y_max - b.y_min + 1) as u64;
                 let y = b.y_min + below(h.rotate_left(32), span) as i64;
                 let ground = ctx.height.surface(ctx.seed, x, z);
+                let in_cave = match ctx.cave_mask {
+                    Some(mask) if self.cave == CaveStage::default() => {
+                        mask.is_cave_or_fallback(&self.cave, ctx.seed, x, y, z)
+                    }
+                    _ => self.cave.is_cave(ctx.seed, x, y, z),
+                };
                 if y > ground - MIN_COVER
-                    || self.cave.is_cave(ctx.seed, x, y, z)
+                    || in_cave
                     || out.iter().any(|p| (p.0, p.1, p.2) == (x, y, z))
                 {
                     continue;

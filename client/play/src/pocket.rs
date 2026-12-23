@@ -37,8 +37,8 @@ pub(crate) fn register(registry: &mut DimensionRegistry) {
     let def = DimensionDef {
         id: DimensionId::parse(PLOT_DIMENSION).expect("地块维度标识"),
         pin: GeneratorPin {
+            version: mw_worldgen::LEGACY_GENERATOR_VERSION,
             preset: PLOT_PRESET.into(),
-            ..GeneratorPin::default()
         },
         spawn: Some([x + 32, y, z + 32]),
     };

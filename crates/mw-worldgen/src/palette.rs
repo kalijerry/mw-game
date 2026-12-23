@@ -127,6 +127,8 @@ pub struct Palette {
     pub markers: crate::fluid_markers::Markers,
     /// 别的包登记的稀有矿，见 [`crate::rare_ore`]。默认没有。
     pub rare: Vec<RareOre>,
+    /// 后期地形与溶洞的 17 个基础方块；经 [`Self::register`] 登记时总是 `Some`。
+    pub late: Option<crate::late_terrain::LateBlocks>,
 }
 
 impl Palette {
@@ -160,9 +162,21 @@ impl Palette {
         .contains(&id)
     }
 
-    /// 向注册表登记生成器需要的全部方块。已登记同名方块时报错。
+    /// 向注册表登记生成器需要的全部方块（含后期地形与溶洞 17 个方块）。已登记同名方块时报错。
     pub fn register(reg: &mut Registry) -> Result<Palette, String> {
         let mut adder = Adder { tex: 0 };
+        let mut p = Self::register_inner(reg, &mut adder)?;
+        p.late = Some(crate::late_palette::register_late(reg, &mut adder)?);
+        Ok(p)
+    }
+
+    /// 仅登记基础前缀与积雪层，留给外部扩展宿主在自己的追加顺序末尾登记 17 个后期方块。
+    pub fn register_without_late(reg: &mut Registry) -> Result<Palette, String> {
+        let mut adder = Adder { tex: 0 };
+        Self::register_inner(reg, &mut adder)
+    }
+
+    fn register_inner(reg: &mut Registry, adder: &mut Adder) -> Result<Palette, String> {
         let mut ore = [mw_world::AIR; 8];
         let mut root = [mw_world::AIR; ROOT_COUNT];
         let mut specialty = [mw_world::AIR; 3];
@@ -228,16 +242,17 @@ impl Palette {
                 }
                 specialty
             },
-            decor: Decor::register(reg, &mut adder)?,
-            land: crate::land::Land::register(reg, &mut adder)?,
-            markers: crate::fluid_markers::Markers::register(reg, &mut adder)?,
-            outer: crate::outer::Outer::register(reg, &mut adder)?,
+            decor: Decor::register(reg, adder)?,
+            land: crate::land::Land::register(reg, adder)?,
+            markers: crate::fluid_markers::Markers::register(reg, adder)?,
+            outer: crate::outer::Outer::register(reg, adder)?,
             rare: Vec::new(),
+            late: None,
         };
         // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
-        p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
-        p.outer.register_far(reg, &mut adder)?;
-        register_snow_layer(reg, &mut adder)?;
+        p.lava = crate::lava::Lava::register(reg, adder, p.water)?;
+        p.outer.register_far(reg, adder)?;
+        register_snow_layer(reg, adder)?;
         Ok(p)
     }
 }

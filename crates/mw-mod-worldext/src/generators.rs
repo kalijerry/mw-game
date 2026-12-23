@@ -3,7 +3,10 @@ use crate::late::{add_names, late_blocks, register_devices, LATE, OWNED_ELSEWHER
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
-use mw_worldgen::{LateCaveStage, LateTerrainStage, Palette, WorldGen, GENERATOR_VERSION};
+use mw_worldgen::v2_dispatch::insert_stage_once;
+use mw_worldgen::{
+    LateCaveStage, LateTerrainStage, Palette, WorldGen, GENERATOR_VERSION, LEGACY_GENERATOR_VERSION,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 旧档保留原版的生成阶段与方块编号。扩展预设有独立版本，只有新档显式启用。
@@ -64,12 +67,13 @@ impl Generators {
         desktop: Option<&[&str]>,
         devices_after: Option<&[&str]>,
     ) -> Result<Self, String> {
-        if GENERATOR_VERSION != LEGACY {
-            return Err("基础生成器版本变更，需明确旧档兼容策略".into());
+        // v1 旧档路由到 standard_v1，v2 扩展档由本模块按区域显式装配并去重后期阶段。
+        if !matches!(GENERATOR_VERSION, LEGACY | EXTENDED) || LEGACY_GENERATOR_VERSION != LEGACY {
+            return Err("基础生成器版本超出已知兼容范围，需明确旧档兼容策略".into());
         }
         let tables = builtin_tables().map_err(|e| e.to_string())?;
         let mut blocks = Registry::new();
-        let mut palette = Palette::register(&mut blocks)?;
+        let mut palette = Palette::register_without_late(&mut blocks)?;
         if let Some(structures) = desktop {
             register_devices(&mut blocks, structures)?;
             palette = palette.with_rare_ores(mw_vault::vault_ores(&blocks)?);
@@ -109,7 +113,7 @@ impl Generators {
             regions.insert(table.region, g);
         }
         Ok(Self {
-            legacy: WorldGen::standard(seed, palette),
+            legacy: WorldGen::standard_v1(seed, palette),
             home,
             regions,
             blocks,
@@ -225,7 +229,7 @@ fn region(
             },
         ));
     }
-    let mut g = WorldGen::standard(seed, palette);
+    let mut g = WorldGen::standard_v1(seed, palette);
     if t.region == "belt" {
         let stage = ClumpStage::from_table(
             t,
@@ -252,8 +256,8 @@ fn region(
     }
     if t.region == "home" {
         let late = late_blocks(blocks)?;
-        g.insert_after("lava", Box::new(LateCaveStage::new(late)));
-        g.insert_after("cave-flora", Box::new(LateTerrainStage::new(late)));
+        insert_stage_once(&mut g, "lava", Box::new(LateCaveStage::new(late)));
+        insert_stage_once(&mut g, "cave-flora", Box::new(LateTerrainStage::new(late)));
         let blocks = RuinBlocks {
             air: AIR,
             brick: id("ruin_brick")?,

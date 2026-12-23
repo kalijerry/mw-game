@@ -3,6 +3,8 @@
 
 use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
+use crate::hash::LEGACY_GENERATOR_VERSION;
+use crate::province::{sample_province, LandformProvince};
 use crate::terrain::HeightSource;
 use mw_world::ChunkPos;
 use std::collections::HashMap;
@@ -18,6 +20,7 @@ const PER_GENERATION: usize = 4096;
 struct Tile {
     heights: OnceLock<Box<[i32; AREA]>>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
+    provinces: OnceLock<Box<[LandformProvince; AREA]>>,
 }
 
 type Tiles = HashMap<(i64, i64), Arc<Tile>>;
@@ -29,13 +32,37 @@ struct Generations {
     old: Tiles,
 }
 
-/// 各线程共用的地表缓存，属于一个生成器。
-#[derive(Default)]
-pub struct ColumnCache(Mutex<Generations>);
+/// 各线程共用的地表缓存，属于一个生成器；同时携带生成器版本号以区分 v1/v2 契约。
+pub struct ColumnCache {
+    generations: Mutex<Generations>,
+    version: u32,
+}
+
+impl Default for ColumnCache {
+    fn default() -> Self {
+        Self::for_version(LEGACY_GENERATOR_VERSION)
+    }
+}
 
 impl ColumnCache {
+    /// 创建绑定到指定生成器版本的地表缓存。
+    pub fn for_version(version: u32) -> Self {
+        Self {
+            generations: Mutex::default(),
+            version,
+        }
+    }
+
+    /// 返回本缓存绑定的生成器版本号。
+    pub fn version(&self) -> u32 {
+        self.version
+    }
+
     fn tile(&self, at: (i64, i64)) -> Arc<Tile> {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = self
+            .generations
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some(tile) = held.now.get(&at) {
             return Arc::clone(tile);
         }
@@ -133,6 +160,14 @@ impl ClimateSource for Columns<'_> {
             None => direct(x, z),
         }
     }
+
+    fn province(&self, seed: i64, x: i64, z: i64) -> LandformProvince {
+        let direct = |x, z| sample_province(seed, self.climate, x, z);
+        match self.find(seed, x, z) {
+            Some((tile, at)) => tile.provinces.get_or_init(|| fill(x, z, direct))[at],
+            None => direct(x, z),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -155,7 +190,11 @@ mod tests {
             }
             assert_eq!(c.surface(8, -5, 40), height.surface(8, -5, 40), "别的种子");
         }
-        assert_eq!(cache.0.lock().unwrap().now.len(), 9, "上下层共用同一批");
+        assert_eq!(
+            cache.generations.lock().unwrap().now.len(),
+            9,
+            "上下层共用同一批"
+        );
     }
 
     #[test]
@@ -168,7 +207,17 @@ mod tests {
                 assert!(Arc::ptr_eq(&kept, &cache.tile((0, 0))));
             }
         }
-        let held = cache.0.lock().unwrap();
+        let held = cache.generations.lock().unwrap();
         assert!(held.now.len() + held.old.len() <= 2 * PER_GENERATION);
+    }
+
+    #[test]
+    fn cached_provinces_match_direct_sampling() {
+        let (height, climate) = (LayeredTerrain::default(), LatticeClimate::default());
+        let cache = ColumnCache::for_version(crate::hash::GENERATOR_VERSION);
+        let c = Columns::new(11, &height, &climate, &cache, ChunkPos::new(0, 4, 0));
+        for (x, z) in [(0, 0), (15, 15), (-1, 5), (500, -500)] {
+            assert_eq!(c.province(11, x, z), sample_province(11, &climate, x, z));
+        }
     }
 }

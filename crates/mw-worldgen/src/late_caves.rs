@@ -38,14 +38,22 @@ impl LateCaveStage {
         }
     }
 
-    /// 洞穴空气格：与洞穴阶段一致的纯函数判定（熔岩湖以下另算）。
-    fn cave_air(&self, seed: i64, (x, y, z): (i64, i64, i64), h: i64) -> bool {
-        (2..=h - 4).contains(&y) && self.cave.is_cave(seed, x, y, z)
+    /// 洞穴空气格：与洞穴阶段一致的纯函数判定（优先命中区块 4 KiB 洞穴掩码）。
+    fn cave_air(&self, ctx: &GenCtx, (x, y, z): (i64, i64, i64), h: i64) -> bool {
+        if !(2..=h - 4).contains(&y) {
+            return false;
+        }
+        match ctx.cave_mask {
+            Some(mask) if self.cave == CaveStage::default() => {
+                mask.is_cave_or_fallback(&self.cave, ctx.seed, x, y, z)
+            }
+            _ => self.cave.is_cave(ctx.seed, x, y, z),
+        }
     }
 
     /// 熔岩湖之上的洞穴空气：石柱与光源只在这里。
-    fn dry_air(&self, seed: i64, at: (i64, i64, i64), h: i64) -> bool {
-        at.1 > LAKE_TOP && self.cave_air(seed, at, h)
+    fn dry_air(&self, ctx: &GenCtx, at: (i64, i64, i64), h: i64) -> bool {
+        at.1 > LAKE_TOP && self.cave_air(ctx, at, h)
     }
 
     /// 洞内光源：洞苔换掉洞穴地面，洞晶与发光菇长在地面空气格。
@@ -57,7 +65,7 @@ impl LateCaveStage {
             let is_air = chunk.get(x, y, z) == Some(ctx.palette.air);
             let roll = below(hash3(seed, 0xC40, x, y, z), 1000);
             if is_air && roll < CRYSTAL + MUSHROOM {
-                if self.dry_air(seed, here, h) && !self.cave_air(seed, (x, y - 1, z), h) {
+                if self.dry_air(ctx, here, h) && !self.cave_air(ctx, (x, y - 1, z), h) {
                     let id = if roll < CRYSTAL {
                         b.cave_crystal
                     } else {
@@ -67,8 +75,8 @@ impl LateCaveStage {
                 }
             } else if chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
                 && below(hash3(seed, 0xC41, x, y, z), 1000) < MOSS
-                && self.dry_air(seed, (x, y + 1, z), h)
-                && !self.cave_air(seed, here, h)
+                && self.dry_air(ctx, (x, y + 1, z), h)
+                && !self.cave_air(ctx, here, h)
             {
                 chunk.set(x, y, z, b.cave_moss);
             }
@@ -86,12 +94,12 @@ impl LateCaveStage {
         let mut y = (oy - MAX_RUN).max(LAKE_TOP + 1);
         while y <= to {
             // 一段空洞从“脚下是实心”的空气格开始。
-            if !self.dry_air(seed, (x, y, z), h) || self.cave_air(seed, (x, y - 1, z), h) {
+            if !self.dry_air(ctx, (x, y, z), h) || self.cave_air(ctx, (x, y - 1, z), h) {
                 y += 1;
                 continue;
             }
             let (low, mut high) = (y, y);
-            while high <= to && self.dry_air(seed, (x, high + 1, z), h) {
+            while high <= to && self.dry_air(ctx, (x, high + 1, z), h) {
                 high += 1;
             }
             let len = high - low + 1;

@@ -59,8 +59,13 @@ impl Stage for CaveFloraStage {
                         continue;
                     }
                     let floor = chunk.get(x, y - 1, z);
-                    if !floor.is_some_and(|b| p.is_rock(b)) || !self.cave.is_cave(ctx.seed, x, y, z)
-                    {
+                    let in_cave = match ctx.cave_mask {
+                        Some(mask) if self.cave == CaveStage::default() => {
+                            mask.is_cave_or_fallback(&self.cave, ctx.seed, x, y, z)
+                        }
+                        _ => self.cave.is_cave(ctx.seed, x, y, z),
+                    };
+                    if !floor.is_some_and(|b| p.is_rock(b)) || !in_cave {
                         continue;
                     }
                     let h = hash3(ctx.seed, 0xA01, x, y, z);

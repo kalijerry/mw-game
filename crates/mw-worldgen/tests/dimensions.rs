@@ -32,7 +32,10 @@ fn old_save_reads_as_single_main_dimension() {
     let mut records = BTreeMap::new();
     let t = read_table(&records, Some([1, 2, 3])).unwrap();
     assert_eq!(t.len(), 1);
-    assert_eq!(t[0].pin, GeneratorPin::default());
+    assert_eq!(
+        t[0].pin,
+        GeneratorPin::new(mw_worldgen::LEGACY_GENERATOR_VERSION, "standard").unwrap()
+    );
     assert_eq!(t[0].spawn, Some([1, 2, 3]));
     write_pin(&mut records, &GeneratorPin::new(2, "frontier").unwrap());
     assert_eq!(
@@ -44,7 +47,7 @@ fn old_save_reads_as_single_main_dimension() {
 #[test]
 fn single_dimension_write_matches_legacy_records() {
     let mut legacy = BTreeMap::new();
-    write_pin(&mut legacy, &GeneratorPin::default());
+    write_pin(&mut legacy, &GeneratorPin::new(1, "standard").unwrap());
     legacy.insert("other".into(), "x".into());
     let mut new = BTreeMap::new();
     new.insert("other".into(), "x".into());

@@ -2,7 +2,7 @@
 
 use mw_world::{Chunk, ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess};
-use mw_worldgen::hash::{hash3_versioned, GENERATOR_VERSION};
+use mw_worldgen::hash::{hash3_versioned, LEGACY_GENERATOR_VERSION};
 use mw_worldgen::versioning::{
     read_pin, write_pin, GeneratorCatalog, GeneratorPin, DEFAULT_PRESET,
 };
@@ -60,7 +60,7 @@ fn saved_v1_chunks_and_new_neighbors_keep_v1_pin_without_v2_seams() {
 
     // 旧存档没有 generator.version 记录时必须默认按 v1/standard 打开。
     let legacy_pin = read_pin(&records).unwrap();
-    assert_eq!(legacy_pin.version, GENERATOR_VERSION);
+    assert_eq!(legacy_pin.version, LEGACY_GENERATOR_VERSION);
     assert_eq!(legacy_pin.preset, DEFAULT_PRESET);
 
     let old_gen = catalog.create(&legacy_pin, seed).unwrap();

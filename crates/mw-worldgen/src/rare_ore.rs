@@ -96,10 +96,13 @@ impl RareOreStage {
                         continue;
                     }
                     let rock = chunk.get(x, y, z).is_some_and(|b| ctx.palette.is_rock(b));
-                    if rock
-                        && y < ctx.height.surface(ctx.seed, x, z) - 6
-                        && !self.cave.is_cave(ctx.seed, x, y, z)
-                    {
+                    let in_cave = match ctx.cave_mask {
+                        Some(mask) if self.cave == CaveStage::default() => {
+                            mask.is_cave_or_fallback(&self.cave, ctx.seed, x, y, z)
+                        }
+                        _ => self.cave.is_cave(ctx.seed, x, y, z),
+                    };
+                    if rock && y < ctx.height.surface(ctx.seed, x, z) - 6 && !in_cave {
                         chunk.set(x, y, z, ore.block);
                     }
                 }

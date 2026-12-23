@@ -1,29 +1,26 @@
 //! 把各来源与阶段组合成世界生成器。每个阶段在 trait 之后，可单独替换。
 
 use crate::access::{ChunkAccess, Slab};
-use crate::cave_flora::CaveFloraStage;
-use crate::caves::CaveStage;
-use crate::climate::{ClimateSource, LatticeClimate};
+use crate::cave_mask::ChunkCaveMask;
+use crate::climate::ClimateSource;
 use crate::columns::{ColumnCache, Columns};
-use crate::decor_stage::DecorStage;
 use crate::dispatch::{SerialDispatch, WorkDispatch};
-use crate::ores::{DepositSource, ScatteredDeposits};
+use crate::ores::DepositSource;
 use crate::palette::Palette;
-use crate::rare_ore::RareOreStage;
-use crate::scatter::ScatterStage;
-use crate::specialty::SpecialtyStage;
-use crate::stages::{OreStage, TerrainStage};
-use crate::terrain::{HeightSource, LayeredTerrain};
-use crate::trees::TreeStage;
+use crate::terrain::HeightSource;
 use mw_world::{Chunk, ChunkPos, ChunkSource, AIR};
 
 /// 阶段只读的生成环境。
 pub struct GenCtx<'a> {
     pub seed: i64,
+    /// 当前生成器的版本号（v1 = 1，v2 = 2）。
+    pub version: u32,
     pub palette: &'a Palette,
     pub height: &'a dyn HeightSource,
     pub climate: &'a dyn ClimateSource,
     pub deposits: &'a dyn DepositSource,
+    /// 单区块生成期间共享的 4 KiB 洞穴掩码槽位；独立查询上下文为 `None`。
+    pub cave_mask: Option<&'a ChunkCaveMask>,
 }
 
 /// 生成阶段：只能读环境和写当前区块，必须是坐标的纯函数。
@@ -45,40 +42,35 @@ pub struct WorldGen {
 }
 
 impl WorldGen {
-    /// 默认预设：地形、洞穴、矿床、树木，按此顺序。
+    /// 兼容默认预设：返回 `v1 / standard`（与 [`Self::standard_v1`] 相同）。
     pub fn standard(seed: i64, palette: Palette) -> Self {
-        let deposits = ScatteredDeposits::native_default(&palette);
-        WorldGen {
-            seed,
-            palette,
-            height: Box::new(LayeredTerrain::default()),
-            climate: Box::new(LatticeClimate::default()),
-            deposits: Box::new(deposits),
-            stages: vec![
-                Box::new(TerrainStage),
-                Box::new(CaveStage::default()),
-                Box::new(crate::lava::LavaStage),
-                Box::new(OreStage),
-                Box::new(ScatterStage::default()),
-                Box::new(RareOreStage::default()),
-                Box::new(TreeStage),
-                Box::new(crate::fluid_markers::FluidMarkerStage),
-                Box::new(DecorStage),
-                Box::new(CaveFloraStage::default()),
-                Box::new(SpecialtyStage),
-                Box::new(crate::support::SupportStage),
-            ],
-            columns: ColumnCache::default(),
-        }
+        crate::v2_dispatch::build_standard_v1(seed, palette)
+    }
+
+    /// 显式构造逐格兼容的 `v1 / standard` 世界生成器。
+    pub fn standard_v1(seed: i64, palette: Palette) -> Self {
+        crate::v2_dispatch::build_standard_v1(seed, palette)
+    }
+
+    /// 显式构造默认接通后期洞穴与地形阶段的 `v2 / standard` 世界生成器。
+    pub fn standard_v2(seed: i64, palette: Palette) -> Self {
+        crate::v2_dispatch::build_standard_v2(seed, palette)
+    }
+
+    /// 当前生成器绑定的版本号。
+    pub fn version(&self) -> u32 {
+        self.columns.version()
     }
 
     pub fn ctx(&self) -> GenCtx<'_> {
         GenCtx {
             seed: self.seed,
+            version: self.columns.version(),
             palette: &self.palette,
             height: &*self.height,
             climate: &*self.climate,
             deposits: &*self.deposits,
+            cave_mask: None,
         }
     }
 
@@ -101,9 +93,11 @@ impl WorldGen {
         let mut slab = Slab::new(pos, AIR);
         let (height, climate) = (&*self.height, &*self.climate);
         let columns = Columns::new(self.seed, height, climate, &self.columns, pos);
+        let cave_mask = ChunkCaveMask::new(slab.origin());
         let ctx = GenCtx {
             height: &columns,
             climate: &columns,
+            cave_mask: Some(&cave_mask),
             ..self.ctx()
         };
         for s in &self.stages {

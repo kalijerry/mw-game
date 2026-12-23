@@ -10,7 +10,10 @@ use mw_worldgen::specialty::Override;
 use mw_worldgen::versioning::{
     GeneratorCatalog, GeneratorPin, DEFAULT_PRESET, RECORD_GENERATOR_PRESET,
 };
-use mw_worldgen::{restore_world, Palette, Vista, WorldGen, FLAT_PRESET};
+use mw_worldgen::{
+    restore_world, restore_world_v2, Palette, Vista, WorldGen, FLAT_PRESET, GENERATOR_VERSION,
+    LEGACY_GENERATOR_VERSION,
+};
 
 fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
     let mut parts = text.split_whitespace();
@@ -32,25 +35,54 @@ pub(super) fn parse_pos(text: &str) -> Option<BlockPos> {
     Some(BlockPos::new(x, y, z))
 }
 
+/// 新建世界的生成器钉选：`standard` 预设启用 v2，其余兼容预设保持 v1。
+pub(super) fn new_world_pin(preset: &str) -> Result<GeneratorPin, String> {
+    let version = if preset == DEFAULT_PRESET {
+        GENERATOR_VERSION
+    } else {
+        LEGACY_GENERATOR_VERSION
+    };
+    GeneratorPin::new(version, preset)
+}
+
+fn build_preset(
+    seed: i64,
+    preset: &str,
+    palette: Palette,
+    overrides: Vec<Override>,
+    version: u32,
+) -> Result<WorldGen, String> {
+    match preset {
+        DEFAULT_PRESET if version == GENERATOR_VERSION => {
+            Ok(restore_world_v2(seed, palette, overrides))
+        }
+        DEFAULT_PRESET => Ok(restore_world(seed, palette, overrides)),
+        FLAT_PRESET => Ok(WorldGen::flat(seed, palette)),
+        mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette),
+        PLOT_PRESET => crate::pocket::plot_world(seed, palette),
+        // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
+        #[cfg(feature = "factory")]
+        crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette)),
+        _ => Vista::from_preset(preset)
+            .map(|v| v.generator(seed, palette))
+            .ok_or_else(|| format!("不支持的世界生成器预设：{preset}")),
+    }
+}
+
 pub(super) fn generator_catalog(
     palette: Palette,
     overrides: Vec<Override>,
 ) -> GeneratorCatalog<WorldGen> {
     let mut catalog = GeneratorCatalog::new();
-    catalog
-        .register(1, move |seed, preset| match preset {
-            DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
-            FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
-            mw_voyage::FAR_PRESET => mw_voyage::far_world(seed, palette.clone()),
-            PLOT_PRESET => crate::pocket::plot_world(seed, palette.clone()),
-            // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
-            #[cfg(feature = "factory")]
-            crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
-            _ => Vista::from_preset(preset)
-                .map(|v| v.generator(seed, palette.clone()))
-                .ok_or_else(|| format!("不支持的世界生成器预设：{preset}")),
-        })
-        .expect("register v1 generator");
+    for version in [LEGACY_GENERATOR_VERSION, GENERATOR_VERSION] {
+        let p = palette.clone();
+        let o = overrides.clone();
+        catalog
+            .register(version, move |seed, preset| {
+                build_preset(seed, preset, p.clone(), o.clone(), version)
+            })
+            .expect("register generator version");
+    }
     catalog
 }
 
@@ -162,7 +194,10 @@ mod tests {
 
     #[test]
     fn old_saves_read_as_main_dimension() {
-        assert_eq!(main_pin(&meta(&[])).unwrap(), GeneratorPin::default());
+        assert_eq!(
+            main_pin(&meta(&[])).unwrap(),
+            GeneratorPin::new(LEGACY_GENERATOR_VERSION, DEFAULT_PRESET).unwrap()
+        );
         let legacy = meta(&[("profile", "base:stable sim=stable packs= preset=frontier")]);
         assert_eq!(main_pin(&legacy).unwrap().preset, "frontier");
         let both = meta(&[
@@ -178,7 +213,17 @@ mod tests {
     fn extra_dimension_pins_are_validated() {
         let palette = Palette::register(&mut mw_world::Registry::new()).unwrap();
         let catalog = generator_catalog(palette, Vec::new());
+        assert!(catalog.supports(LEGACY_GENERATOR_VERSION));
+        assert!(catalog.supports(GENERATOR_VERSION));
         assert!(validate_world_pin(&meta(&[]), &catalog).is_ok());
+        assert_eq!(
+            new_world_pin(DEFAULT_PRESET).unwrap().version,
+            GENERATOR_VERSION
+        );
+        assert_eq!(
+            new_world_pin(FLAT_PRESET).unwrap().version,
+            LEGACY_GENERATOR_VERSION
+        );
         let bad = meta(&[
             ("dimensions", "pack:deep"),
             ("dim.pack-deep.generator.version", "9"),

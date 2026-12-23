@@ -44,8 +44,8 @@ pub(crate) fn dimensions() -> DimensionRegistry {
     let def = DimensionDef {
         id,
         pin: GeneratorPin {
+            version: mw_worldgen::LEGACY_GENERATOR_VERSION,
             preset: mw_voyage::FAR_PRESET.into(),
-            ..GeneratorPin::default()
         },
         spawn: None,
     };

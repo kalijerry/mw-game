@@ -33,7 +33,7 @@ pub fn new_world_with(
     batch_size: usize,
     dispatch: &impl WorkDispatch,
 ) -> Result<NewWorld, SpawnFailure> {
-    let base = WorldGen::standard(seed, palette);
+    let base = WorldGen::standard_v2(seed, palette);
     let (spawn, overrides) =
         find_spawn_guaranteed_with(&base, spawn, guarantee, batch_size, dispatch)?;
     let mut gen = base;
@@ -45,9 +45,16 @@ pub fn new_world_with(
     })
 }
 
-/// 用保存下来的保底记录恢复生成器，与新建时生成的基础地形完全一致。
+/// 用保存下来的保底记录恢复 `v1 / standard` 生成器，与旧版存档地形完全一致。
 pub fn restore_world(seed: i64, palette: Palette, overrides: Vec<Override>) -> WorldGen {
-    let mut gen = WorldGen::standard(seed, palette);
+    let mut gen = WorldGen::standard_v1(seed, palette);
+    gen.apply_guarantee(overrides);
+    gen
+}
+
+/// 用保存下来的保底记录恢复 `v2 / standard` 生成器，与新建 v2 世界一致。
+pub fn restore_world_v2(seed: i64, palette: Palette, overrides: Vec<Override>) -> WorldGen {
+    let mut gen = WorldGen::standard_v2(seed, palette);
     gen.apply_guarantee(overrides);
     gen
 }
@@ -91,7 +98,7 @@ mod tests {
         let g = GuaranteePreset::default();
         let w = new_world(2, palette(), &SpawnPreset::default(), &g).unwrap();
         assert!(!w.overrides.is_empty());
-        let again = restore_world(2, palette(), w.overrides.clone());
+        let again = restore_world_v2(2, palette(), w.overrides.clone());
         for o in &w.overrides {
             let c = mw_world::BlockPos::new(o.x as i32, 64, o.z as i32).chunk();
             for cy in 3..6 {
@@ -100,6 +107,10 @@ mod tests {
             }
         }
         assert_eq!(w.gen.stage_names(), again.stage_names());
+        assert_eq!(
+            restore_world(2, palette(), Vec::new()).version(),
+            crate::hash::LEGACY_GENERATOR_VERSION
+        );
     }
 
     /// 要求附近有锡时，每个种子的出生点旁边都真有锡露头；默认不作要求。
