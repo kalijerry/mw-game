@@ -17,6 +17,7 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
+use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 use std::time::Instant;
@@ -220,7 +221,10 @@ pub(in crate::authority) fn build_state(
             bells: Default::default(),
             area,
             sculpt: Default::default(),
-            angling: crate::authority::fishing::Angling::new(save.meta.seed),
+            angling: crate::authority::fishing::Angling::new(
+                save.meta.seed,
+                read_pin(&save.meta.records).is_ok_and(|p| p.preset == DEFAULT_PRESET),
+            ),
             srv_world: ServerWorldState::default(),
             blocks,
             items,
@@ -280,6 +284,10 @@ pub(in crate::authority) fn build_state(
             state.in_dim(&dim, refresh_publications)??;
         }
         eprintln!("mw-network: journal replay {replayed:?}");
+    }
+    state.enable_loose_bodies()?;
+    for dim in state.extra_dims() {
+        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }
     Ok((state, budget, packs.info, handles))
 }

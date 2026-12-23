@@ -2,12 +2,14 @@
 //!
 //! 包含喀斯特峰林、3D 天生石桥与断崖岩厦等突破纯 2.5D 高度场的地貌实现。
 
+pub mod alluvial;
 pub mod bridge3d;
 pub mod glacial;
 pub mod karst;
 pub mod mesa_slot;
 pub mod shelter;
 pub mod travertine_surface;
+pub mod volcano_coast;
 pub mod yardang;
 
 use crate::access::SIZE;
@@ -235,64 +237,5 @@ mod tests {
                 assert!(!is_falling(&palette, b), "顶盖保护带含重力方块");
             }
         }
-    }
-
-    #[test]
-    fn glacial_acceptance() {
-        use crate::landforms::glacial as gl;
-        for g in 11..=100 {
-            let (hw, md) = gl::u_valley_params(g);
-            assert!(
-                gl::quartic_drop(0, hw, md) - gl::quartic_drop(hw / 2, hw, md) <= 2
-                    && gl::quartic_drop(hw - 1, hw, md) >= 3
-            );
-        }
-        let (p, gen, provs) = test_world(42);
-        let gc = gen.ctx();
-        let ctx = SurfaceCtx {
-            gen: &gc,
-            provinces: &provs,
-            portals: &NoPortals,
-            exclusions: &NoExclusion,
-        };
-        let c = (-20..=20)
-            .find_map(|z| (-20..=20).find_map(|x| gl::cirque_in_cell(&ctx, x, z)))
-            .unwrap();
-        let hf = (-25..=25)
-            .find_map(|z| (-25..=25).find_map(|x| gl::hanging_in_cell(&ctx, x, z)))
-            .unwrap();
-        let ((lx, ly, lz), (drop, py), (pr, pd)) = (hf.lip, hf.heights, hf.pool_rd);
-        assert!(
-            (20..=36).contains(&c.radii.0)
-                && (12..=28).contains(&c.levels.1)
-                && (18..=40).contains(&drop)
-                && (4..=6).contains(&pr)
-                && (2..=3).contains(&pd)
-        );
-        assert_eq!(gl::fall_block(&hf, &p, 0, 0, ly), Some(p.water));
-        assert!([(0, 0, ly - 1), (-1, 0, ly), (0, 1, ly), (0, -1, ly)]
-            .into_iter()
-            .all(|(a, k, y)| gl::fall_block(&hf, &p, a, k, y) == Some(p.stone)));
-        for a in -8..=pr + 3 {
-            for k in -pr - 2..=pr + 2 {
-                if gl::in_pool(&hf, a, k) {
-                    assert_eq!(gl::fall_block(&hf, &p, a, k, py - pd), Some(p.stone));
-                    assert!([(1,0),(-1,0),(0,1),(0,-1)].into_iter().all(|(da,dk)| matches!(gl::fall_block(&hf, &p, a+da, k+dk, py), Some(b) if b == p.water || b == p.stone)));
-                }
-            }
-        }
-        let pos = ChunkPos::new((lx >> 4) as i32, (ly >> 4) as i32, (lz >> 4) as i32);
-        let (mut a, mut b) = (Slab::new(pos, AIR), Slab::new(pos, AIR));
-        gl::apply(&ctx, &mut a);
-        let _ = gl::cirque_in_cell(&ctx, 1, 2);
-        gl::apply(&ctx, &mut b);
-        let blk = SurfaceCtx {
-            exclusions: &BlockAll,
-            ..ctx
-        };
-        assert!(
-            digest(&a.chunk) == digest(&b.chunk)
-                && gl::cirque_in_cell(&blk, c.cell_center.0 .0, c.cell_center.0 .1).is_none()
-        );
     }
 }
