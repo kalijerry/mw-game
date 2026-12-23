@@ -141,6 +141,7 @@ impl VoxelGame {
             .actors
             .active_iter()
             .filter(|r| self.dim.actors.kind_name(r.kind) == Some(VILLAGER_KIND))
+            .filter(|r| !self.dim.actors.crew.holds(r.id))
             .filter_map(|r| {
                 let home = self.dim.village.member(r.id)?.home;
                 let d = [0, 2].map(|i| home[i] as f32 + 0.5 - r.pose.pos_mm[i] as f32 / 1000.0);

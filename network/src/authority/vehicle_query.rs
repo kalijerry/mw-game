@@ -51,6 +51,10 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         now_ms,
         dim: st.cur_dim.as_str().to_owned(),
         told,
+        riders: st.wildlife.riders_near(|at| {
+            let far = |i: usize| (at[i] - f64::from(feet[i])).powi(2);
+            (0..3).map(far).sum::<f64>().sqrt() <= VEHICLE_RANGE
+        }),
         ..VehicleFrame::default()
     };
     let Some(yard) = st.decks.yard.as_mut() else {

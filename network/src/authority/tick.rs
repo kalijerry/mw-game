@@ -13,6 +13,7 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_wildlife())
         .and_then(|_| st.step_nature())
         .and_then(|_| st.step_fleet())
+        .and_then(|_| st.step_passengers())
         .and_then(|_| st.step_hamlets())
         .and_then(|_| st.step_circuit())
         .and_then(|_| st.tick_life())

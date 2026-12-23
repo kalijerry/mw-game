@@ -148,6 +148,7 @@ mod tests {
             kind_name: "base:mob_wanderer".into(),
             pos: [x, 0.0, 0.0],
             yaw: 0.0,
+            tilt: [0.0; 2],
             half_width: 0.35,
             height: 1.8,
         }
