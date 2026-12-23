@@ -7,6 +7,8 @@
 mod altar;
 #[cfg(feature = "husbandry")]
 mod apiary;
+#[cfg(feature = "magic")]
+mod charger;
 #[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
@@ -25,6 +27,8 @@ mod industry_research;
 mod infusion;
 #[cfg(feature = "culture")]
 mod lab;
+#[cfg(feature = "magic")]
+mod life;
 #[cfg(feature = "magic")]
 mod magic;
 #[cfg(feature = "magic")]
@@ -147,7 +151,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "magic")]
-        mw_mod_magic::ALTAR_BLOCK => true,
+        mw_mod_magic::ALTAR_BLOCK | mw_mod_magic::CHARGER_BLOCK => true,
         #[cfg(feature = "magic")]
         b if generator::is_block(b) => true,
         #[cfg(feature = "machine")]
@@ -188,6 +192,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
         return Some(page);
     }
     #[cfg(feature = "magic")]
+    if let Some(page) = life::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
     if let Some(page) = magic::describe(sim, pos) {
         return Some(page);
     }
@@ -197,6 +205,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = altar::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = charger::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]
