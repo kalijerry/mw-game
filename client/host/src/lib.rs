@@ -15,7 +15,7 @@ pub use world::{is_hosted, mark_hosted};
 
 use mw_migrate::SaveLock;
 use mw_net::{LocalConfig, NetSession, PackRequirements};
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_world::BlockPos;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -94,7 +94,6 @@ impl LocalHost {
             .map_err(|e| format!("{e:#}"))?;
         let mut config = AuthorityConfig::from_saved(&cfg.dir, grants);
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
-        config.owner = Some(OWNER);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave)
             .inspect_err(|_| service.close())?;

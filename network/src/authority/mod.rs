@@ -9,6 +9,7 @@ mod block_table;
 mod boundary;
 mod boundary_bg;
 mod boundary_dims;
+mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;
@@ -91,6 +92,7 @@ mod exec_act;
 mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
+mod exec_cheats;
 mod exec_craft;
 #[cfg(test)]
 mod exec_craft_xp_tests;

@@ -44,7 +44,6 @@ pub struct AuthorityService {
     ledger: Arc<mw_session::ReceiptLedger>,
     pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
     pub(super) started: Clock,
-    pub(super) owner: Option<mw_session::PlayerId>,
     /// 模拟线程，[`Self::close`] 时等它结束。
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
     packs: PackInfo,
@@ -92,7 +91,6 @@ impl AuthorityService {
         let (ready_tx, ready_rx) = mpsc::channel::<Result<Ready>>();
         let started = Clock::default();
         let thread_clock = started.clone();
-        let owner = cfg.owner;
         let thread = std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
@@ -149,7 +147,6 @@ impl AuthorityService {
             ledger,
             rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
             started,
-            owner,
             thread: Mutex::new(Some(thread)),
             packs,
             move_rejects,
