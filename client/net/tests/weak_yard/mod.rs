@@ -31,7 +31,7 @@ fn world(dir: &Path) -> (Arc<Registry>, [Coord; 3]) {
             reg.register(BlockDef::solid(name, 1)).unwrap();
         }
     }
-    (Arc::new(reg), spawn.map(|v| v as i32))
+    (Arc::new(reg), spawn.map(|v| v as Coord))
 }
 
 pub fn percentile(mut v: Vec<u128>) -> String {

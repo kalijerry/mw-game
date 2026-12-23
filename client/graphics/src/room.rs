@@ -1,5 +1,5 @@
-//! 换到最高档之前先看显存够不够：按窗口尺寸试着占一次再还掉。
-//! 最高档的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
+//! 换到高档或最高档之前先看显存够不够：按窗口尺寸试着占一次再还掉。
+//! 它们的贴图有一大半到画的时候才建，那时才发现不够，程序只能退出。
 use crate::voxel::surface_array::guarded;
 use crate::Renderer;
 use wgpu::*;
@@ -20,12 +20,27 @@ pub fn top_bytes([w, h]: [u32; 2]) -> u64 {
 }
 
 impl Renderer {
-    /// 窗口尺寸不变时，显卡还能不能再分出最高档要的显存。占不到时返回原因。
+    /// 窗口尺寸不变时，显卡还能不能再分出最高档要的显存。高档只少几个百分点，也按它算。占不到时返回原因。
     ///
     /// 有的驱动会把装不下的部分悄悄挪到内存里，那种情况查不出来，只会变慢。
-    pub fn room_for_top(&self) -> Result<(), String> {
+    pub fn room_for_layered(&self) -> Result<(), String> {
         let size = self.screen.size.map(|v| v.max(1));
         trial(&self.screen.device, size, top_bytes(size))
+    }
+
+    /// 已经按 `held` 个窗口像素占着显存时，长到现在的窗口还放不放得下。只试多出来的部分。
+    pub fn room_to_grow(&self, held: u64) -> Result<(), String> {
+        let more = self.window_pixels().saturating_sub(held) * PER_PIXEL;
+        trial(
+            &self.screen.device,
+            self.screen.size.map(|v| v.max(1)),
+            more,
+        )
+    }
+
+    /// 窗口有多少像素。
+    pub fn window_pixels(&self) -> u64 {
+        self.screen.size.map(u64::from).iter().product()
     }
 }
 

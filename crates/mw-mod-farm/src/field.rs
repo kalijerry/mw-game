@@ -19,14 +19,20 @@ pub struct CropView {
 }
 #[derive(Clone)]
 pub(super) struct Bed {
-    pub plot: Plot,
-    pub soil: Soil,
-    pub crop: u16,
-    pub traits: Traits,
-    pub below: Option<String>,
+    pub(super) plot: Plot,
+    pub(super) soil: Soil,
+    pub(super) crop: u16,
+    pub(super) traits: Traits,
+    pub(super) below: Option<String>,
 }
 impl Bed {
-    pub fn new(now: u64, crop: u16, traits: Traits, below: Option<String>, soil: Soil) -> Self {
+    pub(super) fn new(
+        now: u64,
+        crop: u16,
+        traits: Traits,
+        below: Option<String>,
+        soil: Soil,
+    ) -> Self {
         Self {
             plot: Plot::plant(crop, traits, now),
             soil,

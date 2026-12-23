@@ -93,6 +93,10 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
         }
         UseKind::Feed => feed_crop(ctx),
         UseKind::Water => water(ctx),
+        #[cfg(feature = "husbandry")]
+        UseKind::Scoop => super::scoop::scoop(ctx),
+        #[cfg(not(feature = "husbandry"))]
+        UseKind::Scoop => Ok(false),
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
         UseKind::Harvest => harvest_crop(ctx),

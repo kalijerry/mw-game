@@ -29,6 +29,8 @@ pub struct VoxelGame {
     pub(crate) registry: Arc<Registry>,
     /// 本局启动时冻结的只读物理注册表（与独服同源）。
     pub(crate) physics: Arc<mw_physics::PhysicsRegistry>,
+    /// 本局统一维度重力表（与独服同源，未登记维度回退主世界重力）。
+    pub(crate) gravity: mw_physics::GravityTable,
     /// 本局权威受力请求队列与目标验权表。
     pub(crate) forces: crate::physics_forces::ForceHost,
     pub(crate) player: Player,

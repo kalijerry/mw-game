@@ -34,6 +34,30 @@ pub(in crate::authority) fn frontier_dungeon_loot(
     }
 }
 
+/// 仅在 `"frontier"` 预设下查询 Tier 0 奇观宝箱的确定性战利品（挂载空或注入 `SitePackExt`）。
+#[allow(dead_code)]
+pub(in crate::authority) fn frontier_wonder_loot(
+    preset: &str,
+    seed: i64,
+    site_id: u64,
+    archetype: u16,
+    room_tag: u16,
+    ext: &mw_sites::SitePackExt,
+) -> Vec<mw_sites::LootEntry> {
+    if preset == mw_sites::FRONTIER_PRESET {
+        mw_sites::wonder_chest_loot_with_ext(
+            seed,
+            mw_sites::SITE_VERSION,
+            site_id,
+            archetype,
+            room_tag,
+            ext,
+        )
+    } else {
+        Vec::new()
+    }
+}
+
 /// 为生成器注册 `mw-sites` 必需及宿主已存在的全部可选扩展方块，返回按名索引的编号表。
 pub(in crate::authority) fn collect_site_ids(
     original: &mut Registry,
@@ -43,6 +67,7 @@ pub(in crate::authority) fn collect_site_ids(
     for &name in mw_sites::EXTRA_BLOCKS
         .iter()
         .chain(mw_sites::DUNGEON_EXTRA_BLOCKS.iter())
+        .chain(mw_sites::WONDER_EXTRA_BLOCKS.iter())
         .chain(mw_sites::OPTIONAL_BLOCKS.iter())
     {
         if original.lookup(name).is_none() && registry.lookup(name).is_some() {
@@ -58,7 +83,7 @@ pub(in crate::authority) fn collect_site_ids(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_sites::{DUNGEON_EXTRA_BLOCKS, EXTRA_BLOCKS, OPTIONAL_BLOCKS};
+    use mw_sites::{DUNGEON_EXTRA_BLOCKS, EXTRA_BLOCKS, OPTIONAL_BLOCKS, WONDER_EXTRA_BLOCKS};
     use mw_worldgen::Palette;
 
     #[test]
@@ -68,6 +93,7 @@ mod tests {
         for &name in EXTRA_BLOCKS
             .iter()
             .chain(DUNGEON_EXTRA_BLOCKS.iter())
+            .chain(WONDER_EXTRA_BLOCKS.iter())
             .chain(OPTIONAL_BLOCKS.iter())
         {
             if reg.lookup(name).is_none() {
@@ -77,7 +103,11 @@ mod tests {
         let mut orig = Registry::new();
         Palette::register(&mut orig).unwrap();
         let ids = collect_site_ids(&mut orig, &reg).unwrap();
-        for &name in DUNGEON_EXTRA_BLOCKS.iter().chain(OPTIONAL_BLOCKS.iter()) {
+        for &name in DUNGEON_EXTRA_BLOCKS
+            .iter()
+            .chain(WONDER_EXTRA_BLOCKS.iter())
+            .chain(OPTIONAL_BLOCKS.iter())
+        {
             assert!(ids.contains_key(name), "collect_site_ids 遗漏方块 {name}");
         }
     }

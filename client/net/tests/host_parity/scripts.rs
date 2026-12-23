@@ -1,14 +1,13 @@
 //! 玩家最常做的事。场地：脚下是 y=-1 的石头台面，人站在原点那一格。
 
 use crate::side::{Seen, Side};
-use mw_world::Coord;
 
 /// 身前两格的台面中心。
-const AHEAD: [Coord; 3] = [0, -1, -2];
+const AHEAD: [i32; 3] = [0, -1, -2];
 /// 那块台面的顶面中心。
 const TOP: [f32; 3] = [0.5, 0.0, -1.5];
 /// 台面上面那一格。
-const ABOVE: [Coord; 3] = [0, 0, -2];
+const ABOVE: [i32; 3] = [0, 0, -2];
 
 fn done(side: &mut Side) -> Seen {
     side.see_bag();

@@ -16,6 +16,11 @@ pub trait SpaceResolver: Send + Sync {
     /// 返回指定非普通世界位置在 `now_ms` 时刻的 `(碰撞场, 参考系环境)`。
     /// 返回 `None` 时掉落物按无碰撞、零重力推进年龄与冷却，绝不误落到主世界平面。
     fn resolve(&self, loc: &DropLocation, now_ms: u64) -> Option<(Arc<dyn Field>, DropEnv)>;
+
+    /// 返回当前宿主维度普通世界的外层重力加速度；返回 `None` 时沿用默认标量重力。
+    fn world_gravity(&self) -> Option<[f64; 3]> {
+        None
+    }
 }
 
 /// 空白零重力空气场：空间暂未加载时仅推进年龄/冷却，绝不碰撞主世界 `Y=0` 平面。

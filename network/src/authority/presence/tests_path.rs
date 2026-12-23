@@ -9,17 +9,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const TICKET: [u8; 32] = [21; 32];
-const ME: PlayerId = PlayerId(1);
+pub(super) const ME: PlayerId = PlayerId(1);
 
-struct Rig {
-    st: AuthorityState,
+pub(super) struct Rig {
+    pub(super) st: AuthorityState,
     lease: u64,
     sequence: u64,
     turn: u32,
 }
 
 /// 一层石头地面，再加上 `extra` 里的方块。人站在 (1.5, 1, 1.5)。
-fn rig(extra: &[[u8; 3]]) -> Result<Rig> {
+pub(super) fn rig(extra: &[[u8; 3]]) -> Result<Rig> {
     let mut chunk = Chunk::default();
     let floor = (0..16).flat_map(|x| (0..16).map(move |z| [x, 0, z]));
     for [x, y, z] in floor.chain(extra.iter().copied()) {
@@ -271,5 +271,23 @@ fn a_mount_keeps_up_when_the_line_stalls_and_the_boarding_order_comes_late() -> 
     r.send(steps, false);
     assert_eq!(at(&r), Some(12_400));
     assert!(!r.st.wildlife.rides(ME.0));
+    Ok(())
+}
+
+#[test]
+fn a_block_placed_under_a_jumping_player_does_not_trap_them() -> Result<()> {
+    // 服务端还记着人在半空 1.85 格，脚下那格已经放上了方块。
+    let mut rig = rig(&[[1, 1, 1]])?;
+    rig.st.presence.0.get_mut(&ME).unwrap().pose.feet = [1.5, 1.62, 1.5];
+    rig.wait(1000);
+    // 第一步还埋着，第二步才出来。
+    let steps = rig.steps(&[
+        [1.5, 1.85, 1.5],
+        [1.5, 2.1, 1.5],
+        [1.5, 2., 1.5],
+        [1.8, 2., 1.5],
+    ]);
+    let seen = rig.send(steps, false);
+    assert_eq!((seen.turn, seen.pose.feet), (0, [1.8, 2., 1.5]));
     Ok(())
 }

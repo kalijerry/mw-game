@@ -7,6 +7,7 @@
 import datetime
 
 import basic
+from basic import closure
 
 CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
 MANIFESTS = ("Cargo.toml", "Cargo.lock")
@@ -15,17 +16,6 @@ MANIFESTS = ("Cargo.toml", "Cargo.lock")
 def owner(path, known):
     found = [(len(folder), name) for name, (folder, _) in known.items() if path.startswith(folder + "/")]
     return max(found)[1] if found else None
-
-
-def closure(name, known):
-    """name 直接和间接依赖的所有包。"""
-    seen, todo = set(), [name]
-    while todo:
-        for dep in known[todo.pop()][1]:
-            if dep in known and dep not in seen:
-                seen.add(dep)
-                todo.append(dep)
-    return seen
 
 
 def targets(moved, own, known, exists):

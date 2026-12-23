@@ -1,7 +1,8 @@
 //! 箱子 v3 存稳定键和完整附加数据。两版旧槽先还原原表，再按键重映射。
-use crate::chests::{Chest, Chests, CHEST_SLOTS};
-use crate::container_codec::{len, slot, Reader};
-use crate::container_legacy::Legacy;
+use crate::chests::{Chest, Chests};
+use crate::furnaces::Furnaces;
+use mw_container_migration::codec::{len, slot, Reader};
+use mw_container_migration::Legacy;
 use mw_items::ItemStack;
 use mw_world::{put_pos, BlockPos};
 
@@ -44,22 +45,12 @@ pub(crate) fn records(chests: &Chests) -> Result<Vec<(BlockPos, Vec<u8>)>, Strin
     Ok(records)
 }
 
-/// 第一步只补格数，原编号和数量的字节不变。
-pub(crate) fn v1_to_v2(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let mut r = Reader(bytes);
-    if r.take(1)? != [1] {
-        return Err("旧箱版本不匹配".into());
+/// 校验箱子与熔炉坐标不重叠。
+pub(crate) fn validate_positions(c: &Chests, f: &Furnaces) -> Result<(), String> {
+    if let Some(pos) = c.entries().keys().find(|p| f.entries().contains_key(*p)) {
+        return Err(format!("箱子与熔炉位置重复：{pos:?}"));
     }
-    let n = r.word()?;
-    let mut out = vec![2];
-    out.extend(n.to_le_bytes());
-    for _ in 0..n {
-        out.extend(r.take(12)?);
-        out.extend((CHEST_SLOTS as u32).to_le_bytes());
-        out.extend(r.take(CHEST_SLOTS * 8)?);
-    }
-    r.finish()?;
-    Ok(out)
+    Ok(())
 }
 
 pub(crate) fn decode(

@@ -45,6 +45,12 @@ impl Bot {
     /// 提交一个窗口动作，等它生效。被拒时返回原因。
     pub fn click(&mut self, action: Action) -> Result<(), Stuck> {
         let was = std::mem::replace(&mut self.diary.doing, Doing::Hands);
+        if self.link.is_some() {
+            self.diary.all.clicks += 1;
+            let out = self.click_server(action);
+            self.diary.doing = was;
+            return out;
+        }
         self.game.take_action_results();
         self.game.queue_action(action);
         self.diary.all.clicks += 1;
