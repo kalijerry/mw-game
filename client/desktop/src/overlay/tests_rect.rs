@@ -43,6 +43,8 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        space_hud: None,
+        phase_sec: 0.0,
         skin: None,
     };
     let raw = egui::RawInput {

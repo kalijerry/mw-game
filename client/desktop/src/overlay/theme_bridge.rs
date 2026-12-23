@@ -4,10 +4,9 @@
 //! 外观设置切换时无条件执行，消除残留宿主浮层与开发预览窗的默认灰黑裸态。
 
 pub(super) use super::hud_style::{
-    modal_button, modal_button_skin, paint_hud_panel, paint_hud_skin, paint_modal_card,
-    paint_modal_card_skin,
+    modal_button, modal_button_skin, paint_hud_skin, paint_modal_card, paint_modal_card_skin,
 };
-pub(crate) use super::hud_style::{mono_font, semibold_font, HudPalette};
+pub(crate) use super::hud_style::{mono_font, paint_hud_panel, semibold_font, HudPalette};
 use egui::{Color32, CornerRadius, Stroke, Visuals};
 use mw_ui::draw::Color;
 use mw_ui::skin::Look;

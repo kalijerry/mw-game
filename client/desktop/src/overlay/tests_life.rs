@@ -147,6 +147,8 @@ fn lava_veil_draws_when_head_in_lava() {
         toasts: Vec::new(),
         toast_queued: 0,
         frozen_badge: None,
+        space_hud: None,
+        phase_sec: 0.0,
         skin: None,
     };
     let count = |info: &super::hud::HudInfo| {

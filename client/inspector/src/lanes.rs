@@ -1,6 +1,7 @@
 //! 时间线：每条泳道按嵌套层画条，滚轮缩放，拖动平移。
 
 use crate::state::State;
+use crate::theme;
 use crate::view::{duration, View};
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Rect, Sense, Stroke, Ui};
 use mw_trace_model::{Bar, Lane, Timeline};
@@ -29,11 +30,7 @@ fn ruler(p: &Painter, rect: Rect, view: &View, origin: f64) {
             break;
         }
         let x = rect.left() + part as f32 * rect.width();
-        p.vline(
-            x,
-            rect.y_range(),
-            Stroke::new(1., Color32::from_white_alpha(14)),
-        );
+        p.vline(x, rect.y_range(), Stroke::new(1., theme::GRID_LINE));
         let at = pos2(x + 3., rect.top() + 2.);
         let font = FontId::proportional(FONT);
         p.text(
@@ -41,7 +38,7 @@ fn ruler(p: &Painter, rect: Rect, view: &View, origin: f64) {
             Align2::LEFT_TOP,
             duration(i as f64 * step),
             font,
-            Color32::GRAY,
+            theme::TEXT_SECONDARY,
         );
     }
 }
@@ -80,13 +77,13 @@ fn lane<'a>(
             };
             let at = body.left_center() + vec2(4., 0.);
             let font = FontId::proportional(FONT);
-            inside.text(at, Align2::LEFT_CENTER, text, font, Color32::from_gray(12));
+            inside.text(at, Align2::LEFT_CENTER, text, font, theme::TEXT_ON_ACCENT);
         }
         if pointer.is_some_and(|at| body.contains(at)) {
             p.rect_stroke(
                 body,
                 1.,
-                Stroke::new(1.5, Color32::WHITE),
+                Stroke::new(1.5, theme::BORDER_FOCUS),
                 egui::StrokeKind::Inside,
             );
             hit = Some(b);
@@ -140,13 +137,13 @@ pub fn show(ui: &mut Ui, state: &mut State) {
     let response = ui.allocate_rect(rect, Sense::click_and_drag());
     navigate(ui, &response, rect, state);
     let p = ui.painter_at(rect);
-    p.rect_filled(rect, 0., Color32::from_gray(24));
+    p.rect_filled(rect, 2., theme::SURFACE_CONSOLE);
     let (time, view) = (&state.time, &state.view);
     let picked = state.frame.and_then(|i| time.frames.get(i));
     if let Some(f) = picked {
         let x = |at| rect.left() + view.x(at, rect.width());
         let band = Rect::from_x_y_ranges(x(f.start)..=x(f.end), rect.y_range());
-        p.rect_filled(band, 0., Color32::from_white_alpha(12));
+        p.rect_filled(band, 0., theme::FRAME_BAND);
     }
     let origin = picked.map_or(time.start, |f| f.start) as f64;
     ruler(&p, rect, view, origin);
@@ -158,7 +155,7 @@ pub fn show(ui: &mut Ui, state: &mut State) {
         }
         let font = FontId::proportional(FONT);
         let at = pos2(rect.left() + 4., top + 2.);
-        p.text(at, Align2::LEFT_TOP, &l.name, font, Color32::LIGHT_GRAY);
+        p.text(at, Align2::LEFT_TOP, &l.name, font, theme::TEXT_PRIMARY);
         top += TITLE;
         let height = f32::from(l.depth) * ROW;
         let body = Rect::from_min_size(pos2(rect.left(), top), vec2(rect.width(), height));

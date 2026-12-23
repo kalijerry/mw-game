@@ -6,7 +6,7 @@
 
 use mw_crashdump::{write_dump, DumpConfig};
 use mw_telemetry::crash::{redact_user_paths, CrashMeta};
-use mw_telemetry::hook::{DiagConfig, DiagSession, DEFAULT_LOG_ENV};
+use mw_telemetry::hook::{crash_test_if_requested, DiagConfig, DiagSession, DEFAULT_LOG_ENV};
 use mw_telemetry::recent_crash::{find_new_crash, mark_crash_seen};
 use mw_telemetry::{Level, RecentCrash, Telemetry};
 use std::path::PathBuf;
@@ -52,9 +52,11 @@ pub fn init() {
                 None
             }
         }));
+        session.set_stack_hook(Arc::new(|| mw_stack::capture().section()));
         session.install_panic_hook();
         session
     });
+    crash_test_if_requested();
 }
 
 /// 绑定开发者探针的遥测中枢，供崩溃报告读取最近日志与硬件摘要。
