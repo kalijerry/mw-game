@@ -106,6 +106,8 @@ pub enum ServerCommand {
         /// 规范化后的子命令参数。
         args: Vec<String>,
     },
+    /// 管理员强制加载票命令（`/forceload add|remove|list|query`）。
+    Forceload(super::srv_cmd_forceload::ForceloadCmd),
 }
 
 impl ServerCommand {
@@ -154,6 +156,7 @@ impl ServerCommand {
             "edit" | "sculpt" => Ok(Self::Sculpt {
                 args: parts[1..].iter().map(|s| (*s).to_owned()).collect(),
             }),
+            "forceload" => super::srv_cmd_forceload::parse_forceload(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -177,7 +180,8 @@ impl ServerCommand {
             | Self::Ban { .. }
             | Self::Unban { .. }
             | Self::Whitelist(_)
-            | Self::Explosives(_) => CommandPerm::Admin,
+            | Self::Explosives(_)
+            | Self::Forceload(_) => CommandPerm::Admin,
         }
     }
 

@@ -2734,6 +2734,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-save",
  "mw-scene",
  "mw-session",
