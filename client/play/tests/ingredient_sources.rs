@@ -72,12 +72,7 @@ const GIVEN: &[(&str, &str)] = &[
 ];
 
 /// 还没有来源的料：`(物品, 归谁补)`。
-const MISSING: &[(&str, &str)] = &[
-    // 富集台收这三种矿石，但只有没接的挖掘装置分片里出现过它们。
-    ("ore_chunk_gold", "谐质富集台的金矿石来源"),
-    ("ore_chunk_lead", "谐质富集台的铅矿石来源"),
-    ("ore_chunk_silver", "谐质富集台的银矿石来源"),
-];
+const MISSING: &[(&str, &str)] = &[];
 
 fn add(
     recipes: &mut RecipeRegistry,
