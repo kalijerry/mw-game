@@ -1266,7 +1266,6 @@ desk.net.chat_line = <玩家 #{id}> {text}
 desk.net.chat_action = * 玩家 #{id} {text}
 desk.net.chat_err = 聊天发送失败：{error}
 desk.net.teleported = 已传送
-desk.net.cmd_help = 联机指令和单机一样用斜杠开头，输入 / 后按 Tab 查看。能不能用由服务器按权限决定。
 desk.net.view_limited = 服务器只开放到 {n} 区块，视距按它显示
 desk.net.cmd_unsupported = 联机模式暂不支持本地执行 /{cmd}
 desk.net.handshake_rejected = 玩法包清单不匹配，已拒绝进入世界：{error}
