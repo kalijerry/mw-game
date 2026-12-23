@@ -12,8 +12,8 @@ pub mod fill;
 
 use mw_play::{Action, ContainerOp, InvOp, RemoteCmd, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_HANDS, KIND_LOCK, KIND_PALETTE,
-    KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
+    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_HANDS, KIND_LOCK,
+    KIND_PALETTE, KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
 use mw_world::Coord;
