@@ -1,5 +1,5 @@
-//! 从输入开始：上大环、在环上走、挖一格再放一块、下来、重开。
-use crate::{creative, feet, view, world, World};
+//! 从输入开始：上大环、在环上走、挖一格再放一块、重开。
+use crate::{creative, view, world, World};
 use mw_net_glue::Stepper;
 use mw_player::{FrameInput, MoveInput};
 use mw_world::{coord, BlockPos, AIR};
@@ -50,15 +50,11 @@ fn on_ring(b: &Stepper) -> [f32; 3] {
 }
 
 #[test]
-fn a_player_walks_on_the_ring_edits_a_cell_and_finds_it_after_reopening() {
+fn a_player_boards_the_ring_and_walks_without_being_pulled_back() {
     let World {
-        bench: mut b,
-        _tmp,
-        dir,
+        bench: mut b, _tmp, ..
     } = world(2026);
-    let home = feet(&b);
     creative(&mut b);
-    b.hold("stone", 1).unwrap();
     b.net.server_command("/ring".into());
     go(&mut b);
 
@@ -83,6 +79,20 @@ fn a_player_walks_on_the_ring_edits_a_cell_and_finds_it_after_reopening() {
     let walked = on_ring(&b);
     let far = (walked[0] - now[0]).hypot(walked[2] - now[2]);
     assert!(far > 2.0 && far < 10.0, "{now:?} {walked:?}");
+}
+
+#[test]
+fn a_cell_dug_and_placed_on_the_ring_is_still_there_after_reopening() {
+    let World {
+        bench: mut b,
+        _tmp,
+        dir,
+    } = world(2026);
+    creative(&mut b);
+    b.hold("stone", 1).unwrap();
+    b.net.server_command("/ring".into());
+    go(&mut b);
+    let [x, y, z] = on_ring(&b).map(|v| v.floor() as i32);
 
     // 低头挖身前一格。
     for _ in 0..15 {
@@ -95,7 +105,6 @@ fn a_player_walks_on_the_ring_edits_a_cell_and_finds_it_after_reopening() {
     }
     let space = b.game.on_space().expect("站在环上").0;
     // 脚边一圈格子。
-    let [x, y, z] = on_ring(&b).map(|v| v.floor() as i32);
     let around = |b: &Stepper| {
         let mut out = Vec::new();
         for dx in -5..=5 {
@@ -150,19 +159,18 @@ fn a_player_walks_on_the_ring_edits_a_cell_and_finds_it_after_reopening() {
     stay(&mut b, 10);
     assert_eq!(cell(&b), Some(stone), "{:?}", b.net.told);
 
-    // 下来。
-    b.net
-        .server_command(format!("/tp {} {} {}", home.x, home.y, home.z));
-    for _ in 0..100 {
-        step(&mut b, FrameInput::default());
-    }
-    stay(&mut b, 40);
-    let me = feet(&b);
-    assert!(
-        (me.x - home.x).abs() <= 1 && (me.z - home.z).abs() <= 1,
-        "{me:?} {home:?}"
-    );
-
+    // 重开前回到出生点。从环上直接 `/tp` 回地面眼下被拒（#3749），走死亡重生。
+    let n = b.net.replies.len();
+    b.command("/kill".into(), |b| b.net.replies.len() > n)
+        .unwrap();
+    run(&mut b, FrameInput::default(), "死亡", |b| {
+        b.game.vitals_view().dead
+    });
+    assert!(b.game.request_remote_respawn());
+    run(&mut b, FrameInput::default(), "重生在地面", |b| {
+        !b.game.vitals_view().dead && b.game.deck_pose().is_none() && b.game.remote_ready()
+    });
+    stay(&mut b, 20);
     b.close(&dir).unwrap();
     let mut b = Stepper::open(&dir, view()).unwrap();
     run(

@@ -85,7 +85,7 @@ pub(crate) fn tier_key(tier: Tier) -> &'static str {
 }
 
 impl Case {
-    /// 带全局光照和远景的两档。
+    /// 低档以上，都画远景；低档和标准档没有全局光照。
     pub fn layered(&self) -> bool {
         self.tier.layered()
     }
@@ -186,7 +186,9 @@ impl Case {
             return None;
         }
         // 标准档不算全局光照。
-        if self.tier != Tier::Medium && !passes.iter().any(|p| p.name == mw_radiance::ID) {
+        if !matches!(self.tier, Tier::Low | Tier::Medium)
+            && !passes.iter().any(|p| p.name == mw_radiance::ID)
+        {
             return Some("没有全局光照通道");
         }
         if !passes.iter().any(|p| p.name == mw_horizon::ID) {

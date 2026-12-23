@@ -1,5 +1,5 @@
 //! Shader packs: a directory holding `voxel.wgsl` (baseline tier) and
-//! optionally `voxel_low.wgsl` (sky, one shadow tap, warm lamps, for entry GPUs)
+//! optionally `voxel_low.wgsl` (for entry GPUs)
 //! and `voxel_high.wgsl` (shadows, volumetric light, reflections).
 //! Anything missing or failing validation falls back to the built-in baseline.
 //!
@@ -41,8 +41,7 @@ macro_rules! shared_with {
         )
     };
 }
-pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-/// 标准、高和最高三档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
+/// 低、标准、高和最高四档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
 /// 参数是取样次数表，各档只差它和 [`Detail`](super::detail::Detail)。
 macro_rules! layered_with {
     ($steps:literal) => {
@@ -100,6 +99,7 @@ macro_rules! layered_with {
         )
     };
 }
+pub const BUILTIN_LOW: &str = layered_with!("shaders/top/steps_low.wgsl");
 pub const BUILTIN_MEDIUM: &str = layered_with!("shaders/top/steps_medium.wgsl");
 pub const BUILTIN_HIGH: &str = layered_with!("shaders/top/steps_high.wgsl");
 pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
@@ -111,7 +111,7 @@ pub const SHADOW_ENTRY_POINTS: [&str; 1] = ["shadow_vs"];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Baseline,
-    /// 入门显卡和核显：晚霞、方块云、近处阴影、暖色灯火、水面反天空。
+    /// 入门显卡和核显：和最高档同一套天空、雾色和材质，取样最少，水面只映天空，见 [`Tier::detail`]。
     Low,
     /// 和最高档同一套天空、雾和材质，不追踪光线，不在画面里找倒影，见 [`Tier::detail`]。
     Medium,
@@ -124,7 +124,7 @@ pub enum Tier {
 impl Tier {
     /// 内置着色器是不是先写几何贴图再打光的那套画法。
     pub fn layered(self) -> bool {
-        matches!(self, Self::Medium | Self::High | Self::Top)
+        self != Self::Baseline
     }
 
     /// 阴影图的边长（纹素）和覆盖半径（格）；基础档没有阴影图。
@@ -158,25 +158,15 @@ pub struct Caps {
     pub far_shadow: bool,
     /// 不透明物体先写几何贴图，再统一打光；场景固定单采样、线性亮度。
     pub deferred: bool,
-    /// 固定单采样，不开多重采样。
-    pub single: bool,
 }
 
 impl Caps {
-    pub(super) const LOW: Self = Self {
-        linear: false,
-        cloud_sheet: false,
-        far_shadow: false,
-        deferred: false,
-        single: true,
-    };
-    /// 标准档以上。光柱按雾计算，见 `air.rs`。
+    /// 内置的低档以上。光柱按雾计算，见 `air.rs`。
     pub(super) const LAYERED: Self = Self {
         linear: true,
         cloud_sheet: true,
         far_shadow: true,
         deferred: true,
-        single: true,
     };
 }
 
@@ -225,7 +215,6 @@ impl ShaderPack {
     /// 渲染器能为这个包做哪些事。
     pub fn caps(&self) -> Caps {
         match self.tier {
-            Tier::Low if self.builtin => Caps::LOW,
             tier if tier.layered() && self.builtin => Caps::LAYERED,
             _ => Caps::default(),
         }

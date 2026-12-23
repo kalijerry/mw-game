@@ -1,6 +1,8 @@
 //! 生物和战斗。加用例只改这个目录。
 mod animals;
 mod armor_view;
+mod clicks_hound;
+mod clicks_livestock;
 mod creative_clear;
 mod daylight;
 mod dimensions;

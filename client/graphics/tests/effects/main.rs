@@ -212,9 +212,9 @@ fn effects_do_not_reach_the_baseline() {
     assert!(all == none);
 }
 
-/// 近处阴影图照不到的地方：高档和最高档仍有影子，低档算作全亮，不会整片误判成背光。
+/// 近处阴影图照不到的地方仍有影子，低档的近处图最小，也由远处那张接上。
 #[test]
-fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
+fn far_ground_is_shaded_on_every_shadowed_tier() {
     let far = |x: i32| {
         let mut opaque = MeshPart::default();
         slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
@@ -241,12 +241,7 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
             let look = Vec3::new(x as f32, -0.4, 0.8);
             let with = shot(&mut r, Effects::ALL, 0.34, look);
             let without = shot(&mut r, Effects::ALL.without(Effects::SHADOW), 0.34, look);
-            assert_eq!(
-                with != without,
-                pack.tier != Tier::Low,
-                "{:?} {x}",
-                pack.tier
-            );
+            assert!(with != without, "{:?} {x}", pack.tier);
         }
     }
 }

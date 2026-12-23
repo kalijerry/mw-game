@@ -2,7 +2,9 @@
 
 use crate::content::{build_call_result, supports_structured};
 use crate::launch::Manager;
-use crate::tools;
+use crate::launch_opts::McpCliOpts;
+use crate::{resources, tools};
+use mw_playtest::McpRole;
 use serde_json::{json, Value};
 
 /// 支持的 MCP 协议版本（按新到旧排列）。
@@ -36,12 +38,24 @@ impl Default for Server {
 }
 
 impl Server {
-    /// 创建新的 MCP 服务实例。
+    /// 创建新的 MCP 服务实例（默认 `dev` 角色，兼容 `#2454`）。
     pub fn new() -> Self {
+        Self::with_role(McpRole::Dev)
+    }
+
+    /// 创建指定 [`McpRole`] 的 MCP 服务实例。
+    pub fn with_role(role: McpRole) -> Self {
         Self {
             protocol_version: SUPPORTED_VERSIONS[0].to_string(),
-            manager: Manager::new(),
+            manager: Manager::with_role(role),
         }
+    }
+
+    /// 按命令行参数创建 MCP 服务实例。
+    pub fn with_cli_opts(opts: McpCliOpts) -> Self {
+        let mut srv = Self::with_role(opts.role);
+        srv.manager.set_max_shot_edge(opts.max_shot_edge);
+        srv
     }
 
     /// 处理一行 JSON-RPC 消息，返回零条、一条或多条待发送的 JSON 行（含通知）。
@@ -76,18 +90,33 @@ impl Server {
                 self.protocol_version = ver.to_string();
                 json!({
                     "protocolVersion": ver,
-                    "capabilities": {"tools": {"listChanged": true}},
+                    "capabilities": {
+                        "tools": {"listChanged": true},
+                        "resources": {"listChanged": false},
+                    },
                     "serverInfo": {"name": "mw-mcp", "version": env!("CARGO_PKG_VERSION")},
                     "instructions": INSTRUCTIONS,
                 })
             }
             "ping" => json!({}),
             "tools/list" => {
-                let mut list = tools::static_list();
+                let mut list = tools::static_list_for(self.manager.role());
                 for dyn_tool in self.manager.dynamic_tools() {
                     list.push(dyn_tool.schema);
                 }
                 json!({"tools": list})
+            }
+            "resources/list" => {
+                json!({"resources": resources::list_resources(self.manager.role())})
+            }
+            "resources/read" => {
+                let uri = params["uri"].as_str().unwrap_or("");
+                match resources::read_resource(&self.manager, uri) {
+                    Ok(res) => res,
+                    Err(msg) => {
+                        return (Some(error(id, -32602, &msg)), Vec::new());
+                    }
+                }
             }
             "tools/call" => {
                 let name = params["name"].as_str().unwrap_or("");

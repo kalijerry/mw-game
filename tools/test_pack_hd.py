@@ -11,7 +11,8 @@ except ImportError as missing:  # some jobs collect the tests without Pillow and
 
 BASE = Path(__file__).resolve().parents[1] / "assets/packs/default/sizes/32/textures/block"
 SAMPLES = {"grass_top": "grass", "dirt": "soil", "stone": "stone", "deco_stone_brick": "brick",
-           "planks": "wood", "log_side": "bark", "leaves": "leaf", "ice": "glass"}
+           "planks": "wood", "log_side": "bark", "leaves": "leaf", "ice": "glass",
+           "brick": "brick", "deco_quartz_chiseled": "chiseled", "ore_bauxite": "ore"}
 
 
 class GrownTiles(unittest.TestCase):

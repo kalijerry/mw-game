@@ -10,8 +10,9 @@ use mw_world::ChunkPos;
 use std::cmp::Reverse;
 use std::collections::VecDeque;
 
-/// 查一遍最多选出几块。
-const PICKED: usize = 512;
+/// 查一遍最多选出驻留的几分之一。选好之后才离开窗口、存好盘或撤掉票的区块要等下一批，
+/// 批小才不会等太久；分摊到每丢一块，只相当于核对这么多块。
+const PICKED_SHARE: usize = 32;
 
 /// 先丢最久没在窗口里的，其次离玩家最远的，再按坐标升序。
 type Order = (u64, Reverse<i64>, ChunkPos);
@@ -92,9 +93,10 @@ impl AuthorityState {
                 (outside, farthest)
             },
         );
-        if outside.len() > PICKED {
-            outside.select_nth_unstable(PICKED);
-            outside.truncate(PICKED);
+        let most = (self.resident.len() / PICKED_SHARE).max(1);
+        if outside.len() > most {
+            outside.select_nth_unstable(most);
+            outside.truncate(most);
         }
         outside.sort_unstable();
         self.evictable.picked = outside.into_iter().map(|(at, _, p)| (p, at)).collect();
