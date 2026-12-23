@@ -49,6 +49,8 @@ static DRAWINGS: &[&Drawing] = &[
     drawing!("display_shop"),
     drawing!("display_hall"),
     drawing!("cement_hall"),
+    drawing!("rocket_shop"),
+    drawing!("rocket_hall"),
     drawing!("air_shop"),
     drawing!("air_hall"),
 ];
@@ -114,6 +116,13 @@ pub(super) const CEMENT_HALL: HallPrint = drawn(
     [34, 1, 56],
     [66, 20, 58],
 );
+
+const ROCKET: &str = "plant_terminal_rocket";
+
+/// 探空火箭车间：每道工序一台，自己灌推进剂。
+pub(super) const ROCKET_SHOP: HallPrint = drawn("rocket_shop", ROCKET, [21, 1, 34], [38, 14, 36]);
+/// 火箭厂房：一次性和可回收两条线，东头的高塔里立着总装。
+pub(super) const ROCKET_HALL: HallPrint = drawn("rocket_hall", ROCKET, [62, 1, 54], [120, 37, 56]);
 
 const AIR: &str = "plant_terminal_air";
 

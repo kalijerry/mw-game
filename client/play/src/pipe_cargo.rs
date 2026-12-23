@@ -4,7 +4,7 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, ShipMark, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, RocketMark, ShipMark, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -64,6 +64,21 @@ impl VoxelGame {
             (None, None) => Vec::new(),
         };
         ships.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近发射场上的火箭和转运车。单机读本机工厂，联机是最近一次服务端回来的。
+    pub fn rockets(&self) -> Vec<RocketMark> {
+        let ms = self.since_marks();
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let marks = match (&self.remote_life, factory) {
+            (Some(life), _) => life.marks.rockets.clone(),
+            (None, Some(factory)) => {
+                let at = self.player().body.pos.floor().as_ivec3();
+                factory.rocket_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        };
+        marks.into_iter().map(|m| m.after(ms)).collect()
     }
 
     /// 离上次更新过了多久。工厂按拍推进，两拍之间按速度往前画，货和车才走得顺。
