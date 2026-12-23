@@ -29,7 +29,7 @@ WIDE = {
     "root": ("mw-casting", "mw-claims", "mw-construct", "mw-controller", "mw-coord", "mw-enclosure", "mw-expedition", "mw-fluidfield", "mw-hamlet",
              "mw-logistics", "mw-machine", "mw-map", "mw-map-world", "mw-mod-containers", "mw-oredist", "mw-pathfind", "mw-plant-parts",
              "mw-plant-hall", "mw-player", "mw-player-store", "mw-rack-site", "mw-ruins", "mw-runtime", "mw-sandbox", "mw-save",
-             "mw-sculpt", "mw-sites", "mw-space-store", "mw-structure", "mw-survey", "mw-telemetry", "mw-transport", "mw-voyage",
+             "mw-sculpt", "mw-sites", "mw-space-store", "mw-space-walk", "mw-structure", "mw-survey", "mw-telemetry", "mw-transport", "mw-voyage",
              "mw-world", "mw-worldgen"),
     "client": ("mw-stream",),
 }
