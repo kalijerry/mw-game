@@ -1,46 +1,38 @@
-//! 底座燃料熔炉验收测试：在默认特性与 `--no-default-features` 下均可运行。
+//! 底座燃料熔炉的规则：燃料表、熔炼、缺料暂停与木炭火把。接服务端的部分见
+//! `client/glue/tests/hosted/factory/furnace_base.rs`；缺燃料的准星卡本地服务还做不到，先用旧单机测。
 
 mod kit;
 use kit::{cfg, settle_above as settle};
-use mw_items::{Grid, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
+use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
 use mw_play::{
-    fuel_burn_ms, FurnaceStack, Furnaces, Mode, PackConfig, Survival, VoxelGame, FURNACE_FUEL_SLOT,
+    fuel_burn_ms, FurnaceStack, Furnaces, PackConfig, SharedFurnace, VoxelGame, FURNACE_FUEL_SLOT,
 };
 use mw_player::{FrameInput, Hit};
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 
-static SEQ: AtomicU64 = AtomicU64::new(0);
-
-fn temp_dir(tag: &str) -> PathBuf {
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
-    let d = std::env::temp_dir().join(format!("mw-base-furnace-{tag}-{}-{n}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    d
+/// 一座刚放下、不开世界的熔炉。
+fn lone_furnace() -> (Furnaces, SharedFurnace) {
+    let mut reg = Registry::new();
+    let id = reg.register(BlockDef::solid("base:furnace", 0)).unwrap();
+    let pos = BlockPos::new(1, 1, 1);
+    let mut world = World::new();
+    world.insert_chunk(pos.chunk(), Chunk::filled(AIR));
+    world.set_block(pos, id);
+    let mut furnaces = Furnaces::new(&reg);
+    let f = furnaces.furnace_at(&world, pos).unwrap();
+    (furnaces, f)
 }
 
-fn sandbox(dir: Option<PathBuf>, seed: i64) -> VoxelGame {
-    VoxelGame::open_with_packs(
-        &Default::default(),
-        dir,
-        seed,
-        cfg(),
-        Default::default(),
-        PackConfig::sandbox_only(),
-    )
-    .unwrap()
-}
-
-fn step_ms(game: &mut VoxelGame, mut left: u64) {
-    while left > 0 {
-        let step = left.min(500);
-        game.frame(&FrameInput::default(), step as f32 / 1000.0);
-        left -= step;
+/// 按 500 毫秒一步走过 `ms` 毫秒。
+fn step_ms(furnaces: &mut Furnaces, items: &ItemRegistry, recipes: &RecipeRegistry, mut ms: u64) {
+    while ms > 0 {
+        let step = ms.min(500);
+        furnaces.step(items, recipes, step);
+        ms -= step;
     }
 }
 
-fn put(f: &mw_play::SharedFurnace, slot: usize, item: u32, count: u32) {
+fn put(f: &SharedFurnace, slot: usize, item: u32, count: u32) {
     f.write().unwrap().set_slot(
         slot,
         Some(FurnaceStack::new(mw_items::ItemId(item), count)),
@@ -73,21 +65,15 @@ fn smelts_copper_iron_glass_stone_and_charcoal() {
         ("cobble", "stone", 3_000),
         ("log", "charcoal", 4_000),
     ];
-    let mut g = sandbox(None, 7);
-    let base = settle(&mut g);
-    let furnace_block = g.registry().lookup("base:furnace").unwrap();
-    let coal = g.items().id("coal").unwrap().0;
-    for (i, (in_key, out_key, time_ms)) in cases.iter().enumerate() {
-        let pos = base.offset([i as i32, 0, 0]);
-        g.set_block(pos, furnace_block).unwrap();
-        let in_id = g.items().id(in_key).unwrap().0;
-        let out_id = g.items().id(out_key).unwrap().0;
-        let f = g.furnace_at(pos).unwrap();
-        put(&f, 0, in_id, 1);
-        put(&f, FURNACE_FUEL_SLOT, coal, 1);
-        step_ms(&mut g, *time_ms);
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let id = |k: &str| items.id(k).unwrap().0;
+    for (in_key, out_key, time_ms) in cases {
+        let (mut furnaces, f) = lone_furnace();
+        put(&f, 0, id(in_key), 1);
+        put(&f, FURNACE_FUEL_SLOT, id("coal"), 1);
+        step_ms(&mut furnaces, &items, &recipes, time_ms);
         let guard = f.read().unwrap();
-        assert_eq!(guard.output, stack(out_id, 1), "{in_key} -> {out_key}");
+        assert_eq!(guard.output, stack(id(out_key), 1), "{in_key} -> {out_key}");
         assert!(guard.inputs[0].is_none());
     }
 }
@@ -95,12 +81,6 @@ fn smelts_copper_iron_glass_stone_and_charcoal() {
 /// 默认配方里没有双输入的熔炉配方，这里用一条自备的核对规则。
 #[test]
 fn supports_two_input_furnace_recipe() {
-    let mut reg = Registry::new();
-    let id = reg.register(BlockDef::solid("base:furnace", 0)).unwrap();
-    let pos = BlockPos::new(1, 1, 1);
-    let mut world = World::new();
-    world.insert_chunk(pos.chunk(), Chunk::filled(AIR));
-    world.set_block(pos, id);
     let items = ItemRegistry::from_json(
         r#"{"items": [
             {"key": "sand", "name": "沙子", "category": "material", "max_stack": 64, "color": 1},
@@ -117,8 +97,7 @@ fn supports_two_input_furnace_recipe() {
     )
     .unwrap();
     let key = |k: &str| items.id(k).unwrap().0;
-    let mut furnaces = Furnaces::new(&reg);
-    let f = furnaces.furnace_at(&world, pos).unwrap();
+    let (mut furnaces, f) = lone_furnace();
     put(&f, 0, key("sand"), 2);
     put(&f, 1, key("coal"), 1);
     put(&f, FURNACE_FUEL_SLOT, key("coal"), 1);
@@ -132,23 +111,58 @@ fn supports_two_input_furnace_recipe() {
 
 #[test]
 fn pauses_on_fuel_exhaustion_and_resumes_when_refueled() {
-    let mut g = sandbox(None, 7);
-    let pos = settle(&mut g);
-    let id = g.registry().lookup("base:furnace").unwrap();
-    g.set_block(pos, id).unwrap();
-    let iron_ore = g.items().id("iron_ore").unwrap().0;
-    let iron_ingot = g.items().id("iron_ingot").unwrap().0;
-    let stick = g.items().id("stick").unwrap().0;
-    let f = g.furnace_at(pos).unwrap();
-    put(&f, 0, iron_ore, 1);
-    put(&f, FURNACE_FUEL_SLOT, stick, 1);
-    step_ms(&mut g, 2_500);
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let id = |k: &str| items.id(k).unwrap().0;
+    let (mut furnaces, f) = lone_furnace();
+    put(&f, 0, id("iron_ore"), 1);
+    put(&f, FURNACE_FUEL_SLOT, id("stick"), 1);
+    step_ms(&mut furnaces, &items, &recipes, 2_500);
     {
         let guard = f.read().unwrap();
         assert_eq!((guard.fuel_left_ms, guard.progress_ms), (0, 2_000));
         assert_eq!(guard.duration_ms, 4_000);
         assert_eq!(guard.active_recipe.as_deref(), Some("smelt_iron"));
         assert!(guard.output.is_none());
+    }
+    put(&f, FURNACE_FUEL_SLOT, id("stick"), 1);
+    step_ms(&mut furnaces, &items, &recipes, 2_000);
+    assert_eq!(f.read().unwrap().output, stack(id("iron_ingot"), 1));
+}
+
+#[test]
+fn charcoal_crafts_torches() {
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let mut grid = Grid::new(2, 2);
+    grid.cells
+        .set(0, Some(ItemStack::new(items.id("charcoal").unwrap(), 1)));
+    grid.cells
+        .set(2, Some(ItemStack::new(items.id("stick").unwrap(), 1)));
+    let crafted = grid.craft_once(&recipes).expect("木炭应能合成火把");
+    let key = items.get(crafted.item).key.as_str();
+    assert_eq!((key, crafted.count), ("torch", 4));
+}
+
+#[test]
+fn the_look_card_of_a_paused_furnace_says_it_lacks_fuel() {
+    let mut g = VoxelGame::open_with_packs(
+        &Default::default(),
+        None,
+        7,
+        cfg(),
+        Default::default(),
+        PackConfig::sandbox_only(),
+    )
+    .unwrap();
+    let pos = settle(&mut g);
+    let id = g.registry().lookup("base:furnace").unwrap();
+    g.set_block(pos, id).unwrap();
+    let iron_ore = g.items().id("iron_ore").unwrap().0;
+    let stick = g.items().id("stick").unwrap().0;
+    let f = g.furnace_at(pos).unwrap();
+    put(&f, 0, iron_ore, 1);
+    put(&f, FURNACE_FUEL_SLOT, stick, 1);
+    for _ in 0..5 {
+        g.frame(&FrameInput::default(), 0.5);
     }
     let hit = Hit {
         cell: mw_player::CellVec::new(pos.x, pos.y, pos.z),
@@ -157,120 +171,4 @@ fn pauses_on_fuel_exhaustion_and_resumes_when_refueled() {
     };
     let info = g.look_info(Some(hit), true).unwrap();
     assert!(info.lines.iter().any(|l| l.contains("缺少燃料")));
-    put(&f, FURNACE_FUEL_SLOT, stick, 1);
-    step_ms(&mut g, 2_000);
-    assert_eq!(f.read().unwrap().output, stack(iron_ingot, 1));
-}
-
-#[test]
-fn breaking_furnace_drops_all_contents() {
-    let mut g = sandbox(None, 7);
-    let pos = settle(&mut g);
-    let id = g.registry().lookup("base:furnace").unwrap();
-    g.set_block(pos, id).unwrap();
-    let ore = g.items().id("copper_ore").unwrap().0;
-    let coal = g.items().id("coal").unwrap().0;
-    let ingot = g.items().id("copper_ingot").unwrap().0;
-    let f = g.furnace_at(pos).unwrap();
-    put(&f, 0, ore, 3);
-    put(&f, FURNACE_FUEL_SLOT, coal, 2);
-    put(&f, 3, ingot, 1);
-    g.set_block(pos, AIR);
-    let out = g.frame(&FrameInput::default(), 0.016);
-    let mut items: Vec<_> = out.drops.iter().flat_map(|d| d.items.clone()).collect();
-    items.sort();
-    let mut expected = vec![(ore, 3), (coal, 2), (ingot, 1)];
-    expected.sort();
-    assert_eq!(items, expected);
-    assert!(g.furnaces().peek(pos).is_none());
-}
-
-#[test]
-fn save_reload_roundtrips_and_missing_domain_loads_empty() {
-    let dir = temp_dir("save");
-    let (pos, ore) = {
-        let mut g = sandbox(Some(dir.clone()), 19);
-        let pos = settle(&mut g);
-        let id = g.registry().lookup("base:furnace").unwrap();
-        g.set_block(pos, id).unwrap();
-        let ore = g.items().id("copper_ore").unwrap().0;
-        let coal = g.items().id("coal").unwrap().0;
-        let f = g.furnace_at(pos).unwrap();
-        put(&f, 0, ore, 2);
-        put(&f, FURNACE_FUEL_SLOT, coal, 1);
-        step_ms(&mut g, 1_000);
-        g.save().unwrap();
-        (pos, ore)
-    };
-    {
-        use mw_save::{ChunkStore, DirStore, StateStore};
-        let store = DirStore::open(&dir, &mw_world::Registry::new()).unwrap();
-        assert!(store.domain_file_name("furnaces").is_some());
-        drop(store);
-        let mut reopened = sandbox(Some(dir.clone()), 99);
-        let f = reopened.furnace_at(pos).unwrap();
-        let guard = f.read().unwrap();
-        assert_eq!(guard.inputs[0].map(|s| (s.item.0, s.count)), Some((ore, 2)));
-        assert_eq!((guard.fuel_left_ms, guard.progress_ms), (31_000, 1_000));
-        assert_eq!(guard.active_recipe.as_deref(), Some("smelt_copper"));
-        drop(guard);
-        drop(reopened);
-        let mut store = DirStore::open(&dir, &mw_world::Registry::new()).unwrap();
-        store.begin_batch();
-        store.remove_state("furnaces").unwrap();
-        store.flush().unwrap();
-    }
-    assert!(sandbox(Some(dir.clone()), 99).furnaces().is_empty());
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn right_click_opens_furnace_and_charcoal_crafts_torches() {
-    let mut g = sandbox(None, 7);
-    let mut grid = Grid::new(2, 2);
-    grid.cells.set(
-        0,
-        Some(ItemStack::new(g.items().id("charcoal").unwrap(), 1)),
-    );
-    grid.cells
-        .set(2, Some(ItemStack::new(g.items().id("stick").unwrap(), 1)));
-    let crafted = grid.craft_once(g.recipes()).expect("木炭应能合成火把");
-    let key = g.items().get(crafted.item).key.as_str();
-    assert_eq!((key, crafted.count), ("torch", 4));
-
-    let (items, _) = mw_play::default_items().unwrap();
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Creative,
-    };
-    let look = FrameInput {
-        mouse_delta: glam::Vec2::new(0., 4000.),
-        ..FrameInput::default()
-    };
-    g.frame_with(&look, 0.016, &mut s);
-    let mut at = None;
-    for _ in 0..400 {
-        let out = g.frame_with(&FrameInput::default(), 0.016, &mut s);
-        if let Some(h) = out.target {
-            let p = BlockPos::new(h.cell.x, h.cell.y, h.cell.z);
-            if g.block(p).is_some() {
-                at = Some(p);
-                break;
-            }
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    let at = at.expect("没有瞄准到方块");
-    g.set_block(at, g.registry().lookup("base:furnace").unwrap());
-    g.frame_with(&FrameInput::default(), 0.016, &mut s);
-    let click = FrameInput {
-        use_pressed: true,
-        ..FrameInput::default()
-    };
-    let out = g.frame_with(&click, 0.016, &mut s);
-    assert_eq!(out.furnace, Some(at));
-    assert!(out.opened.is_none());
 }

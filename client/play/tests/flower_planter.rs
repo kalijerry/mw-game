@@ -1,8 +1,9 @@
-//! 区域种植装置（单机）：通电后把耕地种上真作物，作物照常归农田生长。
+//! 种下的作物由农田认领，准星看得到养分和名字。播种与补种在
+//! `client/glue/tests/hosted/factory/flower_planter.rs`；这一项本地服务还做不到，先留在旧单机。
 #![cfg(all(feature = "factory", feature = "farm"))]
 
 use mw_items::ItemStack;
-use mw_play::{SiteValue, VoxelGame};
+use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_world::{coord, BlockPos, BlockRegistry};
 
@@ -10,17 +11,6 @@ fn frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
         game.frame(&Default::default(), 0.1);
     }
-}
-
-fn row(game: &mut VoxelGame, p: BlockPos, key: &str) -> Option<String> {
-    let page = game.site_page_at(p).expect("应有页面");
-    page.rows
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| match v {
-            SiteValue::Key(k) => k.to_string(),
-            SiteValue::Text(t) | SiteValue::Item(t) | SiteValue::Fluid(t) => t.clone(),
-        })
 }
 
 fn place(game: &mut VoxelGame, at: BlockPos, name: &str) {
@@ -44,7 +34,7 @@ fn fill(game: &mut VoxelGame, at: BlockPos, item: &str) {
 }
 
 #[test]
-fn powered_planter_sows_empty_farmland() {
+fn a_planted_crop_shows_its_nutrient_and_name() {
     let cfg = StreamConfig {
         radius_h: 1,
         radius_v: 1,
@@ -85,8 +75,6 @@ fn powered_planter_sows_empty_farmland() {
     for (x, z) in soil {
         assert_eq!(name(&mut game, near(x, 0, z)), "base:crop_wheat_s1");
     }
-    assert_eq!(name(&mut game, near(3, 0, 3)), "base:air");
-    assert_eq!(row(&mut game, p, "planter_sown").as_deref(), Some("4"));
     // 农田认领了这株：准星能看到养分和作物名。
     let crop = near(-2, 0, 0);
     let hit = mw_player::Hit {
@@ -97,9 +85,4 @@ fn powered_planter_sows_empty_farmland() {
     let lines = game.look_info(Some(hit), true).unwrap().lines;
     assert!(lines.iter().any(|l| l.contains("养分")), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("小麦")), "{lines:?}");
-
-    // 挖掉一株会补种。
-    place(&mut game, near(2, 0, 2), "base:air");
-    frames(&mut game, 80);
-    assert_eq!(name(&mut game, near(2, 0, 2)), "base:crop_wheat_s1");
 }
