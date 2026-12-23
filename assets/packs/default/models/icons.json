@@ -71,6 +71,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:aero_skin",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:airframe_joined",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:alum_hydroxide",
       "texture": "item/iron_dust"
     },
@@ -1095,6 +1103,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carbon_tow",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cargo_pod",
       "texture": "item/parcel"
     },
@@ -1596,6 +1608,10 @@
     },
     {
       "key": "base:compass",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:composite_green",
       "texture": "item/parcel"
     },
     {
@@ -3691,6 +3707,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:fuselage_painted",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:fuselage_section",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:fusion_forge",
       "texture": "item/fusion_forge"
     },
@@ -5765,6 +5789,10 @@
     {
       "key": "base:pipe_t7",
       "texture": "item/pipe_t7"
+    },
+    {
+      "key": "base:plane_untested",
+      "texture": "item/parcel"
     },
     {
       "key": "base:plank",

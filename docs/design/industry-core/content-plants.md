@@ -218,3 +218,25 @@
 | base:warehouse_desk_t4 | 立体仓库操作台 | t4 | 货从这里进出仓库，也在这里下发货单 | circuits |
 | base:stacker_crane_t4 | 堆垛机 | t4 | 沿背后的巷道一趟一趟存取货架 | circuits |
 | base:high_rack_t4 | 高位货架 | t4 | 巷道两侧的一格货位 | circuits |
+
+## 30 飞机厂
+
+电气时代起的整机厂，造出来的就是能飞的方块飞机（`vehicle_kit_plane`）。铝板拉成蒙皮，和铝杆铆成机身段，喷漆后合拢成机体，再装上机翼、尾舵、螺旋桨、陀螺仪、发动机、车轮、玻璃和核心，拴住试过车才下线。合拢和总装的用料从飞机图纸现算，图纸改了用料跟着变。机翼、尾舵、螺旋桨和陀螺仪厂里自己做，发动机、车轮和核心由汽车厂供应，手工做的也收。五档换一种工艺：塑料板碳化成碳纤维，铺成筒段，进热压罐固化，出来的机身段和铆的通用。厂房只要求排风，每 8000 格一台排风扇。样板在 `tools/gen_campus_air.py`，小车间和大厂房各有一张图纸，跑道和停机坪上停着能开的飞机。数值都是暂定。
+
+设备和中间料登记在 `crates/mw-content/src/aircraft_items.rs`：
+
+- 飞机厂终端（`plant_terminal_air`）：围合厂房的终端，排风达标就开工。
+- 蒙皮拉伸机（`air_stretcher_t4`）：把铝板拉成弧形蒙皮。
+- 自动铆接机（`air_riveter_t4`）：蒙皮和铝杆铆成机身段。
+- 机翼装配架（`air_wing_jig_t4`）：在型架上装出机翼。
+- 尾翼装配台（`air_tail_jig_t4`）：装出尾舵。
+- 桨叶铣床（`air_prop_mill_t4`）：整块铝料铣成螺旋桨。
+- 航电装配台（`air_gyro_bench_t4`）：装陀螺仪。
+- 机身喷漆间（`air_sprayer_t4`）：给机身段喷漆并烘干。
+- 机身对接台（`air_joiner_t4`）：一段段机身对准合拢。
+- 飞机总装机位（`air_final_t4`）：装上机翼、发动机、起落架和座舱。
+- 试车台（`air_test_stand_t4`）：拴住机尾开足马力试一遍。
+- 碳化炉（`air_carbonizer_t5`）：把塑料板烧成碳纤维束。
+- 自动铺丝机（`air_layup_t5`）：碳纤维束带着树脂绕成筒段。
+- 热压罐（`air_autoclave_t5`）：加热加压，把筒段固化成机身段。
+- 飞机蒙皮（`aero_skin`）、机身段（`fuselage_section`）、漆面机身段（`fuselage_painted`）、合拢机体（`airframe_joined`）、待试车飞机（`plane_untested`）、碳纤维束（`carbon_tow`）、未固化筒段（`composite_green`）：厂内流转的料。

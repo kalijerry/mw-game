@@ -42,7 +42,7 @@ pub type PrintCell = [i32; 3];
 const TURNS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// 全部图纸。下标就是图纸编号，联机命令里传的是它。
-pub const HALL_PRINTS: [&HallPrint; 32] = [
+pub const HALL_PRINTS: [&HallPrint; 34] = [
     &chip::CHIP,
     &pack::PACK,
     &steel::STEEL,
@@ -75,6 +75,8 @@ pub const HALL_PRINTS: [&HallPrint; 32] = [
     &drawing::SOLAR_SHOP,
     &drawing::SOLAR_HALL,
     &warehouse::WAREHOUSE,
+    &drawing::AIR_SHOP,
+    &drawing::AIR_HALL,
 ];
 
 /// 一张厂房图纸。方块名都不带 `base:`。
