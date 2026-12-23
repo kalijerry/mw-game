@@ -5,7 +5,7 @@ use mw_fleet::{
     VehicleBlocks, VehicleFrame, VehicleView,
 };
 use mw_world::BlockRegistry;
-use mw_world::{delta3, Coord};
+use mw_world::Coord;
 use std::collections::VecDeque;
 
 /// 画面一帧多少毫秒。
