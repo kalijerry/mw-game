@@ -1,91 +1,28 @@
+//! 植物与火把掉什么、要不要支撑。下落行为在服务端与 `client/glue/tests/hosted/loose_sand.rs`。
+
 mod kit;
-use kit::{cfg, run};
-use mw_play::VoxelGame;
-use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
+use kit::cfg;
+use mw_play::{PackConfig, VoxelGame};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource};
+use std::sync::Arc;
 
-#[test]
-fn sand_placed_in_mid_air_falls_and_lands_on_the_ground() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    run(&mut g, 300);
-    let sand = g.registry().lookup("base:sand").expect("沙已登记");
-    assert!(g.registry().def(sand).unwrap().falling, "沙是重力方块");
-    let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
-    let top = f.y.floor() as Coord + 4;
-    // 落点：从放置点往下数第一个非空气格的上方。
-    let ground = (0..top)
-        .rev()
-        .map(|y| BlockPos::new(x, y, z))
-        .find(|&p| g.block(p).is_some_and(|b| b != AIR))
-        .expect("脚下有地面");
-    let rest = BlockPos::new(x, ground.y + 1, z);
-    let start = BlockPos::new(x, top, z);
-    g.set_block(start, sand);
-    run(&mut g, 200);
-    assert_eq!(g.block(start), Some(AIR), "沙离开了原位");
-    assert_eq!(g.block(rest), Some(sand), "沙落在地面上");
-}
-
-#[test]
-fn digging_out_the_support_drops_the_sand_above() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    run(&mut g, 300);
-    let sand = g.registry().lookup("base:sand").unwrap();
-    let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
-    let y = f.y.floor() as Coord + 3;
-    // 空中一格石头托着一块沙：先放石头，再放沙，沙不动；拿掉石头，沙落下。
-    let stone = g.registry().lookup("base:stone").unwrap();
-    g.set_block(BlockPos::new(x, y, z), stone);
-    g.set_block(BlockPos::new(x, y + 1, z), sand);
-    run(&mut g, 60);
-    assert_eq!(
-        g.block(BlockPos::new(x, y + 1, z)),
-        Some(sand),
-        "有支撑不落"
-    );
-    g.set_block(BlockPos::new(x, y, z), AIR);
-    run(&mut g, 200);
-    assert_eq!(
-        g.block(BlockPos::new(x, y + 1, z)),
-        Some(AIR),
-        "失去支撑后落下"
-    );
-}
-
-#[test]
-fn a_flower_is_dropped_when_the_ground_under_it_goes_and_cannot_be_placed_in_the_air() {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
-    run(&mut g, 300);
-    let flower = g.registry().lookup("base:grass_tuft").expect("草丛已登记");
-    assert!(
-        g.registry().def(flower).unwrap().needs_support,
-        "植物需要支撑"
-    );
-    let stone = g.registry().lookup("base:stone").unwrap();
-    let f = g.player().body.pos;
-    let (x, z) = (f.x.floor() as Coord + 2, f.z.floor() as Coord);
-    let y = f.y.floor() as Coord + 3;
-    g.set_block(BlockPos::new(x, y, z), stone);
-    g.set_block(BlockPos::new(x, y + 1, z), flower);
-    run(&mut g, 60);
-    assert_eq!(
-        g.block(BlockPos::new(x, y + 1, z)),
-        Some(flower),
-        "有石头托着时不动"
-    );
-    g.set_block(BlockPos::new(x, y, z), AIR);
-    run(&mut g, 60);
-    assert_eq!(
-        g.block(BlockPos::new(x, y + 1, z)),
-        Some(AIR),
-        "石头一拿走花就掉了"
-    );
+struct Empty;
+impl ChunkSource for Empty {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        Chunk::default()
+    }
 }
 
 #[test]
 fn digging_plants_gives_items_and_the_torch_needs_a_floor() {
-    let g = VoxelGame::new(7, cfg()).unwrap();
+    let g = VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Empty),
+        glam::Vec3::ZERO,
+        cfg(),
+        PackConfig::default(),
+    )
+    .unwrap();
     let reg = g.registry();
     let items = |name: &str| g.bindings().item_of(reg.lookup(name).expect(name));
     assert!(items("base:shrub").is_some(), "灌木掉浆果");

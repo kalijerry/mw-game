@@ -1,18 +1,20 @@
-//! 客户端模拟距离的默认值与收敛。超距生物、掉落物冻结与强制加载见服务端
-//! `wildlife/tests_sim.rs`、`state/sim_range_tests.rs` 和掉落域 `motion.rs` 的测试。
+//! 模拟距离设置：默认值、收敛范围与服务端上限。
 
+#[allow(dead_code)]
+mod common;
+use common::cfg;
+use glam::Vec3;
 use mw_play::{PackConfig, VoxelGame};
 use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
 use mw_world::{Chunk, ChunkPos, ChunkSource};
 use std::sync::Arc;
 
-/// 永远不给区块的来源：这里只看设置值。
-struct Nothing;
+/// 什么区块也不给的远端来源：这里只看设置项。
+struct NoChunks;
 
-impl ChunkSource for Nothing {
+impl ChunkSource for NoChunks {
     fn generate(&self, _: ChunkPos) -> Chunk {
-        panic!("不能生成空气占位")
+        Chunk::default()
     }
     fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
         None
@@ -24,16 +26,17 @@ impl ChunkSource for Nothing {
 
 #[test]
 fn simulation_distance_defaults_clamps_and_respects_remote_cap() {
-    let cfg = StreamConfig {
-        radius_h: 12,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let source = Arc::new(Nothing);
-    let packs = PackConfig::default();
-    let mut g =
-        VoxelGame::open_remote(&Models::default(), source, Default::default(), cfg, packs).unwrap();
+    let mut c = cfg();
+    c.radius_h = 12;
+    let source = Arc::new(NoChunks);
+    let mut g = VoxelGame::open_remote(
+        &Models::default(),
+        source,
+        Vec3::ZERO,
+        c,
+        PackConfig::default(),
+    )
+    .unwrap();
     assert_eq!(g.simulation_distance(), 8);
     g.set_simulation_distance(20);
     assert_eq!(g.simulation_distance(), 12);

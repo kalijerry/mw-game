@@ -139,6 +139,10 @@ impl Scratch {
 }
 
 impl Upscaler for Shared {
+    fn release(&mut self, queue: &Queue) {
+        self.resize(queue, [SMALLEST; 2], [SMALLEST * 2; 2]);
+    }
+
     fn resize(&mut self, queue: &Queue, render: [u32; 2], display: [u32; 2]) {
         self.view.resize(queue, render, display);
         self.sizes = [render, display];
