@@ -2377,6 +2377,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-accounts",
  "mw-migrate",
  "mw-net",
  "mw-network",
@@ -2384,6 +2385,7 @@ dependencies = [
  "mw-save",
  "mw-world",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]

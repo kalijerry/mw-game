@@ -62,7 +62,7 @@ pub struct FileAccounts {
     throttle: Mutex<Throttle>,
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     (2..=16).contains(&name.chars().count())
         && name
             .chars()
