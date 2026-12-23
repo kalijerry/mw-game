@@ -4,6 +4,7 @@
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::BlockPos;
 use crate::world::BlockAccess;
+use mw_coord::{coord, Coord};
 
 /// 远景里这个位置算什么方块。含水植物按水算，免得水面上缺一块。
 pub(crate) fn seen_at(
@@ -45,14 +46,14 @@ pub(crate) fn under_crown(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
 ) -> Option<BlockId> {
-    let base = cell.map(|c| c * step);
+    let base = cell.map(|c| c * coord(step));
     (0..step * step).find_map(|k| {
-        let (x, z) = (base[0] + k % step, base[2] + k / step);
+        let (x, z) = (base[0] + coord(k % step), base[2] + coord(k / step));
         // 列里紧挨树冠的那种实心方块和它连续的格数；下面可以是泥土等别的实心方块。
         let mut trunk: Option<(BlockId, u32)> = None;
-        for y in base[1]..base[1] + step + REACH {
+        for y in base[1]..base[1] + coord(step) + coord(REACH) {
             match part(registry, seen_at(world, registry, BlockPos::new(x, y, z))) {
                 Some(Part::Trunk(id)) => {
                     let run = trunk.filter(|t| t.0 == id).map_or(0, |t| t.1);

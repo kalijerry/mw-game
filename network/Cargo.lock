@@ -996,6 +996,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-coord"
+version = "0.2.0"
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1940,6 +1944,7 @@ dependencies = [
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-world",
 ]
 
@@ -2130,6 +2135,9 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-worldgen"

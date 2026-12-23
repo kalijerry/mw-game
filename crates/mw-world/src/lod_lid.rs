@@ -5,13 +5,14 @@ use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::BlockPos;
 use crate::mesh::FLAG_LIQUID_SURFACE;
 use crate::world::BlockAccess;
+use mw_coord::{coord, Coord};
 
 /// 投出 `most` 的粗格该画成什么：盖着冰的水画成冰，其余不变。
 pub(crate) fn shown(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     most: BlockId,
 ) -> BlockId {
     let lid = registry.is_liquid(most);
@@ -24,16 +25,16 @@ fn over_liquid(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
 ) -> Option<BlockId> {
-    let base = cell.map(|c| c * step);
+    let base = cell.map(|c| c * coord(step));
     let at = |x, y, z| world.block(BlockPos::new(x, y, z)).unwrap_or(AIR);
     let mut found: Option<BlockId> = None;
     let mut columns = 0;
     for k in 0..step * step {
-        let (x, z) = (base[0] + k % step, base[2] + k / step);
-        let seen = |y: &i32| registry.is_visible(at(x, *y, z));
-        let Some(y) = (base[1]..base[1] + step).rev().find(seen) else {
+        let (x, z) = (base[0] + coord(k % step), base[2] + coord(k / step));
+        let seen = |y: &Coord| registry.is_visible(at(x, *y, z));
+        let Some(y) = (base[1]..base[1] + coord(step)).rev().find(seen) else {
             continue;
         };
         // 冰底下的水可能在下面那个粗格里。
@@ -55,7 +56,7 @@ pub(crate) fn is_lid(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     id: BlockId,
 ) -> bool {
     over_liquid(step, world, registry, cell) == Some(id)

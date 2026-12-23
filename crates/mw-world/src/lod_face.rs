@@ -5,13 +5,14 @@ use crate::coords::Face;
 use crate::face::FaceInfo;
 use crate::mesh::{FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
+use mw_coord::Coord;
 
 /// 粗格某个面的属性。
 pub(crate) fn face_info(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
     id: BlockId,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     face: Face,
     s: i32,
 ) -> FaceInfo {

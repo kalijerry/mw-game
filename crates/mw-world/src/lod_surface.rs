@@ -4,6 +4,7 @@ use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, Face};
 use crate::lod_trunk::seen_at;
 use crate::world::BlockAccess;
+use mw_coord::{coord, Coord};
 
 /// 代表方块为 `id` 的粗格在 `face` 这一面该按哪种方块取贴图。只改实心地面的顶面：
 /// 水面、树冠和其他面照旧；格里一半以上的列没有实心顶时（树干、细柱）也照旧。
@@ -11,7 +12,7 @@ pub(crate) fn shown(
     step: i32,
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     face: Face,
     id: BlockId,
 ) -> BlockId {
@@ -25,9 +26,9 @@ pub(crate) fn shown(
             let (dx, dz) = (column % step, column / step);
             (0..step).rev().find_map(|dy| {
                 let p = BlockPos::new(
-                    cell[0] * step + dx,
-                    cell[1] * step + dy,
-                    cell[2] * step + dz,
+                    cell[0] * coord(step) + coord(dx),
+                    cell[1] * coord(step) + coord(dy),
+                    cell[2] * coord(step) + coord(dz),
                 );
                 let top = seen_at(world, registry, p);
                 crate::cross_mesh::seen_far(registry, top).then_some((top, dy))

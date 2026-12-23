@@ -1,8 +1,8 @@
 //! `#2803` 次级隧道保护、跨区块底面重力托底、封顶门控与固定槽位顺序测试。
 
+use mw_world::{coord, ChunkPos, Registry};
 use std::sync::{Arc, Mutex};
 
-use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_graph::{
     is_minor_tunnel, minor_tunnel_open, neighborhood_edges, point_in_corridor, sample_edge_points,
@@ -46,7 +46,11 @@ fn minor_tunnels_respect_deep_floor_and_protection_flags() {
         }
     }
     let (fx, fy, fz) = found.expect("minor tunnel voxel");
-    let pos = ChunkPos::new((fx / SIZE) as i32, (fy / SIZE) as i32, (fz / SIZE) as i32);
+    let pos = ChunkPos::new(
+        coord((fx / SIZE) as i32),
+        coord((fy / SIZE) as i32),
+        coord((fz / SIZE) as i32),
+    );
     let mut slab = Slab::new(pos, pal.stone);
     let (ox, oy, oz) = slab.origin();
     let mut mask = CaveMask::empty();
@@ -94,9 +98,9 @@ fn bottom_gravity_blocks_are_hardened_above_theoretical_openings() {
         panic!("expected chunk-boundary opening");
     });
     let pos = ChunkPos::new(
-        tx.div_euclid(SIZE) as i32,
-        oy.div_euclid(SIZE) as i32,
-        tz.div_euclid(SIZE) as i32,
+        coord(tx.div_euclid(SIZE) as i32),
+        coord(oy.div_euclid(SIZE) as i32),
+        coord(tz.div_euclid(SIZE) as i32),
     );
     let mut slab = Slab::new(pos, pal.stone);
     let zone = ZoneParams::sample(

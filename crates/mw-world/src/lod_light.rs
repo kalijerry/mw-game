@@ -6,24 +6,25 @@
 use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, Face};
 use crate::world::{BlockAccess, Light};
+use mw_coord::{coord, Coord};
 
 /// 粗格 `cell` 朝 `face` 的面受到的光，`s` 是粗格边长。
 pub(crate) fn outside(
     world: &dyn BlockAccess,
     registry: &dyn BlockRegistry,
-    cell: [i32; 3],
+    cell: [Coord; 3],
     face: Face,
     s: i32,
 ) -> Light {
     let (n, u, v) = face.axes();
     // 从面往外第 `out` 层、层内第 (`i`, `j`) 格。
     let at = |out: i32, i: i32, j: i32| {
-        let p: [i32; 3] = std::array::from_fn(|a| {
-            let base = cell[a] * s;
+        let p: [Coord; 3] = std::array::from_fn(|a| {
+            let base = cell[a] * coord(s);
             match n[a] {
-                1 => base + s + out,
-                -1 => base - 1 - out,
-                _ => base + u[a].abs() * i + v[a].abs() * j,
+                1 => base + coord(s) + coord(out),
+                -1 => base - 1 - coord(out),
+                _ => base + coord(u[a].abs() * i) + coord(v[a].abs() * j),
             }
         });
         BlockPos::new(p[0], p[1], p[2])

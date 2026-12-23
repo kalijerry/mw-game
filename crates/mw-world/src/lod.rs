@@ -4,6 +4,7 @@
 //! 同一层里纹理与光照相同的相邻粗面合成一个矩形。
 //! 输出的坐标与细网格一致（相对区块原点，单位为方块），渲染器无需区分。粗网格不算环境遮蔽，也不画植物摆动和不规则形状，近处换回细网格即可。
 
+use mw_coord::{coord, Coord};
 use std::collections::HashMap;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
@@ -19,9 +20,9 @@ use crate::{lod_lid, lod_liquid};
 #[derive(Default)]
 struct Votes {
     /// 补柱之后的代表方块。
-    cell: HashMap<[i32; 3], BlockId>,
+    cell: HashMap<[Coord; 3], BlockId>,
     /// 只投票、不补柱的结果，和格里看得见的方块数。
-    raw: HashMap<[i32; 3], (BlockId, u32)>,
+    raw: HashMap<[Coord; 3], (BlockId, u32)>,
 }
 
 const CROWN_PILLAR: i32 = 2; // 树冠下面最多补几格柱子
@@ -57,7 +58,7 @@ impl LodMesher {
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         cache: &mut Votes,
-        cell: [i32; 3],
+        cell: [Coord; 3],
     ) -> BlockId {
         if let Some(&id) = cache.cell.get(&cell) {
             return id;
@@ -72,7 +73,7 @@ impl LodMesher {
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         cache: &mut Votes,
-        cell: [i32; 3],
+        cell: [Coord; 3],
     ) -> BlockId {
         let (id, filled) = self.raw_vote(world, registry, cache, cell);
         if id != AIR {
@@ -82,8 +83,12 @@ impl LodMesher {
             return trunk;
         }
         for up in 1..=CROWN_PILLAR {
-            let (above, _) =
-                self.raw_vote(world, registry, cache, [cell[0], cell[1] + up, cell[2]]);
+            let (above, _) = self.raw_vote(
+                world,
+                registry,
+                cache,
+                [cell[0], cell[1] + coord(up), cell[2]],
+            );
             if above == AIR {
                 continue;
             }
@@ -104,7 +109,7 @@ impl LodMesher {
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         cache: &mut Votes,
-        cell: [i32; 3],
+        cell: [Coord; 3],
     ) -> (BlockId, u32) {
         if let Some(&id) = cache.raw.get(&cell) {
             return id;
@@ -120,14 +125,18 @@ impl LodMesher {
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
-        cell: [i32; 3],
+        cell: [Coord; 3],
     ) -> (BlockId, u32) {
         let s = self.step;
         // 每种方块的格数，和它在格里最高出现在哪层。
         let mut counts: HashMap<BlockId, (u32, i32)> = HashMap::new();
         for k in 0..s * s * s {
             let (dx, dz, dy) = (k % s, k / s % s, k / (s * s));
-            let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
+            let p = BlockPos::new(
+                cell[0] * coord(s) + coord(dx),
+                cell[1] * coord(s) + coord(dy),
+                cell[2] * coord(s) + coord(dz),
+            );
             let id = crate::lod_trunk::seen_at(world, registry, p);
             if crate::cross_mesh::seen_far(registry, id) {
                 let (n, top) = counts.entry(id).or_insert((0, dy));
@@ -163,7 +172,11 @@ impl ChunkMesher for LodMesher {
         let s = self.step;
         let n = (CHUNK_SIZE / s) as usize;
         let o = chunk.origin();
-        let base = [o.x.div_euclid(s), o.y.div_euclid(s), o.z.div_euclid(s)];
+        let base = [
+            o.x.div_euclid(coord(s)),
+            o.y.div_euclid(coord(s)),
+            o.z.div_euclid(coord(s)),
+        ];
         let mut out = ChunkMesh::default();
         let mut cache = Votes::default();
         for face in Face::ALL {
@@ -176,7 +189,11 @@ impl ChunkMesher for LodMesher {
                     for (i, slot) in row.iter_mut().enumerate().take(n) {
                         let mut c = [0i32; 3];
                         (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
-                        let cell = [base[0] + c[0], base[1] + c[1], base[2] + c[2]];
+                        let cell = [
+                            base[0] + coord(c[0]),
+                            base[1] + coord(c[1]),
+                            base[2] + coord(c[2]),
+                        ];
                         *slot = self.face_cell(world, registry, &mut cache, cell, face);
                     }
                 }
@@ -231,7 +248,7 @@ impl LodMesher {
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         cache: &mut Votes,
-        cell: [i32; 3],
+        cell: [Coord; 3],
         face: Face,
     ) -> Cell {
         let id = self.cell_block(world, registry, cache, cell);
@@ -239,7 +256,11 @@ impl LodMesher {
             return None;
         }
         let (nv, _, _) = face.axes();
-        let nb = [cell[0] + nv[0], cell[1] + nv[1], cell[2] + nv[2]];
+        let nb = [
+            cell[0] + coord(nv[0]),
+            cell[1] + coord(nv[1]),
+            cell[2] + coord(nv[2]),
+        ];
         let nid = self.cell_block(world, registry, cache, nb);
         let translucent = registry.is_translucent(id);
         if registry.is_opaque(nid) || (translucent && nid == id) {
