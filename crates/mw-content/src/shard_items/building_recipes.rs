@@ -1,4 +1,5 @@
-//! 盖厂房用的方块：成片的结构件一批出很多件，另有混凝土和厂房门的配方（数量暂定）。
+//! 盖厂房用的方块：成片的结构件一批出很多件，拆成工位的设备按三分之一台收料，
+//! 另有混凝土和厂房门的配方（数量暂定）。
 //!
 //! 一座厂房要几千到几万块结构件，所以它们不按机器壳的价钱一件一做，也不用电路。
 //! 规则按部件种类给：加一种结构件只要把方块名写进对应那一组。
@@ -49,6 +50,31 @@ const GROUPS: [Group; 5] = [
     ),
 ];
 
+/// 一台设备拆成几个工位摆，一个工位的料约是整台（四档装配成本）的三分之一。
+const STATIONS: Group = (
+    &[
+        "car_press_t4",
+        "car_welder_t4",
+        "car_sprayer_t4",
+        "car_oven_t4",
+        "car_engine_line_t4",
+        "car_tyre_press_t4",
+        "car_dash_line_t4",
+        "car_final_t4",
+        "truck_final_t4",
+        "digger_final_t4",
+    ],
+    (
+        1,
+        &[
+            ("plate_aluminum", 4),
+            ("gear_aluminum", 2),
+            ("circuit", 1),
+            ("cable_t4", 1),
+        ],
+    ),
+);
+
 /// 排风扇和它们一样按批做。
 const EXHAUST: Group = (&["plant_exhaust"], (4, &[("iron_plate", 4), ("gear", 2)]));
 
@@ -62,11 +88,11 @@ fn assembler(id: &str, key: &str, (count, inputs): Batch, tier: u8) -> Value {
         "inputs": inputs, "time_ms": time_ms, "energy": energy_for_time(time_ms)})
 }
 
-/// `key` 是成片铺的机器壳时给出它的整批配方。
+/// `key` 是成片铺的部件或工位时给出它的配方。
 pub(super) fn building_shell(key: &str) -> Option<Value> {
     let (_, batch) = GROUPS
         .iter()
-        .chain([&EXHAUST])
+        .chain([&EXHAUST, &STATIONS])
         .find(|(keys, _)| keys.contains(&key))?;
     let id = format!("{PROVISIONAL_PREFIX}shell_{key}");
     Some(assembler(&id, key, *batch, shell_tier(key)))

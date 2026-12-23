@@ -54,3 +54,28 @@ fn a_hall_does_not_take_thousands_of_batches() {
         assert!(batches <= layout.len() / 8 + 100, "{}: {batches}", print.id);
     }
 }
+
+/// 一台设备拆成几个工位摆，一个工位不能按整台收料。大型组件有自己的价目表，不在这里核对。
+#[test]
+fn a_station_costs_less_than_a_whole_machine() {
+    let extra = super::car::tests::vehicle_items();
+    let (items, recipes) = mw_content::plant_items_with(&extra).unwrap();
+    for step in PLANTS.iter().flat_map(|p| p.steps) {
+        if step.modules.is_empty() {
+            continue;
+        }
+        for r in recipes.makers(items.id(step.block).unwrap()) {
+            if !r.id.starts_with("shardm_shell_") {
+                continue;
+            }
+            let c = mw_content::shard_items::assembled_cost(step.tier);
+            let whole = c.plates + c.gears + c.circuits + 1;
+            let used: u32 = r.ingredients().iter().map(|s| s.count).sum();
+            assert!(
+                used * 2 <= whole,
+                "{} 用料 {used}，整台 {whole}",
+                step.block
+            );
+        }
+    }
+}
