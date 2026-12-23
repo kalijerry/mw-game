@@ -32,13 +32,13 @@ def engine_stand():
 def tyre_mould():
     """A clamshell mould cures one tyre in steam and opens for the next. 4 x 5 x 5."""
     x, t = 32, 8.0
-    solids = [box(0, 0, 0, 64, 3, 80, "graphite"), drum("y", (x, 0, 40), 16, (3, 22), "green", sides=22), drum("y", (x, 0, 40), 13, (22, 24), "bright", sides=22), box(x - 4, 3, 60, x + 4, 74, 68, "green_rivet"), box(x - 4, 68, 36, x + 4, 74, 68, "green_rivet"),
+    solids = [box(0, 0, 0, 64, 3, 80, "graphite"), drum("y", (x, 0, 40), 16, (3, 22), "green", sides=22), drum("y", (x, 0, 40), 13, (22, 24), "bright", sides=22), box(x - 7, 3, 64, x + 7, 77, 74, "green_rivet"), box(x - 5, 71, 36, x + 5, 77, 64, "green_rivet"),
               *[drum("y", (a, 0, 64), 1.6, (3, 56), "copper", sides=8) for a in (18, 46)], drum("x", (0, 56, 64), 2, (0, 64), "copper", sides=10), box(4, 3, 70, 60, 30, 78, "gray"), box(8, 12, 69.4, 24, 26, 70.2, "vent")]
     lift = slide((0, 1, 0), curve(t, [(0, 0), (5, 0), (6, 24), (7, 24), (t, 0)], ease=True))
     lid = group([drum("y", (x, 0, 40), 16, (25, 38), "green", "graphite", sides=22), drum("y", (x, 0, 40), 4, (38, 50), "bright", sides=12)], lift)
     glow = group([drum("y", (x, 0, 40), 14.4, (24, 25), "ember", sides=22, glow=True)], shown((x, 24, 40), t, 0, 5), when=RUN)
     fresh = group([drum("y", (x, 0, 40), 9, (24, 28), "graphite", hollow=5, sides=18)], shown((x, 26, 40), t, 5.4, 7), when=RUN)
-    return rig((4, 5, 5), group(solids), lid, glow, fresh, puffs((x, 26, 26), 14, 4, 4, 3, "puff", (3, 0)), lamp(x, 74, 50))
+    return rig((4, 5, 5), group(solids), lid, glow, fresh, puffs((x, 26, 26), 14, 4, 4, 3, "puff", (3, 0)), lamp(x, 77, 50))
 
 
 def dashboard(x, y, z):
