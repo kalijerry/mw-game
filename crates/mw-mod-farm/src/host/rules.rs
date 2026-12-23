@@ -2,7 +2,8 @@
 //! 宿主只负责把结果写回自己的世界：方块、掉落与背包。这里不碰世界的写入。
 
 use super::book::WaterBook;
-use super::data::{cell_arg, PRODUCE_WHEAT, WHEAT_CROP_JSON};
+use super::crops::field_table;
+use super::data::cell_arg;
 use super::light::{has_adjacent_water, has_growth_light};
 use super::sapling::Saplings;
 use super::save::{decode, encode};
@@ -10,7 +11,6 @@ use super::site::{block_of, pos_of, rain_window, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
 use super::wild_plant::WildPlants;
 use crate::{CellView, FarmModule, FarmSystem, Pos};
-use mw_crops::CropTable;
 use mw_runtime::local::Interval;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
 use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent};
@@ -28,10 +28,10 @@ pub struct Env<'a> {
     pub view: &'a EnvironmentView,
 }
 
-/// 拆除或收获作物方块的掉落。
+/// 拆除或收获作物方块的掉落；种类由 [`FarmHost::crop_at`] 或方块名给出。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CropDrops {
-    /// 小麦件数。
+    /// 收获物件数。
     pub produce: u32,
     /// 种子件数。
     pub seeds: u32,
@@ -39,7 +39,7 @@ pub struct CropDrops {
 
 /// 构造一个空的农田系统，加载内置小麦品种表。
 pub fn empty_farm(site: &SharedSite) -> FarmSystem {
-    let crops = CropTable::from_json(WHEAT_CROP_JSON).expect("内置小麦作物表有效");
+    let crops = field_table();
     FarmModule::system_with(0, crops).with_site(std::sync::Arc::new(site.clone()))
 }
 
@@ -179,7 +179,7 @@ impl FarmHost {
             .stages()
             .into_iter()
             .filter(|(pos, stage)| synced.contains(pos) || before.get(pos) != Some(stage))
-            .map(|(pos, stage)| (block_of(pos), stage))
+            .map(|(pos, stage)| (block_of(pos), self.shown_stage(pos, stage)))
             .collect();
         self.book.dirty.clear();
         let grow = self.saplings.step_all(time.to, env.seed, grid, |p| {
@@ -219,9 +219,8 @@ impl FarmHost {
         self.site.settle();
         let stage = ready
             .then(|| {
-                self.cell(pos)
-                    .filter(|c| c.state.is_some())
-                    .map(|c| c.stage)
+                let stage = self.cell(pos).filter(|c| c.state.is_some())?.stage;
+                Some(self.shown_stage(pos_of(pos), stage))
             })
             .flatten();
         (ready, stage)
@@ -233,55 +232,6 @@ impl FarmHost {
         self.site.forget(pos);
         let _ = self.run(now, format!("untill {}", cell_arg(pos)));
         let _ = self.run(now, format!("till {}", cell_arg(pos)));
-    }
-
-    /// 种植：宿主已把阶段 1 方块放上去并扣了种子。随后须 [`Self::refresh`] 该格。
-    pub fn plant_cell(&mut self, pos: BlockPos, now: u64) {
-        let arg = cell_arg(pos);
-        let _ = self.run(now, format!("clear {arg}"));
-        let _ = self.run(now, format!("plant {arg} base:crop_wheat"));
-    }
-
-    /// 收获：调用前须已 [`Self::refresh`] 到此刻。模块按此刻水源和降雨结算，
-    /// 余量入仓后立刻取出。成功时返回小麦件数（至少 1）。
-    pub fn harvest(&mut self, pos: BlockPos, now: u64) -> Option<u32> {
-        self.cell(pos).filter(|c| c.state.is_some())?;
-        self.farm
-            .run(now, &format!("harvest {}", cell_arg(pos)))
-            .ok()?;
-        let stock = self.farm.output(PRODUCE_WHEAT);
-        if stock > 0 {
-            let _ = self.farm.run(now, &format!("take {PRODUCE_WHEAT} {stock}"));
-        }
-        Some((stock as u32).max(1))
-    }
-
-    /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
-    pub fn feed(&mut self, pos: BlockPos, now: u64) -> bool {
-        let hungry = self
-            .cell(pos)
-            .is_some_and(|c| c.state.is_some() && c.nutrient < 100);
-        hungry && self.run(now, format!("feed {}", cell_arg(pos)))
-    }
-
-    /// 拆除作物方块（阶段 `stage` 来自方块名）：清除植株，成熟时多掉。
-    pub fn break_crop(&mut self, crop_pos: BlockPos, stage: u8, now: u64) -> CropDrops {
-        let farm_pos = crop_pos.offset([0, -1, 0]);
-        let state = self.cell(farm_pos).and_then(|c| c.state);
-        if state.is_some() {
-            let _ = self.run(now, format!("clear {}", cell_arg(farm_pos)));
-        }
-        if state == Some(mw_crops::PlotState::Mature) || stage == 4 {
-            CropDrops {
-                produce: 2,
-                seeds: 2,
-            }
-        } else {
-            CropDrops {
-                produce: 0,
-                seeds: 1,
-            }
-        }
     }
 
     /// 拆除耕地：撤销耕地。返回该格原本有植株（上方的作物方块要一并移除并掉种子）。
