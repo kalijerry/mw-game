@@ -142,16 +142,19 @@ pub(in crate::authority) fn run(
         bail!("attack on cooldown");
     }
     let attacker_pos_mm = feet.map(|v| (v * 1_000.0).round() as i32);
+    let bonus = st.diet_buffs(player).melee_percent();
+    let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
     draft.note_player_attack(world_now, player.0);
     draft.player_struck(world_now, player.0);
-    let (strike, pushed) = draft.melee_strike(
+    let (strike, pushed) = draft.melee_strike_boosted(
         world_now,
         actor_id,
         &mob,
         held.as_deref(),
         attacker_pos_mm,
         false,
+        bonus,
     );
     let kills = draft.view().kills;
     // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。

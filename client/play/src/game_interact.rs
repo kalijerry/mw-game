@@ -15,6 +15,8 @@ pub(crate) struct StepFrameEnv<'a> {
     pub player_pos: DVec3,
     pub player_eye: DVec3,
     pub player_sprinting: bool,
+    /// 菜肴给的近战加成百分比。
+    pub melee_bonus: u32,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
@@ -34,6 +36,7 @@ impl StepFrameEnv<'_> {
             player_pos: self.player_pos,
             player_eye: self.player_eye,
             player_sprinting: self.player_sprinting,
+            melee_bonus: self.melee_bonus,
         }
     }
 }

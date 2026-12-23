@@ -76,7 +76,7 @@ impl CombatHost {
 
     /// 玩家近战攻击敌怪：校验受击无敌帧、扣血并写入击退速度与硬直。
     ///
-    /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
+    /// 一次近战挥击，没有伤害加成。
     pub fn melee_strike(
         &mut self,
         now_ms: u64,
@@ -86,10 +86,26 @@ impl CombatHost {
         attacker_pos_mm: [i32; 3],
         sprinting: bool,
     ) -> (Strike, Option<ActorPose>) {
+        self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, sprinting, 0)
+    }
+
+    /// 返回 `(打击结果, 击退后位姿)`；无敌中返回 `(Strike::Immune, None)`，不扣血不击退。
+    pub fn melee_strike_boosted(
+        &mut self,
+        now_ms: u64,
+        id: u64,
+        pose: &ActorPose,
+        held: Option<&str>,
+        attacker_pos_mm: [i32; 3],
+        sprinting: bool,
+        bonus_percent: u32,
+    ) -> (Strike, Option<ActorPose>) {
         if self.is_invulnerable(now_ms, id) {
             return (Strike::Immune, None);
         }
-        let strike = self.hurt(now_ms, id, pose, weapon_damage(held));
+        // 有加成时向上取整，拳头这种 1 点伤害也能看出差别。
+        let damage = (weapon_damage(held) * (100 + bonus_percent)).div_ceil(100);
+        let strike = self.hurt(now_ms, id, pose, damage);
         match strike {
             Strike::Hit => {
                 self.kb

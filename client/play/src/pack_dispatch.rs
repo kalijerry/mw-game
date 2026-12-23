@@ -24,6 +24,7 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub player_pos: DVec3,
     pub player_eye: DVec3,
     pub player_sprinting: bool,
+    pub melee_bonus: u32,
 }
 
 impl VoxelGame {
@@ -75,6 +76,7 @@ impl VoxelGame {
                     player_pos: io.player_pos,
                     player_eye: io.player_eye,
                     player_sprinting: io.player_sprinting,
+                    melee_bonus: io.melee_bonus,
                     seed: self.admin.seed,
                     now_ms,
                     quiet: &quiet,

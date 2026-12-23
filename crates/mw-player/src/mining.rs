@@ -53,7 +53,7 @@ impl Mining {
             }
             let base_ms = (base.max(0.0) * 1000.0).round() as u32;
             let eff_ms = mw_world::effective_break_ms(base_ms, v.harvest_req(h.cell), tool)?;
-            Some((h.cell, eff_ms as f32 / 1000.0))
+            Some((h.cell, eff_ms as f32 / 1000.0 / cfg.mine_scale))
         });
         let Some((cell, secs)) = secs else {
             self.cell = None;

@@ -19,9 +19,12 @@ impl VoxelGame {
         } else {
             1.0
         };
+        let meals = self.nutrition().buffs;
+        self.player.cfg.mine_scale = meals.mine_factor();
         self.player.cfg.gear_scale = survival
             .map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0)
-            * eat_scale;
+            * eat_scale
+            * meals.speed_factor();
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));

@@ -205,13 +205,15 @@ impl GameplayPack for CombatPack {
             .map(|v| (v * 1_000.0).round() as i32);
         let sprinting = ctx.player_sprinting;
         self.core(ctx).player_struck(now, 0);
-        let (strike, pushed) = self.core(ctx).melee_strike(
+        let bonus = ctx.melee_bonus;
+        let (strike, pushed) = self.core(ctx).melee_strike_boosted(
             now,
             actor_id,
             &rec.pose,
             held.as_deref(),
             attacker_pos_mm,
             sprinting,
+            bonus,
         );
         match strike {
             Strike::Void | Strike::Immune => {}
