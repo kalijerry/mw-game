@@ -86,6 +86,46 @@ impl App {
             }
         }
     }
+
+    /// 代理泵场景分派：将标题/加载/性能场景委托至 `agent::shell_pump`。
+    pub(super) fn pump_agent(&mut self, events: &ActiveEventLoop) {
+        use crate::agent::shell_pump::LoadingPumpExit;
+        if !crate::agent::active() {
+            return;
+        }
+        let job = self.next_job_id.saturating_sub(1);
+        match self.scene.take() {
+            Some(Scene::Play(mut p)) => {
+                p.pump_agent(events, &mut self.agent.runner, &mut self.agent.actuate);
+                self.scene = Some(Scene::Play(p));
+            }
+            Some(Scene::Title(t)) => {
+                self.agent.pump_non_play("title", t.window(), events);
+                self.scene = Some(Scene::Title(t));
+            }
+            Some(Scene::Perf(p)) => {
+                self.agent.pump_non_play("perf", p.window(), events);
+                self.scene = Some(Scene::Perf(p));
+            }
+            Some(Scene::Loading(mut l)) => {
+                match self.agent.pump_loading(&l.shell_mut().window, job) {
+                    LoadingPumpExit::Stay => self.scene = Some(Scene::Loading(l)),
+                    LoadingPumpExit::Cancel => {
+                        l.cancel();
+                        self.finish_loading(events, l, super::loading::LoadingOutcome::Cancelled)
+                    }
+                    LoadingPumpExit::Timeout(e) => {
+                        self.finish_loading(events, l, super::loading::LoadingOutcome::Failed(e))
+                    }
+                    LoadingPumpExit::Quit => {
+                        l.cancel();
+                        events.exit();
+                    }
+                }
+            }
+            None => {}
+        }
+    }
 }
 
 impl Play {

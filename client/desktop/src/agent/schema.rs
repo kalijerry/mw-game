@@ -17,10 +17,55 @@ fn tool_t(
     json!({"name": name, "title": title, "description": description, "inputSchema": schema, "readOnly": read_only, "timeout_ms": timeout_ms})
 }
 
-/// 返回桌面端支持的全部代理命令清单（共用 + 仅桌面）。
+/// 返回桌面端支持的全部代理命令清单（兼容 `dev` 模式）。
+#[cfg(test)]
 pub fn tools_json() -> Value {
+    tools_json_for(super::profile::AgentProfile::Dev)
+}
+
+/// 按运行模式返回桌面端可见的代理命令清单（`authentic` 模式下隐藏作弊与全知工具）。
+pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
     let empty = json!({"type": "object", "properties": {}});
-    Value::Array(vec![
+    let all = vec![
+        tool("agent.ego_state", "读取自我中心状态", "返回真实玩家可见的准星触达目标、光标锁定/可见、当前界面、体征/饱食/氧气、手持物与光照/天气/时刻线索。", empty.clone(), true),
+        tool_t(
+            "agent.look_delta",
+            "平滑限速旋转视角",
+            "按人类角速度上限分帧平滑应用水平/俯仰角增量（度）。",
+            json!({"type": "object", "properties": {"dyaw_deg": {"type": "number"}, "dpitch_deg": {"type": "number"}, "max_speed_deg_per_sec": {"type": "number"}, "duration_ms": {"type": "integer", "minimum": 0, "maximum": 5000}}}),
+            false,
+            10_000,
+        ),
+        tool_t(
+            "agent.hold",
+            "有界持续按键",
+            "通过真实按键绑定按住指定动作有界毫秒数或 tick 数，严格受物理/碰撞/触达/冷却/体征约束。",
+            json!({"type": "object", "required": ["action"], "properties": {"action": {"type": "string"}, "duration_ms": {"type": "integer", "minimum": 1, "maximum": 10000}, "ticks": {"type": "integer", "minimum": 1, "maximum": 200}, "release": {"type": "boolean"}}}),
+            false,
+            15_000,
+        ),
+        tool(
+            "agent.widget_act",
+            "交互语义界面控件",
+            "按 UiElement/UiNode id 走真实指针/焦点/滚轮路径交互，若控件禁用或被遮挡则拒绝。",
+            json!({"type": "object", "required": ["target_id", "kind"], "properties": {"target_id": {"type": "string"}, "kind": {"type": "string"}, "text": {"type": "string"}, "value": {"type": "number"}, "scroll_delta": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}}),
+            false,
+        ),
+        tool_t(
+            "agent.drag",
+            "有界拖拽操作",
+            "按起点/终点控件 id 或有界逻辑坐标执行平滑拖拽路径。",
+            json!({"type": "object", "required": ["from_id", "to_id"], "properties": {"from_id": {"type": "string"}, "to_id": {"type": "string"}, "from_pos": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "to_pos": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}, "duration_ms": {"type": "integer", "minimum": 0, "maximum": 5000}, "button": {"type": "string", "enum": ["primary", "secondary", "middle"]}}}),
+            false,
+            10_000,
+        ),
+        tool(
+            "agent.think_pause",
+            "单机思考暂停",
+            "仅在单机本地宿主模式下暂停或恢复世界模拟（保持代理泵存活）；远端联机或性能模式硬拒绝。",
+            json!({"type": "object", "properties": {"paused": {"type": "boolean"}}}),
+            false,
+        ),
         tool("agent.state", "读取当前状态", "返回当前界面标识、模式、玩家位姿与生命/饥饿/氧气、手持物、准星目标、游戏时间与天气。", empty.clone(), true),
         tool("agent.inventory", "读取背包", "返回当前快捷栏选中下标与全部非空背包槽位。", empty.clone(), true),
         tool(
@@ -141,7 +186,16 @@ pub fn tools_json() -> Value {
             false,
             60_000,
         ),
-    ])
+    ];
+    Value::Array(
+        all.into_iter()
+            .filter(|item| {
+                item.get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|n| super::profile::is_tool_visible(profile, n))
+            })
+            .collect(),
+    )
 }
 
 #[cfg(test)]
@@ -186,6 +240,30 @@ mod tests {
             "agent.trials",
         ] {
             assert!(names.contains(&required), "缺少工具 {required}");
+        }
+    }
+
+    #[test]
+    fn authentic_tools_hide_cheat_and_omniscient_commands() {
+        let arr = tools_json_for(super::super::profile::AgentProfile::Authentic);
+        let names: Vec<_> = arr
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.get("name").and_then(Value::as_str))
+            .collect();
+        for forbidden in super::super::profile::AUTHENTIC_FORBIDDEN {
+            assert!(!names.contains(forbidden), "authentic 不应暴露 {forbidden}");
+        }
+        for required in [
+            "agent.ego_state",
+            "agent.look_delta",
+            "agent.hold",
+            "agent.widget_act",
+            "agent.drag",
+            "agent.think_pause",
+        ] {
+            assert!(names.contains(&required), "authentic 应暴露 {required}");
         }
     }
 }
