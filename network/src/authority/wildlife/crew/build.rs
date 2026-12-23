@@ -113,7 +113,7 @@ struct View<'a> {
     st: &'a AuthorityState,
     ground: &'a Ground,
     player: PlayerId,
-    people: Vec<(PlayerId, [f32; 3])>,
+    people: Vec<(PlayerId, [f64; 3])>,
 }
 
 impl View<'_> {

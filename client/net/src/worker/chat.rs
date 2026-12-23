@@ -152,7 +152,7 @@ impl Worker {
                 self.srv_outbox.on_result(op);
                 if receipt.outcome == ServerCommandOutcome::Applied {
                     if let Ok(ServerCommand::Tp { pos }) = ServerCommand::parse(&line) {
-                        self.install_spawn(pos.map(|v| v as f32));
+                        self.install_spawn(pos);
                     }
                 }
                 self.emit(SessionEvent::ServerCommandResult {

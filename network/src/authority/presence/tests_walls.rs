@@ -68,7 +68,7 @@ fn nobody_boards_or_walks_through_solid_rock() -> Result<()> {
     for to in [2.4, 2.9, 3.4, 4.5] {
         rig.wait(400);
         let deck = rig.st.decks.at(rig.space, rig.st.world.now_ms()).unwrap();
-        let point = [ground[0] - 0.5 + to, ground[1], ground[2]].map(f64::from);
+        let point = [ground[0] - 0.5 + to, ground[1], ground[2]];
         let inside = deck.placed.point_in(point);
         let by = std::array::from_fn(|i| inside[i] as f32 - rig.start[i]);
         assert_eq!(rig.ride(by)?, to < 3.0, "{to}");
@@ -90,13 +90,13 @@ fn being_carried_into_rock_does_not_open_a_tunnel() -> Result<()> {
         rig.wait(100);
         assert!(rig.ride([0.0; 3])?, "站着不动总是可以的");
     }
-    let depth = |feet: [f32; 3]| (feet[0] - 0.5).abs() - 2.5;
+    let depth = |feet: [f64; 3]| (feet[0] - 0.5).abs() - 2.5;
     assert!(depth(rig.feet()) > 1.0, "{:?}", rig.feet());
-    let onward = |rig: &super::tests_aboard::Rig, by: f32| {
+    let onward = |rig: &super::tests_aboard::Rig, by: f64| {
         let deck = rig.st.decks.at(rig.space, rig.st.world.now_ms()).unwrap();
         let way = (rig.feet()[0] - ground[0]).signum() * by;
-        let mut to = rig.feet().map(f64::from);
-        to[0] += f64::from(way);
+        let mut to = rig.feet();
+        to[0] += way;
         let to = deck.placed.point_in(to);
         std::array::from_fn(|i| to[i] as f32 - rig.start[i])
     };

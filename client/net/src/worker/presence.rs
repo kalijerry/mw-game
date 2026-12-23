@@ -26,7 +26,7 @@ struct Lease {
 
 struct Outcome {
     lease: Lease,
-    result: Result<[f32; 3], anyhow::Error>,
+    result: Result<[f64; 3], anyhow::Error>,
 }
 
 #[derive(Default)]
@@ -156,7 +156,7 @@ fn passing(error: &anyhow::Error) -> bool {
 }
 
 /// 把回复交给主线程，返回服务端承认的脚底位置。
-fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f32; 3] {
+fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f64; 3] {
     if let Some(held) = reply.held {
         let _ = events.send(SessionEvent::Held(held));
     }

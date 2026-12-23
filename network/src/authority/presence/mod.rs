@@ -132,8 +132,12 @@ impl Players {
 impl AuthorityState {
     /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
-        let entry = self.presence.0.get(&id)?;
-        (entry.published && self.live(id, entry)).then(|| self.pose_now(id, entry).feet)
+        Some(self.player_feet(id)?.map(|v| v as f32))
+    }
+
+    /// 在线玩家的脚底位置，双精度，离原点再远也准。
+    pub(super) fn player_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
+        self.player_pose(id).map(|p| p.feet)
     }
 
     /// 仅使用通过服务端校验的完整位姿（含朝向 `yaw` / `pitch`）。
@@ -145,6 +149,12 @@ impl AuthorityState {
     /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
     #[cfg_attr(not(feature = "combat"), allow(dead_code))]
     pub(super) fn online_positions(&self) -> Vec<(PlayerId, [f32; 3])> {
+        let all = self.online_feet().into_iter();
+        all.map(|(id, p)| (id, p.map(|v| v as f32))).collect()
+    }
+
+    /// 全部在线玩家的脚底位置，双精度。
+    pub(super) fn online_feet(&self) -> Vec<(PlayerId, [f64; 3])> {
         self.presence
             .0
             .iter()
@@ -174,7 +184,7 @@ impl AuthorityState {
     }
 
     fn visible(&self, id: PlayerId, ticket: &[u8; 32]) -> Vec<VisiblePlayer> {
-        let Some(me) = self.player_position(id) else {
+        let Some(me) = self.player_feet(id) else {
             return Vec::new();
         };
         // 不同维度的玩家互不可见，同坐标也不会串。
@@ -216,6 +226,8 @@ mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_far;
+#[cfg(test)]
 mod tests_frame_accel;
 #[cfg(test)]
 mod tests_limit;
@@ -234,14 +246,16 @@ mod tests_wiring;
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
-    pub(super) fn teleport_player(
+    pub(super) fn teleport_player<F: Into<f64>>(
         &mut self,
         id: PlayerId,
         ticket: &[u8; 32],
-        feet: [f32; 3],
+        feet: [F; 3],
     ) -> bool {
+        // 和客户端收到的一致，之后逐位比较才对得上。
+        let feet = mw_wire::wire_feet(feet.map(Into::into));
         if self.player_position(id).is_none()
-            || !mw_world::pos_in_horizontal_f32(feet)
+            || !motion::in_world(feet)
             || !clear(self, ticket, feet, feet)
         {
             return false;

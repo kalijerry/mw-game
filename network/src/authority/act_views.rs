@@ -51,8 +51,8 @@ impl PlayerRead for PlayerSnap {
 
 impl Players {
     /// 取玩家副本。`feet` 是在线位置验证给出的脚底位置，给出时以它为权威位姿。
-    pub(super) fn snap(&self, player: PlayerId, feet: Option<[f32; 3]>) -> PlayerSnap {
-        self.snap_inner(player, feet, false)
+    pub(super) fn snap<F: Into<f64>>(&self, player: PlayerId, feet: Option<[F; 3]>) -> PlayerSnap {
+        self.snap_inner(player, feet.map(|p| p.map(Into::into)), false)
     }
 
     /// 取玩家副本，并带入在线位置验证给出的完整位姿（含潜行状态）。
@@ -62,11 +62,11 @@ impl Players {
         self.snap_inner(player, feet, crouching)
     }
 
-    fn snap_inner(&self, player: PlayerId, feet: Option<[f32; 3]>, crouching: bool) -> PlayerSnap {
+    fn snap_inner(&self, player: PlayerId, feet: Option<[f64; 3]>, crouching: bool) -> PlayerSnap {
         let mut core = self.state.core(player.0).cloned();
         if let (Some(core), Some(feet)) = (core.as_mut(), feet) {
             core.pose = Pose {
-                pos: feet.map(f64::from),
+                pos: feet,
                 ..core.pose
             };
         }
@@ -162,9 +162,12 @@ mod tests {
         assert_eq!(snap.core(1).unwrap().pose.pos, [3.0, 4.0, 5.0]);
         assert!(snap.core(2).is_none());
         assert_eq!(snap.rev(2), 0);
-        let own = players.snap(PlayerId(2), None);
+        let own = players.snap(PlayerId(2), None::<[f64; 3]>);
         assert_eq!(own.core(2).unwrap().pose.pos, [9.5, 80.0, 9.5]);
-        assert!(players.snap(PlayerId(3), None).core(3).is_none());
+        assert!(players
+            .snap(PlayerId(3), None::<[f64; 3]>)
+            .core(3)
+            .is_none());
     }
 
     #[test]
@@ -177,10 +180,7 @@ mod tests {
             ..PlayerPose::default()
         };
         let crouched = players.snap_pose(PlayerId(1), Some(pose));
-        assert_eq!(
-            crouched.core(1).unwrap().pose.pos,
-            [0.5, f64::from(5.6_f32), 0.5]
-        );
+        assert_eq!(crouched.core(1).unwrap().pose.pos, [0.5, 5.6, 0.5]);
         assert!(crouched.crouching(1));
         assert!(!crouched.crouching(2));
         let standing = players.snap_pose(
