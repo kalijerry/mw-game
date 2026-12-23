@@ -78,6 +78,8 @@ pub mod tree_shapes;
 pub mod trees;
 pub mod v2_dispatch;
 pub mod vein_capsule;
+pub mod vein_clues;
+pub mod vein_flora_clues;
 pub mod vein_grade;
 pub mod vein_layout;
 pub mod vein_paragenesis;
@@ -106,5 +108,5 @@ pub use newworld::{
 };
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
-pub use starter::{starter_sites, StarterOre};
+pub use starter::{check_starter_v2, starter_ores_v2, starter_sites, StarterOre, StarterV2Report};
 pub use vista::Vista;
