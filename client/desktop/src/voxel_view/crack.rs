@@ -3,14 +3,15 @@
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::crack::crack_overlay_lit;
+use mw_world::{coord3, Coord};
 
 /// 把这一帧正在挖掘的方块裂纹交给渲染器（主世界与附着空间通用）。
 pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGame) {
-    let pick = |p: [i32; 3]| {
+    let pick = |p: [Coord; 3]| {
         game.light_at(p.into())
             .map(|l| [l.block as f32 / 15., l.sky as f32 / 15.])
     };
-    let face_light = |cell: [i32; 3], n: [i32; 3]| {
+    let face_light = |cell: [Coord; 3], n: [Coord; 3]| {
         let nbr = std::array::from_fn(|i| cell[i] + n[i]);
         match (pick(cell), pick(nbr)) {
             (Some(a), Some(b)) => [a[0].max(b[0]), a[1].max(b[1])],
@@ -21,7 +22,7 @@ pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGam
         aim.crack.and_then(|fraction| {
             let mut ov = crack_overlay_lit(aim.cell, fraction, &aim.groups.concat(), |n| {
                 let mid = std::array::from_fn(|i| aim.cell[i] as f32 + 0.5 + n[i] as f32);
-                let world = aim.put(mid, [0.; 3]).0.floor().as_ivec3().to_array();
+                let world = mw_player::cell_at(aim.put(mid, [0.; 3]).0.as_dvec3()).to_array();
                 face_light(world, [0; 3])
             })?;
             ov.transform_with(|p| {
@@ -37,7 +38,7 @@ pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGam
     {
         let cell = hit.cell.to_array();
         let boxes = game.outline_groups(cell).concat();
-        crack_overlay_lit(cell, fraction, &boxes, |n| face_light(cell, n))
+        crack_overlay_lit(cell, fraction, &boxes, |n| face_light(cell, coord3(n)))
     } else {
         None
     };

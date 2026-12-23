@@ -1,5 +1,6 @@
 //! 代理世界与动作命令参数解析（纯函数，无显卡或窗口依赖）。
 
+use mw_world::{coord, delta, Coord};
 use serde_json::Value;
 
 /// `blocks` 单次查询最大体积。
@@ -39,8 +40,8 @@ pub struct ActReq {
 /// 解析后的 `agent.blocks` 参数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BlocksReq {
-    pub min: [i32; 3],
-    pub max: [i32; 3],
+    pub min: [Coord; 3],
+    pub max: [Coord; 3],
 }
 
 /// 解析后的 `agent.find` 参数。
@@ -58,18 +59,18 @@ pub struct WindowClickReq {
     pub shift: bool,
 }
 
-fn as_i32_3(v: &Value, name: &str) -> Result<[i32; 3], String> {
+fn as_cell(v: &Value, name: &str) -> Result<[Coord; 3], String> {
     let arr = v
         .as_array()
         .ok_or_else(|| format!("参数 {name} 必须是长度为 3 的整数数组"))?;
     if arr.len() != 3 {
         return Err(format!("参数 {name} 必须是长度为 3 的整数数组"));
     }
-    let mut out = [0i32; 3];
+    let mut out = [0; 3];
     for (i, item) in arr.iter().enumerate() {
         out[i] = item
             .as_i64()
-            .and_then(|n| i32::try_from(n).ok())
+            .and_then(|n| Coord::try_from(n).ok())
             .ok_or_else(|| format!("参数 {name}[{i}] 必须是整数"))?;
     }
     Ok(out)
@@ -173,27 +174,26 @@ pub fn parse_wait(req: &Value) -> Result<f32, String> {
 /// 解析 `agent.blocks`。
 pub fn parse_blocks(req: &Value) -> Result<BlocksReq, String> {
     let (min, max) = if let Some(center) = req.get("center") {
-        let c = as_i32_3(center, "center")?;
+        let c = as_cell(center, "center")?;
         let r = req
             .get("radius")
             .and_then(Value::as_i64)
             .unwrap_or(4)
             .clamp(0, 8) as i32;
         (
-            [c[0] - r, c[1] - r, c[2] - r],
-            [c[0] + r, c[1] + r, c[2] + r],
+            [c[0] - coord(r), c[1] - coord(r), c[2] - coord(r)],
+            [c[0] + coord(r), c[1] + coord(r), c[2] + coord(r)],
         )
     } else {
-        let min = as_i32_3(req.get("min").ok_or("需要提供 min/max 或 center")?, "min")?;
-        let max = as_i32_3(req.get("max").ok_or("需要提供 min/max 或 center")?, "max")?;
+        let min = as_cell(req.get("min").ok_or("需要提供 min/max 或 center")?, "min")?;
+        let max = as_cell(req.get("max").ok_or("需要提供 min/max 或 center")?, "max")?;
         (min, max)
     };
     if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
         return Err("min 不能大于 max".into());
     }
-    let vol = (i64::from(max[0]) - i64::from(min[0]) + 1)
-        * (i64::from(max[1]) - i64::from(min[1]) + 1)
-        * (i64::from(max[2]) - i64::from(min[2]) + 1);
+    let side = |i: usize| i64::from(delta(max[i], min[i])) + 1;
+    let vol = side(0).saturating_mul(side(1)).saturating_mul(side(2));
     if vol > MAX_BLOCKS_VOLUME {
         return Err(format!("查询体积 {vol} 超过上限 {MAX_BLOCKS_VOLUME}"));
     }
@@ -229,9 +229,9 @@ pub fn parse_command(req: &Value) -> Result<String, String> {
 }
 
 /// 解析 `agent.interact`。
-pub fn parse_interact(req: &Value) -> Result<[i32; 3], String> {
+pub fn parse_interact(req: &Value) -> Result<[Coord; 3], String> {
     let pos = req.get("pos").ok_or("参数 pos 缺失")?;
-    as_i32_3(pos, "pos")
+    as_cell(pos, "pos")
 }
 
 /// 解析 `agent.window_click`。

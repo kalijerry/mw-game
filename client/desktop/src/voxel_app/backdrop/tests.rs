@@ -2,29 +2,30 @@
 
 use super::*;
 use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
+use mw_world::{coord, Coord};
 use std::collections::HashSet;
 
 #[derive(Default)]
 struct FakeWorld {
-    blocks: HashSet<(i32, i32, i32)>,
-    space_cells: HashSet<(i32, i32, i32)>,
-    y_range: Option<(i32, i32)>,
+    blocks: HashSet<(Coord, Coord, Coord)>,
+    space_cells: HashSet<(Coord, Coord, Coord)>,
+    y_range: Option<(Coord, Coord)>,
 }
 
 impl FakeWorld {
     fn fill_flat(&mut self, min_x: i32, max_x: i32, min_z: i32, max_z: i32, top_y: i32) {
         for z in min_z..=max_z {
             for x in min_x..=max_x {
-                self.blocks.insert((x, top_y, z));
+                self.blocks.insert((coord(x), coord(top_y), coord(z)));
             }
         }
         self.y_range = Some(match self.y_range {
-            Some((lo, hi)) => (lo.min(top_y), hi.max(top_y)),
-            None => (top_y, top_y),
+            Some((lo, hi)) => (lo.min(coord(top_y)), hi.max(coord(top_y))),
+            None => (coord(top_y), coord(top_y)),
         });
     }
 
-    fn set_block(&mut self, x: i32, y: i32, z: i32) {
+    fn set_block(&mut self, x: Coord, y: Coord, z: Coord) {
         self.blocks.insert((x, y, z));
         self.y_range = Some(match self.y_range {
             Some((lo, hi)) => (lo.min(y), hi.max(y)),
@@ -34,12 +35,12 @@ impl FakeWorld {
 }
 
 impl BackdropQuery for FakeWorld {
-    fn cell_blocked(&self, x: i32, y: i32, z: i32) -> bool {
+    fn cell_blocked(&self, x: Coord, y: Coord, z: Coord) -> bool {
         self.blocks.contains(&(x, y, z))
     }
 
     fn space_blocked(&self, pos: Vec3) -> bool {
-        let base = pos.floor().as_ivec3();
+        let base = mw_player::cell_at(pos.as_dvec3());
         for dy in -1..=1 {
             for dz in -1..=1 {
                 for dx in -1..=1 {
@@ -55,7 +56,7 @@ impl BackdropQuery for FakeWorld {
         false
     }
 
-    fn loaded_y_range(&self, _cx: i32, _cz: i32) -> Option<(i32, i32)> {
+    fn loaded_y_range(&self, _cx: Coord, _cz: Coord) -> Option<(Coord, Coord)> {
         self.y_range
     }
 }
@@ -67,7 +68,7 @@ fn assert_orbit_clear(world: &FakeWorld, backdrop: TitleBackdrop) {
         let seconds = (i as f32) * (std::f32::consts::TAU / (36.0 * TURN_SPEED));
         let fwd = backdrop.forward_at(seconds).normalize();
         let near_pt = backdrop.eye + fwd * probe_radius;
-        let cell = near_pt.floor().as_ivec3();
+        let cell = mw_player::cell_at(near_pt.as_dvec3());
         assert!(
             !world.cell_blocked(cell.x, cell.y, cell.z),
             "近裁剪面点 {near_pt:?} 穿入方块 ({cell:?})"

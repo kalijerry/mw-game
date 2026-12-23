@@ -17,6 +17,7 @@ pub use kitchen_station::{
     cookware, kind_of, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS, STOVE_BLOCK,
 };
 mod player;
+mod player_potion;
 pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};
 mod commands;
 mod domain;

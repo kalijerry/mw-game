@@ -9,6 +9,7 @@ pub(super) const REFINERY: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [60, 20, 23],
     shell,
+    rooms: None,
     fixtures: &[
         // 前排四座常压塔、两座减压塔和火炬肩并肩连成一组；控制柜在正面，配电柜在背后。
         ([6, 1, 3], "refinery_atmos_tower_t4"),

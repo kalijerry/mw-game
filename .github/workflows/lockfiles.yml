@@ -6,7 +6,7 @@ on:
     paths:
       - '**/Cargo.toml'
       - '**/Cargo.lock'
-      - 'client/rust-toolchain.toml'
+      - '**/rust-toolchain.toml'
       - 'tools/ci/rust.sh'
       - '**/workflows/lockfiles.yml'
   push:
@@ -14,7 +14,7 @@ on:
     paths:
       - '**/Cargo.toml'
       - '**/Cargo.lock'
-      - 'client/rust-toolchain.toml'
+      - '**/rust-toolchain.toml'
       - 'tools/ci/rust.sh'
       - '**/workflows/lockfiles.yml'
 permissions:

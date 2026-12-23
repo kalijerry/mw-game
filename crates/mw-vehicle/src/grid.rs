@@ -1,12 +1,21 @@
 //! 载具的格子：增删、相连判定和质量分布。
 use crate::cell::{Cell, Cell3, Part, DIRS};
 use crate::dense::Dense;
+use crate::mass_cache::{CargoMassDelta, MassCache};
 use std::collections::BTreeMap;
 
 /// 一套静止格子。遍历顺序固定，结果不随插入先后变化。
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct Grid {
     cells: BTreeMap<Cell3, Cell>,
+    cargo: Vec<CargoMassDelta>,
+    cache: MassCache,
+}
+
+impl PartialEq for Grid {
+    fn eq(&self, other: &Self) -> bool {
+        self.cells == other.cells && self.cargo == other.cargo
+    }
 }
 
 /// 质量、质心和绕质心的转动惯量（对称矩阵：xx yy zz xy xz yz）。
@@ -55,14 +64,44 @@ impl Grid {
         Self::default()
     }
 
-    /// 放一格，返回原来那一格。
+    /// 放一格，返回原来那一格（`O(1)` 增量更新质量缓存，到达阈值自动重校）。
     pub fn set(&mut self, at: Cell3, cell: Cell) -> Option<Cell> {
-        self.cells.insert(at, cell)
+        let old = self.cells.insert(at, cell);
+        self.cache.apply_cell(at, old.as_ref(), Some(&cell));
+        if self.cache.needs_rebuild() {
+            self.cache.rebuild(&self.cells, &self.cargo);
+        }
+        old
     }
 
-    /// 拿走一格。
+    /// 拿走一格（`O(1)` 增量更新质量缓存，到达阈值自动重校）。
     pub fn remove(&mut self, at: Cell3) -> Option<Cell> {
-        self.cells.remove(&at)
+        let old = self.cells.remove(&at);
+        if old.is_some() {
+            self.cache.apply_cell(at, old.as_ref(), None);
+            if self.cache.needs_rebuild() {
+                self.cache.rebuild(&self.cells, &self.cargo);
+            }
+        }
+        old
+    }
+
+    /// 批量编辑多格：单格走增量更新，多格统一重算一次质量缓存。返回每格原来的内容供回滚。
+    pub fn edit_many(&mut self, changes: &[(Cell3, Option<Cell>)]) -> Vec<(Cell3, Option<Cell>)> {
+        if changes.len() == 1 {
+            let (at, cell) = changes[0];
+            return vec![(at, self.put(at, cell))];
+        }
+        let mut undo = Vec::with_capacity(changes.len());
+        for &(at, cell) in changes {
+            let old = match cell {
+                Some(c) => self.cells.insert(at, c),
+                None => self.cells.remove(&at),
+            };
+            undo.push((at, old));
+        }
+        self.cache.rebuild(&self.cells, &self.cargo);
+        undo
     }
 
     /// 放上或拿走一格，返回原来那一格。
@@ -71,6 +110,34 @@ impl Grid {
             Some(c) => self.set(at, c),
             None => self.remove(at),
         }
+    }
+
+    /// 替换当前载具上的只读动态载货质量增量列表，并重算一次质量缓存。
+    pub fn set_cargo(&mut self, deltas: Vec<CargoMassDelta>) {
+        self.cargo = deltas;
+        self.cache.rebuild(&self.cells, &self.cargo);
+    }
+
+    /// 当前附加的动态载货质量增量列表。
+    #[must_use]
+    pub fn cargo(&self) -> &[CargoMassDelta] {
+        &self.cargo
+    }
+
+    /// 只读访问内部质量增量缓存。
+    #[must_use]
+    pub fn mass_cache(&self) -> &MassCache {
+        &self.cache
+    }
+
+    /// 强制执行一次全量 `f64` 质量分布重校并返回快照。
+    pub fn recompute_mass(&mut self) -> Option<Mass> {
+        self.cache.rebuild(&self.cells, &self.cargo);
+        self.cache.snapshot()
+    }
+
+    pub(crate) fn cells_map(&self) -> &BTreeMap<Cell3, Cell> {
+        &self.cells
     }
 
     /// 有实心方块也有重量，撑得起一个刚体。
@@ -113,42 +180,15 @@ impl Grid {
         }))
     }
 
-    /// 质量分布。空格子，或有哪一格的质量是负数、不是有限数时返回 `None`。
+    /// 质量分布（优先读取增量缓存）。空格子，或有哪一格/载货质量是负数、非有限数时返回 `None`。
     #[must_use]
     pub fn mass(&self) -> Option<Mass> {
-        let (mut m, mut s) = (0.0f64, [0.0f64; 3]);
-        for (c, cell) in self.iter() {
-            let w = f64::from(cell.mass);
-            if !w.is_finite() || w < 0.0 {
-                return None;
-            }
-            m += w;
-            let p = mid(c);
-            for i in 0..3 {
-                s[i] += w * f64::from(p[i]);
-            }
+        if self.cache.needs_rebuild() {
+            let mut full = MassCache::new();
+            full.rebuild(&self.cells, &self.cargo);
+            return full.snapshot();
         }
-        if m <= 0.0 {
-            return None;
-        }
-        let g = s.map(|v| v / m);
-        let mut t = [0.0f64; 6];
-        for (c, cell) in self.iter() {
-            let (w, p) = (f64::from(cell.mass), mid(c));
-            let [x, y, z] = std::array::from_fn(|i| f64::from(p[i]) - g[i]);
-            // 每格自身是边长 1 的立方体，绕自己中心的惯量是 m/6。
-            t[0] += w * (y * y + z * z + 1.0 / 6.0);
-            t[1] += w * (x * x + z * z + 1.0 / 6.0);
-            t[2] += w * (x * x + y * y + 1.0 / 6.0);
-            t[3] -= w * x * y;
-            t[4] -= w * x * z;
-            t[5] -= w * y * z;
-        }
-        Some(Mass {
-            mass: m as f32,
-            center: g.map(|v| v as f32),
-            inertia: t.map(|v| v as f32),
-        })
+        self.cache.snapshot()
     }
 
     /// 是否连成一整块，规则同 [`Grid::split`]。比拆开快得多，改一格后先问它。

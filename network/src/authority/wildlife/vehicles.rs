@@ -136,11 +136,11 @@ impl Wildlife {
         self.riders.contains_key(&player)
     }
 
-    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸只能蹭很小的步子，矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
+    /// 乘坐者的位姿通过校验后把载具挪过去，`footing` 说座位比车底高这么多时，车底那个位置能不能待。船上岸或上冰后能滑，但一步挪得太远算人下来了；矿车离了铁轨不动，这样下车瞬间的位姿不会把它拖走。
     pub(in crate::authority) fn follow_rider(
         &mut self,
         player: u64,
-        feet: [f32; 3],
+        feet: [f64; 3],
         footing: impl Fn(f32) -> Footing,
     ) {
         let Some(&Ride {
@@ -160,9 +160,9 @@ impl Wildlife {
             MOUNT_KIND => MOUNT_SEAT_UP,
             _ => BOAT_SEAT_UP,
         };
-        let to = [feet[0], feet[1] - seat, feet[2]];
+        let to = [feet[0], feet[1] - f64::from(seat), feet[2]];
         let [dx, dy, dz]: [f32; 3] =
-            std::array::from_fn(|i| to[i] - (old.pos_mm[i] as f64 / 1000.0) as f32);
+            std::array::from_fn(|i| (to[i] - old.pos_mm[i] as f64 / 1000.0) as f32);
         let hop = dx.hypot(dz);
         let spot = footing(seat);
         let (held, most) = match kind.as_str() {
@@ -170,7 +170,8 @@ impl Wildlife {
             MOUNT_KIND => (seated || spot.free, MOUNT_HOP),
             // 四周没有岸时下船就站到船上方，那一步不算船被抬起来。
             _ => (
-                (hop <= 0.2 || spot.water) && !(seated && dy > OFF_UP),
+                (hop <= 0.2 || spot.water || (seated && spot.free && hop <= OFF))
+                    && !(seated && dy > OFF_UP),
                 MAX_HOP,
             ),
         };
@@ -186,7 +187,7 @@ impl Wildlife {
             ride.seated = true;
         }
         let pose = ActorPose {
-            pos_mm: to.map(|v| (f64::from(v) * 1000.0).round() as Coord),
+            pos_mm: to.map(|v| (v * 1000.0).round() as Coord),
             vel_mm_s: [0; 3],
             yaw_mdeg: heading_from_motion(old.yaw_mdeg, dx, dz),
         };
@@ -224,7 +225,7 @@ mod tests {
         w.follow_rider(1, [3.0, 1.0, 0.5], |_| Footing::default());
         assert_eq!(at(&w), [500, 1_000, 500]);
         // 命令比脚步晚到：人已经骑出去几格，坐骑追上。
-        let feet = |x: f32| [x, 1.0 + MOUNT_SEAT_UP, 0.5];
+        let feet = |x: f64| [x, 1.0 + f64::from(MOUNT_SEAT_UP), 0.5];
         w.follow_rider(1, feet(6.0), open);
         assert_eq!(at(&w), [6_000, 1_000, 500]);
         w.follow_rider(1, feet(6.5), open);

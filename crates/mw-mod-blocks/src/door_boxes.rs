@@ -51,6 +51,14 @@ const SLIDING: [&[B]; 2] = [
     &[[[0, 0, 12], [32, 32, 20]], [[12, 12, 20], [20, 20, 22]]],
     &[[[0, 0, 12], [8, 32, 20]]],
 ];
+const SHOWER: [&[B]; 2] = [
+    &[
+        [[0, 0, 0], [4, 32, 32]],
+        [[28, 0, 0], [32, 32, 32]],
+        [[4, 0, 12], [28, 32, 20]],
+    ],
+    &[[[0, 0, 0], [4, 32, 32]], [[28, 0, 0], [32, 32, 32]]],
+];
 const SHUTTER: [&[B]; 2] = [
     &[
         [[0, 0, 12], [32, 6, 20]],
@@ -73,6 +81,7 @@ pub fn door_boxes(name: &str) -> Option<Vec<Aabb>> {
         "fence_gate_wood" | "fence_gate_steel" => GATE,
         "door_bars" => BARS,
         "door_sliding" | "cleanroom_door" => SLIDING,
+        "air_shower" => SHOWER,
         "door_shutter" => SHUTTER,
         _ => return None,
     };

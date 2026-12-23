@@ -12,7 +12,7 @@ pub struct Target {
     /// 方块名，`命名空间:名称`。
     pub block: String,
     /// 方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [i64; 3],
 }
 
 /// 一次“动作被触发”。

@@ -5,7 +5,7 @@ use crate::survival::Mode;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::Key;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 
 pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     a.lines.push("## 厂房图纸".into());
@@ -15,7 +15,7 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     let feet = a.game.player().body.pos;
     let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
     // 玩家朝南，厂房从终端往南铺开。
-    let terminal = BlockPos::new(x, y, z + 2);
+    let terminal = BlockPos::new(coord(x), coord(y), coord(z + 2));
     let id = a.game.registry().lookup("base:plant_terminal_wafer");
     put(&mut a.game, terminal, id.ok_or("缺少厂房终端")?)?;
     let middle = [terminal.x, terminal.y, terminal.z].map(|v| v as f32 + 0.5);

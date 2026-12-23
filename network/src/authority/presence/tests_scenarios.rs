@@ -25,7 +25,7 @@ struct Rig {
     turn: u32,
 }
 
-fn rig_from_blocks(blocks: &[[Coord; 3]], start: [f32; 3]) -> Result<Rig> {
+fn rig_from_blocks(blocks: &[[Coord; 3]], start: [f64; 3]) -> Result<Rig> {
     let mut chunks: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
     for &[x, y, z] in blocks {
         let p = mw_world::BlockPos::new(x, y, z);
@@ -110,14 +110,14 @@ fn record(
     yaw: f32,
     frames: usize,
     mut control: impl FnMut(usize) -> MoveInput,
-) -> Vec<(u32, [f32; 3], bool)> {
+) -> Vec<(u32, [f64; 3], bool)> {
     let grid = grid_from_blocks(blocks);
     let mut player = Player::new(start, PlayerConfig::default());
     player.look.yaw = yaw;
     let mut out = Vec::with_capacity(frames + 1);
     out.push((
         0,
-        player.body.pos.as_vec3().to_array(),
+        mw_wire::wire_feet(player.body.pos.to_array()),
         player.body.crouching,
     ));
     for i in 1..=frames {
@@ -129,7 +129,7 @@ fn record(
         let ms = (i as f32 * DT * 1000.0).round() as u32;
         out.push((
             ms,
-            player.body.pos.as_vec3().to_array(),
+            mw_wire::wire_feet(player.body.pos.to_array()),
             player.body.crouching,
         ));
     }
@@ -142,7 +142,7 @@ fn flat(x0: Coord, x1: Coord, y: Coord, z0: Coord, z1: Coord) -> Vec<[Coord; 3]>
         .collect()
 }
 
-fn check_sampled(name: &str, blocks: &[[Coord; 3]], trace: &[(u32, [f32; 3], bool)]) {
+fn check_sampled(name: &str, blocks: &[[Coord; 3]], trace: &[(u32, [f64; 3], bool)]) {
     for gap_ms in INTERVALS_MS {
         let start = trace[0].1;
         let mut rig = rig_from_blocks(blocks, start).unwrap();

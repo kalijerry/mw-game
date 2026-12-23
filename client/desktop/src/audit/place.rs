@@ -4,7 +4,7 @@ use super::Audit;
 use crate::survival::Mode;
 use glam::Vec3;
 use mw_player::FrameInput;
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 /// 研究没做完时放置被拒的提示开头。
 const LOCKED: &str = "需要先完成研究";
@@ -34,9 +34,9 @@ impl Audit {
             .collect();
         let feet = self.game.player().body.pos;
         let ground = BlockPos::new(
-            feet.x.floor() as i32 + 2,
-            feet.y.floor() as i32 - 1,
-            feet.z.floor() as i32,
+            feet.x.floor() as Coord + 2,
+            feet.y.floor() as Coord - 1,
+            feet.z.floor() as Coord,
         );
         let above = BlockPos::new(ground.x, ground.y + 1, ground.z);
         // 占好几格的整机要一片空地才放得下，先把前面场景留下的东西清掉。

@@ -5,10 +5,11 @@
 use crate::block_colors::{self, BlockColors};
 use mw_map::{Column, MapCache};
 use mw_play::{FarTerrain, VoxelGame};
+use mw_world::Coord;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
-type Place = (i32, i32);
+type Place = (Coord, Coord);
 
 /// 树冠按这么大的方格估。
 const CROWN: i64 = 4;

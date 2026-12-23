@@ -7,6 +7,7 @@ mod spec;
 #[cfg(test)]
 mod tests;
 
+use mw_world::Coord;
 pub use presets::{
     block_break, block_dig, block_place, death_smoke, eating_crumb, explosion_debris,
     explosion_smoke, hit_spark, underwater_bubble, water_splash,
@@ -242,8 +243,8 @@ impl ParticleSystem {
     pub fn step(
         &mut self,
         dt: f32,
-        solid: impl Fn([i32; 3]) -> bool,
-        light: impl Fn([i32; 3]) -> (u8, u8),
+        solid: impl Fn([Coord; 3]) -> bool,
+        light: impl Fn([Coord; 3]) -> (u8, u8),
     ) {
         if self.active == 0 || self.level == ParticleLevel::Off || !dt.is_finite() || dt <= 0.0 {
             return;

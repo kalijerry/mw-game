@@ -75,7 +75,7 @@ pub(super) fn advance(
     (host, owners): (&mut CombatHost, &mut Owners),
     wildlife: &mut Wildlife,
     ground: &ServerGround<'_>,
-    players: &[(PlayerId, [f32; 3])],
+    players: &[(PlayerId, [f64; 3])],
     (now, dt): (u64, u64),
     sim: Option<&mw_world::sim_range::SimRange>,
 ) -> Vec<(PlayerId, String)> {
@@ -129,7 +129,7 @@ pub(in crate::authority) fn feed(
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let slot = core.active().selected;
     let held = core

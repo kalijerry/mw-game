@@ -62,7 +62,7 @@ fn load(game: &mut VoxelGame, gpu: &mut Renderer) {
 
 /// 露天的空格：天光满且不在液体里。
 fn open(game: &VoxelGame, p: Vec3) -> bool {
-    let cell = p.floor().as_ivec3().to_array();
+    let cell = mw_player::cell_at(p.as_dvec3()).to_array();
     game.light_at(cell.into()).is_some_and(|l| l.sky == 15) && game.liquid_top(cell).is_none()
 }
 
@@ -223,7 +223,7 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
             game.set_flying(true);
             load(&mut game, &mut gpu);
             let feet = Vec3::new(x, ground(&game, x, z) - 1., z);
-            let cell = feet.floor().as_ivec3().to_array();
+            let cell = mw_player::cell_at(feet.as_dvec3()).to_array();
             if water_ok || game.liquid_top(cell).is_none() {
                 break;
             }
@@ -264,7 +264,7 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
         for _ in 0..8 {
             weather_view
                 .borrow_mut()
-                .update(&mut gpu, &game, path.eye, 0.);
+                .update(&mut gpu, &game, path.eye.as_dvec3(), 0.);
         }
         view::set_submerged(&mut gpu, &game, path.eye.as_dvec3());
         crate::top_effects::reset(&mut gpu);
@@ -287,7 +287,9 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
             clip,
             |i| path.frame(i),
             |gpu, _| {
-                weather_view.borrow_mut().update(gpu, &game, path.eye, 0.);
+                weather_view
+                    .borrow_mut()
+                    .update(gpu, &game, path.eye.as_dvec3(), 0.);
                 Ok(())
             },
         )?;

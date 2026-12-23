@@ -14,6 +14,7 @@
 //! - `irrigate`：润泽仪式，10 分钟内法阵半径 2 倍以内的耕地保持湿润；
 //! - `refill`：补谐仪式（要半径 5 的法阵），法阵半径 2 倍以内装着谐质的罐补满；宿主送达后回 `pulsed`；
 //! - `harvest`：丰收仪式（要半径 7 的法阵），10 分钟内法阵半径 2 倍以内的成熟作物多收一份；
+//! - `tempo`：催工仪式（要半径 5 的法阵），60 秒内法阵半径 2 倍以内的加工设备新开的批次快 10%；
 //! - `calm`：安宁仪式，要半径 3 以上的法阵，10 分钟内祭台周围不刷敌怪，范围是法阵半径的 8 倍；
 //! - `echo`：谐场回涌，要半径 7 的法阵，只耗供奉物，储量立即回补上限的 25%，有冷却；
 //! - `store 物品 件数`：玩家把供奉物放上供奉台；
@@ -50,6 +51,8 @@ pub struct RiteAltar {
     pub(crate) refill_radius: u32,
     pub(crate) bounty_left_ms: u64,
     pub(crate) bounty_radius: u32,
+    pub(crate) tempo_left_ms: u64,
+    pub(crate) tempo_radius: u32,
     pub(crate) field: Field,
 }
 
@@ -105,6 +108,8 @@ impl Site for RiteAltar {
             refill_radius: 0,
             bounty_left_ms: 0,
             bounty_radius: 0,
+            tempo_left_ms: 0,
+            tempo_radius: 0,
             field: Field::default(),
         })
     }
@@ -157,6 +162,7 @@ impl Site for RiteAltar {
             ("irrigate", []) => self.irrigate(),
             ("refill", []) => self.refill(),
             ("harvest", []) => self.bounty(),
+            ("tempo", []) => self.tempo(),
             ("pulsed", []) => {
                 self.refill_radius = 0;
                 Ok(Vec::new())
@@ -224,7 +230,10 @@ impl Site for RiteAltar {
         self.wet_left_ms = self.wet_left_ms.saturating_sub(to - from);
         let bounty = self.bounty_left_ms > 0;
         self.bounty_left_ms = self.bounty_left_ms.saturating_sub(to - from);
-        let ended = (calm && self.calm_left_ms == 0)
+        let tempo = self.tempo_left_ms > 0;
+        self.tempo_left_ms = self.tempo_left_ms.saturating_sub(to - from);
+        let ended = (tempo && self.tempo_left_ms == 0)
+            || (calm && self.calm_left_ms == 0)
             || (wet && self.wet_left_ms == 0)
             || (bounty && self.bounty_left_ms == 0);
         let scanning = self.field.tick(to - from);
@@ -248,6 +257,8 @@ impl Site for RiteAltar {
             refill_radius: self.refill_radius,
             bounty_left_ms: self.bounty_left_ms,
             bounty_radius: self.bounty_radius,
+            tempo_left_ms: self.tempo_left_ms,
+            tempo_radius: self.tempo_radius,
             requests: self.field.out.pending().to_vec(),
         }
     }

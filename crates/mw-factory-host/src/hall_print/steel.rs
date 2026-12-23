@@ -9,6 +9,7 @@ pub(super) const STEEL: HallPrint = HallPrint {
     terminal: [2, 1, 1],
     last: [30, 8, 14],
     shell,
+    rooms: None,
     fixtures: &[
         ([4, 1, 5], "steel_coke_oven_t3:south"),
         ([4, 1, 9], "steel_coke_oven_t3"),

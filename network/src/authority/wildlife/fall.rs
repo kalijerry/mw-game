@@ -1,5 +1,5 @@
 //! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
-//! 在轨的矿车、工程单位和被骑着的载具不掉；空船落到水面或地面为止。
+//! 在轨的矿车、工程单位和被骑着的载具不掉；空船交给 `boats`。
 
 use super::Wildlife;
 use crate::authority::block_table::reference;
@@ -14,7 +14,7 @@ use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_mod_husbandry::host::float_draft_mm;
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
-use mw_transport::CART_KIND;
+use mw_transport::{BOAT_KIND, CART_KIND};
 use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, AIR, CHUNK_SIZE};
 
 pub(super) fn is_rail(name: &str) -> bool {
@@ -82,7 +82,7 @@ impl AuthorityState {
         }
         let tick_ms = u64::from(self.world.tick_ms());
         self.wildlife.fall(&cells, &railed, tick_ms, sim.as_ref());
-        Ok(())
+        self.step_boats()
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。
@@ -91,14 +91,14 @@ impl AuthorityState {
             return Vec::new();
         }
         let items = self.players.registry();
-        self.online_positions()
+        self.online_feet()
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim.is_main())
             .filter(|(id, _)| {
                 let held = self.players.core(*id).and_then(|c| c.active().held());
                 held.is_some_and(|s| items.get(s.item).key == FODDER)
             })
-            .map(|(_, feet)| feet.map(|v| (f64::from(v) * 1_000.0) as Coord))
+            .map(|(_, feet)| feet.map(|v| (v * 1_000.0) as Coord))
             .collect()
     }
 }
@@ -111,8 +111,8 @@ impl Wildlife {
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
     ) {
-        // 箭的位置由战斗宿主写，插住了不能掉下来。
-        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow"];
+        // 箭的位置由战斗宿主写，插住了不能掉下来；船在 `boats` 里按浮力推进。
+        let still = [DRONE_KIND, TRUCK_KIND, "base:shot_arrow", BOAT_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
             .book()

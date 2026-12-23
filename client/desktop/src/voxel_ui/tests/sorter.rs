@@ -2,11 +2,12 @@
 
 use super::*;
 use mw_ui::ListChoice;
+use mw_world::Coord;
 
 /// 一格分拣管，三面接管：入口加两个出口。
 fn t_junction(g: &mut VoxelGame) -> BlockPos {
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let pipe = g.registry().lookup("base:pipe_t0").unwrap();
     let sorter = g.registry().lookup("base:pipe_sorter").unwrap();
     g.set_block(at, sorter);
@@ -95,7 +96,7 @@ fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
 fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
     let mut g = game();
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let filter = g.registry().lookup("base:pipe_filter").unwrap();
     g.set_block(at, filter);
     g.frame(&FrameInput::default(), 0.016);
@@ -135,13 +136,12 @@ fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_d
     let mut g = game();
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.local.online = true;
+    // 绑定的调度台位置，按当前坐标宽度写。
+    let mut desk = Vec::new();
+    mw_world::put_pos(&mut desk, mw_world::BlockPos::new(12, 65, -1));
     let items = vui.ui.items();
     let blank = mw_items::ItemStack::new(items.id("route_remote_orderer").unwrap(), 1);
-    let bound = items.with_entry(
-        blank,
-        "route.desk",
-        Some(vec![12, 0, 0, 0, 65, 0, 0, 0, 255, 255, 255, 255]),
-    );
+    let bound = items.with_entry(blank, "route.desk", Some(desk));
     vui.ui.player_mut().inv.set(0, Some(blank));
     let mut notices = vec![];
     vui.open_orderer(&g, &mut notices);

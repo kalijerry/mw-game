@@ -3,7 +3,7 @@
 use mw_play::VoxelGame;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry};
 use mw_worldgen::FLAT_SURFACE;
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
@@ -33,8 +33,10 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("water", [-7, 1, -13], "base:plant_terminal_water"),
     ("cement", [1202, 1, 301], "base:plant_terminal_cement"),
     ("datacenter", [-11, 1, -22], "base:plant_terminal_data"),
+    ("steel", [472, 1, 196], "base:plant_terminal_steel"),
     ("solar", [-7, 1, -13], "base:plant_terminal_solar"),
     ("display", [-8, 1, -13], "base:plant_terminal_display"),
+    ("robot_campus", [-40, 1, -13], "base:plant_terminal_robot"),
     ("rocket", [165, 1, -32], "base:launch_pad_t6:south"),
     ("air_campus", [11, 1, -13], "base:plant_terminal_air"),
     ("highbay", [1, 1, 3], "base:warehouse_desk_t4"),
@@ -59,7 +61,7 @@ fn every_trial_builds_and_reopens() {
         };
         let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
         for (_, [x, y, z], name) in LANDMARKS.iter().filter(|l| l.0 == trial.id) {
-            let at = BlockPos::new(*x, FLAT_SURFACE as i32 + y, *z);
+            let at = BlockPos::new(coord(*x), coord(FLAT_SURFACE as i32 + y), coord(*z));
             mw_showcase::ctx::goto(&mut game, at).unwrap();
             let block = game.block(at).and_then(|b| game.registry().def(b));
             let found = block.map(|d| d.name.clone());

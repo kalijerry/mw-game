@@ -254,7 +254,7 @@ fn disconnect_rejoin_on_spinning_ring_tracks_new_ring_pose() -> Result<()> {
     assert_eq!(rejoin.pose.aboard.unwrap().space, saved_local.space);
     let dist = (0..3)
         .map(|i| (rejoin.pose.feet[i] - before_world[i]).powi(2))
-        .sum::<f32>()
+        .sum::<f64>()
         .sqrt();
     assert!(
         dist > 4.0,

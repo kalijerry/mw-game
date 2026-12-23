@@ -72,7 +72,7 @@ fn the_minimap_on_screen_always_matches_a_whole_redraw() {
         } else {
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
-        let at = game.player().body.pos.floor().as_ivec3();
+        let at = mw_player::cell_at(game.player().body.pos);
         match explored % 50 {
             10 => o.minimap = false,
             20 => o.minimap = true,

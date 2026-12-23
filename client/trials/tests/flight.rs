@@ -4,7 +4,7 @@ use mw_play::{Craft, DashHint, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::FLAT_SURFACE;
 use std::time::Duration;
 
@@ -13,7 +13,9 @@ fn find_core(game: &VoxelGame, [x, z]: [i32; 2]) -> Option<BlockPos> {
     let cells = (-12..=12).flat_map(|dx| (-12..=12).map(move |dz| (dx, dz)));
     cells
         .flat_map(|(dx, dz)| {
-            (0..12).map(move |y| BlockPos::new(x + dx, FLAT_SURFACE as i32 + y, z + dz))
+            (0..12).map(move |y| {
+                BlockPos::new(coord(x + dx), coord(FLAT_SURFACE as i32 + y), coord(z + dz))
+            })
         })
         .find(|&p| {
             let def = game.block(p).and_then(|b| game.registry().def(b));
@@ -44,7 +46,7 @@ fn fly(trial: &str, spot: [i32; 2]) {
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
     let [x, z] = spot;
-    let near = BlockPos::new(x, FLAT_SURFACE as i32 + 4, z);
+    let near = BlockPos::new(coord(x), FLAT_SURFACE as Coord + 4, coord(z));
     mw_showcase::ctx::goto(&mut game, near).unwrap();
     for _ in 0..200 {
         game.frame(&FrameInput::default(), 1.0 / 60.0);
