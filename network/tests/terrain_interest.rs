@@ -48,6 +48,36 @@ fn make(path: &std::path::Path, gen: bool) -> Result<(Registry, AuthorityGrants)
 }
 
 #[tokio::test]
+async fn terrain_queue_drains_full_batches_and_the_last_partial_one() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().join("world");
+    let (_, grants) = make(&dir, true)?;
+    for chunks in [1, 3] {
+        let mut cfg = AuthorityConfig::new(&dir, grants.clone());
+        cfg.thread_mode = Some(mw_runtime::ThreadMode::Manual { sim: 1, chunks });
+        let authority = AuthorityService::open(cfg)?;
+        grants.track_position(PLAYER, [1., 1., 1.]);
+        let mut jobs = tokio::task::JoinSet::new();
+        // 一次入队超过一整批，末尾另留不满一批的请求。确保不依赖下一块来唤醒。
+        for i in 0..=mw_network::sync::MAX_BATCH {
+            let service = authority.clone();
+            let i = i as mw_world::Coord;
+            let pos = ChunkPos::new(i % 16 - 8, i / 48, i / 16 % 3 + 1);
+            jobs.spawn(async move { service.prepare_chunk(TICKET, pos).await });
+        }
+        tokio::time::timeout(std::time::Duration::from_secs(30), async {
+            while let Some(result) = jobs.join_next().await {
+                result??;
+            }
+            Ok::<_, anyhow::Error>(())
+        })
+        .await??;
+        authority.close();
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn authenticated_travel_coalesces_then_preserves_edits() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let dir = tmp.path().join("world");

@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 /// 设施扫描的状态：每个区块上次扫描时的修订，以及等着落地的路障损毁。
 pub(super) struct SiteScan {
     names: Vec<String>,
+    terrain_cursor: Option<u64>,
     seen: BTreeMap<ChunkPos, u64>,
     broken: Vec<[Coord; 3]>,
 }
@@ -19,6 +20,7 @@ impl SiteScan {
     pub(super) fn new(names: &[String]) -> Self {
         Self {
             names: names.to_vec(),
+            terrain_cursor: None,
             seen: BTreeMap::new(),
             broken: Vec::new(),
         }
@@ -51,11 +53,9 @@ impl CombatServer {
         players: &[(PlayerId, [f64; 3])],
         now: u64,
     ) -> Vec<u64> {
-        for (&cp, chunk) in &terrain.chunks {
-            let rev = revs.get(&[cp.x, cp.y, cp.z]).copied().unwrap_or(0);
-            if self.sites.seen.get(&cp) == Some(&rev) {
-                continue;
-            }
+        for (cp, chunk, rev) in
+            terrain.stale_chunks(&mut self.sites.terrain_cursor, &self.sites.seen, revs)
+        {
             self.sites.seen.insert(cp, rev);
             let origin = [cp.x, cp.y, cp.z].map(|v| v * coord(CHUNK_SIZE));
             // 登记在册却不在本区块方块里的设施先撤销，再登记新出现的。

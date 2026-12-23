@@ -97,6 +97,8 @@ fn work(inbox: &Receiver<Job>) {
     static PROCESS: Site = Site::new("mem.process", "", 0);
     static USED: Site = Site::new("mem.gpu", "", 0);
     static RESERVED: Site = Site::new("mem.gpu.reserved", "", 0);
+    static LIMIT: Site = Site::new("mem.gpu.limit", "", 0);
+    static RESIDENT: Site = Site::new("mem.gpu.process", "", 0);
     let mut groups: Vec<&'static Site> = Vec::new();
     let mut net = net::Curves::default();
     for job in inbox {
@@ -113,6 +115,10 @@ fn work(inbox: &Receiver<Job>) {
         };
         plot(&USED, memory.used as f64);
         plot(&RESERVED, memory.reserved as f64);
+        if let Some(budget) = memory.budget {
+            plot(&LIMIT, budget.limit as f64);
+            plot(&RESIDENT, budget.used as f64);
+        }
         if groups.is_empty() {
             // 用途只有固定的十几个，次序不变，名字留到进程结束。
             let site = |name: &str| Site::named(Box::leak(format!("mem.gpu.{name}").into()));

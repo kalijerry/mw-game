@@ -16,6 +16,24 @@ fn frame_kinds(reply: &[u8]) -> Vec<Kind> {
 }
 
 #[test]
+fn publication_checks_only_blocks_still_present() {
+    let names = Arc::new(NameTable::from_names(vec!["base:air".into()]));
+    let mut scene = Scene {
+        pos: ChunkPos::new(0, 0, 0),
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: BTreeMap::new(),
+        tones: None,
+    };
+    let pos = LocalPos::from_index(4095);
+    scene.chunk.set(pos, BlockId(1));
+    assert!(Publication::new(scene.clone(), names.clone()).is_err());
+    scene.chunk.set(pos, mw_world::AIR);
+    assert!(scene.chunk.palette().contains(&BlockId(1)));
+    Publication::new(scene, names).unwrap();
+}
+
+#[test]
 fn delta_omits_unchanged_tables_and_appends_suffix_only() {
     let pos = ChunkPos::new(0, 0, 0);
     let blocks = Arc::new(NameTable::from_names(vec![
