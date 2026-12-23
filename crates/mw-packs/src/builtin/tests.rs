@@ -65,6 +65,7 @@ fn actor_kinds_keep_the_persisted_registration_order() {
         [
             "base:animal_dairy",
             "base:animal_fowl",
+            "base:animal_fleece",
             "base:mob_wanderer",
             "base:mob_wanderer_ranged",
             "base:mob_shocker",
@@ -133,11 +134,12 @@ fn open_variants_are_appended_after_every_placeholder() {
     assert_eq!(end + 1, with.len());
     assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
     let names = mw_mod_blocks::open_blocks();
-    // 依次是谜题状态方块、湿海绵、监控探头、指挥台与工程仓、废城地图方块、通用机柜、载具部件，“开”状态在它们之前。
+    // 依次是谜题状态方块、湿海绵、监控探头与监控屏、指挥台与工程仓、废城地图方块、通用机柜、载具部件，“开”状态在它们之前。
     let len = with.len()
         - mw_mod_blocks::puzzles::state_blocks().len()
         - 1 // 湿海绵
         - usize::from(mw_mod_camera::FACINGS)
+        - usize::from(mw_world::StateKind::Facing4.variants()) // 监控屏
         - 2 // 指挥台与工程仓
         - crate::expedition::BLOCKS.len()
         - usize::from(mw_world::StateKind::Facing4.variants())
@@ -186,4 +188,53 @@ fn worldext_declares_its_late_blocks_at_the_tail() {
     assert_eq!(blocks.lookup("base:hardpan").map(|b| b.0), Some(2));
     assert!(blocks.lookup("base:mud").is_some());
     assert!(blocks.lookup("base:outcrop_titanium").is_some());
+}
+
+#[cfg(feature = "husbandry")]
+#[test]
+fn husbandry_append_items_dedups_fleece() {
+    use mw_items::Catalog;
+    let reg = builtin();
+    let only: Vec<_> = reg
+        .manifests()
+        .into_iter()
+        .filter(|m| m.id == "husbandry")
+        .collect();
+    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &only).unwrap();
+
+    // 物品表尚无 fleece（但有基础材料与 fiber）：应补上 fleece 与 fleece_to_fiber。
+    let mut fresh = Catalog::default();
+    fresh
+        .append(
+            r#"{"items":[
+                {"key":"fiber","name":"纤维","category":"material","max_stack":64,"color":1},
+                {"key":"plank","name":"木板","category":"material","max_stack":64,"color":2},
+                {"key":"stick","name":"木棍","category":"material","max_stack":64,"color":3},
+                {"key":"roast_meat","name":"烤肉","category":"material","max_stack":64,"color":4}
+            ]}"#,
+            r#"{"recipes":[]}"#,
+        )
+        .unwrap();
+    reg.append_items(&plan, &mut fresh).unwrap();
+    let (items, recipes) = fresh.build().unwrap();
+    assert!(items.id("fleece").is_some());
+    assert!(recipes.all().iter().any(|r| r.id == "fleece_to_fiber"));
+
+    // 物品表已有 fleece 与 fiber：不报重名错误，且追加 fleece_to_fiber 配方。
+    let mut pre = Catalog::default();
+    pre.append(
+        r#"{"items":[
+            {"key":"fiber","name":"纤维","category":"material","max_stack":64,"color":1},
+            {"key":"plank","name":"木板","category":"material","max_stack":64,"color":2},
+            {"key":"stick","name":"木棍","category":"material","max_stack":64,"color":3},
+            {"key":"roast_meat","name":"烤肉","category":"material","max_stack":64,"color":4},
+            {"key":"fleece","name":"绒毛","category":"material","max_stack":64,"color":5}
+        ]}"#,
+        r#"{"recipes":[]}"#,
+    )
+    .unwrap();
+    reg.append_items(&plan, &mut pre).unwrap();
+    let (items, recipes) = pre.build().unwrap();
+    assert!(items.id("fleece").is_some());
+    assert!(recipes.all().iter().any(|r| r.id == "fleece_to_fiber"));
 }
