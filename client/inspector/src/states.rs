@@ -1,17 +1,16 @@
 //! 状态比对：每个系统一行，画出它什么时候在变、从哪一刻起两边不一样、后来带坏了谁。
 
-use egui::{pos2, vec2, Color32, Grid, Rect, RichText, ScrollArea, Sense, Ui};
+use crate::theme;
+use egui::{pos2, vec2, Color32, Grid, Rect, RichText, ScrollArea, Sense, Stroke, Ui};
 use mw_trace_model::states::{Mark, Part, Report, Row};
 
 const STRIP: egui::Vec2 = vec2(560., 16.);
-const MOVED: Color32 = Color32::from_rgb(84, 132, 176);
-const DIFFERS: Color32 = Color32::from_rgb(230, 120, 90);
 
 fn color(m: Mark) -> Option<Color32> {
     match m {
         Mark::Still => None,
-        Mark::Moved => Some(MOVED),
-        Mark::Differs => Some(DIFFERS),
+        Mark::Moved => Some(theme::PROCESS),
+        Mark::Differs => Some(theme::DANGER),
     }
 }
 
@@ -23,7 +22,13 @@ fn clock(ms: u64) -> String {
 fn strip(ui: &mut Ui, part: &Part, row: &Row) {
     let (rect, response) = ui.allocate_exact_size(STRIP, Sense::hover());
     let p = ui.painter_at(rect);
-    p.rect_filled(rect, 0., Color32::from_gray(18));
+    p.rect_filled(rect, 2., theme::SURFACE_RECESSED);
+    p.rect_stroke(
+        rect,
+        2.,
+        Stroke::new(1., theme::BORDER_SUBTLE),
+        egui::StrokeKind::Inside,
+    );
     let count = row.marks.len().max(1);
     let x = |i: usize| rect.left() + i as f32 / count as f32 * rect.width();
     // 核对次数比像素多时格子会叠在一起，后画不同的，免得被盖住。
@@ -61,7 +66,7 @@ fn table(ui: &mut Ui, id: usize, part: &Part, runs: &[String; 2]) {
             .chain(sizes)
             .chain(["从第几字节起".into()])
         {
-            ui.label(RichText::new(h).color(Color32::GRAY));
+            ui.label(RichText::new(h).color(theme::TEXT_SECONDARY));
         }
         ui.end_row();
         for row in part.rows.iter().filter(|r| r.moves() > 0) {
@@ -69,7 +74,7 @@ fn table(ui: &mut Ui, id: usize, part: &Part, runs: &[String; 2]) {
             strip(ui, part, row);
             if let Some(f) = row.first {
                 let at = part.times.get(f.at).copied().unwrap_or(0);
-                ui.label(RichText::new(clock(at)).strong().color(DIFFERS));
+                ui.label(RichText::new(clock(at)).strong().color(theme::DANGER));
                 for s in f.sizes {
                     ui.label(s.map_or("没有".to_owned(), |n| n.to_string()));
                 }
@@ -130,15 +135,18 @@ pub fn show(ui: &mut Ui, report: &Report) {
     ));
     let (text, good) = verdict(report);
     let tone = if good {
-        Color32::from_rgb(120, 190, 140)
+        theme::LOGISTICS
     } else {
-        DIFFERS
+        theme::DANGER
     };
     ui.label(RichText::new(text).size(17.).color(tone));
     ui.horizontal(|ui| {
-        for (c, word) in [(MOVED, "在变，两边一样"), (DIFFERS, "两边不一样")] {
+        for (c, word) in [
+            (theme::PROCESS, "在变，两边一样"),
+            (theme::DANGER, "两边不一样"),
+        ] {
             let (rect, _) = ui.allocate_exact_size(vec2(12., 12.), Sense::hover());
-            ui.painter().rect_filled(rect, 0., c);
+            ui.painter().rect_filled(rect, 2., c);
             ui.weak(word);
         }
         ui.weak("越靠上的越早出错，下面的多半是被它带坏的。");

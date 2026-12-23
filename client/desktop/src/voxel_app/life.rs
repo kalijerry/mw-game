@@ -52,6 +52,10 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
+        self.forward_remote_claims();
+        if let Some(msg) = self.overlay.apply_web_pairing_cmd() {
+            self.push_notice(msg);
+        }
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);
         }

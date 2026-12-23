@@ -153,10 +153,82 @@ impl Launch {
     }
 }
 
+/// 邻近发射场给星航 HUD 用的只读状态摘要。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LaunchHudSummary {
+    /// 阶段名称语言键。
+    pub phase_key: &'static str,
+    /// 倒计时或当前阶段剩余秒数（无倒计时时为 `None`）。
+    pub countdown_sec: Option<f32>,
+    /// 推进剂加注进度（`0.0..=1.0`）。
+    pub fuel_ratio: f32,
+    /// 是否处于人工等待放行态。
+    pub held: bool,
+}
+
 impl FactoryState {
     /// `pos` 处的发射台或它的配套所在发射场的状态；都不是为 `None`。
     pub fn launch_view(&self, pos: BlockPos) -> Option<SiteView> {
         self.launch.site.view(pos)
+    }
+
+    /// 查找距离 `me` 在 `max_dist` 格内最近的活跃发射场摘要。
+    pub fn nearest_launch_hud(&self, me: [f64; 3], max_dist: f64) -> Option<LaunchHudSummary> {
+        use mw_mod_launch::TICK_MS;
+        let sec = |ticks: u64| Some((ticks * TICK_MS) as f32 / 1000.0);
+        let mut best: Option<(f64, LaunchHudSummary)> = None;
+        for view in self.launch.views() {
+            let p = view.pad;
+            let dist = ((p.x as f64 - me[0]).powi(2) + (p.z as f64 - me[2]).powi(2)).sqrt();
+            if dist > max_dist {
+                continue;
+            }
+            let st = &view.state;
+            let held = st.hold && !st.go;
+            let entry = match st.phase {
+                Phase::Empty => {
+                    let f = st.flights.iter().min_by_key(|f| f.left)?;
+                    LaunchHudSummary {
+                        phase_key: "desk.space.launch_return",
+                        countdown_sec: sec(f.left),
+                        fuel_ratio: 1.0,
+                        held: false,
+                    }
+                }
+                Phase::Roll { left, .. } => LaunchHudSummary {
+                    phase_key: "desk.space.launch_roll",
+                    countdown_sec: sec(left),
+                    fuel_ratio: 0.0,
+                    held,
+                },
+                Phase::Fuel { cans, .. } => LaunchHudSummary {
+                    phase_key: "desk.space.launch_fuel",
+                    countdown_sec: None,
+                    fuel_ratio: if st.need > 0 {
+                        (cans as f32 / st.need as f32).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    },
+                    held,
+                },
+                Phase::Count { left, .. } => LaunchHudSummary {
+                    phase_key: "desk.space.launch_count",
+                    countdown_sec: sec(left),
+                    fuel_ratio: 1.0,
+                    held,
+                },
+                Phase::Climb { left, .. } => LaunchHudSummary {
+                    phase_key: "desk.space.launch_climb",
+                    countdown_sec: sec(left),
+                    fuel_ratio: 1.0,
+                    held: false,
+                },
+            };
+            if best.as_ref().is_none_or(|(d, _)| dist < *d) {
+                best = Some((dist, entry));
+            }
+        }
+        best.map(|(_, e)| e)
     }
 
     /// `pos` 处是不是发射场的方块，没配上发射台的也算。
