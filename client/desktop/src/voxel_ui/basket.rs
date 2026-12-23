@@ -40,11 +40,7 @@ pub(super) struct BasketAdapter {
 }
 
 impl BasketAdapter {
-    fn new(
-        items: &mw_items::ItemRegistry,
-        basket: ItemStack,
-        title: &str,
-    ) -> Result<Self, String> {
+    fn new(items: &mw_items::ItemRegistry, basket: ItemStack, title: &str) -> Result<Self, String> {
         let view = read_basket(items, basket)?;
         let mut slots = Inventory::new(BASKET_SLOTS);
         for (i, s) in view.into_iter().enumerate() {
@@ -60,7 +56,11 @@ impl BasketAdapter {
         })
     }
 
-    fn finish(self, items: &mw_items::ItemRegistry, basket: ItemStack) -> Result<ItemStack, String> {
+    fn finish(
+        self,
+        items: &mw_items::ItemRegistry,
+        basket: ItemStack,
+    ) -> Result<ItemStack, String> {
         let view: Vec<_> = (0..self.slots.len()).map(|i| self.slots.get(i)).collect();
         write_basket(items, basket, &view)
     }
@@ -84,10 +84,7 @@ impl MachineModel for BasketAdapter {
     }
 
     fn accepts(&self, _slot: usize, item: ItemId) -> bool {
-        self.allowed
-            .get(item.0 as usize)
-            .copied()
-            .unwrap_or(false)
+        self.allowed.get(item.0 as usize).copied().unwrap_or(false)
     }
 
     fn sortable(&self) -> bool {

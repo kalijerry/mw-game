@@ -22,7 +22,10 @@ pub fn basket_allows(items: &ItemRegistry, item: ItemId) -> bool {
 }
 
 /// 把手提篮的附加数据解成 12 格物品堆。
-pub fn read_basket(items: &ItemRegistry, stack: ItemStack) -> Result<Vec<Option<ItemStack>>, String> {
+pub fn read_basket(
+    items: &ItemRegistry,
+    stack: ItemStack,
+) -> Result<Vec<Option<ItemStack>>, String> {
     let raw = items.entry(stack, BASKET_KEY);
     let decoded = mw_mod_farm::host::decode_basket(raw.as_deref())?;
     let mut out = Vec::with_capacity(BASKET_SLOTS);
