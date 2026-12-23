@@ -147,6 +147,13 @@ impl ChestHost {
         ChestSnap::copy(&self.containers, cells)
     }
 
+    /// `pos` 处的容器里是否还有东西；这样的格子不能被指令盖掉。
+    pub(super) fn holds_items(&self, pos: [Coord; 3]) -> bool {
+        let snap = self.snap(&[pos]);
+        snap.chest(pos)
+            .is_some_and(|c| c.slots().iter().any(Option::is_some))
+    }
+
     /// 放置了带容器的方块（箱子）时，把创建空容器补进同一次提交的差量。
     ///
     /// 动作已核对放置和归属，空槽位由宿主一并补上。
