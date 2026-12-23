@@ -190,6 +190,8 @@ impl VoxelGame {
 mod tests;
 
 #[cfg(all(test, feature = "factory"))]
+mod arrow_tests;
+#[cfg(all(test, feature = "factory"))]
 mod cover_tests;
 #[cfg(test)]
 mod inv_tests;
@@ -201,5 +203,7 @@ mod pick_tests;
 mod respawn_tests;
 #[cfg(test)]
 mod rest_tests;
+#[cfg(test)]
+mod sculpt_tests;
 #[cfg(test)]
 mod uses_tests;
