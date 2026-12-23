@@ -8,7 +8,12 @@ impl Play {
     /// 界面打开时释放鼠标，关闭后重新捕获；设置落盘；退出前存档。
     pub(super) fn ui_action(&mut self, events: &ActiveEventLoop, action: UiAction) {
         #[cfg(feature = "vault")]
-        self.vui.vault_action(&mut self.game, &action);
+        {
+            self.vui.vault_action(&mut self.game, &action);
+            if let Some(notice) = self.vui.take_vault_notice() {
+                self.push_notice(notice);
+            }
+        }
         match action {
             UiAction::Opened => self.sync_cursor(),
             UiAction::Closed => {

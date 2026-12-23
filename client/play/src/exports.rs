@@ -130,5 +130,7 @@ pub use {
     crate::vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
     crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
-    mw_vault_host::DiskUse as VaultDiskUse,
+    mw_vault_host::{
+        fluid_bucket_item, DiskUse as VaultDiskUse, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
+    },
 };
