@@ -29,6 +29,8 @@ fn ahead_of(depth: f32) -> f32 {
     return vec4(vec2(f32((k << 1u) & 2u), f32(k & 2u)) * 2. - 1., 1., 1.);
 }
 
+// 远处的湿地至少有多粗。
+const FAR_WET_ROUGH = 0.7;
 // 湿草坪逆光那条亮带有多亮。
 const DEW_SHINE = 2.2;
 // 叶尖上的水膜映出的那道白光有多亮，以及水膜起伏的坡度。
@@ -128,6 +130,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let turf = sward * (1. - pool);
     if mat.w > 0. { skin = soaked(skin, max(min(mat.w * 2., 1.), pool), pool); }
     skin.rough = mix(skin.rough, 1., turf);
+    // 远处湿台阶的顶面窄得不到一个像素，照旧映出太阳就成了雾里一条条亮线。
+    if mat.w > 0. { skin.rough = max(skin.rough, FAR_WET_ROUGH * smoothstep(60., 160., length(to)) * (1. - skin.metal)); }
     skin.albedo = dulled(skin.albedo, skin.thin);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
