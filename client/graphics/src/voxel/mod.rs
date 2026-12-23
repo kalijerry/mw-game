@@ -109,7 +109,7 @@ struct Globals {
     inv_eye_proj: [f32; 16],
     /// xyz 手里亮着的东西在哪里，w 它的亮度 0..1（方块光级除以 15），0 为没有。
     held: [f32; 4],
-    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]。
+    /// x、z：渲染原点，以 4096 格为单位，见 [`crate::origin`]；w：帧序号，见 [`crate::view::View::turn`]。
     origin: [i32; 4],
     /// 镜头旁边的载具，见 [`spaces::Spaces::cabin`]；半边长的 w 为 0 时没有。
     cabin: [f32; 16],
@@ -189,6 +189,13 @@ pub struct VoxelRenderer {
 }
 
 impl VoxelRenderer {
+    /// 参考图会从路径起点重放，不能沿用上一遍末尾的阴影锚点或天空查询。
+    #[cfg(feature = "training-capture")]
+    pub(crate) fn reset_capture(&mut self, device: &Device) {
+        self.casters.iter_mut().for_each(|c| c.cache.reset());
+        self.sky_probe = sky_probe::SkyProbe::new(device);
+    }
+
     /// Builds pipelines from `pack`. A pack that fails validation is replaced
     /// by the built-in baseline, and the reason is returned in the log line.
     pub fn new(

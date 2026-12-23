@@ -27,6 +27,13 @@ impl VoxelGame {
         }
     }
 
+    /// 联机且已收到首份服务端背包时为真。
+    pub(crate) fn remote_inv_ready(&self) -> bool {
+        self.remote_edits
+            .as_ref()
+            .is_some_and(|edits| edits.sync.selected.is_some())
+    }
+
     /// 右键点在门、床或状态方块上：门切换，床睡下，其余交服务端裁决。返回这次右键是否已有去处。
     pub(crate) fn pick_remote_use(&mut self, action: Option<UseAction>) -> bool {
         let Some(UseAction::Use(c)) = action else {
@@ -128,7 +135,11 @@ impl VoxelGame {
     pub fn apply_remote_status(&mut self, text: &str) {
         let (vitals, diet) = text.split_once('\n').unwrap_or((text, ""));
         let now = self.dim.simulation.now_ms();
+        let before = self.vitals_view().health;
         self.life.dom.restore_vitals(vitals, now);
+        if self.vitals_view().health < before {
+            self.nearest_mob_strikes();
+        }
         self.life.dom.restore_diet(diet);
     }
 
