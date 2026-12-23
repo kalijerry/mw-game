@@ -2,6 +2,7 @@
 use super::*;
 use mw_forge_ring::wrap;
 use mw_forge_ring::{encode_owner, pave, Forge, Owner};
+use mw_space::Hold;
 use mw_space_store::Spaces;
 use mw_space_walk::encode_ring;
 use mw_world::{BlockDef, BlockId};
@@ -82,6 +83,13 @@ fn rings_follow_the_list() {
     assert_eq!(ring_shape_of(host.spaces.get(key).unwrap()), shape);
     let right = forge.ring().placed_for(shape, Time::from_ms(60_000));
     assert_eq!(turned, right.unwrap());
+
+    // 飞着经过的人不被环留住（#2668）；步行的人真踩上才算。
+    host.flying = true;
+    assert!(matches!(host.nearby(60_000)[0].hold, Hold::Never));
+    host.flying = false;
+    let far = shape.field_leave();
+    assert!(matches!(host.nearby(60_000)[0].hold, Hold::Touch { leave } if leave == far));
 
     // 重连后再来一份：只有不同的格子算改动。
     let on = BlockPos::new(3, 0, 3);

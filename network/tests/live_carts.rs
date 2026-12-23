@@ -3,24 +3,30 @@
 use anyhow::{anyhow, Result};
 use mw_coord::Coord;
 use mw_network::{
-    authority::{AuthorityCommand, LiveClient, PlayerMove, PlayerPose, WildlifeClient},
+    authority::{
+        AuthorityCommand, CommandPerm, LiveClient, PlayerMove, PlayerPose, WildlifeClient,
+    },
     identity::Identity,
     Mode,
 };
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_session::OpId;
+use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
 #[allow(dead_code)]
 mod support;
 use support::death::Up;
-use support::life::{grants, start_with};
+use support::life::{grants, start_with, P};
 
 const HOME: ChunkPos = ChunkPos { x: 0, y: 0, z: 0 };
 
 /// 石头平地上两段朝东的轨道，都在 x = 8 到头：z = 1 是普通铁轨，z = 4 是加速铁轨。
 fn make_save(dir: &Path) -> Result<()> {
+    make_save_with(dir, &[])
+}
+
+fn make_save_with(dir: &Path, extra: &[(LocalPos, &str)]) -> Result<()> {
     let mut blocks = Registry::new();
     for n in ["base:stone", "base:rail", "base:rail_booster"] {
         let mut def = BlockDef::solid(n, 1);
@@ -45,6 +51,9 @@ fn make_save(dir: &Path) -> Result<()> {
     }
     for x in 4..8u8 {
         chunk.set(LocalPos::new(x, 1, 4), id("base:rail_booster"));
+    }
+    for &(at, name) in extra {
+        chunk.set(at, id(name));
     }
     store.begin_batch();
     store.put(HOME, &chunk);
@@ -163,6 +172,56 @@ async fn an_empty_cart_is_launched_off_a_booster_track() -> Result<()> {
     // 落 0.125 格飞 0.9 格，再以 μg = √(0.75·0.4)·20 = 11 格/秒² 滑 3 格，停在 8 + 3.9。
     assert!((end[0] - 11_900).abs() <= 250, "{end:?}");
     assert_eq!([end[1], end[2]], [1_000, 4_500]);
+    u.handle.abort();
+    Ok(())
+}
+
+async fn cart_height(c: &LiveClient, mirror: &mut WildlifeClient) -> Result<Coord> {
+    c.fetch_wildlife(Mode::Tcp, mirror, &[HOME]).await?;
+    let view = mirror.view().ok_or_else(|| anyhow!("no view"))?;
+    let cart = view.actors.into_iter().find(|a| a.kind == "base:cart");
+    Ok(cart.ok_or_else(|| anyhow!("no cart"))?.pos_mm[1])
+}
+
+#[tokio::test]
+async fn a_cart_without_its_rail_falls_to_the_ground() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    // 三格高处一段单独的铁轨，垫着一块石头。
+    let extra = [
+        (LocalPos::new(2, 3, 3), "base:stone"),
+        (LocalPos::new(2, 4, 3), "base:rail"),
+    ];
+    make_save_with(&dir, &extra)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut access = grants(false)?;
+    access.grant_commands(PlayerId(P), vec![CommandPerm::Give, CommandPerm::SetBlock]);
+    let u: Up = start_with(&dir, &id, access, |_| ()).await?.0;
+    let c = &u.client;
+    let mut mirror = WildlifeClient::default();
+    enter(c).await?;
+    c.submit_server_command(Mode::Tcp, OpId(2), "/give cart")
+        .await?;
+    let place = boat(4, 0, [2_500, 4_125, 3_500]);
+    c.submit_command(Mode::Tcp, OpId(3), &place).await?;
+    for _ in 0..20 {
+        u.auth.tick()?;
+    }
+    assert_eq!(cart_height(c, &mut mirror).await?, 4_125, "有轨时不掉");
+    c.submit_server_command(Mode::Tcp, OpId(4), "/setblock 2 4 3 base:air")
+        .await?;
+    c.submit_server_command(Mode::Tcp, OpId(5), "/setblock 2 3 3 base:air")
+        .await?;
+    for _ in 0..10 {
+        u.auth.tick()?;
+    }
+    // 半秒自由落体约 2.5 格。
+    let dropped = 4_125 - cart_height(c, &mut mirror).await?;
+    assert!((2_000..=3_100).contains(&dropped), "掉了 {dropped}");
+    for _ in 0..60 {
+        u.auth.tick()?;
+    }
+    assert_eq!(cart_height(c, &mut mirror).await?, 1_000, "停在方块顶上");
     u.handle.abort();
     Ok(())
 }

@@ -1,6 +1,24 @@
 //! 进程内会话与网络会话给出同样的结果：探测、归类后的错误、按请求统计。
 use super::*;
 use crate::{Mode, Session, Transport};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// 记下按名称查了几次的注册表。
+struct Counted(Registry, AtomicUsize);
+
+impl BlockRegistry for Counted {
+    fn def(&self, id: BlockId) -> Option<&BlockDef> {
+        self.0.def(id)
+    }
+    fn lookup(&self, name: &str) -> Option<BlockId> {
+        self.1.fetch_add(1, Ordering::Relaxed);
+        self.0.lookup(name)
+    }
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
 
 #[tokio::test]
 async fn probe_answers_without_a_socket() {
@@ -46,7 +64,7 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
     use crate::snapshot::Transfer;
     use mw_save::{ChunkStore, DirStore, WorldMeta};
     use mw_session::PlayerId;
-    use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
+    use mw_world::{Chunk, ChunkPos, LocalPos};
 
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join("save");
@@ -140,6 +158,17 @@ async fn local_fetch_chunks_shares_scene_without_wire_encoding() {
     );
     assert_eq!(remapped.1.scene().chunk.get(LocalPos::new(2, 1, 2)), r_dirt);
     assert!(!pub_.is_wire_encoded());
+
+    // 对照表要走一遍整张名称表，一批里只算一次，不随块数增加。
+    let counted = Counted(reordered, Default::default());
+    let mut lookups = Vec::new();
+    for n in [1, 4] {
+        let wanted = vec![(origin, None); n];
+        let got = client.fetch_chunks(Mode::Auto, &wanted, &counted).await;
+        assert!(got.unwrap().iter().all(Result::is_ok));
+        lookups.push(counted.1.swap(0, Ordering::Relaxed));
+    }
+    assert!(lookups[0] > 0 && lookups[0] == lookups[1], "{lookups:?}");
 
     // 缺失本机方块时拒绝安装，且报错语义与线格式解码一致。
     let mut missing = Registry::new();
