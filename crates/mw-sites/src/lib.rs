@@ -17,6 +17,7 @@ pub mod hut_mats;
 pub mod huts;
 pub mod ir;
 pub mod loot_huts;
+pub mod loot_towers;
 pub mod metrics;
 pub mod palette;
 pub mod plan;
@@ -30,6 +31,8 @@ pub mod stitch_emit;
 pub mod stitch_path;
 pub mod templates;
 pub mod themes;
+pub mod tower_mats;
+pub mod towers;
 pub mod vista;
 pub mod water_adapt;
 pub mod weather;
@@ -62,6 +65,10 @@ pub use loot_huts::{
     hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
     CHEST_KILN_FUEL, CHEST_QUARRY_ORE, CHEST_TUNDRA_LARDER, CHEST_WINDCATCHER_WATER,
 };
+pub use loot_towers::{
+    tower_chest_loot, CHEST_BEACON_SUPPLY, CHEST_GEOTHERMAL_CACHE, CHEST_OBS_ARCHIVE,
+    CHEST_SKYWATCH_TOP_A, CHEST_SKYWATCH_TOP_B, CHEST_VIADUCT_HANGING,
+};
 pub use palette::{
     BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,
     UNBREAKABLE_CONTRACT_BLOCKS,
@@ -79,6 +86,11 @@ pub use socket::{
 pub use stage::SiteStage;
 pub use stitch::{assemble_dungeon, layout_pieces, DungeonLayout, RoomVariant, TunnelSegment};
 pub use templates::{template_for, ModuleTemplate, MODULE_TEMPLATES};
+pub use tower_mats::{TowerMats, TOWER_EXTRA_BLOCKS};
+pub use towers::{
+    build_tower_ops, select_tower_archetype, tower_age_profile, tower_bounds, tower_p_eff_permille,
+    TowerArchetype, TowerOutput, TowerParams, SKYWATCH_MIN_RADIUS, TOWER_WEIGHTS,
+};
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
 pub use weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx, WeatherMats};
 
