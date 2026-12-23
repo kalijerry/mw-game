@@ -63,6 +63,7 @@ fn consume(
                             vel_mm_s: a.vel_mm_s,
                             yaw_mdeg: a.yaw_mdeg,
                             hurt_seq: a.hurt_seq,
+                            down: a.down,
                         }),
                     )
                 }
