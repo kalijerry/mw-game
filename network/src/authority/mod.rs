@@ -76,6 +76,9 @@ mod drop_replay;
 mod drop_space;
 #[cfg(test)]
 mod drop_space_accel_tests;
+mod drop_space_exit;
+#[cfg(test)]
+mod drop_space_exit_tests;
 #[cfg(test)]
 mod drop_space_ring_tests;
 #[cfg(test)]
@@ -193,6 +196,7 @@ mod srv_cmd_parse;
 mod state;
 mod terrain;
 mod tool_use;
+mod vault_tools;
 mod vitals;
 mod vitals_io;
 mod voyage;
