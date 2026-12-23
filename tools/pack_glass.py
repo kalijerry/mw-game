@@ -1,6 +1,7 @@
 """Building glass of the survival base: clear and eight dyes, each as a block and a thin pane,
 with a line between neighbours (`glass`, `glass_pane`) or joined into one sheet (`sheet_glass`,
 `sheet_glass_pane`). Both kinds share their tiles; `joins` in the block table tells them apart."""
+from pack_fine_terrain import tile
 from pack_groves import DYES, shades
 from pack_iso import iso_cube
 from pack_palette import RAMPS, TILE, new_tile
@@ -18,8 +19,10 @@ def _ramp(color):
     return fixed.get(color) or shades(DYES[color])
 
 
-def _glass(ramp):
+def _glass(ramp, size=TILE):
     """A frame, two glints and a faint body in the colour of the dye."""
+    if size > TILE:
+        return _fine_glass(ramp, size)
     img = new_tile()
     img.paste((*ramp[2][:3], BODY), (0, 0, TILE, TILE))
     for i in range(TILE):
@@ -32,17 +35,35 @@ def _glass(ramp):
     return img
 
 
+def _fine_glass(ramp, size, body=BODY):
+    """The same pane with a lit and a shaded side to its frame and thinner glints."""
+    def color(xd, yd, x, y):
+        near, far = min(xd, yd), TILE - max(xd, yd)
+        if min(near, far) < 1:
+            outer = min(near, far) < 0.5
+            return ramp[3 if outer else 2] if near <= far else ramp[1 if outer else 2]
+        slope, along = xd - yd, xd + yd
+        if abs(slope - 1) < 0.5 and 5 < along < 16 or abs(slope - 2.5) < 0.3 and 7 < along < 13:
+            return ramp[4]
+        if abs(slope - 4) < 0.5 and 16 < along < 20.5:
+            return ramp[3]
+        return (*ramp[2][:3], body) if body else None
+    return tile(size, color)
+
+
 def _edge(ramp):
     img = new_tile()
     img.paste(tuple(ramp[2]), (0, 0, TILE, TILE))
     return img
 
 
-def glass_tiles():
+def glass_tiles(size=TILE):
     out = {"glass_edge": _edge(RAMPS["glass"])}
+    if size > TILE:  # the small clear pane is drawn by `pack_extra`
+        out["glass"] = _fine_glass(RAMPS["glass"], size, 0)
     for color in COLORS:
         ramp = _ramp(color)
-        out[f"glass_{color}"], out[f"glass_edge_{color}"] = _glass(ramp), _edge(ramp)
+        out[f"glass_{color}"], out[f"glass_edge_{color}"] = _glass(ramp, size), _edge(ramp)
     return out
 
 

@@ -63,11 +63,11 @@ fn bodies_mode_reports_floating_cluster_without_modifying_cells_or_repeating() {
 }
 
 #[test]
-fn bodies_mode_does_not_hand_off_cluster_with_any_support() {
+fn bodies_mode_hands_off_only_unsupported_columns_leaving_supported_ones() {
     let mut host = Host::new();
     let mut state = PhysicsState::new();
     state.set_fall_mode(FallMode::Bodies);
-    // 左侧沙落在石头 (0, 0, 0) 上，右侧两格悬空，但整簇与左侧相连。
+    // 左侧沙落在石头 (0, 0, 0) 上，右侧两格悬空：沙无水平抗剪，仅右侧悬空列合并移交，左侧不动。
     host.put([0, 0, 0], STONE);
     let sand = [[0, 1, 0], [1, 1, 0], [2, 1, 0]];
     for p in sand {
@@ -77,16 +77,18 @@ fn bodies_mode_does_not_hand_off_cluster_with_any_support() {
         state.notify_changed(&host, p);
     }
     let p1 = state.advance(&host, FALL_STEP_MS);
-    assert!(p1.loose.is_empty());
     assert!(p1.sets.is_empty());
+    assert_eq!(
+        p1.loose,
+        vec![vec![([1, 1, 0], host.sand), ([2, 1, 0], host.sand)]]
+    );
 
-    // 挖掉唯一支撑后整簇一起移交。
+    // 挖掉左侧唯一支撑后，(0, 1, 0) 单独移交。
     host.put([0, 0, 0], air());
     state.notify_changed(&host, [0, 0, 0]);
     let p2 = state.advance(&host, 2 * FALL_STEP_MS);
-    let mut expected: Vec<(Pos, BlockId)> = sand.into_iter().map(|p| (p, host.sand)).collect();
-    expected.sort_unstable_by_key(|&(p, _)| p);
-    assert_eq!(p2.loose, vec![expected]);
+    assert!(p2.sets.is_empty());
+    assert_eq!(p2.loose, vec![vec![([0, 1, 0], host.sand)]]);
 }
 
 #[test]

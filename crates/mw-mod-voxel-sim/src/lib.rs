@@ -17,6 +17,7 @@ mod cells;
 mod codec;
 mod domain;
 mod fall;
+mod fall_cluster;
 mod flood;
 mod fluid;
 mod leaves;
@@ -35,6 +36,9 @@ pub use cells::{PhysicsRead, Pos};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
 pub use domain::{commit, Intent, PhysicsDomain, PhysicsPlan, PhysicsView};
 pub use fall::FallMode;
+pub use fall_cluster::{
+    DEFAULT_GRAVITY, MAX_CLUSTER_CELLS, MAX_CLUSTER_SPAN, MAX_CLUSTER_VOLUME, MIN_GRAVITY,
+};
 pub use leaves::{
     LEAF_BUDGET, LEAF_DEFER_STEPS, LEAF_FIRST_DELAY_STEPS, LEAF_STAGGER_STEPS, MAX_LEAF_DIST,
 };

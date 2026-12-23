@@ -7,11 +7,14 @@ use crate::game::VoxelGame;
 use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
+use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_scene::voxel::creature::{CreatureSkin, Species};
 use mw_world::{BlockPos, Coord};
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
+/// 箭杆、箭镞、尾羽用的方块贴图。
+const ARROW_BLOCKS: [&str; 3] = ["base:planks", "base:cobble", "base:cloth_white"];
 /// 眼睛用的方块贴图：亮色晶体，在任何身体颜色上都醒目。
 const ACTOR_EYE_BLOCK: &str = "base:vault_crystal_block";
 
@@ -48,6 +51,9 @@ impl VoxelGame {
                     skin: self.actor_skin(&a.kind_name),
                     anim: Default::default(),
                     creature: self.creature_skin(a),
+                    arrow: (a.kind_name == ARROW_KIND).then(|| {
+                        ARROW_BLOCKS.map(|b| blocks.get(b).map_or(default_tile, |t| t[0]))
+                    }),
                     tip,
                     tile,
                     eye_tile,
