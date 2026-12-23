@@ -16,6 +16,8 @@ use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 
+mod plumbing;
+
 pub use mw_factory_host::FactoryState;
 
 pub(super) type Job = Box<dyn FnOnce(&mut AuthorityState) + Send>;
@@ -112,20 +114,6 @@ impl Scene<'_> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let done = self.factory()?.press_site(at, key);
         done.map_err(anyhow::Error::msg)
-    }
-
-    /// 往 `pos` 处机器的第一个进液罐灌 `ml` 毫升。
-    pub fn pour(&mut self, pos: [Coord; 3], fluid: &str, ml: u32) -> Result<()> {
-        let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        let industry = &mut self.factory()?.industry;
-        let id = industry.shop.fluid_id(fluid);
-        let id = id.with_context(|| format!("没有流体 {fluid}"))?;
-        let poured = industry.with_machine(at, |machine| {
-            let mut tank = machine.tanks_in[0].write().ok()?;
-            tank.fill(id, ml).ok()
-        });
-        ensure!(poured.flatten() == Some(ml), "{fluid} 没灌进去");
-        Ok(())
     }
 
     /// 向 `pos` 处的站点发一条命令，和界面上的操作走同一处。

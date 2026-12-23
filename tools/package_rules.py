@@ -139,8 +139,10 @@ APPS = {
     "mw-relayd": ("apps/mw-relayd", {"mw-relay"}),
     "mw-seed-preview": ("apps/mw-seed-preview", {"mw-map", "mw-map-world", "mw-maptile", "mw-world", "mw-worldgen"}),
     "mw-showcase": ("client/showcase", {
+        "anyhow",
         "glam",
         "mw-items",
+        "mw-network",
         "mw-play",
         "mw-player",
         "mw-scene",

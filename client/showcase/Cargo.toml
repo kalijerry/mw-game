@@ -17,6 +17,8 @@ mw-scene.workspace = true
 mw-world = { path = "../../crates/mw-world" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 glam.workspace = true
+anyhow = "1"
+mw-network = { path = "../../network", default-features = false, features = ["farm", "husbandry", "combat"] }
 mw-items = { path = "../../crates/mw-items" }
 mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 
