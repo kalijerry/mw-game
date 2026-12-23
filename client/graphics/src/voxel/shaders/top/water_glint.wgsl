@@ -5,6 +5,8 @@
 
 // 晨雾最浓时，雾把日光散开多少，折合成坡度方差。
 const VEILED = 0.17;
+// 全阴时隔着薄云看太阳，圆盘散成一片柔光，折合成坡度方差。
+const CLOUDED = 0.009;
 // 雾里亮起来的不只是太阳那一点，水面多映出的亮光折成日光的几成。
 const SILVERY = 2.;
 
@@ -23,7 +25,7 @@ fn silvered(light: vec3<f32>) -> vec3<f32> {
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
     let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
-    return wide * wide / 16. + VEILED * misty();
+    return wide * wide / 16. + VEILED * misty() + CLOUDED * day.cloud.w * day.haze.w;
 }
 
 // 日月光路横着收窄多少，近处和天边。横向的偏差按这么多倍算；照实算太宽，往天边也收得不明显。
