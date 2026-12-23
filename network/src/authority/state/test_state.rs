@@ -15,9 +15,11 @@ impl AuthorityState {
         Self {
             chat: Default::default(),
             bells: Default::default(),
+            campfires: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
             angling: super::super::fishing::Angling::new(0, true),
+            world_info: (0, 1, "standard".into()),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
@@ -104,7 +106,8 @@ impl AuthorityState {
             encoded_chunks: 0,
             drops_enabled: true,
             explicit_items: true,
-            started: Instant::now(),
+            started: Default::default(),
+            saving: Default::default(),
             publications,
         }
     }

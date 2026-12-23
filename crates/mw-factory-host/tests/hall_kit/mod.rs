@@ -31,12 +31,12 @@ impl Hall {
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-        mw_content::steelworks_items::register_steelworks_blocks(&mut reg).unwrap();
-        mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
-        mw_content::copperworks_items::register_copperworks_blocks(&mut reg).unwrap();
+        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
+        reg.register(mw_world::BlockDef::solid("base:water", 0))
+            .unwrap();
         // 大车间图纸上的装饰方块由建筑和库网的玩法包登记，这里照名字补上。
         let drawn = mw_factory_host::HALL_PRINTS.iter().flat_map(|p| p.layout());
         for name in drawn.map(|(_, name)| name).collect::<BTreeSet<_>>() {
