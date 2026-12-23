@@ -117,7 +117,7 @@ fn each_board_tier_has_its_own_process() {
 #[test]
 fn each_drive_tier_has_its_own_process() {
     let foundry = "base:foundry_controller_t3";
-    let mut drive =
+    let drive =
         |tier, device, parts: &[(&str, u32)], fluid| make("drive", tier, device, parts, fluid);
     drive(
         2,
