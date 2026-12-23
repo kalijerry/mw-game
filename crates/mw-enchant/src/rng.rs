@@ -36,12 +36,12 @@ impl SplitMix64 {
         z ^ (z >> 31)
     }
 
-    /// 产出 `0..upper` 内的整数；`upper == 0` 时返回 `0`。
+    /// 产出 `0..upper` 内的整数（固定 64 位取模以保证 32/64 位平台一致）；`upper == 0` 时返回 `0`。
     pub fn next_bound(&mut self, upper: usize) -> usize {
         if upper == 0 {
             return 0;
         }
-        (self.next_u64() as usize) % upper
+        (self.next_u64() % (upper as u64)) as usize
     }
 }
 

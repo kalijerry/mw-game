@@ -59,6 +59,9 @@ impl PlayerProgress {
 
 impl ItemRegistry {
     /// 推导物品对应的铭刻目标类别（不可铭刻的物品返回 `None`）。
+    ///
+    /// 注：`blank_scroll`（`max_stack == 64`）仅作为铭刻输入目标类别，
+    /// 写入 `ench.v1` 前须由调用方先转为 `inscribed_scroll`（`max_stack == 1`）。
     pub fn enchant_target(&self, item: ItemId) -> Option<TargetKind> {
         let def = self.get(item);
         if def.tool.is_some() {
