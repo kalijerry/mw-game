@@ -6,6 +6,9 @@ mod doors;
 mod survival;
 mod throws;
 mod torches;
+mod vault;
+mod vault_kit;
+mod vault_ports;
 
 use mw_net_glue::Stepper;
 use mw_play::Mode;
