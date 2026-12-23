@@ -1,8 +1,56 @@
 //! 液体里的水平分速、俯仰三维游泳、潜行加速下沉与入水缓冲。
 
 use crate::body::toward_f;
-use crate::config::{LiquidFeel, PlayerConfig};
+use crate::config::PlayerConfig;
 use crate::input::MoveInput;
+use crate::voxel::Medium;
+
+/// 一种液体介质的移动手感参数。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LiquidFeel {
+    pub speed: f32,
+    pub sprint_speed: f32,
+    pub accel: f32,
+    pub friction: f32,
+    pub vertical_accel: f32,
+    pub up_speed: f32,
+    pub sink_speed: f32,
+    pub exit_speed: f32,
+    pub allow_sprint: bool,
+}
+
+/// 熔岩介质的默认手感参数（约水的 0.4 倍，禁疾跑）。
+pub const DEFAULT_LAVA: LiquidFeel = LiquidFeel {
+    speed: 0.96,
+    sprint_speed: 0.96,
+    accel: 3.6,
+    friction: 3.0,
+    vertical_accel: 7.2,
+    up_speed: 1.6,
+    sink_speed: 0.65,
+    exit_speed: 3.6,
+    allow_sprint: false,
+};
+
+impl PlayerConfig {
+    /// 按液体介质返回对应的移动手感参数。
+    pub fn liquid_feel(&self, med: Medium) -> LiquidFeel {
+        if med == Medium::Lava {
+            return self.lava;
+        }
+        LiquidFeel {
+            speed: self.swim_speed,
+            sprint_speed: self.swim_sprint_speed,
+            accel: self.water_accel,
+            friction: self.water_friction,
+            vertical_accel: self.water_vertical_accel,
+            up_speed: self.swim_up_speed,
+            sink_speed: self.sink_speed,
+            exit_speed: self.water_exit_speed,
+            allow_sprint: true,
+        }
+    }
+}
 
 /// 液体中的目标水平速率。允许疾跑且沿俯仰游泳时，按 `cos(pitch)` 分配水平与竖直分量。
 pub(crate) fn horizontal_speed(

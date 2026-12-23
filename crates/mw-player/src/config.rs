@@ -1,22 +1,13 @@
 //! 全部手感参数。长度单位为方块，时间为秒。
 
 use crate::cruise::CruiseConfig;
-use crate::voxel::{Medium, Surface};
-use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride};
+pub use crate::swim::LiquidFeel;
+use crate::swim::DEFAULT_LAVA;
+use crate::voxel::Surface;
+use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, UniformGravity};
 
-/// 一种液体介质的移动手感参数。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct LiquidFeel {
-    pub speed: f32,
-    pub sprint_speed: f32,
-    pub accel: f32,
-    pub friction: f32,
-    pub vertical_accel: f32,
-    pub up_speed: f32,
-    pub sink_speed: f32,
-    pub exit_speed: f32,
-    pub allow_sprint: bool,
-}
+/// 默认起跳高度（格），与历史 `9.0² / (2 * 32.0)` 保持一致。
+const DEFAULT_JUMP_HEIGHT: f32 = 81.0 / 64.0;
 
 /// 一种地面相对普通地面的手感，三项都是倍率。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -148,22 +139,25 @@ impl Default for PlayerConfig {
             sprint_speed: 5.6,
             crouch_speed: 1.4,
             ground_accel: 45.0,
-            drive_grip: 1.6,
+            drive_grip: 2.4,
             ground_friction: 24.0,
             ice: feel(0.25, 0.12, 1.0),
             sand: feel(0.8, 1.6, 0.85),
             mud: feel(0.7, 2.0, 0.75),
             snow: feel(0.85, 1.2, 0.9),
             player_material: MaterialDef {
-                static_friction: 0.90,
-                kinetic_friction: 0.75,
+                static_friction: 0.98,
+                kinetic_friction: 0.98,
                 restitution: 0.0,
             },
             air_accel: 18.0,
             air_drag: 1.0,
-            gravity: 32.0,
+            gravity: UniformGravity::overworld().magnitude() as f32,
             terminal_speed: 55.0,
-            jump_speed: 9.0,
+            jump_speed: (2.0
+                * UniformGravity::overworld().magnitude() as f32
+                * DEFAULT_JUMP_HEIGHT)
+                .sqrt(),
             coyote_time: 0.06,
             jump_buffer: 0.10,
             jump_repeat: 0.12,
@@ -176,17 +170,7 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
-            lava: LiquidFeel {
-                speed: 0.96,
-                sprint_speed: 0.96,
-                accel: 3.6,
-                friction: 3.0,
-                vertical_accel: 7.2,
-                up_speed: 1.6,
-                sink_speed: 0.65,
-                exit_speed: 3.6,
-                allow_sprint: false,
-            },
+            lava: DEFAULT_LAVA,
             plunge_speed_threshold: 8.0,
             plunge_damp: 0.22,
             plunge_max_speed: 9.0,
@@ -213,24 +197,6 @@ impl Default for PlayerConfig {
 }
 
 impl PlayerConfig {
-    /// 按液体介质返回对应的移动手感参数。
-    pub fn liquid_feel(&self, m: Medium) -> LiquidFeel {
-        if m == Medium::Lava {
-            return self.lava;
-        }
-        LiquidFeel {
-            speed: self.swim_speed,
-            sprint_speed: self.swim_sprint_speed,
-            accel: self.water_accel,
-            friction: self.water_friction,
-            vertical_accel: self.water_vertical_accel,
-            up_speed: self.swim_up_speed,
-            sink_speed: self.sink_speed,
-            exit_speed: self.water_exit_speed,
-            allow_sprint: true,
-        }
-    }
-
     pub fn surface(&self, s: Surface) -> SurfaceFeel {
         match s {
             Surface::Plain => feel(1.0, 1.0, 1.0),
@@ -265,8 +231,8 @@ impl PlayerConfig {
                 restitution: 0.0,
             },
             _ => MaterialDef {
-                static_friction: 0.90,
-                kinetic_friction: 0.75,
+                static_friction: 0.98,
+                kinetic_friction: 0.98,
                 restitution: 0.0,
             },
         }
