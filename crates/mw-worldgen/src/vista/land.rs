@@ -190,7 +190,12 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                     .max(crag(u, v, &[(-14, 54, 6, SEA + 6)]))
                     .max(crag(u, v, &SPIRES))
             };
-            cliff(at, u, v)
+            let mut c = cliff(at, u, v);
+            // 礁石脚下和水底都是石头：沙子在夕阳下是一块块刺眼的亮橙色。
+            if c.ground == Ground::Sand {
+                c.ground = Ground::Stone;
+            }
+            c
         }
         Vista::RainValley => {
             let land = rain_slope(u, v);

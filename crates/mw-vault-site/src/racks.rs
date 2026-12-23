@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use mw_vault::media::{Medium, Store};
 use mw_vault::vault::StoreId;
-use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
+use mw_world::{hash_bits, BlockPos, ChunkPos, Coord, CHUNK_SIZE};
 
 use crate::nets::{NetStock, Nets};
 use crate::topology::RackList;
@@ -132,7 +132,7 @@ impl Racks {
 
     /// 稳定的存储编号：位置与盘位混合，同一个盘永远同一个编号。
     pub fn store_id(rack: BlockPos, slot: usize) -> StoreId {
-        let k = |v: i32| u64::from(v as u32);
+        let k = |v: Coord| u64::from(hash_bits(v));
         (((k(rack.x) << 40) ^ (k(rack.y) << 20) ^ k(rack.z)) << 3) | slot as u64
     }
 

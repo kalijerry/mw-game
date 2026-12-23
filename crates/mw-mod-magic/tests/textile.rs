@@ -1,4 +1,4 @@
-use mw_mod_magic::{EnrichView, SewingView};
+use mw_mod_magic::{DyeView, EnrichView, SewingView};
 use mw_runtime::sites::supply_link::Needs;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::Site;
@@ -7,9 +7,9 @@ use mw_runtime::sites::Site;
 fn sewing_consumes_cloth_and_ships_the_garment() {
     let mut table = SewingView::place(&[]).unwrap();
     table.edit("store", &["cloth", "12"]).unwrap();
-    table.edit("sew", &["jacket"]).unwrap();
-    table.edit("sew", &["hood"]).unwrap();
-    assert!(table.edit("sew", &["hood"]).is_err());
+    table.edit("sew", &["jacket", "1"]).unwrap();
+    table.edit("sew", &["hood", "1"]).unwrap();
+    assert!(table.edit("sew", &["hood", "1"]).is_err());
     assert_eq!(
         table.stock(),
         [("work_hood_t1".into(), 1), ("work_jacket_t1".into(), 1)]
@@ -24,7 +24,7 @@ fn leftover_cloth_can_be_withdrawn() {
     table.edit("store", &["cloth", "5"]).unwrap();
     assert_eq!(table.held(), [("cloth".into(), 5)]);
     table.edit("withdraw", &[]).unwrap();
-    assert_eq!(table.cloth, 0);
+    assert_eq!(table.stored, [0; 3]);
     assert_eq!(table.stock(), [("cloth".into(), 5)]);
 }
 
@@ -46,4 +46,34 @@ fn enrichment_takes_four_rigid_per_ore() {
         table.stock(),
         [("iron_ore".into(), 1), ("ore_cluster_iron".into(), 2)]
     );
+}
+
+#[test]
+fn reinforced_tiers_also_take_plates() {
+    let mut table = SewingView::place(&[]).unwrap();
+    table.edit("store", &["cloth", "8"]).unwrap();
+    assert!(table.edit("sew", &["jacket", "2"]).is_err());
+    assert_eq!(table.stored[0], 8, "料不够不扣");
+    table.edit("store", &["plate_bronze", "4"]).unwrap();
+    table.edit("sew", &["jacket", "2"]).unwrap();
+    assert_eq!(table.stored, [0; 3]);
+    assert_eq!(table.stock(), [("work_jacket_t2".into(), 1)]);
+    assert_eq!(SewingView::decode(&table.encode()).unwrap(), table);
+}
+
+#[test]
+fn the_vat_recolours_carpet_with_water_and_dye() {
+    let mut vat = DyeView::place(&[]).unwrap();
+    vat.edit("store", &["carpet_white", "3"]).unwrap();
+    vat.edit("store", &["dye_red", "2"]).unwrap();
+    assert_eq!(vat.accepts("dye_blue"), 0);
+    assert!(vat.stock().is_empty(), "没有水不染");
+    vat.edit("store", &["bucket_water", "1"]).unwrap();
+    assert_eq!(
+        vat.stock(),
+        [("bucket".into(), 1), ("carpet_red".into(), 2)]
+    );
+    assert_eq!(vat.water, 6);
+    assert_eq!(DyeView::decode(&vat.encode()).unwrap(), vat);
+    assert!(vat.held().contains(&("carpet_white".into(), 1)));
 }

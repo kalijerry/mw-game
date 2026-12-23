@@ -1,6 +1,7 @@
 //! 控制器的存档。程序存成固定写法的 Luau，物品集合不存，读档时重新判定。
 
 use crate::Controller;
+use mw_coord::{put3, take3};
 use mw_filter::Rule;
 use mw_logistics::Stack;
 use mw_world::BlockPos;
@@ -50,9 +51,7 @@ impl Controller {
         }
         out.extend((self.labels.len() as u32).to_le_bytes());
         for (p, label) in &self.labels {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put3(&mut out, [p.x, p.y, p.z]);
             text(&mut out, label);
         }
         out.extend((self.held.len() as u32).to_le_bytes());
@@ -80,10 +79,7 @@ impl Controller {
             *at = r.u64()?;
         }
         for _ in 0..r.u32()? {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(r.array()?);
-            }
+            let c = take3(&mut r.0).map_err(|e| e.to_string())?;
             let label = r.text()?.to_owned();
             if !out.set_label(BlockPos::new(c[0], c[1], c[2]), Some(label)) {
                 return Err("控制器连的方块太多".into());

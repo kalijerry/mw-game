@@ -1,6 +1,7 @@
 //! 容器域的意图与计划：纯数据。
 
 use mw_runtime::action::ResKey;
+use mw_runtime::Coord;
 
 /// 容器种类。箱子与遗物箱创建后不再区分，存档里都是普通箱子；遗物箱只是由死亡流程创建。熔炉带燃烧状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,7 +29,7 @@ pub enum Intent {
     /// 在空坐标创建容器，格数 1 至 [`crate::MAX_SLOTS`]。
     Create {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 种类。
         kind: Kind,
         /// 格数。
@@ -37,14 +38,14 @@ pub enum Intent {
     /// 清空并移除容器，全部内容经计划交给编排层。
     Clear {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 预期修订。
         expect: Option<u64>,
     },
     /// 容器一侧的转移。
     Transfer {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 槽位序号。
         slot: u32,
         /// 件数，整份成功或整份拒绝。
@@ -60,7 +61,7 @@ pub enum Intent {
     /// 玩家一侧的账由编排层经光标补齐，所以本域只按差额记账。
     Swap {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 槽位序号。
         slot: u32,
         /// 核对时看到的原内容。
@@ -73,7 +74,7 @@ pub enum Intent {
     /// 放入一批物品（遗物箱），整批放得下才成功。
     Put {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 物品与件数。
         stacks: Vec<(ResKey, u32)>,
         /// 预期修订。
@@ -87,7 +88,7 @@ pub enum Plan {
     /// 创建。
     Create {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 格数。
         slots: u32,
         /// 是否熔炉：提交时带上空的燃烧状态。
@@ -96,14 +97,14 @@ pub enum Plan {
     /// 清空移除。
     Clear {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 原有内容：槽位序号、物品键、件数，按槽位升序。
         contents: Vec<(u32, ResKey, u32)>,
     },
     /// 转移。
     Transfer {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 槽位序号。
         slot: u32,
         /// 件数。
@@ -116,7 +117,7 @@ pub enum Plan {
     /// 换格。
     Swap {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 槽位序号。
         slot: u32,
         /// 原内容。
@@ -127,7 +128,7 @@ pub enum Plan {
     /// 放入。
     Put {
         /// 坐标。
-        pos: [i32; 3],
+        pos: [Coord; 3],
         /// 物品与件数。
         stacks: Vec<(ResKey, u32)>,
     },

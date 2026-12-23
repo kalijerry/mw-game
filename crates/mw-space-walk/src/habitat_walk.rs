@@ -8,6 +8,7 @@ use crate::habitat_constraint::{ConstraintKind, HabitatContact, SurfaceConstrain
 use crate::habitat_pose::{floor_gap, lerp_placed, probe_contact};
 use glam::{DVec3, Vec2, Vec3};
 use mw_physics::{frame_accel, restore_ring_state, FrameSample, MaterialId, FIXED_DT};
+use mw_player::cell_at;
 use mw_player::collide::{any_solid, supported, sweep, Aabb};
 use mw_player::{Carried, MoveInput, Player, VoxelView};
 use mw_space::{Mover, Placed};
@@ -107,7 +108,7 @@ fn substep(
     }
 
     let touching = supported(view, &player.body.aabb(cfg), 0.005);
-    let under = (player.body.pos - DVec3::Y * 0.05).floor().as_ivec3();
+    let under = cell_at(player.body.pos - DVec3::Y * 0.05);
     let mat_b = view.material(under);
     let effective = resolve_player_surface(cfg, &mat_b);
     let speed_scale = cfg.surface(view.surface(under)).speed;

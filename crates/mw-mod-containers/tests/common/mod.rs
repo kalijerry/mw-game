@@ -7,9 +7,10 @@ use mw_mod_containers::{
     commit, Containers, ContainersDomain, ContainersStage, Dir, Intent, Kind, Plan,
 };
 use mw_runtime::action::{Checked, Domain, Reject, ResKey};
+use mw_runtime::Coord;
 use std::sync::Arc;
 
-pub const POS: [i32; 3] = [1, 2, 3];
+pub const POS: [Coord; 3] = [1, 2, 3];
 
 pub fn items() -> Arc<ItemRegistry> {
     Arc::new(

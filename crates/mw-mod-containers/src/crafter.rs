@@ -5,6 +5,7 @@
 
 use crate::hopper::HopperWorld;
 use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
+use mw_runtime::Coord;
 
 /// 合成器方块名。
 pub const CRAFTER_BLOCK: &str = "base:crafter";
@@ -50,7 +51,7 @@ pub fn craft(
 /// 让 `pos` 处的合成器做一份；那里不是合成器或做不成时返回假。
 pub fn craft_at(
     world: &mut dyn HopperWorld,
-    pos: [i32; 3],
+    pos: [Coord; 3],
     items: &ItemRegistry,
     recipes: &RecipeRegistry,
 ) -> bool {

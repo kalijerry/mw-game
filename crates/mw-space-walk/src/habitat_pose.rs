@@ -6,7 +6,7 @@ use glam::DVec3;
 use mw_motion::{Pose, Quat};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
 use mw_player::collide::{floor_below, supported};
-use mw_player::{Player, VoxelView};
+use mw_player::{cell_at, Player, VoxelView};
 use mw_space::{Mover, Placed};
 
 /// 在两个空间姿态之间按 `k ∈ [0, 1]` 做线性位置/速度与归一化四元数插值。
@@ -42,7 +42,7 @@ pub(crate) fn probe_contact(
     constraint: Option<SurfaceConstraint>,
 ) -> HabitatContact {
     let touching = supported(view, &player.body.aabb(&player.cfg), 0.005);
-    let under = (player.body.pos - DVec3::Y * 0.05).floor().as_ivec3();
+    let under = cell_at(player.body.pos - DVec3::Y * 0.05);
     let mat_b = view.material(under);
     let effective = resolve_player_surface(&player.cfg, &mat_b);
     let zone = zone_at(&placed.grid, player.body.pos.to_array());

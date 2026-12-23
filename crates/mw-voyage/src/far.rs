@@ -156,6 +156,7 @@ impl Stage for Regolith {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_coord::coord;
     use mw_world::{ChunkPos, Registry};
 
     fn world(seed: i64) -> (WorldGen, Palette) {
@@ -191,7 +192,8 @@ mod tests {
         for cx in -1..=1 {
             for cz in -1..=1 {
                 for y in 0..8 {
-                    let pos = ChunkPos::new((x >> 4) as i32 + cx, y, (z >> 4) as i32 + cz);
+                    let pos =
+                        ChunkPos::new(coord((x >> 4) as i32 + cx), y, coord((z >> 4) as i32 + cz));
                     for (_, b) in gen.chunk(pos).iter() {
                         ore += usize::from(b == tungsten);
                         skin += usize::from(b == top);

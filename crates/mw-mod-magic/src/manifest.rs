@@ -5,7 +5,7 @@ use crate::{
     ALTAR_ID, ARM_ID, BREW_ID, CHARGER_ID, CORE_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID,
     REACTOR_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
 };
-use crate::{ENRICH_ID, SEWING_ID};
+use crate::{DYE_ID, ENRICH_ID, SEWING_ID};
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
@@ -32,5 +32,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         CHARGER_ID,
         SEWING_ID,
         ENRICH_ID,
+        DYE_ID,
     ],
 };

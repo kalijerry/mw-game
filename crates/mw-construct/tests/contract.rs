@@ -1,4 +1,5 @@
 use mw_construct::{decode, encode, plan, BuildPlan, Queue, Site, Supply};
+use mw_coord::coord;
 use mw_structure::{Blueprint, Cell, Facing, Slot, Telescope};
 use mw_world::{BlockDef, BlockId, BlockPos, Registry, AIR};
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,7 +35,11 @@ impl Supply for Stock {
 }
 
 fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos { x, y, z }
+    BlockPos {
+        x: coord(x),
+        y: coord(y),
+        z: coord(z),
+    }
 }
 
 fn wall(n: i32) -> BuildPlan {
@@ -192,4 +197,18 @@ fn a_hall_spares_what_is_already_there() {
         (at(6, 0, 0), wall), // 没载入，留着以后放
     ];
     assert_eq!(plan.cells(), want);
+}
+
+#[test]
+fn queues_round_trip_far_from_the_origin() {
+    for x in [0, 99_900_000_000, -99_900_000_000, (1 << 31) + 4096]
+        .into_iter()
+        .filter_map(mw_coord::from_i64)
+    {
+        let cell = BlockPos { x, y: 5, z: -x };
+        let mut q = Queue::default();
+        let job = q.push(BuildPlan::new([(cell, BlockId(1))])).unwrap();
+        let back = decode(&encode(&q, &registry()), &registry()).unwrap();
+        assert_eq!(back.upcoming(job).collect::<Vec<_>>(), [cell], "{x}");
+    }
 }

@@ -1,7 +1,8 @@
 //! Per-plant port registry and `Plant` integration helpers for non-exposing item ports.
 use super::super::{read_lock, write_lock, Notice, Plant};
-use super::{apply_deltas, PortHandle, Queue};
+use super::{PortHandle, Queue};
 use crate::machine::Machine;
+use crate::recipe::ItemId;
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
@@ -232,5 +233,14 @@ impl Plant {
     pub fn sync_ports(&mut self) {
         self.flush_ports();
         self.refresh_ports();
+    }
+}
+
+fn apply_deltas(machine: &mut Machine, given: Vec<(ItemId, u32)>, taken: Vec<(ItemId, u32)>) {
+    for (item, count) in given {
+        machine.input.insert(item, count);
+    }
+    for (item, count) in taken {
+        machine.output.extract(item, count);
     }
 }

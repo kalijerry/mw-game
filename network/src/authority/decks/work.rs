@@ -9,7 +9,7 @@ pub(in crate::authority) enum Work {
     Haul(Haul),
     /// 方块没了，内容倒出来。
     Discard(BlockPos),
-    /// 充电口对上或分开、电动机要多少电。
+    /// 充电口对上或分开、电动机要多少电、流体对接口送多少。
     Current(Current),
 }
 
@@ -31,6 +31,9 @@ impl Work {
             Self::Current(Current::Motor(at, need)) => {
                 w.u8(7).pos(*at).u64(*need);
             }
+            Self::Current(Current::Pour { from, to, ml }) => {
+                w.u8(8).pos(*from).pos(*to).u32(*ml);
+            }
         }
     }
 
@@ -45,6 +48,11 @@ impl Work {
             5 => Self::Current(Current::Meet(r.pos()?, r.pos()?)),
             6 => Self::Current(Current::Part(r.pos()?)),
             7 => Self::Current(Current::Motor(r.pos()?, r.u64()?)),
+            8 => Self::Current(Current::Pour {
+                from: r.pos()?,
+                to: r.pos()?,
+                ml: r.u32()?,
+            }),
             _ => return Err("设备搬动的种类不认识".into()),
         })
     }

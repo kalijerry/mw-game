@@ -1,6 +1,7 @@
 //! 芯片：框选封装、转向的副本、读档、拆装，以及封装不成的各种原因。
 
 use mw_circuit::{Cell, Gate, Look, Piece, SheetError, Site, Switch, STEP_MS};
+use mw_world::Coord;
 
 const NORTH: u8 = 0;
 const EAST: u8 = 1;
@@ -206,7 +207,7 @@ fn boards_that_cannot_be_packed_say_why() {
     assert_eq!(pack(&mut site, [64, 0, 0]), SheetError::TooBig);
     assert_eq!(pack(&mut site, [16, 16, 16]), SheetError::TooBig);
     assert_eq!(pack(&mut site, [-1, 0, 0]), SheetError::TooBig);
-    let far = [[i32::MIN; 3], [i32::MAX; 3]];
+    let far = [[Coord::MIN; 3], [Coord::MAX; 3]];
     assert_eq!(site.capture(far[0], far[1], 0), Err(SheetError::TooBig));
     site.edit([0, 0, 0], Some(gate(Gate::Pin, NORTH)));
     assert_eq!(pack(&mut site, [2, 0, 0]), SheetError::ThinPin([0, 0, 0]));
