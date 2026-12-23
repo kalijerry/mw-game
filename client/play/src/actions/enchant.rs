@@ -4,7 +4,7 @@ use super::bridge::{close_players, open_players};
 use super::LOCAL_PLAYER;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::DVec3;
 use mw_actions::enchant::{
     mob_kill_xp, preview_at, run_enchant, EnchantOp, EnchantOutcome, ResonanceSummary, RouteOffer,
 };
@@ -157,7 +157,7 @@ impl VoxelGame {
         };
         let items = p.base.items.clone();
         let mut players =
-            open_players(survival, &items, Vec3::ZERO).ok_or(Reject::Invalid("物品表不一致"))?;
+            open_players(survival, &items, DVec3::ZERO).ok_or(Reject::Invalid("物品表不一致"))?;
         if let Some(mut core) = players.core(LOCAL_PLAYER).cloned() {
             core.progress = p.actions.progress;
             players.insert(LOCAL_PLAYER, core, now_ms);
