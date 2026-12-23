@@ -87,6 +87,8 @@ pub enum Action {
         /// 候选邻近/打开容器世界坐标列表（至多 8 个）。
         containers: Vec<[Coord; 3]>,
     },
+    /// BOM 自底向上原子一键连锁合成。
+    ChainCraft(mw_items::craft_plan::ChainCraftSpec),
     /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
     Throw {
         /// 来源：0 手持格，1 光标（见 `base::throw`）。
@@ -121,6 +123,8 @@ pub enum OpKind {
     Craft,
     /// 原子配方填料。
     FillGrid,
+    /// 原子一键连锁合成。
+    ChainCraft,
 }
 
 impl Action {
@@ -139,6 +143,7 @@ impl Action {
             Self::Palette { .. } => OpKind::Palette,
             Self::Craft { .. } => OpKind::Craft,
             Self::FillGrid { .. } => OpKind::FillGrid,
+            Self::ChainCraft(_) => OpKind::ChainCraft,
         }
     }
 }
