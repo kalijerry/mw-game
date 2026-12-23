@@ -1,5 +1,7 @@
 //! 字体加载：优先级为 `MW_FONT` > 材质包 `font/*.ttf|*.otf` > 内置与系统中文字体回退。
 
+use mw_uipaint::SEMIBOLD_FONT_FAMILY;
+use std::sync::Arc;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -98,7 +100,10 @@ fn system_cjk_candidates() -> Vec<PathBuf> {
     paths
 }
 
-/// 加载字体到 `ctx`：`MW_FONT` 优先，其次材质包自定义字体，末尾始终保留中文字体回退。
+/// 加载字体到 `ctx`：`MW_FONT` 优先，其次材质包自定义字体，末尾保留中文字体回退。
+///
+/// 同步注册 `Proportional`（正文）、`semibold`（中粗标题/按钮）与 `Monospace`（等宽数字优先，
+/// 末尾挂中文字体回退，确保数字 `0–9` 严格等宽不抖动）。
 pub(crate) fn load_fonts_with_sources(
     ctx: &egui::Context,
     mw_font: Option<PathBuf>,
@@ -111,11 +116,14 @@ pub(crate) fn load_fonts_with_sources(
     let cjk_bytes = system_cjk_candidates()
         .into_iter()
         .find_map(|p| fs::read(p).ok());
-    if override_bytes.is_none() && pack_bytes.is_none() && cjk_bytes.is_none() {
-        eprintln!("找不到中文字体：assets/fonts/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。");
-        return;
-    }
     let mut fonts = egui::FontDefinitions::default();
+    let semibold_family = egui::FontFamily::Name(Arc::from(SEMIBOLD_FONT_FAMILY));
+    let mut semibold = fonts
+        .families
+        .get(&egui::FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+
     if let Some(bytes) = cjk_bytes {
         fonts
             .font_data
@@ -123,24 +131,30 @@ pub(crate) fn load_fonts_with_sources(
         for family in fonts.families.values_mut() {
             family.push("cjk".to_owned());
         }
+        semibold.push("cjk".to_owned());
+    } else if override_bytes.is_none() && pack_bytes.is_none() {
+        eprintln!("找不到中文字体：assets/fonts/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。");
     }
     if let Some(bytes) = pack_bytes {
         fonts
             .font_data
             .insert("pack".to_owned(), egui::FontData::from_owned(bytes).into());
-        for family in fonts.families.values_mut() {
-            family.insert(0, "pack".to_owned());
+        if let Some(prop) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+            prop.insert(0, "pack".to_owned());
         }
+        semibold.insert(0, "pack".to_owned());
     }
     if let Some(bytes) = override_bytes {
         fonts.font_data.insert(
             "mw_font".to_owned(),
             egui::FontData::from_owned(bytes).into(),
         );
-        for family in fonts.families.values_mut() {
-            family.insert(0, "mw_font".to_owned());
+        if let Some(prop) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+            prop.insert(0, "mw_font".to_owned());
         }
+        semibold.insert(0, "mw_font".to_owned());
     }
+    fonts.families.insert(semibold_family, semibold);
     ctx.set_fonts(fonts);
 }
 
@@ -232,5 +246,22 @@ mod tests {
             assert!(galley.size().x > 40.0);
         });
         let _ = fs::remove_dir_all(&bad);
+    }
+
+    #[test]
+    fn registers_semibold_and_keeps_mono_numeric_digits_equal_width() {
+        let ctx = egui::Context::default();
+        load_fonts_with_sources(&ctx, None, &[]);
+        let measure = mw_uipaint::EguiTextMeasure::new(ctx.clone());
+        use mw_ui::draw::FontStyle;
+        use mw_ui::measure::TextMeasure;
+        let _ = ctx.run_ui(Default::default(), |_| {
+            let w_reg = measure.width("工业面板", FontStyle::Regular, 13.5);
+            let w_semi = measure.width("工业面板", FontStyle::Semibold, 13.5);
+            assert!(w_reg > 30.0 && w_semi > 30.0);
+            let w1 = measure.width("111.1", FontStyle::MonoNumeric, 12.5);
+            let w8 = measure.width("888.8", FontStyle::MonoNumeric, 12.5);
+            assert!((w1 - w8).abs() < 0.01, "等宽数字宽度不一致: {w1} vs {w8}");
+        });
     }
 }
