@@ -89,6 +89,8 @@ def check_block(pack, key, spec, tile, errors, templates=None):
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
     if not isinstance(spec.get("joins_slope", False), bool):
         errors.append(f"{key}: joins_slope must be true or false")
+    if "joins" in spec and (spec["joins"] not in ("line", "sheet") or model != "faces"):
+        errors.append(f"{key}: joins must be line or sheet, on a faces model")
     for field, sheet in sheets_of(spec).items():  # one texture over 2x2 blocks
         wants = SHEETS.get(field, "faces")
         sheet = sheet if isinstance(sheet, dict) else {}

@@ -15,7 +15,10 @@ fn on_rim(uv: vec2<f32>) -> bool {
 // 总是取最清楚的一级：缩小后边框和透明处混在一起，远处的框会整个消失。
 fn glass_texel(uv: vec2<f32>, tile: u32) -> vec4<f32> { return tile_grad(uv, tile, vec2(0.), vec2(0.)); }
 
-fn is_frame(uv: vec2<f32>, tile: u32) -> bool { return on_rim(uv) && tile_alpha(uv, tile) > 0.9; }
+// 玻璃板的上下边整张贴图都是边框，看正中间就知道。
+fn is_frame(uv: vec2<f32>, tile: u32) -> bool {
+    return tile_alpha(uv, tile) > 0.9 && (on_rim(uv) || tile_alpha(vec2(0.5), tile) > 0.9);
+}
 
 fn frame_layers(i: Solid) -> Layers {
     if !is_glass(i.tile) || !is_frame(i.uv, i.tile) { discard; }

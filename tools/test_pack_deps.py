@@ -35,6 +35,7 @@ ALLOWED = {
     "pack_tech_looks": {"pack_canvas", "pack_glyphs", "pack_palette", "pack_surface", "pack_tubes"},
     "pack_tech_blocks": {"pack_groves", "pack_palette", "pack_plant_rules", "pack_tech_rules", "pack_tech_looks"},
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
+    "pack_glass": {"pack_groves", "pack_palette"},
     "pack_building_blocks": {"pack_lantern", "pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_hand_tools": {"pack_palette"},

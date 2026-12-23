@@ -53,7 +53,8 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     // 高光是一格格的反光，跟着天色走，叠在后面的东西上，不挡住它。远得一个像素盖住几格时淡掉。
     let px = max(length(dpdx(i.uv)), length(dpdy(i.uv))) * 16.;
     let glint = glass_texel(i.uv, i.tile) * (1. - smoothstep(0.8, 2.5, px));
-    add += albedo(glint.rgb) * light.around * 0.35 * glint.a;
+    // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
+    add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * 3.14159 * ice_glint(n, -dir, g.sun.xyz), vec3(20.));
     return Slab(add, left);
 }

@@ -85,7 +85,7 @@ pub use coords::{
     pos_in_horizontal_f32, BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
     HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
 };
-pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
+pub use finish::{BlockFinish, Cover, Joins, MeshDetail, Petals, Tall};
 pub use fluid::{
     drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,
     SOURCE_HEIGHT,
