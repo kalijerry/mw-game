@@ -8,7 +8,7 @@ use crate::site::{Robots, Site};
 const MUSTER_MS: u32 = 1000;
 
 impl Crew {
-    /// 按工程仓里的机器人增减单位。手上有活的干完再收。
+    /// 按工程仓里的机器人增减单位。多出来的不再接活，手上的干完就收。
     pub(super) fn muster(&mut self, site: &mut dyn Site) {
         self.muster_ms = self.muster_ms.saturating_sub(STEP_MS);
         if self.muster_ms > 0 {
@@ -18,6 +18,7 @@ impl Crew {
         let (have, most) = (site.robots(), Robots::MOST);
         let air = DRONES + have.air.min(most.air) as usize;
         let ground = TRUCKS + have.ground.min(most.ground) as usize;
+        self.size = (air, ground);
         let idle = |d: &Drone| d.task.is_none() && d.haul.is_none();
         while self.drones.len() > air && self.drones.last().is_some_and(idle) {
             self.drones.pop();

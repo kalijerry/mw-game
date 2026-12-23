@@ -77,6 +77,8 @@ pub const HALL_PRINTS: &[&HallPrint] = &[
     &drawing::DISPLAY_SHOP,
     &drawing::DISPLAY_HALL,
     &warehouse::WAREHOUSE,
+    &drawing::ROBOT_SHOP,
+    &drawing::ROBOT_HALL,
     &drawing::AIR_SHOP,
     &drawing::AIR_HALL,
 ];

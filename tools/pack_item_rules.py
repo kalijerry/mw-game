@@ -54,6 +54,15 @@ fuselage_painted | plaque slate grid
 airframe_joined | plaque slate
 plane_untested | plaque bronze grid
 carbon_tow | plaque violet
+servo_motor | coil copper
+joint_reducer | coil steel
+flat_coil | plate copper grid
+joint_module | cell glass
+sensor_head | cell teal
+carrier_untested | crate slate
+builder_untested | crate bronze
+robot_carrier | crate glass
+robot_builder | crate amber
 composite_green | plaque teal
 pv_junction | plaque slate
 pv_cell | plaque violet grid

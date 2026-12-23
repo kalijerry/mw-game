@@ -49,6 +49,8 @@ static DRAWINGS: &[&Drawing] = &[
     drawing!("display_shop"),
     drawing!("display_hall"),
     drawing!("cement_hall"),
+    drawing!("robot_shop"),
+    drawing!("robot_hall"),
     drawing!("air_shop"),
     drawing!("air_hall"),
 ];
@@ -114,6 +116,13 @@ pub(super) const CEMENT_HALL: HallPrint = drawn(
     [34, 1, 56],
     [66, 20, 58],
 );
+
+const ROBOT: &str = "plant_terminal_robot";
+
+/// 机器人车间：每种工位一个，只出搬运机，感知头用控制板手装。
+pub(super) const ROBOT_SHOP: HallPrint = drawn("robot_shop", ROBOT, [14, 1, 34], [38, 14, 36]);
+/// 机器人厂房：减速器关节和直驱关节两条路，搬运机和施工机都出。
+pub(super) const ROBOT_HALL: HallPrint = drawn("robot_hall", ROBOT, [33, 1, 64], [78, 16, 66]);
 
 const AIR: &str = "plant_terminal_air";
 

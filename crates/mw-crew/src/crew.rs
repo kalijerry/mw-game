@@ -49,6 +49,8 @@ pub struct Crew {
     standby: bool,
     haul_wait_ms: u32,
     muster_ms: u32,
+    /// 该有几架飞行机、几辆工程车；排在后面多出来的做完手上的就收，不再接活。
+    size: (usize, usize),
 }
 
 impl Crew {
@@ -167,7 +169,7 @@ impl Crew {
         self.step_trucks(site);
         for i in 0..self.drones.len() {
             let mut d = self.drones[i];
-            if d.task.is_none() && d.haul.is_none() && self.rest_ms == 0 {
+            if i < self.size.0 && d.task.is_none() && d.haul.is_none() && self.rest_ms == 0 {
                 d.task = self.queue.pop_front();
                 if d.task.is_none() {
                     d.haul = self.next_haul(site);
@@ -211,7 +213,7 @@ impl Crew {
                 let taken: Vec<_> = self.trucks.iter().filter_map(Truck::cell).collect();
                 self.trucks[i].park(site, self.home, &taken);
             }
-            if self.trucks[i].task.is_none() && self.rest_ms == 0 {
+            if i < self.size.1 && self.trucks[i].task.is_none() && self.rest_ms == 0 {
                 if let Some(&task) = self.queue.front() {
                     if self.refused != Some(task.pos) {
                         if self.trucks[i].accept(site, task) {

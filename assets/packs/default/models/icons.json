@@ -1015,6 +1015,10 @@
       "texture": "item/bucket_water"
     },
     {
+      "key": "base:builder_untested",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:bulk_capsule_t5",
       "texture": "item/parcel"
     },
@@ -1157,6 +1161,10 @@
     {
       "key": "base:carpet_yellow",
       "texture": "item/carpet_yellow"
+    },
+    {
+      "key": "base:carrier_untested",
+      "texture": "item/parcel"
     },
     {
       "key": "base:cart",
@@ -3603,6 +3611,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:flat_coil",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:fleece",
       "texture": "item/parcel"
     },
@@ -4585,6 +4597,14 @@
     {
       "key": "base:iron_tube",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:joint_module",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:joint_reducer",
+      "texture": "item/wire"
     },
     {
       "key": "base:key",
@@ -6971,6 +6991,14 @@
       "texture": "item/robot_arm"
     },
     {
+      "key": "base:robot_builder",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:robot_carrier",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:rod_aluminum",
       "texture": "item/iron_rod"
     },
@@ -7479,8 +7507,16 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:sensor_head",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:separator_film",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:servo_motor",
+      "texture": "item/wire"
     },
     {
       "key": "base:shears",

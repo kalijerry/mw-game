@@ -15,11 +15,15 @@ const MACHINES: [Entry; 13] = [
     ("rb_carrier_line_t6", "搬运机总装线", &parts(40, 24, 4)),
     ("rb_builder_line_t6", "施工机总装线", &parts(48, 32, 4)),
     ("rb_carrier_cage_t6", "悬停调试笼", &parts(24, 8, 6)),
-    ("rb_builder_course_t6", "步行调试道", &parts(32, 8, 6)),
+    ("rb_builder_course_t6", "行走调试道", &parts(32, 8, 6)),
     ("rb_coil_printer_t7", "线圈印刷机", &parts(40, 16, 8)),
     ("rb_direct_joint_t7", "直驱关节台", &parts(32, 16, 8)),
     // 厂房条件：数据中心用的是同一种地板。
-    ("plant_esd_floor", "防静电地板", &parts(4, 1, 1)),
+    (
+        "plant_esd_floor",
+        "防静电地板",
+        &[("plate_aluminum", 2), ("powder_carbon", 1)],
+    ),
 ];
 
 /// 厂内流转的料，最后两样是成品：编号、名字、颜色。
