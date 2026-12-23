@@ -125,6 +125,11 @@ impl VoxelGame {
     /// 本次致死时，死亡处理在下一帧推进时完成。
     pub fn apply_damage(&mut self, source: DamageSource, amount: u32) -> Option<Hit> {
         let hit = self.life_damage(source, amount)?;
+        if let DamageSource::Mob(id) = source {
+            if self.fx.last_hurt_from.is_none() {
+                self.fx.last_hurt_from = self.seen_actor(u64::from(id)).map(|a| a.pos);
+            }
+        }
         if hit.died {
             self.life.pending = Some(hit.source);
         }

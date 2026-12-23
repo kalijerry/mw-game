@@ -12,7 +12,7 @@
 //! - 维度停放期间不推进；恢复活动时 [`PhysicsState::skip_to`] 跳过停放的那段，与此前一致。
 //! - 载入存档时放弃欠下的步数（[`PhysicsState::drop_backlog`]），队列保留。
 
-mod blast;
+pub(crate) mod blast;
 mod drops;
 
 use crate::actions::WorldWriter;

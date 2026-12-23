@@ -71,8 +71,8 @@ impl Play {
             self.hurt.reset();
         } else {
             for event in &out.fx_events {
-                if let mw_play::FxEvent::Hurt { at } = event {
-                    self.hurt.trigger(*at, 2, None, forward, up);
+                if let mw_play::FxEvent::Hurt { at, amount, from } = event {
+                    self.hurt.trigger(*at, *amount, *from, forward, up);
                 }
             }
         }
