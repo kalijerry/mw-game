@@ -49,17 +49,6 @@ pub struct Status {
     pub telemetry: VehicleTelemetry,
 }
 
-/// 格子和姿态之外还要存的东西。读档时交给 [`crate::World::recall`]，否则船里的水会凭空消失。
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Memory {
-    /// 操作杆的位置。
-    pub controls: Controls,
-    /// 车轮的转向和悬挂。
-    pub wheels: Vec<Wheel>,
-    /// 各舱室进了多少水，次序由格子决定。
-    pub flood: Vec<f32>,
-}
-
 pub(crate) struct Craft {
     pub grid: Grid,
     pub body: RigidBodyHandle,
@@ -160,31 +149,6 @@ impl Craft {
             })
             .collect();
         self.slack = 0.0;
-    }
-
-    pub fn memory(&self) -> Memory {
-        Memory {
-            controls: self.controls,
-            wheels: self.wheels.clone(),
-            flood: self.holds.iter().map(|h| h.flood).collect(),
-        }
-    }
-
-    pub fn recall(&mut self, m: &Memory) {
-        self.controls = m.controls.clean();
-        for w in &mut self.wheels {
-            if let Some(o) = m.wheels.iter().find(|o| o.cell == w.cell) {
-                *w = *o;
-            }
-        }
-        for (h, &f) in self.holds.iter_mut().zip(&m.flood) {
-            h.flood = if f.is_finite() {
-                f.clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-        }
-        self.sync_flood_cache();
     }
 
     pub(crate) fn sync_flood_cache(&mut self) {
