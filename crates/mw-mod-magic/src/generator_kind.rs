@@ -42,6 +42,7 @@ const LEAF_FUEL: &[&str] = &[
     "sapling_frost",
     "sapling_giant",
     "sapling_steam",
+    "sapling_resin",
     "harmony_wood_sapling",
 ];
 

@@ -6,6 +6,7 @@
 
 use crate::saving::Saving;
 use mw_crew::{Crew, Task};
+use mw_runtime::{put3, take3};
 use mw_save::StateStore;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use std::collections::HashSet;
@@ -90,7 +91,7 @@ impl Works {
         }
         let mut out = vec![VERSION, u8::from(self.keep)];
         let home = self.crew.home().unwrap_or_default();
-        out.extend(home.iter().flat_map(|v| v.to_le_bytes()));
+        put3(&mut out, home);
         let name = self
             .material
             .and_then(|id| registry.def(id))
@@ -99,7 +100,7 @@ impl Works {
         out.extend(name.as_bytes());
         out.extend((tasks.len() as u32).to_le_bytes());
         for t in tasks {
-            out.extend(t.pos.iter().flat_map(|v| v.to_le_bytes()));
+            put3(&mut out, t.pos);
             out.push(u8::from(t.fill));
         }
         if let Some(mega) = mega {
@@ -117,14 +118,11 @@ impl Works {
         fn int(data: &mut &[u8]) -> Option<i32> {
             Some(i32::from_le_bytes(take(data, 4)?.try_into().ok()?))
         }
-        fn cell(data: &mut &[u8]) -> Option<[i32; 3]> {
-            Some([int(data)?, int(data)?, int(data)?])
-        }
         if take(&mut data, 1)? != [VERSION] {
             return None;
         }
         let keep = take(&mut data, 1)? != [0];
-        let home = cell(&mut data)?;
+        let home = take3(&mut data).ok()?;
         let len = u16::from_le_bytes(take(&mut data, 2)?.try_into().ok()?);
         let name = std::str::from_utf8(take(&mut data, len.into())?).ok()?;
         let mut works = Self {
@@ -135,7 +133,7 @@ impl Works {
         let count = int(&mut data)?;
         let mut tasks = Vec::new();
         for _ in 0..count {
-            let pos = cell(&mut data)?;
+            let pos = take3(&mut data).ok()?;
             let fill = take(&mut data, 1)? != [0];
             tasks.push(Task { pos, fill });
         }

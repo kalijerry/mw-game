@@ -6,7 +6,7 @@ mod power_support;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_play::{Conduits, Containers, Industry, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 use power_support::{at, game, Mem};
 
 struct Fx {
@@ -51,10 +51,13 @@ impl Fx {
         }
         if wheel {
             for (x, y, z) in WHEEL {
-                fx.put(BlockPos::new(x, y, z), "base:waterwheel_t1");
+                fx.put(
+                    BlockPos::new(coord(x), coord(y), coord(z)),
+                    "base:waterwheel_t1",
+                );
             }
             for (x, y, z) in WATER {
-                fx.put(BlockPos::new(x, y, z), "base:water");
+                fx.put(BlockPos::new(coord(x), coord(y), coord(z)), "base:water");
             }
         }
         assert!(fx.settle().is_empty());

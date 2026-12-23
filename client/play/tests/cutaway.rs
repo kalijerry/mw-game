@@ -4,7 +4,7 @@ use glam::Vec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, delta, BlockPos, BlockRegistry, Coord, AIR};
 
 #[test]
 fn cutting_hides_the_roof_from_picking_but_not_from_the_world() {
@@ -20,10 +20,10 @@ fn cutting_hides_the_roof_from_picking_but_not_from_the_world() {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     let feet = g.player().body.pos;
-    let [x, y, z] = [feet.x + 4., feet.y + 8., feet.z].map(|v| v.floor() as i32);
+    let [x, y, z] = [feet.x + 4., feet.y + 8., feet.z].map(|v| v.floor() as Coord);
     let dirt = g.registry().lookup("base:dirt").unwrap();
     for dy in 0..12 {
-        g.set_block(BlockPos::new(x, y + dy, z), AIR);
+        g.set_block(BlockPos::new(x, y + coord(dy), z), AIR);
     }
     g.set_block(BlockPos::new(x, y, z), dirt).unwrap();
     g.set_block(BlockPos::new(x, y + 6, z), dirt).unwrap();
@@ -36,7 +36,7 @@ fn cutting_hides_the_roof_from_picking_but_not_from_the_world() {
         g.frame(&FrameInput::default(), 0.016);
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
-    g.set_cutaway(Some(y + 3));
+    g.set_cutaway(Some(delta(y, 0) + 3));
     assert_eq!(g.pick_far(eye, down, 32.), Some([x, y, z]));
     assert_eq!(g.surface_below(x, z, y + 10, 20), Some(y));
     assert_eq!(g.block(BlockPos::new(x, y + 6, z)), Some(dirt), "世界没变");

@@ -4,15 +4,15 @@ mod kit;
 use kit::{cfg, run};
 use mw_play::{ChestStack, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord, AIR};
 use std::path::PathBuf;
 
 fn spot(g: &VoxelGame, dx: i32) -> BlockPos {
     let f = g.player().body.pos;
     BlockPos::new(
-        f.x.floor() as i32 + dx,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
+        f.x.floor() as Coord + coord(dx),
+        f.y.floor() as Coord + 3,
+        f.z.floor() as Coord,
     )
 }
 

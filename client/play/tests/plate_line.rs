@@ -44,7 +44,7 @@ fn game() -> (VoxelGame, BlockPos) {
         ..StreamConfig::default()
     };
     let mut g = VoxelGame::open_with(&models(), None, 7, cfg).unwrap();
-    let p = g.player().body.pos.floor().as_ivec3();
+    let p = mw_player::cell_at(g.player().body.pos);
     let floor = BlockPos::new(p.x, p.y + 12, p.z);
     for _ in 0..3000 {
         run(&mut g, 1);

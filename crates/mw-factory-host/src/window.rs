@@ -4,9 +4,7 @@
 //! [`FactoryState::apply_stage`] 把已核对的差量原样落到机器与发电机上，单机与服务端共用。
 
 use crate::FactoryState;
-use mw_mod_factory::{
-    parse_bay, parse_lane, parse_switch, parse_valve, FactoryRead, FactoryStage, Kind,
-};
+use mw_mod_factory::{parse_switch, parse_valve, FactoryRead, FactoryStage, Kind};
 use mw_mod_powerplant::Kind as PlantKind;
 use mw_world::{BlockPos, Coord};
 
@@ -92,11 +90,8 @@ impl FactoryRead for FactoryView<'_> {
         if parse_switch(spec).is_some() {
             return self.state.plant.site.switch(at(pos)).is_some();
         }
-        if let Some(route) = parse_lane(spec) {
-            return route <= mw_mod_seaport::MAX_ROUTE && self.state.dock_view(at(pos)).is_some();
-        }
-        if let Some(item) = parse_bay(spec) {
-            return self.state.bay_accepts(at(pos), item);
+        if let Some(fits) = self.state.order_fits(at(pos), spec) {
+            return fits;
         }
         if parse_valve(spec).is_some() {
             let kind = self.state.powerplants.kind_at(at(pos));

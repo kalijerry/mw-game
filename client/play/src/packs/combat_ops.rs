@@ -10,7 +10,7 @@ use mw_mod_combat::host::{
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, Coord, Registry, World};
 use std::collections::BTreeSet;
 
 // 画面按这个步长补间，两边必须相同。
@@ -27,11 +27,11 @@ pub(crate) struct WorldGround<'a> {
 }
 
 impl Ground for WorldGround<'_> {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         crate::actor_fall::creature_cell(self.world, self.registry, p)
     }
 
-    fn light(&self, p: [i32; 3]) -> u8 {
+    fn light(&self, p: [Coord; 3]) -> u8 {
         let at = BlockPos::new(p[0], p[1], p[2]);
         let l = self.world.light_or_sky(at, self.registry);
         l.sky
@@ -39,7 +39,7 @@ impl Ground for WorldGround<'_> {
             .max(l.block)
     }
 
-    fn cavern(&self, feet: [i32; 3]) -> bool {
+    fn cavern(&self, feet: [Coord; 3]) -> bool {
         let at = |dy| BlockPos::new(feet[0], feet[1] + dy, feet[2]);
         if self.world.light(at(0)).sky != 0 {
             return false;
@@ -47,7 +47,7 @@ impl Ground for WorldGround<'_> {
         let natural = |b| self.registry.def(b).is_some_and(|d| natural_rock(&d.name));
         // 头顶第一块实心方块也要是原生岩石：玩家自己盖的屋子、矿道里的木顶不算洞穴。
         let roof = (2..2 + CAVE_ROOF_REACH)
-            .filter_map(|dy| self.world.block(at(dy)))
+            .filter_map(|dy| self.world.block(at(coord(dy))))
             .find(|&b| self.registry.is_solid(b));
         roof.is_some_and(natural) && self.world.block(at(-1)).is_some_and(natural)
     }
@@ -158,7 +158,11 @@ fn step_hounds(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackContext<'_>) {
         env: ctx.env,
     };
     let p = ctx.player_pos;
-    let owner = [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32];
+    let owner = [
+        p.x.floor() as Coord,
+        p.y.floor() as Coord,
+        p.z.floor() as Coord,
+    ];
     let out = host.step_hounds(ctx.now_ms, dt_ms, &hounds, owner, &ground);
     for (id, pose) in out.poses {
         if !ctx.actors.carried(id) {

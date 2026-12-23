@@ -102,6 +102,47 @@ fn upload(gpu: &mut Renderer, meshes: &[ChunkMesh]) {
 }
 
 #[test]
+fn low_sun_redraws_only_for_changes_to_nearby_casters() {
+    let Some(mut gpu) = open(true, Tier::Low) else {
+        return;
+    };
+    gpu.time_of_day = 0.5;
+    let file = std::env::temp_dir().join(format!("mw-low-sun-{}.png", std::process::id()));
+    let redraws = |gpu: &mut Renderer| {
+        shoot(gpu, Vec3::splat(8.), &file);
+        gpu.voxel_stats().unwrap().shadow_redraws
+    };
+    upload(&mut gpu, &[mesh([0; 3], 1)]);
+    let start = redraws(&mut gpu);
+    assert!(start > 0);
+    // 区块中心距相机 64 格，落在高档范围内、低档范围外。
+    upload(&mut gpu, &[mesh([4, 0, 0], 1)]);
+    assert_eq!(redraws(&mut gpu), start);
+    let mut wet = ChunkMesh {
+        key: [1, 0, 0],
+        revision: 1,
+        ..Default::default()
+    };
+    upload(&mut gpu, std::slice::from_ref(&wet));
+    wet.revision = 2;
+    quad(&mut wet.translucent, [1, 0, 0], 3);
+    for v in &mut wet.translucent.vertices {
+        v.flags = mw_scene::voxel::vertex::flags::LIQUID;
+    }
+    upload(&mut gpu, std::slice::from_ref(&wet));
+    assert_eq!(redraws(&mut gpu), start);
+    upload(&mut gpu, &[mesh([1, 0, 0], 3)]);
+    assert_eq!(redraws(&mut gpu), start + 1);
+    // 拆掉遮挡物，只剩水的那一帧仍要清掉旧影。
+    wet.revision = 4;
+    upload(&mut gpu, &[wet]);
+    assert_eq!(redraws(&mut gpu), start + 2);
+    gpu.voxels().unwrap().0.remove([1, 0, 0]);
+    assert_eq!(redraws(&mut gpu), start + 2);
+    std::fs::remove_file(file).unwrap();
+}
+
+#[test]
 fn incremental_updates_draw_the_same_picture_as_a_fresh_renderer() {
     let dir = std::env::temp_dir().join(format!("mw-incremental-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

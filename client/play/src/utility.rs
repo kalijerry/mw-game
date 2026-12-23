@@ -9,7 +9,7 @@ use mw_items::tools_utility_blocks_later::{bounce_land, Lift};
 use mw_mod_blocks::utility::FLUID_GAUGE;
 use mw_mod_blocks::utility::{lift_to, pad_under, soak, BOUNCE_PAD, DESK_BELL, LIFT_PAD, SPONGE};
 use mw_player::{Landing, StepReport};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 升降台的本机临时状态，不进存档。
 #[derive(Default)]
@@ -25,7 +25,7 @@ pub(crate) struct UtilityState {
     /// 本帧右键打开的砂床，等界面取走。
     pub(crate) casting: Option<BlockPos>,
     /// 本帧档案柜给出的地图标记，等界面取走。
-    pub(crate) archive_marks: Vec<(String, [i32; 3])>,
+    pub(crate) archive_marks: Vec<(String, [Coord; 3])>,
     /// 本帧右键找的村民，等界面取走。
     pub(crate) trading: Option<u64>,
     /// 下一次查附近小村的游戏时刻。
@@ -43,7 +43,11 @@ const PAD_TOP: f32 = 0.25;
 impl VoxelGame {
     fn feet_cell(&self) -> BlockPos {
         let p = self.player.body.pos;
-        BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
+        BlockPos::new(
+            p.x.floor() as Coord,
+            p.y.floor() as Coord,
+            p.z.floor() as Coord,
+        )
     }
 
     /// 每帧玩家更新后：踩着升降台时，跳跃上行、潜行下行到同一纵列最近的另一块。

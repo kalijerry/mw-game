@@ -78,6 +78,18 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         shell: true,
     };
     put("plant_exhaust", fan);
+    // 数据机房的两项条件：精密空调管恒温，防静电地板铺多少算多少。
+    for (name, capability) in [
+        ("plant_hvac", Capability::Climate),
+        ("plant_esd_floor", Capability::Antistatic),
+    ] {
+        let part = Part::Provider {
+            capability,
+            amount: 1,
+            shell: true,
+        };
+        put(name, part);
+    }
     for (name, kind) in MODULES {
         put(name, Part::Module(kind));
     }

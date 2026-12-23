@@ -3,7 +3,7 @@
 //! S1 阶段完成 `Cuboid`、`HollowBox`、`Fixture` 的 6 遍栅格化与每层级最小烟测原型；
 //! `Arch`、`Ring`、`Stair` 保持无操作预留给 S2。
 
-use crate::ir::{FixtureKind, Pass, Piece};
+use crate::ir::{FixtureKind, Pass, Piece, SignalRole, SlotFallback, FLAG_CARVE_OPENING};
 use crate::palette::{BlockPalette, MatToken};
 use crate::plan::Tier;
 use crate::sieve::PlannedSite;
@@ -47,6 +47,32 @@ impl CompiledSite {
     }
 }
 
+fn resolve_fallback(palette: &BlockPalette, fallback: SlotFallback) -> BlockId {
+    match fallback {
+        SlotFallback::Marker => palette.ruin_marker,
+        SlotFallback::Torch => palette.torch,
+        SlotFallback::Door => palette.huts.door_lower,
+        SlotFallback::Hatch => palette.huts.hatch,
+        SlotFallback::CrackedBrick => palette.ruin_brick_cracked,
+    }
+}
+
+fn resolve_signal_slot(
+    palette: &BlockPalette,
+    role: SignalRole,
+    fallback: SlotFallback,
+) -> BlockId {
+    let injected = palette.signals.and_then(|s| match role {
+        SignalRole::Lever => s.lever,
+        SignalRole::Button => s.button,
+        SignalRole::PressurePlate => s.pressure_plate,
+        SignalRole::Wire => s.signal_wire,
+        SignalRole::Latch => s.signal_latch,
+        SignalRole::Lamp => s.signal_lamp,
+    });
+    injected.unwrap_or_else(|| resolve_fallback(palette, fallback))
+}
+
 fn resolve_fixture(palette: &BlockPalette, kind: FixtureKind) -> BlockId {
     match kind {
         FixtureKind::Lantern => palette.lantern,
@@ -62,6 +88,7 @@ fn resolve_fixture(palette: &BlockPalette, kind: FixtureKind) -> BlockId {
             .signals
             .and_then(|s| s.signal_lamp)
             .unwrap_or(palette.lantern),
+        FixtureKind::SignalSlot { role, fallback } => resolve_signal_slot(palette, role, fallback),
     }
 }
 
@@ -73,6 +100,7 @@ pub fn compile_site_pieces(
 ) -> CompiledSite {
     let biome: Biome = site.metrics.dominant_biome;
     let mut buckets: BTreeMap<(i64, i64, i64), Vec<ChunkOp>> = BTreeMap::new();
+    let mut openings: BTreeMap<(i64, i64, i64), Vec<[i64; 6]>> = BTreeMap::new();
     let mut push = |pass: Pass, lx: i16, ly: i16, lz: i16, block: BlockId| {
         let wx = site.anchor[0] + i64::from(lx);
         let wy = site.anchor[1] + i64::from(ly);
@@ -95,8 +123,31 @@ pub fn compile_site_pieces(
     for piece in pieces {
         match *piece {
             Piece::Cuboid {
-                min, max, token, ..
+                min,
+                max,
+                token,
+                flags,
             } => {
+                if token == MatToken::Air && (flags & FLAG_CARVE_OPENING) != 0 {
+                    let x0 = site.anchor[0] + i64::from(min[0]);
+                    let y0 = (site.anchor[1] + i64::from(min[1])).max(1);
+                    let z0 = site.anchor[2] + i64::from(min[2]);
+                    let x1 = site.anchor[0] + i64::from(max[0]);
+                    let y1 = (site.anchor[1] + i64::from(max[1])).min(254);
+                    let z1 = site.anchor[2] + i64::from(max[2]);
+                    if y0 <= y1 {
+                        for cy in y0.div_euclid(SIZE)..=y1.div_euclid(SIZE) {
+                            for cz in z0.div_euclid(SIZE)..=z1.div_euclid(SIZE) {
+                                for cx in x0.div_euclid(SIZE)..=x1.div_euclid(SIZE) {
+                                    openings
+                                        .entry((cx, cy, cz))
+                                        .or_default()
+                                        .push([x0, y0, z0, x1, y1, z1]);
+                                }
+                            }
+                        }
+                    }
+                }
                 let block = palette.resolve(biome, token);
                 let pass = match token {
                     MatToken::Air => Pass::Excavate,
@@ -150,7 +201,20 @@ pub fn compile_site_pieces(
         }
     }
 
-    for ops in buckets.values_mut() {
+    for (key, ops) in &mut buckets {
+        if let Some(boxes) = openings.get(key) {
+            ops.retain(|op| {
+                op.pass != Pass::Shell
+                    || !boxes.iter().any(|b| {
+                        op.world[0] >= b[0]
+                            && op.world[0] <= b[3]
+                            && op.world[1] >= b[1]
+                            && op.world[1] <= b[4]
+                            && op.world[2] >= b[2]
+                            && op.world[2] <= b[5]
+                    })
+            });
+        }
         ops.sort_by_key(|op| (op.pass, op.world[1], op.world[2], op.world[0]));
     }
     CompiledSite {

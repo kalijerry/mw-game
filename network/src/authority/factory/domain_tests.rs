@@ -16,6 +16,17 @@ use std::sync::Arc;
 
 pub(super) const POS: BlockPos = BlockPos::new(2, 1, 1);
 
+/// 整个桌面工厂的玩法包：整机要到终局包才登记。
+pub(super) fn whole_plan() -> PackPlan {
+    let more = ["blocks", "magic", "endgame"];
+    let all = mw_packs::builtin().manifests().into_iter();
+    let known = plan().ordered;
+    let ordered = all.filter(|m| more.contains(&m.id) || known.iter().any(|k| k.id == m.id));
+    PackPlan {
+        ordered: ordered.collect(),
+    }
+}
+
 pub(super) fn plan() -> PackPlan {
     let ordered = mw_packs::builtin()
         .manifests()
@@ -26,15 +37,19 @@ pub(super) fn plan() -> PackPlan {
 }
 
 pub(super) fn registry() -> Registry {
+    registry_of(&plan())
+}
+
+/// 登记 `plan` 里全部方块的方块表。
+pub(super) fn registry_of(plan: &PackPlan) -> Registry {
     let mut reg = Registry::new();
     let packs = mw_packs::builtin();
-    let plan = plan();
     for stage in [
         mw_packs::BlockStage::Foundation,
         mw_packs::BlockStage::Structures,
         mw_packs::BlockStage::Tail,
     ] {
-        packs.register_blocks_at(&plan, stage, &mut reg).unwrap();
+        packs.register_blocks_at(plan, stage, &mut reg).unwrap();
     }
     mw_circuit::register_blocks(&mut reg).unwrap();
     mw_sandbox::hopper::register_hopper_blocks(&mut reg).unwrap();

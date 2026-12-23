@@ -14,6 +14,16 @@ use std::sync::{Arc, Mutex, MutexGuard};
 /// 探头端口的序号从这里往下排，与电网里登记的端子序号不重。
 const SEQ: u32 = u32::MAX;
 
+/// 一格的六个邻居。
+const AROUND: [[i32; 3]; 6] = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+];
+
 #[derive(Clone, Copy)]
 struct Load {
     pos: BlockPos,
@@ -98,6 +108,16 @@ impl CameraLoads {
 
     /// 让申请表与现有探头和线缆布局一致。
     pub(crate) fn sync(&mut self, factory: &mut Factory, want: Vec<(BlockPos, Power)>) {
+        self.sync_bodies(factory, want, |_| Vec::new());
+    }
+
+    /// 同 [`Self::sync`]，用电的是占好几格的整机：`body` 给出主格以外的格子，线缆贴着哪一格都算接上。
+    pub(crate) fn sync_bodies(
+        &mut self,
+        factory: &mut Factory,
+        want: Vec<(BlockPos, Power)>,
+        body: impl Fn(BlockPos) -> Vec<BlockPos>,
+    ) {
         if !self.installed {
             if want.is_empty() {
                 return;
@@ -111,16 +131,11 @@ impl CameraLoads {
         let loads = want
             .into_iter()
             .map(|(pos, demand)| {
-                let node = [
-                    [1, 0, 0],
-                    [-1, 0, 0],
-                    [0, 1, 0],
-                    [0, -1, 0],
-                    [0, 0, 1],
-                    [0, 0, -1],
-                ]
-                .into_iter()
-                .find_map(|d| factory.cable_node(pos.offset(d)));
+                let beside = |cell: BlockPos| {
+                    let mut near = AROUND.iter().map(|d| cell.offset(*d));
+                    near.find_map(|p| factory.cable_node(p))
+                };
+                let node = beside(pos).or_else(|| body(pos).into_iter().find_map(beside));
                 Load {
                     pos,
                     demand,

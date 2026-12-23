@@ -33,7 +33,7 @@ fn a_leftover_melt_is_named_and_replacing_the_caster_clears_it() {
     frames(&mut g, 180);
     arena_kit::flatten(&mut g);
     let (items, _) = default_items().unwrap();
-    let feet = g.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(g.player().body.pos);
     let at = BlockPos::new(feet.x + 3, feet.y, feet.z);
     let caster = g.registry().lookup("base:caster_t2").unwrap();
     g.set_block(at, caster).unwrap();

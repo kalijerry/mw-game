@@ -24,7 +24,11 @@ fn old_layout_recovers_the_pair_after_every_write() {
     let mut base = MemFs::new();
     base.files.insert(
         "world.txt".into(),
-        b"mw-world-save 1\nseed 9\nnames 1\nbase:air\n".to_vec(),
+        format!(
+            "mw-world-save {}\nseed 9\nnames 1\nbase:air\n",
+            mw_save::FORMAT_VERSION
+        )
+        .into_bytes(),
     );
     let mut steps = vec![];
     for (i, name) in NAMES.into_iter().enumerate() {

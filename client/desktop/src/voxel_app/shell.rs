@@ -23,6 +23,8 @@ pub struct Shell {
     pub(super) pacer: Pacer,
     /// 共享音效宿主，让标题、加载、性能页与游玩局共用同一音频会话。
     pub(super) sfx: crate::sfx::Sfx,
+    /// 标题界面共用的材质包皮肤。
+    pub(super) skin: mw_uipaint::GuiSkin,
     /// 最近一次退出世界时计算的安全背景视角；首次启动前为 `None`（纯天空默认视角）。
     pub(super) backdrop: Option<TitleBackdrop>,
 }
@@ -44,10 +46,6 @@ impl Shell {
         (self.window, self.gui, self.gpu, self.pacer, self.sfx)
     }
 
-    fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
-        Self::open_sized(events, compat, [1280., 800.])
-    }
-
     pub(crate) fn open_sized(
         events: &ActiveEventLoop,
         compat: bool,
@@ -65,7 +63,7 @@ impl Shell {
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
-        crate::storage::fonts(&ctx);
+        let skin = crate::storage::init_gui(&ctx);
         let gui = egui_winit::State::new(
             ctx,
             egui::ViewportId::ROOT,
@@ -88,6 +86,7 @@ impl Shell {
             gpu,
             pacer,
             sfx,
+            skin,
             backdrop: None,
         })
     }
@@ -178,7 +177,7 @@ impl App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.scene.is_none() {
-            match Shell::open(events, self.compat).and_then(TitleScene::new) {
+            match Shell::open_sized(events, self.compat, [1280., 800.]).and_then(TitleScene::new) {
                 Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
                 Err(e) => self.fail(events, e),
             }

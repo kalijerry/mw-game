@@ -62,6 +62,7 @@ pub mod spawn;
 pub mod specialty;
 pub mod stages;
 mod starter;
+mod starter_flora;
 mod strata;
 pub mod support;
 pub mod surface_ctx;
