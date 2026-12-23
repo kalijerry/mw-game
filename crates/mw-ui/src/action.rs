@@ -152,6 +152,8 @@ pub enum UiAction {
         name: String,
         /// 为空表示不要密码。
         password: String,
+        /// 开放期间让所有人用玩法指令。
+        cheats: bool,
     },
     /// 关掉局域网开放。
     LanClose,

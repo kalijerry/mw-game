@@ -47,6 +47,13 @@ impl Overlay {
         true
     }
 
+    /// 作弊权限收回：指令给的飞行和速度复原。
+    pub(crate) fn revoke_motion(&mut self, game: &mut VoxelGame) {
+        self.remote_fly = false;
+        game.allow_flight(false);
+        game.set_speed_scale(1.0);
+    }
+
     fn applied(&mut self, cheat: Cheat, game: &mut VoxelGame) -> String {
         let at = |key: &str| {
             let pos = mw_player::cell_at(game.player().body.pos);
@@ -96,9 +103,7 @@ impl Overlay {
             Cheat::Cheats(on) => {
                 let on = on.unwrap_or(false);
                 if !on {
-                    self.remote_fly = false;
-                    game.allow_flight(false);
-                    game.set_speed_scale(1.0);
+                    self.revoke_motion(game);
                 }
                 tr(if on {
                     "desk.exec.cheats_on"
