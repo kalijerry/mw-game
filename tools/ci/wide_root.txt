@@ -26,6 +26,7 @@ mw-gear
 mw-gridstore
 mw-hamlet
 mw-headless
+mw-high-bay
 mw-items
 mw-logistics
 mw-machine
@@ -54,6 +55,7 @@ mw-mod-fluidfield
 mw-mod-gates
 mw-mod-gear
 mw-mod-gridstore
+mw-mod-highbay
 mw-mod-husbandry
 mw-mod-logistics
 mw-mod-machine
