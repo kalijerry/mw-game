@@ -2899,7 +2899,10 @@ name = "mw-net-glue"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-factory-host",
  "mw-items",
+ "mw-local-host",
+ "mw-mod-containers",
  "mw-net",
  "mw-net-glue",
  "mw-network",
@@ -2909,6 +2912,7 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-ui",
+ "mw-vehicle-plan",
  "mw-world",
  "tempfile",
 ]

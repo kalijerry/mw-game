@@ -241,3 +241,23 @@ fn a_pack_the_save_remembers_but_cannot_load_is_reported_as_dormant() {
     assert_eq!(yard.host.dormant_packs(), ["other"]);
     assert_eq!(yard.close(), []);
 }
+
+// 新版单机的网页控制台开在服务端里（#3472）。
+#[test]
+fn the_web_console_is_served_on_loopback() {
+    use std::io::{Read, Write};
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = new_world(tmp.path(), "a", 5);
+    let mut config = HostConfig::new(&dir);
+    config.web_port = Some(0);
+    let host = LocalHost::open(config).unwrap();
+    let addr = host.web_addr().expect("网页控制台没开");
+    assert!(addr.ip().is_loopback());
+    let mut page = std::net::TcpStream::connect(addr).unwrap();
+    page.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    let mut head = [0; 12];
+    page.read_exact(&mut head).unwrap();
+    assert_eq!(&head, b"HTTP/1.1 200");
+    assert_eq!(host.close(None, None), []);
+}

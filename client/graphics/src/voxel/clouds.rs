@@ -1,4 +1,4 @@
-//! 高档和最高档的立体云：三维噪声贴图、缩小的云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
+//! 标准档以上的立体云：三维噪声贴图、缩小的云图和画它的通道。着色器在 `shaders/clouds.wgsl`。
 //! 贴图和阴影图同在第 3 组；低档不画立体云，绑一像素的占位图。
 use super::effects::Effects;
 use super::mirror::Mirror;
@@ -14,7 +14,7 @@ pub(super) use pipeline::cloud_pipeline;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
-/// 云的远近和快慢，与云图同样大，高档和最高档才有。运动信息通道读它。
+/// 云的远近和快慢，与云图同样大，标准档以上才有。运动信息通道读它。
 pub(super) const PACE: TextureFormat = TextureFormat::Rg16Float;
 /// 云影图的格式和边长。
 pub(super) const SHADE: TextureFormat = TextureFormat::R8Unorm;
@@ -31,9 +31,9 @@ pub(super) struct Clouds {
     blank: TextureView,
     sheet: Option<([u32; 2], TextureView)>,
     pace: Option<TextureView>,
-    /// 云影图，高档和最高档才有。
+    /// 云影图，标准档以上才有。
     shade: Option<TextureView>,
-    /// 天空加云的环境贴图，高档和最高档才有。
+    /// 天空加云的环境贴图，标准档以上才有。
     mirror: Option<Mirror>,
 }
 
@@ -201,6 +201,17 @@ impl VoxelRenderer {
     pub(crate) fn cloud_pace(&self) -> Option<&TextureView> {
         let on = self.effects.has(Effects::CLOUDS);
         self.shadow.as_ref().filter(|_| on)?.clouds.pace()
+    }
+
+    /// 放掉按绘制尺寸建的云图。
+    pub(super) fn release_clouds(&mut self, device: &Device) {
+        let Some(shadow) = &mut self.shadow else {
+            return;
+        };
+        if shadow.clouds.sheet.take().is_some() {
+            shadow.clouds.pace = None;
+            self.layouts.bind_shadow(device, shadow);
+        }
     }
 
     /// 备好这一帧的云图，在 `prepare` 之后、主通道之前调用。`size` 是绘制尺寸。

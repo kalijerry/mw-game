@@ -1,4 +1,5 @@
 //! 冻结后只读的物理注册表：运行期禁止增删材质或改写配对规则表。
+use crate::armor::ArmorMaterialDef;
 use crate::contact::resolve_material_pair;
 use crate::registry::{DEFAULT_MATERIAL_ID, PHYSICS_API_VERSION};
 use crate::registry_defaults::PLAIN_MATERIAL;
@@ -28,6 +29,7 @@ pub struct PhysicsRegistry {
     materials: BTreeMap<MaterialId, MaterialDef>,
     block_materials: BTreeMap<String, MaterialId>,
     block_physics: BTreeMap<String, BlockPhysicsDef>,
+    armor_materials: BTreeMap<MaterialId, ArmorMaterialDef>,
     overrides: Vec<MaterialPairOverride>,
     override_log: Vec<OverrideRecord>,
 }
@@ -38,6 +40,7 @@ impl PhysicsRegistry {
         materials: BTreeMap<MaterialId, MaterialDef>,
         block_materials: BTreeMap<String, MaterialId>,
         block_physics: BTreeMap<String, BlockPhysicsDef>,
+        armor_materials: BTreeMap<MaterialId, ArmorMaterialDef>,
         overrides: Vec<MaterialPairOverride>,
         override_log: Vec<OverrideRecord>,
     ) -> Self {
@@ -45,6 +48,7 @@ impl PhysicsRegistry {
             materials,
             block_materials,
             block_physics,
+            armor_materials,
             overrides,
             override_log,
         }
@@ -113,6 +117,17 @@ impl PhysicsRegistry {
     /// 按升序遍历全部已登记的方块物理属性。
     pub fn block_physics_entries(&self) -> impl Iterator<Item = (&str, &BlockPhysicsDef)> {
         self.block_physics.iter().map(|(k, v)| (k.as_str(), v))
+    }
+
+    /// 按材质标识查询载具各向异性装甲材料描述符。
+    #[must_use]
+    pub fn armor_material(&self, id: &MaterialId) -> Option<ArmorMaterialDef> {
+        self.armor_materials.get(id).copied()
+    }
+
+    /// 按升序遍历全部已登记的载具各向异性装甲材料。
+    pub fn armor_materials(&self) -> impl Iterator<Item = (&MaterialId, &ArmorMaterialDef)> {
+        self.armor_materials.iter()
     }
 
     /// 按升序遍历全部方块材质绑定。
