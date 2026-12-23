@@ -18,7 +18,10 @@ const NEAR: Duration = Duration::from_millis(50);
 const BURST: Duration = Duration::from_millis(400);
 /// 附近没有载具且无近期变动时多久问一次。
 const IDLE: Duration = Duration::from_millis(250);
-/// 出错后隔多久再问。掉线由别的请求发现，这里不管重连。
+/// 头一次出错后隔多久再问，接连出错每次加倍，最多到 `FAILED`。
+/// 刚进场时服务端可能还没认下位置，很快就好，人又停着等这份回话。
+const RETRY: Duration = Duration::from_millis(100);
+/// 接连出错时隔多久再问。掉线由别的请求发现，这里不管重连。
 const FAILED: Duration = Duration::from_secs(1);
 
 /// 供工作线程主循环持有的载具查询辅助状态（加急区块与空闲唤醒信号）。
@@ -102,6 +105,7 @@ impl Worker {
         let (mode, events) = (self.cfg.mode, self.event_tx.clone());
         Watching(tokio::spawn(async move {
             let mut pace = Pace::new();
+            let mut retry = RETRY;
             loop {
                 let now = ask.borrow_and_update().clone();
                 let Some(now) = now else {
@@ -113,6 +117,7 @@ impl Worker {
                 pace.record_fetch(Instant::now());
                 let (pause, idle) = match client.fetch(mode, &now).await {
                     Ok(frame) => {
+                        retry = RETRY;
                         let fresh = frame.vehicles.iter().any(|v| v.blocks.is_some());
                         let near = !frame.vehicles.is_empty()
                             || frame.driving.is_some()
@@ -127,11 +132,22 @@ impl Worker {
                         let pause = pace.next_pause(Instant::now(), near);
                         (pause, pause > NEAR)
                     }
-                    Err(_) => (FAILED, false),
+                    Err(_) => {
+                        let pause = retry;
+                        retry = (retry * 2).min(FAILED);
+                        (pause, false)
+                    }
                 };
                 if idle {
+                    // 刚进场、刚传送完时要问的内容会变，不等空闲节拍。
+                    let moved = async {
+                        if ask.changed().await.is_err() {
+                            std::future::pending::<()>().await;
+                        }
+                    };
                     tokio::select! {
                         _ = tokio::time::sleep(pause) => {}
+                        _ = moved => tokio::time::sleep(NEAR).await,
                         _ = wake.notified() => {
                             let wait = pace.on_wake(Instant::now());
                             if !wait.is_zero() {

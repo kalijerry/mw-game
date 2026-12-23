@@ -2899,6 +2899,7 @@ dependencies = [
  "mw-player",
  "mw-save",
  "mw-scene",
+ "mw-space-store",
  "mw-stream",
  "mw-ui",
  "mw-world",

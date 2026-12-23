@@ -29,5 +29,6 @@ mw-world = { path = "../../crates/mw-world" }
 mw-net-glue = { path = ".", features = ["headless"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
+mw-space-store = { path = "../../crates/mw-space-store" }
 mw-ui = { path = "../../crates/mw-ui" }
 tempfile = "3"
