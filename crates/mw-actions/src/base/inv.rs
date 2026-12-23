@@ -12,20 +12,32 @@ use mw_mod_player::{InvKind, InvOp as PlayerInvOp, Op};
 use mw_runtime::action::{Domain, Reject, ResKey};
 use mw_world::Coord;
 
-/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件。
-fn kind_of(code: u8) -> Result<InvKind, Reject> {
+/// 载具和大环上的容器允许的最大搬运操作编号；再往后是锁和弃置。
+pub const LAST_POCKET_MOVE: u8 = 5;
+/// 背包操作种类编号：清空合成格并退回背包（[`InvKind::GridClear`]）。
+pub const GRID_CLEAR_KIND: u8 = 7;
+
+/// 背包操作种类编号（0..=8）转 [`InvKind`]，供单机与服务端共用。
+///
+/// 编号：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、
+/// 5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件。
+pub fn inv_kind(code: u8) -> Option<InvKind> {
     match code {
-        0 => Ok(InvKind::Click),
-        1 => Ok(InvKind::Drag),
-        2 => Ok(InvKind::QuickMove),
-        3 => Ok(InvKind::Select),
-        4 => Ok(InvKind::Section),
-        5 => Ok(InvKind::Sort),
-        6 => Ok(InvKind::Lock),
-        7 => Ok(InvKind::GridClear),
-        8 => Ok(InvKind::Place),
-        _ => Err(Reject::Invalid("未知背包操作")),
+        0 => Some(InvKind::Click),
+        1 => Some(InvKind::Drag),
+        2 => Some(InvKind::QuickMove),
+        3 => Some(InvKind::Select),
+        4 => Some(InvKind::Section),
+        5 => Some(InvKind::Sort),
+        6 => Some(InvKind::Lock),
+        7 => Some(InvKind::GridClear),
+        8 => Some(InvKind::Place),
+        _ => None,
     }
+}
+
+fn kind_of(code: u8) -> Result<InvKind, Reject> {
+    inv_kind(code).ok_or(Reject::Invalid("未知背包操作"))
 }
 
 /// 创造物品栏取物：`item` 是物品表序号，`button` 见 `Op::Palette`。

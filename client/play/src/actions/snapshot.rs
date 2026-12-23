@@ -72,22 +72,6 @@ pub(crate) enum Aim {
     },
 }
 
-/// 面编号（0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z）指向的相邻格。
-pub(crate) fn face_offset(pos: [Coord; 3], face: u8) -> Option<[Coord; 3]> {
-    let (axis, step) = match face {
-        0 => (0, 1),
-        1 => (0, -1),
-        2 => (1, 1),
-        3 => (1, -1),
-        4 => (2, 1),
-        5 => (2, -1),
-        _ => return None,
-    };
-    let mut out = pos;
-    out[axis] += step;
-    Some(out)
-}
-
 impl Aim {
     /// 放置的瞄准：从 `eye` 朝 `at` 中心打射线，取射线离开 `at` 后进入的格。
     pub(crate) fn place(eye: [f32; 3], at: [Coord; 3]) -> Self {

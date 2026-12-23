@@ -43,11 +43,9 @@ impl Tables {
     }
 }
 
-fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
-    mw_sandbox::append_items(catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
-    mw_packs::builtin()
-        .append_items(plan, catalog)
-        .map_err(|e| anyhow::anyhow!("pack items {e:?}"))?;
+fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<(), mw_items::DataError> {
+    mw_sandbox::append_items(catalog)?;
+    mw_packs::builtin().append_items(plan, catalog)?;
     Ok(())
 }
 
@@ -64,24 +62,19 @@ pub(super) fn build_ordered(
     plan: &PackPlan,
     order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry)> {
-    let mut catalog = Catalog::default();
-    fill(plan, &mut catalog)?;
-    let mut probe = Catalog::default();
-    fill(plan, &mut probe)?;
-    let known = probe
-        .build()
-        .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))?
-        .0;
     mw_packs::builtin()
-        .append_late_items(plan, &mut catalog, &known)
-        .map_err(|e| anyhow::anyhow!("pack late items {e:?}"))?;
-    // 远行物品用到工业材料，和单机一样接在工业分片物品之后。
-    if plan.contains("machine") {
-        mw_voyage::blocks::append_items(&mut catalog)
-            .map_err(|e| anyhow::anyhow!("voyage items {e:?}"))?;
-    }
-    catalog
-        .build_ordered(order)
+        .build_catalog(
+            Some(plan),
+            order,
+            |catalog| fill(plan, catalog),
+            |catalog| {
+                // 远行物品用到工业材料，和单机一样接在工业分片物品之后。
+                if plan.contains("machine") {
+                    mw_voyage::blocks::append_items(catalog)?;
+                }
+                Ok(())
+            },
+        )
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
 }
 
