@@ -7,6 +7,7 @@ use crate::game_edit::face_of;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput};
 use mw_sandbox::bucket::{poured_block, EMPTY_BUCKET};
+use mw_sandbox::fishing::ROD_ITEM;
 
 impl VoxelGame {
     /// 本帧右键且手持桶时发一条舀放命令。返回这次右键是否已有去处。
@@ -45,5 +46,24 @@ impl VoxelGame {
         };
         self.push_remote_use(cmd);
         true
+    }
+
+    /// 本帧手持鱼竿右键水面时发一条命令；抛竿、咬钩和提竿都由服务端判定。
+    pub(crate) fn pick_remote_rod(
+        &mut self,
+        input: &FrameInput,
+        out: &FrameOutput,
+        survival: Option<&Survival<'_>>,
+    ) {
+        let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item).key.as_str()));
+        if !input.use_pressed || held != Some(ROD_ITEM) {
+            return;
+        }
+        let eye = out.camera.eye.to_array();
+        let dir = self.player().look.direction().to_array();
+        if let Some((water, true)) = first_fluid(self, eye, dir) {
+            let pos = [water.x, water.y, water.z];
+            self.push_remote_use(RemoteCmd::ToolUse { pos });
+        }
     }
 }
