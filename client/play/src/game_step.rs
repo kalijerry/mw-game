@@ -183,20 +183,22 @@ impl VoxelGame {
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);
         self.dim.spaces.on_world_events(&events);
-        self.dim.actors.step_frame(time);
+        let sim_range = self.sim_range();
+        self.dim.actors.step_frame_in(time, Some(&sim_range));
         self.drop_actors(time);
         self.step_circuit(&events, time.to);
         crate::casting::on_events(&mut self.dim.casting, &self.registry, &events);
         self.note_rigs(&events);
         {
             let mut io = fx.io(survival.as_deref_mut());
-            self.dispatch_step_ctx(&events, time, &mut io);
+            self.dispatch_step_ctx(&events, time, Some(&sim_range), &mut io);
         }
         let device_events =
             crate::save_settle::device_events(self.dim.streamer.world(), self.terrain_end, &events);
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
         let decks = self.dim.spaces.decks(out.camera.eye);
+        let rider = survival.as_ref().and_then(|_| self.pull_rider_drops(dt));
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,
@@ -209,6 +211,7 @@ impl VoxelGame {
             terrain_events: &events,
             dt,
             eye: out.camera.eye.as_vec3(),
+            sim_range: Some(&sim_range),
             decks,
             action: out.action,
             target: out.target,
@@ -224,6 +227,7 @@ impl VoxelGame {
             times: &mut self.times,
             requests,
             results: Vec::new(),
+            rider,
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
