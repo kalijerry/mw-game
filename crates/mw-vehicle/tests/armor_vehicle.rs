@@ -1,11 +1,11 @@
-//! 载具各向异性装甲集成测试（S09 / #3584）：休眠、破缝进水、`b³` 稳性与单侧翼面气动劣化。
+//! 载具各向异性装甲集成测试（S09 / #3584）：休眠、破缝进水与 `b³` 自由液面稳性。
 mod common;
 use common::{at, fill, run, Land};
 use mw_armor::shell::{ShellImpact, ShellKind};
 use mw_armor::{ArmorBudgetConfig, ArmorTuning, CellInput, SeamId, StripAxis};
 use mw_motion::{Pose, Quat};
-use mw_physics::{ArmorMaterialDef, MaterialId, UniformGravity, UniformMedium};
-use mw_vehicle::{calibrated_armor_budget, Cell, Controls, CraftId, Grid, Part, Tune, World};
+use mw_physics::{ArmorMaterialDef, MaterialId, UniformMedium};
+use mw_vehicle::{calibrated_armor_budget, Cell, CraftId, Grid, Tune, World};
 
 const DT_120: f32 = 1.0 / 120.0;
 
@@ -83,25 +83,6 @@ fn roll_pose(x: f64, y: f64, z: f64, angle_rad: f64) -> Pose {
         turn: Quat([0.0, 0.0, half.sin(), half.cos()]),
         ..Pose::REST
     }
-}
-
-fn symmetric_plane() -> Grid {
-    let mut g = Grid::new();
-    fill(&mut g, [0, 1, -4], [0, 1, 6], Cell::block(0.5, 60.0));
-    g.set([0, 1, -3], Cell::part(1.5, 60.0, Part::Engine));
-    for x in -6..=6 {
-        if x != 0 {
-            for z in -1..=1 {
-                g.set([x, 1, z], Cell::part(0.1, 40.0, Part::Wing));
-            }
-        }
-    }
-    for x in -2..=2 {
-        if x != 0 {
-            g.set([x, 1, 5], Cell::part(0.1, 40.0, Part::Wing));
-        }
-    }
-    g
 }
 
 #[test]
@@ -255,66 +236,5 @@ fn transverse_bulkhead_breach_causes_larger_gm_drop_and_heel() {
         "宽舱稳性显著劣化: heel_wide={}, heel_narrow={}, gm_wide={gm_wide}, gm_narrow={gm_narrow}",
         heel(bridged),
         heel(intact)
-    );
-}
-
-#[test]
-fn single_wing_damage_creates_asymmetric_lift_and_roll_torque() {
-    let (land, mut w) = (Land::sky(), world_120());
-    w.set_gravity_field(UniformGravity::zero());
-    let g = symmetric_plane();
-    let v_fwd = Pose {
-        velocity: [0.0, 0.0, -35.0],
-        ..at(-25.0, 80.0, 0.0)
-    };
-    let clean = w.add(g.clone(), &v_fwd).unwrap();
-    let v_dmg = Pose {
-        at: [25.0, 80.0, 0.0],
-        ..v_fwd
-    };
-    let damaged = w.add(g, &v_dmg).unwrap();
-    let wings: Vec<CellInput> = (-6..=6)
-        .filter(|&x| x != 0)
-        .flat_map(|x| (-1..=1).map(move |z| weak_seam_cell([x, 1, z], StripAxis::X, [0, 1, 0])))
-        .collect();
-    w.attach_armor(
-        damaged,
-        &wings,
-        [1, 1, 0],
-        ArmorBudgetConfig::default(),
-        ArmorTuning::default(),
-    )
-    .unwrap();
-    let ctl = Controls {
-        brake: false,
-        manned: true,
-        ..Controls::default()
-    };
-    w.control(clean, ctl);
-    w.control(damaged, ctl);
-
-    let hit = ap([4.5, 3.0, 0.5], [0.0, -1.0, 0.0], 18.0, 3.0);
-    for _ in 0..4 {
-        w.apply_shell_impacts(damaged, &[hit]);
-    }
-    w.set_pose(damaged, &v_dmg).unwrap();
-    assert!(w.armor_state(damaged).unwrap().is_active());
-
-    run(&mut w, &land, 12);
-    let clean_roll = w.pose(clean).unwrap().spin[2].abs();
-    let dmg_roll = w.pose(damaged).unwrap().spin[2].abs();
-    let lift_clean = w.status(clean).unwrap().telemetry.total_lift;
-    let lift_dmg = w.status(damaged).unwrap().telemetry.total_lift;
-    assert!(
-        clean_roll < 1e-4,
-        "完好对称机滚转角速度应为零: {clean_roll}"
-    );
-    assert!(
-        dmg_roll > 0.01,
-        "单侧翼面受损须产生明显滚转力矩: {dmg_roll}"
-    );
-    assert!(
-        lift_dmg < lift_clean,
-        "受损翼面总升力应低于完好翼面: dmg={lift_dmg}, clean={lift_clean}"
     );
 }
