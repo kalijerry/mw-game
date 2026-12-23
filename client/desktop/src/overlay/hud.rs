@@ -151,7 +151,7 @@ impl Overlay {
         super::stage::reserve_touch(&mut stage, &info.touch_rects);
         if self.shown {
             let mut y = 12.;
-            let show_mini = self.minimap && !self.window_open;
+            let show_mini = self.minimap && !self.window_open && !self.limits.no_minimap;
             if show_mini {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
