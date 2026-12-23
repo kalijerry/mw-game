@@ -68,6 +68,8 @@ mod drop_field;
 mod drop_replay;
 mod drop_space;
 #[cfg(test)]
+mod drop_space_accel_tests;
+#[cfg(test)]
 mod drop_space_tests;
 mod economy;
 mod exec;
@@ -153,6 +155,7 @@ pub use mw_wire::{
     Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove,
     PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS, MAX_STEP_AGE_MS,
 };
+pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;
