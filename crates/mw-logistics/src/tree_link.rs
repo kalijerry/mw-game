@@ -27,6 +27,7 @@ use crate::store::ItemStore;
 use crate::tier::{Class, Material, PipeRules, Size, TierRules};
 use crate::{Blocked, ItemId, Stack};
 use fork::{lock, Buf, ForkBuf};
+use idle::Supply;
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 use mw_world::BlockPos;
 use std::sync::{Arc, Mutex};
@@ -87,6 +88,8 @@ pub struct TreeLink {
     /// Until this time nothing in the run can move and no store is looked at, so only
     /// `now_ms` advances and the lines lag behind it. Zero when that is not known.
     still_until: u64,
+    /// What the source says about new stock, so an empty run need not ask it again.
+    supply: Supply,
     /// Never coast: the reference for tests.
     #[cfg(test)]
     in_full: bool,
@@ -169,6 +172,7 @@ impl TreeLink {
             pump: None,
             motor: None,
             still_until: 0,
+            supply: Supply::default(),
             #[cfg(test)]
             in_full: false,
         })

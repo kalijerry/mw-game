@@ -5,47 +5,122 @@
 //! the retired links comes back with them.
 
 use crate::client::Shared;
-use crate::tree_link::TreeLink;
+use crate::grid::MotorPort;
+use crate::supply;
+use crate::tree_link::{TreeLink, TreeState};
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 
 /// The branching runs that run now, in a fixed order.
+///
+/// Most runs are still most of the time: their next packet is on its way, or they are empty
+/// and wait for their source. The set remembers until when and passes over them, so one call
+/// costs a glance per run. The clock of a run that was passed over lags behind the set's.
 #[derive(Default)]
 pub struct TreeSet {
-    pub items: Vec<TreeLink>,
+    items: Vec<TreeLink>,
+    /// Per run, until when it can be passed over. Zero: visit it every time.
+    still: Vec<u64>,
+    /// The earliest of `still`.
+    first: u64,
+    /// Time of the last call.
+    clock: u64,
+    /// [`supply::epoch`] at which no resting run had heard from its source.
+    epoch: u64,
 }
 
 impl TreeSet {
+    /// The runs, to look at. Use [`Self::capture`] for the state of one.
+    pub fn items(&self) -> &[TreeLink] {
+        &self.items
+    }
+
+    /// The runs, to change. All of them are visited at the next call.
+    pub fn items_mut(&mut self) -> &mut [TreeLink] {
+        self.wake();
+        &mut self.items
+    }
+
+    /// The motor port of run `i`. Moving it to another grid node wakes nothing.
+    pub fn motor_mut(&mut self, i: usize) -> Option<&mut MotorPort> {
+        self.items.get_mut(i)?.motor_mut()
+    }
+
+    /// State of run `i` at the time of the last call.
+    pub fn capture(&self, i: usize) -> TreeState {
+        let now = if self.still[i] > 0 { self.clock } else { 0 };
+        self.items[i].capture_at(now)
+    }
+
     /// Swaps in new links and hands back the old ones, with their cargo.
     pub fn replace(&mut self, items: Vec<TreeLink>) -> Vec<TreeLink> {
+        self.wake();
+        self.still = vec![0; items.len()];
+        self.first = 0;
         std::mem::replace(&mut self.items, items)
+    }
+
+    fn wake(&mut self) {
+        for (link, still) in self.items.iter_mut().zip(&mut self.still) {
+            if std::mem::take(still) > 0 {
+                link.catch_up(self.clock);
+            }
+        }
+        self.first = 0;
+    }
+
+    /// Visits, in order, every run that could do anything at `now`.
+    fn pass(&mut self, now: u64, mut visit: impl FnMut(&mut TreeLink)) {
+        let epoch = supply::epoch();
+        if now >= self.first || epoch != self.epoch {
+            self.first = u64::MAX;
+            for (link, still) in self.items.iter_mut().zip(&mut self.still) {
+                // A run visited earlier in this pass may have filled this one's source.
+                let quiet = now < *still && (supply::epoch() == self.epoch || !link.restocked());
+                if !quiet {
+                    if *still > 0 {
+                        link.catch_up(self.clock);
+                    }
+                    visit(link);
+                    *still = link.rests_until();
+                }
+                self.first = self.first.min(*still);
+            }
+            self.epoch = epoch;
+        }
+        self.clock = self.clock.max(now);
     }
 }
 
 impl PowerClient for TreeSet {
     fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
-        self.items.iter().flat_map(|l| l.requests(now_ms)).collect()
+        // Only a pump asks for power, and a run with a pump is never passed over.
+        let awake = self.items.iter().zip(&self.still).filter(|(_, &s)| s == 0);
+        awake.flat_map(|(l, _)| l.requests(now_ms)).collect()
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        self.items
-            .iter()
-            .filter_map(|l| l.next_event_ms(now_ms))
-            .min()
+        let events = self.items.iter().zip(&self.still).map(|(l, &still)| {
+            if still > 0 {
+                still
+            } else {
+                l.next_event_ms(now_ms).unwrap_or(u64::MAX)
+            }
+        });
+        let next = events.filter(|&t| t > now_ms).min();
+        next.filter(|&t| t < u64::MAX)
     }
 
     fn deliver(&mut self, now_ms: u64) {
-        for l in &mut self.items {
-            l.deliver(now_ms);
-        }
+        self.pass(now_ms, |l| l.deliver(now_ms));
     }
 
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
         let mut at = 0;
-        for l in &mut self.items {
+        self.pass(now_ms, |l| {
             let n = l.requests(now_ms).len();
             l.step(now_ms, &granted[at..at + n]);
             at += n;
-        }
+        });
     }
 
     fn supports_parallel_window(&self) -> bool {

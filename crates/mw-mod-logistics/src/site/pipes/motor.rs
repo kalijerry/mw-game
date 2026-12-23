@@ -72,8 +72,11 @@ impl PowerClient for MotorPorts {
         }
         let slots = self.tree_slots.read().unwrap_or_else(|e| e.into_inner());
         let mut trees = self.trees.write().unwrap_or_else(|e| e.into_inner());
-        for (link, slot) in trees.items.iter_mut().zip(slots.iter()) {
-            if let (Some(m), Some(store)) = (link.motor_mut(), slot.and_then(|i| stores.get(i))) {
+        for (i, slot) in slots.iter().enumerate() {
+            let Some(store) = slot.and_then(|i| stores.get(i)) else {
+                continue;
+            };
+            if let Some(m) = trees.motor_mut(i) {
                 m.port = store.port;
             }
         }
