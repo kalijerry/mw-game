@@ -32,8 +32,9 @@ impl VoxelRenderer {
     ) {
         let mut sky = *self.sky_override.as_ref().unwrap_or(sky);
         if self.caps().deferred {
-            sky = self.heavens.update(queue, &sky);
+            sky = self.heavens.update(queue, &sky, &self.environment);
         }
+        self.environment.apply_to_sky(&mut sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
         let (shadow_size, shadow_radius) =
             self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
@@ -60,7 +61,7 @@ impl VoxelRenderer {
                     });
         }
         let cabin = self.spaces.cabin();
-        let (fog_rgb, fog_range) = self.fog(sky.fog, self.fog);
+        let (fog_rgb, fog_range) = self.fog(sky.fog, self.environment.fog_range(self.fog));
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),

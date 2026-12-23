@@ -9,6 +9,7 @@ from PIL import Image
 from check_icons import check_icons
 from check_surfaces import check_surface_fields, check_surfaces
 from check_templates import LIMITS, check_tilt, expand
+from check_ui_env import check_environment, check_gui_tokens, check_vector_fonts
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
@@ -228,16 +229,13 @@ def check_pack(pack):
     check_gui(pack, errors)
     check_layers(pack, errors)
     check_fonts(pack, errors)
-    env = pack / "environment.json"
-    if env.is_file():
-        for color in re.findall(r'"(#[^"]*)"', env.read_text(encoding="utf-8")):
-            if not HEX.match(color):
-                errors.append(f"environment.json: bad color {color}")
+    check_environment(pack, errors)
     return errors
 
 
 def check_gui(pack, errors):
     data = load(pack / "gui.json", errors) if (pack / "gui.json").is_file() else None
+    check_gui_tokens(data, errors)
     for name, el in (data or {}).get("elements", {}).items():
         size = tex_size(pack, "gui", el.get("texture", ""))
         if size is None:
@@ -249,6 +247,7 @@ def check_gui(pack, errors):
 
 
 def check_fonts(pack, errors):
+    check_vector_fonts(pack, errors)
     for meta in sorted((pack / "font").glob("*.json")) if (pack / "font").is_dir() else []:
         info = load(meta, errors) or {}
         try:

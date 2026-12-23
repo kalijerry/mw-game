@@ -101,6 +101,7 @@ impl VoxelRenderer {
             fog: [90., 150.],
             hand_lamp: [0.; 4],
             sky_override: None,
+            environment: Default::default(),
             cloud_clock: Default::default(),
             rain: rain::Rain::default(),
             energy: Default::default(),

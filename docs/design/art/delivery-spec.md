@@ -104,9 +104,10 @@
 
 ### 3.8 界面和字体
 
-- **现状：游戏的界面是程序直接画的，不读包里的 `textures/gui/`、`gui.json` 和 `font/`。** 换这些图现在看不到效果。
-- 需要改界面观感时交：1920×1080 的设计稿 PNG，标注颜色值、边框宽度和间距。风格为浅灰立体边框、凹陷格子。
-- 现有 18 张皮肤图仍可按原尺寸交稿，接线后生效。
+- 客户端已读取材质包中的 `gui.json`、`textures/gui/*.png` 以及 `font/` 下的 `.ttf` / `.otf` 字体文件；缺省字段或与默认包一致的文件保留内置默认观感。
+- `gui.json`：支持 `scale`（最近邻放大倍数）、可选 `pad` / `border`（间距与边框宽度）、`colors`（`#rrggbb` / `#rrggbbaa` 语义配色覆盖，如 `accent`、`text`、`text_dim`、`shadow`、`warn`、`good`、`energy`、`panel`、`slot` 等）和 `elements`（键名对应 `textures/gui/<name>.png`，可选四边 `slice` 做九宫格拉伸）。
+- 字体：`font/` 下放 `.ttf` / `.otf` 时客户端会优先于内置字体载入；`MW_FONT` 环境变量优先级最高；末尾始终保留系统/内置中文字体回退，避免缺字变方框。位图字体清单（`font/*.json` 与 `.png`）仍作格式保留与校验，暂不由桌面客户端直接光栅化。
+- 现有 18 张皮肤图可按原尺寸交稿；改完颜色或贴图后用 `MW_PACK` 指向新包即可在游戏里直接看到效果。
 - 语言文件不算美术资源。
 
 ### 3.9 特效
@@ -125,7 +126,8 @@
 ### 3.11 天空和环境
 
 - 草和树叶色图：`colormaps/grass.png`、`foliage.png`，32×32，横轴冷到热，纵轴干到湿。可以直接换。
-- 天空、云、雾、太阳月亮、天气和水面由着色器画，包里的 `environment.json` 目前不读。交参考图（注明时刻和天气）和颜色值。
+- 客户端已读取材质包中的 `environment.json` 并传递给渲染器：支持 `sky`（`day` / `dusk` / `night`）、`sun_color`、`moon_color`、`ambient`（`day` / `night`）、`fog`（`color`、`start`、`end`）、`shadow_tint`、`block_light_color`、`ambient_occlusion`、`tone`（`contrast` / `saturation`）以及可选 `water_color`。未修改默认包时与内置默认值保持一致；叠层或修改字段后按覆盖生效。
+- 交稿时建议同时附参考图（注明时刻和天气）与 `environment.json` 颜色值，方便复核。
 
 ## 4. 通用验收
 
