@@ -112,6 +112,7 @@ pub fn scan(list: &DrawList, scale: f32) -> Vec<UiElement> {
                     enabled: true,
                 });
             }
+            _ => {}
         }
     }
     out

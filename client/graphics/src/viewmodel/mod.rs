@@ -118,9 +118,9 @@ impl Renderer {
             return;
         }
         let mode = match voxels.tier() {
+            _ if voxels.layered() => 2.,
             Tier::Baseline => 0.,
-            Tier::Low | Tier::High => 1.,
-            Tier::Top => 2.,
+            _ => 1.,
         };
         let mut uniform = uniform;
         uniform.light[3] = mode;

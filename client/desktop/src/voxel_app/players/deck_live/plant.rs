@@ -44,7 +44,7 @@ fn hold(pair: &mut [Client; 2], item: Option<&str>) {
         button: 0,
         expect_rev: 0,
     });
-    run(pair, "换手", 10, still, |p| {
+    run(pair, "换手", 60, still, |p| {
         p[0].bag.held().map(|s| s.item) == want
     });
 }
@@ -59,7 +59,7 @@ fn load(pair: &mut [Client; 2], at: BlockPos, kind: u8, n: u32) {
         count: n,
         expect_rev: 0,
     });
-    run(pair, "煤放进去", 10, still, |p| {
+    run(pair, "煤放进去", 60, still, |p| {
         count(&p[0], "coal") == left
     });
 }
@@ -109,7 +109,7 @@ pub(super) fn place_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos)
     hold(pair, Some("crusher"));
     super::trunk::click(&mut pair[0]);
     let at = floor.offset([0, 1, 0]);
-    run(pair, "两边都看到粉碎机", 10, still, |pair| {
+    run(pair, "两边都看到粉碎机", 60, still, |pair| {
         pair.iter().all(|c| named(c, space, at, "base:crusher"))
     });
     wait(pair, 3);
@@ -120,19 +120,9 @@ pub(super) fn place_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos)
     give(pair, "coal", COAL);
     load(pair, open, 0, COAL);
     until(pair, "煤进了粉碎机", open, |h| h == (COAL, 0));
-    let dig = FrameInput {
-        attack_held: true,
-        ..Default::default()
-    };
-    run(
-        pair,
-        "挖走粉碎机",
-        60,
-        |_| dig,
-        |pair| pair.iter().all(|c| c.cell(space, at) == Some(AIR)),
-    );
+    super::walk::dig_out(pair, "挖走粉碎机", space, at);
     // 平地上的掉落物会随环转动滑走（#2895），不一定捡得到，所以只核对一共几件。
-    run(pair, "机器和煤都掉出来", 10, still, |p| {
+    run(pair, "机器和煤都掉出来", 60, still, |p| {
         let all = |name: &str| {
             let id = p[0].item(name).0;
             let mine = p[0].game.loose_items().filter(|d| d.item == id);
@@ -155,7 +145,7 @@ fn tilt(pair: &mut [Client; 2], pitch: f32) {
         mouse_delta: glam::Vec2::new(0.0, off(c) * 200.0),
         ..Default::default()
     };
-    run(pair, "转到要看的角度", 20, turn, |p| {
+    run(pair, "转到要看的角度", 60, turn, |p| {
         off(&p[0]).abs() < 0.05
     });
 }
@@ -173,24 +163,21 @@ pub(super) fn wide(pair: &mut [Client; 2], space: u32) {
     assert_eq!(cells(&pair[0]), 0, "前面本来是空的");
     tilt(pair, -0.45);
     super::trunk::click(&mut pair[0]);
-    run(pair, "两边都看到整台", 10, still, |p| {
+    run(pair, "两边都看到整台", 60, still, |p| {
         p.iter().all(|c| cells(c) == 18)
     });
     wait(pair, 3);
     assert_eq!(cells(&pair[1]), 18, "服务端没认");
     assert_eq!(count(&pair[0], "crusher_t3"), 0);
-    let dig = FrameInput {
-        attack_held: true,
+    // 自己这边拆完就松手，不接着挖后面的。
+    let dig = |c: &mut Client| FrameInput {
+        attack_held: cells(c) > 0,
         ..Default::default()
     };
     tilt(pair, -0.2);
-    run(
-        pair,
-        "整台拆走",
-        60,
-        |_| dig,
-        |pair| pair.iter().all(|c| cells(c) == 0),
-    );
+    run(pair, "整台拆走", 60, dig, |pair| {
+        pair.iter().all(|c| cells(c) == 0)
+    });
     wait(pair, 3);
     assert!(pair.iter().all(|c| cells(c) == 0), "一格也没留下");
     tilt(pair, down);

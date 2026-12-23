@@ -68,6 +68,30 @@ pub(crate) fn frontier_dungeon_loot(
     }
 }
 
+/// 仅在 `"frontier"` 预设下查询奇观宝箱的确定性战利品（挂载空或注入 `SitePackExt`）。
+#[allow(dead_code)]
+pub(crate) fn frontier_wonder_loot(
+    preset: &str,
+    seed: i64,
+    site_id: u64,
+    archetype: u16,
+    room_tag: u16,
+    ext: &mw_sites::SitePackExt,
+) -> Vec<mw_sites::LootEntry> {
+    if preset == mw_sites::FRONTIER_PRESET {
+        mw_sites::wonder_chest_loot_with_ext(
+            seed,
+            mw_sites::SITE_VERSION,
+            site_id,
+            archetype,
+            room_tag,
+            ext,
+        )
+    } else {
+        Vec::new()
+    }
+}
+
 impl VoxelGame {
     pub(crate) fn found_hamlets(&mut self) {
         let now = self.actor_sim_ms();
@@ -169,7 +193,7 @@ mod tests {
         let std_digest = site_chunk_digest(&std_gen, probe);
         let fr_digest = site_chunk_digest(&fr_gen, probe);
         assert_eq!(std_digest, 0x8a80_a0a5_dbc4_ff2a);
-        assert_eq!(fr_digest, 0xe6cf_7ea9_c14f_b1f5);
+        assert_eq!(fr_digest, 0xb6fc_d64c_2044_8552);
         assert_ne!(std_digest, fr_digest);
     }
 }

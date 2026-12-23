@@ -2,6 +2,7 @@
 
 use glam::DVec3;
 use mw_coord::{from_i64, Coord};
+use mw_physics::PhysicsRegistry;
 use mw_player::testing::GridView;
 use mw_player::CellVec;
 use mw_transport::{Boat, BoatDrive, BoatParams, Mount, MountDrive, MountParams};
@@ -35,6 +36,7 @@ fn lake(off: Coord) -> GridView {
 
 fn sail(off: Coord) -> DVec3 {
     let (v, p) = (lake(off), BoatParams::default());
+    let physics = PhysicsRegistry::with_defaults();
     let start = DVec3::new(off as f64 + 0.5, 0.75, off as f64 + 20.0);
     let drive = BoatDrive {
         throttle: 1.0,
@@ -42,7 +44,7 @@ fn sail(off: Coord) -> DVec3 {
     };
     let mut b = Boat::new(start, 0.0);
     for _ in 0..180 {
-        b.step(&v, &p, drive, 1.0 / 60.0);
+        b.step(&v, &p, &physics, drive, 1.0 / 60.0);
     }
     b.pos - start
 }
@@ -57,7 +59,7 @@ fn ride(off: Coord) -> DVec3 {
     };
     let mut m = Mount::new(start, 0.0);
     for _ in 0..180 {
-        m.step(&v, &p, drive, 1.0 / 60.0);
+        m.step(&v, &p, &PhysicsRegistry::with_defaults(), drive, 1.0 / 60.0);
     }
     m.pos - start
 }

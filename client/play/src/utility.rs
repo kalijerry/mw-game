@@ -24,6 +24,8 @@ pub(crate) struct UtilityState {
     pub(crate) rung: (u32, [f32; 3]),
     /// 本帧右键打开的砂床，等界面取走。
     pub(crate) casting: Option<BlockPos>,
+    /// 开窗或上次交给服务端以后，在本机动过的砂床；晚到的回话不能盖掉它。
+    pub(crate) casting_touched: Option<[Coord; 3]>,
     /// 本帧档案柜给出的地图标记，等界面取走。
     pub(crate) archive_marks: Vec<(String, [Coord; 3])>,
     /// 本帧右键找的村民，等界面取走。

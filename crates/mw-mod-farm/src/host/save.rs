@@ -3,6 +3,7 @@
 //! 末尾可选尾段向后兼容 `MWS1`（旧版树苗）、`MWS2`（多阶段树苗）与 `MWP1`（自然植物）。
 
 use super::sapling::{SaplingState, Saplings, SAPLING_STAGES};
+use super::save_extras::Extras;
 use super::site::pos_of;
 use super::water::{valid_water, Water};
 use super::wild_plant::{WildPlantKind, WildPlantState, WildPlants};
@@ -53,13 +54,13 @@ fn decode_block(code: u8) -> Result<Option<PlantBlock>, String> {
     }
 }
 
-fn write_pos(e: &mut Enc, pos: BlockPos) {
+pub(super) fn write_pos(e: &mut Enc, pos: BlockPos) {
     for v in [pos.x, pos.y, pos.z] {
         coords::put(e, v);
     }
 }
 
-fn read_pos(d: &mut Dec<'_>) -> Result<BlockPos, String> {
+pub(super) fn read_pos(d: &mut Dec<'_>) -> Result<BlockPos, String> {
     Ok(BlockPos::new(
         coords::take(d)?,
         coords::take(d)?,
@@ -73,6 +74,7 @@ pub fn encode(
     cache: &WaterCache,
     saplings: &Saplings,
     wild_plants: &WildPlants,
+    extras: &Extras,
 ) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(SAVE_VERSION).bytes(&farm.save());
@@ -102,18 +104,35 @@ pub fn encode(
                 .u8(encode_block(state.blocked));
         }
     }
+    extras.write(&mut e);
     e.finish()
 }
 
+/// 解出的农田域。
+pub struct Decoded {
+    /// 模块状态。
+    pub farm: FarmSystem,
+    /// 水源缓存。
+    pub cache: WaterCache,
+    /// 树苗。
+    pub saplings: Saplings,
+    /// 自然植物。
+    pub wild_plants: WildPlants,
+    /// 浇过的地和舀过的蜂巢。
+    pub extras: Extras,
+}
+
 /// 读入存档：`fresh` 是尚未装入状态的空系统，v1 经 `adopt` 导入，其余经模块的恢复入口。
-pub fn decode(
-    bytes: &[u8],
-    fresh: &FarmSystem,
-) -> Result<(FarmSystem, WaterCache, Saplings, WildPlants), String> {
+pub fn decode(bytes: &[u8], fresh: &FarmSystem) -> Result<Decoded, String> {
     let mut d = Dec::new(bytes);
     match d.u32()? {
-        LEGACY_VERSION => decode_legacy(bytes, fresh)
-            .map(|(f, c)| (f, c, Saplings::default(), WildPlants::default())),
+        LEGACY_VERSION => decode_legacy(bytes, fresh).map(|(farm, cache)| Decoded {
+            farm,
+            cache,
+            saplings: Saplings::default(),
+            wild_plants: WildPlants::default(),
+            extras: Extras::default(),
+        }),
         v @ NO_MODULES_VERSION..=SAVE_VERSION => {
             let farm = fresh.restore(v, d.bytes()?)?;
             let mut cache = WaterCache::new();
@@ -125,17 +144,26 @@ pub fn decode(
                 }
                 cache.insert(pos, n.to_le_bytes());
             }
-            let (saplings, wild) = decode_tails(&mut d)?;
+            let (saplings, wild_plants, extras) = decode_tails(&mut d)?;
             d.finish()?;
-            Ok((farm, cache, saplings, wild))
+            Ok(Decoded {
+                farm,
+                cache,
+                saplings,
+                wild_plants,
+                extras,
+            })
         }
         v => Err(format!("不支持的农田存档版本 {v}")),
     }
 }
 
-fn decode_tails(d: &mut Dec<'_>) -> Result<(Saplings, WildPlants), String> {
+type Tails = (Saplings, WildPlants, Extras);
+
+fn decode_tails(d: &mut Dec<'_>) -> Result<Tails, String> {
     let mut saplings = Saplings::default();
     let mut wild = WildPlants::default();
+    let mut extras = Extras::default();
     while !d.is_empty() {
         match d.u32()? {
             SAPLINGS_V1 => {
@@ -192,10 +220,10 @@ fn decode_tails(d: &mut Dec<'_>) -> Result<(Saplings, WildPlants), String> {
                     );
                 }
             }
-            _ => return Err("未知的农田存档尾段".into()),
+            tag => extras.read(tag, d)?,
         }
     }
-    Ok((saplings, wild))
+    Ok((saplings, wild, extras))
 }
 
 fn decode_legacy(bytes: &[u8], fresh: &FarmSystem) -> Result<(FarmSystem, WaterCache), String> {

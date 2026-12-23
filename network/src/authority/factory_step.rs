@@ -3,7 +3,7 @@
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_worldgen::water_tone::precipitation_at;
+use mw_worldgen::water_tone::{climate_band_at, precipitation_at};
 use std::sync::Arc;
 
 /// 工厂外观写入地形的世界写者编号。
@@ -48,6 +48,12 @@ impl AuthorityState {
                     kind.at_height(p.y)
                 };
                 f.report_weather(raining, Arc::new(at));
+                f.report_climate(Arc::new(move |p: mw_world::BlockPos| {
+                    if !main {
+                        return (2, 1);
+                    }
+                    climate_band_at(seed, p.x.into(), p.z.into())
+                }));
                 for pos in f.furnaces_to_catch_up() {
                     self.chests.catch_up(pos, now);
                 }

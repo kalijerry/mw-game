@@ -11,6 +11,7 @@ use super::data::{
 use super::driver::CombatHost;
 use super::ground::{line_clear, Ground};
 use super::idle::live_poses;
+use mw_behavior::wet;
 use mw_combat::{melee_impulse, resolve, Elite, NoArmor, MOB_ATTACK_KNOCKBACK};
 use mw_runtime::ActorPose;
 
@@ -103,6 +104,13 @@ impl CombatHost {
             {
                 continue;
             }
+            // 浮水时本步已经挪过高度，从那里起算。
+            let pose = out
+                .poses
+                .iter()
+                .rev()
+                .find(|(i, _)| *i == id)
+                .map_or(pose, |&(_, p)| p);
             let Some(mob) = self.view().enemies.get(&id) else {
                 continue;
             };
@@ -218,7 +226,10 @@ impl CombatHost {
                     .into_iter()
                     .map(|y| [cx, y, cz])
                     .find(|&p| sites.has_durable(p));
-                let next = if let Some(at) = blocker {
+                let next = if wet(&|p| g.cell(p), pose.pos_mm) {
+                    // 水里追不了人，先划向岸边。
+                    self.amble(now_ms, dt_ms, id, &pose, g)
+                } else if let Some(at) = blocker {
                     // 路障与护墙挡路：敌怪停下来打它，冷却与对玩家的近战共用。
                     if now_ms >= last_attack_ms.saturating_add(cooldown_ms) {
                         let pct = elite.as_ref().map_or(100, Elite::damage_percent);

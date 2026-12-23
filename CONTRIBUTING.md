@@ -211,7 +211,8 @@ python3 -B -m unittest discover -s tools
 | `mw-landmark` | `glam`、`mw-scene`、`mw-stream`、`mw-world`，位于客户端工作区 |
 | `mw-space-mesh` | `glam`、`mw-ring`、`mw-scene`、`mw-space-store`、`mw-world`；出图示例另用 `egui`、`mw-graphics`，位于客户端工作区 |
 | `mw-stream` | `mw-trace`、`mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-landmark`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-physics`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-sculpt`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
+| `mw-container-migration` | `mw-items`、`mw-migrate`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-world`；容器旧档迁移与编解码，不得反向依赖 `mw-play`，位于客户端工作区 |
+| `mw-play` | 底座：`glam`、`mw-actions`、`mw-casting`、`mw-container-migration`、`mw-core`、`mw-diet`、`mw-fleet`、`mw-forge-ring`、`mw-items`、`mw-landmark`、`mw-migrate`、`mw-motion`、`mw-ring`、`mw-space`、`mw-space-mesh`、`mw-space-store`、`mw-space-walk`、`mw-mod-blast`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-environment`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-pack-host`、`mw-physics`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-sculpt`、`mw-stream`、`mw-trace`、`mw-vehicle-plan`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-mod-blocks`、`mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site`；默认特性 `husbandry` 另用 `mw-mod-husbandry`；默认特性 `farm` 另用 `mw-crops`、`mw-genome`、`mw-mod-farm`；默认特性 `combat` 另用 `mw-combat`、`mw-mod-combat`、`mw-mod-economy` |
 | `mw-showcase` | `glam`、`mw-items`、`mw-play`、`mw-player`、`mw-scene`、`mw-stream`、`mw-world`、`mw-worldgen`；只经 `mw-play` 公开接口读写世界，仅示例可引用 `mw-runtime`、`mw-trace-model`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene`、`mw-trace`（时间线打点，默认编译为空）、`wgpu`、`egui-wgpu`、`egui`、`bytemuck`、`glam`、`pollster`、`png`、`wgpu-ffx`（时域超分的计算着色器，MIT 许可，只在 `upscale/` 内使用）；仅 macOS 另用 `objc2`、`objc2-foundation`、`objc2-metal`（调用系统自带的超分、锐化与 macOS 26+ 帧插值，只在 `upscale/system/` 与 `framegen/metalfx.rs` 内使用）；macOS 以外另用 `ash`、`libloading`（运行时载入可选的厂商超分库，只在 `upscale/xess` 内使用） |
 | `mw-metal` | 并行原生 macOS Metal 后端：`mw-scene`、`mw-trace`、`egui`、`bytemuck`、`glam`、`png`、`raw-window-handle`；仅 macOS 另用 `naga`、`objc2`、`objc2-foundation`、`objc2-metal`、`objc2-quartz-core`、`raw-window-metal`；与 `mw-graphics`、`wgpu` 互不引用，位于客户端工作区 |
@@ -230,12 +231,12 @@ python3 -B -m unittest discover -s tools
 | 变更 | 执行范围 |
 | --- | --- |
 | 每个 PR 和主干推送 | 命名、结构及工具测试。任务、评论、评审与发布内容不在 CI 里查，发出前自己核对 |
-| PR 改了 Rust 代码、着色器或清单 | “基本检查”：改到的包和直接依赖它们的包做格式、clippy 和单元测试（要搭整个世界或厂区的几项单元测试除外，见 `tools/ci/basic.py`） |
+| PR 改了 Rust 代码、着色器或清单 | “基本检查”：改到的包和直接依赖它们的包做格式、clippy 和单元测试，用到世界坐标的再按 64 位编一遍（要搭整个世界或厂区的几项单元测试除外，见 `tools/ci/basic.py`） |
 | 主干每天一次（04:00 UTC 起） | 客户端快检、工业回放、加密连接：clippy 和全部测试（含集成测试），失败自动开 Issue |
 | 推送 `v*` 版本标签，或手动启动 | 耗时检查（clippy、玩法与工业测试、加密连接、安卓、性能基准、自动代玩）和全量：“四平台回归”、“正式发版”（客户端全量测试，打包 Windows、Linux、macOS，标签触发时发布为正式 Release） |
 | 推送 `v*-rc*` 候选版标签 | 同上，发布为预发布，并用档案优化（PGO）构建客户端与服务端：训练只用无界面场景（`tools/release/pgo.sh`），三个平台各在本平台收数据。滚动版不做。手动启动勾选 `pgo` 会演练一遍训练与优化构建 |
 
-集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到这些行为的，合并前在本机跑相关测试。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
+集成测试、玩法、回放、联机整链和多平台打包不在 PR 上跑：改到代码的，合并前在本机跑 `python3 -B tools/ci/local.py`，只测关键部分（见下）。正式发版和四平台回归只在发版时运行，涉及平台特有行为或试玩包时，可在任务分支上手动启动。原生测试不代替实际开服和画面验证。分支保护如需必需检查，应选每个 PR 都执行的任务，避免按路径跳过时一直等待。
 
 ### 命名与回放
 
@@ -247,22 +248,20 @@ python3 -B -m unittest discover -s tools
 
 规则库只记录规范化长度和摘要。用 `python3 -B tools/check_names.py --fingerprint` 从标准输入逐行生成新规则，去重后加入 `tools/name-rules.sha256`。提交前用 `python3 -B -m unittest discover -s tools` 复核。检查会跳过依赖锁、构建产物和非文本内容。线上任务、评论和发布内容没有 CI 检查，发布前自行检查草稿。
 
-工作区存在时运行以下检查。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时也要检查相对链接、示例及命名。
+合并前本机只做两件事，其余交给 CI：
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
+python3 -B tools/check_names.py
+python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 ```
 
-原生客户端另按[桌面指南](client/README.md)在 `client` 工作区执行检查。
+`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。格式、clippy、单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
 
 ## 4. 合并与收尾
 
 实现方在原分支追加修复，评审方复核最新提交。维护者确认验收和阻塞项后决定是否合并，默认压缩为一次提交。未获明确授权时，自动化工具不合并、不清理远程分支。合入后核对关联 Issue，未完成的工作继续跟踪。
 
-合并前最后一步，在本机运行 `python3 -B tools/premerge.py PR号`。PR 的检查跑在当时的主干上，等它跑完，主干往往又进了别的提交。两个各自通过的 PR 先后合入，就可能让主干编译不过。这个脚本确认检查全绿，把 PR 合到此刻的主干上，再跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖，之后一般几十秒。基本检查已经全绿的 PR，只补编基本检查编不到的包（和主干新改动有交叉的、间接依赖本 PR 改动的），没有就不编。两边都改了着色器时，还会校验合起来的内置着色器，编译检查看不出这类错。已获授权合并的，加 `--merge` 会在通过后立即合入，中间不留空档。
+合并前最后一步，在本机运行 `python3 -B tools/premerge.py PR号`。PR 的检查跑在当时的主干上，等它跑完，主干往往又进了别的提交。两个各自通过的 PR 先后合入，就可能让主干编译不过。这个脚本确认检查全绿，把 PR 合到此刻的主干上，再跑结构检查和受影响工作区的编译检查，不占 CI。用到世界坐标的包按 32 位和 64 位各编一遍，只在 64 位下报错的，照[世界坐标写法](docs/guides/world-coords.md)改。首次要编译依赖，之后一般几十秒。基本检查已经全绿的 PR，只补编基本检查编不到的包（和主干新改动有交叉的、间接依赖本 PR 改动的），没有就不编。两边都改了着色器时，还会校验合起来的内置着色器，编译检查看不出这类错。已获授权合并的，加 `--merge` 会在通过后立即合入，中间不留空档。
 
 | 退出码 | 含义 | 怎么办 |
 | ---: | --- | --- |

@@ -26,9 +26,19 @@ pub(crate) fn item_name(items: &ItemRegistry, key: &str) -> String {
 impl VoxelGame {
     /// 机器窗口的状态行，和准星信息、联机窗口用同一套原因；那里没有机器为 `None`。
     pub fn machine_status(&self, pos: BlockPos, items: &ItemRegistry) -> Option<String> {
+        let w = self.machine_window(pos)?;
+        Some(self.window_status(&w, items))
+    }
+
+    /// 单机读一台机器的窗口内容；那里没有机器为 `None`。联机的内容由服务端给。
+    pub fn machine_window(&self, pos: BlockPos) -> Option<MachineWindow> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
-        let w = factory.machine_window(pos, 0)?;
-        Some(status_text(&w, &|key| item_name(items, key)))
+        factory.machine_window(pos, 0)
+    }
+
+    /// 窗口内容里的状态行。
+    pub fn window_status(&self, w: &MachineWindow, items: &ItemRegistry) -> String {
+        status_text(w, &|key| item_name(items, key))
     }
 
     /// 单机读计量表、断电记录仪或蓄能站的窗口内容；都不是为 `None`。

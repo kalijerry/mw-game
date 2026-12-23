@@ -2,6 +2,7 @@
 //! 单机（`mw-play`）与实时服务端（`mw-network`）都只经 [`CombatHost`] 驱动 [`crate::CombatSystem`]，
 //! 两边只负责把结果写回各自的世界：生物位姿、掉落与玩家伤害。刷怪判定、骰序、追击与伤害公式只有这一份。
 
+mod afloat;
 mod ai;
 mod arrows;
 mod blinker;
@@ -76,3 +77,5 @@ pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, Calm, SpawnPlan};
 pub use steps::mob_steps;
 pub use suffocate::SuffocationOutcome;
+#[cfg(test)]
+mod tests_water;

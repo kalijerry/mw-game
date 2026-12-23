@@ -1,4 +1,6 @@
-//! 命令行入口：`mw-autoplay [--seed N] [--out 报告.md] [--until 里程碑] [--need 里程碑] [--plan 物品] [--save 目录] [--loud]`。
+//! 命令行入口：`mw-autoplay [--seed N] [--out 报告.md] [--until 里程碑] [--need 里程碑] [--plan 物品] [--save 目录] [--loud] [--hosted]`。
+//!
+//! `--hosted` 让世界由进程内服务开，走新版单机（和联机）那条路。
 //!
 //! `--save` 把存档留在这个新目录里，另写一份 `places.txt` 记下摆了哪些设备，给截图自查用。
 //! `--need` 指定的里程碑没做到就以失败退出，给每晚自动跑用。
@@ -41,7 +43,11 @@ fn play(dir: &std::path::Path, args: &[String]) -> Result<(), String> {
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let mut bot = Bot::spawn(dir, seed, cfg)?;
+    let mut bot = if args.iter().any(|a| a == "--hosted") {
+        Bot::spawn_hosted(dir, seed, cfg)?
+    } else {
+        Bot::spawn(dir, seed, cfg)?
+    };
     if let Some(item) = value("--plan") {
         plan(&bot, &item, 0);
         return Ok(());
@@ -84,7 +90,7 @@ fn play(dir: &std::path::Path, args: &[String]) -> Result<(), String> {
             break;
         }
     }
-    bot.game.save()?;
+    bot.save()?;
     std::fs::write(dir.join("places.txt"), bot.places()).map_err(|e| e.to_string())?;
     if out.is_none() {
         println!("{}", bot.diary.report(seed));

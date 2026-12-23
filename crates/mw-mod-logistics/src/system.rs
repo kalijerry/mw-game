@@ -16,28 +16,28 @@ use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct ChestEntry {
-    pub stack_limit: u32,
-    pub store: Shared<Chest>,
+    pub(crate) stack_limit: u32,
+    pub(crate) store: Shared<Chest>,
 }
 
 pub(crate) struct TankEntry {
-    pub store: Shared<Tank>,
+    pub(crate) store: Shared<Tank>,
 }
 
 pub(crate) struct ItemLinkEntry {
-    pub src_pos: BlockPos,
-    pub dst_pos: BlockPos,
-    pub fast: bool,
-    pub segs: usize,
-    pub link: ItemLink,
+    pub(crate) src_pos: BlockPos,
+    pub(crate) dst_pos: BlockPos,
+    pub(crate) fast: bool,
+    pub(crate) segs: usize,
+    pub(crate) link: ItemLink,
 }
 
 pub(crate) struct FluidLinkEntry {
-    pub src_pos: BlockPos,
-    pub dst_pos: BlockPos,
-    pub tier: u32,
-    pub segs: usize,
-    pub link: FluidLink,
+    pub(crate) src_pos: BlockPos,
+    pub(crate) dst_pos: BlockPos,
+    pub(crate) tier: u32,
+    pub(crate) segs: usize,
+    pub(crate) link: FluidLink,
 }
 
 /// 在底座上运行物品传送线、流体管网、箱罐与管道标签表的系统。

@@ -10,7 +10,7 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
-use mw_world::{BlockRegistry, Chunk, ChunkPos, LocalPos};
+use mw_world::{coord, BlockRegistry, Chunk, ChunkPos, LocalPos};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -28,7 +28,7 @@ fn stepped_chunks(registry: &mw_world::Registry) -> BTreeMap<ChunkPos, Chunk> {
         }
     }
     let set = |chunks: &mut BTreeMap<ChunkPos, Chunk>, x: i32, y: i32, z: i32| {
-        let pos = mw_world::BlockPos::new(x, y, z);
+        let pos = mw_world::BlockPos::new(coord(x), coord(y), coord(z));
         chunks.entry(pos.chunk()).or_default().set(
             LocalPos::new(pos.local().x, pos.local().y, pos.local().z),
             stone,
@@ -171,7 +171,10 @@ fn jump_step_and_walk_off_ledge_under_150ms_rtt_has_zero_corrections() {
         }
         let dt = last.elapsed().as_secs_f32().min(0.05);
         last = Instant::now();
-        ready = game.remote_ready() && game.block(mw_world::BlockPos::new(5, FLOOR, 5)).is_some();
+        ready = game.remote_ready()
+            && game
+                .block(mw_world::BlockPos::new(5, coord(FLOOR), 5))
+                .is_some();
         let mut input = FrameInput::default();
         if ready {
             if !yaw_set {

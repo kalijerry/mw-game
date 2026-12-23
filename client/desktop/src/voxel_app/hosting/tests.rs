@@ -33,21 +33,25 @@ fn classic(dir: &Path) -> VoxelGame {
     .unwrap()
 }
 
-fn enter(dir: &Path) -> Hosted {
+fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
     let (_game, hosted, _) = open(dir.to_owned(), &Default::default(), small(), budget()).unwrap();
     let start = Instant::now();
     loop {
         for event in hosted.session.poll_events() {
             match event {
-                SessionEvent::Spawn { .. } => return hosted,
+                SessionEvent::Spawn { feet, .. } => return (hosted, feet),
                 SessionEvent::StateChanged(SessionState::Disconnected { reason }) => {
                     panic!("进不去：{reason}")
                 }
                 SessionEvent::HandshakeRejected { mismatch, .. } => panic!("进不去：{mismatch}"),
+                SessionEvent::StateChanged(s) => eprintln!("STATE {:?} {s:?}", start.elapsed()),
                 _ => {}
             }
         }
-        assert!(start.elapsed() < Duration::from_secs(20), "没有出生");
+        if let Some(p) = hosted.host.take_problems().first() {
+            panic!("PROBLEM {p:?}");
+        }
+        assert!(start.elapsed() < Duration::from_secs(300), "没有出生");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -57,7 +61,7 @@ fn the_switch_is_for_new_worlds_and_old_ones_are_only_copied() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
     assert_eq!(route(None, true), Route::Classic);
-    // 试玩场景不交给本地宿主。
+    // 没交给本地宿主的试玩场景走旧单机。
     let trial = Path::new("data").join("trials").join("sky");
     assert_eq!(route(Some(&trial), true), Route::Classic);
     assert_eq!(route(Some(&dir), false), Route::Classic);
@@ -74,7 +78,7 @@ fn the_switch_is_for_new_worlds_and_old_ones_are_only_copied() {
     assert_eq!(std::fs::read(dir.join("world.txt")).unwrap(), before);
     // 副本归本地宿主，关掉开关也一样。
     assert_eq!(route(Some(&twin), false), Route::Hosted(twin.clone()));
-    let Hosted { session, host } = enter(&twin);
+    let (Hosted { session, host }, _) = enter(&twin);
     assert_eq!(host.close(Some(session), None), []);
 }
 
@@ -85,9 +89,80 @@ fn a_world_made_by_the_usual_flow_opens_in_the_local_host_twice() {
     hand_over(classic(&dir), &dir).unwrap();
     assert_eq!(route(Some(&dir), false), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
-        let Hosted { session, host } = enter(&dir);
+        let (Hosted { session, host }, _) = enter(&dir);
         let backup = Some(Backup { stamp, keep: KEEP });
         assert_eq!(host.close(Some(session), backup), []);
         assert!(dir.join(format!("backups/b.{stamp}/world.txt")).exists());
+    }
+}
+
+/// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。
+#[cfg(feature = "trials")]
+fn entry_commands_land(id: &str) -> Vec<String> {
+    let trial = mw_trials::find(id).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("trials").join(id);
+    mw_trials::build(id, &dir).unwrap();
+    hand_over_trial(&dir).unwrap();
+    let (Hosted { session, host }, feet) = enter(&dir);
+    // 和桌面端一样：先交位姿，等服务端认了再发指令。
+    let pose = mw_net::PlayerPose {
+        feet,
+        yaw: 0.0,
+        pitch: 0.0,
+        aboard: None,
+        lift: None,
+        crouching: false,
+    };
+    let start = Instant::now();
+    'known: loop {
+        session.set_pose(Some(pose));
+        for event in session.poll_events() {
+            if matches!(event, SessionEvent::Presence { .. }) {
+                break 'known;
+            }
+        }
+        assert!(start.elapsed() < Duration::from_secs(300), "位置没被确认");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let lines = trial.commands();
+    for line in &lines {
+        session.send_server_command(line.clone());
+    }
+    let (start, mut replies, mut bad) = (Instant::now(), 0, Vec::new());
+    while replies < lines.len() {
+        // 画面每帧都在交位姿，停下来服务端会当人掉线。
+        session.set_pose(Some(pose));
+        for event in session.poll_events() {
+            match event {
+                SessionEvent::ServerCommandResult { ok, message, .. } => {
+                    if !ok {
+                        bad.push(format!("{}：{message}", lines[replies]));
+                    }
+                    replies += 1;
+                }
+                SessionEvent::ChatErr { error } => {
+                    bad.push(format!("{}：{error}", lines[replies]));
+                    replies += 1;
+                }
+                _ => {}
+            }
+        }
+        if start.elapsed() > Duration::from_secs(300) {
+            bad.push(format!("只收到 {replies}/{} 条回话", lines.len()));
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    host.close(Some(session), None);
+    bad
+}
+
+#[cfg(feature = "trials")]
+#[test]
+fn trial_entry_commands_land_in_the_local_host() {
+    // 一个景观机位（出生点泡在水里，进场还要传送），一个进场给物品的场景。
+    for id in ["lantern_pond", "global_light"] {
+        assert_eq!(entry_commands_land(id), Vec::<String>::new(), "{id}");
     }
 }

@@ -281,3 +281,19 @@ fn damage_source_armor_bypass_classification() {
         assert!(src.bypasses_armor(), "{src:?} 应穿透护甲");
     }
 }
+
+#[test]
+fn fire_resist_halves_lava_damage() {
+    let mut bare = Vitals::new(VitalsConfig::default());
+    let mut suited = bare.clone();
+    let lava = Surroundings {
+        in_lava: true,
+        ..Surroundings::default()
+    };
+    let proof = Surroundings {
+        fire_resist: 50,
+        ..lava
+    };
+    assert_eq!(bare.tick(&lava, 1)[0].amount, 4);
+    assert_eq!(suited.tick(&proof, 1)[0].amount, 2);
+}

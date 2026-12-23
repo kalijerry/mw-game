@@ -8,9 +8,11 @@
 mod archery;
 mod beam_signals;
 mod beams;
+mod brew;
 mod burners;
 mod creatures;
 mod dock;
+mod entry;
 mod farming;
 mod glass;
 mod ice;

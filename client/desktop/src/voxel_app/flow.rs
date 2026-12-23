@@ -1,7 +1,17 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
 use super::Play;
+use mw_chat::{Cheat, GameMode};
 use winit::keyboard::KeyCode as Key;
+
+/// 从现在的模式切到另一个要发的指令。
+fn mode_line(now: crate::survival::Mode) -> String {
+    let next = match now {
+        crate::survival::Mode::Creative => GameMode::Survival,
+        crate::survival::Mode::Survival => GameMode::Creative,
+    };
+    Cheat::Gamemode(next).line()
+}
 
 impl Play {
     /// F11：窗口与无边框全屏互换。
@@ -20,13 +30,11 @@ impl Play {
         }
     }
 
-    /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝；联机模式下禁改本地模式。
+    /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝。联机时只把指令交给
+    /// 服务端，准不准由它定；模式随服务端下发的背包改，回执进聊天。
     pub(super) fn toggle_mode_key(&mut self) {
-        if self.net.is_some() {
-            self.push_notice(mw_ui::i18n::tr_args(
-                "desk.net.cmd_unsupported",
-                &[("cmd", "gamemode")],
-            ));
+        if let Some(net) = &self.net {
+            net.send_server_command(mode_line(self.vui.ui.mode()));
             return;
         }
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
@@ -232,5 +240,17 @@ impl Play {
     #[cfg(not(feature = "factory"))]
     pub(super) fn cargo_marks(&mut self) -> Vec<mw_scene::scene::Cube> {
         Vec::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::survival::Mode;
+
+    #[test]
+    fn the_mode_key_asks_for_the_other_mode() {
+        assert_eq!(mode_line(Mode::Survival), "/gamemode creative");
+        assert_eq!(mode_line(Mode::Creative), "/gamemode survival");
     }
 }

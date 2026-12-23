@@ -3,7 +3,7 @@
 use super::{state::AuthorityState, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_coord::Coord;
-use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
+use mw_world::{Aabb, BlockPos, BlockRegistry, Registry, AIR};
 use std::sync::LazyLock;
 
 // 存档只记录名称与编号，服务端重建的只读表把非空气方块一律视为实心。
@@ -80,11 +80,18 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
         Some(terrain.chunks.get(&p.chunk())?.get(p.local()))
     };
     let safe = |floor: BlockPos| {
-        allowed(floor)
-            .and_then(|id| st.block_names.get(id.0 as usize))
-            .and_then(|name| ground.lookup(name))
-            .is_some_and(|id| ground.is_solid(id) && !ground.is_liquid(id))
-            && allowed(floor.offset([0, 1, 0])) == Some(AIR)
+        allowed(floor).is_some_and(|id| {
+            let name = st.block_names.get(id.0 as usize);
+            match name.and_then(|n| ground.lookup(n)) {
+                Some(known) => ground.is_solid(known) && !ground.is_liquid(known),
+                // 内容包的方块（厂房地板、外壳）不在地形表里：按服务端的整格碰撞认。
+                None => st.block_table.collision_boxes(id) == [Aabb::FULL],
+            }
+        })
+            // 脚泡在一格深的静水里也站得住，头要露在外面。
+            && allowed(floor.offset([0, 1, 0])).is_some_and(|id| {
+                id == AIR || st.block_names.get(id.0 as usize).is_some_and(|n| n == "base:water")
+            })
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
     if let Some([x, y, z]) = st
@@ -175,6 +182,40 @@ mod tests {
             } else {
                 assert!(find_spawn(&st, &ticket).is_err());
             }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn content_floors_and_shallow_water_are_standable() -> Result<()> {
+        let ticket = [42; 32];
+        let pos = ChunkPos::new(0, 0, 0);
+        let names = Arc::new(NameTable::from_names(vec![
+            "base:air".into(),
+            "base:water".into(),
+            "base:cleanroom_panel".into(),
+            "base:sand".into(),
+        ]));
+        // 厂房地板不在地形表里；沙地上一格静水要能站，两格深不行。
+        let cases: [(&[u32], bool); 3] = [(&[2], true), (&[3, 1], true), (&[3, 1, 1], false)];
+        for (column, stands) in cases {
+            let mut chunk = Chunk::default();
+            for (y, id) in column.iter().enumerate() {
+                chunk.set(LocalPos::new(0, y as u8, 0), BlockId(*id));
+            }
+            let mut modules = ModuleSet::new();
+            modules.add(TerrainModule::new((*names).clone(), [(pos, chunk)].into()));
+            let mut st = AuthorityState::for_test(
+                modules.build(WorldConfig::default()).unwrap(),
+                names.clone(),
+                names.clone(),
+                Default::default(),
+                Default::default(),
+            );
+            st.spawn = Some([0, 0, 0]);
+            st.grants.grant(hash_ticket(&ticket), PlayerId(1), 1, pos)?;
+            let found = find_spawn(&st, &ticket);
+            assert_eq!(found.is_ok(), stands, "{column:?}");
         }
         Ok(())
     }

@@ -55,6 +55,11 @@ impl VoxelRenderer {
         (&self.globals, self.heavens.block())
     }
 
+    /// 是不是先写几何贴图再打光的那套画法，内置的高档和最高档都是。
+    pub fn layered(&self) -> bool {
+        self.caps().deferred
+    }
+
     /// 正在用的包能用哪些功能。
     pub(crate) fn caps(&self) -> pack::Caps {
         self.pack.caps()

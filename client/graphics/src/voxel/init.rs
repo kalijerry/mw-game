@@ -10,11 +10,10 @@ use super::textures::TileSet;
 use super::*;
 
 impl VoxelRenderer {
-    /// 参考图会从路径起点重放，不能沿用上一遍末尾的阴影锚点或天空查询。
+    /// 参考图会从路径起点重放，不能沿用上一遍末尾的阴影锚点。
     #[cfg(feature = "training-capture")]
-    pub(crate) fn reset_capture(&mut self, device: &Device) {
+    pub(crate) fn reset_capture(&mut self) {
         self.casters.iter_mut().for_each(|c| c.cache.reset());
-        self.sky_probe = sky_probe::SkyProbe::new(device);
     }
 
     /// Builds pipelines from `pack`. A pack that fails validation is replaced
@@ -108,7 +107,6 @@ impl VoxelRenderer {
             plumes: Default::default(),
             particles: Default::default(),
             crack: Default::default(),
-            sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             origin: Default::default(),
             pack: used,

@@ -115,6 +115,9 @@ impl AuthorityService {
                     }
                 };
                 while let Some(req) = worker_queue.0.next() {
+                    if !worker_queue.0.behind() {
+                        st.heard_everyone();
+                    }
                     handle_request(&mut st, req);
                 }
                 super::boundary_bg::finish(&mut st);

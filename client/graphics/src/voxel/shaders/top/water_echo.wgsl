@@ -11,7 +11,7 @@ fn found(uv: vec2<f32>, away: f32) -> Echo {
 // 沿反射方向在画面里找挡住它的东西。`start` 相对相机。比 `least` 近的结果反正不用时，
 // 光线在画面里走不到那么远就不找了；都要用就填 0。
 fn screen_echo(start: vec3<f32>, dir: vec3<f32>, jitter: f32, least: f32) -> Echo {
-    return echo_in(start, dir, jitter, STEPS, least);
+    return echo_in(start, dir, jitter, ECHO_STEPS, least);
 }
 
 // `steps` 要写常数：平的冰面映得清楚，步子太粗会漏掉柱子顶这样短的一截，要比水面走得细。

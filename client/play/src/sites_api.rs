@@ -10,6 +10,7 @@ impl VoxelGame {
     pub(crate) fn report_rain(&mut self, raining: bool) {
         let columns = self.dim.precipitation.clone();
         let at = move |p: BlockPos| columns(p.x, p.z).at_height(p.y);
+        let (bands, main) = (self.dim.bands.clone(), self.dims.active().is_main());
         if let Some(factory) = self
             .dim
             .simulation
@@ -17,6 +18,13 @@ impl VoxelGame {
             .and_then(|s| s.factory.as_mut())
         {
             factory.report_weather(raining, std::sync::Arc::new(at));
+            factory.report_climate(std::sync::Arc::new(move |p: BlockPos| {
+                if main {
+                    bands(p.x, p.z)
+                } else {
+                    (2, 1)
+                }
+            }));
         }
     }
 

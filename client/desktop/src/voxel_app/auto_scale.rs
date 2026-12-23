@@ -1,11 +1,11 @@
 //! “自动”渲染比例：显卡吃力时按每边三分之二绘制，靠超分补回细节。
 //!
-//! 超分自己也要时间，画得本来就快时降比例反而更慢，所以高档看实测的显卡耗时再决定；
-//! 最高档在 4K 上一定划算，直接降。
+//! 超分自己也要时间，画得本来就快时降比例反而更慢，所以高档和最高档看实测的显卡耗时再决定；
+//! 4K 上像素多，直接降（最高档在测试机上量过划算，高档还没量）。
 
 use mw_graphics::voxel::pack::Tier;
 
-/// 窗口像素多过它（介于 2K 和 4K 之间），最高档一开始就降。
+/// 窗口像素多过它（介于 2K 和 4K 之间），高档和最高档一开始就降。
 const MANY_PIXELS: u64 = 6_000_000;
 /// 一帧的显卡耗时超过这么多毫秒算吃力，大约是跑不到 80 帧。
 const SLOW_MS: f32 = 12.;
@@ -29,7 +29,7 @@ impl AutoScale {
             *self = Self {
                 shown: Some((size, tier)),
                 slow: 0,
-                lowered: many && tier == Tier::Top,
+                lowered: many && matches!(tier, Tier::High | Tier::Top),
             };
         }
         if self.lowered && upscaling {
@@ -70,12 +70,13 @@ mod tests {
     }
 
     #[test]
-    fn the_top_tier_starts_lowered_on_many_pixels_only() {
+    fn the_layered_tiers_start_lowered_on_many_pixels_only() {
         let mut auto = AutoScale::default();
         assert_eq!(auto.choose(UHD, Tier::Top, true), LOW);
         assert_eq!(auto.choose(UHD, Tier::Top, false), 100, "超分用不了");
         assert_eq!(auto.choose(HD, Tier::Top, true), 100);
-        assert_eq!(auto.choose(UHD, Tier::High, true), 100);
+        assert_eq!(auto.choose(UHD, Tier::High, true), LOW);
+        assert_eq!(auto.choose(UHD, Tier::Low, true), 100);
     }
 
     #[test]

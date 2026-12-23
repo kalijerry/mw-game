@@ -1,5 +1,6 @@
 //! 模拟距离冻结与恢复：范围外耕地作物与树苗保留进度，重新进入后继续推进。
 
+use super::sapling::SAPLING_GROW_MS;
 use super::*;
 use mw_runtime::local::Interval;
 use mw_world::environment::{Environment, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS};

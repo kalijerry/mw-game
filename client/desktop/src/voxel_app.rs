@@ -113,6 +113,8 @@ pub(crate) struct Play {
     peers: players::Peers,
     pub(crate) net: Option<mw_net::NetSession>,
     host: Option<mw_local_host::LocalHost>,
+    /// 进场后要发给服务端的指令，发完即空。
+    entry_commands: Vec<String>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -199,6 +201,7 @@ impl Play {
         };
         let mut people = self.people(&out, input.use_pressed);
         self.overlay.dots.players = self.peers.dots();
+        self.overlay.dots.show = self.vui.ui.ui.settings.map_marks;
         let (others, avatars) = self.peers.visible(&self.game, eye);
         people.seen.extend(others);
         self.moving.people = people;

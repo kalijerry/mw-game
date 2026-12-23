@@ -209,6 +209,7 @@ impl VoxelGame {
             dims,
             registry,
             physics,
+            gravity: mw_physics::GravityTable::default(),
             forces: Default::default(),
             player,
             hotbar,
@@ -254,6 +255,7 @@ impl VoxelGame {
         }
         .with_container_guards()
         .with_dimensions()?;
+        game.sync_active_gravity();
         game.apply_default_spawn_ticket();
         Ok(game)
     }

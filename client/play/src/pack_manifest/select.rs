@@ -36,10 +36,10 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
     let mut cfg = PackConfig::sandbox_only();
     cfg.enable_waypoints = required.iter().any(|e| e.id == "waypoints");
     cfg.enable_claims = required.iter().any(|e| e.id == "claims");
-    if let Some(entry) = required
-        .iter()
-        .find(|e| e.version != ENGINE_VERSION || !matches!(e.id.as_str(), "waypoints" | "claims"))
-    {
+    cfg.enable_diet = required.iter().any(|e| e.id == "diet");
+    if let Some(entry) = required.iter().find(|e| {
+        e.version != ENGINE_VERSION || !matches!(e.id.as_str(), "waypoints" | "claims" | "diet")
+    }) {
         return Err(if entry.version != ENGINE_VERSION {
             format!(
                 "玩法包版本不匹配：{} 服务端 {}，本地 {}",
@@ -93,6 +93,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "economy" => {}
             "waypoints" => cfg.enable_waypoints = true,
             "claims" => cfg.enable_claims = true,
+            "diet" => cfg.enable_diet = true,
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",
@@ -118,8 +119,16 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
         feature = "combat"
     )))]
     {
-        let _ = saved;
-        PackConfig::sandbox_only()
+        let mut cfg = PackConfig::sandbox_only();
+        for (id, _) in saved.iter() {
+            match id {
+                "waypoints" => cfg.enable_waypoints = true,
+                "claims" => cfg.enable_claims = true,
+                "diet" => cfg.enable_diet = true,
+                _ => {}
+            }
+        }
+        cfg
     }
     #[cfg(any(
         feature = "factory",
@@ -147,6 +156,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 "combat" => cfg.enable_combat = true,
                 "waypoints" => cfg.enable_waypoints = true,
                 "claims" => cfg.enable_claims = true,
+                "diet" => cfg.enable_diet = true,
                 _ => {}
             }
         }

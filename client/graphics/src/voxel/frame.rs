@@ -262,7 +262,7 @@ impl VoxelRenderer {
         if let Some(t) = timer {
             t.open(pass);
         }
-        self.sky_probe.around(pass, |pass| self.draw_sky(pass));
+        self.draw_sky(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "sky");
             t.open(pass);
