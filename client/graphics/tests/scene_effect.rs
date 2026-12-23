@@ -171,7 +171,7 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             .expect("装上");
             let after = shot(&mut r, &name);
             let expected: &[_] = match pack.tier {
-                Tier::Top => &["prepare", "light", "draw", "record"],
+                Tier::High | Tier::Top => &["prepare", "light", "draw", "record"],
                 _ => &["prepare", "draw", "record"],
             };
             assert_eq!(*seen.borrow(), expected);

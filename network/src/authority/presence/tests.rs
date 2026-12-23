@@ -130,7 +130,7 @@ fn only_server_recorded_creative_players_keep_up_cruise_flight() -> Result<()> {
     st.grants
         .grant(hash_ticket(&ticket), PlayerId(1), 1, origin)?;
     let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
-    let at = |sequence, x: f32| PlayerMove {
+    let at = |sequence, x: f64| PlayerMove {
         lease: join.lease,
         sequence,
         pose: Some(PlayerPose {
@@ -252,7 +252,7 @@ fn low_food_tightens_server_horizontal_speed_cap() -> Result<()> {
         .insert(1, mw_mod_diet::PlayerDiet::from_text("standard 6").unwrap());
     assert!(st.diets.sprint_blocked(1));
     let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
-    let step = |seq, dx: f32| PlayerPath {
+    let step = |seq, dx: f64| PlayerPath {
         lease: join.lease,
         turn: 0,
         unsettled: false,

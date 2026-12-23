@@ -9,10 +9,8 @@
 
 use super::tree::{Grants, Tree};
 use super::ScheduledFlow;
-use crate::{
-    Allocation, Allocator, Grid, LoadReq, PageExecutor, Port, Power, TermStatus, Wait, MAX_TIER,
-};
-use std::collections::BTreeMap;
+use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor, Power, TermStatus, Wait};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Weak;
 
 /// 电源少的电网重算很便宜，照旧整张求解。
@@ -124,16 +122,10 @@ impl SteadyFlow {
         }
         let topo = grid.topology();
         let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
-        // 深树上逐项判定要沿很长的父链走，不如交回完整求解，它另有对付深树的办法。
-        // 所以只试一次人人有电，那时也没有停电原因可言，换不换规则都一样。
-        let deep = tree.is_deep();
-        let sure = match loads.iter().position(lost) {
-            Some(first) if !deep => first,
-            _ => loads.len(),
-        };
+        let sure = loads.iter().position(lost).unwrap_or(loads.len());
         let mut grants = match tree.grants(topo, loads, &self.offered, sure) {
-            None if !deep => tree.grants(topo, loads, &self.offered, 0)?,
-            grants => grants?,
+            None => tree.grants(topo, loads, &self.offered, 0)?,
+            Some(grants) => grants,
         };
         let known = self.last.as_ref().is_some_and(|last| {
             let known = |&i: &usize| last.reasons.contains_key(&loads[i].port.node);
@@ -160,32 +152,11 @@ impl SteadyFlow {
 
 impl Last {
     fn solve(tree: &mut Tree, grid: &Grid, loads: &[LoadReq], grants: &mut Grants) -> Option<Self> {
-        // 每个节点只问一次。端口额度判名单时已经够，这里各用一个够宽的端口，
-        // 免得互相占额度，或者答案取决于由哪一份申请来问。
-        let places: BTreeMap<_, _> = (grants.short.iter())
-            .map(|&i| (loads[i].port.node, loads[i]))
-            .collect();
-        let mut asked: Vec<_> = places.into_values().collect();
-        for (id, load) in asked.iter_mut().enumerate() {
-            load.id = id;
-            load.port = Port {
-                node: load.port.node,
-                tier: MAX_TIER,
-                width: u8::MAX,
-                seq: id as u32,
-            };
-        }
+        let places: BTreeSet<_> = grants.short.iter().map(|&i| loads[i].port.node).collect();
+        let asked: Vec<_> = places.into_iter().collect();
         let served = std::mem::take(&mut grants.served);
-        let mut flows = tree.solve_after(&grid.allocation_input(&asked), Some(&served))?;
-        let mut reasons = BTreeMap::new();
-        for (load, result) in asked.iter().zip(std::mem::take(&mut flows.loads)) {
-            // 名单外的竟然供得上，说明两边不一致，交回完整求解。
-            debug_assert_ne!(result.wait, Wait::None);
-            if result.wait == Wait::None {
-                return None;
-            }
-            reasons.insert(load.port.node, result.wait);
-        }
+        let (flows, waits) = tree.solve_served(&grid.allocation_input(&[]), &served, &asked)?;
+        let reasons = asked.into_iter().zip(waits).collect();
         Some(Self {
             served,
             flows,

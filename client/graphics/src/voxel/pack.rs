@@ -21,17 +21,18 @@ use std::path::Path;
 
 pub const BUILTIN: &str = concat!(
     include_str!("voxel.wgsl"),
+    include_str!("shaders/tile_smooth.wgsl"),
     include_str!("shaders/flame_shape.wgsl"),
     include_str!("shaders/flame.wgsl")
 );
-/// 低档和高档由各效果的文件拼成。天空和方块着色共用，最后一个文件给出这一档自己的
-/// 阴影、云和光柱。
+/// 各档由各效果的文件拼成。天空和方块着色共用，后面的文件给出这一档自己的阴影和云。
 macro_rules! shared_with {
     ($($own:literal),+) => {
         concat!(
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/tile_smooth.wgsl"),
             include_str!("shaders/flame_shape.wgsl"),
             include_str!("shaders/flame.wgsl"),
             include_str!("shaders/light.wgsl"),
@@ -41,62 +42,65 @@ macro_rules! shared_with {
     };
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-pub const BUILTIN_HIGH: &str = shared_with!(
-    "voxel_high.wgsl",
-    "shaders/sun_far.wgsl",
-    "shaders/clouds.wgsl"
-);
-/// 最高档：形状和远处的阴影沿用高档的，近处阴影、天空、云、受光和半透明换成 `shaders/top/` 里的。
-pub const BUILTIN_TOP: &str = shared_with!(
-    "shaders/sun_far.wgsl",
-    "shaders/top/sun_shadow.wgsl",
-    "shaders/clouds.wgsl",
-    "shaders/top/material.wgsl",
-    "shaders/top/relief.wgsl",
-    "shaders/top/daylight.wgsl",
-    "shaders/top/sky.wgsl",
-    "shaders/top/clouds.wgsl",
-    "shaders/top/clouds_high.wgsl",
-    "shaders/top/shade.wgsl",
-    "shaders/top/mirror.wgsl",
-    "shaders/top/received.wgsl",
-    "shaders/top/voxel_trace.wgsl",
-    "shaders/top/movers.wgsl",
-    "shaders/top/reflection.wgsl",
-    "shaders/top/indirect.wgsl",
-    "shaders/top/contact.wgsl",
-    "shaders/top/clear.wgsl",
-    "shaders/top/solid.wgsl",
-    "shaders/top/cast.wgsl",
-    "shaders/top/leafage.wgsl",
-    "shaders/top/puddles.wgsl",
-    "shaders/top/flame.wgsl",
-    "shaders/top/lamps.wgsl",
-    "shaders/top/lamps_more.wgsl",
-    "shaders/top/light.wgsl",
-    "shaders/top/water_body.wgsl",
-    "shaders/top/water.wgsl",
-    "shaders/top/water_below.wgsl",
-    "shaders/top/water_echo.wgsl",
-    "shaders/top/water_run.wgsl",
-    "shaders/top/water_far.wgsl",
-    "shaders/top/water_glint.wgsl",
-    "shaders/top/water_mirror.wgsl",
-    "shaders/top/water_planar.wgsl",
-    "shaders/top/water_rain.wgsl",
-    "shaders/top/water_refract.wgsl",
-    "shaders/top/clear_marks.wgsl",
-    "shaders/top/clear_cracks.wgsl",
-    "shaders/top/clear_body.wgsl",
-    "shaders/top/glass_frame.wgsl",
-    "shaders/top/clear_glass.wgsl",
-    "shaders/top/clear_thick.wgsl",
-    "shaders/top/stained.wgsl",
-    "shaders/top/air.wgsl",
-    "shaders/top/air_clouds.wgsl",
-    "shaders/top/water_caustic.wgsl",
-    "shaders/top/water_sunk.wgsl"
-);
+/// 高档和最高档是同一套画法：远处的阴影用 `sun_far.wgsl`，其余在 `shaders/top/` 里。
+/// 参数是取样次数表，两档只差它和 [`Detail`](super::detail::Detail)。
+macro_rules! layered_with {
+    ($steps:literal) => {
+        shared_with!(
+            $steps,
+            "shaders/sun_far.wgsl",
+            "shaders/top/sun_shadow.wgsl",
+            "shaders/clouds.wgsl",
+            "shaders/top/material.wgsl",
+            "shaders/top/relief.wgsl",
+            "shaders/top/daylight.wgsl",
+            "shaders/top/sky.wgsl",
+            "shaders/top/clouds.wgsl",
+            "shaders/top/clouds_high.wgsl",
+            "shaders/top/shade.wgsl",
+            "shaders/top/mirror.wgsl",
+            "shaders/top/received.wgsl",
+            "shaders/top/voxel_trace.wgsl",
+            "shaders/top/movers.wgsl",
+            "shaders/top/reflection.wgsl",
+            "shaders/top/indirect.wgsl",
+            "shaders/top/contact.wgsl",
+            "shaders/top/clear.wgsl",
+            "shaders/top/solid.wgsl",
+            "shaders/top/cast.wgsl",
+            "shaders/top/leafage.wgsl",
+            "shaders/top/puddles.wgsl",
+            "shaders/top/flame.wgsl",
+            "shaders/top/lamps.wgsl",
+            "shaders/top/lamps_more.wgsl",
+            "shaders/top/light.wgsl",
+            "shaders/top/water_body.wgsl",
+            "shaders/top/water.wgsl",
+            "shaders/top/water_below.wgsl",
+            "shaders/top/water_echo.wgsl",
+            "shaders/top/water_run.wgsl",
+            "shaders/top/water_far.wgsl",
+            "shaders/top/water_glint.wgsl",
+            "shaders/top/water_mirror.wgsl",
+            "shaders/top/water_planar.wgsl",
+            "shaders/top/water_rain.wgsl",
+            "shaders/top/water_refract.wgsl",
+            "shaders/top/clear_marks.wgsl",
+            "shaders/top/clear_cracks.wgsl",
+            "shaders/top/clear_body.wgsl",
+            "shaders/top/glass_frame.wgsl",
+            "shaders/top/clear_glass.wgsl",
+            "shaders/top/clear_thick.wgsl",
+            "shaders/top/stained.wgsl",
+            "shaders/top/air.wgsl",
+            "shaders/top/air_clouds.wgsl",
+            "shaders/top/water_caustic.wgsl",
+            "shaders/top/water_sunk.wgsl"
+        )
+    };
+}
+pub const BUILTIN_HIGH: &str = layered_with!("shaders/top/steps_high.wgsl");
+pub const BUILTIN_TOP: &str = layered_with!("shaders/top/steps_top.wgsl");
 /// Entry points every pack must provide.
 pub const ENTRY_POINTS: [&str; 5] = ["vs", "opaque", "translucent", "sky_vs", "sky_fs"];
 /// Extra entry point the shadowed tiers must provide for the shadow pass.
@@ -107,8 +111,9 @@ pub enum Tier {
     Baseline,
     /// 入门显卡和核显：晚霞、方块云、近处阴影、暖色灯火、水面反天空。
     Low,
+    /// 和最高档同一套画法，取样少、贴图小，见 [`Tier::detail`]。
     High,
-    /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。还在做，设置里不列。
+    /// 画质优先：先画几何和材质，再逐像素打光。单采样，要配时域抗锯齿。
     Top,
 }
 
@@ -142,8 +147,6 @@ pub struct Caps {
     pub cloud_sheet: bool,
     /// 另有一张覆盖远处的阴影图。
     pub far_shadow: bool,
-    /// 半分辨率的光柱通道。
-    pub shafts: bool,
     /// 不透明物体先写几何贴图，再统一打光；场景固定单采样、线性亮度。
     pub deferred: bool,
     /// 固定单采样，不开多重采样。
@@ -155,24 +158,16 @@ impl Caps {
         linear: false,
         cloud_sheet: false,
         far_shadow: false,
-        shafts: false,
         deferred: false,
         single: true,
     };
-    pub(super) const HIGH: Self = Self {
+    /// 高档和最高档。光柱按雾计算，见 `air.rs`。
+    pub(super) const LAYERED: Self = Self {
         linear: true,
         cloud_sheet: true,
         far_shadow: true,
-        shafts: true,
-        deferred: false,
-        single: false,
-    };
-    const TOP: Self = Self {
         deferred: true,
-        // 光柱按雾计算，见 `air.rs`。
-        shafts: false,
         single: true,
-        ..Self::HIGH
     };
 }
 
@@ -213,8 +208,7 @@ impl ShaderPack {
     pub fn caps(&self) -> Caps {
         match self.tier {
             Tier::Low if self.builtin => Caps::LOW,
-            Tier::High if self.builtin => Caps::HIGH,
-            Tier::Top if self.builtin => Caps::TOP,
+            Tier::High | Tier::Top if self.builtin => Caps::LAYERED,
             _ => Caps::default(),
         }
     }

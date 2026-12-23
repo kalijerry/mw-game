@@ -99,3 +99,14 @@ fn cap_slider_round_trips_every_step_and_bad_values_fall_back() {
     .clamped();
     assert_eq!(bad.fps_cap, 0);
 }
+
+#[test]
+fn legacy_settings_json_defaults_reduced_motion_false_and_dark_look() {
+    let s = Settings::from_json(r#"{"accessibility":{"comfort":true}}"#).unwrap();
+    assert!(!s.accessibility.reduced_motion);
+    assert!(!s.accessibility.reduces_motion());
+    assert_eq!(s.look(), crate::skin::Look::Dark);
+    let enabled = Settings::from_json(r#"{"accessibility":{"reduced_motion":true}}"#).unwrap();
+    assert!(enabled.accessibility.reduced_motion);
+    assert!(enabled.accessibility.reduces_motion());
+}

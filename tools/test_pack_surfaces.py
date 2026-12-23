@@ -184,6 +184,20 @@ class Surfaces(unittest.TestCase):
                 tips, root = (sum(row) / len(row) for row in rows)
                 self.assertGreater(tips, root * 1.5, (pack, name))
 
+    def test_alloy_blocks_stay_smooth_metallic_and_consistent(self):
+        """Alloy blocks must not swing wildly across the SSR threshold or carve matte black rivet pits."""
+        alloys = ("deco_stellar_alloy_block", "deco_catalyst_alloy_block", "deco_primal_alloy_block", "harmony_alloy_block")
+        for found in (CLASSIC, MODERN):
+            for name in alloys:
+                img = found[name]
+                g_lo, g_hi = img.getchannel("G").getextrema()
+                r_lo, r_hi = img.getchannel("R").getextrema()
+                a_lo, _ = img.getchannel("A").getextrema()
+                self.assertEqual((g_lo, g_hi), (255, 255), name)
+                self.assertGreaterEqual(r_lo, 160, name)
+                self.assertLessEqual(r_hi - r_lo, 45, name)
+                self.assertGreaterEqual(a_lo, 240, name)
+
 
 if __name__ == "__main__":
     unittest.main()

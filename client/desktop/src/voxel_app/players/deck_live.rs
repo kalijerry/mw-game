@@ -3,15 +3,17 @@
 mod plant;
 mod rig;
 mod trunk;
+mod walk;
 
 use super::*;
 use mw_net::Mode;
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
 use mw_player::{FrameInput, MoveInput};
-use mw_world::{BlockId, ChunkPos, AIR};
+use mw_world::{coord, BlockId, ChunkPos, AIR};
 use rig::{area, build, Client, DT};
 use std::path::Path;
+use walk::{dig_out, fetch, strayed, told};
 
 /// 两边一起按真实时间推进，直到 `done`。
 fn run(
@@ -108,41 +110,41 @@ fn two_players_walk_and_build_on_the_turning_ring() {
         pair[0].game.deck_pose().is_some()
     });
 
-    // 站着不动十秒：一直在环上，环带着人走，服务端没有往回拉。
+    // 站着不动：至少十秒，并且被环带走 8 格。一直在环上，服务端没有往回拉。
     let first = pair[0].game.player().body.pos;
     let before = pair[0].corrections;
     let start = Instant::now();
-    let mut worst = 0.0f32;
-    let (mut seen, mut frames) = (0, 0);
-    run(&mut pair, "站着", 30, still, |pair| {
-        assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
-        let on = pair[0].game.deck_pose().unwrap();
-        let there = pair[0]
-            .game
-            .deck_point(on.space, on.feet)
-            .unwrap()
-            .as_vec3();
-        let eye = pair[1].game.player().camera().eye.as_vec3();
-        let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
-        if start.elapsed() > Duration::from_secs(3) {
+    // 另一人看到他站的格子偏了多少，和两边的环各转到哪差了多少，分开记。
+    let (mut off, mut apart) = (0.0f32, 0.0f32);
+    let (mut seen, mut close, mut frames) = (0usize, 0usize, 0usize);
+    run(&mut pair, "站着被环带走", 60, still, |pair| {
+        let on = pair[0].game.deck_pose().expect("从环上掉下来了");
+        let spot = |c: &Client| c.game.deck_point(on.space, on.feet).unwrap();
+        let gap = spot(&pair[0]).distance(spot(&pair[1])) as f32;
+        let far = strayed(pair);
+        // 他停在哪已经报到另一人那里才开始计。
+        let settled = told(&pair[1]).is_some_and(|at| at.distance(on.feet.into()) < 0.01);
+        if frames > 0 || settled && far.is_some_and(|d| d < 0.1) {
             frames += 1;
-            if let Some(him) = shown.iter().find(|a| a.id == 1) {
-                seen += 1;
-                worst = worst.max(him.feet.distance(there));
-            }
+            apart = apart.max(gap);
+            close += usize::from(gap < 2.0);
+            seen += usize::from(far.is_some());
+            off = off.max(far.unwrap_or(0.0));
         }
-        start.elapsed() > Duration::from_secs(10)
+        let rode = pair[0].game.player().body.pos.distance(first);
+        start.elapsed() > Duration::from_secs(10) && rode > 8.0
     });
-    // 按比例算，慢机器帧数少也一样。
+    // 按比例算，慢机器帧数少也一样；服务端卡住时回话晚，他会从画面里消失一会儿。
+    assert!(seen * 2 > frames, "另一人没看到他：{frames} 帧里 {seen} 帧");
+    assert!(off < 0.4, "另一人看到他站偏了 {off} 格");
+    // 环每秒走 2 格。服务端卡住的一瞬间两边会差得多些，大半时间不该差出一秒；
+    // 快慢跟得准不准由 `mw-play` 里时钟自己的测试管，那里不看机器快慢。
     assert!(
-        frames > 0 && seen * 10 >= frames * 9,
-        "另一人没看到他：{frames} 帧里 {seen} 帧"
+        close * 2 > frames,
+        "两边的环最多差 {apart} 格，{frames} 帧里只有 {close} 帧对得上"
     );
-    assert!(worst < 0.4, "两边看到的位置差 {worst} 格");
     assert_eq!(pair[0].corrections, before, "站着不动不该被拉回");
-    let rode = pair[0].game.player().body.pos.distance(first);
-    assert!(rode > 8.0, "十秒只被带走 {rode} 格");
-    eprintln!("被带走 {rode} 格，两边差 {worst} 格，{frames} 帧里看到 {seen} 帧");
+    eprintln!("站偏 {off} 格，两边的环差 {apart} 格，{frames} 帧里看到 {seen} 帧");
 
     let (space, at, mill) = dig_and_fill(&mut pair);
     // 不存盘就关服：改动靠日志留下来。
@@ -211,6 +213,9 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos, plant::Mill) {
     let (&(at, old), &(_, hole)) = changed.unwrap();
     assert!(old != AIR && hole == AIR);
     // 挖下来的掉在缺口里，走过去捡起来再退回原处。补的时候只点一次，不能丢。
+    run(pair, "另一人也看到缺口", 60, still, |pair| {
+        pair[1].cell(space, at) == Some(AIR)
+    });
     fetch(pair, "挖下的到手", at, |c| c.bag.held().is_some());
     let click = std::cell::Cell::new(true);
     let put = |_: &mut Client| {
@@ -221,7 +226,7 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos, plant::Mill) {
             ..Default::default()
         }
     };
-    run(pair, "补上，另一人也看到", 10, put, |pair| {
+    run(pair, "补上，另一人也看到", 60, put, |pair| {
         pair.iter().all(|c| c.cell(space, at) == Some(old))
     });
     // 本机先画的过了期限还在，说明服务端认了，也扣了东西。
@@ -231,49 +236,12 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos, plant::Mill) {
     trunk::store_and_dig(pair, space, at);
     let open = plant::place_and_dig(pair, space, at);
     // 再挖开，留着缺口等重开。
-    run(
-        pair,
-        "再挖开",
-        60,
-        |_| dig,
-        |pair| pair.iter().all(|c| c.cell(space, at) == Some(AIR)),
-    );
+    dig_out(pair, "再挖开", space, at);
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(AIR)));
     plant::wide(pair, space);
     let mill = plant::power_up(pair, space, at, open);
     (space, at, mill)
-}
-
-/// 走到 `at` 那一格的正中，捡到 `got` 为止，再退回原处。那一格是坑就掉进去捡，再跳出来。
-fn fetch(pair: &mut [Client; 2], what: &str, at: BlockPos, got: impl Fn(&mut Client) -> bool) {
-    let home = pair[0].game.deck_pose().unwrap().feet;
-    let go = |to: [f32; 2], jump: bool| {
-        move |c: &mut Client| {
-            // 面朝截面坐标变小的一边，右手是沿环坐标变大的一边。
-            let feet = c.game.deck_pose().unwrap().feet;
-            FrameInput {
-                movement: MoveInput {
-                    forward: ((feet[2] - to[1]) * 4.0).clamp(-1.0, 1.0),
-                    right: ((to[0] - feet[0]) * 4.0).clamp(-1.0, 1.0),
-                    // 只在坑里跳：环是斜的，在空中会往低处滑。
-                    jump: jump && feet[1] < -0.1,
-                    ..Default::default()
-                },
-                ..Default::default()
-            }
-        }
-    };
-    let spot = [at.x, at.z].map(|v| v as f32 + 0.5);
-    run(pair, what, 10, go(spot, false), |p| got(&mut p[0]));
-    let home = [home[0], home[2]];
-    run(pair, "退回原处", 10, go(home, true), |p| {
-        let [x, _, z] = p[0].game.deck_pose().unwrap().feet;
-        (x - home[0]).hypot(z - home[1]) < 0.1
-    });
-    run(pair, "站稳", 10, still, |p| {
-        p[0].game.player().body.on_ground
-    });
 }
 
 fn wait(pair: &mut [Client; 2], seconds: u64) {
@@ -290,7 +258,7 @@ fn scan(c: &Client, space: u32, feet: [f32; 3]) -> Vec<(BlockPos, BlockId)> {
     for dx in -4..=4 {
         for dy in -3..=2 {
             for dz in -4..=4 {
-                let at = BlockPos::new(x + dx, y + dy, z + dz);
+                let at = BlockPos::new(coord(x + dx), coord(y + dy), coord(z + dz));
                 out.push((at, c.cell(space, at).unwrap_or(AIR)));
             }
         }

@@ -84,7 +84,7 @@ fn mean_p99(x: Summary) -> String {
 }
 
 /// 最高档把云影、水面和玻璃等单独打点，其他档位的水面计在半透明里。
-const BUDGET: [(&str, &[&str]); 10] = [
+const BUDGET: [(&str, &[&str]); 9] = [
     ("阴影图与灯影", &["shadow", "shadow_far", "lamps"]),
     ("不透明方块", &["opaque"]),
     ("天空与云", &["clouds", "sky", "shade"]),
@@ -94,7 +94,6 @@ const BUDGET: [(&str, &[&str]); 10] = [
         &["waves", "planar", "water", "glass", "translucent"],
     ),
     ("雾与水下", &["air"]),
-    ("光柱", &["shafts"]),
     ("全局光照", &["global light"]),
     ("超分", &["upscale"]),
     ("后处理", &["post"]),

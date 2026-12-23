@@ -30,7 +30,7 @@ pub(crate) struct Encoded {
 impl DimensionInstance {
     pub(crate) fn encode_containers(&self) -> Result<Encoded, String> {
         let base = &self.simulation.state().base;
-        crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
+        crate::chests_save::validate_positions(&base.chests, &base.furnaces)?;
         Ok(Encoded {
             disposals: (!base.disposals.is_empty())
                 .then(|| base.disposals.encode())

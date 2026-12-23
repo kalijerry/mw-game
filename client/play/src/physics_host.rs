@@ -163,8 +163,20 @@ impl Physics {
         self.state.set_fall_mode(mode);
     }
 
+    pub(crate) fn set_gravity(&mut self, gravity: [f64; 3]) {
+        self.state.set_gravity(gravity);
+    }
+
+    pub(crate) fn gravity(&self) -> [f64; 3] {
+        self.state.gravity()
+    }
+
     pub(crate) fn fall_in_grid(&mut self, positions: &[Pos]) {
         self.state.fall_in_grid(positions);
+    }
+
+    pub(crate) fn defer_loose(&mut self, positions: &[Pos]) {
+        self.state.defer_loose(positions);
     }
 
     pub(crate) fn take_loose(&mut self) -> Vec<Vec<(Pos, BlockId)>> {

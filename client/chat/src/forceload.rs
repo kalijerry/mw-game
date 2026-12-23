@@ -38,6 +38,28 @@ pub enum ForceloadOp {
     },
 }
 
+impl ForceloadOp {
+    /// 联机时发给服务端的指令行；省略的中心由服务端按玩家所在区块补。
+    #[must_use]
+    pub fn line(self) -> String {
+        let at =
+            |c: Option<[i32; 3]>| c.map_or_else(String::new, |[x, y, z]| format!(" {x} {y} {z}"));
+        match self {
+            Self::Add {
+                center,
+                radius_h,
+                radius_v,
+            } => format!("/forceload add{} {radius_h} {radius_v}", at(center)),
+            Self::Remove(ForceloadRemove::Here) => "/forceload remove".to_owned(),
+            Self::Remove(ForceloadRemove::All) => "/forceload remove all".to_owned(),
+            Self::Remove(ForceloadRemove::Id(id)) => format!("/forceload remove {id}"),
+            Self::Remove(ForceloadRemove::At(c)) => format!("/forceload remove{}", at(Some(c))),
+            Self::List => "/forceload list".to_owned(),
+            Self::Query { center } => format!("/forceload query{}", at(center)),
+        }
+    }
+}
+
 /// `/forceload` 补全候选。
 pub(crate) const SUBCMDS: &[&str] = &["add", "remove", "list", "query"];
 
@@ -98,4 +120,37 @@ const MAX_RADIUS: u8 = 16;
 fn parse_radius(raw: &str) -> Option<u8> {
     let r: u8 = raw.parse().ok()?;
     (r <= MAX_RADIUS).then_some(r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_sent_to_the_server_reads_back_as_the_same_command() {
+        for args in [
+            &["add"][..],
+            &["add", "2", "3"],
+            &["add", "-1", "4", "5"],
+            &["add", "-1", "4", "5", "2", "0"],
+            &["remove"],
+            &["remove", "all"],
+            &["remove", "7"],
+            &["remove", "1", "-2", "3"],
+            &["list"],
+            &["query"],
+            &["query", "1", "2", "-3"],
+        ] {
+            let Some(Command::Forceload(op)) = parse_forceload(args) else {
+                panic!("{args:?}");
+            };
+            let line = op.line();
+            let words: Vec<&str> = line.split(' ').skip(1).collect();
+            assert_eq!(
+                parse_forceload(&words),
+                Some(Command::Forceload(op)),
+                "{line}"
+            );
+        }
+    }
 }

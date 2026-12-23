@@ -15,9 +15,14 @@ APPS = {
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
-    "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),
+    "mw-autoplay": ("client/autoplay", {
+        "glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+    }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
+    "mw-container-migration": ("client/container-migration", {
+        "mw-items", "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-world",
+    }),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-desktop": ("client/desktop", {
@@ -123,7 +128,10 @@ APPS = {
     }),
     "mw-local-host": ("client/host", {"anyhow", "aws-lc-rs", "mw-migrate", "mw-net", "mw-network", "mw-runtime", "mw-save", "mw-world"}),
     "mw-net": ("client/net", {"anyhow", "mw-network", "mw-session", "mw-world", "tokio"}),
-    "mw-net-glue": ("client/glue", {"mw-net", "mw-network", "mw-play", "mw-ui", "mw-world"}),
+    "mw-net-glue": ("client/glue", {
+        "glam", "mw-items", "mw-net", "mw-network", "mw-play", "mw-player", "mw-save", "mw-scene",
+        "mw-stream", "mw-ui", "mw-world",
+    }),
     "mw-rehearsal-web": ("apps/mw-rehearsal-web", {"mw-rehearsal", "serde_json"}),
     "mw-scene": ("client", {"glam", "mw-machine", "mw-player", "mw-world", "serde", "serde_json"}),
     "mw-relayd": ("apps/mw-relayd", {"mw-relay"}),
@@ -178,6 +186,7 @@ TEST_ONLY = {
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-ui", "mw-worldgen", "tempfile"},
+    "mw-net-glue": {"mw-net-glue", "mw-play", "mw-player", "mw-ui", "tempfile"},
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
@@ -208,6 +217,7 @@ CLIENT_RUNTIME = {
     "mw-android",
     "mw-autoplay",
     "mw-blastfx",
+    "mw-container-migration",
     "mw-desktop",
     "mw-graphics",
     "mw-horizon",

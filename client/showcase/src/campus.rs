@@ -12,13 +12,13 @@ use crate::{ctx, running_hall};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// 区块边长。
-const SIZE: i32 = 16;
+const SIZE: Coord = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
@@ -35,12 +35,16 @@ const ALL: &[(&str, &str)] = &[
     ("display", include_str!("../data/campus/display.txt")),
     ("rocket", include_str!("../data/campus/rocket.txt")),
     ("cement", include_str!("../data/campus/cement.txt")),
+    ("robot", include_str!("../data/campus/robot.txt")),
     ("air", include_str!("../data/campus/air.txt")),
+    ("alum", include_str!("../data/campus/alum.txt")),
+    ("copper", include_str!("../data/campus/copper.txt")),
+    ("glass", include_str!("../data/campus/glass.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
 pub(crate) struct Plan<'a> {
-    chunks: BTreeMap<[i32; 3], Vec<(BlockPos, &'a str)>>,
+    chunks: BTreeMap<[Coord; 3], Vec<(BlockPos, &'a str)>>,
     /// 最后才放的机器和整车。
     late: Vec<(BlockPos, &'a str)>,
     pub(crate) views: Vec<&'a str>,
@@ -54,7 +58,7 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
         views: Vec::new(),
         flow: Flow::default(),
     };
-    let ground = FLAT_SURFACE as i32;
+    let ground = FLAT_SURFACE as Coord;
     let mut name = "";
     for line in text.lines().filter(|l| !l.starts_with('#')) {
         if let Some(view) = line.strip_prefix("view ") {
@@ -63,7 +67,7 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
         }
         if let Some(stand) = line.strip_prefix("+ ") {
             let (what, at) = stand.split_once(' ').unwrap_or((stand, ""));
-            let n: Vec<i32> = at.split(' ').filter_map(|v| v.parse().ok()).collect();
+            let n: Vec<Coord> = at.split(' ').filter_map(|v| v.parse().ok()).collect();
             let [x, y, z] = n[..] else {
                 return Err(format!("看不懂的一行：{line}"));
             };
@@ -81,7 +85,7 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
             name = block;
             continue;
         }
-        let n: Vec<i32> = line.split(' ').filter_map(|v| v.parse().ok()).collect();
+        let n: Vec<Coord> = line.split(' ').filter_map(|v| v.parse().ok()).collect();
         let [x0, y0, z0, x1, y1, z1] = n[..] else {
             return Err(format!("看不懂的一行：{line}"));
         };
@@ -130,6 +134,8 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
             ctx::put(game, *at, ids[name])?;
             count += 1;
         }
+        // 水面铺在草地上时，先前放在这里的牲畜群要清掉。
+        game.clear_animals_over_water();
     }
     for &(at, what) in &plan.late {
         count += stand(game, at, what)?;
@@ -270,8 +276,8 @@ mod tests {
         for (slug, text) in ALL {
             let view = parse(text).unwrap().views[0].to_owned();
             let n: Vec<f32> = view.split(' ').filter_map(|v| v.parse().ok()).collect();
-            let ground = FLAT_SURFACE as i32;
-            let eye = BlockPos::new(n[0] as i32, n[1] as i32 + ground, n[2] as i32);
+            let ground = FLAT_SURFACE as Coord;
+            let eye = BlockPos::new(n[0] as Coord, n[1] as Coord + ground, n[2] as Coord);
             let cfg = StreamConfig {
                 radius_h: 2,
                 radius_v: 2,

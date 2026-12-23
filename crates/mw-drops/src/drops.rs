@@ -200,64 +200,6 @@ impl Drops {
         self.prune();
     }
 
-    /// 玩家身体中心在普通世界 `player`：仅吸附与拾取普通世界掉落物。
-    pub fn collect(
-        &mut self,
-        player: [f32; 3],
-        dt: f32,
-        accept: &mut dyn FnMut(u32, u32) -> u32,
-    ) -> Vec<(u32, u32)> {
-        self.collect_in(&DropLocation::overworld(), player, dt, accept)
-    }
-
-    /// 玩家身体中心在 `loc` 空间的 `player`：只吸附与拾取同一维度、空间与参考系内的掉落物。
-    pub fn collect_in(
-        &mut self,
-        loc: &DropLocation,
-        player: [f32; 3],
-        dt: f32,
-        accept: &mut dyn FnMut(u32, u32) -> u32,
-    ) -> Vec<(u32, u32)> {
-        let p = self.params;
-        let locs = &self.locs;
-        let mut got = Vec::new();
-        self.list.retain_mut(|d| {
-            let matches = match locs.get(&d.id) {
-                Some(l) => l.same_space(loc),
-                None => loc.is_overworld(),
-            };
-            if !matches || d.delay > 0.0 {
-                return true;
-            }
-            let to = [
-                player[0] - d.pos[0],
-                player[1] - d.pos[1],
-                player[2] - d.pos[2],
-            ];
-            let dist = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
-            if dist > p.attract_radius {
-                return true;
-            }
-            if dist <= p.pickup_radius {
-                let left = accept(d.item, d.count);
-                if left < d.count {
-                    got.push((d.item, d.count - left));
-                }
-                d.count = left;
-                return left > 0;
-            }
-            // 背包放不下时不吸，免得一堆东西粘在身上抖。
-            let pull = (p.attract_speed * dt / dist).min(1.0);
-            for (k, t) in to.iter().enumerate() {
-                d.pos[k] += t * pull;
-                d.vel[k] = 0.0;
-            }
-            true
-        });
-        self.prune();
-        got
-    }
-
     /// 存成字节。
     pub fn to_bytes(&self) -> Vec<u8> {
         encode(&self.list, self.next, &self.data, &self.locs)

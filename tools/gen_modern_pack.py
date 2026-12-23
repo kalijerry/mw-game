@@ -1,7 +1,8 @@
 """Writes the modern pack: `python3 -B tools/gen_modern_pack.py [directory]`.
 
-The modern pack is a layer over the default one. It holds block and item textures at 32 px
-and a manifest that asks for the modern interface; block table, models, fonts and language
+The modern pack is the photo-like one, a layer over the default pack. Soil, rock, wood and plants
+come from `pack_real` at 256 px, everything else is flat art at 32 px until it is painted too.
+It holds block and item textures and a manifest that asks for the modern interface; block table, models, fonts and language
 files come from the default pack, so shapes never differ between the two."""
 import json
 import re
@@ -13,6 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 import pack_modern as modern
+import pack_real
 from gen_default_pack import generate
 from pack_foliage import clump
 from pack_palette import filled, save
@@ -34,7 +36,7 @@ def keeps_default(name):
 
 MANIFEST = {"authors": ["mw-game contributors"], "description": "Flat bright surfaces with soft shapes.", "format_version": 1,
             "id": "modern", "license": "Project asset, produced by tools/gen_modern_pack.py", "name": "Modern",
-            "tile_size": SIZE, "ui_theme": "modern", "version": "1.0.0"}
+            "tile_size": pack_real.SIZE, "ui_theme": "modern", "version": "1.0.0"}
 
 
 def block_tile(name, source, art):
@@ -81,6 +83,7 @@ def write(out):
                 save(modern.polish(art) if kind == "item" else art, out / "textures" / kind / path.name)
     table, tiles = json.loads((DEFAULT / "blocks.json").read_text(encoding="utf-8"))["blocks"], out / "textures/block"
     write_maps(tiles, maps(tiles, table, DEFAULT / "textures/block", painted))
+    pack_real.write(out, DEFAULT / "textures/block")  # the photo-like tiles, at their own size, over the flat ones
     (out / "pack.json").write_text(json.dumps(MANIFEST, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

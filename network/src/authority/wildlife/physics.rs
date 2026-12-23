@@ -172,6 +172,7 @@ impl AuthorityState {
         let weather = mw_world::environment::WeatherRegistry::new();
         let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
         let outdoors = self.cur_dim.is_main();
+        let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
         let host = &mut self.wildlife.physics;
         let steps = snow_steps(host.state.now_ms(), now);
@@ -188,7 +189,9 @@ impl AuthorityState {
             let active_chunks = sim
                 .as_ref()
                 .map(|range| range.active_pos_set(terrain.chunks.keys().copied()));
-            let mut proposed = host.state.advance_in(&view, now, active_chunks.as_ref());
+            let mut proposed =
+                host.state
+                    .advance_with_gravity(&view, now, active_chunks.as_ref(), gravity);
             if outdoors {
                 let chunks = || {
                     terrain
@@ -220,7 +223,7 @@ impl AuthorityState {
             // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
             if !self.land_bulk(&edits)? {
                 let back: Vec<Pos> = proposed.loose.iter().flatten().map(|&(p, _)| p).collect();
-                self.wildlife.fall_in_grid(&back);
+                self.wildlife.defer_loose(&back);
                 return Ok(());
             }
             for (pos, cells) in edits {
@@ -250,10 +253,28 @@ impl super::Wildlife {
         self.physics.state.set_fall_mode(mode);
     }
 
+    /// 设置体素物理宿主的运行期重力加速度向量（格/秒²）。
+    pub(in crate::authority) fn set_gravity(&mut self, gravity: [f64; 3]) {
+        self.physics.state.set_gravity(gravity);
+    }
+
+    /// 读取体素物理宿主当前的运行期重力加速度向量（格/秒²）。
+    #[cfg(test)]
+    pub(in crate::authority) fn gravity(&self) -> [f64; 3] {
+        self.physics.state.gravity()
+    }
+
     /// 将这些重力方块退回逐格下落兜底。
     pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
         if !positions.is_empty() {
             self.physics.state.fall_in_grid(positions);
+        }
+    }
+
+    /// 瞬态失败时将这些重力方块放回待查队列，下步重试刚体移交。
+    pub(in crate::authority) fn defer_loose(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.defer_loose(positions);
         }
     }
 }

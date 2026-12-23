@@ -138,7 +138,7 @@ fn two_players_share_one_car() {
         all.iter().all(|c| c.car().is_none())
     });
     s.wait(idle, 1.0);
-    let at = core.0.round().as_ivec3();
+    let at = mw_player::cell_at(core.0.round().as_dvec3());
     let near = |c: &Client| {
         let middle = c.game.registry().lookup("base:vehicle_core").unwrap();
         let around = (-3..=3).flat_map(|x| (-3..=3).map(move |z| (x, z)));

@@ -58,7 +58,7 @@ async fn crash(up: Up) {
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 }
 
-async fn go(up: &Up, op: u64, dim: &str) -> Result<[f32; 3]> {
+async fn go(up: &Up, op: u64, dim: &str) -> Result<[f64; 3]> {
     up.client
         .submit_server_command(Mode::Tcp, OpId(op), &format!("/dim {dim}"))
         .await?;
@@ -66,7 +66,7 @@ async fn go(up: &Up, op: u64, dim: &str) -> Result<[f32; 3]> {
 }
 
 /// 入场并走一步：之后离开才有可记的位置。返回走之前的入场点。
-async fn join_and_step(up: &Up) -> Result<[f32; 3]> {
+async fn join_and_step(up: &Up) -> Result<[f64; 3]> {
     let (_, joined) = up
         .client
         .update_presence(Mode::Tcp, PlayerMove::default())

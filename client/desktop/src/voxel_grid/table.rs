@@ -27,6 +27,13 @@ pub fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
     sum.map(|v| (v / count.max(1)) as u8)
 }
 
+/// 一层贴图的材质图平均有几成是金属，0 到 15。没有材质图的不是金属。
+fn metal(tiles: &TileSet, layer: usize) -> u8 {
+    let map = tiles.surfaces.get(layer).map_or(&[][..], |s| &s.map);
+    let sum: usize = map.chunks_exact(4).map(|p| usize::from(p[1])).sum();
+    (sum * 15 / (map.len() / 4 * 255).max(1)) as u8
+}
+
 /// 一种方块在网格里怎么算：格编码里材质编号以外的标志，不进网格的为 `None`。
 /// 整格不透明方块和树叶按贴图进，发光方块按灯色进，盒子拼成的按盒子进，其余当空气。
 fn kind(def: &BlockDef) -> Option<u32> {
@@ -85,7 +92,7 @@ impl Table {
 /// 格编码、材质表和形状。材质编号是方块编号加一，0 留给空气。
 pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
     let blocks = game.tile_blocks();
-    let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
+    let (tiles, _) = crate::voxel_pack::tiles_at(Some(32), &blocks, &game.tile_names());
     let registry = game.registry();
     let mut table = Table {
         cells: vec![0; registry.len()],
@@ -120,6 +127,7 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
                 _ => def.emission_color,
             },
             emission: def.emission,
+            metal: metal(&tiles, usize::from(faces[2])),
             // 倒影里的玻璃按连成一片画，逐格框出来会比真的密。
             tiles: def.finish.joins.map_or(*faces, |j| [slot(j.tiles[15]); 6]),
             ..Default::default()
@@ -132,6 +140,7 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
             // 模型的贴图不在方块的六个面上，颜色取最大那个盒子的。
             if let Some(first) = boxes.first() {
                 material.albedo = average(&tiles, usize::from(first.tiles[2]));
+                material.metal = metal(&tiles, usize::from(first.tiles[2]));
             }
             table.arms[at] = boxes.iter().any(|b| b.arm.is_some());
             material.shape = Some(next);
@@ -174,6 +183,24 @@ mod tests {
             ..stone
         };
         assert_eq!(kind(&glass), None);
+    }
+
+    #[test]
+    fn metal_is_the_share_of_metal_texels() {
+        use mw_graphics::voxel::surface::Surface;
+        let map = [
+            [0, 255, 0, 255],
+            [0, 0, 0, 255],
+            [0, 255, 0, 255],
+            [0, 0, 0, 255],
+        ];
+        let half = Surface::new(Some(map.concat()), 1, 1, Default::default());
+        let tiles = TileSet {
+            size: 2,
+            layers: vec![vec![255; 16]; 2],
+            surfaces: vec![Surface::default(), half],
+        };
+        assert_eq!([0, 1, 2].map(|layer| metal(&tiles, layer)), [0, 7, 0]);
     }
 
     #[test]

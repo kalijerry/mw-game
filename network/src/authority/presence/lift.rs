@@ -10,20 +10,20 @@ use mw_wire::LiftDir;
 use mw_world::BlockPos;
 
 /// 两次上报之间的水平偏移上限（待平衡）。
-const MAX_DRIFT: f32 = 1.5;
+const MAX_DRIFT: f64 = 1.5;
 /// 脚底比升降台所在格底面高出多少仍算在这块台上：薄板厚度加一次起跳。
-const ABOVE_PAD: f32 = 2.25;
+const ABOVE_PAD: f64 = 2.25;
 
-fn on_pad(feet_y: f32, pad_y: Coord) -> bool {
-    let up = feet_y - pad_y as f32;
+fn on_pad(feet_y: f64, pad_y: Coord) -> bool {
+    let up = feet_y - pad_y as f64;
     (-0.01..=ABOVE_PAD).contains(&up)
 }
 
 /// `from` 到 `to` 是否是一次按 `dir` 方向的合法升降台位移。
 pub(super) fn lift_hop(
     st: &AuthorityState,
-    from: [f32; 3],
-    to: [f32; 3],
+    from: [f64; 3],
+    to: [f64; 3],
     dir: Option<LiftDir>,
 ) -> bool {
     let Some(dir) = dir else {
@@ -46,10 +46,10 @@ pub(super) fn lift_hop(
             == Some(&want)
     };
     // 纵列中心与起点水平相距过远，说明起点不在这一列上。
-    if (from[0] - (x as f32 + 0.5)).hypot(from[2] - (z as f32 + 0.5)) > MAX_DRIFT {
+    if (from[0] - (x as f64 + 0.5)).hypot(from[2] - (z as f64 + 0.5)) > MAX_DRIFT {
         return false;
     }
-    let near = |feet: f32| {
+    let near = |feet: f64| {
         let base = feet.floor() as Coord;
         (base - 2..=base).rev().find(|&y| on_pad(feet, y) && pad(y))
     };

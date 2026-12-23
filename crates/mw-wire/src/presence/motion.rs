@@ -4,7 +4,7 @@
 //! 运动约束类别（被动、主动、坐席/附着约束、自由漂浮）及局部相对速度。
 //! 未携带扩展段时，[`PlayerMove::seal`] 与 [`Presence::seal`] 输出与既有固定样例逐字节一致。
 
-use super::{payload, PlayerMove, PlayerPose, Presence};
+use super::{payload, Place, PlayerMove, PlayerPose, Presence};
 use crate::{
     codec::{bytes, put, Input},
     try_seal, Kind, WireError,
@@ -249,7 +249,7 @@ impl PlayerMove {
         let sequence = input.num()?;
         let pose = match input.byte()? {
             0 => None,
-            1 => Some(PlayerPose::read(input)?),
+            1 => Some(PlayerPose::read(Place::default(), input)?.0),
             _ => return Err(BadRun),
         };
         Self {

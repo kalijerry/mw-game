@@ -129,7 +129,7 @@ impl Overlay {
                 ) else {
                     return self.fail(tr("play.setblock.out_of_range"));
                 };
-                let cell = glam::IVec3::new(x, y, z);
+                let cell = mw_player::CellVec::new(x, y, z);
                 match game.set_block_checked(cell, &block) {
                     Ok(name) => self.ok(tr_args(
                         "desk.exec.setblock_ok",

@@ -170,3 +170,26 @@ fn rework_consumes_the_specimen_and_returns_it_with_its_sex() {
     let temp = bee_schema().locus("temp_tol").unwrap();
     assert_eq!(snap(&w).genomes[0].genes[temp].first, 1);
 }
+
+#[test]
+fn lactic_bacteria_turn_milk_into_cheese_that_ships_out() {
+    use mw_runtime::sites::world_link::Stocked;
+    let mut w = world(1);
+    let commands = [
+        "place 0 0 0",
+        "store 0 0 0 strain_lactic 1",
+        "store 0 0 0 milk 4",
+        "power 0 0 0 32 64",
+        "temp 0 0 0 2",
+        "nutrient 0 0 0 true",
+    ];
+    for (i, cmd) in commands.iter().enumerate() {
+        assert!(run(&mut w, i as u64 + 1, cmd), "{cmd}");
+    }
+    w.advance(3_600_000).unwrap();
+    let stock = snap(&w).stock();
+    assert!(
+        stock.iter().any(|(k, n)| k == "cheese" && *n > 0),
+        "{stock:?}"
+    );
+}

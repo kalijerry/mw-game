@@ -34,6 +34,11 @@
 - 每个外域至少有一种**特产**：只在这个区域的矿床表里出现的材料。
 - 每个外域至少有一种矿床含有铁类或铜类通用金属，玩家可以就地造出首批设备，不必全部从本土运来。
 
+> **代码现状与命名裁定（关联[决策 0014](../../decisions/0014-vein-system.md) D5）**：
+> - **已落地事实**：`crates/mw-oredist/data/regions/home.json` 当前除 5 类基础矿床（`home_iron`、`home_copper`、`home_coal`、`home_tin`、`home_mixture`）外，已包含 4 类扩展矿床：`home_bauxite`（`ore_bauxite`）、`home_silver`（`ore_silver`）、`home_chromium`（`ore_chromium`）、`home_uranium`（`ore_uranium`）；其中 `ore_silver`（以及外域的 `ore_titanium`、`ore_iridium`）已在分片中声明，尚未并入 `assets/packs/default/blocks.json`（拟于 S02 收口）。
+> - **待确认裁定**：碎石带矿团方块在运行时（`crates/mw-mod-worldext/src/generators.rs:25-28`）登记为 **`base:clump_ore_{a,b,c,d}`**，而目录与分片文档写作 `base:ore_clump_{a,b,c,d}`。D5 建议统一以 `base:clump_ore_{a,b,c,d}` 为稳定主键（待维护者确认）。
+> - **铂（`platinum`）归属**：现行配方（`crates/mw-content/src/shard_items/source_recipes.rs:28`）由 `ingot_nickel` 经 `centrifuge_t2` 产出 `ingot_platinum`，D5 建议暂不新增原生 `base:ore_platinum` 方块（待维护者确认）。
+
 ### 2. 零散矿点
 
 - 每个 16 × 16 的柱状范围内，每个深度带生成固定数量的零散矿点，数量写在表里。位置由种子和柱坐标决定。
@@ -81,3 +86,4 @@
 1. 每个外域强制至少一种特产，是否会限制以后加区域时的自由度？
 2. 零散矿点不随机、每点固定 1 块，是否太平淡？备选是按柱坐标决定 1 至 3 块。
 3. 可达性检查失败时是阻止加载，还是只给出警告？
+4. 碎石带矿团主键统一为 `base:clump_ore_{a,b,c,d}` 与 `platinum` 保持副产不加原生矿石方块（见[决策 0014](../../decisions/0014-vein-system.md) D5）是否按建议定稿？

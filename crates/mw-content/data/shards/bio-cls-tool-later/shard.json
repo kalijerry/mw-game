@@ -66,6 +66,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:iron_ingot", 3]],
+      "outputs": [["base:tool_watering_can", 1]]
+     }
+    ],
     "hand_held": true,
     "area": {
      "w": 3,
@@ -85,6 +91,12 @@
    "fields": {
     "class": "tool",
     "role": "tool",
+    "recipes": [
+     {
+      "inputs": [["base:iron_ingot", 2], ["base:stick", 2]],
+      "outputs": [["base:tool_hive_scoop", 1]]
+     }
+    ],
     "hand_held": true,
     "target": "base:wild_hive",
     "hive_kept": true,

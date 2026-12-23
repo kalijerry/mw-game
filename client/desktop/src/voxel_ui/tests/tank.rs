@@ -2,11 +2,12 @@
 
 use super::*;
 use mw_play::{TankCell, TankWindow};
+use mw_world::Coord;
 
 /// 竖着叠两个储罐，下面那个装了水。
 fn two_tanks(g: &mut VoxelGame) -> BlockPos {
     let feet = g.player().body.pos;
-    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let at = BlockPos::new(feet.x as Coord + 2, feet.y as Coord, feet.z as Coord);
     let tank = g.registry().lookup("base:tank").unwrap();
     g.set_block(at, tank);
     g.set_block(at.offset([0, 1, 0]), tank);

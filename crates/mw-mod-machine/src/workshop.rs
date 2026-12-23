@@ -3,7 +3,9 @@ mod auto_marks;
 mod blocks_save;
 mod choices;
 mod diagnose;
+mod haste;
 mod regions;
+pub use haste::HasteZone;
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -25,6 +27,7 @@ pub struct Workshop {
     selector: std::sync::Arc<mw_machine::OrderSelector>,
     items: ItemRegistry,
     pub(crate) pages: mw_machine::BlockPages,
+    haste: haste::Haste,
 }
 
 impl Workshop {
@@ -81,6 +84,7 @@ impl Workshop {
             selector: std::sync::Arc::new(move |_, machine| picker.order(machine)),
             items,
             pages: Default::default(),
+            haste: Default::default(),
         })
     }
 

@@ -7,7 +7,7 @@
 use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
 pub const PAGE: usize = 2048;
@@ -60,6 +60,15 @@ impl LayerTable {
         }
         out
     }
+}
+
+/// 去重以后要上传几层。只数不复制，估显存用。
+pub fn distinct(set: &TileSet) -> usize {
+    let plain = Surface::default();
+    let surface = |slot| set.surfaces.get(slot).unwrap_or(&plain);
+    let pairs = set.layers.iter().enumerate();
+    let pairs = pairs.map(|(slot, pixels)| (pixels, surface(slot)));
+    pairs.collect::<HashSet<_>>().len()
 }
 
 /// 合并颜色和材质都相同的层，保持首次出现的顺序，最多保留 `limit` 层。

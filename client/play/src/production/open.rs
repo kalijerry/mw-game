@@ -165,6 +165,7 @@ fn install_pack_sites(
         sites.watch_needs::<mw_packs::ChargerView>(mw_packs::CHARGER_ID);
         sites.watch_stock::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
         sites.watch_pulses::<mw_packs::AltarView>(mw_packs::ALTAR_ID);
+        sites.watch_haste::<mw_packs::AltarView>();
         sites.watch_supplies::<mw_packs::ReactorView>(mw_packs::REACTOR_ID);
         sites.watch_stock::<mw_packs::CoreView>(mw_packs::CORE_ID);
         sites.watch_needs::<mw_packs::CoreView>(mw_packs::CORE_ID);
@@ -185,6 +186,17 @@ fn install_pack_sites(
                 mw_mod_husbandry::APIARY_SITES_ID,
             );
             sites.watch_specimens::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+            );
+            sites.watch_world::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+                &mw_mod_husbandry::NEAR_BLOCKS,
+                registry,
+            );
+            sites.watch_climate::<mw_mod_husbandry::HusbandrySnapshot>(
+                mw_mod_husbandry::APIARY_SITES_ID,
+            );
+            sites.watch_fluid::<mw_mod_husbandry::HusbandrySnapshot>(
                 mw_mod_husbandry::APIARY_SITES_ID,
             );
         }

@@ -25,19 +25,66 @@ fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
     set.and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
-fn status(key: &str) -> f64 {
-    let text = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    let line = text.lines().find(|l| l.starts_with(key));
-    let kib = line.and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok());
-    kib.unwrap_or(0.) / 1024.
+fn has_proc() -> bool {
+    Path::new("/proc/self/status").is_file()
+}
+
+fn status(key: &str) -> Option<f64> {
+    let text = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = text.lines().find(|l| l.starts_with(key))?;
+    let kib = line.split_whitespace().nth(1)?.parse::<f64>().ok()?;
+    Some(kib / 1024.)
+}
+
+/// 解析 `ps -o time=` 输出的累计 CPU 时间（`[[dd-]hh:]mm:ss[.frac]`），返回秒。
+fn parse_ps_time(raw: &str) -> Option<f64> {
+    let (days, rest) = match raw.trim().split_once('-') {
+        Some((d, r)) => (d.parse::<f64>().ok()?, r),
+        None => (0., raw.trim()),
+    };
+    let parts: Vec<&str> = rest.split(':').collect();
+    let secs = match parts.as_slice() {
+        [m, s] => m.parse::<f64>().ok()? * 60. + s.parse::<f64>().ok()?,
+        [h, m, s] => {
+            h.parse::<f64>().ok()? * 3600. + m.parse::<f64>().ok()? * 60. + s.parse::<f64>().ok()?
+        }
+        _ => return None,
+    };
+    Some(days * 86_400. + secs)
+}
+
+/// 调用 `ps -o rss=,time= -p <pid>` 采样当前 RSS（MiB）与累计 CPU 时间（秒）。
+fn sample_ps() -> (f64, f64) {
+    let pid = std::process::id().to_string();
+    let out = std::process::Command::new("ps")
+        .args(["-o", "rss=,time=", "-p", &pid])
+        .output()
+        .ok();
+    let Some(out) = out.filter(|o| o.status.success()) else {
+        return (0., 0.);
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut cols = text.split_whitespace();
+    let rss_mib = cols
+        .next()
+        .and_then(|s| s.parse::<f64>().ok())
+        .map_or(0., |kib| kib / 1024.);
+    let cpu_s = cols.next().and_then(parse_ps_time).unwrap_or(0.);
+    (rss_mib, cpu_s)
+}
+
+fn rss_mib() -> f64 {
+    status("VmRSS").unwrap_or_else(|| sample_ps().0)
 }
 
 /// 本进程至今用掉的处理器时间，秒。
 fn cpu() -> f64 {
-    let text = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
-    let rest = text.rsplit(')').next().unwrap_or_default();
-    let field = |n| rest.split_whitespace().nth(n)?.parse::<f64>().ok();
-    (field(11).unwrap_or(0.) + field(12).unwrap_or(0.)) / 100.
+    if let Ok(text) = std::fs::read_to_string("/proc/self/stat") {
+        let rest = text.rsplit(')').next().unwrap_or_default();
+        let field = |n| rest.split_whitespace().nth(n)?.parse::<f64>().ok();
+        return (field(11).unwrap_or(0.) + field(12).unwrap_or(0.)) / 100.;
+    }
+    sample_ps().1
 }
 
 fn spread(what: &str, mut v: Vec<f64>) {
@@ -86,7 +133,10 @@ fn host_compare() {
         radius_v: env("HOST_VIEW_V", 4),
         ..Default::default()
     };
-    let base = status("VmRSS");
+    let proc_fs = has_proc();
+    let base = rss_mib();
+    let mut peak = base;
+    let mut sampled_at = Instant::now();
     let opened = Instant::now();
     let (mut host, mut game) = if kind == "local" {
         let (host, game) = Host::open(&dir, cfg);
@@ -143,16 +193,19 @@ fn host_compare() {
                     full = opened.elapsed().as_secs_f64();
                 }
                 if most > 0 && grew.elapsed() > Duration::from_secs(2) {
-                    println!(
-                        "  铺满 {most} 块用 {full:.2} 秒，内存 {:.0} MB（起点 {base:.0}）",
-                        status("VmRSS")
-                    );
+                    let rss = rss_mib();
+                    peak = peak.max(rss);
+                    println!("  铺满 {most} 块用 {full:.2} 秒，内存 {rss:.0} MB（起点 {base:.0}）");
                     walking = Some((Instant::now(), cpu()));
                 }
                 assert!(opened.elapsed() < Duration::from_secs(120), "两分钟没铺满");
             }
             Some((since, before)) => {
                 walk.push(ms);
+                if !proc_fs && sampled_at.elapsed() >= Duration::from_secs(1) {
+                    peak = peak.max(rss_mib());
+                    sampled_at = Instant::now();
+                }
                 if since.elapsed() > Duration::from_secs(secs) {
                     let used = (cpu() - before) / since.elapsed().as_secs_f64();
                     println!("  走动期间平均占 {used:.2} 个核");
@@ -164,11 +217,15 @@ fn host_compare() {
     }
     spread("铺世界时每帧", load);
     spread("走动时每帧", walk);
+    let end_rss = rss_mib();
+    peak = peak.max(end_rss);
+    let (peak_label, peak_mb) = match status("VmHWM") {
+        Some(hwm) => ("峰值", hwm),
+        None => ("峰值（采样）", peak),
+    };
     println!(
-        "  结束时 {} 块，内存 {:.0} MB，峰值 {:.0} MB",
+        "  结束时 {} 块，内存 {end_rss:.0} MB，{peak_label} {peak_mb:.0} MB",
         game.loaded_chunks().len(),
-        status("VmRSS"),
-        status("VmHWM")
     );
     if let Some(host) = &mut host {
         spread(

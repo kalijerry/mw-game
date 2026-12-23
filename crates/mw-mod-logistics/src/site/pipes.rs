@@ -169,5 +169,5 @@ use ends::{give_back, WorldEnds};
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
 pub use node_flight::NodeCargo;
-pub use route::{RouteError, RouteReport, MAX_ORDERS, ROUTE_INTERVAL_MS};
+pub use route::{RouteError, RouteReport, MAX_ORDERS};
 pub use rules::ENTRY_SLOT;

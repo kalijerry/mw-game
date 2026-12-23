@@ -1,7 +1,7 @@
 //! 联机出生和重连时等实际碰撞快照，期间仅推进视图流，不运行物理或编辑。
 
 use crate::{FrameOutput, VoxelGame};
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::cell_at;
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, ChunkPos};
@@ -31,7 +31,7 @@ impl VoxelGame {
     }
 
     /// 安装服务端脚底位置，丢弃旧场景并等待脚下、身体和跨界邻块。
-    pub fn apply_remote_spawn(&mut self, feet: [f32; 3]) {
+    pub fn apply_remote_spawn(&mut self, feet: [f64; 3]) {
         if self.remote_edits.is_none() {
             return;
         }
@@ -39,7 +39,7 @@ impl VoxelGame {
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }
-        let feet = Vec3::from_array(feet).as_dvec3();
+        let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);
         let collision = self.remote_collision();

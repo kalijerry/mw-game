@@ -55,9 +55,15 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     }
 }
 
-/// 功能试玩的场景每次现搭，进场时还要直接给物品、改天气，这些本地宿主还做不到，先走旧单机。
+/// 功能试玩的场景目录。没交给本地宿主的（开关关着时现搭的）走旧单机。
 fn is_trial(dir: &Path) -> bool {
     dir.parent().and_then(Path::file_name) == Some("trials".as_ref())
+}
+
+/// 现搭好的试玩场景交给本地宿主：进场要用指令给物品、改天气，所以房主开着作弊。
+pub(super) fn hand_over_trial(dir: &Path) -> Result<(), String> {
+    mw_local_host::mark_hosted(dir)?;
+    mw_local_host::save_cheats(dir, true).map_err(|e| e.to_string())
 }
 
 /// 把刚建好的世界写到盘上关掉，交给本地宿主。

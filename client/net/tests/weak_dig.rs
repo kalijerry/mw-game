@@ -7,7 +7,7 @@ mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent};
 use mw_network::netsim;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
+use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, ChunkSource, Coord};
 use std::{
     collections::{BTreeMap, BTreeSet},
     time::{Duration, Instant},
@@ -76,14 +76,18 @@ fn weak_dig() {
             feet: at,
             ..Default::default()
         }));
-        let [fx, fy, fz] = at.map(|v: f32| v.floor() as Coord);
+        let [fx, fy, fz] = at.map(|v: f64| v.floor() as Coord);
         let center = BlockPos::new(fx, fy, fz).chunk();
         if asked.elapsed() >= Duration::from_millis(100) {
             asked = Instant::now();
             for dx in -radius..=radius {
                 for dz in -radius..=radius {
                     for dy in -2..=2 {
-                        let p = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+                        let p = ChunkPos::new(
+                            center.x + coord(dx),
+                            center.y + dy,
+                            center.z + coord(dz),
+                        );
                         if !chunks.contains_key(&p) {
                             let _ = me.source.try_generate(p);
                         }

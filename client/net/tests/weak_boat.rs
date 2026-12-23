@@ -9,6 +9,7 @@ use glam::Vec3;
 use mw_net::{Mode, SessionCmd};
 use mw_network::netsim;
 use mw_player::FrameInput;
+use mw_world::coord;
 use std::cell::RefCell;
 use vehicle_rig::{press, Stage, FLOOR};
 
@@ -34,7 +35,7 @@ fn weak_boat() {
     });
     s.all[0].session.send_server_command("/give boat");
     s.wait(idle, 2.0);
-    let at = [17_000, FLOOR * 1000 + 800, 9_500];
+    let at = [17_000, coord(FLOOR * 1000 + 800), 9_500];
     let place = SessionCmd::Boat {
         op: 0,
         id: 0,

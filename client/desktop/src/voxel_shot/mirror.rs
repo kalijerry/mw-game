@@ -5,9 +5,10 @@
 //! 写 `window`、`cave`、`colors` 搭看全局光照的三处，见 [`super::rooms`]。
 //! 写 `lamps` 改搭一间封顶的暗屋：地上一排排柱子，顶上二十四盏灯，看柱子有没有影子。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_play::{VistaView, VoxelGame};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_player::CellVec;
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 
 /// 院子向前、向后、向两边各多少格，净高多少格。
 const FRONT: i32 = 7;
@@ -27,7 +28,7 @@ pub fn build(game: &mut VoxelGame, at: &VistaView) -> Result<bool, String> {
     } else {
         &wall
     };
-    let feet = Vec3::from(at.eye).floor().as_ivec3() - IVec3::Y;
+    let feet = mw_player::cell_at(Vec3::from(at.eye).as_dvec3()) - CellVec::Y;
     let out = mw_player::Look {
         yaw: at.yaw.to_radians(),
         pitch: 0.,
@@ -35,11 +36,11 @@ pub fn build(game: &mut VoxelGame, at: &VistaView) -> Result<bool, String> {
     .direction();
     // 院子只朝四个正方向。
     let ahead = if out.x.abs() > out.z.abs() {
-        IVec3::X * out.x.signum() as i32
+        CellVec::X * out.x.signum() as Coord
     } else {
-        IVec3::Z * out.z.signum() as i32
+        CellVec::Z * out.z.signum() as Coord
     };
-    let right = IVec3::new(-ahead.z, 0, ahead.x);
+    let right = CellVec::new(-ahead.z, 0, ahead.x);
     let front = match wall {
         "lamps" | "cave" => DEEP,
         _ => FRONT,
@@ -57,7 +58,7 @@ pub fn build(game: &mut VoxelGame, at: &VistaView) -> Result<bool, String> {
                 };
                 let id = game.registry().lookup(name);
                 let id = id.ok_or_else(|| format!("没有方块 {name}"))?;
-                let p = feet + ahead * f + right * s + IVec3::Y * y;
+                let p = feet + ahead * coord(f) + right * coord(s) + CellVec::Y * coord(y);
                 game.set_block(BlockPos::new(p.x, p.y, p.z), id);
             }
         }

@@ -10,7 +10,8 @@ impl Presence {
         put(&mut out, self.lease);
         put(&mut out, self.sequence);
         put(&mut out, u64::from(self.turn));
-        self.pose.write(&mut out)?;
+        // 看得见的人都在附近，位置写成和自己的差。
+        let here = self.pose.write(Place::default(), &mut out)?;
         put(&mut out, self.players.len() as u64);
         let mut previous = 0;
         for player in &self.players {
@@ -20,7 +21,7 @@ impl Presence {
             previous = player.id;
             put(&mut out, player.id);
             bytes(&mut out, player.name.as_bytes());
-            player.pose.write(&mut out)?;
+            player.pose.write(here, &mut out)?;
         }
         held::write(&mut out, self.held.as_ref())?;
         Ok(out)
@@ -30,7 +31,7 @@ impl Presence {
         let lease = input.next_rev(0)?;
         let sequence = input.num()?;
         let turn = input.small()?;
-        let pose = PlayerPose::read(input)?;
+        let (pose, here) = PlayerPose::read(Place::default(), input)?;
         let count = input.small()? as usize;
         if count > MAX_VISIBLE_PLAYERS {
             return Err(BadRun);
@@ -47,7 +48,7 @@ impl Presence {
             players.push(VisiblePlayer {
                 id,
                 name: name.to_owned(),
-                pose: PlayerPose::read(input)?,
+                pose: PlayerPose::read(here, input)?.0,
             });
         }
         let held = held::read(input)?;

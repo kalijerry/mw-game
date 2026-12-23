@@ -4,10 +4,11 @@
 //! 静止的机身并进区块网格，会动的部件合批画，和游戏里的分工一致。
 
 use super::view;
-use glam::{IVec3, Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
+use mw_player::CellVec;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::figure::Person;
@@ -19,13 +20,13 @@ use mw_scene::voxel::rig::{
 };
 use mw_scene::voxel::{parts::PartFrame, ChunkMesh, Frustum, CHUNK};
 use mw_stream::{LodRing, StreamConfig};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{coord, coord3, BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// 搭景的位置：离出生点一段路，脚下铺平。
-const BASE: IVec3 = IVec3::new(304, 0, 304);
+const BASE: CellVec = CellVec::new(304, 0, 304);
 
 pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), String> {
     let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}：{e}", p.display()));
@@ -66,18 +67,18 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     }
     view::fit_fog(&mut gpu, 7);
     let player = game.player_mut();
-    player.body.pos = glam::DVec3::new(f64::from(BASE.x), 200., f64::from(BASE.z));
+    player.body.pos = glam::DVec3::new(BASE.x as f64, 200., BASE.z as f64);
     player.body.vel = Vec3::ZERO;
     let mut meshes = BTreeMap::new();
     settle(&mut game, &mut gpu, &mut meshes);
     let ground = game.player().body.pos.y.floor() as i32;
-    let base = BASE.with_y(ground + scene.lift);
+    let base = BASE.with_y(coord(ground + scene.lift));
     build(&mut game, base, &scene.fills);
     settle(&mut game, &mut gpu, &mut meshes);
     game.set_time_hours(scene.hours);
     let placed = |m: &Machine, t: f32| {
-        let at = base + IVec3::from(m.at);
-        let light = game.light_at(at + IVec3::new(0, rigs[&m.rig].size[1] as i32, 0));
+        let at = base + CellVec::from(coord3(m.at));
+        let light = game.light_at(at + CellVec::new(0, coord(rigs[&m.rig].size[1] as i32), 0));
         let level = |v: u8| v * 17;
         Placed {
             at: at.as_vec3().to_array(),
@@ -104,9 +105,10 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
             continue;
         }
         let p = placed(m, 0.);
-        let key = IVec3::from_array(p.at.map(|v| v as i32)).div_euclid(IVec3::splat(CHUNK));
+        let key =
+            CellVec::from_array(p.at.map(|v| v as Coord)).div_euclid(CellVec::splat(coord(CHUNK)));
         let mesh = meshes.entry(key.to_array()).or_insert_with(|| ChunkMesh {
-            key: key.to_array().map(i64::from),
+            key: key.to_array().map(|v| v as i64),
             ..Default::default()
         });
         mesh.revision += 1_000_000;
@@ -117,7 +119,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         voxels.upload(device, &meshes.values().cloned().collect::<Vec<_>>());
         voxels.set_part_shapes(device, crowd.shapes());
     }
-    view::WeatherView::default().update(&mut gpu, &game, base.as_vec3(), 0.);
+    view::WeatherView::default().update(&mut gpu, &game, base.as_dvec3(), 0.);
     let mut parts = PartFrame::default();
     let mut cast = crate::moving::Cast::default();
     for shot in &scene.shots {
@@ -231,7 +233,7 @@ fn draw(
     gpu.draw(&frame, &ctx, full, Some(path))
 }
 
-fn build(game: &mut VoxelGame, base: IVec3, fills: &[(String, [i32; 3], [i32; 3])]) {
+fn build(game: &mut VoxelGame, base: CellVec, fills: &[(String, [i32; 3], [i32; 3])]) {
     for (name, lo, hi) in fills {
         let id = match name.as_str() {
             "air" => BlockId(0),
@@ -246,7 +248,7 @@ fn build(game: &mut VoxelGame, base: IVec3, fills: &[(String, [i32; 3], [i32; 3]
         for y in lo[1]..=hi[1] {
             for z in lo[2]..=hi[2] {
                 for x in lo[0]..=hi[0] {
-                    let at = base + IVec3::new(x, y, z);
+                    let at = base + CellVec::from(coord3([x, y, z]));
                     game.set_block(BlockPos::new(at.x, at.y, at.z), id);
                 }
             }
@@ -255,7 +257,7 @@ fn build(game: &mut VoxelGame, base: IVec3, fills: &[(String, [i32; 3], [i32; 3]
 }
 
 /// 推进到没有新网格为止，并留一份最新的区块网格。
-fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[i32; 3], ChunkMesh>) {
+fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[Coord; 3], ChunkMesh>) {
     let deadline = Instant::now() + Duration::from_secs(120);
     let mut calm = 0;
     while calm < 30 && Instant::now() < deadline {
@@ -264,7 +266,7 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[i32; 3]
         keep.extend(
             out.meshes
                 .iter()
-                .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m.clone())),
+                .map(|m| (m.key.map(|v| v as Coord), m.clone())),
         );
         view::upload(gpu, game, &mut out);
         let s = game.stats();

@@ -15,7 +15,7 @@ fn frames(game: &mut VoxelGame, n: u32) {
 
 pub(super) fn build(game: &mut VoxelGame) {
     let list = std::env::var("MW_HALL").unwrap_or_default();
-    let feet = game.player().body.pos.floor().as_ivec3();
+    let feet = mw_player::cell_at(game.player().body.pos);
     let feet = BlockPos::new(feet.x, feet.y, feet.z);
     let soil = game.registry().lookup("base:grass").unwrap_or(AIR);
     for x in -70..=70 {

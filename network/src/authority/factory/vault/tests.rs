@@ -155,7 +155,6 @@ fn server() -> (tempfile::TempDir, AuthorityState) {
 fn send(st: &mut AuthorityState, n: u64, op: VaultOp) -> anyhow::Result<CommandReceipt> {
     send_at(st, n, TERM, op)
 }
-
 fn send_at(
     st: &mut AuthorityState,
     n: u64,
@@ -293,6 +292,7 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
 mod bulk_void;
 mod crew;
 mod cursor;
+mod datacenter;
 mod external;
 mod fluid;
 mod gear;

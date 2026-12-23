@@ -35,6 +35,12 @@ pub struct Accessibility {
     pub vehicle_tilt: bool,
     /// 附近爆炸时镜头轻轻震动。
     pub blast_shake: bool,
+    /// 疾跑时视野是否变宽。
+    pub sprint_fov: bool,
+    /// 防晕模式：打开时停掉所有会让镜头自己动的效果，不改下面各项存的值。
+    pub comfort: bool,
+    /// 减弱动态效果：关闭界面微动效位移、数值阻尼与告警呼吸闪烁，改用即时切换。
+    pub reduced_motion: bool,
     /// 攻击 / 挖掘是否改为切换式。
     pub toggle_attack: bool,
     /// 使用 / 放置是否改为切换式。
@@ -54,6 +60,9 @@ impl Default for Accessibility {
             invert_pad_y: false,
             vehicle_tilt: true,
             blast_shake: true,
+            sprint_fov: true,
+            comfort: false,
+            reduced_motion: false,
             toggle_attack: false,
             toggle_use: false,
             stick_deadzone: DEFAULT_STICK_DEADZONE,
@@ -63,6 +72,26 @@ impl Default for Accessibility {
 }
 
 impl Accessibility {
+    /// 这一刻镜头要不要随载具倾斜。
+    pub fn tilts_with_vehicle(&self) -> bool {
+        self.vehicle_tilt && !self.comfort
+    }
+
+    /// 这一刻爆炸要不要震镜头。
+    pub fn shakes_on_blast(&self) -> bool {
+        self.blast_shake && !self.comfort
+    }
+
+    /// 这一刻疾跑要不要放宽视野。
+    pub fn widens_on_sprint(&self) -> bool {
+        self.sprint_fov && !self.comfort
+    }
+
+    /// 当前是否开启界面「减弱动态效果」。
+    pub fn reduces_motion(&self) -> bool {
+        self.reduced_motion
+    }
+
     /// 将数值选项收敛到合法范围；非有限值（NaN、无穷大）回落到默认值。
     pub fn clamped(mut self) -> Self {
         self.stick_deadzone = if self.stick_deadzone.is_finite() {

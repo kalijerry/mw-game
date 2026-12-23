@@ -1,34 +1,26 @@
 //! 聊天框的画法：左下角的消息、输入行和补全提示。
 
+use super::chat_hints::draw_hints;
 use super::chat_layout::{
     caret_segment, chat_width, input_text_origin, layout_input, message_alpha, message_wrap_width,
     select_open_message_count, wrap_job, InputLayout, CHAT_BOTTOM_OFFSET, CHAT_SIDE_MARGIN,
     CHAT_TOP_MARGIN, INPUT_FONT_SIZE, MSG_GAP, OPEN_MSG_GAP, OPEN_VISUAL_LINES,
 };
+use super::chat_style::{
+    accent, counter_state, kind_color, open_backdrop, paint_panel, panel_edge_focus, prompt_glyph,
+    text_dim, text_main, BACKDROP_PAD, CARET_WIDTH, COUNTER_FONT_SIZE, COUNTER_GAP,
+    INPUT_MIN_HEIGHT, INPUT_PAD_X, INPUT_PAD_Y, MSG_FONT_SIZE, PANEL_RADIUS, PLACEHOLDER_FONT_SIZE,
+    PROMPT_FONT_SIZE, PROMPT_SLOT_W,
+};
 use super::Overlay;
-use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke};
-use mw_chat::{Hint, Kind};
+use egui::{Align2, Color32, FontId, Galley, Painter, Pos2, Rect, Stroke};
 use mw_hudlayout::{Layer, Shift, Stage};
-use mw_ui::i18n::tr_args;
+use mw_ui::i18n::tr;
+use std::sync::Arc;
 
 /// 聊天框关着时消息保留的秒数和最多条数。
 const FADE_SECONDS: f64 = 9.;
 const FADE_LINES: usize = 8;
-/// 名字候选一次显示几行、每行多高。
-const NAME_ROWS: usize = 8;
-const ROW: f32 = 18.;
-const MSG_FONT_SIZE: f32 = 15.;
-const HINT_FONT_SIZE: f32 = 13.;
-const HINT: Color32 = Color32::from_rgb(255, 232, 160);
-
-fn color(kind: Kind) -> Color32 {
-    match kind {
-        Kind::Player => Color32::WHITE,
-        Kind::System => Color32::from_rgb(190, 225, 255),
-        Kind::Error => Color32::from_rgb(255, 130, 120),
-        Kind::Action => Color32::from_rgb(220, 190, 255),
-    }
-}
 
 impl Overlay {
     pub(super) fn draw_chat(&self, p: &Painter, stage: &mut Stage) {
@@ -44,13 +36,28 @@ impl Overlay {
         if open {
             let font = FontId::proportional(INPUT_FONT_SIZE);
             let text = self.chat.line.text();
-            let layout = layout_input(p, &text, self.chat.line.cursor(), width, font);
+            let char_count = text.chars().count();
+            let counter = counter_state(char_count).map(|(label, color)| {
+                let g = p.layout_no_wrap(label, FontId::proportional(COUNTER_FONT_SIZE), color);
+                (g, color)
+            });
+            let reserve_right = counter
+                .as_ref()
+                .map_or(0., |(g, _)| g.size().x + COUNTER_GAP);
+            let layout = layout_input(
+                p,
+                &text,
+                self.chat.line.cursor(),
+                width,
+                font,
+                reserve_right,
+            );
             let want = Rect::from_min_size(
                 Pos2::new(x, bottom - layout.box_height),
                 egui::vec2(width, layout.box_height),
             );
             let rect = super::stage::place_up(stage, "chat-input", Layer::Chat, want);
-            self.draw_input(p, rect, &text, &layout);
+            self.draw_input(p, rect, &text, char_count, &layout, counter);
             // 参数用法提示紧贴输入框上方，候选项与消息依次再往上排。
             let usage_h = mw_chat::arg_hint(
                 &text,
@@ -67,7 +74,8 @@ impl Overlay {
                 h
             });
             let hints_bottom = rect.top() - usage_h;
-            let hints_h = self.draw_hints(p, stage, rect, hints_bottom);
+            let (hints, picked) = self.chat.hints();
+            let hints_h = draw_hints(p, stage, rect, hints_bottom, &hints, picked);
             bottom = (hints_bottom - hints_h - OPEN_MSG_GAP).min(bottom);
         }
         self.draw_messages(p, stage, open, x, width, top_limit, bottom);
@@ -84,6 +92,7 @@ impl Overlay {
         top_limit: f32,
         mut bottom: f32,
     ) {
+        let initial_bottom = bottom;
         let lines = if open {
             self.chat.log.recent(OPEN_VISUAL_LINES, self.chat.scroll())
         } else {
@@ -97,7 +106,7 @@ impl Overlay {
         let mut outer_heights = Vec::with_capacity(lines.len());
         for line in lines.iter().rev() {
             let alpha = message_alpha(open, self.now, line.born, FADE_SECONDS);
-            let c = color(line.kind);
+            let c = kind_color(line.kind);
             let c = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (alpha * 255.) as u8);
             let galley = p.layout_job(wrap_job(line.text.clone(), font.clone(), c, wrap_w));
             row_counts.push(galley.rows.len().max(1));
@@ -116,6 +125,7 @@ impl Overlay {
         } else {
             laid.len()
         };
+        let mut placed_rows = Vec::with_capacity(keep);
         for (idx, (galley, c)) in laid.into_iter().take(keep).enumerate() {
             let outer_size = egui::vec2(galley.size().x + pad.x * 2., galley.size().y + pad.y * 2.);
             let want = Rect::from_min_size(Pos2::new(x, bottom - outer_size.y), outer_size);
@@ -131,6 +141,29 @@ impl Overlay {
             if idx > 0 && placed.top() < top_limit {
                 break;
             }
+            bottom = placed.top() - MSG_GAP;
+            placed_rows.push((placed, galley, c));
+        }
+        if open && !placed_rows.is_empty() {
+            let mut union = placed_rows[0].0;
+            for (r, _, _) in &placed_rows[1..] {
+                union = union.union(*r);
+            }
+            let back = Rect::from_min_max(
+                Pos2::new(
+                    (union.left() - BACKDROP_PAD).max(x),
+                    (union.top() - BACKDROP_PAD).max(top_limit),
+                ),
+                Pos2::new(
+                    (union.right() + BACKDROP_PAD).min(x + width),
+                    (union.bottom() + BACKDROP_PAD).min(initial_bottom),
+                ),
+            );
+            if back.width() > 0. && back.height() > 0. {
+                p.rect_filled(back, PANEL_RADIUS, open_backdrop());
+            }
+        }
+        for (placed, galley, c) in placed_rows {
             let clip = Rect::from_min_max(
                 Pos2::new(x, top_limit),
                 Pos2::new(x + width, placed.bottom().max(top_limit)),
@@ -138,95 +171,65 @@ impl Overlay {
             let cp = p.with_clip_rect(clip);
             super::goal::paint_chip(&cp, placed, false);
             cp.galley(placed.min + pad, galley, c);
-            bottom = placed.top() - MSG_GAP;
         }
     }
 
-    fn draw_input(&self, p: &Painter, rect: Rect, text: &str, layout: &InputLayout) {
-        p.rect_filled(rect, 3., Color32::from_black_alpha(190));
-        p.rect_stroke(
-            rect,
-            3.,
-            Stroke::new(1_f32, Color32::from_gray(150)),
-            egui::StrokeKind::Inside,
+    fn draw_input(
+        &self,
+        p: &Painter,
+        rect: Rect,
+        text: &str,
+        char_count: usize,
+        layout: &InputLayout,
+        counter: Option<(Arc<Galley>, Color32)>,
+    ) {
+        paint_panel(p, rect, panel_edge_focus());
+        let (glyph, gcol) = prompt_glyph(text);
+        let prompt_pos = Pos2::new(
+            rect.left() + INPUT_PAD_X + (PROMPT_SLOT_W - 4.) * 0.5,
+            rect.top() + rect.height().min(INPUT_MIN_HEIGHT) * 0.5,
         );
-        let clip = rect.shrink(2.);
+        p.text(
+            prompt_pos,
+            Align2::CENTER_CENTER,
+            glyph,
+            FontId::proportional(PROMPT_FONT_SIZE),
+            gcol,
+        );
+        let text_left = rect.left() + INPUT_PAD_X + PROMPT_SLOT_W - 1.;
+        let text_right = (rect.right() - INPUT_PAD_X - layout.reserve_right + 1.).max(text_left);
+        let clip = Rect::from_min_max(
+            Pos2::new(text_left, rect.top() + 2.),
+            Pos2::new(text_right, rect.bottom() - 2.),
+        );
+        let cp = p.with_clip_rect(clip);
         let origin = input_text_origin(layout, rect);
-        p.with_clip_rect(clip)
-            .galley(origin, layout.galley.clone(), Color32::WHITE);
-        if (self.now * 2.) as i64 % 2 == 0 {
-            let seg = caret_segment(layout, self.chat.line.cursor(), text.chars().count(), rect);
-            p.with_clip_rect(clip)
-                .line_segment(seg, Stroke::new(1.5_f32, Color32::WHITE));
-        }
-    }
-
-    /// 在 `hints_bottom` 上方画补全提示，返回在 `hints_bottom` 上方占用的高度。
-    fn draw_hints(&self, p: &Painter, stage: &mut Stage, input: Rect, hints_bottom: f32) -> f32 {
-        let (hints, picked) = self.chat.hints();
-        if hints.first().is_some_and(|h| h.name.is_some()) {
-            return draw_names(p, stage, input, hints_bottom, &hints, picked);
-        }
-        let shown: Vec<&str> = hints.iter().take(8).map(|h| h.line.as_str()).collect();
-        if !shown.is_empty() {
-            let line = tr_args("desk.chat.tab_hint", &[("list", &shown.join("   "))]);
-            let wrap_w = message_wrap_width(input.width());
-            let pad = super::goal::LABEL_PAD;
-            let font = FontId::proportional(HINT_FONT_SIZE);
-            let galley = p.layout_job(wrap_job(line, font, HINT, wrap_w));
-            let outer_size = egui::vec2(galley.size().x + pad.x * 2., galley.size().y + pad.y * 2.);
-            let outer = Rect::from_min_size(
-                Pos2::new(input.left(), hints_bottom - 4. - outer_size.y),
-                outer_size,
+        if text.is_empty() {
+            cp.text(
+                Pos2::new(origin.x, rect.center().y),
+                Align2::LEFT_CENTER,
+                tr("desk.chat.placeholder"),
+                FontId::proportional(PLACEHOLDER_FONT_SIZE),
+                text_dim(),
             );
-            stage.reserve("chat-hints", Layer::Chat, super::stage::to_layout(outer));
-            super::goal::paint_chip(p, outer, false);
-            p.galley(outer.min + pad, galley, HINT);
-            return outer_size.y + 4.;
-        }
-        0.
-    }
-}
-
-/// 名字候选竖着列：标准名在前，显示名在后；Tab 选中的那行高亮。
-fn draw_names(
-    p: &Painter,
-    stage: &mut Stage,
-    input: Rect,
-    hints_bottom: f32,
-    hints: &[Hint],
-    picked: Option<usize>,
-) -> f32 {
-    let at = picked.unwrap_or(0);
-    let first = at.saturating_sub(NAME_ROWS - 1);
-    let rows: Vec<_> = hints
-        .iter()
-        .enumerate()
-        .skip(first)
-        .take(NAME_ROWS)
-        .collect();
-    let height = rows.len() as f32 * ROW + 6.;
-    let width = input.width().min(460.);
-    let back = Rect::from_min_size(
-        Pos2::new(input.left(), hints_bottom - height - 2.),
-        egui::vec2(width, height),
-    );
-    stage.reserve("chat-hints", Layer::Chat, super::stage::to_layout(back));
-    p.rect_filled(back, 3., Color32::from_black_alpha(210));
-    let cp = p.with_clip_rect(back);
-    for (row, (i, hint)) in rows.into_iter().enumerate() {
-        let Some(name) = &hint.name else { continue };
-        let y = back.top() + 3. + row as f32 * ROW + ROW / 2.;
-        let color = if picked == Some(i) {
-            HINT
         } else {
-            Color32::WHITE
-        };
-        let font = FontId::proportional(14.);
-        let left = Pos2::new(back.left() + 8., y);
-        cp.text(left, Align2::LEFT_CENTER, &name.id, font.clone(), color);
-        let right = Pos2::new(back.right() - 8., y);
-        cp.text(right, Align2::RIGHT_CENTER, &name.label, font, color);
+            cp.galley(origin, layout.galley.clone(), text_main());
+        }
+        if (self.now * 2.) as i64 % 2 == 0 {
+            let seg = caret_segment(layout, self.chat.line.cursor(), char_count, rect);
+            cp.line_segment(seg, Stroke::new(CARET_WIDTH, accent()));
+        }
+        if let Some((galley, color)) = counter {
+            let cy = if layout.galley.rows.len() <= 1 {
+                rect.center().y
+            } else {
+                rect.bottom() - INPUT_PAD_Y - galley.size().y * 0.5
+            };
+            let pos = Pos2::new(
+                rect.right() - INPUT_PAD_X - galley.size().x,
+                cy - galley.size().y * 0.5,
+            );
+            p.galley(pos, galley, color);
+        }
     }
-    height + 2.
 }

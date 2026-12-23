@@ -39,6 +39,31 @@ pub(super) fn live_poses(mobs: &[(u64, ActorPose)], out: &AiOutput) -> Vec<(u64,
 }
 
 impl CombatHost {
+    /// 敌怪 `id` 按闲逛规则走一步后的位姿；在水里就是划向岸边。
+    pub(super) fn amble(
+        &self,
+        now_ms: u64,
+        dt_ms: u64,
+        id: u64,
+        pose: &ActorPose,
+        g: &dyn Ground,
+    ) -> ActorPose {
+        let who = Wanderer {
+            seed: self.seed(),
+            id,
+            speed_mm_s: MOB_WANDER_SPEED_MM_S,
+            half_width_mm: MOB_SPEC.half_width_mm,
+        };
+        let (pos_mm, yaw_mdeg) = wander(who, now_ms, dt_ms, pose.pos_mm, pose.yaw_mdeg, &|p| {
+            g.cell(p)
+        });
+        ActorPose {
+            pos_mm,
+            vel_mm_s: [0; 3],
+            yaw_mdeg,
+        }
+    }
+
     /// 敌怪 `id` 记作闲逛中；`dt_ms` 非零时走一步，结果写进 `out`。
     pub(super) fn stroll(
         &self,
@@ -53,20 +78,7 @@ impl CombatHost {
         if dt_ms == 0 {
             return;
         }
-        let who = Wanderer {
-            seed: self.seed(),
-            id,
-            speed_mm_s: MOB_WANDER_SPEED_MM_S,
-            half_width_mm: MOB_SPEC.half_width_mm,
-        };
-        let (pos_mm, yaw_mdeg) = wander(who, now_ms, dt_ms, pose.pos_mm, pose.yaw_mdeg, &|p| {
-            g.cell(p)
-        });
-        let next = ActorPose {
-            pos_mm,
-            vel_mm_s: [0; 3],
-            yaw_mdeg,
-        };
+        let next = self.amble(now_ms, dt_ms, id, pose, g);
         if next != *pose {
             out.strolls.push((id, next));
         }

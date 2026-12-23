@@ -1,0 +1,39 @@
+//! 高档和最高档画法相同，差在细致程度。取样次数在 `shaders/top/steps_*.wgsl`，
+//! 贴图大小和射线数在这里。加新的可调项时，最高档的值要保持画面不变。
+use super::pack::Tier;
+use crate::grid::Tracing;
+
+/// 一档的贴图大小和射线数。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Detail {
+    /// 云图比绘制尺寸缩小几倍。
+    pub cloud_shrink: u32,
+    /// 水面倒影的画面每边是场景的几分之几（放宽视野之前）。
+    pub planar: f32,
+    /// 倒影和灯光遮挡在体素网格里怎么走。
+    pub tracing: Tracing,
+}
+
+impl Tier {
+    /// 这一档画多细。只有先写几何贴图的档位用得上。
+    pub fn detail(self) -> Detail {
+        let top = Detail {
+            cloud_shrink: 2,
+            planar: 0.6,
+            tracing: Tracing::default(),
+        };
+        match self {
+            Self::Top => top,
+            _ => Detail {
+                cloud_shrink: 3,
+                planar: 0.4,
+                tracing: Tracing {
+                    steps: 64,
+                    rays: 1,
+                    lamps: 2,
+                    ..top.tracing
+                },
+            },
+        }
+    }
+}

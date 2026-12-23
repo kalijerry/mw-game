@@ -3,8 +3,8 @@
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_mod_drops::{
-    outside_vehicle_bounds, release_to_outer_vel, DropEnv, DropLocation, Field, MaterialDef,
-    MaterialId, DEFAULT_DIM, DROPS_ID,
+    outside_vehicle_bounds, release_to_outer_vel, CellBox, DropEnv, DropLocation, Field,
+    MaterialDef, MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
 use mw_physics::FIXED_DT;
@@ -22,6 +22,10 @@ impl Field for SpaceField<'_> {
     fn solid(&self, c: [Coord; 3]) -> bool {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
         self.reg.is_solid(b) && !self.reg.is_liquid(b)
+    }
+
+    fn boxes(&self, c: [Coord; 3]) -> Option<Vec<CellBox>> {
+        crate::loose_ground::block_boxes(self.space, self.reg, c)
     }
 
     fn wet(&self, c: [Coord; 3]) -> bool {
@@ -119,16 +123,21 @@ impl VoxelGame {
         }
     }
 
-    /// 人在附着空间里时，身边可捡的掉落往身上吸；返回动作钩子发拾取请求要用的
-    /// 空间位置与局部眼睛位置。真正入包仍走 `mw-actions` 的 `Pickup`，与地面一致。
-    pub(crate) fn pull_rider_drops(&mut self, dt: f32) -> Option<(DropLocation, Vec3)> {
-        let (key, inner) = self.on_space_motion()?;
+    /// 人在附着空间里时，只吸附背包还能收下的掉落；真正入包仍走 `mw-actions` 的 `Pickup`。
+    pub(crate) fn pull_rider_drops(
+        &mut self,
+        dt: f32,
+        s: Option<&crate::survival::Survival<'_>>,
+    ) -> Option<(DropLocation, Vec3)> {
+        let (s, (key, inner)) = (s?, self.on_space_motion()?);
         let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
         let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
         let body = crate::actions::body(eye).to_array();
         let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
-        // 只吸不收：`accept` 原样退回，件数不变。
-        drops.collect_in(&loc, body, dt, &mut |_, n| n);
+        let drop_items = drops.items().cloned();
+        drops.attract_in(&loc, body, dt, &|it, d, n| {
+            crate::loose::can_accept_drop(s, drop_items.as_deref(), it, d, n)
+        });
         Some((loc, eye))
     }
 
