@@ -59,7 +59,7 @@ fn ride(off: Coord) -> DVec3 {
     };
     let mut m = Mount::new(start, 0.0);
     for _ in 0..180 {
-        m.step(&v, &p, drive, 1.0 / 60.0);
+        m.step(&v, &p, &PhysicsRegistry::with_defaults(), drive, 1.0 / 60.0);
     }
     m.pos - start
 }
