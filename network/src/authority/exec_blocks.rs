@@ -100,9 +100,9 @@ fn commit(
         "out of reach"
     );
     // 别人看上报位姿；自己用同一份权威位姿（没上报过也算在场）。
-    let mut players = st.online_positions();
+    let mut players = st.online_feet();
     players.retain(|(id, _)| *id != player);
-    players.push((player, feet.map(|v| v as f32)));
+    players.push((player, feet));
     let ctx = InteractCtx {
         open: UseCtx {
             has_key: creative,

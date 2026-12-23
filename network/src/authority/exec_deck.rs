@@ -63,7 +63,7 @@ fn apply(
     st.decks.ready(&st.block_names)?;
     let aboard = st.aboard(player).filter(|a| a.space == space);
     let ring = st.decks.ring(key).is_some();
-    let world = st.player_position(player).context("player missing")?;
+    let world = st.player_feet(player).context("player missing")?;
     let feet = match aboard {
         Some(a) => a.feet,
         None if ring => bail!("要站在上面才能改它"),

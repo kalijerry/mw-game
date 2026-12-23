@@ -32,7 +32,7 @@ impl SpaceHost {
     }
 
     /// 判断附着空间在 `step_ms` 时刻是否应推进掉落物物理（玩家乘载或外层几何与模拟范围相交）。
-    pub(super) fn drop_space_active(
+    pub(in crate::spaces) fn drop_space_active(
         &self,
         key: SpaceKey,
         step_ms: u64,

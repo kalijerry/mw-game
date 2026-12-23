@@ -38,7 +38,7 @@ pub(super) fn run(
         }
         Cheat::Clear => player_op(st, who, Op::Clear, &done),
         Cheat::Spawnpoint => {
-            let pos = feet(st, player)?.map(f64::from);
+            let pos = feet(st, player)?;
             player_op(st, who, Op::BindRespawn { pos, bed: None }, &done)
         }
         Cheat::Heal(n) => heal(st, who, n),
@@ -62,7 +62,7 @@ pub(super) fn run(
         }
         Cheat::Spawn => {
             let at = super::spawn::find_spawn(st, ticket)?;
-            let feet = [at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5];
+            let feet = [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5];
             teleport(st, player, ticket, feet, &done)
         }
         Cheat::SetHome => {
@@ -71,7 +71,7 @@ pub(super) fn run(
         }
         Cheat::Home => {
             let [x, y, z] = home(st, player).context("no home yet, use /sethome")?;
-            let feet = [x as f32 + 0.5, y as f32, z as f32 + 0.5];
+            let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
             teleport(st, player, ticket, feet, &done)
         }
         Cheat::Cheats(want) => {
@@ -91,7 +91,7 @@ pub(super) fn run(
             Ok(receipt)
         }
         Cheat::Ring(RingCmd::Build) => {
-            let at = feet(st, player)?.map(f64::from);
+            let at = feet(st, player)?;
             let receipt = reply(&done);
             st.stock_ring(((who.0, who.1, who.3), &receipt.encode()?), at)?;
             // 调试构建里铺环可能耗时超过位置租约，但模拟线程自身被占用期间无法处理心跳。
@@ -130,7 +130,7 @@ pub(super) fn to_waypoint(
     let dim = st.dims.current(player).dim.as_str().to_owned();
     let w = st.waypoints.as_ref().context("waypoints are not enabled")?;
     let [x, y, z] = w.named(player.0, &dim, name).context("no such waypoint")?;
-    let feet = [x as f32 + 0.5, y as f32, z as f32 + 0.5];
+    let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
     ensure!(
         st.teleport_player(player, ticket, feet),
         "unsafe or unauthorized destination"
@@ -151,15 +151,15 @@ fn reply(done: &Done) -> ServerCommandReceipt {
     message(done.line())
 }
 
-fn feet(st: &AuthorityState, player: PlayerId) -> Result<[f32; 3]> {
-    st.player_position(player).context("position unknown")
+fn feet(st: &AuthorityState, player: PlayerId) -> Result<[f64; 3]> {
+    st.player_feet(player).context("position unknown")
 }
 
 fn teleport(
     st: &mut AuthorityState,
     player: PlayerId,
     ticket: &[u8; 32],
-    feet: [f32; 3],
+    feet: [f64; 3],
     done: &Done,
 ) -> Result<ServerCommandReceipt> {
     ensure!(

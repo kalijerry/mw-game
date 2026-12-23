@@ -16,6 +16,11 @@ pub(crate) fn text(out: &mut Vec<u8>, value: &str, field: &str) -> Result<(), St
     Ok(())
 }
 
+/// 位置：三个双精度数。
+pub(crate) fn place(out: &mut Vec<u8>, v: &[f64; 3]) {
+    v.iter().for_each(|x| out.extend(x.to_le_bytes()));
+}
+
 pub(crate) fn floats(out: &mut Vec<u8>, v: &[f32; 3]) {
     v.iter().for_each(|x| out.extend(x.to_le_bytes()));
 }
@@ -60,6 +65,16 @@ impl<'a> Reader<'a> {
     }
     pub(crate) fn vec3(&mut self) -> Result<[f32; 3], String> {
         Ok([self.f32()?, self.f32()?, self.f32()?])
+    }
+    pub(crate) fn place(&mut self) -> Result<[f64; 3], String> {
+        let mut out = [0.0; 3];
+        for v in &mut out {
+            *v = f64::from_le_bytes(self.take(8)?.try_into().unwrap());
+            if !v.is_finite() {
+                return Err("位置不是有限值".into());
+            }
+        }
+        Ok(out)
     }
     pub(crate) fn text(&mut self) -> Result<&'a str, String> {
         let n = u16::from_le_bytes(self.take(2)?.try_into().unwrap());

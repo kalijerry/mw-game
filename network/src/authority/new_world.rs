@@ -1,9 +1,10 @@
-//! 独立服务端首次开服时建新世界：只写一份含方块表、出生点和生成器钉选的空存档，
-//! 地形在有人走到时现生成。记录与单机新建的世界一致，存档可以直接拿回单机打开。
+//! 建新世界，独立服务端首次开服和单机新建世界共用：只写一份含方块表、出生点和生成器钉选的
+//! 空存档，地形在有人走到时现生成。[`NewWorldSpec`] 是新建时能选的全部内容。
 
 use super::block_table;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
+use mw_packs::expedition::EXPEDITION_PRESET;
 use mw_packs::BlockStage;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
@@ -13,11 +14,63 @@ use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::{write_pin, GeneratorPin, DEFAULT_PRESET};
 use mw_worldgen::StarterOre;
-use mw_worldgen::{encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset};
+use mw_worldgen::{
+    encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset, FLAT_PRESET,
+    FLAT_SURFACE,
+};
 use std::path::Path;
+
+/// 新建世界的选择。
+#[derive(Clone, Debug)]
+pub struct NewWorldSpec {
+    /// 世界种子。
+    pub seed: i64,
+    /// 主维度的生成器预设：默认、超平坦、固定地图或某个景观。
+    pub preset: String,
+    /// 世界类型。其中的玩法包记录按 `packs` 重算。
+    pub profile: WorldProfile,
+    /// 启用的玩法包标识。`None` 是服务端默认的一套。
+    pub packs: Option<Vec<String>>,
+}
+
+impl NewWorldSpec {
+    /// 按默认预设、稳定类型和默认玩法包建。
+    pub fn new(seed: i64) -> Self {
+        Self {
+            seed,
+            preset: DEFAULT_PRESET.to_owned(),
+            profile: WorldProfile::stable(),
+            packs: None,
+        }
+    }
+}
 
 /// 单机默认不开的玩法包，新世界也不开。
 const NOT_IN_GAME: [&str; 2] = ["culture", "research"];
+
+/// 要启用的玩法包按依赖排好。要了没编进来的包时报错。
+fn pack_plan(wanted: Option<&[String]>) -> Result<PackPlan> {
+    let all = mw_packs::builtin().manifests();
+    if let Some(missing) = wanted
+        .into_iter()
+        .flatten()
+        .find(|id| !all.iter().any(|m| m.id == id.as_str()))
+    {
+        anyhow::bail!("gameplay pack not available: {missing}");
+    }
+    let manifests = all
+        .into_iter()
+        .filter(|m| match wanted {
+            Some(ids) => ids.iter().any(|id| id == m.id),
+            None => !NOT_IN_GAME.contains(&m.id),
+        })
+        .collect::<Vec<_>>();
+    let plan =
+        resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| anyhow!("pack plan: {e:?}"))?;
+    // 和开服同一条规矩：开不起来的组合这里就拒绝。
+    super::packs::validate_groups(&plan)?;
+    Ok(plan)
+}
 
 /// 新世界的方块表：按单机开局的装配顺序登记，再补上只有服务端认识的几种。
 fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
@@ -25,6 +78,10 @@ fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     let mut blocks = Registry::new();
     Palette::register(&mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Foundation, &mut blocks)?;
+    // 没开工厂时，底座的几种基础方块自己登记。
+    if !plan.contains("machine") {
+        mw_sandbox::blocks::register_basic_blocks(&mut blocks)?;
+    }
     mw_sandbox::doors::register_door_blocks(&mut blocks)?;
     mw_sandbox::bed::register_bed_block(&mut blocks)?;
     mw_sandbox::charge::register_charge_blocks(&mut blocks)?;
@@ -38,7 +95,10 @@ fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     packs.register_blocks_at(plan, BlockStage::Structures, &mut blocks)?;
     packs.ensure_blocks(plan, &mut blocks)?;
     packs.register_blocks_at(plan, BlockStage::Tail, &mut blocks)?;
-    mw_voyage::blocks::register_blocks(&mut blocks)?;
+    if plan.contains("machine") {
+        mw_voyage::blocks::register_blocks(&mut blocks)?;
+    }
+    mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {
@@ -50,23 +110,20 @@ fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
     Ok(blocks)
 }
 
-/// 在 `dir` 建一个按 `seed` 生成的新世界，返回出生点。`dir` 里已有世界时报错。
-pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
-    ensure!(
-        !dir.join("world.txt").exists(),
-        "{} already holds a world",
-        dir.display()
-    );
-    let manifests = mw_packs::builtin()
-        .manifests()
-        .into_iter()
-        .filter(|m| !NOT_IN_GAME.contains(&m.id))
-        .collect::<Vec<_>>();
-    let plan =
-        resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| anyhow!("pack plan: {e:?}"))?;
-    let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
+/// 按预设定出生点和要记下的保底方块。超平坦、固定地图和景观的出生点是固定的。
+fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
     let mut scratch = Registry::new();
     let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
+    let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
+    match preset {
+        FLAT_PRESET | EXPEDITION_PRESET => return fixed(FLAT_SURFACE),
+        DEFAULT_PRESET => {}
+        other => {
+            let vista = mw_worldgen::Vista::from_preset(other)
+                .with_context(|| format!("unsupported preset {other}"))?;
+            return fixed(vista.ground(0, 0));
+        }
+    }
     let near = NEAR_ORES.map(|(block, radius)| NearOre {
         block: block.to_owned(),
         radius,
@@ -98,21 +155,33 @@ pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
         })
         .map_err(|e| anyhow!("no spawn point after {} candidates", e.candidates))?;
     let spawn = [world.spawn.x, world.spawn.y, world.spawn.z].map(i64::from);
+    Ok((spawn, encode_overrides(&world.overrides)))
+}
+
+/// 在 `dir` 按 `spec` 建一个新世界，返回出生点。`dir` 里已有世界、预设不认识或玩法包缺失时报错。
+pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
+    ensure!(
+        !dir.join("world.txt").exists(),
+        "{} already holds a world",
+        dir.display()
+    );
+    let plan = pack_plan(spec.packs.as_deref())?;
+    let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
+    let (spawn, overrides) = pick_spawn(spec.seed, &spec.preset)?;
     let mut meta = WorldMeta {
-        seed,
+        seed: spec.seed,
         spawn: Some(spawn),
         ..WorldMeta::default()
     };
-    meta.records
-        .insert("overrides".into(), encode_overrides(&world.overrides));
+    meta.records.insert("overrides".into(), overrides);
     let pin = GeneratorPin {
-        preset: DEFAULT_PRESET.to_owned(),
+        preset: spec.preset.clone(),
         ..GeneratorPin::default()
     };
     write_pin(&mut meta.records, &pin);
     let profile = WorldProfile {
         packs: profile_packs(&plan),
-        ..WorldProfile::default()
+        ..spec.profile.clone()
     };
     let packs = SavedPacks::from_plan(&plan).encode_text();
     meta.records.insert(RECORD_KEY.into(), profile.encode());
@@ -121,4 +190,9 @@ pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
     meta.records.insert(ACTIVE_KEY.into(), packs);
     DirStore::create(dir.to_path_buf(), &blocks, meta).context("write new world")?;
     Ok(spawn)
+}
+
+/// 在 `dir` 建一个按 `seed` 生成的默认新世界，返回出生点。`dir` 里已有世界时报错。
+pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
+    create_world_with(dir, &NewWorldSpec::new(seed))
 }

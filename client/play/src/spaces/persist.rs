@@ -100,6 +100,11 @@ impl SpaceHost {
         }
         host.works = fleet::Works::restored(spaces.iter().map(|(k, _)| k));
         (host.spaces, host.ledger) = (spaces, ledger);
+        let (fall, fall_notices) = saving.with_store(|store| {
+            super::fall::FallHost::open(store, registry.as_ref(), &host.spaces, now_ms)
+        })?;
+        host.fall = fall;
+        host.notices.extend(fall_notices);
         Ok(host)
     }
 
@@ -160,7 +165,8 @@ impl SpaceHost {
         self.spaces
             .save(store, &mut self.ledger, registry.as_ref())
             .map(|_| ())
-            .map_err(|e| e.to_string())
+            .map_err(|e| e.to_string())?;
+        self.fall.save(store, registry.as_ref())
     }
 
     /// 取走读档恢复或旧档安全脱困产生的提示。

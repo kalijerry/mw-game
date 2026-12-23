@@ -11,7 +11,7 @@ use glam::Vec3;
 use mw_scene::scene::Frame;
 use mw_ui::perf_screen::{PerfAction, PerfScreen, PerfView};
 use mw_ui::{DrawList, Settings};
-use mw_uipaint::{paint, FlatIcons, Translator};
+use mw_uipaint::{paint_with_skin, FlatIcons, Translator};
 use run::{Depth, Run, State};
 use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
@@ -138,10 +138,8 @@ impl PerfScene {
         }
         self.follow();
         let now = Instant::now();
-        let sfx_ms = now
-            .saturating_duration_since(self.sfx_last)
-            .as_millis()
-            .min(100) as u32;
+        let dt = mw_ui::clamp_dt(now.saturating_duration_since(self.sfx_last).as_secs_f32());
+        let sfx_ms = (dt * 1000.0).round().min(100.0) as u32;
         self.sfx_last = now;
         self.shell.sfx.tick_ui(sfx_ms);
         let ctx = self.shell.gui.egui_ctx().clone();
@@ -161,6 +159,10 @@ impl PerfScene {
             }
             let view = (points.0 / scale, points.1 / scale);
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
+            let tick = mw_ui::UiEvent::Tick { dt };
+            if let Some(action) = self.screen.event(view, &tick) {
+                back |= self.act(action);
+            }
             for ev in self.translator.translate(&input, time, false) {
                 if let Some(action) = self.screen.event(view, &ev) {
                     back |= self.act(action);
@@ -170,12 +172,13 @@ impl PerfScene {
             self.screen.draw(view, &self.settings, &mut list);
             crate::agent::set_ui_snapshot(&list, scale);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-perf"));
-            paint(
+            paint_with_skin(
                 &c.layer_painter(layer),
                 &list,
                 scale,
                 egui::Vec2::ZERO,
                 &FlatIcons,
+                Some(&self.shell.skin),
             );
         });
         if back {

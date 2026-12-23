@@ -10,6 +10,8 @@ use mw_world::BlockPos;
 const TERMINAL: &str = "base:plant_terminal_";
 /// 缺口一行一个坐标，最多列这么多行，其余只报总数。
 const GAP_ROWS: usize = 8;
+/// 缺的料最多列几样。
+const SHORT_ROWS: usize = 4;
 const GAP: &str = "plant_gap";
 
 pub(super) fn is_block(block: &str) -> bool {
@@ -63,7 +65,7 @@ fn stall(s: Option<Stall>) -> SiteValue {
 
 /// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体。
 /// `prints` 是这种终端能用的图纸，厂房还没成形或里面还没有设备时各给一个按钮。
-pub fn plant_page(view: &HallView, short: Option<(String, bool)>, prints: &[&str]) -> SitePage {
+pub fn plant_page(view: &HallView, short: Vec<(String, bool)>, prints: &[&str]) -> SitePage {
     let mut rows = vec![("plant_state".into(), stall(view.stall))];
     let mut text = |key: &'static str, v: String| rows.push((key.into(), SiteValue::Text(v)));
     if !view.gaps.is_empty() {
@@ -99,14 +101,18 @@ pub fn plant_page(view: &HallView, short: Option<(String, bool)>, prints: &[&str
     let label = match view.stall {
         Some(Stall::Input(_)) => Some("plant_short"),
         Some(Stall::Output(_)) => Some("plant_blocked"),
-        _ => None,
+        None => Some("plant_waiting"),
+        Some(_) => None,
     };
-    if let (Some(label), Some((key, fluid))) = (label, short) {
-        let value = match fluid {
-            true => SiteValue::Fluid(key),
-            false => SiteValue::Item(key),
-        };
-        rows.insert(1, (label.into(), value));
+    if let Some(label) = label {
+        let named = short.into_iter().take(SHORT_ROWS).map(|(key, fluid)| {
+            let value = match fluid {
+                true => SiteValue::Fluid(key),
+                false => SiteValue::Item(key),
+            };
+            (label.into(), value)
+        });
+        rows.splice(1..1, named);
     }
     SitePage {
         kind: "plant".into(),
@@ -145,6 +151,7 @@ mod tests {
             formed: true,
             gaps: Vec::new(),
             stall: None,
+            waiting: Vec::new(),
             open_doors: 0,
             missing: Vec::new(),
             cleanliness: 97,
@@ -170,7 +177,7 @@ mod tests {
             gaps: gaps.clone(),
             ..view()
         };
-        let page = SitePage::decode(&plant_page(&view, None, &[]).encode()).unwrap();
+        let page = SitePage::decode(&plant_page(&view, Vec::new(), &[]).encode()).unwrap();
         assert_eq!(row(&page, "plant_gaps"), Some(SiteValue::Text("20".into())));
         let cells: Vec<_> = page
             .rows
@@ -187,12 +194,24 @@ mod tests {
             stall: Some(Stall::Input(mw_mod_plant::Res::Item(3))),
             ..view()
         };
-        let page = plant_page(&view, Some(("rod_silicon".into(), false)), &[]);
+        let page = plant_page(&view, vec![("rod_silicon".into(), false)], &[]);
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_input".into()));
         assert_eq!(page.rows[1].1, SiteValue::Item("rod_silicon".into()));
         assert_eq!(
             row(&page, "plant_clean"),
             Some(SiteValue::Text("97% / 90%".into()))
+        );
+    }
+
+    /// 别的工位还在做，整厂算在生产，但缺的那样照样写出来。
+    #[test]
+    fn a_running_hall_still_says_what_some_stations_wait_for() {
+        let page = plant_page(&view(), vec![("paint_white".into(), false)], &[]);
+        assert_eq!(page.rows[1].0, "plant_waiting");
+        assert_eq!(page.rows[1].1, SiteValue::Item("paint_white".into()));
+        assert_eq!(
+            row(&plant_page(&view(), Vec::new(), &[]), "plant_waiting"),
+            None
         );
     }
 
@@ -202,7 +221,7 @@ mod tests {
             stall: Some(Stall::Output(mw_mod_plant::Res::Fluid(3))),
             ..view()
         };
-        let page = plant_page(&view, Some(("light_gas".into(), true)), &[]);
+        let page = plant_page(&view, vec![("light_gas".into(), true)], &[]);
         assert_eq!(page.rows[0].1, SiteValue::Key("plant_output".into()));
         assert_eq!(page.rows[1].0, "plant_blocked");
         assert_eq!(page.rows[1].1, SiteValue::Fluid("light_gas".into()));

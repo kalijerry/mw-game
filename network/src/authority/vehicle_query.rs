@@ -44,7 +44,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         .grants
         .authorize_any(ticket)
         .context("vehicle access denied")?;
-    let feet = st.player_position(player).context("not placed yet")?;
+    let feet = st.player_feet(player).context("not placed yet")?;
     let now_ms = st.world.now_ms();
     let told = st.decks.untold(player);
     let mut frame = VehicleFrame {
@@ -52,7 +52,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         dim: st.cur_dim.as_str().to_owned(),
         told,
         riders: st.wildlife.riders_near(|at| {
-            let far = |i: usize| (at[i] - f64::from(feet[i])).powi(2);
+            let far = |i: usize| (at[i] - feet[i]).powi(2);
             (0..3).map(far).sum::<f64>().sqrt() <= VEHICLE_RANGE
         }),
         ..VehicleFrame::default()
@@ -70,7 +70,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         .filter_map(|key| {
             let pose = yard.fleet.pose(key)?;
             let away = (0..3)
-                .map(|i| (pose.at[i] - f64::from(feet[i])).powi(2))
+                .map(|i| (pose.at[i] - feet[i]).powi(2))
                 .sum::<f64>()
                 .sqrt();
             let at = pose.at.map(|v| v.floor() as Coord);

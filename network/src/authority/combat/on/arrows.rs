@@ -42,7 +42,7 @@ pub(in crate::authority) fn shoot(
         bail!("combat unavailable");
     }
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let launcher = core
         .active()

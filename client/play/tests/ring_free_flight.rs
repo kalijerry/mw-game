@@ -133,7 +133,7 @@ fn throw_on_rotating_inner_deck_uses_ring_space_and_preserves_player_relative_ve
         .next()
         .expect("应生成在大环空间内");
     assert!(
-        (drop_item.pos[1] - (before_motion.pos.y as f32 + game.player().body.eye_height - 0.2))
+        (drop_item.pos[1] - (before_motion.pos.y + f64::from(game.player().body.eye_height) - 0.2))
             .abs()
             < 0.3
     );

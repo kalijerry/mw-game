@@ -50,3 +50,26 @@ fn sim_distance_cap_clamps_to_view_radius() {
     g.set_sim_distance(0);
     assert_eq!(g.sim_distance(), 1);
 }
+
+#[test]
+fn horizontal_limit_follows_coordinate_width_and_vertical_does_not() {
+    // 32 位：i32 毫米的 134_217 个区块扣掉 2。64 位水平方向：一千亿格的 62.5 亿区块扣掉 2。
+    let tall: i64 = 134_215;
+    let wide: i64 = if mw_world::WIDE { 6_249_999_998 } else { tall };
+    let add = |x: i64, y: i64, z: i64| {
+        let mut g = AuthorityGrants::new();
+        let [a, b, c] = [x, y, z].map(|v| v.to_string());
+        let [d, e, f] = [-x, -y, -z].map(|v| v.to_string());
+        let fields = ["1", "edit", &d, &e, &f, &a, &b, &c];
+        g.regions.add(&fields).is_ok()
+    };
+    assert!(add(wide, tall, wide));
+    assert!(!add(wide + 1, tall, wide));
+    assert!(!add(wide, tall + 1, wide));
+    assert!(!add(wide, tall, wide + 1));
+
+    let everywhere = Rule::everywhere();
+    let ends = [everywhere.start, everywhere.end].map(|p| [p.x, p.y, p.z]);
+    let [w, t] = [wide, tall].map(|v| v as mw_coord::Coord);
+    assert_eq!(ends, [[-w, -t, -w], [w, t, w]]);
+}

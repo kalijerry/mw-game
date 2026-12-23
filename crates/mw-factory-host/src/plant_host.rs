@@ -62,12 +62,14 @@ impl FactoryState {
         self.plant.site.device_running(pos)
     }
 
-    /// 厂房缺料或堵货停工时是哪种料：稳定键与是否流体。
-    pub fn plant_short(&self, view: &HallView) -> Option<(String, bool)> {
-        let (Stall::Input(res) | Stall::Output(res)) = view.stall? else {
-            return None;
+    /// 厂房缺哪些料、堵着哪种货：稳定键与是否流体。整厂没停、只有几个工位在等料时也算。
+    pub fn plant_short(&self, view: &HallView) -> Vec<(String, bool)> {
+        let held = match view.stall {
+            Some(Stall::Input(res) | Stall::Output(res)) if view.waiting.is_empty() => Some(res),
+            _ => None,
         };
-        self.res_key(res)
+        let all = held.iter().chain(&view.waiting);
+        all.filter_map(|&res| self.res_key(res)).collect()
     }
 
     /// `pos` 这个组件（厂房里的工位，或哪里的配套）的状态；不是为 `None`。

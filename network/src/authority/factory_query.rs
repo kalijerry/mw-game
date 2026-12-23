@@ -53,10 +53,10 @@ impl MachineSnapshot {
 }
 
 /// 玩家脚底位置：在线的取实时位置，否则取存下的。
-pub(super) fn feet_of(st: &AuthorityState, player: mw_session::PlayerId) -> Option<[f32; 3]> {
-    st.player_position(player).or_else(|| {
+pub(super) fn feet_of(st: &AuthorityState, player: mw_session::PlayerId) -> Option<[f64; 3]> {
+    st.player_feet(player).or_else(|| {
         let core = st.players.state.core(player.0);
-        core.map(|p| p.pose.pos.map(|v| v as f32))
+        core.map(|p| p.pose.pos)
     })
 }
 
