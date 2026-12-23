@@ -26,8 +26,8 @@ pub(super) struct Lease {
 }
 
 pub(super) struct Outcome {
-    lease: Lease,
-    result: Result<[f64; 3], anyhow::Error>,
+    pub(super) lease: Lease,
+    pub(super) result: Result<[f64; 3], anyhow::Error>,
 }
 
 #[derive(Default)]
@@ -36,7 +36,9 @@ pub(super) struct Updates {
     pub(super) trail: Option<watch::Receiver<Unconfirmed>>,
     pub(super) spawn_serial: u64,
     pub(super) lease: u64,
-    stamps: StampTracker,
+    pub(super) stamps: StampTracker,
+    /// 租约被服务端收回了：没有位置可报也要重新入场，否则服务端不知道人在哪，地形也就要不到。
+    pub(super) rejoin: bool,
     /// 主循环跑起来后才有；测试直接驱动时为空，在主循环里原地收发。
     mover: Option<Mover>,
 }
@@ -181,6 +183,13 @@ impl Worker {
         let (push_live, push_live_rx) = watch::channel(false);
         let (last_ack, last_ack_rx) = watch::channel(None);
         let (done_tx, done) = tokio_mpsc::unbounded_channel();
+        let keepalive_task = tokio::spawn(super::presence_keepalive::run(
+            self.client.clone(),
+            self.cfg.mode,
+            leases.clone(),
+            self.presence.stamps.clone(),
+            done_tx.clone(),
+        ));
         let sender = Sender {
             client: self.client.clone(),
             mode: self.cfg.mode,
@@ -204,11 +213,13 @@ impl Worker {
             lease,
             done,
             task: tokio::spawn(sender.run()),
+            keepalive_task,
             push_task: tokio::spawn(listener.run()),
         });
     }
 
     pub(super) async fn leave_presence(&mut self) {
+        self.presence.rejoin = false;
         let lease = std::mem::take(&mut self.presence.lease);
         self.presence.tell_mover(false);
         if lease != 0 {
@@ -226,24 +237,14 @@ impl Worker {
         // 传送清空了碰撞基线。主线程接收新位置前的旧路不能把玩家推回去，
         // 等待脚下区块时暂停上报并保留租约，真正断线或过期才离场。
         let Some(trail) = self.presence.unconfirmed().filter(|_| self.connected) else {
+            if self.connected && self.presence.rejoin && self.join_presence().await {
+                self.presence.tell_mover(self.connected);
+            }
             self.finish_moves().await;
             return;
         };
-        if self.presence.lease == 0 {
-            match send_point(
-                &self.client,
-                self.cfg.mode,
-                PlayerMove::default(),
-                &self.presence.stamps,
-            )
-            .await
-            {
-                Ok((_, reply)) => self.presence.lease = reply.lease,
-                Err(e) => {
-                    self.enter_reconnect(e.to_string());
-                    return;
-                }
-            }
+        if self.presence.lease == 0 && !self.join_presence().await {
+            return;
         }
         self.presence.tell_mover(self.connected);
         if self.presence.mover.is_none() {
@@ -291,6 +292,7 @@ impl Worker {
             return;
         }
         if RequestError::of(&e) == Some(RequestError::Rejected) {
+            self.presence.rejoin = self.presence.lease != 0;
             self.presence.lease = 0;
         }
         self.enter_reconnect(e.to_string());
