@@ -69,6 +69,9 @@ pub fn run_factory(
     if req.action.kind == Kind::Configure && super::is_disk_program(&req.action.item) {
         return Err(Reject::Invalid("程序内容必须取自手持盘"));
     }
+    if req.action.kind == Kind::Configure && super::cover::is_cover_spec(&req.action.item) {
+        return super::cover::run(views, req);
+    }
     run_checked(views, req)
 }
 
@@ -103,9 +106,10 @@ pub(super) fn run_checked(
 /// 机器方块要在玩家触达与视线内，与箱子一样。
 fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let eye = v.base.eye(req.player).ok_or(Reject::Missing)?;
-    let pos = [req.action.pos];
-    let boxes = terrain_sight(v.base.terrain, &pos);
-    check_aim_shaped(eye, req.action.pos, Sight::Block, &boxes)
+    let pos = v.seat.unwrap_or(req.action.pos);
+    let aim = [pos];
+    let boxes = terrain_sight(v.base.terrain, &aim);
+    check_aim_shaped(eye, pos, Sight::Block, &boxes)
 }
 
 fn check(

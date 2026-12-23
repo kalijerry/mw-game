@@ -15,13 +15,13 @@ mod factory;
 mod hall;
 mod haul;
 mod rank;
-mod rig;
 mod running;
 mod save;
 mod shelter;
 mod site;
 mod stall;
 mod survey;
+mod switch;
 mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};
@@ -30,7 +30,7 @@ pub use factory::PlantFactory;
 pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};
 pub use mw_plant_line::Res;
-pub use rig::{Module, Span, STATIONS_PER_MODULE};
+pub use mw_plant_parts::{Module, Span, STATIONS_PER_MODULE};
 pub use site::{PlantSite, CELLS_PER_TICK};
 pub use view::{HallIo, HallView, PieceView, PortKind, Stall};
 

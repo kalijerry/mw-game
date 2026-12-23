@@ -2,6 +2,7 @@
 mod garden;
 mod lab;
 
+pub(super) use lab::VACUUM_TAG;
 pub use lab::{RingReadout, RingSpinMode};
 
 use super::look::ring_sight;
@@ -83,6 +84,30 @@ impl SpaceHost {
         Ok(())
     }
 
+    /// 将当前维度全部大环构造为载具求解器使用的内甲板描述（无远程引力，仅内壁接触带有效）。
+    pub(super) fn ring_decks(&self, now_ms: u64) -> Vec<mw_fleet::RingDeck> {
+        let now = mw_motion::Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
+        let stone = mw_physics::MaterialId("base:stone".to_owned());
+        let mat = mw_player::PlayerConfig::default().surface_material(&stone);
+        self.ids
+            .iter()
+            .filter_map(|(&key, &id)| {
+                let space = self.spaces.get(key)?;
+                let shape = ring_shape_of(space);
+                let pose = self.rig.pose(id, now)?;
+                Some(mw_fleet::RingDeck {
+                    pose,
+                    inner_radius: shape.inner_deck_radius(),
+                    half_width: shape.deck_width() * 0.5,
+                    shell_thickness: shape.rim() * 2.0,
+                    material_id: stone.clone(),
+                    material: mat,
+                    overrides: Vec::new(),
+                })
+            })
+            .collect()
+    }
+
     /// 放下一座新的大环（标准轨道大环尺寸）。
     pub(super) fn build(&mut self, plan: &RingPlan, now_ms: i64) -> Result<SpaceKey, String> {
         self.build_with(RingShape::standard(), plan, now_ms)
@@ -147,6 +172,7 @@ impl SpaceHost {
         self.spaces.remove(key);
         self.ids.remove(&key);
         self.owners.remove(&key);
+        self.vacuum.remove(&key);
         self.extensions.remove(&key);
         self.rings.remove(&key);
         self.strays = true;

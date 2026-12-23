@@ -94,6 +94,14 @@ pub enum Op {
         /// 件数，至少 1。
         count: u32,
     },
+    /// 从光标上拿着的那堆里取走 `count` 件，光标须是 `key` 这种物品且够数，否则拒绝。
+    /// 账：背包到 `Burn(Consume)`。把拿在手上的东西存进库网时用。
+    TakeCursor {
+        /// 物品键与完整附加数据。
+        key: ResKey,
+        /// 件数，至少 1。
+        count: u32,
+    },
     /// 只改主背包一件物品的附加数据。新件留在原槽，余下的旧件归包，放不下整步拒绝。
     RewriteSlot {
         /// 主背包格序号。
@@ -131,6 +139,11 @@ pub enum Op {
     WearHeld {
         /// 磨损点数，至少 1。
         amount: u32,
+    },
+    /// 在身护甲按一次受击原始伤害 `raw_damage` 扣除耐久，耗尽则损坏移除。
+    DamageArmor {
+        /// 减伤前的原始伤害点数。
+        raw_damage: u32,
     },
     /// 切换模式。能否进入创造由宿主授权，本域不判。
     SwitchMode(Mode),

@@ -209,9 +209,24 @@ pub(crate) fn battery(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "battery-hall", [4, 1, 12])
 }
 
+/// 铝厂房样板，备好料正在出铝板铝杆。进场站在北过道西头朝东看。
+pub(crate) fn alum(game: &mut VoxelGame) -> Result<(), String> {
+    running_hall(game, "alum-hall", [2, 1, 12])
+}
+
 /// 展示世界的汽车厂，备好料正在出整车。进场站在停车场东边的出车道上，朝西北看得到厂房和卷帘门。
 pub(crate) fn car(game: &mut VoxelGame) -> Result<(), String> {
     running_hall(game, "car-hall", [86, 1, 60])
+}
+
+/// 整座汽车厂区：五栋车间互相供料，正在出整车。进场站在停车场北边的路上，面朝总装车间的玻璃南墙。
+pub(crate) fn car_campus(game: &mut VoxelGame) -> Result<(), String> {
+    mw_showcase::campus::raise(game, "car")?;
+    mw_showcase::ctx::revive(game);
+    goto(game, at(-10, 1, 50))?;
+    game.teleport(Vec3::new(-9.5, GROUND as f32 + 1.05, 50.5));
+    settle(game, 5);
+    Ok(())
 }
 
 /// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
