@@ -54,6 +54,23 @@ pub fn coarse(c: Controls) -> Controls {
     }
 }
 
+/// 清理非法或越界的驾驶输入，与物理侧一致。
+pub(crate) fn clean_controls(c: Controls) -> Controls {
+    let f = |v: f32| {
+        if v.is_finite() {
+            v.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        }
+    };
+    Controls {
+        throttle: f(c.throttle),
+        steer: f(c.steer),
+        lift: f(c.lift),
+        ..c
+    }
+}
+
 /// 还没轮到的换挡。
 pub(crate) type Helm = BTreeMap<u64, Controls>;
 
