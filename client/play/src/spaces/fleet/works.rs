@@ -10,6 +10,7 @@ use mw_fleet::{pocket, pocketed};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_machine::MACHINE_ID;
 use mw_space_store::SpaceKey;
+use mw_world::body::home_of;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Body, WorldEvent, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -254,8 +255,15 @@ impl VoxelGame {
         }
     }
 
-    /// 这个口袋里有没有机器或电力设备。
+    /// 这个口袋里有没有机器或电力设备，整机的任意一格都算。
     pub(super) fn works_at(&self, at: BlockPos) -> bool {
-        pocketed(at).is_some_and(|(key, cell)| self.dim.spaces.works.has(key, cell))
+        let Some((key, cell)) = pocketed(at) else {
+            return false;
+        };
+        let host = &self.dim.spaces;
+        let home = host.spaces.get(key).map_or(cell, |s| {
+            s.normalize(home_of(s, &*self.registry, cell).map_or(cell, |h| h.0))
+        });
+        host.works.has(key, home)
     }
 }

@@ -144,3 +144,49 @@ fn a_full_bag_leaves_the_contents_on_the_ring() {
     drop(y);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 三格宽、三格高、两格深的整机：放在身前，点哪一格都能开，一格被占就放不下，挖一格整台到手。
+#[test]
+fn a_wide_machine_goes_down_whole_and_comes_up_whole() {
+    let dir = folder("wide");
+    let mut y = Site::new(&dir);
+    let (mill, coal) = (y.item("crusher_t3"), y.item("coal"));
+    let ahead = |y: &mut Site, pitch: f32| y.game.player_mut().look.pitch = pitch;
+    let solid = |y: &Site| {
+        let feet = y.game.on_space().unwrap().1;
+        let [u, s] = [feet.x, feet.z].map(|v| v.floor() as i32);
+        let near =
+            (-8..=8).flat_map(|x| (0..5).flat_map(move |h| (-8..=8).map(move |z| (x, h, z))));
+        let cells = near.map(|(x, h, z)| BlockPos::new(u + x, h, s + z));
+        let full = |p: &BlockPos| y.game.space_block(y.key, *p) != Some(mw_world::AIR);
+        cells.filter(full).collect::<Vec<_>>()
+    };
+    y.inv.inv.set(0, Some(ItemStack::new(mill, 2)));
+    ahead(&mut y, -0.35);
+    y.run(&click(), 1);
+    y.run(&idle(), 5);
+    let body = solid(&y);
+    assert_eq!(body.len(), 18, "整台都放下了");
+    assert_eq!(y.inv.inv.count(mill), 1);
+
+    // 贴着机身再放一台，后排会压到刚放的那台。
+    ahead(&mut y, -0.5);
+    y.run(&click(), 1);
+    y.run(&idle(), 5);
+    assert_eq!(solid(&y), body, "放不下时一格也不动");
+    assert_eq!(y.inv.inv.count(mill), 1);
+
+    ahead(&mut y, 0.0);
+    let at = y.run(&click(), 1).opened.expect("点机身能打开");
+    let shop = y.game.industry().unwrap();
+    let put = shop.with_machine(at, |unit| unit.input.insert(coal.0, COAL));
+    assert_eq!(put, Some(COAL));
+    y.inv.inv.set(0, None);
+    let aim = y.game.space_aim().unwrap().cell;
+    y.dig(BlockPos::new(aim[0], aim[1], aim[2]));
+    assert!(solid(&y).is_empty(), "一格也没留下");
+    assert_eq!(held(&mut y, at), None);
+    assert_eq!((y.held(mill), y.held(coal)), (1, COAL));
+    drop(y);
+    let _ = std::fs::remove_dir_all(&dir);
+}
