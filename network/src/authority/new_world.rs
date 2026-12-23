@@ -116,12 +116,12 @@ fn pick_spawn(seed: i64, preset: &str) -> Result<([i64; 3], String)> {
     let palette = Palette::register(&mut scratch).map_err(anyhow::Error::msg)?;
     let fixed = |y: i64| Ok(([0, y, 0], encode_overrides(&[])));
     match preset {
-        FLAT_PRESET | EXPEDITION_PRESET => return fixed(i64::from(FLAT_SURFACE)),
+        FLAT_PRESET | EXPEDITION_PRESET => return fixed(FLAT_SURFACE),
         DEFAULT_PRESET => {}
         other => {
             let vista = mw_worldgen::Vista::from_preset(other)
                 .with_context(|| format!("unsupported preset {other}"))?;
-            return fixed(i64::from(vista.ground(0, 0)));
+            return fixed(vista.ground(0, 0));
         }
     }
     let near = NEAR_ORES.map(|(block, radius)| NearOre {
