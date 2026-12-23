@@ -2810,6 +2810,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-casting",
  "mw-cheats",
  "mw-circuit",
  "mw-command",

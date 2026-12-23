@@ -61,8 +61,6 @@ pub struct FactoryState {
     pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
-    /// 并行熔炉：成形的控制器整批熔炼。
-    pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -76,6 +74,7 @@ pub struct FactoryState {
     /// 监控探头接在电网上的用电口，放下第一个探头时才挂上。
     pub(crate) camera_loads: crate::camera_power::CameraLoads,
     pub(crate) site_loads: crate::camera_power::CameraLoads,
+    pub(crate) generation: crate::site_generation::Generation,
     /// 工厂钟比世界钟多出的毫秒数，见 `circuit_link`。
     pub(crate) circuit_ahead: i64,
     pub(crate) pending: Option<residency::Pending>,
@@ -198,7 +197,6 @@ impl FactoryState {
                 resolvers,
                 catalyst_forges,
                 drills,
-                bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,
@@ -207,6 +205,7 @@ impl FactoryState {
                 sites: None,
                 camera_loads: Default::default(),
                 site_loads: crate::camera_power::CameraLoads::skipping(crate::site_power::SEQ_BASE),
+                generation: Default::default(),
                 circuit_ahead: 0,
                 pending,
                 site_pages,
