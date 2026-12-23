@@ -228,8 +228,7 @@ impl Play {
         let (overlay, command) = (&self.overlay, &self.command);
         let touch = (!self.vui.ui.open() && !overlay.captures()).then_some(&self.touch);
         self.vui.ui.set_touch(self.touch.seen());
-        let cut = self.game.cutaway();
-        let keeps = self.game.keeps_sites();
+        let (cut, keeps) = (self.game.cutaway(), self.game.keeps_sites());
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
@@ -250,14 +249,15 @@ impl Play {
         } else {
             let shot = self.shot_path();
             let pre = shot.as_deref().map(crate::agent::stamp_shot);
-            let frame = Frame { moving: &marks, ..frame };
+            let frame = Frame {
+                moving: &marks,
+                ..frame
+            };
             let draw_res = timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
             });
-            if let Err(ref e) = draw_res {
-                if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
-                    crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
-                }
+            if let (Err(e), Some(path), Some(pre)) = (&draw_res, shot.as_deref(), pre.as_ref()) {
+                crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
             }
             draw_res?;
             agent_shot = shot.zip(pre);
@@ -271,7 +271,10 @@ impl Play {
         let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;
-        if self.display.record(now, Instant::now(), out.target, priming) {
+        if self
+            .display
+            .record(now, Instant::now(), out.target, priming)
+        {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
             self.serve_lab();
