@@ -61,3 +61,10 @@ impl Mode {
         }
     }
 }
+
+impl Core {
+    /// 是否处于手动停堆状态。
+    pub fn manual_stop(&self) -> bool {
+        self.manual_stop
+    }
+}

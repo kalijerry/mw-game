@@ -75,3 +75,70 @@ fn a_remote_player_opens_a_launch_pad_and_sees_what_is_missing() {
     assert_eq!(keys, ["launch:hold"]);
     assert!(mw_packs::has_site_page("base:launch_pad_t6"));
 }
+
+#[test]
+fn a_remote_player_sees_only_allowed_small_cores_on_the_console() {
+    let plan = whole_plan();
+    let reg = registry_of(&plan);
+    let items = Arc::new(pack_wire::build(&plan).unwrap().0);
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+    let mut host = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store)
+        .unwrap()
+        .unwrap();
+    let mut chests = ChestHost::new(items);
+    let mut chunks = BTreeMap::new();
+    let mut put = |pos: BlockPos, block: &str| {
+        let chunk = chunks
+            .entry(pos.chunk())
+            .or_insert_with(|| Chunk::filled(AIR));
+        chunk.set(pos.local(), reg.lookup(block).unwrap());
+    };
+    let core = BlockPos::new(16, 8, 16);
+    for x in -3i32..=3 {
+        for y in -1..=1 {
+            for z in 0..=6 {
+                let ring = x.abs() == 3 || z == 0 || z == 6;
+                if (y == -1 || ring)
+                    && [x, y, z] != [0, 0, 0]
+                    && !(x.abs() == 3 && y == 0 && z == 3)
+                {
+                    put(core.offset([x, y, z]), "base:fission_core_casing_t3");
+                }
+            }
+        }
+    }
+    for x in [-3, 3] {
+        for z in [0, 6] {
+            put(core.offset([x, 2, z]), "base:fission_core_casing_t3");
+        }
+    }
+    put(core, "base:fission_core_controller_t3");
+    put(core.offset([3, 0, 3]), "base:port_energy_t3");
+    put(core.offset([-3, 0, 3]), "base:port_energy_t3");
+    put(DESK, "base:control_console");
+    let revs = chunks
+        .keys()
+        .map(|c| ([c.x, c.y, c.z], 1u64))
+        .collect::<BTreeMap<_, _>>();
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 1,
+        chunks,
+    };
+    host.step_chests(&snap, &revs, 0, &mut chests.containers)
+        .unwrap();
+
+    let allowed = SitePage::decode(&host.window_for([8, 8, 8], |_| true).unwrap()).unwrap();
+    let keys: Vec<_> = allowed.actions.iter().map(|a| &*a.key).collect();
+    assert_eq!(keys, ["core:1:16 8 16:0"]);
+    let denied = SitePage::decode(&host.window_for([8, 8, 8], |_| false).unwrap()).unwrap();
+    assert!(denied.actions.is_empty());
+    assert_eq!(
+        denied.rows,
+        [(
+            "station_state".into(),
+            SiteValue::Key("station_none".into())
+        )]
+    );
+}
