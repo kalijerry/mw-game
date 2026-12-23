@@ -166,8 +166,8 @@ fn frame(game: &VoxelGame) {
         }
         let radius = game.view_distance();
         let mut inbox = state.feed.borrow_mut();
-        // 留一圈重叠：边上的区块还没出网格时由远景顶上。
-        inbox.near = ((radius - 1).max(1) * 16) as f32;
+        // 刚传送完区块没到时，远景从实际画到的地方接手，不在视距边上切出一圈侧壁。
+        inbox.near = game.drawn_reach();
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         inbox.fog = fog_range(radius);
         // 近处水面比整格低 0.225。

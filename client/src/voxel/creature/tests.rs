@@ -5,6 +5,7 @@ fn span(species: Species, down: bool) -> [Vec3; 2] {
         species,
         tiles: [1, 2, 3, 4, 5, 6],
         down,
+        model: None,
     };
     let mut part = MeshPart::default();
     push_creature(

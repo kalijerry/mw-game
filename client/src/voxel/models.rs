@@ -3,6 +3,8 @@
 //! interned ids start high so they never collide with the registry's own
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
+use crate::voxel::creature::CreatureBook;
+use crate::voxel::figure::FigureBook;
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
 use crate::voxel::resource::Render;
 use crate::voxel::rig::book::RigBook;
@@ -30,6 +32,10 @@ pub struct Models {
     pub see_through: Vec<(String, Render)>,
     /// 机器的立体造型，见 [`Models::add_rigs`]。
     pub rigs: RigBook,
+    /// 生物的部件表与骨骼，见 [`Models::add_creatures`]。
+    pub creatures: CreatureBook,
+    /// 人物的部件表与骨骼，见 [`Models::add_figures`]。
+    pub figures: FigureBook,
 }
 
 impl Models {
