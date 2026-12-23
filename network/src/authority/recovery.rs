@@ -1,5 +1,6 @@
 //! 只读入场基线和原号核账，沿用既有写命令及成功回执格式。
 
+use super::land::FarLand;
 use super::{
     command::MAX_CMD_LEN,
     state::{AuthorityState, SimRequest},
@@ -41,6 +42,10 @@ pub struct Spawn {
     pub scope: DimScope,
     /// 服务端开放的区块范围（水平、上下半径）。范围外的区块要了也不给。
     pub view: [u8; 2],
+    /// 画远处地形用的世界种子；开服关掉或这个世界给不出远景时为 `None`。
+    pub land: Option<FarLand>,
+    /// 服务端模拟距离上限（水平半径，区块），恒不大于 `view[0]`。
+    pub sim_distance: u8,
 }
 
 /// 重验原票据、目标授权、操作号及业务体后取得的结论。
@@ -186,7 +191,9 @@ impl AuthorityService {
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
             bytes.extend(self.grants.view_radius());
+            FarLand::encode(self.land, &mut bytes);
             self.dims.current(player).encode_into(&mut bytes);
+            bytes.push(self.grants.sim_distance());
         }
         Ok(bytes)
     }
@@ -199,7 +206,7 @@ impl LiveClient {
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(55 + MAX_SCOPE_BYTES as u64)
+                .take(70 + MAX_SCOPE_BYTES as u64)
                 .read_to_end(&mut buf),
         )
         .await
@@ -212,7 +219,11 @@ impl LiveClient {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
         let data = self.read_authority(mode, &req).await?;
         ensure!(data.len() > 54, "invalid spawn length");
-        let scope = DimScope::decode(&data[54..])?;
+        let (land, rest) = FarLand::decode(&data[54..])?;
+        let (scope, tail) = DimScope::decode_prefix(rest)?;
+        ensure!(tail.len() <= 1, "trailing spawn bytes");
+        let view: [u8; 2] = data[52..54].try_into()?;
+        let sim_distance = tail.first().copied().unwrap_or(view[0]).clamp(1, view[0]);
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
             *v = f32::from_le_bytes(raw.try_into()?);
@@ -226,7 +237,9 @@ impl LiveClient {
             server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
             scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
             instance: data[36..52].try_into()?,
-            view: data[52..54].try_into()?,
+            view,
+            land,
+            sim_distance,
         })
     }
 

@@ -54,6 +54,8 @@ fn item_order_matches_direct_calls() {
             mw_content::endgame_recipes::append_endgame_recipes(&mut direct).unwrap();
             mw_content::press_line_items::append_press_line(&mut direct).unwrap();
             mw_content::steelworks_items::append_steelworks(&mut direct).unwrap();
+            mw_content::copperworks_items::append_copperworks(&mut direct).unwrap();
+            mw_content::rig_stage_items::append_rig_stages(&mut direct).unwrap();
         }
     }
 
@@ -148,6 +150,9 @@ fn block_order_matches_direct_calls() {
         .unwrap();
     chest.usable = true;
     direct.register(chest).unwrap();
+    // 装配层收尾把有窗口的方块标为可右键使用（单独由 window_blocks 测试核对）。
+    let windows = mw_content::shell_window_blocks().unwrap();
+    direct.mark_usable(|n| windows.iter().any(|w| w == n) || mw_packs::has_site_page(n));
     assert_eq!(names(&direct), names(&via));
 }
 

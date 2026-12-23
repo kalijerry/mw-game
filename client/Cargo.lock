@@ -1706,6 +1706,7 @@ name = "mw-actions"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-enchant",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1970,6 +1971,7 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
+ "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
  "mw-machine-ui",
@@ -2016,6 +2018,7 @@ name = "mw-drops"
 version = "0.2.0"
 dependencies = [
  "mw-physics",
+ "mw-space",
 ]
 
 [[package]]
@@ -2253,6 +2256,17 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
+
+[[package]]
+name = "mw-lab-neural"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "pollster",
+ "serde_json",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-lab-occlusion"
@@ -2729,6 +2743,7 @@ dependencies = [
  "mw-network",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-save",
  "mw-scene",
  "mw-session",
@@ -2799,6 +2814,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -2984,6 +3000,7 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-sculpt",
+ "mw-sites",
  "mw-space",
  "mw-space-mesh",
  "mw-space-store",
@@ -3186,6 +3203,14 @@ dependencies = [
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+
+[[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-space"

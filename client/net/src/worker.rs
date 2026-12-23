@@ -131,6 +131,8 @@ struct Worker {
     far_start: usize,
     /// 服务端开放的区块范围。
     view: [u8; 2],
+    /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
+    sim_cap: Arc<std::sync::atomic::AtomicU8>,
     scene_op: Arc<AtomicU64>,
     presence: presence::Updates,
     connected: bool,
@@ -149,17 +151,26 @@ struct Worker {
 }
 
 impl Worker {
+    #[cfg(test)]
     fn new(
         cfg: RemoteConfig,
         blocks: Arc<dyn BlockRegistry + Send + Sync>,
         source: Arc<RemoteChunkSource>,
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
-        let client = Arc::new(LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket));
+        Self::over(cfg.open(), blocks, source, event_tx)
+    }
+
+    fn over(
+        (cfg, client): crate::config::Opened,
+        blocks: Arc<dyn BlockRegistry + Send + Sync>,
+        source: Arc<RemoteChunkSource>,
+        event_tx: mpsc::Sender<SessionEvent>,
+    ) -> Self {
         let past = Instant::now() - Duration::from_secs(10);
         Self {
             cfg,
-            client,
+            client: Arc::new(client),
             fetcher: None,
             polls: Default::default(),
             wildlife: Default::default(),
@@ -197,6 +208,7 @@ impl Worker {
             refresh_start: 0,
             far_start: 0,
             view: mw_network::authority::DEFAULT_VIEW,
+            sim_cap: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             scene_op: Default::default(),
             presence: Default::default(),
             connected: false,

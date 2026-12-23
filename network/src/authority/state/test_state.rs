@@ -17,7 +17,7 @@ impl AuthorityState {
             bells: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
-            angling: super::super::fishing::Angling::new(0),
+            angling: super::super::fishing::Angling::new(0, true),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
@@ -36,6 +36,8 @@ impl AuthorityState {
                 mw_mod_diet::Intensity::Relaxed,
                 Default::default(),
             ),
+            world_seed: 0,
+            xp: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
@@ -62,6 +64,8 @@ impl AuthorityState {
             decks: Default::default(),
             drop_field: Default::default(),
             space_drops: Default::default(),
+            drop_sim_gate: Default::default(),
+            forced_sim_chunks: BTreeSet::new(),
             farm: None,
             husbandry: None,
             combat: None,
@@ -88,6 +92,7 @@ impl AuthorityState {
             items,
             grants: AuthorityGrants::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets: Default::default(),
             dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
             publish_dirty: BTreeSet::new(),
             published_drops,
@@ -102,5 +107,37 @@ impl AuthorityState {
             started: Instant::now(),
             publications,
         }
+    }
+
+    pub(in crate::authority) fn add_extra_dim_for_test(
+        &mut self,
+        id: mw_worldgen::dimension::DimensionId,
+        world: World,
+        load_tickets: crate::authority::load_tickets::TicketHost,
+    ) {
+        let wildlife = Wildlife::open(
+            &mut mw_runtime::MemoryStore::default(),
+            0,
+            world.now_ms(),
+            &BTreeSet::new(),
+            Default::default(),
+        )
+        .unwrap();
+        let circuit = super::super::circuit::CircuitHost::open(
+            &mut mw_runtime::MemoryStore::default(),
+            &self.block_names,
+        )
+        .unwrap();
+        let chests = super::super::chests::ChestHost::new(Arc::clone(self.chests.items()));
+        let slot = dim_slot::DimSlot::new(
+            world,
+            Arc::new(RwLock::new(BTreeMap::new())),
+            chests,
+            wildlife,
+            (circuit, Default::default(), load_tickets),
+            None,
+            (Default::default(), Default::default()),
+        );
+        self.parked.insert(id, slot);
     }
 }

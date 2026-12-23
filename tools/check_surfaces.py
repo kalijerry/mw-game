@@ -23,12 +23,14 @@ def check_surfaces(pack, errors):
 
 
 def check_surface_fields(key, spec, errors):
+    if "joins" in spec and (spec["joins"] not in ("line", "sheet") or spec.get("model") != "faces"):
+        errors.append(f"{key}: joins must be line or sheet, on a faces model")
     for field, top in (("translucency", 1), ("emission", 64)):
         value = spec.get(field, 0)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top:
             errors.append(f"{key}: {field} must be a number from 0 to {top}")
-    if not isinstance(spec.get("soaks", False), bool):
-        errors.append(f"{key}: soaks must be true or false")
+    if spec.get("soaks", "no") not in ("no", "sand", "cloth", "turf"):
+        errors.append(f"{key}: soaks must be no, sand, cloth or turf")
     if "inside" in spec:
         inside = spec["inside"] if isinstance(spec["inside"], dict) else {}
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(inside.get("tint"))):

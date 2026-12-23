@@ -11,10 +11,12 @@ pub(crate) struct Channels {
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
+    /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
+    pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
 }
 
 pub(crate) fn run(
-    cfg: RemoteConfig,
+    opened: crate::config::Opened,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
     channels: Channels,
@@ -28,6 +30,7 @@ pub(crate) fn run(
         vehicle_rx,
         motion_rx,
         traffic,
+        sim_cap,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -39,7 +42,8 @@ pub(crate) fn run(
         return;
     };
     rt.block_on(async move {
-        let mut w = Worker::new(cfg, blocks, source, event_tx);
+        let mut w = Worker::over(opened, blocks, source, event_tx);
+        w.sim_cap = sim_cap;
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.start_mover(trail_rx);

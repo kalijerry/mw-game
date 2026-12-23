@@ -46,6 +46,8 @@ mod site_page;
 mod sites;
 #[cfg(feature = "structure")]
 mod structure;
+#[cfg(feature = "machine")]
+mod usable;
 #[cfg(feature = "vault")]
 mod vault;
 #[cfg(feature = "blocks")]
@@ -95,7 +97,7 @@ pub use site_page::{
 #[cfg(feature = "plant")]
 pub use site_page::{gap_cell, piece_page, plant_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "powerplant")]
-pub use site_page::{parse_station_valve, station_page, SCRAM_ALL};
+pub use site_page::{parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 #[cfg(feature = "research")]

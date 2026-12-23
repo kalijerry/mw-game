@@ -14,6 +14,7 @@ mod content_fluid_gen;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
+pub mod copperworks_items;
 mod data;
 mod defaults;
 mod endgame_catalyst_recipes;
@@ -24,6 +25,7 @@ mod endgame_scale;
 pub mod logistics_blocks;
 mod power_shard;
 pub mod press_line_items;
+pub mod rig_stage_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
@@ -37,7 +39,7 @@ mod whole_machine_items;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_cooler::chem_fluid_id;
-pub use content_shell::SHELL_JSON;
+pub use content_shell::{shell_window_blocks, SHELL_JSON};
 pub use defaults::{DefaultRecipes, DEFAULT_RECIPES_JSON};
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;
@@ -66,11 +68,13 @@ pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry),
     // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
+    // 铜厂的中间料和成品由终局包声明，这里同样补上。
+    copperworks_items::append_goods(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
 
-/// [`default_items_with`] 再加整台放下的厂房大型设备（压板线、钢铁厂），核对厂房图纸用。
+/// [`default_items_with`] 再加整台放下的厂房大型设备（压板线、钢铁厂、铜厂），核对厂房图纸用。
 pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let known = catalog_base()?.build()?.0;
     let mut catalog = catalog_base()?;
@@ -78,6 +82,7 @@ pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), D
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     press_line_items::append_press_line(&mut catalog)?;
     steelworks_items::append_steelworks(&mut catalog)?;
+    copperworks_items::append_copperworks(&mut catalog)?;
     endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()

@@ -32,18 +32,6 @@ pub(super) fn rated_lap_seconds(shape: RingShape) -> f64 {
     shape.rated_period(UniformGravity::overworld().magnitude())
 }
 
-/// 远程环解包使用的尺寸：熔星炉外环保持旧版 480×80，其余沿用已有或标准轨道大环尺寸。
-pub(super) fn remote_ring_wrap(host: &SpaceHost, key: SpaceKey) -> Option<Wrap> {
-    let shape = if host.owners.contains_key(&key) {
-        RingShape::legacy()
-    } else {
-        host.spaces
-            .get(key)
-            .map_or_else(RingShape::standard, ring_shape_of)
-    };
-    Wrap::new(shape.along(), shape.around())
-}
-
 /// 校验能否在大环指定格放置新方块，超限时返回本环限高提示。
 pub(super) fn check_ring_place(space: &Space, at: BlockPos) -> Result<(), Option<String>> {
     let shape = ring_shape_of(space);
@@ -198,7 +186,7 @@ impl VoxelGame {
             *slot = id.ok_or_else(|| format!("缺少方块 {name}"))?;
         }
         let shape = RingShape::standard();
-        let feet = self.player.body.pos.as_dvec3();
+        let feet = self.player.body.pos;
         let rise = shape.radius() + shape.rim() + CLEARANCE;
         Ok(RingPlan {
             center: [feet.x, feet.y + rise, feet.z - AHEAD],
@@ -233,7 +221,9 @@ impl VoxelGame {
 
     /// 拆掉当前维度的全部大环，上面的方块一起消失。返回拆了几座。
     pub fn clear_rings(&mut self) -> usize {
+        let pre = self.space_drop_poses();
         let gone = self.dim.spaces.clear_rings();
+        self.evacuate_missing_drops(&pre);
         self.sync_works();
         self.drop_spilled();
         gone
@@ -259,17 +249,11 @@ impl VoxelGame {
 
     /// 离玩家最近的大环，内侧最低处的落脚点。
     pub fn ring_landing(&self) -> Option<Vec3> {
-        let me = self.player.body.pos.as_dvec3();
+        let host = &self.dim.spaces;
+        let me = self.player.body.pos;
         let far = |(_, r): &(&SpaceKey, &Ring)| DVec3::from(r.seat.at).distance_squared(me);
-        let (&key, near) = self
-            .dim
-            .spaces
-            .rings
-            .iter()
-            .min_by(|a, b| far(a).total_cmp(&far(b)))?;
-        let shape = self
-            .dim
-            .spaces
+        let (&key, near) = host.rings.iter().min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let shape = host
             .spaces
             .get(key)
             .map_or_else(RingShape::standard, ring_shape_of);

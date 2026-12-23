@@ -4,13 +4,14 @@ mod actors;
 mod config;
 mod signin;
 mod source;
+mod state;
 mod trail;
 mod worker;
 
-pub use config::{negotiate_server_packs, RemoteConfig};
+pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, CargoMark, DeckChange, DeckList, FrameStamp, LiftDir, MotionMode, MotionState,
+    Aboard, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode, MotionState,
     MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
@@ -28,51 +29,17 @@ pub use signin::{
     check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError,
 };
 pub use source::RemoteChunkSource;
+pub use state::{PlayerInfo, SessionState};
 pub use trail::Correction;
 
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
 use std::num::NonZeroU64;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
-
-/// 联机会话连接状态。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SessionState {
-    /// 正在执行首次加密握手。
-    Connecting,
-    /// 已建立可用连接。
-    Connected {
-        /// 当前选中的加密传输协议。
-        transport: Transport,
-        /// 最近一次探测的往返耗时（毫秒）。
-        rtt_ms: u32,
-    },
-    /// 连接中断，正在按指数退避自动重连。
-    Reconnecting {
-        /// 当前已失败的重连尝试次数。
-        attempt: u32,
-        /// 下次重连前等待的退避时间（毫秒）。
-        backoff_ms: u64,
-        /// 最近一次连接失败原因。
-        last_error: String,
-    },
-    /// 会话已断开（如用户主动断开）。
-    Disconnected {
-        /// 断开原因描述。
-        reason: String,
-    },
-}
-
-/// 在线玩家摘要信息。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct PlayerInfo {
-    /// 权威玩家编号。
-    pub id: PlayerId,
-}
 
 mod cmd;
 mod cmd_craft;
@@ -98,6 +65,7 @@ mod event;
 mod session_craft;
 mod session_life;
 mod session_move;
+mod session_open;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
@@ -118,68 +86,10 @@ pub struct NetSession {
     _worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
+    sim_cap: Arc<AtomicU8>,
 }
 
 impl NetSession {
-    /// 创建远程区块源并启动后台联机线程，立即开始加密握手。
-    pub fn connect(cfg: RemoteConfig, blocks: Arc<dyn BlockRegistry + Send + Sync>) -> Self {
-        let (source, req_rx) = RemoteChunkSource::pair();
-        Self::connect_with_source(cfg, blocks, source, req_rx)
-    }
-
-    /// 使用外部预创建的 [`RemoteChunkSource`] 启动后台联机线程（便于先构造 `VoxelGame::open_remote`）。
-    pub fn connect_with_source(
-        cfg: RemoteConfig,
-        blocks: Arc<dyn BlockRegistry + Send + Sync>,
-        source: Arc<RemoteChunkSource>,
-        req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
-    ) -> Self {
-        let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
-        let (event_tx, event_rx) = mpsc::channel();
-        let src = Arc::clone(&source);
-        let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
-        let (walk, trail_rx) = session_move::Walk::new();
-        let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
-        let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
-        let traffic = Arc::<OnceLock<_>>::default();
-        let shared = Arc::clone(&traffic);
-        let worker = std::thread::Builder::new()
-            .name("mw-net".into())
-            .spawn(move || {
-                worker::run(
-                    cfg,
-                    blocks,
-                    src,
-                    worker::Channels {
-                        req_rx,
-                        cmd_rx,
-                        event_tx,
-                        pose_rx,
-                        trail_rx,
-                        vehicle_rx,
-                        motion_rx,
-                        traffic: shared,
-                    },
-                )
-            })
-            .ok();
-        Self {
-            source,
-            pose,
-            walk,
-            vehicles,
-            motions,
-            spawn_serial: AtomicU64::new(0),
-            chunk_update_seq: AtomicU64::new(0),
-            cmd_tx,
-            event_rx: Mutex::new(event_rx),
-            actors: actors::ActorFeed::default(),
-            _worker: worker,
-            prediction: AtomicU64::new(0),
-            traffic,
-        }
-    }
-
     /// 获取可注入 `VoxelGame::open_remote` 的远程区块源句柄。
     pub fn chunk_source(&self) -> Arc<RemoteChunkSource> {
         Arc::clone(&self.source)
@@ -188,6 +98,12 @@ impl NetSession {
     /// 收发统计，供开发者工具取用。后台线程还没建好会话时为 `None`。
     pub fn traffic(&self) -> Option<Arc<Traffic>> {
         self.traffic.get().cloned()
+    }
+
+    /// 进服握手同步的服务端模拟距离上限（水平半径，区块）；未收到握手前为 `None`。
+    pub fn server_sim_distance(&self) -> Option<u8> {
+        let cap = self.sim_cap.load(Ordering::Relaxed);
+        (cap > 0).then_some(cap)
     }
 
     /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。

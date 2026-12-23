@@ -103,7 +103,7 @@ pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
     let me = ctx.player_pos;
     let near = |pose: &ActorPose| {
         let [x, y, z] = pose.pos_mm.map(|v| v as f32 / 1_000.0);
-        (glam::Vec3::new(x, y, z) - me).length() < blocks
+        (glam::Vec3::new(x, y, z).as_dvec3() - me).length() < f64::from(blocks)
     };
     let all = ctx.actors.active().chain(ctx.actors.parked());
     let gone: Vec<u64> = all
@@ -119,11 +119,20 @@ pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
     }
 }
 
+fn pose_in_sim(sim: Option<&mw_world::sim_range::SimRange>, pose: &ActorPose) -> bool {
+    sim.is_none_or(|range| {
+        let c = pose.chunk();
+        range.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
+    })
+}
+
 /// 在世的工作犬（活跃的，带位姿）。
 fn active_hounds(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
     ctx.actors
         .active()
-        .filter(|r| ctx.actors.kind_name(r.kind) == Some(HOUND_KIND))
+        .filter(|r| {
+            ctx.actors.kind_name(r.kind) == Some(HOUND_KIND) && pose_in_sim(ctx.sim_range, &r.pose)
+        })
         .map(|r| (r.id, r.pose))
         .collect()
 }
@@ -175,13 +184,20 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
         env: ctx.env,
     };
     let p = ctx.player_pos;
-    let feet = [f64::from(p.x), f64::from(p.y), f64::from(p.z)];
+    let feet = p.to_array();
     let near = super::combat_despawn::near_mob_count(&active_mobs(ctx), p);
     let Some(plan) = host.plan_spawn(ctx.now_ms, near, feet, &ground) else {
         return;
     };
     let [x, y, z] = plan.feet;
     let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
+    let spawn_chunk = BlockPos::new(x, y, z).chunk();
+    if ctx
+        .sim_range
+        .is_some_and(|range| !range.contains(spawn_chunk))
+    {
+        return;
+    }
     let spawned = ctx
         .actors
         .spawn_kind(plan.kind, pos_mm, Some(plan.residency));
@@ -202,7 +218,10 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         .map(|r| r.id)
         .collect();
     host.sync_gone(ctx.now_ms, &live);
-    let mobs = active_mobs(ctx);
+    let mobs: Vec<(u64, ActorPose)> = active_mobs(ctx)
+        .into_iter()
+        .filter(|(_, pose)| pose_in_sim(ctx.sim_range, pose))
+        .collect();
     let me = Target {
         key: PLAYER_KEY,
         pos_mm: [

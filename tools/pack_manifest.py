@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 from pack_building_blocks import building_blocks
+from pack_glass import glass_blocks
 from pack_chests import chest_blocks
 from pack_decor_blocks import decor_blocks
 from pack_groves import grove_blocks
@@ -71,7 +72,7 @@ def cube(name, **extra):
 def blocks():
     b = {
         "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
-        "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand") | {"soaks": True},
+        "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand") | {"soaks": "sand"},
         "gravel": cube("gravel"), "snow": cube("snow"), "snow_layer": cube("snow"), "planks": cube("planks"),
         "copper_block": cube("copper_block"), "iron_block": cube("iron_block"), "coal_block": cube("coal_block"),
         "cobble": cube("rubble"),
@@ -89,9 +90,7 @@ def blocks():
         b["ore_" + ore] = cube("ore_" + ore)
     for i in (*range(5), 7, 8):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
-    b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": True}, "panel": cube("plate"),
-              "glass": {"model": "faces", "render": "translucent", "faces": {"all": "glass"},
-                        "inside": {"tint": "#eaf6f2"}}})
+    b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": "sand"}, "panel": cube("plate")})
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
@@ -151,6 +150,7 @@ def blocks():
     b.update(frontier_blocks())
     b.update(voyage_blocks())
     b.update(building_blocks())
+    b.update(glass_blocks())
     b.update(grove_blocks())
     b.update(fixture_blocks())
     b.update(wild_blocks())

@@ -120,6 +120,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gridstore` | 无 |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
 | `mw-ruins` | `mw-world`、`mw-worldgen` |
+| `mw-sites` | `mw-world`、`mw-worldgen` |
 | `mw-expedition` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-console-auth` | 无 |
@@ -143,7 +144,7 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
-| `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
+| `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-enchant`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
 | `mw-mod-blocks` | `mw-items`、`mw-runtime`、`mw-world` |
 | `mw-mod-waypoints` | `mw-items`、`mw-runtime` |
 | `mw-mod-camera` | `mw-runtime` |

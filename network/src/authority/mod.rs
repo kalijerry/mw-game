@@ -8,6 +8,7 @@ mod act_window;
 mod block_table;
 mod boundary;
 mod boundary_dims;
+mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;
@@ -41,6 +42,10 @@ mod command_craft;
 #[cfg(test)]
 mod command_craft_tests;
 mod command_deck;
+mod command_enchant;
+mod command_enchant_codec;
+#[cfg(test)]
+mod command_enchant_tests;
 mod command_factory;
 mod command_intent;
 mod command_life;
@@ -72,6 +77,11 @@ mod drop_replay;
 mod drop_space;
 #[cfg(test)]
 mod drop_space_accel_tests;
+mod drop_space_exit;
+#[cfg(test)]
+mod drop_space_exit_tests;
+#[cfg(test)]
+mod drop_space_ring_tests;
 #[cfg(test)]
 mod drop_space_tests;
 mod economy;
@@ -81,10 +91,13 @@ mod exec_act_commit;
 mod exec_attack;
 mod exec_blocks;
 mod exec_craft;
+#[cfg(test)]
+mod exec_craft_xp_tests;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
 mod exec_deck_sight;
+mod exec_enchant;
 mod exec_factory;
 mod exec_fleet;
 mod exec_intent;
@@ -101,6 +114,7 @@ mod exec_vault;
 mod exec_vault_boxes;
 mod exec_vehicle;
 mod exec_village;
+mod exec_xp;
 mod face_codec;
 mod factory;
 mod factory_look;
@@ -125,6 +139,7 @@ mod hopper;
 mod host_write;
 mod husbandry;
 mod inv_query;
+mod land;
 mod life_env;
 mod life_plan;
 mod life_sleep;
@@ -165,18 +180,24 @@ pub use mw_wire::{
 };
 pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
+mod load_tickets;
+#[cfg(test)]
+mod load_tickets_tests;
 mod queue;
 mod recovery;
 mod respond;
 mod roster;
+mod ruin_sense;
 mod service;
 mod spawn;
 mod srv_cmd;
 mod srv_cmd_admin;
+mod srv_cmd_forceload;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
 mod tool_use;
+mod vault_tools;
 mod vitals;
 mod vitals_io;
 mod voyage;
@@ -213,6 +234,7 @@ pub use client_motion::MotionClient;
 pub use client_vehicle::VehicleClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt, LOOK_NONE};
+pub use command_enchant::EnchantCmd;
 pub(crate) use death_query::DEATH_REQUEST;
 pub use death_query::{DeathNotice, DEATH_NOTICE_LEN};
 pub(crate) use decks_query::DECKS_REQUEST;
@@ -220,11 +242,15 @@ pub use decks_query::{DeckChange, DeckList, DeckPatch, DeckRing, MAX_DECK_BYTES}
 pub use face_codec::{decode_faces, encode_faces, MAX_FACES};
 pub use factory_query::MachineSnapshot;
 pub(crate) use factory_query::FACTORY_REQUEST;
-pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_VIEW, MAX_VIEW};
+pub use grants::{
+    hash_ticket, AuthorityGrants, CommandPerm, TicketDigest, DEFAULT_SIM_DISTANCE, DEFAULT_VIEW,
+    MAX_VIEW,
+};
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub use inv_query::InvSnapshot;
 pub(crate) use inv_query::INV_REQUEST;
+pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_crew::Order as CrewOrder;
@@ -252,6 +278,7 @@ pub use srv_cmd::{
     ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
 };
 pub use srv_cmd_admin::WhitelistOp;
+pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;

@@ -31,12 +31,17 @@ impl Worker {
     }
 
     pub(super) async fn probe_alive(&mut self) -> Result<mw_network::Transport, String> {
-        mw_network::probe(self.cfg.addr, self.cfg.mode, self.cfg.trust.clone())
-            .await
-            .map_err(|e| {
-                self.stop_on_protocol_error(RequestError::of(&e));
-                e.to_string()
-            })
+        let session = self.client.session();
+        let done = if session.is_local() {
+            session.probe(self.cfg.mode).await
+        } else {
+            // 总是新建连接探测，旧连接是好是坏都不影响结果。
+            mw_network::probe(self.cfg.addr, self.cfg.mode, self.cfg.trust.clone()).await
+        };
+        done.map_err(|e| {
+            self.stop_on_protocol_error(RequestError::of(&e));
+            e.to_string()
+        })
     }
 
     pub(super) fn install_spawn(&mut self, feet: [f32; 3]) {
@@ -138,6 +143,9 @@ impl Worker {
                 self.srv_outbox.advance_past(spawn.server_commands);
                 self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
                 self.view = spawn.view;
+                self.sim_cap.store(spawn.sim_distance, Ordering::Relaxed);
+                self.source.set_open_radius(spawn.view[0]);
+                self.source.set_land(spawn.land);
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;

@@ -31,8 +31,9 @@ fn ahead_of(depth: f32) -> f32 {
 
 // 湿草坪逆光那条亮带有多亮。
 const DEW_SHINE = 2.2;
-// 叶尖上的水珠直接映出的那道白光有多亮。
-const DEW_GLEAM = 1.5;
+// 叶尖上的水膜映出的那道白光有多亮，以及水膜起伏的坡度。
+const DEW_GLEAM = 14.;
+const DEW_ROLL = 0.2;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
 const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
@@ -45,6 +46,7 @@ const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
+const MOON_GLOSS = 0.12; // 月光在干石头上的反光最多加这么亮
 // 金色的傍晚，背着太阳的地方沉下去，带一点砖红。
 const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
 // 太阳低又全阴时，草坪的底色乘上它。
@@ -70,12 +72,26 @@ fn dewy(v: vec3<f32>) -> f32 {
     return DEW_SHINE * facing * facing * (1. - smoothstep(0.3, 0.5, g.sun.y));
 }
 
-// 同一条亮带的正中间：越贴着地面看、越正对太阳，水珠映出的白光越亮，盖过草的绿。
-fn gleaming(v: vec3<f32>) -> f32 {
-    let flat = max(length(v.xz) * length(g.sun.xz), 1e-4);
-    let facing = smoothstep(0.88, 1., -dot(v.xz, g.sun.xz) / flat);
-    let low = 1. - abs(v.y);
-    return DEW_GLEAM * facing * low * low * low * (1. - smoothstep(0.3, 0.5, g.sun.y));
+// 同一条亮带的正中间：叶尖上连成片的水膜像起伏很小的水面，低太阳在正前方映出一条又窄又长的白光。
+// 起伏用 `DEW_ROLL` 的坡度算，两侧几度就暗下去。低头看脚下时视线穿进草叶之间，水膜被挡住，光只留在远处。`n` 是水膜大处的朝向。
+fn gleaming(v: vec3<f32>, n: vec3<f32>) -> f32 {
+    let h = normalize(v + g.sun.xyz);
+    let up = max(dot(h, n), 1e-3);
+    let spread = DEW_ROLL * DEW_ROLL;
+    let tilt = (1. - up * up) / (up * up);
+    let bent = pow(1. - max(dot(v, h), 0.), 5.);
+    let lobe = exp(-tilt / spread) / (3.14159 * spread * up * up * up * up);
+    let skim = pow(1. - abs(v.y), 5.);
+    return DEW_GLEAM * skim * lobe * (0.02 + 0.98 * bent) * 0.25 / max(v.y, 0.12) * (1. - smoothstep(0.3, 0.5, g.sun.y));
+}
+
+// 相对相机的一点上水膜厚不厚：草根低的地方存得住水，反光连成片；高出来的地方只挂着水珠，亮带在那里断开。
+fn filmed(at: vec3<f32>) -> f32 {
+    let eye = floor(g.eye_time.xyz);
+    let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
+    let local = at + (g.eye_time.xyz - eye);
+    let low = puff(base, local, 1, 2) * 0.6 + puff(base, local, 5, 4) * 0.4;
+    return mix(0.12, 1.6, smoothstep(0.42, 0.58, low));
 }
 
 // 云洞照亮的草坡反到竖着的面 `p` 上的光。只有面前的地真的晒着太阳才有：屋里、载具里、树荫下没有；
@@ -97,14 +113,17 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let mat = textureLoad(material_map, p, 0);
     let shown = textureLoad(albedo_map, p, 0);
     let code = u32(shown.a * 255. + 0.5);
-    let face = select(normal_of(code), unfold(shape.xy), code >= LOFTY);
+    let kind = select(0u, code - SOAKED, code > SOAKED && code < LOFTY);
+    let face = select(normal_of(select(code, 2u, kind > 0u)), unfold(shape.xy), code >= LOFTY);
     let world = to + g.eye_time.xyz;
     let v = -normalize(to);
 
     var skin = Skin(albedo(shown.rgb), unfold(shape.xy), mat.x, mat.y, lit.w);
-    let pool = clamp(mat.w * 2. - 1., 0., 1.);
+    let standing = turf_pool(kind, to, lit.x);
+    if standing.depth > 0. { skin.n = normalize(mix(skin.n, standing.n, smoothstep(0.1, 0.5, standing.depth))); }
+    let pool = max(clamp(mat.w * 2. - 1., 0., 1.), standing.depth);
     let turf = turfy(skin) * (1. - pool);
-    if mat.w > 0. { skin = soaked(skin, min(mat.w * 2., 1.), pool); }
+    if mat.w > 0. { skin = soaked(skin, max(min(mat.w * 2., 1.), pool), pool); }
     skin.rough = mix(skin.rough, 1., turf);
     skin.albedo = dulled(skin.albedo, skin.thin);
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
@@ -115,7 +134,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
-    if canopy > 0. { ao *= mix(1., clumped(to), canopy); }
+    if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
@@ -131,7 +150,8 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var mirror = vec3(0.);
     if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
-    var c = material_ambient(skin, v, around, mirror);
+    if standing.depth > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
+    var c = material_ambient(skin, v, around, mirror) + cloth_film(kind, skin, v, mat.w) * ao;
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
@@ -140,17 +160,27 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;
         if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
-        c += material_direct(plain, v, g.sun.xyz, beam);
-        // 贴图上深一点的格子是叶子之间的缝，水珠少。
-        let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
+        var direct = material_direct(plain, v, g.sun.xyz, beam);
+        // 夜里曝光拉得高，石头上一个光滑的格子映着月亮会比月亮还亮；只有积水和金属才那样闪。
+        let dull = (1. - day.haze.w) * (1. - pool) * (1. - skin.metal);
+        direct = mix(direct, min(direct, beam * (skin.albedo + MOON_GLOSS)), dull);
+        // 太阳高的时候浅水不晃眼，看得见水底的草；低太阳才把它照成一片亮光。
+        let clear = standing.depth * (1. - skimmed(v)) * smoothstep(0.2, 0.4, g.sun.y);
+        direct = mix(direct, min(direct, beam * skin.albedo), clear);
+        c += direct;
+        // 贴图上深一点的格子是叶子之间的缝，水少一点。
+        let tips = 0.75 + 0.25 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。
-        let glint = bright_of(beam) * vec3(1.10, 1., 0.70) * (gleaming(v) * tips);
-        c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * (turf * min(mat.w * 2., 1.));
+        let dew = turf * min(mat.w * 2., 1.) * max(face.y, 0.);
+        if dew > 0. {
+            let glint = bright_of(beam) * vec3(1.22, 1., 0.62) * (gleaming(v, vec3(0., 1., 0.)) * tips * filmed(to));
+            c += (beam * skin.albedo * (dewy(v) / 3.14159) + glint) * dew;
+        }
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
     c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE * gloom;
     c += skin.albedo * shining(lit.z) * sqrt(gloom);
-    return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1.);
+    return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1. - mirror_wary);
 }

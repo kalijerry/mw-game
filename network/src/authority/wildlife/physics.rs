@@ -16,7 +16,7 @@ use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_environment::EnvironmentRead;
-use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
+use mw_mod_physics::{decode_v1, encode_v1, FallMode, PhysicsState, Pos};
 use mw_runtime::StateStore;
 use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, LocalPos};
 use mw_worldgen::water_tone::precipitation_at;
@@ -167,6 +167,7 @@ impl AuthorityState {
     /// 把物理推进到世界时钟，拟议的格子变化经地形命令提交。
     pub(in crate::authority) fn step_physics(&mut self) -> Result<()> {
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         let blocks = self.physics_blocks()?;
         let weather = mw_world::environment::WeatherRegistry::new();
         let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
@@ -184,9 +185,18 @@ impl AuthorityState {
                 blocks: &blocks,
             };
             host.observe(&view, &self.chunk_revs);
-            let mut proposed = host.state.advance(&view, now);
+            let active_chunks = sim
+                .as_ref()
+                .map(|range| range.active_pos_set(terrain.chunks.keys().copied()));
+            let mut proposed = host.state.advance_in(&view, now, active_chunks.as_ref());
             if outdoors {
-                let chunks = || terrain.chunks.keys().copied();
+                let chunks = || {
+                    terrain
+                        .chunks
+                        .keys()
+                        .copied()
+                        .filter(|&c| sim.as_ref().is_none_or(|range| range.contains(c)))
+                };
                 let kind = |x: i32, z: i32| precipitation_at(seed as i64, x.into(), z.into());
                 let fallen: BTreeMap<Pos, BlockId> = steps
                     .flat_map(|step| {
@@ -202,74 +212,30 @@ impl AuthorityState {
             }
             proposed
         };
-        if proposed.sets.is_empty() {
+        if proposed.sets.is_empty() && proposed.loose.is_empty() {
             return Ok(());
         }
-        let edits = group(&proposed.sets);
-        // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
-        if !self.land_bulk(&edits)? {
-            return Ok(());
-        }
-        for (pos, cells) in edits {
-            let key = at(pos);
-            let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
-            self.wildlife.physics.revs.insert(key, rev);
-            if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
-                for (p, id) in cells {
-                    seen.set(p, id);
+        if !proposed.sets.is_empty() {
+            let edits = group(&proposed.sets);
+            // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
+            if !self.land_bulk(&edits)? {
+                let back: Vec<Pos> = proposed.loose.iter().flatten().map(|&(p, _)| p).collect();
+                self.wildlife.fall_in_grid(&back);
+                return Ok(());
+            }
+            for (pos, cells) in edits {
+                let key = at(pos);
+                let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
+                self.wildlife.physics.revs.insert(key, rev);
+                if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
+                    cells.into_iter().for_each(|(p, id)| {
+                        seen.set(p, id);
+                    });
                 }
             }
+            self.spawn_leaf_decay_drops(&proposed.decayed, &proposed.broke)?;
         }
-        self.spawn_leaf_decay_drops(&proposed.decayed, &proposed.broke)?;
-        Ok(())
-    }
-
-    /// 自然枯萎的树叶按坐标只结算一次树苗概率掉落；剪刀专属植物失去支撑时只给常规与概率产物。
-    /// 经 `writers::LEAVES` 与 `land_spoil_as` 入交接日志并核对容量，避免与 `player: 0` 冲突。
-    fn spawn_leaf_decay_drops(
-        &mut self,
-        decayed: &[(Pos, BlockId)],
-        broke: &[(Pos, BlockId)],
-    ) -> Result<()> {
-        if decayed.is_empty() && broke.is_empty() {
-            return Ok(());
-        }
-        if self.world.revision(mw_mod_drops::DROPS_ID).is_none() {
-            return Ok(());
-        }
-        let mut to_spawn: Vec<(Pos, &'static str)> = Vec::new();
-        {
-            let items = self.players.registry();
-            for &(p, block) in decayed {
-                if let Some(name) = self.block_names.get(block.0 as usize) {
-                    if let Some(sapling) = mw_sandbox::mapping::bonus_drop(items, name, p) {
-                        to_spawn.push((p, sapling));
-                    }
-                }
-            }
-            for &(p, block) in broke {
-                if let Some(name) = self.block_names.get(block.0 as usize) {
-                    if mw_sandbox::mapping::is_shears_harvest(name) {
-                        if let Some(base) = mw_sandbox::mapping::clear_drop(items, name) {
-                            to_spawn.push((p, base));
-                        }
-                        if let Some(bonus) = mw_sandbox::mapping::bonus_drop(items, name, p) {
-                            to_spawn.push((p, bonus));
-                        }
-                    }
-                }
-            }
-        }
-        for (p, key) in to_spawn {
-            let Some(item) = crate::authority::death_scatter::table_index(
-                self,
-                &mw_runtime::action::ResKey::plain(key),
-            ) else {
-                continue;
-            };
-            self.land_spoil_as(crate::authority::writers::LEAVES, p, (item, 1))?;
-        }
-        Ok(())
+        self.launch_loose(proposed.loose)
     }
 }
 
@@ -277,5 +243,17 @@ impl super::Wildlife {
     /// 世界种子，查地区降水用。
     pub(in crate::authority) fn seed(&self) -> u64 {
         self.env.seed()
+    }
+
+    /// 设置重力方块下落模式，见 [`PhysicsState::set_fall_mode`]。
+    pub(in crate::authority) fn set_fall_mode(&mut self, mode: FallMode) {
+        self.physics.state.set_fall_mode(mode);
+    }
+
+    /// 将这些重力方块退回逐格下落兜底。
+    pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.fall_in_grid(positions);
+        }
     }
 }

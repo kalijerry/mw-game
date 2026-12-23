@@ -7,7 +7,7 @@ use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::survival::{Mode, Survival};
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3};
 use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
@@ -21,8 +21,8 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
     pub env: &'a EnvironmentView,
-    pub player_pos: Vec3,
-    pub player_eye: Vec3,
+    pub player_pos: DVec3,
+    pub player_eye: DVec3,
     pub player_sprinting: bool,
 }
 
@@ -31,6 +31,7 @@ impl VoxelGame {
         &mut self,
         io: &mut PackStepIO<'_, '_>,
         now_ms: u64,
+        sim_range: Option<&mw_world::sim_range::SimRange>,
         mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
         mut stop: impl FnMut(&R) -> bool,
     ) -> Vec<R> {
@@ -77,6 +78,7 @@ impl VoxelGame {
                     now_ms,
                     events: $events,
                     terrain: &mut *terrain,
+                    sim_range,
                 }
             };
         }
@@ -109,6 +111,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_attack_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -123,6 +126,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_use_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -138,6 +142,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_break_block(pos, block, ctx),
             |o| o.stops(),
         );
@@ -153,6 +158,7 @@ impl VoxelGame {
         let outcomes = self.with_pack_ctx(
             io,
             self.dim.simulation.now_ms(),
+            None,
             |pack, ctx| pack.on_use_block(pos, normal, ctx),
             |o| o.stops(),
         );
@@ -163,11 +169,13 @@ impl VoxelGame {
         &mut self,
         events: &[WorldEvent],
         time: Interval,
+        sim_range: Option<&mw_world::sim_range::SimRange>,
         io: &mut PackStepIO<'_, '_>,
     ) {
         let _ = self.with_pack_ctx(
             io,
             time.to,
+            sim_range,
             |pack, ctx| pack.step_ctx(ctx, events, time),
             |_| false,
         );

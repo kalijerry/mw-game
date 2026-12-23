@@ -4,26 +4,26 @@ use crate::collide::Aabb;
 use crate::config::PlayerConfig;
 use crate::input::MoveInput;
 use crate::voxel::VoxelView;
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3};
 
 /// 机器上的梯子离身体多近算抓得住，格。走过平台边缘时来得及抓住，不会直接掉下去。
-const GRASP: f32 = 0.3;
+const GRASP: f64 = 0.3;
 
 /// 脚或腰所在的格可攀爬，或身体贴着机器上的梯子。
 pub(crate) fn on_ladder<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
-    let feet = Vec3::new(
+    let feet = DVec3::new(
         (body.min.x + body.max.x) / 2.0,
         body.min.y,
         (body.min.z + body.max.z) / 2.0,
     );
     let whole = [0.1, 1.0]
         .iter()
-        .any(|&up| v.climbable((feet + Vec3::Y * up).floor().as_ivec3()));
+        .any(|&up| v.climbable((feet + DVec3::Y * up).floor().as_ivec3()));
     whole || touches(v, body)
 }
 
 fn touches<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
-    let reach = Vec3::new(GRASP, 0.0, GRASP);
+    let reach = DVec3::new(GRASP, 0.0, GRASP);
     let near = Aabb {
         min: body.min - reach,
         max: body.max + reach,
@@ -34,7 +34,7 @@ fn touches<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
     cells.map(IVec3::from_array).any(|c| {
         let boxes = v.climb_boxes(c).into_iter();
         boxes
-            .map(|b| b.translated(c.as_vec3()))
+            .map(|b| b.translated(c.as_dvec3()))
             .any(|b| near.min.cmplt(b.max).all() && near.max.cmpgt(b.min).all())
     })
 }

@@ -3,7 +3,7 @@ use glam::Vec3;
 use mw_motion::{Drive, Quat, Seat, Time};
 use mw_physics::{MaterialDef, MaterialId, FIXED_DT};
 use mw_player::{Carried, Look};
-use mw_ring::Zone;
+use mw_ring::{RingShape, Zone};
 use mw_space::Mover;
 use mw_space_walk::{
     decode_ring_state, encode_ring_state, step_ring_point, Ring, RingSaveState, SavedRingPlayer,
@@ -69,12 +69,13 @@ fn assert_state_roundtrip(
     let steps_after = 120usize; // 1.0 s at 120 Hz
     let step_ms = |k: usize| start_ms + (k as u64 * 1000) / 120;
 
+    let shape = RingShape::standard();
     let mut cont = init;
     let mut cont_contact = None;
     let mut cont_recontact_step = None;
     for k in 0..(steps_before + steps_after) {
         let t = Time::from_ms(step_ms(k) as i64);
-        let (placed, sample) = ring.frame_sample(t, [0.0; 3]).unwrap();
+        let (placed, sample) = ring.frame_sample_for(shape, t, [0.0; 3]).unwrap();
         let touching = if check_recontact {
             cont.at[1] <= 1e-4
         } else {
@@ -100,7 +101,7 @@ fn assert_state_roundtrip(
     let mut split = init;
     for k in 0..steps_before {
         let t = Time::from_ms(step_ms(k) as i64);
-        let (placed, sample) = ring.frame_sample(t, [0.0; 3]).unwrap();
+        let (placed, sample) = ring.frame_sample_for(shape, t, [0.0; 3]).unwrap();
         let touching = if check_recontact {
             split.at[1] <= 1e-4
         } else {
@@ -113,8 +114,8 @@ fn assert_state_roundtrip(
     }
     let save_ms = step_ms(steps_before);
     let carried = Carried {
-        pos: Vec3::from(split.at.map(|v| v as f32)),
-        previous: Vec3::from(split.at.map(|v| v as f32)),
+        pos: glam::DVec3::from(split.at.map(f64::from)),
+        previous: glam::DVec3::from(split.at.map(f64::from)),
         vel: Vec3::from(split.velocity.map(|v| v as f32)),
         look: Look {
             yaw: 0.4,
@@ -147,7 +148,7 @@ fn assert_state_roundtrip(
     assert_eq!(restored.extensions, vec!["ext:sample_mod payload=keep_me"]);
     let rp = restored.player.unwrap();
     // 恢复瞬间误差检查。
-    let p0 = rp.carried.pos.as_dvec3().to_array();
+    let p0 = rp.carried.pos.to_array();
     let v0 = rp.carried.vel.as_dvec3().to_array();
     let pos_err0 = (0..3)
         .map(|i| (p0[i] - split.at[i]).abs())
@@ -166,7 +167,7 @@ fn assert_state_roundtrip(
     let mut back_recontact_step = None;
     for k in steps_before..(steps_before + steps_after) {
         let t = Time::from_ms(step_ms(k) as i64);
-        let (placed, sample) = restored.ring.frame_sample(t, [0.0; 3]).unwrap();
+        let (placed, sample) = restored.ring.frame_sample_for(shape, t, [0.0; 3]).unwrap();
         let touching = if check_recontact {
             back.at[1] <= 1e-4
         } else {

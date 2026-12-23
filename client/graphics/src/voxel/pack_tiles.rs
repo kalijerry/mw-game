@@ -1,10 +1,13 @@
 //! 把叠好的资源包铺成贴图槽位：每个槽位一张颜色图和它的材质。
+mod joins;
+
 use super::compose::{missing, Image};
+
 use super::pack_load::PackStack;
 use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::finishes::{COVER_PREFIX, HIGH_PREFIX, SHEET_PREFIXES};
-use mw_scene::voxel::glow::Glow;
+use mw_scene::voxel::glow::{Glow, Soaks};
 use mw_scene::voxel::resource::FaceLook;
 use std::collections::HashMap;
 
@@ -14,7 +17,7 @@ const SHEET_BLOCKS: u32 = 2;
 const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
-    soaks: true,
+    soaks: Soaks::Turf,
     inside: None,
 };
 
@@ -53,10 +56,13 @@ impl PackStack {
             let look = self.block(name);
             for (face, &slot) in slots.iter().enumerate() {
                 if layers[slot as usize].is_none() {
-                    let image = self.layer(name, face, size, climate, &mut log);
-                    let surface = look
+                    let mut image = self.layer(name, face, size, climate, &mut log);
+                    let mut surface = look
                         .and_then(|b| Some(self.surface_of(&b.face(face)?, size, 1, b.glow)))
                         .unwrap_or_default();
+                    if look.is_some_and(|b| b.joins.is_some()) {
+                        joins::open_frame(&mut image.px, &mut surface, size, 0);
+                    }
                     layers[slot as usize] = Some((image, surface));
                 }
             }
@@ -65,6 +71,17 @@ impl PackStack {
         for (slot, name) in named {
             if layers[*slot as usize].is_some() {
                 continue;
+            }
+            if let Some((open, block)) = joins::parse(name) {
+                if let Some((look, glow)) =
+                    self.block(block).and_then(|b| Some((b.face(0)?, b.glow)))
+                {
+                    let mut image = self.look_layer(block, &look, size, climate, &mut log);
+                    let mut surface = self.surface_of(&look, size, 1, glow);
+                    joins::open_frame(&mut image.px, &mut surface, size, open);
+                    layers[*slot as usize] = Some((image, surface));
+                    continue;
+                }
             }
             let sheet = SHEET_PREFIXES.into_iter().find_map(|p| {
                 let block = name.strip_prefix(p)?;
@@ -115,7 +132,11 @@ impl PackStack {
         for look in self.looks() {
             for name in &look.model_textures {
                 let own = |f| look.face(f).is_some_and(|l| l.texture == *name);
-                let soaks = look.glow.soaks && (0..6).any(own);
+                let soaks = if (0..6).any(own) {
+                    look.glow.soaks
+                } else {
+                    Soaks::No
+                };
                 let glow = out.entry(name).or_default();
                 *glow = glow.max(Glow { soaks, ..look.glow });
             }
@@ -123,7 +144,7 @@ impl PackStack {
             if let Some(petals) = &look.petals {
                 let glow = out.entry(&petals.texture).or_default();
                 *glow = glow.max(Glow {
-                    soaks: false,
+                    soaks: Soaks::No,
                     ..look.glow
                 });
             }

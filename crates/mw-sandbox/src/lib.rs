@@ -4,6 +4,7 @@
 
 pub mod bed;
 pub mod blocks;
+pub mod bucket;
 pub mod campfire;
 pub mod casting_bed;
 pub mod charge;
@@ -12,6 +13,7 @@ pub mod crafter;
 pub mod doors;
 pub mod enchant;
 pub mod fishing;
+mod glass;
 pub mod hopper;
 pub mod mapping;
 pub mod opening;

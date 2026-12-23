@@ -20,6 +20,7 @@ impl VoxelGame {
         if steps == 0 {
             return;
         }
+        let sim = self.sim_range();
         let riding = self.riding();
         let (world, registry) = (self.dim.streamer.world(), &self.registry);
         let cells = |p: [i32; 3]| {
@@ -33,10 +34,14 @@ impl VoxelGame {
         let fallen: Vec<(u64, ActorPose)> = actors
             .active_iter()
             .filter(|r| {
+                let c = r.pose.chunk();
+                if !sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)) {
+                    return false;
+                }
                 let kind = actors.kind_name(r.kind);
                 let railed = || {
                     let at = r.pose.pos_mm.map(|v| v as f32 / 1_000.0);
-                    cart_at(self, at.into(), 0.0).is_some()
+                    cart_at(self, glam::Vec3::from(at).as_dvec3(), 0.0).is_some()
                 };
                 let other = kind.is_some_and(|k| {
                     k == BOAT_KIND || k.starts_with("base:mob_") || (k == CART_KIND && railed())

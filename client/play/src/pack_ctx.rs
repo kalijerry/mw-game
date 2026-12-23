@@ -3,7 +3,7 @@
 use crate::actor_host::ActorHost;
 use crate::dropped::Dropped;
 use crate::survival::{Bindings, Mode};
-use glam::Vec3;
+use glam::DVec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
@@ -84,8 +84,8 @@ pub struct PackContext<'a> {
     pub env: &'a EnvironmentView,
     /// 与当前环境共用的天气表，供长区间追赶时查询自然天气。
     pub weather: &'a WeatherRegistry,
-    pub player_pos: Vec3,
-    pub player_eye: Vec3,
+    pub player_pos: DVec3,
+    pub player_eye: DVec3,
     /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
     pub player_sprinting: bool,
     pub seed: i64,
@@ -95,6 +95,8 @@ pub struct PackContext<'a> {
     /// 地形域修订与待发记录；玩法包通过 [`Self::commit_block`] 等入口写格子。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) terrain: &'a mut mw_mod_terrain::TerrainState,
+    /// 当前帧的有效模拟距离范围；`None` 表示不限制。
+    pub sim_range: Option<&'a mw_world::sim_range::SimRange>,
 }
 
 impl PackContext<'_> {

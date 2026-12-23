@@ -1,14 +1,16 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 
-use super::{dim_build, refresh_publications, AuthorityState, Built};
-use crate::authority::chat_hub::ChatHub;
-use crate::authority::packs::Resolved;
-use crate::authority::pool::prepare_world;
-use crate::authority::publish::{build_items_with_catalog, build_publications};
-use crate::authority::service::{loader::Loader, AuthorityConfig};
-use crate::authority::srv_cmd_parse::ServerWorldState;
-use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
-use crate::authority::wildlife::Wildlife;
+use super::{build_post, dim_build, AuthorityState, Built};
+use crate::authority::{
+    chat_hub::ChatHub,
+    packs::Resolved,
+    pool::prepare_world,
+    publish::{build_items_with_catalog, build_publications},
+    service::AuthorityConfig,
+    srv_cmd_parse::ServerWorldState,
+    terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
+    wildlife::Wildlife,
+};
 use crate::save_read::load_consistent_save;
 use crate::sync::Publication;
 use anyhow::{anyhow, bail, Context, Result};
@@ -17,6 +19,7 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
+use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 use std::time::Instant;
@@ -50,9 +53,11 @@ pub(in crate::authority) fn build_state(
         let chunk = match save.chunks.remove(pos) {
             Some(chunk) => chunk,
             // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
-            None if cfg.grants.directory().is_some() => loader(&mut generator, &cfg.save_dir)?
-                .load(*pos)
-                .with_context(|| format!("generate spawn chunk {pos:?}"))?,
+            None if cfg.grants.directory().is_some() => {
+                dim_build::loader(&mut generator, &cfg.save_dir)?
+                    .load(*pos)
+                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
+            }
             None => bail!("chunk {pos:?} is not saved"),
         };
         initial_chunks.insert(*pos, chunk);
@@ -65,6 +70,7 @@ pub(in crate::authority) fn build_state(
     drop_field.set_names(block_names.clone());
     drop_field.set_physics(Arc::clone(&physics));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
+    let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
@@ -79,6 +85,7 @@ pub(in crate::authority) fn build_state(
             legacy,
             Arc::new(drop_field.clone()),
             Arc::new(space_drops.clone()),
+            drop_sim_gate.clone(),
         );
     }
     set.with_pack_plan(packs.plan.clone());
@@ -150,6 +157,12 @@ pub(in crate::authority) fn build_state(
         &order,
         &mut store,
     )?;
+    let load_tickets = crate::authority::load_tickets::TicketHost::open(
+        &mut store,
+        save.meta.spawn,
+        cfg.spawn_load_radius,
+        cfg.grants.positions(),
+    )?;
     let (items, explicit_items) =
         build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
     let items = Arc::new(items);
@@ -205,6 +218,8 @@ pub(in crate::authority) fn build_state(
             chests,
             vitals,
             diets,
+            world_seed: save.meta.seed as u64,
+            xp: Default::default(),
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),
@@ -214,7 +229,10 @@ pub(in crate::authority) fn build_state(
             bells: Default::default(),
             area,
             sculpt: Default::default(),
-            angling: crate::authority::fishing::Angling::new(save.meta.seed),
+            angling: crate::authority::fishing::Angling::new(
+                save.meta.seed,
+                read_pin(&save.meta.records).is_ok_and(|p| p.preset == DEFAULT_PRESET),
+            ),
             srv_world: ServerWorldState::default(),
             blocks,
             items,
@@ -231,11 +249,14 @@ pub(in crate::authority) fn build_state(
             voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets,
             dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
             circuit,
             decks,
             drop_field,
             space_drops,
+            drop_sim_gate,
+            forced_sim_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),
@@ -251,7 +272,7 @@ pub(in crate::authority) fn build_state(
             publications,
         }
     };
-    let handles = dim_build::attach(
+    let handles = build_post::attach_and_recover(
         &mut state,
         &save.dimensions,
         &cfg.save_dir,
@@ -261,24 +282,9 @@ pub(in crate::authority) fn build_state(
             seed: save.meta.seed,
             wildlife: cfg.wildlife,
             policy: packs.runtime_policy,
+            spawn_load_radius: cfg.spawn_load_radius,
         },
+        applied_upto,
     )?;
-    // 先重放交接日志，再开放入场。
-    let replayed = crate::authority::handoff_replay::recover(&mut state, applied_upto)?;
-    if replayed != Default::default() {
-        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
-        refresh_publications(&mut state)?;
-        for dim in state.extra_dims() {
-            state.in_dim(&dim, refresh_publications)??;
-        }
-        eprintln!("mw-network: journal replay {replayed:?}");
-    }
     Ok((state, budget, packs.info, handles))
-}
-
-fn loader<'a>(slot: &'a mut Option<Loader>, dir: &std::path::Path) -> Result<&'a Loader> {
-    if slot.is_none() {
-        *slot = Some(Loader::open(dir.to_path_buf())?);
-    }
-    slot.as_ref().context("missing chunk loader")
 }

@@ -5,6 +5,8 @@ mod bodies;
 mod cargo;
 mod dash;
 mod debris;
+#[cfg(feature = "factory")]
+mod docks;
 mod drive;
 mod kits;
 mod lean;
@@ -33,7 +35,7 @@ use works_none as works;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_fleet::{Catalog, Controls, Fleet, Heading, Tune, PROPELLER, ROTOR, WHEEL};
 use mw_motion::Pose;
 use mw_scene::voxel::rig::craft::Pieces;
@@ -111,7 +113,7 @@ impl Yard {
         self.catalog.cell(block).is_some() && registry.body(block).is_none()
     }
 
-    fn seat(&self, key: SpaceKey) -> Option<(Vec3, f32)> {
+    fn seat(&self, key: SpaceKey) -> Option<(DVec3, f32)> {
         let core = self.fleet.core(key)?;
         let pose = self.fleet.shown(key)?;
         Some((over(&pose, core, 1.0), self.ahead(key, &pose)))
@@ -142,13 +144,13 @@ fn turning(registry: &Registry) -> Vec<BlockId> {
 }
 
 /// 某一格底面正中往上 `up` 格，在世界的哪里。
-fn over(pose: &Pose, p: BlockPos, up: f64) -> Vec3 {
+fn over(pose: &Pose, p: BlockPos, up: f64) -> DVec3 {
     let mid = [
         f64::from(p.x) + 0.5,
         f64::from(p.y) + up,
         f64::from(p.z) + 0.5,
     ];
-    Vec3::from(pose.point_out(mid).map(|v| v as f32))
+    DVec3::from(pose.point_out(mid))
 }
 
 /// 停车和清理残骸时可以盖掉的方块：空气、水和花草。
@@ -157,6 +159,11 @@ fn free(registry: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl SpaceHost {
+    /// 是否持有本地车队（单机为真，未建车队时为假）。
+    pub(crate) fn has_fleet(&self) -> bool {
+        self.yard.is_some()
+    }
+
     /// 主世界的方块变化告诉车队，车轮下面的地形才会更新。
     pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
         let Some(yard) = self.yard.as_mut().filter(|y| !y.fleet.is_empty()) else {

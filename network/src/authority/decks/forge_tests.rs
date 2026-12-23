@@ -40,7 +40,8 @@ fn a_ring_comes_and_goes_with_its_controller() {
     let names = NAMES.map(String::from);
     let bytes = decks.packed(sent, &names).unwrap();
     assert!(bytes.len() < 1 << 20, "{}", bytes.len());
-    let (back, missing) = Space::unpack(&bytes, wrap(), &blocks).unwrap();
+    let (back, missing) = Space::unpack(&bytes, &blocks).unwrap();
+    assert_eq!(back.wrap(), wrap());
     assert!(missing.is_empty());
     let mut want = decks.spaces.get(key).unwrap().cells();
     let mut got = back.cells();
@@ -126,4 +127,31 @@ fn a_ring_with_buildings_outlives_its_controller() {
     assert!(stays.is_empty());
     decks.sweep(&blocks);
     assert_eq!(decks.rings().count(), 0);
+}
+
+#[test]
+fn drops_see_the_ring_as_it_is_now() {
+    use crate::authority::{block_table::BlockTable, drop_space::ServerSpaceDrops};
+    use mw_mod_drops::{DropLocation, SpaceResolver};
+    let blocks = block_registry(NAMES).unwrap();
+    let forge = Forge {
+        controller: BlockPos::new(8, 70, 58),
+        facing: Facing::North,
+    };
+    let mut decks = Decks::default();
+    let key = decks.raise(forge, &blocks).unwrap();
+    let items = mw_sandbox::builtin().unwrap().0;
+    let table = Arc::new(BlockTable::build(&NAMES.map(String::from), &items).unwrap());
+    let drops = ServerSpaceDrops::default();
+    let loc = DropLocation::in_space("base:overworld", key.0);
+    let solid = |decks: &Decks| {
+        drops.sync("base:overworld", decks, &table, 1000, [loc.clone()]);
+        drops.resolve(&loc, 1000).unwrap().0.solid([3, -1, 5])
+    };
+    assert!(solid(&decks));
+    let hole = BlockPos::new(3, -1, 5);
+    decks
+        .set_on_ring(key, hole, mw_world::AIR, &blocks)
+        .unwrap();
+    assert!(!solid(&decks), "刚挖开的坑下一步就看得到");
 }

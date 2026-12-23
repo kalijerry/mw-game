@@ -23,6 +23,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
     pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) load_tickets: crate::authority::load_tickets::TicketHost,
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) published_beams: super::beams::Beams,
@@ -43,6 +44,10 @@ pub(in crate::authority) struct DimSlot {
     pub(super) drop_field: crate::authority::drop_field::ServerDropField,
     /// 该维度的附着空间掉落解析器。
     pub(super) space_drops: crate::authority::drop_space::ServerSpaceDrops,
+    /// 该维度的掉落物模拟距离门控。
+    pub(super) drop_sim_gate: mw_mod_drops::SimGate,
+    /// 该维度叠加的外部强制加载区块集合。
+    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -53,9 +58,10 @@ impl DimSlot {
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
         wildlife: crate::authority::wildlife::Wildlife,
-        (circuit, decks): (
+        (circuit, decks, load_tickets): (
             crate::authority::circuit::CircuitHost,
             crate::authority::decks::Decks,
+            crate::authority::load_tickets::TicketHost,
         ),
         factory: Option<crate::authority::factory::FactoryHost>,
         (drop_field, space_drops): (
@@ -71,6 +77,7 @@ impl DimSlot {
             last_in_window: BTreeMap::new(),
             force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets,
             publish_dirty: BTreeSet::new(),
             published_drops: BTreeMap::new(),
             published_beams: BTreeMap::new(),
@@ -83,6 +90,8 @@ impl DimSlot {
             decks,
             drop_field,
             space_drops,
+            drop_sim_gate: mw_mod_drops::SimGate::new(),
+            forced_sim_chunks: BTreeSet::new(),
             factory,
         }
     }
@@ -96,6 +105,7 @@ impl AuthorityState {
         swap(&mut self.last_in_window, &mut slot.last_in_window);
         swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
+        swap(&mut self.load_tickets, &mut slot.load_tickets);
         swap(&mut self.publish_dirty, &mut slot.publish_dirty);
         swap(&mut self.published_drops, &mut slot.published_drops);
         swap(&mut self.published_beams, &mut slot.published_beams);
@@ -110,6 +120,8 @@ impl AuthorityState {
         swap(&mut self.decks, &mut slot.decks);
         swap(&mut self.drop_field, &mut slot.drop_field);
         swap(&mut self.space_drops, &mut slot.space_drops);
+        swap(&mut self.drop_sim_gate, &mut slot.drop_sim_gate);
+        swap(&mut self.forced_sim_chunks, &mut slot.forced_sim_chunks);
         swap(&mut self.factory, &mut slot.factory);
     }
 

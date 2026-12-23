@@ -102,7 +102,7 @@ CLOTH = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
 
 def _base_blocks():
     out = {f"{m}_{s}": {"model": "faces", "faces": {"all": t}} for m, t in BASE_SHAPES.items() for s in ("slab", "stairs")}
-    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": True} for c in CLOTH})
+    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in CLOTH})
     out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
     out.update(lantern_blocks())
     return out
@@ -111,7 +111,8 @@ def _base_blocks():
 def building_blocks():
     b = {name: {"model": "faces", "faces": {"all": name}} for name in _cubes()}
     b.update({name: {"model": "faces", "render": "translucent", "faces": {"all": name},
-                     "inside": {"tint": STAINED.get(name, CLEAR)}} for name in _panes()})
+                     "inside": {"tint": STAINED.get(name, CLEAR)}} | ({"joins": "line"} if name in STAINED else {})
+              for name in _panes()})
     for name in _columns():
         b[name] = {"model": "faces", "faces": {"side": name + "_side", "up": name + "_end", "down": name + "_end"}}
     b.update(_base_blocks())

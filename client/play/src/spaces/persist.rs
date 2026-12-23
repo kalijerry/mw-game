@@ -8,8 +8,8 @@ use mw_motion::Time;
 use mw_save::StateStore;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::{
-    decode_ring_state, encode_ring_state, legacy_ring_recovery, Rider, RingSaveState,
-    SavedRingPlayer, RING_NOTE_VERSION,
+    decode_ring_state, encode_ring_state, legacy_ring_recovery, ring_shape_of, Rider,
+    RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
 };
 use mw_world::{BlockPos, BlockRegistry, Registry};
 use std::sync::Arc;
@@ -74,7 +74,7 @@ impl SpaceHost {
                 let align_t = Time::from_ms(i64::try_from(align_ms).unwrap_or(i64::MAX));
                 let placed = state
                     .ring
-                    .placed(align_t)
+                    .placed_for(ring_shape_of(space), align_t)
                     .ok_or_else(|| format!("存档里 {} 号大环在 {align_ms} ms 姿态不可用", key.0))?;
                 let mut rider = Rider::inside(key, placed);
                 rider.set_external_gravity(saved_p.external_gravity);
@@ -121,7 +121,7 @@ impl SpaceHost {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
                 let player = inside.map(|s| {
-                    let under = (s.inner.pos - glam::Vec3::Y * 0.05).floor().as_ivec3();
+                    let under = (s.inner.pos - glam::DVec3::Y * 0.05).floor().as_ivec3();
                     let mat_id = space.get(BlockPos::new(under.x, under.y, under.z));
                     let material = registry.def(mat_id).map(|d| d.name.clone());
                     SavedRingPlayer {
@@ -198,11 +198,11 @@ impl SpaceHost {
     }
 
     /// 当前玩家在附着空间内脚下材质标识。
-    pub(crate) fn material_under(&self, feet: glam::Vec3) -> Option<String> {
+    pub(crate) fn material_under(&self, feet: glam::DVec3) -> Option<String> {
         let reg = self.registry.as_ref()?;
         let key = self.rider.current()?;
         let space = self.spaces.get(key)?;
-        let under = (feet - glam::Vec3::Y * 0.05).floor().as_ivec3();
+        let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
         let id = space.get(BlockPos::new(under.x, under.y, under.z));
         reg.def(id).map(|d| d.name.clone())
     }

@@ -871,6 +871,7 @@ name = "mw-actions"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-enchant",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1046,6 +1047,7 @@ name = "mw-drops"
 version = "0.2.0"
 dependencies = [
  "mw-physics",
+ "mw-space",
 ]
 
 [[package]]
@@ -1691,6 +1693,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -1963,6 +1966,14 @@ version = "0.2.0"
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+
+[[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-space"

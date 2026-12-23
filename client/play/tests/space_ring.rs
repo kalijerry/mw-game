@@ -89,7 +89,7 @@ fn ride_dig_build_save_and_leave() {
     let (_, still) = game.on_space().unwrap();
     assert!(still.distance(feet) < 1e-3);
     assert!(eye(&game).distance(before) > 10.0);
-    assert!(game.player().camera().eye.distance(eye(&game)) < 0.3);
+    assert!(game.player().camera().eye.distance(eye(&game).as_dvec3()) < 0.3);
 
     // 低头挖开脚下，泥土进背包；再把石头放回去。
     let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
@@ -110,7 +110,15 @@ fn ride_dig_build_save_and_leave() {
         }
     }
     assert_eq!(game.space_block(key, below), Some(AIR));
-    assert_eq!(s.inv.inv.count(items.id("dirt").unwrap()), 1);
+    // 产物先落在原处，过了拾取延迟才吸回身上。
+    let dirt_item = items.id("dirt").unwrap();
+    for _ in 0..120 {
+        if s.inv.inv.count(dirt_item) > 0 {
+            break;
+        }
+        run(&mut game, &mut s, &idle, 1);
+    }
+    assert_eq!(s.inv.inv.count(dirt_item), 1);
     let jump = FrameInput {
         movement: MoveInput {
             jump: true,

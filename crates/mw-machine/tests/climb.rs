@@ -95,47 +95,51 @@ fn the_polymer_reactor_is_climbed_circled_and_walked_under() {
         // 从支腿和下料管之间走到釜底下。
         let mut under = Body::new(spot(NAME, turn, [32., 8., -8.]), &yard.cfg);
         yard.walk(&mut under, south, AHEAD, 1.5);
-        let gone = (under.pos - spot(NAME, turn, [32., 0., -8.])).length();
+        let gone = (under.pos.as_vec3() - spot(NAME, turn, [32., 0., -8.])).length();
         assert!(
-            gone > 5. && under.pos.y < 1.,
+            gone > 5. && under.pos.as_vec3().y < 1.,
             "朝向 {turn} 停在 {}",
-            under.pos
+            under.pos.as_vec3()
         );
         let mut body = Body::new(spot(NAME, turn, [52., 8., -8.]), &yard.cfg);
         yard.walk(&mut body, south, AHEAD, 0.6);
         yard.walk(&mut body, south, AHEAD, 4.);
         let deck = 114. / 16.;
         assert!(
-            (body.pos.y - deck).abs() < 0.02,
+            (body.pos.as_vec3().y - deck).abs() < 0.02,
             "朝向 {turn} 停在 {}",
-            body.pos
+            body.pos.as_vec3()
         );
         // 贴着护栏里面绕一圈，掉不下去，也没有卡住。
         let centre = spot(NAME, turn, [52., 114., 60.]);
         let around = |p: Vec3| (p.z - centre.z).atan2(p.x - centre.x);
-        let (mut last, mut gone) = (around(body.pos), 0.);
+        let (mut last, mut gone) = (around(body.pos.as_vec3()), 0.);
         for _ in 0..240 {
-            let out = Vec3::new(body.pos.x - centre.x, 0., body.pos.z - centre.z);
-            let a = around(body.pos);
+            let out = Vec3::new(
+                body.pos.as_vec3().x - centre.x,
+                0.,
+                body.pos.as_vec3().z - centre.z,
+            );
+            let a = around(body.pos.as_vec3());
             // 沿圆周走，离得太近就往外偏，太远往里偏。
             let lean = (out.length() - 38.6 / 16.) * 1.5;
             let dir = Vec3::new(-a.sin(), 0., a.cos()) - out.normalize() * lean;
             yard.walk(&mut body, dir.x.atan2(-dir.z), AHEAD, 0.05);
-            let now = around(body.pos);
+            let now = around(body.pos.as_vec3());
             let step = (now - last + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU);
             gone += step - std::f32::consts::PI;
             last = now;
             assert!(
-                (body.pos.y - deck).abs() < 0.02,
+                (body.pos.as_vec3().y - deck).abs() < 0.02,
                 "走到 {} 掉下去了",
-                body.pos
+                body.pos.as_vec3()
             );
         }
         assert!(gone > std::f32::consts::TAU, "只走了 {gone} 弧度");
         // 往护栏上撞，出不去。
         let east = std::f32::consts::FRAC_PI_2;
         yard.walk(&mut body, east, AHEAD, 2.);
-        assert!((body.pos.y - deck).abs() < 0.02, "护栏没挡住");
+        assert!((body.pos.as_vec3().y - deck).abs() < 0.02, "护栏没挡住");
     }
 }
 

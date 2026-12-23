@@ -2,6 +2,7 @@
 
 mod attack;
 pub(crate) mod boat;
+mod bucket;
 #[cfg(feature = "factory")]
 mod build;
 mod chest;
@@ -21,6 +22,7 @@ mod quick;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
+mod tell;
 mod uses;
 mod village;
 
@@ -35,7 +37,7 @@ use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 pub use edits::RemoteClick;
 use glam::Vec3;
-pub use inv::{decode_server_inventory, RemoteCmd, Tell};
+pub use inv::{decode_server_inventory, RemoteCmd};
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -43,6 +45,7 @@ use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
+pub use tell::Tell;
 
 /// 一个区块里改了这么多格算成批改动。
 const BULK_CELLS: usize = 9;
@@ -121,6 +124,8 @@ impl VoxelGame {
             slots,
             models: models.clone(),
             remote_life: Some(Default::default()),
+            simulation_distance: None,
+            remote_sim_cap: None,
             look: Default::default(),
             bindings,
             terrain_end,
@@ -133,7 +138,7 @@ impl VoxelGame {
             industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
-            admin: Admin::new(0, spawn),
+            admin: Admin::new(0, spawn.into()),
             life: Life::new(),
             env,
             times: Default::default(),
@@ -189,6 +194,12 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests;
 
+#[cfg(all(test, feature = "factory"))]
+mod arrow_tests;
+#[cfg(all(test, feature = "factory"))]
+mod cover_tests;
+#[cfg(test)]
+mod far_tests;
 #[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
@@ -199,5 +210,7 @@ mod pick_tests;
 mod respawn_tests;
 #[cfg(test)]
 mod rest_tests;
+#[cfg(test)]
+mod sculpt_tests;
 #[cfg(test)]
 mod uses_tests;

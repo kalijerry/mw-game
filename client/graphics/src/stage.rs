@@ -16,55 +16,11 @@ use std::time::Instant;
 use wgpu::*;
 
 mod build;
+mod external;
+mod quality;
 use build::TEMPORAL;
-
-/// 场景的画质选择。界面始终按窗口原生分辨率绘制，不受影响。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Quality {
-    /// 渲染比例，每条边占窗口的几成；1 为原生分辨率。
-    pub scale: f32,
-    /// 开启时域超分。比例为 1 时只起抗锯齿作用。
-    pub temporal: bool,
-    /// 时域超分的锐化强度，0 到 1。
-    pub sharpness: f32,
-    /// 时域超分首选算法。
-    pub method: Method,
-}
-
-impl Quality {
-    /// 最低渲染比例。
-    pub const MIN_SCALE: f32 = 0.33;
-
-    fn clamped(self) -> Self {
-        let or = |v: f32, d| if v.is_finite() { v } else { d };
-        Self {
-            scale: or(self.scale, 1.).clamp(Self::MIN_SCALE, 1.),
-            temporal: self.temporal,
-            method: self.method,
-            sharpness: or(self.sharpness, 0.).clamp(0., 1.),
-        }
-    }
-}
-
-impl Default for Quality {
-    fn default() -> Self {
-        Self {
-            scale: 1.,
-            temporal: false,
-            sharpness: 0.3,
-            method: Method::General,
-        }
-    }
-}
-
-/// 场景颜色怎么写，由着色器包和设置决定。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Mode {
-    /// 写线性亮度，由后处理映射到窗口。
-    pub linear: bool,
-    /// 固定单采样，不随窗口设置。
-    pub single: bool,
-}
+pub use external::{General, UpscalerFactory};
+pub use quality::{Mode, Quality};
 
 /// 时域超分运行时要的一整套东西。
 pub struct Kit {
@@ -73,6 +29,8 @@ pub struct Kit {
     pub upscaler: Box<dyn Upscaler>,
     /// `upscaler` 实际是哪种算法。
     pub method: Method,
+    /// `upscaler` 是不是宿主装上的。
+    pub external: bool,
 }
 
 type Built = Result<(Kit, Option<PipelineSet>), String>;
@@ -106,6 +64,7 @@ pub struct Stage {
     temporal: Temporal,
     /// 首选算法未能启用的原因。
     refused: Option<String>,
+    external: external::External,
     last: Option<Instant>,
 }
 
@@ -122,6 +81,7 @@ impl Stage {
             window: output,
             temporal: Temporal::Off,
             refused: None,
+            external: Default::default(),
             last: None,
         }
     }
@@ -151,38 +111,6 @@ impl Stage {
             },
             samples: if mode.single { 1 } else { self.window.samples },
         }
-    }
-
-    /// 换场景的写法。区块渲染器的管线由调用方同时换掉。
-    pub fn set_mode(&mut self, device: &Device, queue: &Queue, mode: Mode, passes: &PassLayouts) {
-        if mode == self.mode {
-            return;
-        }
-        self.mode = mode;
-        let on = mode.linear;
-        self.post = on.then(|| Post::new(device, queue, self.window.format));
-        self.rebuild(device, passes);
-    }
-
-    /// 改场景的多重采样数。区块渲染器的管线由调用方同时换掉。
-    pub fn set_samples(&mut self, device: &Device, samples: u32, passes: &PassLayouts) {
-        self.window.samples = samples;
-        self.rebuild(device, passes);
-    }
-
-    fn rebuild(&mut self, device: &Device, passes: &PassLayouts) {
-        let mode = self.mode;
-        self.base = passes.build(device, self.base_output(mode));
-        let (display, scale) = (self.targets.display, self.quality.scale);
-        self.targets = Targets::new(
-            device,
-            display,
-            scale,
-            self.base_output(mode),
-            false,
-            mode.linear,
-        );
-        self.restart();
     }
 
     /// 场景现在的写法。
