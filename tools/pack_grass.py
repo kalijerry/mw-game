@@ -44,20 +44,20 @@ HEIGHTS = {"lavender": 1.3, "bloom_pink": 1.45}  # blocks, for plants with their
 
 
 def _blade(img, x, base, tall, lean, wide, colors, unit, shade=0.0):
-    """One blade in design units: a stepped column one or two texels wide with a light tip.
+    """One blade in design units: broad at the foot, bending over by `lean`, thinning to a single texel.
 
     `shade` moves the whole blade up or down the ramp, so neighbors stay apart."""
     px, rows = img.size[0], max(2, round(tall / unit))
     foot = round(base / unit)
-    tip = max(1, rows // 6)
+    nod = math.copysign(unit, lean) if h(rows, int(x * 8), 947) > 0.45 else 0  # some ends droop a texel further
     for i in range(rows):
         t = i / rows
         y = foot - 1 - i
-        across = max(1, round(wide * (1.0 if t < 0.6 else 0.5) / unit))
-        left = round((x + lean * t * t - wide / 2) / unit)
-        tone = 0.5 + t * 2.8 + shade + (1.2 if i >= rows - tip else 0)
-        color = _rooted(colors[max(0, min(4, int(tone)))], t)
-        if i >= rows - tip:
+        across = max(1, round(wide * (1 if t < 0.3 else 0.7 if t < 0.6 else 0) / unit))
+        bent = lean * t * t + (nod if t > 0.82 else 0)
+        left = round((x + bent - across * unit / 2) / unit)
+        color = _rooted(colors[max(0, min(4, int(0.5 + t * 3.1 + shade)))], t)
+        if i == rows - 1:
             color = (*(min(255, round(c * TIP)) for c in color[:3]), 255)
         for col in range(left, left + across):
             if 0 <= col < px and 0 <= y < px:
@@ -78,12 +78,12 @@ def _tuft(img, middle, base, high, colors, seed, unit):
         side = (i + 0.5) / count * 2 - 1 + (h(i, 0, seed) - 0.5) * 0.12
         broad = h(i, 3, seed)
         tall = high * (0.5 + 0.5 * h(i, 1, seed)) * (1 - 0.45 * side * side)
-        wide = 1.6 if broad > 0.7 else 0.9
-        lean = side * 2.6 + (h(i, 2, seed) - 0.5) * 2
-        blades.append((tall, middle + side * 4.6, lean, wide, 2 * h(i, 4, seed) - 1.1))
+        wide = 2.6 if broad > 0.75 else 1.6 if broad > 0.4 else 0.9
+        lean = side * 4 + (h(i, 2, seed) - 0.5) * 2.5
+        blades.append((tall, middle + side * 4, lean, wide, 2 * h(i, 4, seed) - 1.1))
     for tall, x, lean, wide, shade in sorted(blades, reverse=True):  # low ones in front
         x = max(middle - 7, min(middle + 7, x))
-        lean = max(middle - 7 - x, min(middle + 7 - x, lean))
+        lean = max(middle - 6 - x, min(middle + 6 - x, lean))
         _blade(img, x, base, tall, lean, wide, colors, unit, shade)
 
 
@@ -102,11 +102,16 @@ def tall_grass(size, colors):
     img = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
     unit = SPAN / img.size[0]
     blades = []
-    for i in range(32):
-        side = (i + 0.5) / 32 * 2 - 1 + (h(i, 0, 911) - 0.5) * 0.1
-        tall = 30 * (0.42 + 0.58 * h(i, 1, 911)) * (1 - 0.35 * abs(side) ** 1.5)
-        wide = 1.6 if h(i, 3, 911) > 0.65 else 0.9
-        blades.append((tall, 16 + side * 10, side * 3.4 + (h(i, 2, 911) - 0.5) * 2.4, wide, 2 * h(i, 4, 911) - 1.1))
+    for i in range(34):
+        side = (i + 0.5) / 34 * 2 - 1 + (h(i, 0, 911) - 0.5) * 0.2
+        # A few stand well above the rest, so the outline is ragged.
+        reach = 0.34 + 0.38 * h(i, 1, 911) + (0.28 if h(i, 5, 911) > 0.66 else 0)
+        tall = 31 * reach * (1 - 0.3 * abs(side) ** 1.5)
+        broad = h(i, 3, 911)
+        wide = 2.8 if broad > 0.75 else 1.6 if broad > 0.4 else 0.9
+        lean = side * 6 + (h(i, 2, 911) - 0.5) * 4
+        x = 16 + side * 6
+        blades.append((tall, x, max(4.5 - x, min(27.5 - x, lean)), wide, 2 * h(i, 4, 911) - 1.1))
     for tall, x, lean, wide, shade in sorted(blades, reverse=True):
         _blade(img, x, SPAN, tall, lean, wide, colors, unit, shade)
     return img

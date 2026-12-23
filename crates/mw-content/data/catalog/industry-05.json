@@ -331,7 +331,7 @@
   },
   {
    "file": "content-plants",
-   "section": "28",
+   "section": "29",
    "listed_as": "base:warehouse_desk_t4",
    "ids": [
     "base:warehouse_desk_t4"
@@ -349,7 +349,7 @@
   },
   {
    "file": "content-plants",
-   "section": "28",
+   "section": "29",
    "listed_as": "base:stacker_crane_t4",
    "ids": [
     "base:stacker_crane_t4"
@@ -367,7 +367,7 @@
   },
   {
    "file": "content-plants",
-   "section": "28",
+   "section": "29",
    "listed_as": "base:high_rack_t4",
    "ids": [
     "base:high_rack_t4"
