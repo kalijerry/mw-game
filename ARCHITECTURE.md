@@ -101,9 +101,9 @@
 - `mw-lab` 是实验功能的清单、开关状态和出错退回，不依赖任何项目模块；只有装配入口在 `lab` 编译开关下接入，见 `docs/design/foundation/tech-lab.md`。
 - `client/lab/occlusion`（`mw-lab-occlusion`）是遮挡剔除实验，只经 `mw_graphics::voxel::cull` 接入渲染器；桌面端在 `lab` 编译开关下装配。
 - `client/lab/neural`（`mw-lab-neural`）是实验版的超分修正网络：读 `.mwnn` 权重、用计算着色器推理，只经 `mw_graphics::Upscaler` 接入（`Renderer::set_upscaler`），引擎把通用超分交给它打底；用不了时退回内置算法。桌面端在 `lab` 编译开关下装配。
-- `client/horizon`（`mw-horizon`）是最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
-- `client/radiance`（`mw-radiance`）是最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
-- `client/blastfx`（`mw-blastfx`）是最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
+- `client/horizon`（`mw-horizon`）是高档和最高档的超远视距，经 `mw_graphics::effect` 在天空像素上追踪高度场；高度场由桌面端用 `mw_play::FarTerrain` 在后台算好喂入。
+- `client/radiance`（`mw-radiance`）是高档和最高档的光追全局光照，经 `mw_graphics::effect` 接入、用 `mw_graphics::grid` 步进；体素网格由桌面端喂入。
+- `client/blastfx`（`mw-blastfx`）是高档和最高档的爆炸烟火，经 `mw_graphics::effect` 接入，在显卡上推演一片格数固定的热气流；爆炸事件、引信和方块查询由桌面端的 `blast_view` 喂入，碎块和镜头震动也在那里。
 - `client/lab/reconstruction`（`mw-lab-reconstruction`）只做[离屏训练和画质评测](client/lab/reconstruction/README.md)。图形后端通过 `training-capture` 导出只读像素，桌面端可选 `reconstruction` 只用于复用验收景观，训练工具不进游戏和服务端。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。试验地块的分配记录也在此。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。

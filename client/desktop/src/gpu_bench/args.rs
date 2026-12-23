@@ -208,7 +208,7 @@ mod tests {
             ]
         );
         assert_eq!(plan("--matrix --quick --low").unwrap().cases.len(), 2);
-        assert_eq!(plan("--matrix --quick --high").unwrap().cases.len(), 6);
+        assert_eq!(plan("--matrix --quick --high").unwrap().cases.len(), 8);
     }
 
     #[test]
@@ -217,8 +217,11 @@ mod tests {
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
         assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 32);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
-        assert!(keys.contains(&"3840x2160/high+glow/no_msaa".to_owned()));
-        assert!(!keys.contains(&"3840x2160/top+glow/no_msaa".to_owned()));
+        assert!(keys.contains(&"3840x2160/high+glow/no_shadow".to_owned()));
+        assert!(
+            !keys.iter().any(|k| k.contains("no_msaa")),
+            "高档和最高档固定单采样"
+        );
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), p.cases.len(), "配置名不能重复，对比按它配对");
