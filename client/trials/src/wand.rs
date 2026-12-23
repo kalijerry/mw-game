@@ -1,4 +1,4 @@
-//! 谐导棒：两座析谐炉贴着充谐台出刚和流，手里的材料够做修补和催长两种棒头。
+//! 谐导棒：两座析谐炉贴着充谐台出刚和流，手里的材料够做修补和催长两种棒头。旁边的空箱子给搬运棒头试。
 
 use crate::scenes::{at, id, stand};
 use mw_items::{ItemStack, PlayerInv};
@@ -22,6 +22,8 @@ pub(crate) fn build(game: &mut VoxelGame) -> Result<(), String> {
     }
     let generator = id(game, "generator")?;
     put(game, at(-2, 1, Z - 2), generator)?;
+    let chest = id(game, "chest")?;
+    put(game, at(3, 1, Z), chest)?;
     settle(game, 10);
     let industry = game.industry().ok_or("没有工业系统")?;
     if industry.add_fuel(at(-2, 1, Z - 2), "coal", 16) == 0 {

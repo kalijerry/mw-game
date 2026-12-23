@@ -22,7 +22,7 @@ struct Station {
 impl Choices {
     /// `defaults` 是默认配方的编号：同一种首料有默认配方时，自动只做默认那条。
     /// `manual` 里的配方从不自动做。
-    pub fn new(
+    pub(crate) fn new(
         tables: [&mut Content; 5],
         defaults: &BTreeSet<u32>,
         manual: &BTreeSet<u32>,
@@ -50,7 +50,7 @@ impl Choices {
     }
 
     /// 机器所在方块上，以 `item` 为首料时自动加工会选的配方：有默认配方取默认，否则取表里第一条。
-    pub fn default_for(&self, m: &Machine, item: u32) -> Option<u32> {
+    pub(crate) fn default_for(&self, m: &Machine, item: u32) -> Option<u32> {
         let station = self.0.get(&m.recipe_block()?)?;
         station
             .first
@@ -60,12 +60,12 @@ impl Choices {
             .map(|&r| station.recipes[r].id)
     }
 
-    pub fn order(&self, m: &Machine) -> Option<(Recipe, u64)> {
+    pub(crate) fn order(&self, m: &Machine) -> Option<(Recipe, u64)> {
         self.0.get(&m.recipe_block()?)?.select(m)
     }
 
     /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。
-    pub fn candidates<'a>(&'a self, m: &Machine) -> impl Iterator<Item = &'a Recipe> {
+    pub(crate) fn candidates<'a>(&'a self, m: &Machine) -> impl Iterator<Item = &'a Recipe> {
         let pinned = m.recipe_choice();
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
@@ -83,19 +83,19 @@ impl Choices {
     }
 
     /// 有没有哪条配方归这种方块做。
-    pub fn has(&self, block: BlockId) -> bool {
+    pub(crate) fn has(&self, block: BlockId) -> bool {
         self.0.get(&block).is_some_and(|s| !s.recipes.is_empty())
     }
 
     /// Every recipe the machine's block can run, in table order.
-    pub fn recipes(&self, m: &Machine) -> &[Recipe] {
+    pub(crate) fn recipes(&self, m: &Machine) -> &[Recipe] {
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
             .map_or(&[], |s| &s.recipes)
     }
 
     /// Whether `id` is one of the recipes the machine's block can run.
-    pub fn offers(&self, m: &Machine, id: u32) -> bool {
+    pub(crate) fn offers(&self, m: &Machine, id: u32) -> bool {
         m.recipe_block()
             .and_then(|b| self.0.get(&b))
             .is_some_and(|s| s.by_id.contains_key(&id))

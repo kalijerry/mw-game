@@ -4,8 +4,8 @@
 //! 收两份动态网格（主画面里看得见的，和第一人称时自己的身体）和方块拼成的载具。数据每帧重建，
 //! 所以倒影里的姿势和这一帧画出来的是同一份。布局见 `shaders/top/movers.wgsl`。
 use super::layers::LayerTable;
-use glam::Vec3;
-use mw_scene::voxel::{ChunkMesh, Placement};
+use glam::{Mat4, Vec3};
+use mw_scene::voxel::ChunkMesh;
 use std::collections::BTreeMap;
 use wgpu::*;
 
@@ -80,10 +80,13 @@ impl Movers {
     }
 
     /// 按这一帧的相机位置挑面、排树、上传。`near` 是载具上已经挑好的面。
-    fn write(&mut self, queue: &Queue, eye: Vec3, mut near: Vec<Quad>, wanted: bool) {
+    fn write<'a>(&'a mut self, queue: &Queue, eye: Vec3, mut near: Vec<Found<'a>>, wanted: bool) {
         if wanted {
-            let all = self.quads.iter().flatten();
-            near.extend(all.filter(|q| q.away(eye) < REACH * REACH));
+            near.extend(self.quads.iter().flatten().filter_map(|q| {
+                let away = q.away(eye);
+                let to = None;
+                (away < REACH * REACH).then_some(Found { away, quad: q, to })
+            }));
         }
         if near.is_empty() {
             if std::mem::take(&mut self.filled) {
@@ -91,19 +94,29 @@ impl Movers {
             }
             return;
         }
-        nearest(&mut near, eye, MOST);
-        let words = tree::pack(&mut near);
+        let words = tree::pack(&nearest(near, MOST));
         queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&words));
         self.filled = true;
     }
 }
 
-/// 超过 `most` 个时只留离 `eye` 最近的。
-fn nearest(quads: &mut Vec<Quad>, eye: Vec3, most: usize) {
-    if quads.len() > most {
-        quads.select_nth_unstable_by(most, |a, b| a.away(eye).total_cmp(&b.away(eye)));
-        quads.truncate(most);
+/// 够近的一个面。先只记它在哪，挑完了才搬到世界坐标：一座巨构有上万个面，多半留不下来。
+struct Found<'a> {
+    /// 到相机的距离的平方。
+    away: f32,
+    quad: &'a Quad,
+    /// 所在格子的摆放，已经是世界坐标的没有。
+    to: Option<&'a Mat4>,
+}
+
+/// 搬到世界坐标。超过 `most` 个时只留最近的。
+fn nearest(mut found: Vec<Found>, most: usize) -> Vec<Quad> {
+    if found.len() > most {
+        found.select_nth_unstable_by(most, |a, b| a.away.total_cmp(&b.away));
+        found.truncate(most);
     }
+    let place = |f: &Found| f.to.map_or(*f.quad, |to| f.quad.moved(to));
+    found.iter().map(place).collect()
 }
 
 /// 一个会动的格子里每个区块的面，格子坐标。
@@ -119,17 +132,20 @@ impl Faces {
         self.0.remove(key);
     }
 
-    /// 格子摆在 `place` 时离 `eye` 不远的面，加到 `out` 里。
-    fn near(&self, place: &Placement, eye: Vec3, out: &mut Vec<Quad>) {
+    /// 离 `inside` 不远的面，加到 `out` 里。`inside` 是相机在格子里的坐标，摆放只有平移和旋转，
+    /// 在格子里量的距离和在世界里一样。
+    fn near<'a>(&'a self, inside: Vec3, to: &'a Mat4, out: &mut Vec<Found<'a>>) {
         // 区块正中到角不到 14 格。
         const CORNER: f32 = 14.;
-        let (inside, to) = (place.point_in(eye), place.matrix());
         let close = self.0.iter().filter(|(key, _)| {
             let middle = Vec3::from(key.map(|k| k as f32 * 16. + 8.));
             middle.distance(inside) < REACH + CORNER
         });
-        let quads = close.flat_map(|(_, quads)| quads).map(|q| q.moved(&to));
-        out.extend(quads.filter(|q| q.away(eye) < REACH * REACH));
+        out.extend(close.flat_map(|(_, quads)| quads).filter_map(|quad| {
+            let away = quad.away(inside);
+            let to = Some(to);
+            (away < REACH * REACH).then_some(Found { away, quad, to })
+        }));
     }
 }
 
@@ -141,13 +157,15 @@ impl super::VoxelRenderer {
 
     /// 备好这一帧倒影里会动的模型。`eye` 是减过渲染原点的相机位置，`traced` 是倒影找不找画面外的东西。
     pub(crate) fn prepare_movers(&mut self, eye: Vec3, traced: bool) {
-        let mut riding = Vec::new();
+        let mut placed = Vec::new();
         if traced {
-            for space in self.spaces.all.values() {
-                if let Some(place) = &space.place {
-                    space.faces.near(place, eye, &mut riding);
-                }
-            }
+            let all = self.spaces.all.values();
+            placed.extend(all.filter_map(|space| Some((space.place?, &space.faces))));
+        }
+        let turned: Vec<_> = placed.iter().map(|(place, _)| place.matrix()).collect();
+        let mut riding = Vec::new();
+        for ((place, faces), to) in placed.iter().zip(&turned) {
+            faces.near(place.point_in(eye), to, &mut riding);
         }
         self.movers.write(&self.queue, eye, riding, traced);
     }

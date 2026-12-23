@@ -44,10 +44,9 @@ mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
-mod container_codec;
 mod container_edits;
-mod container_legacy;
-mod container_migration;
+#[cfg(test)]
+mod container_legacy_tests;
 #[cfg(feature = "factory")]
 mod containers;
 #[cfg(feature = "factory")]

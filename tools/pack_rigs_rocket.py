@@ -56,17 +56,18 @@ def engine_bench():
 def test_stand():
     """Each engine is lit once in a steel frame over a water-cooled bucket. The fire turns and leaves through the back. 8 x 9 x 11."""
     x, z = 64, 58
-    solids = [*base(128, 176), box(8, 3, 96, 120, 60, 172, "stone"), box(26, 8, 95, 102, 52, 176, "soot"), box(10, 60, 100, 118, 64, 170, "gray"), *[box(a, 3, b, a + 8, 132, b + 8, "red") for a in (18, 102) for b in (28, 82)], *[box(18, y, b, 110, y + 6, b + 8, "red") for y in (64, 126) for b in (28, 82)], *[box(a, y, 28, a + 8, y + 6, 90, "red") for y in (64, 126) for a in (18, 102)],
-              box(14, 98, 24, 114, 101, 94, "graphite"), box(44, 96, 40, 84, 126, 76, "steel"), *[box(13, 101 + h, 23, 115, 102.4 + h, 24.4, "lamp_amber") for h in (8, 16)], *[box(14.6 + 98 * k, 101 + h, 24, 16 + 98 * k, 102.4 + h, 94, "lamp_amber") for h in (8, 16) for k in (0, 1)],
+    solids = [*base(128, 176), box(8, 3, 96, 120, 60, 172, "stone"), box(26, 8, 95, 102, 52, 176, "soot"), box(10, 60, 100, 118, 64, 170, "gray"), *[box(a, 3, b, a + 8, 138, b + 8, "red") for a in (18, 102) for b in (28, 82)], *[box(18, y, b, 110, y + 6, b + 8, "red") for y in (64, 132) for b in (28, 82)], *[box(a, y, 28, a + 8, y + 6, 90, "red") for y in (64, 132) for a in (18, 102)],
+              box(14, 98, 24, 114, 101, 94, "graphite"), box(44, 96, 40, 84, 126, 76, "steel"), *[box(13, 101 + h, 23, 115, 102.4 + h, 24.4, "lamp_amber") for h in (8, 16)], # rails down both sides, open on the east where the ladder comes up
+              *[box(a, 101 + h, b, a + 1.4, 102.4 + h, c, "lamp_amber") for h in (8, 16) for a, b, c in ((14.6, 24, 94), (112.6, 24, 44), (112.6, 62, 94))],
               # the bucket that turns the fire: a curve made of steps
               *[box(36, 3 + 5 * k, 44 + 7 * k, 92, 8 + 5 * k, 52 + 7 * k + 40 * (k == 0), "bright") for k in range(3)], *[box(a, 3, 40, a + 6, 44, 96, "gray") for a in (30, 92)],
               *[drum("y", (a, 0, 140), 13, (64, 110), t, "white", sides=18) for a, t in ((36, "white"), (90, "cyan"))], *[drum("x", (0, y, 88), 3, (20, 108), t, sides=10) for y, t in ((112, "cyan"), (120, "copper"))], *[drum("z", (a, 104, 0), 3, (90, 130), t, sides=10) for a, t in ((36, "copper"), (90, "cyan"))],
-              *ladder(108, 26, 3, 101, axis="z"), *console(20, 18, 14), box(18, 3, 14, 34, 28, 20, "white")]
+              *ladder(114, 46.3, 3, 101, axis="z"), *console(20, 18, 14), box(18, 3, 14, 34, 28, 20, "white")]
     engine = stack(bell(34, 14), "y", 62, (x, 0, z))
     fire = [group([drum("y", (x, 0, z), r * (1 - .1 * k), (62 - long * (k + 1) / 4, 62 - long * k / 4), tex, sides=12, glow=True) for k in range(4)], swell((x, 62, z), curve(t, [(0, 1), (t / 2, .85), (t, 1)])), when=RUN) for r, long, tex, t in ((8, 26, "light", .21), (12, 48, "hot", .27), (15, 56, "ember", .33))]
     away = [group([box(40, 14, 96, 88, 40, 175, "ember", glow=True)], swell((64, 24, 96), curve(.4, [(0, 1), (.2, .88), (.4, 1)])), when=RUN)]
     steam = puffs((64, 34, 176), 26, 5, 2, 12, "puff", (0, 70))
-    return rig((8, 9, 11), group(solids + engine), *fire, *away, steam, lamp(112, 132, 32))
+    return rig((8, 9, 11), group(solids + engine), *fire, *away, steam, lamp(112, 138, 32))
 
 
 def stage_line():
@@ -125,10 +126,11 @@ def stacking(w, d, trim, lifts, foot, seconds):
     solids += [box(a, y, 4, a + 6, y + 6, D - 4, trim) for a in (2, W - 8) for y in range(60, 500, 62)] + [box(0, y, D - 4, W, y + 6, D, trim) for y in range(60, 500, 62)]
     solids += [box(20 + 40 * k, 20 + 62 * n, D - 8.6, 48 + 40 * k, 52 + 62 * n, D - 8, "vent_white") for n in range(7) for k in range(int((W - 30) // 40))]
     # Work decks wrap the rocket on three sides; the front stays clear for what is being lifted.
+    # A hatch in the east deck lets the ladder at the back run up to the highest one.
     for y in range(66, 480, 62):
-        solids += [box(10, y, 34, x - 32, y + 2, D - 8, "steel"), box(x + 32, y, 34, W - 10, y + 2, D - 8, "steel"), box(x - 32, y, z + 32, x + 32, y + 2, D - 8, "steel")]
+        solids += [box(10, y, 34, x - 32, y + 2, D - 8, "steel"), *[box(a, y, b, W - 10, y + 2, c, "steel") for a, b, c in ((x + 32, 34, D - 31), (x + 32, D - 20, D - 8))], box(x + 32, y, D - 31, W - 28, y + 2, D - 20, "steel"), box(x - 32, y, z + 32, x + 32, y + 2, D - 8, "steel")]
         solids += [box(a, y + k, 34, a + 1.4, y + k + 1.4, D - 8, "lamp_amber") for a in (x - 34, x + 33) for k in (8, 16)]
-    solids += [box(0, 500, 0, W, 508, D, "white"), box(6, 508, 20, W - 6, h, D - 20, "graphite"), *[box(a, 492, 0, a + 6, 500, D, "steel") for a in (x - 20, x + 14)], *console(12, 18, 10), box(12, 3, 10, 20, 26, 14, "white"), *ladder(W - 26, D - 20, 3, 492)]
+    solids += [box(0, 500, 0, W, 508, D, "white"), box(6, 508, 20, W - 6, h, D - 20, "graphite"), *[box(a, 492, 0, a + 6, 500, D, "steel") for a in (x - 20, x + 14)], *console(12, 18, 10), box(12, 3, 10, 20, 26, 14, "white"), *ladder(W - 26, D - 20, 3, 440)]
     out, share = [], seconds / (len(lifts) + 1)
     for n, (parts, up) in enumerate(lifts):
         t0, t1 = share * n + .2, share * (n + 1)

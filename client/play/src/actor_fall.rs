@@ -1,10 +1,9 @@
-//! 单机：脚下空了的生物按统一重力往下掉。船和在轨的矿车由载具自己管，正被骑着的也一样；
-//! 脱了轨的矿车没有约束，一样下落。敌怪的下落与击退在战斗宿主里一起结算。
+//! 单机：脚下空了的生物按统一重力往下掉。船和矿车由载具自己管，正被骑着的也一样。
+//! 敌怪的下落与击退在战斗宿主里一起结算。
 
 use crate::actor_glide::STEP_MS;
 use crate::game::VoxelGame;
-use crate::vehicles::motion::cart_at;
-use mw_behavior::{fall, Cell};
+use mw_behavior::{fall, float, Cell};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
 use mw_scene::voxel::arrow_mesh::ARROW_KIND;
@@ -13,6 +12,19 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, World};
 
 /// 一次推进最多补这么多步，停了很久之后不用从头掉起。
 const MAX_STEPS: u64 = 20;
+
+#[cfg(feature = "husbandry")]
+use mw_mod_husbandry::host::{float_draft_mm, walker};
+
+// 不带畜牧包的构建里没有牲畜，生物照旧落在水面上。
+#[cfg(not(feature = "husbandry"))]
+fn float_draft_mm(_: &str) -> Option<i32> {
+    None
+}
+#[cfg(not(feature = "husbandry"))]
+fn walker(_: &str) -> Option<(i32, i64)> {
+    None
+}
 
 /// 生物认路和下落时看到的一格。整机按真实外形，其余方块按整格；没载入返回 `None`。
 pub(crate) fn creature_cell(world: &World, registry: &Registry, p: [Coord; 3]) -> Option<Cell> {
@@ -25,6 +37,28 @@ pub(crate) fn creature_cell(world: &World, registry: &Registry, p: [Coord; 3]) -
 }
 
 impl VoxelGame {
+    /// 清掉脚下已经变成水的牲畜。场景在铺好海面之前，超平坦草地上已经放过牲畜群。
+    pub fn clear_animals_over_water(&mut self) {
+        let (world, registry) = (self.dim.streamer.world(), &self.registry);
+        let wet = |p: [Coord; 3]| {
+            let at = [p[0], p[1] - 1, p[2]].map(|v| v.div_euclid(1_000));
+            creature_cell(world, registry, at).is_some_and(|c| c.liquid)
+        };
+        let gone: Vec<u64> = self
+            .dim
+            .actors
+            .active_iter()
+            .filter(|r| {
+                let kind = self.dim.actors.kind_name(r.kind);
+                kind.and_then(walker).is_some() && wet(r.pose.pos_mm)
+            })
+            .map(|r| r.id)
+            .collect();
+        for id in gone {
+            self.dim.actors.remove_actor(id);
+        }
+    }
+
     /// 按 `time` 里跨过的步数让悬空的生物下落，只由游戏时间决定。
     pub(crate) fn drop_actors(&mut self, time: Interval) {
         let steps = (time.to / STEP_MS - time.from / STEP_MS).min(MAX_STEPS);
@@ -44,22 +78,22 @@ impl VoxelGame {
                     return false;
                 }
                 let kind = actors.kind_name(r.kind);
-                let railed = || {
-                    let at = r.pose.pos_mm.map(|v| v as f32 / 1_000.0);
-                    cart_at(self, glam::Vec3::from(at).as_dvec3(), 0.0).is_some()
-                };
                 let other = kind.is_some_and(|k| {
                     k == BOAT_KIND
                         || k == ARROW_KIND
                         || k.starts_with("base:mob_")
-                        || (k == CART_KIND && railed())
+                        || k == CART_KIND
                 });
                 Some(r.id) != riding && !other && !actors.crew.holds(r.id)
             })
             .filter_map(|r| {
                 let mut next = r.pose;
+                let draft = actors.kind_name(r.kind).and_then(float_draft_mm);
                 for _ in 0..steps {
-                    let (pos_mm, vy) = fall(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS);
+                    let (pos_mm, vy) = match draft {
+                        Some(d) => float(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS, d),
+                        None => fall(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS),
+                    };
                     next.pos_mm = pos_mm;
                     next.vel_mm_s[1] = vy;
                 }

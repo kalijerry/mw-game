@@ -5,8 +5,11 @@ use crate::craft::CraftId;
 use crate::world::World;
 use mw_motion::Pose;
 use mw_physics::{
-    frame_sample_from_pose, FrameSample, GravityField, GravitySample, PhysicsError, UniformGravity,
+    frame_sample_from_pose, AtmosphereProfile, FrameSample, GravityField, GravitySample,
+    MediumField, MediumSample, PhysicsError, UniformGravity, UniformMedium,
+    DEFAULT_SEA_AIR_DENSITY, DEFAULT_SEA_TEMP_K,
 };
+use std::sync::Arc;
 
 /// 载具格子原点与质心的运动快照，用于区分原点速度和质心速度。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,6 +63,51 @@ impl World {
     /// 清除显式重力场，回退到 `tune.gravity` 沿 `-Y`。
     pub fn clear_gravity_field(&mut self) {
         self.gravity_field = None;
+    }
+
+    /// 注入统一介质场（来自 `mw-physics`），覆盖回退常量 `tune.air`/`tune.water`。
+    pub fn set_medium_field<F>(&mut self, field: F)
+    where
+        F: MediumField + Send + Sync + 'static,
+    {
+        self.medium_field = Some(Arc::new(field));
+        for c in self.crafts.values() {
+            self.bodies[c.body].wake_up(true);
+        }
+    }
+
+    /// 注入分层大气廓线，随海拔自动计算空气密度、相对静压与环境温度。
+    pub fn set_atmosphere(&mut self, profile: AtmosphereProfile) {
+        self.set_medium_field(profile);
+    }
+
+    /// 清除显式介质场，回退到 `tune.air` 与 `tune.water`。
+    pub fn clear_medium_field(&mut self) {
+        self.medium_field = None;
+    }
+
+    /// 查询指定世界位置与时刻的统一介质样本。
+    #[must_use]
+    pub fn medium_sample(&self, at: [f64; 3], time_ms: u64) -> MediumSample {
+        match &self.medium_field {
+            Some(field) => field.sample("mw-vehicle", at, time_ms),
+            None => {
+                let rho_air = f64::from(self.tune.air.max(0.0));
+                let rho_water = f64::from(self.tune.water.max(0.0));
+                let (ambient_pressure, temperature_k) = if rho_air > 0.0 {
+                    (rho_air / DEFAULT_SEA_AIR_DENSITY, DEFAULT_SEA_TEMP_K)
+                } else {
+                    (0.0, 0.0)
+                };
+                UniformMedium {
+                    air_density: rho_air,
+                    water_density: rho_water,
+                    ambient_pressure,
+                    temperature_k,
+                }
+                .sample("mw-vehicle", at, time_ms)
+            }
+        }
     }
 
     /// 设置当前物理步对应的游戏时刻（整数毫秒）。

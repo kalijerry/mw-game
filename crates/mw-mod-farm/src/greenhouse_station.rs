@@ -87,7 +87,7 @@ impl Piped for GreenhouseView {
 
 /// 一座温室站点。
 #[derive(Clone)]
-pub struct GreenhouseStation {
+pub(crate) struct GreenhouseStation {
     farm: FarmSystem,
     choice: u16,
 }

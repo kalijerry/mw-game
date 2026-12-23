@@ -10,17 +10,27 @@
 
 mod boat;
 mod cart;
+mod ground;
+mod idle;
 mod mount;
+mod rail;
 mod shared;
+mod wagon;
 
 /// 重力加速度（格/秒²），取底座统一物理的主世界基准，载具不另设数值。
 pub const GRAVITY: f32 = mw_physics::DEFAULT_BASE_GRAVITY as f32;
 
 pub use boat::{Boat, BoatDrive, BoatParams};
-pub use cart::{Cart, CartDrive, CartParams, Heading, Rail, RailView, RAIL_TOP};
+pub use cart::{Cart, CartDrive, CartParams, RAIL_TOP};
+pub use idle::{drift_boat, drift_cart};
 pub use mount::{Mount, MountDrive, MountParams};
+/// [`RailView`] 用的格子坐标。
+pub use mw_player::CellVec;
+pub use rail::{Heading, Rail, RailView};
 pub use shared::{
-    heading_from_motion, item_of, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_ITEM, BOAT_KIND,
-    BOAT_SEAT_UP, CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_ITEM, CART_KIND, CART_SEAT_UP,
-    MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM, MOUNT_HOST_KIND, MOUNT_KIND, MOUNT_SEAT_UP, SADDLE_ITEM,
+    flip_yaw, heading_from_motion, item_of, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, BOAT_ITEM,
+    BOAT_KIND, BOAT_SEAT_UP, CART_HALF_WIDTH_MM, CART_HEIGHT_MM, CART_ITEM, CART_KIND,
+    CART_SEAT_UP, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM, MOUNT_HOST_KIND, MOUNT_KIND, MOUNT_SEAT_UP,
+    SADDLE_ITEM,
 };
+pub use wagon::{LooseCart, Wagon};
