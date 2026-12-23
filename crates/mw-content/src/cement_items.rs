@@ -5,7 +5,7 @@
 use crate::whole_machines::{parts, Entry, Good, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 8] = [
+const MACHINES: [Entry; 11] = [
     ("plant_terminal_cement", "水泥厂房终端", &parts(16, 4, 4)),
     ("cement_crusher_t3", "石料破碎机", &parts(16, 16, 1)),
     ("cement_raw_mill_t3", "生料磨", &parts(32, 16, 1)),
@@ -14,13 +14,17 @@ const MACHINES: [Entry; 8] = [
     ("cement_cooler_t3", "篦冷机", &parts(24, 12, 1)),
     ("cement_finish_mill_t3", "水泥磨", &parts(32, 16, 1)),
     ("cement_caster_t3", "预制件成型台", &parts(24, 8, 2)),
+    ("cement_precalciner_t4", "预分解炉", &parts(48, 8, 4)),
+    ("cement_short_kiln_t4", "短回转窑", &parts(64, 24, 4)),
+    ("cement_slag_mill_t4", "立磨", &parts(32, 24, 3)),
 ];
 
 /// 从碎石到水泥的各级料：编号、名字、颜色。
-const GOODS: [Good; 6] = [
+const GOODS: [Good; 7] = [
     ("cement_feed", "破碎生料", 0xa8_9c_86),
     ("raw_meal", "生料粉", 0xc2_b6_9c),
     ("hot_meal", "预热生料", 0xd0_a8_72),
+    ("calcined_meal", "分解生料", 0xd8_8c_50),
     ("clinker_hot", "热熟料", 0xc8_5a_30),
     ("clinker", "熟料", 0x55_55_50),
     ("cement", "水泥", 0x9a_9c_98),

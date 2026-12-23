@@ -17,7 +17,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, Coord};
 
 const BLANK: &str = "vault_rcard_blank";
 
@@ -57,7 +57,7 @@ pub enum GearOp {
     /// 把背包第 `slot` 格的卡放进装配台或供料口的第 `card` 个卡位。
     CardInsert {
         /// 装配台或供料口的位置。
-        provider: [i32; 3],
+        provider: [Coord; 3],
         /// 卡位序号。
         card: u8,
         /// 主背包格序号。
@@ -68,7 +68,7 @@ pub enum GearOp {
     /// 取下一张卡。
     CardEject {
         /// 装配台或供料口的位置。
-        provider: [i32; 3],
+        provider: [Coord; 3],
         /// 卡位序号。
         card: u8,
     },
@@ -113,7 +113,7 @@ pub struct GearEnv<'a> {
     pub feed_port: Option<BlockId>,
 }
 
-fn at(p: [i32; 3]) -> BlockPos {
+fn at(p: [Coord; 3]) -> BlockPos {
     BlockPos::new(p[0], p[1], p[2])
 }
 

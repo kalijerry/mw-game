@@ -1,16 +1,16 @@
-//! 物理状态域的存读与旧档首次打开：`base_physics` 随世界同代保存，字节与域编码一致；
+//! 物理状态域的存读与旧档首次打开：`base_voxel_sim` 随世界同代保存，字节与域编码一致；
 //! 没有该域的旧档在首个会话里按坐标重建待查队列。
 
 mod kit;
 use kit::cfg;
-use mw_mod_physics::{decode_v1, encode_v1};
+use mw_mod_voxel_sim::{decode_v1, encode_v1};
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_save::{DirStore, StateStore};
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 
-const DOMAIN: &str = "base_physics";
+const DOMAIN: &str = "base_voxel_sim";
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));

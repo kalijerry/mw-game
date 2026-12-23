@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_high_bay::{Bays, Pos};
+use mw_world::{put_pos, take_pos};
 
-use crate::site::HighBaySite;
+use crate::site::{at, key, HighBaySite};
 
 const VERSION: u8 = 1;
 
@@ -58,7 +59,7 @@ fn read(r: &mut Reader<'_>) -> Option<Parts> {
 }
 
 fn pos(out: &mut Vec<u8>, p: Pos) {
-    out.extend(p.iter().flat_map(|c| c.to_le_bytes()));
+    put_pos(out, at(p));
 }
 
 fn positions(out: &mut Vec<u8>, all: &BTreeSet<Pos>) {
@@ -82,11 +83,7 @@ impl Reader<'_> {
     }
 
     fn pos(&mut self) -> Option<Pos> {
-        let mut out = [0; 3];
-        for c in &mut out {
-            *c = i32::from_le_bytes(self.take()?);
-        }
-        Some(out)
+        take_pos(&mut self.0).ok().map(key)
     }
 
     fn positions(&mut self) -> Option<BTreeSet<Pos>> {

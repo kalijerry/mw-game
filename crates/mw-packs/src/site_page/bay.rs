@@ -70,6 +70,10 @@ pub fn bay_page(view: &WarehouseView, name: impl Fn(u32) -> Option<String>) -> S
             }
         }
     }
+    // 空仓库才给图纸按钮，搭好之后页面只管货。
+    if view.cells == 0 && view.stored.is_empty() {
+        actions.push(button("print_warehouse".to_owned()));
+    }
     if view.order.is_some() {
         actions.push(button(SHIP.to_owned()));
     }

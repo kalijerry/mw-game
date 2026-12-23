@@ -1,10 +1,10 @@
 //! 未成形结构的搭建清单：单机从本机算，联机由服务端算好经机器窗口查询回给客户端。
 //!
-//! 版式：`PLN1 · 放错数 u32 · 种类数 u32 · [方块 u32 · 缺几个 u32] · 格数 u32 · [格 3×i32 · 状态 u8]`，
-//! 全部小端。超过 [`DIAGRAM_LIMIT`] 格的巨构不带逐格表。
+//! 版式：`PLN1 · 放错数 u32 · 种类数 u32 · [方块 u32 · 缺几个 u32] · 格数 u32 · [格 · 状态 u8]`，
+//! 全部小端，格的写法见 [`mw_world::put_pos`]。超过 [`DIAGRAM_LIMIT`] 格的巨构不带逐格表。
 
 use mw_mod_structure::PlanCell;
-use mw_world::{BlockId, BlockPos, AIR};
+use mw_world::{put_pos, take_pos, BlockId, BlockPos, AIR};
 use std::collections::BTreeMap;
 
 /// 超过这么多格的巨构不画逐层图（画出来比屏幕高几百倍），只列缺得最多的几样。
@@ -84,9 +84,7 @@ impl PlanSheet {
         }
         word(&mut out, self.cells.len() as u32);
         for &(p, state) in &self.cells {
-            for v in [p.x, p.y, p.z] {
-                word(&mut out, v as u32);
-            }
+            put_pos(&mut out, p);
             out.push(state as u8);
         }
         out
@@ -112,19 +110,24 @@ impl PlanSheet {
             need.push((BlockId(word().ok_or_else(bad)?), word().ok_or_else(bad)?));
         }
         let count = word().ok_or_else(bad)? as usize;
-        if count > DIAGRAM_LIMIT || rest.len() != count * 13 {
+        if count > DIAGRAM_LIMIT {
             return Err(bad());
         }
         let mut cells = Vec::with_capacity(count);
-        for raw in rest.chunks_exact(13) {
-            let at = |i: usize| i32::from_le_bytes([raw[i], raw[i + 1], raw[i + 2], raw[i + 3]]);
-            let state = match raw[12] {
+        for _ in 0..count {
+            let pos = take_pos(&mut rest).map_err(|_| bad())?;
+            let (state, tail) = rest.split_first().ok_or_else(bad)?;
+            rest = tail;
+            let state = match state {
                 0 => CellState::Present,
                 1 => CellState::Missing,
                 2 => CellState::Wrong,
                 _ => return Err(bad()),
             };
-            cells.push((BlockPos::new(at(0), at(4), at(8)), state));
+            cells.push((pos, state));
+        }
+        if !rest.is_empty() {
+            return Err(bad());
         }
         Ok(Self { wrong, need, cells })
     }

@@ -3,7 +3,7 @@
 use crate::{PhysicsSystem, PHYSICS_ID};
 use mw_runtime::{BuildError, Builder, Module};
 
-/// 物理域模块，登记 `base:physics` 系统。
+/// 物理域模块，登记 `base:voxel_sim` 系统。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PhysicsModule;
 

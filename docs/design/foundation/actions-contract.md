@@ -60,7 +60,7 @@ pub trait Stage: Default { fn is_empty(&self) -> bool; fn encode(&self) -> Vec<u
 
 **`mw-mod-drops` 改动。** (1) 内部 `FlatField` 换成宿主给的 `Field`（地形、流速），堆叠上限取 `ItemRegistry`。(2) 文本命令 `spawn/scatter/collect`（`commands.rs`）改为结构化 `Intent`，旧文本入口保留到单机切换完成再删。(3) 拾取按掉落编号 `Take{id, max}`，不再按坐标半径吞食，同刻两人抢同一堆由请求顺序决定。(4) `ItemDrop` 增加不透明数据号，状态域升 `base:drops` v2，按稳定键加完整数据编码，数据不同不合并。(5) `DropCollected` 事件保留。
 
-**后续波次**（均在 #1198 内，各自实现同一 `Domain`）：`mw-mod-vitals`（等 #1205，`mw-vitals` 已进 `crates/`）→ `mw-mod-diet`（现有 `PlayerDiet` 加 `check/apply` 薄层）→ `mw-mod-physics`（要求第 5 节整数步长）→ `mw-mod-actors`、`mw-mod-environment`（跳夜）→ `mw-mod-containers` 熔炉段（已接入，见 D1 补注）。`mw-mod-player` 的移动段在 `mw-player` 就位后接入。
+**后续波次**（均在 #1198 内，各自实现同一 `Domain`）：`mw-mod-vitals`（等 #1205，`mw-vitals` 已进 `crates/`）→ `mw-mod-diet`（现有 `PlayerDiet` 加 `check/apply` 薄层）→ `mw-mod-voxel-sim`（要求第 5 节整数步长）→ `mw-mod-actors`、`mw-mod-environment`（跳夜）→ `mw-mod-containers` 熔炉段（已接入，见 D1 补注）。`mw-mod-player` 的移动段在 `mw-player` 就位后接入。
 
 **`mw-actions` 首批操作。** 每个操作固定“检查顺序 → 应用顺序”，后续波次只加字段与操作：
 

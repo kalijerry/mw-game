@@ -1,4 +1,4 @@
-//! 物理域：流体与下落、支撑的待查队列、到期时刻和欠时，状态域 `base:physics` v1。
+//! 物理域：流体与下落、支撑的待查队列、到期时刻和欠时，状态域 `base:voxel_sim` v1。
 //!
 //! 物理不直接写格子：[`PhysicsState::advance`] 在只读视图 [`PhysicsRead`] 上推进，
 //! 产出拟议的格子变化 [`Proposed`]（绝对的“位置 := 方块”），由地形域提交。
@@ -44,7 +44,7 @@ pub use state::PhysicsState;
 pub use system::{PhysicsSnapshot, PhysicsSystem};
 
 /// 物理域与系统的稳定标识，同 `mw_runtime::System::name`。
-pub const PHYSICS_ID: &str = "base:physics";
+pub const PHYSICS_ID: &str = "base:voxel_sim";
 /// 流体步长，游戏毫秒。
 pub const FLUID_STEP_MS: u64 = 50;
 /// 下落与支撑步长，游戏毫秒。
@@ -66,11 +66,11 @@ pub const SUPPORT_BUDGET: usize = 256;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
-    id: "physics",
+    id: "voxel_sim",
     version: mw_runtime::SemVer::new(0, 2, 0),
     engine_min: mw_runtime::SemVer::new(0, 2, 0),
     deps: &[],
     conflicts: &[],
-    namespaces: &["physics"],
+    namespaces: &["voxel_sim"],
     domains: &[PHYSICS_ID],
 };

@@ -15,7 +15,7 @@ mod scale_curve {
 use scale_curve::{alloc, slope, world_cases};
 
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
+use mw_world::{BlockDef, Chunk, ChunkPos, Coord, Registry};
 use slope::{json_line, judge, vm_rss_kb, Budget};
 
 #[global_allocator]
@@ -50,7 +50,7 @@ fn dirstore_roam(b: Budget) -> slope::Series {
     let chunk = Chunk::filled(stone);
     // 每刻写一个新位置的区块并持续向外走，每 20 刻落盘，内存里的区域缓存应有上限。
     let series = b.run(|t| {
-        let n = t as i32;
+        let n = t as Coord;
         store.put(
             ChunkPos::new(n % 400 - 200, (n / 400) % 4, n / 1600),
             &chunk,

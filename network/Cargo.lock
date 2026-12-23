@@ -1237,6 +1237,9 @@ dependencies = [
 [[package]]
 name = "mw-high-bay"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-husbandry"
@@ -1566,14 +1569,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mw-mod-physics"
-version = "0.2.0"
-dependencies = [
- "mw-runtime",
- "mw-world",
-]
-
-[[package]]
 name = "mw-mod-plant"
 version = "0.2.0"
 dependencies = [
@@ -1689,6 +1684,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-voxel-sim"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-waypoints"
 version = "0.2.0"
 dependencies = [
@@ -1744,10 +1747,10 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-husbandry",
  "mw-mod-logistics",
- "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",
+ "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
  "mw-pack-host",

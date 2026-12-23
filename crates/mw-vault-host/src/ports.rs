@@ -6,6 +6,7 @@
 //! 带耐久或附加数据的物品不搬，网络只按种类记数。液体部分见 `fluid_ports`。
 
 use crate::fluid_ports::Tanked;
+use crate::sides::{beside, SIDES};
 use crate::VaultNet;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_mod_containers::hopper::{port, room, HopperWorld, Port};
@@ -26,14 +27,6 @@ const MAX_CATCH_UP: u64 = 20;
 const VERSION: u8 = 2;
 const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
-pub(crate) const SIDES: [[i32; 3]; 6] = [
-    [0, -1, 0],
-    [0, 1, 0],
-    [-1, 0, 0],
-    [1, 0, 0],
-    [0, 0, -1],
-    [0, 0, 1],
-];
 
 /// 右键导入口或导出口的结果，界面据此给提示。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -208,7 +201,7 @@ impl VaultNet {
             if left == 0 {
                 break;
             }
-            let near = [here[0] + side[0], here[1] + side[1], here[2] + side[2]];
+            let near = beside(here, side);
             let Some(kind) = world.block_name(near).and_then(port) else {
                 continue;
             };
@@ -261,7 +254,7 @@ impl VaultNet {
         let key = item.0;
         let mut left = PORT_BATCH;
         for side in SIDES {
-            let near = [here[0] + side[0], here[1] + side[1], here[2] + side[2]];
+            let near = beside(here, side);
             let Some(kind) = world.block_name(near).and_then(port) else {
                 continue;
             };

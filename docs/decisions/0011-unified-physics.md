@@ -78,7 +78,7 @@
 
 ### 2.2 `mw-physics` 与 `mw-mod-voxel-sim`（原 `mw-mod-physics`）交接边界
 
-原 [crates/mw-mod-physics/src/lib.rs](../../crates/mw-mod-physics/src/lib.rs) 实际负责体素格子层面的流体蔓延（50 ms）、沙砾下落与支撑待查队列（60 ms），与刚体/角色/接触动力学属于不同职责。按维护者确认：
+原 [crates/mw-mod-voxel-sim/src/lib.rs](../../crates/mw-mod-voxel-sim/src/lib.rs) 实际负责体素格子层面的流体蔓延（50 ms）、沙砾下落与支撑待查队列（60 ms），与刚体/角色/接触动力学属于不同职责。按维护者确认：
 
 1. 原包 `mw-mod-physics` 改名为 **`mw-mod-voxel-sim`**，对应存档域键新建为 **`base:voxel_sim`**。
 2. **不做旧 `base:physics` 存档迁移**（按维护者明确决定，直接启用新域键）。
@@ -153,7 +153,7 @@ $$
 | 第 3 波 | #2487, #2488, #2489, #2492 | 存档、联机权威与模组接口 | [client/play/src/registry_setup.rs](../../client/play/src/registry_setup.rs)、[network/src/authority/pack_wire.rs](../../network/src/authority/pack_wire.rs)、[client/play/tests/pack_hooks/mock.rs](../../client/play/tests/pack_hooks/mock.rs) | 缺乏物理材质/配对冻结声明、统一施力请求契约与未知域保护规范 | 统一经 `mw-packs` 冻结注册、单机与服务端共用规则核对、重开/重连零额外冲量 | 空装配包启动、双宿主材质交换滑行、冲量幂等重发、断线重连与存档往返 | 运行期 WASM 加载器由 #1047 另案交付 |
 | 第 4 波 | 后续单（待建） | 生物被动游走 | [crates/mw-runtime/src/store/actors_motion.rs](../../crates/mw-runtime/src/store/actors_motion.rs) | **已定位缺陷**：第 34 行 `rec.pose.vel_mm_s = [vx, 0, vz];` 在转向时会直接清零竖直速度，导致生物下落或被击飞时被强行重置 | `mw-mod-actors` 调用 `mw-physics` 结算下落、接触与摩擦；游走逻辑仅提交水平意图，不覆写 `vy` | 自由落体 `g=10` 验证、台阶下落期间转向不中断下落速度 | 第 1–3 波期间生物仍走旧纯整数游走逻辑，不得混宣为已统一 |
 | 第 4 波 | 后续单（待建） | 普通交通（船、坐骑、矿车） | [crates/mw-transport/src/boat.rs](../../crates/mw-transport/src/boat.rs)、[mount.rs](../../crates/mw-transport/src/mount.rs)、[cart.rs](../../crates/mw-transport/src/cart.rs) | 船重力 `20.0`、坐骑重力 `28.0`；矿车沿轨道网格刚性插值未接入统一受力/约束表达 | 船（显式浮力+水阻+桨推力）、坐骑（统一重力+蹬地接触+跳跃）、矿车（显式轨道约束） | 船离水自由落体、坐骑跳跃与斜坡抓地、矿车上/下坡与脱轨约束 | 第 1–3 波期间 `mw-transport` 保持原接口独立运行 |
-| 第 4 波 | 后续单（待建） | 体素队列包改名 | [crates/mw-mod-physics/src/lib.rs](../../crates/mw-mod-physics/src/lib.rs) | 包名 `mw-mod-physics` 与新规则库 `mw-physics` 易混淆 | 改名为 `mw-mod-voxel-sim`，存档域新键 `base:voxel_sim`，不做旧 `base:physics` 迁移；同步更新 `tools/crate_rules.py` 与 `tools/wiring_rules.py` | 全工作区结构检查、体素流体/落块回归测试 | 改名前通过文档明确区分两者边界 |
+| 第 4 波 | 后续单（待建） | 体素队列包改名（已完成） | [crates/mw-mod-voxel-sim/src/lib.rs](../../crates/mw-mod-voxel-sim/src/lib.rs) | 包名 `mw-mod-physics` 与新规则库 `mw-physics` 易混淆 | 改名为 `mw-mod-voxel-sim`，存档域新键 `base:voxel_sim`，不做旧 `base:physics` 迁移；同步更新 `tools/crate_rules.py` 与 `tools/wiring_rules.py` | 全工作区结构检查、体素流体/落块回归测试 | 改名前通过文档明确区分两者边界 |
 
 ---
 

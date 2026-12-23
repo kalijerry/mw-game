@@ -1,6 +1,7 @@
 //! 大规模电路测速：`cargo run --release -p mw-headless --example signal_scale`。只算电路，不含世界写入与画面。
 
 use mw_signal::{Cell, Circuit, Dir, Op, Part};
+use mw_world::Coord;
 use std::time::Instant;
 
 const WIRE: Part = Part::Wire { color: 0 };
@@ -12,7 +13,7 @@ fn gate(op: Op, delay: u8) -> Part {
 
 /// 一组八个元件：一个自振的反相器带一串七个元件和一个受控端，元件之间各隔两格线。
 fn bank(c: &mut Circuit, at: Cell, live: bool) {
-    let cell = |dx: i32, dz: i32| [at[0] + dx, at[1], at[2] + dz];
+    let cell = |dx: Coord, dz: Coord| [at[0] + dx, at[1], at[2] + dz];
     c.place(
         cell(0, 0),
         Some(gate(if live { Op::Not } else { Op::Pass }, 1)),
@@ -28,7 +29,7 @@ fn bank(c: &mut Circuit, at: Cell, live: bool) {
     c.place(cell(24, 0), Some(Part::Sink));
 }
 
-fn measure(name: &str, elements: i32, live_every: i32) {
+fn measure(name: &str, elements: Coord, live_every: Coord) {
     let mut c = Circuit::new();
     for i in 0..elements / 8 {
         bank(
@@ -59,7 +60,7 @@ fn measure(name: &str, elements: i32, live_every: i32) {
 }
 
 /// 蛇形长线：只有一条路，从正中剪断是切网的最坏情况。
-fn snake(side: i32) {
+fn snake(side: Coord) {
     let mut c = Circuit::new();
     let mut len = 0;
     for z in 0..side {

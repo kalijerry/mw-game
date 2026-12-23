@@ -3,6 +3,7 @@
 use crate::machine_window::OutageRow;
 use crate::SideTank;
 use mw_mod_storage::PumpedReadout;
+use mw_world::take_pos;
 
 pub(super) struct Reader<'a>(pub(super) &'a [u8]);
 
@@ -39,10 +40,8 @@ impl Reader<'_> {
         let mut rows = Vec::with_capacity(usize::from(n));
         for _ in 0..n {
             let age_ms = self.u64()?;
-            let mut pos = [0; 3];
-            for v in &mut pos {
-                *v = i32::from_le_bytes(self.u32()?.to_le_bytes());
-            }
+            let pos = take_pos(&mut self.0).map_err(|_| "长度")?;
+            let pos = [pos.x, pos.y, pos.z];
             let blackout = match self.u8()? {
                 0 => false,
                 1 => true,

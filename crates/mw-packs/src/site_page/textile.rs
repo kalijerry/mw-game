@@ -4,10 +4,10 @@ use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_COLORS, DYE_ID};
 use mw_mod_magic::{ENRICH_ID, ENRICH_ORES, SEWING_ID, SEWING_MATERIALS};
 use mw_runtime::sites::SiteViews;
-use mw_runtime::{BlockPos, World};
+use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
-pub(super) fn describe(sim: &World, [x, y, z]: [i32; 3]) -> Option<SitePage> {
+pub(super) fn describe(sim: &World, [x, y, z]: [Coord; 3]) -> Option<SitePage> {
     let pos = BlockPos::new(x, y, z);
     if let Some((_, views)) = sim.snapshot::<SiteViews<SewingView>>() {
         if let Some(view) = views.get(&pos) {

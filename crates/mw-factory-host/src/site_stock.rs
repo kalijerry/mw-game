@@ -11,6 +11,7 @@ use mw_logistics::store::ItemStore;
 use mw_mod_logistics::site::ChestAccess;
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::SiteViews;
+use mw_save::{Reader, Writer};
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
 use std::sync::{Arc, RwLock};
 pub(crate) use tray::Tray;
@@ -147,32 +148,27 @@ impl SiteHost {
     }
 
     pub(crate) fn encode_trays(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        for (pos, shelf) in &self.trays {
+        let mut w = Writer::new();
+        for (&pos, shelf) in &self.trays {
             let t = shelf.read().unwrap_or_else(|e| e.into_inner());
             for (&item, &n) in &t.0 {
-                for v in [pos.x as u32, pos.y as u32, pos.z as u32, item, n] {
-                    out.extend_from_slice(&v.to_le_bytes());
-                }
+                w.pos(pos).u32(item).u32(n);
             }
         }
-        out
+        w.finish()
     }
 
     pub(crate) fn decode_trays(&mut self, bytes: &[u8]) -> Result<(), String> {
-        if bytes.len() % 20 != 0 {
-            return Err("出货盘长度错误".into());
+        let cut = |_| "出货盘长度错误".to_string();
+        let mut r = Reader::new(bytes);
+        let mut rows = Vec::new();
+        while !r.is_empty() {
+            let pos = r.pos().map_err(cut)?;
+            rows.push((pos, r.u32().map_err(cut)?, r.u32().map_err(cut)?));
         }
         self.trays.clear();
-        for row in bytes.chunks_exact(20) {
-            let v: Vec<u32> = row
-                .chunks_exact(4)
-                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-                .collect();
-            let pos = BlockPos::new(v[0] as i32, v[1] as i32, v[2] as i32);
-            lock(self.trays.entry(pos).or_default())
-                .0
-                .insert(v[3], v[4]);
+        for (pos, item, n) in rows {
+            lock(self.trays.entry(pos).or_default()).0.insert(item, n);
         }
         Ok(())
     }

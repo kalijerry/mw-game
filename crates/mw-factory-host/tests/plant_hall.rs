@@ -5,7 +5,7 @@ mod hall_kit;
 
 use hall_kit::Hall;
 use mw_save::DirStore;
-use mw_world::{BlockPos, AIR};
+use mw_world::{delta3, BlockPos, Coord, AIR, HORIZONTAL_LIMIT};
 
 const TERMINAL: BlockPos = BlockPos::new(24, 2, 10);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
@@ -86,7 +86,7 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let want = [(from, [12, 2, 3], 2, 215), (from, [19, 2, 3], 2, 140)];
     assert_eq!(seen, want, "{carts:?}");
     let steps = |c: &mw_factory_host::CartMark| -> i32 {
-        let far = |a: [i32; 3], b: [i32; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<i32>();
+        let far = |a, b| delta3(a, b).map(i32::abs).iter().sum::<i32>();
         c.route.windows(2).map(|w| far(w[0], w[1])).sum()
     };
     assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [11, 18]);
@@ -105,24 +105,72 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let short = hall.state.plant_short(&view);
     assert_eq!(short, Some(("boule_silicon".to_owned(), false)), "{view:?}");
 
-    let dir = std::env::temp_dir().join(format!("mw-plant-{}", std::process::id()));
+    let view = reopened(hall, "near");
+    assert!(view.formed && !view.checking, "{view:?}");
+}
+
+/// 存盘后另开一份读回来，返回读回后的厂房状态。
+fn reopened(mut hall: Hall, tag: &str) -> mw_factory_host::HallView {
+    let dir = std::env::temp_dir().join(format!("mw-plant-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut store = DirStore::create(&dir, &hall.reg, Default::default()).unwrap();
     assert!(hall.state.save_domains(&mut store).is_empty());
-    let mut back = Hall::open(Some(&mut store));
+    let mut back = Hall::open_at(hall.base, Some(&mut store));
     back.state.align(hall.now, &mut store).unwrap();
     back.world = hall.world;
-    let at = [TERMINAL];
-    let events: Vec<_> = at
-        .iter()
-        .map(|&pos| mw_world::WorldEvent::BlockChanged {
-            pos,
-            old: AIR,
-            new: back.world.block_or_air(pos),
-        })
-        .collect();
-    back.state.on_events(&back.world, &events, &mut back.chests);
-    let view = back.state.plant_view(TERMINAL).unwrap();
-    assert!(view.formed && !view.checking, "{view:?}");
+    let pos = back.at(TERMINAL);
+    let new = back.world.block_or_air(pos);
+    let placed = mw_world::WorldEvent::BlockChanged { pos, old: AIR, new };
+    back.state
+        .on_events(&back.world, &[placed], &mut back.chests);
     let _ = std::fs::remove_dir_all(&dir);
+    back.state.plant_view(pos).unwrap()
+}
+
+/// 在 `base` 处开工一秒，返回相对 `base` 的小车路线和进度。
+fn first_second(base: BlockPos) -> Vec<(Vec<[i32; 3]>, u32, [f64; 3])> {
+    let mut hall = Hall::open_at(base, None);
+    build(&mut hall);
+    hall.run(100);
+    let input = hall.at(IN);
+    let [rod, wafer] = ["boule_silicon", "wafer_filmed"].map(|k| hall.item(k));
+    let put = |m: &mut mw_machine::Machine| m.input.insert(rod, 2) + m.input.insert(wafer, 2);
+    assert_eq!(hall.state.industry.with_machine(input, put), Some(4));
+    hall.run(1_000);
+    let corner = [base.x, base.y, base.z];
+    let near = hall.at(BlockPos::new(13, 3, 4));
+    let carts = hall.state.cart_marks([near.x, near.y, near.z], 32);
+    let seen = carts.iter().map(|c| {
+        let route = c.route.iter().map(|&p| delta3(p, corner)).collect();
+        let at = c.position();
+        let local = [0, 1, 2].map(|i| at[i] - corner[i] as f64);
+        (route, c.permille, local)
+    });
+    let seen = seen.collect();
+    hall.run(80_000);
+    assert_eq!(hall.output(OUT, "wafer_blank"), 8, "{base:?}");
+    let view = reopened(hall, &format!("{}", base.x));
+    assert!(view.formed && !view.checking, "{view:?}");
+    seen
+}
+
+/// 世界边缘的厂房同原点附近的一样成形、送料、出货、存读档。
+#[test]
+fn a_hall_at_the_edge_of_the_world_works_like_one_at_the_origin() {
+    let near = first_second(BlockPos::new(0, 0, 0));
+    assert_eq!(near.len(), 2);
+    // 各口按位置错开发车；取 160 的倍数，既对齐区块，发车的刻也和原点一样。
+    let edge = Coord::try_from(HORIZONTAL_LIMIT).unwrap() / 160 * 160 - 320;
+    for x in [edge, -edge] {
+        let far = first_second(BlockPos::new(x, 0, -x));
+        for (a, b) in near.iter().zip(&far) {
+            assert_eq!((&a.0, a.1), (&b.0, b.1), "{x}");
+            // 双精度在千亿格处仍精确到约 0.00002 格。
+            assert!(
+                (0..3).all(|i| (a.2[i] - b.2[i]).abs() < 1e-3),
+                "{a:?} {b:?}"
+            );
+        }
+        assert_eq!(near.len(), far.len());
+    }
 }
