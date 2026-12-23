@@ -265,3 +265,16 @@ fn submerged_propeller_thrusts_using_water_density_in_vacuum_air() {
         place(&w, id)
     );
 }
+
+#[test]
+fn partial_shore() {
+    let mut w = World::new(1.0 / 120.0, Tune::default());
+    let mut g = Grid::new();
+    let wood = Cell::block(0.5, 60.0).with_physics(1.0, 1.05, true);
+    fill(&mut g, [-1, 0, -6], [1, 0, 6], wood);
+    let id = w.add(g, &at(0.0, -0.5, 5.0)).unwrap();
+    w.step(&Shoreline);
+    let h = w.hydro_status(id).unwrap();
+    assert!((h.displacement - 1.5).abs() < 1e-3, "{h:?}");
+    assert!((h.buoyancy_center[2] + 0.5).abs() < 1e-3);
+}

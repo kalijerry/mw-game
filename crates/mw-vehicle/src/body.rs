@@ -1,45 +1,85 @@
 //! 一个物理步里载具的运动状态，和攒起来的力。
+use crate::cell::Cell3;
 use crate::centers::ForceLedger;
+use crate::terrain::Ground;
 use rapier3d::prelude::{AngularInertia, RigidBody, Rotation, Vector};
+use std::cell::RefCell;
+use std::collections::HashMap;
 
-/// 局地水面平面的取样：一个步长内在载具投影足迹上视为局部平面。
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Water {
-    /// 水面上的一点（世界坐标）。
-    pub plane_point: Vector,
+/// 局地水面取样：按世界体素列懒查询并缓存各点水面高度，避免跨岸线时对整船套用均值水面。
+pub(crate) struct Water<'a> {
     /// 局地水面单位法向（指向水上，与当地重力相反）。
     pub normal: Vector,
     /// 是否接近水域（载具最低点可能触水或部分构件在水中）。
     pub near: bool,
+    ground: Option<&'a dyn Ground>,
+    ask: i32,
+    cache: RefCell<HashMap<Cell3, Option<f32>>>,
 }
 
-impl Water {
-    /// 干燥无水状态。
-    pub const DRY: Self = Self {
-        plane_point: Vector::new(0.0, f32::MIN, 0.0),
-        normal: Vector::Y,
-        near: false,
-    };
+impl<'a> Water<'a> {
+    /// 构造干燥无水状态。
+    pub fn dry(normal: Vector) -> Self {
+        Self {
+            normal,
+            near: false,
+            ground: None,
+            ask: 0,
+            cache: RefCell::new(HashMap::new()),
+        }
+    }
 
-    /// 世界坐标点 `p` 在局地水面以下的有符号深度（正值为水下，负值为水上）。
+    /// 构造按世界体素列查询水面的局地水场。
+    pub fn new(
+        normal: Vector,
+        near: bool,
+        ground: &'a dyn Ground,
+        ask: i32,
+        cache: HashMap<Cell3, Option<f32>>,
+    ) -> Self {
+        Self {
+            normal,
+            near,
+            ground: near.then_some(ground),
+            ask,
+            cache: RefCell::new(cache),
+        }
+    }
+
+    /// 世界坐标点 `p` 所在列的局地水面高度；该列无水或远离水域时返回 `None`。
+    #[inline]
+    pub fn level_at(&self, p: Vector) -> Option<f32> {
+        if !self.near || !p.is_finite() {
+            return None;
+        }
+        let ground = self.ground?;
+        let cell = [p.x, p.y, p.z].map(|v| v.floor() as i32);
+        if let Some(&cached) = self.cache.borrow().get(&cell) {
+            return cached;
+        }
+        let level = ground.water(cell, self.ask);
+        self.cache.borrow_mut().insert(cell, level);
+        level
+    }
+
+    /// 世界坐标点 `p` 在局地水面以下的有符号深度（正值为水下，负值为水上；无水返回 `NEG_INFINITY`）。
     #[inline]
     pub fn depth(&self, p: Vector) -> f32 {
-        if self.near {
-            (self.plane_point - p).dot(self.normal)
-        } else {
-            f32::NEG_INFINITY
-        }
+        let Some(level) = self.level_at(p) else {
+            return f32::NEG_INFINITY;
+        };
+        (Vector::new(p.x, level, p.z) - p).dot(self.normal)
     }
 }
 
 /// 载具此刻的状态。力都攒在这里，最后一次交给求解器。
-pub(crate) struct Frame {
+pub(crate) struct Frame<'a> {
     at: Vector,
     rotation: Rotation,
     pub center: Vector,
     pub velocity: Vector,
     pub spin: Vector,
-    water: Water,
+    water: Water<'a>,
     lightness: f32,
     turning: AngularInertia,
     pub force: Vector,
@@ -47,8 +87,8 @@ pub(crate) struct Frame {
     pub ledger: ForceLedger,
 }
 
-impl Frame {
-    pub fn new(body: &RigidBody, water: Water) -> Self {
+impl<'a> Frame<'a> {
+    pub fn new(body: &RigidBody, water: Water<'a>) -> Self {
         Self {
             at: body.translation(),
             rotation: *body.rotation(),
@@ -156,8 +196,8 @@ impl Frame {
             .fold(0.0, f32::max)
     }
 
-    pub fn water(&self) -> Water {
-        self.water
+    pub fn water(&self) -> &Water<'a> {
+        &self.water
     }
 
     pub fn near_water(&self) -> bool {

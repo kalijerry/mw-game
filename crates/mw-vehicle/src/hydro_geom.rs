@@ -6,7 +6,7 @@ use crate::grid::{mid, Grid};
 use crate::skin::point;
 use crate::terrain::Ground;
 use rapier3d::prelude::{RigidBody, Vector};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// 退化平面容差（内部 `f64` 计算保证精度）。
 const PLANE_EPS: f64 = 1e-4;
@@ -58,14 +58,14 @@ pub(crate) fn build_hydro_cells(grid: &Grid, holds: &[Hold]) -> Vec<HydroCell> {
     out
 }
 
-/// 沿载具世界投影足迹多点（质心 + 底面四角 + 四边中点）采样水面，修复越过岸线时整船变干缺陷。
-pub(crate) fn water_footprint(
+/// 沿载具世界投影足迹多点（质心 + 八角点 + 底面四边中点）预检并构建按列查询的局地水场。
+pub(crate) fn water_footprint<'a>(
     bounds: Option<(Cell3, Cell3)>,
     body: &RigidBody,
-    ground: &dyn Ground,
+    ground: &'a dyn Ground,
     gravity: Vector,
     reach: f32,
-) -> Water {
+) -> Water<'a> {
     let up = if gravity.length_squared() > 1e-6 {
         -gravity.normalize()
     } else {
@@ -73,7 +73,7 @@ pub(crate) fn water_footprint(
     };
     let com = body.center_of_mass();
     let ask = reach.ceil() as i32 + 1;
-    let mut samples = Vec::with_capacity(9);
+    let mut samples = Vec::with_capacity(13);
     samples.push(com);
     let mut min_y = com.y - reach;
     if let Some((lo, hi)) = bounds {
@@ -85,15 +85,13 @@ pub(crate) fn water_footprint(
         for &lx in &[lo_f.x, hi_f.x] {
             for &ly in &[lo_f.y, hi_f.y] {
                 for &lz in &[lo_f.z, hi_f.z] {
-                    min_y = min_y.min((at + rot * Vector::new(lx, ly, lz)).y);
+                    let wp = at + rot * Vector::new(lx, ly, lz);
+                    min_y = min_y.min(wp.y);
+                    samples.push(wp);
                 }
             }
         }
         for (lx, lz) in [
-            (lo_f.x, lo_f.z),
-            (hi_f.x, lo_f.z),
-            (lo_f.x, hi_f.z),
-            (hi_f.x, hi_f.z),
             (mid_x, lo_f.z),
             (mid_x, hi_f.z),
             (lo_f.x, mid_z),
@@ -102,23 +100,22 @@ pub(crate) fn water_footprint(
             samples.push(at + rot * Vector::new(lx, lo_f.y, lz));
         }
     }
-    let (mut sum, mut count) = (0.0f32, 0usize);
+    let mut max_level: Option<f32> = None;
+    let mut cache = HashMap::new();
     for p in samples {
+        if !p.is_finite() {
+            continue;
+        }
         let cell = [p.x, p.y, p.z].map(|v| v.floor() as i32);
-        if let Some(level) = ground.water(cell, ask) {
-            sum += level;
-            count += 1;
+        let level = *cache.entry(cell).or_insert_with(|| ground.water(cell, ask));
+        if let Some(l) = level {
+            max_level = Some(max_level.map_or(l, |cur| cur.max(l)));
         }
     }
-    if count == 0 {
-        return Water::DRY;
-    }
-    let level = sum / count as f32;
-    Water {
-        plane_point: Vector::new(com.x, level, com.z),
-        normal: up,
-        near: min_y < level + 1.0,
-    }
+    let Some(level) = max_level else {
+        return Water::dry(up);
+    };
+    Water::new(up, min_y < level + 1.0, ground, ask, cache)
 }
 
 /// 精确计算倾斜单位立方体 `[-0.5, 0.5]³` 被半空间 `p · local_normal <= depth` 截断的浸没体积与局部质心偏移。

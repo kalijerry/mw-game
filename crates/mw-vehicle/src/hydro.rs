@@ -125,7 +125,8 @@ pub(crate) fn apply_buoyancy(
         };
     }
     let water = f.water();
-    let local_n = f.un_turn(water.normal).normalize_or(Vector::Y);
+    let water_normal = water.normal;
+    let local_n = f.un_turn(water_normal).normalize_or(Vector::Y);
     let ext = 0.5 * (local_n.x.abs() + local_n.y.abs() + local_n.z.abs());
     let has_openings = holds.iter().any(|h| !h.gas && !h.openings.is_empty());
     let (mut v_disp, mut cob_moment, mut draft) = (0.0f32, Vector::ZERO, 0.0f32);
@@ -135,6 +136,9 @@ pub(crate) fn apply_buoyancy(
     for c in cells {
         let p_w = f.out(c.at);
         let d = water.depth(p_w);
+        if !d.is_finite() {
+            continue;
+        }
         let (sub, off_l) = cell_submerged(d, local_n);
         if sub <= 0.0 {
             if c.hull_wall && !has_openings {
@@ -166,6 +170,9 @@ pub(crate) fn apply_buoyancy(
         for &c_at in &h.cells {
             let p_w = f.out(c_at);
             let d = water.depth(p_w);
+            if !d.is_finite() {
+                continue;
+            }
             let (sub, off_l) = cell_submerged(d, local_n);
             if sub <= 0.0 {
                 continue;
@@ -201,7 +208,7 @@ pub(crate) fn apply_buoyancy(
     let cob = cob_moment / v_disp;
     f.push_buoyancy(-gravity_vec * (rho_w * v_disp), cob);
     let (i_wp_t, i_wp_l) = wp.moments();
-    let kb_minus_kg = (cob - f.center).dot(water.normal);
+    let kb_minus_kg = (cob - f.center).dot(water_normal);
     HydroStatus {
         draft,
         freeboard,
@@ -231,10 +238,9 @@ pub(crate) fn apply_water_drag(
     }
     let normals: [Vector; 6] =
         DIRS.map(|d| f.turn(Vector::new(d[0] as f32, d[1] as f32, d[2] as f32)));
-    let water = f.water();
     let wet_count = faces
         .iter()
-        .filter(|face| !face.broad_foil && water.depth(f.out(face.at)) + 0.5 > 0.0)
+        .filter(|face| !face.broad_foil && f.wet(f.out(face.at)) > 0.0)
         .count();
     if wet_count == 0 {
         return;
@@ -246,7 +252,7 @@ pub(crate) fn apply_water_drag(
             continue;
         }
         let p = f.out(face.at);
-        let wet = (water.depth(p) + 0.5).clamp(0.0, 1.0);
+        let wet = f.wet(p);
         if wet <= 0.0 {
             continue;
         }
