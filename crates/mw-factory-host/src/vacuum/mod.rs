@@ -1,5 +1,6 @@
 //! 共用的吸物箱调度。只保存名单、位置与拍期，掉落和物品始终由动作两端的域持有。
 
+mod burst;
 mod codec;
 mod events;
 mod search;
@@ -76,6 +77,7 @@ pub struct VacuumSite {
     chunks: HashMap<ChunkPos, Vec<Chest>>,
     due: BTreeMap<u64, usize>,
     through: u64,
+    bursts: Vec<burst::Burst>,
 }
 
 impl VacuumSite {
